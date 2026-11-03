@@ -3,6 +3,7 @@ import { Icon, type IconName } from "../sg/Icon";
 import { Btn, Chip, Demo, Divider, Pane, Section } from "../sg/ui";
 import { control, field, panel, R, selected } from "../sg/materials";
 import { buildRows, ProgressiveBlur, type PBDirection, type PBMode } from "../sg/progressive-blur";
+import { barSurface } from "../sg/materials";
 
 /** Monospace, for the readouts. */
 const mono = "monospace";
@@ -219,7 +220,7 @@ export function ProgressiveBlurPage() {
                   alignItems: "center",
                   gap: 10,
                   paddingHorizontal: 16,
-                  ...panel(),
+                  ...barSurface("bottom"),
                   borderRadius: 0,
                 }}
               >
@@ -256,7 +257,7 @@ export function ProgressiveBlurPage() {
                   alignItems: "center",
                   gap: 8,
                   paddingHorizontal: 14,
-                  ...panel(),
+                  ...barSurface("top"),
                   borderRadius: 0,
                 }}
               >

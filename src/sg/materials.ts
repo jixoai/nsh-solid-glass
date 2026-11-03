@@ -48,6 +48,18 @@ export const control = () => ({
   boxShadow: `inset 0 1px 0 ${token("glass-rim")}, 0 0 0 1px ${token("glass-edge")}, 0 1px 2px ${token("glass-contact")}`,
 });
 
+/** A bar that content scrolls under: enough surface to stay legible, enough
+ * blur to read as glass. `panel`'s 4.5% dark fill lets the blurred text
+ * through and the bar looks flat; this is the bar's own thickness. */
+export const barSurface = (edge: "bottom" | "top" = "bottom") => ({
+  backgroundColor: `color-mix(in oklab, ${token("background")} 84%, transparent)`,
+  backdropFilter: BLUR.pane,
+  boxShadow:
+    edge === "bottom"
+      ? `inset 0 1px 0 ${token("glass-rim")}, inset 0 -1px 0 ${token("border")}`
+      : `inset 0 -1px 0 ${token("glass-rim")}, inset 0 1px 0 ${token("border")}`,
+});
+
 /** A field: a pane of clear glass to type on. */
 export const field = () => ({
   backgroundColor: token("field"),
