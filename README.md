@@ -51,6 +51,14 @@ nsh package --target web        # static site in .nsh/out/
 
 Every page is live: hover, press, select, open a popover, install a component. Nothing is a screenshot.
 
+## Runtime pin
+
+This demo is pinned to **nsh `main` at `4e95ae5`**, built from source (`~/.nsh`), because the published 0.3.0 release asset exposes only 35 of the 75 `nsh/base` components. `scripts/check-nsh-release.mjs` reports the latest GitHub release so the pin can be re-tested as soon as a release catches up; when it does, re-run `nsh build` and `nsh check` against the release runtime before moving.
+
+## Platform scope
+
+Target platforms are **macOS, Windows and web** only. iOS, Android, Linux/GTK and GPUI are out of scope for this port; the platform matrix below keeps their notes for completeness, but no fallback material is being designed for them.
+
 ## Platform matrix
 
 | Target | Backdrop blur | Verdict |

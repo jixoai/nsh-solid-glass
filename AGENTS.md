@@ -15,6 +15,11 @@ A research demo: can the **Solid Glass** shadcn theme be ported to **nsh** (long
 - **Lucide icons only**, through `src/sg/Icon.tsx`. No emoji, no text glyphs standing in for icons.
 - **CJK + English copy is fine** (the product is Chinese-first). Keep sentence case, no marketing fog.
 
+## Runtime pin and platform scope
+
+- **Pinned to nsh `main` `4e95ae5`** (source build). The published 0.3.0 release asset lacks many components; `scripts/check-nsh-release.mjs` reports when a release catches up, then re-verify with `nsh build` + `nsh check`.
+- **Platform scope: macOS, Windows, web.** Do not design iOS/Android/Linux/GPUI fallbacks.
+
 ## Runtime facts
 
 - The installed CLI may be the 0.3.0 prebuilt runtime. Its `nsh/base` exports only a subset (Button, Checkbox, Collapsible, ContextMenu, DataTable, DiffView, DockArea, Editor, Menu, Popover, Progress, Radio, ResizablePanel, Sheet, Switch, Tab, Table, Tabs, TextView, Toast, Tooltip, AlertDialog, ...). `nsh build` is the authority: if an import is missing, the component is not in this runtime — use what exists and note the gap on the page.
