@@ -5,11 +5,11 @@ import { ink } from "../sg/materials";
 const rows: [string, string, string, string][] = [
   ["macOS 14+ (AppKit)", "Approximated", "System blur material maps a positive radius; full strength at 30 pt. Every shadow, gradient, filter and mask.", "Ship. This is the demo's native target."],
   ["Web (WASM)", "Exact", "CSS backdrop-filter, multi-layer box-shadow, gradients, filters — the closest to the source CSS.", "Ship. Also the fastest review channel."],
-  ["Windows 10 1809+", "Yes", "Every filter and backdrop blur; not inside a view that has a filter or a 3D transform.", "Ship, with the exclusion documented."],
-  ["iOS 15+", "Material", "A system blur material approximates the radius; Liquid Glass via glassEffect on iOS 26.", "Ship."],
-  ["Android 12+", "API 31+", "Backdrop blur from API 31; colour filters only below.", "Ship from API 31, degrade below."],
-  ["Linux GTK 4.14+", "None", "No backdrop blur and no blend mode; the background colour still draws.", "Fallback: opaque pane, drop the blur."],
-  ["GPUI embed", "None", "No blur, no blend; colour filters and drop-shadow only.", "Not suitable for this material."],
+  ["Windows 10 1809+", "Yes", "Every filter and backdrop blur; not inside a view that has a filter or a 3D transform. Continuous corners are not drawn (circular only).", "Ship, with the exclusion documented."],
+  ["iOS 15+", "Material", "A system blur material approximates the radius; Liquid Glass via glassEffect on iOS 26.", "Out of scope for this port."],
+  ["Android 12+", "API 31+", "Backdrop blur from API 31; colour filters only below.", "Out of scope for this port."],
+  ["Linux GTK 4.14+", "None", "No backdrop blur and no blend mode; the background colour still draws.", "Out of scope: the port targets macOS, Windows and web."],
+  ["GPUI embed", "None", "No blur, no blend; colour filters and drop-shadow only.", "Out of scope."],
 ];
 
 const gaps = ["Accordion", "Avatar", "Calendar", "Carousel", "ColorPicker", "Combobox", "Command", "DatePicker", "HoverCard", "Link", "NumberInput", "OtpInput", "Pagination", "Select", "Slider", "TimeField", "Toggle", "Toolbar", "Tree", "RichEditor"];
