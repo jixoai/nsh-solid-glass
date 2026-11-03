@@ -63,7 +63,7 @@ Target platforms are **macOS, Windows and web** only. iOS, Android, Linux/GTK an
 
 | Target | Backdrop blur | Verdict |
 | --- | --- | --- |
-| macOS 14+ | system material, radius approximated | ship |
+| macOS 14+ | one system material; radius not honoured; `maskImage` not drawn (web/iOS only) | ship, with the two gaps documented |
 | Web | CSS `backdrop-filter` (closest to source) | ship |
 | Windows 10 1809+ | every filter including backdrop | ship |
 | iOS 15+ | system material; Liquid Glass on 26 | ship |

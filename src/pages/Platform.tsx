@@ -3,7 +3,7 @@ import { Chip, Demo, Divider, Pane, Panel, Section } from "../sg/ui";
 import { ink } from "../sg/materials";
 
 const rows: [string, string, string, string][] = [
-  ["macOS 14+ (AppKit)", "Approximated", "System blur material maps a positive radius; full strength at 30 pt. Every shadow, gradient, filter and mask.", "Ship. This is the demo's native target."],
+  ["macOS 14+ (AppKit)", "Limited", "A positive backdrop radius selects one system blur material — the radius itself is not honoured, and maskImage is not drawn today (web/iOS have it). Shadows, gradients and filters are drawn in full.", "Ship, with these two gaps; a fork patch is being prototyped."],
   ["Web (WASM)", "Exact", "CSS backdrop-filter, multi-layer box-shadow, gradients, filters — the closest to the source CSS.", "Ship. Also the fastest review channel."],
   ["Windows 10 1809+", "Yes", "Every filter and backdrop blur; not inside a view that has a filter or a 3D transform. Continuous corners are not drawn (circular only).", "Ship, with the exclusion documented."],
   ["iOS 15+", "Material", "A system blur material approximates the radius; Liquid Glass via glassEffect on iOS 26.", "Out of scope for this port."],
