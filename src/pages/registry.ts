@@ -11,6 +11,7 @@ import { EditorsPage } from "./Editors";
 import { LayoutPage } from "./Layout";
 import { TextPage } from "./Text";
 import { MediaPage } from "./Media";
+import { ProgressiveBlurPage } from "./ProgressiveBlur";
 import { PlatformPage } from "./Platform";
 import { CoveragePage } from "./Coverage";
 import { StorePage } from "./center/Store";
@@ -38,6 +39,7 @@ export const pages: PageDef[] = [
   { id: "layout", title: "Layout", detail: "Resizable panels, dock area, scroll and safe areas", icon: "panel-bottom", group: "Components", render: LayoutPage },
   { id: "text", title: "Text & Type", detail: "Typography, inline spans, truncation, CJK, markdown", icon: "type", group: "Primitives", render: TextPage },
   { id: "media", title: "Media", detail: "Image, canvas, shader, video, web view", icon: "image", group: "Primitives", render: MediaPage },
+  { id: "progressive-blur", title: "Progressive Blur", detail: "Multi-layer backdrop blur with gradient masks — headers, docks and edge ramps", icon: "wind", group: "Primitives", render: ProgressiveBlurPage },
   { id: "platform", title: "Platform Matrix", detail: "Where the material is real, approximated or missing", icon: "globe", group: "Reference", render: PlatformPage },
   { id: "coverage", title: "Coverage", detail: "Every nsh/base component and where it is shown", icon: "list-todo", group: "Reference", render: CoveragePage },
   { id: "center-store", title: "Center · Store", detail: "The real product screen: grid, filters, cards, status", icon: "blocks", group: "Center", render: StorePage },
