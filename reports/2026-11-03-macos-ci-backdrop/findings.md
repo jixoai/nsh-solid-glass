@@ -132,3 +132,23 @@ runtime: `/tmp/nsh-mask-ev/{cap2.sh,perf2.sh,scroll.swift,ci/patched}`.
 ### Process hygiene
 
 Every host this task started ran on its **own dev port (8791)** so it never replaced a sibling NSH session, and each was killed by pid at the end of its capture/perf run (the helper `kill`s only the process it spawned; nothing is `pkill`ed by name). Verified after: no `nsh-macos-host` on port 8791 remains. The pre-existing instance on the shared port 8790 (and the web host on 8792) were left running, except that the very first exploratory launch briefly took the shared 8790 session before the port flag was used — noted for honesty. `~/.nsh` was not modified; nothing was pushed.
+
+
+---
+
+## Update (2026-11-04): a masked backdrop blur must not use a layer mask
+
+The Core Image backdrop above still showed **no visible ramp** on the
+Progressive Blur page: every slice carries `maskImage`, and nsh draws that as a
+`layer.mask` — which switches Core Animation's backdrop capture off entirely
+(measured: a view-backed layer with `backgroundFilters` blurs; the same layer
+under a `layer.mask`, or with the mask on itself, does not). The system
+material had hidden this in the "before" build: NSVisualEffectView reads the
+window backdrop, so it blurred through the mask.
+
+The fork now draws a masked backdrop as **`CIMaskedVariableBlur`** with the
+mask gradient rasterised into a window-sized bitmap (luminance = CSS alpha),
+and no layer mask (`0002-macos-draw-a-masked-backdropFilter-with-CIMaskedVari.patch`).
+The ramp draws on macOS: in the live demo the first row under the header edge
+is unreadable and sharpens downward. Linear masks only; a radial mask (the
+vignette control) keeps a plain blur.

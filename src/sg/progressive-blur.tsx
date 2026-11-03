@@ -9,14 +9,14 @@
 // strong edge and gone a band or two in, while the weakest slice still reaches
 // across the whole region; summed, they ramp the blur instead of stepping it.
 //
-// Two renderings, because the backends differ:
-//   * "mask" — the canonical web/iOS one: every slice is the full region and a
-//     `maskImage` gradient fades its blur in.
-//   * "band" — the fallback where a backend ignores `maskImage` (AppKit on
-//     macOS, see reports/2026-11-03-progressive-blur): each slice is a band
-//     anchored at the strong edge, shorter the stronger it is, so the overlap
-//     itself ramps the blur. The mask is still emitted — the web draws it, the
-//     native side ignores it, so the same code degrades gracefully.
+// Two renderings, because backends differ:
+//   * "mask" — the canonical one: every slice is the full region and a
+//     `maskImage` gradient fades its blur in (web CSS; AppKit through a Core
+//     Image masked blur in the fork, see reports/2026-11-03-macos-ci-backdrop).
+//   * "band" — the seam-showing fallback for a backend that ignores
+//     `maskImage`: each slice is a band anchored at the strong edge, shorter
+//     the stronger it is, so the overlap itself ramps the blur. The mask is
+//     still emitted, so the same code degrades gracefully.
 //
 // Reactivity note: the component runs once, like any other, so everything that
 // can change — the slice list, the direction, the mode — arrives as an

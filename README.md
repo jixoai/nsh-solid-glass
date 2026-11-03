@@ -64,7 +64,7 @@ Target platforms are **macOS, Windows and web** only. iOS, Android, Linux/GTK an
 
 | Target | Backdrop blur | Verdict |
 | --- | --- | --- |
-| macOS 14+ | stock: one system material — radius not honoured, `maskImage` not drawn, panes tinted. **Fork-patched** (`research/macos-mask-image`, `research/macos-ci-backdrop`): backdrop drawn with Core Image (`backgroundFilters` + `CIGaussianBlur`/`CIColorControls`) — transparent like web, radius and masks honoured, tint gone; 8–12 stacked masked slices at 59–60 fps. | ship with the fork patches |
+| macOS 14+ | stock: one system material — radius not honoured, `maskImage` not drawn, panes tinted. **Fork-patched** (`research/macos-mask-image`, `research/macos-ci-backdrop`): backdrop drawn with Core Image (`backgroundFilters` + `CIGaussianBlur`/`CIColorControls`, and `CIMaskedVariableBlur` when a mask is present) — transparent like web, radius and masks honoured, tint gone; 8–12 stacked masked slices at 59–60 fps. | ship with the fork patches |
 | Web | CSS `backdrop-filter` (closest to source) | ship |
 | Windows 10 1809+ | every filter including backdrop | ship |
 | iOS 15+ | system material; Liquid Glass on 26 | ship |

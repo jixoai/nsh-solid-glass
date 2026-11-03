@@ -1,0 +1,236 @@
+From ce6a4f264b6e9cacd730f01df0ce8f774962a067 Mon Sep 17 00:00:00 2001
+From: Gaubee <GaubeeBangeel@Gmail.com>
+Date: Wed, 4 Nov 2026 05:10:28 +0800
+Subject: [PATCH 2/2] macos: draw a masked backdropFilter with
+ CIMaskedVariableBlur (a layer mask kills the backdrop capture)
+
+---
+ crates/nsh-platform-macos/src/visual.rs | 169 ++++++++++++++++++++++--
+ 1 file changed, 157 insertions(+), 12 deletions(-)
+
+diff --git a/crates/nsh-platform-macos/src/visual.rs b/crates/nsh-platform-macos/src/visual.rs
+index 438b768..315af4e 100644
+--- a/crates/nsh-platform-macos/src/visual.rs
++++ b/crates/nsh-platform-macos/src/visual.rs
+@@ -35,8 +35,13 @@ use objc2_app_kit::{
+     NSUserInterfaceItemIdentification as _, NSView, NSVisualEffectBlendingMode,
+     NSVisualEffectMaterial, NSVisualEffectState, NSVisualEffectView, NSWindowOrderingMode,
+ };
+-use objc2_core_foundation::{CFRetained, CGFloat, CGPoint, CGRect, CGSize};
+-use objc2_core_graphics::CGMutablePath;
++use objc2_core_foundation::{CFArray, CFRetained, CGFloat, CGPoint, CGRect, CGSize};
++use objc2_core_graphics::{
++    CGBitmapContextCreate, CGBitmapContextCreateImage, CGColorSpaceCreateWithName,
++    CGContextDrawLinearGradient, CGContextFillRect, CGContextSetRGBFillColor,
++    CGGradientCreateWithColors, CGGradientDrawingOptions, CGImageAlphaInfo, CGMutablePath,
++    kCGColorSpaceSRGB,
++};
+ use objc2_foundation::{NSArray, NSNumber, ns_string};
+ use objc2_quartz_core::{
+     CAGradientLayer, CALayer, CAShapeLayer, kCAFillRuleEvenOdd, kCAGradientLayerAxial,
+@@ -148,21 +153,42 @@ fn ci_class() -> Option<&'static AnyClass> {
+     AnyClass::get(c"CIFilter")
+ }
+ 
+-/// The Core Image filters of `spec` for `backgroundFilters`: a
+-/// `CIGaussianBlur` for the blur, a `CIColorControls` for saturation and
+-/// contrast (both leave alpha alone). `scale` is the backing scale: Core
+-/// Image radius is in device pixels, CSS `blur()` is in points.
+-fn ci_filters(spec: BackdropSpec, scale: f32) -> Option<Retained<NSArray>> {
++/// The Core Image filters of `spec` for `backgroundFilters`: a blur, a
++/// `CIColorControls` for saturation and contrast (both leave alpha alone).
++/// `scale` is the backing scale: Core Image radius is in device pixels, CSS
++/// `blur()` is in points. With a `mask` the blur is a `CIMaskedVariableBlur`
++/// whose radius follows the mask's luminance — a progressive blur without a
++/// layer mask, which a backdrop filter cannot survive.
++fn ci_filters(
++    spec: BackdropSpec,
++    scale: f32,
++    mask: Option<&AnyObject>,
++) -> Option<Retained<NSArray>> {
+     let class = ci_class()?;
+     let mut filters: Vec<Retained<AnyObject>> = Vec::new();
+     if spec.blur > 0.0 {
+         // SAFETY: CIFilter's documented factory and key-value setter, on the
+         // main thread.
+-        let f: Option<Retained<AnyObject>> =
+-            unsafe { msg_send![class, filterWithName: ns_string!("CIGaussianBlur")] };
++        let mut masked = mask.is_some();
++        let mut f: Option<Retained<AnyObject>> = if masked {
++            unsafe { msg_send![class, filterWithName: ns_string!("CIMaskedVariableBlur")] }
++        } else {
++            unsafe { msg_send![class, filterWithName: ns_string!("CIGaussianBlur")] }
++        };
++        if masked && f.is_none() {
++            // A system without the masked filter: an unmasked blur still beats
++            // a sharp pane.
++            masked = false;
++            f = unsafe { msg_send![class, filterWithName: ns_string!("CIGaussianBlur")] };
++        }
+         if let Some(f) = f {
+             let r = NSNumber::new_f64((spec.blur * scale) as f64);
+             let _: () = unsafe { msg_send![&*f, setValue: &*r, forKey: ns_string!("inputRadius")] };
++            if masked && let Some(mask) = mask {
++                // SAFETY: `inputMask` takes the mask image, a CIImage.
++                let _: () =
++                    unsafe { msg_send![&*f, setValue: mask, forKey: ns_string!("inputMask")] };
++            }
+             filters.push(f);
+         }
+     }
+@@ -183,6 +209,100 @@ fn ci_filters(spec: BackdropSpec, scale: f32) -> Option<Retained<NSArray>> {
+     (!filters.is_empty()).then(|| NSArray::from_retained_slice(&filters))
+ }
+ 
++/// The mask of a masked backdrop blur: the linear mask gradient drawn in the
++/// window's content space (the space a backdrop filter's mask is read in) as
++/// luminance — Core Image keys blur off luminance, a CSS mask is an alpha
++/// ramp. A layer mask would switch the backdrop capture off, so a masked
++/// backdrop blur cannot use `layer.mask`. Radial masks (the vignette) keep a
++/// plain blur; the header and dock ramps are linear.
++fn ci_mask_image(view: &NshView, gradient: &Gradient) -> Option<Retained<AnyObject>> {
++    if matches!(gradient.kind, GradientKind::Radial { .. }) {
++        return None;
++    }
++    let ns = view.ns();
++    let content = ns.window()?.contentView()?;
++    let size = content.bounds().size;
++    let (w, h) = (
++        size.width.round().max(1.0) as usize,
++        size.height.round().max(1.0) as usize,
++    );
++    // SAFETY: an sRGB space, and a bitmap context of `w` × `h` with four
++    // 8-bit channels.
++    let space = unsafe { CGColorSpaceCreateWithName(Some(kCGColorSpaceSRGB)) }?;
++    let ctx = unsafe {
++        CGBitmapContextCreate(
++            std::ptr::null_mut(),
++            w,
++            h,
++            8,
++            0,
++            Some(&space),
++            CGImageAlphaInfo::PremultipliedLast.0,
++        )
++    }?;
++    // Black behind: luminance is what the blur reads.
++    unsafe {
++        CGContextSetRGBFillColor(Some(&ctx), 0.0, 0.0, 0.0, 1.0);
++        CGContextFillRect(
++            Some(&ctx),
++            CGRect::new(CGPoint::ZERO, CGSize::new(w as f64, h as f64)),
++        );
++    }
++    let rect = ns.convertRect_toView(ns.bounds(), None);
++    let (rw, rh) = (rect.size.width, rect.size.height);
++    if rw <= 0.0 || rh <= 0.0 {
++        return None;
++    }
++    // The gradient line, as `shape_gradient_geometry` draws it: through the
++    // centre at the CSS angle, long enough that the corners get the ends.
++    let box_size = nsh_core::Size::new(Points(rw as f32), Points(rh as f32));
++    let angle = gradient
++        .kind
++        .linear_angle(box_size)
++        .unwrap_or(nsh_core::geometry::deg(180.0));
++    let (s, c) = (angle.0 as f64).sin_cos();
++    let len = (rw * s).abs() + (rh * c).abs();
++    let (dx, dy) = (s * len / 2.0, -c * len / 2.0);
++    let (cx, cy) = (rect.origin.x + rw / 2.0, rect.origin.y + rh / 2.0);
++    // Stops as grey by alpha: a CSS mask is an alpha ramp, Core Image a
++    // luminance mask.
++    let stops = gradient.unrolled_stops(box_size, nsh_core::geometry::Percentage(1.0));
++    let colors: Vec<CFRetained<objc2_core_graphics::CGColor>> = stops
++        .iter()
++        .map(|(color, _)| {
++            let (_, _, _, a) = color.to_f64();
++            objc2_core_graphics::CGColor::new_srgb(a, a, a, 1.0)
++        })
++        .collect();
++    let locations: Vec<CGFloat> = stops.iter().map(|(_, p)| p.0 as f64).collect();
++    if colors.len() < 2 || colors.len() != locations.len() {
++        return None;
++    }
++    let colors = CFArray::from_retained_objects(&colors);
++    // SAFETY: CGGradientCreateWithColors takes a CFArrayRef; the element type
++    // is only an objc2 convenience.
++    let colors: &CFArray =
++        unsafe { &*(&*colors as *const CFArray<objc2_core_graphics::CGColor> as *const CFArray) };
++    // SAFETY: a gradient over the sRGB colors, drawn along the line through
++    // the box; before and after the ends take the end colors, as CSS does.
++    let grad = unsafe { CGGradientCreateWithColors(Some(&space), Some(colors), locations.as_ptr()) }?;
++    unsafe {
++        CGContextDrawLinearGradient(
++            Some(&ctx),
++            Some(&grad),
++            CGPoint::new(cx - dx, cy - dy),
++            CGPoint::new(cx + dx, cy + dy),
++            CGGradientDrawingOptions::DrawsBeforeStartLocation
++                | CGGradientDrawingOptions::DrawsAfterEndLocation,
++        )
++    };
++    let image = unsafe { CGBitmapContextCreateImage(Some(&ctx)) }?;
++    // SAFETY: CF objects are Objective-C objects; CIImage takes the CGImage.
++    let image: Retained<AnyObject> =
++        unsafe { Retained::from_raw(CFRetained::into_raw(image).as_ptr().cast()).expect("image") };
++    unsafe { msg_send![AnyClass::get(c"CIImage")?, imageWithCGImage: &*image] }
++}
++
+ /// The backing scale of `view` (Core Image radii are in device pixels).
+ fn backing_scale(view: &NshView) -> f32 {
+     view.ns()
+@@ -348,7 +468,7 @@ impl Visual {
+             radii,
+         );
+         // Last: the mask covers everything above, the backdrop's view included.
+-        self.set_mask_image(layer, effects.map_or(&[][..], |e| &e.mask_images[..]), local);
++        self.set_mask_image(view, layer, effects.map_or(&[][..], |e| &e.mask_images[..]), local);
+     }
+ 
+     fn set_shadows(
+@@ -612,7 +732,32 @@ impl Visual {
+     ///
+     /// CSS composites several mask layers; this draws the topmost one, which
+     /// is what a fade along one edge needs.
+-    fn set_mask_image(&mut self, layer: &CALayer, masks: &[Gradient], local: CGRect) {
++    fn set_mask_image(
++        &mut self,
++        view: &NshView,
++        layer: &CALayer,
++        masks: &[Gradient],
++        local: CGRect,
++    ) {
++        // A Core Image backdrop cannot take a layer mask: a mask switches the
++        // backdrop capture off, blur and all. A masked backdrop blur becomes a
++        // `CIMaskedVariableBlur` instead, its gradient drawn in window space.
++        let ci = match self.backdrop.as_ref() {
++            Some(b) if b.spec.kind == BackdropKind::Ci => Some((b.spec, b.view.layer())),
++            _ => None,
++        };
++        if let Some((spec, Some(backdrop))) = ci {
++            let mask = masks.first().and_then(|g| ci_mask_image(view, g));
++            if let Some(filters) = ci_filters(spec, backing_scale(view), mask.as_deref()) {
++                // SAFETY: an array of CIFilters, as `backgroundFilters` documents.
++                unsafe { backdrop.setBackgroundFilters(Some(&filters)) };
++            }
++            if self.mask_image.take().is_some() {
++                // SAFETY: clearing a mask this path no longer draws.
++                unsafe { layer.setMask(None) };
++            }
++            return;
++        }
+         let Some(mask) = masks.first() else {
+             if self.mask_image.take().is_some() {
+                 // SAFETY: clearing the mask.
+@@ -666,7 +811,7 @@ impl Visual {
+                     v.setWantsLayer(true);
+                     v.setLayerUsesCoreImageFilters(true);
+                     if let Some(layer) = v.layer()
+-                        && let Some(fs) = ci_filters(spec, backing_scale(view))
++                        && let Some(fs) = ci_filters(spec, backing_scale(view), None)
+                     {
+                         // SAFETY: an array of CIFilters, as `backgroundFilters` documents.
+                         unsafe { layer.setBackgroundFilters(Some(&fs)) };
+-- 
+2.54.0 (Apple Git-157)
+
