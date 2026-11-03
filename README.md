@@ -35,7 +35,8 @@ The cost is not the theme. A 4,600-line demo page tree needs roughly 120 lines o
 - `src/sg/materials.ts` — the material recipe as native style functions: panel, card, popover, control, field, primary, ink, well, knob, selected, hover, badge.
 - `src/sg/ui.tsx` — primitives built from those materials (Pane, Panel, Btn, Chip, Field, Demo, Row, …).
 - `src/shell/` — the app shell: glass rail, glass header, one scroll surface, live appearance toggle.
-- `src/pages/` — a gallery of live specimens for every `nsh/base` component the installed runtime exports, plus four Center screens.
+- `src/pages/` — a gallery of live specimens for every `nsh/base` component the installed runtime exports, four Center screens, and a **Progressive Blur** page (multi-layer masked backdrop ramps with web/macOS findings).
+- `research/` — the corner-shape probe and its fork patch, preserved for follow-up.
 - `openspec/` — proposal, design, tasks and spec for this demo.
 
 ## Run

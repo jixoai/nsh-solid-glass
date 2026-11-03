@@ -1,0 +1,200 @@
+From 4ef1bd30ca4cd3977860722310eff6bc14555f10 Mon Sep 17 00:00:00 2001
+From: Gaubee <GaubeeBangeel@Gmail.com>
+Date: Tue, 3 Nov 2026 22:22:07 +0800
+Subject: [PATCH] core, web, macos: Add the `cornerShape` style key (CSS
+ `corner-shape`, Borders 4)
+
+Adds a `cornerShape` style key (round | squircle | square | bevel |
+scoop | notch), parsed like `borderCurve`. `squircle` routes through the
+existing continuous-corner path (Apple's continuous curve on macOS;
+Figma's 60% smoothing where `nsh_core::shape` builds the corners), and
+the web encoder emits CSS `corner-shape` where the browser has it.
+`bevel` / `scoop` / `notch` / `square` have no native geometry yet and
+fall back to the circular corner. Prototype only.
+---
+ crates/nsh-core/src/lib.rs               |  2 +-
+ crates/nsh-core/src/style.rs             | 55 +++++++++++++++++++++++-
+ crates/nsh-platform-macos/src/decor.rs   |  2 +
+ crates/nsh-platform-web/src/encode.rs    |  7 +++
+ crates/nsh-platform-windows/src/decor.rs |  6 ++-
+ 5 files changed, 68 insertions(+), 4 deletions(-)
+
+diff --git a/crates/nsh-core/src/lib.rs b/crates/nsh-core/src/lib.rs
+index 80a4bdc..36f0cdf 100644
+--- a/crates/nsh-core/src/lib.rs
++++ b/crates/nsh-core/src/lib.rs
+@@ -102,7 +102,7 @@ pub use crate::{
+         PanActivation, PointerEvents, Ripple, ViewProps,
+     },
+     style::{
+-        BorderStyle, Borders, Color, CornerRadii, DecorationStyle, EllipsizeMode, EnvVar,
++        BorderStyle, Borders, Color, CornerRadii, CornerShape, DecorationStyle, EllipsizeMode, EnvVar,
+         FamilyName, FontFamily, FontVariant, GridTemplateValue, LineHeight, ObjectPosition,
+         PaintStyle, PositionAxis, PropertyValue, Style, StyleDecl, StyleError, StyleKey,
+         StylePatch, StyleValue, SvgPaint, TextAlign, TextDecoration, TextShadow, TextStyle,
+diff --git a/crates/nsh-core/src/style.rs b/crates/nsh-core/src/style.rs
+index 7a02f71..fb30fa5 100644
+--- a/crates/nsh-core/src/style.rs
++++ b/crates/nsh-core/src/style.rs
+@@ -493,6 +493,40 @@ impl Default for Borders {
+     }
+ }
+ 
++/// The shape of a box's corners within their radius (`cornerShape`, CSS
++/// Borders 4's `corner-shape`). Radius decides *how much* of each corner is
++/// cut away; the shape decides *how*. [`CornerShape::Round`] is the default.
++#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
++pub enum CornerShape {
++    /// A quarter circle (ellipse with unequal radii): CSS's `round`.
++    #[default]
++    Round,
++    /// A superellipse-ish "squircle", the iOS-icon family: CSS's `squircle`.
++    Squircle,
++    /// Square corners: the radius is removed: CSS's `square`.
++    Square,
++    /// A straight chamfer between the radius' two ends: CSS's `bevel`.
++    Bevel,
++    /// A concave (inward) corner: CSS's `scoop`.
++    Scoop,
++    /// A sharp inward notch: CSS's `notch`.
++    Notch,
++}
++
++impl CornerShape {
++    /// The CSS `corner-shape` keyword this shape is.
++    pub fn css(self) -> &'static str {
++        match self {
++            CornerShape::Round => "round",
++            CornerShape::Squircle => "squircle",
++            CornerShape::Square => "square",
++            CornerShape::Bevel => "bevel",
++            CornerShape::Scoop => "scoop",
++            CornerShape::Notch => "notch",
++        }
++    }
++}
++
+ /// Visual (non-layout) properties of a native view.
+ #[derive(Debug, Clone, PartialEq)]
+ pub struct ViewStyle {
+@@ -504,6 +538,8 @@ pub struct ViewStyle {
+     pub corner_radius: Corners<Option<Points>>,
+     /// `borderCurve: "continuous"`.
+     pub continuous_corners: bool,
++    /// `cornerShape` (CSS's `corner-shape`).
++    pub corner_shape: CornerShape,
+     /// Borders (their widths also affect layout).
+     pub borders: Borders,
+     /// Opacity in `0.0..=1.0`.
+@@ -826,7 +862,10 @@ impl ViewStyle {
+             .corner_radius
+             .map(|r| r.unwrap_or(self.border_radius).max(Points::ZERO));
+         CornerRadii {
+-            continuous: self.continuous_corners,
++            // `squircle` is drawn with the continuous-corner path: Apple's
++            // own continuous curve on macOS, Figma's 60% smoothing on the
++            // platforms whose corners `nsh_core::shape` builds.
++            continuous: self.continuous_corners || matches!(self.corner_shape, CornerShape::Squircle),
+             ..CornerRadii::circular(radii)
+         }
+     }
+@@ -844,6 +883,7 @@ impl Default for ViewStyle {
+                 bottom_left: None,
+             },
+             continuous_corners: false,
++            corner_shape: CornerShape::Round,
+             borders: Borders::NONE,
+             opacity: 1.0,
+             overflow_hidden: false,
+@@ -1643,6 +1683,7 @@ style_keys! {
+     BorderLeftColor = "borderLeftColor": View "ColorValue",
+     BorderStyle = "borderStyle": View "\"solid\" | \"dashed\" | \"dotted\" | \"none\" | \"hidden\"" "`none` and `hidden`: no border whatever the widths (they take no space).",
+     BorderCurve = "borderCurve": View "\"circular\" | \"continuous\"" "`continuous`: corners whose curvature eases into the edges (iOS app icons).",
++    CornerShape = "cornerShape": View "\"round\" | \"squircle\" | \"square\" | \"bevel\" | \"scoop\" | \"notch\"" "CSS Borders 4's `corner-shape`: the shape of a box's corners within their radius (the radius still says how much is cut away). `round` is the default; `squircle` is the superellipse-ish iOS-icon corner; `bevel` chamfers, `scoop` and `notch` turn the corner concave, `square` removes it. Where a platform cannot draw a shape it draws the circular corner (also what Safari and Firefox do today).",
+     TintColor = "tintColor": Image "ColorValue" "Recolors a template image.",
+     ObjectFit = "objectFit": View "\"fill\" | \"contain\" | \"cover\" | \"none\" | \"scale-down\"" "CSS's `object-fit`: how an image or a video fits its box. Images cover it by default, videos are contained in it.",
+     ObjectPosition = "objectPosition": Image "string" "Where the image sits in its box once `objectFit` has sized it, as CSS's `object-position`: keywords, percentages and lengths (`\"top\"`, `\"left bottom\"`, `\"25% 75%\"`, `\"right 10px bottom 20%\"`). A covering image is cropped around it. Default the center.",
+@@ -1791,6 +1832,8 @@ pub enum PropertyValue {
+     /// `borderStyle`, `outlineStyle`: the style and whether it hides the
+     /// line (`none`).
+     BorderStyle(BorderStyle, bool),
++    /// `cornerShape` (CSS's `corner-shape`).
++    CornerShape(CornerShape),
+     /// `objectFit` (`None`: the element's default).
+     ObjectFit(Option<crate::ResizeMode>),
+     /// `objectPosition`.
+@@ -2907,6 +2950,15 @@ impl StyleKey {
+                 Some("continuous") => true,
+                 Some(_) => return Err(StyleError::InvalidValue),
+             }),
++            K::CornerShape => PropertyValue::CornerShape(match keyword(value)? {
++                None | Some("round") => CornerShape::Round,
++                Some("squircle") => CornerShape::Squircle,
++                Some("square") => CornerShape::Square,
++                Some("bevel") => CornerShape::Bevel,
++                Some("scoop") => CornerShape::Scoop,
++                Some("notch") => CornerShape::Notch,
++                Some(_) => return Err(StyleError::InvalidValue),
++            }),
+             K::BackfaceVisibility | K::Overflow => PropertyValue::Bool(match keyword(value)? {
+                 None | Some("visible") => false,
+                 Some("hidden") => true,
+@@ -3649,6 +3701,7 @@ impl Style {
+                 }
+             }
+             (K::BorderCurve, V::Bool(v)) => self.view.continuous_corners = *v,
++            (K::CornerShape, V::CornerShape(v)) => self.view.corner_shape = *v,
+             (K::TintColor, V::Color(c)) => self.view.tint_color = *c,
+             (K::ObjectFit, V::ObjectFit(v)) => self.pending.object_fit = *v,
+             (K::ObjectPosition, V::ObjectPosition(v)) => self.view.object_position = *v,
+diff --git a/crates/nsh-platform-macos/src/decor.rs b/crates/nsh-platform-macos/src/decor.rs
+index 79ad579..1501064 100644
+--- a/crates/nsh-platform-macos/src/decor.rs
++++ b/crates/nsh-platform-macos/src/decor.rs
+@@ -412,6 +412,8 @@ impl Decor {
+         // Continuous corners need about 1.53 times their radius of straight
+         // edge; past that Core Animation draws them with stray edges (in
+         // process renderings): a circle or a pill is circular anyway.
++        // `borderCurve: "continuous"` or `cornerShape: "squircle"` (both
++        // reach here as `radii().continuous`): Apple's continuous curve.
+         let continuous = raw.continuous && (r as f32) * 1.528 <= half;
+         set_corners(layer, r, continuous);
+ 
+diff --git a/crates/nsh-platform-web/src/encode.rs b/crates/nsh-platform-web/src/encode.rs
+index 7fbbec4..a7e0bd8 100644
+--- a/crates/nsh-platform-web/src/encode.rs
++++ b/crates/nsh-platform-web/src/encode.rs
+@@ -460,6 +460,13 @@ pub(crate) fn view_css(s: &ViewStyle) -> (String, Option<String>) {
+         String::new()
+     };
+     css.push_str(&radius);
++    if s.corner_shape != nsh_core::CornerShape::Round {
++        // CSS Borders 4 (`corner-shape`): Chrome 139+ and Edge draw it. A
++        // browser without it parses nothing and keeps the `border-radius`
++        // corner (`round`) — the documented fallback; a true squircle there
++        // would need a superellipse mask, which this does not draw yet.
++        let _ = write!(css, "corner-shape:{};", s.corner_shape.css());
++    }
+     if s.animation.is_some() {
+         // Keyframes multiply the view's opacity (`--nsh-ko`, `nsh.js`).
+         let _ = write!(css, "opacity:calc({}*var(--nsh-ko));", s.opacity);
+diff --git a/crates/nsh-platform-windows/src/decor.rs b/crates/nsh-platform-windows/src/decor.rs
+index c59a851..87c9003 100644
+--- a/crates/nsh-platform-windows/src/decor.rs
++++ b/crates/nsh-platform-windows/src/decor.rs
+@@ -17,8 +17,10 @@
+ //! drawn offscreen (filtered or 3D-transformed) the blend is normal and the
+ //! backdrop unfiltered.
+ //!
+-//! `borderCurve: "continuous"` draws circular corners, matching the clip of
+-//! the children. Android's `elevation` is Android only.
++//! `borderCurve: "continuous"` and `cornerShape: "squircle"` draw circular
++//! corners, matching the clip of the children (`render::rounded_geometry`
++//! builds quarter-arc corners only; a superellipse needs its own path).
++//! Android's `elevation` is Android only.
+ 
+ mod cache;
+ mod gradient;
+-- 
+2.54.0 (Apple Git-157)
+
