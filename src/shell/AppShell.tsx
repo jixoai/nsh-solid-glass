@@ -1,6 +1,6 @@
 import { type JSX, Scroll, setColorScheme, colorScheme, signal, Text, token, View } from "nsh";
 import { Icon, type IconName } from "../sg/Icon";
-import { Btn, Chip, control, Kbd } from "../sg/ui";
+import { Btn, Chip, Kbd } from "../sg/ui";
 import { R } from "../sg/materials";
 import { nav } from "../pages/registry";
 

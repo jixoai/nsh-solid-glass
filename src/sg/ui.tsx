@@ -26,6 +26,7 @@ export function PopoverPane(props: { children?: JSX.Element; style?: object }) {
 export function Btn(props: {
   label?: string;
   icon?: IconName;
+  accessibilityLabel?: string;
   kind?: "primary" | "secondary" | "ghost" | "outline";
   size?: "sm" | "md";
   disabled?: boolean;
@@ -43,7 +44,7 @@ export function Btn(props: {
       disabled={props.disabled}
       selected={props.selected}
       onPress={props.onPress}
-      accessibilityLabel={props.label}
+      accessibilityLabel={props.accessibilityLabel ?? props.label}
       class={kind === "ghost" ? "hover:bg-hover active:opacity-60 disabled:opacity-40" : "active:opacity-75 disabled:opacity-40"}
       style={[
         kind === "primary" ? primary() : kind === "secondary" ? control() : kind === "outline" ? { borderRadius: R.control, boxShadow: `inset 0 0 0 1px ${token("border")}` } : { borderRadius: R.control },

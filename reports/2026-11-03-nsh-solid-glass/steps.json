@@ -2,7 +2,7 @@
   "title": "Solid Glass × NSH 移植可行性验收",
   "brand": "FDE2E™ · NSH Solid Glass 研究 DEMO",
   "subtitle": "把一个 shadcn/ui 的 CSS 主题移植到原生渲染框架，并复刻 Center 的四张真实界面",
-  "meta": "2026-11-03 · nsh 0.3.0 (main 4e95ae5) · macOS AppKit + web (WASM) · 16 页 · 92 个组件条目",
+  "meta": "2026-11-03 · nsh 0.3.0 (main 4e95ae5) · macOS AppKit + web (WASM) · 16 页 · 88 个组件条目",
   "thesis": "结论：Solid Glass 的材质可以在 NSH 原生渲染中复现。真正的成本不在主题，而在 headless 组件层与 Electron 壳能力的重建；Linux/GPUI 需要一套无模糊的降级材质。",
   "env": [
     ["nsh", "0.3.0 · main 4e95ae5（源码构建，75 个 nsh/base 导出）"],
@@ -137,7 +137,7 @@
           "id": "S12",
           "intent": "确认组件覆盖不是抽样：列出每个 nsh/base 部件以及展示它的页面。",
           "expect": "每个视觉组件都有 live 页面；NavStack/NavPage/List/Overlay 这类壳层原语单独说明。",
-          "assertion": "通过。92 个部件条目，按 Controls/Forms/Overlays/Navigation/Collections/Editors/Layout/Media/Primitives 分组；壳层原语单列，不冒充已展示。",
+          "assertion": "通过。88 个部件条目，按 Controls/Forms/Overlays/Navigation/Collections/Editors/Layout/Media/Primitives 分组；壳层原语单列，不冒充已展示。",
           "ok": true,
           "image": "img/mac-coverage.png",
           "imageMeta": "2880×1864 · macOS 原生"

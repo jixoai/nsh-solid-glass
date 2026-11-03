@@ -13,7 +13,7 @@ function Card(props: { item: ComponentItem; phase: Phase; progress: number; inst
   return (
     <Pane style={{ padding: 16, gap: 12, flexBasis: "48%", flexGrow: 1, minWidth: 340, opacity: item.online ? 1 : 0.55 }}>
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 11 }}>
-        <View style={{ width: 40, height: 40, borderRadius: R.control, alignItems: "center", justifyContent: "center", ...control() }}>
+        <View style={{ ...control(), width: 40, height: 40, alignItems: "center", justifyContent: "center" }}>
           <Icon name={item.icon} size={19} tint={token("foreground")} />
         </View>
         <View style={{ flex: 1, gap: 3 }}>

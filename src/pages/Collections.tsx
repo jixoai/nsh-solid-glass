@@ -541,12 +541,12 @@ export function CollectionsPage() {
               columns={tableColumns}
               data={sortedRows()}
               sort={sort()}
-              onSortChange={(next) => {
+              onSortChange={({ sort: next }) => {
                 sort.set(next);
                 selection.set(null);
               }}
               selection={selection()}
-              onSelectionChange={(next) => selection.set(next)}
+              onSelectionChange={({ selection: next }) => selection.set(next)}
               rowHeight={36}
               headerHeight={34}
               fontSize={12.5}

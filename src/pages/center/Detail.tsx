@@ -44,7 +44,7 @@ export function DetailPage() {
         <View style={{ flex: 1, gap: 14 }}>
           <Pane style={{ padding: 20, gap: 14 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-              <View style={{ width: 62, height: 62, borderRadius: 16, alignItems: "center", justifyContent: "center", ...control() }}>
+              <View style={{ ...control(), width: 62, height: 62, borderRadius: 16, alignItems: "center", justifyContent: "center" }}>
                 <Icon name={item.icon} size={28} tint={token("foreground")} />
               </View>
               <View style={{ flex: 1, gap: 4 }}>

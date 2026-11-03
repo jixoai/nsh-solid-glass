@@ -149,7 +149,7 @@ export function EditorsPage() {
             >
               <Editor
                 value={json()}
-                onChange={(value) => json.set(value)}
+                onChange={({ value }) => json.set(value)}
                 language="json"
                 lineNumbers
                 fontSize={12.5}
@@ -212,7 +212,7 @@ export function EditorsPage() {
               fontSize={12.5}
               lineHeight={21}
               style={{ height: 300 }}
-              onChange={(change) => {
+              onChange={({ change }) => {
                 oldText.set(change.oldValue);
                 newText.set(change.newValue);
               }}

@@ -31,7 +31,7 @@ footer{text-align:center;color:var(--sub);font-size:12px;margin-top:60px}
 <div class="brand">FDE2E™ · NSH Solid Glass 研究 DEMO</div>
 <h1>Solid Glass × NSH 移植可行性验收</h1>
 <div class="meta">把一个 shadcn/ui 的 CSS 主题移植到原生渲染框架，并复刻 Center 的四张真实界面</div>
-<div class="meta">2026-11-03 · nsh 0.3.0 (main 4e95ae5) · macOS AppKit + web (WASM) · 16 页 · 92 个组件条目</div>
+<div class="meta">2026-11-03 · nsh 0.3.0 (main 4e95ae5) · macOS AppKit + web (WASM) · 16 页 · 88 个组件条目</div>
 <div class="thesis">结论：Solid Glass 的材质可以在 NSH 原生渲染中复现。真正的成本不在主题，而在 headless 组件层与 Electron 壳能力的重建；Linux/GPUI 需要一套无模糊的降级材质。</div>
 <div class="summary"><div><b>16</b><span>断言 PASS</span></div><div><b>0</b><span>断言 FAIL</span></div><div><b>16</b><span>步骤</span></div></div>
 <table><tbody><tr><th>nsh</th><td>0.3.0 · main 4e95ae5（源码构建，75 个 nsh/base 导出）</td></tr><tr><th>目标</th><td>macOS 14+ AppKit 原生；web WASM</td></tr><tr><th>主题源</th><td>deeplethe/solid-glass @ 6e8903e（MIT），tokens 逐项转写，未引入任何 CSS</td></tr><tr><th>渲染</th><td>全部为 nsh 原生视图；既有 hover/press/selection，也有真实 backdrop blur</td></tr><tr><th>状态</th><td>16 个页面全部通过 nsh build；macOS 与 web 双端截图</td></tr></tbody></table>
@@ -116,7 +116,7 @@ footer{text-align:center;color:var(--sub);font-size:12px;margin-top:60px}
 <figure class="step ok">
 <figcaption><span class="sid">S12</span> <span class="pill pill-ok">PASS</span> 确认组件覆盖不是抽样：列出每个 nsh/base 部件以及展示它的页面。</figcaption>
 <div class="expect"><b>预期</b> 每个视觉组件都有 live 页面；NavStack/NavPage/List/Overlay 这类壳层原语单独说明。</div>
-<div class="assert assert-ok"><b>断言</b> 通过。92 个部件条目，按 Controls/Forms/Overlays/Navigation/Collections/Editors/Layout/Media/Primitives 分组；壳层原语单列，不冒充已展示。</div>
+<div class="assert assert-ok"><b>断言</b> 通过。88 个部件条目，按 Controls/Forms/Overlays/Navigation/Collections/Editors/Layout/Media/Primitives 分组；壳层原语单列，不冒充已展示。</div>
 <img src="img/mac-coverage.png" alt="S12 截图" loading="lazy">
 <div class="imgmeta">2880×1864 · macOS 原生</div>
 </figure>

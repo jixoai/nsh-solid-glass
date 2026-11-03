@@ -9,7 +9,7 @@ The question: can the material survive outside a browser engine, and what does i
 - **Live demo** (pre-delivery): <https://alpha-nsh-solid-glass.fde2e.com/>
 - **Acceptance report** (16 steps, screenshots): <https://alpha-nsh-solid-glass.fde2e.com/report.html>
 
-16 pages, 92 component entries, 75 `nsh/base` exports, one theme.
+16 pages, 88 component entries, 75 `nsh/base` exports, one theme.
 
 ## Verdict
 
