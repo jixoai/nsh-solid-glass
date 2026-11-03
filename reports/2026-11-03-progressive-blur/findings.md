@@ -1,5 +1,7 @@
 # Progressive blur on NSH — findings
 
+> **Update (same day):** the macOS maskImage gap documented here was subsequently patched (25 lines, mirroring iOS) and a one-pass `CALayer.backgroundFilters` + `CIMaskedVariableBlur` path was proven viable. See `reports/2026-11-03-macos-mask-image/findings.md`. The band fallback below is the stock-nsh fallback, not the recommended end state.
+
 **Date:** 2026-11-03
 **Runtime:** source-built NSH `nsh 0.3.0 (4e95ae5)` at `~/.nsh/bin/nsh` (→ `/tmp/nsh-probe/target/release/nsh`)
 **Repo:** `jixoai/nsh-solid-glass` (Solid Glass port)

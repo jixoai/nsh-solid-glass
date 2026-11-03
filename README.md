@@ -64,7 +64,7 @@ Target platforms are **macOS, Windows and web** only. iOS, Android, Linux/GTK an
 
 | Target | Backdrop blur | Verdict |
 | --- | --- | --- |
-| macOS 14+ | one system material; radius not honoured; `maskImage` not drawn (web/iOS only) | ship, with the two gaps documented |
+| macOS 14+ | one system material; radius not honoured; `maskImage` not drawn in stock nsh (a 25-line port from iOS fixes it). One-pass variable blur (`CALayer.backgroundFilters` + `CIMaskedVariableBlur` + `masksToBounds`) is proven viable. | ship; fork the 25-line mask port, evaluate the one-pass path |
 | Web | CSS `backdrop-filter` (closest to source) | ship |
 | Windows 10 1809+ | every filter including backdrop | ship |
 | iOS 15+ | system material; Liquid Glass on 26 | ship |
