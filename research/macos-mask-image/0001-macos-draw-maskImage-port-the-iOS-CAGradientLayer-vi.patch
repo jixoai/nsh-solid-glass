@@ -1,0 +1,72 @@
+From b0aceb01a458f7ec3ce6e0876ff5a0340f898d4f Mon Sep 17 00:00:00 2001
+From: ZCode <zcode@local>
+Date: Tue, 3 Nov 2026 23:52:33 +0800
+Subject: [PATCH] macos: draw `maskImage` (port the iOS CAGradientLayer view
+ mask)
+
+The macOS backend never read `Effects::mask_images`, so `maskImage` was
+silently dropped: a masked backdrop stack (progressive blur, edge fades,
+spotlight reveals) collapsed to a single un-masked blur. Mirror the iOS
+approach (nsh-platform-ios/src/visual.rs:488): build a `CAGradientLayer`
+from the mask gradient and set it as the view layer's `mask`, last in
+`apply` so it covers the content, the background, the shadows and the
+backdrop view. Reuses the existing `shape_gradient` (linear/radial/conic).
+
+Prototype.
+---
+ crates/nsh-platform-macos/src/visual.rs | 25 +++++++++++++++++++++++++
+ 1 file changed, 25 insertions(+)
+
+diff --git a/crates/nsh-platform-macos/src/visual.rs b/crates/nsh-platform-macos/src/visual.rs
+index d6d3718..2434216 100644
+--- a/crates/nsh-platform-macos/src/visual.rs
++++ b/crates/nsh-platform-macos/src/visual.rs
+@@ -66,6 +66,8 @@ pub(crate) struct Visual {
+     outline: Option<Retained<CAShapeLayer>>,
+     veil: Option<Retained<CALayer>>,
+     backdrop: Option<Backdrop>,
++    /// `maskImage`'s layer, held so it is not rebuilt every frame.
++    mask_image: Option<Retained<CAGradientLayer>>,
+ }
+ 
+ /// A backdrop blur, a visual effect view that blurs what is behind it, or
+@@ -236,6 +238,8 @@ impl Visual {
+                 .sum::<f32>()
+         });
+         self.set_backdrop(view, blur, style.glass_effect, local, radii);
++        // Last: the mask covers everything above, the backdrop's view included.
++        self.set_mask_image(layer, effects.map_or(&[][..], |e| &e.mask_images[..]), local);
+     }
+ 
+     fn set_shadows(
+@@ -493,6 +497,27 @@ impl Visual {
+         mask.setPath(Some(&rounded(local, radii)));
+     }
+ 
++    /// `mask-image`: a gradient whose alpha decides how much of the view is
++    /// drawn. Set on the view's own layer, so it masks the content, the
++    /// background, the shadows and the backdrop's view alike.
++    ///
++    /// CSS composites several mask layers; this draws the topmost one, which
++    /// is what a fade along one edge needs.
++    fn set_mask_image(&mut self, layer: &CALayer, masks: &[Gradient], local: CGRect) {
++        let Some(mask) = masks.first() else {
++            if self.mask_image.take().is_some() {
++                // SAFETY: clearing the mask.
++                unsafe { layer.setMask(None) };
++            }
++            return;
++        };
++        let g = self.mask_image.get_or_insert_with(CAGradientLayer::new);
++        g.setFrame(local);
++        shape_gradient(g, mask, local.size);
++        // SAFETY: the layer owns the mask, which has no superlayer of its own.
++        unsafe { layer.setMask(Some(g)) };
++    }
++
+     /// `backdrop-filter: blur()`: a visual effect view below everything
+     /// the view draws (the view's background moves to a fill layer above
+     /// it: `decor`). AppKit chooses the blur, not `radius`. `glassEffect`
+-- 
+2.54.0 (Apple Git-157)
+
