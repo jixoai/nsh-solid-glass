@@ -8,7 +8,7 @@ const verdict = [
   ["Theme delivery", "Ports 1:1", "nsh reads shadcn's cssVars theme files directly, oklch, alpha and color-mix included."],
   ["Selector layer", "Rewrite", "solid-glass.css paints components through CSS selectors and @apply. nsh has no CSS import: the same rules become a component layer over nsh/base."],
   ["Component skin", "Work", "nsh/base is headless by design. Every control's look is app-owned, so the theme must be applied part by part."],
-  ["Backdrop blur", "Platform-bound", "Real on web, Windows, iOS and macOS (system material). Missing on Linux/GTK and GPUI."],
+  ["Backdrop blur", "Platform-bound", "Real and transparent on web, Windows and macOS (fork); a system material on iOS. Missing on Linux/GTK and GPUI."],
   ["Center shell APIs", "Separate track", "Tray, auto-launch, updater, deep links and IPC are not part of the style question; they need their own nsh capability audit."],
 ];
 
@@ -74,7 +74,7 @@ export function Overview() {
         <Pane style={{ flex: 1, padding: 20, gap: 12 }}>
           <Text style={{ fontSize: 16, fontWeight: "600", color: token("card-foreground") }}>A pane is a pane</Text>
           <Text style={{ fontSize: 13, lineHeight: 20, color: token("muted-foreground") }}>
-            Thinner than a card and a card is thinner than a popover; thicker is more opaque. The finish is only at the edge — the face stays a neutral grey and takes no colour from what is behind it.
+            Thinner than a card and a card is thinner than a popover; thicker is more opaque. The finish is only at the edge — the face is a translucent film: it softens what is behind it and lets its colour through.
           </Text>
           <View style={{ flexDirection: "row", gap: 8 }}>
             <Btn label="Primary action" kind="primary" icon="download" />
@@ -144,7 +144,7 @@ export function Overview() {
       <Section title="Platform matrix" detail="Where the glass is real; full matrix on the Platform page.">
         <Panel style={{ padding: 16, gap: 8 }}>
           <Each of={[
-            ["macOS 14+ (AppKit)", "Backdrop blur via system material; every shadow, gradient and filter. Blur radius is approximated."],
+            ["macOS 14+ (AppKit)", "Backdrop blur via Core Image (fork): transparent like web, radius honoured. Every shadow, gradient and filter."],
             ["Web", "CSS backdrop-filter and box-shadow: the closest to the original CSS theme."],
             ["Windows 10 1809+", "Every filter and backdrop blur; not inside a filtered/3D-transformed view."],
             ["iOS 15+", "System blur material; Liquid Glass available on iOS 26."],

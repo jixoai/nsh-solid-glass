@@ -3,7 +3,7 @@ import { Chip, Demo, Divider, Pane, Panel, Section } from "../sg/ui";
 import { ink } from "../sg/materials";
 
 const rows: [string, string, string, string][] = [
-  ["macOS 14+ (AppKit)", "Patchable", "A positive backdrop radius selects one system blur material (radius not honoured); maskImage is dropped in stock nsh. A 25-line port from iOS makes masks work, and a one-pass CIMaskedVariableBlur path is proven viable.", "Ship: fork the 25-line mask port; evaluate the one-pass path."],
+  ["macOS 14+ (AppKit)", "Fork-patched", "Stock nsh gives any positive radius one system blur material — radius ignored, maskImage dropped, and every pane tinted. Fork patches: a 25-line maskImage port plus a transparent Core Image backdrop (CIGaussianBlur/CIColorControls, no material) — tint removed, radius and masks honoured.", "Ship with the fork patches; offer upstream as a deliberate material-semantics change."],
   ["Web (WASM)", "Exact", "CSS backdrop-filter, multi-layer box-shadow, gradients, filters — the closest to the source CSS.", "Ship. Also the fastest review channel."],
   ["Windows 10 1809+", "Yes", "Every filter and backdrop blur; not inside a view that has a filter or a 3D transform. Continuous corners are not drawn (circular only).", "Ship, with the exclusion documented."],
   ["iOS 15+", "Material", "A system blur material approximates the radius; Liquid Glass via glassEffect on iOS 26.", "Out of scope for this port."],
@@ -43,7 +43,7 @@ export function PlatformPage() {
 
       <View style={{ flexDirection: "row", gap: 14, alignItems: "flex-start" }}>
         <Demo title="What survives everywhere" detail="Even with no blur, the identity is intact." style={{ flex: 1 }}>
-          <Each of={["Rim, inner hairline, outer edge, contact and shade", "Three thicknesses: panel < card < popover", "Neutral grey that takes no colour from behind", "One selected state across every control", "Gradients, masks, transform and transitions"]}>
+          <Each of={["Rim, inner hairline, outer edge, contact and shade", "Three thicknesses: panel < card < popover", "A neutral grey film that lets the backdrop through", "One selected state across every control", "Gradients, masks, transform and transitions"]}>
             {(line) => (
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                 <View style={{ width: 16, height: 16, borderRadius: 5, alignItems: "center", justifyContent: "center", ...ink() }}>

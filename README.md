@@ -64,7 +64,7 @@ Target platforms are **macOS, Windows and web** only. iOS, Android, Linux/GTK an
 
 | Target | Backdrop blur | Verdict |
 | --- | --- | --- |
-| macOS 14+ | one system material; radius not honoured; `maskImage` not drawn in stock nsh (a 25-line port from iOS fixes it). One-pass variable blur (`CALayer.backgroundFilters` + `CIMaskedVariableBlur` + `masksToBounds`) is proven viable. | ship; fork the 25-line mask port, evaluate the one-pass path |
+| macOS 14+ | stock: one system material — radius not honoured, `maskImage` not drawn, panes tinted. **Fork-patched** (`research/macos-mask-image`, `research/macos-ci-backdrop`): backdrop drawn with Core Image (`backgroundFilters` + `CIGaussianBlur`/`CIColorControls`) — transparent like web, radius and masks honoured, tint gone; 8–12 stacked masked slices at 59–60 fps. | ship with the fork patches |
 | Web | CSS `backdrop-filter` (closest to source) | ship |
 | Windows 10 1809+ | every filter including backdrop | ship |
 | iOS 15+ | system material; Liquid Glass on 26 | ship |

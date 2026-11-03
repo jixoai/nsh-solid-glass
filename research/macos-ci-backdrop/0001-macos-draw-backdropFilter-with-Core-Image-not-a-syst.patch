@@ -1,0 +1,359 @@
+From 9e53f1ab76569c9f4d22fec1f71f98ecb94c3fbf Mon Sep 17 00:00:00 2001
+From: ZCode <zcode@local>
+Date: Wed, 4 Nov 2026 02:07:25 +0800
+Subject: [PATCH] macos: draw `backdropFilter` with Core Image, not a system
+ material
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+The macOS backdrop was an `NSVisualEffectView` (Popover material), which
+paints a system tint over the backdrop — the pane rendered as a dark,
+desaturated block, while the web backend's CSS `backdrop-filter` stays
+transparent and only blurs. Draw the ordinary backdrop with Core Image
+instead: a layer below the content carrying `backgroundFilters`
+(`CIGaussianBlur` for `blur()`, `CIColorControls` for `saturate()`/
+`contrast()`), clipped to the view's box with `masksToBounds` (Core
+Animation blurs the whole window without it) and shaped by the corner
+radius. No material, so the theme's own background colour is the fill and
+alpha is preserved. `glassEffect` keeps `NSGlassEffectView` (macOS 26);
+without Core Image, or for glass on a system without that view, the
+`NSVisualEffectView` material still stands in.
+
+Prototype.
+---
+ crates/nsh-platform-macos/src/visual.rs | 236 +++++++++++++++++++-----
+ 1 file changed, 188 insertions(+), 48 deletions(-)
+
+diff --git a/crates/nsh-platform-macos/src/visual.rs b/crates/nsh-platform-macos/src/visual.rs
+index 2434216..438b768 100644
+--- a/crates/nsh-platform-macos/src/visual.rs
++++ b/crates/nsh-platform-macos/src/visual.rs
+@@ -1,9 +1,14 @@
+ //! Effects beyond classic view styles, as Core Animation layers of a view:
+ //! layered and inset box shadows, gradient backgrounds, outlines, a
+-//! brightness veil and backdrop blur (an `NSVisualEffectView` blurring
+-//! what the window shows behind the view: Core Animation's
+-//! `backgroundFilters` do nothing in AppKit windows), or, for
+-//! `glassEffect` on macOS 26 and later, an `NSGlassEffectView`.
++//! brightness veil and backdrop blur. A backdrop blur is a Core Image
++//! `CIGaussianBlur` (with `CIColorControls` for saturation/contrast) on a
++//! layer below the content, clipped to that layer's box with
++//! `masksToBounds`, so it stays transparent and takes no system material
++//! tint; for `glassEffect` on macOS 26 and later, an `NSGlassEffectView`
++//! instead. Where Core Image is missing (or for glass without that view) an
++//! `NSVisualEffectView` material stands in: Core Animation's
++//! `backgroundFilters` blur the whole window there unless the layer clips,
++//! and AppKit, not `radius`, chooses the material's strength.
+ //!
+ //! CSS draws a box shadow only outside the box. Under an opaque background
+ //! (a fill layer, or a gradient, which draw above them) outer shadow layers
+@@ -24,7 +29,7 @@ use nsh_core::{
+ use objc2::{
+     MainThreadOnly as _, msg_send,
+     rc::{Allocated, Retained},
+-    runtime::AnyClass,
++    runtime::{AnyClass, AnyObject},
+ };
+ use objc2_app_kit::{
+     NSUserInterfaceItemIdentification as _, NSView, NSVisualEffectBlendingMode,
+@@ -43,6 +48,12 @@ use crate::{
+     view::NshView,
+ };
+ 
++// `CALayer.backgroundFilters` take Core Image filters, so CoreImage must be
++// loaded: nothing else here links it, and the class is looked up with
++// `AnyClass::get` rather than bound (as `glass_class` binds nothing).
++#[link(name = "CoreImage", kind = "framework")]
++unsafe extern "C" {}
++
+ /// Backdrop blurs sit below the background.
+ const BACKDROP_Z: CGFloat = -1024.0 - 0.5;
+ /// Shadows sit below the background and the children.
+@@ -70,11 +81,12 @@ pub(crate) struct Visual {
+     mask_image: Option<Retained<CAGradientLayer>>,
+ }
+ 
+-/// A backdrop blur, a visual effect view that blurs what is behind it, or
+-/// glass: the view's first subview.
++/// A backdrop blur: the view's first subview. An ordinary `backdropFilter`
++/// draws a Core Image filter on a layer below the content (transparent, no
++/// material); `glassEffect` keeps AppKit's glass view where there is one.
+ struct Backdrop {
+     view: Retained<NSView>,
+-    glass: bool,
++    spec: BackdropSpec,
+ }
+ 
+ impl Drop for Backdrop {
+@@ -83,6 +95,104 @@ impl Drop for Backdrop {
+     }
+ }
+ 
++/// Which object draws a backdrop.
++#[derive(Clone, Copy, PartialEq)]
++enum BackdropKind {
++    /// Core Image `backgroundFilters` (transparent: no material tint).
++    Ci,
++    /// `NSGlassEffectView` (macOS 26 Liquid Glass).
++    Glass,
++    /// An `NSVisualEffectView` material: the pre-Core-Image path, and the
++    /// stand-in for glass on a system without `NSGlassEffectView`.
++    Material,
++}
++
++/// What a backdrop draws: its kind, and the CSS filters it draws (blur in
++/// points, saturation and contrast as 1-is-unchanged factors).
++#[derive(Clone, Copy, PartialEq)]
++struct BackdropSpec {
++    kind: BackdropKind,
++    blur: f32,
++    saturation: f32,
++    contrast: f32,
++}
++
++impl BackdropSpec {
++    /// The filters of a `backdrop-filter` list.
++    fn from_filters(filters: &[Filter]) -> Self {
++        let mut spec = BackdropSpec {
++            kind: BackdropKind::Ci,
++            blur: 0.0,
++            saturation: 1.0,
++            contrast: 1.0,
++        };
++        for f in filters {
++            match *f {
++                Filter::Blur(r) => spec.blur += r.0,
++                Filter::Saturate(s) => spec.saturation *= s,
++                Filter::Contrast(c) => spec.contrast *= c,
++                _ => {}
++            }
++        }
++        spec
++    }
++
++    /// Whether the Core Image chain draws anything.
++    fn has_ci(self) -> bool {
++        self.blur > 0.0 || self.saturation != 1.0 || self.contrast != 1.0
++    }
++}
++
++/// Core Image's `CIFilter`, or `None` if the framework is not loaded.
++fn ci_class() -> Option<&'static AnyClass> {
++    AnyClass::get(c"CIFilter")
++}
++
++/// The Core Image filters of `spec` for `backgroundFilters`: a
++/// `CIGaussianBlur` for the blur, a `CIColorControls` for saturation and
++/// contrast (both leave alpha alone). `scale` is the backing scale: Core
++/// Image radius is in device pixels, CSS `blur()` is in points.
++fn ci_filters(spec: BackdropSpec, scale: f32) -> Option<Retained<NSArray>> {
++    let class = ci_class()?;
++    let mut filters: Vec<Retained<AnyObject>> = Vec::new();
++    if spec.blur > 0.0 {
++        // SAFETY: CIFilter's documented factory and key-value setter, on the
++        // main thread.
++        let f: Option<Retained<AnyObject>> =
++            unsafe { msg_send![class, filterWithName: ns_string!("CIGaussianBlur")] };
++        if let Some(f) = f {
++            let r = NSNumber::new_f64((spec.blur * scale) as f64);
++            let _: () = unsafe { msg_send![&*f, setValue: &*r, forKey: ns_string!("inputRadius")] };
++            filters.push(f);
++        }
++    }
++    if spec.saturation != 1.0 || spec.contrast != 1.0 {
++        // SAFETY: as above; `inputSaturation`/`inputContrast` are CIColorControls' keys.
++        let f: Option<Retained<AnyObject>> =
++            unsafe { msg_send![class, filterWithName: ns_string!("CIColorControls")] };
++        if let Some(f) = f {
++            let s = NSNumber::new_f64(spec.saturation as f64);
++            let c = NSNumber::new_f64(spec.contrast as f64);
++            let _: () =
++                unsafe { msg_send![&*f, setValue: &*s, forKey: ns_string!("inputSaturation")] };
++            let _: () =
++                unsafe { msg_send![&*f, setValue: &*c, forKey: ns_string!("inputContrast")] };
++            filters.push(f);
++        }
++    }
++    (!filters.is_empty()).then(|| NSArray::from_retained_slice(&filters))
++}
++
++/// The backing scale of `view` (Core Image radii are in device pixels).
++fn backing_scale(view: &NshView) -> f32 {
++    view.ns()
++        .layer()
++        .map_or(2.0, |layer| {
++            let s = layer.contentsScale();
++            if s > 0.0 { s as f32 } else { 2.0 }
++        })
++}
++
+ /// Identifies backdrop views among a view's subviews.
+ const BACKDROP_ID: &str = "nsh.backdrop";
+ 
+@@ -97,9 +207,11 @@ pub(crate) fn is_backdrop(view: &NSView) -> bool {
+ pub(crate) fn has_backdrop(style: &ViewStyle) -> bool {
+     (style.glass_effect != GlassEffect::None && glass_class().is_some())
+         || style.effects.as_ref().is_some_and(|e| {
+-            e.backdrop_filters
+-                .iter()
+-                .any(|f| matches!(*f, Filter::Blur(r) if r.0 > 0.0))
++            e.backdrop_filters.iter().any(|f| match *f {
++                Filter::Blur(r) => r.0 > 0.0,
++                Filter::Saturate(_) | Filter::Contrast(_) => true,
++                _ => false,
++            })
+         })
+ }
+ 
+@@ -228,16 +340,13 @@ impl Visual {
+                 .product::<f32>()
+         });
+         self.set_veil(layer, brightness, local, radii);
+-        let blur = effects.map_or(0.0, |e| {
+-            e.backdrop_filters
+-                .iter()
+-                .map(|f| match *f {
+-                    Filter::Blur(r) => r.0,
+-                    _ => 0.0,
+-                })
+-                .sum::<f32>()
+-        });
+-        self.set_backdrop(view, blur, style.glass_effect, local, radii);
++        self.set_backdrop(
++            view,
++            effects.map_or(&[][..], |e| &e.backdrop_filters[..]),
++            style.glass_effect,
++            local,
++            radii,
++        );
+         // Last: the mask covers everything above, the backdrop's view included.
+         self.set_mask_image(layer, effects.map_or(&[][..], |e| &e.mask_images[..]), local);
+     }
+@@ -518,49 +627,69 @@ impl Visual {
+         unsafe { layer.setMask(Some(g)) };
+     }
+ 
+-    /// `backdrop-filter: blur()`: a visual effect view below everything
+-    /// the view draws (the view's background moves to a fill layer above
+-    /// it: `decor`). AppKit chooses the blur, not `radius`. `glassEffect`
+-    /// puts a glass view there instead where AppKit has one (macOS 26),
+-    /// which needs no radius; before, the blur stands in for it.
++    /// `backdrop-filter`: what is behind the view, blurred. An ordinary blur
++    /// is drawn by a Core Image filter on a layer below the content
++    /// (`backgroundFilters`, clipped to the layer by `masksToBounds`), so
++    /// it stays transparent and takes no system material tint: the view's
++    /// own background colour is the fill. `glassEffect` keeps AppKit's glass
++    /// view where AppKit has one (macOS 26); without Core Image, or for glass
++    /// on a system without `NSGlassEffectView`, the system material stands in
++    /// as before (AppKit chooses that blur, not `radius`).
+     fn set_backdrop(
+         &mut self,
+         view: &NshView,
+-        radius: f32,
++        filters: &[Filter],
+         glass_style: GlassEffect,
+         local: CGRect,
+         radii: CornerRadii,
+     ) {
+-        let glass = glass_style != GlassEffect::None && glass_class().is_some();
+-        if (radius <= 0.0 && !glass) || self.backdrop.as_ref().is_some_and(|b| b.glass != glass) {
++        let mut spec = BackdropSpec::from_filters(filters);
++        let want_glass = glass_style != GlassEffect::None;
++        spec.kind = if want_glass && glass_class().is_some() {
++            BackdropKind::Glass
++        } else if ci_class().is_some() && spec.has_ci() {
++            BackdropKind::Ci
++        } else if spec.blur > 0.0 {
++            // A glass request on a system without the class, or a blur with
++            // no Core Image: the system material, as before.
++            BackdropKind::Material
++        } else {
+             self.backdrop = None;
+-        }
+-        if radius <= 0.0 && !glass {
+             return;
+-        }
+-        let b = self.backdrop.get_or_insert_with(|| {
+-            let (v, glass) = match new_glass(glass_style, local).filter(|_| glass) {
+-                Some(v) => (v, true),
+-                None => {
+-                    let v = NSVisualEffectView::initWithFrame(
+-                        NSVisualEffectView::alloc(view.mtm()),
+-                        local,
+-                    );
++        };
++        if self.backdrop.as_ref().map(|b| b.spec) != Some(spec) {
++            self.backdrop = None;
++            let v: Retained<NSView> = match spec.kind {
++                BackdropKind::Glass => new_glass(glass_style, local).expect("glass class checked"),
++                BackdropKind::Ci => {
++                    let v = NSView::initWithFrame(NSView::alloc(view.mtm()), local);
++                    v.setWantsLayer(true);
++                    v.setLayerUsesCoreImageFilters(true);
++                    if let Some(layer) = v.layer()
++                        && let Some(fs) = ci_filters(spec, backing_scale(view))
++                    {
++                        // SAFETY: an array of CIFilters, as `backgroundFilters` documents.
++                        unsafe { layer.setBackgroundFilters(Some(&fs)) };
++                    }
++                    v
++                }
++                BackdropKind::Material => {
++                    let v =
++                        NSVisualEffectView::initWithFrame(NSVisualEffectView::alloc(view.mtm()), local);
+                     v.setBlendingMode(NSVisualEffectBlendingMode::WithinWindow);
+                     v.setState(NSVisualEffectState::Active);
+                     v.setMaterial(NSVisualEffectMaterial::Popover);
+-                    (Retained::into_super(v), false)
++                    Retained::into_super(v)
+                 }
+             };
+-            // Its own layer now, to order and clip it below.
+-            v.setWantsLayer(true);
+             v.setIdentifier(Some(ns_string!("nsh.backdrop")));
+             view.ns()
+                 .addSubview_positioned_relativeTo(&v, NSWindowOrderingMode::Below, None);
+-            Backdrop { view: v, glass }
+-        });
++            self.backdrop = Some(Backdrop { view: v, spec });
++        }
++        let b = self.backdrop.as_ref().expect("backdrop just built");
+         b.view.setFrame(local);
+-        if b.glass {
++        if b.spec.kind == BackdropKind::Glass {
+             // The glass draws its own rounded shape.
+             let r = crate::decor::shared(&radii).unwrap_or(0.0) as CGFloat;
+             // SAFETY: NSGlassEffectView's `setCornerRadius:`, a CGFloat, on
+@@ -572,15 +701,26 @@ impl Visual {
+         };
+         // Below the background's fill layer and every effect.
+         layer.setZPosition(BACKDROP_Z);
++        // A Core Image backdrop filter blurs the whole window unless the
++        // layer clips (`masksToBounds`); the material draws only its own
++        // frame, and glass clips itself, so only the Core Image path forces
++        // the clip on.
++        if b.spec.kind == BackdropKind::Ci {
++            layer.setMasksToBounds(true);
++        }
+         match crate::decor::shared(&radii) {
+             Some(r) => {
+                 crate::decor::set_corners(&layer, r as CGFloat, radii.continuous);
+-                layer.setMasksToBounds(true);
++                if b.spec.kind != BackdropKind::Ci {
++                    layer.setMasksToBounds(true);
++                }
+                 // SAFETY: clearing the mask.
+                 unsafe { layer.setMask(None) };
+             }
+             None => {
+-                layer.setMasksToBounds(false);
++                if b.spec.kind != BackdropKind::Ci {
++                    layer.setMasksToBounds(false);
++                }
+                 let mask = mask_layer(&layer);
+                 mask.setFrame(local);
+                 mask.setPath(Some(&rounded(local, radii)));
+-- 
+2.54.0 (Apple Git-157)
+
