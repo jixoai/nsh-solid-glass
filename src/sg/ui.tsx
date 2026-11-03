@@ -1,0 +1,185 @@
+import { type JSX, Text, token, View } from "nsh";
+import { Button as BaseButton, Input as BaseInput } from "nsh/base";
+import { Icon, type IconName } from "./Icon";
+import { badge, control, field, hovered, pane, panel, popover, pressed, primary, primaryDown, R, selected, text } from "./materials";
+
+/** A card, the standard surface a demo sits on. */
+export function Pane(props: { children?: JSX.Element; style?: object; onPress?: () => void }) {
+  return (
+    <View style={{ ...pane(), ...(props.style ?? {}) }} onPress={props.onPress}>
+      {props.children}
+    </View>
+  );
+}
+
+/** The thinnest pane: a page column or a settings block. */
+export function Panel(props: { children?: JSX.Element; style?: object }) {
+  return <View style={{ ...panel(), ...(props.style ?? {}) }}>{props.children}</View>;
+}
+
+/** The thickest pane, for floating content shown inline in the gallery. */
+export function PopoverPane(props: { children?: JSX.Element; style?: object }) {
+  return <View style={{ ...popover(), ...(props.style ?? {}) }}>{props.children}</View>;
+}
+
+/** A button of the theme: primary (ink), secondary (clear glass), ghost, outline. */
+export function Btn(props: {
+  label?: string;
+  icon?: IconName;
+  kind?: "primary" | "secondary" | "ghost" | "outline";
+  size?: "sm" | "md";
+  disabled?: boolean;
+  selected?: boolean;
+  onPress?: () => void;
+  style?: object;
+  children?: JSX.Element;
+}) {
+  const kind = props.kind ?? "secondary";
+  const pad = props.size === "sm" ? { paddingHorizontal: 10, paddingVertical: 5 } : { paddingHorizontal: 14, paddingVertical: 8 };
+  // Read tokens inside the JSX expressions: a component body runs once, so a
+  // token read here would keep the appearance it mounted with.
+  return (
+    <BaseButton
+      disabled={props.disabled}
+      selected={props.selected}
+      onPress={props.onPress}
+      accessibilityLabel={props.label}
+      class={kind === "ghost" ? "hover:bg-hover active:opacity-60 disabled:opacity-40" : "active:opacity-75 disabled:opacity-40"}
+      style={[
+        kind === "primary" ? primary() : kind === "secondary" ? control() : kind === "outline" ? { borderRadius: R.control, boxShadow: `inset 0 0 0 1px ${token("border")}` } : { borderRadius: R.control },
+        ...(props.selected ? [selected()] : []),
+        pad,
+        { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
+        props.style ?? {},
+      ]}
+    >
+      {props.icon ? <Icon name={props.icon} size={props.size === "sm" ? 14 : 16} tint={kind === "primary" ? token("primary-foreground") : token("foreground")} /> : null}
+      {props.children ?? (props.label ? <Text style={{ fontSize: props.size === "sm" ? 12 : 14, fontWeight: "500", color: kind === "primary" ? token("primary-foreground") : token("foreground") }}>{props.label}</Text> : null)}
+    </BaseButton>
+  );
+}
+
+/** A badge: ink, clear glass, an empty frame, or a tint of failure. */
+export function Chip(props: { label: string; tone?: "default" | "secondary" | "outline" | "destructive" }) {
+  const tone = props.tone ?? "secondary";
+  return (
+    <View style={badge(tone)}>
+      <Text style={{ fontSize: 11, fontWeight: "500", color: tone === "default" ? token("primary-foreground") : tone === "destructive" ? token("destructive") : token("secondary-foreground") }}>{props.label}</Text>
+    </View>
+  );
+}
+
+/** A text field of the theme. */
+export function Field(props: {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  icon?: IconName;
+  disabled?: boolean;
+  style?: object;
+}) {
+  return (
+    <View style={{ ...field(), flexDirection: "row", alignItems: "center", gap: 8, height: 36, paddingHorizontal: 12, ...(props.style ?? {}) }}>
+      {props.icon ? <Icon name={props.icon} size={15} tint={token("muted-foreground")} /> : null}
+      <BaseInput
+        value={props.value}
+        onChange={({ value }) => props.onChange(value)}
+        placeholder={props.placeholder}
+        style={{ flex: 1, height: 34, fontSize: 14, color: token("foreground"), placeholderColor: token("muted-foreground"), caretColor: token("brand"), selectionColor: token("brand-muted") }}
+      />
+    </View>
+  );
+}
+
+/** A section heading inside a page. */
+export function Section(props: { title: string; detail?: string; right?: JSX.Element; children?: JSX.Element }) {
+  return (
+    <View style={{ gap: 10 }}>
+      <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 10 }}>
+        <Text style={{ fontSize: 19, fontWeight: "600", color: text.title() }}>{props.title}</Text>
+        {props.detail ? <Text style={{ flex: 1, fontSize: 13, color: text.muted() }}>{props.detail}</Text> : null}
+        {props.right}
+      </View>
+      {props.children}
+    </View>
+  );
+}
+
+/** A demo card: title, one-line intent, and the specimen. */
+export function Demo(props: { title: string; detail?: string; right?: JSX.Element; children?: JSX.Element; style?: object }) {
+  return (
+    <Pane style={{ padding: 18, gap: 12, ...(props.style ?? {}) }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={{ fontSize: 15, fontWeight: "600", color: token("card-foreground") }}>{props.title}</Text>
+          {props.detail ? <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{props.detail}</Text> : null}
+        </View>
+        {props.right}
+      </View>
+      {props.children}
+    </Pane>
+  );
+}
+
+/** A hairline that follows the theme's border. */
+export function Divider(props: { style?: object }) {
+  return <View style={{ height: 1, backgroundColor: token("border"), ...(props.style ?? {}) }} />;
+}
+
+/** A keyboard hint. */
+export function Kbd(props: { label: string }) {
+  return (
+    <View style={{ ...control(), paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5 }}>
+      <Text style={{ fontSize: 11, fontWeight: "500", color: token("muted-foreground") }}>{props.label}</Text>
+    </View>
+  );
+}
+
+/** A status dot, in the theme's semantic colours. */
+export function Dot(props: { tone?: "ok" | "warn" | "bad" | "muted" | "busy" }) {
+  const tone = props.tone ?? "muted";
+  return (
+    <View
+      style={{
+        width: 7,
+        height: 7,
+        borderRadius: 999,
+        backgroundColor: tone === "ok" ? token("success") : tone === "warn" ? token("status-interrupted") : tone === "bad" ? token("destructive") : tone === "busy" ? token("status-running") : token("muted-foreground"),
+      }}
+    />
+  );
+}
+
+/** A row of a settings block: label, description, trailing control. */
+export function Row(props: { label: string; detail?: string; first?: boolean; children?: JSX.Element }) {
+  return (
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12,
+        paddingVertical: 11,
+        borderTopWidth: props.first ? 0 : 1,
+        borderTopColor: token("border"),
+      }}
+    >
+      <View style={{ flex: 1, gap: 1 }}>
+        <Text style={{ fontSize: 14, fontWeight: "500", color: token("foreground") }}>{props.label}</Text>
+        {props.detail ? <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{props.detail}</Text> : null}
+      </View>
+      {props.children}
+    </View>
+  );
+}
+
+/** The selected-state swatch, useful on the landing page. */
+export function Swatch(props: { label: string; style: object; caption?: string }) {
+  return (
+    <View style={{ gap: 6, alignItems: "center" }}>
+      <View style={{ width: 92, height: 56, ...props.style }} />
+      <Text style={{ fontSize: 11, color: token("muted-foreground") }}>{props.label}</Text>
+    </View>
+  );
+}
+
+export { selected, pressed };

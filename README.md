@@ -1,0 +1,73 @@
+# nsh-solid-glass
+
+A live research demo: **Solid Glass** (the shadcn/ui theme that Center is built on) ported to **NSH** (`longbridge/nsh`), a native UI framework rendered by AppKit / Win32 / GTK / UIKit / Android views — no webview.
+
+The question: can the material survive outside a browser engine, and what does it cost to rebuild Center on NSH?
+
+## Open it
+
+- **Live demo** (pre-delivery): <https://alpha-nsh-solid-glass.fde2e.com/>
+- **Acceptance report** (16 steps, screenshots): <https://alpha-nsh-solid-glass.fde2e.com/report.html>
+
+16 pages, 92 component entries, 75 `nsh/base` exports, one theme.
+
+## Verdict
+
+**Yes, the material ports.** The load-bearing ingredients all exist in NSH's native style model:
+
+| Solid Glass needs | NSH has |
+| --- | --- |
+| shadcn `cssVars` tokens, `oklch()`, alpha, `color-mix()` | Read directly from a shadcn theme JSON; parsed natively |
+| `backdrop-filter: blur(26px) saturate(180%)` | `backdropFilter`, backed by a system blur material on macOS/iOS/Android 12+; real CSS on web |
+| Five-layer `box-shadow` with inset rims | Multi-layer `boxShadow`, including `inset` and negative spread |
+| Gradients, masks, filters, transforms, transitions | All present (`backgroundImage`, `maskImage`, `filter`, `transform`, `transition*`) |
+| Component-specific selectors | **Must be rewritten** as a component layer: `nsh/base` is headless |
+
+The cost is not the theme. A 4,600-line demo page tree needs roughly 120 lines of material helpers; the rest is headless part styling and real product UI. It is:
+
+1. **A headless component layer.** Every control's track, thumb, indicator, cell and menu surface is app-owned. The demo's `src/sg/` is that layer.
+2. **Platform fallbacks.** Linux/GTK and GPUI draw no backdrop blur; they need an opaque variant. macOS approximates the blur radius with a system material.
+3. **Electron shell APIs** (tray, auto-launch, updater, deep links, IPC) are a separate feasibility track, not covered by this style demo.
+
+## What is in here
+
+- `theme/solid-glass.json` — the upstream theme's light/dark `cssVars`, including the custom `glass-*` tokens.
+- `src/sg/materials.ts` — the material recipe as native style functions: panel, card, popover, control, field, primary, ink, well, knob, selected, hover, badge.
+- `src/sg/ui.tsx` — primitives built from those materials (Pane, Panel, Btn, Chip, Field, Demo, Row, …).
+- `src/shell/` — the app shell: glass rail, glass header, one scroll surface, live appearance toggle.
+- `src/pages/` — a gallery of live specimens for every `nsh/base` component the installed runtime exports, plus four Center screens.
+- `openspec/` — proposal, design, tasks and spec for this demo.
+
+## Run
+
+Requires the NSH CLI (`nsh` 0.3.0 or newer) and, for native macOS, Xcode.
+
+```sh
+nsh build
+nsh run --target web --port 8791
+nsh run --target macos --window-size 1440x900
+nsh package --target web        # static site in .nsh/out/
+```
+
+Every page is live: hover, press, select, open a popover, install a component. Nothing is a screenshot.
+
+## Platform matrix
+
+| Target | Backdrop blur | Verdict |
+| --- | --- | --- |
+| macOS 14+ | system material, radius approximated | ship |
+| Web | CSS `backdrop-filter` (closest to source) | ship |
+| Windows 10 1809+ | every filter including backdrop | ship |
+| iOS 15+ | system material; Liquid Glass on 26 | ship |
+| Android 12+ | from API 31 | ship from 31 |
+| Linux GTK 4.14+ | none | opaque fallback |
+| GPUI | none | not suitable |
+
+## Runtime note
+
+The published 0.3.0 release asset exposes 35 `nsh/base` components; `main` exposes 75. This demo is built against `main` (CLI `4e95ae5`), so the gallery covers the full set. Staying on the release asset loses Slider, NumberInput, Toggle, Toolbar, Accordion, Tree, Select and others; the page code does not change, only the import list.
+
+## Upstream
+
+- Solid Glass: [deeplethe/solid-glass](https://github.com/deeplethe/solid-glass), MIT. Tokens transcribed; no CSS is shipped or imported.
+- NSH: [longbridge/nsh](https://github.com/longbridge/nsh), Apache-2.0. The icon table is generated from Lucide (ISC) by NSH's own tooling.

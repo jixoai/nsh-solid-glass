@@ -1,0 +1,19 @@
+{
+  "name": "FDE2E Solid Glass · NSH",
+  "id": "com.fde2e.nsh-solid-glass",
+  "version": "0.1.0",
+  "build": 1,
+  "appearance": "dark",
+  "theme": "./theme/solid-glass.json",
+  "capabilities": {
+    "process": {
+      "env": ["NSH_SG_PAGE", "NSH_SG_APPEARANCE"]
+    },
+    "network": {
+      "hosts": ["interactive-examples.mdn.mozilla.net"]
+    },
+    "webview": {
+      "hosts": []
+    }
+  }
+}

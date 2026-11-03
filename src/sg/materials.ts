@@ -1,0 +1,123 @@
+// Solid Glass, as native style objects.
+//
+// The original is one CSS theme (solid-glass.css, MIT, deeplethe/solid-glass).
+// Its four rules carry over unchanged: the finish is at the edge, the pane is
+// heavy rather than airy, depth is thickness, and there is one selected state.
+// What changes is the delivery: nsh resolves styles natively, so each material
+// is a function returning the style a shadcn component would have inherited
+// from a selector. Call these inside render — they read theme tokens and follow
+// a light/dark switch.
+
+import { token } from "nsh";
+
+/** Corner radii, matching the theme's `radius` and `radius-control`. */
+export const R = { card: 14, control: 11, pill: 999 };
+
+/** The two blur strengths of the theme. */
+export const BLUR = { pane: "blur(26px) saturate(180%)", control: "blur(14px)" };
+
+/** A card: the rim on top, the hairline all round, the shadow below. */
+export const pane = () => ({
+  backgroundColor: token("card"),
+  backdropFilter: BLUR.pane,
+  borderRadius: R.card,
+  boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 0 0 1px ${token("glass-inner")}, 0 0 0 1px ${token("glass-edge")}, 0 1px 2px ${token("glass-contact")}, 0 12px 32px -14px ${token("glass-shade")}`,
+});
+
+/** The thinnest pane: a column a page is laid out in. */
+export const panel = () => ({
+  backgroundColor: token("panel"),
+  backdropFilter: BLUR.pane,
+  borderRadius: R.card,
+  boxShadow: `inset 0 1px 0 ${token("glass-rim")}, 0 0 0 1px ${token("glass-edge")}, 0 1px 2px ${token("glass-contact")}`,
+});
+
+/** The thickest pane: menus, popovers and dialogs, lifted further off the page. */
+export const popover = () => ({
+  backgroundColor: token("popover"),
+  backdropFilter: BLUR.pane,
+  borderRadius: R.card,
+  boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 -1px 0 ${token("popover-under")}, 0 0 0 1px ${token("popover-edge")}, 0 24px 60px -18px ${token("glass-shade")}, 0 6px 16px -6px ${token("glass-lift")}`,
+});
+
+/** A small thing made of clear glass: a glass button, a message bubble. */
+export const control = () => ({
+  backgroundColor: token("glass-control"),
+  backdropFilter: BLUR.control,
+  borderRadius: R.control,
+  boxShadow: `inset 0 1px 0 ${token("glass-rim")}, 0 0 0 1px ${token("glass-edge")}, 0 1px 2px ${token("glass-contact")}`,
+});
+
+/** A field: a pane of clear glass to type on. */
+export const field = () => ({
+  backgroundColor: token("field"),
+  backdropFilter: BLUR.control,
+  borderRadius: R.control,
+  boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("field-edge")}, 0 1px 2px ${token("glass-contact")}`,
+});
+
+/** The button that asks to be pressed: a solid pane the colour of the ink. */
+export const primary = () => ({
+  backgroundColor: token("primary").slice(0, 7) + "e0",
+  backdropFilter: BLUR.control,
+  borderRadius: R.control,
+  boxShadow: `inset 0 1px 0 ${token("primary-rim")}, inset 0 -1px 0 ${token("primary-under")}, inset 0 0 0 1px ${token("primary-inner")}, 0 1px 2px ${token("glass-contact")}, 0 8px 18px -9px ${token("glass-shade")}`,
+});
+
+/** A pressed pane sits down on the page: the shadow under it goes. */
+export const primaryDown = () => ({
+  boxShadow: `inset 0 1px 0 ${token("primary-rim")}, inset 0 -1px 0 ${token("primary-under")}, inset 0 0 0 1px ${token("primary-inner")}, 0 1px 1px ${token("glass-contact")}`,
+});
+
+/** A small tile of ink: a switch that is on, a filled progress bar, a ticked box. */
+export const ink = () => ({
+  backgroundColor: token("primary").slice(0, 7) + "e0",
+  boxShadow: `inset 0 1px 0 ${token("primary-rim")}, inset 0 -1px 0 ${token("primary-under")}`,
+});
+
+/** A groove a knob runs in: shaded under its upper lip, lit along its lower one. */
+export const well = () => ({
+  backgroundColor: token("field"),
+  boxShadow: `inset 0 1px 2px ${token("well-shade")}, 0 1px 0 ${token("well-rim")}`,
+});
+
+/** The knob — a switch's thumb, a slider's: the brightest pane there is. */
+export const knob = () => ({
+  backgroundColor: token("knob"),
+  boxShadow: `0 1px 2px ${token("knob-shade")}`,
+});
+
+/** The one selected state: the same small pane of clear glass everywhere. */
+export const selected = () => ({
+  backgroundColor: token("glass-state"),
+  boxShadow: `inset 0 1px 0 ${token("glass-state-rim")}, inset 0 0 0 1px ${token("glass-state-edge")}`,
+});
+
+/** The fill under the pointer. */
+export const hovered = () => ({ backgroundColor: token("hover") });
+
+/** A press that only dims, for text and icon buttons. */
+export const pressed = { opacity: 0.72 };
+
+/** A badge: ink (default), clear glass (secondary) or an empty frame (outline). */
+export const badge = (tone: "default" | "secondary" | "outline" | "destructive" = "secondary") => {
+  const base = { borderRadius: R.pill, paddingHorizontal: 10, paddingVertical: 3 };
+  if (tone === "default") return { ...base, ...ink() };
+  if (tone === "outline") return { ...base, boxShadow: `inset 0 1px 0 ${token("glass-control-rim")}, inset 0 0 0 1px ${token("border")}` };
+  if (tone === "destructive")
+    return {
+      ...base,
+      backgroundColor: `color-mix(in oklch, ${token("destructive")} 12%, transparent)`,
+      boxShadow: `inset 0 1px 0 color-mix(in oklch, ${token("destructive")} 28%, transparent), inset 0 0 0 1px color-mix(in oklch, ${token("destructive")} 16%, transparent)`,
+    };
+  return { ...base, backgroundColor: token("secondary"), boxShadow: `inset 0 1px 0 ${token("glass-control-rim")}, inset 0 0 0 1px ${token("glass-edge")}` };
+};
+
+/** Text roles, so pages never hard-code a colour. */
+export const text = {
+  title: () => token("foreground"),
+  body: () => token("foreground"),
+  muted: () => token("muted-foreground"),
+  faint: () => token("muted-foreground"),
+  accent: () => token("brand"),
+};
