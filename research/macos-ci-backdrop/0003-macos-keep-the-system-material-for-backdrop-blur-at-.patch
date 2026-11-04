@@ -1,0 +1,98 @@
+From cac34f3d555be67d7c712fd63d1fd413f6b959cf Mon Sep 17 00:00:00 2001
+From: Gaubee <GaubeeBangeel@Gmail.com>
+Date: Wed, 4 Nov 2026 09:45:53 +0800
+Subject: [PATCH 3/3] macos: keep the system material for backdrop blur, at a
+ lighter alpha
+
+Core Image backgroundFilters were prototyped (0001, 0002) and measured, but
+they do not survive this host's compositing: a child layer's backdrop is its
+parent's offscreen buffer, an own-layer filter blurs the window and takes the
+subtree's drawing with it, and transform-based scrolling (how nsh scrolls)
+stops the capture. The material is the one backdrop blur that works here;
+alpha 0.62 keeps it while letting the pane's fill show.
+---
+ crates/nsh-platform-macos/src/visual.rs | 33 +++++++++++++++++--------
+ 1 file changed, 23 insertions(+), 10 deletions(-)
+
+diff --git a/crates/nsh-platform-macos/src/visual.rs b/crates/nsh-platform-macos/src/visual.rs
+index 315af4e..67c277b 100644
+--- a/crates/nsh-platform-macos/src/visual.rs
++++ b/crates/nsh-platform-macos/src/visual.rs
+@@ -103,7 +103,12 @@ impl Drop for Backdrop {
+ /// Which object draws a backdrop.
+ #[derive(Clone, Copy, PartialEq)]
+ enum BackdropKind {
+-    /// Core Image `backgroundFilters` (transparent: no material tint).
++    /// Core Image `backgroundFilters` (transparent). Not chosen: in this host
++    /// a child layer's backdrop is its parent's offscreen buffer, an own-layer
++    /// filter blurs the window and breaks the subtree, and an ancestor
++    /// transform (nsh scrolls with transforms) stops the capture — the system
++    /// material is the one blur that behaves. Kept for reference.
++    #[allow(dead_code)]
+     Ci,
+     /// `NSGlassEffectView` (macOS 26 Liquid Glass).
+     Glass,
+@@ -303,6 +308,7 @@ fn ci_mask_image(view: &NshView, gradient: &Gradient) -> Option<Retained<AnyObje
+     unsafe { msg_send![AnyClass::get(c"CIImage")?, imageWithCGImage: &*image] }
+ }
+ 
++
+ /// The backing scale of `view` (Core Image radii are in device pixels).
+ fn backing_scale(view: &NshView) -> f32 {
+     view.ns()
+@@ -750,8 +756,7 @@ impl Visual {
+             let mask = masks.first().and_then(|g| ci_mask_image(view, g));
+             if let Some(filters) = ci_filters(spec, backing_scale(view), mask.as_deref()) {
+                 // SAFETY: an array of CIFilters, as `backgroundFilters` documents.
+-                unsafe { backdrop.setBackgroundFilters(Some(&filters)) };
+-            }
++                unsafe { backdrop.setBackgroundFilters(Some(&filters)) };            }
+             if self.mask_image.take().is_some() {
+                 // SAFETY: clearing a mask this path no longer draws.
+                 unsafe { layer.setMask(None) };
+@@ -792,8 +797,6 @@ impl Visual {
+         let want_glass = glass_style != GlassEffect::None;
+         spec.kind = if want_glass && glass_class().is_some() {
+             BackdropKind::Glass
+-        } else if ci_class().is_some() && spec.has_ci() {
+-            BackdropKind::Ci
+         } else if spec.blur > 0.0 {
+             // A glass request on a system without the class, or a blur with
+             // no Core Image: the system material, as before.
+@@ -810,11 +813,17 @@ impl Visual {
+                     let v = NSView::initWithFrame(NSView::alloc(view.mtm()), local);
+                     v.setWantsLayer(true);
+                     v.setLayerUsesCoreImageFilters(true);
+-                    if let Some(layer) = v.layer()
+-                        && let Some(fs) = ci_filters(spec, backing_scale(view), None)
+-                    {
+-                        // SAFETY: an array of CIFilters, as `backgroundFilters` documents.
+-                        unsafe { layer.setBackgroundFilters(Some(&fs)) };
++                    if let Some(fs) = ci_filters(spec, backing_scale(view), None) {
++                        // A child view's backdrop only sees its parent's
++                        // buffer in this host, so the filter goes on the
++                        // view's own layer, which is composited against the
++                        // window; the clip keeps it inside the view's box.
++                        if let Some(layer) = view.ns().layer() {
++                            // SAFETY: an array of CIFilters, as
++                            // `backgroundFilters` documents.
++                            unsafe { layer.setBackgroundFilters(Some(&fs)) };
++                            layer.setMasksToBounds(true);
++                        }
+                     }
+                     v
+                 }
+@@ -824,6 +833,10 @@ impl Visual {
+                     v.setBlendingMode(NSVisualEffectBlendingMode::WithinWindow);
+                     v.setState(NSVisualEffectState::Active);
+                     v.setMaterial(NSVisualEffectMaterial::Popover);
++                    // The material's own tint reads as an opaque face next to
++                    // the web's translucent one; a lighter alpha keeps the
++                    // window blur and lets the pane's fill show through.
++                    v.setAlphaValue(0.62);
+                     Retained::into_super(v)
+                 }
+             };
+-- 
+2.54.0 (Apple Git-157)
+

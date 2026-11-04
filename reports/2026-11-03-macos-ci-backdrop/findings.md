@@ -152,3 +152,32 @@ and no layer mask (`0002-macos-draw-a-masked-backdropFilter-with-CIMaskedVari.pa
 The ramp draws on macOS: in the live demo the first row under the header edge
 is unreadable and sharpens downward. Linear masks only; a radial mask (the
 vignette control) keeps a plain blur.
+
+
+---
+
+## Update 2 (2026-11-04): the Core Image backdrop is not viable in this host
+
+CIMaskedVariableBlur + `backgroundFilters` is the right recipe on paper (the
+reference implementation https://github.com/usagimaru/ProgressiveBlur links
+exactly those two APIs, and a plain AppKit probe reproduces the effect), but it
+does not survive nsh's macOS host:
+
+1. **A child layer's backdrop is its parent's buffer.** A backdrop view added
+   as a subview gets no window content behind it — no blur. (An own-layer filter
+   does run, but blurs the window and takes the subtree's drawing with it.)
+2. **Mask coordinates are window-space.** The mask is anchored at the window
+   origin, so it is only valid for the position the view had when it was built;
+   any ancestor transform invalidates it.
+3. **nsh scrolls by layer transforms.** Content that scrolls never keeps a
+   valid window-space mask (measured: masks were built at y = -115 / -443 for
+   the off-screen bands and never rebuilt).
+
+Consequence, shipped: the ordinary backdrop blur goes back to the **system
+material** — the one blur that works in this host — with the effect view's
+alpha at **0.62** so its tint is light and the pane's own fill shows. The
+fork's `maskImage` port still runs: a layer mask does not stop the material's
+window-level blur, so the gradient ramps draw and scroll correctly (verified on
+the live demo: the first row under the header edge is unreadable and clears
+downward). The 0001/0002 patches stay here as the record of the attempt; 0003
+is the state we ship.

@@ -11,12 +11,14 @@
 //
 // Two renderings, because backends differ:
 //   * "mask" — the canonical one: every slice is the full region and a
-//     `maskImage` gradient fades its blur in (web CSS; AppKit through a Core
-//     Image masked blur in the fork, see reports/2026-11-03-macos-ci-backdrop).
+//     `maskImage` gradient fades its blur in (web CSS; AppKit through the
+//     system material with a layer mask, see the fork's maskImage port).
+//   * "steps" — mask-free: adjacent bands of uniform blur, strongest at the
+//     edge. Works wherever a plain backdrop blur does, and travels with the
+//     layer under transforms (no window-space mask).
 //   * "band" — the seam-showing fallback for a backend that ignores
 //     `maskImage`: each slice is a band anchored at the strong edge, shorter
-//     the stronger it is, so the overlap itself ramps the blur. The mask is
-//     still emitted, so the same code degrades gracefully.
+//     the stronger it is, so the overlap itself ramps the blur.
 //
 // Reactivity note: the component runs once, like any other, so everything that
 // can change — the slice list, the direction, the mode — arrives as an
@@ -28,7 +30,7 @@
 import { type JSX, View } from "nsh";
 
 export type PBDirection = "top" | "bottom" | "left" | "vignette";
-export type PBMode = "mask" | "band";
+export type PBMode = "mask" | "band" | "steps";
 
 /** One slice of the stack, ready to drop on a View as its style. */
 export type PBRow = {
@@ -110,6 +112,34 @@ export function buildRows(opts: BuildOptions): PBRow[] {
           ? { position: "absolute" as const, top: 0, left: 0, right: 0, bottom: 0, backdropFilter: css, maskImage: mask }
           : { position: "absolute" as const, top: 0, left: 0, right: 0, bottom: 0, backdropFilter: css, maskImage: mask };
       rows.push({ id: `v:${mode}:${count}:${k}`, style, meta: { blur: r, band: depth, on } });
+    }
+    return rows;
+  }
+
+  if (mode === "steps") {
+    // Mask-free ramp: `count` adjacent bands (no maskImage), each with a
+    // uniform blur that grows toward the strong edge. Blur radii step by
+    // `maxBlur / count`, which the eye reads as a ramp; unlike a mask, it does
+    // not depend on the backdrop's window coordinates (so it holds up under
+    // scrolling and transforms).
+    for (let k = 0; k < count; k++) {
+      const on = onOf(k);
+      // Strongest at the strong edge (k = 0), weakest at the far end.
+      const r = Math.max(1, Math.round((maxBlur * (count - k)) / count));
+      const css = on ? `blur(${r}px)` : "blur(0px)";
+      const band = 100 / count;
+      const start = p2(k * band);
+      const anchor =
+        dir === "bottom"
+          ? { bottom: `${start}%`, left: 0, right: 0, height: `${band}%` }
+          : dir === "left"
+            ? { left: `${start}%`, top: 0, bottom: 0, width: `${band}%` }
+            : { top: `${start}%`, left: 0, right: 0, height: `${band}%` };
+      rows.push({
+        id: `${dir}:steps:${count}:${k}`,
+        style: { position: "absolute" as const, ...anchor, backdropFilter: css },
+        meta: { blur: r, band: Math.round((depth * (count - k)) / count), on },
+      });
     }
     return rows;
   }
