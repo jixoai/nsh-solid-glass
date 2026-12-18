@@ -1,8 +1,19 @@
-import { Scroll, signal, Text, token, View } from "nsh";
+import { effect, horizontalSizeClass, platform, safeAreaInsets, Scroll, signal, Text, token, View, windowSize } from "nsh";
 import { DockArea, type DockAreaLayout, type DockAreaRef, ResizablePanel, ResizablePanelGroup } from "nsh/base";
+import { titleBar } from "nsh/desktop";
 import { Icon, type IconName } from "../sg/Icon";
 import { Btn, Chip, Demo, Divider, Dot, Pane, Section } from "../sg/ui";
-import { control, field, panel, pane, R, selected } from "../sg/materials";
+import { barSurface, control, field, panel, pane, R, selected } from "../sg/materials";
+import { buildRows, ProgressiveBlur } from "../sg/progressive-blur";
+import {
+  APP_BAR_HEIGHT,
+  RAIL_COMPACT_BREAKPOINT,
+  RAIL_DRAWER_BREAKPOINT,
+  insetsLabel,
+  railModeFor,
+  titleBarRoom,
+} from "../sg/window";
+import { PLATFORM_FACTS, documentedPlatforms, measuredPlatforms } from "./platform-facts";
 
 /** Monospace, for the editor and the readouts. */
 const mono = "monospace";
@@ -12,6 +23,30 @@ const inset = () => ({
   backgroundColor: token("field"),
   boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("border")}`,
 });
+
+// ---------------------------------------------------------------------------
+// A live readout tile: a label and the value the host reports.
+
+function Readout(props: { label: string; value: string }) {
+  return (
+    <View style={{ ...field(), paddingHorizontal: 12, paddingVertical: 9, gap: 2, minWidth: 158, flexGrow: 1 }}>
+      <Text style={{ fontSize: 9.5, fontWeight: "600", letterSpacing: 0.6, color: token("muted-foreground") }}>{props.label.toUpperCase()}</Text>
+      <Text style={{ fontSize: 12.5, fontWeight: "600", color: token("foreground"), fontFamily: mono, numberOfLines: 1 }}>
+        {props.value}
+      </Text>
+    </View>
+  );
+}
+
+/** One of the shell's width regimes; the active one wears the selected glass. */
+function Breakpoint(props: { label: string; detail: string; on: boolean }) {
+  return (
+    <View style={{ ...(props.on ? selected() : field()), paddingHorizontal: 10, paddingVertical: 6, gap: 1, borderRadius: R.control }}>
+      <Text style={{ fontSize: 11, fontWeight: "600", color: token("foreground") }}>{props.label}</Text>
+      <Text style={{ fontSize: 9.5, color: token("muted-foreground") }}>{props.detail}</Text>
+    </View>
+  );
+}
 
 // ---------------------------------------------------------------------------
 // The editor's data: a small tree, two sources and a property sheet.
@@ -299,6 +334,14 @@ function initialDock(): DockAreaLayout {
   };
 }
 
+/** The narrow dock: one tab group and the terminal, no side dock. */
+function narrowDock(): DockAreaLayout {
+  return {
+    center: { type: "tabs", panels: ["editor", "readme", "preview"], activeIndex: 0 },
+    bottom: { layout: { type: "tabs", panels: ["terminal"] }, size: 110 },
+  };
+}
+
 /** The dock's files panel: the same tree, a little denser. */
 function DockFiles() {
   const active = signal("Media.tsx");
@@ -410,7 +453,8 @@ function DockTabView(props: { tab: { panel: string; active: boolean; closable: b
 }
 
 // ---------------------------------------------------------------------------
-// Scroll containment data.
+// Scroll containment data: a build log under a glass header, tokens under a
+// glass dock.
 
 const LOG: [string, string, "ok" | "warn" | "bad" | "busy"][] = [
   ["catalog.index", "08:41:02", "ok"],
@@ -429,14 +473,23 @@ const LOG: [string, string, "ok" | "warn" | "bad" | "busy"][] = [
   ["web-bridge.ping", "08:41:49", "busy"],
 ];
 
-const STRIPS: [string, string][] = [
-  ["panel", "4.5% fill"],
-  ["card", "46% fill"],
-  ["popover", "96% fill"],
-  ["control", "clear glass"],
-  ["field", "6% fill"],
-  ["selected", "one state"],
+const TOKENS: [string, string][] = [
+  ["panel", "4.5% fill · the thinnest pane"],
+  ["card", "46% fill · one step up"],
+  ["popover", "96% fill · menus and dialogs"],
+  ["control", "clear glass · buttons and fields"],
+  ["field", "6% fill · a pane to type on"],
+  ["well", "groove · a track's shade"],
+  ["knob", "brightest · a thumb on the track"],
+  ["selected", "one state · the same small pane"],
+  ["hover", "the fill under the pointer"],
+  ["primary", "ink · the button that asks"],
+  ["badge", "pill · a label at rest"],
+  ["bar", "84% background · a bar content passes under"],
 ];
+
+// ---------------------------------------------------------------------------
+// The page.
 
 export function LayoutPage() {
   const sidebar = signal(238);
@@ -452,6 +505,27 @@ export function LayoutPage() {
   let area!: DockAreaRef;
 
   const offset = signal(0);
+  const insets = safeAreaInsets();
+
+  const width = () => windowSize().width;
+  const height = () => windowSize().height;
+  const narrow = () => width() < 760;
+  const rail = () => railModeFor(width(), horizontalSizeClass(), true);
+  const room = () => titleBarRoom(platform.desktop, titleBar(), insets().top);
+  const barLine = () => {
+    // titleBar() is all zeros off the desktops and on the web, where the app
+    // bar is the app's own height; do not call that native chrome.
+    const native = platform.desktop && platform.idiom !== "terminal" && titleBar().height > 0;
+    if (native) return `native ${Math.round(room().height)} pt · L ${Math.round(room().left)} · R ${Math.round(room().right)}`;
+    return `app ${APP_BAR_HEIGHT} + safe ${Math.round(insets().top)} = ${Math.round(room().height)} pt`;
+  };
+
+  // Crossing into the narrow layout swaps the dock to its single-column
+  // arrangement; crossing back restores the three-pane demo.
+  effect(() => {
+    layout.set(narrow() ? narrowDock() : initialDock());
+    leftOpen.set(!narrow());
+  });
 
   const reset = () => {
     sidebar.set(238);
@@ -465,56 +539,86 @@ export function LayoutPage() {
       <View style={{ gap: 6 }}>
         <Text style={{ fontSize: 28, fontWeight: "750", letterSpacing: -0.5, color: token("foreground") }}>Layout</Text>
         <Text style={{ fontSize: 13.5, color: token("muted-foreground") }}>
-          Resizable panels and a dockable workspace, then a scroll that stays inside its pane. The glass is the same material at every depth.
+          Window fit, safe areas, resizable panes, a dockable workspace, and glass over content that scrolls. Resize the window and watch the readouts and the rail move.
         </Text>
-        <View style={{ flexDirection: "row", gap: 8, paddingTop: 2 }}>
+        <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap", paddingTop: 2 }}>
+          <Chip label="TitleBar" tone="outline" />
           <Chip label="ResizablePanelGroup" tone="outline" />
           <Chip label="DockArea" tone="outline" />
-          <Chip label="Scroll" tone="outline" />
+          <Chip label="ProgressiveBlur" tone="outline" />
         </View>
       </View>
 
-      <Section title="Split workspace" detail="A file tree, an editor and an inspector; drag either hairline within the panels' ranges.">
+      <Section title="Window fit" detail="Live values; resize the window.">
+        <Pane style={{ padding: 16, gap: 12 }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            <Readout label="Window" value={`${Math.round(width())} × ${Math.round(height())} pt`} />
+            <Readout label="Size class" value={horizontalSizeClass()} />
+            <Readout label="Safe area t/r/b/l" value={insetsLabel(insets())} />
+            <Readout label="Title bar" value={barLine()} />
+            <Readout label="Shell rail" value={rail()} />
+            <Readout label="Platform" value={`${platform.os} · ${platform.idiom}`} />
+          </View>
+          <Divider />
+          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10, flexWrap: "wrap" }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1, minWidth: 260 }}>
+              <Icon name="panel-left" size={15} tint={token("muted-foreground")} />
+              <Text style={{ flex: 1, fontSize: 12, lineHeight: 18, color: token("muted-foreground") }}>
+                On the desktops the native TitleBar owns drag, double-click and the system-control room ({`left ${Math.round(room().left)} · right ${Math.round(room().right)}`}); elsewhere the app bar adds safeAreaInsets().top. Narrow windows collapse the rail, never the path to a page.
+              </Text>
+            </View>
+            <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
+              <Breakpoint label="Drawer" detail={`< ${RAIL_DRAWER_BREAKPOINT} pt`} on={rail() === "drawer"} />
+              <Breakpoint label="Icons" detail={`< ${RAIL_COMPACT_BREAKPOINT} pt`} on={rail() === "compact"} />
+              <Breakpoint label="Full" detail={`≥ ${RAIL_COMPACT_BREAKPOINT} pt`} on={rail() === "full"} />
+            </View>
+          </View>
+        </Pane>
+      </Section>
+
+      <Section title="Resizable workspace" detail="Drag a hairline; narrow windows stack the panes.">
         <Demo
           title="Editor workspace"
           detail="Three glass panes in one group; the inspector can be hidden and keeps its size."
-          right={<Chip label={last() === "—" ? "not resized" : last()} tone="secondary" />}
+          right={<View style={{ flexDirection: "row", gap: 6 }}><Chip label={narrow() ? "vertical" : "horizontal"} tone="secondary" /><Chip label={last() === "—" ? "not resized" : last()} tone="secondary" /></View>}
         >
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 7, flex: 1 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 7, flex: 1, minWidth: 180 }}>
               <Icon name="panel-left" size={14} tint={token("muted-foreground")} />
               <Text style={{ fontSize: 12, color: token("muted-foreground") }}>
-                files {Math.round(sidebar())} pt · inspector {inspectorShown() ? `${Math.round(inspector())} pt` : "hidden"}
+                files {Math.round(sidebar())} pt · inspector {inspectorShown() && !narrow() ? `${Math.round(inspector())} pt` : "hidden"}
               </Text>
             </View>
             <Btn size="sm" kind="ghost" icon="lock" label={locked() ? "Locked" : "Lock"} selected={locked()} onPress={() => locked.set(!locked())} />
-            <Btn size="sm" kind="ghost" icon="maximize-2" label={inspectorShown() ? "Hide inspector" : "Show inspector"} onPress={() => inspectorShown.set(!inspectorShown())} />
+            <If when={!narrow()}>
+              <Btn size="sm" kind="ghost" icon="maximize-2" label={inspectorShown() ? "Hide inspector" : "Show inspector"} onPress={() => inspectorShown.set(!inspectorShown())} />
+            </If>
             <Btn size="sm" kind="ghost" icon="refresh-cw" label="Reset" onPress={reset} />
           </View>
           <View style={{ height: 442, ...inset(), overflow: "hidden", borderRadius: R.control }}>
             <ResizablePanelGroup
-              axis="horizontal"
+              axis={narrow() ? "vertical" : "horizontal"}
               disabled={locked()}
               handleStyle={{ backgroundColor: token("border") }}
-              handleThumbStyle={{ width: 4, height: 44, borderRadius: 999, backgroundColor: token("muted-foreground"), opacity: 0.28 }}
+              handleThumbStyle={{ width: narrow() ? 44 : 4, height: narrow() ? 4 : 44, borderRadius: 999, backgroundColor: token("muted-foreground"), opacity: 0.28 }}
               handleAccessibilityLabel="Resize the pane"
               onResize={({ sizes }) => last.set(sizes.map((n) => Math.round(n)).join(" · "))}
             >
-              <ResizablePanel size={sidebar()} minSize={180} maxSize={340} onResize={({ size }) => sidebar.set(size)}>
+              <ResizablePanel size={narrow() ? undefined : sidebar()} minSize={narrow() ? 110 : 180} maxSize={narrow() ? undefined : 340} onResize={({ size }) => sidebar.set(size)}>
                 <View style={{ flex: 1, padding: 8 }}>
                   <View style={{ flex: 1, ...panel(), borderRadius: R.control, overflow: "hidden" }}>
                     <FileTree />
                   </View>
                 </View>
               </ResizablePanel>
-              <ResizablePanel minSize={300}>
+              <ResizablePanel minSize={narrow() ? 180 : 300}>
                 <View style={{ flex: 1, padding: 8 }}>
                   <View style={{ flex: 1, ...pane(), borderRadius: R.control, overflow: "hidden" }}>
                     <Editor />
                   </View>
                 </View>
               </ResizablePanel>
-              <ResizablePanel size={inspector()} minSize={190} maxSize={340} visible={inspectorShown()} onResize={({ size }) => inspector.set(size)}>
+              <ResizablePanel size={narrow() ? undefined : inspector()} minSize={narrow() ? 140 : 190} maxSize={narrow() ? undefined : 340} visible={inspectorShown() && !narrow()} onResize={({ size }) => inspector.set(size)}>
                 <View style={{ flex: 1, padding: 8 }}>
                   <View style={{ flex: 1, ...panel(), borderRadius: R.control, overflow: "hidden" }}>
                     <Inspector />
@@ -526,23 +630,26 @@ export function LayoutPage() {
         </Demo>
       </Section>
 
-      <Section title="Dock workspace" detail="Two tab groups in the center, files on the left and a terminal below; drag a tab to rearrange.">
+      <Section title="Dock workspace" detail="Drag a tab; narrow windows drop the side dock.">
         <Pane style={{ padding: 14, gap: 10 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 7, flex: 1 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 7, flex: 1, minWidth: 200 }}>
               <Icon name="layers" size={14} tint={token("muted-foreground")} />
-              <Text style={{ fontSize: 12, color: token("muted-foreground") }}>Middle row(editor, readme | preview) · two docks</Text>
+              <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{narrow() ? "One tab group · terminal below" : "Middle row(editor, readme | preview) · two docks"}</Text>
             </View>
-            <Btn size="sm" kind="secondary" icon="panel-left" label="Files" selected={leftOpen()} onPress={() => area.toggleDock("left")} />
+            <If when={!narrow()}>
+              <Btn size="sm" kind="secondary" icon="panel-left" label="Files" selected={leftOpen()} onPress={() => area.toggleDock("left")} />
+            </If>
             <Btn size="sm" kind="secondary" icon="panel-bottom" label="Terminal" selected={bottomOpen()} onPress={() => area.toggleDock("bottom")} />
             <Btn size="sm" kind="ghost" icon="lock" label={dockLocked() ? "Locked" : "Lock"} selected={dockLocked()} onPress={() => dockLocked.set(!dockLocked())} />
-            <Btn size="sm" kind="ghost" icon="refresh-cw" label="Reset" onPress={() => layout.set(initialDock())} />
+            <Btn size="sm" kind="ghost" icon="refresh-cw" label="Reset" onPress={() => layout.set(narrow() ? narrowDock() : initialDock())} />
           </View>
           <View style={{ height: 430, ...inset(), overflow: "hidden", borderRadius: R.control }}>
             <DockArea
               ref={area}
               layout={layout()}
               locked={dockLocked()}
+              style={{ flex: 1 }}
               onLayoutChange={({ layout: next }) => layout.set(next)}
               onDockOpenChange={({ placement, open }) => {
                 if (placement === "left") leftOpen.set(open);
@@ -605,7 +712,7 @@ export function LayoutPage() {
               }}
             />
           </View>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             <Dot tone={leftOpen() ? "ok" : "muted"} />
             <Text style={{ fontSize: 10.5, color: token("muted-foreground") }}>files {leftOpen() ? "open" : "closed"}</Text>
             <Dot tone={bottomOpen() ? "ok" : "muted"} />
@@ -616,17 +723,12 @@ export function LayoutPage() {
         </Pane>
       </Section>
 
-      <Section title="Scroll containment" detail="A scroll view stays inside the pane that owns it; the page scrolls on its own.">
-        <View style={{ flexDirection: "row", gap: 14, alignItems: "flex-start" }}>
-          <Demo title="A fixed-height pane" detail="The build log scrolls; its 260 pt frame does not grow." right={<Chip label={`offset ${Math.round(offset())} pt`} tone="outline" />} style={{ flex: 1.35 }}>
-            <View style={{ height: 260, flexDirection: "column", ...panel(), borderRadius: R.control, overflow: "hidden" }}>
-              <View style={{ height: 40, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: token("border") }}>
-                <Icon name="scroll-text" size={13} tint={token("muted-foreground")} />
-                <Text style={{ flex: 1, fontSize: 12, fontWeight: "600", color: token("foreground") }}>Build log</Text>
-                <Chip label="contained" tone="secondary" />
-              </View>
+      <Section title="Glass over scrolling content" detail="Masked ramps on macOS/iOS, CSS on web/Windows, opaque elsewhere.">
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14, alignItems: "flex-start" }}>
+          <Demo title="A glass header" detail="The log scrolls under a fixed header; its ramp is strongest at the edge." right={<Chip label={`offset ${Math.round(offset())} pt`} tone="outline" />} style={{ flex: 1.2, minWidth: 320 }}>
+            <View style={{ height: 300, ...panel(), borderRadius: R.control, overflow: "hidden" }}>
               <Scroll style={{ flex: 1 }} scrollEventThrottle={60} onScroll={(e) => offset.set(e.offset.y)}>
-                <View style={{ paddingHorizontal: 12, paddingVertical: 8 }}>
+                <View style={{ paddingTop: 56, paddingHorizontal: 12, paddingBottom: 10 }}>
                   <Each of={LOG}>
                     {(row, i) => (
                       <View style={{ flexDirection: "row", alignItems: "center", gap: 9, paddingVertical: 6, borderTopWidth: i() === 0 ? 0 : 1, borderTopColor: token("border") }}>
@@ -639,37 +741,73 @@ export function LayoutPage() {
                   </Each>
                 </View>
               </Scroll>
+              <ProgressiveBlur rows={() => buildRows({ count: 5, maxBlur: 16, dir: "top" })} style={{ top: 0, left: 0, right: 0, height: 58 }} />
+              <View style={{ position: "absolute", top: 0, left: 0, right: 0, height: 44, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, ...barSurface("bottom") }}>
+                <Icon name="scroll-text" size={13} tint={token("muted-foreground")} />
+                <Text style={{ flex: 1, fontSize: 12, fontWeight: "600", color: token("foreground") }}>Build log</Text>
+                <Chip label="contained" tone="secondary" />
+              </View>
             </View>
             <Text style={{ fontSize: 11.5, lineHeight: 17, color: token("muted-foreground") }}>
               The window is the pane's, not the content's: the log scrolls under a fixed header while the page around it keeps its own position.
             </Text>
           </Demo>
 
-          <Demo title="A horizontal strip" detail="Nested on one axis: only this band scrolls sideways." style={{ flex: 1 }}>
-            <View style={{ height: 160, flexDirection: "column", ...panel(), borderRadius: R.control, overflow: "hidden" }}>
-              <View style={{ height: 36, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: token("border") }}>
-                <Icon name="grip-horizontal" size={13} tint={token("muted-foreground")} />
-                <Text style={{ flex: 1, fontSize: 12, fontWeight: "600", color: token("foreground") }}>Materials</Text>
-                <Text style={{ fontSize: 10.5, color: token("muted-foreground") }}>drag →</Text>
-              </View>
-              <Scroll horizontal scrollbar={false} style={{ flex: 1 }}>
-                <View style={{ flexDirection: "row", gap: 10, padding: 12 }}>
-                  <Each of={STRIPS}>
-                    {(item, i) => (
-                      <View style={{ ...(i() === 2 ? selected() : control()), width: 128, gap: 8, padding: 10, borderRadius: 10 }}>
-                        <View style={{ ...(i() === 2 ? pane() : i() === 4 ? field() : panel()), height: 30, borderRadius: 8 }} />
-                        <Text style={{ fontSize: 11, fontWeight: "600", color: token("foreground") }}>{item()[0]}</Text>
-                        <Text style={{ fontSize: 9.5, color: token("muted-foreground") }}>{item()[1]}</Text>
+          <Demo title="A glass dock" detail="Token strips pass under the dock; the ramp fades the last row." right={<Chip label={`${TOKENS.length} tokens`} tone="outline" />} style={{ flex: 1, minWidth: 300 }}>
+            <View style={{ height: 300, ...panel(), borderRadius: R.control, overflow: "hidden" }}>
+              <Scroll style={{ flex: 1 }}>
+                <View style={{ padding: 12, paddingBottom: 60, gap: 1 }}>
+                  <Each of={TOKENS}>
+                    {(row, i) => (
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: 9, paddingVertical: 6, borderTopWidth: i() === 0 ? 0 : 1, borderTopColor: token("border") }}>
+                        <View style={{ width: 18, height: 18, borderRadius: 5, ...(i() === 0 ? panel() : i() === 1 ? pane() : i() === 2 ? { backgroundColor: token("popover"), boxShadow: `0 0 0 1px ${token("popover-edge")}` } : control()), borderCurve: "continuous" }} />
+                        <Text style={{ width: 66, fontSize: 11, fontWeight: "600", color: token("foreground"), fontFamily: mono }}>{row()[0]}</Text>
+                        <Text style={{ flex: 1, fontSize: 10.5, color: token("muted-foreground"), numberOfLines: 1 }}>{row()[1]}</Text>
                       </View>
                     )}
                   </Each>
                 </View>
               </Scroll>
+              <ProgressiveBlur rows={() => buildRows({ count: 5, maxBlur: 16, dir: "bottom" })} style={{ left: 0, right: 0, bottom: 38, height: 54 }} />
+              <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 38, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, ...barSurface("top") }}>
+                <Dot tone="ok" />
+                <Text style={{ flex: 1, fontSize: 11, fontWeight: "600", color: token("foreground") }}>dock · materials</Text>
+                <Text style={{ fontSize: 10.5, color: token("muted-foreground"), fontFamily: mono }}>live</Text>
+              </View>
             </View>
             <Text style={{ fontSize: 11.5, lineHeight: 17, color: token("muted-foreground") }}>
-              A horizontal scroll view inside a vertical one takes only its own axis. The page below never moves sideways.
+              A dock is the same glass with its edge on the other side. The ramp runs upward so the last row dissolves instead of being cut.
             </Text>
           </Demo>
+        </View>
+      </Section>
+
+      <Section title="Platform capability" detail="Measured: macOS + web. Documented: the rest.">
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+          <Each of={PLATFORM_FACTS}>
+            {(fact) => (
+              <View style={{ ...panel(), flexBasis: "48%", flexGrow: 1, minWidth: 300, padding: 14, gap: 7 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
+                  <Text style={{ fontSize: 13.5, fontWeight: "600", color: token("foreground") }}>{fact().name}</Text>
+                  <View style={{ flex: 1 }} />
+                  <Chip label={fact().status === "measured" ? "measured" : "documented"} tone={fact().status === "measured" ? "default" : "outline"} />
+                  <Chip label={fact().scope === "embed" ? "embed" : "app"} tone="secondary" />
+                </View>
+                <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
+                  <Chip label={fact().blur} tone={fact().blurTone} />
+                  <Chip label={fact().corners} tone="secondary" />
+                </View>
+                <Text style={{ fontSize: 11.5, lineHeight: 17, color: token("muted-foreground") }}>Window · {fact().chrome}</Text>
+                <Text style={{ fontSize: 11.5, lineHeight: 17, color: token("muted-foreground") }}>Safe · {fact().safe}</Text>
+                <Text style={{ fontSize: 11.5, lineHeight: 17, color: token("muted-foreground") }}>Fallback · {fact().fallback}</Text>
+                <Text style={{ fontSize: 10.5, color: token("muted-foreground") }}>{fact().verdict}</Text>
+              </View>
+            )}
+          </Each>
+        </View>
+        <View style={{ gap: 2 }}>
+          <Text style={{ fontSize: 11, color: token("muted-foreground") }}>Measured: {measuredPlatforms.join(", ")}.</Text>
+          <Text style={{ fontSize: 11, color: token("muted-foreground") }}>Documented only: {documentedPlatforms.join(", ")} — not runnable on this host.</Text>
         </View>
       </Section>
     </View>

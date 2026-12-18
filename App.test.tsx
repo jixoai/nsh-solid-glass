@@ -46,3 +46,46 @@ test("navigates to the showcase store from the rail", async () => {
   expect(texts).toContain("A store screen: grid, filters, cards, install status");
   expect(texts).toContain("6 个组件");
 });
+
+test("the Layout page reads the live window and shows the platform truth", async () => {
+  const app = await open("./App.tsx", { width: 1280, height: 900 });
+  await app.press("label:Layout >> nth=0");
+
+  const texts = app.texts();
+  // The live readout from windowSize() / safeAreaInsets() / titleBar().
+  expect(texts).toContain("WINDOW");
+  expect(texts).toContain("SAFE AREA T/R/B/L");
+  expect(texts).toContain("TITLE BAR");
+  expect(texts).toContain("SHELL RAIL");
+  // The three responsive regimes are reachable and named.
+  expect(texts).toContain("Drawer");
+  expect(texts).toContain("Icons");
+  expect(texts).toContain("Full");
+  // The layout primitives and the glass-over-content demos are live.
+  expect(texts).toContain("Resizable workspace");
+  expect(texts).toContain("Dock workspace");
+  expect(texts).toContain("Glass over scrolling content");
+  expect(texts).toContain("Build log");
+  expect(texts).toContain("dock · materials");
+  // The platform matrix names measured and documented targets.
+  expect(texts).toContain("Platform capability");
+  expect(texts).toContain("macOS 14+ (AppKit)");
+  expect(texts).toContain("TUI (terminal)");
+  expect(texts).toContain("Measured: macOS, Web.");
+});
+
+test("the Platform page states every target and the verification boundary", async () => {
+  const app = await open("./App.tsx", { width: 1280, height: 900 });
+  await app.press("label:Platform Matrix >> nth=0");
+
+  const texts = app.texts();
+  expect(texts).toContain("Capability matrix");
+  expect(texts).toContain("Windows 10 1809+ / 11");
+  expect(texts).toContain("Linux GTK 4.14+");
+  expect(texts).toContain("iOS 15+ (UIKit)");
+  expect(texts).toContain("Android 12+ (API 31+)");
+  expect(texts).toContain("GPUI embed");
+  expect(texts).toContain("TUI (terminal)");
+  expect(texts).toContain("Verification boundary");
+  expect(texts.join(" ")).toContain("documented, not verified");
+});

@@ -22,10 +22,11 @@ export function CoveragePage() {
       <View style={{ gap: 6 }}>
         <Text style={{ fontSize: 28, fontWeight: "750", letterSpacing: -0.5, color: token("foreground") }}>Coverage</Text>
         <Text style={{ fontSize: 13.5, color: token("muted-foreground") }}>Component parts the nsh 0.10.0 runtime exports, and the page that shows each one live.</Text>
-        <View style={{ flexDirection: "row", gap: 8 }}>
+        <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
           <Chip label={`${total} entries`} tone="default" />
           <Chip label="all live" tone="secondary" />
           <Chip label="runtime 0.10.0" tone="outline" />
+          <Chip label="window chrome: native TitleBar" tone="outline" />
         </View>
       </View>
 
@@ -52,6 +53,7 @@ export function CoveragePage() {
         <Panel style={{ padding: 16, gap: 8 }}>
           <Each of={[
             ["NavStack / NavPage", "The demo uses a persistent sidebar and one scroll surface instead of a stacked page router. A production app would choose one; the material does not change."],
+            ["TitleBar", "The window chrome is app-owned: AppShell draws the native TitleBar (drag, double-click, traffic-light/caption room) and adds safeAreaInsets().top off the desktops. The Layout page shows the live titleBar() / safe-area readout."],
             ["List", "DataTable and Table cover the collection surface; List is a virtualized host primitive, not a themed control."],
             ["Overlay", "Popover, HoverCard, Sheet and Toast cover floating content through their own components."],
           ]}>
@@ -69,8 +71,8 @@ export function CoveragePage() {
         <Panel style={{ padding: 16, gap: 8 }}>
           <Each of={[
             ["Electron shell APIs", "Tray, auto-launch, updater, deep links, IPC — a separate feasibility track from the visual port."],
-            ["Linux / GPUI blur", "The backends do not draw backdrop blur; the material needs an opaque variant there."],
-            ["Window controls", "The demo uses the host title bar; a production app would draw its own chrome."],
+            ["Packaging and signing", "Icons, store distribution, notarization and updates belong to the packaging pipeline, not the style demo."],
+            ["Linux / GPUI blur", "The backends do not draw backdrop blur; the material uses its opaque progressive tint and keeps the same edge recipe. Both are in scope."],
           ]}>
             {(row) => (
               <View style={{ flexDirection: "row", gap: 12 }}>
