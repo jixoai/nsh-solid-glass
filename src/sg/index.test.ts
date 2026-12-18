@@ -194,3 +194,26 @@ test("the barrel exports the language switch and shell labels", () => {
   const labels: Partial<sg.ShellLabels> = { closeMenu: "关闭菜单" };
   expect(labels.closeMenu).toBe("关闭菜单");
 });
+
+test("the barrel exports the complete component kit", () => {
+  const components = [
+    // actions / display / forms (kit/base)
+    "Button", "IconButton", "Link", "Toggle", "ToggleGroup",
+    "Badge", "Card", "CardHeader", "CardTitle", "CardDescription", "CardContent", "CardFooter",
+    "Separator", "Kbd", "Avatar", "AvatarGroup", "Skeleton", "Spinner", "Alert", "Empty",
+    "Table", "TableHeader", "TableBody", "TableFooter", "TableRow", "TableHead", "TableCell", "TableCaption",
+    "Label", "FormField", "Input", "Textarea", "Select", "Combobox",
+    "Switch", "Checkbox", "Radio", "RadioGroup", "NumberInput", "OtpInput", "Slider", "Progress",
+    // navigation
+    "Tabs", "Tab", "NavIcon", "Segmented", "Accordion", "Collapsible", "Breadcrumb", "Pagination",
+    "ScrollArea", "ResizablePanelGroup", "ResizablePanel",
+    // overlays
+    "Popover", "Dialog", "ConfirmDialog", "AlertDialog", "DropdownMenu", "ContextMenu", "Sheet",
+    "HoverCard", "Tooltip", "Command", "ToastCard", "Toast", "ToastViewport", "ToastStack",
+    // smoothui-inspired motion
+    "NumberFlow", "BlurReveal", "FluidHighlight", "MorphSwitch",
+  ];
+  for (const name of components) {
+    expect(typeof (sg as Record<string, unknown>)[name]).toBe("function");
+  }
+});
