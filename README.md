@@ -34,7 +34,7 @@ The cost is not the theme. A 4,600-line demo page tree needs roughly 120 lines o
 - `theme/solid-glass.json` — the upstream theme's light/dark `cssVars`, including the custom `glass-*` tokens.
 - `src/sg/materials.ts` — the material recipe as native style functions: panel, card, popover, control, field, primary, ink, well, knob, selected, hover, badge.
 - `src/sg/ui.tsx` — primitives built from those materials (Pane, Panel, Btn, Chip, Field, Demo, Row, …).
-- `src/shell/` — the app shell: glass rail, glass header, one scroll surface, live appearance toggle.
+- `src/shell/` — the app shell: native hidden title bar via `nsh/base` `TitleBar`, glass rail that collapses to icons or a drawer, safe-area-aware page column, a glass dock with progressive blur, and the live appearance toggle.
 - `src/pages/` — a gallery of live specimens for every `nsh/base` component the installed runtime exports, four Showcase screens, and a **Progressive Blur** page (stacked masked backdrop ramps at their native radius).
 - `research/archive/` — the obsolete fork patches and corner-shape probe, kept for reference; `research/README.md` maps each to the nsh 0.10 feature that supersedes it. No fork patch is required.
 - `openspec/` — proposal, design, tasks and spec for this demo.
@@ -62,19 +62,25 @@ This demo is pinned to **nsh 0.10.0 (`138a434`)** — the published release is t
 
 ## Platform scope
 
-Target platforms are **macOS, Windows and web** only. iOS, Android, Linux/GTK and GPUI are out of scope for this port; the platform matrix below keeps their notes for completeness. The progressive blur carries one explicit fallback for backends without a backdrop (Linux/GTK and GPUI); no other fallback material is designed.
+Target platforms are **every nsh platform**: macOS, Windows, Linux/GTK, iOS, Android and web. GPUI and TUI are documented embedding targets, not app packages. The material is the same everywhere; each backend draws what it can and says so:
+
+- **Window chrome.** Desktops run a hidden system title bar (`nsh.json` `window.titleBar`), and the app's top row is the native `nsh/base` `TitleBar`: drag, double-click, traffic-light/caption-button room and full-screen reflow come from the runtime. Web, iOS and Android have no window controls, so the app bar uses `APP_BAR_HEIGHT + safeAreaInsets().top`.
+- **Window material.** System material is opt-in per view where it exists (`macos={{ backdrop }}`, `windows={{ backdrop }}`, `ios={{ backdropMaterial }}`); the window stays opaque so light/dark pages remain readable. Linux/GTK and GPUI draw no backdrop and use the opaque progressive ramp.
+- **Safe areas and width.** `safeAreaInsets()` / `env(safe-area-inset-*)` keep content clear of notches, status bars and home indicators. Below 960 pt the rail collapses to icons; below 600 pt (or a compact size class) it becomes a drawer with a menu button, so the path to every page survives. Only the content region scrolls.
+- **Verification boundary.** macOS and web are measured on this host (screenshots and commands in the change evidence). Windows/Linux/iOS/Android follow the installed 0.10.0 types and docs; they are documented-only here and are not marked verified.
 
 ## Platform matrix
 
-| Target | Backdrop blur | Verdict |
-| --- | --- | --- |
-| macOS 14+ | a masked `backdropFilter` draws the blur alone, at its exact radius; continuous corners are native | ship, no fork patch |
-| Web | CSS `backdrop-filter` (closest to source); continuous corners where CSS `corner-shape` exists (Chromium) | ship |
-| Windows 10 1809+ | every filter including backdrop; circular corners of the same radius | ship |
-| iOS 15+ | masked blur at its exact radius; Liquid Glass on 26; continuous corners | ship (not tested on this host) |
-| Android 12+ | system material from API 31, radius approximated; continuous corners | ship from 31 |
-| Linux GTK 4.14+ | none; `maskImage` and continuous corners are drawn | opaque fallback |
-| GPUI | none; `maskImage` and continuous corners are dropped | not suitable |
+| Target | Backdrop blur | Window chrome / safe areas | Verdict |
+| --- | --- | --- | --- |
+| macOS 14+ | a masked `backdropFilter` draws the blur alone at its exact radius; `macos={{ backdrop }}` adds an `NSVisualEffectView` material; continuous corners native | hidden title bar + native `TitleBar`; `titleBar()` reports traffic-light room; safe areas 0 in a normal window | ship, measured |
+| Web | CSS `backdrop-filter` and `mask-image` (closest to the source); continuous corners where CSS `corner-shape` exists (Chromium) | no window chrome; app bar + container size; `TitleBar`/`titleBar()` report 0 | ship, measured |
+| Windows 10 1809+ / 11 | every filter including backdrop; `windows={{ backdrop }}` shows Windows 11's blur only through a transparent window; circular corners of the same radius | hidden title bar + native `TitleBar`; caption buttons at the right; safe areas 0 | ship, documented-only |
+| Linux GTK 4.14+ | none; `maskImage` and continuous corners are drawn; window `backdrop` draws no material | hidden title bar; GTK places its window buttons by the decoration layout; safe areas 0 | opaque fallback, documented-only |
+| iOS 15+ | masked blur at its exact radius; `ios={{ backdropMaterial }}` picks the system material; Liquid Glass on iOS 26; continuous corners | no window chrome; app bar + `safeAreaInsets().top`; notch/home insets | ship, documented-only |
+| Android 12+ | system material from API 31, radius approximated; continuous corners | no window chrome; app bar + system-bar and cutout insets | ship from API 31, documented-only |
+| GPUI embed | none; `maskImage` and continuous corners are dropped | host app owns the window; safe areas 0 | not suitable for the blur; opaque tint |
+| TUI | none; cells only | no window chrome; safe areas 0 | keyboard-first, opaque tint |
 
 ## Runtime note
 

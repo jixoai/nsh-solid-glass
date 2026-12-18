@@ -18,7 +18,15 @@ A research demo: can the **Solid Glass** shadcn theme be ported to **nsh** (long
 ## Runtime pin and platform scope
 
 - **Pinned to nsh `0.10.0` (`138a434`)**, the published release. `nsh check`, `nsh test` and `nsh build` are the gate; `scripts/check-nsh-release.mjs` reports newer releases so the pin can be re-tested before moving.
-- **Platform scope: macOS, Windows, web.** iOS/Android/Linux/GPUI are out of scope; the progressive blur still states its opaque fallback there explicitly — do not pretend a backdrop blur works on Linux/GTK or GPUI.
+- **Platform scope: every nsh platform** — macOS, Windows, Linux/GTK, iOS, Android and web; GPUI and TUI are documented embedding targets, not app packages. The per-platform truth (blur, corners, window chrome, safe areas, fallback) is `research/platform-matrix-0.10.md`; README, the Platform page and the Layout page repeat it. Do not claim a platform is verified unless it was run on this host (today: macOS and web; Windows/Linux/iOS/Android are documented-only).
+- **Opaque fallback is mandatory.** Linux/GTK and GPUI draw no backdrop blur; the progressive ramp switches to its opaque tint there, and every shell surface stays readable in light and dark. Windows and GPUI draw circular corners of the same radius. Never pretend a transparent window or system material exists on a backend that has none.
+
+## Window shell
+
+- `nsh.json` `"window"` is the launch size/constraints and the hidden title bar: `title`, `defaultSize` 1440×900, `minSize` 760×560, `titleBar: { style: "hidden", height: 44 }`. The app host is invisible; the app's own windows carry this. Unknown keys fail `nsh build` — test every change.
+- `src/shell/AppShell.tsx` draws the top row with the native `nsh/base` `TitleBar` spanning the full window width: it handles drag, double-click, system-control padding (traffic lights left, caption buttons right, full screen) and keeps interactive children clickable. Use `nsh/desktop` `titleBar()` only for readouts or manual insets outside the bar; do not hand-roll `windowDrag`.
+- Off the desktops `titleBar()` is all zeros: the app bar is `APP_BAR_HEIGHT + safeAreaInsets().top`, and content is padded by `safeAreaInsets()` / `env(safe-area-inset-*)`. Windows narrower than 960 pt collapse the rail to icons; below 600 pt (or `horizontalSizeClass() === "compact"`) it becomes a drawer behind a menu button. Only the content region scrolls; the primary path to every page stays reachable.
+- System material is applied per view where the backend has it (`macos={{ backdrop }}`, `windows={{ backdrop }}`, `ios={{ backdropMaterial }}`); the window stays opaque and every page keeps Solid Glass surfaces, so light/dark remain readable. Content scrolling under the shell's glass dock uses `src/sg/progressive-blur.tsx` (native masked ramps on iOS/macOS, CSS on web/Windows, opaque fallback on Linux/GPUI).
 
 ## Runtime facts
 

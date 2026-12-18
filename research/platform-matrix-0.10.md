@@ -1,0 +1,59 @@
+# Platform matrix — NSH 0.10.0
+
+Scope: every platform NSH 0.10.0 supports, with the facts this demo relies on for material, corners,
+window chrome/title bars and safe areas. GPUI and TUI are embedding targets, not app packages.
+
+## Sources and verification boundary
+
+- **Runtime**: installed CLI/types `nsh 0.10.0 (138a434)`. The type stubs under `.nsh/types/nsh/` are the
+  API authority; `nsh build` is the compile authority.
+- **Docs**: the local `longbridge/nsh` checkout at `fb1dad716` (website/docs), because the released CLI
+  ships no docs. Every API below was also checked in the installed 0.10.0 stubs; a doc/API mismatch would
+  be resolved by the stubs and `nsh build`.
+- **Measured on this host**: macOS (AppKit host) and web (WASM in Chromium). Windows, Linux/GTK, iOS and
+  Android are **documented only** here: this host can build and run neither, so nothing in their rows is
+  marked verified.
+- The demo's own pages describe the same matrix; keep them in sync with this file.
+
+## Matrix
+
+| Platform | Backdrop blur / system material | Corners | Window chrome and title bar | Safe areas | Fallback | Verified |
+| --- | --- | --- | --- | --- | --- | --- |
+| **macOS 14+ (AppKit)** | A masked `backdropFilter` draws the blur alone at its exact radius (no material tint). `macos={{ backdrop: { material, blending, state } }}` places an `NSVisualEffectView` below a view (`titlebar`, `sidebar`, `popover`, `hudWindow`, `windowBackground`, …); `behindWindow` needs a transparent window. Liquid Glass on macOS 26+ via `glassEffect`. — `styling.md` §Filters and blending; `macos.md` §What differs on macOS; `types.d.ts` `MacOSBackdrop` | Native `borderCurve: "continuous"` (superellipse). — `styling.md` §Borders and corners | Hidden system title bar (`titleBar: { style: "hidden", height }` in `nsh.json` or a window); app draws the top row. `nsh/base` `TitleBar` handles drag, double-click and traffic-light/right-side padding; `nsh/desktop` `titleBar()` reports `{ height, left, right }`; `desktop={{ windowDrag, windowControl }}` for custom bars/buttons. Traffic lights sit at the left; full-screen changes the reserved area and `TitleBar` reflows. — `base.d.ts` `TitleBar`; `desktop.d.ts` `TitleBarOptions`/`TitleBarArea`; `rust.md` §Desktop title bars; `design-guides.md` §Choose a stable shell | `safeAreaInsets()` / `env(safe-area-inset-*)`; 0 for a normal desktop window; display `cutouts` reported by `nsh/desktop` for notched displays. — `device-and-environment.md` §Safe areas; `desktop.d.ts` `Display.cutouts` | Opaque window + Solid Glass surfaces when a transparent window is not wanted; the rail/title bar keep the app's own tint over the system material. | **Measured** (1440×900, light/dark, narrow 900×700) |
+| **Windows 10 1809+ / 11 (Win32, Direct2D)** | CSS-shaped `backdropFilter` (every filter) with `maskImage` for progressive ramps. `windows={{ backdrop: { material: "blur" } }}` draws Windows 11's system blur of what is behind a *transparent* window; in an opaque window it draws nothing. — `styling.md` §Filters and blending; `windows.md` §What differs on Windows; `types.d.ts` `WindowsBackdrop` | Circular corners of the same radius (`borderCurve: "continuous"` is not drawn). — `styling.md` §Borders and corners; `windows.md` §What differs on Windows | Hidden title bar; caption buttons (minimize/maximize/close) at the right. `titleBar()` reports `right`; `desktop={{ windowDrag, windowControl }}`; a `windowControl: "maximize"` view gets Windows 11 snap layouts. `controlsOffset` moves caption buttons in/down. — `desktop.d.ts` `TitleBarOptions`; `platform-specific.md`; `design-guides.md` §Choose a stable shell | `safeAreaInsets()` / `env()`; 0 on a normal window. — `device-and-environment.md` §Safe areas | Translucent app surfaces over the app's own background; CSS `backdropFilter` is the supported path, and the opaque tint from `progressive-blur.tsx` covers reduced-transparency settings. | Documented only |
+| **Linux GTK 4.14+** | **No `backdropFilter`** (the background color still draws). `maskImage` is drawn. Window `backdrop` also draws no system material. — `linux.md` §What differs on Linux; `styling.md` §Filters and blending | Native `borderCurve: "continuous"`. — `styling.md` §Borders and corners | Hidden title bar is an app-drawn row; GTK places window buttons by the desktop's decoration layout, so `controlsOffset` has no effect and `titleBar()` reports `right` for the current decoration. `desktop={{ windowDrag, windowControl }}`. — `desktop.d.ts` `TitleBarOptions`; `platform-specific.md` | `safeAreaInsets()` / `env()`; 0 on a normal window. — `device-and-environment.md` §Safe areas | **Opaque fallback required**: `progressive-blur.tsx` `mode: "fallback"`/`fallbackRows` paints a fading `backgroundImage` tint; Solid Glass surfaces stay readable. | Documented only |
+| **iOS 15+ (UIKit)** | A masked `backdropFilter` draws the blur alone at its exact radius. `ios={{ backdropMaterial: "ultraThin" \| "thin" \| "regular" \| "thick" \| "chrome" }}` picks the system material and tint for that blur; Liquid Glass (`glassEffect`) on iOS 26+. — `styling.md` §Filters and blending; `types.d.ts` `BackdropMaterial` | Native `borderCurve: "continuous"`. — `styling.md` §Borders and corners | No system title bar in-app: the app draws its top row; `titleBar()` is 0 off the desktops, so use the app's own bar height + `safeAreaInsets().top`. `NavPage`'s system header is the platform header when a navigation stack is used. — `navigation.md` §Safe areas under the header; `device-and-environment.md` §Safe areas | Notch/status bar/home indicator via `safeAreaInsets()` or `env(safe-area-inset-*)`; `NshAppView` below your own header gets the insets that apply to it. — `ios.md` §Notes; `device-and-environment.md` §Safe areas | Solid Glass surfaces with no system material; `backdropMaterial` is the native fallback for the blur. | Documented only |
+| **Android 12+ (API 31+)** | `backdropFilter` is a **system blur material** from API 31, with the radius approximated (full strength at 30 pt); color filters only below 31. No system window material from the app. — `styling.md` §Filters and blending; `android.md` §Activity setup | Native `borderCurve: "continuous"`. — `styling.md` §Borders and corners | No in-app system title bar: the app draws its top row; `titleBar()` is 0; add the status-bar inset yourself. System bars are edge-to-edge from API 35. — `android.md` §Activity setup; `device-and-environment.md` §Safe areas | `safeAreaInsets()`/`env(safe-area-inset-*)` cover system bars, cutout and keyboard; a host can add `setAdditionalSafeAreaInsets`. — `android.md` §Activity setup; `android.md` §`NshView` | Opaque Solid Glass surfaces below API 31; the system material approximates the blur on 31+. | Documented only |
+| **Web (WASM in a browser)** | CSS `backdrop-filter` and `mask-image`: the same blur/ramp stack as the source CSS. No system window material. — `web.md`; `styling.md` §Filters and blending | `borderCurve: "continuous"` where the browser has CSS `corner-shape` (Chromium); elsewhere circular corners of the same radius. — `styling.md` §Borders and corners | No window chrome: `TitleBar`/`titleBar()` are inert and report 0, so the app bar uses its own height + `safeAreaInsets().top` (usually 0). The app surface is the container; `windowSize()` follows the container. — `web.md`; `desktop.d.ts` `titleBar()` | `env(safe-area-inset-*)` / `safeAreaInsets()` if the container has insets; 0 in a normal page. — `device-and-environment.md` §Safe areas | CSS blur stack; Solid Glass surfaces; opaque/translucent app background keeps text readable. | **Measured** (1440×900 light/dark, 900×800 and 420×850 narrow) |
+| **GPUI embed** | **None**: `filter: blur()`, `backdropFilter` and `mixBlendMode` are not drawn (`gpui.md` §Limits). | `borderCurve: "continuous"` falls back to circular corners. — `gpui.md` §Limits | The hosting GPUI app owns the window, chrome and menus; NSH draws only the view. A plain TSX root opens in the host's implicit first window. — `gpui.md` | 0; the host view decides. — `tui.md`/`device-and-environment.md` §Safe areas | `progressive-blur.tsx` `mode="fallback"` opaque tint (GPUI also drops `maskImage`, so a masked ramp has a hard edge). | Documented only |
+| **TUI (terminal)** | None: cells, no blur, no shadows, no radii. — `tui.md` | Not drawn; boxes use line characters. — `tui.md` | No window chrome; leave app-drawn title bars out for `platform.idiom === "terminal"`. — `tui.md` §Platform differences | Safe area and keyboard height are 0. — `tui.md` | Text labels, state in characters/attributes; the opaque `fallbackRows` tint still applies. | Documented only |
+
+## Window options used by this demo
+
+`nsh.json` `"window"` (read by every desktop runner; unknown keys fail the build in 0.10):
+
+```json
+{
+  "title": "NSH Solid Glass",
+  "defaultSize": { "width": 1440, "height": 900 },
+  "minSize": { "width": 760, "height": 560 },
+  "titleBar": { "style": "hidden", "height": 44 },
+  "resizable": true
+}
+```
+
+- Keys and types: `project-structure.md` §nsh.json (`window` row); `nsh-core/src/desktop/window.rs`
+  `MainWindowOptions::from_json` (attributes plus `defaultSize`, `defaultPosition`, `display`,
+  `defaultMode`, `restoreBounds`).
+- The app draws its top row with `nsh/base` `TitleBar`; on desktops the bar height comes from
+  `titleBar().height` (`44`), on web/iOS/Android from `APP_BAR_HEIGHT + safeAreaInsets().top`.
+- `transparent`/`backdrop` are deliberately **not** set: every preview of the demo keeps an opaque
+  window background for readable light/dark pages. System material is applied per view (`macos=` /
+  `windows=` / `ios=` host props) where the backend supports it; Linux/GPUI keep the opaque fallback.
+
+## Fallback rules this repo encodes
+
+- Linux/GTK and GPUI: no backdrop blur, so `src/sg/progressive-blur.tsx` switches to a fading opaque
+  `backgroundImage` (`fallbackRows`); surfaces keep Solid Glass's edge treatment.
+- Windows/GPUI: circular corners; the radius is unchanged, so the shapes still line up.
+- All platforms: colors only from `theme/solid-glass.json` via `token()`; no per-platform hex forks.

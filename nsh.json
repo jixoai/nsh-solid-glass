@@ -5,6 +5,13 @@
   "build": 1,
   "appearance": "dark",
   "theme": "./theme/solid-glass.json",
+  "window": {
+    "title": "NSH Solid Glass",
+    "defaultSize": { "width": 1440, "height": 900 },
+    "minSize": { "width": 760, "height": 560 },
+    "titleBar": { "style": "hidden", "height": 44 },
+    "resizable": true
+  },
   "capabilities": {
     "process": {
       "env": ["NSH_SG_PAGE", "NSH_SG_APPEARANCE"]
