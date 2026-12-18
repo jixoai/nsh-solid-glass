@@ -4,12 +4,14 @@
 // runtime-equivalent composition the manifest documents) and dresses it with
 // Solid Glass materials from src/sg. No screenshots, no static boxes, no hex
 // literals: colours come from token() and every surface from materials.ts.
+// Copy comes from preview.* locale keys read through t() at render time.
 //
 // The panel remounts the selected renderer when the scenario changes, so a
 // renderer reads `variantId` / `state` once at mount and owns its signals from
 // there.
 
 import { type JSX, signal, Text, token, View } from "nsh";
+import { t, type TranslationKey } from "nsh/i18n";
 import {
   Button as BaseButton,
   Checkbox,
@@ -29,6 +31,7 @@ import {
 import { Icon, type IconName } from "../sg/Icon";
 import { Btn, Chip, Divider, Dot } from "../sg/ui";
 import { control, corners, field, hovered, ink, knob, popover, pressed, primary, R, selected, well } from "../sg/materials";
+import { concentric, MOTION, motion, POPUP_EXIT, POPUP_START, popupMotion } from "../sg/motion";
 import type { PreviewStateId } from "./manifest";
 
 export type PreviewRendererProps = {
@@ -76,15 +79,15 @@ function ButtonSpecimen(props: PreviewRendererProps): JSX.Element {
       : kind === "secondary"
         ? control()
         : kind === "outline"
-          ? { ...corners(R.control), boxShadow: `inset 0 0 0 1px ${token("border")}` }
-          : { ...corners(R.control) };
+          ? { ...corners(R.control), boxShadow: `inset 0 0 0 1px ${token("border")}`, ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow") }
+          : { ...corners(R.control), ...motion(MOTION.base, MOTION.ease, "opacity, backgroundColor") };
   const buttonHover = () =>
     props.state === "hover" ? (kind === "primary" ? { filter: "brightness(1.18)" } : { backgroundColor: token("hover") }) : {};
   const buttonRing = () =>
     props.state === "focus"
       ? { padding: 2, ...corners(R.control + 2), boxShadow: `0 0 0 1px ${token("focus-line")}` }
       : { padding: 2, ...corners(R.control + 2) };
-  const label = loading ? "Installing…" : kind === "primary" ? "Install component" : "Check updates";
+  const label = loading ? t("preview.spec.button.installing") : kind === "primary" ? t("preview.spec.button.install") : t("preview.spec.button.checkUpdates");
   const icon: IconName = loading ? "loader-circle" : kind === "primary" ? "download" : "refresh-cw";
 
   return (
@@ -111,14 +114,14 @@ function ButtonSpecimen(props: PreviewRendererProps): JSX.Element {
         tone={disabled || loading ? "muted" : "ok"}
         text={
           disabled
-            ? "Disabled · the runtime refuses presses"
+            ? t("preview.spec.button.noteDisabled")
             : loading
-              ? "Busy · the action is running; presses are refused"
+              ? t("preview.spec.button.noteBusy")
               : props.state === "hover"
-                ? `Hover fill held for inspection · ${presses()} presses still live`
+                ? t("preview.spec.button.noteHover", { count: String(presses()) })
                 : props.state === "focus"
-                  ? `Focus line held for inspection · ${presses()} presses still live`
-                  : `Presses: ${presses()}`
+                  ? t("preview.spec.button.noteFocus", { count: String(presses()) })
+                  : t("preview.spec.button.notePresses", { count: String(presses()) })
         }
       />
     </View>
@@ -130,14 +133,21 @@ function ButtonSpecimen(props: PreviewRendererProps): JSX.Element {
 
 function BadgeSpecimen(props: PreviewRendererProps): JSX.Element {
   const tone = props.variantId === "default" || props.variantId === "outline" || props.variantId === "destructive" ? props.variantId : "secondary";
-  const label = tone === "default" ? "Signed" : tone === "destructive" ? "Failed" : tone === "outline" ? "Preview" : "Stable";
+  const label =
+    tone === "default"
+      ? t("preview.spec.badge.signed")
+      : tone === "destructive"
+        ? t("preview.spec.badge.failed")
+        : tone === "outline"
+          ? t("preview.spec.badge.preview")
+          : t("preview.spec.badge.stable");
   return (
     <View style={{ gap: 14, alignItems: "flex-start" }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         <Chip label={label} tone={tone} />
-        <Chip label="nsh 0.10 · no Badge primitive" tone="outline" />
+        <Chip label={t("preview.spec.badge.runtimeGap")} tone="outline" />
       </View>
-      <LiveNote text="Composed from View + materials.badge(): a label, not a control; press nothing." />
+      <LiveNote text={t("preview.spec.badge.note")} />
     </View>
   );
 }
@@ -160,15 +170,15 @@ function SwitchSpecimen(props: PreviewRendererProps): JSX.Element {
     <View style={{ gap: 14 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 4 }}>
         <View style={{ flex: 1, gap: 1 }}>
-          <Text style={{ fontSize: 14, fontWeight: "500", color: token("foreground") }}>Wi-Fi</Text>
-          <Text style={{ fontSize: 12, color: token("muted-foreground") }}>Connected to home-lab</Text>
+          <Text style={{ fontSize: 14, fontWeight: "500", color: token("foreground") }}>{t("preview.spec.switch.label")}</Text>
+          <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{t("preview.spec.switch.detail")}</Text>
         </View>
         <Switch
           checked={on()}
           disabled={disabled}
           onChange={({ checked }) => on.set(checked)}
-          accessibilityLabel="Wi-Fi"
-          style={{ opacity: disabled ? 0.45 : 1 }}
+          accessibilityLabel={t("preview.spec.switch.label")}
+          style={{ opacity: disabled ? 0.45 : 1, ...motion(MOTION.base, MOTION.ease, "opacity") }}
           trackStyle={{
             width: 34,
             height: 20,
@@ -178,13 +188,12 @@ function SwitchSpecimen(props: PreviewRendererProps): JSX.Element {
             borderColor: on() ? token("primary-edge") : token("field-edge"),
             backgroundColor: on() ? token("primary") : token("field"),
             boxShadow: trackShadow(),
-            transitionProperty: "background-color, box-shadow",
-            transitionDuration: 150,
+            ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
           }}
-          thumbStyle={{ width: 14, height: 14, ...corners(7), ...knob(), translate: [on() ? 13 : 0, 0] }}
+          thumbStyle={{ width: 14, height: 14, ...corners(concentric(10, 3)), ...knob(), translate: [on() ? 13 : 0, 0], ...motion(MOTION.base, MOTION.float, "transform, boxShadow") }}
         />
       </View>
-      <LiveNote text={disabled ? "Disabled · the track dims and presses stop" : on() ? "On · press to turn it off" : "Off · press to turn it on"} />
+      <LiveNote text={disabled ? t("preview.spec.switch.noteDisabled") : on() ? t("preview.spec.switch.noteOn") : t("preview.spec.switch.noteOff")} />
     </View>
   );
 }
@@ -215,20 +224,37 @@ function CheckboxSpecimen(props: PreviewRendererProps): JSX.Element {
         disabled={disabled}
         invalid={error}
         onChange={({ checked: next }) => checked.set(next)}
-        accessibilityLabel="Send release notes"
-        style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 4, opacity: disabled ? 0.45 : 1 }}
-        indicatorStyle={{ width: 17, height: 17, ...corners(4), alignItems: "center", justifyContent: "center", ...(on() ? ink() : { backgroundColor: token("field") }), ...{ boxShadow: indentShadow() } }}
+        accessibilityLabel={t("preview.spec.checkbox.label")}
+        style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 4, opacity: disabled ? 0.45 : 1, ...motion(MOTION.base, MOTION.ease, "opacity") }}
+        indicatorStyle={{
+          width: 17,
+          height: 17,
+          ...corners(concentric(5, 1)),
+          alignItems: "center",
+          justifyContent: "center",
+          ...(on() ? ink() : { backgroundColor: token("field") }),
+          boxShadow: indentShadow(),
+          ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
+        }}
         indicator={on() ? <Icon name={mark()} size={11} tint={token("primary-foreground")} stroke={3} /> : <View />}
       >
         <View style={{ flex: 1, gap: 1 }}>
-          <Text style={{ fontSize: 13.5, color: token("foreground") }}>Send release notes</Text>
-          <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>Only for components this machine installed</Text>
+          <Text style={{ fontSize: 13.5, color: token("foreground") }}>{t("preview.spec.checkbox.label")}</Text>
+          <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("preview.spec.checkbox.detail")}</Text>
         </View>
       </Checkbox>
-      {error ? <ErrorLine text="Choose at least one notification channel" /> : null}
+      {error ? <ErrorLine text={t("preview.spec.checkbox.error")} /> : null}
       <LiveNote
         tone={error ? "bad" : "muted"}
-        text={disabled ? "Disabled · the box keeps its value" : indeterminate ? "Mixed · a press asks for checked" : checked() ? "Checked · a press clears it" : "Unchecked · a press checks it"}
+        text={
+          disabled
+            ? t("preview.spec.checkbox.noteDisabled")
+            : indeterminate
+              ? t("preview.spec.checkbox.noteMixed")
+              : checked()
+                ? t("preview.spec.checkbox.noteChecked")
+                : t("preview.spec.checkbox.noteUnchecked")
+        }
       />
     </View>
   );
@@ -237,18 +263,24 @@ function CheckboxSpecimen(props: PreviewRendererProps): JSX.Element {
 // ---------------------------------------------------------------------------
 // Radio
 
-const radioOptions: readonly { id: string; title: string; detail: string }[] = [
-  { id: "personal", title: "Personal", detail: "One machine, community feed" },
-  { id: "pro", title: "Professional", detail: "Five machines, signed packages" },
-  { id: "team", title: "Team", detail: "Seat management and audit log" },
+type RadioOption = { readonly id: string; readonly titleKey: TranslationKey; readonly detailKey: TranslationKey };
+
+const radioOptions: readonly RadioOption[] = [
+  { id: "personal", titleKey: "preview.spec.radio.personal", detailKey: "preview.spec.radio.personalDetail" },
+  { id: "pro", titleKey: "preview.spec.radio.professional", detailKey: "preview.spec.radio.professionalDetail" },
+  { id: "team", titleKey: "preview.spec.radio.team", detailKey: "preview.spec.radio.teamDetail" },
 ];
 
 function RadioSpecimen(props: PreviewRendererProps): JSX.Element {
   const picked = signal(props.variantId === "selected" ? "pro" : "");
   const disabled = props.state === "disabled";
+  const pickedTitle = () => {
+    const row = radioOptions.find((option) => option.id === picked());
+    return row ? t(row.titleKey) : "";
+  };
   return (
     <View style={{ gap: 12 }}>
-      <RadioGroup style={{ gap: 2 }} accessibilityLabel="Plan">
+      <RadioGroup style={{ gap: 2 }} accessibilityLabel={t("preview.spec.radio.groupLabel")}>
         <Each of={radioOptions}>
           {(option) => {
             const row = option();
@@ -259,8 +291,9 @@ function RadioSpecimen(props: PreviewRendererProps): JSX.Element {
                 checked={on}
                 disabled={disabled}
                 onChange={() => picked.set(row.id)}
-                accessibilityLabel={row.title}
+                accessibilityLabel={t(row.titleKey)}
                 hoverStyle={on ? undefined : hovered()}
+                activeStyle={pressed}
                 style={{
                   flexDirection: "row",
                   alignItems: "center",
@@ -271,21 +304,22 @@ function RadioSpecimen(props: PreviewRendererProps): JSX.Element {
                   opacity: disabled ? 0.45 : 1,
                   ...(on ? selected() : {}),
                   ...(lockedHover ? { backgroundColor: token("hover") } : {}),
+                  ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow, opacity"),
                 }}
               >
                 <View style={{ width: 17, height: 17, ...corners(999), alignItems: "center", justifyContent: "center", ...(on ? ink() : field()), ...(props.state === "focus" && on ? { boxShadow: `0 0 0 2px ${token("focus-line")}` } : {}) }}>
-                  {on ? <View style={{ width: 6, height: 6, ...corners(3), backgroundColor: token("primary-foreground") }} /> : null}
+                  {on ? <View style={{ width: 6, height: 6, ...corners(concentric(8.5, 5.5)), backgroundColor: token("primary-foreground") }} /> : null}
                 </View>
                 <View style={{ flex: 1, gap: 0 }}>
-                  <Text style={{ fontSize: 13.5, fontWeight: "500", color: token("foreground") }}>{row.title}</Text>
-                  <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{row.detail}</Text>
+                  <Text style={{ fontSize: 13.5, fontWeight: "500", color: token("foreground") }}>{t(row.titleKey)}</Text>
+                  <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t(row.detailKey)}</Text>
                 </View>
               </Radio>
             );
           }}
         </Each>
       </RadioGroup>
-      <LiveNote text={disabled ? "Disabled · the group keeps its value" : picked() ? `Selected: ${picked()}` : "Nothing selected · press a row"} />
+      <LiveNote text={disabled ? t("preview.spec.radio.noteDisabled") : picked() ? t("preview.spec.radio.noteSelected", { name: pickedTitle() }) : t("preview.spec.radio.noteNone")} />
     </View>
   );
 }
@@ -308,20 +342,29 @@ function InputSpecimen(props: PreviewRendererProps): JSX.Element {
   };
   return (
     <View style={{ gap: 8 }}>
-      <View style={{ ...field(), boxShadow: edge(), flexDirection: "row", alignItems: "center", gap: 8, height: 36, paddingHorizontal: 12, opacity: disabled ? 0.5 : 1, transitionProperty: "box-shadow", transitionDuration: 150 }}>
+      <View style={{ ...field(), boxShadow: edge(), flexDirection: "row", alignItems: "center", gap: 8, height: 36, paddingHorizontal: 12, opacity: disabled ? 0.5 : 1, ...motion(MOTION.base, MOTION.ease, "boxShadow, opacity") }}>
         {icon ? <Icon name={icon} size={15} tint={token("muted-foreground")} /> : null}
         <Input
           value={value()}
           onChange={({ value: next }) => value.set(next)}
           masked={props.variantId === "password"}
           disabled={disabled}
-          placeholder={props.variantId === "search" ? "Search components / keywords" : "Component name"}
+          accessibilityLabel={t("preview.spec.input.placeholder")}
+          placeholder={props.variantId === "search" ? t("preview.spec.input.searchPlaceholder") : t("preview.spec.input.placeholder")}
           style={{ flex: 1, height: 34, fontSize: 14, color: token("foreground"), placeholderColor: token("muted-foreground"), caretColor: token("brand"), selectionColor: token("brand-muted") }}
         />
         {props.variantId === "password" ? <Icon name="lock" size={13} tint={token("muted-foreground")} /> : null}
       </View>
-      {error ? <ErrorLine text="A component name is required" /> : null}
-      <LiveNote text={disabled ? "Disabled · the field keeps its text" : error ? "Error · the value is still editable" : `Value: ${value() || "(empty)"}`} />
+      {error ? <ErrorLine text={t("preview.spec.input.error")} /> : null}
+      <LiveNote
+        text={
+          disabled
+            ? t("preview.spec.input.noteDisabled")
+            : error
+              ? t("preview.spec.input.noteError")
+              : t("preview.spec.input.noteValue", { value: value() || t("preview.spec.input.empty") })
+        }
+      />
     </View>
   );
 }
@@ -330,12 +373,7 @@ function InputSpecimen(props: PreviewRendererProps): JSX.Element {
 // Textarea (Input multiline; nsh 0.10 has no Textarea primitive)
 
 function TextareaSpecimen(props: PreviewRendererProps): JSX.Element {
-  const initial =
-    props.state === "empty"
-      ? ""
-      : props.variantId === "filled"
-        ? "A native text area for notes, changelogs and review comments."
-        : "";
+  const initial = props.state === "empty" ? "" : props.variantId === "filled" ? t("preview.spec.textarea.filled") : "";
   const value = signal(initial);
   const disabled = props.state === "disabled";
   const error = props.state === "error";
@@ -348,18 +386,27 @@ function TextareaSpecimen(props: PreviewRendererProps): JSX.Element {
   };
   return (
     <View style={{ gap: 8 }}>
-      <View style={{ ...field(), boxShadow: edge(), height: 96, paddingHorizontal: 10, paddingVertical: 8, opacity: disabled ? 0.5 : 1, transitionProperty: "box-shadow", transitionDuration: 150 }}>
+      <View style={{ ...field(), boxShadow: edge(), height: 96, paddingHorizontal: 10, paddingVertical: 8, opacity: disabled ? 0.5 : 1, ...motion(MOTION.base, MOTION.ease, "boxShadow, opacity") }}>
         <Input
           multiline
           value={value()}
           onChange={({ value: next }) => value.set(next)}
           disabled={disabled}
-          placeholder="Write a review note…"
+          accessibilityLabel={t("preview.spec.textarea.placeholder")}
+          placeholder={t("preview.spec.textarea.placeholder")}
           style={{ flex: 1, fontSize: 13.5, lineHeight: 20, color: token("foreground"), placeholderColor: token("muted-foreground"), caretColor: token("brand"), selectionColor: token("brand-muted") }}
         />
       </View>
-      {error ? <ErrorLine text="A note is required before submitting" /> : null}
-      <LiveNote text={disabled ? "Disabled · the text area keeps its text" : error ? "Error · the text area still accepts text" : `${value().length} characters · Input multiline is the 0.10 text area`} />
+      {error ? <ErrorLine text={t("preview.spec.textarea.error")} /> : null}
+      <LiveNote
+        text={
+          disabled
+            ? t("preview.spec.textarea.noteDisabled")
+            : error
+              ? t("preview.spec.textarea.noteError")
+              : t("preview.spec.textarea.noteCount", { count: String(value().length) })
+        }
+      />
     </View>
   );
 }
@@ -367,11 +414,13 @@ function TextareaSpecimen(props: PreviewRendererProps): JSX.Element {
 // ---------------------------------------------------------------------------
 // Select
 
-const selectOptions: readonly { value: string; title: string; detail: string; icon: IconName }[] = [
-  { value: "stable", title: "Stable", detail: "Signed releases; what most fleets follow", icon: "circle-check" },
-  { value: "beta", title: "Beta", detail: "Early builds, checked before stable", icon: "activity" },
-  { value: "nightly", title: "Nightly", detail: "Built from main every night, unsigned", icon: "moon" },
-  { value: "pinned", title: "Pinned", detail: "Hold at the current release", icon: "lock" },
+type SelectOption = { readonly value: string; readonly titleKey: TranslationKey; readonly detailKey: TranslationKey; readonly icon: IconName };
+
+const selectOptions: readonly SelectOption[] = [
+  { value: "stable", titleKey: "preview.spec.select.stable", detailKey: "preview.spec.select.stableDetail", icon: "circle-check" },
+  { value: "beta", titleKey: "preview.spec.select.beta", detailKey: "preview.spec.select.betaDetail", icon: "activity" },
+  { value: "nightly", titleKey: "preview.spec.select.nightly", detailKey: "preview.spec.select.nightlyDetail", icon: "moon" },
+  { value: "pinned", titleKey: "preview.spec.select.pinned", detailKey: "preview.spec.select.pinnedDetail", icon: "lock" },
 ];
 
 const optionClass = "group rounded-[8px] border border-transparent active:opacity-70 focus:bg-hover focus:border-border selected:bg-glass-state corner-squircle";
@@ -407,17 +456,18 @@ function SelectSpecimen(props: PreviewRendererProps): JSX.Element {
   const selectTrigger = () => (
     <View
       hoverStyle={disabled ? undefined : hovered()}
+      activeStyle={pressed}
       style={{ ...field(), boxShadow: edge(), flexDirection: "row", alignItems: "center", gap: 8, height: 36, paddingHorizontal: 12, opacity: disabled ? 0.5 : 1 }}
     >
       <Icon name={value() ? currentRow().icon : "layers"} size={15} tint={token("muted-foreground")} />
-      <Text style={{ flex: 1, numberOfLines: 1, fontSize: 14, color: value() ? token("foreground") : token("muted-foreground") }}>{value() ? currentRow().title : "Choose a channel"}</Text>
+      <Text style={{ flex: 1, numberOfLines: 1, fontSize: 14, color: value() ? token("foreground") : token("muted-foreground") }}>{value() ? t(currentRow().titleKey) : t("preview.spec.select.choose")}</Text>
       <Icon name="arrow-down" size={14} tint={token("muted-foreground")} />
     </View>
   );
   return (
     <View style={{ gap: 8 }}>
       <Select
-        items={selectOptions.map((item) => ({ value: item.value, title: item.title }))}
+        items={selectOptions.map((item) => ({ value: item.value, title: t(item.titleKey) }))}
         value={value()}
         open={open()}
         onOpenChange={({ open: next }) => open.set(next)}
@@ -425,21 +475,33 @@ function SelectSpecimen(props: PreviewRendererProps): JSX.Element {
           if (next) value.set(next);
         }}
         disabled={disabled}
-        accessibilityLabel="Release channel"
+        accessibilityLabel={t("preview.spec.select.label")}
         placement="bottom"
         align="start"
         offset={6}
-        popupStyle={{ ...popover(), padding: 5, width: 300 }}
+        popupStyle={{ ...popover(), padding: 5, width: 300, ...popupMotion() }}
+        popupStartingStyle={POPUP_START}
+        popupEndingStyle={POPUP_EXIT}
         itemClass={optionClass}
         itemStyle={{ fontSize: 13.5, color: token("foreground") }}
         renderItem={(item) => {
           const option = selectOptions.find((candidate) => candidate.value === item.value) ?? selectOptions[0];
-          return <SelectRow title={option.title} detail={option.detail} icon={option.icon} />;
+          return <SelectRow title={t(option.titleKey)} detail={t(option.detailKey)} icon={option.icon} />;
         }}
         trigger={selectTrigger()}
       />
-      {error ? <ErrorLine text="Choose a channel before continuing" /> : null}
-      <LiveNote text={disabled ? "Disabled · the list does not open" : error ? "Error · the trigger keeps the current value" : value() ? `Value: ${currentRow().title}` : "Empty · no value chosen"} />
+      {error ? <ErrorLine text={t("preview.spec.select.error")} /> : null}
+      <LiveNote
+        text={
+          disabled
+            ? t("preview.spec.select.noteDisabled")
+            : error
+              ? t("preview.spec.select.noteError")
+              : value()
+                ? t("preview.spec.select.noteValue", { value: t(currentRow().titleKey) })
+                : t("preview.spec.select.noteEmpty")
+        }
+      />
     </View>
   );
 }
@@ -462,6 +524,7 @@ function PopoverSpecimen(props: PreviewRendererProps): JSX.Element {
     alignItems: "center" as const,
     gap: 6,
     opacity: disabled ? 0.4 : 1,
+    ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow, opacity"),
   });
   return (
     <View style={{ gap: 12, alignItems: "flex-start" }}>
@@ -471,14 +534,14 @@ function PopoverSpecimen(props: PreviewRendererProps): JSX.Element {
         placement={placement}
         align="start"
         offset={8}
-        popupStyle={{ ...popover(), width: 290, padding: 14, gap: 10, transitionProperty: "opacity, transform", transitionDuration: 140 }}
-        popupStartingStyle={{ opacity: 0, translate: [0, -4] }}
-        popupEndingStyle={{ opacity: 0 }}
+        popupStyle={{ ...popover(), width: 290, padding: 14, gap: 10, ...popupMotion() }}
+        popupStartingStyle={POPUP_START}
+        popupEndingStyle={POPUP_EXIT}
         trigger={
           <View
             testID="preview-popover-trigger"
             role="button"
-            accessibilityLabel="Notifications"
+            accessibilityLabel={t("preview.spec.popover.label")}
             accessibilityState={{ expanded: open() }}
             focusable={!disabled}
             hoverStyle={disabled || open() ? undefined : hovered()}
@@ -486,45 +549,45 @@ function PopoverSpecimen(props: PreviewRendererProps): JSX.Element {
             style={{ ...popoverTrigger(), ...(disabled ? { pointerEvents: "none" as const } : {}) }}
           >
             <Icon name="bell" size={16} tint={token("foreground")} />
-            <Text style={{ fontSize: 14, fontWeight: "500", color: token("foreground") }}>Notifications</Text>
+            <Text style={{ fontSize: 14, fontWeight: "500", color: token("foreground") }}>{t("preview.spec.popover.label")}</Text>
           </View>
         }
       >
         {props.state === "empty" ? (
           <View style={{ gap: 10, alignItems: "center", paddingVertical: 16 }}>
             <Icon name="bell" size={22} tint={token("muted-foreground")} />
-            <Text style={{ fontSize: 13.5, fontWeight: "600", color: token("popover-foreground") }}>No notifications</Text>
-            <Text style={{ fontSize: 12, color: token("muted-foreground"), textAlign: "center" }}>Finished installs and catalog changes appear here.</Text>
+            <Text style={{ fontSize: 13.5, fontWeight: "600", color: token("popover-foreground") }}>{t("preview.spec.popover.emptyTitle")}</Text>
+            <Text style={{ fontSize: 12, color: token("muted-foreground"), textAlign: "center" }}>{t("preview.spec.popover.emptyDetail")}</Text>
           </View>
         ) : (
           <View style={{ gap: 10 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <Text style={{ flex: 1, fontSize: 15, fontWeight: "600", color: token("popover-foreground") }}>Notify me about</Text>
-              <Chip label="this device" tone="secondary" />
+              <Text style={{ flex: 1, fontSize: 15, fontWeight: "600", color: token("popover-foreground") }}>{t("preview.spec.popover.heading")}</Text>
+              <Chip label={t("preview.spec.popover.thisDevice")} tone="secondary" />
             </View>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 9, paddingVertical: 8, ...corners(8), ...selected() }}>
               <Icon name="check" size={13} tint={token("foreground")} stroke={2.6} />
               <View style={{ flex: 1, gap: 1 }}>
-                <Text style={{ fontSize: 13, fontWeight: "600", color: token("foreground") }}>Catalog changes</Text>
-                <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>New components and signed releases</Text>
+                <Text style={{ fontSize: 13, fontWeight: "600", color: token("foreground") }}>{t("preview.spec.popover.catalog")}</Text>
+                <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("preview.spec.popover.catalogDetail")}</Text>
               </View>
             </View>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 9, paddingVertical: 8, ...corners(8) }}>
               <View style={{ width: 14 }} />
               <View style={{ flex: 1, gap: 1 }}>
-                <Text style={{ fontSize: 13, color: token("foreground") }}>Download failures</Text>
-                <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>Only when a transfer stops</Text>
+                <Text style={{ fontSize: 13, color: token("foreground") }}>{t("preview.spec.popover.failures")}</Text>
+                <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("preview.spec.popover.failuresDetail")}</Text>
               </View>
             </View>
             <Divider />
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <Text style={{ flex: 1, fontSize: 11.5, color: token("muted-foreground") }}>Escape or a press outside closes it</Text>
-              <Btn label="Done" kind="primary" size="sm" onPress={() => open.set(false)} />
+              <Text style={{ flex: 1, fontSize: 11.5, color: token("muted-foreground") }}>{t("preview.spec.popover.closeHint")}</Text>
+              <Btn label={t("preview.spec.popover.done")} kind="primary" size="sm" onPress={() => open.set(false)} />
             </View>
           </View>
         )}
       </Popover>
-      <LiveNote text={disabled ? "Disabled · the trigger refuses presses" : open() ? "Open · the popup is the real Popover" : "Closed · press the trigger to open"} />
+      <LiveNote text={disabled ? t("preview.spec.popover.noteDisabled") : open() ? t("preview.spec.popover.noteOpen") : t("preview.spec.popover.noteClosed")} />
     </View>
   );
 }
@@ -540,17 +603,24 @@ function DialogSpecimen(props: PreviewRendererProps): JSX.Element {
   const form = props.variantId === "form";
   const error = props.state === "error";
   const empty = props.state === "empty";
+  const title = error
+    ? t("preview.spec.dialog.installFailed")
+    : empty
+      ? t("preview.spec.dialog.nothingToConfirm")
+      : form
+        ? t("preview.spec.dialog.editProfileTitle")
+        : t("preview.spec.dialog.deleteTitle");
   const dialogTrigger = () =>
     props.state === "focus"
-      ? { ...corners(R.control), padding: 2, boxShadow: `0 0 0 1px ${token("focus-line")}` }
+      ? { ...corners(R.control), padding: 2, boxShadow: `0 0 0 1px ${token("focus-line")}`, ...motion(MOTION.base, MOTION.ease, "boxShadow, backgroundColor") }
       : props.state === "hover"
-        ? { ...corners(R.control), padding: 2, backgroundColor: token("hover") }
-        : { ...corners(R.control), padding: 2 };
+        ? { ...corners(R.control), padding: 2, backgroundColor: token("hover"), ...motion(MOTION.base, MOTION.ease, "boxShadow, backgroundColor") }
+        : { ...corners(R.control), padding: 2, ...motion(MOTION.base, MOTION.ease, "boxShadow, backgroundColor") };
   return (
     <View style={{ gap: 12, alignItems: "flex-start" }}>
       <View testID="preview-dialog-trigger" style={dialogTrigger()}>
         <Btn
-          label={form ? "Edit profile…" : "Delete workspace…"}
+          label={form ? t("preview.spec.dialog.editProfile") : t("preview.spec.dialog.deleteWorkspace")}
           icon={form ? "pencil" : "trash"}
           kind={form ? "secondary" : "primary"}
           disabled={disabled}
@@ -562,7 +632,8 @@ function DialogSpecimen(props: PreviewRendererProps): JSX.Element {
       <Dialog
         open={open()}
         onOpenChange={({ open: next }) => open.set(next)}
-        accessibilityLabel={error ? "Install failed" : empty ? "Nothing to confirm" : form ? "Edit profile" : "Delete this workspace?"}
+        animation="fade"
+        accessibilityLabel={title}
         backdropStyle={{ backgroundColor: token("glass-shade") }}
         style={{ ...popover(), width: 380, margin: "auto", padding: 20, gap: 14 }}
       >
@@ -572,36 +643,28 @@ function DialogSpecimen(props: PreviewRendererProps): JSX.Element {
             size={18}
             tint={error ? token("destructive") : token("popover-foreground")}
           />
-          <Text style={{ flex: 1, fontSize: 17, fontWeight: "600", color: token("popover-foreground") }}>
-            {error ? "Install failed" : empty ? "Nothing to confirm" : form ? "Edit profile" : "Delete this workspace?"}
-          </Text>
-          <Btn kind="ghost" size="sm" icon="x" label="Close" onPress={() => open.set(false)} />
+          <Text style={{ flex: 1, fontSize: 17, fontWeight: "600", color: token("popover-foreground") }}>{title}</Text>
+          <Btn kind="ghost" size="sm" icon="x" label={t("preview.spec.dialog.close")} onPress={() => open.set(false)} />
         </View>
         {error ? (
-          <Text style={{ fontSize: 13, lineHeight: 20, color: token("destructive") }}>
-            The package signature did not match. Nothing was installed; retry after the catalog refreshes.
-          </Text>
+          <Text style={{ fontSize: 13, lineHeight: 20, color: token("destructive") }}>{t("preview.spec.dialog.errorBody")}</Text>
         ) : empty ? (
-          <Text style={{ fontSize: 13, lineHeight: 20, color: token("muted-foreground") }}>
-            There is no pending workspace action. This body exercises the dialog's empty content.
-          </Text>
+          <Text style={{ fontSize: 13, lineHeight: 20, color: token("muted-foreground") }}>{t("preview.spec.dialog.emptyBody")}</Text>
         ) : form ? (
           <View style={{ gap: 8 }}>
-            <Text style={{ fontSize: 12.5, color: token("muted-foreground") }}>Display name</Text>
+            <Text style={{ fontSize: 12.5, color: token("muted-foreground") }}>{t("preview.spec.dialog.displayName")}</Text>
             <View style={{ ...field(), flexDirection: "row", alignItems: "center", height: 36, paddingHorizontal: 12 }}>
               <Input value={displayName()} onChange={({ value }) => displayName.set(value)} style={{ flex: 1, height: 34, fontSize: 14, color: token("foreground"), placeholderColor: token("muted-foreground") }} />
             </View>
           </View>
         ) : (
-          <Text style={{ fontSize: 13, lineHeight: 20, color: token("muted-foreground") }}>
-            The workspace and its local history are removed. This cannot be undone.
-          </Text>
+          <Text style={{ fontSize: 13, lineHeight: 20, color: token("muted-foreground") }}>{t("preview.spec.dialog.deleteBody")}</Text>
         )}
         <Divider />
         <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 8 }}>
-          <Btn label="Cancel" kind="secondary" size="sm" onPress={() => open.set(false)} />
+          <Btn label={t("preview.spec.dialog.cancel")} kind="secondary" size="sm" onPress={() => open.set(false)} />
           <Btn
-            label={error ? "Retry" : empty ? "Close" : form ? "Save" : "Delete"}
+            label={error ? t("preview.spec.dialog.retry") : empty ? t("preview.spec.dialog.close") : form ? t("preview.spec.dialog.save") : t("preview.spec.dialog.delete")}
             kind={form || empty ? "primary" : "secondary"}
             size="sm"
             icon={error ? "refresh-cw" : form ? "check" : empty ? "x" : "trash"}
@@ -609,7 +672,7 @@ function DialogSpecimen(props: PreviewRendererProps): JSX.Element {
           />
         </View>
       </Dialog>
-      <LiveNote text={disabled ? "Disabled · the trigger refuses presses" : open() ? "Open · the real Dialog is showing" : "Closed · press the trigger"} />
+      <LiveNote text={disabled ? t("preview.spec.dialog.noteDisabled") : open() ? t("preview.spec.dialog.noteOpen") : t("preview.spec.dialog.noteClosed")} />
     </View>
   );
 }
@@ -617,11 +680,13 @@ function DialogSpecimen(props: PreviewRendererProps): JSX.Element {
 // ---------------------------------------------------------------------------
 // Tabs
 
-const tabOptions: readonly { id: string; label: string; icon: IconName; body: string }[] = [
-  { id: "details", label: "Details", icon: "file-text", body: "A native tab list: the app owns selection and the indicator travels in the core." },
-  { id: "activity", label: "Activity", icon: "activity", body: "Each tab is a real Tab; a disabled tab is refused by the runtime." },
-  { id: "settings", label: "Settings", icon: "settings", body: "The pill and underline variants share the same selection signal." },
-  { id: "archived", label: "Archived", icon: "archive", body: "This tab is disabled in the disabled state." },
+type TabOption = { readonly id: string; readonly labelKey: TranslationKey; readonly icon: IconName; readonly bodyKey: TranslationKey };
+
+const tabOptions: readonly TabOption[] = [
+  { id: "details", labelKey: "preview.spec.tabs.details", icon: "file-text", bodyKey: "preview.spec.tabs.detailsBody" },
+  { id: "activity", labelKey: "preview.spec.tabs.activity", icon: "activity", bodyKey: "preview.spec.tabs.activityBody" },
+  { id: "settings", labelKey: "preview.spec.tabs.settings", icon: "settings", bodyKey: "preview.spec.tabs.settingsBody" },
+  { id: "archived", labelKey: "preview.spec.tabs.archived", icon: "archive", bodyKey: "preview.spec.tabs.archivedBody" },
 ];
 
 function TabsSpecimen(props: PreviewRendererProps): JSX.Element {
@@ -638,12 +703,13 @@ function TabsSpecimen(props: PreviewRendererProps): JSX.Element {
     gap: 6,
     ...(props.state === "hover" && id === "activity" && picked() !== id ? { backgroundColor: token("hover") } : {}),
     ...(props.state === "focus" && picked() === id ? { boxShadow: `0 0 0 2px ${token("focus-line")}` } : {}),
+    ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
   });
   return (
     <View style={{ gap: 12 }}>
       {pill ? (
         <View style={{ flexDirection: "row" }}>
-          <Tabs style={{ flexDirection: "row", gap: 2, padding: 3, ...corners(12), ...well() }} indicatorStyle={{ top: 3, bottom: 3, ...corners(9), ...selected() }}>
+          <Tabs style={{ flexDirection: "row", gap: 2, padding: 3, ...corners(12), ...well() }} indicatorStyle={{ top: 3, bottom: 3, ...corners(concentric(12, 3)), ...selected() }}>
             <Each of={tabOptions}>
               {(tab) => (
                 <Tab
@@ -655,7 +721,7 @@ function TabsSpecimen(props: PreviewRendererProps): JSX.Element {
                   style={tabStyle(tab().id)}
                 >
                   <Icon name={tab().icon} size={14} tint={picked() === tab().id ? token("foreground") : token("muted-foreground")} />
-                  <Text style={{ fontSize: 13, fontWeight: picked() === tab().id ? "600" : "450", color: picked() === tab().id ? token("foreground") : token("muted-foreground") }}>{tab().label}</Text>
+                  <Text style={{ fontSize: 13, fontWeight: picked() === tab().id ? "600" : "450", color: picked() === tab().id ? token("foreground") : token("muted-foreground") }}>{t(tab().labelKey)}</Text>
                 </Tab>
               )}
             </Each>
@@ -664,7 +730,7 @@ function TabsSpecimen(props: PreviewRendererProps): JSX.Element {
       ) : (
         <View>
           <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 1, backgroundColor: token("border") }} />
-          <Tabs style={{ flexDirection: "row", gap: 6 }} indicatorStyle={{ bottom: 0, height: 2, ...corners(1), backgroundColor: token("brand") }}>
+          <Tabs style={{ flexDirection: "row", gap: 6 }} indicatorStyle={{ bottom: 0, height: 2, ...corners(1), backgroundColor: token("brand"), ...motion(MOTION.base, MOTION.float, "transform") }}>
             <Each of={tabOptions}>
               {(tab) => (
                 <Tab
@@ -676,7 +742,7 @@ function TabsSpecimen(props: PreviewRendererProps): JSX.Element {
                   style={{ ...tabStyle(tab().id), marginBottom: 6, ...corners(7), justifyContent: "center" }}
                 >
                   <Icon name={tab().icon} size={13} tint={picked() === tab().id ? token("brand") : token("muted-foreground")} />
-                  <Text style={{ fontSize: 13, fontWeight: picked() === tab().id ? "600" : "450", color: picked() === tab().id ? token("foreground") : token("muted-foreground") }}>{tab().label}</Text>
+                  <Text style={{ fontSize: 13, fontWeight: picked() === tab().id ? "600" : "450", color: picked() === tab().id ? token("foreground") : token("muted-foreground") }}>{t(tab().labelKey)}</Text>
                 </Tab>
               )}
             </Each>
@@ -684,9 +750,9 @@ function TabsSpecimen(props: PreviewRendererProps): JSX.Element {
         </View>
       )}
       <View style={{ ...field(), padding: 12, minHeight: 62 }}>
-        <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{current().body}</Text>
+        <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{t(current().bodyKey)}</Text>
       </View>
-      <LiveNote text={disabled ? "Archived is disabled · the selected tab still switches" : `Selected: ${current().label}`} />
+      <LiveNote text={disabled ? t("preview.spec.tabs.noteDisabled") : t("preview.spec.tabs.noteSelected", { name: t(current().labelKey) })} />
     </View>
   );
 }
@@ -698,14 +764,20 @@ function ProgressSpecimen(props: PreviewRendererProps): JSX.Element {
   const indeterminate = props.variantId === "indeterminate" || props.state === "loading";
   const value = signal(props.state === "empty" ? 0 : props.state === "error" ? 68 : 42);
   const error = props.state === "error";
-  const label = indeterminate ? "Verifying package" : error ? "Install failed" : props.state === "empty" ? "Nothing queued" : "Release readiness";
+  const label = indeterminate
+    ? t("preview.spec.progress.verifying")
+    : error
+      ? t("preview.spec.progress.failed")
+      : props.state === "empty"
+        ? t("preview.spec.progress.empty")
+        : t("preview.spec.progress.readiness");
   const indicator = () => (error ? { ...ink(), backgroundColor: token("destructive") } : ink());
   return (
     <View style={{ gap: 10 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         <Icon name={error ? "triangle-alert" : indeterminate ? "loader-circle" : "download"} size={14} tint={error ? token("destructive") : token("muted-foreground")} />
         <Text style={{ flex: 1, fontSize: 13, color: token("foreground") }}>{label}</Text>
-        <Text style={{ fontSize: 13, color: token("muted-foreground") }}>{indeterminate ? "working" : `${value()}%`}</Text>
+        <Text style={{ fontSize: 13, color: token("muted-foreground") }}>{indeterminate ? t("preview.spec.progress.working") : `${value()}%`}</Text>
       </View>
       <Progress
         indeterminate={indeterminate}
@@ -716,11 +788,11 @@ function ProgressSpecimen(props: PreviewRendererProps): JSX.Element {
         indicatorStyle={indeterminate ? { height: 8, ...corners(999), width: "38%", ...indicator() } : { height: 8, ...corners(999), ...indicator() }}
       />
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <Btn label="Advance" kind="secondary" size="sm" disabled={indeterminate} onPress={() => value.set(Math.min(100, value() + 9))} />
-        <Btn label="Reset" kind="ghost" size="sm" disabled={indeterminate} onPress={() => value.set(0)} />
-        <Text style={{ flex: 1, fontSize: 11.5, color: token("muted-foreground") }}>{indeterminate ? "No value: the runtime reports an unknown extent" : `${value()} of 100`}</Text>
+        <Btn label={t("preview.spec.progress.advance")} kind="secondary" size="sm" disabled={indeterminate} onPress={() => value.set(Math.min(100, value() + 9))} />
+        <Btn label={t("preview.spec.progress.reset")} kind="ghost" size="sm" disabled={indeterminate} onPress={() => value.set(0)} />
+        <Text style={{ flex: 1, fontSize: 11.5, color: token("muted-foreground") }}>{indeterminate ? t("preview.spec.progress.noteUnknown") : t("preview.spec.progress.noteValue", { value: String(value()) })}</Text>
       </View>
-      {error ? <ErrorLine text="The transfer stopped; the bar keeps its last value" /> : null}
+      {error ? <ErrorLine text={t("preview.spec.progress.error")} /> : null}
     </View>
   );
 }
@@ -728,7 +800,7 @@ function ProgressSpecimen(props: PreviewRendererProps): JSX.Element {
 // ---------------------------------------------------------------------------
 // Toast
 
-type PreviewToast = { id: number; title: string; detail: string; tone: "success" | "info" | "error" | "loading" };
+type PreviewToast = { id: number; titleKey: TranslationKey; detailKey: TranslationKey; tone: "success" | "info" | "error" | "loading" };
 
 function ToastSpecimen(props: PreviewRendererProps): JSX.Element {
   const tone = props.variantId === "info" ? "info" : "success";
@@ -736,18 +808,25 @@ function ToastSpecimen(props: PreviewRendererProps): JSX.Element {
     props.state === "empty"
       ? []
       : props.state === "error"
-        ? [{ id: 1, title: "Install failed", detail: "Signature mismatch · nothing was written", tone: "error" }]
+        ? [{ id: 1, titleKey: "preview.spec.toast.installFailedTitle", detailKey: "preview.spec.toast.installFailedDetail", tone: "error" }]
         : props.state === "loading"
-          ? [{ id: 1, title: "Installing Solid Glass kit", detail: "Verifying the package signature…", tone: "loading" }]
-          : [{ id: 1, title: tone === "info" ? "Update ready" : "Package verified", detail: tone === "info" ? "Version 2.4 can install" : "Signature matches the release key", tone }];
+          ? [{ id: 1, titleKey: "preview.spec.toast.installingTitle", detailKey: "preview.spec.toast.installingDetail", tone: "loading" }]
+          : [
+              {
+                id: 1,
+                titleKey: tone === "info" ? "preview.spec.toast.updateReadyTitle" : "preview.spec.toast.verifiedTitle",
+                detailKey: tone === "info" ? "preview.spec.toast.updateReadyDetail" : "preview.spec.toast.verifiedDetail",
+                tone,
+              },
+            ];
   const toasts = signal<PreviewToast[]>(initial);
   let seq = 1;
   const add = () => {
     seq += 1;
     const next: PreviewToast =
       tone === "info"
-        ? { id: seq, title: "Catalog refreshed", detail: "Three components changed", tone: "info" }
-        : { id: seq, title: "Snapshot saved", detail: "App · just now", tone: "success" };
+        ? { id: seq, titleKey: "preview.spec.toast.catalogTitle", detailKey: "preview.spec.toast.catalogDetail", tone: "info" }
+        : { id: seq, titleKey: "preview.spec.toast.snapshotTitle", detailKey: "preview.spec.toast.snapshotDetail", tone: "success" };
     toasts.set([...toasts(), next].slice(-3));
   };
   const dismiss = (id: number) => toasts.set(toasts().filter((item) => item.id !== id));
@@ -756,9 +835,9 @@ function ToastSpecimen(props: PreviewRendererProps): JSX.Element {
   return (
     <View style={{ gap: 10 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <Btn label="Show a toast" icon="bell-ring" kind="primary" size="sm" onPress={add} />
-        <Btn label="Clear" kind="ghost" size="sm" onPress={() => toasts.set([])} />
-        <Text style={{ flex: 1, fontSize: 11.5, color: token("muted-foreground") }}>{toasts().length} in the stack · up to 3</Text>
+        <Btn label={t("preview.spec.toast.show")} icon="bell-ring" kind="primary" size="sm" onPress={add} />
+        <Btn label={t("preview.spec.toast.clear")} kind="ghost" size="sm" onPress={() => toasts.set([])} />
+        <Text style={{ flex: 1, fontSize: 11.5, color: token("muted-foreground") }}>{t("preview.spec.toast.stack", { count: String(toasts().length) })}</Text>
       </View>
       <View style={{ ...well(), height: 190, ...corners(R.card), padding: 12, justifyContent: "flex-end", alignItems: "flex-end", overflow: "hidden" }}>
         {toasts().length === 0 ? (
@@ -771,14 +850,20 @@ function ToastSpecimen(props: PreviewRendererProps): JSX.Element {
               {(toast) => {
                 const item = toast();
                 return (
-                  <Toast transitionStatus="present" accessibilityLabel={`${item.title}. ${item.detail}`} onDismissRequest={() => dismiss(item.id)}>
+                  <Toast transitionStatus="present" accessibilityLabel={`${t(item.titleKey)}. ${t(item.detailKey)}`} onDismissRequest={() => dismiss(item.id)}>
                     <View style={{ ...popover(), flexDirection: "row", alignItems: "center", gap: 11, padding: 12 }}>
                       <Icon name={iconOf(item)} size={18} tint={tintOf(item)} />
                       <View style={{ flex: 1, gap: 1 }}>
-                        <Text style={{ fontSize: 13, fontWeight: "600", color: token("popover-foreground") }}>{item.title}</Text>
-                        <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{item.detail}</Text>
+                        <Text style={{ fontSize: 13, fontWeight: "600", color: token("popover-foreground") }}>{t(item.titleKey)}</Text>
+                        <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t(item.detailKey)}</Text>
                       </View>
-                      <View role="button" accessibilityLabel={`Dismiss ${item.title}`} onPress={() => dismiss(item.id)} hoverStyle={hovered()} style={{ width: 24, height: 24, ...corners(12), alignItems: "center", justifyContent: "center" }}>
+                      <View
+                        role="button"
+                        accessibilityLabel={t("preview.spec.toast.dismiss", { title: t(item.titleKey) })}
+                        onPress={() => dismiss(item.id)}
+                        hoverStyle={hovered()}
+                        style={{ width: 24, height: 24, ...corners(12), alignItems: "center", justifyContent: "center", ...motion(MOTION.base, MOTION.ease, "backgroundColor") }}
+                      >
                         <Icon name="x" size={13} tint={token("muted-foreground")} />
                       </View>
                     </View>
@@ -789,7 +874,7 @@ function ToastSpecimen(props: PreviewRendererProps): JSX.Element {
           </ToastStack>
         )}
       </View>
-      <LiveNote text={toasts().length === 0 ? "Empty · the stack holds nothing" : "Live · dismiss one with its cross or a swipe"} />
+      <LiveNote text={toasts().length === 0 ? t("preview.spec.toast.noteEmpty") : t("preview.spec.toast.noteLive")} />
     </View>
   );
 }

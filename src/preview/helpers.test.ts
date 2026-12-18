@@ -2,8 +2,10 @@
 // otherwise degrade silently (unknown ids, empty inventories, unsupported
 // states, a query that matches nothing).
 import { expect, test } from "nsh/test";
+import { t, type TranslationKey } from "nsh/i18n";
 import { PREVIEW_ENTRIES, PREVIEW_STATES, type PreviewEntry, type PreviewStateId } from "./manifest";
 import {
+  explanationFor,
   filterEntries,
   groupEntries,
   parsePreviewSelection,
@@ -13,6 +15,8 @@ import {
   stateOptions,
   supportFor,
 } from "./helpers";
+
+const translate = (key: TranslationKey) => t(key);
 
 const button = PREVIEW_ENTRIES.find((entry) => entry.id === "Button") as PreviewEntry;
 const switchEntry = PREVIEW_ENTRIES.find((entry) => entry.id === "Switch") as PreviewEntry;
@@ -49,7 +53,7 @@ test("helpers: supportFor refuses a missing support record instead of assuming s
   const broken = { ...button, support: {} as PreviewEntry["support"] };
   const support = supportFor(broken, "hover");
   expect(support.supported).toBe(false);
-  if (!support.supported) expect(support.explanation.includes("hover")).toBe(true);
+  if (!support.supported) expect(explanationFor(broken, "hover", translate).includes("hover")).toBe(true);
 });
 
 test("helpers: stateOptions lists every state with its support flag", () => {
@@ -61,18 +65,18 @@ test("helpers: stateOptions lists every state with its support flag", () => {
 });
 
 test("helpers: filterEntries searches ids, names, tags, summaries and variants", () => {
-  expect(filterEntries(PREVIEW_ENTRIES, "").length).toBe(PREVIEW_ENTRIES.length);
-  expect(filterEntries(PREVIEW_ENTRIES, "switch").map((entry) => entry.id).join(",")).toBe("Switch");
-  expect(filterEntries(PREVIEW_ENTRIES, "SWITCH").map((entry) => entry.id).join(",")).toBe("Switch");
-  expect(filterEntries(PREVIEW_ENTRIES, "form").some((entry) => entry.id === "Input")).toBe(true);
+  expect(filterEntries(PREVIEW_ENTRIES, "", translate).length).toBe(PREVIEW_ENTRIES.length);
+  expect(filterEntries(PREVIEW_ENTRIES, "switch", translate).map((entry) => entry.id).join(",")).toBe("Switch");
+  expect(filterEntries(PREVIEW_ENTRIES, "SWITCH", translate).map((entry) => entry.id).join(",")).toBe("Switch");
+  expect(filterEntries(PREVIEW_ENTRIES, "form", translate).some((entry) => entry.id === "Input")).toBe(true);
   // Two terms must both match: "form password" narrows to Input, whose
   // variant ids carry "password", and excludes Switch.
-  const twoTerms = filterEntries(PREVIEW_ENTRIES, "form password");
+  const twoTerms = filterEntries(PREVIEW_ENTRIES, "form password", translate);
   expect(twoTerms.map((entry) => entry.id).join(",")).toBe("Input");
   // Tags are searchable too.
-  expect(filterEntries(PREVIEW_ENTRIES, "overlay").some((entry) => entry.id === "Popover")).toBe(true);
+  expect(filterEntries(PREVIEW_ENTRIES, "overlay", translate).some((entry) => entry.id === "Popover")).toBe(true);
   // No match is an empty list, not "everything".
-  expect(filterEntries(PREVIEW_ENTRIES, "zzzz-no-match").length).toBe(0);
+  expect(filterEntries(PREVIEW_ENTRIES, "zzzz-no-match", translate).length).toBe(0);
 });
 
 test("helpers: groupEntries keeps category order and drops empty groups", () => {
@@ -84,7 +88,7 @@ test("helpers: groupEntries keeps category order and drops empty groups", () => 
   const total = groups.reduce((count, group) => count + group.entries.length, 0);
   expect(total).toBe(PREVIEW_ENTRIES.length);
   // Filtering first narrows the grouping instead of leaking hidden entries.
-  const filtered = groupEntries(filterEntries(PREVIEW_ENTRIES, "switch"));
+  const filtered = groupEntries(filterEntries(PREVIEW_ENTRIES, "switch", translate));
   expect(filtered.map((group) => group.category).join(",")).toBe("selection");
 });
 

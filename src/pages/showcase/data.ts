@@ -1,6 +1,11 @@
+import { t, type TranslationKey } from "nsh/i18n";
 import type { IconName } from "../../sg/Icon";
 
 export type Kind = "app" | "plugin" | "tool" | "library";
+
+/** The category ids a component can carry. Labels are read through `t()` at
+ * render time so a locale switch re-reads them; ids stay stable. */
+export type CategoryId = "all" | "browser" | "plugin" | "demo" | "desktop" | "voice";
 
 export type ComponentItem = {
   id: string;
@@ -8,6 +13,7 @@ export type ComponentItem = {
   kind: Kind;
   icon: IconName;
   categories: string[];
+  categoryIds: CategoryId[];
   description: string;
   version: string;
   latest: string;
@@ -17,21 +23,58 @@ export type ComponentItem = {
   publisher: string;
 };
 
-export const kindLabel: Record<Kind, string> = {
-  app: "应用",
-  plugin: "插件",
-  tool: "工具",
-  library: "库",
+const KIND_KEYS: Record<Kind, TranslationKey> = {
+  app: "showcase.kind.app",
+  plugin: "showcase.kind.plugin",
+  tool: "showcase.kind.tool",
+  library: "showcase.kind.library",
 };
 
-export const components: ComponentItem[] = [
+const CATEGORY_KEYS: Record<CategoryId, TranslationKey> = {
+  all: "showcase.category.all",
+  browser: "showcase.category.browser",
+  plugin: "showcase.category.plugin",
+  demo: "showcase.category.demo",
+  desktop: "showcase.category.desktop",
+  voice: "showcase.category.voice",
+};
+
+/** The translated label of a kind. Call inside render/derived expressions. */
+export function kindLabel(kind: Kind): string {
+  return t(KIND_KEYS[kind]);
+}
+
+/** The translated label of a category. */
+export function categoryLabel(id: CategoryId): string {
+  return t(CATEGORY_KEYS[id]);
+}
+
+/** The category filter, in display order; `all` is the no-filter entry. */
+export const categoryIds: CategoryId[] = ["all", "browser", "plugin", "demo", "desktop", "voice"];
+
+type ComponentSeed = {
+  id: string;
+  nameKey: TranslationKey;
+  kind: Kind;
+  icon: IconName;
+  categoryIds: CategoryId[];
+  descriptionKey: TranslationKey;
+  version: string;
+  latest: string;
+  installed: boolean;
+  online: boolean;
+  size: string;
+  publisher: string;
+};
+
+const componentSeeds: ComponentSeed[] = [
   {
     id: "bu-bridge",
-    name: "Browser Bridge",
+    nameKey: "showcase.component.bu-bridge.name",
     kind: "plugin",
     icon: "globe",
-    categories: ["浏览器协作", "插件"],
-    description: "多控浏览器桥插件——按管理权角色协作控制本机浏览器，受管于全局组件目录，更新在应用内执行。",
+    categoryIds: ["browser", "plugin"],
+    descriptionKey: "showcase.component.bu-bridge.description",
     version: "0.4.2",
     latest: "0.4.2",
     installed: true,
@@ -41,11 +84,11 @@ export const components: ComponentItem[] = [
   },
   {
     id: "omni",
-    name: "Omni Studio",
+    nameKey: "showcase.component.omni.name",
     kind: "app",
     icon: "sparkles",
-    categories: ["桌面应用", "语音智能体"],
-    description: "桌面应用——只读检测已装版本并引导其自带更新器，不代写安装目录。",
+    categoryIds: ["desktop", "voice"],
+    descriptionKey: "showcase.component.omni.description",
     version: "1.9.0",
     latest: "2.0.0",
     installed: true,
@@ -55,11 +98,11 @@ export const components: ComponentItem[] = [
   },
   {
     id: "demo-tool",
-    name: "Demo Tool",
+    nameKey: "showcase.component.demo-tool.name",
     kind: "tool",
     icon: "blocks",
-    categories: ["演示工具"],
-    description: "并发取证演示插件——本地回环多源通道，验证失败批次不误报完成。",
+    categoryIds: ["demo"],
+    descriptionKey: "showcase.component.demo-tool.description",
     version: "",
     latest: "0.1.0",
     installed: false,
@@ -69,11 +112,11 @@ export const components: ComponentItem[] = [
   },
   {
     id: "cua",
-    name: "Computer Use Agent",
+    nameKey: "showcase.component.cua.name",
     kind: "tool",
     icon: "user-plus",
-    categories: ["工具"],
-    description: "Computer Use Agent 执行核（占位登记，未上线）。",
+    categoryIds: ["demo"],
+    descriptionKey: "showcase.component.cua.description",
     version: "",
     latest: "—",
     installed: false,
@@ -83,11 +126,11 @@ export const components: ComponentItem[] = [
   },
   {
     id: "failing-tool",
-    name: "Failing Tool",
+    nameKey: "showcase.component.failing-tool.name",
     kind: "tool",
     icon: "triangle-alert",
-    categories: ["演示工具"],
-    description: "失败分片取证用插件——第 1 分片恒 500，验证失败批次不误报完成角标。",
+    categoryIds: ["demo"],
+    descriptionKey: "showcase.component.failing-tool.description",
     version: "",
     latest: "0.1.0",
     installed: false,
@@ -97,11 +140,11 @@ export const components: ComponentItem[] = [
   },
   {
     id: "revive-tool",
-    name: "Revive Tool",
+    nameKey: "showcase.component.revive-tool.name",
     kind: "tool",
     icon: "refresh-cw",
-    categories: ["演示工具"],
-    description: "角标复活周期取证插件——第二轮全完成后续勾必须再现。",
+    categoryIds: ["demo"],
+    descriptionKey: "showcase.component.revive-tool.description",
     version: "0.3.0",
     latest: "0.3.1",
     installed: true,
@@ -111,7 +154,28 @@ export const components: ComponentItem[] = [
   },
 ];
 
-export const categories = ["全部", "浏览器协作", "插件", "演示工具", "桌面应用", "语音智能体"];
+/** The inventory with names, descriptions and category labels in the current
+ * language. Read it inside JSX/derived expressions so `t()` follows a switch. */
+export function componentList(): ComponentItem[] {
+  return componentSeeds.map((seed) => ({
+    id: seed.id,
+    name: t(seed.nameKey),
+    kind: seed.kind,
+    icon: seed.icon,
+    categories: seed.categoryIds.map((id) => categoryLabel(id)),
+    categoryIds: seed.categoryIds,
+    description: t(seed.descriptionKey),
+    version: seed.version,
+    latest: seed.latest,
+    installed: seed.installed,
+    online: seed.online,
+    size: seed.size,
+    publisher: seed.publisher,
+  }));
+}
+
+/** The number of components, independent of the language. */
+export const componentCount = componentSeeds.length;
 
 export type DownloadItem = {
   id: string;
@@ -124,9 +188,54 @@ export type DownloadItem = {
   error?: string;
 };
 
-export const downloads: DownloadItem[] = [
-  { id: "omni", name: "Omni Studio", version: "2.0.0", progress: 64, state: "downloading", size: "184 MB", speed: "6.2 MB/s" },
-  { id: "bu", name: "Browser Bridge", version: "0.4.2", progress: 100, state: "verifying", size: "12.4 MB", speed: "—" },
-  { id: "revive", name: "Revive Tool", version: "0.3.1", progress: 100, state: "done", size: "4.6 MB", speed: "—" },
-  { id: "failing", name: "Failing Tool", version: "0.1.0", progress: 12, state: "failed", size: "2.8 MB", speed: "—", error: "分片 1/8 返回 500；已保留断点，可重试。" },
+type DownloadSeed = {
+  id: string;
+  nameKey: TranslationKey;
+  version: string;
+  progress: number;
+  state: DownloadItem["state"];
+  size: string;
+  speed: string;
+  errorKey?: TranslationKey;
+};
+
+const downloadSeeds: DownloadSeed[] = [
+  { id: "omni", nameKey: "showcase.component.omni.name", version: "2.0.0", progress: 64, state: "downloading", size: "184 MB", speed: "6.2 MB/s" },
+  { id: "bu", nameKey: "showcase.component.bu-bridge.name", version: "0.4.2", progress: 100, state: "verifying", size: "12.4 MB", speed: "—" },
+  { id: "revive", nameKey: "showcase.component.revive-tool.name", version: "0.3.1", progress: 100, state: "done", size: "4.6 MB", speed: "—" },
+  {
+    id: "failing",
+    nameKey: "showcase.component.failing-tool.name",
+    version: "0.1.0",
+    progress: 12,
+    state: "failed",
+    size: "2.8 MB",
+    speed: "—",
+    errorKey: "showcase.downloads.error.failing",
+  },
 ];
+
+/** The queue with its names and failure reasons in the current language. */
+export function downloadList(): DownloadItem[] {
+  return downloadSeeds.map((seed) => ({
+    id: seed.id,
+    name: t(seed.nameKey),
+    version: seed.version,
+    progress: seed.progress,
+    state: seed.state,
+    size: seed.size,
+    speed: seed.speed,
+    error: seed.errorKey ? t(seed.errorKey) : undefined,
+  }));
+}
+
+/** The queue's identity, state and size without any translation: safe to read
+ * once when a page builds its signals. */
+export const downloadQueue = downloadSeeds.map((seed) => ({
+  id: seed.id,
+  version: seed.version,
+  progress: seed.progress,
+  state: seed.state,
+  size: seed.size,
+  speed: seed.speed,
+}));
