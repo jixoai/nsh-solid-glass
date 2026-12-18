@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    name: nsh check · test · build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: native-shell/setup-nsh@v1
+        with:
+          version: "0.10"
+      - name: nsh check
+        run: nsh check
+      - name: nsh test
+        run: nsh test
+      - name: nsh build
+        run: nsh build
+      - name: upstream theme pin
+        run: node scripts/check-upstream-pin.mjs --check
