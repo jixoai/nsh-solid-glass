@@ -14,7 +14,6 @@ export {
   Divider,
   Dot,
   Field,
-  Kbd,
   Pane,
   Panel,
   PopoverPane,
@@ -29,6 +28,13 @@ export * from "./materials";
 // Motion: the shared timings and curves, the concentric-radius helper, popup
 // and blur-reveal styles.
 export * from "./motion";
+
+// The component kit: actions, display, forms, navigation, overlays and the
+// SmoothUI-inspired motion components, all on the shared materials and motion.
+export * from "./kit/base";
+export * from "./kit/navigation";
+export * from "./kit/overlays";
+export * from "./kit/motion-extras";
 
 // The brand mark: the Solid Glass tile drawn from theme tokens.
 export { GlassMark } from "./brand";
