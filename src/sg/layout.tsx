@@ -46,6 +46,38 @@ export type ShellBrand = {
   logo?: JSX.Element;
 };
 
+/** The shell's own control labels: defaults are English; a localized app passes
+ * its translations through `labels`. */
+export type ShellLabels = {
+  collapseSidebar: string;
+  expandSidebar: string;
+  openMenu: string;
+  closeMenu: string;
+  light: string;
+  dark: string;
+  switchToLight: string;
+  switchToDark: string;
+  more: string;
+  moreToolbarActions: string;
+  allPages: string;
+  close: string;
+};
+
+export const DEFAULT_SHELL_LABELS: ShellLabels = {
+  collapseSidebar: "Collapse sidebar",
+  expandSidebar: "Expand sidebar",
+  openMenu: "Open menu",
+  closeMenu: "Close menu",
+  light: "Light",
+  dark: "Dark",
+  switchToLight: "Switch to light appearance",
+  switchToDark: "Switch to dark appearance",
+  more: "More",
+  moreToolbarActions: "More toolbar actions",
+  allPages: "All pages",
+  close: "Close",
+};
+
 /** The two ends of the status dock; the layout appends the rail-mode readout. */
 export type ShellStatus = {
   left?: JSX.Element;
@@ -90,8 +122,12 @@ export type AppShellProps = {
   showStatusDock?: boolean;
   /** Extra rail content above the collapse and appearance controls. */
   railFooter?: JSX.Element;
+  /** A language control shown in the rail footer (e.g. `LanguageSwitcher`). */
+  languageControl?: JSX.Element;
   /** Built-in sun/moon appearance toggle in the rail footer. Default true. */
   appearanceToggle?: boolean;
+  /** Localized labels for the shell's own controls. Defaults to English. */
+  labels?: Partial<ShellLabels>;
   /** The three radial light pools behind the layout. Default true. */
   ambientLight?: boolean;
   /** The content column's maximum width in points. Default 1120. */
@@ -151,6 +187,7 @@ export function AppShell(props: AppShellProps) {
   const title = () => props.title ?? activeItem()?.title ?? "";
   const subtitle = () => props.subtitle ?? activeItem()?.detail ?? "";
   const status = (): ShellStatus => ({ left: props.statusLeft, right: props.statusRight });
+  const label = <K extends keyof ShellLabels>(key: K): string => props.labels?.[key] ?? DEFAULT_SHELL_LABELS[key];
   const showDock = () => props.showStatusDock ?? true;
   const appearanceOn = () => props.appearanceToggle ?? true;
   const ambientOn = () => props.ambientLight ?? true;
@@ -268,8 +305,8 @@ export function AppShell(props: AppShellProps) {
       kind="ghost"
       size="sm"
       icon={colorScheme() === "dark" ? "sun" : "moon"}
-      accessibilityLabel={colorScheme() === "dark" ? "Switch to light appearance" : "Switch to dark appearance"}
-      label={full() ? (colorScheme() === "dark" ? "Light" : "Dark") : undefined}
+      accessibilityLabel={colorScheme() === "dark" ? label("switchToLight") : label("switchToDark")}
+      label={full() ? (colorScheme() === "dark" ? label("light") : label("dark")) : undefined}
       onPress={() => setColorScheme(colorScheme() === "dark" ? "light" : "dark")}
     />
   );
@@ -283,11 +320,15 @@ export function AppShell(props: AppShellProps) {
             kind="ghost"
             size="sm"
             icon="panel-left"
-            accessibilityLabel={isDrawer() ? "Open menu" : full() ? "Collapse sidebar" : "Expand sidebar"}
+            accessibilityLabel={isDrawer() ? label("openMenu") : full() ? label("collapseSidebar") : label("expandSidebar")}
             selected={!full()}
             onPress={toggleRail}
             style={full() ? undefined : { width: "100%" }}
           />
+        </If>
+        <If when={full() && Boolean(props.languageControl)}>{props.languageControl}</If>
+        <If when={!full() && Boolean(props.languageControl)}>
+          <View style={{ width: "100%", alignItems: "center" }}>{props.languageControl}</View>
         </If>
         <If when={appearanceOn() && full()}>{appearanceButton(full)}</If>
         <If when={appearanceOn() && !full()}>
@@ -338,7 +379,7 @@ export function AppShell(props: AppShellProps) {
         size="sm"
         icon="panel-left"
         selected={drawer()}
-        accessibilityLabel={isDrawer() ? (drawer() ? "Close menu" : "Open menu") : pinned() ? "Collapse sidebar" : "Expand sidebar"}
+        accessibilityLabel={isDrawer() ? (drawer() ? label("closeMenu") : label("openMenu")) : pinned() ? label("collapseSidebar") : label("expandSidebar")}
         onPress={toggleRail}
       />
       {brandMark(24)}

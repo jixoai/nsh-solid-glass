@@ -21,7 +21,7 @@ import { PageStack } from "./page-transition";
 import { Btn, Chip } from "./ui";
 import { BLUR, corners } from "./materials";
 import { buildRows, ProgressiveBlur } from "./progressive-blur";
-import { groupItems, type ShellBrand, type ShellItem } from "./layout";
+import { DEFAULT_SHELL_LABELS, groupItems, type ShellBrand, type ShellItem, type ShellLabels } from "./layout";
 import { APP_BAR_HEIGHT, systemGlassAvailable, toolbarControlInset, windowBarHeight } from "./window";
 
 /** The expanded sidebar (fig2), the drawer, and the phone bottom bar. */
@@ -70,8 +70,12 @@ export type NativeShellProps = {
   toolbarSearch?: JSX.Element;
   /** Extra sidebar content above the appearance toggle. */
   railFooter?: JSX.Element;
+  /** A language control shown in the toolbar (e.g. `LanguageSwitcher`). */
+  languageControl?: JSX.Element;
   /** Built-in sun/moon appearance toggle in the chrome. Default true. */
   appearanceToggle?: boolean;
+  /** Localized labels for the shell's own controls. Defaults to English. */
+  labels?: Partial<ShellLabels>;
   /** The three radial light pools behind the layout. Default true. */
   ambientLight?: boolean;
   /** The content column's maximum width in points. Default 1120. */
@@ -157,6 +161,7 @@ export function NativeShell(props: NativeShellProps) {
     colorScheme() === "dark" ? token("muted-foreground") : `color-mix(in oklab, ${token("foreground")} 62%, transparent)`;
 
   const items = () => props.items;
+  const label = <K extends keyof ShellLabels>(key: K): string => props.labels?.[key] ?? DEFAULT_SHELL_LABELS[key];
   const brand = () => props.brand ?? { name: "Solid Glass" };
   const activeItem = () => items().find((item) => item.id === props.activeId);
   const title = () => props.title ?? activeItem()?.title ?? "";
@@ -342,8 +347,8 @@ export function NativeShell(props: NativeShellProps) {
       kind="ghost"
       size="sm"
       icon={colorScheme() === "dark" ? "sun" : "moon"}
-      accessibilityLabel={colorScheme() === "dark" ? "Switch to light appearance" : "Switch to dark appearance"}
-      label={full() ? (colorScheme() === "dark" ? "Light" : "Dark") : undefined}
+      accessibilityLabel={colorScheme() === "dark" ? label("switchToLight") : label("switchToDark")}
+      label={full() ? (colorScheme() === "dark" ? label("light") : label("dark")) : undefined}
       onPress={() => setColorScheme(colorScheme() === "dark" ? "light" : "dark")}
     />
   );
@@ -351,7 +356,7 @@ export function NativeShell(props: NativeShellProps) {
   const appearanceCircle = () =>
     circleButton(
       colorScheme() === "dark" ? "sun" : "moon",
-      colorScheme() === "dark" ? "Switch to light appearance" : "Switch to dark appearance",
+      colorScheme() === "dark" ? label("switchToLight") : label("switchToDark"),
       () => setColorScheme(colorScheme() === "dark" ? "light" : "dark"),
     );
 
@@ -424,7 +429,7 @@ export function NativeShell(props: NativeShellProps) {
       }}
     >
       <If when={!railShown() && mode() !== "mobile" && mode() !== "horizontal"}>
-        {circleButton("panel-left", mode() === "drawer" ? (drawer() ? "Close menu" : "Open menu") : "Expand sidebar", toggleSidebar, drawer())}
+        {circleButton("panel-left", mode() === "drawer" ? (drawer() ? label("closeMenu") : label("openMenu")) : label("expandSidebar"), toggleSidebar, drawer())}
       </If>
       <If when={(mode() === "drawer" && !compactToolbar()) || mode() === "horizontal"}>
         {brandMark(24)}
@@ -443,6 +448,7 @@ export function NativeShell(props: NativeShellProps) {
       <If when={!compactToolbar() && mode() !== "mobile"}>{props.headerMeta}</If>
       <If when={!compactToolbar() && mode() !== "mobile" && Boolean(props.toolbarActions)}>{capsule(props.toolbarActions)}</If>
       {props.headerActions}
+      <If when={Boolean(props.languageControl)}>{props.languageControl}</If>
       <If when={!railShown() && appearanceOn()}>{appearanceCircle()}</If>
       <If when={!compactToolbar() && mode() !== "mobile" && Boolean(props.toolbarSearch)}>{searchPill(props.toolbarSearch)}</If>
       <If when={compactOverflow()}>
@@ -450,7 +456,7 @@ export function NativeShell(props: NativeShellProps) {
           placement="bottom"
           align="end"
           popupStyle={{ ...popoverSurface(), padding: 10 }}
-          trigger={<Btn kind="secondary" size="sm" icon="ellipsis" accessibilityLabel="More toolbar actions" style={{ width: 31, height: 31, paddingHorizontal: 0, paddingVertical: 0, ...corners(999) }} />}
+          trigger={<Btn kind="secondary" size="sm" icon="ellipsis" accessibilityLabel={label("moreToolbarActions")} style={{ width: 31, height: 31, paddingHorizontal: 0, paddingVertical: 0, ...corners(999) }} />}
         >
           <View style={{ gap: 8, alignItems: "flex-start" }}>
             {props.headerMeta}
@@ -584,12 +590,12 @@ export function NativeShell(props: NativeShellProps) {
     <Btn
       kind="ghost"
       selected={moreActive()}
-      accessibilityLabel="More"
+      accessibilityLabel={label("more")}
       onPress={() => more.set(true)}
       style={{ flex: 1, flexDirection: "column", gap: 3, paddingHorizontal: 2, paddingVertical: 5, ...corners(10), ...(moreActive() ? selectedPane() : {}) }}
     >
       <Icon name="ellipsis" size={17} tint={moreActive() ? token("foreground") : token("muted-foreground")} />
-      <Text style={{ fontSize: 10, fontWeight: "450", color: token("muted-foreground"), numberOfLines: 1 }}>More</Text>
+      <Text style={{ fontSize: 10, fontWeight: "450", color: token("muted-foreground"), numberOfLines: 1 }}>{label("more")}</Text>
     </Btn>
   );
 
@@ -697,7 +703,7 @@ export function NativeShell(props: NativeShellProps) {
           <Sheet
             open={more()}
             onOpenChange={(event) => more.set(event.open)}
-            accessibilityLabel="All pages"
+            accessibilityLabel={label("allPages")}
             closeOnSwipe
             grabber
             grabberStyle={{ width: "100%", height: 18, alignItems: "center", justifyContent: "center" }}
@@ -710,8 +716,8 @@ export function NativeShell(props: NativeShellProps) {
               style={{ width: "100%", height: sheetHeight(), paddingHorizontal: 18, paddingTop: 14, paddingBottom: insets().bottom + 14, gap: 10 }}
             >
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                <Text style={{ flex: 1, fontSize: 17, fontWeight: "600", color: token("foreground") }}>All pages</Text>
-                <Btn kind="ghost" size="sm" icon="x" accessibilityLabel="Close" onPress={() => more.set(false)} />
+                <Text style={{ flex: 1, fontSize: 17, fontWeight: "600", color: token("foreground") }}>{label("allPages")}</Text>
+                <Btn kind="ghost" size="sm" icon="x" accessibilityLabel={label("close")} onPress={() => more.set(false)} />
               </View>
               <Scroll style={{ flex: 1 }}>{navList(() => true)}</Scroll>
             </View>

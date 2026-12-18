@@ -1,0 +1,87 @@
+brand:
+  name: Solid Glass
+  demoSubtitle: NSH · Theme demo
+  nativeSubtitle: Native shell
+  status: nsh 0.10.0 · live
+groups:
+  start: Start
+  components: Components
+  primitives: Primitives
+  reference: Reference
+  showcase: Showcase
+pages:
+  overview:
+    title: Overview
+    detail: What ports, what changes, what to decide
+  controls:
+    title: Controls
+    detail: Button, link, toggle, switch, checkbox, radio, slider, progress, number, OTP
+  forms:
+    title: Forms
+    detail: Input, select, combobox, date, time, calendar, color, avatar
+  overlays:
+    title: Overlays
+    detail: Popover, hover card, tooltip, menu, sheet, dialog, command, toast
+  navigation:
+    title: Navigation
+    detail: Tabs, accordion, collapsible, sidebar, breadcrumb
+  collections:
+    title: Collections
+    detail: Table, data table, carousel, tree, pagination, scrollbar, rich text
+  editors:
+    title: Editors
+    detail: Code editor, rich text, diff view, markdown
+  layout:
+    title: Layout
+    detail: Resizable panels, dock area, scroll and safe areas
+  text:
+    title: Text & Type
+    detail: Typography, inline spans, truncation, CJK, markdown
+  media:
+    title: Media
+    detail: Image, canvas, shader, video, web view
+  progressive-blur:
+    title: Progressive Blur
+    detail: Multi-layer backdrop blur with gradient masks — headers, docks and edge ramps
+  platform:
+    title: Platform Matrix
+    detail: Where the material is real, approximated or missing
+  preview:
+    title: Components Preview
+    detail: Live entries across variants, states and themes
+  coverage:
+    title: Coverage
+    detail: Every nsh/base component and where it is shown
+  showcase-store:
+    title: Showcase · Store
+    detail: "A store screen: grid, filters, cards, install status"
+  showcase-detail:
+    title: Showcase · Detail
+    detail: Component detail dialog and install state machine
+  showcase-settings:
+    title: Showcase · Settings
+    detail: Settings panel, data root, autostart, updates
+  showcase-downloads:
+    title: Showcase · Downloads
+    detail: Download manager, progress, failures, retries
+shell:
+  collapseSidebar: Collapse sidebar
+  expandSidebar: Expand sidebar
+  openMenu: Open menu
+  closeMenu: Close menu
+  light: Light
+  dark: Dark
+  switchToLight: Switch to light appearance
+  switchToDark: Switch to dark appearance
+  refresh: Refresh
+  moreActions: More actions
+  moreToolbarActions: More toolbar actions
+  more: More
+  allPages: All pages
+  close: Close
+  search: Search
+language:
+  title: Language
+  system: Follow system
+  en: English
+  zh-CN: 简体中文
