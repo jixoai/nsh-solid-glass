@@ -4,7 +4,7 @@
 
 ### Requirement: 原生玻璃布局的透明 root
 
-`AppShell` 与 `NativeShell` 的 root SHALL 不绘制不透明背景；内容列 SHALL 承载 `token("background")`（或 `contentFill()`）以保证页面可读。macOS 上 rail/sidebar 与 NativeShell 侧栏标题带 SHALL 使用 `backdrop.blending = "behindWindow"`，使桌面透过系统材质可见；web/Linux 的回退填充 MUST 保持可读。
+`AppShell` 与 `NativeShell` 的 root 在 nativeGlass 平台 SHALL 透明；回退平台（web/Linux/Android/terminal）SHALL 保留 `token("background")`，且回退侧栏填充保持可读。内容列 SHALL 承载 `token("background")`（或 `contentFill()`）。macOS 上 rail/sidebar 与 NativeShell 侧栏标题带 SHALL 使用 `backdrop.blending = "behindWindow"`，使桌面透过系统材质可见；web/Linux 的回退填充 MUST 保持可读。
 
 #### Scenario: macOS 原生窗口
 
@@ -14,4 +14,4 @@
 #### Scenario: web 回退
 
 - **WHEN** 在 web 平台渲染
-- **THEN** root 仍透明、内容列有背景、侧栏仍绘制 token 回退填充
+- **THEN** root 保留背景、内容列有背景、侧栏仍绘制 token 回退填充

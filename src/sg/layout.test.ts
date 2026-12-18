@@ -63,7 +63,7 @@ test("the rail keeps its own fill only where no system material exists", async (
   const macContent = mac.viewStyle("id:sg-shell-content");
   expect(macContent?.backgroundColor).toBeDefined();
   const webRoot = web.viewStyle("id:sg-shell");
-  expect(webRoot?.backgroundColor).toBeUndefined();
+  expect(webRoot?.backgroundColor).toBeDefined();
   const webContent = web.viewStyle("id:sg-shell-content");
   expect(webContent?.backgroundColor).toBeDefined();
   const windows = await open("./layout.fixture.tsx", { width: 1280, height: 900, platform: "windows" });

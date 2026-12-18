@@ -375,7 +375,7 @@ export function NativeShell(props: NativeShellProps) {
   const sidebarPanel = (full: () => boolean, inDrawer = false) => (
     <View
       testID={inDrawer ? "native-drawer-sidebar" : "native-sidebar"}
-      macos={{ backdrop: { material: "sidebar", blending: "behindWindow" } }}
+      macos={{ backdrop: { material: "sidebar", blending: inDrawer ? "withinWindow" : "behindWindow" } }}
       windows={{ backdrop: { material: "blur" } }}
       ios={{ backdropMaterial: "regular" }}
       style={{
@@ -603,7 +603,7 @@ export function NativeShell(props: NativeShellProps) {
   const contentBottom = () => (mode() === "mobile" ? MOBILE_NAV_HEIGHT + insets().bottom + 14 : 24 + insets().bottom);
 
   return (
-    <View testID="native-shell" style={{ flex: 1 }}>
+    <View testID="native-shell" style={{ flex: 1, backgroundColor: nativeGlass ? undefined : token("background") }}>
       <View style={{ flex: 1, flexDirection: "column" }}>
         {topRow}
 
