@@ -2,7 +2,7 @@ import { signal, Text, token, View } from "nsh";
 import { Tab, Tabs } from "nsh/base";
 import { Icon } from "../../sg/Icon";
 import { Btn, Chip, Divider, Dot, Pane, Panel, Section } from "../../sg/ui";
-import { control, ink, R, selected, well } from "../../sg/materials";
+import { control, corners, ink, R, selected, well } from "../../sg/materials";
 import { components, kindLabel } from "./data";
 
 const changelog = [
@@ -44,7 +44,7 @@ export function DetailPage() {
         <View style={{ flex: 1, gap: 14 }}>
           <Pane style={{ padding: 20, gap: 14 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-              <View style={{ ...control(), width: 62, height: 62, borderRadius: 16, alignItems: "center", justifyContent: "center" }}>
+              <View style={{ ...control(), width: 62, height: 62, ...corners(16), alignItems: "center", justifyContent: "center" }}>
                 <Icon name={item.icon} size={28} tint={token("foreground")} />
               </View>
               <View style={{ flex: 1, gap: 4 }}>
@@ -68,7 +68,7 @@ export function DetailPage() {
               Omni Studio 是集群里的语音智能体员工端：负责临场语音反应、会话与记忆。应用只读检测已装版本并引导其自带更新器，不代写安装目录。
             </Text>
 
-            <Tabs indicatorStyle={{ height: 2, borderRadius: 1, backgroundColor: token("foreground") }}>
+            <Tabs indicatorStyle={{ height: 2, ...corners(1), backgroundColor: token("foreground") }}>
               <View style={{ flexDirection: "row", gap: 18 }}>
                 <Each of={[["overview", "概览"], ["changelog", "更新日志"], ["permissions", "权限与数据"]] as [string, string][]}>
                   {(row) => (
@@ -121,7 +121,7 @@ export function DetailPage() {
                 <Each of={[["麦克风", "语音唤醒与临场对话"], ["屏幕与辅助功能", "Computer Use 执行核"], ["网络", "仅更新源与本地回环"], ["文件", "自身数据目录，不含其它应用"]]}>
                   {(row) => (
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                      <View style={{ width: 20, height: 20, borderRadius: 6, alignItems: "center", justifyContent: "center", ...ink() }}>
+                      <View style={{ width: 20, height: 20, ...corners(6), alignItems: "center", justifyContent: "center", ...ink() }}>
                         <Icon name="check" size={11} tint={token("primary-foreground")} stroke={3} />
                       </View>
                       <Text style={{ width: 140, fontSize: 12.5, fontWeight: "500", color: token("foreground") }}>{row()[0]}</Text>
@@ -137,7 +137,7 @@ export function DetailPage() {
         {/* The action pane: the same install state machine as the card. */}
         <Panel style={{ width: 300, padding: 16, gap: 12 }}>
           <Text style={{ fontSize: 15, fontWeight: "600", color: token("foreground") }}>操作</Text>
-          <View style={{ ...selected(), borderRadius: R.control, padding: 12, gap: 8 }}>
+          <View style={{ ...selected(), ...corners(R.control), padding: 12, gap: 8 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               <Icon name="arrow-up" size={15} tint={token("foreground")} />
               <Text style={{ fontSize: 12.5, fontWeight: "600", color: token("foreground") }}>可用更新 {item.latest}</Text>
@@ -145,8 +145,8 @@ export function DetailPage() {
             <Text style={{ fontSize: 11.5, lineHeight: 17, color: token("muted-foreground") }}>由 Omni Studio 自带更新器执行，应用只引导。</Text>
             <Btn kind="primary" label={phase() === "done" ? "已更新" : phase() === "downloading" ? "下载中" : phase() === "verifying" ? "校验中" : "更新"} icon="download" disabled={phase() === "downloading" || phase() === "verifying"} onPress={update} />
             <If when={phase() !== "idle" && phase() !== "done"}>
-              <View style={{ height: 6, borderRadius: 999, ...well() }}>
-                <View style={{ width: `${progress()}%`, height: 6, borderRadius: 999, ...ink() }} />
+              <View style={{ height: 6, ...corners(999), ...well() }}>
+                <View style={{ width: `${progress()}%`, height: 6, ...corners(999), ...ink() }} />
               </View>
             </If>
           </View>

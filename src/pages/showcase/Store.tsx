@@ -1,7 +1,7 @@
 import { signal, Text, token, View } from "nsh";
 import { Icon } from "../../sg/Icon";
 import { Btn, Chip, Dot, Field, Pane, PopoverPane } from "../../sg/ui";
-import { control, ink, hovered, panel, R, selected, well } from "../../sg/materials";
+import { control, corners, ink, hovered, panel, R, selected, well } from "../../sg/materials";
 import { categories, components, kindLabel, type ComponentItem } from "./data";
 
 type Phase = "idle" | "downloading" | "verifying" | "done" | "failed";
@@ -25,7 +25,7 @@ function Card(props: { item: ComponentItem; phase: Phase; progress: number; inst
             <Each of={item.categories}>{(c) => <Chip label={c()} />}</Each>
           </View>
         </View>
-        <View role="button" accessibilityLabel="More actions" style={{ padding: 5, borderRadius: 7 }} hoverStyle={hovered()}>
+        <View role="button" accessibilityLabel="More actions" style={{ padding: 5, ...corners(7) }} hoverStyle={hovered()}>
           <Icon name="ellipsis" size={16} tint={token("muted-foreground")} />
         </View>
       </View>
@@ -45,8 +45,8 @@ function Card(props: { item: ComponentItem; phase: Phase; progress: number; inst
             <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{props.phase === "verifying" ? "校验签名" : "下载中"}</Text>
             <Text style={{ fontSize: 11.5, color: token("foreground") }}>{props.progress}%</Text>
           </View>
-          <View style={{ height: 6, borderRadius: 999, ...well() }}>
-            <View style={{ width: `${props.progress}%`, height: 6, borderRadius: 999, ...ink() }} />
+          <View style={{ height: 6, ...corners(999), ...well() }}>
+            <View style={{ width: `${props.progress}%`, height: 6, ...corners(999), ...ink() }} />
           </View>
         </View>
       </If>
@@ -111,7 +111,7 @@ export function StorePage() {
   return (
     <View style={{ gap: 16 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingBottom: 2 }}>
-        <View style={{ width: 30, height: 30, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: token("primary"), boxShadow: `inset 0 1px 0 ${token("primary-rim")}, inset 0 -1px 0 ${token("primary-under")}` }}>
+        <View style={{ width: 30, height: 30, ...corners(9), alignItems: "center", justifyContent: "center", backgroundColor: token("primary"), boxShadow: `inset 0 1px 0 ${token("primary-rim")}, inset 0 -1px 0 ${token("primary-under")}` }}>
           <Text style={{ fontSize: 14, fontWeight: "800", color: token("primary-foreground") }}>S</Text>
         </View>
         <View style={{ gap: 0 }}>
@@ -128,13 +128,13 @@ export function StorePage() {
         </View>
       </View>
 
-      <View style={{ ...panel(), flexDirection: "row", alignItems: "center", gap: 8, padding: 8, borderRadius: 13 }}>
+      <View style={{ ...panel(), flexDirection: "row", alignItems: "center", gap: 8, padding: 8, ...corners(13) }}>
         <View style={{ flexDirection: "row", gap: 5, flexWrap: "wrap", flex: 1 }}>
           <Each of={categories}>
             {(c) => {
               const active = () => cat() === c();
               return (
-                <View role="button" onPress={() => cat.set(c())} activeStyle={{ opacity: 0.75 }} style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, ...(active() ? selected() : {}) }}>
+                <View role="button" onPress={() => cat.set(c())} activeStyle={{ opacity: 0.75 }} style={{ paddingHorizontal: 12, paddingVertical: 6, ...corners(999), ...(active() ? selected() : {}) }}>
                   <Text style={{ fontSize: 12.5, fontWeight: active() ? "600" : "450", color: active() ? token("foreground") : token("muted-foreground") }}>
                     {c()}
                     {c() !== "全部" ? ` ${components.filter((x) => x.categories.includes(c())).length}` : ""}
@@ -161,7 +161,7 @@ export function StorePage() {
         </Pane>
       </If>
 
-      <View style={{ ...panel(), flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingVertical: 11, borderRadius: 13, borderWidth: 1, borderColor: token("border"), borderStyle: "dashed" }}>
+      <View style={{ ...panel(), flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingVertical: 11, ...corners(13), borderWidth: 1, borderColor: token("border"), borderStyle: "dashed" }}>
         <Icon name="folder-input" size={17} tint={token("muted-foreground")} />
         <Text style={{ fontSize: 12.5, color: token("muted-foreground"), flex: 1 }}>拖入任意组件 zip 到窗口任意位置，即可离线导入</Text>
         <Btn kind="secondary" size="sm" label="选择文件" icon="folder-input" />

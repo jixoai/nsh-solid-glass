@@ -22,7 +22,7 @@ import {
 } from "nsh/base";
 import { Icon, type IconName } from "../sg/Icon";
 import { Btn, Chip, Demo, Divider, Dot, Pane, Panel, Section } from "../sg/ui";
-import { control, field, hovered, ink, pane, popover, selected } from "../sg/materials";
+import { control, corners, field, hovered, ink, pane, popover, selected } from "../sg/materials";
 
 type Channel = "stable" | "beta" | "nightly";
 type SourceKind = "catalog" | "git" | "mirror";
@@ -57,7 +57,7 @@ function Labeled(props: { label: string; hint?: string; error?: string; children
       {props.children}
       <If when={props.error}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: token("destructive") }} />
+          <View style={{ width: 5, height: 5, ...corners(3), backgroundColor: token("destructive") }} />
           <Text style={{ fontSize: 12, color: token("destructive") }}>{props.error}</Text>
         </View>
       </If>
@@ -140,7 +140,7 @@ function Check(props: { checked: boolean; label: string; detail?: string; onPres
       onChange={() => props.onPress()}
       accessibilityLabel={props.label}
       style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 6 }}
-      indicatorStyle={{ ...(props.checked ? ink() : field()), width: 17, height: 17, borderRadius: 4, alignItems: "center", justifyContent: "center" }}
+      indicatorStyle={{ ...(props.checked ? ink() : field()), width: 17, height: 17, ...corners(4), alignItems: "center", justifyContent: "center" }}
       indicator={props.checked ? <Icon name="check" size={11} tint={token("primary-foreground")} stroke={3} /> : <View />}
     >
       <View style={{ flex: 1, gap: 0 }}>
@@ -158,7 +158,7 @@ function Check(props: { checked: boolean; label: string; detail?: string; onPres
  * live on the row's classes, so the runtime draws each row once and only the
  * state changes. `group` lets the row's content follow those states.
  */
-const optionClass = "group rounded-[8px] border border-transparent active:opacity-70 focus:bg-hover focus:border-border selected:bg-glass-state";
+const optionClass = "group rounded-[8px] border border-transparent active:opacity-70 focus:bg-hover focus:border-border selected:bg-glass-state corner-squircle";
 
 /** One row of a Select's or Combobox's list: a glyph, the title, a detail and the tick of the chosen row. */
 function OptionRow(props: { title: string; detail?: string; icon?: IconName }) {
@@ -261,7 +261,7 @@ function CalendarCell(props: { item: CalendarEntry }) {
   }
   if (kind === "month" || kind === "year") {
     return (
-      <View class="items-center justify-center rounded-[7px] group-selected:bg-primary" style={{ width: kind === "month" ? 66 : 48, height: 30 }}>
+      <View class="items-center justify-center rounded-[7px] group-selected:bg-primary corner-squircle" style={{ width: kind === "month" ? 66 : 48, height: 30 }}>
         <Text class="text-foreground group-selected:text-primary-foreground" style={{ fontSize: 12 }}>
           {kind === "month" ? MONTHS[props.item.value - 1] : String(props.item.value)}
         </Text>
@@ -283,7 +283,7 @@ function CalendarCell(props: { item: CalendarEntry }) {
           "items-center justify-center border-[1.5px] border-transparent group-data-today:bg-glass-state group-selected:bg-primary " +
           "group-data-range-middle:bg-transparent group-focus:border-brand"
         }
-        style={{ width: 26, height: 26, borderRadius: 13 }}
+        style={{ width: 26, height: 26, ...corners(13) }}
       >
         <Text class="text-foreground group-selected:text-primary-foreground group-data-range-middle:text-foreground" style={{ fontSize: 12 }}>
           {String(props.item.value)}
@@ -438,20 +438,20 @@ export function FormsPage() {
   };
 
   const anatomy: { label: string; style: ViewStyle; note: string }[] = [
-    { label: "Field fill", style: { height: 30, borderRadius: 8, backgroundColor: token("field") }, note: "field() · translucent pane" },
+    { label: "Field fill", style: { height: 30, ...corners(8), backgroundColor: token("field") }, note: "field() · translucent pane" },
     {
       label: "Light top edge",
-      style: { height: 30, borderRadius: 8, backgroundColor: token("field"), boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("field-edge")}` },
+      style: { height: 30, ...corners(8), backgroundColor: token("field"), boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("field-edge")}` },
       note: "inset 0 1px 0 field-rim",
     },
     {
       label: "Focus line",
-      style: { height: 30, borderRadius: 8, backgroundColor: token("field"), boxShadow: `0 0 0 1px ${token("focus-line")}` },
+      style: { height: 30, ...corners(8), backgroundColor: token("field"), boxShadow: `0 0 0 1px ${token("focus-line")}` },
       note: "0 0 0 1px focus-line",
     },
     {
       label: "Error line",
-      style: { height: 30, borderRadius: 8, backgroundColor: token("field"), boxShadow: `0 0 0 1px ${token("destructive")}` },
+      style: { height: 30, ...corners(8), backgroundColor: token("field"), boxShadow: `0 0 0 1px ${token("destructive")}` },
       note: "0 0 0 1px destructive",
     },
   ];
@@ -469,7 +469,7 @@ export function FormsPage() {
         <View style={{ flexDirection: "row", gap: 14, alignItems: "flex-start" }}>
           <Pane style={{ flex: 1.45, padding: 20, gap: 14 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-              <View style={{ ...control(), width: 30, height: 30, borderRadius: 9, alignItems: "center", justifyContent: "center" }}>
+              <View style={{ ...control(), width: 30, height: 30, ...corners(9), alignItems: "center", justifyContent: "center" }}>
                 <Icon name="globe" size={15} tint={token("foreground")} />
               </View>
               <View style={{ flex: 1, gap: 1 }}>
@@ -546,13 +546,13 @@ export function FormsPage() {
                         gap: 10,
                         paddingHorizontal: 8,
                         paddingVertical: 7,
-                        borderRadius: 9,
+                        ...corners(9),
                         ...(channel() === row()[0] ? selected() : {}),
                       }}
                     >
-                      <View style={{ ...(channel() === row()[0] ? ink() : field()), width: 17, height: 17, borderRadius: 999, alignItems: "center", justifyContent: "center" }}>
+                      <View style={{ ...(channel() === row()[0] ? ink() : field()), width: 17, height: 17, ...corners(999), alignItems: "center", justifyContent: "center" }}>
                         <If when={channel() === row()[0]}>
-                          <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: token("primary-foreground") }} />
+                          <View style={{ width: 6, height: 6, ...corners(3), backgroundColor: token("primary-foreground") }} />
                         </If>
                       </View>
                       <View style={{ flex: 1, gap: 0 }}>
@@ -679,7 +679,7 @@ export function FormsPage() {
 
             <View style={{ ...pane(), padding: 14, gap: 10 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                <View style={{ ...control(), width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center" }}>
+                <View style={{ ...control(), width: 34, height: 34, ...corners(10), alignItems: "center", justifyContent: "center" }}>
                   <Icon name={kindIcon()} size={17} tint={token("foreground")} />
                 </View>
                 <View style={{ flex: 1, gap: 1 }}>
@@ -861,7 +861,7 @@ export function FormsPage() {
                   calendarStyle={{ padding: 2 }}
                   headerStyle={{ paddingHorizontal: 2, marginBottom: 2 }}
                   bodyStyle={{ gap: 1 }}
-                  itemClass="group rounded-[8px] active:opacity-70 focus:bg-hover"
+                  itemClass="group rounded-[8px] active:opacity-70 focus:bg-hover corner-squircle"
                   renderItem={(item) => <CalendarCell item={item} />}
                   trigger={<TriggerField label={typeof ship() === "string" ? shortDate(ship() as string) : "No date"} icon="calendar-days" open={shipOpen()} placeholder={!ship()} width={200} />}
                 />
@@ -888,7 +888,7 @@ export function FormsPage() {
                   calendarStyle={{ padding: 2 }}
                   headerStyle={{ paddingHorizontal: 2, marginBottom: 2 }}
                   bodyStyle={{ gap: 1 }}
-                  itemClass="group rounded-[8px] active:opacity-70 focus:bg-hover"
+                  itemClass="group rounded-[8px] active:opacity-70 focus:bg-hover corner-squircle"
                   renderItem={(item) => <CalendarCell item={item} />}
                   trigger={<TriggerField label={rangeLabel(window()) || "Pick a range"} icon="calendar-days" open={windowOpen()} placeholder={!rangeLabel(window())} width={220} />}
                 />
@@ -914,7 +914,7 @@ export function FormsPage() {
                   hourCycle="h23"
                   accessibilityLabel="Start time"
                   style={{ flexDirection: "row", alignItems: "center" }}
-                  segmentClass="group rounded-[5px] active:opacity-70 focus:bg-brand-muted"
+                  segmentClass="group rounded-[5px] active:opacity-70 focus:bg-brand-muted corner-squircle"
                   segmentStyle={{ fontSize: 14, color: token("foreground"), paddingHorizontal: 4, paddingVertical: 3 }}
                   separatorStyle={{ fontSize: 14, color: token("muted-foreground") }}
                 />
@@ -938,7 +938,7 @@ export function FormsPage() {
                 firstDayOfWeek={1}
                 headerStyle={{ paddingHorizontal: 2, marginBottom: 2 }}
                 bodyStyle={{ gap: 1 }}
-                itemClass="group rounded-[8px] active:opacity-70 focus:bg-hover"
+                itemClass="group rounded-[8px] active:opacity-70 focus:bg-hover corner-squircle"
                 renderItem={(item) => <CalendarCell item={item} />}
               />
               <Divider />
@@ -969,14 +969,14 @@ export function FormsPage() {
                 <ColorArea
                   accessibilityLabel="Brand saturation and brightness"
                   style={{ height: 120 }}
-                  panelClass="rounded-[10px]"
-                  panelStyle={{ borderRadius: 10, boxShadow: `inset 0 0 0 1px ${token("field-edge")}` }}
-                  thumbClass="w-[18px] h-[18px] rounded-full border-2"
+                  panelClass="rounded-[10px] corner-squircle"
+                  panelStyle={{ ...corners(10), boxShadow: `inset 0 0 0 1px ${token("field-edge")}` }}
+                  thumbClass="w-[18px] h-[18px] rounded-full border-2 corner-squircle"
                   thumbStyle={{ borderColor: token("knob"), boxShadow: `0 1px 3px ${token("glass-shade")}` }}
                   fillThumb
                 />
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                  <ColorSwatch accessibilityLabel="Chosen brand colour" style={{ width: 30, height: 30, borderRadius: 8, borderWidth: 1, borderColor: token("border") }} />
+                  <ColorSwatch accessibilityLabel="Chosen brand colour" style={{ width: 30, height: 30, ...corners(8), borderWidth: 1, borderColor: token("border") }} />
                   <View style={{ flex: 1, gap: 6 }}>
                     <ColorSlider
                       colorSpace="hsb"
@@ -984,8 +984,8 @@ export function FormsPage() {
                       accessibilityLabel="Hue"
                       class="h-6 justify-center px-2"
                       style={{ flex: 1 }}
-                      trackClass="h-3 rounded-full"
-                      thumbClass="w-4 h-4 rounded-full border-2"
+                      trackClass="h-3 rounded-full corner-squircle"
+                      thumbClass="w-4 h-4 rounded-full border-2 corner-squircle"
                       thumbStyle={{ borderColor: token("knob"), boxShadow: `0 1px 3px ${token("glass-shade")}` }}
                       fillThumb
                     />
@@ -994,8 +994,8 @@ export function FormsPage() {
                       accessibilityLabel="Alpha"
                       class="h-6 justify-center px-2"
                       style={{ flex: 1 }}
-                      trackClass="h-3 rounded-full"
-                      thumbClass="w-4 h-4 rounded-full border-2"
+                      trackClass="h-3 rounded-full corner-squircle"
+                      thumbClass="w-4 h-4 rounded-full border-2 corner-squircle"
                       thumbStyle={{ borderColor: token("knob"), boxShadow: `0 1px 3px ${token("glass-shade")}` }}
                       checkerboardColor={token("border")}
                       fillThumb
@@ -1028,7 +1028,7 @@ export function FormsPage() {
                       <ColorSwatch
                         color={item().color}
                         accessibilityLabel={item().label}
-                        style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 1, borderColor: token("border") }}
+                        style={{ width: 24, height: 24, ...corners(6), borderWidth: 1, borderColor: token("border") }}
                         selectedStyle={{ borderWidth: 2, borderColor: token("foreground") }}
                       />
                     )}
@@ -1040,7 +1040,7 @@ export function FormsPage() {
                   <View
                     style={{
                       height: 52,
-                      borderRadius: 10,
+                      ...corners(10),
                       backgroundColor: brand() || token("brand"),
                       boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 0 0 1px ${token("glass-inner")}, 0 0 0 1px ${token("glass-edge")}`,
                     }}
@@ -1069,8 +1069,8 @@ export function FormsPage() {
                     >
                       <Avatar
                         name={person().name}
-                        style={{ width: 44, height: 44, borderRadius: 22 }}
-                        fallbackClass="rounded-full overflow-hidden items-center justify-center font-semibold text-[15px] text-foreground"
+                        style={{ width: 44, height: 44, ...corners(22) }}
+                        fallbackClass="rounded-full overflow-hidden items-center justify-center font-semibold text-[15px] text-foreground corner-squircle"
                         fallbackStyle={{ backgroundColor: token("glass-control"), borderWidth: 1, borderColor: token("field-edge") }}
                       >
                         <View
@@ -1080,7 +1080,7 @@ export function FormsPage() {
                             bottom: -1,
                             width: 12,
                             height: 12,
-                            borderRadius: 6,
+                            ...corners(6),
                             borderWidth: 2,
                             borderColor: token("card"),
                             backgroundColor: presenceColor(presence()[index()]),
@@ -1100,7 +1100,7 @@ export function FormsPage() {
                 total={9}
                 accessibilityLabel="Nine reviewers"
                 class="flex-row items-center"
-                overflowClass="items-center justify-center rounded-full"
+                overflowClass="items-center justify-center rounded-full corner-squircle"
                 overflowStyle={{ width: 30, height: 30, marginLeft: -8, borderWidth: 2, borderColor: token("card"), backgroundColor: token("glass-control") }}
                 overflowAccessibilityLabel="Six more reviewers"
                 overflow={<Text style={{ fontSize: 10, fontWeight: "600", color: token("muted-foreground") }}>+6</Text>}
@@ -1110,8 +1110,8 @@ export function FormsPage() {
                     <View style={{ marginLeft: index() === 0 ? 0 : -8 }}>
                       <Avatar
                         name={name()}
-                        style={{ width: 30, height: 30, borderRadius: 15 }}
-                        fallbackClass="rounded-full overflow-hidden items-center justify-center font-semibold text-[11px] text-foreground"
+                        style={{ width: 30, height: 30, ...corners(15) }}
+                        fallbackClass="rounded-full overflow-hidden items-center justify-center font-semibold text-[11px] text-foreground corner-squircle"
                         fallbackStyle={{ backgroundColor: token("glass-control"), borderWidth: 1, borderColor: token("field-edge") }}
                       />
                     </View>

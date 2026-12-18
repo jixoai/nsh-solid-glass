@@ -6,6 +6,7 @@ A research demo: can the **Solid Glass** shadcn theme be ported to **nsh** (long
 
 - **Live native UI only.** Every screen is real nsh TSX rendered by the AppKit/WASM runtime. No screenshots, no HTML islands, no fake controls.
 - **One material source.** Colours come from `theme/solid-glass.json` through `token()`; surfaces come from `src/sg/materials.ts`; primitives from `src/sg/ui.tsx`. Do not hard-code hex values in pages.
+- **Continuous corners in every component.** Every style object that sets a corner radius spreads `...corners(r)` from `src/sg/materials.ts` (or pairs the radius with `borderCurve: cornerCurve`); every Tailwind class string with a `rounded` utility also carries `corner-squircle`. Put it in the component's own style — never rely on a parent's curve. Radius values stay as they are; pills stay pills.
 - **The four Solid Glass rules** (from upstream `solid-glass.css`, MIT):
   1. The finish is at the edge: rim + inner hairline + outer edge + contact + shade. Never a gradient across a face.
   2. Heavy, not airy: neutral grey, the blur softens what is behind without boosting its colour.
@@ -33,7 +34,7 @@ A research demo: can the **Solid Glass** shadcn theme be ported to **nsh** (long
 - nsh 0.10.0 `nsh/base` declares 85 component exports — 80 const JSX components, 4 function JSX components (Dialog, Input, NavPage, NavStack) and the `AlertDialog` module, including Accordion, Slider, NumberInput, Toggle, Toolbar, Select, Tree and RichEditor. The generated `.nsh/types/nsh/base.d.ts` is the reference; `nsh build` is the authority: if an import is missing, the component is not in this runtime — use what exists and note the gap on the page.
 - Style props are CSS-shaped. `backdropFilter`, multi-layer `boxShadow` (including `inset`), `backgroundImage` gradients, `filter`, `maskImage`, `translate`, `transition*` all work. Multi-layer `background-image` is not supported: stack Views.
 - **Masked backdrop blur is native.** A `backdropFilter` with a `maskImage` draws the blur alone, at its exact radius, on iOS and macOS (no system-material tint); web and Windows draw the same stack as CSS; Android uses a system material and approximates the radius. Linux/GTK draws no backdrop, and GPUI draws neither backdrop nor `maskImage` — use the `mode: "fallback"`/`fallbackRows` opaque tint in `src/sg/progressive-blur.tsx` there.
-- **Continuous corners are native.** `borderCurve: "continuous"` (exported as `cornerCurve` from `src/sg/materials.ts`) draws superellipse corners on iOS, Android, macOS, Linux and Chromium web; Windows and GPUI draw circular corners of the same radius. A pill (`R.pill`) stays a pill.
+- **Continuous corners are native.** `borderCurve: "continuous"` (exported as `cornerCurve` from `src/sg/materials.ts`) draws superellipse corners on iOS, Android, macOS, Linux and Chromium web; Windows and GPUI draw circular corners of the same radius. A pill (`R.pill`) stays a pill. `corners(radius)` is the app-wide default: materials, the shell, every page and every part style spreads it; Tailwind rounded classes pair with `corner-squircle`. `node scripts/check-corners.mjs` enforces both (CI).
 - `radial-gradient` sizes: use a simple form (`radial-gradient(60rem 40rem at 10% 0%, …)`). The parser rejects some corner/negative-position forms.
 - `Each of={array}` takes an array, not an accessor. `If when={boolean}`.
 - Transitions animate colours, opacity, shadows and transforms; backdrop filters and gradients change at once.
@@ -48,12 +49,18 @@ A research demo: can the **Solid Glass** shadcn theme be ported to **nsh** (long
 
 - `node scripts/check-neutrality.mjs` scans every tracked path and text file for prior-product and private-kit identifiers (brand, kit name, private hosts, app id, legacy page ids) and exits non-zero on a hit; CI runs it. New copy, sample data and docs stay neutral: fictional names, reserved `.test` hosts, no private links.
 
+## Corner gate
+
+- `node scripts/check-corners.mjs` scans tracked `src/**/*.ts(x)`: a `borderRadius` that is not produced by `corners()` (or paired with `borderCurve`) and any class string carrying a `rounded` utility without `corner-squircle` fails with `file:line`; CI runs it. New rounded styles go through `corners(r)`; never hard-code the curve or leave a rounded class bare. `--self-test` checks the checker's own rules.
+
 ## Build gate
 
 ```sh
 ~/.local/bin/nsh build          # must pass
 ~/.local/bin/nsh run --target web --port 8791
 ~/.local/bin/nsh run --target macos --window-size 1440x900
+node scripts/check-neutrality.mjs
+node scripts/check-corners.mjs
 ```
 
 ## Ownership

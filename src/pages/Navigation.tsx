@@ -2,7 +2,7 @@ import { signal, Text, token, View } from "nsh";
 import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger, Collapsible, Tab, Tabs } from "nsh/base";
 import { Icon, type IconName } from "../sg/Icon";
 import { Btn, Chip, Demo, Divider, Field, Panel, Pane, Section } from "../sg/ui";
-import { control, hovered, panel, pressed, selected, well } from "../sg/materials";
+import { control, corners, hovered, panel, pressed, selected, well } from "../sg/materials";
 
 type Screen = { id: string; label: string; icon: IconName; count?: string; rows: [string, string][] };
 
@@ -137,8 +137,8 @@ export function NavigationPage() {
         <Demo title="Segmented" detail="A pill track for switching a section; the indicator is the selected material" right={<Chip label="Tabs · Tab" tone="outline" />}>
           <View style={{ flexDirection: "row" }}>
             <Tabs
-              style={{ flexDirection: "row", gap: 2, padding: 3, borderRadius: 12, ...well() }}
-              indicatorStyle={{ top: 3, bottom: 3, borderRadius: 9, ...selected() }}
+              style={{ flexDirection: "row", gap: 2, padding: 3, ...corners(12), ...well() }}
+              indicatorStyle={{ top: 3, bottom: 3, ...corners(9), ...selected() }}
             >
               <Each of={screens}>
                 {(s) => (
@@ -147,7 +147,7 @@ export function NavigationPage() {
                     onPress={() => screen.set(s().id)}
                     hoverStyle={screen() === s().id ? undefined : hovered()}
                     activeStyle={pressed}
-                    style={{ height: 32, paddingHorizontal: 12, borderRadius: 9, flexDirection: "row", alignItems: "center", gap: 6 }}
+                    style={{ height: 32, paddingHorizontal: 12, ...corners(9), flexDirection: "row", alignItems: "center", gap: 6 }}
                   >
                     <Icon name={s().icon} size={14} tint={screen() === s().id ? token("foreground") : token("muted-foreground")} />
                     <Text style={{ fontSize: 13, fontWeight: screen() === s().id ? "600" : "450", color: screen() === s().id ? token("foreground") : token("muted-foreground") }}>{s().label}</Text>
@@ -167,7 +167,7 @@ export function NavigationPage() {
                   role="button"
                   onPress={() => picked.set(row()[0])}
                   hoverStyle={picked() === row()[0] ? undefined : hovered()}
-                  style={{ flexDirection: "row", alignItems: "center", gap: 10, height: 34, paddingHorizontal: 10, borderRadius: 8, ...(picked() === row()[0] ? selected() : {}) }}
+                  style={{ flexDirection: "row", alignItems: "center", gap: 10, height: 34, paddingHorizontal: 10, ...corners(8), ...(picked() === row()[0] ? selected() : {}) }}
                 >
                   <Icon name="circle-check" size={14} tint={picked() === row()[0] ? token("foreground") : token("muted-foreground")} />
                   <Text style={{ flex: 1, fontSize: 13, color: token("foreground") }}>{row()[0]}</Text>
@@ -186,7 +186,7 @@ export function NavigationPage() {
         >
           <View>
             <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 1, backgroundColor: token("border") }} />
-            <Tabs style={{ flexDirection: "row", gap: 6 }} indicatorStyle={{ bottom: 0, height: 2, borderRadius: 1, backgroundColor: token("brand") }}>
+            <Tabs style={{ flexDirection: "row", gap: 6 }} indicatorStyle={{ bottom: 0, height: 2, ...corners(1), backgroundColor: token("brand") }}>
               <Each of={detailTabs}>
                 {(t) => (
                   <Tab
@@ -194,7 +194,7 @@ export function NavigationPage() {
                     onPress={() => detailTab.set(t().id)}
                     hoverStyle={detailTab() === t().id ? undefined : hovered()}
                     activeStyle={pressed}
-                    style={{ height: 32, paddingHorizontal: 10, marginBottom: 6, borderRadius: 7, justifyContent: "center" }}
+                    style={{ height: 32, paddingHorizontal: 10, marginBottom: 6, ...corners(7), justifyContent: "center" }}
                   >
                     <Text style={{ fontSize: 13, fontWeight: detailTab() === t().id ? "600" : "450", color: detailTab() === t().id ? token("foreground") : token("muted-foreground") }}>{t().label}</Text>
                   </Tab>
@@ -234,7 +234,7 @@ export function NavigationPage() {
                 onPress={() => detailsOpen.set(!detailsOpen())}
                 hoverStyle={hovered()}
                 activeStyle={pressed}
-                style={{ flexDirection: "row", alignItems: "center", gap: 10, height: 38, paddingHorizontal: 10, borderRadius: 8 }}
+                style={{ flexDirection: "row", alignItems: "center", gap: 10, height: 38, paddingHorizontal: 10, ...corners(8) }}
               >
                 <Icon name={detailsOpen() ? "arrow-down" : "chevron-right"} size={14} tint={token("muted-foreground")} />
                 <Text style={{ flex: 1, fontSize: 13.5, fontWeight: "500", color: token("foreground") }}>Panel details</Text>
@@ -262,7 +262,7 @@ export function NavigationPage() {
                 onPress={() => advancedOpen.set(!advancedOpen())}
                 hoverStyle={hovered()}
                 activeStyle={pressed}
-                style={{ flexDirection: "row", alignItems: "center", gap: 10, height: 38, paddingHorizontal: 10, borderRadius: 8 }}
+                style={{ flexDirection: "row", alignItems: "center", gap: 10, height: 38, paddingHorizontal: 10, ...corners(8) }}
               >
                 <Icon name={advancedOpen() ? "arrow-down" : "chevron-right"} size={14} tint={token("muted-foreground")} />
                 <Text style={{ flex: 1, fontSize: 13.5, fontWeight: "500", color: token("foreground") }}>Advanced</Text>
@@ -323,10 +323,10 @@ export function NavigationPage() {
                             paddingHorizontal: 10,
                             paddingVertical: 7,
                             marginVertical: 1,
-                            borderRadius: 9,
+                            ...corners(9),
                           }}
                         >
-                          <View style={{ ...control(), width: 28, height: 28, borderRadius: 8, alignItems: "center", justifyContent: "center" }}>
+                          <View style={{ ...control(), width: 28, height: 28, ...corners(8), alignItems: "center", justifyContent: "center" }}>
                             <Icon name={item().icon} size={15} tint={settingsOpen(item().value) ? token("brand") : token("muted-foreground")} />
                           </View>
                           <View style={{ flex: 1, gap: 1 }}>
@@ -387,7 +387,7 @@ export function NavigationPage() {
                         onPress={() => section.set(item().id)}
                         hoverStyle={section() === item().id ? undefined : hovered()}
                         activeStyle={pressed}
-                        style={{ flexDirection: "row", alignItems: "center", gap: 9, height: 32, paddingHorizontal: 9, borderRadius: 8, ...(section() === item().id ? selected() : {}) }}
+                        style={{ flexDirection: "row", alignItems: "center", gap: 9, height: 32, paddingHorizontal: 9, ...corners(8), ...(section() === item().id ? selected() : {}) }}
                       >
                         <Icon name={item().icon} size={15} tint={section() === item().id ? token("foreground") : token("muted-foreground")} />
                         <Text style={{ flex: 1, fontSize: 13, fontWeight: section() === item().id ? "600" : "450", color: section() === item().id ? token("foreground") : token("muted-foreground") }}>{item().label}</Text>
@@ -433,7 +433,7 @@ export function NavigationPage() {
                     onPress={() => depth.set(i())}
                     hoverStyle={i() === depth() ? undefined : hovered()}
                     activeStyle={pressed}
-                    style={{ paddingHorizontal: 6, height: 26, justifyContent: "center", borderRadius: 7 }}
+                    style={{ paddingHorizontal: 6, height: 26, justifyContent: "center", ...corners(7) }}
                   >
                     <Text
                       style={{

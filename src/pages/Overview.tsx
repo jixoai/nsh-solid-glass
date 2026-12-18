@@ -1,6 +1,6 @@
 import { colorScheme, setColorScheme, Text, token, View } from "nsh";
 import { Btn, Chip, Demo, Divider, Pane, Panel, PopoverPane, Section } from "../sg/ui";
-import { control, field, ink, pane, panel, popover, primary, selected, well } from "../sg/materials";
+import { control, corners, field, ink, pane, panel, popover, primary, selected, well } from "../sg/materials";
 import { nav } from "./registry";
 
 const verdict = [
@@ -29,7 +29,7 @@ export function Overview() {
       </View>
 
       <Section title="The material, live" detail="Same tokens, same edge recipe: rim + inner hairline + outer edge + contact shadow + shade.">
-        <View style={{ height: 250, borderRadius: 16, overflow: "hidden", backgroundImage: "linear-gradient(120deg, #ff8a00 0%, #e52e71 32%, #7b2ff7 64%, #1fa2ff 100%)" }}>
+        <View style={{ height: 250, ...corners(16), overflow: "hidden", backgroundImage: "linear-gradient(120deg, #ff8a00 0%, #e52e71 32%, #7b2ff7 64%, #1fa2ff 100%)" }}>
           <View style={{ position: "absolute", left: 26, top: 34, width: 240, height: 150, padding: 14, ...panel() }}>
             <Text style={{ fontSize: 12, fontWeight: "600", color: token("foreground") }}>panel</Text>
             <Text style={{ fontSize: 11, color: token("muted-foreground"), marginTop: 3 }}>Thinnest. The page's colour is softened, not boosted.</Text>
@@ -50,18 +50,18 @@ export function Overview() {
             <Text style={{ fontSize: 12, fontWeight: "600", color: token("popover-foreground") }}>popover</Text>
             <Text style={{ fontSize: 11, color: token("muted-foreground"), marginTop: 3 }}>Thickest. Menus and dialogs wear this one.</Text>
             <View style={{ flexDirection: "row", gap: 6, marginTop: 10 }}>
-              <View style={{ paddingHorizontal: 8, paddingVertical: 3, ...selected(), borderRadius: 999 }}>
+              <View style={{ paddingHorizontal: 8, paddingVertical: 3, ...selected(), ...corners(999) }}>
                 <Text style={{ fontSize: 10.5, color: token("foreground") }}>selected</Text>
               </View>
-              <View style={{ paddingHorizontal: 8, paddingVertical: 3, ...ink(), borderRadius: 999 }}>
+              <View style={{ paddingHorizontal: 8, paddingVertical: 3, ...ink(), ...corners(999) }}>
                 <Text style={{ fontSize: 10.5, color: token("primary-foreground") }}>ink</Text>
               </View>
             </View>
           </View>
           <View style={{ position: "absolute", left: 806, top: 120, width: 176, height: 86, padding: 12, ...field() }}>
             <Text style={{ fontSize: 11, fontWeight: "600", color: token("foreground") }}>field / well</Text>
-            <View style={{ height: 7, borderRadius: 999, ...well(), marginTop: 8 }}>
-              <View style={{ width: "62%", height: 7, borderRadius: 999, ...ink() }} />
+            <View style={{ height: 7, ...corners(999), ...well(), marginTop: 8 }}>
+              <View style={{ width: "62%", height: 7, ...corners(999), ...ink() }} />
             </View>
           </View>
           <View style={{ position: "absolute", right: 20, bottom: 14 }}>

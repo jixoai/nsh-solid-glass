@@ -2,6 +2,7 @@ import { signal, Text, token, View } from "nsh";
 import { DiffView, type DiffLayout, type DiffStats, type DiffViewRef, Editor, TextView } from "nsh/base";
 import { Icon } from "../sg/Icon";
 import { Btn, Chip, Demo, Section } from "../sg/ui";
+import { corners } from "../sg/materials";
 
 const TS_SAMPLE = `type Channel = "stable" | "beta" | "nightly";
 
@@ -108,7 +109,7 @@ export function EditorsPage() {
           >
             <View
               style={{
-                borderRadius: 10,
+                ...corners(10),
                 overflow: "hidden",
                 backgroundColor: token("muted"),
                 boxShadow: `inset 0 0 0 1px ${token("border")}, inset 0 1px 0 ${token("field-rim")}`,
@@ -141,7 +142,7 @@ export function EditorsPage() {
           >
             <View
               style={{
-                borderRadius: 10,
+                ...corners(10),
                 overflow: "hidden",
                 backgroundColor: token("field"),
                 boxShadow: `inset 0 0 0 1px ${token("border")}, inset 0 1px 0 ${token("field-rim")}`,
@@ -195,7 +196,7 @@ export function EditorsPage() {
           </View>
           <View
             style={{
-              borderRadius: 10,
+              ...corners(10),
               overflow: "hidden",
               boxShadow: `inset 0 0 0 1px ${token("border")}`,
             }}
@@ -252,7 +253,7 @@ export function EditorsPage() {
                 maxWidth: 760,
                 paddingHorizontal: 22,
                 paddingVertical: 18,
-                borderRadius: 10,
+                ...corners(10),
                 backgroundColor: token("muted"),
                 boxShadow: `inset 0 0 0 1px ${token("border")}, inset 0 1px 0 ${token("field-rim")}`,
               }}
@@ -268,7 +269,7 @@ export function EditorsPage() {
                   heading3: { fontSize: 15, color: token("foreground") },
                   paragraph: { fontSize: 14, lineHeight: 23, color: token("foreground") },
                   listItem: { fontSize: 14, lineHeight: 23, color: token("foreground") },
-                  codeBlock: { backgroundColor: token("field"), borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, boxShadow: `inset 0 0 0 1px ${token("border")}` },
+                  codeBlock: { backgroundColor: token("field"), ...corners(8), paddingHorizontal: 12, paddingVertical: 10, boxShadow: `inset 0 0 0 1px ${token("border")}` },
                   tableHead: { backgroundColor: token("field") },
                   tableCell: { fontSize: 13, color: token("foreground") },
                   tableHeaderCell: { fontSize: 12, fontWeight: "600", color: token("muted-foreground") },
@@ -281,7 +282,7 @@ export function EditorsPage() {
               <Each of={["Heading and paragraph", "Unordered and task lists", "Code block with syntax", "Ruled table, numbers aligned", "Link with hover-ready press", "A GitHub-style tip alert"]}>
                 {(line) => (
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                    <View style={{ width: 16, height: 16, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: token("brand-muted") }}>
+                    <View style={{ width: 16, height: 16, ...corners(999), alignItems: "center", justifyContent: "center", backgroundColor: token("brand-muted") }}>
                       <Icon name="check" size={10} tint={token("brand")} stroke={3} />
                     </View>
                     <Text style={{ fontSize: 12.5, color: token("foreground") }}>{line()}</Text>

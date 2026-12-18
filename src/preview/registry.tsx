@@ -28,7 +28,7 @@ import {
 } from "nsh/base";
 import { Icon, type IconName } from "../sg/Icon";
 import { Btn, Chip, Divider, Dot } from "../sg/ui";
-import { control, field, hovered, ink, knob, popover, pressed, primary, R, selected, well } from "../sg/materials";
+import { control, corners, field, hovered, ink, knob, popover, pressed, primary, R, selected, well } from "../sg/materials";
 import type { PreviewStateId } from "./manifest";
 
 export type PreviewRendererProps = {
@@ -76,14 +76,14 @@ function ButtonSpecimen(props: PreviewRendererProps): JSX.Element {
       : kind === "secondary"
         ? control()
         : kind === "outline"
-          ? { borderRadius: R.control, boxShadow: `inset 0 0 0 1px ${token("border")}` }
-          : { borderRadius: R.control };
+          ? { ...corners(R.control), boxShadow: `inset 0 0 0 1px ${token("border")}` }
+          : { ...corners(R.control) };
   const buttonHover = () =>
     props.state === "hover" ? (kind === "primary" ? { filter: "brightness(1.18)" } : { backgroundColor: token("hover") }) : {};
   const buttonRing = () =>
     props.state === "focus"
-      ? { padding: 2, borderRadius: R.control + 2, boxShadow: `0 0 0 1px ${token("focus-line")}` }
-      : { padding: 2, borderRadius: R.control + 2 };
+      ? { padding: 2, ...corners(R.control + 2), boxShadow: `0 0 0 1px ${token("focus-line")}` }
+      : { padding: 2, ...corners(R.control + 2) };
   const label = loading ? "Installing…" : kind === "primary" ? "Install component" : "Check updates";
   const icon: IconName = loading ? "loader-circle" : kind === "primary" ? "download" : "refresh-cw";
 
@@ -172,7 +172,7 @@ function SwitchSpecimen(props: PreviewRendererProps): JSX.Element {
           trackStyle={{
             width: 34,
             height: 20,
-            borderRadius: 10,
+            ...corners(10),
             padding: 2,
             borderWidth: 1,
             borderColor: on() ? token("primary-edge") : token("field-edge"),
@@ -181,7 +181,7 @@ function SwitchSpecimen(props: PreviewRendererProps): JSX.Element {
             transitionProperty: "background-color, box-shadow",
             transitionDuration: 150,
           }}
-          thumbStyle={{ width: 14, height: 14, borderRadius: 7, ...knob(), translate: [on() ? 13 : 0, 0] }}
+          thumbStyle={{ width: 14, height: 14, ...corners(7), ...knob(), translate: [on() ? 13 : 0, 0] }}
         />
       </View>
       <LiveNote text={disabled ? "Disabled · the track dims and presses stop" : on() ? "On · press to turn it off" : "Off · press to turn it on"} />
@@ -217,7 +217,7 @@ function CheckboxSpecimen(props: PreviewRendererProps): JSX.Element {
         onChange={({ checked: next }) => checked.set(next)}
         accessibilityLabel="Send release notes"
         style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 4, opacity: disabled ? 0.45 : 1 }}
-        indicatorStyle={{ width: 17, height: 17, borderRadius: 4, alignItems: "center", justifyContent: "center", ...(on() ? ink() : { backgroundColor: token("field") }), ...{ boxShadow: indentShadow() } }}
+        indicatorStyle={{ width: 17, height: 17, ...corners(4), alignItems: "center", justifyContent: "center", ...(on() ? ink() : { backgroundColor: token("field") }), ...{ boxShadow: indentShadow() } }}
         indicator={on() ? <Icon name={mark()} size={11} tint={token("primary-foreground")} stroke={3} /> : <View />}
       >
         <View style={{ flex: 1, gap: 1 }}>
@@ -267,14 +267,14 @@ function RadioSpecimen(props: PreviewRendererProps): JSX.Element {
                   gap: 10,
                   paddingHorizontal: 8,
                   paddingVertical: 7,
-                  borderRadius: 9,
+                  ...corners(9),
                   opacity: disabled ? 0.45 : 1,
                   ...(on ? selected() : {}),
                   ...(lockedHover ? { backgroundColor: token("hover") } : {}),
                 }}
               >
-                <View style={{ width: 17, height: 17, borderRadius: 999, alignItems: "center", justifyContent: "center", ...(on ? ink() : field()), ...(props.state === "focus" && on ? { boxShadow: `0 0 0 2px ${token("focus-line")}` } : {}) }}>
-                  {on ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: token("primary-foreground") }} /> : null}
+                <View style={{ width: 17, height: 17, ...corners(999), alignItems: "center", justifyContent: "center", ...(on ? ink() : field()), ...(props.state === "focus" && on ? { boxShadow: `0 0 0 2px ${token("focus-line")}` } : {}) }}>
+                  {on ? <View style={{ width: 6, height: 6, ...corners(3), backgroundColor: token("primary-foreground") }} /> : null}
                 </View>
                 <View style={{ flex: 1, gap: 0 }}>
                   <Text style={{ fontSize: 13.5, fontWeight: "500", color: token("foreground") }}>{row.title}</Text>
@@ -374,7 +374,7 @@ const selectOptions: readonly { value: string; title: string; detail: string; ic
   { value: "pinned", title: "Pinned", detail: "Hold at the current release", icon: "lock" },
 ];
 
-const optionClass = "group rounded-[8px] border border-transparent active:opacity-70 focus:bg-hover focus:border-border selected:bg-glass-state";
+const optionClass = "group rounded-[8px] border border-transparent active:opacity-70 focus:bg-hover focus:border-border selected:bg-glass-state corner-squircle";
 
 function SelectRow(props: { title: string; detail: string; icon: IconName }) {
   return (
@@ -502,14 +502,14 @@ function PopoverSpecimen(props: PreviewRendererProps): JSX.Element {
               <Text style={{ flex: 1, fontSize: 15, fontWeight: "600", color: token("popover-foreground") }}>Notify me about</Text>
               <Chip label="this device" tone="secondary" />
             </View>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 9, paddingVertical: 8, borderRadius: 8, ...selected() }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 9, paddingVertical: 8, ...corners(8), ...selected() }}>
               <Icon name="check" size={13} tint={token("foreground")} stroke={2.6} />
               <View style={{ flex: 1, gap: 1 }}>
                 <Text style={{ fontSize: 13, fontWeight: "600", color: token("foreground") }}>Catalog changes</Text>
                 <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>New components and signed releases</Text>
               </View>
             </View>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 9, paddingVertical: 8, borderRadius: 8 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 9, paddingVertical: 8, ...corners(8) }}>
               <View style={{ width: 14 }} />
               <View style={{ flex: 1, gap: 1 }}>
                 <Text style={{ fontSize: 13, color: token("foreground") }}>Download failures</Text>
@@ -542,10 +542,10 @@ function DialogSpecimen(props: PreviewRendererProps): JSX.Element {
   const empty = props.state === "empty";
   const dialogTrigger = () =>
     props.state === "focus"
-      ? { borderRadius: R.control, padding: 2, boxShadow: `0 0 0 1px ${token("focus-line")}` }
+      ? { ...corners(R.control), padding: 2, boxShadow: `0 0 0 1px ${token("focus-line")}` }
       : props.state === "hover"
-        ? { borderRadius: R.control, padding: 2, backgroundColor: token("hover") }
-        : { borderRadius: R.control, padding: 2 };
+        ? { ...corners(R.control), padding: 2, backgroundColor: token("hover") }
+        : { ...corners(R.control), padding: 2 };
   return (
     <View style={{ gap: 12, alignItems: "flex-start" }}>
       <View testID="preview-dialog-trigger" style={dialogTrigger()}>
@@ -632,7 +632,7 @@ function TabsSpecimen(props: PreviewRendererProps): JSX.Element {
   const tabStyle = (id: string) => ({
     height: 32,
     paddingHorizontal: 12,
-    borderRadius: 9,
+    ...corners(9),
     flexDirection: "row" as const,
     alignItems: "center" as const,
     gap: 6,
@@ -643,7 +643,7 @@ function TabsSpecimen(props: PreviewRendererProps): JSX.Element {
     <View style={{ gap: 12 }}>
       {pill ? (
         <View style={{ flexDirection: "row" }}>
-          <Tabs style={{ flexDirection: "row", gap: 2, padding: 3, borderRadius: 12, ...well() }} indicatorStyle={{ top: 3, bottom: 3, borderRadius: 9, ...selected() }}>
+          <Tabs style={{ flexDirection: "row", gap: 2, padding: 3, ...corners(12), ...well() }} indicatorStyle={{ top: 3, bottom: 3, ...corners(9), ...selected() }}>
             <Each of={tabOptions}>
               {(tab) => (
                 <Tab
@@ -664,7 +664,7 @@ function TabsSpecimen(props: PreviewRendererProps): JSX.Element {
       ) : (
         <View>
           <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 1, backgroundColor: token("border") }} />
-          <Tabs style={{ flexDirection: "row", gap: 6 }} indicatorStyle={{ bottom: 0, height: 2, borderRadius: 1, backgroundColor: token("brand") }}>
+          <Tabs style={{ flexDirection: "row", gap: 6 }} indicatorStyle={{ bottom: 0, height: 2, ...corners(1), backgroundColor: token("brand") }}>
             <Each of={tabOptions}>
               {(tab) => (
                 <Tab
@@ -673,7 +673,7 @@ function TabsSpecimen(props: PreviewRendererProps): JSX.Element {
                   onPress={() => picked.set(tab().id)}
                   hoverStyle={picked() === tab().id ? undefined : hovered()}
                   activeStyle={pressed}
-                  style={{ ...tabStyle(tab().id), marginBottom: 6, borderRadius: 7, justifyContent: "center" }}
+                  style={{ ...tabStyle(tab().id), marginBottom: 6, ...corners(7), justifyContent: "center" }}
                 >
                   <Icon name={tab().icon} size={13} tint={picked() === tab().id ? token("brand") : token("muted-foreground")} />
                   <Text style={{ fontSize: 13, fontWeight: picked() === tab().id ? "600" : "450", color: picked() === tab().id ? token("foreground") : token("muted-foreground") }}>{tab().label}</Text>
@@ -712,8 +712,8 @@ function ProgressSpecimen(props: PreviewRendererProps): JSX.Element {
         value={value()}
         accessibilityLabel={label}
         style={{ height: 8 }}
-        trackStyle={{ height: 8, borderRadius: 999, ...well() }}
-        indicatorStyle={indeterminate ? { height: 8, borderRadius: 999, width: "38%", ...indicator() } : { height: 8, borderRadius: 999, ...indicator() }}
+        trackStyle={{ height: 8, ...corners(999), ...well() }}
+        indicatorStyle={indeterminate ? { height: 8, ...corners(999), width: "38%", ...indicator() } : { height: 8, ...corners(999), ...indicator() }}
       />
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         <Btn label="Advance" kind="secondary" size="sm" disabled={indeterminate} onPress={() => value.set(Math.min(100, value() + 9))} />
@@ -760,7 +760,7 @@ function ToastSpecimen(props: PreviewRendererProps): JSX.Element {
         <Btn label="Clear" kind="ghost" size="sm" onPress={() => toasts.set([])} />
         <Text style={{ flex: 1, fontSize: 11.5, color: token("muted-foreground") }}>{toasts().length} in the stack · up to 3</Text>
       </View>
-      <View style={{ ...well(), height: 190, borderRadius: R.card, padding: 12, justifyContent: "flex-end", alignItems: "flex-end", overflow: "hidden" }}>
+      <View style={{ ...well(), height: 190, ...corners(R.card), padding: 12, justifyContent: "flex-end", alignItems: "flex-end", overflow: "hidden" }}>
         {toasts().length === 0 ? (
           <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" }}>
             <Icon name="bell" size={18} tint={token("muted-foreground")} />
@@ -778,7 +778,7 @@ function ToastSpecimen(props: PreviewRendererProps): JSX.Element {
                         <Text style={{ fontSize: 13, fontWeight: "600", color: token("popover-foreground") }}>{item.title}</Text>
                         <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{item.detail}</Text>
                       </View>
-                      <View role="button" accessibilityLabel={`Dismiss ${item.title}`} onPress={() => dismiss(item.id)} hoverStyle={hovered()} style={{ width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center" }}>
+                      <View role="button" accessibilityLabel={`Dismiss ${item.title}`} onPress={() => dismiss(item.id)} hoverStyle={hovered()} style={{ width: 24, height: 24, ...corners(12), alignItems: "center", justifyContent: "center" }}>
                         <Icon name="x" size={13} tint={token("muted-foreground")} />
                       </View>
                     </View>

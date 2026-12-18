@@ -20,6 +20,11 @@ export const R = { card: 14, control: 11, pill: 999 };
  * than hard-coding it. */
 export const cornerCurve = "continuous" as const;
 
+/** Every rounded style in the app: the radius plus the superellipse curve,
+ * in one spreadable object. Components use this in their own style object —
+ * no rounded view inherits its curve from a parent. */
+export const corners = (radius: number) => ({ borderRadius: radius, borderCurve: cornerCurve });
+
 /** The two blur strengths of the theme. */
 export const BLUR = { pane: "blur(26px) saturate(180%)", control: "blur(14px)" };
 
@@ -27,8 +32,7 @@ export const BLUR = { pane: "blur(26px) saturate(180%)", control: "blur(14px)" }
 export const pane = () => ({
   backgroundColor: token("card"),
   backdropFilter: BLUR.pane,
-  borderRadius: R.card,
-  borderCurve: cornerCurve,
+  ...corners(R.card),
   boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 0 0 1px ${token("glass-inner")}, 0 0 0 1px ${token("glass-edge")}, 0 1px 2px ${token("glass-contact")}, 0 12px 32px -14px ${token("glass-shade")}`,
 });
 
@@ -36,8 +40,7 @@ export const pane = () => ({
 export const panel = () => ({
   backgroundColor: token("panel"),
   backdropFilter: BLUR.pane,
-  borderRadius: R.card,
-  borderCurve: cornerCurve,
+  ...corners(R.card),
   boxShadow: `inset 0 1px 0 ${token("glass-rim")}, 0 0 0 1px ${token("glass-edge")}, 0 1px 2px ${token("glass-contact")}`,
 });
 
@@ -45,8 +48,7 @@ export const panel = () => ({
 export const popover = () => ({
   backgroundColor: token("popover"),
   backdropFilter: BLUR.pane,
-  borderRadius: R.card,
-  borderCurve: cornerCurve,
+  ...corners(R.card),
   boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 -1px 0 ${token("popover-under")}, 0 0 0 1px ${token("popover-edge")}, 0 24px 60px -18px ${token("glass-shade")}, 0 6px 16px -6px ${token("glass-lift")}`,
 });
 
@@ -54,8 +56,7 @@ export const popover = () => ({
 export const control = () => ({
   backgroundColor: token("glass-control"),
   backdropFilter: BLUR.control,
-  borderRadius: R.control,
-  borderCurve: cornerCurve,
+  ...corners(R.control),
   boxShadow: `inset 0 1px 0 ${token("glass-rim")}, 0 0 0 1px ${token("glass-edge")}, 0 1px 2px ${token("glass-contact")}`,
 });
 
@@ -75,8 +76,7 @@ export const barSurface = (edge: "bottom" | "top" = "bottom") => ({
 export const field = () => ({
   backgroundColor: token("field"),
   backdropFilter: BLUR.control,
-  borderRadius: R.control,
-  borderCurve: cornerCurve,
+  ...corners(R.control),
   boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("field-edge")}, 0 1px 2px ${token("glass-contact")}`,
 });
 
@@ -84,8 +84,7 @@ export const field = () => ({
 export const primary = () => ({
   backgroundColor: token("primary").slice(0, 7) + "e0",
   backdropFilter: BLUR.control,
-  borderRadius: R.control,
-  borderCurve: cornerCurve,
+  ...corners(R.control),
   boxShadow: `inset 0 1px 0 ${token("primary-rim")}, inset 0 -1px 0 ${token("primary-under")}, inset 0 0 0 1px ${token("primary-inner")}, 0 1px 2px ${token("glass-contact")}, 0 8px 18px -9px ${token("glass-shade")}`,
 });
 
@@ -126,7 +125,7 @@ export const pressed = { opacity: 0.72 };
 
 /** A badge: ink (default), clear glass (secondary) or an empty frame (outline). */
 export const badge = (tone: "default" | "secondary" | "outline" | "destructive" = "secondary") => {
-  const base = { borderRadius: R.pill, borderCurve: cornerCurve, paddingHorizontal: 10, paddingVertical: 3 };
+  const base = { ...corners(R.pill), paddingHorizontal: 10, paddingVertical: 3 };
   if (tone === "default") return { ...base, ...ink() };
   if (tone === "outline") return { ...base, boxShadow: `inset 0 1px 0 ${token("glass-control-rim")}, inset 0 0 0 1px ${token("border")}` };
   if (tone === "destructive")

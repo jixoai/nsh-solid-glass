@@ -18,7 +18,7 @@ import {
 } from "nsh/base";
 import { Icon, type IconName } from "../sg/Icon";
 import { Btn, Chip, Demo, Divider, Field, Kbd, Section } from "../sg/ui";
-import { control, hovered, popover, pressed, R, selected, well } from "../sg/materials";
+import { control, corners, hovered, popover, pressed, R, selected, well } from "../sg/materials";
 
 /**
  * The runtime may report an open change as `(open, reason)` or as
@@ -45,7 +45,7 @@ function MenuRow(props: {
       onSelect={props.onSelect}
       hoverStyle={hovered()}
       activeStyle={pressed}
-      style={{ flexDirection: "row", alignItems: "center", gap: 9, height: 32, paddingHorizontal: 9, borderRadius: 7, opacity: props.disabled ? 0.38 : 1 }}
+      style={{ flexDirection: "row", alignItems: "center", gap: 9, height: 32, paddingHorizontal: 9, ...corners(7), opacity: props.disabled ? 0.38 : 1 }}
     >
       <View style={{ width: 16, alignItems: "center" }}>
         <If when={props.checked}>
@@ -68,7 +68,7 @@ function SubmenuRow(props: { label: string; icon: IconName; children?: JSX.Eleme
   return (
     <Submenu
       trigger={
-        <View hoverStyle={hovered()} activeStyle={pressed} style={{ flexDirection: "row", alignItems: "center", gap: 9, height: 32, paddingHorizontal: 9, borderRadius: 7 }}>
+        <View hoverStyle={hovered()} activeStyle={pressed} style={{ flexDirection: "row", alignItems: "center", gap: 9, height: 32, paddingHorizontal: 9, ...corners(7) }}>
           <View style={{ width: 16, alignItems: "center" }}>
             <Icon name={props.icon} size={15} tint={token("muted-foreground")} />
           </View>
@@ -182,7 +182,7 @@ function PreviewCard(props: { item: PreviewComponent; onAction: (message: string
   return (
     <View style={{ gap: 10 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 9 }}>
-        <View style={{ ...control(), width: 32, height: 32, borderRadius: 9, alignItems: "center", justifyContent: "center" }}>
+        <View style={{ ...control(), width: 32, height: 32, ...corners(9), alignItems: "center", justifyContent: "center" }}>
           <Icon name={props.item.icon} size={16} tint={token("foreground")} />
         </View>
         <View style={{ flex: 1, gap: 1 }}>
@@ -283,7 +283,7 @@ export function OverlaysPage() {
                         role="button"
                         onPress={() => scope.set(row()[0])}
                         hoverStyle={scope() === row()[0] ? undefined : hovered()}
-                        style={{ flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 9, paddingVertical: 8, borderRadius: 8, ...(scope() === row()[0] ? selected() : {}) }}
+                        style={{ flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 9, paddingVertical: 8, ...corners(8), ...(scope() === row()[0] ? selected() : {}) }}
                       >
                         <View style={{ width: 14, alignItems: "center" }}>
                           <If when={scope() === row()[0]}>
@@ -316,7 +316,7 @@ export function OverlaysPage() {
                   <View
                     tooltip={
                       <Tooltip placement={side()[0]} offset={8} delay={250}>
-                        <View style={{ ...popover(), borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 }}>
+                        <View style={{ ...popover(), ...corners(8), paddingHorizontal: 10, paddingVertical: 6 }}>
                           <Text style={{ fontSize: 12, color: token("popover-foreground") }}>On the {side()[2].toLowerCase()}</Text>
                         </View>
                       </Tooltip>
@@ -329,7 +329,7 @@ export function OverlaysPage() {
               <View
                 tooltip={
                   <Tooltip open={pinned()} placement="bottom" offset={8}>
-                    <View style={{ ...popover(), borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 }}>
+                    <View style={{ ...popover(), ...corners(8), paddingHorizontal: 10, paddingVertical: 6 }}>
                       <Text style={{ fontSize: 12, color: token("popover-foreground") }}>Pinned: the app holds it open</Text>
                     </View>
                   </Tooltip>
@@ -443,7 +443,7 @@ export function OverlaysPage() {
                     offset={6}
                     popupStyle={{ ...popover(), minWidth: 210, padding: 5 }}
                     trigger={
-                      <View hoverStyle={hovered()} style={{ flexDirection: "row", alignItems: "center", gap: 9, height: 34, paddingHorizontal: 9, borderRadius: 8 }}>
+                      <View hoverStyle={hovered()} style={{ flexDirection: "row", alignItems: "center", gap: 9, height: 34, paddingHorizontal: 9, ...corners(8) }}>
                         <Icon name={starOf(name()) ? "star" : "file-text"} size={15} tint={starOf(name()) ? token("brand") : token("muted-foreground")} />
                         <Text style={{ flex: 1, fontSize: 13, color: token("foreground") }}>{name()}</Text>
                         <Text style={{ fontSize: 11, color: token("muted-foreground") }}>{name().split(".").pop() ?? "file"}</Text>
@@ -517,7 +517,7 @@ export function OverlaysPage() {
               <Btn label="Delete workspace…" icon="trash" onPress={() => void askDelete()} />
               <Text style={{ flex: 1, fontSize: 12, color: token("muted-foreground") }}>{alertResult()}</Text>
             </View>
-            <View style={{ ...well(), padding: 12, borderRadius: 10, gap: 4 }}>
+            <View style={{ ...well(), padding: 12, ...corners(10), gap: 4 }}>
               <Text style={{ fontSize: 12, fontWeight: "600", color: token("foreground") }}>{"AlertDialog.show({ … })"}</Text>
               <Text style={{ fontSize: 11.5, lineHeight: 18, color: token("muted-foreground") }}>
                 Resolves with the action id, or null when dismissed. The dialog is native, so it is not glass.
@@ -538,7 +538,7 @@ export function OverlaysPage() {
             <Btn label="Dismiss all" kind="ghost" onPress={() => toasts.set([])} />
             <Text style={{ flex: 1, fontSize: 12, color: token("muted-foreground") }}>{toasts().length} in the stack · up to 3</Text>
           </View>
-          <View style={{ ...well(), height: 210, borderRadius: R.card, padding: 14, justifyContent: "flex-end", alignItems: "flex-end", overflow: "hidden" }}>
+          <View style={{ ...well(), height: 210, ...corners(R.card), padding: 14, justifyContent: "flex-end", alignItems: "flex-end", overflow: "hidden" }}>
             <ToastStack placement="bottomRight" style={{ width: 330 }} onCancel={() => toasts.set([])}>
               <Each of={toasts()}>
                 {(t) => (
@@ -553,7 +553,7 @@ export function OverlaysPage() {
                         <Text style={{ fontSize: 13, fontWeight: "600", color: token("popover-foreground") }}>{t().title}</Text>
                         <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t().detail}</Text>
                       </View>
-                      <View role="button" accessibilityLabel={`Dismiss ${t().title}`} onPress={() => removeToast(t().id)} hoverStyle={hovered()} style={{ width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center" }}>
+                      <View role="button" accessibilityLabel={`Dismiss ${t().title}`} onPress={() => removeToast(t().id)} hoverStyle={hovered()} style={{ width: 24, height: 24, ...corners(12), alignItems: "center", justifyContent: "center" }}>
                         <Icon name="x" size={13} tint={token("muted-foreground")} />
                       </View>
                     </View>
@@ -603,7 +603,7 @@ export function OverlaysPage() {
                 listStyle={{ padding: 6, maxHeight: 268 }}
                 groupStyle={{ fontSize: 10.5, fontWeight: "600", letterSpacing: 0.5, color: token("muted-foreground"), paddingHorizontal: 9, paddingTop: 8, paddingBottom: 3 }}
                 separatorStyle={{ height: 1, marginVertical: 4, marginHorizontal: 6, backgroundColor: token("border") }}
-                itemClass="rounded-[8px] border border-transparent hover:bg-hover-faint focus:bg-glass-state focus:border-glass-state-edge active:opacity-70 disabled:opacity-40"
+                itemClass="rounded-[8px] border border-transparent hover:bg-hover-faint focus:bg-glass-state focus:border-glass-state-edge active:opacity-70 disabled:opacity-40 corner-squircle"
                 searchPrefix={<Icon name="search" size={15} tint={token("muted-foreground")} />}
                 searchSuffix={<Kbd label="esc" />}
                 empty={
@@ -662,7 +662,7 @@ export function OverlaysPage() {
               <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>
                 Try “set”, “dow” or “kit” in the field: the query matches labels and keywords. Up and Down walk the list, Return runs the row, Escape clears the query.
               </Text>
-              <View style={{ ...well(), padding: 10, borderRadius: R.control, gap: 2 }}>
+              <View style={{ ...well(), padding: 10, ...corners(R.control), gap: 2 }}>
                 <Text style={{ fontSize: 11, color: token("muted-foreground") }}>Last command</Text>
                 <Text style={{ fontSize: 13, color: token("foreground") }}>{last()}</Text>
               </View>

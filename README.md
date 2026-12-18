@@ -32,7 +32,7 @@ The cost is not the theme. A 4,600-line demo page tree needs roughly 120 lines o
 ## What is in here
 
 - `theme/solid-glass.json` — the upstream theme's light/dark `cssVars`, including the custom `glass-*` tokens.
-- `src/sg/materials.ts` — the material recipe as native style functions: panel, card, popover, control, field, primary, ink, well, knob, selected, hover, badge.
+- `src/sg/materials.ts` — the material recipe as native style functions: panel, card, popover, control, field, primary, ink, well, knob, selected, hover, badge, and `corners(radius)` — the one rounded-corner helper.
 - `src/sg/ui.tsx` — primitives built from those materials (Pane, Panel, Btn, Chip, Field, Demo, Row, …).
 - `src/shell/` — the app shell: native hidden title bar via `nsh/base` `TitleBar`, glass rail that collapses to icons or a drawer, safe-area-aware page column, a glass dock with progressive blur, and the live appearance toggle.
 - `src/pages/` — a gallery of live specimens for every `nsh/base` component the installed runtime exports, four Showcase screens, and a **Progressive Blur** page (stacked masked backdrop ramps at their native radius).
@@ -51,6 +51,16 @@ nsh package --target web        # static site in .nsh/out/
 ```
 
 Every page is live: hover, press, select, open a popover, install a component. Nothing is a screenshot.
+
+## Continuous corners
+
+Superellipse corners are the app-wide default. nsh 0.10 has no global corner switch — the curve is per view — so every component that draws a radius carries it itself:
+
+- Style objects spread `...corners(radius)` from `src/sg/materials.ts`, which sets `borderRadius: radius` and `borderCurve: "continuous"`. That covers materials, the shell, every page (showcase included), the preview panel and each part style (`tabStyle`, `indicatorStyle`, `trackStyle`, `thumbStyle`, `cellStyle`, `listStyle`, …). No rounded view relies on a parent's curve.
+- Tailwind class strings with a `rounded` utility also carry `corner-squircle` (nsh's class for `borderCurve: "continuous"`). Pills (`rounded-full`, half-height radii) stay pills.
+- Windows and GPUI fall back to circular corners of the same radius; iOS, Android, macOS, Linux and Chromium web draw the superellipse. Radius values are unchanged.
+
+`node scripts/check-corners.mjs` enforces both rules over tracked `src/**` and CI runs it.
 
 ## Neutrality gate
 

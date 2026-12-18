@@ -2,7 +2,7 @@ import { Canvas, type CanvasRenderingContext2D, Image, Shader, signal, Text, tok
 import specimen from "../assets/glass-specimen.svg";
 import { Icon } from "../sg/Icon";
 import { Btn, Chip, Demo, Divider, Section } from "../sg/ui";
-import { field, R } from "../sg/materials";
+import { corners, field, R } from "../sg/materials";
 
 /** Monospace, for the code and the readouts. */
 const mono = "monospace";
@@ -23,7 +23,7 @@ const LAYERS: [string, string][] = [
 ];
 
 /** A first frame's note on an asset that cannot fail to decode. */
-const frame = () => ({ borderRadius: R.control, overflow: "hidden" as const, backgroundColor: token("field"), boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("border")}` });
+const frame = () => ({ ...corners(R.control), overflow: "hidden" as const, backgroundColor: token("field"), boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("border")}` });
 
 // ---------------------------------------------------------------------------
 // The canvas recipes. Both are ordinary 2D recordings: the platform replays
@@ -342,7 +342,7 @@ export function MediaPage() {
             >
               {(tile) => (
                 <View style={{ flex: 1, gap: 7 }}>
-                  <View style={{ height: 104, ...frame(), borderRadius: 11 }}>
+                  <View style={{ height: 104, ...frame(), ...corners(11) }}>
                     <Image src={specimen} style={{ width: "100%", height: "100%", objectFit: tile().fit, tintColor: tile().tint }} />
                   </View>
                   <Text style={{ fontSize: 10.5, color: token("muted-foreground"), fontFamily: mono, textAlign: "center" }}>{tile().label}</Text>
@@ -363,7 +363,7 @@ export function MediaPage() {
           right={<Chip label={`${look().name} · r${look().radius}`} tone="secondary" />}
         >
           <View style={{ flexDirection: "row", gap: 14, alignItems: "stretch" }}>
-            <View style={{ flex: 1, height: 330, ...field(), borderRadius: R.control, overflow: "hidden" }}>
+            <View style={{ flex: 1, height: 330, ...field(), ...corners(R.control), overflow: "hidden" }}>
               <Canvas
                 style={{ width: "100%", height: "100%" }}
                 onStartShouldSetResponder={() => true}
@@ -402,7 +402,7 @@ export function MediaPage() {
                 <Each of={LAYERS}>
                   {(layer, i) => (
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 7, borderTopWidth: i() === 0 ? 0 : 1, borderTopColor: token("border") }}>
-                      <View style={{ width: 3, height: 16, borderRadius: 999, backgroundColor: i() < 2 ? token("glass-rim") : i() === 2 ? token("glass-edge") : i() === 3 ? token("glass-contact") : token("glass-shade") }} />
+                      <View style={{ width: 3, height: 16, ...corners(999), backgroundColor: i() < 2 ? token("glass-rim") : i() === 2 ? token("glass-edge") : i() === 3 ? token("glass-contact") : token("glass-shade") }} />
                       <Text style={{ width: 92, fontSize: 11, color: token("foreground") }}>{layer()[0]}</Text>
                       <Text style={{ flex: 1, fontSize: 9.5, color: token("muted-foreground"), fontFamily: mono }}>{layer()[1]}</Text>
                     </View>
@@ -426,12 +426,12 @@ export function MediaPage() {
           right={<Chip label="WGSL · live" tone="secondary" />}
         >
           <View style={{ flexDirection: "row", gap: 14, alignItems: "stretch" }}>
-            <View style={{ flex: 1, height: 250, borderRadius: R.control, overflow: "hidden", backgroundColor: token("background") }}>
+            <View style={{ flex: 1, height: 250, ...corners(R.control), overflow: "hidden", backgroundColor: token("background") }}>
               <Shader
                 source={FIELD}
                 paused={shaderPaused()}
                 uniforms={{ a: token("brand"), b: token("status-done"), pointer: [fieldX(), fieldY()], phase: phase() * 0.8 }}
-                style={{ width: "100%", height: "100%", borderRadius: R.control }}
+                style={{ width: "100%", height: "100%", ...corners(R.control) }}
                 onLayout={({ bounds }) => (fieldSize = bounds.size)}
                 onStartShouldSetResponder={() => true}
                 onResponderGrant={(e) => {

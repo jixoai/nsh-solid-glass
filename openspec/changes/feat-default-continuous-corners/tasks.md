@@ -9,11 +9,11 @@ Refs #15. Owner: implementer subagent in a dedicated worktree; independent revie
 - 证据: `.agents/reports/2026-12-18-corners/s1/`（绑定 commit + dirty 状态）
 - 回滚: revert 本切片 commit；完成即显式路径提交
 
-- [ ] 1.1 Add `corners(radius: number)` in `src/sg/materials.ts` returning `{ borderRadius: radius, borderCurve: cornerCurve }`; refactor materials (`pane/panel/popover/control/field/primary/badge`) to use it (keep `cornerCurve` export; pills keep `R.pill`).
-- [ ] 1.2 Sweep every `borderRadius` in `src/**` (shell, all pages incl. showcase, `src/preview/**`, `src/sg/ui.tsx`) to `...corners(r)` (import from materials) or explicit `borderCurve: cornerCurve`; no bare `borderRadius` remains. Do not change radius numeric values.
-- [ ] 1.3 Add `corner-squircle` to every Tailwind class string containing `rounded` / `rounded-*` in `src/**` (pills stay pills; nsh docs say half-height pills stay pills).
-- [ ] 1.4 Update README/AGENTS: superellipse corners are enabled app-wide by default via `corners()` / `corner-squircle`; Windows/GPUI fall back to circular.
-- [ ] Acceptance: `nsh check`, `nsh test`, `nsh build` exit 0; no bare `borderRadius`/bare `rounded` left.
+- [x] 1.1 Add `corners(radius: number)` in `src/sg/materials.ts` returning `{ borderRadius: radius, borderCurve: cornerCurve }`; refactor materials (`pane/panel/popover/control/field/primary/badge`) to use it (keep `cornerCurve` export; pills keep `R.pill`).
+- [x] 1.2 Sweep every `borderRadius` in `src/**` (shell, all pages incl. showcase, `src/preview/**`, `src/sg/ui.tsx`) to `...corners(r)` (import from materials) or explicit `borderCurve: cornerCurve`; no bare `borderRadius` remains. Do not change radius numeric values.
+- [x] 1.3 Add `corner-squircle` to every Tailwind class string containing `rounded` / `rounded-*` in `src/**` (pills stay pills; nsh docs say half-height pills stay pills).
+- [x] 1.4 Update README/AGENTS: superellipse corners are enabled app-wide by default via `corners()` / `corner-squircle`; Windows/GPUI fall back to circular.
+- [x] Acceptance: `nsh check`, `nsh test`, `nsh build` exit 0; no bare `borderRadius`/bare `rounded` left.
 
 ## Slice 2 — gate + docs + evidence
 

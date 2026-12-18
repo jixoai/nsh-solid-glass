@@ -1,6 +1,6 @@
 import { Text, token, View } from "nsh";
 import { Btn, Chip, Panel, Section } from "../sg/ui";
-import { ink } from "../sg/materials";
+import { corners, ink } from "../sg/materials";
 import { nav } from "./registry";
 
 const groups: [string, string, string[]][] = [
@@ -34,7 +34,7 @@ export function CoveragePage() {
         {(group, i) => (
           <Panel style={{ padding: 16, gap: 10 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-              <View style={{ width: 18, height: 18, borderRadius: 5, alignItems: "center", justifyContent: "center", ...ink() }}>
+              <View style={{ width: 18, height: 18, ...corners(5), alignItems: "center", justifyContent: "center", ...ink() }}>
                 <Text style={{ fontSize: 11, color: token("primary-foreground") }}>✓</Text>
               </View>
               <Text style={{ fontSize: 15, fontWeight: "600", color: token("foreground") }}>{group()[0]}</Text>

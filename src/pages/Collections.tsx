@@ -35,7 +35,7 @@ import {
 } from "nsh/base";
 import { Icon, type IconName } from "../sg/Icon";
 import { Btn, Chip, Demo, Dot, Field, Pane, Section } from "../sg/ui";
-import { control, hovered, ink, selected, well } from "../sg/materials";
+import { control, corners, hovered, ink, selected, well } from "../sg/materials";
 
 // The releases the manifest lists: one row per component, as the app reads
 // them from the catalog.
@@ -229,7 +229,7 @@ function ToolButton(props: { icon: IconName; label: string; active?: boolean; di
       onPress={props.onPress}
       class="active:opacity-70 disabled:opacity-40"
       hoverStyle={hovered()}
-      style={[props.active ? selected() : {}, { width: 27, height: 27, borderRadius: 8, alignItems: "center", justifyContent: "center" }]}
+      style={[props.active ? selected() : {}, { width: 27, height: 27, ...corners(8), alignItems: "center", justifyContent: "center" }]}
     >
       <Icon name={props.icon} size={13} tint={token("foreground")} />
     </Button>
@@ -284,7 +284,7 @@ function RichSpecimen() {
 
   return (
     <View style={{ gap: 10 }}>
-      <View style={{ borderRadius: 10, overflow: "hidden", backgroundColor: token("field"), boxShadow: `inset 0 0 0 1px ${token("border")}, inset 0 1px 0 ${token("field-rim")}` }}>
+      <View style={{ ...corners(10), overflow: "hidden", backgroundColor: token("field"), boxShadow: `inset 0 0 0 1px ${token("border")}, inset 0 1px 0 ${token("field-rim")}` }}>
         <View
           style={{
             flexDirection: "row",
@@ -324,7 +324,7 @@ function RichSpecimen() {
               "heading[level=1]": { fontSize: 20, fontWeight: "700", letterSpacing: -0.3, color: token("foreground") },
               "heading[level=2]": { fontSize: 16.5, fontWeight: "650", color: token("foreground") },
               blockquote: { borderLeftWidth: 3, borderLeftColor: token("border"), paddingLeft: 10, color: token("muted-foreground") },
-              codeBlock: { fontFamily: "monospace", fontSize: 11.5, backgroundColor: token("muted"), borderRadius: 6, paddingHorizontal: 10, paddingVertical: 8 },
+              codeBlock: { fontFamily: "monospace", fontSize: 11.5, backgroundColor: token("muted"), ...corners(6), paddingHorizontal: 10, paddingVertical: 8 },
               bulletList: { paddingLeft: 18, gap: 2 },
               orderedList: { paddingLeft: 18, gap: 2 },
               horizontalRule: { height: 1, backgroundColor: token("border") },
@@ -433,7 +433,7 @@ export function CollectionsPage() {
           detail="Hover any row. The header is a muted band; rows are held apart by a single hairline."
           right={<Chip label="Table" tone="outline" />}
         >
-          <View style={{ borderRadius: 10, overflow: "hidden", boxShadow: `inset 0 0 0 1px ${token("border")}` }}>
+          <View style={{ ...corners(10), overflow: "hidden", boxShadow: `inset 0 0 0 1px ${token("border")}` }}>
             <Table accessibilityLabel="Release manifest">
               <TableHeader>
                 <TableRow style={{ backgroundColor: token("muted"), borderBottomWidth: 1, borderBottomColor: token("border") }}>
@@ -463,7 +463,7 @@ export function CollectionsPage() {
                     >
                       <Cell flex={1}>
                         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                          <View style={{ ...control(), width: 26, height: 26, borderRadius: 8, alignItems: "center", justifyContent: "center" }}>
+                          <View style={{ ...control(), width: 26, height: 26, ...corners(8), alignItems: "center", justifyContent: "center" }}>
                             <Icon name={release().icon} size={13} tint={token("foreground")} />
                           </View>
                           <View style={{ gap: 1 }}>
@@ -536,7 +536,7 @@ export function CollectionsPage() {
             </If>
             <Btn kind="secondary" size="sm" label="Clear sort" onPress={() => sort.set(null)} />
           </View>
-          <View style={{ borderRadius: 10, overflow: "hidden", boxShadow: `inset 0 0 0 1px ${token("border")}` }}>
+          <View style={{ ...corners(10), overflow: "hidden", boxShadow: `inset 0 0 0 1px ${token("border")}` }}>
             <DataTable
               accessibilityLabel="Component release data table"
               columns={tableColumns}
@@ -623,7 +623,7 @@ export function CollectionsPage() {
             <Btn kind="secondary" size="sm" icon={paused() ? "play" : "pause"} label={paused() ? "Resume" : "Pause"} onPress={() => paused.update((v) => !v)} />
             <Btn kind="ghost" size="sm" icon="rotate-ccw" label="Reset" onPress={resetQueue} />
           </View>
-          <View style={{ borderRadius: 10, overflow: "hidden", boxShadow: `inset 0 0 0 1px ${token("border")}` }}>
+          <View style={{ ...corners(10), overflow: "hidden", boxShadow: `inset 0 0 0 1px ${token("border")}` }}>
             <Each of={queue()}>
               {(item, i) => {
                 const compact = density() === "compact";
@@ -644,7 +644,7 @@ export function CollectionsPage() {
                         ...control(),
                         width: compact ? 28 : 34,
                         height: compact ? 28 : 34,
-                        borderRadius: 9,
+                        ...corners(9),
                         alignItems: "center",
                         justifyContent: "center",
                       }}
@@ -661,8 +661,8 @@ export function CollectionsPage() {
                         <View style={{ flex: 1 }} />
                         <Text style={{ fontSize: 11, fontFamily: "monospace", color: token("muted-foreground") }}>{item().progress}%</Text>
                       </View>
-                      <View style={{ height: compact ? 5 : 7, borderRadius: 999, ...well() }}>
-                        <View style={{ width: `${item().progress}%`, height: compact ? 5 : 7, borderRadius: 999, ...ink() }} />
+                      <View style={{ height: compact ? 5 : 7, ...corners(999), ...well() }}>
+                        <View style={{ width: `${item().progress}%`, height: compact ? 5 : 7, ...corners(999), ...ink() }} />
                       </View>
                       <If when={!compact}>
                         <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>
@@ -695,7 +695,7 @@ export function CollectionsPage() {
         <View style={{ flexDirection: "row", gap: 14, alignItems: "stretch", flexWrap: "wrap" }}>
           <Pane style={{ flex: 1, minWidth: 320, minHeight: 218, padding: 22, alignItems: "center", justifyContent: "center", gap: 9 }}>
             <If when={!emptied()}>
-              <View style={{ ...control(), width: 44, height: 44, borderRadius: 999, alignItems: "center", justifyContent: "center" }}>
+              <View style={{ ...control(), width: 44, height: 44, ...corners(999), alignItems: "center", justifyContent: "center" }}>
                 <Icon name="inbox" size={20} tint={token("muted-foreground")} />
               </View>
               <Text style={{ fontSize: 16, fontWeight: "600", color: token("card-foreground") }}>No components match</Text>
@@ -705,7 +705,7 @@ export function CollectionsPage() {
               <Btn kind="secondary" size="sm" icon="refresh-cw" label="Clear filters" onPress={() => emptied.set(true)} />
             </If>
             <If when={emptied()}>
-              <View style={{ width: 44, height: 44, borderRadius: 999, alignItems: "center", justifyContent: "center", ...ink() }}>
+              <View style={{ width: 44, height: 44, ...corners(999), alignItems: "center", justifyContent: "center", ...ink() }}>
                 <Icon name="check" size={20} tint={token("primary-foreground")} stroke={2.5} />
               </View>
               <Text style={{ fontSize: 16, fontWeight: "600", color: token("card-foreground") }}>Filters cleared</Text>
@@ -719,7 +719,7 @@ export function CollectionsPage() {
 
           <Pane style={{ flex: 1, minWidth: 320, minHeight: 218, padding: 22, gap: 12 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 9 }}>
-              <View style={{ ...control(), width: 30, height: 30, borderRadius: 9, alignItems: "center", justifyContent: "center" }}>
+              <View style={{ ...control(), width: 30, height: 30, ...corners(9), alignItems: "center", justifyContent: "center" }}>
                 <Icon name={loading() ? "loader-circle" : "circle-check"} size={15} tint={loading() ? token("muted-foreground") : token("success")} />
               </View>
               <View style={{ flex: 1, gap: 1 }}>
@@ -734,8 +734,8 @@ export function CollectionsPage() {
                 <Each of={[80, 62, 46]}>
                   {(width, i) => (
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                      <View style={{ width: 22, height: 22, borderRadius: 7, backgroundColor: token("muted") }} />
-                      <View style={{ width: `${width()}%`, height: 10, borderRadius: 999, backgroundColor: token("muted"), opacity: i() === 0 ? 1 : 0.7 }} />
+                      <View style={{ width: 22, height: 22, ...corners(7), backgroundColor: token("muted") }} />
+                      <View style={{ width: `${width()}%`, height: 10, ...corners(999), backgroundColor: token("muted"), opacity: i() === 0 ? 1 : 0.7 }} />
                     </View>
                   )}
                 </Each>
@@ -744,8 +744,8 @@ export function CollectionsPage() {
                 indeterminate
                 accessibilityLabel="Loading the release manifest"
                 style={{ height: 6 }}
-                trackStyle={{ height: 6, borderRadius: 999, ...well() }}
-                indicatorStyle={{ height: 6, width: "36%", borderRadius: 999, ...ink() }}
+                trackStyle={{ height: 6, ...corners(999), ...well() }}
+                indicatorStyle={{ height: 6, width: "36%", ...corners(999), ...ink() }}
               />
             </If>
             <If when={!loading()}>
@@ -774,7 +774,7 @@ export function CollectionsPage() {
             style={{ flexBasis: "47%", flexGrow: 1, minWidth: 380 }}
           >
             <Carousel index={slide()} onChange={({ index }) => slide.set(index)} accessibilityLabel="Collection cards" style={{ gap: 10 }}>
-              <CarouselContent style={{ height: 166, borderRadius: 10, overflow: "hidden" }}>
+              <CarouselContent style={{ height: 166, ...corners(10), overflow: "hidden" }}>
                 <Each of={carouselCards}>
                   {(card, i) => (
                     <CarouselItem accessibilityLabel={`${i() + 1} of ${carouselCards.length}: ${card().title}`} style={{ width: "100%", height: "100%" }}>
@@ -783,13 +783,13 @@ export function CollectionsPage() {
                           flex: 1,
                           padding: 16,
                           gap: 8,
-                          borderRadius: 10,
+                          ...corners(10),
                           backgroundColor: token("muted"),
                           boxShadow: `inset 0 0 0 1px ${token("border")}`,
                         }}
                       >
                         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                          <View style={{ ...control(), width: 32, height: 32, borderRadius: 9, alignItems: "center", justifyContent: "center" }}>
+                          <View style={{ ...control(), width: 32, height: 32, ...corners(9), alignItems: "center", justifyContent: "center" }}>
                             <Icon name={card().icon} size={15} tint={token("brand")} />
                           </View>
                           <View style={{ flex: 1, gap: 1 }}>
@@ -810,7 +810,7 @@ export function CollectionsPage() {
                   accessibilityLabel="Previous card"
                   hoverStyle={hovered()}
                   disabledStyle={{ opacity: 0.3 }}
-                  style={{ ...control(), width: 28, height: 28, borderRadius: 999, alignItems: "center", justifyContent: "center" }}
+                  style={{ ...control(), width: 28, height: 28, ...corners(999), alignItems: "center", justifyContent: "center" }}
                 >
                   <Icon name="chevron-left" size={14} tint={token("foreground")} />
                 </CarouselPrevious>
@@ -823,7 +823,7 @@ export function CollectionsPage() {
                       <CarouselPaginationItem
                         index={i()}
                         accessibilityLabel={card().title}
-                        style={{ width: 7, height: 7, borderRadius: 999, backgroundColor: token("border") }}
+                        style={{ width: 7, height: 7, ...corners(999), backgroundColor: token("border") }}
                         selectedStyle={{ backgroundColor: token("brand") }}
                       />
                     )}
@@ -833,7 +833,7 @@ export function CollectionsPage() {
                   accessibilityLabel="Next card"
                   hoverStyle={hovered()}
                   disabledStyle={{ opacity: 0.3 }}
-                  style={{ ...control(), width: 28, height: 28, borderRadius: 999, alignItems: "center", justifyContent: "center" }}
+                  style={{ ...control(), width: 28, height: 28, ...corners(999), alignItems: "center", justifyContent: "center" }}
                 >
                   <Icon name="chevron-right" size={14} tint={token("foreground")} />
                 </CarouselNext>
@@ -847,7 +847,7 @@ export function CollectionsPage() {
             right={<Chip label="Pagination" tone="outline" />}
             style={{ flexBasis: "47%", flexGrow: 1, minWidth: 380 }}
           >
-            <View style={{ borderRadius: 10, overflow: "hidden", boxShadow: `inset 0 0 0 1px ${token("border")}` }}>
+            <View style={{ ...corners(10), overflow: "hidden", boxShadow: `inset 0 0 0 1px ${token("border")}` }}>
               <Each of={previewRows()}>
                 {(n, i) => (
                   <View
@@ -874,7 +874,7 @@ export function CollectionsPage() {
                 alignItems: "center",
                 paddingHorizontal: 10,
                 paddingVertical: 8,
-                borderRadius: 10,
+                ...corners(10),
                 backgroundColor: token("muted"),
                 boxShadow: `inset 0 0 0 1px ${token("border")}`,
               }}
@@ -887,7 +887,7 @@ export function CollectionsPage() {
                 previousAccessibilityLabel="Previous page"
                 nextAccessibilityLabel="Next page"
                 style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 4 }}
-                itemClass="min-w-8 h-8 px-2 flex-row items-center justify-center rounded-md text-sm text-foreground transition-colors hover:bg-hover active:opacity-70 selected:bg-brand selected:text-brand-foreground disabled:opacity-35 focus:outline-2 focus:outline-ring"
+                itemClass="min-w-8 h-8 px-2 flex-row items-center justify-center rounded-md text-sm text-foreground transition-colors hover:bg-hover active:opacity-70 selected:bg-brand selected:text-brand-foreground disabled:opacity-35 focus:outline-2 focus:outline-ring corner-squircle"
                 renderItem={(item) => {
                   if (item.kind === "previous") return <Icon name="chevron-left" size={13} tint={token("muted-foreground")} />;
                   if (item.kind === "next") return <Icon name="chevron-right" size={13} tint={token("muted-foreground")} />;
@@ -923,7 +923,7 @@ export function CollectionsPage() {
               <Btn kind="secondary" size="sm" label="Expand all" onPress={() => treeOpen.set(projectFolders.slice())} />
               <Btn kind="ghost" size="sm" label="Collapse all" onPress={() => treeOpen.set([])} />
             </View>
-            <View style={{ borderRadius: 10, overflow: "hidden", backgroundColor: token("muted"), boxShadow: `inset 0 0 0 1px ${token("border")}` }}>
+            <View style={{ ...corners(10), overflow: "hidden", backgroundColor: token("muted"), boxShadow: `inset 0 0 0 1px ${token("border")}` }}>
               <Tree
                 items={projectTree}
                 expanded={treeOpen()}
@@ -931,7 +931,7 @@ export function CollectionsPage() {
                 accessibilityLabel="Project files"
                 style={{ height: 244 }}
                 listStyle={{ padding: 6 }}
-                itemClass="group h-8 rounded-md text-foreground hover:bg-hover selected:bg-brand-muted selected:text-brand focus:outline-2 focus:outline-ring"
+                itemClass="group h-8 rounded-md text-foreground hover:bg-hover selected:bg-brand-muted selected:text-brand focus:outline-2 focus:outline-ring corner-squircle"
                 onExpandedChange={({ expanded }) => treeOpen.set(expanded)}
                 onSelectedChange={({ selected: next }) => treeSelected.set(next)}
                 renderItem={(entry) => (
@@ -965,7 +965,7 @@ export function CollectionsPage() {
             }
             style={{ flexBasis: "47%", flexGrow: 1, minWidth: 380 }}
           >
-            <View style={{ position: "relative", borderRadius: 10, overflow: "hidden", boxShadow: `inset 0 0 0 1px ${token("border")}` }}>
+            <View style={{ position: "relative", ...corners(10), overflow: "hidden", boxShadow: `inset 0 0 0 1px ${token("border")}` }}>
               <Scroll ref={(r) => (scrollPane = r)} scrollbar={false} style={{ height: 232 }}>
                 <View style={{ paddingVertical: 4 }}>
                   <Each of={assetRows}>
@@ -995,7 +995,7 @@ export function CollectionsPage() {
                 mode={barMode()}
                 accessibilityLabel="Release assets"
                 style={{ position: "absolute", top: 4, bottom: 4, right: 0, width: 14, paddingHorizontal: 4, alignItems: "flex-end" }}
-                thumbStyle={{ width: 6, borderRadius: 999, backgroundColor: token("muted-foreground"), opacity: 0.55 }}
+                thumbStyle={{ width: 6, ...corners(999), backgroundColor: token("muted-foreground"), opacity: 0.55 }}
               />
             </View>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
