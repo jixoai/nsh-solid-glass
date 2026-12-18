@@ -25,7 +25,7 @@ A research demo: can the **Solid Glass** shadcn theme be ported to **nsh** (long
 ## Public layer / integration
 
 - The public layer is `src/sg/**` + `theme/solid-glass.json` + `INTEGRATION.md`; `src/sg/index.ts` is the only entry. `src/pages/**`, `src/shell/**`, `src/preview/**`, `App.tsx` and tests are demo-only: never import them as a kit, never lift implementations out of them.
-- Consumers pin a tag (`sg-v1.0.0` on the merge commit) as a git submodule and import the barrel through one thin local file; `INTEGRATION.md` is the executable contract for consumption, theme/brand overrides, the component inventory, the platform/TUI matrix, pins and migration slices. Changing the public surface goes through an OpenSpec change, a PR, an independent review and a new tag.
+- Consumers pin a tag (`sg-v1.0.0`（tag，合并后创建） on the merge commit) as a git submodule and import the barrel through one thin local file; `INTEGRATION.md` is the executable contract for consumption, theme/brand overrides, the component inventory, the platform/TUI matrix, pins and migration slices. Changing the public surface goes through an OpenSpec change, a PR, an independent review and a new tag.
 
 ## Window shell
 

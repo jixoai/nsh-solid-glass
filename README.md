@@ -47,7 +47,7 @@ The public layer is `src/sg/**` + `theme/solid-glass.json` + `INTEGRATION.md`; `
 single entry. `src/pages/**`, `src/shell/**`, `src/preview/**` and `App.tsx` are the demo gallery — live
 specimens, not a component library to import.
 
-A consumer pins this repo as a git submodule at a tag (`sg-v1.0.0` on the merge commit), imports only
+A consumer pins this repo as a git submodule at a tag (`sg-v1.0.0`（tag，合并后创建） on the merge commit), imports only
 through a thin local barrel, and points `nsh.json` at the theme. The contract — submodule commands,
 theme and brand overrides, the 85 headless `nsh/base` components, what consumers still own, the
 platform/TUI caveats, pins and migration slices — is [INTEGRATION.md](INTEGRATION.md).
