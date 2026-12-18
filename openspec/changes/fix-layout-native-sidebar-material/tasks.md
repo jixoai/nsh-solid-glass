@@ -13,6 +13,7 @@ Refs #26. Implementer subagent; independent reviewer before merge.
 
 - [x] 2.1 Document native vs fallback sidebar background in INTEGRATION (both layouts, window table helper) + AGENTS window shell/public section.
 - [x] 2.2 Web screenshots (dark/light) show fallback unchanged; macOS native evidence if host unlocked (NSH_SG_SHELL=native expanded), otherwise document environment boundary + computed/code proof; web computed style confirms fallback fill present.
+- [x] 2.3 `nsh.json` `window.transparent: true` for the Windows system blur (nsh build accepts it; macOS captures unchanged), document the requirement, and add headless `viewStyle` branch tests.
 - [x] Gates: nsh check/test/build, neutrality, corners, validate strict.
 
 ## 审查门禁 (three-axis, independent subagents; P0/P1 = 0 to merge)

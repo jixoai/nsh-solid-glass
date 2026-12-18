@@ -16,6 +16,8 @@ vibrancy/Acrylic/Mica. The fill must apply only where no native material exists.
 - `AppShell` (`src/sg/layout.tsx`) rail + drawer wrapper and `NativeShell` (`src/sg/native-shell.tsx`) sidebar panel,
   sidebar header bar and drawer sidebar: on native glass platforms omit `backgroundColor`/`backdropFilter` so the
   platform backdrop draws; on fallback platforms keep the current fill + `backdropFilter`.
+- `nsh.json` sets `"window": { "transparent": true }` so Windows 11 can draw the system blur behind the sidebar; the
+  layout roots stay opaque, so macOS looks unchanged. The requirement is documented in INTEGRATION.md/AGENTS.md.
 - Update INTEGRATION.md/AGENTS.md and window export table; capture web fallback parity + macOS native evidence (if host
   available); tag `sg-v1.1.1` after review.
 

@@ -28,6 +28,16 @@ test("groups the sidebar, shows counts and follows navigation", async () => {
   expect(app.shows("text:Content of sent")).toBe(true);
 });
 
+test("the sidebar keeps its own fill only where no system material exists", async () => {
+  // The component style branch: web paints `sidebarFill()`, macOS lets the
+  // system material through with no app background. Windows has no sidebar in
+  // this layout (horizontal nav), so macOS is the native case here.
+  const web = await open("./native-shell.fixture.tsx", { width: 1280, height: 900, platform: "web" });
+  expect(web.viewStyle("id:native-sidebar")?.backgroundColor).toBeDefined();
+  const mac = await open("./native-shell.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
+  expect(mac.viewStyle("id:native-sidebar")?.backgroundColor).toBeUndefined();
+});
+
 test("collapses the sidebar away and moves its toggle into the toolbar", async () => {
   const app = await open("./native-shell.fixture.tsx", { width: 1280, height: 900 });
 

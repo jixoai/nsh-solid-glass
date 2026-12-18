@@ -188,8 +188,12 @@ The sidebar's background follows the platform, in both layouts. On macOS, Window
 `windows` and `ios`; false for `web`, `linux`, `android` and any other host). On the fallback backends the layout
 paints its token fill (`sidebar`, or `NativeShell`'s `sidebarFill()`) plus `backdropFilter: BLUR.pane`, so the
 sidebar stays readable where no system material is drawn (web, Linux/GTK, Android, and a terminal — a terminal
-reports the machine's OS but draws cells, so the layouts also check `platform.idiom !== "terminal"`). A GPUI embed
-draws no system material but reports its host OS, so this OS-based check cannot tell it apart (the same boundary
+reports the machine's OS but draws cells, so the layouts also check `platform.idiom !== "terminal"`). On Windows the
+system blur draws only behind a transparent window: the demo's `nsh.json` sets `"window": { "transparent": true }`
+(Windows 11; macOS looks unchanged because every layout root is opaque). An opaque window draws no Windows blur, and
+the OS check cannot see transparency, so a Windows consumer must keep `transparent: true`; otherwise the sidebar has
+only the window background, not a material. A GPUI embed draws no system material but reports its host OS, so this
+OS-based check cannot tell it apart (the same boundary
 as `nativeMode()` in §5); that remains a documented limitation, not a claim that GPUI draws a material. The toolbar
 and phone-nav fills are unchanged on every backend. The theme itself stays pinned.
 
@@ -228,7 +232,7 @@ Windows, Linux/GTK, iOS, Android, GPUI, TUI. Do not mark a platform verified wit
 | --- | --- | --- | --- | --- |
 | macOS 14+ | masked `backdropFilter` at its exact radius; `macos={{ backdrop }}` adds a system material | continuous native | hidden title bar + native `TitleBar`; `titleBar()` reports traffic-light room; safe areas 0 in a normal window | none needed |
 | Web | CSS `backdrop-filter` + `mask-image` | continuous where CSS `corner-shape` exists, subject to the fit rule below | no window chrome; `TitleBar`/`titleBar()` report 0 | none needed |
-| Windows 10 1809+ / 11 | filters including backdrop; `windows={{ backdrop }}` shows the system blur only through a transparent window | circular of the same radius | hidden title bar + native `TitleBar`; caption buttons right; safe areas 0 | circular corners, opaque window |
+| Windows 10 1809+ / 11 | filters including backdrop; `windows={{ backdrop }}` shows the system blur only through a transparent window (the demo sets `window.transparent: true`) | circular of the same radius | hidden title bar + native `TitleBar`; caption buttons right; safe areas 0 | circular corners; an opaque window draws no blur |
 | Linux GTK 4.14+ | none | continuous | hidden title bar; GTK places window buttons; safe areas 0 | opaque tint (`nativeMode()` selects it) |
 | iOS 15+ | masked blur at its exact radius; `ios={{ backdropMaterial }}` picks the system material | continuous native | no window chrome; app bar + `safeAreaInsets().top`; notch/home insets | none needed |
 | Android 12+ | system material from API 31; radius approximated | continuous native | no window chrome; app bar + system-bar/cutout insets | system material |
@@ -245,8 +249,11 @@ style is set everywhere, and the backend draws it where the geometry allows.
 the traffic lights in the sidebar's top band (`titleBar().left`); collapsed, the sidebar is removed and the
 31 pt toggle follows the traffic lights in the toolbar. Windows draws the same bands with the Windows system
 blur where the window is transparent, keeps the caption buttons clear on the right (`titleBar().right`), and
-moves first-level nav to a horizontal strip under the toolbar. On macOS, Windows and iOS the sidebar bands are
-the system material alone (no app fill or blur); on the fallback backends — web, Linux/GTK, Android, a terminal
+moves first-level nav to a horizontal strip under the toolbar. The demo's `nsh.json` sets
+`"window": { "transparent": true }`, which is what lets Windows 11 draw the system blur behind the sidebar; with an
+opaque window none is drawn and the sidebar has only the window background. macOS keeps the same visuals with the
+transparent window because the layout roots are opaque. On macOS, Windows and iOS the sidebar bands are the system
+material alone (no app fill or blur); on the fallback backends — web, Linux/GTK, Android, a terminal
 (and a GPUI embed, which reports its host OS; see §5) — the token-derived fill and `backdropFilter` carry them
 (Linux/GTK and GPUI draw no blur, so the token tint is what remains behind the text). Web draws the same CSS
 fills and gradient pools; on phones (and narrow

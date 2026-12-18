@@ -10,7 +10,8 @@
     "defaultSize": { "width": 1440, "height": 900 },
     "minSize": { "width": 760, "height": 560 },
     "titleBar": { "style": "hidden", "height": 44 },
-    "resizable": true
+    "resizable": true,
+    "transparent": true
   },
   "capabilities": {
     "process": {
