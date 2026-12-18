@@ -22,7 +22,7 @@ Ordering: rebase on `fix-baseline-nsh-010` before editing shared files (`README.
 
 - 文件: `src/sg/materials.ts`, `src/pages/Platform.tsx`
 - 验收命令: `nsh check`、web/macOS 截图
-- 证据: `.agents/reports/2026-12-18-native-glass/s2/`
+- 证据: `.agents/reports/2026-12-18-native-glass/s2/`（绑定 commit + dirty 状态）
 - 回滚: revert 本切片 commit；完成即显式路径提交
 
 - [ ] 2.1 Add `borderCurve: "continuous"` to `pane`, `panel`, `popover`, `control`, `field`, `primary` and other rounded Solid Glass materials in `src/sg/materials.ts`; keep `R.pill` pills as pills; centralise via helper if cleaner.
@@ -33,7 +33,7 @@ Ordering: rebase on `fix-baseline-nsh-010` before editing shared files (`README.
 
 - 文件: `src/pages/ProgressiveBlur.tsx`, `src/pages/Layout.tsx`, `README.md`, `AGENTS.md`, `research/**`
 - 验收命令: `nsh check`、`nsh test`、`nsh build`
-- 证据: `.agents/reports/2026-12-18-native-glass/s3/`（归档前后清单、截图）
+- 证据: `.agents/reports/2026-12-18-native-glass/s3/`（归档前后清单、截图）（绑定 commit + dirty 状态）
 - 回滚: revert 本切片 commit；完成即显式路径提交
 
 - [ ] 3.1 Update `src/pages/ProgressiveBlur.tsx`: controls (layers / max blur / direction), specimen + header/dock scenarios using the rewritten component; copy reflects native masked blur on macOS/web/iOS.

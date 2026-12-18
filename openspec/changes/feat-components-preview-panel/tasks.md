@@ -23,7 +23,7 @@ Ordering: rebase on `fix-baseline-nsh-010` before starting; this slice and `feat
 
 - 文件: `src/preview/README.md`, `src/preview/*.test.ts(x)`, `src/pages/ComponentsPreview.tsx`, `src/pages/registry.ts`
 - 验收命令: `nsh test`、`nsh build`、边界 grep
-- 证据: `.agents/reports/2026-12-18-components-preview/s2/`
+- 证据: `.agents/reports/2026-12-18-components-preview/s2/`（绑定 commit + dirty 状态）
 - 回滚: revert 本切片 commit；完成即显式路径提交
 
 - [ ] 2.1 Add `src/pages/ComponentsPreview.tsx` page wrapper and register it in `src/pages/registry.ts` (group appropriate; `?page=preview` / `NSH_SG_PAGE=preview` works via existing initial route logic). Keep `ComponentsPreviewPanel` importable standalone.
@@ -35,7 +35,7 @@ Ordering: rebase on `fix-baseline-nsh-010` before starting; this slice and `feat
 
 - 文件: `src/preview/**`（样式打磨）
 - 验收命令: web + macOS 截图（明暗、窄窗）
-- 证据: `.agents/reports/2026-12-18-components-preview/s3/`
+- 证据: `.agents/reports/2026-12-18-components-preview/s3/`（绑定 commit + dirty 状态）
 - 回滚: revert 本切片 commit；完成即显式路径提交
 
 - [ ] 3.1 Polish the panel to match Solid Glass: three thicknesses, selected state, focus/hover, typographic roles; light/dark screenshots.

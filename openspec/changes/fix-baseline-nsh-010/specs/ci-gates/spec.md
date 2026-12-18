@@ -11,7 +11,7 @@
 - **WHEN** 读取 workflow 文件并在本地依次执行其中命令
 - **THEN** 命令集合覆盖 `nsh check`、`nsh test`、`nsh build`、`node scripts/check-upstream-pin.mjs --check`，且在 0.10.0 下全部通过
 
-#### Scenario: 安装步骤锁定 0.10.x
+#### Scenario: 安装步骤锁定 0.10.0
 
 - **WHEN** CI 安装 nsh CLI
 - **THEN** 使用 `native-shell/setup-nsh@v1` 并锁定精确版本 `0.10.0`（非 floating latest / 非浮动 `0.10` 系列）

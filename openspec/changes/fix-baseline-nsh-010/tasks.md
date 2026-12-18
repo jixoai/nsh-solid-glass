@@ -3,26 +3,26 @@
 Refs #1. Owner: implementer subagent in a dedicated worktree; independent reviewer before merge.
 
 Ordering: this change runs first (baseline). `feat-native-glass`, `feat-components-preview-panel` and
-`feat-native-window-layout` rebase on this change before touching shared files. This change edits only the literal
-runtime version strings in `AppShell.tsx`/`Overview.tsx`/`Platform.tsx`/`Coverage.tsx`, not their layout/copy structure.
+`feat-native-window-layout` rebase on this change before touching shared files. This change edits only the runtime
+version strings and export-count copy in `AppShell.tsx`/`Overview.tsx`/`Platform.tsx`/`Coverage.tsx`, not their layout/copy structure.
 
 ## Slice 1 — nsh 0.10 compatibility (owner: implementer)
 
-- 文件: `src/pages/Collections.tsx`, `App.test.tsx`, `research/corner-shape/probe/App.test.tsx`
+- 文件: `src/pages/Collections.tsx`, `App.test.tsx`, `research/corner-shape/probe/App.test.tsx`, `README.md`, `AGENTS.md`, `scripts/check-nsh-release.mjs`, `src/shell/AppShell.tsx`, `src/pages/Overview.tsx`, `src/pages/Platform.tsx`, `src/pages/Coverage.tsx`
 - 验收命令: `nsh check`、`nsh test`
 - 证据: `.agents/reports/2026-12-18-baseline/s1/`（绑定 commit + dirty 状态）
 - 回滚: revert 本切片 commit；完成即显式路径提交
 
 - [ ] 1.1 Fix `src/pages/Collections.tsx` `RichEditorStyles`: replace `listMarker` with `bulletMarker` and `orderedMarker` (same muted colour); confirm against `.nsh/types/nsh/base.d.ts`.
 - [ ] 1.2 Replace/remove the template tests: `App.test.tsx` asserts the real shell renders (e.g. nav title / appearance toggle) instead of "counts taps"; delete `research/corner-shape/probe/App.test.tsx` now so `nsh test` stops discovering it (the probe directory itself is archived later by `feat-native-glass`).
-- [ ] 1.3 Update runtime pin copy: `README.md`, `AGENTS.md`, `scripts/check-nsh-release.mjs` default pin = `0.10.0` / `138a434`; `src/shell/AppShell.tsx` chip, `src/pages/Overview.tsx`, `src/pages/Platform.tsx`, `src/pages/Coverage.tsx` show 0.10.x and the real export facts; keep `check-nsh-release.mjs` runnable.
+- [ ] 1.3 Update runtime pin copy: `README.md`, `AGENTS.md`; repurpose `scripts/check-nsh-release.mjs` to compare the installed `nsh --version` with the latest GitHub release (drop "pinned main revision" / "75-export set" wording); default pin = `0.10.0` / `138a434`; `src/shell/AppShell.tsx` chip, `src/pages/Overview.tsx`, `src/pages/Platform.tsx`, `src/pages/Coverage.tsx` show 0.10.x and the real export facts; keep `check-nsh-release.mjs` runnable.
 - [ ] Acceptance: `~/.local/bin/nsh check`, `~/.local/bin/nsh test`, `~/.local/bin/nsh build` all exit 0.
 
 ## Slice 2 — upstream hash-pin (owner: implementer)
 
 - 文件: `theme/solid-glass.lock.json`, `theme/solid-glass.json`, `scripts/check-upstream-pin.mjs`, `README.md`, `AGENTS.md`
 - 验收命令: `node scripts/check-upstream-pin.mjs --check`
-- 证据: `.agents/reports/2026-12-18-baseline/s2/`（check 通过输出 + 篡改 lock 的红路径）
+- 证据: `.agents/reports/2026-12-18-baseline/s2/`（check 通过输出 + 篡改 lock 的红路径）（绑定 commit + dirty 状态）
 - 回滚: revert 本切片 commit；完成即显式路径提交
 
 - [ ] 2.1 Fetch `deeplethe/solid-glass` at `6e8903e494a15491ceda38fafea5056c95a74d44`, record `theme/solid-glass.lock.json`: repo, commit, date, file path, blob SHA (`debce9f0583b3f98905ae873f752e4fdc03fdc54`), SHA-256 (`c3c9e4e739f2b3f991d2412c07970f53df4a54f9d416ec3e8e1c0d5261e84bc3`), lines (1409), license MIT, NOTICE reference.
@@ -35,7 +35,7 @@ runtime version strings in `AppShell.tsx`/`Overview.tsx`/`Platform.tsx`/`Coverag
 
 - 文件: `.github/workflows/ci.yml`
 - 验收命令: YAML 解析 + 本地逐条跑 workflow 命令
-- 证据: `.agents/reports/2026-12-18-baseline/s3/`
+- 证据: `.agents/reports/2026-12-18-baseline/s3/`（绑定 commit + dirty 状态）
 - 回滚: revert 本切片 commit；完成即显式路径提交
 
 - [ ] 3.1 Add `.github/workflows/ci.yml` (pull_request + push to main): checkout, `native-shell/setup-nsh@v1` (exact `version: "0.10.0"`), `nsh check`, `nsh test`, `nsh build`, `node scripts/check-upstream-pin.mjs --check`.
