@@ -1,0 +1,35 @@
+# Tasks: ComponentsPreview standalone panel
+
+Refs #3. Owner: implementer subagent in a worktree; independent reviewer before merge. Depends on `fix-baseline-nsh-010`
+baseline. Shares `src/pages/registry.ts` with `feat-native-window-layout` — serialise integration or coordinate entry.
+
+## Slice 1 — preview core (owner: implementer)
+
+- [ ] 1.1 Create `src/preview/manifest.ts`: typed entries (`id`, `name`, `category`, `variants`, `states`, `support`, `source`), with at least Button, Badge, Switch, Checkbox, Input, Select, Popover/Dialog (document nsh 0.10 export availability; list unsupported/unavailable ones honestly).
+- [ ] 1.2 Create `src/preview/registry.tsx` (or similar): live renderers built from `nsh/base` + `src/sg/ui.tsx` + `src/sg/materials.ts`; states (default/hover/focus/disabled/loading/empty/error where meaningful) and variants driven by manifest; no hard-coded hex, Lucide icons only.
+- [ ] 1.3 Create `src/preview/ComponentsPreviewPanel.tsx`: standalone panel UI — searchable entry picker, variant picker, state picker, light/dark toggle, live specimen canvas, metadata readout; designed in Solid Glass surfaces (panel/card/controls) and responsive at narrow widths.
+- [ ] 1.4 Pure helpers for filtering/resolving entries and states (exported for tests); theme switch uses nsh `setColorScheme` / `colorScheme`.
+- [ ] Acceptance: `nsh check` green; panel renders on web.
+
+## Slice 2 — entry + boundary (owner: implementer)
+
+- [ ] 2.1 Add `src/pages/ComponentsPreview.tsx` page wrapper and register it in `src/pages/registry.ts` (group appropriate; `?page=preview` / `NSH_SG_PAGE=preview` works via existing initial route logic). Keep `ComponentsPreviewPanel` importable standalone.
+- [ ] 2.2 Add tests `src/preview/*.test.ts(x)` under `nsh test`: manifest ids unique, each entry has ≥1 variant/state, support/state resolution, filter query; a red path (unknown id → fallback/empty) fails if broken.
+- [ ] 2.3 Verify boundary: `src/sg/**` and `src/shell/**` have no imports of `src/preview/**`; no Keel imports; document in `src/preview/README.md`.
+- [ ] Acceptance: `nsh test` green; `nsh build` green; grep boundary check.
+
+## Slice 3 — visual fit + evidence (owner: implementer)
+
+- [ ] 3.1 Polish the panel to match Solid Glass: three thicknesses, selected state, focus/hover, typographic roles; light/dark screenshots.
+- [ ] 3.2 Capture web + macOS screenshots (panel default, another entry, light/dark, narrow width) into `.agents/reports/2026-12-18-components-preview/`.
+- [ ] Acceptance: screenshots reviewed by independent vision subagent.
+
+## 审查门禁 (three-axis, independent subagents; P0/P1 = 0 to merge)
+
+- [ ] A 安全红队 / 边界：无数据外泄/网络请求、无越界依赖（生产不依赖 preview）、无密钥/私有数据、无遗留进程。
+- [ ] B 功能与链路红队：从导航和深链进入面板、切换组件/变体/状态/主题均真实生效（live 交互验证），测试真实失败面，`check`/`test`/`build` 绿。
+- [ ] C 视觉与设备红队：web + macOS 明暗截图，窄窗不破版、材质与 gallery 一致、无硬编码色；由独立 vision 子代理复核。
+
+## Evidence
+
+- `.agents/reports/2026-12-18-components-preview/`（截图、测试输出、边界 grep、head 绑定）
