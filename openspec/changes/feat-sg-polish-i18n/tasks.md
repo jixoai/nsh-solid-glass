@@ -31,7 +31,7 @@ Files (owner: foundation subagent; evidence `.agents/reports/2026-12-18-sg-polis
       down/up direction; animate opacity + vertical travel + `filter: blur()` (BlurIn/BlurOut,
       ~16–18px to 0) with `transitionProperty` filter/opacity/transform; scroll reset; reduced
       motion honoured; tests for direction toggle and page swap.
-- [ ] Acceptance: `nsh check`, `nsh test`, `nsh build`, neutrality, corners; web + macOS screenshots
+- [x] Acceptance: `nsh check`, `nsh test`, `nsh build`, neutrality, corners; web + macOS screenshots
       of Controls and an in-progress page switch captured for review.
 
 ## Slice 2 — i18n infrastructure (owner: i18n subagent; evidence `s2/`)
@@ -46,7 +46,7 @@ Files: `locales/common.en.yml`, `locales/common.zh-CN.yml`, `src/sg/i18n.ts` (or
       memory; default follows device; translated labels/aria; update public props (`languageToggle?`,
       `brand` etc.) and tests.
 - [x] 2.3 Make page registry titles/details and shell labels reactive `t()` getters/functions.
-- [ ] Acceptance: `nsh check` (translation type check), `nsh test` for locale switching, `nsh build`.
+- [x] Acceptance: `nsh check` (translation type check), `nsh test` for locale switching, `nsh build`.
 
 ## Slice 3 — Page sweeps (parallel, one owner per file group; evidence `s3-<group>/`)
 
@@ -54,24 +54,24 @@ Each sweep translates every visible string/aria label/sample-data label to `t()`
 `locales/<group>.en.yml` + `locales/<group>.zh-CN.yml`, and normalizes motion + concentric corners
 using `src/sg` helpers/primitives.
 
-- [ ] 3A `src/pages/Forms.tsx`, `src/pages/Overlays.tsx`, `src/pages/Controls.tsx` residual copy
+- [x] 3A `src/pages/Forms.tsx`, `src/pages/Overlays.tsx`, `src/pages/Controls.tsx` residual copy
       (Controls is translated in 3A; foundation owns its layout only) + `locales/forms.*`,
       `locales/overlays.*`, `locales/controls.*`.
-- [ ] 3B `src/pages/Navigation.tsx`, `src/pages/Collections.tsx`, `src/pages/Editors.tsx` +
+- [x] 3B `src/pages/Navigation.tsx`, `src/pages/Collections.tsx`, `src/pages/Editors.tsx` +
       `locales/navigation.*`, `locales/collections.*`, `locales/editors.*`.
-- [ ] 3C `src/pages/Layout.tsx`, `src/pages/Media.tsx`, `src/pages/ProgressiveBlur.tsx`,
+- [x] 3C `src/pages/Layout.tsx`, `src/pages/Media.tsx`, `src/pages/ProgressiveBlur.tsx`,
       `src/pages/Platform.tsx`, `src/pages/platform-facts.ts`, `src/pages/Text.tsx`,
       `src/pages/Coverage.tsx`, `src/pages/Overview.tsx` + respective locale files.
-- [ ] 3D `src/pages/showcase/*.tsx` (+ data), `src/pages/ComponentsPreview.tsx`,
+- [x] 3D `src/pages/showcase/*.tsx` (+ data), `src/pages/ComponentsPreview.tsx`,
       `src/preview/ComponentsPreviewPanel.tsx`, `src/preview/registry.tsx`, `src/preview/manifest.ts`
       + `locales/showcase.*`, `locales/preview.*`.
-- [ ] Acceptance per sweep: `nsh check`/`nsh test` green; no literal user-visible English left
+- [x] Acceptance per sweep: `nsh check`/`nsh test` green; no literal user-visible English left
       outside `locales/` (except code identifiers/technical token names); all new corners go through
       `corners()`; interactions have transitions.
 
 ## Slice 4 — Verification, docs, release
 
-- [ ] 4.1 Full gates: `nsh check`, `nsh test`, `nsh build`, neutrality, corners, upstream pin,
+- [x] 4.1 Full gates: `nsh check`, `nsh test`, `nsh build`, neutrality, corners, upstream pin,
       openspec validate strict.
 - [ ] 4.2 Vision audit (independent): icon at 16/32/64/256/1024, Controls before/after, shell
       motion/transition captures, zh-CN + en, light + dark, macOS + web.
@@ -99,24 +99,24 @@ using `src/sg` helpers/primitives.
 Goal: `src/sg` is the complete styled kit for consumers so apps do not maintain generic components.
 Only business composites (composer, conversation column, workspace/settings shells) stay in consumer repos.
 
-- [ ] 5.1 Kit base (new files `src/sg/kit/**`): Button/IconButton/Link, Badge, Card family
+- [x] 5.1 Kit base (new files `src/sg/kit/**`): Button/IconButton/Link, Badge, Card family
       (Card/Header/Title/Description/Content/Footer), Input/Textarea/Label/FormField, Select, Combobox,
       Separator, Skeleton, Spinner, Avatar/AvatarGroup, Alert, Toast surface, Tooltip, Table parts,
       Empty, Resizable/Scroll wrappers; reuse `materials`, `motion`, `controls`; aliases for clean names
       (`Switch`, `Checkbox`, `Radio`, `RadioGroup`, `NumberInput`, `OtpInput`, `Slider`, `Progress`).
-- [ ] 5.2 Kit navigation/overlays (new files `src/sg/kit/**`): Tabs (underline/pill), Segmented,
+- [x] 5.2 Kit navigation/overlays (new files `src/sg/kit/**`): Tabs (underline/pill), Segmented,
       Accordion, Collapsible, Breadcrumb, Pagination, Popover, Dialog, AlertDialog/ConfirmDialog,
       DropdownMenu, ContextMenu, Sheet, HoverCard, Command, ToastStack; popup surfaces use
       `popupMotion()` + `POPUP_START`/`POPUP_EXIT` (native `popupStartingStyle`/`popupEndingStyle`),
       glass surfaces and concentric corners.
-- [ ] 5.3 Kit motion extras: NumberFlow (rolling digits), BlurReveal (focus reveal), FluidHighlight
+- [x] 5.3 Kit motion extras: NumberFlow (rolling digits), BlurReveal (focus reveal), FluidHighlight
       (moving selected/hover pane), MorphSwitch (icon morph / press stretch) — exported only if
       genuinely reusable and nsh-native.
-- [ ] 5.4 Barrel (`src/sg/index.ts`) exports the whole catalog once; `index.test.ts` contract test;
+- [x] 5.4 Barrel (`src/sg/index.ts`) exports the whole catalog once; `index.test.ts` contract test;
       `INTEGRATION.md` component catalog; live Kit page (`src/pages/Kit.tsx`, registered in
       `src/pages/registry.ts`) with specimens in en + zh-CN, plus existing pages use kit wrappers
       where they replace duplicated local styling.
-- [ ] Acceptance: kit tests + full gates; every exported component has a live specimen; no hard-coded
+- [x] Acceptance: kit tests + full gates; every exported component has a live specimen; no hard-coded
       hex; `corners()`/`motion()`/`concentric()` respected; interactive components animate.
 
 ## Slice 6 — Quantified acceptance gates (owner: gates subagent; evidence `s6/`)
@@ -138,4 +138,4 @@ Only business composites (composer, conversation column, workspace/settings shel
 - [x] 6.5 Wire all gates into `.github/workflows/ci.yml`, `AGENTS.md` build gate, `README.md`; add
       quantitative tests (headless geometry centering for Radio/OTP/NumberInput, transition constants,
       zh-CN/en locale switch).
-- [ ] Acceptance: all gates green on final tree; `--self-test` green; CI runs them.
+- [x] Acceptance: all gates green on final tree; `--self-test` green; CI runs them.
