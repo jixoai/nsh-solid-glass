@@ -73,9 +73,9 @@ using `src/sg` helpers/primitives.
 
 - [x] 4.1 Full gates: `nsh check`, `nsh test`, `nsh build`, neutrality, corners, upstream pin,
       openspec validate strict.
-- [ ] 4.2 Vision audit (independent): icon at 16/32/64/256/1024, Controls before/after, shell
+- [x] 4.2 Vision audit (independent): icon at 16/32/64/256/1024, Controls before/after, shell
       motion/transition captures, zh-CN + en, light + dark, macOS + web.
-- [ ] 4.3 Independent three-axis review (security/boundary, functional/linkage, visual/device);
+- [x] 4.3 Independent three-axis review (security/boundary, functional/linkage, visual/device);
       P0=0, P1=0.
 - [ ] 4.4 Reconcile README / AGENTS / INTEGRATION (icon, motion tokens, `glass` controls, page
       transition, i18n, tag `sg-v1.2.0`); tag `sg-v1.2.0`; republish Pages/Release; archive change;
@@ -83,11 +83,11 @@ using `src/sg` helpers/primitives.
 
 ## Review gates
 
-- [ ] A Security/boundary: no secrets/private hosts/prior-brand strings; neutrality gate; no new
+- [x] A Security/boundary: no secrets/private hosts/prior-brand strings; neutrality gate; no new
       capabilities/network.
-- [ ] B Functional/linkage: all routes, Controls interactions, language switch, page transition
+- [x] B Functional/linkage: all routes, Controls interactions, language switch, page transition
       both layouts, package web + macOS; tests green.
-- [ ] C Visual/device: vision audit on macOS + web light/dark and en/zh-CN; icon quality; motion
+- [x] C Visual/device: vision audit on macOS + web light/dark and en/zh-CN; icon quality; motion
       consistency; concentric corners.
 
 ## Evidence
