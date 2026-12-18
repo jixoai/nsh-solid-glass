@@ -26,7 +26,7 @@ There is no hosted demo; run it locally (see [Run](#run)).
 The cost is not the theme. A 4,600-line demo page tree needs roughly 120 lines of material helpers; the rest is headless part styling and real product UI. It is:
 
 1. **A headless component layer.** Every control's track, thumb, indicator, cell and menu surface is app-owned. The demo's `src/sg/` is that layer.
-2. **Platform fallbacks.** Linux/GTK and GPUI draw no backdrop blur; the progressive ramp has an explicit opaque tint there. Android's system material approximates the blur radius.
+2. **Platform fallbacks.** Linux/GTK and GPUI draw no backdrop blur; the progressive ramp has an explicit opaque tint there (a GPUI host passes it). Android's system material approximates the blur radius.
 3. **Electron shell APIs** (tray, auto-launch, updater, deep links, IPC) are a separate feasibility track, not covered by this style demo.
 
 ## What is in here
@@ -65,7 +65,7 @@ This demo is pinned to **nsh 0.10.0 (`138a434`)** — the published release is t
 Target platforms are **every nsh platform**: macOS, Windows, Linux/GTK, iOS, Android and web. GPUI and TUI are documented embedding targets, not app packages. The material is the same everywhere; each backend draws what it can and says so:
 
 - **Window chrome.** Desktops run a hidden system title bar (`nsh.json` `window.titleBar`), and the app's top row is the native `nsh/base` `TitleBar`: drag, double-click, traffic-light/caption-button room and full-screen reflow come from the runtime. Web, iOS and Android have no window controls, so the app bar uses `APP_BAR_HEIGHT + safeAreaInsets().top`.
-- **Window material.** System material is opt-in per view where it exists (`macos={{ backdrop }}`, `windows={{ backdrop }}`, `ios={{ backdropMaterial }}`); the window stays opaque so light/dark pages remain readable. Linux/GTK and GPUI draw no backdrop and use the opaque progressive ramp.
+- **Window material.** System material is opt-in per view where it exists (`macos={{ backdrop }}`, `windows={{ backdrop }}`, `ios={{ backdropMaterial }}`); the window stays opaque so light/dark pages remain readable. Linux/GTK uses the opaque progressive ramp automatically; a GPUI host passes `mode: "fallback"` because it reports its host OS.
 - **Safe areas and width.** `safeAreaInsets()` / `env(safe-area-inset-*)` keep content clear of notches, status bars and home indicators. Below 960 pt the rail collapses to icons; below 600 pt (or a compact size class) it becomes a drawer with a menu button, so the path to every page survives. Only the content region scrolls.
 - **Verification boundary.** macOS and web are measured on this host (screenshots and commands in the change evidence). Windows/Linux/iOS/Android follow the installed 0.10.0 types and docs; they are documented-only here and are not marked verified.
 

@@ -20,10 +20,10 @@ export function Overview() {
         <Text style={{ fontSize: 15, lineHeight: 23, color: token("muted-foreground"), maxWidth: 820 }}>
           A working port, not a mockup. Everything below is drawn by nsh's native renderer — the same style model that would ship inside a native app. The material is the original solid-glass theme, transcribed to design tokens and a component layer.
         </Text>
-        <View style={{ flexDirection: "row", gap: 8 }}>
+        <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
           <Chip label="nsh 0.10.0" tone="outline" />
-          <Chip label="macOS native" tone="default" />
-          <Chip label="web" tone="secondary" />
+          <Chip label="macOS + web measured" tone="default" />
+          <Chip label="all nsh platforms" tone="secondary" />
           <Chip label="dark is the designed state" tone="secondary" />
         </View>
       </View>
@@ -144,13 +144,14 @@ export function Overview() {
       <Section title="Platform matrix" detail="Where the glass is real; full matrix on the Platform page.">
         <Panel style={{ padding: 16, gap: 8 }}>
           <Each of={[
-            ["macOS 14+ (AppKit)", "Masked backdropFilter at its exact radius (no material tint); masks ramp it. Continuous corners, every shadow, gradient and filter."],
-            ["Web", "CSS backdrop-filter and box-shadow: the closest to the original CSS theme; continuous corners on Chromium."],
-            ["Windows 10 1809+", "Every filter and backdrop blur, masked ramps included; circular corners of the same radius."],
-            ["iOS 15+", "Masked blur at its exact radius; Liquid Glass available on iOS 26; continuous corners."],
-            ["Android 12+", "Backdrop blur from API 31 as a system material (radius approximated); continuous corners."],
-            ["Linux / GTK 4.14+", "No backdrop blur; maskImage and continuous corners are drawn. The progressive ramp uses its opaque tint."],
-            ["GPUI", "No blur, no maskImage and no blend; circular corners. Unsuitable for this material."],
+            ["macOS 14+ (AppKit)", "Masked backdropFilter at its exact radius (no material tint); masks ramp it. NSVisualEffectView via macos={{ backdrop }}; hidden title bar + native TitleBar. Continuous corners, every shadow, gradient and filter."],
+            ["Web", "CSS backdrop-filter and box-shadow: the closest to the original CSS theme; continuous corners on Chromium. No window chrome: the app bar carries the safe-area inset."],
+            ["Windows 10 1809+ / 11", "Every filter and backdrop blur, masked ramps included; circular corners of the same radius. Hidden title bar; caption buttons at the right; Win11 system blur through a transparent window."],
+            ["iOS 15+", "Masked blur at its exact radius; ios={{ backdropMaterial }} picks the system material; Liquid Glass available on iOS 26; continuous corners. App bar + safe-area top."],
+            ["Android 12+", "Backdrop blur from API 31 as a system material (radius approximated); continuous corners. App bar + system-bar/cutout insets."],
+            ["Linux / GTK 4.14+", "No backdrop blur; maskImage and continuous corners are drawn. The progressive ramp uses its opaque tint; GTK places the window buttons by its decoration layout."],
+            ["GPUI / TUI", "No blur, no maskImage and no blend on GPUI; circular corners. TUI draws cells. Both are embed targets with the opaque tint."],
+            ["Window chrome", "Desktops hide the system title bar and draw nsh/base TitleBar: drag, double-click, traffic-light/caption room and full-screen reflow come from the runtime. Narrow windows collapse the rail to icons, then to a drawer; the content region is the only scroll."],
           ]}>
             {(row) => (
               <View style={{ flexDirection: "row", gap: 12 }}>
