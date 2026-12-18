@@ -158,20 +158,115 @@ export function fullBleedProblems(insets) {
   return problems;
 }
 
+/** Drop JS comments while keeping code, strings and template literals intact. */
+function stripComments(source) {
+  let out = "";
+  let i = 0;
+  let quote = null;
+  while (i < source.length) {
+    const ch = source[i];
+    const next = source[i + 1];
+    if (quote) {
+      out += ch;
+      if (ch === "\\") {
+        out += next ?? "";
+        i += 2;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      i += 1;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") {
+      quote = ch;
+      out += ch;
+      i += 1;
+      continue;
+    }
+    if (ch === "/" && next === "/") {
+      while (i < source.length && source[i] !== "\n") i += 1;
+      continue;
+    }
+    if (ch === "/" && next === "*") {
+      i += 2;
+      while (i < source.length && !(source[i] === "*" && source[i + 1] === "/")) i += 1;
+      i += 2;
+      continue;
+    }
+    out += ch;
+    i += 1;
+  }
+  return out;
+}
+
+/** Mask string contents so JSX-like text inside strings is not code. */
+function maskStrings(source) {
+  let out = "";
+  let quote = null;
+  for (let i = 0; i < source.length; i += 1) {
+    const ch = source[i];
+    if (quote) {
+      if (ch === "\\") {
+        out += "  ";
+        i += 1;
+        continue;
+      }
+      if (ch === quote) {
+        quote = null;
+        out += ch;
+      } else {
+        out += ch === "\n" ? "\n" : " ";
+      }
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") {
+      quote = ch;
+      out += ch;
+    } else {
+      out += ch;
+    }
+  }
+  return out;
+}
+
 /** Problems for the rendered brand mark. The site/shell logo must be the
- * real vector/raster asset drawn through `<Image>`, not hand-drawn Views. */
+ * real vector/raster asset imported from inside the public layer and drawn
+ * through `<Image src={imported}>`, not hand-drawn Views. */
 export function brandSourceProblems(source) {
   const problems = [];
-  if (!/import\s+\w+\s+from\s+["'][^"']+\.(svg|png)["']/.test(source)) {
+  const code = stripComments(source);
+  const masked = maskStrings(code);
+  const importMatch = code.match(/import\s+([A-Za-z_$][\w$]*)\s+from\s+["']([^"']+\.(?:svg|png))["']/);
+  if (!importMatch) {
     problems.push("src/sg/brand.tsx must import an SVG or PNG brand asset");
+  } else {
+    const [, identifier, assetPath] = importMatch;
+    if (!assetPath.startsWith("./")) {
+      problems.push("src/sg/brand.tsx must import the brand asset from inside the public layer (src/sg/**)");
+    }
+    const imageTags = masked.match(/<Image\b[^>]*>/g) ?? [];
+    const usesImported = imageTags.some((tag) => new RegExp(`\\bsrc=\\{\\s*${identifier}\\s*\\}`).test(tag));
+    if (!usesImported) {
+      problems.push(`src/sg/brand.tsx must render the imported asset through <Image src={${identifier}}>`);
+    }
   }
-  if (!/<Image\b[\s\S]*?src=\{/.test(source)) {
-    problems.push("src/sg/brand.tsx must render the brand asset through <Image src={...}>");
-  }
-  if (/<View\b/.test(source)) {
+  if (/<View\b/.test(masked)) {
     problems.push("src/sg/brand.tsx must not hand-draw the brand with Views");
   }
   return problems;
+}
+
+/** Problems for SVG ids: ids must be unique within a file so `url(#id)`
+ * references resolve to the intended gradient or clip, not a path. */
+export function svgIdProblems(source, name = "SVG") {
+  const ids = [...source.matchAll(/\bid\s*=\s*["']([^"']+)["']/g)].map((match) => match[1]);
+  const seen = new Set();
+  const duplicates = new Set();
+  for (const id of ids) {
+    if (seen.has(id)) duplicates.add(id);
+    seen.add(id);
+  }
+  return [...duplicates].map((id) => `${name}: duplicate SVG id "${id}"`);
 }
 
 /** Problems for the nsh.json icon map. */
@@ -203,10 +298,16 @@ function selfTest() {
   cases.push(["full bleed inset", fullBleedProblems({ left: 20, top: 20, right: 20, bottom: 20, width: 984, height: 984 }).length > 0, true]);
   cases.push(["missing icon map", iconMapProblems({}, here).length > 0, true]);
   cases.push(["missing icon file", iconMapProblems({ icon: { macos: "nope.png", web: "nope.png", windows: "nope.png", linux: "nope.png", ios: "nope.png", android: "nope.png" } }, here).length, 6]);
-  cases.push(["brand asset good", brandSourceProblems('import icon from "../../assets/icon.svg";\nreturn <Image src={icon} />;').length, 0]);
-  cases.push(["brand hand-drawn views rejected", brandSourceProblems('return <View style={{ width: 24 }} />;').length > 0, true]);
+  cases.push(["brand asset good", brandSourceProblems('import icon from "./assets/icon.svg";\nreturn <Image src={icon} />;').length, 0]);
+  cases.push(["brand hand-drawn views rejected", brandSourceProblems('import icon from "./assets/icon.svg"; return <View><Image src={icon} /></View>;').length > 0, true]);
   cases.push(["brand missing asset import rejected", brandSourceProblems('const icon = "x"; return <Image src={icon} />;').length > 0, true]);
-  cases.push(["brand without Image rejected", brandSourceProblems('import icon from "../../assets/icon.svg"; return icon;').length > 0, true]);
+  cases.push(["brand without Image rejected", brandSourceProblems('import icon from "./assets/icon.svg"; return icon;').length > 0, true]);
+  cases.push(["brand outside public layer rejected", brandSourceProblems('import icon from "../../assets/icon.svg"; return <Image src={icon} />;').length > 0, true]);
+  cases.push(["brand wrong src binding rejected", brandSourceProblems('import icon from "./assets/icon.svg"; const other = "b.png"; return <Image src={other} />;').length > 0, true]);
+  cases.push(["brand comment mentions View without failing", brandSourceProblems('import icon from "./assets/icon.svg";\n// not a <View>\nreturn <Image src={icon} />;').length, 0]);
+  cases.push(["brand string mentions View without failing", brandSourceProblems('import icon from "./assets/icon.svg";\nconst note = "<View>";\nreturn <Image src={icon} />;').length, 0]);
+  cases.push(["svg ids unique", svgIdProblems('<linearGradient id="tile"/><path id="tileShape"/>').length, 0]);
+  cases.push(["svg duplicate ids rejected", svgIdProblems('<linearGradient id="tile"/><path id="tile"/>').length > 0, true]);
   for (const [name, got, expected] of cases) {
     if (got !== expected) {
       console.error(`FAIL ${name}: expected ${expected}, got ${got}`);
@@ -246,6 +347,22 @@ if (manifest) problems.push(...iconMapProblems(manifest, repo));
 const brandPath = resolve(repo, "src/sg/brand.tsx");
 if (!existsSync(brandPath)) problems.push("src/sg/brand.tsx: missing");
 else problems.push(...brandSourceProblems(readFileSync(brandPath, "utf8")).map((p) => `src/sg/brand.tsx: ${p}`));
+
+// The public layer must be self-contained: the mark's SVG sits inside src/sg
+// and stays byte-identical to the root app-icon source. Both SVGs must have
+// unique ids so fill references resolve deterministically.
+const rootIconSvg = resolve(repo, "assets/icon.svg");
+const publicIconSvg = resolve(repo, "src/sg/assets/icon.svg");
+for (const svgPath of [rootIconSvg, resolve(repo, "assets/icon-macos.svg"), publicIconSvg]) {
+  const rel = relative(repo, svgPath).split(sep).join("/");
+  if (!existsSync(svgPath)) problems.push(`${rel}: missing`);
+  else problems.push(...svgIdProblems(readFileSync(svgPath, "utf8"), rel));
+}
+if (existsSync(rootIconSvg) && existsSync(publicIconSvg)) {
+  if (!readFileSync(rootIconSvg).equals(readFileSync(publicIconSvg))) {
+    problems.push("src/sg/assets/icon.svg: must match assets/icon.svg byte for byte");
+  }
+}
 
 const iconScriptRel = relative(repo, fileURLToPath(import.meta.url)).split(sep).join("/");
 void iconScriptRel;

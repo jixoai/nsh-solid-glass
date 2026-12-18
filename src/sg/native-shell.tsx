@@ -431,9 +431,12 @@ export function NativeShell(props: NativeShellProps) {
       <If when={!railShown() && mode() !== "mobile" && mode() !== "horizontal"}>
         {circleButton("panel-left", mode() === "drawer" ? (drawer() ? label("closeMenu") : label("openMenu")) : label("expandSidebar"), toggleSidebar, drawer())}
       </If>
-      <If when={(mode() === "drawer" && !compactToolbar()) || mode() === "horizontal"}>
-        {brandMark(24)}
-      </If>      <If when={mode() === "mobile"}>{brandMark(24)}</If>
+      <If when={(mode() === "drawer" && !compactToolbar() && !drawer()) || mode() === "horizontal"}>
+        <View testID="native-toolbar-brand">{brandMark(24)}</View>
+      </If>
+      <If when={mode() === "mobile"}>
+        <View testID="native-toolbar-brand">{brandMark(24)}</View>
+      </If>
       <If when={!compactToolbar() && Boolean(props.toolbarLeading)}>{capsule(props.toolbarLeading)}</If>
       <View style={{ flex: 1, minWidth: 0, gap: 0 }}>
         <Text testID="native-shell-title" role="header" style={{ fontSize: 14, fontWeight: "600", color: token("foreground"), numberOfLines: 1 }}>

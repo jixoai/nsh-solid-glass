@@ -70,6 +70,12 @@ test("the bar carries the brand only when no rail or open drawer shows it", asyn
   expect(full.shows("id:sg-bar-brand")).toBe(false);
   expect(full.shows("id:sg-shell-rail")).toBe(true);
 
+  // Compact rail: the icon rail still owns the mark, so the bar stays clear.
+  const compact = await open("./layout.fixture.tsx", { width: 800, height: 900 });
+  expect(compact.shows("id:sg-shell-rail")).toBe(true);
+  expect(compact.shows("id:sg-brand-mark")).toBe(true);
+  expect(compact.shows("id:sg-bar-brand")).toBe(false);
+
   // Drawer mode with the drawer closed: the bar shows the brand.
   const narrow = await open("./layout.fixture.tsx", { width: 520, height: 800 });
   expect(narrow.shows("id:sg-bar-brand")).toBe(true);
