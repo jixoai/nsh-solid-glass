@@ -3,7 +3,8 @@
 // Both public layouts render their page through `PageStack`. A navigation
 // swaps the live page in the same update — so its title, text and controls are
 // there at once — while nsh pairs the leaving and entering wrappers through
-// `sharedBounds` / `sharedTransition` (a corner morph and crossfade). On top of
+// `sharedBounds` / `sharedTransition` (a bounds morph and content crossfade
+// over PAGE_SHARED). On top of
 // that, the new page resolves from a 14 pt blur, 14 pt of travel and a 0.992
 // scale, and a short-lived, non-interactive clone of the leaving page defocuses
 // out above it. The direction alternates each navigation: "down" enters from
