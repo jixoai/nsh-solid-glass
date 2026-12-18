@@ -20,7 +20,7 @@ import { Btn, Chip } from "./ui";
 import { BLUR, corners } from "./materials";
 import { buildRows, ProgressiveBlur } from "./progressive-blur";
 import { groupItems, type ShellBrand, type ShellItem } from "./layout";
-import { APP_BAR_HEIGHT, toolbarControlInset, windowBarHeight } from "./window";
+import { APP_BAR_HEIGHT, systemGlassAvailable, toolbarControlInset, windowBarHeight } from "./window";
 
 /** The expanded sidebar (fig2), the drawer, and the phone bottom bar. */
 const RAIL_FULL = 192;
@@ -107,6 +107,10 @@ export function NativeShell(props: NativeShellProps) {
   });
 
   const insets = safeAreaInsets();
+  // The sidebar is the platform's material on macOS/Windows/iOS: the app fill
+  // and blur only exist where no system material would draw (web, Linux,
+  // Android, GPUI, a terminal — which reports the machine's OS but draws cells).
+  const nativeGlass = platform.idiom !== "terminal" && systemGlassAvailable(platform.os);
   const isMobile = () =>
     (props.mobileNav ?? true) &&
     (props.forceMobile ?? (!platform.desktop && platform.idiom !== "terminal" && (windowSize().width < 600 || horizontalSizeClass() === "compact")));
@@ -365,8 +369,9 @@ export function NativeShell(props: NativeShellProps) {
         ...(inDrawer ? { flex: 1 } : {}),
         padding: full() ? 8 : 6,
         gap: 4,
-        backgroundColor: sidebarFill(),
-        backdropFilter: BLUR.pane,
+        // Native glass platforms show the system material alone; on fallback
+        // platforms the token-derived tint and blur carry the sidebar.
+        ...(nativeGlass ? {} : { backgroundColor: sidebarFill(), backdropFilter: BLUR.pane }),
         boxShadow: `inset -1px 0 0 ${token("sidebar-border")}, inset 0 1px 0 ${token("glass-inner")}`,
       }}
     >
@@ -488,8 +493,9 @@ export function NativeShell(props: NativeShellProps) {
   const sidebarBarStyle = () => ({
     width: railWidth(),
     height: barHeight(),
-    backgroundColor: sidebarFill(),
-    backdropFilter: BLUR.pane,
+    // Same rule as the sidebar panel: the system material owns this band on
+    // native platforms; the token tint and blur are the readable fallback.
+    ...(nativeGlass ? {} : { backgroundColor: sidebarFill(), backdropFilter: BLUR.pane }),
     boxShadow: `inset -1px 0 0 ${token("sidebar-border")}`,
   });
 
@@ -660,7 +666,9 @@ export function NativeShell(props: NativeShellProps) {
               style={{
                 width: RAIL_DRAWER,
                 paddingBottom: insets().bottom,
-                backgroundColor: sidebarFill(),
+                // The panel inside carries the material; on native platforms
+                // this wrapper stays clear so no app tint covers it.
+                ...(nativeGlass ? {} : { backgroundColor: sidebarFill() }),
                 boxShadow: `inset -1px 0 0 ${token("sidebar-border")}, 8px 0 30px -16px ${token("glass-shade")}`,
               }}
             >

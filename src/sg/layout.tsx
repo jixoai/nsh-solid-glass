@@ -19,7 +19,7 @@ import { Icon, type IconName } from "./Icon";
 import { Btn, Chip, Dot } from "./ui";
 import { BLUR, barSurface, corners } from "./materials";
 import { buildRows, ProgressiveBlur } from "./progressive-blur";
-import { APP_BAR_HEIGHT, DOCK_HEIGHT, DOCK_RAMP_HEIGHT, RAIL_DRAWER_WIDTH, contentPaddingFor, railModeFor, railWidthFor, windowBarHeight } from "./window";
+import { APP_BAR_HEIGHT, DOCK_HEIGHT, DOCK_RAMP_HEIGHT, RAIL_DRAWER_WIDTH, contentPaddingFor, railModeFor, railWidthFor, systemGlassAvailable, windowBarHeight } from "./window";
 
 /** One navigation entry: the id the caller routes on, plus its rail row. */
 export type ShellItem = {
@@ -130,6 +130,10 @@ export function AppShell(props: AppShellProps) {
   const isDrawer = () => mode() === "drawer";
   const fullRail = () => mode() === "full";
   const insets = safeAreaInsets();
+  // The platform draws the rail's glass where it has a material; the app fill
+  // and blur are the fallback for backends without one. A terminal reports the
+  // machine's OS but draws cells, so it always takes the fallback.
+  const nativeGlass = platform.idiom !== "terminal" && systemGlassAvailable(platform.os);
   const barHeight = () =>
     platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);
 
@@ -294,8 +298,10 @@ export function AppShell(props: AppShellProps) {
         ...(inDrawer ? { flex: 1 } : {}),
         padding: full() ? 12 : 8,
         gap: 4,
-        backgroundColor: token("sidebar"),
-        backdropFilter: BLUR.pane,
+        // On macOS/Windows/iOS the system material is the sidebar; an app fill
+        // or blur over it would hide exactly what the platform drew. Elsewhere
+        // the token fill and blur keep the rail readable.
+        ...(nativeGlass ? {} : { backgroundColor: token("sidebar"), backdropFilter: BLUR.pane }),
         boxShadow: `inset -1px 0 0 ${token("sidebar-border")}, inset 0 1px 0 ${token("glass-inner")}`,
       }}
     >
@@ -442,7 +448,10 @@ export function AppShell(props: AppShellProps) {
               style={{
                 width: RAIL_DRAWER_WIDTH,
                 paddingBottom: insets().bottom,
-                backgroundColor: token("sidebar"),
+                // The drawer's own pane is transparent on native glass: the
+                // rail inside carries the material. The fallback keeps the
+                // token fill so the drawer stays readable over the page.
+                ...(nativeGlass ? {} : { backgroundColor: token("sidebar") }),
                 boxShadow: `inset -1px 0 0 ${token("sidebar-border")}, 8px 0 30px -16px ${token("glass-shade")}`,
               }}
             >

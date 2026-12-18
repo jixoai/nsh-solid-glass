@@ -8,6 +8,7 @@ import {
   insetsLabel,
   railModeFor,
   railWidthFor,
+  systemGlassAvailable,
   titleBarRoom,
   toolbarControlInset,
   windowBarHeight,
@@ -57,6 +58,25 @@ test("the toolbar pane keeps its right room and takes the left only without a si
   expect(toolbarControlInset({ left: 78, right: 0 }, true)).toEqual({ left: 0, right: 0 });
   // A desktop with right controls and a sidebar keeps the right room.
   expect(toolbarControlInset({ left: 0, right: 138 }, true)).toEqual({ left: 0, right: 138 });
+});
+
+test("system glass exists only where the platform draws a material", () => {
+  // macOS (NSVisualEffectView), Windows (system blur) and iOS (UIBlurEffect)
+  // hand the sidebar to the platform.
+  expect(systemGlassAvailable("macos")).toBe(true);
+  expect(systemGlassAvailable("windows")).toBe(true);
+  expect(systemGlassAvailable("ios")).toBe(true);
+
+  // Everywhere else the layout must paint its own fill and blur. Android has
+  // no backdrop prop in these layouts; a host that reports another name has no
+  // system material either.
+  for (const os of ["web", "linux", "android", "miniprogram", "gpui", "tui", ""]) {
+    expect(systemGlassAvailable(os)).toBe(false);
+  }
+
+  // The answer is the OS name, exactly: no case folding or prefix matching.
+  expect(systemGlassAvailable("macOS")).toBe(false);
+  expect(systemGlassAvailable("macos ")).toBe(false);
 });
 
 test("readouts and content padding follow the mode", () => {
