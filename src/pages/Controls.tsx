@@ -163,8 +163,8 @@ export function ControlsPage() {
         <Demo title={t("controls.inputs.otpTitle")} detail={t("controls.inputs.otpDetail")}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 16, flexWrap: "wrap" }}>
             <GlassOtpInput value={codeText()} onChange={codeText.set} label={t("controls.inputs.otpLabel")} testID="controls-otp" />
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <Text testID="controls-otp-readout" style={{ fontSize: 12, color: codeText().length === 6 ? token("success") : token("muted-foreground"), ...motion(MOTION.base, MOTION.ease, "color") }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, width: 128 }}>
+              <Text testID="controls-otp-readout" style={{ flex: 1, fontSize: 12, fontWeight: codeText().length === 6 ? "600" : "400", color: codeText().length === 6 ? token("foreground") : token("muted-foreground"), numberOfLines: 1, ...motion(MOTION.base, MOTION.ease, "color") }}>
                 {codeText().length === 6 ? t("controls.inputs.complete") : tr("controls.inputs.ofSix", { count: codeText().length })}
               </Text>
               <Btn kind="ghost" size="sm" icon="rotate-ccw" accessibilityLabel={t("controls.inputs.clearCode")} onPress={() => codeText.set("")} />
