@@ -1,6 +1,6 @@
 {
-  "name": "FDE2E Solid Glass · NSH",
-  "id": "com.fde2e.nsh-solid-glass",
+  "name": "NSH Solid Glass",
+  "id": "org.nshsolidglass.demo",
   "version": "0.1.0",
   "build": 1,
   "appearance": "dark",

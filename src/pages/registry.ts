@@ -14,10 +14,10 @@ import { MediaPage } from "./Media";
 import { ProgressiveBlurPage } from "./ProgressiveBlur";
 import { PlatformPage } from "./Platform";
 import { CoveragePage } from "./Coverage";
-import { StorePage } from "./center/Store";
-import { DetailPage } from "./center/Detail";
-import { SettingsPage } from "./center/Settings";
-import { DownloadsPage } from "./center/Downloads";
+import { StorePage } from "./showcase/Store";
+import { DetailPage } from "./showcase/Detail";
+import { SettingsPage } from "./showcase/Settings";
+import { DownloadsPage } from "./showcase/Downloads";
 
 export type PageDef = {
   id: string;
@@ -42,10 +42,10 @@ export const pages: PageDef[] = [
   { id: "progressive-blur", title: "Progressive Blur", detail: "Multi-layer backdrop blur with gradient masks — headers, docks and edge ramps", icon: "wind", group: "Primitives", render: ProgressiveBlurPage },
   { id: "platform", title: "Platform Matrix", detail: "Where the material is real, approximated or missing", icon: "globe", group: "Reference", render: PlatformPage },
   { id: "coverage", title: "Coverage", detail: "Every nsh/base component and where it is shown", icon: "list-todo", group: "Reference", render: CoveragePage },
-  { id: "center-store", title: "Center · Store", detail: "The real product screen: grid, filters, cards, status", icon: "blocks", group: "Center", render: StorePage },
-  { id: "center-detail", title: "Center · Detail", detail: "Component detail dialog and install state machine", icon: "inbox", group: "Center", render: DetailPage },
-  { id: "center-settings", title: "Center · Settings", detail: "Settings panel, data root, autostart, updates", icon: "settings", group: "Center", render: SettingsPage },
-  { id: "center-downloads", title: "Center · Downloads", detail: "Download manager, progress, failures, retries", icon: "download", group: "Center", render: DownloadsPage },
+  { id: "showcase-store", title: "Showcase · Store", detail: "A store screen: grid, filters, cards, install status", icon: "blocks", group: "Showcase", render: StorePage },
+  { id: "showcase-detail", title: "Showcase · Detail", detail: "Component detail dialog and install state machine", icon: "inbox", group: "Showcase", render: DetailPage },
+  { id: "showcase-settings", title: "Showcase · Settings", detail: "Settings panel, data root, autostart, updates", icon: "settings", group: "Showcase", render: SettingsPage },
+  { id: "showcase-downloads", title: "Showcase · Downloads", detail: "Download manager, progress, failures, retries", icon: "download", group: "Showcase", render: DownloadsPage },
 ];
 
 const initial = (() => {

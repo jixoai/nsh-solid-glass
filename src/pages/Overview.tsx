@@ -162,7 +162,7 @@ export function Overview() {
         </Panel>
       </Section>
 
-      <Section title="Walk the demo" detail="Every nsh/base component, skinned; then the real Center screens.">
+      <Section title="Walk the demo" detail="Every nsh/base component, skinned; then the four Showcase screens.">
         <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}>
           <Btn label="Controls" kind="primary" onPress={() => nav.go("controls")} />
           <Btn label="Forms" onPress={() => nav.go("forms")} />
@@ -170,7 +170,7 @@ export function Overview() {
           <Btn label="Navigation" onPress={() => nav.go("navigation")} />
           <Btn label="Collections" onPress={() => nav.go("collections")} />
           <Btn label="Editors" onPress={() => nav.go("editors")} />
-          <Btn label="Center · Store" onPress={() => nav.go("center-store")} />
+          <Btn label="Showcase · Store" onPress={() => nav.go("showcase-store")} />
         </View>
       </Section>
     </View>

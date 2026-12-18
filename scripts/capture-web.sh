@@ -27,10 +27,10 @@ text|Text & Type
 media|Media
 platform|Platform Matrix
 coverage|Coverage
-center-store|Center · Store
-center-detail|Center · Detail
-center-settings|Center · Settings
-center-downloads|Center · Downloads
+showcase-store|Showcase · Store
+showcase-detail|Showcase · Detail
+showcase-settings|Showcase · Settings
+showcase-downloads|Showcase · Downloads
 PAGES
 
 agent-browser close >/dev/null 2>&1
