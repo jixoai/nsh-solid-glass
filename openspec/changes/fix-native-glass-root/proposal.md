@@ -2,10 +2,9 @@
 
 ## Why
 
-Issue #37 (Owner via fde2e-void): both public layouts painted `backgroundColor: token("background")` on the root
+Issue #37 (downstream consumer report): both public layouts painted `backgroundColor: token("background")` on the root
 (`sg-shell`, `native-shell`) while the sidebar used `macos={{ backdrop: { material: "sidebar", blending: "withinWindow" } }}`.
-The material blurred the opaque root fill, so macOS/Windows consumers (Void, Keel) saw a flat background instead of
-the native glass sidebar.
+The material blurred the opaque root fill, so macOS/Windows consumers saw a flat background instead of the native glass sidebar.
 
 ## What Changes
 
