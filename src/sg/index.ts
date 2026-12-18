@@ -26,6 +26,32 @@ export {
 // Materials: radii, blur strengths, surface recipes, state styles, text roles.
 export * from "./materials";
 
+// Motion: the shared timings and curves, the concentric-radius helper, popup
+// and blur-reveal styles.
+export * from "./motion";
+
+// The brand mark: the Solid Glass tile drawn from theme tokens.
+export { GlassMark } from "./brand";
+
+// The normalized controls: a switch row, checkbox row, radio/group, field,
+// number input, OTP input, progress and slider built from nsh/base's parts.
+export {
+  GlassCheckbox,
+  GlassField,
+  GlassNumberInput,
+  GlassOtpInput,
+  GlassProgress,
+  GlassRadio,
+  GlassRadioGroup,
+  GlassSlider,
+  GlassSwitch,
+  glassFieldStyle,
+} from "./controls";
+
+// The page transition: shared-element pairing plus BlurIn/BlurOut, used by
+// both public layouts and available to a consumer with its own chrome.
+export * from "./page-transition";
+
 // Lucide icons, drawn on a Canvas (`IconName` is the generated name union).
 export { Icon, type IconName } from "./Icon";
 

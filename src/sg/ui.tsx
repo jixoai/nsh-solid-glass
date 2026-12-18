@@ -1,7 +1,8 @@
-import { type JSX, Text, token, View } from "nsh";
+import { type JSX, signal, Text, token, View } from "nsh";
 import { Button as BaseButton, Input as BaseInput } from "nsh/base";
 import { Icon, type IconName } from "./Icon";
 import { badge, control, corners, field, hovered, pane, panel, popover, pressed, primary, primaryDown, R, selected, text } from "./materials";
+import { MOTION, motion } from "./motion";
 
 /** A card, the standard surface a demo sits on. */
 export function Pane(props: { children?: JSX.Element; style?: object; onPress?: () => void }) {
@@ -47,7 +48,13 @@ export function Btn(props: {
       accessibilityLabel={props.accessibilityLabel ?? props.label}
       class={kind === "ghost" ? "hover:bg-hover active:opacity-60 disabled:opacity-40" : "active:opacity-75 disabled:opacity-40"}
       style={[
-        kind === "primary" ? primary() : kind === "secondary" ? control() : kind === "outline" ? { ...corners(R.control), boxShadow: `inset 0 0 0 1px ${token("border")}` } : { ...corners(R.control) },
+        kind === "primary"
+          ? primary()
+          : kind === "secondary"
+            ? control()
+            : kind === "outline"
+              ? { ...corners(R.control), boxShadow: `inset 0 0 0 1px ${token("border")}`, ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow") }
+              : { ...corners(R.control), ...motion(MOTION.base, MOTION.ease, "opacity, backgroundColor") },
         ...(props.selected ? [selected()] : []),
         pad,
         { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
@@ -77,15 +84,38 @@ export function Field(props: {
   placeholder?: string;
   icon?: IconName;
   disabled?: boolean;
+  error?: string;
   style?: object;
 }) {
+  const focused = signal(false);
+  const edge = () => {
+    const light = `inset 0 1px 0 ${token("field-rim")}`;
+    if (props.error) return `${light}, 0 0 0 1px ${token("destructive")}, 0 1px 2px ${token("glass-contact")}`;
+    if (focused()) return `${light}, 0 0 0 1px ${token("focus-line")}, 0 1px 2px ${token("glass-contact")}`;
+    return `${light}, 0 0 0 1px ${token("field-edge")}, 0 1px 2px ${token("glass-contact")}`;
+  };
   return (
-    <View style={{ ...field(), flexDirection: "row", alignItems: "center", gap: 8, height: 36, paddingHorizontal: 12, ...(props.style ?? {}) }}>
+    <View
+      style={{
+        ...field(),
+        boxShadow: edge(),
+        ...motion(MOTION.base, MOTION.ease, "boxShadow"),
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+        height: 36,
+        paddingHorizontal: 12,
+        ...(props.style ?? {}),
+      }}
+    >
       {props.icon ? <Icon name={props.icon} size={15} tint={token("muted-foreground")} /> : null}
       <BaseInput
         value={props.value}
         onChange={({ value }) => props.onChange(value)}
         placeholder={props.placeholder}
+        disabled={props.disabled}
+        onFocus={() => focused.set(true)}
+        onBlur={() => focused.set(false)}
         style={{ flex: 1, height: 34, fontSize: 14, color: token("foreground"), placeholderColor: token("muted-foreground"), caretColor: token("brand"), selectionColor: token("brand-muted") }}
       />
     </View>
@@ -124,7 +154,7 @@ export function Demo(props: { title: string; detail?: string; right?: JSX.Elemen
 
 /** A hairline that follows the theme's border. */
 export function Divider(props: { style?: object }) {
-  return <View style={{ height: 1, backgroundColor: token("border"), ...(props.style ?? {}) }} />;
+  return <View style={{ height: 1, backgroundColor: token("border"), ...motion(MOTION.slow, MOTION.ease, "backgroundColor"), ...(props.style ?? {}) }} />;
 }
 
 /** A keyboard hint. */
@@ -145,6 +175,7 @@ export function Dot(props: { tone?: "ok" | "warn" | "bad" | "muted" | "busy" }) 
         width: 7,
         height: 7,
         ...corners(999),
+        ...motion(MOTION.base, MOTION.ease, "backgroundColor"),
         backgroundColor: tone === "ok" ? token("success") : tone === "warn" ? token("status-interrupted") : tone === "bad" ? token("destructive") : tone === "busy" ? token("status-running") : token("muted-foreground"),
       }}
     />

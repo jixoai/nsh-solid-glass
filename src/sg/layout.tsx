@@ -16,6 +16,8 @@ import { colorScheme, effect, horizontalSizeClass, platform, safeAreaInsets, Scr
 import { TitleBar } from "nsh/base";
 import { titleBar } from "nsh/desktop";
 import { Icon, type IconName } from "./Icon";
+import { GlassMark } from "./brand";
+import { PageStack } from "./page-transition";
 import { Btn, Chip, Dot } from "./ui";
 import { BLUR, barSurface, corners } from "./materials";
 import { buildRows, ProgressiveBlur } from "./progressive-blur";
@@ -33,8 +35,10 @@ export type ShellItem = {
   count?: number | string;
 };
 
-/** The rail and header brand: a name, an optional subtitle, a letter mark and
- * an optional element drawn instead of the letter. */
+/** The rail and header brand: a name, an optional subtitle, and a mark. With
+ * neither `logo` nor `glyph`, the layout draws `GlassMark`; a `logo` replaces
+ * it, and `glyph` keeps the older letter-tile fallback for consumers that
+ * still pass one. */
 export type ShellBrand = {
   name: string;
   subtitle?: string;
@@ -74,6 +78,10 @@ export type AppShellProps = {
   headerMeta?: JSX.Element;
   /** The page content, inside the scrolling region and the width cap. */
   children?: JSX.Element;
+  /** Renders a page by id for the route transition: the layout keeps the
+   * leaving page for its BlurOut and the entering one for its BlurIn. With it,
+   * `children` is ignored for the page body. */
+  renderPage?: (id: string) => JSX.Element;
   /** Status dock, left side. Defaults to a status dot and the page title. */
   statusLeft?: JSX.Element;
   /** Status dock, right side; the rail-mode readout follows it. */
@@ -101,7 +109,7 @@ export function groupItems(items: readonly ShellItem[]): ShellGroup[] {
   return groups;
 }
 
-const DEFAULT_BRAND: ShellBrand = { name: "Solid Glass", glyph: "S" };
+const DEFAULT_BRAND: ShellBrand = { name: "Solid Glass" };
 
 /**
  * The native window: a hidden system title bar (`nsh.json`), the app's top row
@@ -157,25 +165,27 @@ export function AppShell(props: AppShellProps) {
     else pinned.set(!pinned());
   };
 
-  const brandMark = (size: number, radius: number, fontSize: number) => (
-    <View
-      style={{
-        width: size,
-        height: size,
-        ...corners(radius),
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: token("primary"),
-        boxShadow: `inset 0 1px 0 ${token("primary-rim")}, inset 0 -1px 0 ${token("primary-under")}`,
-      }}
-    >
-      {brand().logo ?? (
-        <Text style={{ fontSize, fontWeight: "800", color: token("primary-foreground") }}>
-          {brand().glyph ?? brand().name.slice(0, 1).toUpperCase()}
-        </Text>
-      )}
-    </View>
-  );
+  const brandMark = (size: number) => {
+    if (brand().logo) return brand().logo;
+    if (brand().glyph) {
+      return (
+        <View
+          style={{
+            width: size,
+            height: size,
+            ...corners(Math.round(size * 0.3)),
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: token("primary"),
+            boxShadow: `inset 0 1px 0 ${token("primary-rim")}, inset 0 -1px 0 ${token("primary-under")}`,
+          }}
+        >
+          <Text style={{ fontSize: Math.round(size * 0.5), fontWeight: "800", color: token("primary-foreground") }}>{brand().glyph}</Text>
+        </View>
+      );
+    }
+    return <GlassMark size={size} testID="sg-brand-mark" />;
+  };
 
   const navItem = (item: () => ShellItem, full: () => boolean) => {
     const active = () => props.activeId === item().id;
@@ -241,7 +251,7 @@ export function AppShell(props: AppShellProps) {
         paddingBottom: 12,
       }}
     >
-      {brandMark(26, 8, 13)}
+      {brandMark(26)}
       <If when={full()}>
         <View style={{ gap: 0 }}>
           <Text style={{ fontSize: 13, fontWeight: "700", color: token("foreground") }}>{brand().name}</Text>
@@ -331,7 +341,7 @@ export function AppShell(props: AppShellProps) {
         accessibilityLabel={isDrawer() ? (drawer() ? "Close menu" : "Open menu") : pinned() ? "Collapse sidebar" : "Expand sidebar"}
         onPress={toggleRail}
       />
-      {brandMark(24, 7, 12)}
+      {brandMark(24)}
       <If when={!isDrawer()}>
         <Text style={{ fontSize: 13, fontWeight: "700", color: token("foreground") }}>{brand().name}</Text>
       </If>
@@ -396,7 +406,9 @@ export function AppShell(props: AppShellProps) {
                   alignItems: "center",
                 }}
               >
-                <View style={{ width: "100%", maxWidth: maxWidth() }}>{props.children}</View>
+                <View style={{ width: "100%", maxWidth: maxWidth() }}>
+                  <PageStack activeId={props.activeId} renderPage={props.renderPage}>{props.children}</PageStack>
+                </View>
               </View>
             </Scroll>
 

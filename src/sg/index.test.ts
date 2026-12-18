@@ -107,3 +107,79 @@ test("the barrel exports the window helpers", () => {
   expect(sg.systemGlassAvailable("web")).toBe(false);
   expect(sg.systemGlassAvailable("linux")).toBe(false);
 });
+
+test("the barrel exports the motion tokens and helpers", () => {
+  expect(sg.MOTION.none).toBe(0);
+  expect(sg.MOTION.fast).toBe(120);
+  expect(sg.MOTION.base).toBe(150);
+  expect(sg.MOTION.medium).toBe(200);
+  expect(sg.MOTION.slow).toBe(240);
+  expect(sg.MOTION.page).toBe(240);
+  expect(sg.MOTION.ease).toBe("ease-out");
+  expect(sg.MOTION.easeInOut).toBe("ease-in-out");
+  expect(sg.MOTION.float).toBe("cubic-bezier(0.22, 1, 0.36, 1)");
+  expect(sg.MOTION.spring).toEqual({ type: "spring", stiffness: 380, damping: 32 });
+
+  // Outside an app the reduced-motion accessor is unavailable: the authored
+  // timing stands, so the helper is testable without a mounted runtime.
+  const base = sg.motion();
+  expect(base.transitionProperty).toBe("all");
+  expect(base.transitionDuration).toBe(150);
+  expect(base.transitionTimingFunction).toBe("ease-out");
+  const custom = sg.motion(sg.MOTION.medium, "ease-in-out", "opacity, transform");
+  expect(custom.transitionDuration).toBe(200);
+  expect(custom.transitionProperty).toBe("opacity, transform");
+
+  // The concentric rule: inner = outer - inset, never negative.
+  expect(sg.concentric(10, 3)).toBe(7);
+  expect(sg.concentric(11, 3)).toBe(8);
+  expect(sg.concentric(4, 10)).toBe(0);
+  expect(sg.concentric(9, 5)).toBe(4);
+});
+
+test("the barrel exports popup and blur-reveal motion", () => {
+  expect(sg.POPUP_START).toEqual({ opacity: 0, scale: 0.95, translate: [0, 4] });
+  expect(sg.POPUP_END).toEqual({ opacity: 1, scale: 1, translate: [0, 0] });
+  expect(sg.POPUP_EXIT).toEqual({ opacity: 0, scale: 0.97, translate: [0, 2] });
+  const popup = sg.popupMotion();
+  expect(popup.transitionDuration).toBe(200);
+  expect(popup.transitionProperty).toBe("opacity, transform");
+  expect(sg.blurReveal(false).filter).toBe("blur(14px)");
+  expect(sg.blurReveal(true).filter).toBe("blur(0px)");
+  expect(sg.blurReveal(false).scale).toBe(0.992);
+});
+
+test("the barrel exports the brand mark and the normalized controls", () => {
+  for (const component of [
+    sg.GlassMark,
+    sg.GlassSwitch,
+    sg.GlassCheckbox,
+    sg.GlassRadio,
+    sg.GlassRadioGroup,
+    sg.GlassField,
+    sg.GlassNumberInput,
+    sg.GlassOtpInput,
+    sg.GlassProgress,
+    sg.GlassSlider,
+  ]) {
+    expect(typeof component).toBe("function");
+  }
+  expect(typeof sg.glassFieldStyle).toBe("function");
+  expect(sg.glassFieldStyle({ focused: true }).borderRadius).toBe(11);
+});
+
+test("the barrel exports the page transition", () => {
+  expect(typeof sg.PageStack).toBe("function");
+  expect(sg.PAGE_MOTION_MS).toBe(280);
+  expect(sg.PAGE_EXIT_MS).toBe(200);
+  expect(sg.PAGE_TRAVEL).toBe(14);
+  expect(sg.PAGE_BLUR).toBe(14);
+  expect(sg.nextDirection("down")).toBe("up");
+  expect(sg.nextDirection("up")).toBe("down");
+  expect(sg.pageMotion("down", "rest").opacity).toBe(1);
+  expect(sg.pageMotion("down", "enter").translate).toEqual([0, -14]);
+  expect(sg.pageMotion("down", "exit").translate).toEqual([0, 14]);
+  expect(sg.pageMotion("up", "enter").translate).toEqual([0, 14]);
+  expect(sg.pageMotion("up", "exit").translate).toEqual([0, -14]);
+  expect(sg.pageMotion("down", "enter").filter).toBe("blur(14px)");
+});

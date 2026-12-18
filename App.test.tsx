@@ -143,3 +143,67 @@ test("a new page starts at the top of the content scroll", async () => {
   await app.press("id:sg-shell-rail >> label:Overview");
   expect(Math.abs(headline() - atTop)).toBeLessThan(2);
 });
+
+test("the brand mark is the native glass tile when no logo is given", async () => {
+  const app = await open("./App.tsx", { width: 1280, height: 900 });
+  expect(app.shows("id:sg-brand-mark")).toBe(true);
+  expect(app.shows("text:S")).toBe(false);
+});
+
+test("the Controls page toggles, checks, radios, steps and completes a code", async () => {
+  const app = await open("./App.tsx", { width: 1280, height: 900 });
+  await app.press("id:sg-shell-rail >> label:Controls");
+
+  // Switch rows own their value.
+  expect(app.accessibility("label:Wi-Fi")?.checked).toBe("true");
+  await app.press("label:Wi-Fi");
+  expect(app.accessibility("label:Wi-Fi")?.checked).toBe("false");
+  await app.press("label:Wi-Fi");
+  expect(app.accessibility("label:Wi-Fi")?.checked).toBe("true");
+
+  // A radio row is one centered target and the set moves with it.
+  expect(app.accessibility("label:Professional")?.checked).toBe("true");
+  await app.press("label:Personal");
+  expect(app.accessibility("label:Personal")?.checked).toBe("true");
+  expect(app.accessibility("label:Professional")?.checked).toBe("false");
+
+  // The number stepper keeps one frame and changes the value in it.
+  const before = Number(app.accessibility("label:Quantity")?.value ?? "0");
+  await app.press("label:Increase Quantity");
+  expect(Number(app.accessibility("label:Quantity")?.value ?? "0")).toBe(before + 1);
+  await app.press("label:Decrease Quantity");
+  expect(Number(app.accessibility("label:Quantity")?.value ?? "0")).toBe(before);
+
+  // Six cells in two groups; the readout follows the code.
+  expect(app.texts()).toContain("0 of 6");
+  await app.type("id:controls-otp", "123456");
+  expect(app.texts()).toContain("Complete");
+  await app.press("label:Clear code");
+  expect(app.texts()).toContain("0 of 6");
+});
+
+test("a route change swaps the page at once and the old page defocuses over it", async () => {
+  const app = await open("./App.tsx", { width: 1280, height: 900, clock: {} });
+  await app.clock?.pause();
+  await app.press("id:sg-shell-rail >> label:Controls");
+
+  // The new page is already the live one (title and text) while the clone of
+  // the old page is still on screen for its short BlurOut.
+  expect(app.accessibility("id:sg-shell-title")?.name).toBe("Controls");
+  expect(app.texts()).toContain("nsh/base controls are headless: each specimen below is the same behaviour with Solid Glass applied to its parts.");
+  expect(app.texts()).toContain("Solid Glass on NSH");
+
+  await app.clock?.runFor(400);
+
+  expect(app.texts()).toContain("nsh/base controls are headless: each specimen below is the same behaviour with Solid Glass applied to its parts.");
+  expect(app.texts()).not.toContain("Solid Glass on NSH");
+});
+
+test("reduced motion places the new page without a BlurIn or a clone", async () => {
+  const app = await open("./App.tsx", { width: 1280, height: 900, reducedMotion: true });
+  await app.press("id:sg-shell-rail >> label:Controls");
+
+  expect(app.accessibility("id:sg-shell-title")?.name).toBe("Controls");
+  expect(app.shows("id:sg-page-outgoing")).toBe(false);
+  expect(app.texts()).toContain("nsh/base controls are headless: each specimen below is the same behaviour with Solid Glass applied to its parts.");
+});

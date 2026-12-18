@@ -9,6 +9,7 @@
 // a light/dark switch.
 
 import { token } from "nsh";
+import { MOTION, motion } from "./motion";
 
 /** Corner radii, matching the theme's `radius` and `radius-control`. */
 export const R = { card: 14, control: 11, pill: 999 };
@@ -34,6 +35,7 @@ export const pane = () => ({
   backdropFilter: BLUR.pane,
   ...corners(R.card),
   boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 0 0 1px ${token("glass-inner")}, 0 0 0 1px ${token("glass-edge")}, 0 1px 2px ${token("glass-contact")}, 0 12px 32px -14px ${token("glass-shade")}`,
+  ...motion(MOTION.slow, MOTION.ease, "backgroundColor, boxShadow"),
 });
 
 /** The thinnest pane: a column a page is laid out in. */
@@ -42,6 +44,7 @@ export const panel = () => ({
   backdropFilter: BLUR.pane,
   ...corners(R.card),
   boxShadow: `inset 0 1px 0 ${token("glass-rim")}, 0 0 0 1px ${token("glass-edge")}, 0 1px 2px ${token("glass-contact")}`,
+  ...motion(MOTION.slow, MOTION.ease, "backgroundColor, boxShadow"),
 });
 
 /** The thickest pane: menus, popovers and dialogs, lifted further off the page. */
@@ -50,6 +53,7 @@ export const popover = () => ({
   backdropFilter: BLUR.pane,
   ...corners(R.card),
   boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 -1px 0 ${token("popover-under")}, 0 0 0 1px ${token("popover-edge")}, 0 24px 60px -18px ${token("glass-shade")}, 0 6px 16px -6px ${token("glass-lift")}`,
+  ...motion(MOTION.slow, MOTION.ease, "backgroundColor, boxShadow"),
 });
 
 /** A small thing made of clear glass: a glass button, a message bubble. */
@@ -58,6 +62,7 @@ export const control = () => ({
   backdropFilter: BLUR.control,
   ...corners(R.control),
   boxShadow: `inset 0 1px 0 ${token("glass-rim")}, 0 0 0 1px ${token("glass-edge")}, 0 1px 2px ${token("glass-contact")}`,
+  ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
 });
 
 /** A bar that content scrolls under: enough surface to stay legible, enough
@@ -70,6 +75,7 @@ export const barSurface = (edge: "bottom" | "top" = "bottom") => ({
     edge === "bottom"
       ? `inset 0 1px 0 ${token("glass-rim")}, inset 0 -1px 0 ${token("border")}`
       : `inset 0 -1px 0 ${token("glass-rim")}, inset 0 1px 0 ${token("border")}`,
+  ...motion(MOTION.slow, MOTION.ease, "backgroundColor, boxShadow"),
 });
 
 /** A field: a pane of clear glass to type on. */
@@ -78,6 +84,7 @@ export const field = () => ({
   backdropFilter: BLUR.control,
   ...corners(R.control),
   boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("field-edge")}, 0 1px 2px ${token("glass-contact")}`,
+  ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
 });
 
 /** The button that asks to be pressed: a solid pane the colour of the ink. */
@@ -86,46 +93,52 @@ export const primary = () => ({
   backdropFilter: BLUR.control,
   ...corners(R.control),
   boxShadow: `inset 0 1px 0 ${token("primary-rim")}, inset 0 -1px 0 ${token("primary-under")}, inset 0 0 0 1px ${token("primary-inner")}, 0 1px 2px ${token("glass-contact")}, 0 8px 18px -9px ${token("glass-shade")}`,
+  ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
 });
 
 /** A pressed pane sits down on the page: the shadow under it goes. */
 export const primaryDown = () => ({
   boxShadow: `inset 0 1px 0 ${token("primary-rim")}, inset 0 -1px 0 ${token("primary-under")}, inset 0 0 0 1px ${token("primary-inner")}, 0 1px 1px ${token("glass-contact")}`,
+  ...motion(MOTION.base, MOTION.ease, "boxShadow"),
 });
 
 /** A small tile of ink: a switch that is on, a filled progress bar, a ticked box. */
 export const ink = () => ({
   backgroundColor: token("primary").slice(0, 7) + "e0",
   boxShadow: `inset 0 1px 0 ${token("primary-rim")}, inset 0 -1px 0 ${token("primary-under")}`,
+  ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
 });
 
 /** A groove a knob runs in: shaded under its upper lip, lit along its lower one. */
 export const well = () => ({
   backgroundColor: token("field"),
   boxShadow: `inset 0 1px 2px ${token("well-shade")}, 0 1px 0 ${token("well-rim")}`,
+  ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
 });
 
 /** The knob — a switch's thumb, a slider's: the brightest pane there is. */
 export const knob = () => ({
   backgroundColor: token("knob"),
   boxShadow: `0 1px 2px ${token("knob-shade")}`,
+  ...motion(MOTION.base, MOTION.float, "transform, boxShadow"),
 });
 
 /** The one selected state: the same small pane of clear glass everywhere. */
 export const selected = () => ({
   backgroundColor: token("glass-state"),
   boxShadow: `inset 0 1px 0 ${token("glass-state-rim")}, inset 0 0 0 1px ${token("glass-state-edge")}`,
+  ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
 });
 
 /** The fill under the pointer. */
-export const hovered = () => ({ backgroundColor: token("hover") });
+export const hovered = () => ({ backgroundColor: token("hover"), ...motion(MOTION.base, MOTION.ease, "backgroundColor") });
 
 /** A press that only dims, for text and icon buttons. */
 export const pressed = { opacity: 0.72 };
 
 /** A badge: ink (default), clear glass (secondary) or an empty frame (outline). */
 export const badge = (tone: "default" | "secondary" | "outline" | "destructive" = "secondary") => {
-  const base = { ...corners(R.pill), paddingHorizontal: 10, paddingVertical: 3 };
+  const base = { ...corners(R.pill), paddingHorizontal: 10, paddingVertical: 3, ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow") };
   if (tone === "default") return { ...base, ...ink() };
   if (tone === "outline") return { ...base, boxShadow: `inset 0 1px 0 ${token("glass-control-rim")}, inset 0 0 0 1px ${token("border")}` };
   if (tone === "destructive")

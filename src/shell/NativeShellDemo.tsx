@@ -19,7 +19,7 @@ const items: ShellItem[] = pages.map((page) => ({
   detail: page.detail,
 }));
 
-const brand = { name: "Solid Glass", subtitle: "Native shell", glyph: "S" };
+const brand = { name: "Solid Glass", subtitle: "Native shell" };
 
 // The web host does not hand the build environment over at run time, so the
 // preview reads its switches from the address as well (`?appearance=light`,
@@ -54,6 +54,7 @@ export function NativeShellDemo() {
       activeId={nav.route()}
       onNavigate={(id) => nav.go(id)}
       brand={brand}
+      renderPage={(id) => (pages.find((page) => page.id === id) ?? pages[0]).render()}
       defaultCollapsed={collapsed}
       forceMobile={mobile}
       headerMeta={<Chip label="NSH 0.10.0" tone="outline" />}

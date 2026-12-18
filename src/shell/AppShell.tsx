@@ -14,7 +14,7 @@ const items: ShellItem[] = pages.map((page) => ({
   detail: page.detail,
 }));
 
-const brand = { name: "Solid Glass", subtitle: "NSH · Theme demo", glyph: "S" };
+const brand = { name: "Solid Glass", subtitle: "NSH · Theme demo" };
 
 /**
  * The demo shell: the public `AppShell` plus this gallery's nav, copy, chips
@@ -28,6 +28,7 @@ export function AppShell() {
       activeId={nav.route()}
       onNavigate={(id) => nav.go(id)}
       brand={brand}
+      renderPage={(id) => (pages.find((page) => page.id === id) ?? pages[0]).render()}
       title={nav.page().title}
       subtitle={nav.page().detail}
       headerMeta={

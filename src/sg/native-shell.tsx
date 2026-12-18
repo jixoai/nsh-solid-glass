@@ -16,6 +16,8 @@ import { colorScheme, effect, horizontalSizeClass, platform, safeAreaInsets, Scr
 import { Popover, Sheet, TitleBar } from "nsh/base";
 import { titleBar } from "nsh/desktop";
 import { Icon, type IconName } from "./Icon";
+import { GlassMark } from "./brand";
+import { PageStack } from "./page-transition";
 import { Btn, Chip } from "./ui";
 import { BLUR, corners } from "./materials";
 import { buildRows, ProgressiveBlur } from "./progressive-blur";
@@ -52,6 +54,10 @@ export type NativeShellProps = {
   headerMeta?: JSX.Element;
   /** The page content, inside the scrolling region and the width cap. */
   children?: JSX.Element;
+  /** Renders a page by id for the route transition: the layout keeps the
+   * leaving page for its BlurOut and the entering one for its BlurIn. With it,
+   * `children` is ignored for the page body. */
+  renderPage?: (id: string) => JSX.Element;
   /** Extra content in the sidebar's top band, before the toggle. */
   sidebarHeader?: JSX.Element;
   /** A 25 pt search field under the sidebar brand; hidden when collapsed. */
@@ -151,7 +157,7 @@ export function NativeShell(props: NativeShellProps) {
     colorScheme() === "dark" ? token("muted-foreground") : `color-mix(in oklab, ${token("foreground")} 62%, transparent)`;
 
   const items = () => props.items;
-  const brand = () => props.brand ?? { name: "Solid Glass", glyph: "S" };
+  const brand = () => props.brand ?? { name: "Solid Glass" };
   const activeItem = () => items().find((item) => item.id === props.activeId);
   const title = () => props.title ?? activeItem()?.title ?? "";
   const subtitle = () => props.subtitle ?? activeItem()?.detail ?? "";
@@ -177,25 +183,27 @@ export function NativeShell(props: NativeShellProps) {
     else pinned.set(!pinned());
   };
 
-  const brandMark = (size: number, radius: number, fontSize: number) => (
-    <View
-      style={{
-        width: size,
-        height: size,
-        ...corners(radius),
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: token("primary"),
-        boxShadow: `inset 0 1px 0 ${token("primary-rim")}, inset 0 -1px 0 ${token("primary-under")}`,
-      }}
-    >
-      {brand().logo ?? (
-        <Text style={{ fontSize, fontWeight: "800", color: token("primary-foreground") }}>
-          {brand().glyph ?? brand().name.slice(0, 1).toUpperCase()}
-        </Text>
-      )}
-    </View>
-  );
+  const brandMark = (size: number) => {
+    if (brand().logo) return brand().logo;
+    if (brand().glyph) {
+      return (
+        <View
+          style={{
+            width: size,
+            height: size,
+            ...corners(Math.round(size * 0.3)),
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: token("primary"),
+            boxShadow: `inset 0 1px 0 ${token("primary-rim")}, inset 0 -1px 0 ${token("primary-under")}`,
+          }}
+        >
+          <Text style={{ fontSize: Math.round(size * 0.5), fontWeight: "800", color: token("primary-foreground") }}>{brand().glyph}</Text>
+        </View>
+      );
+    }
+    return <GlassMark size={size} testID="native-brand-mark" />;
+  };
 
   const circleButton = (icon: IconName, label: string, onPress: () => void, selected = false) => (
     <Btn
@@ -317,7 +325,7 @@ export function NativeShell(props: NativeShellProps) {
         paddingBottom: 8,
       }}
     >
-      {brandMark(24, 7, 12)}
+      {brandMark(24)}
       <If when={full()}>
         <View style={{ flex: 1, gap: 0, minWidth: 0 }}>
           <Text style={{ fontSize: 13, fontWeight: "700", color: token("foreground") }}>{brand().name}</Text>
@@ -419,8 +427,8 @@ export function NativeShell(props: NativeShellProps) {
         {circleButton("panel-left", mode() === "drawer" ? (drawer() ? "Close menu" : "Open menu") : "Expand sidebar", toggleSidebar, drawer())}
       </If>
       <If when={(mode() === "drawer" && !compactToolbar()) || mode() === "horizontal"}>
-        {brandMark(24, 7, 12)}
-      </If>      <If when={mode() === "mobile"}>{brandMark(24, 7, 12)}</If>
+        {brandMark(24)}
+      </If>      <If when={mode() === "mobile"}>{brandMark(24)}</If>
       <If when={!compactToolbar() && Boolean(props.toolbarLeading)}>{capsule(props.toolbarLeading)}</If>
       <View style={{ flex: 1, minWidth: 0, gap: 0 }}>
         <Text testID="native-shell-title" role="header" style={{ fontSize: 14, fontWeight: "600", color: token("foreground"), numberOfLines: 1 }}>
@@ -617,7 +625,9 @@ export function NativeShell(props: NativeShellProps) {
             </If>
             <Scroll testID="native-shell-scroll" ref={(node) => { contentScroll = node as unknown as ScrollHandle; }} style={{ flex: 1 }}>
               <View style={{ paddingHorizontal: contentPadding(), paddingTop: 24, paddingBottom: contentBottom(), alignItems: "center" }}>
-                <View style={{ width: "100%", maxWidth: maxWidth() }}>{props.children}</View>
+                <View style={{ width: "100%", maxWidth: maxWidth() }}>
+                  <PageStack activeId={props.activeId} renderPage={props.renderPage}>{props.children}</PageStack>
+                </View>
               </View>
             </Scroll>
 
