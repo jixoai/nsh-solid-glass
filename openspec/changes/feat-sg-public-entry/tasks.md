@@ -4,9 +4,9 @@ Refs #17, #18. Owner: implementer subagent; independent review before merge.
 
 ## Slice 1 — public barrel + integration doc (files: `src/sg/index.ts`, `src/sg/index.test.ts`, `INTEGRATION.md`, `README.md`, `AGENTS.md`; evidence `.agents/reports/2026-12-18-public-entry/s1/`)
 
-- [ ] 1.1 Add `src/sg/index.ts` barrel re-exporting the public layer (ui primitives, materials/constants/functions, Icon/IconName, progressive-blur, window helpers), resolving duplicate names (selected/pressed) cleanly; add `src/sg/index.test.ts` asserting the public symbols exist.
-- [ ] 1.2 Add `INTEGRATION.md` matching issue #17 (consumption, pin/tag, config, theme overrides, platform/TUI notes, migration slices, what consumers provide); link from README/AGENTS.
-- [ ] Acceptance: `nsh check`/`nsh test`/`nsh build` green.
+- [x] 1.1 Add `src/sg/index.ts` barrel re-exporting the public layer (ui primitives, materials/constants/functions, Icon/IconName, progressive-blur, window helpers), resolving duplicate names (selected/pressed) cleanly; add `src/sg/index.test.ts` asserting the public symbols exist.
+- [x] 1.2 Add `INTEGRATION.md` matching issue #17 (consumption, pin/tag, config, theme overrides, platform/TUI notes, migration slices, what consumers provide); link from README/AGENTS.
+- [x] Acceptance: `nsh check`/`nsh test`/`nsh build` green.
 
 ## Slice 2 — corners P2 cleanup + archive (files: `src/pages/Platform.tsx`, `src/pages/Layout.tsx`, `scripts/check-corners.mjs`, `AGENTS.md`, `README.md`, `openspec/changes/**`; evidence `.agents/reports/2026-12-18-public-entry/s2/`)
 

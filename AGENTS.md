@@ -22,6 +22,11 @@ A research demo: can the **Solid Glass** shadcn theme be ported to **nsh** (long
 - **Platform scope: every nsh platform** — macOS, Windows, Linux/GTK, iOS, Android and web; GPUI and TUI are documented embedding targets, not app packages. The per-platform truth (blur, corners, window chrome, safe areas, fallback) is `research/platform-matrix-0.10.md`; README, the Platform page and the Layout page repeat it. Do not claim a platform is verified unless it was run on this host (today: macOS and web; Windows/Linux/iOS/Android are documented-only).
 - **Opaque fallback is mandatory.** Linux/GTK and GPUI draw no backdrop blur; the progressive ramp uses its opaque tint there (Linux/GTK selects it automatically; a GPUI host passes `mode: "fallback"` because it reports its host OS), and every shell surface stays readable in light and dark. Windows and GPUI draw circular corners of the same radius. Never pretend a transparent window or system material exists on a backend that has none.
 
+## Public layer / integration
+
+- The public layer is `src/sg/**` + `theme/solid-glass.json` + `INTEGRATION.md`; `src/sg/index.ts` is the only entry. `src/pages/**`, `src/shell/**`, `src/preview/**`, `App.tsx` and tests are demo-only: never import them as a kit, never lift implementations out of them.
+- Consumers pin a tag (`sg-v1.0.0` on the merge commit) as a git submodule and import the barrel through one thin local file; `INTEGRATION.md` is the executable contract for consumption, theme/brand overrides, the component inventory, the platform/TUI matrix, pins and migration slices. Changing the public surface goes through an OpenSpec change, a PR, an independent review and a new tag.
+
 ## Window shell
 
 - `nsh.json` `"window"` is the launch size/constraints and the hidden title bar: `title`, `defaultSize` 1440×900, `minSize` 760×560, `titleBar: { style: "hidden", height: 44 }`. The app host is invisible; the app's own windows carry this. Unknown keys fail `nsh build` — test every change.
