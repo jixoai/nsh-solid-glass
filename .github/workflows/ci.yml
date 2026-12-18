@@ -27,5 +27,11 @@ jobs:
         run: node scripts/check-neutrality.mjs
       - name: corner gate
         run: node scripts/check-corners.mjs
+      - name: icon gate
+        run: node scripts/check-icon.mjs
+      - name: motion gate
+        run: node scripts/check-motion.mjs
+      - name: i18n gate
+        run: node scripts/check-i18n.mjs
       - name: upstream theme pin
         run: node scripts/check-upstream-pin.mjs --check

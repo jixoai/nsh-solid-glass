@@ -24,6 +24,8 @@ export const MOTION = {
   medium: 200,
   /** A page or a large pane: 240ms. */
   slow: 240,
+  /** A rolling digit or a long counter (SmoothUI's NumberFlow): 300ms. */
+  flow: 300,
   /** A route change's focus-in: 240ms (the page transition adds a little travel). */
   page: 240,
   /** CSS's ease-out. */
