@@ -18,9 +18,9 @@ Refs #26. Implementer subagent; independent reviewer before merge.
 
 ## 审查门禁 (three-axis, independent subagents; P0/P1 = 0 to merge)
 
-- [ ] A 安全/边界：no capability/network/secrets; neutrality/corners clean; no leftover processes/ports.
-- [ ] B 功能/链路：gates + red paths; verify native branch omits backgroundColor/backdropFilter and fallback keeps both in both layouts; docs accurate.
-- [ ] C 视觉与设备：vision review of web dark/light (fallback unchanged) + macOS native (sidebar vibrancy without app fill) if available.
+- [x] A 安全/边界：no capability/network/secrets; neutrality/corners clean; no leftover processes/ports.
+- [x] B 功能/链路：gates + red paths; verify native branch omits backgroundColor/backdropFilter and fallback keeps both in both layouts; docs accurate.
+- [x] C 视觉与设备：vision review of web dark/light (fallback unchanged) + macOS native (sidebar vibrancy without app fill) if available.
 
 ## Evidence
 

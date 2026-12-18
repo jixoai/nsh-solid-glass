@@ -176,9 +176,9 @@ Override `brand`, `brand-foreground`, `brand-muted`, `link` and existing `status
 
 `NativeShell` derives its surfaces from the same tokens, not from hex: the content is `background` (light:
 lifted with `glass-rim`), the toolbar is a neutral mix of `background` and `foreground` (dark: lighter than
-content; light: slightly lifted), and the sidebar is a translucent `foreground` tint over the window (dark:
-between content and toolbar; light: the deepest of the three). `setColorScheme("light" | "dark")` re-reads all
-three.
+content; light: slightly lifted), and on fallback backends the sidebar is a translucent `foreground` tint over the window (dark:
+between content and toolbar; light: the deepest of the three); on macOS/Windows/iOS the system material draws the
+sidebar instead (see below). `setColorScheme("light" | "dark")` re-reads all three.
 
 The sidebar's background follows the platform, in both layouts. On macOS, Windows and iOS the sidebar/rail —
 `NativeShell`'s sidebar panel and its title band, and either layout's drawer — is the system material alone:

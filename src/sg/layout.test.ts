@@ -47,9 +47,15 @@ test("the rail keeps its own fill only where no system material exists", async (
   // app sets no background. `viewStyle` cannot read `backdropFilter`, so the
   // screenshot evidence covers that half.
   const web = await open("./layout.fixture.tsx", { width: 1280, height: 900, platform: "web" });
-  expect(web.viewStyle("id:sg-shell-rail")?.backgroundColor).toBeDefined();
+  const webRail = web.viewStyle("id:sg-shell-rail");
+  expect(webRail).not.toBeNull();
+  expect(webRail?.backgroundColor).toBeDefined();
   const mac = await open("./layout.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
-  expect(mac.viewStyle("id:sg-shell-rail")?.backgroundColor).toBeUndefined();
+  const macRail = mac.viewStyle("id:sg-shell-rail");
+  expect(macRail).not.toBeNull();
+  expect(macRail?.backgroundColor).toBeUndefined();
   const windows = await open("./layout.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
-  expect(windows.viewStyle("id:sg-shell-rail")?.backgroundColor).toBeUndefined();
+  const windowsRail = windows.viewStyle("id:sg-shell-rail");
+  expect(windowsRail).not.toBeNull();
+  expect(windowsRail?.backgroundColor).toBeUndefined();
 });

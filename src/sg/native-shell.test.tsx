@@ -33,9 +33,13 @@ test("the sidebar keeps its own fill only where no system material exists", asyn
   // system material through with no app background. Windows has no sidebar in
   // this layout (horizontal nav), so macOS is the native case here.
   const web = await open("./native-shell.fixture.tsx", { width: 1280, height: 900, platform: "web" });
-  expect(web.viewStyle("id:native-sidebar")?.backgroundColor).toBeDefined();
+  const webSidebar = web.viewStyle("id:native-sidebar");
+  expect(webSidebar).not.toBeNull();
+  expect(webSidebar?.backgroundColor).toBeDefined();
   const mac = await open("./native-shell.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
-  expect(mac.viewStyle("id:native-sidebar")?.backgroundColor).toBeUndefined();
+  const macSidebar = mac.viewStyle("id:native-sidebar");
+  expect(macSidebar).not.toBeNull();
+  expect(macSidebar?.backgroundColor).toBeUndefined();
 });
 
 test("collapses the sidebar away and moves its toggle into the toolbar", async () => {
