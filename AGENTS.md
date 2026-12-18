@@ -6,7 +6,9 @@ A research demo: can the **Solid Glass** shadcn theme be ported to **nsh** (long
 
 - **Live native UI only.** Every screen is real nsh TSX rendered by the AppKit/WASM runtime. No screenshots, no HTML islands, no fake controls.
 - **One material source.** Colours come from `theme/solid-glass.json` through `token()`; surfaces come from `src/sg/materials.ts`; primitives from `src/sg/ui.tsx`. Do not hard-code hex values in pages.
-- **Continuous corners in every component.** Every style object that sets a corner radius (`borderRadius` or any per-corner `borderTopLeftRadius`…) spreads `...corners(r)` from `src/sg/materials.ts` (or pairs the radius with `borderCurve: cornerCurve` in the same object); every class-ish string (`class`, `className`, `*Class` props and variables, template/conditional/multiline included) with a `rounded` utility also carries `corner-squircle`. Do not repeat `borderCurve` beside `...corners()` — the spread already carries it. Put the curve in the component's own style — never rely on a parent's curve. Radius values stay as they are; pills stay pills.
+- **Continuous corners in every component.** Every style object that sets a corner radius (`borderRadius` or any per-corner `borderTopLeftRadius`…) spreads `...corners(r)` from `src/sg/materials.ts` (or pairs the radius with `borderCurve: cornerCurve` in the same object); every class-ish string (`class`, `className`, `*Class` props and variables, template/conditional/multiline included) with a `rounded` utility also carries `corner-squircle`. Do not repeat `borderCurve` beside `...corners()` — the spread already carries it. Put the curve in the component's own style — never rely on a parent's curve. Radius values stay as they are; pills stay pills. Nested radii are concentric: inner radius = outer radius − inset through `concentric(outer, inset)` from `src/sg/motion.ts` (never inline subtraction in `corners(...)`); rounded parts (indicator/thumb/caret/range) derive from their track or stay pills.
+- **One motion vocabulary.** Durations and curves come from `MOTION` in `src/sg/motion.ts` (fast 120, base 150, medium 200, slow 240, flow 300, page 280; ease-out / ease-in-out / float quint); transitions are built with `motion()`, `popupMotion()` or `blurReveal()` — no raw `transitionDuration` / `transitionTimingFunction` / `transitionProperty` literals outside `motion.ts` and `page-transition.tsx`. Upstream alignment: solid-glass's 150ms ease-out colour/shadow + 220ms float-in + 240ms fade; shadcn/tw-animate-css `fade/zoom/slide` 200ms for popups (nsh `popupStartingStyle`/`popupEndingStyle` + `popupMotion()`); SmoothUI's ease-out quint and 200–300ms range. Page switches go through `PageStack` (`sharedBounds`/`sharedTransition` + BlurIn/BlurOut 14px/14pt/280ms, direction alternating).
+- **Bilingual by default (en + zh-CN).** Every user-visible string, accessibility label, placeholder and sample-data label goes through `t()` from `nsh/i18n`; copy lives only in `locales/*.en.yml` + `*.zh-CN.yml` with identical key trees and `%{name}` placeholders. No bare visible copy in pages/preview/shell (technical tokens/code snippets allowlisted by `check-i18n.mjs`). Shell labels are passed via `ShellLabels`; `LanguageSwitcher` is exported from `src/sg`.
 - **The four Solid Glass rules** (from upstream `solid-glass.css`, MIT):
   1. The finish is at the edge: rim + inner hairline + outer edge + contact + shade. Never a gradient across a face.
   2. Heavy, not airy: neutral grey, the blur softens what is behind without boosting its colour.
@@ -57,7 +59,14 @@ A research demo: can the **Solid Glass** shadcn theme be ported to **nsh** (long
 
 ## Corner gate
 
-- `node scripts/check-corners.mjs` scans tracked `src/**/*.ts(x)`: a `borderRadius` or per-corner `borderTopLeftRadius`… in a style object that neither spreads `...corners()` nor carries `borderCurve`/`cornerCurve` at that object's top level fails with `file:line`; so does a class literal at `class`, `className`, a `*Class` prop or a `*Class` variable carrying a `rounded` utility without `corner-squircle` (template literals, conditional expressions and props split over lines included). Comments and prose are not styles: a comment mentioning `borderCurve`, a nested object's curve or a conditional branch does not count. CI runs it; `--self-test` proves the probes. New rounded styles go through `corners(r)`; never repeat `borderCurve` beside it.
+- `node scripts/check-corners.mjs` scans tracked `src/**/*.ts(x)`: a `borderRadius` or per-corner `borderTopLeftRadius`… in a style object that neither spreads `...corners()` nor carries `borderCurve`/`cornerCurve` at that object's top level fails with `file:line`; so does a class literal at `class`, `className`, a `*Class` prop or a `*Class` variable carrying a `rounded` utility without `corner-squircle` (template literals, conditional expressions and props split over lines included). It also enforces concentric corners: inline arithmetic inside `corners(...)` fails (use `concentric(outer, inset)`), and a rounded part (`indicatorStyle`/`thumbStyle`/`caretStyle`/`rangeStyle`) in pages/kit with a raw literal radius must derive from its track or be a pill (999). Comments and prose are not styles. CI runs it; `--self-test` proves the probes.
+
+## Quantified gates
+
+- `scripts/check-icon.mjs`: `assets/icon-macos.png` and `assets/icon.png` are 1024×1024 8-bit RGBA PNGs; the macOS opaque artwork bbox is 824×824 at 100±2 pt inset; `nsh.json` `icon` maps every platform to an existing PNG.
+- `scripts/check-motion.mjs`: raw transition literals only in `motion.ts`/`page-transition.tsx`; `motion(N)` uses shared durations; both layouts render `PageStack` + `renderPage`; page transition keeps `sharedBounds`, `sharedTransition`, 14pt blur/travel, 280ms, `nextDirection`; controls/kit/pages carry motion where states change and popup surfaces pair starting/ending styles.
+- `scripts/check-i18n.mjs`: en/zh-CN key + placeholder parity; no bare JSX text or visible-prop strings in pages/preview/shell/App; literal `t("key")` keys exist in both locales.
+- Each supports `--self-test`; CI runs all of them with neutrality, corners, upstream pin.
 
 ## Build gate
 
@@ -67,6 +76,9 @@ A research demo: can the **Solid Glass** shadcn theme be ported to **nsh** (long
 ~/.local/bin/nsh run --target macos --window-size 1440x900
 node scripts/check-neutrality.mjs
 node scripts/check-corners.mjs
+node scripts/check-icon.mjs
+node scripts/check-motion.mjs
+node scripts/check-i18n.mjs
 ```
 
 ## Ownership

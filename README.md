@@ -130,7 +130,15 @@ Superellipse corners are the app-wide default. nsh 0.10 has no global corner swi
 - Windows and GPUI fall back to circular corners of the same radius; iOS, Android, macOS, Linux and Chromium web draw the superellipse. Radius values are unchanged.
 - On web, nsh draws the superellipse only when `radius × 1.528 <= min(width, height) / 2`. A pill (`R.pill`) or a view constrained by that rule falls back to a circular corner, and a clip over `backdrop-filter`ed children keeps the circular shape (`nsh-curve-clip`). The curve is set everywhere; not every web view is visibly superelliptical.
 
-`node scripts/check-corners.mjs` enforces both rules over tracked `src/**` — template, conditional and multiline class props and per-corner radii included; comments and prose are not styles — and CI runs it.
+Nested radii are concentric: inner radius = outer radius − inset, expressed with `concentric(outer, inset)` from `src/sg/motion.ts` rather than inline subtraction.
+
+`node scripts/check-corners.mjs` enforces these rules over tracked `src/**` — template, conditional and multiline class props, per-corner radii and the concentric rule included; comments and prose are not styles — and CI runs it.
+
+## Motion, i18n and quantified gates
+
+- **Motion:** one vocabulary in `src/sg/motion.ts` — solid-glass's `150ms ease-out` colours/shadows, `220ms cubic-bezier(0.22, 1, 0.36, 1)` float-in, `240ms ease-out` fade; shadcn/tw-animate-css 200ms `fade/zoom/slide` popups (native `popupStartingStyle`/`popupEndingStyle` + `popupMotion()`); SmoothUI's ease-out quint and 200–300ms range. Page switches use nsh 0.10 shared elements (`sharedBounds`/`sharedTransition`) and a glass-panel BlurIn/BlurOut (14px blur, 14pt travel, 280ms, alternating down/up) in both layouts.
+- **i18n:** `locales/*.en.yml` + `*.zh-CN.yml` via `nsh/i18n`; every visible string/aria label/sample label uses `t()`; both shells carry `LanguageSwitcher` (`跟随系统 / English / 简体中文`), and `?lang=` / `NSH_SG_LOCALE` selects a launch locale.
+- **Gates:** `node scripts/check-icon.mjs` (1024 RGBA icons, macOS 824/1024 inset, nsh.json mapping), `check-motion.mjs` (shared durations, PageStack/sharedBounds wiring, transitions), `check-i18n.mjs` (en/zh-CN key + placeholder parity, no bare copy), `check-corners.mjs` (continuous + concentric), `check-neutrality.mjs`; each has `--self-test` and CI runs them all.
 
 ## Neutrality gate
 
