@@ -86,13 +86,13 @@ This repo is not published to npm. Pin it as a git submodule at a tag:
 
 ```sh
 git submodule add https://github.com/jixoai/nsh-solid-glass.git vendor/nsh-solid-glass
-git -C vendor/nsh-solid-glass checkout sg-v1.1.0
+git -C vendor/nsh-solid-glass checkout sg-v1.1.1
 git add .gitmodules vendor/nsh-solid-glass
-git commit -m "vendor nsh-solid-glass at sg-v1.1.0"
+git commit -m "vendor nsh-solid-glass at sg-v1.1.1"
 ```
 
-`sg-v1.1.0` is created on the merged commit that adds the two layouts; `sg-v1.0.0` remains the earlier
-primitives-only pin. Until the new tag exists, pin the merge commit explicitly — never a floating branch.
+`sg-v1.1.1` is the current pin (native sidebar material over the platform's glass); `sg-v1.1.0` added the two layouts
+and `sg-v1.0.0` is the earlier primitives-only pin. Pin a tag or an explicit commit — never a floating branch.
 
 Create one thin barrel in the consumer and import only through it:
 
@@ -271,9 +271,9 @@ nor `maskImage` and draws circular corners.
 
 ## 6. Pins, tags and version policy
 
-- **Public version:** `sg-v1.x` covers `src/sg/**` + `theme/solid-glass.json`; `sg-v1.1.0` adds the two layouts
+- **Public version:** `sg-v1.x` covers `src/sg/**` + `theme/solid-glass.json`; `sg-v1.1.1` is current (native sidebar material), `sg-v1.1.0` added the two layouts
   (`AppShell`, `NativeShell`). `src/pages/**` and `src/shell/**` are demo code and are never part of the version.
-- **Tagging:** `sg-v1.1.0` is created on the merged commit of the two-layout contract; `sg-v1.0.0` remains the
+- **Tagging:** each public-surface change gets a new tag (`sg-v1.1.1` for native sidebar material; `sg-v1.1.0` for the two-layout contract); `sg-v1.0.0` remains the
   primitives-only pin. Later public-surface changes go through an OpenSpec change, a PR, an independent review and
   a new tag; breaking changes are called out in this document's migration notes.
 - **nsh runtime:** pinned to **0.10.0 (`138a434`)**, the published release. `nsh check`, `nsh test` and

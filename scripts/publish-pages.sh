@@ -118,10 +118,14 @@ if [ -n "$name" ] && [ -f "$build_dir/$name/index.html" ]; then
 elif [ -f "$build_dir/index.html" ]; then
   site="$build_dir"
 else
+  best_depth=999
   while IFS= read -r index; do
-    site="${index%/*}"
-    break
-  done < <(find "$build_dir" -maxdepth 3 -type f -name index.html | sort)
+    depth="$(awk -F/ '{ print NF }' <<<"$index")"
+    if [ "$depth" -lt "$best_depth" ]; then
+      best_depth="$depth"
+      site="${index%/*}"
+    fi
+  done < <(find "$build_dir" -maxdepth 3 -type f -name index.html)
 fi
 [ -n "$site" ] && [ -s "$site/index.html" ] || die "could not find the packaged site under $build_dir"
 echo "==> Packaged site: $site"
@@ -218,7 +222,7 @@ fi
 
 if [ "$push" -eq 1 ]; then
   echo "==> Pushing $branch to origin"
-  git -C "$wt" push origin "HEAD:refs/heads/$branch"
+  GIT_TERMINAL_PROMPT=0 git -C "$wt" push origin "HEAD:refs/heads/$branch"
   echo "==> Published http://$cname/"
 else
   echo "==> Not pushing (--dry-run/--no-push)"
