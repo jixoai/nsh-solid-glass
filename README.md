@@ -11,7 +11,7 @@ The question: can the material survive outside a browser engine, and what does i
 
 Or run it locally (see [Run](#run)).
 
-18 pages, 88 component entries, 85 `nsh/base` component exports, one theme.
+19 pages (including the live Component Kit), 88 `nsh/base` reference entries, 85 `nsh/base` component exports, one theme — bilingual (English / 简体中文).
 
 ## Verdict
 
@@ -35,12 +35,16 @@ The cost is not the theme. A 4,600-line demo page tree needs roughly 120 lines o
 ## What is in here
 
 - `theme/solid-glass.json` — the upstream theme's light/dark `cssVars`, including the custom `glass-*` tokens.
-- `src/sg/index.ts` — the single public entry: primitives, materials, `Icon`, progressive blur, window helpers and
-  the two layouts (`AppShell`, `NativeShell`). It is the only import a consumer needs.
+- `src/sg/index.ts` — the single public entry: the complete Solid Glass component kit, materials, motion helpers,
+  `Icon`, progressive blur, window helpers, page transition and the two layouts (`AppShell`, `NativeShell`). It is
+  the only import a consumer needs.
 - `src/sg/materials.ts` — the material recipe as native style functions: panel, card, popover, control, field, primary, ink, well, knob, selected, hover, badge, and `corners(radius)` — the one rounded-corner helper.
-- `src/sg/ui.tsx` — primitives built from those materials (Pane, Panel, Btn, Chip, Field, Demo, Row, …).
-- `src/sg/layout.tsx` — `AppShell`, the glass shell: native full-width `TitleBar`, rail that collapses to icons or a drawer, status dock and progressive ramp.
-- `src/sg/native-shell.tsx` — `NativeShell`, the macOS/Windows native-app shell: unified vibrancy chrome with the traffic lights in the sidebar band, grouped sidebar with counts, collapsing sidebar, full-pill toolbar actions, horizontal nav strip on Windows, and a phone bottom bar with a More sheet.
+- `src/sg/motion.ts` — the shared `MOTION` timings/curves, `motion()`, `concentric(outer, inset)`, `popupMotion()`, popup start/exit presets and `blurReveal()`.
+- `src/sg/controls.tsx` — normalized Solid Glass controls (Switch, Checkbox, Radio/Group, Field, NumberInput, OtpInput, Progress, Slider) built from `nsh/base`'s headless parts.
+- `src/sg/kit/**` — the styled kit: `Button`/`IconButton`/`Link`/`ToggleGroup`, `Badge`, `Card` family, `Input`/`Textarea`/`Label`/`FormField`/`Select`/`Combobox`, `Avatar`, `Skeleton`, `Spinner`, `Alert`, `Empty`, `Table`, `Tabs`/`Segmented`, `Accordion`/`Collapsible`, `Breadcrumb`, `Pagination`, `ScrollArea`, `Resizable`, `Popover`, `Dialog`/`ConfirmDialog`, `DropdownMenu`, `ContextMenu`, `Sheet`, `HoverCard`, `Tooltip`, `Command`, `Toast`, plus the SmoothUI-inspired `NumberFlow`, `BlurReveal`, `FluidHighlight` and `MorphSwitch`.
+- Other `src/sg` modules — `ui.tsx` primitives (Pane, Panel, Btn, Chip, Field, Demo, Row, …), `brand.tsx` `GlassMark`, `language.tsx` `LanguageSwitcher`, `page-transition.tsx` `PageStack`, `layout.tsx` `AppShell`, `native-shell.tsx` `NativeShell`.
+- `assets/icon.png` / `assets/icon-macos.png` — the app icon: macOS 824/1024 inset and full-bleed variants, wired through `nsh.json` `icon`; vector sources beside them.
+- `locales/` — every visible string in English and Simplified Chinese (`nsh/i18n`), switched at runtime from either shell.
 - `INTEGRATION.md` — the consumption contract: submodule + thin barrel, which layout to use, theme wiring and brand overrides, component inventory, platform/TUI matrix, pins, gates and migration slices.
 - `src/shell/` — the demo wrappers: `AppShell.tsx` feeds the gallery registry to the glass layout, `NativeShellDemo.tsx` shows the native layout for evidence.
 - `src/pages/` — a gallery of live specimens for every `nsh/base` component the installed runtime exports, four Showcase screens, and a **Progressive Blur** page (stacked masked backdrop ramps at their native radius).
@@ -50,8 +54,9 @@ The cost is not the theme. A 4,600-line demo page tree needs roughly 120 lines o
 ## Public layer / integration
 
 The public layer is `src/sg/**` + `theme/solid-glass.json` + `INTEGRATION.md`; `src/sg/index.ts` is its
-single entry. `src/pages/**`, `src/shell/**`, `src/preview/**` and `App.tsx` are the demo gallery — live
-specimens, not a component library to import.
+single entry. `src/sg/kit/**` is a complete styled component library so consumer apps do not maintain generic
+controls; only business-semantic composites stay in consumer repos. `src/pages/**`, `src/shell/**`,
+`src/preview/**` and `App.tsx` are the demo gallery — live specimens, not part of the public layer.
 
 It offers two layouts with one nav contract. **`AppShell`** is the glass gallery/dev-tool shell: a full-width
 `TitleBar`, a rail that collapses to icons or a drawer, and a status dock with a progressive ramp.
