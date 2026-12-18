@@ -182,7 +182,8 @@ under `.agents/reports/` are the record; the workflow is kept in sync for when i
 The corner gate covers `src/**/*.ts(x)`: every radius must come from `corners(...)` or sit in a style
 object that also carries `borderCurve`/`cornerCurve`, and every class-ish string with a `rounded`
 utility must carry `corner-squircle`. It understands template literals, conditional and multiline class
-props, and per-corner radii; comments and prose are not styles. Red paths are kept in `--self-test`.
+props, and per-corner radii; comments and prose are not styles. Do not repeat `borderCurve` beside
+`...corners()` — the spread already carries it. Red paths are kept in `--self-test`.
 
 ## 8. Consumer migration slices
 

@@ -69,11 +69,12 @@ Every page is live: hover, press, select, open a popover, install a component. N
 
 Superellipse corners are the app-wide default. nsh 0.10 has no global corner switch — the curve is per view — so every component that draws a radius carries it itself:
 
-- Style objects spread `...corners(radius)` from `src/sg/materials.ts`, which sets `borderRadius: radius` and `borderCurve: "continuous"`. That covers materials, the shell, every page (showcase included), the preview panel and each part style (`tabStyle`, `indicatorStyle`, `trackStyle`, `thumbStyle`, `cellStyle`, `listStyle`, …). No rounded view relies on a parent's curve.
-- Tailwind class strings with a `rounded` utility also carry `corner-squircle` (nsh's class for `borderCurve: "continuous"`). Pills (`rounded-full`, half-height radii) stay pills.
+- Style objects spread `...corners(radius)` from `src/sg/materials.ts`, which sets `borderRadius: radius` and `borderCurve: "continuous"`. That covers materials, the shell, every page (showcase included), the preview panel and each part style (`tabStyle`, `indicatorStyle`, `trackStyle`, `thumbStyle`, `cellStyle`, `listStyle`, …). No rounded view relies on a parent's curve, and `borderCurve` is never repeated beside the spread.
+- Class-ish strings with a `rounded` utility also carry `corner-squircle` (nsh's class for `borderCurve: "continuous"`): `class`, `className`, `*Class` props and variables, including template literals, conditional expressions and props split over lines. Pills (`rounded-full`, half-height radii) stay pills.
 - Windows and GPUI fall back to circular corners of the same radius; iOS, Android, macOS, Linux and Chromium web draw the superellipse. Radius values are unchanged.
+- On web, nsh draws the superellipse only when `radius × 1.528 <= min(width, height) / 2`. A pill (`R.pill`) or a view constrained by that rule falls back to a circular corner, and a clip over `backdrop-filter`ed children keeps the circular shape (`nsh-curve-clip`). The curve is set everywhere; not every web view is visibly superelliptical.
 
-`node scripts/check-corners.mjs` enforces both rules over tracked `src/**` and CI runs it.
+`node scripts/check-corners.mjs` enforces both rules over tracked `src/**` — template, conditional and multiline class props and per-corner radii included; comments and prose are not styles — and CI runs it.
 
 ## Neutrality gate
 

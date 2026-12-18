@@ -10,10 +10,11 @@ Refs #17, #18. Owner: implementer subagent; independent review before merge.
 
 ## Slice 2 — corners P2 cleanup + archive (files: `src/pages/Platform.tsx`, `src/pages/Layout.tsx`, `scripts/check-corners.mjs`, `AGENTS.md`, `README.md`, `openspec/changes/**`; evidence `.agents/reports/2026-12-18-public-entry/s2/`)
 
-- [ ] 2.1 Remove duplicate `borderCurve` beside `...corners()` in `Platform.tsx` and `Layout.tsx`.
-- [ ] 2.2 Harden `scripts/check-corners.mjs`: detect rounded tokens in template literals/conditional expressions/multiline class props, scan per-corner radii (`borderTopLeftRadius` etc.), ignore comments/strings that are not styles, allow legitimate multiline `borderRadius`+`borderCurve`; extend `--self-test` probes; update AGENTS/README wording (web fit rule/pills).
-- [ ] 2.3 Tick review gates for `feat-default-continuous-corners` and archive it under `openspec/changes/archive/2026-12-18-feat-default-continuous-corners/`; archive this change after merge.
-- [ ] Acceptance: all gates green + red paths.
+- [x] 2.1 Remove duplicate `borderCurve` beside `...corners()` in `Platform.tsx` and `Layout.tsx`.
+- [x] 2.2 Harden `scripts/check-corners.mjs`: detect rounded tokens in template literals/conditional expressions/multiline class props, scan per-corner radii (`borderTopLeftRadius` etc.), ignore comments/strings that are not styles, allow legitimate multiline `borderRadius`+`borderCurve`; extend `--self-test` probes; update AGENTS/README wording (web fit rule/pills).
+- [x] 2.3 Tick review gates for `feat-default-continuous-corners` and archive it under `openspec/changes/archive/2026-12-18-feat-default-continuous-corners/`.
+- [ ] Archive this change after merge.
+- [x] Acceptance: all gates green + red paths.
 
 ## 审查门禁 (three-axis, independent subagents; P0/P1 = 0 to merge)
 
