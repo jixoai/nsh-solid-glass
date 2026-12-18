@@ -1,0 +1,83 @@
+// Window and width decisions for the shell, as pure functions.
+//
+// The shell asks these on every render: the window can be resized, moved
+// between displays or entered full screen at any time, so every value is a
+// function over the current `windowSize()` / `titleBar()` / `safeAreaInsets()`
+// accessors rather than a constant read once. Keeping the arithmetic pure
+// makes the breakpoints and bar heights testable without a host.
+
+/** The app's top row: the bar's own height off the desktops and in the
+ * window options on them. */
+export const APP_BAR_HEIGHT = 44;
+
+/** The rail at its widest, the icon-only rail, and the drawer's panel. */
+export const RAIL_FULL_WIDTH = 232;
+export const RAIL_ICON_WIDTH = 64;
+export const RAIL_DRAWER_WIDTH = 264;
+
+/** Below this the rail loses its labels; below the drawer threshold it
+ * leaves the layout and becomes a drawer behind the menu button. */
+export const RAIL_COMPACT_BREAKPOINT = 960;
+export const RAIL_DRAWER_BREAKPOINT = 600;
+
+/** The shell's bottom status dock. */
+export const DOCK_HEIGHT = 34;
+
+/** The height of the progressive ramp above the dock. */
+export const DOCK_RAMP_HEIGHT = 52;
+
+export type SizeClass = "compact" | "regular";
+export type RailMode = "full" | "compact" | "drawer";
+
+/**
+ * How the rail is laid out at `width`. A compact size class means the
+ * platform itself says there is little room, so it wins over the width
+ * (an iPad in a narrow split view reports compact before 600 pt). Between
+ * the two thresholds the rail keeps icons so every page stays one press
+ * away; the user's pin only widens a rail the window has room for.
+ */
+export function railModeFor(width: number, sizeClass: SizeClass, pinned: boolean): RailMode {
+  if (width < RAIL_DRAWER_BREAKPOINT || sizeClass === "compact") return "drawer";
+  if (width < RAIL_COMPACT_BREAKPOINT) return "compact";
+  return pinned ? "full" : "compact";
+}
+
+/** The rail's width in the layout; a drawer is not in the row at all. */
+export function railWidthFor(mode: RailMode): number {
+  if (mode === "full") return RAIL_FULL_WIDTH;
+  if (mode === "compact") return RAIL_ICON_WIDTH;
+  return 0;
+}
+
+/**
+ * The app bar's height. On the desktops the native title bar reports its
+ * own height (the `nsh.json` window's 44 pt, raised by the platform when
+ * its controls need more); off them `TitleBar` is inert, so the app's
+ * constant carries the bar and the safe-area top is added above it.
+ */
+export function windowBarHeight(desktop: boolean, nativeHeight: number, safeTop: number): number {
+  if (desktop) return Math.max(APP_BAR_HEIGHT, nativeHeight);
+  return APP_BAR_HEIGHT + Math.max(0, safeTop);
+}
+
+/** Where the system window controls sit, for readouts and manual insets:
+ * `left` is macOS's traffic lights, `right` Windows/GTK buttons. */
+export function titleBarRoom(
+  desktop: boolean,
+  native: { height: number; left: number; right: number },
+  safeTop: number,
+): { height: number; left: number; right: number } {
+  if (!desktop) return { height: windowBarHeight(false, 0, safeTop), left: 0, right: 0 };
+  return { height: windowBarHeight(true, native.height, 0), left: native.left, right: native.right };
+}
+
+/** `top / right / bottom / left`, for the Layout page's readout. */
+export function insetsLabel(insets: { top: number; right: number; bottom: number; left: number }): string {
+  const n = (v: number) => `${Math.round(v)}`;
+  return `${n(insets.top)} / ${n(insets.right)} / ${n(insets.bottom)} / ${n(insets.left)} pt`;
+}
+
+/** How much horizontal room page content gets at a rail mode. */
+export function contentPaddingFor(mode: RailMode): number {
+  return mode === "drawer" ? 16 : mode === "compact" ? 20 : 26;
+}

@@ -1,0 +1,54 @@
+import { expect, test } from "nsh/test";
+import {
+  APP_BAR_HEIGHT,
+  RAIL_DRAWER_WIDTH,
+  RAIL_FULL_WIDTH,
+  RAIL_ICON_WIDTH,
+  contentPaddingFor,
+  insetsLabel,
+  railModeFor,
+  railWidthFor,
+  titleBarRoom,
+  windowBarHeight,
+} from "./window";
+
+test("the rail keeps a full, compact or drawer mode by width and size class", () => {
+  expect(railModeFor(1440, "regular", true)).toBe("full");
+  expect(railModeFor(1440, "regular", false)).toBe("compact");
+  expect(railModeFor(960, "regular", true)).toBe("full");
+  expect(railModeFor(959, "regular", true)).toBe("compact");
+  expect(railModeFor(600, "regular", true)).toBe("compact");
+  expect(railModeFor(599, "regular", true)).toBe("drawer");
+  // A compact size class wins over a width the app did not choose (an iPad
+  // in a narrow split view): the rail must not take the room.
+  expect(railModeFor(700, "compact", true)).toBe("drawer");
+  expect(railModeFor(1440, "compact", true)).toBe("drawer");
+});
+
+test("rail widths are fixed per mode and the drawer stays out of the row", () => {
+  expect(railWidthFor("full")).toBe(RAIL_FULL_WIDTH);
+  expect(railWidthFor("compact")).toBe(RAIL_ICON_WIDTH);
+  expect(railWidthFor("drawer")).toBe(0);
+  expect(RAIL_FULL_WIDTH).toBeGreaterThan(RAIL_ICON_WIDTH);
+  expect(RAIL_DRAWER_WIDTH).toBeGreaterThan(RAIL_FULL_WIDTH);
+});
+
+test("the app bar uses the native title bar on the desktops and safe areas elsewhere", () => {
+  expect(windowBarHeight(true, 44, 0)).toBe(APP_BAR_HEIGHT);
+  expect(windowBarHeight(true, 52, 0)).toBe(52);
+  expect(windowBarHeight(true, 0, 0)).toBe(APP_BAR_HEIGHT);
+  expect(windowBarHeight(false, 0, 47)).toBe(APP_BAR_HEIGHT + 47);
+  expect(windowBarHeight(false, 0, 0)).toBe(APP_BAR_HEIGHT);
+});
+
+test("title-bar room reports system control insets only on the desktops", () => {
+  expect(titleBarRoom(true, { height: 44, left: 78, right: 0 }, 0)).toEqual({ height: 44, left: 78, right: 0 });
+  expect(titleBarRoom(true, { height: 44, left: 0, right: 138 }, 0)).toEqual({ height: 44, left: 0, right: 138 });
+  expect(titleBarRoom(false, { height: 0, left: 0, right: 0 }, 47)).toEqual({ height: APP_BAR_HEIGHT + 47, left: 0, right: 0 });
+});
+
+test("readouts and content padding follow the mode", () => {
+  expect(insetsLabel({ top: 47, right: 0, bottom: 34, left: 0 })).toBe("47 / 0 / 34 / 0 pt");
+  expect(contentPaddingFor("drawer")).toBeLessThan(contentPaddingFor("compact"));
+  expect(contentPaddingFor("compact")).toBeLessThan(contentPaddingFor("full"));
+});
