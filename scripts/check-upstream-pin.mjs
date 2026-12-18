@@ -30,7 +30,7 @@ const REPO = "deeplethe/solid-glass";
 const SOURCE_PATH = "src/solid-glass.css";
 const RAW = (ref) => `https://raw.githubusercontent.com/${REPO}/${ref}/${SOURCE_PATH}`;
 const API = (path) => `https://api.github.com/repos/${REPO}/${path}`;
-const TIMEOUT_MS = 20000;
+const TIMEOUT_MS = 30000;
 
 const args = process.argv.slice(2);
 const mode = args[0] ?? "--check";
@@ -64,24 +64,42 @@ function gitBlobSha(buffer) {
 }
 
 async function fetchBytes(url) {
-  const res = await fetch(url, {
-    headers: { "user-agent": "nsh-solid-glass-upstream-pin" },
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
-  if (!res.ok) throw new Error(`${url} -> HTTP ${res.status}`);
-  return Buffer.from(await res.arrayBuffer());
+  let last;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const res = await fetch(url, {
+        headers: { "user-agent": "nsh-solid-glass-upstream-pin" },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+      if (!res.ok) throw new Error(`${url} -> HTTP ${res.status}`);
+      return Buffer.from(await res.arrayBuffer());
+    } catch (error) {
+      last = error;
+      if (error instanceof Error && error.message.includes("HTTP ")) break;
+    }
+  }
+  throw last;
 }
 
 async function fetchJson(url) {
-  const res = await fetch(url, {
-    headers: {
-      accept: "application/vnd.github+json",
-      "user-agent": "nsh-solid-glass-upstream-pin",
-    },
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
-  if (!res.ok) throw new Error(`${url} -> HTTP ${res.status}`);
-  return res.json();
+  let last;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const res = await fetch(url, {
+        headers: {
+          accept: "application/vnd.github+json",
+          "user-agent": "nsh-solid-glass-upstream-pin",
+        },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+      if (!res.ok) throw new Error(`${url} -> HTTP ${res.status}`);
+      return res.json();
+    } catch (error) {
+      last = error;
+      if (error instanceof Error && error.message.includes("HTTP ")) break;
+    }
+  }
+  throw last;
 }
 
 function stripComments(css) {
