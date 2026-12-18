@@ -1,0 +1,193 @@
+// A route change as a glass panel: BlurOut, then BlurIn.
+//
+// Both public layouts render their page through `PageStack`. A navigation
+// swaps the live page in the same update — so its title, text and controls are
+// there at once — while nsh pairs the leaving and entering wrappers through
+// `sharedBounds` / `sharedTransition` (a corner morph and crossfade). On top of
+// that, the new page resolves from a 14 pt blur, 14 pt of travel and a 0.992
+// scale, and a short-lived, non-interactive clone of the leaving page defocuses
+// out above it. The direction alternates each navigation: "down" enters from
+// above and leaves downwards, "up" the other way, as fadeInDown/fadeOutDown
+// and fadeInUp/fadeOutUp do.
+//
+// Reduced motion skips the clone and the timers entirely: the new page is
+// placed, and the caller resets the scroll, at once.
+
+import { effect, reduceMotion, signal, View, type JSX } from "nsh";
+import { MOTION, motion } from "./motion";
+
+/** How long the entering panel takes to resolve, in ms. */
+export const PAGE_MOTION_MS = 280;
+
+/** How long the leaving clone takes to defocus, in ms. */
+export const PAGE_EXIT_MS = MOTION.medium;
+
+/** How far a page travels, in points, and how far it blurs. */
+export const PAGE_TRAVEL = 14;
+export const PAGE_BLUR = 14;
+
+/** The direction of one navigation: "down" enters from above, "up" from below. */
+export type PageDirection = "down" | "up";
+
+/** The next navigation runs the other way, so two in a row read as a rhythm. */
+export function nextDirection(direction: PageDirection): PageDirection {
+  return direction === "down" ? "up" : "down";
+}
+
+/** The style of a page wrapper in one phase of the transition. */
+export function pageMotion(direction: PageDirection, phase: "rest" | "enter" | "exit") {
+  if (phase === "rest") {
+    return {
+      opacity: 1,
+      filter: "blur(0px)",
+      translate: [0, 0] as [number, number],
+      scale: 1,
+      ...motion(PAGE_MOTION_MS, MOTION.float, "opacity, filter, transform"),
+    };
+  }
+  const down = direction === "down";
+  if (phase === "enter") {
+    // fadeInDown starts above and moves down into place; fadeInUp the reverse.
+    return {
+      opacity: 0,
+      filter: `blur(${PAGE_BLUR}px)`,
+      translate: [0, down ? -PAGE_TRAVEL : PAGE_TRAVEL] as [number, number],
+      scale: 0.992,
+      ...motion(PAGE_MOTION_MS, MOTION.float, "opacity, filter, transform"),
+    };
+  }
+  // fadeOutDown leaves downwards; fadeOutUp the reverse.
+  return {
+    opacity: 0,
+    filter: `blur(${PAGE_BLUR}px)`,
+    translate: [0, down ? PAGE_TRAVEL : -PAGE_TRAVEL] as [number, number],
+    scale: 0.996,
+    ...motion(PAGE_EXIT_MS, MOTION.float, "opacity, filter, transform"),
+  };
+}
+
+/** What `PageStack` takes. */
+export type PageStackProps = {
+  /** The route id the caller is on. */
+  activeId: string;
+  /** Renders a page by id. With it, the leaving page is cloned for the BlurOut;
+   * without it, the new content simply resolves in. */
+  renderPage?: (id: string) => JSX.Element;
+  /** The page fallback for callers that pass only one rendered page. */
+  children?: JSX.Element;
+  /** The stack's test id. Default `sg-page-stack`. */
+  testID?: string;
+};
+
+/**
+ * The page body of a layout, with the shared-element pairing and the
+ * BlurIn/BlurOut around it. Put it inside the layout's scrolling content
+ * column; the layout owns the scroll reset.
+ */
+export function PageStack(props: PageStackProps) {
+  const shown = signal(props.activeId);
+  const outgoing = signal<string | null>(null);
+  const leaving = signal(false);
+  const entering = signal(false);
+  const animating = signal(false);
+  const direction = signal<PageDirection>("up");
+
+  // Plain variables: reading a signal inside the effect would make its own
+  // writes re-run it and cancel the timers just started.
+  let last = props.activeId;
+  let currentDirection: PageDirection = "up";
+  let timers: ReturnType<typeof setTimeout>[] = [];
+  const clearTimers = () => {
+    for (const timer of timers) clearTimeout(timer);
+    timers = [];
+  };
+  // A style change in the same tick as the mount is not painted before the
+  // next one, so the transition never starts. A short delay lets the initial
+  // look commit (two display frames at 60 Hz).
+  const afterPaint = (fn: () => void) => {
+    timers.push(setTimeout(fn, 32));
+  };
+
+  effect(() => {
+    const id = props.activeId;
+    if (id === last) return;
+    const previous = last;
+    last = id;
+    currentDirection = nextDirection(currentDirection);
+    direction.set(currentDirection);
+    shown.set(id);
+    clearTimers();
+
+    if (reduceMotion()) {
+      entering.set(false);
+      animating.set(false);
+      leaving.set(false);
+      outgoing.set(null);
+      return clearTimers;
+    }
+
+    // The entering wrapper mounts in its blurred look; after the first paint
+    // it resolves. The leaving clone mounts at rest, then defocuses out above
+    // it, and is removed once its exit has run.
+    entering.set(true);
+    animating.set(false);
+    if (props.renderPage) {
+      outgoing.set(previous);
+      leaving.set(false);
+    }
+    afterPaint(() => {
+      animating.set(true);
+      entering.set(false);
+      if (!props.renderPage) return;
+      leaving.set(true);
+      timers.push(
+        setTimeout(() => {
+          outgoing.set(null);
+          leaving.set(false);
+        }, PAGE_EXIT_MS),
+      );
+    });
+    return clearTimers;
+  });
+
+  const body = (id: string) => (props.renderPage ? props.renderPage(id) : props.children);
+
+  return (
+    <View testID={props.testID ?? "sg-page-stack"} style={{ position: "relative", width: "100%" }}>
+      <View
+        testID="sg-page"
+        style={{
+          opacity: entering() ? 0 : 1,
+          filter: entering() ? `blur(${PAGE_BLUR}px)` : "blur(0px)",
+          translate: [0, entering() ? (direction() === "down" ? -PAGE_TRAVEL : PAGE_TRAVEL) : 0],
+          scale: entering() ? 0.992 : 1,
+          ...(animating()
+            ? { transitionProperty: "opacity, filter, transform", transitionDuration: PAGE_MOTION_MS, transitionTimingFunction: MOTION.float }
+            : {}),
+        }}
+      >
+        <View testID="sg-page-shared" sharedBounds="sg-page" sharedTransition={MOTION.spring} style={{ width: "100%" }}>
+          {body(shown())}
+        </View>
+      </View>
+
+      <If when={props.renderPage !== undefined && outgoing() !== null}>
+        <View
+          testID="sg-page-outgoing"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            pointerEvents: "none",
+            ...pageMotion(currentDirection, leaving() ? "exit" : "rest"),
+          }}
+        >
+          {props.renderPage ? props.renderPage(outgoing() as string) : null}
+        </View>
+      </If>
+    </View>
+  );
+}

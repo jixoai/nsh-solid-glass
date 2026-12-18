@@ -30,6 +30,8 @@ test("the layout defaults the header to the active item and navigates", async ()
   expect(app.accessibility("id:sg-shell-title")?.name).toBe("Alpha");
   expect(app.shows("text:Alpha detail")).toBe(true);
   expect(app.shows("text:Solid Glass")).toBe(true);
+  // With no logo or glyph the layout draws the native glass mark.
+  expect(app.shows("id:sg-brand-mark")).toBe(true);
   expect(app.texts()).toContain("full");
 
   await app.press("id:sg-shell-rail >> label:Beta");
