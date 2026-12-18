@@ -184,3 +184,13 @@ test("the barrel exports the page transition", () => {
   expect(sg.pageMotion("up", "exit").translate).toEqual([0, -14]);
   expect(sg.pageMotion("down", "enter").filter).toBe("blur(14px)");
 });
+
+test("the barrel exports the language switch and shell labels", () => {
+  expect(typeof sg.LanguageSwitcher).toBe("function");
+  expect(typeof sg.applyLocalePreference).toBe("function");
+  expect(sg.localePreference()).toBe("system");
+  expect(sg.DEFAULT_SHELL_LABELS.collapseSidebar).toBe("Collapse sidebar");
+  expect(sg.DEFAULT_SHELL_LABELS.more).toBe("More");
+  const labels: Partial<sg.ShellLabels> = { closeMenu: "关闭菜单" };
+  expect(labels.closeMenu).toBe("关闭菜单");
+});
