@@ -174,12 +174,16 @@ test("the Controls page toggles, checks, radios, steps and completes a code", as
   await app.press("label:Decrease Quantity");
   expect(Number(app.accessibility("label:Quantity")?.value ?? "0")).toBe(before);
 
-  // Six cells in two groups; the readout follows the code.
+  // Six cells in two groups; the readout follows the code and the cells do
+  // not shift when the readout changes length.
   expect(app.texts()).toContain("0 of 6");
+  const emptyCodeX = app.layout("id:controls-otp")?.x ?? -1;
   await app.type("id:controls-otp", "123456");
   expect(app.texts()).toContain("Complete");
+  expect(Math.abs((app.layout("id:controls-otp")?.x ?? -1) - emptyCodeX)).toBeLessThanOrEqual(1);
   await app.press("label:Clear code");
   expect(app.texts()).toContain("0 of 6");
+  expect(Math.abs((app.layout("id:controls-otp")?.x ?? -1) - emptyCodeX)).toBeLessThanOrEqual(1);
 });
 
 test("a route change swaps the page at once and the old page defocuses over it", async () => {

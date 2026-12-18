@@ -153,6 +153,8 @@ export function checkStructure(files, read) {
     for (const [needle, message] of [
       [/sharedBounds/, "page transition must pair views with sharedBounds"],
       [/sharedTransition/, "page transition must set sharedTransition"],
+      [/<Each\b[^>]*key=/, "sharedBounds view must live in a keyed Each so the old row leaves as the new enters"],
+      [/shownPages/, "page transition must swap the keyed page row on navigation"],
       [/export const PAGE_MOTION_MS = 280;/, "page transition must use 280ms (PAGE_MOTION_MS)"],
       [/export const PAGE_TRAVEL = 14;/, "page travel must be 14pt"],
       [/export const PAGE_BLUR = 14;/, "page blur must be 14pt"],

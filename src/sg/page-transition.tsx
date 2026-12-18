@@ -26,6 +26,10 @@ export const PAGE_EXIT_MS = MOTION.medium;
 export const PAGE_TRAVEL = 14;
 export const PAGE_BLUR = 14;
 
+/** The shared-bounds crossfade runs with the BlurOut, so the leaving panel is
+ * gone by the time the incoming page finishes focusing in (200ms, float-out). */
+export const PAGE_SHARED = { type: "bezier" as const, duration: MOTION.medium, bezier: [0.22, 1, 0.36, 1] as [number, number, number, number] };
+
 /** The direction of one navigation: "down" enters from above, "up" from below. */
 export type PageDirection = "down" | "up";
 
@@ -151,6 +155,8 @@ export function PageStack(props: PageStackProps) {
   });
 
   const body = (id: string) => (props.renderPage ? props.renderPage(id) : props.children);
+  // A fresh array per read so Each sees the old key leave and the new arrive.
+  const shownPages = () => [shown()];
 
   return (
     <View testID={props.testID ?? "sg-page-stack"} style={{ position: "relative", width: "100%" }}>
@@ -166,9 +172,17 @@ export function PageStack(props: PageStackProps) {
             : {}),
         }}
       >
-        <View testID="sg-page-shared" sharedBounds="sg-page" sharedTransition={MOTION.spring} style={{ width: "100%" }}>
-          {body(shown())}
-        </View>
+        {/* A keyed Each releases the old page row and inserts the new one in
+            the same commit: nsh pairs the two `sharedBounds="sg-page"` views
+            into one glass panel that morphs its bounds and crossfades its
+            content. A persistent View would carry the prop but never pair. */}
+        <Each of={shownPages()} key={(id: string) => id}>
+          {(id) => (
+            <View testID="sg-page-shared" sharedBounds="sg-page" sharedTransition={PAGE_SHARED} style={{ width: "100%" }}>
+              {body(id())}
+            </View>
+          )}
+        </Each>
       </View>
 
       <If when={props.renderPage !== undefined && outgoing() !== null}>
