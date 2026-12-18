@@ -55,7 +55,10 @@ It offers two layouts with one nav contract. **`AppShell`** is the glass gallery
 **`NativeShell`** is the macOS/Windows native-app shell: one unified vibrancy chrome with the traffic lights in
 the sidebar band, a grouped 192 pt sidebar with counts, a collapsing sidebar, full-pill toolbar action clusters,
 a horizontal nav strip on Windows, a compact toolbar with an ellipsis overflow on narrow desktops, and a phone
-bottom bar with a More sheet. `INTEGRATION.md` has the API and the scenario for each.
+bottom bar with a More sheet. In both layouts the left sidebar/rail (and its title band and drawer) is the
+platform's own material on macOS/Windows/iOS, with no app fill or blur over it; the token tint and blur are the
+fallback on web/Linux/Android and in a terminal (a GPUI embed reports its host OS — the same OS-based boundary as
+`nativeMode()`). `INTEGRATION.md` has the API and the scenario for each.
 
 A consumer pins this repo as a git submodule at a tag (`sg-v1.1.0` for the two layouts, created after this
 change merges), imports only through a thin local barrel, and points `nsh.json` at the theme and a hidden
@@ -106,7 +109,7 @@ This demo is pinned to **nsh 0.10.0 (`138a434`)** — the published release is t
 Target platforms are **every nsh platform**: macOS, Windows, Linux/GTK, iOS, Android and web. GPUI and TUI are documented embedding targets, not app packages. The material is the same everywhere; each backend draws what it can and says so:
 
 - **Window chrome.** Desktops run a hidden system title bar (`nsh.json` `window.titleBar`), and the app's top row is the native `nsh/base` `TitleBar`: drag, double-click, traffic-light/caption-button room and full-screen reflow come from the runtime. Web, iOS and Android have no window controls, so the app bar uses `APP_BAR_HEIGHT + safeAreaInsets().top`.
-- **Window material.** System material is opt-in per view where it exists (`macos={{ backdrop }}`, `windows={{ backdrop }}`, `ios={{ backdropMaterial }}`); the window stays opaque so light/dark pages remain readable. Linux/GTK uses the opaque progressive ramp automatically; a GPUI host passes `mode: "fallback"` because it reports its host OS.
+- **Window material.** System material is opt-in per view where it exists (`macos={{ backdrop }}`, `windows={{ backdrop }}`, `ios={{ backdropMaterial }}`); the layout roots stay opaque so light/dark pages remain readable. In both layouts the left sidebar/rail is the native material alone on macOS/Windows/iOS; the token fill and `backdropFilter` are the fallback on web/Linux/Android and in a terminal (a GPUI embed reports its host OS and draws no material; that is a documented boundary of the OS-based check). On Windows the system blur needs Windows 11 and `"window": { "transparent": true }` — the demo's `nsh.json` sets it, and macOS looks unchanged because every layout root is opaque. Linux/GTK uses the opaque progressive ramp automatically; a GPUI host passes `mode: "fallback"` because it reports its host OS.
 - **Safe areas and width.** `safeAreaInsets()` / `env(safe-area-inset-*)` keep content clear of notches, status bars and home indicators. Below 960 pt the rail collapses to icons; below 600 pt (or a compact size class) it becomes a drawer with a menu button, so the path to every page survives. Only the content region scrolls.
 - **Verification boundary.** macOS and web are measured on this host (screenshots and commands in the change evidence). Windows/Linux/iOS/Android follow the installed 0.10.0 types and docs; they are documented-only here and are not marked verified.
 
@@ -116,7 +119,7 @@ Target platforms are **every nsh platform**: macOS, Windows, Linux/GTK, iOS, And
 | --- | --- | --- | --- |
 | macOS 14+ | a masked `backdropFilter` draws the blur alone at its exact radius; `macos={{ backdrop }}` adds an `NSVisualEffectView` material; continuous corners native | hidden title bar + native `TitleBar`; `titleBar()` reports traffic-light room; safe areas 0 in a normal window | ship, measured |
 | Web | CSS `backdrop-filter` and `mask-image` (closest to the source); continuous corners where CSS `corner-shape` exists (Chromium) | no window chrome; app bar + container size; `TitleBar`/`titleBar()` report 0 | ship, measured |
-| Windows 10 1809+ / 11 | every filter including backdrop; `windows={{ backdrop }}` shows Windows 11's blur only through a transparent window; circular corners of the same radius | hidden title bar + native `TitleBar`; caption buttons at the right; safe areas 0 | ship, documented-only |
+| Windows 10 1809+ / 11 | every filter including backdrop; `windows={{ backdrop }}` shows Windows 11's blur only through a transparent window (`window.transparent: true` is set in `nsh.json`); circular corners of the same radius | hidden title bar + native `TitleBar`; caption buttons at the right; safe areas 0 | ship, documented-only |
 | Linux GTK 4.14+ | none; `maskImage` and continuous corners are drawn; window `backdrop` draws no material | hidden title bar; GTK places its window buttons by the decoration layout; safe areas 0 | opaque fallback, documented-only |
 | iOS 15+ | masked blur at its exact radius; `ios={{ backdropMaterial }}` picks the system material; Liquid Glass on iOS 26; continuous corners | no window chrome; app bar + `safeAreaInsets().top`; notch/home insets | ship, documented-only |
 | Android 12+ | system material from API 31, radius approximated; continuous corners | no window chrome; app bar + system-bar and cutout insets | ship from API 31, documented-only |

@@ -30,6 +30,23 @@ export type SizeClass = "compact" | "regular";
 export type RailMode = "full" | "compact" | "drawer";
 
 /**
+ * Whether this OS has a system glass material a layout can hand its sidebar
+ * to: macOS (`NSVisualEffectView`), Windows (the system's blur behind a
+ * transparent window) and iOS (`UIBlurEffect`). Anywhere else — web, Linux/GTK,
+ * Android, GPUI and other embedding hosts — no system material would show, so
+ * the app must paint its own fill and blur to stay readable.
+ *
+ * The answer is over the OS name alone. A terminal on macOS still reports
+ * `platform.os === "macos"` but draws cells, not a material: the layouts check
+ * the terminal idiom before taking the native branch. A GPUI host reports its
+ * host OS too, so it is not distinguishable here (the same boundary as
+ * `nativeMode()` in `progressive-blur.tsx`).
+ */
+export function systemGlassAvailable(os: string): boolean {
+  return os === "macos" || os === "windows" || os === "ios";
+}
+
+/**
  * How the rail is laid out at `width`. A compact size class means the
  * platform itself says there is little room, so it wins over the width
  * (an iPad in a narrow split view reports compact before 600 pt). Between

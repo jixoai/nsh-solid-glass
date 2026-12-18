@@ -99,4 +99,11 @@ test("the barrel exports the window helpers", () => {
   expect(typeof sg.toolbarControlInset).toBe("function");
   expect(sg.toolbarControlInset({ left: 0, right: 138 }, true).right).toBe(138);
   expect(typeof sg.railWidthFor).toBe("function");
+  // The sidebar material decision: native glass only on macOS/Windows/iOS.
+  expect(typeof sg.systemGlassAvailable).toBe("function");
+  expect(sg.systemGlassAvailable("macos")).toBe(true);
+  expect(sg.systemGlassAvailable("windows")).toBe(true);
+  expect(sg.systemGlassAvailable("ios")).toBe(true);
+  expect(sg.systemGlassAvailable("web")).toBe(false);
+  expect(sg.systemGlassAvailable("linux")).toBe(false);
 });

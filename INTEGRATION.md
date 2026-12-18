@@ -28,7 +28,7 @@ repository's registry to the public layouts.
 | `src/sg/progressive-blur.tsx` | `ProgressiveBlur`, `buildRows`, `fallbackRows`, `nativeMode`, `backdropBlurAvailable`, `PBDirection`, `PBMode`, `PBRow`, `BuildOptions` |
 | `src/sg/layout.tsx` | `AppShell`, `groupItems`, `AppShellProps`, `ShellBrand`, `ShellGroup`, `ShellItem`, `ShellStatus` |
 | `src/sg/native-shell.tsx` | `NativeShell`, `NativeShellProps` |
-| `src/sg/window.ts` | `APP_BAR_HEIGHT`, `RAIL_FULL_WIDTH`, `RAIL_ICON_WIDTH`, `RAIL_DRAWER_WIDTH`, `RAIL_COMPACT_BREAKPOINT`, `RAIL_DRAWER_BREAKPOINT`, `DOCK_HEIGHT`, `DOCK_RAMP_HEIGHT`, `railModeFor`, `railWidthFor`, `windowBarHeight`, `titleBarRoom`, `toolbarControlInset`, `insetsLabel`, `contentPaddingFor`, `SizeClass`, `RailMode` |
+| `src/sg/window.ts` | `APP_BAR_HEIGHT`, `RAIL_FULL_WIDTH`, `RAIL_ICON_WIDTH`, `RAIL_DRAWER_WIDTH`, `RAIL_COMPACT_BREAKPOINT`, `RAIL_DRAWER_BREAKPOINT`, `DOCK_HEIGHT`, `DOCK_RAMP_HEIGHT`, `systemGlassAvailable`, `railModeFor`, `railWidthFor`, `windowBarHeight`, `titleBarRoom`, `toolbarControlInset`, `insetsLabel`, `contentPaddingFor`, `SizeClass`, `RailMode` |
 
 `selected` and `pressed` are materials, not primitives; the barrel exports them once, from
 `./materials`. `src/sg/lucide.ts` is the generated icon table behind `Icon`; it is implementation, not a
@@ -174,13 +174,28 @@ Override `brand`, `brand-foreground`, `brand-muted`, `link` and existing `status
 `glass-*` material tokens: that breaks the four Solid Glass rules and contrast. Keep the theme's radii
 (14 card / 11 control) or use `R` and `corners()` consistently; see §7 for the web fit rule.
 
-`NativeShell` derives its three surfaces from the same tokens, not from hex: the content is `background` (light:
+`NativeShell` derives its surfaces from the same tokens, not from hex: the content is `background` (light:
 lifted with `glass-rim`), the toolbar is a neutral mix of `background` and `foreground` (dark: lighter than
 content; light: slightly lifted), and the sidebar is a translucent `foreground` tint over the window (dark:
 between content and toolbar; light: the deepest of the three). `setColorScheme("light" | "dark")` re-reads all
-three. macOS adds `macos={{ backdrop: { material: "sidebar" | "titlebar" } }}`; Windows adds
-`windows={{ backdrop: { material: "blur" } }}`; web/Linux keep the tinted surfaces and the ambient
-`light-1/2/3` pools as the accessible fallback. The theme itself stays pinned.
+three.
+
+The sidebar's background follows the platform, in both layouts. On macOS, Windows and iOS the sidebar/rail —
+`NativeShell`'s sidebar panel and its title band, and either layout's drawer — is the system material alone:
+`macos={{ backdrop: { material: "sidebar", blending: "withinWindow" } }}`,
+`windows={{ backdrop: { material: "blur" } }}`, `ios={{ backdropMaterial: "regular" }}`, with no app
+`backgroundColor` or `backdropFilter` over it. `systemGlassAvailable(platform.os)` decides (true for `macos`,
+`windows` and `ios`; false for `web`, `linux`, `android` and any other host). On the fallback backends the layout
+paints its token fill (`sidebar`, or `NativeShell`'s `sidebarFill()`) plus `backdropFilter: BLUR.pane`, so the
+sidebar stays readable where no system material is drawn (web, Linux/GTK, Android, and a terminal — a terminal
+reports the machine's OS but draws cells, so the layouts also check `platform.idiom !== "terminal"`). On Windows the
+system blur draws only behind a transparent window: the demo's `nsh.json` sets `"window": { "transparent": true }`
+(Windows 11; macOS looks unchanged because every layout root is opaque). An opaque window draws no Windows blur, and
+the OS check cannot see transparency, so a Windows consumer must keep `transparent: true`; otherwise the sidebar has
+only the window background, not a material. A GPUI embed draws no system material but reports its host OS, so this
+OS-based check cannot tell it apart (the same boundary
+as `nativeMode()` in §5); that remains a documented limitation, not a claim that GPUI draws a material. The toolbar
+and phone-nav fills are unchanged on every backend. The theme itself stays pinned.
 
 `primary-solid`/`mark-solid` (percentages) and `glass-blur`/`glass-blur-control` (filter lists) are
 carried for upstream parity but are not exposed by `token()`, which returns colours, numbers and font
@@ -217,7 +232,7 @@ Windows, Linux/GTK, iOS, Android, GPUI, TUI. Do not mark a platform verified wit
 | --- | --- | --- | --- | --- |
 | macOS 14+ | masked `backdropFilter` at its exact radius; `macos={{ backdrop }}` adds a system material | continuous native | hidden title bar + native `TitleBar`; `titleBar()` reports traffic-light room; safe areas 0 in a normal window | none needed |
 | Web | CSS `backdrop-filter` + `mask-image` | continuous where CSS `corner-shape` exists, subject to the fit rule below | no window chrome; `TitleBar`/`titleBar()` report 0 | none needed |
-| Windows 10 1809+ / 11 | filters including backdrop; `windows={{ backdrop }}` shows the system blur only through a transparent window | circular of the same radius | hidden title bar + native `TitleBar`; caption buttons right; safe areas 0 | circular corners, opaque window |
+| Windows 10 1809+ / 11 | filters including backdrop; `windows={{ backdrop }}` shows the system blur only through a transparent window (the demo sets `window.transparent: true`) | circular of the same radius | hidden title bar + native `TitleBar`; caption buttons right; safe areas 0 | circular corners; an opaque window draws no blur |
 | Linux GTK 4.14+ | none | continuous | hidden title bar; GTK places window buttons; safe areas 0 | opaque tint (`nativeMode()` selects it) |
 | iOS 15+ | masked blur at its exact radius; `ios={{ backdropMaterial }}` picks the system material | continuous native | no window chrome; app bar + `safeAreaInsets().top`; notch/home insets | none needed |
 | Android 12+ | system material from API 31; radius approximated | continuous native | no window chrome; app bar + system-bar/cutout insets | system material |
@@ -234,8 +249,14 @@ style is set everywhere, and the backend draws it where the geometry allows.
 the traffic lights in the sidebar's top band (`titleBar().left`); collapsed, the sidebar is removed and the
 31 pt toggle follows the traffic lights in the toolbar. Windows draws the same bands with the Windows system
 blur where the window is transparent, keeps the caption buttons clear on the right (`titleBar().right`), and
-moves first-level nav to a horizontal strip under the toolbar. Linux/GTK draws no backdrop: the token-derived
-fills stay opaque and readable. Web draws the same CSS fills and gradient pools; on phones (and narrow
+moves first-level nav to a horizontal strip under the toolbar. The demo's `nsh.json` sets
+`"window": { "transparent": true }`, which is what lets Windows 11 draw the system blur behind the sidebar; with an
+opaque window none is drawn and the sidebar has only the window background. macOS keeps the same visuals with the
+transparent window because the layout roots are opaque. On macOS, Windows and iOS the sidebar bands are the system
+material alone (no app fill or blur); on the fallback backends — web, Linux/GTK, Android, a terminal
+(and a GPUI embed, which reports its host OS; see §5) — the token-derived fill and `backdropFilter` carry them
+(Linux/GTK and GPUI draw no blur, so the token tint is what remains behind the text). Web draws the same CSS
+fills and gradient pools; on phones (and narrow
 non-desktop windows) the first four items move to a bottom bar, More opens a bottom sheet, and a progressive
 ramp sits above the bar (the opaque fallback on Linux/GPUI). A narrow desktop keeps a drawer and a compact
 toolbar instead of the bottom bar.

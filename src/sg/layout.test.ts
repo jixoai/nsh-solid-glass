@@ -40,3 +40,16 @@ test("the layout defaults the header to the active item and navigates", async ()
   expect(app.shows("text:Alpha detail")).toBe(false);
   expect(app.shows("text:Content of beta")).toBe(true);
 });
+
+test("the rail keeps its own fill only where no system material exists", async () => {
+  // The style branch itself, not just the helper: on web the rail paints the
+  // token fill; on macOS and Windows the platform owns the material and the
+  // app sets no background. `viewStyle` cannot read `backdropFilter`, so the
+  // screenshot evidence covers that half.
+  const web = await open("./layout.fixture.tsx", { width: 1280, height: 900, platform: "web" });
+  expect(web.viewStyle("id:sg-shell-rail")?.backgroundColor).toBeDefined();
+  const mac = await open("./layout.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
+  expect(mac.viewStyle("id:sg-shell-rail")?.backgroundColor).toBeUndefined();
+  const windows = await open("./layout.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
+  expect(windows.viewStyle("id:sg-shell-rail")?.backgroundColor).toBeUndefined();
+});
