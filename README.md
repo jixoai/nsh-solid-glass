@@ -9,7 +9,7 @@ The question: can the material survive outside a browser engine, and what does i
 - **Live demo** (pre-delivery): <https://alpha-nsh-solid-glass.fde2e.com/>
 - **Acceptance report** (16 steps, screenshots): <https://alpha-nsh-solid-glass.fde2e.com/report.html>
 
-16 pages, 88 component entries, 85 `nsh/base` exports, one theme.
+16 pages, 88 component entries, 85 `nsh/base` component exports, one theme.
 
 ## Verdict
 
@@ -74,7 +74,7 @@ Target platforms are **macOS, Windows and web** only. iOS, Android, Linux/GTK an
 
 ## Runtime note
 
-The 0.10.0 release ships the full `nsh/base` set this gallery uses: the generated type file declares 85 exports (84 JSX components plus the `AlertDialog` module), including Accordion, Slider, NumberInput, Toggle, Toolbar, Select, Tree and RichEditor. `nsh build` compiles against the release runtime; where a component is genuinely absent, the page says so instead of falling back to a source build.
+The 0.10.0 release ships the full `nsh/base` set this gallery uses: the generated type file declares 85 component exports (84 JSX components plus the `AlertDialog` module), including Accordion, Slider, NumberInput, Toggle, Toolbar, Select, Tree and RichEditor. `nsh build` compiles against the release runtime; where a component is genuinely absent, the page says so instead of falling back to a source build.
 
 ## Upstream theme pin
 
