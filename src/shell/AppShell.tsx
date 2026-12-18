@@ -1,20 +1,36 @@
 import { colorScheme, setColorScheme, Text, token, View } from "nsh";
-import { AppShell as SgAppShell, type ShellItem } from "../sg/layout";
+import { t } from "nsh/i18n";
+import { AppShell as SgAppShell, type ShellItem, type ShellLabels } from "../sg/layout";
 import { Btn, Chip, Kbd } from "../sg/ui";
+import { LanguageSwitcher } from "../sg/language";
 import { corners } from "../sg/materials";
-import { nav, pages } from "../pages/registry";
+import { nav, pageDetail, pageTitle, pages } from "../pages/registry";
 
 // The demo's gallery, projected onto the public layout's nav contract. Groups
 // and active state are the layout's job; this file only says what the demo has.
-const items: ShellItem[] = pages.map((page) => ({
-  id: page.id,
-  title: page.title,
-  icon: page.icon,
-  group: page.group,
-  detail: page.detail,
-}));
+// These are functions reading `t()`: the layout reads its props where it draws
+// them, so a language switch re-groups and re-labels the rail in place.
+const items = (): ShellItem[] =>
+  pages.map((page) => ({
+    id: page.id,
+    title: t(page.titleKey),
+    icon: page.icon,
+    group: t(page.groupKey),
+    detail: t(page.detailKey),
+  }));
 
-const brand = { name: "Solid Glass", subtitle: "NSH · Theme demo" };
+const brand = () => ({ name: t("brand.name"), subtitle: t("brand.demoSubtitle") });
+
+const labels = (): Partial<ShellLabels> => ({
+  collapseSidebar: t("shell.collapseSidebar"),
+  expandSidebar: t("shell.expandSidebar"),
+  openMenu: t("shell.openMenu"),
+  closeMenu: t("shell.closeMenu"),
+  light: t("shell.light"),
+  dark: t("shell.dark"),
+  switchToLight: t("shell.switchToLight"),
+  switchToDark: t("shell.switchToDark"),
+});
 
 /**
  * The demo shell: the public `AppShell` plus this gallery's nav, copy, chips
@@ -24,13 +40,15 @@ const brand = { name: "Solid Glass", subtitle: "NSH · Theme demo" };
 export function AppShell() {
   return (
     <SgAppShell
-      items={items}
+      items={items()}
       activeId={nav.route()}
       onNavigate={(id) => nav.go(id)}
-      brand={brand}
+      brand={brand()}
       renderPage={(id) => (pages.find((page) => page.id === id) ?? pages[0]).render()}
-      title={nav.page().title}
-      subtitle={nav.page().detail}
+      title={pageTitle(nav.page())}
+      subtitle={pageDetail(nav.page())}
+      labels={labels()}
+      languageControl={<LanguageSwitcher />}
       headerMeta={
         <>
           <Chip label="NSH 0.10.0" tone="outline" />
@@ -43,17 +61,17 @@ export function AppShell() {
           kind="ghost"
           size="sm"
           icon={colorScheme() === "dark" ? "sun" : "moon"}
-          accessibilityLabel={colorScheme() === "dark" ? "Switch to light appearance" : "Switch to dark appearance"}
+          accessibilityLabel={colorScheme() === "dark" ? t("shell.switchToLight") : t("shell.switchToDark")}
           onPress={() => setColorScheme(colorScheme() === "dark" ? "light" : "dark")}
         />
       }
       statusLeft={
         <>
           <View style={{ width: 6, height: 6, ...corners(999), backgroundColor: token("success") }} />
-          <Text style={{ fontSize: 10.5, color: token("muted-foreground"), numberOfLines: 1 }}>nsh 0.10.0 · live</Text>
+          <Text style={{ fontSize: 10.5, color: token("muted-foreground"), numberOfLines: 1 }}>{t("brand.status")}</Text>
         </>
       }
-      statusRight={<Text style={{ fontSize: 10.5, color: token("muted-foreground"), numberOfLines: 1 }}>{nav.page().title}</Text>}
+      statusRight={<Text style={{ fontSize: 10.5, color: token("muted-foreground"), numberOfLines: 1 }}>{pageTitle(nav.page())}</Text>}
     >
       {nav.page().render()}
     </SgAppShell>

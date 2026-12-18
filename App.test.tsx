@@ -207,3 +207,37 @@ test("reduced motion places the new page without a BlurIn or a clone", async () 
   expect(app.shows("id:sg-page-outgoing")).toBe(false);
   expect(app.texts()).toContain("nsh/base controls are headless: each specimen below is the same behaviour with Solid Glass applied to its parts.");
 });
+
+test("opens in the device language: Simplified Chinese", async () => {
+  const app = await open("./App.tsx", { width: 1280, height: 900, locale: "zh-CN" });
+  const texts = app.texts();
+
+  expect(texts).toContain("Solid Glass");
+  expect(texts).toContain("NSH · 主题演示");
+  expect(texts).toContain("开始");
+  expect(texts).toContain("概览");
+  expect(texts).toContain("组件");
+  expect(texts).toContain("控件");
+  expect(texts).toContain("平台矩阵");
+  expect(texts).toContain("示例 · 应用中心");
+  expect(texts).toContain("迁移了什么、改写了什么、需要决定什么");
+  expect(app.accessibility("id:sg-shell-title")?.name).toBe("概览");
+});
+
+test("the language switcher changes the shell and page metadata without a reload", async () => {
+  const app = await open("./App.tsx", { width: 1280, height: 900 });
+  expect(app.accessibility("id:sg-shell-title")?.name).toBe("Overview");
+
+  await app.press("label:Language");
+  expect(app.shows("id:sg-lang-zh-CN")).toBe(true);
+  await app.press("id:sg-lang-zh-CN");
+
+  expect(app.accessibility("id:sg-shell-title")?.name).toBe("概览");
+  expect(app.texts()).toContain("控件");
+  expect(app.texts()).toContain("迁移了什么、改写了什么、需要决定什么");
+
+  await app.press("label:语言");
+  await app.press("id:sg-lang-en");
+  expect(app.accessibility("id:sg-shell-title")?.name).toBe("Overview");
+  expect(app.texts()).toContain("Overview");
+});

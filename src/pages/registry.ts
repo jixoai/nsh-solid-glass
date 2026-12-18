@@ -1,4 +1,5 @@
 import { type JSX, signal, UrlScheme } from "nsh";
+import { t, type TranslationKey } from "nsh/i18n";
 import process from "process";
 import type { IconName } from "../sg/Icon";
 import { Overview } from "./Overview";
@@ -22,32 +23,38 @@ import { DownloadsPage } from "./showcase/Downloads";
 
 export type PageDef = {
   id: string;
-  title: string;
-  detail: string;
+  titleKey: TranslationKey;
+  detailKey: TranslationKey;
+  groupKey: TranslationKey;
   icon: IconName;
-  group: string;
   render: () => JSX.Element;
 };
 
+/** The active page's translated title, detail and group: call inside JSX so
+ * a language switch re-reads them. */
+export const pageTitle = (page: PageDef) => t(page.titleKey);
+export const pageDetail = (page: PageDef) => t(page.detailKey);
+export const pageGroup = (page: PageDef) => t(page.groupKey);
+
 export const pages: PageDef[] = [
-  { id: "overview", title: "Overview", detail: "What ports, what changes, what to decide", icon: "sparkles", group: "Start", render: Overview },
-  { id: "controls", title: "Controls", detail: "Button, link, toggle, switch, checkbox, radio, slider, progress, number, OTP", icon: "sliders-horizontal", group: "Components", render: ControlsPage },
-  { id: "forms", title: "Forms", detail: "Input, select, combobox, date, time, calendar, color, avatar", icon: "text-cursor-input", group: "Components", render: FormsPage },
-  { id: "overlays", title: "Overlays", detail: "Popover, hover card, tooltip, menu, sheet, dialog, command, toast", icon: "layers", group: "Components", render: OverlaysPage },
-  { id: "navigation", title: "Navigation", detail: "Tabs, accordion, collapsible, sidebar, breadcrumb", icon: "panel-left", group: "Components", render: NavigationPage },
-  { id: "collections", title: "Collections", detail: "Table, data table, carousel, tree, pagination, scrollbar, rich text", icon: "table", group: "Components", render: CollectionsPage },
-  { id: "editors", title: "Editors", detail: "Code editor, rich text, diff view, markdown", icon: "square-code", group: "Components", render: EditorsPage },
-  { id: "layout", title: "Layout", detail: "Resizable panels, dock area, scroll and safe areas", icon: "panel-bottom", group: "Components", render: LayoutPage },
-  { id: "text", title: "Text & Type", detail: "Typography, inline spans, truncation, CJK, markdown", icon: "type", group: "Primitives", render: TextPage },
-  { id: "media", title: "Media", detail: "Image, canvas, shader, video, web view", icon: "image", group: "Primitives", render: MediaPage },
-  { id: "progressive-blur", title: "Progressive Blur", detail: "Multi-layer backdrop blur with gradient masks — headers, docks and edge ramps", icon: "wind", group: "Primitives", render: ProgressiveBlurPage },
-  { id: "platform", title: "Platform Matrix", detail: "Where the material is real, approximated or missing", icon: "globe", group: "Reference", render: PlatformPage },
-  { id: "preview", title: "Components Preview", detail: "Live entries across variants, states and themes", icon: "blocks", group: "Reference", render: ComponentsPreviewPage },
-  { id: "coverage", title: "Coverage", detail: "Every nsh/base component and where it is shown", icon: "list-todo", group: "Reference", render: CoveragePage },
-  { id: "showcase-store", title: "Showcase · Store", detail: "A store screen: grid, filters, cards, install status", icon: "blocks", group: "Showcase", render: StorePage },
-  { id: "showcase-detail", title: "Showcase · Detail", detail: "Component detail dialog and install state machine", icon: "inbox", group: "Showcase", render: DetailPage },
-  { id: "showcase-settings", title: "Showcase · Settings", detail: "Settings panel, data root, autostart, updates", icon: "settings", group: "Showcase", render: SettingsPage },
-  { id: "showcase-downloads", title: "Showcase · Downloads", detail: "Download manager, progress, failures, retries", icon: "download", group: "Showcase", render: DownloadsPage },
+  { id: "overview", titleKey: "pages.overview.title", detailKey: "pages.overview.detail", groupKey: "groups.start", icon: "sparkles", render: Overview },
+  { id: "controls", titleKey: "pages.controls.title", detailKey: "pages.controls.detail", groupKey: "groups.components", icon: "sliders-horizontal", render: ControlsPage },
+  { id: "forms", titleKey: "pages.forms.title", detailKey: "pages.forms.detail", groupKey: "groups.components", icon: "text-cursor-input", render: FormsPage },
+  { id: "overlays", titleKey: "pages.overlays.title", detailKey: "pages.overlays.detail", groupKey: "groups.components", icon: "layers", render: OverlaysPage },
+  { id: "navigation", titleKey: "pages.navigation.title", detailKey: "pages.navigation.detail", groupKey: "groups.components", icon: "panel-left", render: NavigationPage },
+  { id: "collections", titleKey: "pages.collections.title", detailKey: "pages.collections.detail", groupKey: "groups.components", icon: "table", render: CollectionsPage },
+  { id: "editors", titleKey: "pages.editors.title", detailKey: "pages.editors.detail", groupKey: "groups.components", icon: "square-code", render: EditorsPage },
+  { id: "layout", titleKey: "pages.layout.title", detailKey: "pages.layout.detail", groupKey: "groups.components", icon: "panel-bottom", render: LayoutPage },
+  { id: "text", titleKey: "pages.text.title", detailKey: "pages.text.detail", groupKey: "groups.primitives", icon: "type", render: TextPage },
+  { id: "media", titleKey: "pages.media.title", detailKey: "pages.media.detail", groupKey: "groups.primitives", icon: "image", render: MediaPage },
+  { id: "progressive-blur", titleKey: "pages.progressive-blur.title", detailKey: "pages.progressive-blur.detail", groupKey: "groups.primitives", icon: "wind", render: ProgressiveBlurPage },
+  { id: "platform", titleKey: "pages.platform.title", detailKey: "pages.platform.detail", groupKey: "groups.reference", icon: "globe", render: PlatformPage },
+  { id: "preview", titleKey: "pages.preview.title", detailKey: "pages.preview.detail", groupKey: "groups.reference", icon: "blocks", render: ComponentsPreviewPage },
+  { id: "coverage", titleKey: "pages.coverage.title", detailKey: "pages.coverage.detail", groupKey: "groups.reference", icon: "list-todo", render: CoveragePage },
+  { id: "showcase-store", titleKey: "pages.showcase-store.title", detailKey: "pages.showcase-store.detail", groupKey: "groups.showcase", icon: "blocks", render: StorePage },
+  { id: "showcase-detail", titleKey: "pages.showcase-detail.title", detailKey: "pages.showcase-detail.detail", groupKey: "groups.showcase", icon: "inbox", render: DetailPage },
+  { id: "showcase-settings", titleKey: "pages.showcase-settings.title", detailKey: "pages.showcase-settings.detail", groupKey: "groups.showcase", icon: "settings", render: SettingsPage },
+  { id: "showcase-downloads", titleKey: "pages.showcase-downloads.title", detailKey: "pages.showcase-downloads.detail", groupKey: "groups.showcase", icon: "download", render: DownloadsPage },
 ];
 
 /** The page a launch asks for: the environment first, then the address the
@@ -106,8 +113,11 @@ export const nav = {
   page: () => pages.find((p) => p.id === route()) ?? pages[0],
   groupList: () => {
     const seen: string[] = [];
-    for (const p of pages) if (!seen.includes(p.group)) seen.push(p.group);
+    for (const p of pages) {
+      const group = t(p.groupKey);
+      if (!seen.includes(group)) seen.push(group);
+    }
     return seen;
   },
-  itemsOf: (group: string) => pages.filter((p) => p.group === group).map((p) => ({ id: p.id, title: p.title, icon: p.icon })),
+  itemsOf: (group: string) => pages.filter((p) => t(p.groupKey) === group).map((p) => ({ id: p.id, title: t(p.titleKey), icon: p.icon })),
 };

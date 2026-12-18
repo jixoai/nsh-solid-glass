@@ -96,7 +96,7 @@ using `src/sg` helpers/primitives.
 
 ## Slice 5 — Solid Glass component kit (owner: kit subagents; evidence `s5/`)
 
-Goal: `src/sg` is the complete styled kit for consumers (Keel/void) so they do not maintain generic components.
+Goal: `src/sg` is the complete styled kit for consumers so apps do not maintain generic components.
 Only business composites (composer, conversation column, workspace/settings shells) stay in consumer repos.
 
 - [ ] 5.1 Kit base (new files `src/sg/kit/**`): Button/IconButton/Link, Badge, Card family

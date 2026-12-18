@@ -5,21 +5,39 @@
 // `NativeShell` from `src/sg/index.ts`, not this file.
 
 import { setColorScheme, token, UrlScheme, View } from "nsh";
+import { t } from "nsh/i18n";
 import process from "process";
-import { nav, pages } from "../pages/registry";
-import type { ShellItem } from "../sg/layout";
+import { nav, pageDetail, pageTitle, pages } from "../pages/registry";
+import type { ShellItem, ShellLabels } from "../sg/layout";
+import { LanguageSwitcher } from "../sg/language";
 import { NativeShell } from "../sg/native-shell";
 import { Btn, Chip, Kbd } from "../sg/ui";
 
-const items: ShellItem[] = pages.map((page) => ({
-  id: page.id,
-  title: page.title,
-  icon: page.icon,
-  group: page.group,
-  detail: page.detail,
-}));
+const items = (): ShellItem[] =>
+  pages.map((page) => ({
+    id: page.id,
+    title: t(page.titleKey),
+    icon: page.icon,
+    group: t(page.groupKey),
+    detail: t(page.detailKey),
+  }));
 
-const brand = { name: "Solid Glass", subtitle: "Native shell" };
+const brand = () => ({ name: t("brand.name"), subtitle: t("brand.nativeSubtitle") });
+
+const labels = (): Partial<ShellLabels> => ({
+  collapseSidebar: t("shell.collapseSidebar"),
+  expandSidebar: t("shell.expandSidebar"),
+  openMenu: t("shell.openMenu"),
+  closeMenu: t("shell.closeMenu"),
+  light: t("shell.light"),
+  dark: t("shell.dark"),
+  switchToLight: t("shell.switchToLight"),
+  switchToDark: t("shell.switchToDark"),
+  more: t("shell.more"),
+  moreToolbarActions: t("shell.moreToolbarActions"),
+  allPages: t("shell.allPages"),
+  close: t("shell.close"),
+});
 
 // The web host does not hand the build environment over at run time, so the
 // preview reads its switches from the address as well (`?appearance=light`,
@@ -50,24 +68,28 @@ if (appearance === "light" || appearance === "dark") setColorScheme(appearance);
 export function NativeShellDemo() {
   return (
     <NativeShell
-      items={items}
+      items={items()}
       activeId={nav.route()}
       onNavigate={(id) => nav.go(id)}
-      brand={brand}
+      brand={brand()}
       renderPage={(id) => (pages.find((page) => page.id === id) ?? pages[0]).render()}
+      title={pageTitle(nav.page())}
+      subtitle={pageDetail(nav.page())}
+      labels={labels()}
+      languageControl={<LanguageSwitcher />}
       defaultCollapsed={collapsed}
       forceMobile={mobile}
       headerMeta={<Chip label="NSH 0.10.0" tone="outline" />}
       toolbarActions={
         <>
-          <Btn kind="ghost" size="sm" icon="refresh-cw" accessibilityLabel="Refresh" />
+          <Btn kind="ghost" size="sm" icon="refresh-cw" accessibilityLabel={t("shell.refresh")} />
           <View style={{ width: 1, height: 16, backgroundColor: token("border") }} />
-          <Btn kind="ghost" size="sm" icon="ellipsis" accessibilityLabel="More actions" />
+          <Btn kind="ghost" size="sm" icon="ellipsis" accessibilityLabel={t("shell.moreActions")} />
         </>
       }
       toolbarSearch={<Kbd label="⌘K" />}
-      sidebarSearch={<Chip label="Search" tone="outline" />}
-      statusBar={<Chip label="nsh 0.10.0 · live" tone="secondary" />}
+      sidebarSearch={<Chip label={t("shell.search")} tone="outline" />}
+      statusBar={<Chip label={t("brand.status")} tone="secondary" />}
     >
       {nav.page().render()}
     </NativeShell>

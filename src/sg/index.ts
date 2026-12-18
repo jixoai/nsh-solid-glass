@@ -33,6 +33,9 @@ export * from "./motion";
 // The brand mark: the Solid Glass tile drawn from theme tokens.
 export { GlassMark } from "./brand";
 
+// The language switch: follow the system, English or Simplified Chinese.
+export { applyLocalePreference, LanguageSwitcher, localePreference, type LocalePreference } from "./language";
+
 // The normalized controls: a switch row, checkbox row, radio/group, field,
 // number input, OTP input, progress and slider built from nsh/base's parts.
 export {
