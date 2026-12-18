@@ -68,8 +68,9 @@ platform's own material on macOS/Windows/iOS, with no app fill or blur over it; 
 fallback on web/Linux/Android and in a terminal (a GPUI embed reports its host OS — the same OS-based boundary as
 `nativeMode()`). `INTEGRATION.md` has the API and the scenario for each.
 
-A consumer pins this repo as a git submodule at a tag (`sg-v1.1.1`, the native sidebar material, is the
-current pin; `sg-v1.1.0` introduced the two layouts), imports only through a thin local barrel, and points
+A consumer pins this repo as a git submodule at a tag (`sg-v1.2.0`, the complete component kit + motion/i18n, is
+the current pin; `sg-v1.1.1` added the native sidebar material, `sg-v1.1.0` introduced the two layouts), imports
+only through a thin local barrel, and points
 `nsh.json` at the theme and a hidden `titleBar`. The contract — submodule commands, the two layouts, theme and
 brand overrides, the 85 headless `nsh/base` components, what consumers still own, the platform/TUI caveats,
 pins and migration slices — is [INTEGRATION.md](INTEGRATION.md).
