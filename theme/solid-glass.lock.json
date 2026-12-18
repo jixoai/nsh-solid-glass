@@ -16,7 +16,7 @@
   "tokenCounts": {
     "light": 83,
     "dark": 82,
-    "theme": 5
+    "theme": 2
   },
   "rounding": {
     "radius-control": {
@@ -26,7 +26,20 @@
       "reason": "nsh stores radius in whole points; src/sg/materials.ts R.control = 11."
     }
   },
-  "omitted": [],
+  "omitted": [
+    {
+      "token": "font-sans",
+      "reason": "Upstream's Geist-first stack is not transcribed; nsh keeps the platform UI font."
+    },
+    {
+      "token": "font-mono",
+      "reason": "Upstream's Geist Mono-first stack is not transcribed; pages ask for the platform monospace family."
+    },
+    {
+      "token": "font-heading",
+      "reason": "It only aliases --font-sans upstream, which is omitted."
+    }
+  ],
   "unmapped": [
     "glass-blur",
     "glass-blur-control",
@@ -34,11 +47,11 @@
     "mark-solid"
   ],
   "notes": [
-    "cssVars.light mirrors :root and cssVars.dark mirrors .dark; radius and font-* mirror @theme inline.",
+    "cssVars.light mirrors :root and cssVars.dark mirrors .dark; only --radius and --radius-control come from @theme inline's :root definitions.",
     "var() references are stored resolved: dark popover-edge = oklch(1 0 0 / 6%), glass-state = glass-control, glass-state-rim = glass-control-rim, glass-state-edge = glass-edge, glass-state-armed = glass-control-rim.",
     "glass-blur-control is defined only in :root upstream; nsh falls back to the light value in dark, so cssVars.dark leaves it out.",
     "primary-solid and mark-solid are percentages and glass-blur/glass-blur-control are filter lists: nsh 0.10 accepts them in the theme but token()/tokens.d.ts omit non-color, non-number, non-font values. They stay in the JSON for upstream parity; pages use the literal filter recipe in src/sg/materials.ts.",
-    "@theme inline's --color-* aliases and --radius-sm..4xl scales are Tailwind utilities, not shadcn tokens; only --font-* and --radius/--radius-control are transcribed.",
+    "@theme inline's --color-* aliases and --radius-sm..4xl scales are Tailwind utilities, not shadcn tokens. font-sans/font-mono/font-heading are intentionally omitted; see omitted.",
     "The prefers-reduced-transparency media block is not represented: nsh theme tokens are not media-conditional."
   ]
 }

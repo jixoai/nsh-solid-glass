@@ -71,7 +71,7 @@ export function PlatformPage() {
       <Section title="Runtime coverage" detail="nsh 0.10.0 is the baseline; the release carries the full nsh/base set this gallery uses.">
         <Panel style={{ padding: 16, gap: 10 }}>
           <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>
-            This demo builds and tests against the published nsh 0.10.0 runtime (CLI 138a434). Its generated <Text style={{ fontFamily: "monospace", fontSize: 12 }}>nsh/base</Text> types declare 85 component exports — 84 JSX components plus the <Text style={{ fontFamily: "monospace", fontSize: 12 }}>AlertDialog</Text> module. There is no source-build-only delta.
+            This demo builds and tests against the published nsh 0.10.0 runtime (CLI 138a434). Its generated <Text style={{ fontFamily: "monospace", fontSize: 12 }}>nsh/base</Text> types declare 85 component exports — 80 const JSX components, 4 function JSX components (<Text style={{ fontFamily: "monospace", fontSize: 12 }}>Dialog</Text>, <Text style={{ fontFamily: "monospace", fontSize: 12 }}>Input</Text>, <Text style={{ fontFamily: "monospace", fontSize: 12 }}>NavPage</Text>, <Text style={{ fontFamily: "monospace", fontSize: 12 }}>NavStack</Text>) and the <Text style={{ fontFamily: "monospace", fontSize: 12 }}>AlertDialog</Text> module. There is no source-build-only delta.
           </Text>
           <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
             <Each of={runtimeExports}>{(name) => <Chip label={name()} tone="outline" />}</Each>

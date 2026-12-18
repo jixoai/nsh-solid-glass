@@ -63,13 +63,13 @@ function gitBlobSha(buffer) {
   return createHash("sha1").update(Buffer.concat([Buffer.from(`blob ${buffer.length}\0`), buffer])).digest("hex");
 }
 
-async function fetchBytes(url) {
+async function fetchBytes(url, { attempts = 2, timeoutMs = TIMEOUT_MS } = {}) {
   let last;
-  for (let attempt = 0; attempt < 2; attempt += 1) {
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
     try {
       const res = await fetch(url, {
         headers: { "user-agent": "nsh-solid-glass-upstream-pin" },
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(timeoutMs),
       });
       if (!res.ok) throw new Error(`${url} -> HTTP ${res.status}`);
       return Buffer.from(await res.arrayBuffer());
@@ -104,6 +104,29 @@ async function fetchJson(url) {
 
 function stripComments(css) {
   return css.replace(/\/\*[\s\S]*?\*\//g, "");
+}
+
+/**
+ * The pinned file's bytes. raw.githubusercontent.com is the primary source;
+ * the contents API is the fallback when the raw host is unreachable.
+ */
+async function fetchUpstreamCss(ref) {
+  try {
+    // One short attempt: a blocked raw host should not delay the API fallback.
+    return await fetchBytes(RAW(ref), { attempts: 1, timeoutMs: 15000 });
+  } catch (rawError) {
+    try {
+      const data = await fetchJson(API(`contents/${SOURCE_PATH}?ref=${encodeURIComponent(ref)}`));
+      if (!data || data.encoding !== "base64" || typeof data.content !== "string") {
+        throw new Error("contents API returned no base64 content");
+      }
+      return Buffer.from(data.content.replace(/\n/g, ""), "base64");
+    } catch (apiError) {
+      const rawMessage = rawError instanceof Error ? rawError.message : String(rawError);
+      const apiMessage = apiError instanceof Error ? apiError.message : String(apiError);
+      throw new Error(`raw fetch failed (${rawMessage}); contents API failed (${apiMessage})`);
+    }
+  }
 }
 
 /** Top-level blocks only, so a :root or .dark inside @media is ignored. */
@@ -200,6 +223,15 @@ function validateLock(lock) {
       throw new Error(`theme/solid-glass.lock.json: tokenCounts.${key} must be a number`);
     }
   }
+  if (lock.omitted !== undefined) {
+    if (!Array.isArray(lock.omitted)) throw new Error('theme/solid-glass.lock.json: "omitted" must be an array');
+    for (const entry of lock.omitted) {
+      if (typeof entry === "string") continue;
+      if (!entry || typeof entry.token !== "string" || typeof entry.reason !== "string") {
+        throw new Error('theme/solid-glass.lock.json: every omitted entry needs a "token" and a "reason"');
+      }
+    }
+  }
 }
 
 function themeShape(theme) {
@@ -219,24 +251,23 @@ function upstreamMaps(css) {
   return { root, dark, theme };
 }
 
-function compareTheme(cssBlocks, theme) {
+function compareTheme(cssBlocks, theme, lock) {
   const { root, dark, theme: themeBlock } = cssBlocks;
   const vars = themeShape(theme);
 
   const rootLookup = (name) => root[name];
   const darkLookup = (name) => dark[name] ?? root[name];
-  const upstreamThemeLookup = (name) => themeBlock[name];
 
   const lightExpected = Object.keys(root).filter((name) => name !== "radius" && name !== "radius-control");
   const darkExpected = Object.keys(dark);
-  const themeExpected = ["radius", "radius-control", ...Object.keys(themeBlock).filter((name) => name.startsWith("font-"))];
+  const themeExpected = ["radius", "radius-control"];
 
   const drift = {
     light: { missing: [], extra: [], changed: [] },
     dark: { missing: [], extra: [], changed: [], inherited: [] },
     theme: { missing: [], extra: [], changed: [] },
-    unmapped: [],
     omitted: [],
+    unmapped: [],
   };
 
   for (const name of lightExpected) {
@@ -277,17 +308,27 @@ function compareTheme(cssBlocks, theme) {
   }
   for (const name of themeExpected) {
     if (!(name in vars.theme)) continue;
-    if (name === "radius" || name === "radius-control") {
-      const expected = pxOf(resolveValue(root[name], rootLookup, `:root --${name}`));
-      const actual = pxOf(vars.theme[name]);
-      if (expected === null || actual === null || Math.abs(actual - expected) > 0.5) {
-        drift.theme.changed.push(`${name} (json ${vars.theme[name]} != pinned ${root[name]})`);
-      }
-      continue;
+    const expected = pxOf(resolveValue(root[name], rootLookup, `:root --${name}`));
+    const actual = pxOf(vars.theme[name]);
+    if (expected === null || actual === null || Math.abs(actual - expected) > 0.5) {
+      drift.theme.changed.push(`${name} (json ${vars.theme[name]} != pinned ${root[name]})`);
     }
-    const expected = resolveValue(themeBlock[name], upstreamThemeLookup, `@theme --${name}`);
-    const actual = resolveValue(vars.theme[name], (token) => vars.theme[token], `theme.json --${name}`);
-    if (actual !== expected) drift.theme.changed.push(`${name} (json ${actual} != pinned ${expected})`);
+  }
+
+  const omitted = (lock.omitted ?? []).map((entry) => (typeof entry === "string" ? { token: entry } : entry));
+  for (const entry of omitted) {
+    const name = entry.token;
+    const upstreamHas = name in root || name in dark || name in themeBlock;
+    const themeHas = name in vars.light || name in vars.dark || name in vars.theme;
+    if (!upstreamHas) drift.omitted.push(`${name} (omitted but missing from the pinned CSS)`);
+    if (themeHas) drift.omitted.push(`${name} (omitted but present in the theme JSON)`);
+  }
+
+  for (const name of lock.unmapped ?? []) {
+    const upstreamHas = name in root || name in dark;
+    const themeHas = name in vars.light || name in vars.dark;
+    if (!upstreamHas) drift.unmapped.push(`${name} (unmapped but missing from the pinned CSS)`);
+    if (!themeHas) drift.unmapped.push(`${name} (unmapped but missing from the theme JSON)`);
   }
 
   return drift;
@@ -297,7 +338,8 @@ function countDrift(drift) {
   return (
     drift.light.missing.length + drift.light.extra.length + drift.light.changed.length +
     drift.dark.missing.length + drift.dark.extra.length + drift.dark.changed.length +
-    drift.theme.missing.length + drift.theme.extra.length + drift.theme.changed.length
+    drift.theme.missing.length + drift.theme.extra.length + drift.theme.changed.length +
+    drift.omitted.length + drift.unmapped.length
   );
 }
 
@@ -317,6 +359,8 @@ function printDrift(drift) {
   section("light", drift.light);
   section("dark", drift.dark);
   section("theme", drift.theme);
+  for (const item of drift.omitted) lines.push(`  omitted: ${item}`);
+  for (const item of drift.unmapped) lines.push(`  unmapped: ${item}`);
   if (lines.length) {
     console.log("theme drift against the pinned CSS:");
     for (const line of lines) console.log(line);
@@ -327,9 +371,9 @@ function printDrift(drift) {
 
 function printTokenSummary(cssBlocks, theme, lock) {
   const vars = themeShape(theme);
-  const { root, dark, theme: themeBlock } = cssBlocks;
+  const { root, dark } = cssBlocks;
   const lightExpected = Object.keys(root).filter((name) => name !== "radius" && name !== "radius-control");
-  const themeExpected = ["radius", "radius-control", ...Object.keys(themeBlock).filter((name) => name.startsWith("font-"))];
+  const themeExpected = ["radius", "radius-control"];
   const inherited = Object.keys(dark).filter((name) => !(name in vars.dark) && name in vars.light);
   console.log(`tokens: light ${Object.keys(vars.light).length}/${lightExpected.length}, dark ${Object.keys(vars.dark).length}/${Object.keys(dark).length}${inherited.length ? ` (+${inherited.length} inherited: ${inherited.join(", ")})` : ""}, theme ${Object.keys(vars.theme).length}/${themeExpected.length}`);
   if (lock.tokenCounts) {
@@ -383,17 +427,17 @@ async function runCheck() {
 
   let bytes;
   try {
-    bytes = await fetchBytes(RAW(lock.commit));
+    bytes = await fetchUpstreamCss(lock.commit);
   } catch (error) {
     console.error(`upstream pin check failed: ${error instanceof Error ? error.message : String(error)}`);
-    console.error("Check the network (raw.githubusercontent.com) and the pinned commit; --local skips the fetch.");
+    console.error("Check the network (raw.githubusercontent.com or api.github.com) and the pinned commit; --local skips the fetch.");
     process.exit(2);
   }
 
   const metadataOk = checkMetadata(lock, bytes);
   const css = bytes.toString("utf8");
   const blocks = upstreamMaps(css);
-  const drift = compareTheme(blocks, theme);
+  const drift = compareTheme(blocks, theme, lock);
   printTokenSummary(blocks, theme, lock);
   printDrift(drift);
   await checkLatest(lock);
@@ -420,7 +464,8 @@ function runLocal() {
   for (const name of lock.unmapped ?? []) {
     if (!(name in vars.light) && !(name in vars.dark)) problems.push(`unmapped token "${name}" is not in the theme`);
   }
-  for (const name of lock.omitted ?? []) {
+  for (const entry of lock.omitted ?? []) {
+    const name = typeof entry === "string" ? entry : entry.token;
     if (name in vars.light || name in vars.dark || name in vars.theme) problems.push(`omitted token "${name}" is present in the theme`);
   }
   console.log(`local: ${REPO}@${lock.commit}, theme ${counts.light} light / ${counts.dark} dark / ${counts.theme} theme tokens`);
@@ -460,7 +505,7 @@ async function runUpdate(ref) {
 
   let bytes;
   try {
-    bytes = await fetchBytes(RAW(resolved.sha));
+    bytes = await fetchUpstreamCss(resolved.sha);
   } catch (error) {
     console.error(`cannot fetch pinned CSS: ${error instanceof Error ? error.message : String(error)}`);
     process.exit(2);
@@ -474,7 +519,7 @@ async function runUpdate(ref) {
   const counts = {
     light: Object.keys(blocks.root).filter((name) => name !== "radius" && name !== "radius-control").length,
     dark: Object.keys(blocks.dark).length,
-    theme: ["radius", "radius-control", ...Object.keys(blocks.theme).filter((name) => name.startsWith("font-"))].length,
+    theme: 2,
   };
 
   const updated = {
@@ -498,18 +543,23 @@ async function runUpdate(ref) {
   console.log(`size:         ${lock.bytes} -> ${updated.bytes} bytes, ${lock.lines} -> ${updated.lines} lines`);
   console.log("theme/solid-glass.json was not modified. Reconcile it by hand:");
   printTokenSummary(blocks, theme, updated);
-  printDrift(compareTheme(blocks, theme));
+  printDrift(compareTheme(blocks, theme, updated));
   console.log("then run the build gate and --check.");
 }
 
-if (["--help", "-h"].includes(mode)) usage(0);
-else if (mode === "--check") {
-  await runCheck();
-} else if (mode === "--local") {
-  runLocal();
-} else if (mode === "--update") {
-  await runUpdate(args[1]);
-} else {
-  console.error(`unknown option: ${mode}`);
-  usage(2);
+try {
+  if (["--help", "-h"].includes(mode)) usage(0);
+  else if (mode === "--check") {
+    await runCheck();
+  } else if (mode === "--local") {
+    runLocal();
+  } else if (mode === "--update") {
+    await runUpdate(args[1]);
+  } else {
+    console.error(`unknown option: ${mode}`);
+    usage(2);
+  }
+} catch (error) {
+  console.error(`upstream pin check failed: ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(2);
 }

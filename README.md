@@ -74,7 +74,7 @@ Target platforms are **macOS, Windows and web** only. iOS, Android, Linux/GTK an
 
 ## Runtime note
 
-The 0.10.0 release ships the full `nsh/base` set this gallery uses: the generated type file declares 85 component exports (84 JSX components plus the `AlertDialog` module), including Accordion, Slider, NumberInput, Toggle, Toolbar, Select, Tree and RichEditor. `nsh build` compiles against the release runtime; where a component is genuinely absent, the page says so instead of falling back to a source build.
+The 0.10.0 release ships the full `nsh/base` set this gallery uses: the generated type file declares 85 component exports — 80 const JSX components, 4 function JSX components and the `AlertDialog` module — including Accordion, Slider, NumberInput, Toggle, Toolbar, Select, Tree and RichEditor. `nsh build` compiles against the release runtime; where a component is genuinely absent, the page says so instead of falling back to a source build.
 
 ## Upstream theme pin
 
@@ -93,7 +93,7 @@ Updating the pin:
 4. Reconcile `theme/solid-glass.json` by hand: keep `var()` values resolved, follow the lock's `rounding` note, and record any deliberate omission in the lock's `omitted` field.
 5. Run `nsh check`, `nsh test`, `nsh build`, then `--check` again; commit the lock and theme together.
 
-`primary-solid`/`mark-solid` (percentages) and `glass-blur`/`glass-blur-control` (filter lists) are carried for parity but not exposed by nsh's `token()`, which returns colours, numbers and font families; the lock lists them under `unmapped`.
+`primary-solid`/`mark-solid` (percentages) and `glass-blur`/`glass-blur-control` (filter lists) are carried for parity but not exposed by nsh's `token()`, which returns colours, numbers and font families; the lock lists them under `unmapped`. The upstream `font-sans`/`font-mono`/`font-heading` stack is intentionally not transcribed — nsh keeps the platform UI font — and the lock's `omitted` entries give the reasons.
 
 ## Upstream
 

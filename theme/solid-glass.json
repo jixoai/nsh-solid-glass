@@ -3,10 +3,7 @@
   "cssVars": {
     "theme": {
       "radius": "14px",
-      "radius-control": "11px",
-      "font-sans": "\"Geist Variable\", ui-sans-serif, system-ui, -apple-system, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
-      "font-mono": "\"Geist Mono Variable\", ui-monospace, SFMono-Regular, Menlo, monospace",
-      "font-heading": "var(--font-sans)"
+      "radius-control": "11px"
     },
     "light": {
       "background": "oklch(0.925 0.007 265)",
