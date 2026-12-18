@@ -1,0 +1,216 @@
+// The live gallery `base.test.tsx` drives: every kit component in the base
+// slice, mounted from nsh and nothing else. It is a test fixture, not an export.
+
+import { mount, signal, Text, token, View, type JSX } from "nsh";
+import {
+  Alert,
+  Avatar,
+  AvatarGroup,
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+  Checkbox,
+  Combobox,
+  Empty,
+  FormField,
+  IconButton,
+  Input,
+  Kbd,
+  Link,
+  Radio,
+  RadioGroup,
+  Separator,
+  Select,
+  Skeleton,
+  Spinner,
+  Switch,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  Textarea,
+  ToggleGroup,
+} from "./base";
+
+const presses = signal(0);
+const building = signal(false);
+const project = signal("");
+const notes = signal("");
+const region = signal<string | null>("us");
+const tags = signal<string[]>([]);
+const notifications = signal(true);
+const pinned = signal(false);
+const digest = signal("weekly");
+const view = signal("list");
+const selectedRow = signal("none");
+const retries = signal(0);
+
+const regionItems = [
+  { value: "us", title: "United States", detail: "us-east-1" },
+  { value: "eu", title: "Europe", detail: "eu-west-1" },
+  { value: "ap", title: "Asia Pacific", detail: "ap-southeast-1" },
+];
+
+const tagItems = [
+  { value: "design", title: "Design", detail: "Interface and motion" },
+  { value: "engineering", title: "Engineering", detail: "Runtime and platform" },
+  { value: "operations", title: "Operations", detail: "Release and on-call" },
+];
+
+const people = [
+  { name: "Ada Lovelace" },
+  { name: "Grace Hopper" },
+  { name: "Alan Turing" },
+  { name: "Katherine Johnson" },
+];
+
+function Block(props: { title: string; children?: JSX.Element }) {
+  return (
+    <View style={{ flexDirection: "column", gap: 8 }}>
+      <Text style={{ fontSize: 11, fontWeight: "600", color: token("muted-foreground") }}>{props.title}</Text>
+      {props.children}
+    </View>
+  );
+}
+
+function Gallery() {
+  return (
+    <View style={{ width: 940, padding: 20, gap: 16, flexDirection: "column" }}>
+      <Block title="Actions">
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <Button label="Save" variant="primary" onPress={() => presses.set(presses() + 1)} />
+          <Button label={building() ? "Building" : "Start build"} loading={building()} onPress={() => building.set(true)} />
+          <Button label="Delete" variant="destructive" onPress={() => presses.set(presses() + 1)} />
+          <Button label="Outline" variant="outline" onPress={() => presses.set(presses() + 1)} />
+          <IconButton icon="refresh-cw" accessibilityLabel="Refresh" onPress={() => presses.set(presses() + 1)} />
+          <Link label="Docs" href="https://example.test/docs" tone="brand" />
+        </View>
+        <Text testID="press-count">Pressed {presses()}</Text>
+      </Block>
+
+      <Block title="Form fields">
+        <View style={{ flexDirection: "row", gap: 12 }}>
+          <FormField label="Project" hint="Shown in the sidebar" required style={{ flex: 1 }}>
+            <Input testID="project-input" value={project()} onChange={project.set} placeholder="Project name" accessibilityLabel="Project name" />
+          </FormField>
+          <FormField label="Region" error={region() === "ap" ? "Not available yet" : undefined} style={{ flex: 1 }}>
+            <Select
+              items={regionItems}
+              value={region()}
+              onChange={region.set}
+              placeholder="Choose a region"
+              accessibilityLabel="Region"
+              testID="region-trigger"
+            />
+          </FormField>
+        </View>
+        <Text testID="name-value">Name: {project() || "none"}</Text>
+        <Text testID="region-value">Region: {region() ?? "none"}</Text>
+        <FormField label="Notes" hint="Markdown is welcome">
+          <Textarea testID="notes-input" value={notes()} onChange={notes.set} placeholder="Write a note" accessibilityLabel="Notes" rows={3} />
+        </FormField>
+        <Text testID="notes-value">Notes: {notes() || "empty"}</Text>
+        <FormField label="Tags" hint="Several allowed">
+          <Combobox items={tagItems} value={tags()} onChange={tags.set} multiple placeholder="Search tags" accessibilityLabel="Tags" inputTestID="tags-input" />
+        </FormField>
+        <Text testID="tags-value">Tags: {tags().join(",") || "none"}</Text>
+      </Block>
+
+      <Block title="Selection controls">
+        <Switch label="Notifications" detail="Send a digest of activity" checked={notifications()} onChange={notifications.set} />
+        <Checkbox label="Pin build" checked={pinned()} onChange={pinned.set} />
+        <RadioGroup accessibilityLabel="Digest">
+          <Radio label="Daily" checked={digest() === "daily"} onChange={() => digest.set("daily")} />
+          <Radio label="Weekly" checked={digest() === "weekly"} onChange={() => digest.set("weekly")} />
+        </RadioGroup>
+        <ToggleGroup
+          options={[
+            { value: "list", label: "List", icon: "inbox" },
+            { value: "grid", label: "Grid", icon: "folder-input" },
+          ]}
+          value={view()}
+          onChange={view.set}
+          accessibilityLabel="View"
+        />
+        <Text testID="view-value">View: {view()}</Text>
+      </Block>
+
+      <Block title="Display">
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <Badge label="Draft" dot />
+          <Badge label="Healthy" tone="success" icon="circle-check" />
+          <Badge label="Blocked" tone="destructive" icon="triangle-alert" />
+          <Kbd label="K" />
+        </View>
+        <Alert
+          tone="warning"
+          title="Deployment failed"
+          description="The build stopped at the signing step."
+          action={<Button label="Retry" size="sm" variant="primary" onPress={() => retries.set(retries() + 1)} />}
+        />
+        <Text testID="retries">Retries: {retries()}</Text>
+        <Empty
+          icon="inbox"
+          title="No projects"
+          description="Create a project to get started."
+          action={<Button label="New project" size="sm" variant="primary" />}
+        />
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <Avatar name="Ada Lovelace" size="lg" ring />
+          <AvatarGroup people={people} max={3} total={8} accessibilityLabel="Eight reviewers" />
+        </View>
+        <Separator label="Advanced" />
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <Skeleton width={180} height={12} />
+          <Spinner accessibilityLabel="Loading preview" />
+        </View>
+      </Block>
+
+      <Block title="Card">
+        <Card testID="card">
+          <CardHeader action={<Badge label="Live" tone="success" />}>
+            <CardTitle>Production</CardTitle>
+            <CardDescription>eu-west-1 · two instances</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Text style={{ fontSize: 12.5, lineHeight: 18, color: token("muted-foreground") }}>Rolling deploy, 12% of traffic on the new build.</Text>
+          </CardContent>
+          <CardFooter>
+            <Button label="Open" size="sm" />
+          </CardFooter>
+        </Card>
+      </Block>
+
+      <Block title="Table">
+        <Table accessibilityLabel="Projects" scrollable={false}>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Name</TableHead>
+              <TableHead flex={0.6}>Status</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            <TableRow onPress={() => selectedRow.set("Alpha")} selected={selectedRow() === "Alpha"} accessibilityLabel="Alpha row">
+              <TableCell>Alpha</TableCell>
+              <TableCell>Draft</TableCell>
+            </TableRow>
+            <TableRow onPress={() => selectedRow.set("Beta")} selected={selectedRow() === "Beta"} accessibilityLabel="Beta row">
+              <TableCell>Beta</TableCell>
+              <TableCell>Live</TableCell>
+            </TableRow>
+          </TableBody>
+        </Table>
+        <Text testID="row-value">Row: {selectedRow()}</Text>
+      </Block>
+    </View>
+  );
+}
+
+mount(Gallery);

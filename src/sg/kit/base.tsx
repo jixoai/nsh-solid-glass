@@ -1,0 +1,1588 @@
+// The Solid Glass kit: actions, display, forms and feedback.
+//
+// nsh/base is headless — it owns behaviour and exposes parts, and leaves every
+// colour, size and radius to the app. This module draws those parts once, from
+// the theme tokens, the materials and the motion tokens, so a consumer composes
+// a styled control instead of rebuilding one.
+//
+// Rules kept here, for every component:
+// - colours come from `token()` (no hex), surfaces from `../materials`;
+// - every radius is a superellipse through `corners()`; a radius nested in a
+//   pane goes through `concentric()`;
+// - every state change carries `motion()`; popups use `popupMotion()` with
+//   the native starting/ending styles;
+// - copy is technical and overridable: labels arrive as props, never from an
+//   i18n module.
+
+import { Scroll, signal, Text, token, View, type JSX, type TextStyle, type ViewStyle } from "nsh";
+import {
+  Avatar as BaseAvatar,
+  AvatarGroup as BaseAvatarGroup,
+  Button as BaseButton,
+  Combobox as BaseCombobox,
+  Input as BaseInput,
+  Link as BaseLink,
+  Select as BaseSelect,
+  Table as BaseTable,
+  TableBody as BaseTableBody,
+  TableCaption as BaseTableCaption,
+  TableCell as BaseTableCell,
+  TableFooter as BaseTableFooter,
+  TableHead as BaseTableHead,
+  TableHeader as BaseTableHeader,
+  TableRow as BaseTableRow,
+  Toggle as BaseToggle,
+  ToggleGroup as BaseToggleGroup,
+} from "nsh/base";
+import { GlassCheckbox, GlassNumberInput, GlassOtpInput, GlassProgress, GlassRadio, GlassRadioGroup, GlassSlider, GlassSwitch } from "../controls";
+import { Icon, type IconName } from "../Icon";
+import { badge, control, corners, field, hovered, pane, panel, popover, primary, R, selected } from "../materials";
+import { concentric, MOTION, motion, POPUP_EXIT, POPUP_START, popupMotion } from "../motion";
+
+// ---------------------------------------------------------------------------
+// Shared pieces
+// ---------------------------------------------------------------------------
+
+/** The three control sizes the kit's actions and fields scale through. */
+export type ControlSize = "sm" | "md" | "lg";
+
+/** A button's surface: ink, clear glass, an empty frame, a hover pane, or a tint of failure. */
+export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "destructive";
+
+/** The transition every interactive surface in the kit carries. */
+const interactive = () => motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow, opacity, transform");
+
+/** The keyboard ring: an outline, so it never replaces a surface's shadow. */
+const focusRing = (): ViewStyle => ({ outlineWidth: 2, outlineColor: token("focus-line"), outlineOffset: 1 });
+
+/** A faded surface while the control refuses input. */
+const disabledFade: ViewStyle = { opacity: 0.42 };
+
+/** The press of a small control: it sits down a hair and dims. */
+const pressDown = () => ({ opacity: 0.82, scale: 0.985, ...motion(MOTION.fast, MOTION.float, "opacity, transform") });
+
+const BUTTON_METRICS: Record<ControlSize, { height: number; paddingHorizontal: number; gap: number; fontSize: number; icon: number }> = {
+  sm: { height: 28, paddingHorizontal: 10, gap: 5, fontSize: 12.5, icon: 14 },
+  md: { height: 34, paddingHorizontal: 14, gap: 7, fontSize: 14, icon: 16 },
+  lg: { height: 40, paddingHorizontal: 18, gap: 8, fontSize: 15, icon: 18 },
+};
+
+const ICON_BUTTON_METRICS: Record<ControlSize, { box: number; icon: number }> = {
+  sm: { box: 26, icon: 14 },
+  md: { box: 32, icon: 16 },
+  lg: { box: 38, icon: 18 },
+};
+
+/** The surface of a button variant, before layout. */
+function buttonSurface(variant: ButtonVariant, isSelected: boolean): ViewStyle {
+  if (variant === "primary") {
+    if (isSelected) return { ...primary(), ...selected(), ...interactive() };
+    return { ...primary(), ...interactive() };
+  }
+  if (variant === "secondary") {
+    return isSelected ? { ...control(), ...selected(), ...interactive() } : { ...control(), ...interactive() };
+  }
+  if (variant === "outline") {
+    return {
+      backgroundColor: isSelected ? token("glass-state") : "transparent",
+      boxShadow: isSelected
+        ? `inset 0 1px 0 ${token("glass-state-rim")}, inset 0 0 0 1px ${token("glass-state-edge")}`
+        : `inset 0 1px 0 ${token("glass-control-rim")}, inset 0 0 0 1px ${token("border")}`,
+      ...corners(R.control),
+      ...interactive(),
+    };
+  }
+  if (variant === "destructive") {
+    return {
+      backgroundColor: isSelected ? token("glass-state") : `color-mix(in oklab, ${token("destructive")} 12%, transparent)`,
+      boxShadow: `inset 0 1px 0 color-mix(in oklab, ${token("destructive")} 26%, transparent), inset 0 0 0 1px color-mix(in oklab, ${token("destructive")} 18%, transparent)`,
+      ...corners(R.control),
+      ...interactive(),
+    };
+  }
+  return {
+    backgroundColor: isSelected ? token("glass-state") : "transparent",
+    boxShadow: isSelected ? `inset 0 0 0 1px ${token("glass-state-edge")}` : "inset 0 0 0 1px transparent",
+    ...corners(R.control),
+    ...interactive(),
+  };
+}
+
+/** The ink of a button variant, through a token. */
+function buttonInk(variant: ButtonVariant, isSelected: boolean): string {
+  if (variant === "primary" && !isSelected) return token("primary-foreground");
+  if (variant === "destructive" && !isSelected) return token("destructive");
+  return token("foreground");
+}
+
+// ---------------------------------------------------------------------------
+// Actions
+// ---------------------------------------------------------------------------
+
+export interface ButtonProps {
+  label?: string;
+  children?: JSX.Element;
+  icon?: IconName;
+  iconRight?: IconName;
+  variant?: ButtonVariant;
+  size?: ControlSize;
+  loading?: boolean;
+  disabled?: boolean;
+  selected?: boolean;
+  fullWidth?: boolean;
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
+  onPress?: () => void;
+  style?: ViewStyle;
+  testID?: string;
+}
+
+/**
+ * The theme's button: a pressed pane that asks for the press (primary), a
+ * small pane of clear glass (secondary), a frame (outline), a hover fill
+ * (ghost) or a tint of failure (destructive). Loading swaps the leading icon
+ * for a spinner and reports `busy` to screen readers.
+ */
+export function Button(props: ButtonProps) {
+  const variant = props.variant ?? "secondary";
+  const size = props.size ?? "md";
+  const metrics = BUTTON_METRICS[size];
+  const isSelected = () => Boolean(props.selected);
+  const ink = () => buttonInk(variant, isSelected());
+  const isBusy = () => Boolean(props.loading);
+  return (
+    <BaseButton
+      testID={props.testID}
+      disabled={props.disabled}
+      selected={props.selected}
+      busy={props.loading}
+      accessibilityLabel={props.accessibilityLabel ?? props.label}
+      accessibilityHint={props.accessibilityHint}
+      onPress={() => {
+        if (props.loading) return;
+        props.onPress?.();
+      }}
+      hoverStyle={variant === "primary" ? { opacity: 0.94 } : selected()}
+      activeStyle={pressDown()}
+      disabledStyle={disabledFade}
+      focusVisibleStyle={focusRing()}
+      style={[
+        buttonSurface(variant, isSelected()),
+        {
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: metrics.gap,
+          height: metrics.height,
+          paddingHorizontal: metrics.paddingHorizontal,
+          ...(props.fullWidth ? { width: "100%" } : {}),
+        },
+        props.style ?? {},
+      ]}
+    >
+      <If when={isBusy()}>
+        <Spinner size={size} tint={ink()} decorative />
+      </If>
+      <If when={!isBusy() && Boolean(props.icon)}>
+        <Icon name={props.icon ?? "check"} size={metrics.icon} tint={ink()} />
+      </If>
+      <If when={Boolean(props.label)}>
+        <Text style={{ fontSize: metrics.fontSize, fontWeight: "500", color: ink() }}>{props.label ?? ""}</Text>
+      </If>
+      {props.children}
+      <If when={Boolean(props.iconRight)}>
+        <Icon name={props.iconRight ?? "chevron-right"} size={metrics.icon} tint={ink()} />
+      </If>
+    </BaseButton>
+  );
+}
+
+export interface IconButtonProps {
+  icon: IconName;
+  accessibilityLabel: string;
+  variant?: ButtonVariant;
+  size?: ControlSize;
+  shape?: "square" | "circle";
+  loading?: boolean;
+  disabled?: boolean;
+  selected?: boolean;
+  onPress?: () => void;
+  style?: ViewStyle;
+  testID?: string;
+}
+
+/** An icon-only button: a square pane, or a circle for a compact action. */
+export function IconButton(props: IconButtonProps) {
+  const variant = props.variant ?? "ghost";
+  const size = props.size ?? "md";
+  const metrics = ICON_BUTTON_METRICS[size];
+  const shape = props.shape ?? "square";
+  const isSelected = () => Boolean(props.selected);
+  const ink = () => buttonInk(variant, isSelected());
+  const radius = shape === "circle" ? R.pill : R.control;
+  return (
+    <BaseButton
+      testID={props.testID}
+      disabled={props.disabled}
+      selected={props.selected}
+      busy={props.loading}
+      accessibilityLabel={props.accessibilityLabel}
+      onPress={() => {
+        if (props.loading) return;
+        props.onPress?.();
+      }}
+      hoverStyle={variant === "primary" ? { opacity: 0.94 } : selected()}
+      activeStyle={pressDown()}
+      disabledStyle={disabledFade}
+      focusVisibleStyle={focusRing()}
+      style={[
+        buttonSurface(variant, isSelected()),
+        {
+          width: metrics.box,
+          height: metrics.box,
+          alignItems: "center",
+          justifyContent: "center",
+          ...(shape === "circle" ? corners(radius) : corners(R.control)),
+        },
+        props.style ?? {},
+      ]}
+    >
+      <If when={Boolean(props.loading)}>
+        <Spinner size={size} tint={ink()} decorative />
+      </If>
+      <If when={!props.loading}>
+        <Icon name={props.icon} size={metrics.icon} tint={ink()} />
+      </If>
+    </BaseButton>
+  );
+}
+
+export type LinkTone = "default" | "muted" | "brand";
+
+export interface LinkProps {
+  href?: string;
+  label?: string;
+  children?: JSX.Element;
+  tone?: LinkTone;
+  disabled?: boolean;
+  current?: boolean;
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
+  onPress?: () => void;
+  style?: ViewStyle;
+  testID?: string;
+}
+
+/** A link wearing the theme's ink: underlined, tinted by role, quieter while disabled. */
+export function Link(props: LinkProps) {
+  const tone = props.tone ?? "default";
+  const ink = () =>
+    tone === "brand" ? token("brand") : tone === "muted" ? token("muted-foreground") : token("foreground");
+  return (
+    <BaseLink
+      testID={props.testID}
+      href={props.href}
+      disabled={props.disabled}
+      current={props.current}
+      accessibilityLabel={props.accessibilityLabel ?? props.label}
+      accessibilityHint={props.accessibilityHint}
+      onPress={props.onPress}
+      disabledStyle={disabledFade}
+      style={{ flexDirection: "row", alignItems: "center", ...(props.style ?? {}) }}
+    >
+      <Text
+        style={{ fontSize: 13.5, fontWeight: "500", color: ink(), textDecorationLine: "underline", textDecorationColor: ink(), ...motion(MOTION.fast, MOTION.ease, "opacity, color") }}
+        hoverStyle={{ opacity: 0.72 }}
+        activeStyle={{ opacity: 0.55 }}
+      >
+        {props.children ?? props.label ?? ""}
+      </Text>
+    </BaseLink>
+  );
+}
+
+export interface ToggleProps {
+  pressed: boolean;
+  onChange: (pressed: boolean) => void;
+  label?: string;
+  icon?: IconName;
+  accessibilityLabel?: string;
+  disabled?: boolean;
+  size?: ControlSize;
+  style?: ViewStyle;
+  children?: JSX.Element;
+  testID?: string;
+}
+
+/** One pressed button: the same glass pane while on, the hover pane under the pointer. */
+export function Toggle(props: ToggleProps) {
+  const metrics = BUTTON_METRICS[props.size ?? "md"];
+  return (
+    <BaseToggle
+      testID={props.testID}
+      pressed={props.pressed}
+      disabled={props.disabled}
+      accessibilityLabel={props.accessibilityLabel ?? props.label}
+      onChange={({ pressed }) => props.onChange(pressed)}
+      pressedStyle={selected()}
+      hoverStyle={hovered()}
+      disabledStyle={disabledFade}
+      focusVisibleStyle={focusRing()}
+      style={[
+        {
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: metrics.gap,
+          height: metrics.height,
+          paddingHorizontal: metrics.paddingHorizontal,
+          ...control(),
+          ...corners(R.control),
+          ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow, opacity"),
+        },
+        props.style ?? {},
+      ]}
+    >
+      <If when={Boolean(props.icon)}>
+        <Icon name={props.icon ?? "check"} size={metrics.icon} tint={props.pressed ? token("foreground") : token("muted-foreground")} />
+      </If>
+      <If when={Boolean(props.label)}>
+        <Text style={{ fontSize: metrics.fontSize, fontWeight: "500", color: token("foreground") }}>{props.label ?? ""}</Text>
+      </If>
+      {props.children}
+    </BaseToggle>
+  );
+}
+
+export interface ToggleOption {
+  value: string;
+  label: string;
+  icon?: IconName;
+  disabled?: boolean;
+  accessibilityLabel?: string;
+}
+
+export interface ToggleGroupProps {
+  options: ToggleOption[];
+  value: string | null;
+  onChange: (value: string) => void;
+  accessibilityLabel?: string;
+  axis?: "horizontal" | "vertical";
+  disabled?: boolean;
+  style?: ViewStyle;
+  testID?: string;
+}
+
+/**
+ * A single selected option among pressed buttons: the frame is a pane of clear
+ * glass with 3 pt of padding, and each option's radius is concentric with it.
+ */
+export function ToggleGroup(props: ToggleGroupProps) {
+  return (
+    <BaseToggleGroup
+      testID={props.testID}
+      accessibilityLabel={props.accessibilityLabel}
+      axis={props.axis}
+      disabled={props.disabled}
+      style={[
+        {
+          flexDirection: props.axis === "vertical" ? "column" : "row",
+          gap: 2,
+          padding: 3,
+          alignSelf: "flex-start",
+          ...control(),
+          ...corners(R.control),
+        },
+        props.style ?? {},
+      ]}
+    >
+      <Each of={props.options}>
+        {(option) => (
+          <BaseToggle
+            pressed={props.value === option().value}
+            disabled={option().disabled}
+            accessibilityLabel={option().accessibilityLabel ?? option().label}
+            onChange={() => props.onChange(option().value)}
+            pressedStyle={selected()}
+            hoverStyle={hovered()}
+            disabledStyle={disabledFade}
+            focusVisibleStyle={focusRing()}
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 6,
+              height: 26,
+              paddingHorizontal: 10,
+              ...corners(concentric(R.control, 3)),
+              ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow, opacity"),
+            }}
+          >
+            <If when={Boolean(option().icon)}>
+              <Icon name={option().icon ?? "check"} size={13} tint={token("muted-foreground")} />
+            </If>
+            <Text style={{ fontSize: 12.5, fontWeight: "500", color: token("foreground") }}>{option().label}</Text>
+          </BaseToggle>
+        )}
+      </Each>
+    </BaseToggleGroup>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Display
+// ---------------------------------------------------------------------------
+
+export type BadgeTone = "default" | "secondary" | "outline" | "destructive" | "success" | "warning";
+
+export interface BadgeProps {
+  label?: string;
+  children?: JSX.Element;
+  tone?: BadgeTone;
+  size?: "sm" | "md";
+  dot?: boolean;
+  icon?: IconName;
+  style?: ViewStyle;
+  testID?: string;
+}
+
+/** The tone's tint, through a token; only the failure, success and warning tones need one. */
+function badgeInk(tone: BadgeTone): string {
+  if (tone === "default") return token("primary-foreground");
+  if (tone === "destructive") return token("destructive");
+  if (tone === "success") return token("success");
+  if (tone === "warning") return token("status-interrupted");
+  if (tone === "outline") return token("foreground");
+  return token("secondary-foreground");
+}
+
+/** The surface of a tone: the material recipe, or a tint mixed from the token. */
+function badgeSurface(tone: BadgeTone, size: "sm" | "md"): ViewStyle {
+  const pad = size === "sm" ? { paddingHorizontal: 8, paddingVertical: 2 } : { paddingHorizontal: 9, paddingVertical: 2.5 };
+  const layout = { flexDirection: "row" as const, alignItems: "center" as const, gap: 4, ...corners(R.pill) };
+  if (tone === "success" || tone === "warning") {
+    const tint = tone === "success" ? token("success") : token("status-interrupted");
+    return {
+      ...layout,
+      ...pad,
+      backgroundColor: `color-mix(in oklab, ${tint} 13%, transparent)`,
+      boxShadow: `inset 0 1px 0 color-mix(in oklab, ${tint} 30%, transparent), inset 0 0 0 1px color-mix(in oklab, ${tint} 18%, transparent)`,
+      ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
+    };
+  }
+  const material = badge(tone === "outline" ? "outline" : tone === "destructive" ? "destructive" : tone === "default" ? "default" : "secondary");
+  return { ...material, ...layout, ...pad };
+}
+
+/** A small status word: ink, clear glass, an empty frame, or a tint of state. */
+export function Badge(props: BadgeProps) {
+  const tone = props.tone ?? "secondary";
+  const size = props.size ?? "md";
+  const ink = () => badgeInk(tone);
+  return (
+    <View testID={props.testID} style={[badgeSurface(tone, size), props.style ?? {}]}>
+      <If when={Boolean(props.dot)}>
+        <View style={{ width: 6, height: 6, ...corners(R.pill), backgroundColor: ink(), ...motion(MOTION.base, MOTION.ease, "backgroundColor") }} />
+      </If>
+      <If when={Boolean(props.icon)}>
+        <Icon name={props.icon ?? "check"} size={size === "sm" ? 11 : 12} tint={ink()} />
+      </If>
+      <If when={Boolean(props.label)}>
+        <Text style={{ fontSize: size === "sm" ? 10.5 : 11, fontWeight: "500", color: ink() }}>{props.label ?? ""}</Text>
+      </If>
+      {props.children}
+    </View>
+  );
+}
+
+export interface CardProps {
+  children?: JSX.Element;
+  selected?: boolean;
+  onPress?: () => void;
+  accessibilityLabel?: string;
+  style?: ViewStyle;
+  testID?: string;
+}
+
+/** A card: the heaviest pane below a popup, with its parts laid out by the app. */
+export function Card(props: CardProps) {
+  return (
+    <View
+      testID={props.testID}
+      onPress={props.onPress}
+      accessibilityLabel={props.accessibilityLabel}
+      activeStyle={props.onPress ? { opacity: 0.92 } : undefined}
+      focusVisibleStyle={props.onPress ? focusRing() : undefined}
+      style={[
+        pane(),
+        {
+          flexDirection: "column",
+          gap: 12,
+          paddingVertical: 16,
+          overflow: "hidden",
+          ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow, opacity"),
+          ...(props.selected ? selected() : {}),
+        },
+        props.style ?? {},
+      ]}
+    >
+      {props.children}
+    </View>
+  );
+}
+
+/** The head of a card: title, description, and an optional trailing action. */
+export function CardHeader(props: { children?: JSX.Element; action?: JSX.Element; style?: ViewStyle }) {
+  return (
+    <View style={[{ flexDirection: "row", alignItems: "flex-start", gap: 10, paddingHorizontal: 16 }, props.style ?? {}]}>
+      <View style={{ flex: 1, gap: 3 }}>{props.children}</View>
+      {props.action}
+    </View>
+  );
+}
+
+/** A card's title. */
+export function CardTitle(props: { children?: JSX.Element; style?: TextStyle }) {
+  return (
+    <Text style={[{ fontSize: 15, fontWeight: "600", color: token("card-foreground") }, props.style ?? {}]}>
+      {props.children}
+    </Text>
+  );
+}
+
+/** A card's one-line intent. */
+export function CardDescription(props: { children?: JSX.Element; style?: TextStyle }) {
+  return <Text style={[{ fontSize: 12.5, lineHeight: 18, color: token("muted-foreground") }, props.style ?? {}]}>{props.children}</Text>;
+}
+
+/** A card's body. */
+export function CardContent(props: { children?: JSX.Element; style?: ViewStyle }) {
+  return <View style={[{ flexDirection: "column", gap: 8, paddingHorizontal: 16 }, props.style ?? {}]}>{props.children}</View>;
+}
+
+/** A card's foot: the row of actions, right-aligned by default. */
+export function CardFooter(props: { children?: JSX.Element; justify?: "start" | "center" | "end"; style?: ViewStyle }) {
+  return (
+    <View
+      style={[
+        {
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: props.justify === "start" ? "flex-start" : props.justify === "center" ? "center" : "flex-end",
+          gap: 8,
+          paddingHorizontal: 16,
+        },
+        props.style ?? {},
+      ]}
+    >
+      {props.children}
+    </View>
+  );
+}
+
+export interface SeparatorProps {
+  orientation?: "horizontal" | "vertical";
+  label?: string;
+  style?: ViewStyle;
+}
+
+/** A hairline in the theme's border, optionally broken by a small label. */
+export function Separator(props: SeparatorProps) {
+  if ((props.orientation ?? "horizontal") === "vertical") {
+    return (
+      <View
+        style={[
+          { width: 1, alignSelf: "stretch", minHeight: 16, backgroundColor: token("border"), ...motion(MOTION.slow, MOTION.ease, "backgroundColor") },
+          props.style ?? {},
+        ]}
+      />
+    );
+  }
+  return (
+    <View style={[{ flexDirection: "row", alignItems: "center", gap: 10, width: "100%" }, props.style ?? {}]}>
+      <View style={{ flex: 1, height: 1, backgroundColor: token("border") }} />
+      <If when={Boolean(props.label)}>
+        <Text style={{ fontSize: 11, color: token("muted-foreground") }}>{props.label ?? ""}</Text>
+      </If>
+      <View style={{ flex: 1, height: 1, backgroundColor: token("border") }} />
+    </View>
+  );
+}
+
+/** A key hint: a small pane of clear glass with the key's name. */
+export function Kbd(props: { label: string; style?: ViewStyle }) {
+  return (
+    <View
+      style={[
+        { ...control(), ...corners(5), paddingHorizontal: 6, paddingVertical: 2, flexDirection: "row", alignItems: "center" },
+        props.style ?? {},
+      ]}
+    >
+      <Text style={{ fontSize: 11, fontWeight: "500", color: token("muted-foreground") }}>{props.label}</Text>
+    </View>
+  );
+}
+
+export type AvatarSize = "sm" | "md" | "lg" | "xl";
+
+const AVATAR_SIZE: Record<AvatarSize, number> = { sm: 24, md: 32, lg: 40, xl: 52 };
+
+/** The fallback part: the initials, sized to the avatar. Built inside the JSX
+ * expression so a theme switch re-reads its tokens. */
+function avatarFallback(box: number): TextStyle {
+  return {
+    width: box,
+    height: box,
+    alignItems: "center",
+    justifyContent: "center",
+    ...corners(box / 2),
+    backgroundColor: token("glass-control"),
+    color: token("foreground"),
+    fontSize: Math.round(box * 0.36),
+    fontWeight: "600",
+  };
+}
+
+export interface AvatarProps {
+  name?: string;
+  src?: string;
+  size?: AvatarSize;
+  ring?: boolean;
+  accessibilityLabel?: string;
+  fallback?: JSX.Element;
+  children?: JSX.Element;
+  style?: ViewStyle;
+  testID?: string;
+}
+
+/** A person: the picture, or the initials nsh/base derives from the name. */
+export function Avatar(props: AvatarProps) {
+  const box = AVATAR_SIZE[props.size ?? "md"];
+  return (
+    <BaseAvatar
+      testID={props.testID}
+      name={props.name}
+      src={props.src}
+      accessibilityLabel={props.accessibilityLabel ?? props.name}
+      fallback={props.fallback}
+      style={[
+        {
+          width: box,
+          height: box,
+          overflow: "hidden",
+          ...corners(box / 2),
+          boxShadow: props.ring
+            ? `0 0 0 2px ${token("card")}, inset 0 0 0 1px ${token("field-edge")}`
+            : `inset 0 0 0 1px ${token("field-edge")}`,
+          backgroundColor: token("glass-control"),
+          ...motion(MOTION.slow, MOTION.ease, "boxShadow, backgroundColor"),
+        },
+        props.style ?? {},
+      ]}
+      fallbackStyle={avatarFallback(box)}
+    >
+      {props.children}
+    </BaseAvatar>
+  );
+}
+
+export interface AvatarPerson {
+  name?: string;
+  src?: string;
+  accessibilityLabel?: string;
+}
+
+export interface AvatarGroupProps {
+  people: AvatarPerson[];
+  max?: number;
+  total?: number;
+  size?: AvatarSize;
+  ring?: boolean;
+  overlap?: number;
+  accessibilityLabel?: string;
+  overflowLabel?: string;
+  style?: ViewStyle;
+  testID?: string;
+}
+
+/**
+ * A row of faces: the first `max` show, the rest become one count. The count
+ * is an avatar-shaped pane, so the row keeps one silhouette.
+ */
+export function AvatarGroup(props: AvatarGroupProps) {
+  const size = props.size ?? "md";
+  const box = AVATAR_SIZE[size];
+  const max = props.max ?? 3;
+  const total = props.total ?? props.people.length;
+  const shown = Math.min(props.people.length, max);
+  const rest = Math.max(0, total - shown);
+  const overlap = props.overlap ?? Math.round(box * 0.3);
+  return (
+    <BaseAvatarGroup
+      testID={props.testID}
+      limit={max}
+      total={total}
+      accessibilityLabel={props.accessibilityLabel}
+      overflowAccessibilityLabel={props.overflowLabel ?? `${rest} more`}
+      overflowStyle={{
+        width: box,
+        height: box,
+        marginLeft: -overlap,
+        alignItems: "center",
+        justifyContent: "center",
+        ...corners(box / 2),
+        backgroundColor: token("glass-control"),
+        boxShadow: `0 0 0 2px ${token("card")}, inset 0 0 0 1px ${token("field-edge")}`,
+      }}
+      overflow={<Text style={{ fontSize: Math.round(box * 0.32), fontWeight: "600", color: token("muted-foreground") }}>{`+${rest}`}</Text>}
+      style={[{ flexDirection: "row", alignItems: "center" }, props.style ?? {}]}
+    >
+      <Each of={props.people}>
+        {(person, index) => (
+          <View style={{ marginLeft: index() === 0 ? 0 : -overlap }}>
+            <Avatar name={person().name} src={person().src} size={size} ring={props.ring} accessibilityLabel={person().accessibilityLabel ?? person().name} />
+          </View>
+        )}
+      </Each>
+    </BaseAvatarGroup>
+  );
+}
+
+export interface SkeletonProps {
+  width?: ViewStyle["width"];
+  height?: ViewStyle["height"];
+  radius?: number;
+  style?: ViewStyle;
+  testID?: string;
+}
+
+/** A placeholder in the shape of what is loading: a quiet pane that pulses. */
+export function Skeleton(props: SkeletonProps) {
+  return (
+    <View
+      testID={props.testID}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[
+        {
+          width: props.width ?? "100%",
+          height: props.height ?? 12,
+          ...corners(props.radius ?? 6),
+          backgroundColor: token("hover-faint"),
+          boxShadow: `inset 0 1px 0 ${token("glass-rim")}`,
+          animationName: "pulse",
+          animationDuration: MOTION.page * 5,
+          animationTimingFunction: MOTION.easeInOut,
+          animationIterationCount: "infinite",
+        },
+        props.style ?? {},
+      ]}
+    />
+  );
+}
+
+export interface SpinnerProps {
+  size?: ControlSize;
+  tint?: string;
+  accessibilityLabel?: string;
+  /** A spinner that only repeats what its host already says (a busy button). */
+  decorative?: boolean;
+  style?: ViewStyle;
+  testID?: string;
+}
+
+/** A native spinner: a ring with one lit quadrant, turned by the runtime. */
+export function Spinner(props: SpinnerProps) {
+  const box = props.size === "sm" ? 13 : props.size === "lg" ? 22 : 17;
+  return (
+    <View
+      testID={props.testID}
+      accessible={!props.decorative}
+      accessibilityElementsHidden={props.decorative}
+      role={props.decorative ? undefined : "progressbar"}
+      accessibilityLabel={props.decorative ? undefined : props.accessibilityLabel ?? "Loading"}
+      style={[
+        {
+          width: box,
+          height: box,
+          ...corners(box / 2),
+          borderWidth: 2,
+          borderColor: token("border"),
+          borderTopColor: props.tint ?? token("muted-foreground"),
+          animationName: "spin",
+          animationDuration: MOTION.slow * 3,
+          animationTimingFunction: MOTION.easeInOut,
+          animationIterationCount: "infinite",
+        },
+        props.style ?? {},
+      ]}
+    />
+  );
+}
+
+export type AlertTone = "default" | "info" | "success" | "warning" | "destructive";
+
+export interface AlertProps {
+  tone?: AlertTone;
+  title: string;
+  description?: string;
+  icon?: IconName;
+  action?: JSX.Element;
+  children?: JSX.Element;
+  accessibilityLabel?: string;
+  style?: ViewStyle;
+  testID?: string;
+}
+
+/** The tint, icon and surface of an alert tone. */
+function alertTone(tone: AlertTone): { tint: string; icon: IconName } {
+  if (tone === "success") return { tint: token("success"), icon: "circle-check" };
+  if (tone === "warning") return { tint: token("status-interrupted"), icon: "triangle-alert" };
+  if (tone === "destructive") return { tint: token("destructive"), icon: "triangle-alert" };
+  if (tone === "info") return { tint: token("brand"), icon: "info" };
+  return { tint: token("muted-foreground"), icon: "info" };
+}
+
+/**
+ * A message on a pane of glass with a tinted edge: what happened, why, and what
+ * can be done about it. Screen readers hear the role of an alert.
+ */
+export function Alert(props: AlertProps) {
+  const tone = props.tone ?? "default";
+  const look = () => alertTone(tone);
+  return (
+    <View
+      testID={props.testID}
+      role="alert"
+      accessibilityLabel={props.accessibilityLabel}
+      style={[
+        pane(),
+        {
+          flexDirection: "row",
+          alignItems: "flex-start",
+          gap: 10,
+          paddingHorizontal: 14,
+          paddingVertical: 12,
+          boxShadow: `inset 0 1px 0 ${token("glass-rim")}, 0 0 0 1px color-mix(in oklab, ${look().tint} 24%, ${token("glass-edge")}), 0 1px 2px ${token("glass-contact")}`,
+          ...motion(MOTION.slow, MOTION.ease, "boxShadow, backgroundColor"),
+        },
+        props.style ?? {},
+      ]}
+    >
+      <View
+        style={{
+          width: 22,
+          height: 22,
+          alignItems: "center",
+          justifyContent: "center",
+          ...corners(7),
+          backgroundColor: `color-mix(in oklab, ${look().tint} 14%, transparent)`,
+          boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${look().tint} 22%, transparent)`,
+          ...motion(MOTION.slow, MOTION.ease, "backgroundColor, boxShadow"),
+        }}
+      >
+        <Icon name={props.icon ?? look().icon} size={14} tint={look().tint} />
+      </View>
+      <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
+        <Text style={{ fontSize: 13.5, fontWeight: "600", color: token("foreground") }}>{props.title}</Text>
+        <If when={Boolean(props.description)}>
+          <Text style={{ fontSize: 12.5, lineHeight: 18, color: token("muted-foreground") }}>{props.description ?? ""}</Text>
+        </If>
+        {props.children}
+        <If when={Boolean(props.action)}>
+          <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>{props.action}</View>
+        </If>
+      </View>
+    </View>
+  );
+}
+
+export interface EmptyProps {
+  icon?: IconName;
+  title: string;
+  description?: string;
+  action?: JSX.Element;
+  children?: JSX.Element;
+  style?: ViewStyle;
+  testID?: string;
+}
+
+/** The empty state of a list or a page: a quiet mark, what is missing, and the way out. */
+export function Empty(props: EmptyProps) {
+  return (
+    <View
+      testID={props.testID}
+      style={[
+        { flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 9, paddingHorizontal: 24, paddingVertical: 36 },
+        props.style ?? {},
+      ]}
+    >
+      <View
+        style={{
+          width: 44,
+          height: 44,
+          alignItems: "center",
+          justifyContent: "center",
+          ...control(),
+          ...corners(22),
+        }}
+      >
+        <Icon name={props.icon ?? "inbox"} size={20} tint={token("muted-foreground")} />
+      </View>
+      <Text style={{ fontSize: 15, fontWeight: "600", color: token("foreground"), textAlign: "center" }}>{props.title}</Text>
+      <If when={Boolean(props.description)}>
+        <Text style={{ maxWidth: 320, fontSize: 12.5, lineHeight: 18, color: token("muted-foreground"), textAlign: "center" }}>{props.description ?? ""}</Text>
+      </If>
+      {props.children}
+      <If when={Boolean(props.action)}>
+        <View style={{ flexDirection: "row", gap: 8, marginTop: 6 }}>{props.action}</View>
+      </If>
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Table
+// ---------------------------------------------------------------------------
+
+export interface TableProps {
+  children?: JSX.Element;
+  accessibilityLabel?: string;
+  scrollable?: boolean;
+  minWidth?: number;
+  style?: ViewStyle;
+  testID?: string;
+}
+
+/** A table on a glass panel; `scrollable` wraps it in a horizontal scroll for narrow widths. */
+export function Table(props: TableProps) {
+  const table = (
+    <BaseTable
+      testID={props.testID}
+      accessibilityLabel={props.accessibilityLabel}
+      style={[{ ...panel(), width: "100%", overflow: "hidden" }, props.style ?? {}]}
+    >
+      {props.children}
+    </BaseTable>
+  );
+  if (!props.scrollable) return table;
+  return (
+    <Scroll horizontal style={{ width: "100%" }} contentStyle={{ minWidth: props.minWidth ?? 560 }}>
+      {table}
+    </Scroll>
+  );
+}
+
+/** The head group of a table. */
+export function TableHeader(props: { children?: JSX.Element; style?: ViewStyle }) {
+  return (
+    <BaseTableHeader
+      style={[
+        { backgroundColor: token("hover-faint"), borderBottomWidth: 1, borderBottomColor: token("border"), ...motion(MOTION.slow, MOTION.ease, "backgroundColor") },
+        props.style ?? {},
+      ]}
+    >
+      {props.children}
+    </BaseTableHeader>
+  );
+}
+
+/** The body group of a table. */
+export function TableBody(props: { children?: JSX.Element; style?: ViewStyle }) {
+  return <BaseTableBody style={props.style}>{props.children}</BaseTableBody>;
+}
+
+/** The foot group of a table. */
+export function TableFooter(props: { children?: JSX.Element; style?: ViewStyle }) {
+  return <BaseTableFooter style={[{ borderTopWidth: 1, borderTopColor: token("border") }, props.style ?? {}]}>{props.children}</BaseTableFooter>;
+}
+
+export interface TableRowProps {
+  children?: JSX.Element;
+  selected?: boolean;
+  onPress?: () => void;
+  accessibilityLabel?: string;
+  style?: ViewStyle;
+  testID?: string;
+}
+
+/**
+ * A row: cells side by side. The row keeps its border and selected pane; a
+ * pressable view inside it carries the pointer states, so the row's cells stay
+ * the table's own.
+ */
+export function TableRow(props: TableRowProps) {
+  return (
+    <BaseTableRow
+      testID={props.testID}
+      style={[
+        {
+          flexDirection: "row",
+          alignItems: "stretch",
+          borderBottomWidth: 1,
+          borderBottomColor: token("border"),
+          ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
+        },
+        props.style ?? {},
+      ]}
+    >
+      <View
+        accessible={Boolean(props.accessibilityLabel) || Boolean(props.onPress)}
+        accessibilityLabel={props.accessibilityLabel}
+        accessibilityState={props.selected ? { selected: true } : undefined}
+        onPress={props.onPress}
+        hoverStyle={props.onPress ? hovered() : undefined}
+        activeStyle={props.onPress ? pressDown() : undefined}
+        selectedStyle={selected()}
+        style={{
+          flex: 1,
+          flexDirection: "row",
+          alignItems: "stretch",
+          ...motion(MOTION.base, MOTION.ease, "backgroundColor, opacity, transform"),
+        }}
+      >
+        {props.children}
+      </View>
+    </BaseTableRow>
+  );
+}
+
+export interface TableHeadProps {
+  children?: JSX.Element;
+  flex?: number;
+  width?: ViewStyle["width"];
+  align?: "start" | "end" | "center";
+  style?: ViewStyle;
+  testID?: string;
+}
+
+/** A column's heading cell. */
+export function TableHead(props: TableHeadProps) {
+  return (
+    <BaseTableHead
+      testID={props.testID}
+      style={[
+        {
+          ...(props.width === undefined ? { flex: props.flex ?? 1 } : { width: props.width }),
+          minWidth: 0,
+          paddingHorizontal: 12,
+          paddingVertical: 8,
+          justifyContent: "center",
+          alignItems: props.align === "end" ? "flex-end" : props.align === "center" ? "center" : "flex-start",
+        },
+        props.style ?? {},
+      ]}
+    >
+      <If when={typeof props.children === "string"}>
+        <Text style={{ fontSize: 11, fontWeight: "600", color: token("muted-foreground") }}>{props.children as string}</Text>
+      </If>
+      <If when={typeof props.children !== "string"}>{props.children}</If>
+    </BaseTableHead>
+  );
+}
+
+export interface TableCellProps {
+  children?: JSX.Element;
+  flex?: number;
+  width?: ViewStyle["width"];
+  align?: "start" | "end" | "center";
+  style?: ViewStyle;
+  testID?: string;
+}
+
+/** A data cell. */
+export function TableCell(props: TableCellProps) {
+  return (
+    <BaseTableCell
+      testID={props.testID}
+      style={[
+        {
+          ...(props.width === undefined ? { flex: props.flex ?? 1 } : { width: props.width }),
+          minWidth: 0,
+          paddingHorizontal: 12,
+          paddingVertical: 9,
+          justifyContent: "center",
+          alignItems: props.align === "end" ? "flex-end" : props.align === "center" ? "center" : "flex-start",
+        },
+        props.style ?? {},
+      ]}
+    >
+      <If when={typeof props.children === "string"}>
+        <Text style={{ fontSize: 13, color: token("foreground") }}>{props.children as string}</Text>
+      </If>
+      <If when={typeof props.children !== "string"}>{props.children}</If>
+    </BaseTableCell>
+  );
+}
+
+/** A table's caption, above the rows. */
+export function TableCaption(props: { children?: JSX.Element; style?: ViewStyle }) {
+  return (
+    <BaseTableCaption style={[{ paddingHorizontal: 12, paddingVertical: 8 }, props.style ?? {}]}>
+      <If when={typeof props.children === "string"}>
+        <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{props.children as string}</Text>
+      </If>
+      <If when={typeof props.children !== "string"}>{props.children}</If>
+    </BaseTableCaption>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Forms
+// ---------------------------------------------------------------------------
+
+export interface LabelProps {
+  text?: string;
+  children?: JSX.Element;
+  required?: boolean;
+  disabled?: boolean;
+  error?: boolean;
+  style?: ViewStyle;
+}
+
+/** A field's name, with the marks that change its meaning. */
+export function Label(props: LabelProps) {
+  const ink = () => (props.error ? token("destructive") : props.disabled ? token("muted-foreground") : token("foreground"));
+  return (
+    <View style={[{ flexDirection: "row", alignItems: "center", gap: 3 }, props.style ?? {}]}>
+      <Text style={{ fontSize: 12.5, fontWeight: "500", color: ink(), ...motion(MOTION.base, MOTION.ease, "color") }}>
+        {props.children ?? props.text ?? ""}
+      </Text>
+      <If when={Boolean(props.required)}>
+        <Text style={{ fontSize: 12.5, color: token("destructive") }}>*</Text>
+      </If>
+    </View>
+  );
+}
+
+export interface FormFieldProps {
+  label?: string;
+  required?: boolean;
+  hint?: string;
+  error?: string;
+  disabled?: boolean;
+  children?: JSX.Element;
+  style?: ViewStyle;
+  testID?: string;
+}
+
+/** label + control + hint or error: the row every form field is built from. */
+export function FormField(props: FormFieldProps) {
+  return (
+    <View testID={props.testID} style={[{ flexDirection: "column", gap: 6 }, props.style ?? {}]}>
+      <If when={Boolean(props.label)}>
+        <Label text={props.label ?? ""} required={props.required} disabled={props.disabled} error={Boolean(props.error)} />
+      </If>
+      {props.children}
+      <If when={Boolean(props.error)}>
+        <View accessibilityLiveRegion="polite" style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+          <Icon name="triangle-alert" size={12} tint={token("destructive")} />
+          <Text style={{ flex: 1, fontSize: 11.5, lineHeight: 16, color: token("destructive") }}>{props.error ?? ""}</Text>
+        </View>
+      </If>
+      <If when={!props.error && Boolean(props.hint)}>
+        <Text style={{ fontSize: 11.5, lineHeight: 16, color: token("muted-foreground") }}>{props.hint ?? ""}</Text>
+      </If>
+    </View>
+  );
+}
+
+export interface InputProps {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  icon?: IconName;
+  trailing?: JSX.Element;
+  error?: string;
+  disabled?: boolean;
+  size?: "sm" | "md";
+  masked?: boolean;
+  maxLength?: number;
+  accessibilityLabel?: string;
+  onSubmit?: (text: string) => void;
+  testID?: string;
+  style?: ViewStyle;
+}
+
+/** A single-line field: the glass frame, an optional leading mark, the input and a trailing slot. */
+export function Input(props: InputProps) {
+  const height = props.size === "sm" ? 30 : 36;
+  const font = props.size === "sm" ? 13 : 14;
+  const edge = () =>
+    props.error
+      ? { boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("destructive")}, 0 1px 2px ${token("glass-contact")}` }
+      : { boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("focus-line")}, 0 1px 2px ${token("glass-contact")}` };
+  return (
+    <View
+      style={[
+        field(),
+        {
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 8,
+          height,
+          paddingHorizontal: 11,
+          opacity: props.disabled ? 0.55 : 1,
+          ...motion(MOTION.base, MOTION.ease, "boxShadow, opacity, backgroundColor"),
+        },
+        props.style ?? {},
+      ]}
+      focusWithinStyle={edge()}
+    >
+      <If when={Boolean(props.icon)}>
+        <Icon name={props.icon ?? "search"} size={15} tint={token("muted-foreground")} />
+      </If>
+      <BaseInput
+        testID={props.testID}
+        value={props.value}
+        onChange={({ value }) => props.onChange(value)}
+        onSubmit={({ text }) => props.onSubmit?.(text)}
+        placeholder={props.placeholder}
+        disabled={props.disabled}
+        masked={props.masked}
+        maxLength={props.maxLength}
+        accessibilityLabel={props.accessibilityLabel}
+        accessibilityState={props.error ? { invalid: true } : undefined}
+        style={{
+          flex: 1,
+          height: height - 2,
+          fontSize: font,
+          color: token("foreground"),
+          placeholderColor: token("muted-foreground"),
+          caretColor: token("brand"),
+          selectionColor: token("brand-muted"),
+        }}
+      />
+      {props.trailing}
+    </View>
+  );
+}
+
+export interface TextareaProps {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  rows?: number;
+  height?: number;
+  autoGrow?: boolean;
+  maxHeight?: number;
+  error?: string;
+  disabled?: boolean;
+  maxLength?: number;
+  accessibilityLabel?: string;
+  testID?: string;
+  style?: ViewStyle;
+}
+
+/**
+ * A multiline field. nsh/base's `Input` owns multiline text natively
+ * (`multiline` and `onContentSizeChange`), so this is that input in the glass
+ * field frame — no editor, no fake text view.
+ */
+export function Textarea(props: TextareaProps) {
+  const line = 20;
+  const grow = signal(props.height ?? (props.rows ?? 4) * line + 16);
+  const height = () => (props.autoGrow ? grow() : props.height ?? (props.rows ?? 4) * line + 16);
+  const edge = () =>
+    props.error
+      ? { boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("destructive")}, 0 1px 2px ${token("glass-contact")}` }
+      : { boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("focus-line")}, 0 1px 2px ${token("glass-contact")}` };
+  return (
+    <View
+      style={[
+        field(),
+        {
+          height: height(),
+          maxHeight: props.maxHeight ?? (props.autoGrow ? 320 : undefined),
+          paddingHorizontal: 11,
+          paddingVertical: 9,
+          opacity: props.disabled ? 0.55 : 1,
+          ...motion(MOTION.base, MOTION.ease, "boxShadow, opacity, backgroundColor"),
+        },
+        props.style ?? {},
+      ]}
+      focusWithinStyle={edge()}
+    >
+      <BaseInput
+        testID={props.testID}
+        multiline
+        value={props.value}
+        onChange={({ value }) => props.onChange(value)}
+        onContentSizeChange={({ size }) => {
+          if (props.autoGrow) grow.set(Math.max(line + 18, Math.min(props.maxHeight ?? 320, size.height + 18)));
+        }}
+        placeholder={props.placeholder}
+        disabled={props.disabled}
+        maxLength={props.maxLength}
+        accessibilityLabel={props.accessibilityLabel}
+        accessibilityState={props.error ? { invalid: true } : undefined}
+        style={{
+          flex: 1,
+          minHeight: 0,
+          fontSize: 13.5,
+          lineHeight: line,
+          textAlignVertical: "top",
+          color: token("foreground"),
+          placeholderColor: token("muted-foreground"),
+          caretColor: token("brand"),
+          selectionColor: token("brand-muted"),
+        }}
+      />
+    </View>
+  );
+}
+
+export interface SelectItem {
+  value: string;
+  title: string;
+  detail?: string;
+  icon?: IconName;
+  disabled?: boolean;
+}
+
+export interface SelectProps {
+  items: SelectItem[];
+  value: string | null;
+  onChange: (value: string | null) => void;
+  placeholder?: string;
+  accessibilityLabel: string;
+  error?: string;
+  disabled?: boolean;
+  size?: "sm" | "md";
+  width?: number;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  testID?: string;
+  style?: ViewStyle;
+}
+
+/** One row of a Select or Combobox list: a mark, the title, its detail and the chosen tick. */
+const optionClass = "group rounded-[8px] border border-transparent active:opacity-70 hover:bg-hover focus:bg-hover selected:bg-glass-state corner-squircle";
+
+function OptionRow(props: { title: string; detail?: string; icon?: IconName }) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 9, paddingVertical: 7 }}>
+      <If when={Boolean(props.icon)}>
+        <Icon name={props.icon ?? "info"} size={15} tint={token("muted-foreground")} />
+      </If>
+      <View style={{ flex: 1, gap: 1, minWidth: 0 }}>
+        <Text style={{ fontSize: 13, color: token("foreground") }}>{props.title}</Text>
+        <If when={Boolean(props.detail)}>
+          <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{props.detail ?? ""}</Text>
+        </If>
+      </View>
+      <View class="opacity-0 group-selected:opacity-100">
+        <Icon name="check" size={14} tint={token("foreground")} />
+      </View>
+    </View>
+  );
+}
+
+/** The glass field a Select's trigger wears, lit on its edge while open. */
+function triggerSurface(open: boolean, error: boolean): ViewStyle {
+  const edge = error ? token("destructive") : open ? token("focus-line") : token("field-edge");
+  return {
+    ...field(),
+    boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${edge}, 0 1px 2px ${token("glass-contact")}`,
+    ...motion(MOTION.base, MOTION.ease, "boxShadow, backgroundColor"),
+  };
+}
+
+/** One value from a list, on a glass trigger with a glass popup. */
+export function Select(props: SelectProps) {
+  const internalOpen = signal(false);
+  const open = () => props.open ?? internalOpen();
+  const height = props.size === "sm" ? 30 : 36;
+  const font = props.size === "sm" ? 13 : 14;
+  const chosen = () => props.items.find((item) => item.value === props.value);
+  const trigger = (
+    <View
+      testID={props.testID}
+      hoverStyle={hovered()}
+      style={[
+        triggerSurface(open(), Boolean(props.error)),
+        {
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 7,
+          height,
+          paddingHorizontal: 11,
+          minWidth: 150,
+          width: props.width ?? "100%",
+          opacity: props.disabled ? 0.55 : 1,
+        },
+      ]}
+    >
+      <If when={Boolean(chosen()?.icon)}>
+        <Icon name={chosen()?.icon ?? "info"} size={15} tint={token("muted-foreground")} />
+      </If>
+      <Text
+        style={{
+          flex: 1,
+          numberOfLines: 1,
+          fontSize: font,
+          color: chosen() ? token("foreground") : token("muted-foreground"),
+        }}
+      >
+        {chosen()?.title ?? props.placeholder ?? "Select"}
+      </Text>
+      <View style={{ rotate: open() ? 180 : 0, ...motion(MOTION.base, MOTION.float, "transform") }}>
+        <Icon name="arrow-down" size={14} tint={token("muted-foreground")} />
+      </View>
+    </View>
+  );
+  return (
+    <BaseSelect
+      items={props.items.map(({ value, title, disabled }) => ({ value, title, disabled }))}
+      value={props.value}
+      disabled={props.disabled}
+      accessibilityLabel={props.accessibilityLabel}
+      open={props.open}
+      onOpenChange={({ open: next }) => {
+        internalOpen.set(next);
+        props.onOpenChange?.(next);
+      }}
+      onChange={({ value }) => props.onChange(value)}
+      placement="bottom"
+      align="start"
+      offset={6}
+      trigger={trigger}
+      popupStyle={{ ...popover(), padding: 5, minWidth: 220, ...popupMotion() }}
+      popupStartingStyle={POPUP_START}
+      popupEndingStyle={POPUP_EXIT}
+      itemClass={optionClass}
+      renderItem={(entry) => {
+        const item = props.items.find((candidate) => candidate.value === entry.value);
+        return <OptionRow title={entry.title} detail={item?.detail} icon={item?.icon} />;
+      }}
+      empty={<Text style={{ padding: 10, fontSize: 12.5, color: token("muted-foreground") }}>No matches</Text>}
+      style={[{ alignSelf: "flex-start", width: props.width ?? "100%" }, props.style ?? {}]}
+    />
+  );
+}
+
+export interface ComboboxProps {
+  items: SelectItem[];
+  value: string[];
+  onChange: (value: string[]) => void;
+  placeholder?: string;
+  accessibilityLabel: string;
+  multiple?: boolean;
+  cleanable?: boolean;
+  error?: string;
+  disabled?: boolean;
+  size?: "sm" | "md";
+  width?: number;
+  emptyLabel?: string;
+  testID?: string;
+  inputTestID?: string;
+  style?: ViewStyle;
+}
+
+/** One or several values from a searchable list: the input is the field, the list a glass popup. */
+export function Combobox(props: ComboboxProps) {
+  const height = props.size === "sm" ? 30 : 36;
+  const font = props.size === "sm" ? 13 : 14;
+  const edge = () =>
+    props.error
+      ? { boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("destructive")}, 0 1px 2px ${token("glass-contact")}` }
+      : { boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("focus-line")}, 0 1px 2px ${token("glass-contact")}` };
+  const chosen = (value: string) => props.items.find((item) => item.value === value);
+  return (
+    <BaseCombobox
+      testID={props.testID}
+      inputTestID={props.inputTestID}
+      items={props.items.map(({ value, title, disabled }) => ({ value, title, disabled }))}
+      value={props.value}
+      multiple={props.multiple}
+      cleanable={props.cleanable}
+      placeholder={props.placeholder}
+      disabled={props.disabled}
+      accessibilityLabel={props.accessibilityLabel}
+      onChange={({ value }) => props.onChange(value)}
+      placement="bottom"
+      align="start"
+      offset={6}
+      style={[
+        field(),
+        {
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 5,
+          height,
+          paddingHorizontal: 9,
+          width: props.width ?? "100%",
+          opacity: props.disabled ? 0.55 : 1,
+          ...motion(MOTION.base, MOTION.ease, "boxShadow, opacity, backgroundColor"),
+        },
+        props.style ?? {},
+      ]}
+      focusWithinStyle={edge()}
+      inputStyle={{
+        flex: 1,
+        minWidth: 0,
+        height: height - 2,
+        fontSize: font,
+        color: token("foreground"),
+        placeholderColor: token("muted-foreground"),
+        caretColor: token("brand"),
+        selectionColor: token("brand-muted"),
+      }}
+      triggerButton={
+        <View style={{ width: 24, height: 24, alignItems: "center", justifyContent: "center", ...corners(concentric(R.control, 4)), ...control() }}>
+          <Icon name="arrow-down" size={13} tint={token("muted-foreground")} />
+        </View>
+      }
+      clearButton={
+        <View style={{ width: 22, height: 22, alignItems: "center", justifyContent: "center", ...corners(concentric(R.control, 4)) }}>
+          <Icon name="x" size={12} tint={token("muted-foreground")} />
+        </View>
+      }
+      clearButtonAccessibilityLabel="Clear"
+      prefix={
+        <If when={props.multiple && props.value.length > 0}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+            <Each of={props.value}>
+              {(value) => (
+                <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 6, paddingVertical: 1.5, ...corners(R.pill), backgroundColor: token("glass-state"), boxShadow: `inset 0 0 0 1px ${token("glass-state-edge")}` }}>
+                  <Text style={{ fontSize: 10.5, fontWeight: "500", color: token("foreground") }}>{chosen(value())?.title ?? value()}</Text>
+                </View>
+              )}
+            </Each>
+          </View>
+        </If>
+      }
+      popupStyle={{ ...popover(), padding: 5, minWidth: 240, ...popupMotion() }}
+      popupStartingStyle={POPUP_START}
+      popupEndingStyle={POPUP_EXIT}
+      itemClass={optionClass}
+      listStyle={{ gap: 1 }}
+      renderItem={(entry) => {
+        const item = props.items.find((candidate) => candidate.value === entry.value);
+        return <OptionRow title={entry.title} detail={item?.detail} icon={item?.icon} />;
+      }}
+      empty={<Text style={{ padding: 10, fontSize: 12.5, color: token("muted-foreground") }}>{props.emptyLabel ?? "No matches"}</Text>}
+    />
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Normalized selection controls, under their clean names
+// ---------------------------------------------------------------------------
+
+/** The switch row, aliased under its plain name. */
+export const Switch = GlassSwitch;
+/** The checkbox row, aliased under its plain name. */
+export const Checkbox = GlassCheckbox;
+/** The radio row, aliased under its plain name. */
+export const Radio = GlassRadio;
+/** The radio set, aliased under its plain name. */
+export const RadioGroup = GlassRadioGroup;
+/** The stepper, aliased under its plain name. */
+export const NumberInput = GlassNumberInput;
+/** The one-time-code field, aliased under its plain name. */
+export const OtpInput = GlassOtpInput;
+/** The slider, aliased under its plain name. */
+export const Slider = GlassSlider;
+/** The progress track, aliased under its plain name. */
+export const Progress = GlassProgress;
