@@ -16,6 +16,9 @@ pages:
   controls:
     title: Controls
     detail: Button, link, toggle, switch, checkbox, radio, slider, progress, number, OTP
+  kit:
+    title: Component Kit
+    detail: "The Solid Glass kit: actions, forms, display, navigation, overlays and motion"
   forms:
     title: Forms
     detail: Input, select, combobox, date, time, calendar, color, avatar
