@@ -157,14 +157,9 @@ export function Divider(props: { style?: object }) {
   return <View style={{ height: 1, backgroundColor: token("border"), ...motion(MOTION.slow, MOTION.ease, "backgroundColor"), ...(props.style ?? {}) }} />;
 }
 
-/** A keyboard hint. */
-export function Kbd(props: { label: string }) {
-  return (
-    <View style={{ ...control(), paddingHorizontal: 6, paddingVertical: 2, ...corners(5) }}>
-      <Text style={{ fontSize: 11, fontWeight: "500", color: token("muted-foreground") }}>{props.label}</Text>
-    </View>
-  );
-}
+/** A keyboard hint: the kit's one Kbd, re-exported here for the existing
+ * `../sg/ui` imports in the demo pages. */
+export { Kbd } from "./kit/base";
 
 /** A status dot, in the theme's semantic colours. */
 export function Dot(props: { tone?: "ok" | "warn" | "bad" | "muted" | "busy" }) {
