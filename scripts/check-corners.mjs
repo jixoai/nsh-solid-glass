@@ -206,6 +206,13 @@ function topLevel(body) {
   return out;
 }
 
+/** Whether a style object carries the curve as a property or shorthand. */
+function hasCurveProperty(top) {
+  if (/\b(?:borderCurve|cornerCurve)\s*:/.test(top)) return true;
+  // Shorthand: `{ borderCurve, … }` or `{ …, cornerCurve }`, not a value.
+  return /(?:^|[,{])\s*(?:borderCurve|cornerCurve)\s*(?=[,}]|$)/.test(top);
+}
+
 /** The 1-based line of `index`. */
 function lineAt(text, index) {
   let line = 1;
@@ -221,6 +228,7 @@ function lineAt(text, index) {
 export function checkSource(text) {
   const { masked, literals } = lex(text);
   const problems = [];
+  const literalAt = new Map(literals.map((literal) => [literal.start, literal]));
   const checked = new Set();
 
   const addClass = (literal) => {
@@ -238,21 +246,29 @@ export function checkSource(text) {
 
   // Rule (b): class-ish literals, including template/conditional/multiline.
   for (const match of masked.matchAll(classKey)) {
-    let p = match.index + match[0].length;
-    while (p < text.length && /\s/.test(text[p])) p += 1;
-    if (text[p] === "{") {
-      const close = matchingBrace(masked, p);
+    const p = match.index + match[0].length;
+    let start = p;
+    while (start < text.length && /\s/.test(text[start])) start += 1;
+    if (text[start] === '"' || text[start] === "'" || text[start] === "`") {
+      // A plain literal is one class list: do not scan past its end into the
+      // next prop, which may be prose (`label="rounded"`).
+      const literal = literalAt.get(start);
+      if (literal) addClass(literal);
+      continue;
+    }
+    if (text[start] === "{") {
+      const close = matchingBrace(masked, start);
       if (close < 0) continue;
       for (const literal of literals) {
-        if (literal.start > p && literal.end <= close) addClass(literal);
+        if (literal.start > start && literal.end <= close) addClass(literal);
       }
       continue;
     }
     // A conditional or a call on the right-hand side: scan the expression
     // up to its top-level terminator, so every branch's literal is checked.
-    const end = expressionEnd(masked, p);
+    const end = expressionEnd(masked, start);
     for (const literal of literals) {
-      if (literal.start >= p && literal.end <= end) addClass(literal);
+      if (literal.start >= start && literal.end <= end) addClass(literal);
     }
   }
 
@@ -270,7 +286,7 @@ export function checkSource(text) {
       continue;
     }
     const top = topLevel(masked.slice(object.open + 1, object.close));
-    if (/\bborderCurve\b|\bcornerCurve\b/.test(top)) continue;
+    if (hasCurveProperty(top)) continue;
     if (/\.\.\.\s*corners\b/.test(top)) continue;
     problems.push({
       line: lineAt(text, match.index),
@@ -297,6 +313,9 @@ function selfTest() {
     // The curve must be in this object's top level, not a nested branch.
     ["radius", "const style = { borderRadius: 8, ...(active ? { borderCurve: \"continuous\" } : {}) };", 1],
     ["radius", "const style = { borderRadius: 8, shadow: { borderCurve: \"continuous\" } };", 1],
+    ["radius", "const style = { borderRadius: 8, onPress: borderCurve };", 1],
+    ["radius", "const style = { borderCurve, borderRadius: 8 };", 0],
+    ["radius", "const style = { borderRadius: 8, borderCurve };", 0],
     // A comment does not make a radius continuous.
     ["radius", "const style = { borderRadius: 8 }; // borderCurve", 1],
     ["radius", "// borderRadius: 8 is the old form\nconst style = { ...corners(8) };", 0],
@@ -336,6 +355,8 @@ function selfTest() {
     // Comments and prose are not class lists.
     ["class", '// class="rounded-md" is the old form', 0],
     ["class", 'detail="One 2D recording per frame: rounded rect, layered strokes"', 0],
+    // A plain class literal is not scanned past its own closing quote.
+    ["class", '<View class="rounded-md corner-squircle" label="rounded" />', 0],
     ["radius", "style={{ borderRadius: 8 }}", 1],
   ];
   let failed = 0;
