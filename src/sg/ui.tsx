@@ -1,7 +1,7 @@
 import { type JSX, Text, token, View } from "nsh";
 import { Button as BaseButton, Input as BaseInput } from "nsh/base";
 import { Icon, type IconName } from "./Icon";
-import { badge, control, field, hovered, pane, panel, popover, pressed, primary, primaryDown, R, selected, text } from "./materials";
+import { badge, control, corners, field, hovered, pane, panel, popover, pressed, primary, primaryDown, R, selected, text } from "./materials";
 
 /** A card, the standard surface a demo sits on. */
 export function Pane(props: { children?: JSX.Element; style?: object; onPress?: () => void }) {
@@ -47,7 +47,7 @@ export function Btn(props: {
       accessibilityLabel={props.accessibilityLabel ?? props.label}
       class={kind === "ghost" ? "hover:bg-hover active:opacity-60 disabled:opacity-40" : "active:opacity-75 disabled:opacity-40"}
       style={[
-        kind === "primary" ? primary() : kind === "secondary" ? control() : kind === "outline" ? { borderRadius: R.control, boxShadow: `inset 0 0 0 1px ${token("border")}` } : { borderRadius: R.control },
+        kind === "primary" ? primary() : kind === "secondary" ? control() : kind === "outline" ? { ...corners(R.control), boxShadow: `inset 0 0 0 1px ${token("border")}` } : { ...corners(R.control) },
         ...(props.selected ? [selected()] : []),
         pad,
         { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
@@ -130,7 +130,7 @@ export function Divider(props: { style?: object }) {
 /** A keyboard hint. */
 export function Kbd(props: { label: string }) {
   return (
-    <View style={{ ...control(), paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5 }}>
+    <View style={{ ...control(), paddingHorizontal: 6, paddingVertical: 2, ...corners(5) }}>
       <Text style={{ fontSize: 11, fontWeight: "500", color: token("muted-foreground") }}>{props.label}</Text>
     </View>
   );
@@ -144,7 +144,7 @@ export function Dot(props: { tone?: "ok" | "warn" | "bad" | "muted" | "busy" }) 
       style={{
         width: 7,
         height: 7,
-        borderRadius: 999,
+        ...corners(999),
         backgroundColor: tone === "ok" ? token("success") : tone === "warn" ? token("status-interrupted") : tone === "bad" ? token("destructive") : tone === "busy" ? token("status-running") : token("muted-foreground"),
       }}
     />

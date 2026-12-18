@@ -3,7 +3,7 @@ import { DockArea, type DockAreaLayout, type DockAreaRef, ResizablePanel, Resiza
 import { titleBar } from "nsh/desktop";
 import { Icon, type IconName } from "../sg/Icon";
 import { Btn, Chip, Demo, Divider, Dot, Pane, Section } from "../sg/ui";
-import { barSurface, control, field, panel, pane, R, selected } from "../sg/materials";
+import { barSurface, control, corners, field, panel, pane, R, selected } from "../sg/materials";
 import { buildRows, ProgressiveBlur } from "../sg/progressive-blur";
 import {
   APP_BAR_HEIGHT,
@@ -41,7 +41,7 @@ function Readout(props: { label: string; value: string }) {
 /** One of the shell's width regimes; the active one wears the selected glass. */
 function Breakpoint(props: { label: string; detail: string; on: boolean }) {
   return (
-    <View style={{ ...(props.on ? selected() : field()), paddingHorizontal: 10, paddingVertical: 6, gap: 1, borderRadius: R.control }}>
+    <View style={{ ...(props.on ? selected() : field()), paddingHorizontal: 10, paddingVertical: 6, gap: 1, ...corners(R.control) }}>
       <Text style={{ fontSize: 11, fontWeight: "600", color: token("foreground") }}>{props.label}</Text>
       <Text style={{ fontSize: 9.5, color: token("muted-foreground") }}>{props.detail}</Text>
     </View>
@@ -142,14 +142,14 @@ function FileTree() {
                     height: 26,
                     paddingLeft: 8 + row().depth * 13,
                     paddingRight: 8,
-                    borderRadius: 7,
+                    ...corners(7),
                     ...(on() ? selected() : {}),
                   }}
                 >
                   <Icon name={row().kind === "folder" ? "folder-input" : "file-text"} size={12.5} tint={on() ? token("foreground") : token("muted-foreground")} />
                   <Text style={{ fontSize: 12.5, color: on() ? token("foreground") : token("muted-foreground"), fontWeight: on() ? "500" : "400" }}>{row().name}</Text>
                   <If when={on()}>
-                    <View style={{ marginLeft: "auto", width: 5, height: 5, borderRadius: 999, backgroundColor: token("brand") }} />
+                    <View style={{ marginLeft: "auto", width: 5, height: 5, ...corners(999), backgroundColor: token("brand") }} />
                   </If>
                 </View>
               );
@@ -188,7 +188,7 @@ function Editor() {
                   gap: 6,
                   paddingHorizontal: 10,
                   paddingVertical: 5,
-                  borderRadius: 8,
+                  ...corners(8),
                   ...(on() ? selected() : {}),
                 }}
               >
@@ -201,12 +201,12 @@ function Editor() {
         <View style={{ flex: 1 }} />
         <Chip label={file()} tone="outline" />
       </View>
-      <View style={{ flex: 1, borderRadius: R.control, overflow: "hidden", backgroundColor: token("background"), boxShadow: `inset 0 0 0 1px ${token("border")}` }}>
+      <View style={{ flex: 1, ...corners(R.control), overflow: "hidden", backgroundColor: token("background"), boxShadow: `inset 0 0 0 1px ${token("border")}` }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: token("border") }}>
           <View style={{ flexDirection: "row", gap: 5 }}>
-            <View style={{ width: 8, height: 8, borderRadius: 999, backgroundColor: token("status-interrupted") }} />
-            <View style={{ width: 8, height: 8, borderRadius: 999, backgroundColor: token("status-done") }} />
-            <View style={{ width: 8, height: 8, borderRadius: 999, backgroundColor: token("success") }} />
+            <View style={{ width: 8, height: 8, ...corners(999), backgroundColor: token("status-interrupted") }} />
+            <View style={{ width: 8, height: 8, ...corners(999), backgroundColor: token("status-done") }} />
+            <View style={{ width: 8, height: 8, ...corners(999), backgroundColor: token("success") }} />
           </View>
           <Text style={{ flex: 1, fontSize: 10.5, color: token("muted-foreground"), fontFamily: mono }}>src/pages/{file()}</Text>
           <Text style={{ fontSize: 10.5, color: token("muted-foreground"), fontFamily: mono }}>TSX</Text>
@@ -256,15 +256,15 @@ function Inspector() {
       <Text style={{ fontSize: 10.5, color: token("muted-foreground") }}>Depth is thickness</Text>
       <View style={{ flexDirection: "row", gap: 8 }}>
         <View style={{ flex: 1, gap: 5 }}>
-          <View style={{ height: 34, ...panel(), borderRadius: 9 }} />
+          <View style={{ height: 34, ...panel(), ...corners(9) }} />
           <Text style={{ fontSize: 9.5, textAlign: "center", color: token("muted-foreground") }}>panel</Text>
         </View>
         <View style={{ flex: 1, gap: 5 }}>
-          <View style={{ height: 34, ...pane(), borderRadius: 9 }} />
+          <View style={{ height: 34, ...pane(), ...corners(9) }} />
           <Text style={{ fontSize: 9.5, textAlign: "center", color: token("muted-foreground") }}>card</Text>
         </View>
         <View style={{ flex: 1, gap: 5 }}>
-          <View style={{ height: 34, backgroundColor: token("popover"), borderRadius: 9, boxShadow: `inset 0 1px 0 ${token("glass-rim")}, 0 0 0 1px ${token("popover-edge")}, 0 8px 18px -8px ${token("glass-shade")}` }} />
+          <View style={{ height: 34, backgroundColor: token("popover"), ...corners(9), boxShadow: `inset 0 1px 0 ${token("glass-rim")}, 0 0 0 1px ${token("popover-edge")}, 0 8px 18px -8px ${token("glass-shade")}` }} />
           <Text style={{ fontSize: 9.5, textAlign: "center", color: token("muted-foreground") }}>popover</Text>
         </View>
       </View>
@@ -356,7 +356,7 @@ function DockFiles() {
               accessibilityLabel={row().name}
               onPress={() => active.set(row().name)}
               hoverStyle={{ backgroundColor: token("hover-faint") }}
-              style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 23, paddingLeft: 6 + row().depth * 11, paddingRight: 6, borderRadius: 6, ...(on() ? selected() : {}) }}
+              style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 23, paddingLeft: 6 + row().depth * 11, paddingRight: 6, ...corners(6), ...(on() ? selected() : {}) }}
             >
               <Icon name={row().kind === "folder" ? "folder-input" : "file-text"} size={11.5} tint={on() ? token("foreground") : token("muted-foreground")} />
               <Text style={{ fontSize: 11.5, color: on() ? token("foreground") : token("muted-foreground") }}>{row().name}</Text>
@@ -390,7 +390,7 @@ function DockEditor() {
 function DockPreview() {
   return (
     <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 12, padding: 16 }}>
-      <View style={{ width: 132, height: 76, ...pane(), borderRadius: 12, alignItems: "center", justifyContent: "center" }}>
+      <View style={{ width: 132, height: 76, ...pane(), ...corners(12), alignItems: "center", justifyContent: "center" }}>
         <Icon name="sparkles" size={22} tint={token("brand")} />
       </View>
       <View style={{ alignItems: "center", gap: 3 }}>
@@ -428,14 +428,14 @@ function DockTabView(props: { tab: { panel: string; active: boolean; closable: b
         gap: 6,
         paddingHorizontal: 10,
         paddingVertical: 5,
-        borderRadius: 8,
+        ...corners(8),
         ...(active ? selected() : {}),
       }}
     >
       <Icon name={DOCK_ICONS[props.tab.panel] ?? "file-text"} size={12} tint={active ? token("foreground") : token("muted-foreground")} />
       <Text style={{ fontSize: 11.5, fontWeight: active ? "600" : "400", color: active ? token("foreground") : token("muted-foreground") }}>{titleOf(props.tab.panel)}</Text>
       <If when={active}>
-        <View style={{ width: 4, height: 4, borderRadius: 999, backgroundColor: token("brand") }} />
+        <View style={{ width: 4, height: 4, ...corners(999), backgroundColor: token("brand") }} />
       </If>
       <If when={active && props.tab.closable}>
         <View
@@ -443,7 +443,7 @@ function DockTabView(props: { tab: { panel: string; active: boolean; closable: b
           accessibilityLabel={`Close ${titleOf(props.tab.panel)}`}
           onPress={props.onClose}
           hoverStyle={{ backgroundColor: token("hover") }}
-          style={{ width: 16, height: 16, borderRadius: 5, alignItems: "center", justifyContent: "center", marginLeft: 1 }}
+          style={{ width: 16, height: 16, ...corners(5), alignItems: "center", justifyContent: "center", marginLeft: 1 }}
         >
           <Icon name="x" size={10} tint={token("muted-foreground")} />
         </View>
@@ -595,32 +595,32 @@ export function LayoutPage() {
             </If>
             <Btn size="sm" kind="ghost" icon="refresh-cw" label="Reset" onPress={reset} />
           </View>
-          <View style={{ height: 442, ...inset(), overflow: "hidden", borderRadius: R.control }}>
+          <View style={{ height: 442, ...inset(), overflow: "hidden", ...corners(R.control) }}>
             <ResizablePanelGroup
               axis={narrow() ? "vertical" : "horizontal"}
               disabled={locked()}
               handleStyle={{ backgroundColor: token("border") }}
-              handleThumbStyle={{ width: narrow() ? 44 : 4, height: narrow() ? 4 : 44, borderRadius: 999, backgroundColor: token("muted-foreground"), opacity: 0.28 }}
+              handleThumbStyle={{ width: narrow() ? 44 : 4, height: narrow() ? 4 : 44, ...corners(999), backgroundColor: token("muted-foreground"), opacity: 0.28 }}
               handleAccessibilityLabel="Resize the pane"
               onResize={({ sizes }) => last.set(sizes.map((n) => Math.round(n)).join(" · "))}
             >
               <ResizablePanel size={narrow() ? undefined : sidebar()} minSize={narrow() ? 110 : 180} maxSize={narrow() ? undefined : 340} onResize={({ size }) => sidebar.set(size)}>
                 <View style={{ flex: 1, padding: 8 }}>
-                  <View style={{ flex: 1, ...panel(), borderRadius: R.control, overflow: "hidden" }}>
+                  <View style={{ flex: 1, ...panel(), ...corners(R.control), overflow: "hidden" }}>
                     <FileTree />
                   </View>
                 </View>
               </ResizablePanel>
               <ResizablePanel minSize={narrow() ? 180 : 300}>
                 <View style={{ flex: 1, padding: 8 }}>
-                  <View style={{ flex: 1, ...pane(), borderRadius: R.control, overflow: "hidden" }}>
+                  <View style={{ flex: 1, ...pane(), ...corners(R.control), overflow: "hidden" }}>
                     <Editor />
                   </View>
                 </View>
               </ResizablePanel>
               <ResizablePanel size={narrow() ? undefined : inspector()} minSize={narrow() ? 140 : 190} maxSize={narrow() ? undefined : 340} visible={inspectorShown() && !narrow()} onResize={({ size }) => inspector.set(size)}>
                 <View style={{ flex: 1, padding: 8 }}>
-                  <View style={{ flex: 1, ...panel(), borderRadius: R.control, overflow: "hidden" }}>
+                  <View style={{ flex: 1, ...panel(), ...corners(R.control), overflow: "hidden" }}>
                     <Inspector />
                   </View>
                 </View>
@@ -644,7 +644,7 @@ export function LayoutPage() {
             <Btn size="sm" kind="ghost" icon="lock" label={dockLocked() ? "Locked" : "Lock"} selected={dockLocked()} onPress={() => dockLocked.set(!dockLocked())} />
             <Btn size="sm" kind="ghost" icon="refresh-cw" label="Reset" onPress={() => layout.set(narrow() ? narrowDock() : initialDock())} />
           </View>
-          <View style={{ height: 430, ...inset(), overflow: "hidden", borderRadius: R.control }}>
+          <View style={{ height: 430, ...inset(), overflow: "hidden", ...corners(R.control) }}>
             <DockArea
               ref={area}
               layout={layout()}
@@ -657,13 +657,13 @@ export function LayoutPage() {
               }}
               groupStyle={{ backgroundColor: token("panel") }}
               tabBarStyle={{ flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 6, paddingVertical: 5, borderBottomWidth: 1, borderBottomColor: token("border") }}
-              tabStyle={{ borderRadius: 8 }}
+              tabStyle={{ ...corners(8) }}
               contentStyle={{ flex: 1 }}
               handleStyle={{ backgroundColor: token("border") }}
-              handleThumbStyle={{ width: 4, height: 40, borderRadius: 999, backgroundColor: token("muted-foreground"), opacity: 0.28 }}
+              handleThumbStyle={{ width: 4, height: 40, ...corners(999), backgroundColor: token("muted-foreground"), opacity: 0.28 }}
               handleAccessibilityLabel="Resize the dock"
               dockStyle={{ backgroundColor: token("sidebar") }}
-              dropIndicatorStyle={{ backgroundColor: token("brand-muted"), borderRadius: 10, borderWidth: 1, borderColor: token("brand") }}
+              dropIndicatorStyle={{ backgroundColor: token("brand-muted"), ...corners(10), borderWidth: 1, borderColor: token("brand") }}
               renderTab={(tab) => <DockTabView tab={tab} onClose={() => area.closePanel(tab.panel)} />}
               renderDock={(info) => (
                 <View style={{ height: 28, flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: 10, paddingRight: 4, borderBottomWidth: 1, borderBottomColor: token("border") }}>
@@ -674,7 +674,7 @@ export function LayoutPage() {
                 </View>
               )}
               renderDragPreview={(tab) => (
-                <View style={{ ...pane(), paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8 }}>
+                <View style={{ ...pane(), paddingHorizontal: 10, paddingVertical: 5, ...corners(8) }}>
                   <Text style={{ fontSize: 11.5, color: token("foreground") }}>{titleOf(tab.panel)}</Text>
                 </View>
               )}
@@ -726,7 +726,7 @@ export function LayoutPage() {
       <Section title="Glass over scrolling content" detail="Masked ramps on macOS/iOS, CSS on web/Windows, opaque elsewhere.">
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14, alignItems: "flex-start" }}>
           <Demo title="A glass header" detail="The log scrolls under a fixed header; its ramp is strongest at the edge." right={<Chip label={`offset ${Math.round(offset())} pt`} tone="outline" />} style={{ flex: 1.2, minWidth: 320 }}>
-            <View style={{ height: 300, ...panel(), borderRadius: R.control, overflow: "hidden" }}>
+            <View style={{ height: 300, ...panel(), ...corners(R.control), overflow: "hidden" }}>
               <Scroll style={{ flex: 1 }} scrollEventThrottle={60} onScroll={(e) => offset.set(e.offset.y)}>
                 <View style={{ paddingTop: 56, paddingHorizontal: 12, paddingBottom: 10 }}>
                   <Each of={LOG}>
@@ -754,13 +754,13 @@ export function LayoutPage() {
           </Demo>
 
           <Demo title="A glass dock" detail="Token strips pass under the dock; the ramp fades the last row." right={<Chip label={`${TOKENS.length} tokens`} tone="outline" />} style={{ flex: 1, minWidth: 300 }}>
-            <View style={{ height: 300, ...panel(), borderRadius: R.control, overflow: "hidden" }}>
+            <View style={{ height: 300, ...panel(), ...corners(R.control), overflow: "hidden" }}>
               <Scroll style={{ flex: 1 }}>
                 <View style={{ padding: 12, paddingBottom: 60, gap: 1 }}>
                   <Each of={TOKENS}>
                     {(row, i) => (
                       <View style={{ flexDirection: "row", alignItems: "center", gap: 9, paddingVertical: 6, borderTopWidth: i() === 0 ? 0 : 1, borderTopColor: token("border") }}>
-                        <View style={{ width: 18, height: 18, borderRadius: 5, ...(i() === 0 ? panel() : i() === 1 ? pane() : i() === 2 ? { backgroundColor: token("popover"), boxShadow: `0 0 0 1px ${token("popover-edge")}` } : control()), borderCurve: "continuous" }} />
+                        <View style={{ width: 18, height: 18, ...corners(5), ...(i() === 0 ? panel() : i() === 1 ? pane() : i() === 2 ? { backgroundColor: token("popover"), boxShadow: `0 0 0 1px ${token("popover-edge")}` } : control()), borderCurve: "continuous" }} />
                         <Text style={{ width: 66, fontSize: 11, fontWeight: "600", color: token("foreground"), fontFamily: mono }}>{row()[0]}</Text>
                         <Text style={{ flex: 1, fontSize: 10.5, color: token("muted-foreground"), numberOfLines: 1 }}>{row()[1]}</Text>
                       </View>

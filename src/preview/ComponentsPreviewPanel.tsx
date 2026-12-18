@@ -12,7 +12,7 @@ import { batch, colorScheme, type JSX, Scroll, setColorScheme, signal, Text, tok
 import { Select } from "nsh/base";
 import { Icon, type IconName } from "../sg/Icon";
 import { Btn, Chip, Divider, Field, Panel, Pane } from "../sg/ui";
-import { control, field, hovered, panel, popover, pressed, selected, well } from "../sg/materials";
+import { control, corners, field, hovered, panel, popover, pressed, selected, well } from "../sg/materials";
 import {
   PREVIEW_CATEGORY_LABELS,
   PREVIEW_ENTRIES,
@@ -45,7 +45,7 @@ const CATEGORY_ICONS: Record<PreviewCategory, IconName> = {
   display: "blocks",
 };
 
-const selectItemClass = "group rounded-[8px] border border-transparent active:opacity-70 focus:bg-hover focus:border-border selected:bg-glass-state";
+const selectItemClass = "group rounded-[8px] border border-transparent active:opacity-70 focus:bg-hover focus:border-border selected:bg-glass-state corner-squircle";
 
 /** A labelled glass Select used by the panel's three pickers. */
 function Picker(props: {
@@ -108,7 +108,7 @@ function EntryRow(props: { entry: PreviewEntry; active: boolean; onPress: () => 
         minHeight: 32,
         paddingHorizontal: 8,
         paddingVertical: 5,
-        borderRadius: 8,
+        ...corners(8),
         ...(props.active ? selected() : {}),
       }}
     >
@@ -233,7 +233,7 @@ export function ComponentsPreviewPanel(): JSX.Element {
       if (Math.abs(bounds.size.width - width()) > 1) width.set(bounds.size.width);
     }}>
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
-        <View style={{ ...control(), width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" }}>
+        <View style={{ ...control(), width: 36, height: 36, ...corners(10), alignItems: "center", justifyContent: "center" }}>
           <Icon name="blocks" size={18} tint={token("foreground")} />
         </View>
         <View style={{ flex: 1, minWidth: 220, gap: 2 }}>
@@ -344,7 +344,7 @@ export function ComponentsPreviewPanel(): JSX.Element {
               </View>
               <Divider />
               <View style={{ padding: 18, minHeight: 220, alignItems: "center", justifyContent: "center" }}>
-                <View style={{ ...well(), width: "100%", minHeight: 170, borderRadius: 10, padding: 24, alignItems: "center", justifyContent: "center" }}>
+                <View style={{ ...well(), width: "100%", minHeight: 170, ...corners(10), padding: 24, alignItems: "center", justifyContent: "center" }}>
                   {isSupported(entry(), state()) ? (
                     <Each of={[`${entry().id}:${currentVariant()?.id ?? ""}:${state()}`]}>{(scenario) => <Specimen />}</Each>
                   ) : (
@@ -392,7 +392,7 @@ export function ComponentsPreviewPanel(): JSX.Element {
                 <Text style={{ fontSize: 12, lineHeight: 18, color: token("muted-foreground") }}>{entry().notes ?? ""}</Text>
               </If>
               <If when={entry().runtimeNote}>
-                <View style={{ ...well(), borderRadius: 9, padding: 10, flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
+                <View style={{ ...well(), ...corners(9), padding: 10, flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
                   <Icon name="info" size={13} tint={token("brand")} />
                   <View style={{ flex: 1, gap: 1 }}>
                     <Text style={{ fontSize: 11.5, fontWeight: "600", color: token("foreground") }}>Runtime note</Text>

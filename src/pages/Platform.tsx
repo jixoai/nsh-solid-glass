@@ -1,6 +1,6 @@
 import { Text, token, View } from "nsh";
 import { Chip, Demo, Divider, Pane, Panel, Section } from "../sg/ui";
-import { ink } from "../sg/materials";
+import { corners, ink } from "../sg/materials";
 import { PLATFORM_FACTS, documentedPlatforms, measuredPlatforms } from "./platform-facts";
 
 const runtimeExports = ["Accordion", "Slider", "NumberInput", "Toggle", "Toolbar", "Select", "Tree", "RichEditor", "Combobox", "DatePicker", "ColorPicker", "OtpInput"];
@@ -40,7 +40,7 @@ export function PlatformPage() {
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
           <Each of={PLATFORM_FACTS}>
             {(fact) => (
-              <View style={{ flexBasis: "48%", flexGrow: 1, minWidth: 320, ...(fact().scope === "embed" ? { backgroundColor: token("popover"), borderRadius: 14, borderCurve: "continuous", boxShadow: `0 0 0 1px ${token("popover-edge")}, 0 10px 26px -18px ${token("glass-shade")}` } : {}), padding: 4 }}>
+              <View style={{ flexBasis: "48%", flexGrow: 1, minWidth: 320, ...(fact().scope === "embed" ? { backgroundColor: token("popover"), ...corners(14), borderCurve: "continuous", boxShadow: `0 0 0 1px ${token("popover-edge")}, 0 10px 26px -18px ${token("glass-shade")}` } : {}), padding: 4 }}>
                 <Panel style={{ padding: 16, gap: 8 }}>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
                     <Text style={{ fontSize: 14, fontWeight: "600", color: token("foreground") }}>{fact().name}</Text>
@@ -75,7 +75,7 @@ export function PlatformPage() {
           <Each of={survives}>
             {(line) => (
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                <View style={{ width: 16, height: 16, borderRadius: 5, alignItems: "center", justifyContent: "center", ...ink() }}>
+                <View style={{ width: 16, height: 16, ...corners(5), alignItems: "center", justifyContent: "center", ...ink() }}>
                   <Text style={{ fontSize: 10, color: token("primary-foreground") }}>✓</Text>
                 </View>
                 <Text style={{ flex: 1, fontSize: 12.5, color: token("muted-foreground") }}>{line()}</Text>
@@ -87,7 +87,7 @@ export function PlatformPage() {
           <Each of={needsFallback}>
             {(line) => (
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                <View style={{ width: 16, height: 16, borderRadius: 5, alignItems: "center", justifyContent: "center", backgroundColor: token("destructive"), opacity: 0.85 }}>
+                <View style={{ width: 16, height: 16, ...corners(5), alignItems: "center", justifyContent: "center", backgroundColor: token("destructive"), opacity: 0.85 }}>
                   <Text style={{ fontSize: 10, color: token("primary-foreground") }}>×</Text>
                 </View>
                 <Text style={{ flex: 1, fontSize: 12.5, color: token("muted-foreground") }}>{line()}</Text>

@@ -1,7 +1,7 @@
 import { signal, Text, token, View } from "nsh";
 import { Icon } from "../../sg/Icon";
 import { Btn, Chip, Dot, Pane, Panel } from "../../sg/ui";
-import { ink, well } from "../../sg/materials";
+import { corners, ink, well } from "../../sg/materials";
 import { downloads, type DownloadItem } from "./data";
 
 const stateLabel: Record<DownloadItem["state"], string> = {
@@ -19,7 +19,7 @@ function Row(props: { item: DownloadItem; phase: DownloadItem["state"]; progress
   return (
     <View style={{ paddingHorizontal: 14, paddingVertical: 12, gap: 8, borderTopWidth: 1, borderTopColor: token("border") }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-        <View style={{ width: 32, height: 32, borderRadius: 9, alignItems: "center", justifyContent: "center", ...ink() }}>
+        <View style={{ width: 32, height: 32, ...corners(9), alignItems: "center", justifyContent: "center", ...ink() }}>
           <Icon name={props.phase === "failed" ? "triangle-alert" : props.phase === "done" ? "check" : "download"} size={15} tint={token("primary-foreground")} />
         </View>
         <View style={{ flex: 1, gap: 1 }}>
@@ -44,8 +44,8 @@ function Row(props: { item: DownloadItem; phase: DownloadItem["state"]; progress
         </View>
       </View>
       <If when={props.phase !== "done"}>
-        <View style={{ height: 6, borderRadius: 999, ...well() }}>
-          <View style={{ width: `${props.progress}%`, height: 6, borderRadius: 999, ...ink() }} />
+        <View style={{ height: 6, ...corners(999), ...well() }}>
+          <View style={{ width: `${props.progress}%`, height: 6, ...corners(999), ...ink() }} />
         </View>
       </If>
       <If when={props.phase === "failed"}>
@@ -115,8 +115,8 @@ export function DownloadsPage() {
         <Pane style={{ flex: 1, padding: 16, gap: 6 }}>
           <Text style={{ fontSize: 14, fontWeight: "600", color: token("card-foreground") }}>磁盘与缓存</Text>
           <Text style={{ fontSize: 12, color: token("muted-foreground") }}>下载缓存 412 MB · 已安装组件 1.2 GB · 可用空间 84 GB</Text>
-          <View style={{ height: 8, borderRadius: 999, ...well(), marginTop: 4 }}>
-            <View style={{ width: "38%", height: 8, borderRadius: 999, ...ink() }} />
+          <View style={{ height: 8, ...corners(999), ...well(), marginTop: 4 }}>
+            <View style={{ width: "38%", height: 8, ...corners(999), ...ink() }} />
           </View>
           <View style={{ flexDirection: "row", gap: 8, marginTop: 4 }}>
             <Btn kind="secondary" size="sm" label="清理已完成" icon="trash" />

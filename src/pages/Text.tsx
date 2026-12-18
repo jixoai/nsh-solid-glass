@@ -1,5 +1,6 @@
 import { Text, token, View } from "nsh";
 import { Chip, Demo, Divider, Pane, Panel, Section } from "../sg/ui";
+import { corners } from "../sg/materials";
 
 const scale: [string, number, string][] = [
   ["Display", 34, "800 · tracking -0.8"],
@@ -48,7 +49,7 @@ export function TextPage() {
           </Demo>
           <Demo title="Brand" detail="brand, brand-muted" style={{ flexBasis: "30%", flexGrow: 1 }}>
             <Text style={{ fontSize: 13, color: token("brand") }}>A brand-tinted label</Text>
-            <View style={{ backgroundColor: token("brand-muted"), borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4, alignSelf: "flex-start" }}>
+            <View style={{ backgroundColor: token("brand-muted"), ...corners(6), paddingHorizontal: 8, paddingVertical: 4, alignSelf: "flex-start" }}>
               <Text style={{ fontSize: 12, color: token("brand") }}>brand-muted chip</Text>
             </View>
           </Demo>

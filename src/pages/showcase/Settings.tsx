@@ -2,7 +2,7 @@ import { colorScheme, setColorScheme, signal, Text, token, View } from "nsh";
 import { Radio, RadioGroup, Switch } from "nsh/base";
 import { Icon } from "../../sg/Icon";
 import { Btn, Chip, Divider, Dot, Field, Pane, Panel, Row, Section } from "../../sg/ui";
-import { field, ink, knob, R, selected, well } from "../../sg/materials";
+import { corners, field, ink, knob, R, selected, well } from "../../sg/materials";
 
 function Toggle(props: { on: boolean; set: (v: boolean) => void; label: string }) {
   return (
@@ -13,14 +13,14 @@ function Toggle(props: { on: boolean; set: (v: boolean) => void; label: string }
       trackStyle={{
         width: 34,
         height: 20,
-        borderRadius: 10,
+        ...corners(10),
         padding: 2,
         borderWidth: 1,
         borderColor: props.on ? token("primary-edge") : token("field-edge"),
         backgroundColor: props.on ? token("primary") : token("field"),
         boxShadow: props.on ? `inset 0 1px 0 ${token("primary-rim")}, inset 0 -1px 0 ${token("primary-under")}` : `inset 0 1px 2px ${token("well-shade")}`,
       }}
-      thumbStyle={{ width: 14, height: 14, borderRadius: 7, ...knob(), translate: [props.on ? 13 : 0, 0] }}
+      thumbStyle={{ width: 14, height: 14, ...corners(7), ...knob(), translate: [props.on ? 13 : 0, 0] }}
     />
   );
 }
@@ -79,9 +79,9 @@ export function SettingsPage() {
               <Each of={[["stable", "稳定版", "只接收已签名的正式构建"], ["beta", "测试版", "提前试用，可能包含回归"], ["nightly", "每夜版", "CI 最新构建，仅开发者"]]}>
                 {(row) => (
                   <Radio checked={channel() === row()[0]} onChange={() => channel.set(row()[0])} accessibilityLabel={row()[1]} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 7 }}>
-                    <View style={{ width: 17, height: 17, borderRadius: 999, alignItems: "center", justifyContent: "center", ...(channel() === row()[0] ? ink() : field()) }}>
+                    <View style={{ width: 17, height: 17, ...corners(999), alignItems: "center", justifyContent: "center", ...(channel() === row()[0] ? ink() : field()) }}>
                       <If when={channel() === row()[0]}>
-                        <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: token("primary-foreground") }} />
+                        <View style={{ width: 6, height: 6, ...corners(3), backgroundColor: token("primary-foreground") }} />
                       </If>
                     </View>
                     <View style={{ flex: 1 }}>

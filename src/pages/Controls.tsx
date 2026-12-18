@@ -2,7 +2,7 @@ import { signal, Text, token, View } from "nsh";
 import { Checkbox, Link, NumberInput, OtpInput, Progress, Radio, RadioGroup, Slider, Switch, Toggle, ToggleGroup, Toolbar, ToolbarGroup, ToolbarSeparator } from "nsh/base";
 import { Icon } from "../sg/Icon";
 import { Btn, Chip, Demo, Divider, Field, Pane, Section } from "../sg/ui";
-import { control, field, ink, knob, R, selected, well } from "../sg/materials";
+import { control, corners, field, ink, knob, R, selected, well } from "../sg/materials";
 
 const queryText = signal("");
 const codeText = signal("");
@@ -26,14 +26,14 @@ function SwitchRow(props: { label: string; detail: string; on: boolean; set: (v:
         trackStyle={{
           width: 34,
           height: 20,
-          borderRadius: 10,
+          ...corners(10),
           padding: 2,
           borderWidth: 1,
           borderColor: props.on ? token("primary-edge") : token("field-edge"),
           backgroundColor: props.on ? token("primary") : token("field"),
           boxShadow: props.on ? `inset 0 1px 0 ${token("primary-rim")}, inset 0 -1px 0 ${token("primary-under")}` : `inset 0 1px 2px ${token("well-shade")}`,
         }}
-        thumbStyle={{ width: 14, height: 14, borderRadius: 7, ...knob(), translate: [props.on ? 13 : 0, 0] }}
+        thumbStyle={{ width: 14, height: 14, ...corners(7), ...knob(), translate: [props.on ? 13 : 0, 0] }}
       />
     </View>
   );
@@ -48,7 +48,7 @@ function Box(props: { checked: boolean; indeterminate?: boolean; label: string; 
       onChange={() => props.onPress()}
       accessibilityLabel={props.label}
       style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8 }}
-      indicatorStyle={{ width: 17, height: 17, borderRadius: 4, alignItems: "center", justifyContent: "center", ...(on ? ink() : field()) }}
+      indicatorStyle={{ width: 17, height: 17, ...corners(4), alignItems: "center", justifyContent: "center", ...(on ? ink() : field()) }}
       indicator={on ? <Icon name={props.indeterminate ? "minus" : "check"} size={11} tint={token("primary-foreground")} stroke={3} /> : <View />}
     >
       <View style={{ gap: 0 }}>
@@ -125,9 +125,9 @@ export function ControlsPage() {
               <Each of={[["free", "Personal", "One machine, community feed"], ["pro", "Professional", "Five machines, signed packages"], ["team", "Team", "Seat management and audit log"]]}>
                 {(row) => (
                   <Radio checked={plan() === row()[0]} onChange={() => plan.set(row()[0])} accessibilityLabel={row()[1]} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8 }}>
-                    <View style={{ width: 17, height: 17, borderRadius: 999, alignItems: "center", justifyContent: "center", ...(plan() === row()[0] ? ink() : field()) }}>
+                    <View style={{ width: 17, height: 17, ...corners(999), alignItems: "center", justifyContent: "center", ...(plan() === row()[0] ? ink() : field()) }}>
                       <If when={plan() === row()[0]}>
-                        <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: token("primary-foreground") }} />
+                        <View style={{ width: 6, height: 6, ...corners(3), backgroundColor: token("primary-foreground") }} />
                       </If>
                     </View>
                     <View style={{ flex: 1, gap: 0 }}>
@@ -149,14 +149,14 @@ export function ControlsPage() {
               <Text style={{ fontSize: 13, color: token("foreground") }}>Release readiness</Text>
               <Text style={{ fontSize: 13, color: token("muted-foreground") }}>{readiness()}%</Text>
             </View>
-            <Progress value={readiness()} accessibilityLabel="Release readiness" style={{ height: 8 }} trackStyle={{ height: 8, borderRadius: 999, ...well() }} indicatorStyle={{ height: 8, borderRadius: 999, ...ink() }} />
+            <Progress value={readiness()} accessibilityLabel="Release readiness" style={{ height: 8 }} trackStyle={{ height: 8, ...corners(999), ...well() }} indicatorStyle={{ height: 8, ...corners(999), ...ink() }} />
             <View style={{ flexDirection: "row", gap: 8 }}>
               <Btn kind="secondary" size="sm" label="Advance" onPress={() => readiness.set(Math.min(100, readiness() + 9))} />
               <Btn kind="ghost" size="sm" label="Reset" onPress={() => readiness.set(0)} />
             </View>
             <Divider />
             <Text style={{ fontSize: 13, color: token("foreground") }}>Indeterminate</Text>
-            <Progress indeterminate accessibilityLabel="Indeterminate progress" style={{ height: 8 }} trackStyle={{ height: 8, borderRadius: 999, ...well() }} indicatorStyle={{ height: 8, borderRadius: 999, ...ink(), width: "38%" }} />
+            <Progress indeterminate accessibilityLabel="Indeterminate progress" style={{ height: 8 }} trackStyle={{ height: 8, ...corners(999), ...well() }} indicatorStyle={{ height: 8, ...corners(999), ...ink(), width: "38%" }} />
           </Pane>
         </View>
       </Section>
@@ -176,7 +176,7 @@ export function ControlsPage() {
                 max={10}
                 step={1}
                 accessibilityLabel="Quantity"
-                inputStyle={{ width: 76, height: 36, paddingHorizontal: 10, fontSize: 14, color: token("foreground"), backgroundColor: token("field"), borderRadius: R.control, boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("field-edge")}` }}
+                inputStyle={{ width: 76, height: 36, paddingHorizontal: 10, fontSize: 14, color: token("foreground"), backgroundColor: token("field"), ...corners(R.control), boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("field-edge")}` }}
                 decrementButtonStyle={{ width: 30, height: 30, alignItems: "center", justifyContent: "center", ...control() }}
                 incrementButtonStyle={{ width: 30, height: 30, alignItems: "center", justifyContent: "center", ...control() }}
                 decrementButton={<Icon name="minus" size={14} tint={token("foreground")} />}
@@ -219,9 +219,9 @@ export function ControlsPage() {
               accessibilityLabel="Volume"
               style={{ height: 28 }}
               trackStyle={{ height: 28, justifyContent: "center" }}
-              indicatorStyle={{ height: 6, borderRadius: 3, ...well() }}
-              rangeStyle={{ height: 6, borderRadius: 3, ...ink() }}
-              thumbStyle={{ width: 16, height: 16, borderRadius: 8, ...knob() }}
+              indicatorStyle={{ height: 6, ...corners(3), ...well() }}
+              rangeStyle={{ height: 6, ...corners(3), ...ink() }}
+              thumbStyle={{ width: 16, height: 16, ...corners(8), ...knob() }}
             />
             <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>A 28 pt press area around a 6 pt rail.</Text>
           </Pane>
@@ -234,17 +234,17 @@ export function ControlsPage() {
               <Toggle pressed={italicState()} onChange={({ pressed }) => italicState.set(pressed)} pressedStyle={selected()} style={{ ...control(), paddingHorizontal: 10, paddingVertical: 5 }}>
                 <Text style={{ fontSize: 13, fontStyle: "italic", color: token("foreground") }}>I</Text>
               </Toggle>
-              <ToggleGroup style={{ flexDirection: "row", gap: 2, ...control(), padding: 3, borderRadius: 9 }}>
+              <ToggleGroup style={{ flexDirection: "row", gap: 2, ...control(), padding: 3, ...corners(9) }}>
                 <Each of={[["grid", "Grid"], ["list", "List"], ["catalog", "Catalog"]]}>
                   {(row) => (
-                    <View role="button" onPress={() => viewMode.set(row()[0])} style={{ paddingHorizontal: 9, paddingVertical: 4, borderRadius: 6, ...(viewMode() === row()[0] ? selected() : {}) }}>
+                    <View role="button" onPress={() => viewMode.set(row()[0])} style={{ paddingHorizontal: 9, paddingVertical: 4, ...corners(6), ...(viewMode() === row()[0] ? selected() : {}) }}>
                       <Text style={{ fontSize: 12, color: token("foreground") }}>{row()[1]}</Text>
                     </View>
                   )}
                 </Each>
               </ToggleGroup>
             </View>
-            <Toolbar accessibilityLabel="Formatting" style={{ flexDirection: "row", alignItems: "center", gap: 4, ...control(), padding: 4, borderRadius: 9, alignSelf: "flex-start" }}>
+            <Toolbar accessibilityLabel="Formatting" style={{ flexDirection: "row", alignItems: "center", gap: 4, ...control(), padding: 4, ...corners(9), alignSelf: "flex-start" }}>
               <ToolbarGroup style={{ flexDirection: "row", gap: 4 }}>
                 <Btn kind="ghost" size="sm" icon="link" onPress={() => {}} />
                 <Btn kind="ghost" size="sm" icon="list" onPress={() => {}} />

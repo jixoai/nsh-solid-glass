@@ -3,7 +3,7 @@ import { TitleBar } from "nsh/base";
 import { titleBar } from "nsh/desktop";
 import { Icon, type IconName } from "../sg/Icon";
 import { Btn, Chip, Kbd } from "../sg/ui";
-import { BLUR, barSurface } from "../sg/materials";
+import { BLUR, barSurface, corners } from "../sg/materials";
 import { buildRows, ProgressiveBlur } from "../sg/progressive-blur";
 import {
   APP_BAR_HEIGHT,
@@ -68,7 +68,7 @@ export function AppShell() {
           gap: 9,
           paddingHorizontal: full() ? 9 : 0,
           paddingVertical: 7,
-          borderRadius: 8,
+          ...corners(8),
         }}
       >
         <Icon name={item.icon} size={15} tint={active() ? token("foreground") : token("muted-foreground")} />
@@ -104,7 +104,7 @@ export function AppShell() {
         style={{
           width: 26,
           height: 26,
-          borderRadius: 8,
+          ...corners(8),
           alignItems: "center",
           justifyContent: "center",
           backgroundColor: token("primary"),
@@ -209,7 +209,7 @@ export function AppShell() {
         style={{
           width: 24,
           height: 24,
-          borderRadius: 7,
+          ...corners(7),
           alignItems: "center",
           justifyContent: "center",
           backgroundColor: token("primary"),
@@ -313,7 +313,7 @@ export function AppShell() {
                 ...barSurface("top"),
               }}
             >
-              <View style={{ width: 6, height: 6, borderRadius: 999, backgroundColor: token("success") }} />
+              <View style={{ width: 6, height: 6, ...corners(999), backgroundColor: token("success") }} />
               <Text style={{ fontSize: 10.5, color: token("muted-foreground"), numberOfLines: 1 }}>nsh 0.10.0 · live</Text>
               <View style={{ flex: 1 }} />
               <Text style={{ fontSize: 10.5, color: token("muted-foreground"), numberOfLines: 1 }} >

@@ -1,7 +1,7 @@
 import { platform, Scroll, signal, Text, token, View } from "nsh";
 import { Icon, type IconName } from "../sg/Icon";
 import { Btn, Chip, Demo, Divider, Pane, Section } from "../sg/ui";
-import { control, field, panel, primary, R, selected } from "../sg/materials";
+import { control, corners, field, panel, primary, R, selected } from "../sg/materials";
 import { buildRows, nativeMode, ProgressiveBlur, type PBDirection, type PBMode } from "../sg/progressive-blur";
 
 /** Monospace, for the readouts. */
@@ -53,7 +53,7 @@ function Body(props: { rows?: number; plain?: boolean }) {
         <Each of={rows}>
           {(i) => (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 9, borderTopWidth: i() === 0 ? 0 : 1, borderTopColor: token("border") }}>
-              <View style={{ width: 8, height: 8, borderRadius: 999, backgroundColor: token(TONES[i() % TONES.length]) }} />
+              <View style={{ width: 8, height: 8, ...corners(999), backgroundColor: token(TONES[i() % TONES.length]) }} />
               <Text style={{ flex: 1, fontSize: 12.5, color: token("foreground") }}>{`Row ${i() + 1} · the quick brown fox jumps over the lazy dog`}</Text>
               <Text style={{ fontSize: 10.5, color: token("muted-foreground"), fontFamily: mono }}>{`#${String(i() + 1).padStart(2, "0")}`}</Text>
             </View>
@@ -68,7 +68,7 @@ function Body(props: { rows?: number; plain?: boolean }) {
 const stage = () => ({
   backgroundColor: token("field"),
   boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("border")}`,
-  borderRadius: R.control,
+  ...corners(R.control),
   overflow: "hidden" as const,
 });
 
@@ -91,7 +91,7 @@ function OptionRow(props: { values: readonly string[]; prefix: string; isOn: (v:
               ...(props.isOn(value()) ? primary() : control()),
               paddingHorizontal: 10,
               paddingVertical: 5,
-              borderRadius: R.control,
+              ...corners(R.control),
               alignItems: "center",
               justifyContent: "center",
             }}
@@ -222,7 +222,7 @@ export function ProgressiveBlurPage() {
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             <Each of={specRows()} key="index">
               {(row) => (
-                <View style={{ ...(row().meta.on ? selected() : control()), paddingHorizontal: 9, paddingVertical: 5, borderRadius: 9, gap: 2, opacity: row().meta.on ? 1 : 0.55 }}>
+                <View style={{ ...(row().meta.on ? selected() : control()), paddingHorizontal: 9, paddingVertical: 5, ...corners(9), gap: 2, opacity: row().meta.on ? 1 : 0.55 }}>
                   <Text style={{ fontSize: 10.5, fontWeight: "600", color: token("foreground"), fontFamily: mono }}>{row().meta.fallback ? "opaque tint" : `blur ${row().meta.blur}px`}</Text>
                   <Text style={{ fontSize: 9.5, color: token("muted-foreground"), fontFamily: mono }}>{row().meta.fallback ? "no backdrop" : `reach ${row().meta.reach}%`}</Text>
                 </View>
@@ -282,7 +282,7 @@ export function ProgressiveBlurPage() {
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             <Each of={headerRows()} key="index">
               {(row, i) => (
-                <View style={{ ...panel(), paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10, gap: 2, minWidth: 92, opacity: row().meta.on ? 1 : 0.5 }}>
+                <View style={{ ...panel(), paddingHorizontal: 10, paddingVertical: 7, ...corners(10), gap: 2, minWidth: 92, opacity: row().meta.on ? 1 : 0.5 }}>
                   <Text style={{ fontSize: 10.5, fontWeight: "600", color: token("foreground"), fontFamily: mono }}>
                     {row().meta.fallback ? "opaque tint" : `#${i() + 1} · ${row().meta.blur}px`}
                   </Text>
