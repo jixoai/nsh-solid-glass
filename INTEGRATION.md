@@ -54,7 +54,8 @@ demo pages or shell code.
   `toolbarLeading`, `toolbarActions`, `toolbarSearch`, `railFooter`, `statusBar`, `appearanceToggle`,
   `ambientLight`, `contentMaxWidth`, `mobileNav`, `mobileNavMax`, `forceMobile`, `defaultCollapsed`. On Windows
   first-level nav becomes a horizontal strip; on a narrow desktop the sidebar becomes a drawer with a compact
-  toolbar; on phones the first four items move to a bottom bar and More opens a grouped bottom sheet.
+  toolbar whose secondary actions and search fold into an ellipsis popover; on phones the first four items move to
+  a bottom bar and More opens a grouped bottom sheet.
 
 ```tsx
 import { NativeShell, type ShellItem } from "./ui/solid-glass";

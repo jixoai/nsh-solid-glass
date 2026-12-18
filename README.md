@@ -54,8 +54,8 @@ It offers two layouts with one nav contract. **`AppShell`** is the glass gallery
 `TitleBar`, a rail that collapses to icons or a drawer, and a status dock with a progressive ramp.
 **`NativeShell`** is the macOS/Windows native-app shell: one unified vibrancy chrome with the traffic lights in
 the sidebar band, a grouped 192 pt sidebar with counts, a collapsing sidebar, full-pill toolbar action clusters,
-a horizontal nav strip on Windows, and a phone bottom bar with a More sheet. `INTEGRATION.md` has the API and
-the scenario for each.
+a horizontal nav strip on Windows, a compact toolbar with an ellipsis overflow on narrow desktops, and a phone
+bottom bar with a More sheet. `INTEGRATION.md` has the API and the scenario for each.
 
 A consumer pins this repo as a git submodule at a tag (`sg-v1.1.0` for the two layouts, created after this
 change merges), imports only through a thin local barrel, and points `nsh.json` at the theme and a hidden

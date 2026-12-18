@@ -64,6 +64,12 @@ test("a narrow desktop keeps a drawer and a compact toolbar", async () => {
   expect(app.shows("label:Back")).toBe(false);
   expect(app.shows("label:Refresh")).toBe(false);
   expect(app.shows("text:⌘K")).toBe(false);
+  expect(app.shows("label:More toolbar actions")).toBe(true);
+
+  await app.press("label:More toolbar actions");
+  expect(app.shows("label:Refresh")).toBe(true);
+  expect(app.shows("text:⌘K")).toBe(true);
+  await app.press("label:More toolbar actions");
 
   await app.press("label:Open menu");
 

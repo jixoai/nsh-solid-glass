@@ -13,7 +13,7 @@
 // consumer passes getters (`activeId={route()}`) to follow its own state.
 
 import { colorScheme, effect, horizontalSizeClass, platform, safeAreaInsets, Scroll, setColorScheme, signal, Text, token, View, windowSize, type JSX } from "nsh";
-import { Sheet, TitleBar } from "nsh/base";
+import { Popover, Sheet, TitleBar } from "nsh/base";
 import { titleBar } from "nsh/desktop";
 import { Icon, type IconName } from "./Icon";
 import { Btn, Chip } from "./ui";
@@ -150,6 +150,8 @@ export function NativeShell(props: NativeShellProps) {
   const showMore = () => items().length > mobileTabs().length;
   const moreActive = () => more() || !mobileTabs().some((item) => item.id === props.activeId);
   const compactToolbar = () => mode() === "drawer" && windowSize().width < 760;
+  const compactOverflow = () =>
+    compactToolbar() && (Boolean(props.headerMeta) || Boolean(props.toolbarActions) || Boolean(props.toolbarSearch));
   const sheetHeight = () => Math.max(420, Math.min(640, Math.round(windowSize().height * 0.68)));
 
   const go = (id: string) => {
@@ -421,6 +423,20 @@ export function NativeShell(props: NativeShellProps) {
       {props.headerActions}
       <If when={!railShown() && appearanceOn()}>{appearanceCircle()}</If>
       <If when={!compactToolbar() && mode() !== "mobile" && Boolean(props.toolbarSearch)}>{searchPill(props.toolbarSearch)}</If>
+      <If when={compactOverflow()}>
+        <Popover
+          placement="bottom"
+          align="end"
+          popupStyle={{ ...popoverSurface(), padding: 10 }}
+          trigger={<Btn kind="secondary" size="sm" icon="ellipsis" accessibilityLabel="More toolbar actions" style={{ width: 31, height: 31, paddingHorizontal: 0, paddingVertical: 0, ...corners(999) }} />}
+        >
+          <View style={{ gap: 8, alignItems: "flex-start" }}>
+            {props.headerMeta}
+            <If when={Boolean(props.toolbarActions)}>{capsule(props.toolbarActions)}</If>
+            <If when={Boolean(props.toolbarSearch)}>{searchPill(props.toolbarSearch)}</If>
+          </View>
+        </Popover>
+      </If>
     </View>
   );
 
