@@ -71,6 +71,19 @@ export function titleBarRoom(
   return { height: windowBarHeight(true, native.height, 0), left: native.left, right: native.right };
 }
 
+/** The system-control room a toolbar pane reserves: the toolbar always ends at
+ * the window's right edge, so it keeps the right room; it takes the left room
+ * only when no sidebar pane owns the traffic lights. A bar pane that starts
+ * past the left controls needs no left inset (the native `TitleBar` computes
+ * this from where it is; this helper states the contract for tests and for
+ * readouts). */
+export function toolbarControlInset(
+  room: { left: number; right: number },
+  sidebarShown: boolean,
+): { left: number; right: number } {
+  return { left: sidebarShown ? 0 : Math.max(0, room.left), right: Math.max(0, room.right) };
+}
+
 /** `top / right / bottom / left`, for the Layout page's readout. */
 export function insetsLabel(insets: { top: number; right: number; bottom: number; left: number }): string {
   const n = (v: number) => `${Math.round(v)}`;

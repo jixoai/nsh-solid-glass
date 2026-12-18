@@ -3,7 +3,7 @@
 // registry, copy and page content, and is what the evidence screenshots run.
 // Consumers import `NativeShell` from `src/sg/index.ts`, not this file.
 
-import { mount, setColorScheme, token, UrlScheme, View } from "nsh";
+import { setColorScheme, token, UrlScheme, View } from "nsh";
 import process from "process";
 import { nav, pages } from "../pages/registry";
 import type { ShellItem } from "../sg/layout";
@@ -46,7 +46,7 @@ try {
 
 if (appearance === "light" || appearance === "dark") setColorScheme(appearance);
 
-function NativeDemo() {
+export function NativeShellDemo() {
   return (
     <NativeShell
       items={items}
@@ -71,5 +71,3 @@ function NativeDemo() {
     </NativeShell>
   );
 }
-
-mount(NativeDemo);

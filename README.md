@@ -76,6 +76,12 @@ nsh package --target web        # static site in .nsh/out/
 
 Every page is live: hover, press, select, open a popover, install a component. Nothing is a screenshot.
 
+Demo-only switches (not public API; see [INTEGRATION.md](INTEGRATION.md#demo-and-harness-switches)):
+`NSH_SG_PAGE`, `NSH_SG_APPEARANCE`, `NSH_SG_SHELL=native`, `NSH_SG_RAIL=compact`, `NSH_SG_MOBILE=1`, with
+`?page=`, `?appearance=`, `?shell=native`, `?rail=compact` and `?mobile=1` on the web. `App.tsx` is the only
+entry: `NSH_SG_SHELL=native` mounts the native demo with `nsh.json`'s hidden title bar, and
+`scripts/capture-macos.sh` passes the variables through.
+
 ## Continuous corners
 
 Superellipse corners are the app-wide default. nsh 0.10 has no global corner switch — the curve is per view — so every component that draws a radius carries it itself:

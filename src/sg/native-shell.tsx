@@ -20,7 +20,7 @@ import { Btn, Chip } from "./ui";
 import { BLUR, corners } from "./materials";
 import { buildRows, ProgressiveBlur } from "./progressive-blur";
 import { groupItems, type ShellBrand, type ShellItem } from "./layout";
-import { APP_BAR_HEIGHT, windowBarHeight } from "./window";
+import { APP_BAR_HEIGHT, toolbarControlInset, windowBarHeight } from "./window";
 
 /** The expanded sidebar (fig2), the drawer, and the phone bottom bar. */
 const RAIL_FULL = 192;
@@ -119,8 +119,13 @@ export function NativeShell(props: NativeShellProps) {
   };
   const railShown = () => mode() === "full";
   const railWidth = () => (mode() === "full" ? RAIL_FULL : 0);
-  const leftInset = () => (platform.desktop ? titleBar().left : 0);
-  const sidebarHeaderWidth = () => Math.max(0, railWidth() - leftInset());
+  // The native TitleBar reserves these from its own place; the split bars make
+  // the sidebar pane own the left controls and the toolbar pane own the right.
+  const controlsInset = () =>
+    toolbarControlInset(
+      { left: platform.desktop ? titleBar().left : 0, right: platform.desktop ? titleBar().right : 0 },
+      railShown(),
+    );
   const barHeight = () =>
     platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);
 
@@ -130,13 +135,15 @@ export function NativeShell(props: NativeShellProps) {
   const sidebarFill = () =>
     colorScheme() === "dark"
       ? `color-mix(in oklab, ${token("foreground")} 6%, transparent)`
-      : `color-mix(in oklab, ${token("foreground")} 3%, transparent)`;
+      : `color-mix(in oklab, ${token("foreground")} 4%, transparent)`;
   const toolbarFill = () =>
     colorScheme() === "dark"
       ? `color-mix(in oklab, ${token("foreground")} 9%, ${token("background")})`
       : `color-mix(in oklab, ${token("background")} 88%, ${token("glass-rim")})`;
   const contentFill = () =>
     colorScheme() === "dark" ? token("background") : `color-mix(in oklab, ${token("background")} 65%, ${token("glass-rim")})`;
+  const sidebarInk = () =>
+    colorScheme() === "dark" ? token("muted-foreground") : `color-mix(in oklab, ${token("foreground")} 62%, transparent)`;
 
   const items = () => props.items;
   const brand = () => props.brand ?? { name: "Solid Glass", glyph: "S" };
@@ -258,12 +265,12 @@ export function NativeShell(props: NativeShellProps) {
         <Icon name={item().icon} size={15} tint={active() ? token("foreground") : token("muted-foreground")} />
         <If when={full()}>
           <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 6, minWidth: 0 }}>
-            <Text style={{ fontSize: 13, fontWeight: active() ? "600" : "450", color: active() ? token("foreground") : token("muted-foreground") }}>
+            <Text style={{ fontSize: 13, fontWeight: active() ? "600" : "450", color: active() ? token("foreground") : sidebarInk() }}>
               {item().title}
             </Text>
             <View style={{ flex: 1 }} />
             <If when={item().count !== undefined}>
-              <Text style={{ fontSize: 12, color: token("muted-foreground"), fontVariant: ["tabular-nums"] }}>{String(item().count)}</Text>
+              <Text style={{ fontSize: 12, color: sidebarInk(), fontVariant: ["tabular-nums"] }}>{String(item().count)}</Text>
             </If>
             <If when={Boolean(item().badge)}>
               <Chip label={item().badge ?? ""} tone="secondary" />
@@ -280,7 +287,7 @@ export function NativeShell(props: NativeShellProps) {
         {(group) => (
           <View style={{ gap: 2 }}>
             <If when={full()}>
-              <Text style={{ fontSize: 11, fontWeight: "600", color: token("muted-foreground"), paddingHorizontal: 12, paddingBottom: 3 }}>
+              <Text style={{ fontSize: 11, fontWeight: "600", color: sidebarInk(), paddingHorizontal: 12, paddingBottom: 3 }}>
                 {group().group}
               </Text>
             </If>
@@ -396,6 +403,7 @@ export function NativeShell(props: NativeShellProps) {
         gap: 8,
         paddingLeft: railShown() ? 10 : 12,
         paddingRight: 12,
+        paddingTop: platform.idiom === "terminal" ? 0 : insets().top,
         backgroundColor: toolbarFill(),
         backdropFilter: BLUR.pane,
         boxShadow: `inset 0 -1px 0 ${token("border")}`,
@@ -440,46 +448,65 @@ export function NativeShell(props: NativeShellProps) {
     </View>
   );
 
-  const barContent = (
+  const sidebarHeaderBar = (
     <View
+      testID="native-sidebar-header"
       style={{
         flex: 1,
-        minWidth: 0,
+        height: "100%",
         flexDirection: "row",
-        alignItems: "stretch",
+        alignItems: "center",
+        justifyContent: "flex-end",
+        gap: 6,
+        paddingRight: 10,
         paddingTop: platform.idiom === "terminal" ? 0 : insets().top,
       }}
     >
-      <If when={railShown()}>
-        <View
-          testID="native-sidebar-header"
-          style={{
-            width: sidebarHeaderWidth(),
-            height: "100%",
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "flex-end",
-            gap: 6,
-            paddingRight: 10,
-            backgroundColor: sidebarFill(),
-            backdropFilter: BLUR.pane,
-            boxShadow: `inset -1px 0 0 ${token("sidebar-border")}`,
-          }}
-        >
-          {props.sidebarHeader}
-          {circleButton("panel-left", "Collapse sidebar", toggleSidebar)}
-        </View>
-      </If>
-      {toolbar}
+      {props.sidebarHeader}
+      {circleButton("panel-left", "Collapse sidebar", toggleSidebar)}
     </View>
   );
 
-  const barStyle = () => ({
+  // A split title bar: the sidebar pane owns the traffic-light edge and the
+  // toolbar pane ends at the caption-button edge, so each native TitleBar
+  // reserves exactly the system room for the pane it covers. `controlsInset`
+  // states that contract for tests and aligns the Windows nav strip below.
+  const barFrame = (style: object, content: JSX.Element) =>
+    platform.idiom === "terminal" ? (
+      <View style={style}>{content}</View>
+    ) : (
+      <TitleBar
+        style={style}
+        macos={{ backdrop: { material: "titlebar", blending: "withinWindow" } }}
+        windows={{ backdrop: { material: "blur" } }}
+        ios={{ backdropMaterial: "thick" }}
+      >
+        {content}
+      </TitleBar>
+    );
+
+  const sidebarBarStyle = () => ({
+    width: railWidth(),
     height: barHeight(),
-    backgroundColor: railShown() && platform.os === "macos" ? sidebarFill() : toolbarFill(),
+    backgroundColor: sidebarFill(),
+    backdropFilter: BLUR.pane,
+    boxShadow: `inset -1px 0 0 ${token("sidebar-border")}`,
+  });
+
+  const toolbarBarStyle = () => ({
+    flex: 1,
+    height: barHeight(),
+    backgroundColor: toolbarFill(),
     backdropFilter: BLUR.pane,
     boxShadow: `inset 0 -1px 0 ${token("border")}`,
   });
+
+  const topRow = (
+    <View style={{ flexDirection: "row", minWidth: 0 }}>
+      <If when={railShown()}>{barFrame(sidebarBarStyle(), sidebarHeaderBar)}</If>
+      {barFrame(toolbarBarStyle(), toolbar)}
+    </View>
+  );
 
   const stripButton = (item: () => ShellItem) => {
     const active = () => props.activeId === item().id;
@@ -505,7 +532,8 @@ export function NativeShell(props: NativeShellProps) {
         height: 42,
         flexDirection: "row",
         alignItems: "center",
-        paddingHorizontal: 10,
+        paddingLeft: 10,
+        paddingRight: 10 + controlsInset().right,
         backgroundColor: toolbarFill(),
         borderBottomWidth: 1,
         borderBottomColor: token("border"),
@@ -555,27 +583,8 @@ export function NativeShell(props: NativeShellProps) {
 
   return (
     <View testID="native-shell" style={{ flex: 1, backgroundColor: token("background") }}>
-      <If when={ambientOn()}>
-        <>
-          <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `radial-gradient(circle at 8% 0%, ${token("light-1")}, transparent 62%)` }} />
-          <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `radial-gradient(circle at 96% 2%, ${token("light-2")}, transparent 60%)` }} />
-          <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `radial-gradient(circle at 52% 100%, ${token("light-3")}, transparent 62%)` }} />
-        </>
-      </If>
-
       <View style={{ flex: 1, flexDirection: "column" }}>
-        {platform.idiom === "terminal" ? (
-          <View style={barStyle()}>{barContent}</View>
-        ) : (
-          <TitleBar
-            style={barStyle()}
-            macos={{ backdrop: { material: "titlebar", blending: "withinWindow" } }}
-            windows={{ backdrop: { material: "blur" } }}
-            ios={{ backdropMaterial: "thick" }}
-          >
-            {barContent}
-          </TitleBar>
-        )}
+        {topRow}
 
         <If when={mode() === "horizontal"}>{navStrip}</If>
 
@@ -672,7 +681,8 @@ export function NativeShell(props: NativeShellProps) {
             accessibilityLabel="All pages"
             closeOnSwipe
             grabber
-            grabberStyle={{ width: 36, height: 5, ...corners(999), backgroundColor: token("muted-foreground"), opacity: 0.45 }}
+            grabberStyle={{ width: "100%", height: 18, alignItems: "center", justifyContent: "center" }}
+            grabberContent={<View style={{ width: 36, height: 5, ...corners(999), backgroundColor: token("muted-foreground"), opacity: 0.45 }} />}
             popupStyle={{ ...popoverSurface(), padding: 0 }}
             backdropStyle={{ backgroundColor: `color-mix(in oklab, ${token("background")} 62%, transparent)` }}
           >

@@ -9,6 +9,7 @@ import {
   railModeFor,
   railWidthFor,
   titleBarRoom,
+  toolbarControlInset,
   windowBarHeight,
 } from "./window";
 
@@ -45,6 +46,17 @@ test("title-bar room reports system control insets only on the desktops", () => 
   expect(titleBarRoom(true, { height: 44, left: 78, right: 0 }, 0)).toEqual({ height: 44, left: 78, right: 0 });
   expect(titleBarRoom(true, { height: 44, left: 0, right: 138 }, 0)).toEqual({ height: 44, left: 0, right: 138 });
   expect(titleBarRoom(false, { height: 0, left: 0, right: 0 }, 47)).toEqual({ height: APP_BAR_HEIGHT + 47, left: 0, right: 0 });
+});
+
+test("the toolbar pane keeps its right room and takes the left only without a sidebar", () => {
+  // Windows: caption buttons right; no sidebar pane in horizontal mode.
+  expect(toolbarControlInset({ left: 0, right: 138 }, false)).toEqual({ left: 0, right: 138 });
+  // macOS collapsed: the toolbar pane owns the traffic-light edge.
+  expect(toolbarControlInset({ left: 78, right: 0 }, false)).toEqual({ left: 78, right: 0 });
+  // macOS expanded: the sidebar pane owns the left; the toolbar starts past it.
+  expect(toolbarControlInset({ left: 78, right: 0 }, true)).toEqual({ left: 0, right: 0 });
+  // A desktop with right controls and a sidebar keeps the right room.
+  expect(toolbarControlInset({ left: 0, right: 138 }, true)).toEqual({ left: 0, right: 138 });
 });
 
 test("readouts and content padding follow the mode", () => {

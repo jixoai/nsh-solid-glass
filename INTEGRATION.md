@@ -134,6 +134,24 @@ in the sidebar band; Windows reads `titleBar().right` for the caption buttons. O
 the app bar adds `safeAreaInsets().top`. The layer itself needs no capabilities (no network, webview or process
 access).
 
+### Demo and harness switches
+
+The layouts themselves read no environment or URL. This repository's demo entry and wrappers do, for screenshots
+and previews only:
+
+| Switch | Where | What it does |
+| --- | --- | --- |
+| `NSH_SG_PAGE`, `?page=` | `src/pages/registry.ts` | The initial page id (`overview`, `layout`, …). |
+| `NSH_SG_APPEARANCE`, `?appearance=` | `App.tsx`, `NativeShellDemo.tsx` | `light` or `dark` at launch. |
+| `NSH_SG_SHELL`, `?shell=` | `App.tsx` | `native` mounts `NativeShellDemo` through the main entry, so `nsh.json`'s hidden title bar still applies; anything else mounts the glass demo. |
+| `NSH_SG_RAIL`, `?rail=` | `NativeShellDemo.tsx` | `compact` starts `NativeShell` collapsed. |
+| `NSH_SG_MOBILE`, `?mobile=` | `NativeShellDemo.tsx` | `1` previews the phone bottom bar even in a desktop browser. |
+
+`scripts/capture-macos.sh` inherits these variables, so a native-shell capture runs the main app
+(`NSH_SG_SHELL=native NSH_SG_RAIL=compact scripts/capture-macos.sh …`), never a standalone entry that would
+lose the window configuration. These switches are not part of the public API and consumers should not depend
+on them.
+
 Keep `tsconfig.json` as generated (`extends: "./.nsh/tsconfig.json"`, `include: ["**/*.ts", "**/*.tsx"]`);
 the submodule's files are covered by `nsh check` through that include.
 
