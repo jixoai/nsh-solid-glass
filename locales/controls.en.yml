@@ -60,6 +60,8 @@ controls:
     numberTitle: Number input
     numberDetail: "Quantities typed or stepped, held to a range."
     quantity: Quantity
+    decreaseQuantity: "Decrease %{label}"
+    increaseQuantity: "Increase %{label}"
     range: 1–10
     otpTitle: One-time code
     otpDetail: "Six cells in two groups; the system can autofill it."

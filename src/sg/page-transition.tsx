@@ -114,6 +114,22 @@ export function PageStack(props: PageStackProps) {
 
   effect(() => {
     const id = props.activeId;
+    // The reduced-motion setting is tracked: turning it on mid-transition must
+    // settle the page at once instead of leaving entering/outgoing set.
+    if (reduceMotion()) {
+      clearTimers();
+      if (id !== last) {
+        last = id;
+        currentDirection = nextDirection(currentDirection);
+        direction.set(currentDirection);
+        shown.set(id);
+      }
+      entering.set(false);
+      animating.set(false);
+      leaving.set(false);
+      outgoing.set(null);
+      return clearTimers;
+    }
     if (id === last) return;
     const previous = last;
     last = id;
@@ -121,14 +137,6 @@ export function PageStack(props: PageStackProps) {
     direction.set(currentDirection);
     shown.set(id);
     clearTimers();
-
-    if (reduceMotion()) {
-      entering.set(false);
-      animating.set(false);
-      leaving.set(false);
-      outgoing.set(null);
-      return clearTimers;
-    }
 
     // The entering wrapper mounts in its blurred look; after the first paint
     // it resolves. The leaving clone mounts at rest, then defocuses out above

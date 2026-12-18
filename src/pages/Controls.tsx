@@ -154,7 +154,7 @@ export function ControlsPage() {
           <Demo title={t("controls.inputs.numberTitle")} detail={t("controls.inputs.numberDetail")} style={{ flex: 1, minWidth: 300 }}>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingVertical: 4 }}>
               <Text style={{ fontSize: 13, color: token("muted-foreground") }}>{t("controls.inputs.quantity")}</Text>
-              <GlassNumberInput value={qty()} onChange={(value) => qty.set(value ?? 1)} min={1} max={10} step={1} label={t("controls.inputs.quantity")} width={44} />
+              <GlassNumberInput value={qty()} onChange={(value) => qty.set(value ?? 1)} min={1} max={10} step={1} label={t("controls.inputs.quantity")} decrementLabel={tr("controls.inputs.decreaseQuantity", { label: t("controls.inputs.quantity") })} incrementLabel={tr("controls.inputs.increaseQuantity", { label: t("controls.inputs.quantity") })} width={44} />
               <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{t("controls.inputs.range")}</Text>
             </View>
           </Demo>

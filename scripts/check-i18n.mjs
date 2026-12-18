@@ -180,6 +180,40 @@ export function stripComments(text) {
   return out;
 }
 
+/** Blank the bodies of string and template literals, keeping newlines, so
+ * code inside them is never mistaken for JSX text. */
+function maskStrings(code) {
+  let out = "";
+  let i = 0;
+  while (i < code.length) {
+    const ch = code[i];
+    if (ch === '"' || ch === "'" || ch === "`") {
+      const quote = ch;
+      out += " ";
+      i += 1;
+      while (i < code.length) {
+        const c = code[i];
+        if (c === "\\") {
+          out += "  ";
+          i += 2;
+          continue;
+        }
+        if (c === quote) {
+          out += " ";
+          i += 1;
+          break;
+        }
+        out += c === "\n" ? "\n" : " ";
+        i += 1;
+      }
+      continue;
+    }
+    out += ch;
+    i += 1;
+  }
+  return out;
+}
+
 const TECHNICAL = [
   /^\s*$/,
   /^[\s\d\p{P}\p{S}]+$/u,
@@ -193,6 +227,12 @@ const TECHNICAL = [
   // Technical/code-ish snippets (samples in code blocks, token names, URLs).
   /(?:=>|<\/|`\{|\bvar\(--|\bcolor-mix\(|\boklch\(|\brgba?\(|\bblur\(|\binset\s|\bradial-gradient|\blinear-gradient|\btoken\(|\bhttps?:\/\/|\.svg\b|\.png\b|\.json\b|\.tsx?\b|\bpx\b|\bms\b)/,
   /^[a-z0-9_./:-]+(?:\/|_)[a-z0-9_./:-]+$/i,
+  // File/dir names, version prefixes, code snippets and CSS anatomy values.
+  /^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)+$/,
+  /^(?:v|src|pages|sg|shell|theme|assets)$/,
+  /^\$\s/,
+  /\(\)/,
+  /^\d+(?:\s+\d+){2,}/,
 ];
 
 function allowedLiteral(value) {
@@ -226,7 +266,13 @@ const VISIBLE_PROPS = [
   "tooltip",
   "searchPlaceholder",
   "heading",
+  "text",
+  "actionLabel",
 ];
+
+/** Visible-looking prop names: the explicit list plus camelCase names ending
+ * in a copy word (`closeTitle`, `loadingText`, `emptyMessage`…). */
+const VISIBLE_PROP_RE = `(?:${VISIBLE_PROPS.join("|")}|[A-Za-z_$][\\w$]*(?:Label|Title|Text|Detail|Description|Placeholder|Message|Hint|Caption|Heading|Subtitle))`;
 
 function lineAt(text, index) {
   let line = 1;
@@ -328,22 +374,56 @@ function balancedBraces(code, open) {
 export function checkAppSource(text, file) {
   const problems = [];
   const code = stripComments(text);
-  // JSX text nodes: >text< with no braces.
-  for (const match of code.matchAll(/(?<![=-])>([^<>{}]+)</g)) {
+  // JSX text nodes: >text< with no braces, and mixed text beside a brace.
+  const jsxCode = maskStrings(code);
+  for (const match of jsxCode.matchAll(/(?<![=-])>([^<>{}]+)</g)) {
     const body = match[1];
     if (/=>|;\n|\b(?:const|let|import|return|function)\b/.test(body)) continue;
     const trimmed = body.trim();
     if (!trimmed) continue;
     if (/^&\s*\w+$/.test(trimmed) || /\?\s*\(/.test(trimmed) || /\)\s*:/.test(trimmed) || /^\d+\s*&&/.test(trimmed)) continue;
+    if (/^(?:as|extends|keyof)\b/.test(trimmed)) continue;
     if (allowedLiteral(trimmed)) continue;
     problems.push({
       line: lineAt(code, match.index + 1),
       message: `bare JSX text "${trimmed.slice(0, 60)}"; use t()`,
     });
   }
+  // JSX text that touches an expression: `Release {version} now`.
+  for (const pattern of [/(?<![=-])>([^<>{}]+)(?=\{)/g, /\}([^<>{}]+)(?=[<{])/g]) {
+    for (const match of jsxCode.matchAll(pattern)) {
+      const trimmed = match[1].trim();
+      if (!trimmed) continue;
+      if (/=>|;\n|\b(?:const|let|import|return|function)\b/.test(trimmed)) continue;
+      if (/^(?:catch|else|finally|while|do|try)\b/.test(trimmed)) continue;
+      if (/^&\s*\w+$/.test(trimmed) || /\?\s*\(/.test(trimmed) || /\)\s*:/.test(trimmed) || /^\d+\s*&&/.test(trimmed)) continue;
+    if (/^(?:as|extends|keyof)\b/.test(trimmed)) continue;
+      if (/^[\s,.;:!?，。；：！？、·—–-]+$/.test(trimmed)) continue;
+      if (/[="]/.test(trimmed)) continue; // attributes, not JSX text
+      // Code after a brace (`} catch`, `},\n defineEntry(`) is not mixed copy.
+      if (/[\n()?]/.test(trimmed) || /^[,.\]:]/.test(trimmed) || /\w+\s*\($/.test(trimmed)) continue;
+      if (allowedLiteral(trimmed)) continue;
+      problems.push({
+        line: lineAt(jsxCode, match.index),
+        message: `bare JSX text "${trimmed.slice(0, 60)}"; use t()`,
+      });
+    }
+  }
+  // Copy carried in object literals: `{ title: "Desktop", description: … }`.
+  for (const match of code.matchAll(/\b(title|label|detail|description|subtitle|text|message|summary|hint|caption|placeholder|note|heading|actionLabel|closeTitle)\s*:\s*("([^"\n]*)"|'([^'\n]*)')/g)) {
+    const literal = match[3] ?? match[4] ?? "";
+    if (!literal || allowedLiteral(literal)) continue;
+    // A locale key stored in data (`label: "forms.anatomy.fill"`) is not copy;
+    // it is translated by the renderer.
+    if (/^[a-z][A-Za-z0-9-]*(?:\.[A-Za-z0-9-]+)+$/.test(literal)) continue;
+    problems.push({
+      line: lineAt(code, match.index),
+      message: `bare ${match[1]} literal "${literal.slice(0, 60)}"; use t()`,
+    });
+  }
   // Visible prop literals and expressions. Expressions are scanned with a
   // balanced brace walk so nested JSX and object styles do not leak in.
-  const propsRe = new RegExp(`\\b(${VISIBLE_PROPS.join("|")})\\s*=\\s*`, "g");
+  const propsRe = new RegExp(`\\b(${VISIBLE_PROP_RE})\\s*=\\s*`, "g");
   for (const match of code.matchAll(propsRe)) {
     const prop = match[1];
     let cursor = match.index + match[0].length;
@@ -396,7 +476,9 @@ export function checkUsedKeys(text, locales) {
 
 function selfTest() {
   let failed = 0;
+  let total = 0;
   const check = (name, condition) => {
+    total += 1;
     if (condition) console.log(`ok   ${name}`);
     else {
       console.error(`FAIL ${name}`);
@@ -418,6 +500,11 @@ function selfTest() {
   check("expression bare string flagged", checkAppSource('<Chip label={ready ? "Ready" : "Idle"} />', "src/pages/A.tsx").length === 2);
   check("technical literal allowed", checkAppSource('<Chip label="NSH 0.10.0" /><Text>nsh/base</Text>', "src/pages/A.tsx").length === 0);
   check("component name label allowed", checkAppSource('<Chip label="Popover" />', "src/pages/A.tsx").length === 0);
+  check("mixed JSX text flagged", checkAppSource('<Text>Release {version} now</Text>', "src/pages/A.tsx").length === 2);
+  check("camelCase prop flagged", checkAppSource('<Dialog closeTitle="Dismiss" />', "src/pages/A.tsx").length === 1);
+  check("unlisted copy prop flagged", checkAppSource('<Card text="Runs natively" actionLabel="Open" />', "src/pages/A.tsx").length === 2);
+  check("object literal copy flagged", checkAppSource('const row = { title: "Desktop", description: "Runs natively" };', "src/pages/A.tsx").length === 2);
+  check("translated object copy allowed", checkAppSource('const row = { title: t("a.b"), description: t("a.c") };', "src/pages/A.tsx").length === 0);
   check("CJK bare text flagged", checkAppSource('const x = <Text>安装</Text>;', "src/pages/A.tsx").length === 1);
   check("comment ignored", checkAppSource('// <Text>Install now</Text>\nconst x = 1;', "src/pages/A.tsx").length === 0);
   check("used key missing flagged", checkUsedKeys('const x = t("a.missing");', good).length === 2);
@@ -426,7 +513,7 @@ function selfTest() {
     console.error(`i18n self-test: ${failed} failure(s)`);
     process.exit(1);
   }
-  console.log("i18n self-test: 16 checks passed");
+  console.log(`i18n self-test: ${total} checks passed`);
   process.exit(0);
 }
 

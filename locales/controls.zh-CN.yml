@@ -60,6 +60,8 @@ controls:
     numberTitle: 数字输入
     numberDetail: "可直接输入或步进的数量，受范围约束。"
     quantity: 数量
+    decreaseQuantity: "减少%{label}"
+    increaseQuantity: "增加%{label}"
     range: 1–10
     otpTitle: 一次性验证码
     otpDetail: "六个单元格，分为两组；系统可自动填充。"
