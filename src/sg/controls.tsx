@@ -124,8 +124,10 @@ export function GlassCheckbox(props: {
         height: 17,
         alignItems: "center",
         justifyContent: "center",
-        ...corners(concentric(5, 1)),
+        // field() carries the control radius; put the concentric tile radius
+        // after it so checked and unchecked share the same rounded square.
         ...(on() ? ink() : field()),
+        ...corners(concentric(5, 1)),
         ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
       }}
       indicator={
