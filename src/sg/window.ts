@@ -101,6 +101,18 @@ export function toolbarControlInset(
   return { left: sidebarShown ? 0 : Math.max(0, room.left), right: Math.max(0, room.right) };
 }
 
+/** Whether the native shell's toolbar carries the brand mark. The sidebar
+ * owns the brand while visible; in drawer mode the drawer owns it when open; a
+ * horizontal (Windows) or phone strip has no sidebar, so the toolbar carries it. */
+export function nativeToolbarBrandShown(
+  mode: "full" | "collapsed" | "compact" | "drawer" | "mobile" | "horizontal",
+  compactToolbar: boolean,
+  drawerOpen: boolean,
+): boolean {
+  if (mode === "mobile" || mode === "horizontal") return true;
+  return mode === "drawer" && !compactToolbar && !drawerOpen;
+}
+
 /** `top / right / bottom / left`, for the Layout page's readout. */
 export function insetsLabel(insets: { top: number; right: number; bottom: number; left: number }): string {
   const n = (v: number) => `${Math.round(v)}`;

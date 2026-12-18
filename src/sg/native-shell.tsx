@@ -22,7 +22,7 @@ import { Btn, Chip } from "./ui";
 import { BLUR, corners } from "./materials";
 import { buildRows, ProgressiveBlur } from "./progressive-blur";
 import { DEFAULT_SHELL_LABELS, groupItems, type ShellBrand, type ShellItem, type ShellLabels } from "./layout";
-import { APP_BAR_HEIGHT, systemGlassAvailable, toolbarControlInset, windowBarHeight } from "./window";
+import { APP_BAR_HEIGHT, nativeToolbarBrandShown, systemGlassAvailable, toolbarControlInset, windowBarHeight } from "./window";
 
 /** The expanded sidebar (fig2), the drawer, and the phone bottom bar. */
 const RAIL_FULL = 192;
@@ -431,10 +431,7 @@ export function NativeShell(props: NativeShellProps) {
       <If when={!railShown() && mode() !== "mobile" && mode() !== "horizontal"}>
         {circleButton("panel-left", mode() === "drawer" ? (drawer() ? label("closeMenu") : label("openMenu")) : label("expandSidebar"), toggleSidebar, drawer())}
       </If>
-      <If when={(mode() === "drawer" && !compactToolbar() && !drawer()) || mode() === "horizontal"}>
-        <View testID="native-toolbar-brand">{brandMark(24)}</View>
-      </If>
-      <If when={mode() === "mobile"}>
+      <If when={nativeToolbarBrandShown(mode(), compactToolbar(), drawer())}>
         <View testID="native-toolbar-brand">{brandMark(24)}</View>
       </If>
       <If when={!compactToolbar() && Boolean(props.toolbarLeading)}>{capsule(props.toolbarLeading)}</If>

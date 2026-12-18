@@ -6,6 +6,7 @@ import {
   RAIL_ICON_WIDTH,
   contentPaddingFor,
   insetsLabel,
+  nativeToolbarBrandShown,
   railModeFor,
   railWidthFor,
   systemGlassAvailable,
@@ -83,4 +84,19 @@ test("readouts and content padding follow the mode", () => {
   expect(insetsLabel({ top: 47, right: 0, bottom: 34, left: 0 })).toBe("47 / 0 / 34 / 0 pt");
   expect(contentPaddingFor("drawer")).toBeLessThan(contentPaddingFor("compact"));
   expect(contentPaddingFor("compact")).toBeLessThan(contentPaddingFor("full"));
+});
+
+test("the native toolbar carries the brand only when no sidebar or open drawer does", () => {
+  // Drawer closed (wide compact-size-class window): the toolbar shows it.
+  expect(nativeToolbarBrandShown("drawer", false, false)).toBe(true);
+  // Drawer open: the drawer's brand row is the single brand.
+  expect(nativeToolbarBrandShown("drawer", false, true)).toBe(false);
+  // Compact toolbar at narrow widths never shows the toolbar brand.
+  expect(nativeToolbarBrandShown("drawer", true, false)).toBe(false);
+  // No sidebar on horizontal or phone layouts: the toolbar owns the mark.
+  expect(nativeToolbarBrandShown("horizontal", false, false)).toBe(true);
+  expect(nativeToolbarBrandShown("mobile", false, false)).toBe(true);
+  // A visible sidebar owns it in full and collapsed modes.
+  expect(nativeToolbarBrandShown("full", false, false)).toBe(false);
+  expect(nativeToolbarBrandShown("compact", false, false)).toBe(false);
 });
