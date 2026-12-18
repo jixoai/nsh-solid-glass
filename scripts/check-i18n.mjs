@@ -44,6 +44,39 @@ export function parseLocaleYaml(text, fileName = "locale") {
       const child = {};
       parent[key] = child;
       stack.push({ indent, map: child });
+    } else if (/^[|>][+-]?\s*(?:#.*)?$/.test(rest.trim())) {
+      // Block scalar (`|` literal, `>` folded), with optional chomping.
+      const token = rest.trim().split(/\s/)[0];
+      const folded = token.startsWith(">");
+      const strip = token.includes("-");
+      const body = [];
+      let j = index + 1;
+      let minIndent = Infinity;
+      const collected = [];
+      while (j < lines.length) {
+        const line = lines[j];
+        if (line.trim() === "") {
+          collected.push({ blank: true });
+          j += 1;
+          continue;
+        }
+        const ind = line.length - line.trimStart().length;
+        if (ind <= indent) break;
+        minIndent = Math.min(minIndent, ind);
+        collected.push({ blank: false, line });
+        j += 1;
+      }
+      let text = "";
+      for (let k = 0; k < collected.length; k += 1) {
+        const item = collected[k];
+        const piece = item.blank ? "" : item.line.slice(minIndent);
+        if (k === 0) text = piece;
+        else if (folded) text += piece === "" ? "\n" : (text.endsWith("\n") ? "" : " ") + piece;
+        else text += "\n" + piece;
+      }
+      if (!strip) text += "\n";
+      parent[key] = text;
+      index = j - 1;
     } else {
       let value = rest.trim();
       if (!value.startsWith('"') && !value.startsWith("'")) {
@@ -150,9 +183,13 @@ export function stripComments(text) {
 const TECHNICAL = [
   /^\s*$/,
   /^[\s\d\p{P}\p{S}]+$/u,
-  /^(?:Solid Glass|NSH 0\.10\.0|nsh 0\.10\.0 · live|⌘K|nsh|nsh\/base|web|Web|macOS|Windows|Linux|iOS|Android|GTK|GPUI|TUI|AppKit|UIKit|CSS|HTML|JSON|TSX|WASM|URL|API|oklch|light|dark|system)$/,
+  /^(?:Solid Glass|NSH 0\.10\.0|nsh 0\.10\.0 · live|⌘K|nsh|nsh\/base|nsh\.dev|web|Web|macOS|Windows|Linux|iOS|Android|GTK|GPUI|TUI|AppKit|UIKit|CSS|HTML|JSON|TSX|WASM|URL|API|ISO|oklch|light|dark|system|esc|B|I)$/,
+  // Design/material token names and code identifiers shown as labels in specs.
+  /^(?:panel|card|popover|primary|control|selected|ink|field \/ well|default|secondary|outline|destructive|trackStyle|indicatorStyle|renderPanel|onMessage|postMessage|message|\[data-slot=…\]|::before|::after|Ln \d+, Col \d+)$/,
+  /^≥\s*\d+\s*pt$/, 
   // Component / API names used as labels in specimens.
-  /^(?:Button|Badge|Card|Input|Textarea|Select|Combobox|Switch|Checkbox|Radio|RadioGroup|NumberInput|OtpInput|Slider|Progress|Tabs|Tab|Segmented|Accordion|Collapsible|Breadcrumb|Pagination|Dialog|AlertDialog|ConfirmDialog|Popover|Tooltip|HoverCard|Menu|DropdownMenu|ContextMenu|Sheet|Command|Toast|ToastStack|Table|DataTable|Tree|Carousel|ResizablePanelGroup|DockArea|RichEditor|DiffView|Editor|TextView|Image|Canvas|Shader|Video|WebView|Icon|Field|Chip|Btn|Kbd|Pane|Panel|Toolbar|ToolbarGroup|ToolbarSeparator|Toggle|ToggleGroup|Link|Avatar|AvatarGroup|List|Overlay|NumberFlow|BlurReveal|FluidHighlight|MorphSwitch)$/,
+  /^(?:Button|Badge|Card|Input|Textarea|Select|Combobox|Switch|Checkbox|Radio|RadioGroup|NumberInput|OtpInput|Slider|Progress|Tabs|Tab|Segmented|Accordion|Collapsible|Breadcrumb|Pagination|Dialog|AlertDialog|ConfirmDialog|Popover|Tooltip|HoverCard|Menu|DropdownMenu|ContextMenu|Sheet|Command|Toast|ToastStack|Table|DataTable|Tree|Carousel|ResizablePanelGroup|DockArea|RichEditor|DiffView|Editor|TextView|Image|Canvas|Shader|Video|WebView|Icon|Field|Chip|Btn|Kbd|Pane|Panel|Toolbar|ToolbarGroup|ToolbarSeparator|Toggle|ToggleGroup|Link|Avatar|AvatarGroup|List|Overlay|NumberFlow|BlurReveal|FluidHighlight|MorphSwitch|DatePicker|TimeField|Calendar|ColorPicker|ColorArea|ColorSlider|ColorField|ColorSwatch|ColorEyeDropper|AvatarGroup|NavStack|NavPage|TitleBar)$/,
+  /^\d+(?:\.\d+)?\s*(?:MB|KB|GB|B|pt|px|ms|%|s)$/,
   // Technical/code-ish snippets (samples in code blocks, token names, URLs).
   /(?:=>|<\/|`\{|\bvar\(--|\bcolor-mix\(|\boklch\(|\brgba?\(|\bblur\(|\binset\s|\bradial-gradient|\blinear-gradient|\btoken\(|\bhttps?:\/\/|\.svg\b|\.png\b|\.json\b|\.tsx?\b|\bpx\b|\bms\b)/,
   /^[a-z0-9_./:-]+(?:\/|_)[a-z0-9_./:-]+$/i,
@@ -197,20 +234,94 @@ function lineAt(text, index) {
   return line;
 }
 
+/** Remove balanced `t("…")` / `tr("…")` calls, keeping other text. */
+function scrubTranslationCalls(expression) {
+  let out = "";
+  let i = 0;
+  const isCall = (pos) => /\b(?:t|tr|tx)\s*\($/.test(expression.slice(Math.max(0, pos - 6), pos + 1));
+  while (i < expression.length) {
+    if ((expression[i] === "t" || expression[i] === "r" || expression[i] === "x") && isCall(i + 1)) {
+      // Find the call's opening parenthesis and its balanced closer, respecting strings.
+      const open = expression.indexOf("(", i);
+      let depth = 0;
+      let j = open;
+      while (j < expression.length) {
+        const ch = expression[j];
+        if (ch === '"' || ch === "'" || ch === "`") {
+          const quote = ch;
+          j += 1;
+          while (j < expression.length && expression[j] !== quote) {
+            if (expression[j] === "\\") j += 1;
+            j += 1;
+          }
+        } else if (ch === "(") depth += 1;
+        else if (ch === ")") {
+          depth -= 1;
+          if (depth === 0) {
+            j += 1;
+            break;
+          }
+        }
+        j += 1;
+      }
+      // Keep any inner mapped text out of the scan; the call translates it.
+      out += " ";
+      i = j;
+      continue;
+    }
+    out += expression[i];
+    i += 1;
+  }
+  return out;
+}
+
 /** Literal strings inside an expression, excluding those inside `t(...)`. */
 function literalsInExpression(expression) {
-  let scrubbed = expression;
-  // Remove simple t("...") calls so their keys are not treated as copy.
-  for (let pass = 0; pass < 4; pass += 1) scrubbed = scrubbed.replace(/\bt\(\s*(?:"[^"]*"|'[^']*')\s*(?:,[^()]*)?\)/g, " ");
-  // Remove nested t(`...`) calls with template keys.
-  scrubbed = scrubbed.replace(/\bt\(\s*`[^`]*`\s*(?:,[^()]*)?\)/g, " ");
+  const scrubbed = scrubTranslationCalls(expression);
   const found = [];
   const regex = /"([^"\n]*)"|'([^'\n]*)'|`([^`]*)`/g;
   for (const match of scrubbed.matchAll(regex)) {
-    const value = match[1] ?? match[2] ?? match[3] ?? "";
-    if (value) found.push({ value, index: match.index });
+    let value = match[1] ?? match[2] ?? match[3] ?? "";
+    if (!value) continue;
+    const before = scrubbed.slice(Math.max(0, match.index - 24), match.index).trimEnd();
+    // State/type comparisons, token references and style literals are code.
+    if (/(?:===|!==|==|!=|token\(|icon=|name=|kind=|tone=|placement=|align=|type=)$/.test(before)) continue;
+    // A template that only composes expressions and separators is not copy
+    // (e.g. `${label} · ${state}` or `v${version}` / `r${radius}`).
+    if (match[3] !== undefined) {
+      const literalText = value.replace(/\$\{[^}]*\}/g, "");
+      if (!/[A-Za-z\u4e00-\u9fff]/.test(literalText)) continue;
+      // A single-letter prefix/suffix beside an interpolation (`v${version}`,
+      // `r${radius}`) is a technical value, not copy.
+      if (/^[<>≤≥=]?\s*(?:pt|px|ms|s|%)?\s*$/.test(literalText)) continue;
+      if (/\$\{/.test(value) && !/[A-Za-z\u4e00-\u9fff]/.test(literalText.replace(/^[vVrR]|[vVrR]$/g, ""))) continue;
+    }
+    found.push({ value, index: match.index });
   }
   return found;
+}
+
+/** The balanced `{...}` starting at `open` in raw code, respecting strings. */
+function balancedBraces(code, open) {
+  let depth = 0;
+  let i = open;
+  while (i < code.length) {
+    const ch = code[i];
+    if (ch === '"' || ch === "'" || ch === "`") {
+      const quote = ch;
+      i += 1;
+      while (i < code.length && code[i] !== quote) {
+        if (code[i] === "\\") i += 1;
+        i += 1;
+      }
+    } else if (ch === "{") depth += 1;
+    else if (ch === "}") {
+      depth -= 1;
+      if (depth === 0) return { start: open, end: i };
+    }
+    i += 1;
+  }
+  return null;
 }
 
 /** Rule (b): bare user-visible strings in one app source file. */
@@ -223,18 +334,29 @@ export function checkAppSource(text, file) {
     if (/=>|;\n|\b(?:const|let|import|return|function)\b/.test(body)) continue;
     const trimmed = body.trim();
     if (!trimmed) continue;
+    if (/^&\s*\w+$/.test(trimmed) || /\?\s*\(/.test(trimmed) || /\)\s*:/.test(trimmed) || /^\d+\s*&&/.test(trimmed)) continue;
     if (allowedLiteral(trimmed)) continue;
     problems.push({
       line: lineAt(code, match.index + 1),
       message: `bare JSX text "${trimmed.slice(0, 60)}"; use t()`,
     });
   }
-  // Visible prop literals and expressions.
-  const propsRe = new RegExp(`\\b(${VISIBLE_PROPS.join("|")})\\s*=\\s*(?:"([^"\\n]*)"|'([^'\\n]*)'|\\{([^\\n]*?)\\})`, "g");
+  // Visible prop literals and expressions. Expressions are scanned with a
+  // balanced brace walk so nested JSX and object styles do not leak in.
+  const propsRe = new RegExp(`\\b(${VISIBLE_PROPS.join("|")})\\s*=\\s*`, "g");
   for (const match of code.matchAll(propsRe)) {
     const prop = match[1];
-    const literal = match[2] ?? match[3];
-    if (literal !== undefined) {
+    let cursor = match.index + match[0].length;
+    while (cursor < code.length && /\s/.test(code[cursor])) cursor += 1;
+    const ch = code[cursor];
+    if (ch === '"' || ch === "'") {
+      const quote = ch;
+      let end = cursor + 1;
+      while (end < code.length && code[end] !== quote && code[end] !== "\n") {
+        if (code[end] === "\\") end += 1;
+        end += 1;
+      }
+      const literal = code.slice(cursor + 1, end);
       if (!allowedLiteral(literal)) {
         problems.push({
           line: lineAt(code, match.index),
@@ -243,9 +365,11 @@ export function checkAppSource(text, file) {
       }
       continue;
     }
-    const expression = match[4] ?? "";
-    // A plain identifier/property access (e.g. label={props.label}) is data,
-    // not copy; only flag string literals inside the expression.
+    if (ch !== "{") continue;
+    const braces = balancedBraces(code, cursor);
+    if (!braces) continue;
+    const expression = code.slice(braces.start + 1, braces.end);
+    if (/[<>]/.test(expression)) continue; // a JSX slot, not a copied label
     for (const entry of literalsInExpression(expression)) {
       if (!allowedLiteral(entry.value)) {
         problems.push({

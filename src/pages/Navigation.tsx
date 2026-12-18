@@ -271,7 +271,7 @@ export function NavigationPage() {
         >
           <View>
             <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 1, backgroundColor: token("border") }} />
-            <Tabs style={{ flexDirection: "row", gap: 6 }} indicatorStyle={{ bottom: 0, height: 2, ...corners(1), backgroundColor: token("brand") }}>
+            <Tabs style={{ flexDirection: "row", gap: 6 }} indicatorStyle={{ bottom: 0, height: 2, ...corners(999), backgroundColor: token("brand") }}>
               <Each of={detailTabs}>
                 {(item) => (
                   <Tab
