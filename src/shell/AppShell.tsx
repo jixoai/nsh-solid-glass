@@ -46,12 +46,12 @@ export function AppShell() {
         >
           <View style={{ flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 7, paddingTop: 6, paddingBottom: 12 }}>
             <View style={{ width: 26, height: 26, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: token("primary"), boxShadow: `inset 0 1px 0 ${token("primary-rim")}, inset 0 -1px 0 ${token("primary-under")}` }}>
-              <Text style={{ fontSize: 13, fontWeight: "800", color: token("primary-foreground") }}>F</Text>
+              <Text style={{ fontSize: 13, fontWeight: "800", color: token("primary-foreground") }}>S</Text>
             </View>
             <If when={open()}>
               <View style={{ gap: 0 }}>
-                <Text style={{ fontSize: 13, fontWeight: "700", color: token("foreground") }}>FDE2E Center</Text>
-                <Text style={{ fontSize: 10, color: token("muted-foreground") }}>Solid Glass · NSH DEMO</Text>
+                <Text style={{ fontSize: 13, fontWeight: "700", color: token("foreground") }}>Solid Glass</Text>
+                <Text style={{ fontSize: 10, color: token("muted-foreground") }}>NSH · Theme demo</Text>
               </View>
             </If>
           </View>

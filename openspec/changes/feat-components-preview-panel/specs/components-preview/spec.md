@@ -4,7 +4,7 @@
 
 ### Requirement: 独立 ComponentsPreview 面板
 
-仓库 MUST 提供不依赖 Keel 的 ComponentsPreview 面板与独立入口，能按组件、变体、状态、明暗主题展示真实的 nsh/base 组件。
+仓库 MUST 提供不依赖参考套件的 ComponentsPreview 面板与独立入口，能按组件、变体、状态、明暗主题展示真实的 nsh/base 组件。
 
 #### Scenario: 独立入口可进入
 
@@ -23,7 +23,7 @@
 #### Scenario: 边界检查
 
 - **WHEN** 检索 `src/sg`、`src/shell` 的 import
-- **THEN** 没有任何 `preview` 导入；`src/preview` 不导入 Keel 路径或 Keel 令牌
+- **THEN** 没有任何 `preview` 导入；`src/preview` 不导入参考套件路径或令牌
 
 ### Requirement: manifest 与测试
 

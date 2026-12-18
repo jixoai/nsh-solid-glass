@@ -125,7 +125,7 @@ function FileTree() {
       <Divider style={{ marginTop: 8 }} />
       <View style={{ paddingHorizontal: 6, paddingTop: 8, gap: 3 }}>
         <Text style={{ fontSize: 10.5, color: token("muted-foreground") }}>12 files · 3 folders</Text>
-        <Text style={{ fontSize: 10.5, color: token("muted-foreground") }}>FDE2E Center / source</Text>
+        <Text style={{ fontSize: 10.5, color: token("muted-foreground") }}>Showcase / source</Text>
       </View>
     </View>
   );
@@ -531,7 +531,7 @@ export function LayoutPage() {
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 7, flex: 1 }}>
               <Icon name="layers" size={14} tint={token("muted-foreground")} />
-              <Text style={{ fontSize: 12, color: token("muted-foreground") }}>Center row(editor, readme | preview) · two docks</Text>
+              <Text style={{ fontSize: 12, color: token("muted-foreground") }}>Middle row(editor, readme | preview) · two docks</Text>
             </View>
             <Btn size="sm" kind="secondary" icon="panel-left" label="Files" selected={leftOpen()} onPress={() => area.toggleDock("left")} />
             <Btn size="sm" kind="secondary" icon="panel-bottom" label="Terminal" selected={bottomOpen()} onPress={() => area.toggleDock("bottom")} />

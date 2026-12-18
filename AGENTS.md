@@ -1,6 +1,6 @@
 # nsh-solid-glass · agent rules
 
-A research demo: can the **Solid Glass** shadcn theme be ported to **nsh** (longbridge/nsh) as a native UI, and would it hold up as the visual foundation for a Center rewrite?
+A research demo: can the **Solid Glass** shadcn theme be ported to **nsh** (longbridge/nsh) as a native UI, and would it hold up as the visual foundation for a native app?
 
 ## Non-negotiables
 
@@ -35,6 +35,10 @@ A research demo: can the **Solid Glass** shadcn theme be ported to **nsh** (long
 - `theme/solid-glass.json` is transcribed from `deeplethe/solid-glass` at the commit in `theme/solid-glass.lock.json`; the lock also records the CSS blob SHA, SHA-256, bytes, lines and license.
 - Gate: `node scripts/check-upstream-pin.mjs --check` (network) or `--local` (offline sanity).
 - Update flow: `--check` → inspect the token diff → `--update <ref>` → reconcile `theme/**` by hand (resolve `var()`, record rounding/omissions in the lock) → `nsh check`/`nsh test`/`nsh build` → commit the lock and theme together.
+
+## Neutrality gate
+
+- `node scripts/check-neutrality.mjs` scans every tracked path and text file for prior-product and private-kit identifiers (brand, kit name, private hosts, app id, legacy page ids) and exits non-zero on a hit; CI runs it. New copy, sample data and docs stay neutral: fictional names, reserved `.test` hosts, no private links.
 
 ## Build gate
 

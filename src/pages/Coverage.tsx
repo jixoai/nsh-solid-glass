@@ -51,7 +51,7 @@ export function CoveragePage() {
       <Section title="Shell primitives" detail="Exported, but not a visual specimen: this demo's own shell replaces them.">
         <Panel style={{ padding: 16, gap: 8 }}>
           <Each of={[
-            ["NavStack / NavPage", "The demo uses a persistent sidebar and one scroll surface instead of a stacked page router. A Center rewrite would choose one; the material does not change."],
+            ["NavStack / NavPage", "The demo uses a persistent sidebar and one scroll surface instead of a stacked page router. A production app would choose one; the material does not change."],
             ["List", "DataTable and Table cover the collection surface; List is a virtualized host primitive, not a themed control."],
             ["Overlay", "Popover, HoverCard, Sheet and Toast cover floating content through their own components."],
           ]}>
@@ -70,7 +70,7 @@ export function CoveragePage() {
           <Each of={[
             ["Electron shell APIs", "Tray, auto-launch, updater, deep links, IPC — a separate feasibility track from the visual port."],
             ["Linux / GPUI blur", "The backends do not draw backdrop blur; the material needs an opaque variant there."],
-            ["Window controls", "The demo uses the host title bar; a production Center would draw its own chrome."],
+            ["Window controls", "The demo uses the host title bar; a production app would draw its own chrome."],
           ]}>
             {(row) => (
               <View style={{ flexDirection: "row", gap: 12 }}>

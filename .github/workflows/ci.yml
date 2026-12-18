@@ -23,5 +23,7 @@ jobs:
         run: nsh test
       - name: nsh build
         run: nsh build
+      - name: neutrality gate
+        run: node scripts/check-neutrality.mjs
       - name: upstream theme pin
         run: node scripts/check-upstream-pin.mjs --check

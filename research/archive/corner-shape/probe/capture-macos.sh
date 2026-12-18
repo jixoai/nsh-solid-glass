@@ -4,7 +4,8 @@
 # Only touches the host it starts (kills its own process tree), so it does not
 # disturb other nsh hosts that may be running (e.g. the demo's capture script).
 set -uo pipefail
-ROOT="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
+PROBE="$(cd "$(dirname "$0")" && pwd)"
 NSH="${NSH_BIN:-$HOME/.nsh/bin/nsh}"
 out="${1:?usage: capture-macos.sh <out-dir>}"
 mkdir -p "$out"
@@ -18,7 +19,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-"$NSH" run "$ROOT" --target macos --window-size 1460x1030 >/tmp/nsh-corner-macos.log 2>&1 &
+"$NSH" run "$PROBE" --target macos --window-size 1460x1030 >/tmp/nsh-corner-macos.log 2>&1 &
 run_pid=$!
 
 bounds=""
@@ -46,9 +47,9 @@ for _ in $(seq 1 30); do
   sleep 0.4
 done
 
-wid="$(swift /Users/kzf/Development/GitHub/jixoai/nsh-solid-glass/scripts/window-id.swift nsh-macos-host "$host_pid" 2>/dev/null)"
+wid="$(swift "$ROOT/scripts/window-id.swift" nsh-macos-host "$host_pid" 2>/dev/null)"
 if [ -z "$wid" ]; then
-  wid="$(swift /Users/kzf/Development/GitHub/jixoai/nsh-solid-glass/scripts/window-id.swift nsh-macos-host 2>/dev/null)"
+  wid="$(swift "$ROOT/scripts/window-id.swift" nsh-macos-host 2>/dev/null)"
 fi
 [ -z "$wid" ] && { echo "no window id"; exit 1; }
 

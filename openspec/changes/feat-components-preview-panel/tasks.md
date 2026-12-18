@@ -28,7 +28,7 @@ Ordering: rebase on `fix-baseline-nsh-010` before starting; this slice and `feat
 
 - [ ] 2.1 Add `src/pages/ComponentsPreview.tsx` page wrapper and register it in `src/pages/registry.ts` (group appropriate; `?page=preview` / `NSH_SG_PAGE=preview` works via existing initial route logic). Keep `ComponentsPreviewPanel` importable standalone.
 - [ ] 2.2 Add tests `src/preview/*.test.ts(x)` under `nsh test`: manifest ids unique, each entry has ≥1 variant/state, support/state resolution, filter query; a red path (unknown id → fallback/empty) fails if broken.
-- [ ] 2.3 Verify boundary: `src/sg/**` and `src/shell/**` have no imports of `src/preview/**`; no Keel imports; document in `src/preview/README.md`.
+- [ ] 2.3 Verify boundary: `src/sg/**` and `src/shell/**` have no imports of `src/preview/**`; no reference-kit imports; document in `src/preview/README.md`.
 - [ ] Acceptance: `nsh test` green; `nsh build` green; grep boundary check.
 
 ## Slice 3 — visual fit + evidence (owner: implementer)

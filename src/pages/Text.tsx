@@ -58,10 +58,10 @@ export function TextPage() {
       <Section title="Truncation and wrapping" detail="numberOfLines and textOverflow are native style keys.">
         <Panel style={{ padding: 18, gap: 10 }}>
           <Text style={{ fontSize: 13, color: token("foreground"), numberOfLines: 1, textOverflow: "ellipsis" }}>
-            一行截断：FDE2E BU Bridge 多控浏览器桥插件——按管理权角色协作控制本机浏览器，受管于全局生态目录。
+            一行截断：浏览器桥 多控浏览器桥插件——按管理权角色协作控制本机浏览器，受管于全局组件目录。
           </Text>
           <Text style={{ fontSize: 13, lineHeight: 20, color: token("muted-foreground"), numberOfLines: 2, textOverflow: "ellipsis" }}>
-            两行截断：FDE2E Omni 桌面应用只读检测已装版本并引导其自带更新器；Center 不代写安装目录，也不接管更新过程。失败批次保留断点，签名校验在安装前执行。
+            两行截断：Omni Studio 桌面应用只读检测已装版本并引导其自带更新器；应用不代写安装目录，也不接管更新过程。失败批次保留断点，签名校验在安装前执行。
           </Text>
           <Divider />
           <Text style={{ fontSize: 12.5, color: token("muted-foreground") }}>CJK + Latin mixed: 半透明 pane 上的 13.5 pt 正文，行高 20 pt，字重 450。</Text>

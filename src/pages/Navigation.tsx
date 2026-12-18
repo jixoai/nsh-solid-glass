@@ -19,7 +19,7 @@ const screens: Screen[] = [
     label: "Updates",
     icon: "refresh-cw",
     count: "3",
-    rows: [["Center 2.4.1", "ready"], ["Core 0.9.6", "downloading"], ["CLI 0.3.2", "ready"]],
+    rows: [["App 2.4.1", "ready"], ["Core 0.9.6", "downloading"], ["CLI 0.3.2", "ready"]],
   },
   {
     id: "history",
@@ -55,7 +55,7 @@ const sidebar: { group: string; items: { id: string; label: string; icon: IconNa
   },
 ];
 
-const crumbs = ["Center", "Components", "Buttons", "Install"];
+const crumbs = ["Home", "Components", "Buttons", "Install"];
 
 type Setting = { value: string; icon: IconName; title: string; detail: string; lines: string[]; tags: string[]; disabled?: boolean };
 

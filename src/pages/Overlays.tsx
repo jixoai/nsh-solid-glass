@@ -222,7 +222,7 @@ export function OverlaysPage() {
   const commandMatches = signal(commands.length);
   let palette: CommandRef | undefined;
   const toasts = signal<{ id: number; title: string; detail: string; tone: "ok" | "warn" | "info" }[]>([
-    { id: 1, title: "Snapshot saved", detail: "Center · just now", tone: "ok" },
+    { id: 1, title: "Snapshot saved", detail: "App · just now", tone: "ok" },
     { id: 2, title: "Update ready", detail: "Version 2.4 can install", tone: "info" },
   ]);
   let seq = 2;
