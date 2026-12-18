@@ -36,7 +36,7 @@ export type ShellItem = {
 };
 
 /** The rail and header brand: a name, an optional subtitle, and a mark. With
- * neither `logo` nor `glyph`, the layout draws `GlassMark`; a `logo` replaces
+ * neither `logo` nor `glyph`, the layout renders `GlassMark` (the icon SVG); a `logo` replaces
  * it, and `glyph` keeps the older letter-tile fallback for consumers that
  * still pass one. */
 export type ShellBrand = {
@@ -382,11 +382,16 @@ export function AppShell(props: AppShellProps) {
         accessibilityLabel={isDrawer() ? (drawer() ? label("closeMenu") : label("openMenu")) : pinned() ? label("collapseSidebar") : label("expandSidebar")}
         onPress={toggleRail}
       />
-      {brandMark(24)}
-      <If when={!isDrawer()}>
-        <Text style={{ fontSize: 13, fontWeight: "700", color: token("foreground") }}>{brand().name}</Text>
+      {/* The bar carries the brand only when no rail is visible: the rail's
+          own brand row owns it in full and compact modes, and the open drawer
+          owns it in drawer mode. One brand per screen. */}
+      <If when={isDrawer() && !drawer()}>
+        <View testID="sg-bar-brand" style={{ flexDirection: "row", alignItems: "center", gap: 9 }}>
+          {brandMark(24)}
+          <Text style={{ fontSize: 13, fontWeight: "700", color: token("foreground") }}>{brand().name}</Text>
+        </View>
+        <View style={{ width: 1, height: 18, backgroundColor: token("border"), marginHorizontal: 2 }} />
       </If>
-      <View style={{ width: 1, height: 18, backgroundColor: token("border"), marginHorizontal: 2 }} />
       <View style={{ flex: 1, gap: 1, minWidth: 0 }}>
         <Text testID="sg-shell-title" role="header" style={{ fontSize: 13, fontWeight: "600", color: token("foreground"), numberOfLines: 1 }}>
           {title()}

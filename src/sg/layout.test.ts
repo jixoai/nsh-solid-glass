@@ -30,8 +30,10 @@ test("the layout defaults the header to the active item and navigates", async ()
   expect(app.accessibility("id:sg-shell-title")?.name).toBe("Alpha");
   expect(app.shows("text:Alpha detail")).toBe(true);
   expect(app.shows("text:Solid Glass")).toBe(true);
-  // With no logo or glyph the layout draws the native glass mark.
+  // With no logo or glyph the layout renders the icon asset in the sidebar;
+  // the content bar does not repeat the brand beside a visible rail.
   expect(app.shows("id:sg-brand-mark")).toBe(true);
+  expect(app.shows("id:sg-bar-brand")).toBe(false);
   expect(app.texts()).toContain("full");
 
   await app.press("id:sg-shell-rail >> label:Beta");
@@ -60,4 +62,19 @@ test("the rail keeps its own fill only where no system material exists", async (
   const windowsRail = windows.viewStyle("id:sg-shell-rail");
   expect(windowsRail).not.toBeNull();
   expect(windowsRail?.backgroundColor).toBeUndefined();
+});
+
+test("the bar carries the brand only when no rail or open drawer shows it", async () => {
+  // Full rail: the sidebar's brand row is the only brand.
+  const full = await open("./layout.fixture.tsx", { width: 1280, height: 900 });
+  expect(full.shows("id:sg-bar-brand")).toBe(false);
+  expect(full.shows("id:sg-shell-rail")).toBe(true);
+
+  // Drawer mode with the drawer closed: the bar shows the brand.
+  const narrow = await open("./layout.fixture.tsx", { width: 520, height: 800 });
+  expect(narrow.shows("id:sg-bar-brand")).toBe(true);
+  // Opening the drawer transfers the brand to the drawer; the bar drops it.
+  await narrow.press("label:Open menu");
+  expect(narrow.shows("id:sg-shell-drawer")).toBe(true);
+  expect(narrow.shows("id:sg-bar-brand")).toBe(false);
 });

@@ -36,7 +36,7 @@ export * from "./kit/navigation";
 export * from "./kit/overlays";
 export * from "./kit/motion-extras";
 
-// The brand mark: the Solid Glass tile drawn from theme tokens.
+// The brand mark: the Solid Glass icon SVG rendered through Image.
 export { GlassMark } from "./brand";
 
 // The language switch: follow the system, English or Simplified Chinese.
