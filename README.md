@@ -18,15 +18,16 @@ The question: can the material survive outside a browser engine, and what does i
 | Solid Glass needs | NSH has |
 | --- | --- |
 | shadcn `cssVars` tokens, `oklch()`, alpha, `color-mix()` | Read directly from a shadcn theme JSON; parsed natively |
-| `backdrop-filter: blur(26px) saturate(180%)` | `backdropFilter`, backed by a system blur material on macOS/iOS/Android 12+; real CSS on web |
+| `backdrop-filter: blur(26px) saturate(180%)` | `backdropFilter`, real CSS on web/Windows; on iOS/macOS a *masked* stack draws the blur alone at its exact radius (no system-material tint); Android 12+ uses a system material and approximates the radius |
 | Five-layer `box-shadow` with inset rims | Multi-layer `boxShadow`, including `inset` and negative spread |
 | Gradients, masks, filters, transforms, transitions | All present (`backgroundImage`, `maskImage`, `filter`, `transform`, `transition*`) |
+| iOS-style continuous corners | `borderCurve: "continuous"` on iOS, Android, macOS, Linux and Chromium web; Windows and GPUI draw circular corners of the same radius |
 | Component-specific selectors | **Must be rewritten** as a component layer: `nsh/base` is headless |
 
 The cost is not the theme. A 4,600-line demo page tree needs roughly 120 lines of material helpers; the rest is headless part styling and real product UI. It is:
 
 1. **A headless component layer.** Every control's track, thumb, indicator, cell and menu surface is app-owned. The demo's `src/sg/` is that layer.
-2. **Platform fallbacks.** Linux/GTK and GPUI draw no backdrop blur; they need an opaque variant. macOS approximates the blur radius with a system material.
+2. **Platform fallbacks.** Linux/GTK and GPUI draw no backdrop blur; the progressive ramp has an explicit opaque tint there. Android's system material approximates the blur radius.
 3. **Electron shell APIs** (tray, auto-launch, updater, deep links, IPC) are a separate feasibility track, not covered by this style demo.
 
 ## What is in here
@@ -35,8 +36,8 @@ The cost is not the theme. A 4,600-line demo page tree needs roughly 120 lines o
 - `src/sg/materials.ts` — the material recipe as native style functions: panel, card, popover, control, field, primary, ink, well, knob, selected, hover, badge.
 - `src/sg/ui.tsx` — primitives built from those materials (Pane, Panel, Btn, Chip, Field, Demo, Row, …).
 - `src/shell/` — the app shell: glass rail, glass header, one scroll surface, live appearance toggle.
-- `src/pages/` — a gallery of live specimens for every `nsh/base` component the installed runtime exports, four Center screens, and a **Progressive Blur** page (multi-layer masked backdrop ramps with web/macOS findings).
-- `research/` — the corner-shape probe and its fork patch, preserved for follow-up.
+- `src/pages/` — a gallery of live specimens for every `nsh/base` component the installed runtime exports, four Center screens, and a **Progressive Blur** page (stacked masked backdrop ramps at their native radius).
+- `research/archive/` — the obsolete fork patches and corner-shape probe, kept for reference; `research/README.md` maps each to the nsh 0.10 feature that supersedes it. No fork patch is required.
 - `openspec/` — proposal, design, tasks and spec for this demo.
 
 ## Run
@@ -58,19 +59,19 @@ This demo is pinned to **nsh 0.10.0 (`138a434`)** — the published release is t
 
 ## Platform scope
 
-Target platforms are **macOS, Windows and web** only. iOS, Android, Linux/GTK and GPUI are out of scope for this port; the platform matrix below keeps their notes for completeness, but no fallback material is being designed for them.
+Target platforms are **macOS, Windows and web** only. iOS, Android, Linux/GTK and GPUI are out of scope for this port; the platform matrix below keeps their notes for completeness. The progressive blur carries one explicit fallback for backends without a backdrop (Linux/GTK and GPUI); no other fallback material is designed.
 
 ## Platform matrix
 
 | Target | Backdrop blur | Verdict |
 | --- | --- | --- |
-| macOS 14+ | stock: one system material — radius not honoured, `maskImage` not drawn, panes tinted. **Fork-patched**: a 25-line `maskImage` port (gradient masks ramp the blur), and the material at alpha 0.62 so its tint is light and the pane's fill shows. A transparent Core Image backdrop (`backgroundFilters` + `CIMaskedVariableBlur`) was prototyped and measured but is not viable in this host: a child layer's backdrop is its parent's offscreen buffer, an own-layer filter blurs the window and drops the subtree, and transform-based scrolling stops the capture (`research/macos-ci-backdrop` keeps the patches for reference). | ship with the fork patches |
-| Web | CSS `backdrop-filter` (closest to source) | ship |
-| Windows 10 1809+ | every filter including backdrop | ship |
-| iOS 15+ | system material; Liquid Glass on 26 | ship |
-| Android 12+ | from API 31 | ship from 31 |
-| Linux GTK 4.14+ | none | opaque fallback |
-| GPUI | none | not suitable |
+| macOS 14+ | a masked `backdropFilter` draws the blur alone, at its exact radius; continuous corners are native | ship, no fork patch |
+| Web | CSS `backdrop-filter` (closest to source); continuous corners where CSS `corner-shape` exists (Chromium) | ship |
+| Windows 10 1809+ | every filter including backdrop; circular corners of the same radius | ship |
+| iOS 15+ | masked blur at its exact radius; Liquid Glass on 26; continuous corners | ship (not tested on this host) |
+| Android 12+ | system material from API 31, radius approximated; continuous corners | ship from 31 |
+| Linux GTK 4.14+ | none; `maskImage` and continuous corners are drawn | opaque fallback |
+| GPUI | none; `maskImage` and continuous corners are dropped | not suitable |
 
 ## Runtime note
 

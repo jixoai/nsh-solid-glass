@@ -184,6 +184,12 @@ export function ProgressiveBlurPage() {
               </View>
             </View>
 
+            <Text style={{ fontSize: 11, lineHeight: 16, color: token("muted-foreground") }}>
+              {fallback()
+                ? "Linux/GTK and terminals pick the opaque fallback automatically; a GPUI host passes it explicitly. Layers and max blur do not apply without a backdrop."
+                : "nsh 0.10 draws the masked stack natively on macOS and iOS — the blur alone, at its exact radius; web and Windows draw it as CSS. Android 12+ approximates the radius with a system material."}
+            </Text>
+
             <If when={!fallback()}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                 <Text style={{ fontSize: 11, fontWeight: "600", letterSpacing: 0.6, color: token("muted-foreground") }}>SLICES</Text>
