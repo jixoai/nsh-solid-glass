@@ -17,16 +17,22 @@ A research demo: can the **Solid Glass** shadcn theme be ported to **nsh** (long
 
 ## Runtime pin and platform scope
 
-- **Pinned to nsh `main` `4e95ae5`** (source build). The published 0.3.0 release asset lacks many components; `scripts/check-nsh-release.mjs` reports when a release catches up, then re-verify with `nsh build` + `nsh check`.
+- **Pinned to nsh `0.10.0` (`138a434`)**, the published release. `nsh check`, `nsh test` and `nsh build` are the gate; `scripts/check-nsh-release.mjs` reports newer releases so the pin can be re-tested before moving.
 - **Platform scope: macOS, Windows, web.** Do not design iOS/Android/Linux/GPUI fallbacks.
 
 ## Runtime facts
 
-- The installed CLI may be the 0.3.0 prebuilt runtime. Its `nsh/base` exports only a subset (Button, Checkbox, Collapsible, ContextMenu, DataTable, DiffView, DockArea, Editor, Menu, Popover, Progress, Radio, ResizablePanel, Sheet, Switch, Tab, Table, Tabs, TextView, Toast, Tooltip, AlertDialog, ...). `nsh build` is the authority: if an import is missing, the component is not in this runtime — use what exists and note the gap on the page.
+- nsh 0.10.0 `nsh/base` declares 85 component exports — 80 const JSX components, 4 function JSX components (Dialog, Input, NavPage, NavStack) and the `AlertDialog` module, including Accordion, Slider, NumberInput, Toggle, Toolbar, Select, Tree and RichEditor. The generated `.nsh/types/nsh/base.d.ts` is the reference; `nsh build` is the authority: if an import is missing, the component is not in this runtime — use what exists and note the gap on the page.
 - Style props are CSS-shaped. `backdropFilter`, multi-layer `boxShadow` (including `inset`), `backgroundImage` gradients, `filter`, `maskImage`, `translate`, `transition*` all work. Multi-layer `background-image` is not supported: stack Views.
 - `radial-gradient` sizes: use a simple form (`radial-gradient(60rem 40rem at 10% 0%, …)`). The parser rejects some corner/negative-position forms.
 - `Each of={array}` takes an array, not an accessor. `If when={boolean}`.
 - Transitions animate colours, opacity, shadows and transforms; backdrop filters and gradients change at once.
+
+## Upstream theme pin
+
+- `theme/solid-glass.json` is transcribed from `deeplethe/solid-glass` at the commit in `theme/solid-glass.lock.json`; the lock also records the CSS blob SHA, SHA-256, bytes, lines and license.
+- Gate: `node scripts/check-upstream-pin.mjs --check` (network) or `--local` (offline sanity).
+- Update flow: `--check` → inspect the token diff → `--update <ref>` → reconcile `theme/**` by hand (resolve `var()`, record rounding/omissions in the lock) → `nsh check`/`nsh test`/`nsh build` → commit the lock and theme together.
 
 ## Build gate
 

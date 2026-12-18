@@ -317,7 +317,8 @@ function RichSpecimen() {
             root: { color: token("foreground") },
             content: { gap: 8, paddingHorizontal: 16, paddingVertical: 12 },
             placeholder: { color: token("muted-foreground") },
-            listMarker: { color: token("muted-foreground") },
+            bulletMarker: { color: token("muted-foreground") },
+            orderedMarker: { color: token("muted-foreground") },
             nodes: {
               paragraph: { fontSize: 13, lineHeight: 21, color: token("foreground") },
               "heading[level=1]": { fontSize: 20, fontWeight: "700", letterSpacing: -0.3, color: token("foreground") },

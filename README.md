@@ -9,7 +9,7 @@ The question: can the material survive outside a browser engine, and what does i
 - **Live demo** (pre-delivery): <https://alpha-nsh-solid-glass.fde2e.com/>
 - **Acceptance report** (16 steps, screenshots): <https://alpha-nsh-solid-glass.fde2e.com/report.html>
 
-16 pages, 88 component entries, 75 `nsh/base` exports, one theme.
+16 pages, 88 component entries, 85 `nsh/base` component exports, one theme.
 
 ## Verdict
 
@@ -41,7 +41,7 @@ The cost is not the theme. A 4,600-line demo page tree needs roughly 120 lines o
 
 ## Run
 
-Requires the NSH CLI (`nsh` 0.3.0 or newer) and, for native macOS, Xcode.
+Requires the NSH CLI (`nsh` 0.10.0 or newer) and, for native macOS, Xcode.
 
 ```sh
 nsh build
@@ -54,7 +54,7 @@ Every page is live: hover, press, select, open a popover, install a component. N
 
 ## Runtime pin
 
-This demo is pinned to **nsh `main` at `4e95ae5`**, built from source (`~/.nsh`), because the published 0.3.0 release asset exposes only 35 of the 75 `nsh/base` components. `scripts/check-nsh-release.mjs` reports the latest GitHub release so the pin can be re-tested as soon as a release catches up; when it does, re-run `nsh build` and `nsh check` against the release runtime before moving.
+This demo is pinned to **nsh 0.10.0 (`138a434`)** — the published release is the baseline; no source build is required. `nsh check`, `nsh test` and `nsh build` run against it. `scripts/check-nsh-release.mjs` reports the latest GitHub release so the pin can be re-tested when a newer release lands; before moving the pin, re-run the three commands and update the runtime copy in README, AGENTS and the shell/page chips.
 
 ## Platform scope
 
@@ -74,7 +74,26 @@ Target platforms are **macOS, Windows and web** only. iOS, Android, Linux/GTK an
 
 ## Runtime note
 
-The published 0.3.0 release asset exposes 35 `nsh/base` components; `main` exposes 75. This demo is built against `main` (CLI `4e95ae5`), so the gallery covers the full set. Staying on the release asset loses Slider, NumberInput, Toggle, Toolbar, Accordion, Tree, Select and others; the page code does not change, only the import list.
+The 0.10.0 release ships the full `nsh/base` set this gallery uses: the generated type file declares 85 component exports — 80 const JSX components, 4 function JSX components and the `AlertDialog` module — including Accordion, Slider, NumberInput, Toggle, Toolbar, Select, Tree and RichEditor. `nsh build` compiles against the release runtime; where a component is genuinely absent, the page says so instead of falling back to a source build.
+
+## Upstream theme pin
+
+`theme/solid-glass.json` is transcribed from [deeplethe/solid-glass](https://github.com/deeplethe/solid-glass) at the commit recorded in `theme/solid-glass.lock.json` — commit and date, `src/solid-glass.css` blob SHA and SHA-256, bytes, lines, MIT license and the `NOTICE.md` reference.
+
+```sh
+node scripts/check-upstream-pin.mjs --check   # network: pinned CSS hash + token parity
+node scripts/check-upstream-pin.mjs --local   # offline: lock shape + token counts
+```
+
+Updating the pin:
+
+1. `--check` reports that upstream moved and/or lists token drift (missing, extra, changed).
+2. Inspect the diff; decide whether the theme should follow.
+3. `node scripts/check-upstream-pin.mjs --update <commit-or-branch>` rewrites the lock (commit, date, blob SHA, SHA-256, counts) and prints the token drift hints. It does not edit the theme.
+4. Reconcile `theme/solid-glass.json` by hand: keep `var()` values resolved, follow the lock's `rounding` note, and record any deliberate omission in the lock's `omitted` field.
+5. Run `nsh check`, `nsh test`, `nsh build`, then `--check` again; commit the lock and theme together.
+
+`primary-solid`/`mark-solid` (percentages) and `glass-blur`/`glass-blur-control` (filter lists) are carried for parity but not exposed by nsh's `token()`, which returns colours, numbers and font families; the lock lists them under `unmapped`. The upstream `font-sans`/`font-mono`/`font-heading` stack is intentionally not transcribed — nsh keeps the platform UI font — and the lock's `omitted` entries give the reasons.
 
 ## Upstream
 

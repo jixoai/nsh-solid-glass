@@ -21,11 +21,11 @@ export function CoveragePage() {
     <View style={{ gap: 24 }}>
       <View style={{ gap: 6 }}>
         <Text style={{ fontSize: 28, fontWeight: "750", letterSpacing: -0.5, color: token("foreground") }}>Coverage</Text>
-        <Text style={{ fontSize: 13.5, color: token("muted-foreground") }}>Component parts the source runtime exports, and the page that shows each one live.</Text>
+        <Text style={{ fontSize: 13.5, color: token("muted-foreground") }}>Component parts the nsh 0.10.0 runtime exports, and the page that shows each one live.</Text>
         <View style={{ flexDirection: "row", gap: 8 }}>
           <Chip label={`${total} entries`} tone="default" />
           <Chip label="all live" tone="secondary" />
-          <Chip label="source runtime 4e95ae5" tone="outline" />
+          <Chip label="runtime 0.10.0" tone="outline" />
         </View>
       </View>
 
