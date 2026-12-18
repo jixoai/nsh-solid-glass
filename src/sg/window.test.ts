@@ -98,5 +98,5 @@ test("the native toolbar carries the brand only when no sidebar or open drawer d
   expect(nativeToolbarBrandShown("mobile", false, false)).toBe(true);
   // A visible sidebar owns it in full and collapsed modes.
   expect(nativeToolbarBrandShown("full", false, false)).toBe(false);
-  expect(nativeToolbarBrandShown("compact", false, false)).toBe(false);
+  expect(nativeToolbarBrandShown("collapsed", false, false)).toBe(false);
 });

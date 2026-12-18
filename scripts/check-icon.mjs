@@ -236,12 +236,15 @@ export function brandSourceProblems(source) {
   const problems = [];
   const code = stripComments(source);
   const masked = maskStrings(code);
-  const importMatch = code.match(/import\s+([A-Za-z_$][\w$]*)\s+from\s+["']([^"']+\.(?:svg|png))["']/);
+  // Only a top-level import line counts: a matching literal inside a string
+  // or expression is not an import. Require a relative path that cannot climb
+  // out of src/sg (no `..` segment).
+  const importMatch = code.match(/^\s*import\s+([A-Za-z_$][\w$]*)\s+from\s+["']([^"']+\.(?:svg|png))["']\s*;?\s*$/m);
   if (!importMatch) {
     problems.push("src/sg/brand.tsx must import an SVG or PNG brand asset");
   } else {
     const [, identifier, assetPath] = importMatch;
-    if (!assetPath.startsWith("./")) {
+    if (!assetPath.startsWith("./") || assetPath.split("/").includes("..")) {
       problems.push("src/sg/brand.tsx must import the brand asset from inside the public layer (src/sg/**)");
     }
     const imageTags = masked.match(/<Image\b[^>]*>/g) ?? [];
@@ -303,6 +306,8 @@ function selfTest() {
   cases.push(["brand missing asset import rejected", brandSourceProblems('const icon = "x"; return <Image src={icon} />;').length > 0, true]);
   cases.push(["brand without Image rejected", brandSourceProblems('import icon from "./assets/icon.svg"; return icon;').length > 0, true]);
   cases.push(["brand outside public layer rejected", brandSourceProblems('import icon from "../../assets/icon.svg"; return <Image src={icon} />;').length > 0, true]);
+  cases.push(["brand dot-dot inside relative path rejected", brandSourceProblems('import icon from "./../assets/icon.svg"; return <Image src={icon} />;').length > 0, true]);
+  cases.push(["brand import inside a string rejected", brandSourceProblems('const note = "import icon from \'./assets/icon.svg\'"; return <Image src={icon} />;').length > 0, true]);
   cases.push(["brand wrong src binding rejected", brandSourceProblems('import icon from "./assets/icon.svg"; const other = "b.png"; return <Image src={other} />;').length > 0, true]);
   cases.push(["brand comment mentions View without failing", brandSourceProblems('import icon from "./assets/icon.svg";\n// not a <View>\nreturn <Image src={icon} />;').length, 0]);
   cases.push(["brand string mentions View without failing", brandSourceProblems('import icon from "./assets/icon.svg";\nconst note = "<View>";\nreturn <Image src={icon} />;').length, 0]);
