@@ -4,7 +4,7 @@ Refs #3. Tracking #5.
 
 ## Why
 
-Keel has a ComponentsPreview panel (`fde2e/keel/web/kit/ComponentsPreview.tsx` and `web/kit/preview/**`) that lets a
+An internal reference kit has a ComponentsPreview panel (`web/kit/ComponentsPreview.tsx` and `web/kit/preview/**`) that lets a
 reviewer inspect real components by entry, variant and state. It is welded to Keel's kit components and design tokens and
 cannot be dropped into nsh-solid-glass. This repo has hand-written gallery pages but no independent preview panel for
 shadcn-nsh components across variants and states.

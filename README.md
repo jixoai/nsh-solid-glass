@@ -52,6 +52,10 @@ nsh package --target web        # static site in .nsh/out/
 
 Every page is live: hover, press, select, open a popover, install a component. Nothing is a screenshot.
 
+## Neutrality gate
+
+`node scripts/check-neutrality.mjs` scans every tracked file for prior-product identifiers (names, private hosts, app id, legacy page ids) and exits non-zero on a hit; CI runs it. Keep copy, sample data and docs neutral: fictional names, reserved `.test` hosts, no private links.
+
 ## Runtime pin
 
 This demo is pinned to **nsh 0.10.0 (`138a434`)** — the published release is the baseline; no source build is required. `nsh check`, `nsh test` and `nsh build` run against it. `scripts/check-nsh-release.mjs` reports the latest GitHub release so the pin can be re-tested when a newer release lands; before moving the pin, re-run the three commands and update the runtime copy in README, AGENTS and the shell/page chips.

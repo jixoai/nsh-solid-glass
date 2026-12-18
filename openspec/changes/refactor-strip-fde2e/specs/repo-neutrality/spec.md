@@ -18,7 +18,7 @@
 
 ### Requirement: 中性身份与 Showcase 屏幕
 
-应用身份 MUST 为中性（`NSH Solid Glass`、`org.nshsolidglass.demo`）；原 `src/pages/center/` MUST 重命名为 `src/pages/showcase/`，页面 id 为 `showcase-*`、分组为 `Showcase`。
+应用身份 MUST 为中性（`NSH Solid Glass`、`org.nshsolidglass.demo`）；原旧页面目录 MUST 重命名为 `src/pages/showcase/`，页面 id 为 `showcase-*`、分组为 `Showcase`。
 
 #### Scenario: 新身份与导航
 

@@ -23,7 +23,7 @@ transcribed once with no upstream commit record, so drift from `deeplethe/solid-
 
 ## Non-goals
 
-- Replacing the gallery or Center screens.
+- Replacing the gallery or product screens.
 - Adding a release pipeline or deployment.
 - Rewriting the fork research (handled by `feat-native-glass`).
 

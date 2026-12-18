@@ -36,6 +36,10 @@ A research demo: can the **Solid Glass** shadcn theme be ported to **nsh** (long
 - Gate: `node scripts/check-upstream-pin.mjs --check` (network) or `--local` (offline sanity).
 - Update flow: `--check` → inspect the token diff → `--update <ref>` → reconcile `theme/**` by hand (resolve `var()`, record rounding/omissions in the lock) → `nsh check`/`nsh test`/`nsh build` → commit the lock and theme together.
 
+## Neutrality gate
+
+- `node scripts/check-neutrality.mjs` scans every tracked file for prior-product identifiers (brand, private hosts, app id, legacy page ids) and exits non-zero on a hit; CI runs it. New copy, sample data and docs stay neutral: fictional names, reserved `.test` hosts, no private links.
+
 ## Build gate
 
 ```sh

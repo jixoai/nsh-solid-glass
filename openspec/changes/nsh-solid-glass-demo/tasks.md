@@ -22,7 +22,7 @@
 - [x] Media: Image, Canvas, Shader, Video/WebView.
 - [x] Platform matrix: exact blur support per target.
 
-## Center screens
+## Product screens
 
 - [x] Store: category bar, search, component cards, install state machine.
 - [x] Detail: component detail dialog, version, changelog, actions.
@@ -32,7 +32,7 @@
 ## Verification
 
 - [x] `nsh build` green.
-- [x] Web build packaged and deployed to `alpha-nsh-solid-glass.fde2e.com`.
+- [x] Web build packaged and deployed to a private staging host.
 - [x] macOS native screenshots of every page.
 - [x] HTML acceptance report with step commentary and assertions.
 - [x] Platform gap list (Linux/GTK, GPUI) recorded.
@@ -41,4 +41,4 @@
 
 - [x] Source-built runtime (75 exports) so every component is covered.
 - [x] `Coverage` page mapping each part to its live page.
-- [x] Report and demo deployed to `alpha-nsh-solid-glass.fde2e.com`.
+- [x] Report and demo deployed to the same private staging host.
