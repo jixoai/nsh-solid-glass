@@ -1,0 +1,188 @@
+collections:
+  title: Collections
+  intro: "Tables that read as one surface with the page: a muted header, hairlines between rows, numbers aligned in mono. The DataTable sorts and selects; the queue below is live."
+  channels:
+    stable: stable
+    beta: beta
+    nightly: nightly
+  status:
+    signed: signed
+    review: in review
+    building: building
+    failed: failed
+  names:
+    coreRuntime: Core Runtime
+    installer: Installer
+    catalogIndex: Catalog Index
+    webBridge: Web Bridge
+    codecPack: Media Codec Pack
+  table:
+    sectionTitle: Table
+    sectionDetail: "A release manifest: five components, their channel, version, size and signing status."
+    title: Release manifest
+    detail: "Hover any row. The header is a muted band; rows are held apart by a single hairline."
+    chip: Table
+    head:
+      component: Component
+      channel: Channel
+      version: Version
+      size: Size
+      status: Status
+    footerComponents: "5 components · 3 channels"
+    footerChannels: "stable, beta, nightly"
+    footerSigned: 2 of 5 signed
+    caption: "Manifest read from catalog.example.test · verified with the release key."
+    accessibility: Release manifest
+  dataTable:
+    sectionTitle: Data table
+    sectionDetail: "Sortable columns, row selection and a version column — small data, real behavior."
+    title: Component versions
+    detail: "Click a header to sort by name or downloads; click a row to select it."
+    chip: DataTable
+    columns:
+      component: Component
+      version: Version
+      channel: Channel
+      size: Size
+      downloads: Downloads
+      status: Status
+    accessibility: Component release data table
+    sortedBy: "sorted by %{column} · %{direction}"
+    unsorted: unsorted
+    ascending: ascending
+    descending: descending
+    selected: "selected: %{name}"
+    clear: Clear
+    clearSort: Clear sort
+  queue:
+    sectionTitle: Queue & density
+    sectionDetail: "The install queue, drawn compact and comfortable. It advances on its own."
+    title: Install queue
+    detail: "Progress runs live; density changes row height and how much detail each row carries."
+    comfortable: Comfortable
+    compact: Compact
+    summary: "%{done} of %{total} verified · %{state}"
+    running: running
+    paused: paused
+    resume: Resume
+    pause: Pause
+    reset: Reset
+    label:
+      running: Downloading
+      queued: Queued
+      done: Verified
+      failed: Failed
+    desc:
+      running: "Downloading from the catalog mirror · resumable"
+      queued: "Waiting for the current download to finish"
+      done: "Signature verified · ready to install"
+      failed: "Checksum mismatch · retry from the mirror"
+  empty:
+    sectionTitle: Empty and loading
+    sectionDetail: "The two states a table spends its first and last moments in."
+    emptyTitle: No components match
+    emptyBody: Nothing in the manifest matches the channel and status filters you picked.
+    clearFilters: Clear filters
+    clearedTitle: Filters cleared
+    clearedBody: All five components are back in the manifest.
+    showEmpty: Show the empty state again
+    emptyChip: empty state
+    loadingChip: loading state
+    loadingTitle: Loading manifest
+    loadedTitle: Manifest loaded
+    loadingDetail: "catalog.example.test · signed index"
+    loadedDetail: "5 components · 456.7 MB"
+    syncing: syncing
+    fresh: fresh
+    loadingAccessibility: Loading the release manifest
+    loadedBody: "Every row arrived with its channel, version and signing status. Nothing refreshed, nothing blinked: the table fills the frame it already had."
+    simulateFinish: Simulate finish
+    reload: Reload
+  more:
+    sectionTitle: More collections
+    sectionDetail: "The other shapes a collection takes: a card carousel, an archive pager, a project tree, a custom scroll bar and a rich document."
+    carousel:
+      title: Card carousel
+      detail: "The touchpad, the arrows or the dots move between cards; the index is the page's."
+      chip: Carousel
+      accessibility: Collection cards
+      slide: "%{index} of %{total}: %{title}"
+      cardIndex: "card %{index} / %{total}"
+      sync: "Sync every minute · catalog.example.test"
+      previous: Previous card
+      next: Next card
+      choose: Choose a card
+      cards:
+        catalog:
+          title: Catalog index
+          body: "Every channel, version and signature in one signed index."
+          tag: beta
+        installers:
+          title: Signed installers
+          body: "macOS and Windows packages carry the release key."
+          tag: stable
+        mirrors:
+          title: Mirror health
+          body: "Four mirrors report within a minute of a promotion."
+          tag: live
+        notes:
+          title: Channel notes
+          body: "Promotion notes travel with the component, not the build."
+          tag: draft
+    pager:
+      title: Archive pager
+      detail: "Previous and next, the page numbers, or jump straight to a page."
+      chip: Pagination
+      record: "Release record %{n}"
+      showing: "Showing %{from}–%{to} of %{total} · %{pages} pages"
+      page: Page
+      go: Go
+      accessibility: Release archive pages
+      previous: Previous page
+      next: Next page
+    tree:
+      title: Project tree
+      detail: "Folders open with the chevron; a row is selected with a press or the arrow keys."
+      chip: Tree
+      summary: "%{count} folders open · selected: %{name}"
+      none: none
+      expandAll: Expand all
+      collapseAll: Collapse all
+      accessibility: Project files
+    scroll:
+      title: Scroll treatment
+      detail: "A fixed-height pane with the app's own bar: the thumb follows the content and drags it."
+      always: Always
+      hover: On hover
+      accessibility: Release assets
+      summary: "%{count} assets · drag the thumb, the wheel or the track"
+    notes:
+      title: Collection notes
+      detail: "A compact rich document: Markdown shortcuts type themselves into headings, emphasis, lists and quotes."
+      chip: RichEditor
+      accessibility: Collection notes
+      placeholder: Write something…
+      words: "%{count} words"
+      edited: edited
+      clean: clean
+      editedNote: "Unsaved edits · undo keeps every step"
+      cleanNote: Markdown round-trips through the editor
+      reset: Reset
+      toolbar:
+        undo: Undo
+        redo: Redo
+        heading: Heading
+        paragraph: Paragraph
+        bold: Bold
+        italic: Italic
+        bullets: Bulleted list
+      doc: |
+        # Collection notes
+
+        The manifest is **signed** and mirrored within a minute of a promotion.
+
+        - Verify the signature after each promotion
+        - Keep the [channel notes](https://example.test/docs) beside the manifest
+        - Retire a mirror only after two healthy syncs
+
+        > Draft notes stay here until the release is promoted.
