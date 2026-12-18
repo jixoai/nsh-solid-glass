@@ -105,7 +105,7 @@ export function toolbarControlInset(
  * owns the brand while visible; in drawer mode the drawer owns it when open; a
  * horizontal (Windows) or phone strip has no sidebar, so the toolbar carries it. */
 export function nativeToolbarBrandShown(
-  mode: "full" | "collapsed" | "compact" | "drawer" | "mobile" | "horizontal",
+  mode: "full" | "collapsed" | "drawer" | "mobile" | "horizontal",
   compactToolbar: boolean,
   drawerOpen: boolean,
 ): boolean {
