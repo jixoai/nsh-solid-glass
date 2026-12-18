@@ -241,3 +241,19 @@ test("the language switcher changes the shell and page metadata without a reload
   expect(app.accessibility("id:sg-shell-title")?.name).toBe("Overview");
   expect(app.texts()).toContain("Overview");
 });
+
+test("every page renders in zh-CN without missing-key fallbacks", async () => {
+  const app = await open("./App.tsx", { width: 1280, height: 900, locale: "zh-CN" });
+  const labels = [
+    "概览", "控件", "组件库", "表单", "浮层", "导航", "集合", "编辑器", "布局",
+    "文本与排版", "媒体", "渐进模糊", "平台矩阵", "组件预览", "覆盖",
+    "示例 · 应用中心", "示例 · 详情", "示例 · 设置", "示例 · 下载",
+  ];
+  for (const label of labels) {
+    await app.press(`id:sg-shell-rail >> label:${label}`);
+    expect(app.accessibility("id:sg-shell-title")?.name).toBe(label);
+    const joined = app.texts().join(" ");
+    // nsh/i18n renders a missing key as `<locale>.<key>`; catch any fallback.
+    expect(/\b(?:en|zh-CN)\.(?:pages|controls|forms|overlays|navigation|collections|editors|layout|text|media|progressive-blur|platform|preview|coverage|showcase|kit|shell|brand|groups|language)\./.test(joined)).toBe(false);
+  }
+});
