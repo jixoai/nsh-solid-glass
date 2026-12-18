@@ -758,9 +758,8 @@ function ToastSpecimen(props: PreviewRendererProps): JSX.Element {
       </View>
       <View style={{ ...well(), height: 190, borderRadius: R.card, padding: 12, justifyContent: "flex-end", alignItems: "flex-end", overflow: "hidden" }}>
         {toasts().length === 0 ? (
-          <View style={{ flex: 1, width: "100%", alignItems: "center", justifyContent: "center", gap: 6 }}>
+          <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" }}>
             <Icon name="bell" size={18} tint={token("muted-foreground")} />
-            <Text style={{ fontSize: 12.5, color: token("muted-foreground"), textAlign: "center" }}>No toasts · press Show a toast</Text>
           </View>
         ) : (
           <ToastStack placement="bottomRight" style={{ width: "100%", maxWidth: 320 }} onCancel={() => toasts.set([])}>
