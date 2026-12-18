@@ -96,5 +96,7 @@ test("the barrel exports the window helpers", () => {
   expect(sg.insetsLabel({ top: 47, right: 0, bottom: 34, left: 0 })).toBe("47 / 0 / 34 / 0 pt");
   expect(typeof sg.contentPaddingFor).toBe("function");
   expect(typeof sg.titleBarRoom).toBe("function");
+  expect(typeof sg.toolbarControlInset).toBe("function");
+  expect(sg.toolbarControlInset({ left: 0, right: 138 }, true).right).toBe(138);
   expect(typeof sg.railWidthFor).toBe("function");
 });

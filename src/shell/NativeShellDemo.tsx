@@ -1,7 +1,8 @@
 // Demo-only harness for the second public layout. The glass gallery keeps
-// `src/shell/AppShell.tsx`; this entry shows `NativeShell` with the same
-// registry, copy and page content, and is what the evidence screenshots run.
-// Consumers import `NativeShell` from `src/sg/index.ts`, not this file.
+// `src/shell/AppShell.tsx`; `App.tsx` mounts this component when the app
+// launches with `NSH_SG_SHELL=native` (or `?shell=native` on the web), so it
+// shares the main entry's `nsh.json` hidden title bar. Consumers import
+// `NativeShell` from `src/sg/index.ts`, not this file.
 
 import { setColorScheme, token, UrlScheme, View } from "nsh";
 import process from "process";

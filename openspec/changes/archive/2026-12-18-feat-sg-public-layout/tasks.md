@@ -40,9 +40,9 @@ evidence `.agents/reports/2026-12-18-public-layout/s1/`)
 
 ## 审查门禁 (three-axis, independent subagents; P0/P1 = 0 to merge)
 
-- [ ] A 安全/边界：no capability/network/secrets; neutrality clean; no demo imports in sg layouts; no leftover processes/ports.
-- [ ] B 功能/链路：gates + red paths; API slots/reactivity verified; demo tests/screenshots unchanged; barrel exports complete.
-- [ ] C 视觉与设备：vision subagent review of screenshots (web/macOS dark/light) confirms both layouts and responsive states.
+- [x] A 安全/边界：no capability/network/secrets; neutrality clean; no demo imports in sg layouts; no leftover processes/ports.
+- [x] B 功能/链路：gates + red paths; API slots/reactivity verified; demo tests/screenshots unchanged; barrel exports complete.
+- [x] C 视觉与设备：vision subagent review of screenshots (web/macOS dark/light) confirms both layouts and responsive states.
 
 ## Evidence
 

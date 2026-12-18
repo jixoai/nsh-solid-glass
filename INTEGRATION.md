@@ -28,7 +28,7 @@ repository's registry to the public layouts.
 | `src/sg/progressive-blur.tsx` | `ProgressiveBlur`, `buildRows`, `fallbackRows`, `nativeMode`, `backdropBlurAvailable`, `PBDirection`, `PBMode`, `PBRow`, `BuildOptions` |
 | `src/sg/layout.tsx` | `AppShell`, `groupItems`, `AppShellProps`, `ShellBrand`, `ShellGroup`, `ShellItem`, `ShellStatus` |
 | `src/sg/native-shell.tsx` | `NativeShell`, `NativeShellProps` |
-| `src/sg/window.ts` | `APP_BAR_HEIGHT`, `RAIL_FULL_WIDTH`, `RAIL_ICON_WIDTH`, `RAIL_DRAWER_WIDTH`, `RAIL_COMPACT_BREAKPOINT`, `RAIL_DRAWER_BREAKPOINT`, `DOCK_HEIGHT`, `DOCK_RAMP_HEIGHT`, `railModeFor`, `railWidthFor`, `windowBarHeight`, `titleBarRoom`, `insetsLabel`, `contentPaddingFor`, `SizeClass`, `RailMode` |
+| `src/sg/window.ts` | `APP_BAR_HEIGHT`, `RAIL_FULL_WIDTH`, `RAIL_ICON_WIDTH`, `RAIL_DRAWER_WIDTH`, `RAIL_COMPACT_BREAKPOINT`, `RAIL_DRAWER_BREAKPOINT`, `DOCK_HEIGHT`, `DOCK_RAMP_HEIGHT`, `railModeFor`, `railWidthFor`, `windowBarHeight`, `titleBarRoom`, `toolbarControlInset`, `insetsLabel`, `contentPaddingFor`, `SizeClass`, `RailMode` |
 
 `selected` and `pressed` are materials, not primitives; the barrel exports them once, from
 `./materials`. `src/sg/lucide.ts` is the generated icon table behind `Icon`; it is implementation, not a
@@ -46,7 +46,7 @@ demo pages or shell code.
   `statusLeft`, `statusRight`, `showStatusDock`, `railFooter`, `appearanceToggle`, `ambientLight`,
   `contentMaxWidth`. Use it for a gallery, a tool with a persistent rail, or an app that wants the glass rail and
   bottom status readout.
-- **`NativeShell` — the macOS/Windows native-app shell.** The Mail/App Store pattern: one translucent `TitleBar`
+- **`NativeShell` — the macOS/Windows native-app shell.** The Mail/App Store pattern: two adjacent `TitleBar` panes (sidebar-vibrancy band + content toolbar band)
   with a sidebar-vibrancy band and a toolbar band (separate fills), traffic lights in the sidebar's top band, a
   ~192 pt grouped sidebar with counts, a search slot and one rounded selected row; collapse hides the sidebar and
   moves its 31 pt circular toggle into the toolbar; the toolbar has a 14/11 pt title/subtitle, full-pill action
@@ -128,7 +128,7 @@ The demo's `window` block is for this demo; a consumer needs the hidden title ba
 }
 ```
 
-Both layouts put a native `nsh/base` `TitleBar` across the top row. Without `titleBar.style: "hidden"` the
+Both layouts use the native `nsh/base` `TitleBar` chrome across the top row (`NativeShell` uses two adjacent `TitleBar` panes: sidebar band + toolbar band). Without `titleBar.style: "hidden"` the
 system keeps its own title bar above the app. `NativeShell` reads `titleBar().left` to place the traffic lights
 in the sidebar band; Windows reads `titleBar().right` for the caption buttons. Off the desktops both are 0 and
 the app bar adds `safeAreaInsets().top`. The layer itself needs no capabilities (no network, webview or process
