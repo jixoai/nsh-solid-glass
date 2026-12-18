@@ -1,0 +1,141 @@
+platform:
+  title: Platform Matrix
+  intro: "Every nsh platform: what the backend can draw, how the window chrome behaves, and the fallback that keeps the interface readable."
+  chips:
+    targets: "%{count} targets"
+    measured: "measured: %{list}"
+    documented: "documented: Windows · Linux · iOS · Android · GPUI · TUI"
+  matrix:
+    title: Capability matrix
+    detail: "Blur, corners, window chrome/safe areas and the fallback, per target. Measured rows were run on this host; documented rows come from the nsh 0.10 types and docs."
+  labels:
+    window: Window
+    safeAreas: Safe areas
+    fallback: Fallback
+  status:
+    measured: measured
+    documented: documented
+  scope:
+    app: app
+    embed: embed
+  survives:
+    title: What survives everywhere
+    detail: "Even with no blur, the identity is intact."
+    rim: "Rim, inner hairline, outer edge, contact and shade"
+    thickness: "Three thicknesses: panel < card < popover"
+    grey: "A neutral grey film that lets the backdrop through"
+    state: "One selected state across every control"
+    gradients: "Gradients, masks, transform and transitions"
+    chrome: "Native window chrome: hidden title bar + TitleBar + safe areas"
+  fallback:
+    title: What needs the opaque fallback
+    detail: "Linux/GTK and GPUI cannot draw the blur; Windows keeps circular corners."
+    blur: "Backdrop blur (frosted glass) on Linux/GTK and GPUI"
+    blend: "Blend modes and the ambient light vignette where they are not drawn"
+    corners: "Continuous corners on Windows and GPUI (circular of the same radius)"
+    float: "The sense that a pane floats over content without a blur behind it"
+  runtime:
+    title: Runtime coverage
+    detail: "nsh 0.10.0 is the baseline; the release carries the full nsh/base set this gallery uses."
+    pre: "This demo builds and tests against the published nsh 0.10.0 runtime (CLI 138a434). Its generated"
+    types: "types declare 85 component exports — 80 const JSX components, 4 function JSX components ("
+    comma: ", "
+    afterList: ") and the"
+    afterModule: "module. There is no source-build-only delta."
+    footer: "The same page code compiles against the release runtime; no source build is needed."
+  verification:
+    title: Verification boundary
+    detail: "What was run, and what was read."
+    body: "macOS and web are measured on this host with real windows, screenshots and command logs. Windows, Linux/GTK, iOS and Android are documented from the installed 0.10.0 type stubs and the nsh docs; they were not run here and are marked documented, not verified. GPUI and TUI are embedding targets: they host the same views, with no backdrop and no window chrome."
+    measured: "measured: %{list}"
+    documented: "documented: %{list}"
+    runtime: runtime 0.10.0
+  recommendation:
+    title: Recommendation for a native app
+    detail: "A rewrite decision, not a style decision."
+    body: "The visual foundation is portable to every nsh platform: masked blur on macOS and iOS, CSS on the web and Windows, a system material on Android, and an opaque variant with the same edge recipe on Linux/GTK and GPUI. The window chrome is native too — hidden title bar, TitleBar drag and system-control room, safe-area-aware layout, and a rail that collapses instead of disappearing. The cost is not the theme: it is the headless component layer plus the shell APIs (tray, auto-launch, updater, deep links, IPC), which are a separate feasibility track."
+    feasible: "style: feasible"
+    platforms: all nsh platforms
+    linux: "Linux/GPUI: opaque fallback"
+    shell: "shell: separate audit"
+  facts:
+    macos:
+      name: macOS 14+ (AppKit)
+      blur: Masked exact
+      blurDetail: "A masked backdropFilter draws the blur alone, at its exact radius, without the system material's tint; macos={{ backdrop }} adds an NSVisualEffectView (titlebar, sidebar, popover, hudWindow). Liquid Glass on macOS 26+."
+      corners: Continuous
+      chrome: "Hidden title bar; nsh/base TitleBar handles drag, double-click, traffic lights and full-screen reflow (titleBar().left / height)."
+      safe: "0 in a normal window; display cutouts are reported for notched screens."
+      fallback: "System material, or the app's opaque Solid Glass surfaces."
+      verdict: "Ship; measured on this host."
+      evidence: "nsh run --target macos; screenshots at 1440×900 and 900×700, dark/light."
+    windows:
+      name: "Windows 10 1809+ / 11"
+      blur: CSS + Win11 blur
+      blurDetail: "Every filter including backdropFilter; windows={{ backdrop: { material: \"blur\" } }} draws Windows 11's system blur behind a transparent window (nothing in an opaque one)."
+      corners: Circular
+      chrome: "Hidden title bar; caption buttons at the right; titleBar().right reserves them; desktop={{ windowControl }} gives Windows 11 snap layouts."
+      safe: "0 on a normal window."
+      fallback: "CSS backdropFilter over the app's own background; opaque tint under reduced transparency."
+      verdict: "Ship; documented only here."
+      evidence: "nsh 0.10 website/docs/windows.md + styling.md; not runnable on this host."
+    linux:
+      name: Linux GTK 4.14+
+      blur: None
+      blurDetail: "No backdropFilter and no window backdrop. maskImage and continuous corners are still drawn."
+      corners: Continuous
+      chrome: "Hidden title bar; GTK places its window buttons by the desktop's decoration layout, so controlsOffset has no effect and titleBar().right follows it."
+      safe: "0 on a normal window."
+      fallback: "Opaque progressive ramp (fallbackRows) and Solid Glass surfaces."
+      verdict: "Opaque fallback; documented only here."
+      evidence: "nsh 0.10 website/docs/linux.md; not runnable on this host."
+    ios:
+      name: iOS 15+ (UIKit)
+      blur: Masked exact
+      blurDetail: "A masked backdropFilter draws the blur alone at its exact radius; ios={{ backdropMaterial }} picks the system material (ultraThin…chrome); Liquid Glass on iOS 26+."
+      corners: Continuous
+      chrome: "No in-app system title bar: the app bar is the app's own height plus safeAreaInsets().top; titleBar() is 0 off the desktops."
+      safe: "Notch, status bar and home indicator via safeAreaInsets() / env(safe-area-inset-*)."
+      fallback: "System material for the blur, or an opaque Solid Glass surface."
+      verdict: "Ship; documented only here."
+      evidence: "nsh 0.10 types (BackdropMaterial) + styling.md/ios.md; not runnable on this host."
+    android:
+      name: Android 12+ (API 31+)
+      blur: System material
+      blurDetail: "backdropFilter from API 31 is a system blur material (the radius is approximated, full strength at 30 pt); colour filters only below 31."
+      corners: Continuous
+      chrome: "No system title bar in the app: the app bar adds the status-bar inset; system bars are edge-to-edge from API 35."
+      safe: "Status bar, navigation bar, display cutout and keyboard via safeAreaInsets(); hosts may add more."
+      fallback: "Opaque Solid Glass surface below API 31."
+      verdict: "Ship from API 31; documented only here."
+      evidence: "nsh 0.10 website/docs/android.md + styling.md; not runnable on this host."
+    web:
+      name: Web (WASM in a browser)
+      blur: CSS exact
+      blurDetail: "CSS backdrop-filter and mask-image: the closest to the source theme. No system window material."
+      corners: Continuous*
+      chrome: "No window chrome; TitleBar/titleBar() are inert and report 0, so the app bar is its own height plus safeAreaInsets().top."
+      safe: "Container insets via env(safe-area-inset-*); 0 in a normal page."
+      fallback: "CSS blur stack and Solid Glass surfaces."
+      verdict: "Ship; measured on this host."
+      evidence: "nsh run --target web at 1440×900, 900×800 and 420×850, dark/light."
+    gpui:
+      name: GPUI embed
+      blur: None
+      blurDetail: "No filter: blur(), no backdropFilter and no mixBlendMode; maskImage is dropped too, so a masked ramp has a hard edge."
+      corners: Circular
+      chrome: "The hosting GPUI app owns the window, chrome and menus; NSH draws the view."
+      safe: "0; the host view decides."
+      fallback: "Opaque progressive tint (mode=\"fallback\"); text labels carry state."
+      verdict: "Embed target only; not suitable for the blur."
+      evidence: "nsh 0.10 website/docs/gpui.md; not runnable on this host."
+    tui:
+      name: TUI (terminal)
+      blur: None
+      blurDetail: "Cells only: no blur, shadows or radii; boxes use line characters."
+      corners: Cells
+      chrome: "No window chrome; app-drawn title bars are left out for platform.idiom === \"terminal\"."
+      safe: "Safe area and keyboard height are 0."
+      fallback: "Opaque tint; state in characters and attributes."
+      verdict: "Embed target only; keyboard-first."
+      evidence: "nsh 0.10 website/docs/tui.md; not runnable on this host."

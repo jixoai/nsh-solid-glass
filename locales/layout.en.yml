@@ -1,0 +1,139 @@
+layout:
+  title: Layout
+  intro: "Window fit, safe areas, resizable panes, a dockable workspace, and glass over content that scrolls. Resize the window and watch the readouts and the rail move."
+  chips:
+    titleBar: TitleBar
+    resizable: ResizablePanelGroup
+    dock: DockArea
+    blur: ProgressiveBlur
+  windowFit:
+    title: Window fit
+    detail: "Live values; resize the window."
+    readouts:
+      window: Window
+      sizeClass: Size class
+      safeArea: Safe area t/r/b/l
+      titleBar: Title bar
+      shellRail: Shell rail
+      platform: Platform
+    note: "On the desktops the native TitleBar owns drag, double-click and the system-control room (%{room}); elsewhere the app bar adds safeAreaInsets().top. Narrow windows collapse the rail, never the path to a page."
+    room: "left %{left} · right %{right}"
+    readoutNative: "native %{height} pt · L %{left} · R %{right}"
+    readoutApp: "app %{bar} + safe %{safe} = %{total} pt"
+    breakpoints:
+      drawer: Drawer
+      icons: Icons
+      full: Full
+  resizable:
+    title: Resizable workspace
+    detail: "Drag a hairline; narrow windows stack the panes."
+    demoTitle: Editor workspace
+    demoDetail: "Three glass panes in one group; the inspector can be hidden and keeps its size."
+    vertical: vertical
+    horizontal: horizontal
+    notResized: not resized
+    lastReset: reset
+    fileStats: "files %{files} pt · inspector %{inspector}"
+    hidden: hidden
+    lock: Lock
+    locked: Locked
+    hideInspector: Hide inspector
+    showInspector: Show inspector
+    reset: Reset
+    handle: Resize the pane
+    explorer: Explorer
+    fileCount: "12 files · 3 folders"
+    sourcePath: "Showcase / source"
+    inspector: Inspector
+    inspectorRows:
+      material: Material
+      radius: Radius
+      curve: Corner curve
+      backdrop: Backdrop
+      shadow: Shadow
+      sizeRange: Size range
+      panel: Panel
+    depth: "Depth is thickness"
+    drag: "Drag a hairline to share the room"
+    editorStatus: "no diagnostics · main"
+  dock:
+    title: Dock workspace
+    detail: "Drag a tab; narrow windows drop the side dock."
+    summaryWide: "Middle row(editor, readme | preview) · two docks"
+    summaryNarrow: "One tab group · terminal below"
+    files: Files
+    terminal: Terminal
+    lock: Lock
+    locked: Locked
+    reset: Reset
+    handle: Resize the dock
+    hide: Hide
+    emptyTitle: Every editor is closed
+    emptyDetail: Reset brings the layout back
+    open: open
+    closed: closed
+    filesState: "files %{state}"
+    terminalState: "terminal %{state}"
+    keepState: "Tabs keep their state as they move"
+    panels:
+      files: Files
+      editor: main.tsx
+      readme: README.md
+      preview: Preview
+      terminal: Terminal
+    previewTitle: Live preview
+    previewDetail: "The pane keeps its state wherever it moves."
+    close: "Close %{title}"
+    readme:
+      title: "# Solid Glass on NSH"
+      p1: "A workspace made of the same panes as the rest of"
+      p2: "the demo: the center splits, the left dock holds the"
+      p3: "files, the bottom dock holds the terminal."
+      b1: "- Drag a tab onto another group to join it."
+      b2: "- Drag it to a group's edge to split it."
+      b3: "- Close one; Reset brings the layout back."
+  glass:
+    title: Glass over scrolling content
+    detail: "Masked ramps on macOS/iOS, CSS on web/Windows, opaque elsewhere."
+    headerTitle: A glass header
+    headerDetail: "The log scrolls under a fixed header; its ramp is strongest at the edge."
+    offset: "offset %{offset} pt"
+    buildLog: Build log
+    contained: contained
+    headerNote: "The window is the pane's, not the content's: the log scrolls under a fixed header while the page around it keeps its own position."
+    dockTitle: A glass dock
+    dockDetail: "Token strips pass under the dock; the ramp fades the last row."
+    tokens: "%{count} tokens"
+    dockLabel: dock · materials
+    live: live
+    dockNote: "A dock is the same glass with its edge on the other side. The ramp runs upward so the last row dissolves instead of being cut."
+    dockHeader:
+      terminal: Terminal
+      files: Files
+    tokenRows:
+      panel: "4.5% fill · the thinnest pane"
+      card: "46% fill · one step up"
+      popover: "96% fill · menus and dialogs"
+      control: "clear glass · buttons and fields"
+      field: "6% fill · a pane to type on"
+      well: "groove · a track's shade"
+      knob: "brightest · a thumb on the track"
+      selected: "one state · the same small pane"
+      hover: "the fill under the pointer"
+      primary: "ink · the button that asks"
+      badge: "pill · a label at rest"
+      bar: "84% background · a bar content passes under"
+  platform:
+    title: Platform capability
+    detail: "Measured: macOS + web. Documented: the rest."
+    status:
+      measured: measured
+      documented: documented
+    scope:
+      app: app
+      embed: embed
+    window: "Window · %{text}"
+    safe: "Safe · %{text}"
+    fallback: "Fallback · %{text}"
+    measured: "Measured: %{list}."
+    documented: "Documented only: %{list} — not runnable on this host."

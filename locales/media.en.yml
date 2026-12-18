@@ -1,0 +1,85 @@
+media:
+  title: Media
+  intro: "An asset, a canvas that draws the edge recipe, a WGSL shader, and the two embedded engines. Every visual below is drawn live."
+  chips:
+    image: Image
+    canvas: Canvas
+    shader: Shader
+    video: Video
+    webView: WebView
+  image:
+    title: Image
+    detail: "A bundled SVG asset: imported by the bundler, decoded off the main thread, sharp at every size."
+    demoTitle: A plate of glass
+    demoDetail: "The asset is neutral grey, so a theme token can tint it without a second file."
+    decoding: decoding
+    size: "%{size} pt"
+    path: src/assets/glass-specimen.svg
+    bundled: bundled
+    svg: SVG
+    fitTitle: Fit and tint
+    fitDetail: "Four views of one asset: resizeMode, then tintColor with two theme tokens."
+    fitCover: cover
+    fitContain: contain
+    fitBrand: tint · brand
+    fitStatus: tint · status-done
+    fitNote: "The asset is 640 × 400 points. Its strokes are grey over transparent, so tinting recolours the plate and leaves the edge recipe readable."
+  canvas:
+    title: Canvas
+    detail: "One 2D recording per frame: rounded rect, layered strokes, shadows and a gradient — the Solid Glass edge recipe."
+    demoTitle: "The edge recipe, drawn"
+    demoDetail: "Depth is thickness: pick a pane and the drawing follows."
+    thickness: THICKNESS
+    captionRight: "%{count} layers · one state"
+    layerRim: rim
+    layerInner: inner hairline
+    layerOuter: outer edge
+    layerContact: contact
+    layerShade: shade
+    handNote: "Press or drag across the canvas: the highlight follows the pointer and the drawing is recorded again."
+  shader:
+    title: Shader
+    detail: "A WGSL `shade(uv)` function compiled by the runtime and drawn on the GPU, under its children."
+    demoTitle: A gradient field
+    demoDetail: "Three soft pools of light, value noise, and a pointer light; nsh.time animates it with no JS per frame."
+    live: WGSL · live
+    play: Play
+    pause: Pause
+    advance: Advance
+    phase: "phase %{phase}"
+    body: "The runtime compiles the source once and draws it at the screen's scale. The pointer and the phase are uniforms; the clock is native."
+    dragNote: "Drag across the field: a fourth light follows the pointer."
+  embedded:
+    title: Video and WebView
+    detail: "The platform's own media player and web engine, framed as panes."
+    webViewTitle: WebView
+    webViewDetail: "Inline HTML; messages cross both ways through the ref."
+    inlineHtml: inline html
+    post: Post
+    reload: Reload
+    hintPre: "Page → app messages arrive in"
+    hintMid: "; the ref's"
+    hintPost: "travels back as a"
+    hintEnd: "event."
+    videoTitle: Video
+    videoDetail: "A remote CC0 clip; the player is native, the chrome is ours."
+    unavailable: unavailable
+    paused: paused
+    playing: playing
+    play: Play
+    pause: Pause
+    loading: loading…
+    noSignal: no signal
+    ready: "ready · %{seconds} s"
+    restart: Restart
+    mutedLoop: muted · loop
+    videoNote: "The demo ships no clip, so this tile streams a sample from the network. The player is in the runtime; the media is not bundled."
+  webPage:
+    pageTitle: An inline page
+    pill: html
+    body: "Drawn by the platform's web engine inside a glass frame. Messages cross both ways."
+    postButton: Post to the app
+    empty: No message from the app yet.
+    fromApp: "From the app: "
+    helloView: "hello from the web view · %{nonce}"
+    helloApp: "hello from the app · %{nonce}"

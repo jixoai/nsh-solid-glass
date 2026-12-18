@@ -1,0 +1,39 @@
+coverage:
+  title: Coverage
+  intro: "Component parts the nsh 0.10.0 runtime exports, and the page that shows each one live."
+  chips:
+    entries: "%{total} entries"
+    allLive: all live
+    runtime: runtime 0.10.0
+    chrome: "window chrome: native TitleBar"
+  groups:
+    controls: Controls
+    forms: Forms
+    overlays: Overlays
+    navigation: Navigation
+    collections: Collections
+    editors: Editors
+    layout: Layout
+    media: Media
+    primitives: Primitives
+  open: Open
+  shell:
+    title: Shell primitives
+    detail: "Exported, but not a visual specimen: this demo's own shell replaces them."
+    navLabel: NavStack / NavPage
+    nav: "The demo uses a persistent sidebar and one scroll surface instead of a stacked page router. A production app would choose one; the material does not change."
+    titleBarLabel: TitleBar
+    titleBar: "The window chrome is app-owned: AppShell draws the native TitleBar (drag, double-click, traffic-light/caption room) and adds safeAreaInsets().top off the desktops. The Layout page shows the live titleBar() / safe-area readout."
+    listLabel: List
+    list: "DataTable and Table cover the collection surface; List is a virtualized host primitive, not a themed control."
+    overlayLabel: Overlay
+    overlay: "Popover, HoverCard, Sheet and Toast cover floating content through their own components."
+  notHere:
+    title: What is not here
+    detail: "Deliberate exclusions, not gaps."
+    electronLabel: Electron shell APIs
+    electron: "Tray, auto-launch, updater, deep links, IPC — a separate feasibility track from the visual port."
+    packagingLabel: Packaging and signing
+    packaging: "Icons, store distribution, notarization and updates belong to the packaging pipeline, not the style demo."
+    linuxLabel: Linux / GPUI blur
+    linux: "The backends do not draw backdrop blur; the material uses its opaque progressive tint and keeps the same edge recipe. Both are in scope."

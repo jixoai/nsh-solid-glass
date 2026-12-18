@@ -1,0 +1,98 @@
+overview:
+  title: Solid Glass on NSH
+  intro: "A working port, not a mockup. Everything below is drawn by nsh's native renderer — the same style model that would ship inside a native app. The material is the original solid-glass theme, transcribed to design tokens and a component layer."
+  chips:
+    runtime: nsh 0.10.0
+    measured: macOS + web measured
+    platforms: all nsh platforms
+    dark: dark is the designed state
+  material:
+    title: The material, live
+    detail: "Same tokens, same edge recipe: rim + inner hairline + outer edge + contact shadow + shade."
+    panelDetail: "Thinnest. The page's colour is softened, not boosted."
+    cardDetail: "Thicker, more opaque. The finish is only at the edge."
+    popoverDetail: "Thickest. Menus and dialogs wear this one."
+    rig: "colour behind the glass is a test rig, not part of the theme"
+  pane:
+    title: A pane is a pane
+    body: "Thinner than a card and a card is thinner than a popover; thicker is more opaque. The finish is only at the edge — the face is a translucent film: it softens what is behind it and lets its colour through."
+    primaryAction: Primary action
+    secondary: Secondary
+    ghost: Ghost
+  popover:
+    title: Popover
+    chip: thickest
+    body: "Menus, dialogs and popovers share the same material, lifted further off the page."
+  verdict:
+    title: Verdict
+    detail: "What survives the port, what has to be rebuilt, and what is outside the style question."
+    material:
+      label: Material system
+      value: Ports
+      detail: "Tokens, multi-layer shadows, inset rims, backdrop blur, gradients and masks all exist in nsh's native style model."
+    theme:
+      label: Theme delivery
+      value: Ports 1:1
+      detail: "nsh reads shadcn's cssVars theme files directly, oklch, alpha and color-mix included."
+    selectors:
+      label: Selector layer
+      value: Rewrite
+      detail: "solid-glass.css paints components through CSS selectors and @apply. nsh has no CSS import: the same rules become a component layer over nsh/base."
+    skin:
+      label: Component skin
+      value: Work
+      detail: "nsh/base is headless by design. Every control's look is app-owned, so the theme must be applied part by part."
+    blur:
+      label: Backdrop blur
+      value: Platform-bound
+      detail: "Real CSS on web and Windows; a masked stack draws the blur alone at its exact radius on macOS and iOS; Android 12+ uses a system material. Linux/GTK and GPUI have no backdrop and use the opaque fallback."
+    shell:
+      label: Shell APIs
+      value: Separate track
+      detail: "Tray, auto-launch, updater, deep links and IPC are not part of the style question; they need their own nsh capability audit."
+  changes:
+    title: What changes in the CSS
+    detail: "The four mechanical translations that turn solid-glass.css into nsh code."
+    tokensTitle: Tokens → theme JSON
+    tokensDetail: "shadcn cssVars, same values"
+    materialTitle: Material → style object
+    materialDetail: "one function per pane thickness"
+    selectorsTitle: Selectors → component layer
+    selectorsDetail: "data-slot rules become props"
+    selectorsPre: "nsh/base controls are headless: a Switch has a track and a thumb, a Checkbox has an indicator. solid-glass's"
+    selectorsMid: "rules become"
+    selectorsPost: "and slots."
+    pseudoTitle: Pseudo-elements → views
+    pseudoDetail: "separators, marks, layers"
+    pseudoAnd: "and"
+    pseudoPost: "do not exist. A rule, a mark or an ambient light becomes a 1 pt View or a stacked gradient layer."
+  matrix:
+    title: Platform matrix
+    detail: "Where the glass is real; full matrix on the Platform page."
+    macos:
+      label: macOS 14+ (AppKit)
+      body: "Masked backdropFilter at its exact radius (no material tint); masks ramp it. NSVisualEffectView via macos={{ backdrop }}; hidden title bar + native TitleBar. Continuous corners, every shadow, gradient and filter."
+    web:
+      label: Web
+      body: "CSS backdrop-filter and box-shadow: the closest to the original CSS theme; continuous corners on Chromium. No window chrome: the app bar carries the safe-area inset."
+    windows:
+      label: Windows 10 1809+ / 11
+      body: "Every filter and backdrop blur, masked ramps included; circular corners of the same radius. Hidden title bar; caption buttons at the right; Win11 system blur through a transparent window."
+    ios:
+      label: iOS 15+
+      body: "Masked blur at its exact radius; ios={{ backdropMaterial }} picks the system material; Liquid Glass available on iOS 26; continuous corners. App bar + safe-area top."
+    android:
+      label: Android 12+
+      body: "Backdrop blur from API 31 as a system material (radius approximated); continuous corners. App bar + system-bar/cutout insets."
+    linux:
+      label: Linux / GTK 4.14+
+      body: "No backdrop blur; maskImage and continuous corners are drawn. The progressive ramp uses its opaque tint; GTK places the window buttons by its decoration layout."
+    gpui:
+      label: GPUI / TUI
+      body: "No blur, no maskImage and no blend on GPUI; circular corners. TUI draws cells. Both are embed targets with the opaque tint."
+    chrome:
+      label: Window chrome
+      body: "Desktops hide the system title bar and draw nsh/base TitleBar: drag, double-click, traffic-light/caption room and full-screen reflow come from the runtime. Narrow windows collapse the rail to icons, then to a drawer; the content region is the only scroll."
+  walk:
+    title: Walk the demo
+    detail: "Every nsh/base component, skinned; then the four Showcase screens."

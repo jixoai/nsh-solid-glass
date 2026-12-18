@@ -1,83 +1,89 @@
 import { Text, token, View } from "nsh";
+import { t, type TranslationKey } from "nsh/i18n";
+import { Icon } from "../sg/Icon";
 import { Btn, Chip, Panel, Section } from "../sg/ui";
 import { corners, ink } from "../sg/materials";
 import { nav } from "./registry";
 
-const groups: [string, string, string[]][] = [
-  ["Controls", "controls", ["Button", "Link", "Toggle", "ToggleGroup", "Toolbar", "ToolbarGroup", "ToolbarSeparator", "Switch", "Checkbox", "Radio", "RadioGroup", "Slider", "Progress", "NumberInput", "OtpInput"]],
-  ["Forms", "forms", ["Input", "Select", "Combobox", "DatePicker", "TimeField", "Calendar", "ColorPicker", "ColorArea", "ColorSlider", "ColorField", "ColorSwatch", "ColorEyeDropper", "Input (native)", "Avatar", "AvatarGroup"]],
-  ["Overlays", "overlays", ["Popover", "Tooltip", "HoverCard", "Menu", "MenuItem", "MenuSeparator", "Submenu", "ContextMenu", "Sheet", "AlertDialog", "Command", "Toast", "ToastStack"]],
-  ["Navigation", "navigation", ["Tabs", "Tab", "Accordion", "AccordionItem", "AccordionHeader", "AccordionTrigger", "AccordionPanel", "Collapsible"]],
-  ["Collections", "collections", ["Table", "TableHeader", "TableBody", "TableFooter", "TableRow", "TableHead", "TableCell", "TableCaption", "DataTable", "Carousel", "CarouselContent", "CarouselItem", "CarouselPrevious", "CarouselNext", "CarouselPagination", "CarouselPaginationItem", "Pagination", "Tree", "Scrollbar"]],
-  ["Editors", "editors", ["Editor", "RichEditor", "DiffView", "TextView"]],
-  ["Layout", "layout", ["ResizablePanelGroup", "ResizablePanel", "DockArea", "Scroll"]],
-  ["Media", "media", ["Image", "Canvas", "Shader", "Video", "WebView"]],
-  ["Primitives", "text", ["Text", "View", "Scroll", "Canvas", "Shader"]],
+const groups: { name: TranslationKey; id: string; parts: string[] }[] = [
+  { name: "coverage.groups.controls", id: "controls", parts: ["Button", "Link", "Toggle", "ToggleGroup", "Toolbar", "ToolbarGroup", "ToolbarSeparator", "Switch", "Checkbox", "Radio", "RadioGroup", "Slider", "Progress", "NumberInput", "OtpInput"] },
+  { name: "coverage.groups.forms", id: "forms", parts: ["Input", "Select", "Combobox", "DatePicker", "TimeField", "Calendar", "ColorPicker", "ColorArea", "ColorSlider", "ColorField", "ColorSwatch", "ColorEyeDropper", "Input (native)", "Avatar", "AvatarGroup"] },
+  { name: "coverage.groups.overlays", id: "overlays", parts: ["Popover", "Tooltip", "HoverCard", "Menu", "MenuItem", "MenuSeparator", "Submenu", "ContextMenu", "Sheet", "AlertDialog", "Command", "Toast", "ToastStack"] },
+  { name: "coverage.groups.navigation", id: "navigation", parts: ["Tabs", "Tab", "Accordion", "AccordionItem", "AccordionHeader", "AccordionTrigger", "AccordionPanel", "Collapsible"] },
+  { name: "coverage.groups.collections", id: "collections", parts: ["Table", "TableHeader", "TableBody", "TableFooter", "TableRow", "TableHead", "TableCell", "TableCaption", "DataTable", "Carousel", "CarouselContent", "CarouselItem", "CarouselPrevious", "CarouselNext", "CarouselPagination", "CarouselPaginationItem", "Pagination", "Tree", "Scrollbar"] },
+  { name: "coverage.groups.editors", id: "editors", parts: ["Editor", "RichEditor", "DiffView", "TextView"] },
+  { name: "coverage.groups.layout", id: "layout", parts: ["ResizablePanelGroup", "ResizablePanel", "DockArea", "Scroll"] },
+  { name: "coverage.groups.media", id: "media", parts: ["Image", "Canvas", "Shader", "Video", "WebView"] },
+  { name: "coverage.groups.primitives", id: "text", parts: ["Text", "View", "Scroll", "Canvas", "Shader"] },
+];
+
+const shellRows: { label: TranslationKey; body: TranslationKey }[] = [
+  { label: "coverage.shell.navLabel", body: "coverage.shell.nav" },
+  { label: "coverage.shell.titleBarLabel", body: "coverage.shell.titleBar" },
+  { label: "coverage.shell.listLabel", body: "coverage.shell.list" },
+  { label: "coverage.shell.overlayLabel", body: "coverage.shell.overlay" },
+];
+
+const notHere: { label: TranslationKey; body: TranslationKey }[] = [
+  { label: "coverage.notHere.electronLabel", body: "coverage.notHere.electron" },
+  { label: "coverage.notHere.packagingLabel", body: "coverage.notHere.packaging" },
+  { label: "coverage.notHere.linuxLabel", body: "coverage.notHere.linux" },
 ];
 
 export function CoveragePage() {
-  const total = groups.reduce((n, g) => n + g[2].length, 0);
+  const total = groups.reduce((n, g) => n + g.parts.length, 0);
   return (
     <View style={{ gap: 24 }}>
       <View style={{ gap: 6 }}>
-        <Text style={{ fontSize: 28, fontWeight: "750", letterSpacing: -0.5, color: token("foreground") }}>Coverage</Text>
-        <Text style={{ fontSize: 13.5, color: token("muted-foreground") }}>Component parts the nsh 0.10.0 runtime exports, and the page that shows each one live.</Text>
+        <Text style={{ fontSize: 28, fontWeight: "750", letterSpacing: -0.5, color: token("foreground") }}>{t("coverage.title")}</Text>
+        <Text style={{ fontSize: 13.5, color: token("muted-foreground") }}>{t("coverage.intro")}</Text>
         <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
-          <Chip label={`${total} entries`} tone="default" />
-          <Chip label="all live" tone="secondary" />
-          <Chip label="runtime 0.10.0" tone="outline" />
-          <Chip label="window chrome: native TitleBar" tone="outline" />
+          <Chip label={t("coverage.chips.entries", { total })} tone="default" />
+          <Chip label={t("coverage.chips.allLive")} tone="secondary" />
+          <Chip label={t("coverage.chips.runtime")} tone="outline" />
+          <Chip label={t("coverage.chips.chrome")} tone="outline" />
         </View>
       </View>
 
       <Each of={groups}>
-        {(group, i) => (
+        {(group) => (
           <Panel style={{ padding: 16, gap: 10 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
               <View style={{ width: 18, height: 18, ...corners(5), alignItems: "center", justifyContent: "center", ...ink() }}>
-                <Text style={{ fontSize: 11, color: token("primary-foreground") }}>✓</Text>
+                <Icon name="check" size={11} stroke={3} tint={token("primary-foreground")} />
               </View>
-              <Text style={{ fontSize: 15, fontWeight: "600", color: token("foreground") }}>{group()[0]}</Text>
-              <Chip label={`${group()[2].length}`} />
+              <Text style={{ fontSize: 15, fontWeight: "600", color: token("foreground") }}>{t(group().name)}</Text>
+              <Chip label={`${group().parts.length}`} />
               <View style={{ flex: 1 }} />
-              <Btn kind="ghost" size="sm" label="Open" onPress={() => nav.go(group()[1])} />
+              <Btn kind="ghost" size="sm" label={t("coverage.open")} onPress={() => nav.go(group().id)} />
             </View>
             <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
-              <Each of={group()[2]}>{(name) => <Chip label={name()} tone="outline" />}</Each>
+              <Each of={group().parts}>{(name) => <Chip label={name()} tone="outline" />}</Each>
             </View>
           </Panel>
         )}
       </Each>
 
-      <Section title="Shell primitives" detail="Exported, but not a visual specimen: this demo's own shell replaces them.">
+      <Section title={t("coverage.shell.title")} detail={t("coverage.shell.detail")}>
         <Panel style={{ padding: 16, gap: 8 }}>
-          <Each of={[
-            ["NavStack / NavPage", "The demo uses a persistent sidebar and one scroll surface instead of a stacked page router. A production app would choose one; the material does not change."],
-            ["TitleBar", "The window chrome is app-owned: AppShell draws the native TitleBar (drag, double-click, traffic-light/caption room) and adds safeAreaInsets().top off the desktops. The Layout page shows the live titleBar() / safe-area readout."],
-            ["List", "DataTable and Table cover the collection surface; List is a virtualized host primitive, not a themed control."],
-            ["Overlay", "Popover, HoverCard, Sheet and Toast cover floating content through their own components."],
-          ]}>
+          <Each of={shellRows}>
             {(row) => (
               <View style={{ flexDirection: "row", gap: 12 }}>
-                <Text style={{ width: 170, fontSize: 12.5, fontWeight: "600", color: token("foreground") }}>{row()[0]}</Text>
-                <Text style={{ flex: 1, fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{row()[1]}</Text>
+                <Text style={{ width: 170, fontSize: 12.5, fontWeight: "600", color: token("foreground") }}>{t(row().label)}</Text>
+                <Text style={{ flex: 1, fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{t(row().body)}</Text>
               </View>
             )}
           </Each>
         </Panel>
       </Section>
 
-      <Section title="What is not here" detail="Deliberate exclusions, not gaps.">
+      <Section title={t("coverage.notHere.title")} detail={t("coverage.notHere.detail")}>
         <Panel style={{ padding: 16, gap: 8 }}>
-          <Each of={[
-            ["Electron shell APIs", "Tray, auto-launch, updater, deep links, IPC — a separate feasibility track from the visual port."],
-            ["Packaging and signing", "Icons, store distribution, notarization and updates belong to the packaging pipeline, not the style demo."],
-            ["Linux / GPUI blur", "The backends do not draw backdrop blur; the material uses its opaque progressive tint and keeps the same edge recipe. Both are in scope."],
-          ]}>
+          <Each of={notHere}>
             {(row) => (
               <View style={{ flexDirection: "row", gap: 12 }}>
-                <Text style={{ width: 170, fontSize: 12.5, fontWeight: "600", color: token("foreground") }}>{row()[0]}</Text>
-                <Text style={{ flex: 1, fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{row()[1]}</Text>
+                <Text style={{ width: 170, fontSize: 12.5, fontWeight: "600", color: token("foreground") }}>{t(row().label)}</Text>
+                <Text style={{ flex: 1, fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{t(row().body)}</Text>
               </View>
             )}
           </Each>

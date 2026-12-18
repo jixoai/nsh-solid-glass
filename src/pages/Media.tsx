@@ -1,4 +1,5 @@
 import { Canvas, type CanvasRenderingContext2D, Image, Shader, signal, Text, token, Video, type VideoRef, View, WebView, type WebViewRef } from "nsh";
+import { t, type TranslationKey } from "nsh/i18n";
 import specimen from "../assets/glass-specimen.svg";
 import { Icon } from "../sg/Icon";
 import { Btn, Chip, Demo, Divider, Section } from "../sg/ui";
@@ -14,12 +15,12 @@ const DEPTHS = [
   { name: "popover", radius: 18, shadow: 34, lift: 16 },
 ];
 
-const LAYERS: [string, string][] = [
-  ["rim", "inset 0 1px 0 · top light"],
-  ["inner hairline", "inset 0 0 0 1px"],
-  ["outer edge", "0 0 0 1px"],
-  ["contact", "0 1px 2px"],
-  ["shade", "0 12px 32px -14px"],
+const LAYERS: [TranslationKey, string][] = [
+  ["media.canvas.layerRim", "inset 0 1px 0 · top light"],
+  ["media.canvas.layerInner", "inset 0 0 0 1px"],
+  ["media.canvas.layerOuter", "0 0 0 1px"],
+  ["media.canvas.layerContact", "0 1px 2px"],
+  ["media.canvas.layerShade", "0 12px 32px -14px"],
 ];
 
 /** A first frame's note on an asset that cannot fail to decode. */
@@ -173,7 +174,7 @@ function drawRecipe(cx: CanvasRenderingContext2D, width: number, height: number,
   cx.textBaseline = "alphabetic";
   cx.fillText(`${look.name} · r${radius} · blur 26`, x, height - 12);
   cx.textAlign = "right";
-  cx.fillText(`${LAYERS.length} layers · one state`, x + cw, height - 12);
+  cx.fillText(t("media.canvas.captionRight", { count: LAYERS.length }), x + cw, height - 12);
 }
 
 /** A gradient field in WGSL: three soft pools of light, value noise, a
@@ -240,7 +241,10 @@ fn shade(uv: vec2f) -> vec4f {
 // The web view's page. It is inline HTML, so no network is involved; its
 // colours come from the theme's tokens, so it follows a light/dark switch.
 
-const webPage = (nonce: number) => `<!doctype html>
+const webPage = (nonce: number) => {
+  const hello = t("media.webPage.helloView", { nonce }).replace(/'/g, "\\'");
+  const fromApp = JSON.stringify(t("media.webPage.fromApp"));
+  return `<!doctype html>
 <html><head><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
   html, body { margin: 0; height: 100%; }
@@ -253,17 +257,18 @@ const webPage = (nonce: number) => `<!doctype html>
   .got { margin-top: 10px; padding: 8px 10px; border-radius: 9px; border: 1px solid ${token("border")}; background: ${token("field")}; font-size: 11px; color: ${token("muted-foreground")}; }
 </style></head><body>
   <div class="card">
-    <h3>An inline page<span class="pill">html</span></h3>
-    <p>Drawn by the platform's web engine inside a glass frame. Messages cross both ways.</p>
-    <button onclick="window.nsh.postMessage('hello from the web view · ${nonce}')">Post to the app</button>
-    <div class="got" id="got">No message from the app yet.</div>
+    <h3>${t("media.webPage.pageTitle")}<span class="pill">${t("media.webPage.pill")}</span></h3>
+    <p>${t("media.webPage.body")}</p>
+    <button onclick="window.nsh.postMessage('${hello}')">${t("media.webPage.postButton")}</button>
+    <div class="got" id="got">${t("media.webPage.empty")}</div>
   </div>
   <script>
     window.addEventListener("message", (event) => {
-      document.getElementById("got").textContent = "From the app: " + event.data;
+      document.getElementById("got").textContent = ${fromApp} + event.data;
     });
   </script>
 </body></html>`;
+};
 
 export function MediaPage() {
   const loaded = signal("—");
@@ -293,24 +298,22 @@ export function MediaPage() {
   return (
     <View style={{ gap: 26 }}>
       <View style={{ gap: 6 }}>
-        <Text style={{ fontSize: 28, fontWeight: "750", letterSpacing: -0.5, color: token("foreground") }}>Media</Text>
-        <Text style={{ fontSize: 13.5, color: token("muted-foreground") }}>
-          An asset, a canvas that draws the edge recipe, a WGSL shader, and the two embedded engines. Every visual below is drawn live.
-        </Text>
+        <Text style={{ fontSize: 28, fontWeight: "750", letterSpacing: -0.5, color: token("foreground") }}>{t("media.title")}</Text>
+        <Text style={{ fontSize: 13.5, color: token("muted-foreground") }}>{t("media.intro")}</Text>
         <View style={{ flexDirection: "row", gap: 8, paddingTop: 2 }}>
-          <Chip label="Image" tone="outline" />
-          <Chip label="Canvas" tone="outline" />
-          <Chip label="Shader" tone="outline" />
-          <Chip label="Video" tone="outline" />
-          <Chip label="WebView" tone="outline" />
+          <Chip label={t("media.chips.image")} tone="outline" />
+          <Chip label={t("media.chips.canvas")} tone="outline" />
+          <Chip label={t("media.chips.shader")} tone="outline" />
+          <Chip label={t("media.chips.video")} tone="outline" />
+          <Chip label={t("media.chips.webView")} tone="outline" />
         </View>
       </View>
 
-      <Section title="Image" detail="A bundled SVG asset: imported by the bundler, decoded off the main thread, sharp at every size.">
+      <Section title={t("media.image.title")} detail={t("media.image.detail")}>
         <Demo
-          title="A plate of glass"
-          detail="The asset is neutral grey, so a theme token can tint it without a second file."
-          right={<Chip label={failed() ? failed() : loaded() === "—" ? "decoding" : `${loaded()} pt`} tone={failed() ? "destructive" : "secondary"} />}
+          title={t("media.image.demoTitle")}
+          detail={t("media.image.demoDetail")}
+          right={<Chip label={failed() ? failed() : loaded() === "—" ? t("media.image.decoding") : t("media.image.size", { size: loaded() })} tone={failed() ? "destructive" : "secondary"} />}
         >
           <View style={{ alignItems: "center", paddingVertical: 2 }}>
             <View style={{ width: "100%", maxWidth: 620, aspectRatio: 16 / 10, ...frame() }}>
@@ -324,25 +327,25 @@ export function MediaPage() {
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <Icon name="image" size={13} tint={token("muted-foreground")} />
-            <Text style={{ flex: 1, fontSize: 11, color: token("muted-foreground"), fontFamily: mono }}>src/assets/glass-specimen.svg</Text>
-            <Chip label="bundled" tone="outline" />
-            <Chip label="SVG" tone="secondary" />
+            <Text style={{ flex: 1, fontSize: 11, color: token("muted-foreground"), fontFamily: mono }}>{t("media.image.path")}</Text>
+            <Chip label={t("media.image.bundled")} tone="outline" />
+            <Chip label={t("media.image.svg")} tone="secondary" />
           </View>
         </Demo>
 
-        <Demo title="Fit and tint" detail="Four views of one asset: resizeMode, then tintColor with two theme tokens.">
+        <Demo title={t("media.image.fitTitle")} detail={t("media.image.fitDetail")}>
           <View style={{ flexDirection: "row", gap: 12 }}>
             <Each
               of={[
-                { label: "cover", fit: "cover" as const, tint: undefined as string | undefined },
-                { label: "contain", fit: "contain" as const, tint: undefined as string | undefined },
-                { label: "tint · brand", fit: "cover" as const, tint: token("brand") },
-                { label: "tint · status-done", fit: "cover" as const, tint: token("status-done") },
+                { label: t("media.image.fitCover"), fit: "cover" as const, tint: undefined as string | undefined },
+                { label: t("media.image.fitContain"), fit: "contain" as const, tint: undefined as string | undefined },
+                { label: t("media.image.fitBrand"), fit: "cover" as const, tint: token("brand") },
+                { label: t("media.image.fitStatus"), fit: "cover" as const, tint: token("status-done") },
               ]}
             >
               {(tile) => (
                 <View style={{ flex: 1, gap: 7 }}>
-                  <View style={{ height: 104, ...frame(), ...corners(11) }}>
+                  <View style={{ height: 104, ...frame() }}>
                     <Image src={specimen} style={{ width: "100%", height: "100%", objectFit: tile().fit, tintColor: tile().tint }} />
                   </View>
                   <Text style={{ fontSize: 10.5, color: token("muted-foreground"), fontFamily: mono, textAlign: "center" }}>{tile().label}</Text>
@@ -350,16 +353,14 @@ export function MediaPage() {
               )}
             </Each>
           </View>
-          <Text style={{ fontSize: 11.5, lineHeight: 17, color: token("muted-foreground") }}>
-            The asset is 640 × 400 points. Its strokes are grey over transparent, so tinting recolours the plate and leaves the edge recipe readable.
-          </Text>
+          <Text style={{ fontSize: 11.5, lineHeight: 17, color: token("muted-foreground") }}>{t("media.image.fitNote")}</Text>
         </Demo>
       </Section>
 
-      <Section title="Canvas" detail="One 2D recording per frame: rounded rect, layered strokes, shadows and a gradient — the Solid Glass edge recipe.">
+      <Section title={t("media.canvas.title")} detail={t("media.canvas.detail")}>
         <Demo
-          title="The edge recipe, drawn"
-          detail="Depth is thickness: pick a pane and the drawing follows."
+          title={t("media.canvas.demoTitle")}
+          detail={t("media.canvas.demoDetail")}
           right={<Chip label={`${look().name} · r${look().radius}`} tone="secondary" />}
         >
           <View style={{ flexDirection: "row", gap: 14, alignItems: "stretch" }}>
@@ -384,7 +385,7 @@ export function MediaPage() {
               />
             </View>
             <View style={{ width: 252, gap: 10 }}>
-              <Text style={{ fontSize: 11, fontWeight: "600", letterSpacing: 0.6, color: token("muted-foreground") }}>THICKNESS</Text>
+              <Text style={{ fontSize: 11, fontWeight: "600", letterSpacing: 0.6, color: token("muted-foreground") }}>{t("media.canvas.thickness")}</Text>
               <View style={{ flexDirection: "row", gap: 6 }}>
                 <Each of={DEPTHS}>
                   {(item, i) => (
@@ -403,7 +404,7 @@ export function MediaPage() {
                   {(layer, i) => (
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 7, borderTopWidth: i() === 0 ? 0 : 1, borderTopColor: token("border") }}>
                       <View style={{ width: 3, height: 16, ...corners(999), backgroundColor: i() < 2 ? token("glass-rim") : i() === 2 ? token("glass-edge") : i() === 3 ? token("glass-contact") : token("glass-shade") }} />
-                      <Text style={{ width: 92, fontSize: 11, color: token("foreground") }}>{layer()[0]}</Text>
+                      <Text style={{ width: 92, fontSize: 11, color: token("foreground") }}>{t(layer()[0])}</Text>
                       <Text style={{ flex: 1, fontSize: 9.5, color: token("muted-foreground"), fontFamily: mono }}>{layer()[1]}</Text>
                     </View>
                   )}
@@ -412,18 +413,18 @@ export function MediaPage() {
               <Divider />
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                 <Icon name="hand" size={13} tint={token("muted-foreground")} />
-                <Text style={{ flex: 1, fontSize: 11, lineHeight: 16, color: token("muted-foreground") }}>Press or drag across the canvas: the highlight follows the pointer and the drawing is recorded again.</Text>
+                <Text style={{ flex: 1, fontSize: 11, lineHeight: 16, color: token("muted-foreground") }}>{t("media.canvas.handNote")}</Text>
               </View>
             </View>
           </View>
         </Demo>
       </Section>
 
-      <Section title="Shader" detail="A WGSL `shade(uv)` function compiled by the runtime and drawn on the GPU, under its children.">
+      <Section title={t("media.shader.title")} detail={t("media.shader.detail")}>
         <Demo
-          title="A gradient field"
-          detail="Three soft pools of light, value noise, and a pointer light; nsh.time animates it with no JS per frame."
-          right={<Chip label="WGSL · live" tone="secondary" />}
+          title={t("media.shader.demoTitle")}
+          detail={t("media.shader.demoDetail")}
+          right={<Chip label={t("media.shader.live")} tone="secondary" />}
         >
           <View style={{ flexDirection: "row", gap: 14, alignItems: "stretch" }}>
             <View style={{ flex: 1, height: 250, ...corners(R.control), overflow: "hidden", backgroundColor: token("background") }}>
@@ -446,32 +447,30 @@ export function MediaPage() {
               />
             </View>
             <View style={{ width: 252, gap: 10 }}>
-              <Text style={{ fontSize: 12, lineHeight: 18, color: token("foreground") }}>
-                The runtime compiles the source once and draws it at the screen's scale. The pointer and the phase are uniforms; the clock is native.
-              </Text>
+              <Text style={{ fontSize: 12, lineHeight: 18, color: token("foreground") }}>{t("media.shader.body")}</Text>
               <View style={{ flexDirection: "row", gap: 8 }}>
-                <Btn size="sm" kind="secondary" icon={shaderPaused() ? "play" : "pause"} label={shaderPaused() ? "Play" : "Pause"} onPress={() => shaderPaused.set(!shaderPaused())} />
-                <Btn size="sm" kind="secondary" icon="refresh-cw" label="Advance" onPress={() => phase.set(phase() + 1)} />
-                <Chip label={`phase ${phase() % 4}`} tone="outline" />
+                <Btn size="sm" kind="secondary" icon={shaderPaused() ? "play" : "pause"} label={shaderPaused() ? t("media.shader.play") : t("media.shader.pause")} onPress={() => shaderPaused.set(!shaderPaused())} />
+                <Btn size="sm" kind="secondary" icon="refresh-cw" label={t("media.shader.advance")} onPress={() => phase.set(phase() + 1)} />
+                <Chip label={t("media.shader.phase", { phase: phase() % 4 })} tone="outline" />
               </View>
               <Divider />
               <Text style={{ fontSize: 10.5, lineHeight: 16, color: token("muted-foreground"), fontFamily: mono }}>{"fn shade(uv: vec2f) -> vec4f"}</Text>
               <Text style={{ fontSize: 10.5, lineHeight: 16, color: token("muted-foreground"), fontFamily: mono, opacity: 0.7 }}>{"struct Uniforms { a, b, pointer, phase }"}</Text>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                 <Icon name="hand" size={13} tint={token("muted-foreground")} />
-                <Text style={{ flex: 1, fontSize: 11, lineHeight: 16, color: token("muted-foreground") }}>Drag across the field: a fourth light follows the pointer.</Text>
+                <Text style={{ flex: 1, fontSize: 11, lineHeight: 16, color: token("muted-foreground") }}>{t("media.shader.dragNote")}</Text>
               </View>
             </View>
           </View>
         </Demo>
       </Section>
 
-      <Section title="Video and WebView" detail="The platform's own media player and web engine, framed as panes.">
+      <Section title={t("media.embedded.title")} detail={t("media.embedded.detail")}>
         <View style={{ flexDirection: "row", gap: 14, alignItems: "stretch" }}>
           <Demo
-            title="WebView"
-            detail="Inline HTML; messages cross both ways through the ref."
-            right={<Chip label="inline html" tone="outline" />}
+            title={t("media.embedded.webViewTitle")}
+            detail={t("media.embedded.webViewDetail")}
+            right={<Chip label={t("media.embedded.inlineHtml")} tone="outline" />}
             style={{ flex: 1 }}
           >
             <View style={{ height: 232, ...frame(), backgroundColor: token("background") }}>
@@ -490,23 +489,23 @@ export function MediaPage() {
                 size="sm"
                 kind="ghost"
                 icon="send-horizontal"
-                label="Post"
+                label={t("media.embedded.post")}
                 onPress={() => {
                   sent.set(sent() + 1);
-                  web.postMessage(`hello from the app · ${sent()}`);
+                  web.postMessage(t("media.webPage.helloApp", { nonce: sent() }));
                 }}
               />
-              <Btn size="sm" kind="ghost" icon="refresh-cw" label="Reload" onPress={() => web.reload()} />
+              <Btn size="sm" kind="ghost" icon="refresh-cw" label={t("media.embedded.reload")} onPress={() => web.reload()} />
             </View>
             <Text style={{ fontSize: 11, lineHeight: 16, color: token("muted-foreground") }}>
-              Page → app messages arrive in <Text style={{ fontFamily: mono, fontSize: 11 }}>onMessage</Text>; the ref's <Text style={{ fontFamily: mono, fontSize: 11 }}>postMessage</Text> travels back as a <Text style={{ fontFamily: mono, fontSize: 11 }}>message</Text> event.
+              {t("media.embedded.hintPre")} <Text style={{ fontFamily: mono, fontSize: 11 }}>onMessage</Text>{t("media.embedded.hintMid")} <Text style={{ fontFamily: mono, fontSize: 11 }}>postMessage</Text> {t("media.embedded.hintPost")} <Text style={{ fontFamily: mono, fontSize: 11 }}>message</Text> {t("media.embedded.hintEnd")}
             </Text>
           </Demo>
 
           <Demo
-            title="Video"
-            detail="A remote CC0 clip; the player is native, the chrome is ours."
-            right={<Chip label={videoState() === "failed" ? "unavailable" : videoPaused() ? "paused" : "playing"} tone={videoState() === "failed" ? "destructive" : "outline"} />}
+            title={t("media.embedded.videoTitle")}
+            detail={t("media.embedded.videoDetail")}
+            right={<Chip label={videoState() === "failed" ? t("media.embedded.unavailable") : videoPaused() ? t("media.embedded.paused") : t("media.embedded.playing")} tone={videoState() === "failed" ? "destructive" : "outline"} />}
             style={{ flex: 1 }}
           >
             <View style={{ height: 232, ...frame(), backgroundColor: token("background") }}>
@@ -529,18 +528,16 @@ export function MediaPage() {
                 size="sm"
                 kind="secondary"
                 icon={videoPaused() ? "play" : "pause"}
-                label={videoPaused() ? "Play" : "Pause"}
+                label={videoPaused() ? t("media.embedded.play") : t("media.embedded.pause")}
                 onPress={() => videoPaused.set(!videoPaused())}
               />
               <Text style={{ flex: 1, fontSize: 10.5, color: token("muted-foreground"), fontFamily: mono }}>
-                {videoState() === "loading" ? "loading…" : videoState() === "failed" ? "no signal" : `ready · ${videoLength().toFixed(1)} s`}
+                {videoState() === "loading" ? t("media.embedded.loading") : videoState() === "failed" ? t("media.embedded.noSignal") : t("media.embedded.ready", { seconds: videoLength().toFixed(1) })}
               </Text>
-              <Btn size="sm" kind="ghost" icon="rotate-ccw" label="Restart" onPress={() => video.seek(0)} />
-              <Chip label="muted · loop" tone="secondary" />
+              <Btn size="sm" kind="ghost" icon="rotate-ccw" label={t("media.embedded.restart")} onPress={() => video.seek(0)} />
+              <Chip label={t("media.embedded.mutedLoop")} tone="secondary" />
             </View>
-            <Text style={{ fontSize: 11, lineHeight: 16, color: token("muted-foreground") }}>
-              The demo ships no clip, so this tile streams a sample from the network. The player is in the runtime; the media is not bundled.
-            </Text>
+            <Text style={{ fontSize: 11, lineHeight: 16, color: token("muted-foreground") }}>{t("media.embedded.videoNote")}</Text>
           </Demo>
         </View>
       </Section>

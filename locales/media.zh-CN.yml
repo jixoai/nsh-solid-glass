@@ -1,0 +1,85 @@
+media:
+  title: 媒体
+  intro: "一个资源、一块绘制边缘配方的画布、一个 WGSL 着色器，以及两个嵌入引擎。下面的每个视觉都是实时绘制的。"
+  chips:
+    image: 图像
+    canvas: 画布
+    shader: 着色器
+    video: 视频
+    webView: WebView
+  image:
+    title: 图像
+    detail: "一个打包的 SVG 资源：由打包器导入，在主线程之外解码，任意尺寸都清晰。"
+    demoTitle: 一块玻璃
+    demoDetail: "资源是中性灰，因此主题令牌可以直接染色，无需第二个文件。"
+    decoding: 解码中
+    size: "%{size} pt"
+    path: src/assets/glass-specimen.svg
+    bundled: 已打包
+    svg: SVG
+    fitTitle: 适配与染色
+    fitDetail: "同一资源的四种视图：先 resizeMode，再用两个主题令牌做 tintColor。"
+    fitCover: 覆盖
+    fitContain: 包含
+    fitBrand: 染色 · 品牌
+    fitStatus: 染色 · status-done
+    fitNote: "资源为 640 × 400 点。描边是透明底上的灰色，因此染色只改变玻璃板的颜色，边缘配方仍然可读。"
+  canvas:
+    title: 画布
+    detail: "每帧一次 2D 记录：圆角矩形、分层描边、阴影与渐变——Solid Glass 的边缘配方。"
+    demoTitle: 绘制边缘配方
+    demoDetail: "深度即厚度：选一种窗格，绘制随之变化。"
+    thickness: 厚度
+    captionRight: "%{count} 层 · 一个状态"
+    layerRim: 外缘光
+    layerInner: 内描边
+    layerOuter: 外缘
+    layerContact: 接触阴影
+    layerShade: 投影
+    handNote: "在画布上按下或拖动：高光跟随指针，绘制会重新记录。"
+  shader:
+    title: 着色器
+    detail: "由运行时编译并在 GPU 上绘制的 WGSL `shade(uv)` 函数，位于其子视图之下。"
+    demoTitle: 渐变场
+    demoDetail: "三团柔和的光、值噪声与一束指针光；nsh.time 让它动起来，每帧无需 JS。"
+    live: WGSL · 实时
+    play: 播放
+    pause: 暂停
+    advance: 前进
+    phase: "相位 %{phase}"
+    body: "运行时只编译一次源码，并按屏幕缩放绘制。指针与相位是 uniform；时钟是原生的。"
+    dragNote: "在场中拖动：第四束光会跟随指针。"
+  embedded:
+    title: 视频与 WebView
+    detail: "平台自带的媒体播放器与 Web 引擎，被装进窗格。"
+    webViewTitle: WebView
+    webViewDetail: "内联 HTML；消息通过 ref 双向传递。"
+    inlineHtml: 内联 html
+    post: 发送
+    reload: 重新加载
+    hintPre: "页面 → 应用的消息到达"
+    hintMid: "；ref 的"
+    hintPost: "会以"
+    hintEnd: "事件传回。"
+    videoTitle: 视频
+    videoDetail: "一个远程 CC0 片段；播放器是原生的，外壳是我们的。"
+    unavailable: 不可用
+    paused: 已暂停
+    playing: 播放中
+    play: 播放
+    pause: 暂停
+    loading: 加载中…
+    noSignal: 无信号
+    ready: "就绪 · %{seconds} s"
+    restart: 重新开始
+    mutedLoop: 静音 · 循环
+    videoNote: "演示没有附带片段，因此这块图块会从网络流式加载示例。播放器在运行时中；媒体本身没有打包。"
+  webPage:
+    pageTitle: 内联页面
+    pill: html
+    body: "由平台的 Web 引擎绘制在玻璃框内。消息可以双向传递。"
+    postButton: 发送到应用
+    empty: 还没有来自应用的消息。
+    fromApp: "来自应用："
+    helloView: "来自 Web 视图的问候 · %{nonce}"
+    helloApp: "来自应用的问候 · %{nonce}"

@@ -1,0 +1,46 @@
+text:
+  title: 文本与排版
+  intro: "一套字号阶梯、系统无衬线字体，以及主题的颜色角色。中日韩与拉丁文共享同一节奏。"
+  scale:
+    title: 字号阶梯
+    detail: "尺寸以点为单位。桌面层级比触控层级更小，这是有意的。"
+    display: 展示标题
+    pageTitle: 页面标题
+    section: 分区标题
+    cardTitle: 卡片标题
+    body: 正文
+    caption: 说明文字
+    sampleDisplay: "Solid Glass，自在其中"
+    samplePageTitle: 组件与材料
+    sampleSection: 一个分区标题
+    sampleCardTitle: 卡片标题
+    sampleBody: "正文：半透明玻璃上的文字仍然清晰，字重与行高保持一致。"
+    sampleCaption: "11.5 pt 说明文字 · 辅助说明"
+  colours:
+    title: 颜色角色
+    detail: "每种颜色都是主题令牌；页面不会硬编码灰色。"
+    foreground: 前景
+    foregroundDetail: "令牌：foreground"
+    primary: "窗格上的主要阅读文本。"
+    secondary: "次要文本、提示与元数据。"
+    links: "链接使用 link 令牌。"
+    semantic: 语义色
+    semanticDetail: "status-*、success、destructive"
+    success: "success · 已签名并验证"
+    warning: "warning · 已中断"
+    destructive: "destructive · 批次失败"
+    brand: 品牌色
+    brandDetail: "brand、brand-muted"
+    brandLabel: 品牌色标签
+    brandChip: brand-muted 胶囊
+  truncation:
+    title: 截断与换行
+    detail: "numberOfLines 与 textOverflow 是原生样式键。"
+    oneLine: "一行截断：浏览器桥 多控浏览器桥插件——按管理权角色协作控制本机浏览器，受管于全局组件目录。"
+    twoLine: "两行截断：Omni Studio 桌面应用只读检测已装版本并引导其自带更新器；应用不代写安装目录，也不接管更新过程。失败批次保留断点，签名校验在安装前执行。"
+    mixed: "CJK + Latin mixed: 半透明 pane 上的 13.5 pt 正文，行高 20 pt，字重 450。"
+  code:
+    title: 代码与等宽
+    detail: "主题设置了 font-mono；代码块是带细描边的窗格。"
+    chipMono: 等宽字体
+    chipToken: 由令牌驱动

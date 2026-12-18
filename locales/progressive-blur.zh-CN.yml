@@ -1,0 +1,75 @@
+progressiveBlur:
+  title: 渐进模糊
+  intro: "多层背景模糊，用遮罩让模糊从一个边缘向内渐变。边缘最重，内部清澈：内容在页眉与底栏之下滚动，而这两者本身就是那道渐变。"
+  chips:
+    backdropFilter: backdropFilter
+    maskImage: maskImage
+    opaqueTint: 不透明色
+    layers: "%{count} 层"
+    fallback: 回退
+    native: 原生遮罩模糊
+  reading:
+    fallback: 不透明回退
+    native: "%{count} 层 · 最大 %{blur}px"
+  stack:
+    title: 模糊栈
+    nativeDetail: "每一层都是覆盖整个区域的背景模糊；遮罩让最强的一层在边缘淡入，最弱的一层伸得最远。"
+    fallbackDetail: "这里没有背景：一层不透明色从边缘向外淡出，让装饰层下的文字保持可读。"
+    specimen: 样本
+    nativeSpecimenDetail: "原生遮罩模糊：每层覆盖整个区域，遮罩让模糊从边缘渐变进入。"
+    fallbackSpecimenDetail: "不透明回退：从边缘开始的一层着色渐变；没有背景时层数与最大模糊都不适用。"
+    labels:
+      layers: 层数
+      maxBlur: 最大模糊
+      direction: 方向
+      rendering: 渲染
+      slices: 切片
+    prefixes:
+      layers: 层数
+      maxBlur: 最大模糊
+      direction: 方向
+      rendering: 渲染
+    direction:
+      top: 顶部
+      bottom: 底部
+      left: 左侧
+      right: 右侧
+    rendering:
+      native: 原生
+      fallback: 回退
+    nativeNote: "nsh 0.10 在 macOS 与 iOS 上原生绘制遮罩栈——只画模糊，半径精确；Web 与 Windows 以 CSS 绘制。Android 12+ 用系统材质近似半径。"
+    fallbackNote: "Linux/GTK 与终端会自动选择不透明回退；GPUI 宿主则显式传入。没有背景时层数与最大模糊都不适用。"
+    slice: "切片 %{index}"
+    none: 无
+    all: 全部
+    toggleAll: 切换所有切片
+    sliceNote: "关掉一个切片：渐变中的那一段消失，接缝就会出现。"
+    rowOpaque: 不透明色
+    rowNoBackdrop: 无背景
+    rowBlur: "模糊 %{blur}px"
+    rowReach: "延伸 %{reach}%"
+  edges:
+    title: 页眉与底部
+    detail: "渐变如何被使用：模糊与装饰层同处——上下边缘最重，向内逐渐清澈。"
+    demoTitle: 窗口的边缘
+    demoDetail: "一个可滚动的主体；页眉与底栏是渐变之上的装饰层，而不是独立的表面。"
+    heroTitle: "Solid Glass · 渐进模糊"
+    heroDetail: "一块渐变头图与 30 行内容。把它们滚动到渐变之下。"
+    row: "第 %{row} 行 · 敏捷的棕色狐狸跃过懒狗"
+    headerTitle: 目录 · 组件
+    dock:
+      home: 首页
+      apps: 应用
+      updates: 更新
+      settings: 设置
+    sideNote: "滚动窗格：行从顶部离开时变柔，到达底部时再次变柔。渐变深 %{depth} pt，在边缘本身最强。"
+    readout: "顶部 + 底部 · %{reading}"
+  slices:
+    title: 每个切片是什么
+    detail: "把页眉栈展开：半径向边缘翻倍，遮罩向边缘收缩，重叠完成其余部分。"
+    info: "切片 1 最弱、伸得最远；最后一个切片最强，只限于边缘带。每层遮罩都在前一层已经不透明的位置淡入，因此总和是渐变而不是台阶。"
+    rowOpaque: 不透明色
+    rowGradient: 单层渐变
+    rowReach: "延伸 %{reach}%"
+    rowOff: "关闭"
+    body: "在 %{os} 上，当前渲染为 %{rendering}。nsh 0.10 在 iOS 与 macOS 上把带遮罩的 backdropFilter 只绘制为模糊，半径精确；Web 与 Windows 以 CSS 绘制同一套栈。Linux/GTK 与 GPUI 没有背景，必须使用不透明色。层数保持少、区域保持小：每一层都会在每帧模糊窗口显示的内容。"

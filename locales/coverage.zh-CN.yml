@@ -1,0 +1,39 @@
+coverage:
+  title: 覆盖
+  intro: "nsh 0.10.0 运行时导出的组件部件，以及每个部件的实时展示页面。"
+  chips:
+    entries: "%{total} 个条目"
+    allLive: 全部实时
+    runtime: 运行时 0.10.0
+    chrome: "窗口装饰：原生 TitleBar"
+  groups:
+    controls: 控件
+    forms: 表单
+    overlays: 浮层
+    navigation: 导航
+    collections: 集合
+    editors: 编辑器
+    layout: 布局
+    media: 媒体
+    primitives: 基础
+  open: 打开
+  shell:
+    title: 外壳原语
+    detail: "已导出，但不是视觉样本：本演示自己的外壳替换了它们。"
+    navLabel: NavStack / NavPage
+    nav: "演示使用常驻侧栏与单一滚动表面，而不是堆叠式页面路由。生产应用会二选一；材质本身不变。"
+    titleBarLabel: TitleBar
+    titleBar: "窗口装饰归应用所有：AppShell 绘制原生 TitleBar（拖拽、双击、红绿灯/窗口按钮空间），并在桌面之外加上 safeAreaInsets().top。布局页展示了实时的 titleBar() / 安全区读数。"
+    listLabel: List
+    list: "DataTable 与 Table 覆盖集合表面；List 是虚拟化宿主原语，不是主题控件。"
+    overlayLabel: Overlay
+    overlay: "Popover、HoverCard、Sheet 与 Toast 通过各自的组件承载浮动内容。"
+  notHere:
+    title: 这里没有什么
+    detail: "有意的排除，而不是缺口。"
+    electronLabel: Electron 外壳 API
+    electron: "托盘、开机自启、更新器、深链、IPC——与视觉移植分开的可行性轨道。"
+    packagingLabel: 打包与签名
+    packaging: "图标、商店分发、公证与更新属于打包流程，而不是样式演示。"
+    linuxLabel: Linux / GPUI 模糊
+    linux: "这些后端不绘制背景模糊；材质使用不透明渐变色，并保留相同的边缘配方。两者都在范围内。"
