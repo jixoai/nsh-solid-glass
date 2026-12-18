@@ -1,0 +1,79 @@
+controls:
+  title: 控件
+  intro: "nsh/base 的控件是无头的：下面每个样例都是同一套行为，只是把 Solid Glass 应用到它的各个部件上。"
+  buttons:
+    title: 按钮
+    detail: "主按钮是一块实心墨色面板；次按钮是清玻璃；幽灵按钮只有文字。"
+    demoTitle: 类型与尺寸
+    demoDetail: "上缘受光，下缘投影，四周一圈细线。"
+    chip: 按钮
+    install: 安装
+    checkUpdates: 检查更新
+    outline: 描边
+    ghost: 幽灵
+    small: 小号
+    disabled: 禁用
+    selected: 已选中
+    unselected: 未选中
+    selectedNote: 选中态在任何地方都是同一小片清玻璃。
+  selection:
+    title: 选择控件
+    detail: "开关、复选框和单选框都保留自己的边框：那条亮线就是边框的上缘。"
+    switchHeading: 开关
+    switchChip: 设置
+    wifi: Wi-Fi
+    wifiDetail: 已连接 glass-lab
+    push: 推送通知
+    pushDetail: 目录变更与下载完成
+    analytics: 使用分析
+    analyticsDetail: "匿名统计，帮助我们排定组件优先级"
+    checkboxHeading: 复选框
+    checkboxChip: 筛选
+    catalog: 目录
+    catalogDetail: 订阅源中已发布的内容
+    installer: 安装器
+    installerDetail: 版本与下载通道
+    allComponents: 全部组件
+    allComponentsDetail: 显示部分选中
+    radioHeading: 单选组
+    radioLabel: 套餐
+    planPersonal: 个人版
+    planPersonalDetail: "一台设备，社区订阅源"
+    planProfessional: 专业版
+    planProfessionalDetail: "五台设备，已签名安装包"
+    planTeam: 团队版
+    planTeamDetail: 席位管理与审计日志
+    current: 当前
+    progressHeading: 进度
+    readiness: 发布就绪度
+    indeterminate: 不确定进度
+    indeterminateLabel: 不确定进度
+    advance: 推进
+    reset: 重置
+  inputs:
+    title: 输入
+    detail: "输入框是可直接输入内容的清玻璃；那条亮线就是聚焦边。"
+    textTitle: 文本输入
+    textDetail: "带前置图标的搜索框，值实时更新。"
+    searchPlaceholder: 搜索组件 / 关键词
+    textNote: "在半透明输入框中打字依然清晰：浅色填充 60%，深色填充 6%。"
+    numberTitle: 数字输入
+    numberDetail: "可直接输入或步进的数量，受范围约束。"
+    quantity: 数量
+    range: 1–10
+    otpTitle: 一次性验证码
+    otpDetail: "六个单元格，分为两组；系统可自动填充。"
+    otpLabel: 一次性验证码
+    complete: 已完成
+    ofSix: "%{count} / 6"
+    clearCode: 清除验证码
+  slider:
+    title: 滑块
+    detail: "轨道是凹槽，区间是墨色，滑块是最亮的面板。"
+    volume: 音量
+    bars: 条形与分组
+    rail: 6 pt 轨道外有 28 pt 按压区。
+    formatting: 格式
+    grid: 网格
+    list: 列表
+    catalog: 目录

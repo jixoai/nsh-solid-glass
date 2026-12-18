@@ -1,10 +1,10 @@
 import { cleanup, type JSX, signal, Text, token, View, type ViewStyle } from "nsh";
+import { t, type TranslationKey } from "nsh/i18n";
 import {
   Avatar,
   AvatarGroup,
   Calendar,
   type CalendarEntry,
-  Checkbox,
   ColorArea,
   ColorEyeDropper,
   ColorField,
@@ -15,34 +15,42 @@ import {
   DatePicker,
   type DatePickerValue,
   Input,
-  Radio,
-  RadioGroup,
   Select,
   TimeField,
 } from "nsh/base";
 import { Icon, type IconName } from "../sg/Icon";
 import { Btn, Chip, Demo, Divider, Dot, Pane, Panel, Section } from "../sg/ui";
-import { control, corners, field, hovered, ink, pane, popover, selected } from "../sg/materials";
+import { GlassCheckbox, GlassRadio, GlassRadioGroup, glassFieldStyle } from "../sg/controls";
+import { control, corners, field, hovered, pane, popover } from "../sg/materials";
+import { concentric, MOTION, motion, POPUP_EXIT, POPUP_START, popupMotion } from "../sg/motion";
 
 type Channel = "stable" | "beta" | "nightly";
 type SourceKind = "catalog" | "git" | "mirror";
 type TestState = "idle" | "testing" | "ok";
 type Saved = { name: string; feed: string; channel: Channel; kind: SourceKind; verify: boolean; pin: boolean };
 
-const channels: [Channel, string, string][] = [
-  ["stable", "Stable", "Signed releases; what most fleets follow"],
-  ["beta", "Beta", "Early builds, checked before stable"],
-  ["nightly", "Nightly", "Built from main every night, unsigned"],
+/** Translate with percent parameters; the keys and their names are checked by nsh. */
+const tr = (key: TranslationKey, params?: Record<string, string | number>) => t(key, (params ?? {}) as never);
+
+const channels: [Channel, TranslationKey, TranslationKey][] = [
+  ["stable", "forms.addSource.channelStable", "forms.addSource.channelStableDetail"],
+  ["beta", "forms.addSource.channelBeta", "forms.addSource.channelBetaDetail"],
+  ["nightly", "forms.addSource.channelNightly", "forms.addSource.channelNightlyDetail"],
 ];
 
-const sourceKinds: [SourceKind, string, string, IconName][] = [
-  ["catalog", "Catalog feed", "A signed JSON index of components", "list"],
-  ["git", "Git repository", "Built from source at each release", "code"],
-  ["mirror", "Static mirror", "Re-hosted tarballs, no index", "database"],
+const sourceKinds: [SourceKind, TranslationKey, TranslationKey, IconName][] = [
+  ["catalog", "forms.addSource.kindCatalog", "forms.addSource.kindCatalogDetail", "list"],
+  ["git", "forms.addSource.kindGit", "forms.addSource.kindGitDetail", "code"],
+  ["mirror", "forms.addSource.kindMirror", "forms.addSource.kindMirrorDetail", "database"],
 ];
 
-const channelLabel = (value: Channel) => (channels.find((row) => row[0] === value) ?? channels[0])[1];
-const kindLabel = (value: SourceKind) => (sourceKinds.find((row) => row[0] === value) ?? sourceKinds[0])[1];
+const channelRow = (value: Channel) => channels.find((row) => row[0] === value) ?? channels[0];
+const channelLabel = (value: Channel) => t(channelRow(value)[1]);
+const channelDetail = (value: Channel) => t(channelRow(value)[2]);
+
+const kindRow = (value: SourceKind) => sourceKinds.find((row) => row[0] === value) ?? sourceKinds[0];
+const kindLabel = (value: SourceKind) => t(kindRow(value)[1]);
+const kindIcon = (value: SourceKind) => kindRow(value)[3];
 
 /** Label, the control, and the error line under it — the field's whole frame. */
 function Labeled(props: { label: string; hint?: string; error?: string; children?: JSX.Element }) {
@@ -57,7 +65,7 @@ function Labeled(props: { label: string; hint?: string; error?: string; children
       {props.children}
       <If when={props.error}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          <View style={{ width: 5, height: 5, ...corners(3), backgroundColor: token("destructive") }} />
+          <View style={{ width: 5, height: 5, ...corners(concentric(5, 2)), backgroundColor: token("destructive") }} />
           <Text style={{ fontSize: 12, color: token("destructive") }}>{props.error}</Text>
         </View>
       </If>
@@ -68,6 +76,8 @@ function Labeled(props: { label: string; hint?: string; error?: string; children
 /**
  * The theme's field: a pane of clear glass with the light on its top edge.
  * Focus lights the outer line; an error replaces it with the destructive line.
+ * (`GlassField` is the shared frame; this one keeps the masked token and the
+ * blur hook the form needs.)
  */
 function TextField(props: {
   value: string;
@@ -81,19 +91,10 @@ function TextField(props: {
   onBlur?: () => void;
 }) {
   const focused = signal(false);
-  const edge = () => {
-    const light = `inset 0 1px 0 ${token("field-rim")}`;
-    if (props.error) return `${light}, 0 0 0 1px ${token("destructive")}, 0 1px 2px ${token("glass-contact")}`;
-    if (focused()) return `${light}, 0 0 0 1px ${token("focus-line")}, 0 1px 2px ${token("glass-contact")}`;
-    return `${light}, 0 0 0 1px ${token("field-edge")}, 0 1px 2px ${token("glass-contact")}`;
-  };
   return (
     <View
       style={{
-        ...field(),
-        boxShadow: edge(),
-        transitionProperty: "box-shadow",
-        transitionDuration: 150,
+        ...glassFieldStyle({ focused: focused(), error: Boolean(props.error) }),
         flexDirection: "row",
         alignItems: "center",
         gap: 8,
@@ -132,33 +133,12 @@ function TextField(props: {
   );
 }
 
-/** A checkbox with the theme's ink tile and a two-line label. */
-function Check(props: { checked: boolean; label: string; detail?: string; onPress: () => void }) {
-  return (
-    <Checkbox
-      checked={props.checked}
-      onChange={() => props.onPress()}
-      accessibilityLabel={props.label}
-      style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 6 }}
-      indicatorStyle={{ ...(props.checked ? ink() : field()), width: 17, height: 17, ...corners(4), alignItems: "center", justifyContent: "center" }}
-      indicator={props.checked ? <Icon name="check" size={11} tint={token("primary-foreground")} stroke={3} /> : <View />}
-    >
-      <View style={{ flex: 1, gap: 0 }}>
-        <Text style={{ fontSize: 13.5, color: token("foreground") }}>{props.label}</Text>
-        <If when={props.detail}>
-          <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{props.detail}</Text>
-        </If>
-      </View>
-    </Checkbox>
-  );
-}
-
 /**
  * Every row of a list: hover, the highlighted row, the chosen one and a press
  * live on the row's classes, so the runtime draws each row once and only the
  * state changes. `group` lets the row's content follow those states.
  */
-const optionClass = "group rounded-[8px] border border-transparent active:opacity-70 focus:bg-hover focus:border-border selected:bg-glass-state corner-squircle";
+const optionClass = "group rounded-[9px] border border-transparent transition-colors active:opacity-70 focus:bg-hover focus:border-border selected:bg-glass-state corner-squircle";
 
 /** One row of a Select's or Combobox's list: a glyph, the title, a detail and the tick of the chosen row. */
 function OptionRow(props: { title: string; detail?: string; icon?: IconName }) {
@@ -173,7 +153,7 @@ function OptionRow(props: { title: string; detail?: string; icon?: IconName }) {
           <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{props.detail}</Text>
         </If>
       </View>
-      <View class="opacity-0 group-selected:opacity-100">
+      <View class="opacity-0 transition-opacity group-selected:opacity-100">
         <Icon name="check" size={14} tint={token("foreground")} />
       </View>
     </View>
@@ -191,6 +171,7 @@ function TriggerField(props: { label: string; icon: IconName; open: boolean; pla
       style={{
         ...field(),
         ...(props.open ? { boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("focus-line")}, 0 1px 2px ${token("glass-contact")}` } : {}),
+        ...motion(MOTION.base, MOTION.ease, "boxShadow, backgroundColor"),
         flexDirection: "row",
         alignItems: "center",
         gap: 8,
@@ -206,20 +187,37 @@ function TriggerField(props: { label: string; icon: IconName; open: boolean; pla
   );
 }
 
-/** The months as the date labels spell them, and the helpers the date specimens share. */
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+/** The months and weekdays as the date labels spell them. */
+const monthKeys: TranslationKey[] = [
+  "forms.month.jan",
+  "forms.month.feb",
+  "forms.month.mar",
+  "forms.month.apr",
+  "forms.month.may",
+  "forms.month.jun",
+  "forms.month.jul",
+  "forms.month.aug",
+  "forms.month.sep",
+  "forms.month.oct",
+  "forms.month.nov",
+  "forms.month.dec",
+];
+
+const weekdayKeys: TranslationKey[] = ["forms.weekday.su", "forms.weekday.mo", "forms.weekday.tu", "forms.weekday.we", "forms.weekday.th", "forms.weekday.fr", "forms.weekday.sa"];
+
+const monthLabel = (value: number) => t(monthKeys[value - 1] ?? monthKeys[0]);
+const weekdayLabel = (value: number) => t(weekdayKeys[value] ?? weekdayKeys[0]);
 
 const dayPart = (value: string) => value.split("T")[0];
 
 const shortDate = (value: string) => {
   const [year, month, day] = dayPart(value).split("-").map(Number);
-  return `${MONTHS[month - 1] ?? ""} ${day}, ${year}`;
+  return tr("forms.date.short", { month: monthLabel(month), day, year });
 };
 
 const shortDay = (value: string) => {
   const [, month, day] = dayPart(value).split("-").map(Number);
-  return `${MONTHS[month - 1] ?? ""} ${day}`;
+  return tr("forms.date.shortDay", { month: monthLabel(month), day });
 };
 
 const rangeLabel = (value: DatePickerValue) => {
@@ -249,21 +247,21 @@ function CalendarCell(props: { item: CalendarEntry }) {
   if (kind === "monthToggle" || kind === "yearToggle") {
     return (
       <Text
-        class="text-foreground group-selected:text-brand"
+        class="text-foreground transition-colors group-selected:text-brand"
         style={{ width: kind === "monthToggle" ? 84 : 52, paddingHorizontal: 3, textAlign: kind === "monthToggle" ? "right" : "left", fontSize: 12.5, fontWeight: "600" }}
       >
-        {kind === "monthToggle" ? MONTHS[props.item.value - 1] : String(props.item.value)}
+        {kind === "monthToggle" ? monthLabel(props.item.value) : String(props.item.value)}
       </Text>
     );
   }
   if (kind === "weekday") {
-    return <Text style={{ width: 30, paddingVertical: 4, textAlign: "center", fontSize: 10.5, fontWeight: "600", color: token("muted-foreground") }}>{WEEKDAYS[props.item.value]}</Text>;
+    return <Text style={{ width: 30, paddingVertical: 4, textAlign: "center", fontSize: 10.5, fontWeight: "600", color: token("muted-foreground") }}>{weekdayLabel(props.item.value)}</Text>;
   }
   if (kind === "month" || kind === "year") {
     return (
-      <View class="items-center justify-center rounded-[7px] group-selected:bg-primary corner-squircle" style={{ width: kind === "month" ? 66 : 48, height: 30 }}>
+      <View class="items-center justify-center rounded-[7px] transition-colors group-selected:bg-primary corner-squircle" style={{ width: kind === "month" ? 66 : 48, height: 30 }}>
         <Text class="text-foreground group-selected:text-primary-foreground" style={{ fontSize: 12 }}>
-          {kind === "month" ? MONTHS[props.item.value - 1] : String(props.item.value)}
+          {kind === "month" ? monthLabel(props.item.value) : String(props.item.value)}
         </Text>
       </View>
     );
@@ -280,7 +278,7 @@ function CalendarCell(props: { item: CalendarEntry }) {
       />
       <View
         class={
-          "items-center justify-center border-[1.5px] border-transparent group-data-today:bg-glass-state group-selected:bg-primary " +
+          "items-center justify-center border-[1.5px] border-transparent transition-colors group-data-today:bg-glass-state group-selected:bg-primary " +
           "group-data-range-middle:bg-transparent group-focus:border-brand"
         }
         style={{ width: 26, height: 26, ...corners(13) }}
@@ -296,34 +294,37 @@ function CalendarCell(props: { item: CalendarEntry }) {
 type Presence = "online" | "busy" | "away" | "offline";
 
 const presenceOrder: Presence[] = ["online", "busy", "away", "offline"];
+const presenceKey = (value: Presence): TranslationKey =>
+  value === "online" ? "forms.presence.online" : value === "busy" ? "forms.presence.busy" : value === "away" ? "forms.presence.away" : "forms.presence.offline";
+const presenceLabel = (value: Presence) => t(presenceKey(value));
 const presenceColor = (value: Presence) =>
   value === "online" ? token("success") : value === "busy" ? token("destructive") : value === "away" ? token("status-interrupted") : token("muted-foreground");
 
-const team: { name: string; short: string; role: string }[] = [
-  { name: "Ada Lovelace", short: "Ada", role: "Design systems" },
-  { name: "Grace Hopper", short: "Grace", role: "Compilers" },
-  { name: "Alan Turing", short: "Alan", role: "Research" },
-  { name: "Katherine Johnson", short: "Katherine", role: "Trajectories" },
+const team: { name: string; short: string; role: TranslationKey }[] = [
+  { name: "Ada Lovelace", short: "Ada", role: "forms.person.adaRole" },
+  { name: "Grace Hopper", short: "Grace", role: "forms.person.graceRole" },
+  { name: "Alan Turing", short: "Alan", role: "forms.person.alanRole" },
+  { name: "Katherine Johnson", short: "Katherine", role: "forms.person.katherineRole" },
 ];
 
 const reviewers = ["Edsger Dijkstra", "Barbara Liskov", "Donald Knuth", "Frances Allen", "Margaret Hamilton", "Claude Shannon", "Radia Perlman", "Ken Thompson"];
 
 /** The categories a Combobox offers: one value, its title, its detail and its glyph. */
-const categories: [string, string, string, IconName][] = [
-  ["catalog", "Catalog", "Feeds and installed components", "list"],
-  ["installer", "Installer", "Versions, channels and downloads", "download"],
-  ["themes", "Themes", "Colour tokens and materials", "palette"],
-  ["icons", "Icons", "The Lucide set, single colour", "sparkles"],
-  ["media", "Media", "Images, canvas and video", "image"],
-  ["editor", "Editor", "Code, rich text and diffs", "square-code"],
-  ["tables", "Tables", "Grids, sorting and selection", "table"],
-  ["forms", "Forms", "Inputs, dates and choices", "text-cursor-input"],
+const categories: [string, TranslationKey, TranslationKey, IconName][] = [
+  ["catalog", "forms.more.categoryCatalog", "forms.more.categoryCatalogDetail", "list"],
+  ["installer", "forms.more.categoryInstaller", "forms.more.categoryInstallerDetail", "download"],
+  ["themes", "forms.more.categoryThemes", "forms.more.categoryThemesDetail", "palette"],
+  ["icons", "forms.more.categoryIcons", "forms.more.categoryIconsDetail", "sparkles"],
+  ["media", "forms.more.categoryMedia", "forms.more.categoryMediaDetail", "image"],
+  ["editor", "forms.more.categoryEditor", "forms.more.categoryEditorDetail", "square-code"],
+  ["tables", "forms.more.categoryTables", "forms.more.categoryTablesDetail", "table"],
+  ["forms", "forms.more.categoryForms", "forms.more.categoryFormsDetail", "text-cursor-input"],
 ];
 
-const categoryTitle = (value: string) => (categories.find((row) => row[0] === value) ?? categories[0])[1];
-const categoryDetail = (value: string) => (categories.find((row) => row[0] === value) ?? categories[0])[2];
-const categoryIcon = (value: string) => (categories.find((row) => row[0] === value) ?? categories[0])[3];
-const channelDetail = (value: Channel) => (channels.find((row) => row[0] === value) ?? channels[0])[2];
+const categoryRow = (value: string) => categories.find((row) => row[0] === value) ?? categories[0];
+const categoryTitle = (value: string) => t(categoryRow(value)[1]);
+const categoryDetail = (value: string) => t(categoryRow(value)[2]);
+const categoryIcon = (value: string) => categoryRow(value)[3];
 
 export function FormsPage() {
   const name = signal("");
@@ -357,12 +358,12 @@ export function FormsPage() {
 
   /** The palette is the theme's own roles, so the picker never invents a colour. */
   const palette = () => [
-    { label: "Brand", color: token("brand") },
-    { label: "Link", color: token("link") },
-    { label: "Success", color: token("success") },
-    { label: "Done", color: token("status-done") },
-    { label: "Interrupted", color: token("status-interrupted") },
-    { label: "Destructive", color: token("destructive") },
+    { label: t("forms.more.paletteBrand"), color: token("brand") },
+    { label: t("forms.more.paletteLink"), color: token("link") },
+    { label: t("forms.more.paletteSuccess"), color: token("success") },
+    { label: t("forms.more.paletteDone"), color: token("status-done") },
+    { label: t("forms.more.paletteInterrupted"), color: token("status-interrupted") },
+    { label: t("forms.more.paletteDestructive"), color: token("destructive") },
   ];
 
   const cyclePresence = (index: number) => {
@@ -377,25 +378,23 @@ export function FormsPage() {
 
   const markTouched = (key: "name" | "feed") => () => touched.update((state) => ({ ...state, [key]: true }));
 
-  const nameError = () => (touched().name && !name().trim() ? "Give the source a name" : "");
+  const nameError = () => (touched().name && !name().trim() ? t("forms.addSource.nameError") : "");
   const feedError = () => {
     if (!touched().feed) return "";
     const value = feed().trim();
-    if (!value) return "A feed URL is required";
-    if (!value.startsWith("https://")) return "The feed URL must start with https://";
-    if (!/^https:\/\/[^\s/]+/.test(value)) return "Add a host after https://";
+    if (!value) return t("forms.addSource.feedRequired");
+    if (!value.startsWith("https://")) return t("forms.addSource.feedHttps");
+    if (!/^https:\/\/[^\s/]+/.test(value)) return t("forms.addSource.feedHost");
     return "";
   };
   const urlOk = () => /^https:\/\/[^\s/]+/.test(feed().trim());
   const formOk = () => !saved() && !!name().trim() && urlOk();
 
-  const rules: [string, () => boolean][] = [
-    ["Name is filled in", () => !!name().trim()],
-    ["Starts with https://", () => feed().trim().startsWith("https://")],
-    ["Has a host after https://", () => /^https:\/\/[^\s/]+/.test(feed().trim())],
+  const rules: [TranslationKey, () => boolean][] = [
+    ["forms.addSource.preview.ruleName", () => !!name().trim()],
+    ["forms.addSource.preview.ruleHttps", () => feed().trim().startsWith("https://")],
+    ["forms.addSource.preview.ruleHost", () => /^https:\/\/[^\s/]+/.test(feed().trim())],
   ];
-
-  const kindIcon = () => (sourceKinds.find((row) => row[0] === kind()) ?? sourceKinds[0])[3];
 
   const edit = () => saved.set(null);
 
@@ -410,10 +409,10 @@ export function FormsPage() {
   };
 
   const testLabel = () => {
-    if (test() === "testing") return "Resolving the feed over TLS…";
-    if (test() === "ok") return `Reachable · responded in ${testMs()} ms`;
-    if (!urlOk()) return "Add an https:// feed first";
-    return "Not tested yet";
+    if (test() === "testing") return t("forms.addSource.testingLabel");
+    if (test() === "ok") return tr("forms.addSource.reachable", { ms: testMs() });
+    if (!urlOk()) return t("forms.addSource.needFeed");
+    return t("forms.addSource.notTested");
   };
 
   const submit = () => {
@@ -437,20 +436,20 @@ export function FormsPage() {
     saved.set(null);
   };
 
-  const anatomy: { label: string; style: ViewStyle; note: string }[] = [
-    { label: "Field fill", style: { height: 30, ...corners(8), backgroundColor: token("field") }, note: "field() · translucent pane" },
+  const anatomy: { label: TranslationKey; style: ViewStyle; note: string }[] = [
+    { label: "forms.anatomy.fill", style: { height: 30, ...corners(8), backgroundColor: token("field") }, note: "field() · translucent pane" },
     {
-      label: "Light top edge",
+      label: "forms.anatomy.light",
       style: { height: 30, ...corners(8), backgroundColor: token("field"), boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("field-edge")}` },
       note: "inset 0 1px 0 field-rim",
     },
     {
-      label: "Focus line",
+      label: "forms.anatomy.focus",
       style: { height: 30, ...corners(8), backgroundColor: token("field"), boxShadow: `0 0 0 1px ${token("focus-line")}` },
       note: "0 0 0 1px focus-line",
     },
     {
-      label: "Error line",
+      label: "forms.anatomy.error",
       style: { height: 30, ...corners(8), backgroundColor: token("field"), boxShadow: `0 0 0 1px ${token("destructive")}` },
       note: "0 0 0 1px destructive",
     },
@@ -459,29 +458,27 @@ export function FormsPage() {
   return (
     <View style={{ gap: 26 }}>
       <View style={{ gap: 6 }}>
-        <Text style={{ fontSize: 28, fontWeight: "750", letterSpacing: -0.5, color: token("foreground") }}>Forms</Text>
-        <Text style={{ fontSize: 13.5, color: token("muted-foreground") }}>
-          A real form: every value is state, every rule runs live, and each control below is the native one wearing Solid Glass.
-        </Text>
+        <Text style={{ fontSize: 28, fontWeight: "750", letterSpacing: -0.5, color: token("foreground") }}>{t("forms.title")}</Text>
+        <Text style={{ fontSize: 13.5, color: token("muted-foreground") }}>{t("forms.intro")}</Text>
       </View>
 
-      <Section title="Add a component source" detail="Required fields with inline errors, a masked token, a live disclosure and a connection test.">
+      <Section title={t("forms.addSource.title")} detail={t("forms.addSource.detail")}>
         <View style={{ flexDirection: "row", gap: 14, alignItems: "flex-start" }}>
           <Pane style={{ flex: 1.45, padding: 20, gap: 14 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-              <View style={{ ...control(), width: 30, height: 30, ...corners(9), alignItems: "center", justifyContent: "center" }}>
+              <View style={{ ...control(), width: 30, height: 30, ...corners(concentric(11, 2)), alignItems: "center", justifyContent: "center" }}>
                 <Icon name="globe" size={15} tint={token("foreground")} />
               </View>
               <View style={{ flex: 1, gap: 1 }}>
-                <Text style={{ fontSize: 15, fontWeight: "600", color: token("card-foreground") }}>New source</Text>
-                <Text style={{ fontSize: 12, color: token("muted-foreground") }}>Register a feed the app can install from.</Text>
+                <Text style={{ fontSize: 15, fontWeight: "600", color: token("card-foreground") }}>{t("forms.addSource.newSource")}</Text>
+                <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{t("forms.addSource.newSourceDetail")}</Text>
               </View>
-              <If when={saved()} else={<Chip label="live" tone="outline" />}>
-                <Chip label="added" tone="default" />
+              <If when={saved()} else={<Chip label={t("forms.addSource.live")} tone="outline" />}>
+                <Chip label={t("forms.addSource.added")} tone="default" />
               </If>
             </View>
 
-            <Labeled label="Name" hint="Required" error={nameError()}>
+            <Labeled label={t("forms.addSource.name")} hint={t("forms.addSource.required")} error={nameError()}>
               <TextField
                 value={name()}
                 onChange={(value) => {
@@ -489,13 +486,13 @@ export function FormsPage() {
                   edit();
                 }}
                 onBlur={markTouched("name")}
-                placeholder="Acme design system"
+                placeholder={t("forms.addSource.namePlaceholder")}
                 icon="blocks"
                 error={nameError()}
               />
             </Labeled>
 
-            <Labeled label="Feed URL" hint="https:// only" error={feedError()}>
+            <Labeled label={t("forms.addSource.feed")} hint={t("forms.addSource.feedHint")} error={feedError()}>
               <TextField
                 value={feed()}
                 onChange={(value) => {
@@ -510,15 +507,15 @@ export function FormsPage() {
               />
             </Labeled>
 
-            <Labeled label="Token" hint="Optional · kept in the keychain">
+            <Labeled label={t("forms.addSource.token")} hint={t("forms.addSource.tokenHint")}>
               <TextField
                 value={secret()}
                 onChange={(value) => secret.set(value)}
-                placeholder="Paste a read-only token"
+                placeholder={t("forms.addSource.tokenPlaceholder")}
                 icon="lock"
                 masked={!reveal()}
                 autoComplete="off"
-                trailing={<Btn kind="ghost" size="sm" label={reveal() ? "Hide" : "Show"} onPress={() => reveal.set(!reveal())} style={{ paddingHorizontal: 8, paddingVertical: 2 }} />}
+                trailing={<Btn kind="ghost" size="sm" label={reveal() ? t("forms.addSource.hide") : t("forms.addSource.show")} onPress={() => reveal.set(!reveal())} style={{ paddingHorizontal: 8, paddingVertical: 2 }} />}
               />
             </Labeled>
 
@@ -526,52 +523,35 @@ export function FormsPage() {
 
             <View style={{ gap: 6 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                <Text style={{ flex: 1, fontSize: 13, fontWeight: "500", color: token("foreground") }}>Channel</Text>
-                <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>Which ring this source follows</Text>
+                <Text style={{ flex: 1, fontSize: 13, fontWeight: "500", color: token("foreground") }}>{t("forms.addSource.channel")}</Text>
+                <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("forms.addSource.channelHint")}</Text>
               </View>
-              <RadioGroup style={{ gap: 2 }}>
+              <GlassRadioGroup accessibilityLabel={t("forms.addSource.channel")}>
                 <Each of={channels}>
                   {(row) => (
-                    <Radio
+                    <GlassRadio
                       checked={channel() === row()[0]}
                       onChange={() => {
                         channel.set(row()[0]);
                         edit();
                       }}
-                      accessibilityLabel={row()[1]}
-                      hoverStyle={channel() === row()[0] ? undefined : hovered()}
-                      style={{
-                        flexDirection: "row",
-                        alignItems: "center",
-                        gap: 10,
-                        paddingHorizontal: 8,
-                        paddingVertical: 7,
-                        ...corners(9),
-                        ...(channel() === row()[0] ? selected() : {}),
-                      }}
-                    >
-                      <View style={{ ...(channel() === row()[0] ? ink() : field()), width: 17, height: 17, ...corners(999), alignItems: "center", justifyContent: "center" }}>
+                      label={t(row()[1])}
+                      detail={t(row()[2])}
+                      current={
                         <If when={channel() === row()[0]}>
-                          <View style={{ width: 6, height: 6, ...corners(3), backgroundColor: token("primary-foreground") }} />
+                          <Chip label={t("forms.addSource.current")} tone="default" />
                         </If>
-                      </View>
-                      <View style={{ flex: 1, gap: 0 }}>
-                        <Text style={{ fontSize: 13.5, fontWeight: "500", color: token("foreground") }}>{row()[1]}</Text>
-                        <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{row()[2]}</Text>
-                      </View>
-                      <If when={channel() === row()[0]}>
-                        <Chip label="current" tone="default" />
-                      </If>
-                    </Radio>
+                      }
+                    />
                   )}
                 </Each>
-              </RadioGroup>
+              </GlassRadioGroup>
             </View>
 
-            <Labeled label="Source type" hint="How the feed is fetched">
+            <Labeled label={t("forms.addSource.sourceType")} hint={t("forms.addSource.sourceTypeHint")}>
               <View style={{ gap: 6 }}>
                 <Select
-                  items={sourceKinds.map(([value, title]) => ({ value, title }))}
+                  items={sourceKinds.map(([value, titleKey]) => ({ value, title: t(titleKey) }))}
                   value={kind()}
                   open={pickerOpen()}
                   onOpenChange={({ open }) => pickerOpen.set(open)}
@@ -579,41 +559,44 @@ export function FormsPage() {
                     if (value) kind.set(value as SourceKind);
                     edit();
                   }}
-                  accessibilityLabel="Source type"
+                  accessibilityLabel={t("forms.addSource.sourceType")}
                   placement="bottom"
                   align="start"
                   offset={6}
-                  popupStyle={{ ...popover(), padding: 5, width: 312 }}
+                  popupStyle={{ ...popover(), ...popupMotion(), padding: 5, width: 312 }}
+                  popupStartingStyle={POPUP_START}
+                  popupEndingStyle={POPUP_EXIT}
                   itemClass={optionClass}
                   itemStyle={{ fontSize: 13.5, color: token("foreground") }}
                   renderItem={(item) => {
                     const row = sourceKinds.find(([value]) => value === item.value) ?? sourceKinds[0];
-                    return <OptionRow title={row[1]} detail={row[2]} icon={row[3]} />;
+                    return <OptionRow title={t(row[1])} detail={t(row[2])} icon={row[3]} />;
                   }}
-                  trigger={<TriggerField label={kindLabel(kind())} icon={kindIcon()} open={pickerOpen()} />}
+                  trigger={<TriggerField label={kindLabel(kind())} icon={kindIcon(kind())} open={pickerOpen()} />}
                 />
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
-                  <Chip label="nsh/base Select" tone="outline" />
-                  <Text style={{ fontSize: 11, color: token("muted-foreground") }}>A glass trigger and the thickest pane for its popup.</Text>
+                  <Chip label={t("forms.addSource.selectChip")} tone="outline" />
+                  <Text style={{ fontSize: 11, color: token("muted-foreground") }}>{t("forms.addSource.selectNote")}</Text>
                 </View>
               </View>
             </Labeled>
 
             <View style={{ gap: 0 }}>
-              <Check
+              <GlassCheckbox
+                first
                 checked={verify()}
-                label="Verify signature"
-                detail="Reject a feed whose manifest signature does not match"
-                onPress={() => {
+                label={t("forms.addSource.verify")}
+                detail={t("forms.addSource.verifyDetail")}
+                onChange={() => {
                   verify.set(!verify());
                   edit();
                 }}
               />
-              <Check
+              <GlassCheckbox
                 checked={pin()}
-                label="Pin this version"
-                detail="Hold at the current release until it is unpinned"
-                onPress={() => {
+                label={t("forms.addSource.pin")}
+                detail={t("forms.addSource.pinDetail")}
+                onChange={() => {
                   pin.set(!pin());
                   edit();
                 }}
@@ -623,28 +606,28 @@ export function FormsPage() {
             <View style={{ ...field(), flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingVertical: 10 }}>
               <Dot tone={test() === "ok" ? "ok" : test() === "testing" ? "busy" : "muted"} />
               <View style={{ flex: 1, gap: 1 }}>
-                <Text style={{ fontSize: 13, fontWeight: "500", color: token("foreground") }}>Connection</Text>
+                <Text style={{ fontSize: 13, fontWeight: "500", color: token("foreground") }}>{t("forms.addSource.connection")}</Text>
                 <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{testLabel()}</Text>
               </View>
               <If when={test() === "ok"}>
-                <Chip label="reachable" tone="secondary" />
+                <Chip label={t("forms.addSource.reachableChip")} tone="secondary" />
               </If>
               <Btn
                 kind="secondary"
                 size="sm"
                 icon="refresh-cw"
-                label={test() === "testing" ? "Testing…" : "Test"}
+                label={test() === "testing" ? t("forms.addSource.testing") : t("forms.addSource.test")}
                 disabled={!urlOk() || test() === "testing"}
                 onPress={runTest}
               />
             </View>
 
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 2 }}>
-              <Btn kind="primary" icon={saved() ? "check" : "plus"} label={saved() ? "Source added" : "Add source"} disabled={!formOk()} onPress={submit} />
-              <Btn kind="ghost" label="Clear" onPress={reset} />
+              <Btn kind="primary" icon={saved() ? "check" : "plus"} label={saved() ? t("forms.addSource.sourceAdded") : t("forms.addSource.addSource")} disabled={!formOk()} onPress={submit} />
+              <Btn kind="ghost" label={t("forms.addSource.clear")} onPress={reset} />
               <View style={{ flex: 1 }} />
               <Text style={{ fontSize: 11.5, color: saved() ? token("success") : token("muted-foreground") }}>
-                {saved() ? "Added to this app" : formOk() ? "Ready to add" : "Fill the required fields"}
+                {saved() ? t("forms.addSource.addedStatus") : formOk() ? t("forms.addSource.ready") : t("forms.addSource.fillRequired")}
               </Text>
             </View>
 
@@ -654,17 +637,17 @@ export function FormsPage() {
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                     <Icon name="circle-check" size={16} tint={token("success")} />
                     <Text style={{ flex: 1, fontSize: 14, fontWeight: "600", color: token("card-foreground") }}>{s().name}</Text>
-                    <Chip label="added" tone="default" />
+                    <Chip label={t("forms.addSource.added")} tone="default" />
                   </View>
                   <Text style={{ fontSize: 12, lineHeight: 18, color: token("muted-foreground") }}>
                     {s().feed} · {channelLabel(s().channel)} · {kindLabel(s().kind)}
                   </Text>
                   <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                    <Chip label={s().verify ? "signature verified" : "signature not checked"} tone={s().verify ? "secondary" : "outline"} />
-                    <Chip label={s().pin ? "version pinned" : "follows channel"} tone="outline" />
+                    <Chip label={s().verify ? t("forms.addSource.signatureVerified") : t("forms.addSource.signatureUnchecked")} tone={s().verify ? "secondary" : "outline"} />
+                    <Chip label={s().pin ? t("forms.addSource.versionPinned") : t("forms.addSource.followsChannel")} tone="outline" />
                   </View>
                   <View style={{ flexDirection: "row" }}>
-                    <Btn kind="ghost" size="sm" icon="plus" label="Add another" onPress={reset} />
+                    <Btn kind="ghost" size="sm" icon="plus" label={t("forms.addSource.addAnother")} onPress={reset} />
                   </View>
                 </View>
               )}
@@ -673,17 +656,17 @@ export function FormsPage() {
 
           <Panel style={{ flex: 1, padding: 18, gap: 12 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <Text style={{ flex: 1, fontSize: 15, fontWeight: "600", color: token("foreground") }}>Live preview</Text>
-              <Chip label={saved() ? "added" : "draft"} tone={saved() ? "default" : "secondary"} />
+              <Text style={{ flex: 1, fontSize: 15, fontWeight: "600", color: token("foreground") }}>{t("forms.addSource.preview.title")}</Text>
+              <Chip label={saved() ? t("forms.addSource.added") : t("forms.addSource.preview.draft")} tone={saved() ? "default" : "secondary"} />
             </View>
 
             <View style={{ ...pane(), padding: 14, gap: 10 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                <View style={{ ...control(), width: 34, height: 34, ...corners(10), alignItems: "center", justifyContent: "center" }}>
-                  <Icon name={kindIcon()} size={17} tint={token("foreground")} />
+                <View style={{ ...control(), width: 34, height: 34, ...corners(concentric(11, 1)), alignItems: "center", justifyContent: "center" }}>
+                  <Icon name={kindIcon(kind())} size={17} tint={token("foreground")} />
                 </View>
                 <View style={{ flex: 1, gap: 1 }}>
-                  <Text style={{ numberOfLines: 1, fontSize: 14, fontWeight: "600", color: token("card-foreground") }}>{name().trim() || "Untitled source"}</Text>
+                  <Text style={{ numberOfLines: 1, fontSize: 14, fontWeight: "600", color: token("card-foreground") }}>{name().trim() || t("forms.addSource.preview.untitled")}</Text>
                   <Text style={{ numberOfLines: 1, fontSize: 11.5, color: token("muted-foreground"), fontFamily: "monospace" }}>{feed().trim() || "https://…"}</Text>
                 </View>
               </View>
@@ -691,13 +674,13 @@ export function FormsPage() {
                 <Chip label={channelLabel(channel())} tone="secondary" />
                 <Chip label={kindLabel(kind())} tone="outline" />
                 <If when={verify()}>
-                  <Chip label="signed" tone="outline" />
+                  <Chip label={t("forms.addSource.preview.signed")} tone="outline" />
                 </If>
                 <If when={pin()}>
-                  <Chip label="pinned" tone="outline" />
+                  <Chip label={t("forms.addSource.preview.pinned")} tone="outline" />
                 </If>
                 <If when={secret().length > 0}>
-                  <Chip label="token set" tone="default" />
+                  <Chip label={t("forms.addSource.preview.tokenSet")} tone="default" />
                 </If>
               </View>
             </View>
@@ -705,32 +688,30 @@ export function FormsPage() {
             <Divider />
 
             <View style={{ gap: 6 }}>
-              <Text style={{ fontSize: 12, fontWeight: "600", color: token("foreground") }}>Live checks</Text>
+              <Text style={{ fontSize: 12, fontWeight: "600", color: token("foreground") }}>{t("forms.addSource.preview.liveChecks")}</Text>
               <Each of={rules}>
                 {(row) => (
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
                     <Icon name={row()[1]() ? "circle-check" : "circle-x"} size={13} tint={row()[1]() ? token("success") : token("muted-foreground")} />
-                    <Text style={{ fontSize: 12, color: row()[1]() ? token("foreground") : token("muted-foreground") }}>{row()[0]}</Text>
+                    <Text style={{ fontSize: 12, color: row()[1]() ? token("foreground") : token("muted-foreground") }}>{t(row()[0])}</Text>
                   </View>
                 )}
               </Each>
             </View>
 
-            <Text style={{ fontSize: 11.5, lineHeight: 17, color: token("muted-foreground") }}>
-              Nothing is sent until “Add source”; the preview reads only local state.
-            </Text>
+            <Text style={{ fontSize: 11.5, lineHeight: 17, color: token("muted-foreground") }}>{t("forms.addSource.preview.note")}</Text>
           </Panel>
         </View>
       </Section>
 
-      <Section title="Field anatomy" detail="Four lines and a fill: the face is a flat pane, the finish sits at the edge.">
-        <Demo title="What makes a field" detail="Seen live on every input above: focus lights the outer line, an error replaces it.">
+      <Section title={t("forms.anatomy.title")} detail={t("forms.anatomy.detail")}>
+        <Demo title={t("forms.anatomy.demoTitle")} detail={t("forms.anatomy.demoDetail")}>
           <View style={{ flexDirection: "row", gap: 12, flexWrap: "wrap" }}>
             <Each of={anatomy}>
               {(row) => (
                 <View style={{ flexBasis: "21%", flexGrow: 1, minWidth: 150, gap: 7 }}>
                   <View style={row().style} />
-                  <Text style={{ fontSize: 12, fontWeight: "600", color: token("foreground") }}>{row().label}</Text>
+                  <Text style={{ fontSize: 12, fontWeight: "600", color: token("foreground") }}>{t(row().label)}</Text>
                   <Text style={{ fontFamily: "monospace", fontSize: 10.5, color: token("muted-foreground") }}>{row().note}</Text>
                 </View>
               )}
@@ -738,41 +719,36 @@ export function FormsPage() {
           </View>
           <Divider />
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-            <Chip label="focus line" tone="outline" />
-            <Text style={{ flex: 1, fontSize: 11.5, lineHeight: 17, color: token("muted-foreground") }}>
-              The fill is translucent and the light lies on the top edge; the border never carries a gradient.
-            </Text>
+            <Chip label={t("forms.anatomy.focusChip")} tone="outline" />
+            <Text style={{ flex: 1, fontSize: 11.5, lineHeight: 17, color: token("muted-foreground") }}>{t("forms.anatomy.note")}</Text>
           </View>
         </Demo>
       </Section>
 
-      <Section title="More inputs" detail="The rest of the form set, each live: a real Select, a searchable multi-select, dates, a time, a month and a brand colour.">
+      <Section title={t("forms.more.title")} detail={t("forms.more.detail")}>
         <View style={{ flexDirection: "row", gap: 14, alignItems: "flex-start", flexWrap: "wrap" }}>
-          <Demo
-            title="Select"
-            detail="One value from a list: a glass trigger, the thickest pane for its popup, the chosen row filled."
-            right={<Chip label="Select" tone="outline" />}
-            style={{ flexBasis: 360, flexGrow: 1 }}
-          >
+          <Demo title={t("forms.more.selectTitle")} detail={t("forms.more.selectDetail")} right={<Chip label="Select" tone="outline" />} style={{ flexBasis: 360, flexGrow: 1 }}>
             <View style={{ gap: 10 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={{ fontSize: 12.5, fontWeight: "500", color: token("foreground") }}>Release channel</Text>
-                  <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>Which ring this app follows</Text>
+                  <Text style={{ fontSize: 12.5, fontWeight: "500", color: token("foreground") }}>{t("forms.more.releaseChannel")}</Text>
+                  <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("forms.more.releaseChannelHint")}</Text>
                 </View>
                 <Select
-                  items={channels.map(([value, title]) => ({ value, title }))}
+                  items={channels.map(([value, titleKey]) => ({ value, title: t(titleKey) }))}
                   value={ring()}
                   open={ringOpen()}
                   onOpenChange={({ open }) => ringOpen.set(open)}
                   onChange={({ value }) => {
                     if (value) ring.set(value as Channel);
                   }}
-                  accessibilityLabel="Release channel"
+                  accessibilityLabel={t("forms.more.releaseChannelLabel")}
                   placement="bottom"
                   align="end"
                   offset={6}
-                  popupStyle={{ ...popover(), padding: 5, width: 262 }}
+                  popupStyle={{ ...popover(), ...popupMotion(), padding: 5, width: 262 }}
+                  popupStartingStyle={POPUP_START}
+                  popupEndingStyle={POPUP_EXIT}
                   itemClass={optionClass}
                   itemStyle={{ fontSize: 13.5, color: token("foreground") }}
                   renderItem={(item) => <OptionRow title={item.title} detail={channelDetail(item.value as Channel)} icon="layers" />}
@@ -787,45 +763,42 @@ export function FormsPage() {
             </View>
           </Demo>
 
-          <Demo
-            title="Combobox"
-            detail="Several categories at once; typing filters the list and the chosen ones stay as chips."
-            right={<Chip label="Combobox" tone="outline" />}
-            style={{ flexBasis: 400, flexGrow: 1.2 }}
-          >
+          <Demo title={t("forms.more.comboboxTitle")} detail={t("forms.more.comboboxDetail")} right={<Chip label="Combobox" tone="outline" />} style={{ flexBasis: 400, flexGrow: 1.2 }}>
             <View style={{ gap: 10 }}>
               <Combobox
-                items={categories.map(([value, title]) => ({ value, title }))}
+                items={categories.map(([value, titleKey]) => ({ value, title: t(titleKey) }))}
                 multiple
                 value={picked()}
                 open={pickedOpen()}
                 onOpenChange={({ open }) => pickedOpen.set(open)}
                 onChange={({ value }) => picked.set(value)}
-                accessibilityLabel="Component categories"
-                placeholder="Search categories"
+                accessibilityLabel={t("forms.more.comboboxLabel")}
+                placeholder={t("forms.more.searchCategories")}
                 placement="bottom"
                 align="start"
                 offset={6}
-                popupStyle={{ ...popover(), padding: 5, width: 300 }}
+                popupStyle={{ ...popover(), ...popupMotion(), padding: 5, width: 300 }}
+                popupStartingStyle={POPUP_START}
+                popupEndingStyle={POPUP_EXIT}
                 itemClass={optionClass}
                 itemStyle={{ fontSize: 13.5, color: token("foreground") }}
                 renderItem={(item) => <OptionRow title={item.title} detail={categoryDetail(item.value)} icon={categoryIcon(item.value)} />}
                 style={{ ...field(), flexDirection: "row", alignItems: "center", gap: 6, height: 38, paddingLeft: 10, paddingRight: 4 }}
                 inputStyle={{ flex: 1, height: 34, fontSize: 13.5, color: token("foreground"), placeholderColor: token("muted-foreground") }}
-                prefix={<Chip label={`${picked().length} picked`} tone="secondary" />}
+                prefix={<Chip label={tr("forms.more.picked", { count: picked().length })} tone="secondary" />}
                 triggerButton={
-                  <View style={{ ...control(), width: 26, height: 26, alignItems: "center", justifyContent: "center" }}>
+                  <View style={{ ...control(), width: 26, height: 26, ...corners(concentric(11, 3)), alignItems: "center", justifyContent: "center" }}>
                     <Icon name="arrow-down" size={13} tint={token("muted-foreground")} />
                   </View>
                 }
-                empty={<Text style={{ paddingVertical: 16, textAlign: "center", fontSize: 12.5, color: token("muted-foreground") }}>No category matches</Text>}
+                empty={<Text style={{ paddingVertical: 16, textAlign: "center", fontSize: 12.5, color: token("muted-foreground") }}>{t("forms.more.noMatch")}</Text>}
                 footerStyle={{ marginTop: 6, paddingTop: 8, paddingHorizontal: 9, borderTopWidth: 1, borderTopColor: token("border") }}
-                footer={<Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{`${picked().length} of ${categories.length} categories · Return toggles, Cmd+Return confirms`}</Text>}
+                footer={<Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{tr("forms.more.categoriesFooter", { picked: picked().length, total: categories.length })}</Text>}
               />
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                 <Each of={picked()}>{(value) => <Chip label={categoryTitle(value())} tone="outline" />}</Each>
                 <If when={picked().length === 0}>
-                  <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>No categories picked — type or press the arrow.</Text>
+                  <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("forms.more.nonePicked")}</Text>
                 </If>
               </View>
             </View>
@@ -833,44 +806,41 @@ export function FormsPage() {
         </View>
 
         <View style={{ flexDirection: "row", gap: 14, alignItems: "flex-start", flexWrap: "wrap" }}>
-          <Demo
-            title="Date and range"
-            detail="A day from the glass calendar, or a start and an end that share one band."
-            right={<Chip label="DatePicker" tone="outline" />}
-            style={{ flexBasis: 440, flexGrow: 1.4 }}
-          >
+          <Demo title={t("forms.more.dateTitle")} detail={t("forms.more.dateDetail")} right={<Chip label="DatePicker" tone="outline" />} style={{ flexBasis: 440, flexGrow: 1.4 }}>
             <View style={{ flexDirection: "row", gap: 16, alignItems: "flex-start", flexWrap: "wrap" }}>
               <View style={{ flexBasis: 200, flexGrow: 1, gap: 7 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                  <Text style={{ flex: 1, fontSize: 12.5, fontWeight: "500", color: token("foreground") }}>Ship date</Text>
-                  <Text style={{ fontSize: 11, color: token("muted-foreground") }}>Weekdays only</Text>
+                  <Text style={{ flex: 1, fontSize: 12.5, fontWeight: "500", color: token("foreground") }}>{t("forms.more.shipDate")}</Text>
+                  <Text style={{ fontSize: 11, color: token("muted-foreground") }}>{t("forms.more.weekdaysOnly")}</Text>
                 </View>
                 <DatePicker
                   value={ship()}
                   open={shipOpen()}
                   onOpenChange={({ open }) => shipOpen.set(open)}
                   onChange={({ value }) => ship.set(typeof value === "string" ? value : null)}
-                  accessibilityLabel="Ship date"
+                  accessibilityLabel={t("forms.more.shipDateLabel")}
                   disabledMatcher={[0, 6]}
                   numberOfMonths={1}
                   placement="bottom"
                   align="start"
                   offset={6}
                   margin={8}
-                  popupStyle={{ ...popover(), padding: 8 }}
+                  popupStyle={{ ...popover(), ...popupMotion(), padding: 8 }}
+                  popupStartingStyle={POPUP_START}
+                  popupEndingStyle={POPUP_EXIT}
                   calendarStyle={{ padding: 2 }}
                   headerStyle={{ paddingHorizontal: 2, marginBottom: 2 }}
                   bodyStyle={{ gap: 1 }}
-                  itemClass="group rounded-[8px] active:opacity-70 focus:bg-hover corner-squircle"
+                  itemClass="group rounded-[8px] transition-colors active:opacity-70 focus:bg-hover corner-squircle"
                   renderItem={(item) => <CalendarCell item={item} />}
-                  trigger={<TriggerField label={typeof ship() === "string" ? shortDate(ship() as string) : "No date"} icon="calendar-days" open={shipOpen()} placeholder={!ship()} width={200} />}
+                  trigger={<TriggerField label={typeof ship() === "string" ? shortDate(ship() as string) : t("forms.more.noDate")} icon="calendar-days" open={shipOpen()} placeholder={!ship()} width={200} />}
                 />
-                <Text style={{ fontSize: 11, color: token("muted-foreground") }}>{ship() ? shortDay(ship() as string) : "Nothing scheduled"}</Text>
+                <Text style={{ fontSize: 11, color: token("muted-foreground") }}>{ship() ? shortDay(ship() as string) : t("forms.more.nothingScheduled")}</Text>
               </View>
               <View style={{ flexBasis: 220, flexGrow: 1, gap: 7 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                  <Text style={{ flex: 1, fontSize: 12.5, fontWeight: "500", color: token("foreground") }}>Planning window</Text>
-                  <Text style={{ fontSize: 11, color: token("muted-foreground") }}>Range</Text>
+                  <Text style={{ flex: 1, fontSize: 12.5, fontWeight: "500", color: token("foreground") }}>{t("forms.more.planningWindow")}</Text>
+                  <Text style={{ fontSize: 11, color: token("muted-foreground") }}>{t("forms.more.range")}</Text>
                 </View>
                 <DatePicker
                   range
@@ -878,32 +848,34 @@ export function FormsPage() {
                   open={windowOpen()}
                   onOpenChange={({ open }) => windowOpen.set(open)}
                   onChange={({ value }) => window.set(value)}
-                  accessibilityLabel="Planning window"
+                  accessibilityLabel={t("forms.more.planningWindowLabel")}
                   numberOfMonths={1}
                   placement="bottom"
                   align="start"
                   offset={6}
                   margin={8}
-                  popupStyle={{ ...popover(), padding: 8 }}
+                  popupStyle={{ ...popover(), ...popupMotion(), padding: 8 }}
+                  popupStartingStyle={POPUP_START}
+                  popupEndingStyle={POPUP_EXIT}
                   calendarStyle={{ padding: 2 }}
                   headerStyle={{ paddingHorizontal: 2, marginBottom: 2 }}
                   bodyStyle={{ gap: 1 }}
-                  itemClass="group rounded-[8px] active:opacity-70 focus:bg-hover corner-squircle"
+                  itemClass="group rounded-[8px] transition-colors active:opacity-70 focus:bg-hover corner-squircle"
                   renderItem={(item) => <CalendarCell item={item} />}
-                  trigger={<TriggerField label={rangeLabel(window()) || "Pick a range"} icon="calendar-days" open={windowOpen()} placeholder={!rangeLabel(window())} width={220} />}
+                  trigger={<TriggerField label={rangeLabel(window()) || t("forms.more.pickRange")} icon="calendar-days" open={windowOpen()} placeholder={!rangeLabel(window())} width={220} />}
                 />
-                <Text style={{ fontSize: 11, color: token("muted-foreground") }}>{rangeLabel(window()) || "A press starts it, the next ends it"}</Text>
+                <Text style={{ fontSize: 11, color: token("muted-foreground") }}>{rangeLabel(window()) || t("forms.more.rangeHint")}</Text>
               </View>
             </View>
             <Divider />
             <View style={{ flexDirection: "row", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
-              <Chip label={ship() ? shortDate(ship() as string) : "no date"} tone={ship() ? "secondary" : "outline"} />
-              <Chip label={rangeLabel(window()) || "no range"} tone={rangeLabel(window()) ? "secondary" : "outline"} />
-              <Text style={{ flex: 1, fontSize: 11.5, color: token("muted-foreground") }}>Weekends are refused; a range fills its ends and bands the days between.</Text>
+              <Chip label={ship() ? shortDate(ship() as string) : t("forms.more.noDate")} tone={ship() ? "secondary" : "outline"} />
+              <Chip label={rangeLabel(window()) || t("forms.more.noRange")} tone={rangeLabel(window()) ? "secondary" : "outline"} />
+              <Text style={{ flex: 1, fontSize: 11.5, color: token("muted-foreground") }}>{t("forms.more.weekendsNote")}</Text>
             </View>
           </Demo>
 
-          <Demo title="Time field" detail="A time edited a segment at a time; the glass frame is the page's." right={<Chip label="TimeField" tone="outline" />} style={{ flexBasis: 300, flexGrow: 1 }}>
+          <Demo title={t("forms.more.timeTitle")} detail={t("forms.more.timeDetail")} right={<Chip label="TimeField" tone="outline" />} style={{ flexBasis: 300, flexGrow: 1 }}>
             <View style={{ gap: 10 }}>
               <View style={{ ...field(), flexDirection: "row", alignItems: "center", gap: 10, height: 40, paddingHorizontal: 12 }}>
                 <Icon name="clock" size={15} tint={token("muted-foreground")} />
@@ -912,9 +884,9 @@ export function FormsPage() {
                   onChange={({ value }) => startsAt.set(value)}
                   precision="minute"
                   hourCycle="h23"
-                  accessibilityLabel="Start time"
+                  accessibilityLabel={t("forms.more.startTime")}
                   style={{ flexDirection: "row", alignItems: "center" }}
-                  segmentClass="group rounded-[5px] active:opacity-70 focus:bg-brand-muted corner-squircle"
+                  segmentClass="group rounded-[5px] transition-colors active:opacity-70 focus:bg-brand-muted corner-squircle"
                   segmentStyle={{ fontSize: 14, color: token("foreground"), paddingHorizontal: 4, paddingVertical: 3 }}
                   separatorStyle={{ fontSize: 14, color: token("muted-foreground") }}
                 />
@@ -923,14 +895,14 @@ export function FormsPage() {
               </View>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
                 <Icon name="info" size={13} tint={token("muted-foreground")} />
-                <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>Digits edit the hour; Tab moves to the minutes; Up and Down step.</Text>
+                <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("forms.more.timeNote")}</Text>
               </View>
             </View>
           </Demo>
         </View>
 
         <View style={{ flexDirection: "row", gap: 14, alignItems: "flex-start", flexWrap: "wrap" }}>
-          <Demo title="Calendar" detail="A month on its own: today wears the quiet fill, the chosen day the ink." right={<Chip label="Calendar" tone="outline" />} style={{ flexBasis: 300, flexGrow: 1 }}>
+          <Demo title={t("forms.more.calendarTitle")} detail={t("forms.more.calendarDetail")} right={<Chip label="Calendar" tone="outline" />} style={{ flexBasis: 300, flexGrow: 1 }}>
             <View style={{ gap: 10 }}>
               <Calendar
                 value={chosenDay()}
@@ -938,24 +910,19 @@ export function FormsPage() {
                 firstDayOfWeek={1}
                 headerStyle={{ paddingHorizontal: 2, marginBottom: 2 }}
                 bodyStyle={{ gap: 1 }}
-                itemClass="group rounded-[8px] active:opacity-70 focus:bg-hover corner-squircle"
+                itemClass="group rounded-[8px] transition-colors active:opacity-70 focus:bg-hover corner-squircle"
                 renderItem={(item) => <CalendarCell item={item} />}
               />
               <Divider />
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                 <Icon name="calendar-days" size={14} tint={token("muted-foreground")} />
-                <Text style={{ flex: 1, fontSize: 12, color: token("foreground") }}>{chosenDay() ? shortDate(chosenDay()!) : "No day chosen"}</Text>
+                <Text style={{ flex: 1, fontSize: 12, color: token("foreground") }}>{chosenDay() ? shortDate(chosenDay()!) : t("forms.more.noDay")}</Text>
                 <Chip label="ISO" tone="outline" />
               </View>
             </View>
           </Demo>
 
-          <Demo
-            title="Brand colour"
-            detail="Area, hue, alpha and a field over one colour; the palette is the theme's roles."
-            right={<Chip label="ColorPicker" tone="outline" />}
-            style={{ flexBasis: 480, flexGrow: 1.5 }}
-          >
+          <Demo title={t("forms.more.colorTitle")} detail={t("forms.more.colorDetail")} right={<Chip label="ColorPicker" tone="outline" />} style={{ flexBasis: 480, flexGrow: 1.5 }}>
             <View style={{ flexDirection: "row", gap: 16, alignItems: "flex-start", flexWrap: "wrap" }}>
               <ColorPicker
                 value={brand() || token("brand")}
@@ -967,7 +934,7 @@ export function FormsPage() {
                 style={{ flexBasis: 280, flexGrow: 1, gap: 10 }}
               >
                 <ColorArea
-                  accessibilityLabel="Brand saturation and brightness"
+                  accessibilityLabel={t("forms.more.areaLabel")}
                   style={{ height: 120 }}
                   panelClass="rounded-[10px] corner-squircle"
                   panelStyle={{ ...corners(10), boxShadow: `inset 0 0 0 1px ${token("field-edge")}` }}
@@ -976,12 +943,16 @@ export function FormsPage() {
                   fillThumb
                 />
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                  <ColorSwatch accessibilityLabel="Chosen brand colour" style={{ width: 30, height: 30, ...corners(8), borderWidth: 1, borderColor: token("border") }} />
+                  <ColorSwatch
+                    accessibilityLabel={t("forms.more.swatchLabel")}
+                    class="transition-transform active:scale-95"
+                    style={{ width: 30, height: 30, ...corners(8), borderWidth: 1, borderColor: token("border"), ...motion(MOTION.base, MOTION.ease, "borderColor, transform") }}
+                  />
                   <View style={{ flex: 1, gap: 6 }}>
                     <ColorSlider
                       colorSpace="hsb"
                       channel="hue"
-                      accessibilityLabel="Hue"
+                      accessibilityLabel={t("forms.more.hue")}
                       class="h-6 justify-center px-2"
                       style={{ flex: 1 }}
                       trackClass="h-3 rounded-full corner-squircle"
@@ -991,7 +962,7 @@ export function FormsPage() {
                     />
                     <ColorSlider
                       channel="alpha"
-                      accessibilityLabel="Alpha"
+                      accessibilityLabel={t("forms.more.alpha")}
                       class="h-6 justify-center px-2"
                       style={{ flex: 1 }}
                       trackClass="h-3 rounded-full corner-squircle"
@@ -1005,8 +976,8 @@ export function FormsPage() {
                 <View style={{ flexDirection: "row", gap: 8 }}>
                   <View style={{ flex: 1 }}>
                     <ColorField
-                      accessibilityLabel="Brand colour value"
-                      placeholder="#rrggbb, rgb(), hsl() or oklch()"
+                      accessibilityLabel={t("forms.more.colorValueLabel")}
+                      placeholder={t("forms.more.colorPlaceholder")}
                       class="text-[13px] font-mono text-foreground placeholder:text-muted-foreground"
                       style={{
                         ...field(),
@@ -1016,8 +987,9 @@ export function FormsPage() {
                     />
                   </View>
                   <ColorEyeDropper
-                    accessibilityLabel="Pick a colour from the screen"
-                    style={{ ...field(), width: 34, height: 34, alignItems: "center", justifyContent: "center" }}
+                    accessibilityLabel={t("forms.more.eyedropperLabel")}
+                    hoverStyle={hovered()}
+                    style={{ ...field(), ...motion(MOTION.base, MOTION.ease, "opacity, boxShadow"), width: 34, height: 34, alignItems: "center", justifyContent: "center" }}
                   >
                     <Icon name="palette" size={15} tint={token("foreground")} />
                   </ColorEyeDropper>
@@ -1028,7 +1000,8 @@ export function FormsPage() {
                       <ColorSwatch
                         color={item().color}
                         accessibilityLabel={item().label}
-                        style={{ width: 24, height: 24, ...corners(6), borderWidth: 1, borderColor: token("border") }}
+                        class="transition-transform active:scale-95"
+                        style={{ width: 24, height: 24, ...corners(6), borderWidth: 1, borderColor: token("border"), ...motion(MOTION.base, MOTION.ease, "borderColor, transform") }}
                         selectedStyle={{ borderWidth: 2, borderColor: token("foreground") }}
                       />
                     )}
@@ -1040,21 +1013,22 @@ export function FormsPage() {
                   <View
                     style={{
                       height: 52,
-                      ...corners(10),
+                      ...corners(concentric(14, 4)),
                       backgroundColor: brand() || token("brand"),
                       boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 0 0 1px ${token("glass-inner")}, 0 0 0 1px ${token("glass-edge")}`,
+                      ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
                     }}
                   />
-                  <Text style={{ fontFamily: "monospace", fontSize: 11, color: token("foreground") }}>{brand() ? brandText() || brand() : "theme · brand"}</Text>
-                  <Text style={{ fontSize: 11, lineHeight: 16, color: token("muted-foreground") }}>Pick a role below, or mix one here; nothing leaves the page.</Text>
+                  <Text style={{ fontFamily: "monospace", fontSize: 11, color: token("foreground") }}>{brand() ? brandText() || brand() : t("forms.more.themeBrand")}</Text>
+                  <Text style={{ fontSize: 11, lineHeight: 16, color: token("muted-foreground") }}>{t("forms.more.colorNote")}</Text>
                 </View>
-                <Chip label={brand() ? "custom" : "theme role"} tone={brand() ? "default" : "outline"} />
+                <Chip label={brand() ? t("forms.more.custom") : t("forms.more.themeRole")} tone={brand() ? "default" : "outline"} />
               </View>
             </View>
           </Demo>
         </View>
 
-        <Demo title="Avatar" detail="People with presence dots, and a group that shows the first few and stands for the rest." right={<Chip label="Avatar · AvatarGroup" tone="outline" />}>
+        <Demo title={t("forms.more.avatarTitle")} detail={t("forms.more.avatarDetail")} right={<Chip label={t("forms.more.avatarLabel")} tone="outline" />}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 18, flexWrap: "wrap" }}>
             <View style={{ flexDirection: "row", gap: 12 }}>
               <Each of={team}>
@@ -1062,10 +1036,11 @@ export function FormsPage() {
                   <View style={{ alignItems: "center", gap: 6, width: 72 }}>
                     <View
                       role="button"
-                      accessibilityLabel={`${person().name}, ${presence()[index()]}`}
+                      accessibilityLabel={tr("forms.person.status", { name: person().name, status: presenceLabel(presence()[index()]) })}
                       hoverStyle={{ opacity: 0.86 }}
                       activeStyle={{ opacity: 0.7 }}
                       onPress={() => cyclePresence(index())}
+                      style={{ ...motion(MOTION.fast, MOTION.ease, "opacity") }}
                     >
                       <Avatar
                         name={person().name}
@@ -1084,6 +1059,7 @@ export function FormsPage() {
                             borderWidth: 2,
                             borderColor: token("card"),
                             backgroundColor: presenceColor(presence()[index()]),
+                            ...motion(MOTION.base, MOTION.ease, "backgroundColor"),
                           }}
                         />
                       </Avatar>
@@ -1098,11 +1074,11 @@ export function FormsPage() {
               <AvatarGroup
                 limit={3}
                 total={9}
-                accessibilityLabel="Nine reviewers"
+                accessibilityLabel={t("forms.more.reviewersNine")}
                 class="flex-row items-center"
                 overflowClass="items-center justify-center rounded-full corner-squircle"
                 overflowStyle={{ width: 30, height: 30, marginLeft: -8, borderWidth: 2, borderColor: token("card"), backgroundColor: token("glass-control") }}
-                overflowAccessibilityLabel="Six more reviewers"
+                overflowAccessibilityLabel={t("forms.more.reviewersMore")}
                 overflow={<Text style={{ fontSize: 10, fontWeight: "600", color: token("muted-foreground") }}>+6</Text>}
               >
                 <Each of={reviewers}>
@@ -1120,9 +1096,9 @@ export function FormsPage() {
               </AvatarGroup>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
                 <Dot tone="ok" />
-                <Text style={{ flex: 1, fontSize: 11.5, color: token("muted-foreground") }}>{`${online()} of 4 online · press a face to change its status`}</Text>
+                <Text style={{ flex: 1, fontSize: 11.5, color: token("muted-foreground") }}>{tr("forms.more.online", { online: online() })}</Text>
               </View>
-              <Text style={{ fontSize: 11, lineHeight: 16, color: token("muted-foreground") }}>Initials stand in for pictures; the group keeps three in the tree and counts the rest.</Text>
+              <Text style={{ fontSize: 11, lineHeight: 16, color: token("muted-foreground") }}>{t("forms.more.initialsNote")}</Text>
             </View>
           </View>
         </Demo>

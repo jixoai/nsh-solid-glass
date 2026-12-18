@@ -1,0 +1,79 @@
+controls:
+  title: Controls
+  intro: "nsh/base controls are headless: each specimen below is the same behaviour with Solid Glass applied to its parts."
+  buttons:
+    title: Buttons
+    detail: "Primary is a solid ink pane; secondary is clear glass; ghost is text only."
+    demoTitle: Kinds and sizes
+    demoDetail: "Light along the top edge, shade along the bottom, a hairline all round."
+    chip: Button
+    install: Install
+    checkUpdates: Check updates
+    outline: Outline
+    ghost: Ghost
+    small: Small
+    disabled: Disabled
+    selected: Selected
+    unselected: Unselected
+    selectedNote: The selected state is the same small pane of clear glass everywhere.
+  selection:
+    title: Selection controls
+    detail: "Switches, checkboxes and radios keep their border: the light line is the border's top edge."
+    switchHeading: Switch
+    switchChip: settings
+    wifi: Wi-Fi
+    wifiDetail: Connected to glass-lab
+    push: Push notifications
+    pushDetail: Catalog changes and finished downloads
+    analytics: Usage analytics
+    analyticsDetail: "Anonymous, helps prioritise components"
+    checkboxHeading: Checkbox
+    checkboxChip: filter
+    catalog: Catalog
+    catalogDetail: What is published in the feed
+    installer: Installer
+    installerDetail: Versions and download channels
+    allComponents: All components
+    allComponentsDetail: Shows a partial selection
+    radioHeading: Radio group
+    radioLabel: Plan
+    planPersonal: Personal
+    planPersonalDetail: "One machine, community feed"
+    planProfessional: Professional
+    planProfessionalDetail: "Five machines, signed packages"
+    planTeam: Team
+    planTeamDetail: Seat management and audit log
+    current: current
+    progressHeading: Progress
+    readiness: Release readiness
+    indeterminate: Indeterminate
+    indeterminateLabel: Indeterminate progress
+    advance: Advance
+    reset: Reset
+  inputs:
+    title: Inputs
+    detail: "Fields are clear glass to type on; their light line is the focus edge."
+    textTitle: Text field
+    textDetail: "Search, with a leading icon and a live value."
+    searchPlaceholder: Search components / keywords
+    textNote: "Typing into a translucent field is still legible: the fill is 60% in light, 6% in dark."
+    numberTitle: Number input
+    numberDetail: "Quantities typed or stepped, held to a range."
+    quantity: Quantity
+    range: 1–10
+    otpTitle: One-time code
+    otpDetail: "Six cells in two groups; the system can autofill it."
+    otpLabel: One-time code
+    complete: Complete
+    ofSix: "%{count} of 6"
+    clearCode: Clear code
+  slider:
+    title: Slider
+    detail: "The track is a groove, the range is ink, the thumb is the brightest pane."
+    volume: Volume
+    bars: Bars and groups
+    rail: A 28 pt press area around a 6 pt rail.
+    formatting: Formatting
+    grid: Grid
+    list: List
+    catalog: Catalog

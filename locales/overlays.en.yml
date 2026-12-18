@@ -1,0 +1,176 @@
+overlays:
+  title: Overlays
+  intro: "Floating surfaces are the thickest material: menus, hover cards, popovers and sheets share one popover pane, lifted clear of the page."
+  anchored:
+    title: Anchored surfaces
+    detail: "A press on the trigger toggles the popup; Escape or a press outside closes it."
+    popoverTitle: Popover
+    popoverDetail: A settings panel anchored to its button
+    notifications: Notifications
+    notifyAbout: Notify me about
+    sizeChip: 300 pt
+    scopeAll: All activity
+    scopeAllDetail: "Mentions, replies and finished runs"
+    scopeMentions: Mentions only
+    scopeMentionsDetail: When someone names you directly
+    scopeOff: Muted
+    scopeOffDetail: Nothing until you open the app
+    device: Applies to this device
+    reset: Reset
+    done: Done
+    chosen: "Chosen: %{scope}"
+    tooltipTitle: Tooltip
+    tooltipDetail: "A hint on hover, plus one the app pins"
+    top: Top
+    bottom: Bottom
+    left: Left
+    right: Right
+    onTop: On the top
+    onBottom: On the bottom
+    onLeft: On the left
+    onRight: On the right
+    pinnedHint: "Pinned: the app holds it open"
+    unpin: Unpin
+    pin: Pin
+    tooltipNote: Tooltips never take the pointer; the button under one still works.
+  hover:
+    title: Hover card
+    detail: "Rest the pointer on a component for a preview; the card is the popover pane, and the app can pin it open."
+    demoTitle: Component preview
+    demoDetail: "Hover a name, then move into the card: it stays while the pointer is on either; Escape or a press outside closes it"
+    kitName: Solid Glass kit
+    kitDetail: "Buttons, fields and menus with the five-layer finish: rim, hairline, edge, contact and shade."
+    commandName: Command palette
+    commandDetail: "A search field over the app's commands, filtered natively and drawn one row at a time."
+    dockName: Dock area
+    dockDetail: "Panels that dock, split and float; each pane keeps the material of the surface it sits on."
+    tagStable: stable
+    tagKeyboard: keyboard
+    tagPreview: preview
+    tagMacos: macOS
+    tagWeb: web
+    install: Install
+    details: Details
+    installing: "Installing %{name}…"
+    opened: "Opened %{name}"
+    selected: "Selected %{name}"
+    pinOpen: Pin open
+    unpin: Unpin
+    pinNote: "Pin holds “%{name}” open whatever the pointer does; the other two follow the pointer."
+  menus:
+    title: Menus
+    detail: "Items are MenuItems on the glass popover; submenus cascade. Right-click a row for the context menu."
+    menuTitle: Menu and submenu
+    menuDetail: "A project menu with a shortcut, a submenu and a destructive item"
+    lastChip: "last: %{message}"
+    projectMenu: Project menu
+    newComponent: New component
+    saveDraft: Save draft
+    openRecent: Open recent
+    clearRecent: Clear recent
+    duplicate: Duplicate
+    deleteProject: Delete project
+    recentRoadmap: Q3 roadmap
+    recentNotes: Solid Glass notes
+    recentChecklist: Release checklist
+    hoverRecent: Hover “Open recent” to cascade right.
+    contextTitle: Context menu
+    contextDetail: The secondary button on a row opens it where the pointer is
+    rightClick: right click
+    open: Open
+    removeStar: Remove star
+    star: Star
+    delete: Delete
+    openItem: "Open %{name}"
+    unstarred: "unstarred %{name}"
+    starred: "starred %{name}"
+    duplicated: "Duplicated %{name}"
+    deleted: "Deleted %{name}"
+  sheets:
+    title: Sheets and alerts
+    detail: "A sheet is a full-height glass panel at an edge; an alert is the platform's own dialog."
+    sheetTitle: Sheet
+    sheetDetail: "A right-edge panel, opened and closed by state"
+    openPanel: Open panel
+    workspace: "Workspace: %{name}"
+    defaultWorkspace: Platform team
+    workspaceSettings: Workspace settings
+    close: Close
+    sheetNote: A sheet keeps the page behind it; the backdrop takes the press that closes it.
+    nameLabel: NAME
+    workspacePlaceholder: Workspace name
+    published: Published to the team
+    publishedDetail: Anyone with the link can read it
+    on: "on"
+    cancel: Cancel
+    save: Save
+    alertTitle: Alert dialog
+    alertDetail: "The platform's alert: the app awaits the chosen action"
+    systemAlert: system alert
+    deleteWorkspace: Delete workspace…
+    alertCode: "AlertDialog.show({ … })"
+    alertNote: "Resolves with the action id, or null when dismissed. The dialog is native, so it is not glass."
+  toast:
+    title: Toasts
+    detail: "Small glass messages over the page: the newest sits nearest the anchored edge."
+    demoTitle: Toast stack
+    demoDetail: "Show, dismiss one, or clear them all; rest the pointer on the stack to spread it"
+    gapChip: "runtime gap: toast() helper"
+    show: Show a toast
+    dismissAll: Dismiss all
+    count: "%{count} in the stack · up to 3"
+    snapshotTitle: Snapshot saved
+    snapshotDetail: App · just now
+    updateTitle: Update ready
+    updateDetail: Version 2.4 can install
+    verifiedTitle: Package verified
+    verifiedDetail: Signature matches the release key
+    storageTitle: Storage almost full
+    storageDetail: 14.2 of 15 GB used
+    syncTitle: Sync finished
+    syncDetail: 4 components updated
+    itemLabel: "%{title}. %{detail}"
+    dismiss: "Dismiss %{title}"
+  command:
+    title: Command palette
+    detail: "A search field filters the commands natively; the highlighted row is the shared clear-glass state."
+    demoTitle: Inline palette
+    demoDetail: "Type to filter by label or keyword; only the rows in view are made"
+    lastCommand: Last command
+    placeholder: Type a command or a component…
+    label: Commands
+    searchLabel: Search commands
+    noMatch: No command matches
+    admin: admin
+    move: move
+    run: run
+    clear: clear
+    shown: "%{count} shown"
+    queryChip: "query: %{query}"
+    countChip: "%{matches} of %{total}"
+    tip: "Try “set”, “dow” or “kit” in the field: the query matches labels and keywords. Up and Down walk the list, Return runs the row, Escape clears the query."
+    groupNavigate: Navigate
+    groupActions: Actions
+    groupAppearance: Appearance
+    groupHelp: Help
+    goStore: Go to Store
+    goDownloads: Go to Downloads
+    openSettings: Open Settings
+    installKit: Install Solid Glass kit
+    checkUpdates: Check for updates
+    rebuild: Rebuild the catalog
+    toggleAppearance: Toggle light and dark
+    shortcuts: Keyboard shortcuts
+    ran: "Ran %{command}"
+    cancelled: Escape on an empty query
+  alert:
+    none: no dialog opened yet
+    confirmed: "confirmed: workspace deleted"
+    dismissed: dismissed with no action
+    chose: "chose %{action}"
+    title: Delete this workspace?
+    description: The workspace and its local history are removed. This cannot be undone.
+    cancel: Cancel
+    delete: Delete
+  status:
+    nothing: nothing yet

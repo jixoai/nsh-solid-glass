@@ -1,0 +1,176 @@
+overlays:
+  title: 浮层
+  intro: "浮动表面是最厚的材质：菜单、悬停卡、弹出层和面板共用同一块弹出面板，从页面之上浮起。"
+  anchored:
+    title: 锚定表面
+    detail: "按下触发器可切换弹出层；Escape 或点击外部会关闭它。"
+    popoverTitle: 弹出层
+    popoverDetail: 锚定在按钮上的设置面板
+    notifications: 通知
+    notifyAbout: 通知我关于
+    sizeChip: 300 pt
+    scopeAll: 全部动态
+    scopeAllDetail: "提及、回复和已完成的运行"
+    scopeMentions: 仅提及
+    scopeMentionsDetail: 有人直接点名你时
+    scopeOff: 静音
+    scopeOffDetail: 打开应用前不接收任何通知
+    device: 仅应用于此设备
+    reset: 重置
+    done: 完成
+    chosen: "已选：%{scope}"
+    tooltipTitle: 工具提示
+    tooltipDetail: "悬停时显示的提示，以及一个由应用固定显示的提示"
+    top: 顶部
+    bottom: 底部
+    left: 左侧
+    right: 右侧
+    onTop: 位于顶部
+    onBottom: 位于底部
+    onLeft: 位于左侧
+    onRight: 位于右侧
+    pinnedHint: "已固定：应用保持它打开"
+    unpin: 取消固定
+    pin: 固定
+    tooltipNote: 工具提示从不接收指针；它下面的按钮仍然可用。
+  hover:
+    title: 悬停卡
+    detail: "将指针停在组件上以预览；卡片就是弹出面板，应用可以将其固定打开。"
+    demoTitle: 组件预览
+    demoDetail: "悬停一个名称，然后移入卡片：指针停在任一处时它都会保持；Escape 或点击外部会关闭它"
+    kitName: Solid Glass 组件库
+    kitDetail: "按钮、输入框和菜单，带五层收边：边圈、细线、外缘、接触阴影和暗部。"
+    commandName: 命令面板
+    commandDetail: "应用命令之上的搜索框，原生过滤，逐行绘制。"
+    dockName: 停靠区
+    dockDetail: "可停靠、分割和浮动的面板；每个窗格保留其所在表面的材质。"
+    tagStable: 稳定
+    tagKeyboard: 键盘
+    tagPreview: 预览
+    tagMacos: macOS
+    tagWeb: web
+    install: 安装
+    details: 详情
+    installing: "正在安装 %{name}…"
+    opened: "已打开 %{name}"
+    selected: "已选择 %{name}"
+    pinOpen: 固定打开
+    unpin: 取消固定
+    pinNote: "固定后“%{name}”会保持打开，无论指针在哪里；另外两个跟随指针。"
+  menus:
+    title: 菜单
+    detail: "条目是玻璃弹出层上的 MenuItem；子菜单逐级展开。右键点击一行可打开上下文菜单。"
+    menuTitle: 菜单与子菜单
+    menuDetail: "带快捷键、子菜单和一项危险操作的项目菜单"
+    lastChip: "最近：%{message}"
+    projectMenu: 项目菜单
+    newComponent: 新建组件
+    saveDraft: 保存草稿
+    openRecent: 打开最近
+    clearRecent: 清除最近
+    duplicate: 复制
+    deleteProject: 删除项目
+    recentRoadmap: Q3 路线图
+    recentNotes: Solid Glass 笔记
+    recentChecklist: 发布清单
+    hoverRecent: 悬停“打开最近”可向右展开。
+    contextTitle: 上下文菜单
+    contextDetail: 在一行上按次要按钮，会在指针位置打开
+    rightClick: 右键
+    open: 打开
+    removeStar: 取消星标
+    star: 星标
+    delete: 删除
+    openItem: "打开 %{name}"
+    unstarred: "已取消星标 %{name}"
+    starred: "已加星标 %{name}"
+    duplicated: "已复制 %{name}"
+    deleted: "已删除 %{name}"
+  sheets:
+    title: 面板与警告
+    detail: "面板是位于边缘的全高玻璃面板；警告是平台自己的对话框。"
+    sheetTitle: 面板
+    sheetDetail: "右边缘面板，由状态打开和关闭"
+    openPanel: 打开面板
+    workspace: "工作区：%{name}"
+    defaultWorkspace: 平台团队
+    workspaceSettings: 工作区设置
+    close: 关闭
+    sheetNote: 面板保留其后的页面；背景接收点击并关闭它。
+    nameLabel: 名称
+    workspacePlaceholder: 工作区名称
+    published: 已发布给团队
+    publishedDetail: 任何拥有链接的人都可以阅读
+    on: "开启"
+    cancel: 取消
+    save: 保存
+    alertTitle: 警告对话框
+    alertDetail: "平台警告：应用等待所选操作"
+    systemAlert: 系统警告
+    deleteWorkspace: 删除工作区…
+    alertCode: "AlertDialog.show({ … })"
+    alertNote: "以操作 id 解析，关闭时返回 null。对话框是原生的，因此不是玻璃。"
+  toast:
+    title: 通知
+    detail: "页面之上的小片玻璃消息：最新的一条最靠近锚定边缘。"
+    demoTitle: 通知堆栈
+    demoDetail: "显示、关闭一条或全部清除；将指针停在堆栈上可展开"
+    gapChip: "运行时缺口：toast() 助手"
+    show: 显示通知
+    dismissAll: 全部关闭
+    count: "堆栈中 %{count} 条 · 最多 3 条"
+    snapshotTitle: 快照已保存
+    snapshotDetail: 应用 · 刚刚
+    updateTitle: 更新已就绪
+    updateDetail: 版本 2.4 可以安装
+    verifiedTitle: 安装包已验证
+    verifiedDetail: 签名与发布密钥匹配
+    storageTitle: 存储空间将满
+    storageDetail: 已使用 14.2 / 15 GB
+    syncTitle: 同步完成
+    syncDetail: 已更新 4 个组件
+    itemLabel: "%{title}。%{detail}"
+    dismiss: "关闭 %{title}"
+  command:
+    title: 命令面板
+    detail: "搜索框原生过滤命令；高亮行就是共用的清玻璃选中态。"
+    demoTitle: 内联面板
+    demoDetail: "输入以按标签或关键词过滤；只创建视野内的行"
+    lastCommand: 最近的命令
+    placeholder: 输入命令或组件…
+    label: 命令
+    searchLabel: 搜索命令
+    noMatch: 没有匹配的命令
+    admin: 管理员
+    move: 移动
+    run: 运行
+    clear: 清除
+    shown: "显示 %{count} 条"
+    queryChip: "查询：%{query}"
+    countChip: "%{matches} / %{total}"
+    tip: "在输入框中试试“set”“dow”或“kit”：查询会匹配标签和关键词。上下键遍历列表，Return 运行当前行，Escape 清空查询。"
+    groupNavigate: 导航
+    groupActions: 操作
+    groupAppearance: 外观
+    groupHelp: 帮助
+    goStore: 前往应用中心
+    goDownloads: 前往下载
+    openSettings: 打开设置
+    installKit: 安装 Solid Glass 组件库
+    checkUpdates: 检查更新
+    rebuild: 重建目录
+    toggleAppearance: 切换浅色与深色
+    shortcuts: 键盘快捷键
+    ran: "已运行 %{command}"
+    cancelled: 在空查询上按了 Escape
+  alert:
+    none: 尚未打开对话框
+    confirmed: "已确认：工作区已删除"
+    dismissed: 未选择任何操作即关闭
+    chose: "选择了 %{action}"
+    title: 删除此工作区？
+    description: 工作区及其本地历史将被移除。此操作无法撤销。
+    cancel: 取消
+    delete: 删除
+  status:
+    nothing: 尚无操作

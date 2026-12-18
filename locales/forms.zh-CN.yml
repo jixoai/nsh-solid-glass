@@ -1,0 +1,205 @@
+forms:
+  title: 表单
+  intro: "一个真实的表单：每个值都是状态，每条规则都实时运行，下面每个控件都是原生控件穿上 Solid Glass。"
+  addSource:
+    title: 添加组件订阅源
+    detail: "必填字段带内联错误、掩码令牌、实时披露和连接测试。"
+    newSource: 新建订阅源
+    newSourceDetail: 注册一个可供应用安装的订阅源。
+    live: 实时
+    added: 已添加
+    current: 当前
+    name: 名称
+    required: 必填
+    nameError: 请为订阅源命名
+    namePlaceholder: Acme 设计系统
+    feed: 订阅源 URL
+    feedHint: 仅限 https://
+    feedRequired: 必须填写订阅源 URL
+    feedHttps: 订阅源 URL 必须以 https:// 开头
+    feedHost: 请在 https:// 后添加主机名
+    feedPlaceholder: "https://registry.acme.dev/index.json"
+    token: 令牌
+    tokenHint: "可选 · 保存在钥匙串中"
+    tokenPlaceholder: 粘贴一个只读令牌
+    hide: 隐藏
+    show: 显示
+    channel: 通道
+    channelHint: 此订阅源跟随的通道
+    channelStable: 稳定版
+    channelStableDetail: "已签名发布；多数团队跟随此通道"
+    channelBeta: 测试版
+    channelBetaDetail: "提前构建，先于稳定版验证"
+    channelNightly: 每日构建
+    channelNightlyDetail: "每晚从 main 构建，未签名"
+    sourceType: 来源类型
+    sourceTypeHint: 订阅源的获取方式
+    kindCatalog: 目录订阅源
+    kindCatalogDetail: 已签名的组件 JSON 索引
+    kindGit: Git 仓库
+    kindGitDetail: 每次发布时从源码构建
+    kindMirror: 静态镜像
+    kindMirrorDetail: "重新托管的压缩包，无索引"
+    selectChip: nsh/base Select
+    selectNote: 玻璃触发器，弹出层使用最厚的面板。
+    verify: 验证签名
+    verifyDetail: 拒绝清单签名不匹配的订阅源
+    pin: 固定此版本
+    pinDetail: 保持在当前发布，直到取消固定
+    connection: 连接
+    testingLabel: 正在通过 TLS 解析订阅源…
+    reachable: "可访问 · %{ms} ms 内响应"
+    needFeed: 请先添加 https:// 订阅源
+    notTested: 尚未测试
+    reachableChip: 可访问
+    testing: 测试中…
+    test: 测试
+    sourceAdded: 已添加订阅源
+    addSource: 添加订阅源
+    clear: 清空
+    addedStatus: 已添加到此应用
+    ready: 可以添加
+    fillRequired: 请填写必填字段
+    signatureVerified: 签名已验证
+    signatureUnchecked: 未检查签名
+    versionPinned: 版本已固定
+    followsChannel: 跟随通道
+    addAnother: 再添加一个
+    preview:
+      title: 实时预览
+      draft: 草稿
+      untitled: 未命名订阅源
+      urlPlaceholder: "https://…"
+      signed: 已签名
+      pinned: 已固定
+      tokenSet: 已设置令牌
+      liveChecks: 实时检查
+      ruleName: 名称已填写
+      ruleHttps: 以 https:// 开头
+      ruleHost: https:// 后有主机名
+      note: "在点击“添加订阅源”之前不会发送任何内容；预览只读取本地状态。"
+  anatomy:
+    title: 输入框解剖
+    detail: "四条线与一层填充：表面是平面板，质感收在边缘。"
+    demoTitle: 输入框由什么构成
+    demoDetail: "上面的每个输入框都在实时展示：聚焦点亮外线，出错时替换它。"
+    fill: 填充
+    light: 上缘亮线
+    focus: 聚焦线
+    error: 错误线
+    focusChip: 聚焦线
+    note: "填充是半透明的，光落在上缘；边框从不带有渐变。"
+  more:
+    title: 更多输入
+    detail: "表单集的其余部分，全部实时：一个真正的选择器、可搜索的多选、日期、时间、月份和品牌色。"
+    selectTitle: 选择器
+    selectDetail: "从列表中选择一个值：玻璃触发器，弹出层使用最厚的面板，选中行填充。"
+    releaseChannel: 发布通道
+    releaseChannelHint: 此应用跟随的通道
+    releaseChannelLabel: 发布通道
+    comboboxTitle: 组合框
+    comboboxDetail: "一次选择多个分类；输入会过滤列表，已选项保留为标签。"
+    comboboxLabel: 组件分类
+    searchCategories: 搜索分类
+    picked: 已选 %{count} 项
+    noMatch: 没有匹配的分类
+    categoriesFooter: "%{picked} / %{total} 个分类 · Return 切换，Cmd+Return 确认"
+    nonePicked: 尚未选择分类——输入或按箭头。
+    dateTitle: 日期与区间
+    dateDetail: "从玻璃日历中选择一天，或共享同一条区间的开始与结束。"
+    shipDate: 发货日期
+    weekdaysOnly: 仅工作日
+    shipDateLabel: 发货日期
+    noDate: 无日期
+    nothingScheduled: 尚未安排
+    planningWindow: 计划区间
+    range: 区间
+    planningWindowLabel: 计划区间
+    pickRange: 选择区间
+    rangeHint: 第一次按下开始，下一次结束
+    noRange: 无区间
+    weekendsNote: "周末不可选；区间会填充两端，并为中间的日子铺上色带。"
+    timeTitle: 时间输入
+    timeDetail: "逐段编辑时间；玻璃外框属于页面。"
+    startTime: 开始时间
+    timeNote: 数字键编辑小时；Tab 移到分钟；上下键步进。
+    calendarTitle: 日历
+    calendarDetail: "独立的一个月：今天使用低调填充，选中日使用墨色。"
+    noDay: 未选择日期
+    colorTitle: 品牌色
+    colorDetail: "色域、色相、透明度和一个颜色字段；色板就是主题的角色。"
+    areaLabel: 品牌色饱和度与亮度
+    swatchLabel: 已选品牌色
+    hue: 色相
+    alpha: 透明度
+    colorValueLabel: 品牌色值
+    colorPlaceholder: "#rrggbb、rgb()、hsl() 或 oklch()"
+    eyedropperLabel: 从屏幕拾取颜色
+    paletteBrand: 品牌
+    paletteLink: 链接
+    paletteSuccess: 成功
+    paletteDone: 完成
+    paletteInterrupted: 中断
+    paletteDestructive: 危险
+    themeBrand: 主题 · 品牌
+    colorNote: "从下方选择角色，或在这里调色；任何内容都不会离开此页面。"
+    custom: 自定义
+    themeRole: 主题角色
+    categoryCatalog: 目录
+    categoryCatalogDetail: 订阅源与已安装组件
+    categoryInstaller: 安装器
+    categoryInstallerDetail: 版本、通道与下载
+    categoryThemes: 主题
+    categoryThemesDetail: 颜色令牌与材质
+    categoryIcons: 图标
+    categoryIconsDetail: 单色 Lucide 图标集
+    categoryMedia: 媒体
+    categoryMediaDetail: 图像、画布与视频
+    categoryEditor: 编辑器
+    categoryEditorDetail: 代码、富文本与差异
+    categoryTables: 表格
+    categoryTablesDetail: 网格、排序与选择
+    categoryForms: 表单
+    categoryFormsDetail: 输入、日期与选择
+    avatarTitle: 头像
+    avatarDetail: "带在线状态点的成员，以及一个显示前几位、代表其余成员的分组。"
+    avatarLabel: "Avatar · AvatarGroup"
+    reviewersNine: 九位评审
+    reviewersMore: 另外六位评审
+    online: "%{online} / 4 在线 · 点击头像可更改状态"
+    initialsNote: "用姓名首字母代替图片；分组在树中保留三个，其余计数。"
+  month:
+    jan: 1月
+    feb: 2月
+    mar: 3月
+    apr: 4月
+    may: 5月
+    jun: 6月
+    jul: 7月
+    aug: 8月
+    sep: 9月
+    oct: 10月
+    nov: 11月
+    dec: 12月
+  weekday:
+    su: 日
+    mo: 一
+    tu: 二
+    we: 三
+    th: 四
+    fr: 五
+    sa: 六
+  date:
+    short: "%{year}年%{month}%{day}日"
+    shortDay: "%{month}%{day}日"
+  presence:
+    online: 在线
+    busy: 忙碌
+    away: 离开
+    offline: 离线
+  person:
+    adaRole: 设计系统
+    graceRole: 编译器
+    alanRole: 研究
+    katherineRole: 轨道计算
+    status: "%{name}，%{status}"
