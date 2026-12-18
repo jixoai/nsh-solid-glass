@@ -1,0 +1,205 @@
+forms:
+  title: Forms
+  intro: "A real form: every value is state, every rule runs live, and each control below is the native one wearing Solid Glass."
+  addSource:
+    title: Add a component source
+    detail: "Required fields with inline errors, a masked token, a live disclosure and a connection test."
+    newSource: New source
+    newSourceDetail: Register a feed the app can install from.
+    live: live
+    added: added
+    current: current
+    name: Name
+    required: Required
+    nameError: Give the source a name
+    namePlaceholder: Acme design system
+    feed: Feed URL
+    feedHint: https:// only
+    feedRequired: A feed URL is required
+    feedHttps: The feed URL must start with https://
+    feedHost: Add a host after https://
+    feedPlaceholder: "https://registry.acme.dev/index.json"
+    token: Token
+    tokenHint: "Optional · kept in the keychain"
+    tokenPlaceholder: Paste a read-only token
+    hide: Hide
+    show: Show
+    channel: Channel
+    channelHint: Which ring this source follows
+    channelStable: Stable
+    channelStableDetail: "Signed releases; what most fleets follow"
+    channelBeta: Beta
+    channelBetaDetail: "Early builds, checked before stable"
+    channelNightly: Nightly
+    channelNightlyDetail: "Built from main every night, unsigned"
+    sourceType: Source type
+    sourceTypeHint: How the feed is fetched
+    kindCatalog: Catalog feed
+    kindCatalogDetail: A signed JSON index of components
+    kindGit: Git repository
+    kindGitDetail: Built from source at each release
+    kindMirror: Static mirror
+    kindMirrorDetail: "Re-hosted tarballs, no index"
+    selectChip: nsh/base Select
+    selectNote: A glass trigger and the thickest pane for its popup.
+    verify: Verify signature
+    verifyDetail: Reject a feed whose manifest signature does not match
+    pin: Pin this version
+    pinDetail: Hold at the current release until it is unpinned
+    connection: Connection
+    testingLabel: Resolving the feed over TLS…
+    reachable: "Reachable · responded in %{ms} ms"
+    needFeed: Add an https:// feed first
+    notTested: Not tested yet
+    reachableChip: reachable
+    testing: Testing…
+    test: Test
+    sourceAdded: Source added
+    addSource: Add source
+    clear: Clear
+    addedStatus: Added to this app
+    ready: Ready to add
+    fillRequired: Fill the required fields
+    signatureVerified: signature verified
+    signatureUnchecked: signature not checked
+    versionPinned: version pinned
+    followsChannel: follows channel
+    addAnother: Add another
+    preview:
+      title: Live preview
+      draft: draft
+      untitled: Untitled source
+      urlPlaceholder: "https://…"
+      signed: signed
+      pinned: pinned
+      tokenSet: token set
+      liveChecks: Live checks
+      ruleName: Name is filled in
+      ruleHttps: Starts with https://
+      ruleHost: Has a host after https://
+      note: "Nothing is sent until “Add source”; the preview reads only local state."
+  anatomy:
+    title: Field anatomy
+    detail: "Four lines and a fill: the face is a flat pane, the finish sits at the edge."
+    demoTitle: What makes a field
+    demoDetail: "Seen live on every input above: focus lights the outer line, an error replaces it."
+    fill: Field fill
+    light: Light top edge
+    focus: Focus line
+    error: Error line
+    focusChip: focus line
+    note: "The fill is translucent and the light lies on the top edge; the border never carries a gradient."
+  more:
+    title: More inputs
+    detail: "The rest of the form set, each live: a real Select, a searchable multi-select, dates, a time, a month and a brand colour."
+    selectTitle: Select
+    selectDetail: "One value from a list: a glass trigger, the thickest pane for its popup, the chosen row filled."
+    releaseChannel: Release channel
+    releaseChannelHint: Which ring this app follows
+    releaseChannelLabel: Release channel
+    comboboxTitle: Combobox
+    comboboxDetail: "Several categories at once; typing filters the list and the chosen ones stay as chips."
+    comboboxLabel: Component categories
+    searchCategories: Search categories
+    picked: "%{count} picked"
+    noMatch: No category matches
+    categoriesFooter: "%{picked} of %{total} categories · Return toggles, Cmd+Return confirms"
+    nonePicked: No categories picked — type or press the arrow.
+    dateTitle: Date and range
+    dateDetail: "A day from the glass calendar, or a start and an end that share one band."
+    shipDate: Ship date
+    weekdaysOnly: Weekdays only
+    shipDateLabel: Ship date
+    noDate: No date
+    nothingScheduled: Nothing scheduled
+    planningWindow: Planning window
+    range: Range
+    planningWindowLabel: Planning window
+    pickRange: Pick a range
+    rangeHint: "A press starts it, the next ends it"
+    noRange: no range
+    weekendsNote: "Weekends are refused; a range fills its ends and bands the days between."
+    timeTitle: Time field
+    timeDetail: "A time edited a segment at a time; the glass frame is the page's."
+    startTime: Start time
+    timeNote: "Digits edit the hour; Tab moves to the minutes; Up and Down step."
+    calendarTitle: Calendar
+    calendarDetail: "A month on its own: today wears the quiet fill, the chosen day the ink."
+    noDay: No day chosen
+    colorTitle: Brand colour
+    colorDetail: "Area, hue, alpha and a field over one colour; the palette is the theme's roles."
+    areaLabel: Brand saturation and brightness
+    swatchLabel: Chosen brand colour
+    hue: Hue
+    alpha: Alpha
+    colorValueLabel: Brand colour value
+    colorPlaceholder: "#rrggbb, rgb(), hsl() or oklch()"
+    eyedropperLabel: Pick a colour from the screen
+    paletteBrand: Brand
+    paletteLink: Link
+    paletteSuccess: Success
+    paletteDone: Done
+    paletteInterrupted: Interrupted
+    paletteDestructive: Destructive
+    themeBrand: theme · brand
+    colorNote: "Pick a role below, or mix one here; nothing leaves the page."
+    custom: custom
+    themeRole: theme role
+    categoryCatalog: Catalog
+    categoryCatalogDetail: Feeds and installed components
+    categoryInstaller: Installer
+    categoryInstallerDetail: Versions, channels and downloads
+    categoryThemes: Themes
+    categoryThemesDetail: Colour tokens and materials
+    categoryIcons: Icons
+    categoryIconsDetail: The Lucide set, single colour
+    categoryMedia: Media
+    categoryMediaDetail: Images, canvas and video
+    categoryEditor: Editor
+    categoryEditorDetail: Code, rich text and diffs
+    categoryTables: Tables
+    categoryTablesDetail: Grids, sorting and selection
+    categoryForms: Forms
+    categoryFormsDetail: Inputs, dates and choices
+    avatarTitle: Avatar
+    avatarDetail: "People with presence dots, and a group that shows the first few and stands for the rest."
+    avatarLabel: "Avatar · AvatarGroup"
+    reviewersNine: Nine reviewers
+    reviewersMore: Six more reviewers
+    online: "%{online} of 4 online · press a face to change its status"
+    initialsNote: "Initials stand in for pictures; the group keeps three in the tree and counts the rest."
+  month:
+    jan: Jan
+    feb: Feb
+    mar: Mar
+    apr: Apr
+    may: May
+    jun: Jun
+    jul: Jul
+    aug: Aug
+    sep: Sep
+    oct: Oct
+    nov: Nov
+    dec: Dec
+  weekday:
+    su: Su
+    mo: Mo
+    tu: Tu
+    we: We
+    th: Th
+    fr: Fr
+    sa: Sa
+  date:
+    short: "%{month} %{day}, %{year}"
+    shortDay: "%{month} %{day}"
+  presence:
+    online: online
+    busy: busy
+    away: away
+    offline: offline
+  person:
+    adaRole: Design systems
+    graceRole: Compilers
+    alanRole: Research
+    katherineRole: Trajectories
+    status: "%{name}, %{status}"
