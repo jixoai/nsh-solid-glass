@@ -1,4 +1,5 @@
 import { cleanup, Scroll, type ScrollRef, signal, Text, token, View, type JSX } from "nsh";
+import { t, type TranslationKey } from "nsh/i18n";
 import {
   Button,
   Carousel,
@@ -15,7 +16,6 @@ import {
   type DataTableSelection,
   type DataTableSort,
   Pagination,
-  Progress,
   redo,
   RichEditor,
   type RichCommand,
@@ -33,37 +33,51 @@ import {
   type TreeItem,
   undo,
 } from "nsh/base";
+import { GlassField, GlassProgress } from "../sg/controls";
 import { Icon, type IconName } from "../sg/Icon";
-import { Btn, Chip, Demo, Dot, Field, Pane, Section } from "../sg/ui";
+import { Btn, Chip, Demo, Dot, Pane, Section } from "../sg/ui";
 import { control, corners, hovered, ink, selected, well } from "../sg/materials";
+import { concentric, MOTION, motion } from "../sg/motion";
 
 // The releases the manifest lists: one row per component, as the app reads
 // them from the catalog.
+type Channel = "stable" | "beta" | "nightly";
+type ReleaseStatus = "signed" | "review" | "building" | "failed";
+
 type Release = {
   id: string;
-  name: string;
+  nameKey: TranslationKey;
   icon: IconName;
-  channel: "stable" | "beta" | "nightly";
+  channel: Channel;
   version: string;
   size: string;
-  status: "Signed" | "Review" | "Building" | "Failed";
+  status: ReleaseStatus;
+};
+
+const channelKey: Record<Channel, TranslationKey> = {
+  stable: "collections.channels.stable",
+  beta: "collections.channels.beta",
+  nightly: "collections.channels.nightly",
+};
+
+const statusKey: Record<ReleaseStatus, TranslationKey> = {
+  signed: "collections.status.signed",
+  review: "collections.status.review",
+  building: "collections.status.building",
+  failed: "collections.status.failed",
 };
 
 const releases: Release[] = [
-  { id: "core-runtime", name: "Core Runtime", icon: "database", channel: "stable", version: "1.8.2", size: "84.6 MB", status: "Signed" },
-  { id: "installer", name: "Installer", icon: "download", channel: "stable", version: "1.4.0", size: "112.3 MB", status: "Signed" },
-  { id: "catalog-index", name: "Catalog Index", icon: "list-filter", channel: "beta", version: "0.9.6", size: "12.8 MB", status: "Review" },
-  { id: "web-bridge", name: "Web Bridge", icon: "globe", channel: "nightly", version: "0.3.0-rc.2", size: "6.1 MB", status: "Building" },
-  { id: "codec-pack", name: "Media Codec Pack", icon: "image", channel: "beta", version: "2.1.4", size: "240.9 MB", status: "Failed" },
+  { id: "core-runtime", nameKey: "collections.names.coreRuntime", icon: "database", channel: "stable", version: "1.8.2", size: "84.6 MB", status: "signed" },
+  { id: "installer", nameKey: "collections.names.installer", icon: "download", channel: "stable", version: "1.4.0", size: "112.3 MB", status: "signed" },
+  { id: "catalog-index", nameKey: "collections.names.catalogIndex", icon: "list-filter", channel: "beta", version: "0.9.6", size: "12.8 MB", status: "review" },
+  { id: "web-bridge", nameKey: "collections.names.webBridge", icon: "globe", channel: "nightly", version: "0.3.0-rc.2", size: "6.1 MB", status: "building" },
+  { id: "codec-pack", nameKey: "collections.names.codecPack", icon: "image", channel: "beta", version: "2.1.4", size: "240.9 MB", status: "failed" },
 ];
 
-const channelTone = (channel: string): "default" | "secondary" | "outline" =>
-  channel === "stable" ? "secondary" : channel === "beta" ? "outline" : "default";
+const channelTone = (channel: Channel): "default" | "secondary" | "outline" => (channel === "stable" ? "secondary" : channel === "beta" ? "outline" : "default");
 
-const dotTone = (status: string): "ok" | "warn" | "busy" | "bad" =>
-  status === "Signed" ? "ok" : status === "Review" ? "warn" : status === "Building" ? "busy" : "bad";
-
-const statusText = { Signed: "signed", Review: "in review", Building: "building", Failed: "failed" } as const;
+const dotTone = (status: ReleaseStatus): "ok" | "warn" | "busy" | "bad" => (status === "signed" ? "ok" : status === "review" ? "warn" : status === "building" ? "busy" : "bad");
 
 /** A manifest cell: fixed column or flexible, numbers right-aligned in mono. */
 function Cell(props: { head?: boolean; width?: number; flex?: number; end?: boolean; children?: JSX.Element }) {
@@ -81,56 +95,71 @@ function HeadLabel(props: { label: string; end?: boolean }) {
 
 // The data table's rows. `downloads` stays numeric so the column sorts by
 // count; `renderCell` prints it with separators.
-type ReleaseRow = {
-  name: string;
-  version: string;
-  channel: string;
-  size: string;
-  downloads: number;
-  status: string;
-};
+type ReleaseRow = Release & { downloads: number };
 
 const tableRows: ReleaseRow[] = [
-  { name: "Core Runtime", version: "1.8.2", channel: "stable", size: "84.6 MB", downloads: 12840, status: "Signed" },
-  { name: "Installer", version: "1.4.0", channel: "stable", size: "112.3 MB", downloads: 8321, status: "Signed" },
-  { name: "Catalog Index", version: "0.9.6", channel: "beta", size: "12.8 MB", downloads: 2604, status: "Review" },
-  { name: "Web Bridge", version: "0.3.0-rc.2", channel: "nightly", size: "6.1 MB", downloads: 742, status: "Building" },
-  { name: "Media Codec Pack", version: "2.1.4", channel: "beta", size: "240.9 MB", downloads: 1895, status: "Failed" },
+  { id: "core-runtime", nameKey: "collections.names.coreRuntime", icon: "database", channel: "stable", version: "1.8.2", size: "84.6 MB", downloads: 12840, status: "signed" },
+  { id: "installer", nameKey: "collections.names.installer", icon: "download", channel: "stable", version: "1.4.0", size: "112.3 MB", downloads: 8321, status: "signed" },
+  { id: "catalog-index", nameKey: "collections.names.catalogIndex", icon: "list-filter", channel: "beta", version: "0.9.6", size: "12.8 MB", downloads: 2604, status: "review" },
+  { id: "web-bridge", nameKey: "collections.names.webBridge", icon: "globe", channel: "nightly", version: "0.3.0-rc.2", size: "6.1 MB", downloads: 742, status: "building" },
+  { id: "codec-pack", nameKey: "collections.names.codecPack", icon: "image", channel: "beta", version: "2.1.4", size: "240.9 MB", downloads: 1895, status: "failed" },
 ];
 
-const tableColumns: DataTableColumn[] = [
-  { key: "name", title: "Component", width: 210, sortable: true },
-  { key: "version", title: "Version", width: 120 },
-  { key: "channel", title: "Channel", width: 110 },
-  { key: "size", title: "Size", width: 100, align: "end" },
-  { key: "downloads", title: "Downloads", width: 120, align: "end", sortable: true },
-  { key: "status", title: "Status", width: 120 },
+const columnKey: Record<string, TranslationKey> = {
+  name: "collections.dataTable.columns.component",
+  version: "collections.dataTable.columns.version",
+  channel: "collections.dataTable.columns.channel",
+  size: "collections.dataTable.columns.size",
+  downloads: "collections.dataTable.columns.downloads",
+  status: "collections.dataTable.columns.status",
+};
+
+const tableColumns = (): DataTableColumn[] => [
+  { key: "name", title: t(columnKey.name), width: 210, sortable: true },
+  { key: "version", title: t(columnKey.version), width: 120 },
+  { key: "channel", title: t(columnKey.channel), width: 110 },
+  { key: "size", title: t(columnKey.size), width: 100, align: "end" },
+  { key: "downloads", title: t(columnKey.downloads), width: 120, align: "end", sortable: true },
+  { key: "status", title: t(columnKey.status), width: 120 },
 ];
 
 // The install queue: four components in different phases.
 type QueueStatus = "running" | "queued" | "done" | "failed";
-type QueueItem = { id: string; name: string; version: string; channel: string; icon: IconName; progress: number; status: QueueStatus };
+type QueueItem = { id: string; nameKey: TranslationKey; version: string; channel: Channel; icon: IconName; progress: number; status: QueueStatus };
 
 const initialQueue: QueueItem[] = [
-  { id: "core-runtime", name: "Core Runtime", version: "1.8.2", channel: "stable", icon: "database", progress: 46, status: "running" },
-  { id: "catalog-index", name: "Catalog Index", version: "0.9.6", channel: "beta", icon: "list-filter", progress: 0, status: "queued" },
-  { id: "installer", name: "Installer", version: "1.4.0", channel: "stable", icon: "download", progress: 0, status: "queued" },
-  { id: "codec-pack", name: "Media Codec Pack", version: "2.1.4", channel: "beta", icon: "image", progress: 88, status: "failed" },
+  { id: "core-runtime", nameKey: "collections.names.coreRuntime", version: "1.8.2", channel: "stable", icon: "database", progress: 46, status: "running" },
+  { id: "catalog-index", nameKey: "collections.names.catalogIndex", version: "0.9.6", channel: "beta", icon: "list-filter", progress: 0, status: "queued" },
+  { id: "installer", nameKey: "collections.names.installer", version: "1.4.0", channel: "stable", icon: "download", progress: 0, status: "queued" },
+  { id: "codec-pack", nameKey: "collections.names.codecPack", version: "2.1.4", channel: "beta", icon: "image", progress: 88, status: "failed" },
 ];
 
-const queueLabel: Record<QueueStatus, string> = { running: "Downloading", queued: "Queued", done: "Verified", failed: "Failed" };
+const queueLabelKey: Record<QueueStatus, TranslationKey> = {
+  running: "collections.queue.label.running",
+  queued: "collections.queue.label.queued",
+  done: "collections.queue.label.done",
+  failed: "collections.queue.label.failed",
+};
+
+const queueDescKey: Record<QueueStatus, TranslationKey> = {
+  running: "collections.queue.desc.running",
+  queued: "collections.queue.desc.queued",
+  done: "collections.queue.desc.done",
+  failed: "collections.queue.desc.failed",
+};
+
 const queueDot = (status: QueueStatus): "ok" | "busy" | "bad" | "muted" =>
   status === "done" ? "ok" : status === "running" ? "busy" : status === "failed" ? "bad" : "muted";
 
 // ---- More collections: carousel, pager, tree, scroll treatment, rich text. ----
 
-type CarouselCard = { icon: IconName; title: string; body: string; tag: string };
+type CarouselCard = { icon: IconName; titleKey: TranslationKey; bodyKey: TranslationKey; tagKey: TranslationKey };
 
 const carouselCards: CarouselCard[] = [
-  { icon: "list-filter", title: "Catalog index", body: "Every channel, version and signature in one signed index.", tag: "beta" },
-  { icon: "check", title: "Signed installers", body: "macOS and Windows packages carry the release key.", tag: "stable" },
-  { icon: "globe", title: "Mirror health", body: "Four mirrors report within a minute of a promotion.", tag: "live" },
-  { icon: "layers", title: "Channel notes", body: "Promotion notes travel with the component, not the build.", tag: "draft" },
+  { icon: "list-filter", titleKey: "collections.more.carousel.cards.catalog.title", bodyKey: "collections.more.carousel.cards.catalog.body", tagKey: "collections.more.carousel.cards.catalog.tag" },
+  { icon: "check", titleKey: "collections.more.carousel.cards.installers.title", bodyKey: "collections.more.carousel.cards.installers.body", tagKey: "collections.more.carousel.cards.installers.tag" },
+  { icon: "globe", titleKey: "collections.more.carousel.cards.mirrors.title", bodyKey: "collections.more.carousel.cards.mirrors.body", tagKey: "collections.more.carousel.cards.mirrors.tag" },
+  { icon: "layers", titleKey: "collections.more.carousel.cards.notes.title", bodyKey: "collections.more.carousel.cards.notes.body", tagKey: "collections.more.carousel.cards.notes.tag" },
 ];
 
 // The archive behind the pager: twelve pages of twenty-five records.
@@ -184,16 +213,18 @@ const projectSizes: Record<string, string> = {
   "README.md": "3.0 KB",
 };
 
-function findTreeLabel(items: TreeItem[], id: string | null): string {
-  if (!id) return "none";
+// File and folder names are code identifiers: they stay as they are in both
+// languages. A missing selection reads as the translated "none".
+function findTreeLabel(items: TreeItem[], id: string | null): string | null {
+  if (!id) return null;
   for (const item of items) {
     if (item.id === id) return item.label;
     if (item.children) {
       const hit = findTreeLabel(item.children, id);
-      if (hit !== "none") return hit;
+      if (hit) return hit;
     }
   }
-  return "none";
+  return null;
 }
 
 // The scroll pane's content: a release folder longer than its window.
@@ -229,27 +260,26 @@ function ToolButton(props: { icon: IconName; label: string; active?: boolean; di
       onPress={props.onPress}
       class="active:opacity-70 disabled:opacity-40"
       hoverStyle={hovered()}
-      style={[props.active ? selected() : {}, { width: 27, height: 27, ...corners(8), alignItems: "center", justifyContent: "center" }]}
+      style={[
+        props.active ? selected() : {},
+        {
+          width: 27,
+          height: 27,
+          ...corners(8),
+          alignItems: "center",
+          justifyContent: "center",
+          ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow, opacity"),
+        },
+      ]}
     >
       <Icon name={props.icon} size={13} tint={token("foreground")} />
     </Button>
   );
 }
 
-const RICH_DOC = `# Collection notes
-
-The manifest is **signed** and mirrored within a minute of a promotion.
-
-- Verify the signature after each promotion
-- Keep the [channel notes](https://example.test/docs) beside the manifest
-- Retire a mirror only after two healthy syncs
-
-> Draft notes stay here until the release is promoted.
-`;
-
 /** A small rich document: Tiptap-style blocks, run by the editor's own commands. */
 function RichSpecimen() {
-  const editor = createRichEditor({ extensions: [StarterKit], content: RICH_DOC, format: "markdown" });
+  const editor = createRichEditor({ extensions: [StarterKit], content: t("collections.more.notes.doc"), format: "markdown" });
   const initialText = editor.getText();
   const revision = signal(editor.revision);
   editor.on("revision", ({ revision: next }) => revision.set(next));
@@ -297,21 +327,21 @@ function RichSpecimen() {
             borderBottomColor: token("border"),
           }}
         >
-          <ToolButton icon="undo-2" label="Undo" disabled={!can(undo())} onPress={() => run(undo())} />
-          <ToolButton icon="redo-2" label="Redo" disabled={!can(redo())} onPress={() => run(redo())} />
+          <ToolButton icon="undo-2" label={t("collections.more.notes.toolbar.undo")} disabled={!can(undo())} onPress={() => run(undo())} />
+          <ToolButton icon="redo-2" label={t("collections.more.notes.toolbar.redo")} disabled={!can(redo())} onPress={() => run(redo())} />
           <View style={{ width: 1, height: 16, marginHorizontal: 3, backgroundColor: token("border") }} />
-          <ToolButton icon="heading-2" label="Heading" active={on("heading", { level: 2 })} disabled={!can(heading)} onPress={() => run(heading)} />
-          <ToolButton icon="pilcrow" label="Paragraph" active={on("paragraph")} disabled={!can(paragraph)} onPress={() => run(paragraph)} />
-          <ToolButton icon="bold" label="Bold" active={on("bold")} disabled={!can(bold)} onPress={() => run(bold)} />
-          <ToolButton icon="italic" label="Italic" active={on("italic")} disabled={!can(italic)} onPress={() => run(italic)} />
-          <ToolButton icon="list" label="Bulleted list" active={on("bulletList")} disabled={!can(bullet)} onPress={() => run(bullet)} />
+          <ToolButton icon="heading-2" label={t("collections.more.notes.toolbar.heading")} active={on("heading", { level: 2 })} disabled={!can(heading)} onPress={() => run(heading)} />
+          <ToolButton icon="pilcrow" label={t("collections.more.notes.toolbar.paragraph")} active={on("paragraph")} disabled={!can(paragraph)} onPress={() => run(paragraph)} />
+          <ToolButton icon="bold" label={t("collections.more.notes.toolbar.bold")} active={on("bold")} disabled={!can(bold)} onPress={() => run(bold)} />
+          <ToolButton icon="italic" label={t("collections.more.notes.toolbar.italic")} active={on("italic")} disabled={!can(italic)} onPress={() => run(italic)} />
+          <ToolButton icon="list" label={t("collections.more.notes.toolbar.bullets")} active={on("bulletList")} disabled={!can(bullet)} onPress={() => run(bullet)} />
           <View style={{ flex: 1 }} />
-          <Text style={{ fontSize: 10.5, fontFamily: "monospace", color: token("muted-foreground") }}>{words()} words</Text>
+          <Text style={{ fontSize: 10.5, fontFamily: "monospace", color: token("muted-foreground") }}>{t("collections.more.notes.words", { count: words() })}</Text>
         </View>
         <RichEditor
           editor={editor}
-          accessibilityLabel="Collection notes"
-          placeholder="Write something…"
+          accessibilityLabel={t("collections.more.notes.accessibility")}
+          placeholder={t("collections.more.notes.placeholder")}
           style={{ height: 214 }}
           styles={{
             root: { color: token("foreground") },
@@ -340,11 +370,11 @@ function RichSpecimen() {
         />
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <Chip label={dirty() ? "edited" : "clean"} tone={dirty() ? "default" : "secondary"} />
+        <Chip label={dirty() ? t("collections.more.notes.edited") : t("collections.more.notes.clean")} tone={dirty() ? "default" : "secondary"} />
         <Text style={{ flex: 1, fontSize: 11.5, color: token("muted-foreground") }}>
-          {dirty() ? "Unsaved edits · undo keeps every step" : "Markdown round-trips through the editor"}
+          {dirty() ? t("collections.more.notes.editedNote") : t("collections.more.notes.cleanNote")}
         </Text>
-        <Btn kind="ghost" size="sm" icon="rotate-ccw" label="Reset" onPress={() => editor.setContent(RICH_DOC, "markdown")} />
+        <Btn kind="ghost" size="sm" icon="rotate-ccw" label={t("collections.more.notes.reset")} onPress={() => editor.setContent(t("collections.more.notes.doc"), "markdown")} />
       </View>
     </View>
   );
@@ -356,7 +386,7 @@ export function CollectionsPage() {
   const selection = signal<DataTableSelection | null>(null);
 
   const sortedRows = () => {
-    const rows = tableRows.slice();
+    const rows = tableRows.map((row) => ({ ...row, name: t(row.nameKey) }));
     const by = sort();
     if (!by) return rows;
     const dir = by.direction === "descending" ? -1 : 1;
@@ -421,36 +451,34 @@ export function CollectionsPage() {
   return (
     <View style={{ gap: 26 }}>
       <View style={{ gap: 6 }}>
-        <Text style={{ fontSize: 28, fontWeight: "750", letterSpacing: -0.5, color: token("foreground") }}>Collections</Text>
-        <Text style={{ fontSize: 13.5, lineHeight: 21, color: token("muted-foreground") }}>
-          Tables that read as one surface with the page: a muted header, hairlines between rows, numbers aligned in mono. The DataTable sorts and selects; the queue below is live.
-        </Text>
+        <Text style={{ fontSize: 28, fontWeight: "750", letterSpacing: -0.5, color: token("foreground") }}>{t("collections.title")}</Text>
+        <Text style={{ fontSize: 13.5, lineHeight: 21, color: token("muted-foreground") }}>{t("collections.intro")}</Text>
       </View>
 
-      <Section title="Table" detail="A release manifest: five components, their channel, version, size and signing status.">
+      <Section title={t("collections.table.sectionTitle")} detail={t("collections.table.sectionDetail")}>
         <Demo
-          title="Release manifest"
-          detail="Hover any row. The header is a muted band; rows are held apart by a single hairline."
-          right={<Chip label="Table" tone="outline" />}
+          title={t("collections.table.title")}
+          detail={t("collections.table.detail")}
+          right={<Chip label={t("collections.table.chip")} tone="outline" />}
         >
           <View style={{ ...corners(10), overflow: "hidden", boxShadow: `inset 0 0 0 1px ${token("border")}` }}>
-            <Table accessibilityLabel="Release manifest">
+            <Table accessibilityLabel={t("collections.table.accessibility")}>
               <TableHeader>
                 <TableRow style={{ backgroundColor: token("muted"), borderBottomWidth: 1, borderBottomColor: token("border") }}>
                   <Cell head flex={1}>
-                    <HeadLabel label="Component" />
+                    <HeadLabel label={t("collections.table.head.component")} />
                   </Cell>
                   <Cell head width={124}>
-                    <HeadLabel label="Channel" />
+                    <HeadLabel label={t("collections.table.head.channel")} />
                   </Cell>
                   <Cell head width={122}>
-                    <HeadLabel label="Version" />
+                    <HeadLabel label={t("collections.table.head.version")} />
                   </Cell>
                   <Cell head width={104} end>
-                    <HeadLabel label="Size" end />
+                    <HeadLabel label={t("collections.table.head.size")} end />
                   </Cell>
                   <Cell head width={132}>
-                    <HeadLabel label="Status" />
+                    <HeadLabel label={t("collections.table.head.status")} />
                   </Cell>
                 </TableRow>
               </TableHeader>
@@ -459,7 +487,11 @@ export function CollectionsPage() {
                   {(release, i) => (
                     <TableRow
                       hoverStyle={hovered()}
-                      style={{ borderTopWidth: i() === 0 ? 0 : 1, borderTopColor: token("border") }}
+                      style={{
+                        borderTopWidth: i() === 0 ? 0 : 1,
+                        borderTopColor: token("border"),
+                        ...motion(MOTION.base, MOTION.ease, "backgroundColor, opacity"),
+                      }}
                     >
                       <Cell flex={1}>
                         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
@@ -467,14 +499,14 @@ export function CollectionsPage() {
                             <Icon name={release().icon} size={13} tint={token("foreground")} />
                           </View>
                           <View style={{ gap: 1 }}>
-                            <Text style={{ fontSize: 13, fontWeight: "550", color: token("foreground") }}>{release().name}</Text>
+                            <Text style={{ fontSize: 13, fontWeight: "550", color: token("foreground") }}>{t(release().nameKey)}</Text>
                             <Text style={{ fontSize: 10.5, fontFamily: "monospace", color: token("muted-foreground") }}>{release().id}</Text>
                           </View>
                         </View>
                       </Cell>
                       <Cell width={124}>
                         <View style={{ flexDirection: "row" }}>
-                          <Chip label={release().channel} tone={channelTone(release().channel)} />
+                          <Chip label={t(channelKey[release().channel])} tone={channelTone(release().channel)} />
                         </View>
                       </Cell>
                       <Cell width={122}>
@@ -486,7 +518,7 @@ export function CollectionsPage() {
                       <Cell width={132}>
                         <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
                           <Dot tone={dotTone(release().status)} />
-                          <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{statusText[release().status]}</Text>
+                          <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{t(statusKey[release().status])}</Text>
                         </View>
                       </Cell>
                     </TableRow>
@@ -496,23 +528,23 @@ export function CollectionsPage() {
               <TableFooter>
                 <TableRow style={{ borderTopWidth: 1, borderTopColor: token("border"), backgroundColor: token("muted") }}>
                   <Cell flex={1}>
-                    <Text style={{ fontSize: 11.5, fontWeight: "600", color: token("foreground") }}>5 components · 3 channels</Text>
+                    <Text style={{ fontSize: 11.5, fontWeight: "600", color: token("foreground") }}>{t("collections.table.footerComponents")}</Text>
                   </Cell>
                   <Cell width={124}>
-                    <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>stable, beta, nightly</Text>
+                    <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("collections.table.footerChannels")}</Text>
                   </Cell>
                   <Cell width={122} />
                   <Cell width={104} end>
                     <Text style={{ fontSize: 11.5, fontFamily: "monospace", color: token("foreground"), textAlign: "right" }}>456.7 MB</Text>
                   </Cell>
                   <Cell width={132}>
-                    <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>2 of 5 signed</Text>
+                    <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("collections.table.footerSigned")}</Text>
                   </Cell>
                 </TableRow>
               </TableFooter>
               <TableCaption>
                 <View style={{ paddingHorizontal: 12, paddingVertical: 9, borderTopWidth: 1, borderTopColor: token("border") }}>
-                  <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>Manifest read from catalog.example.test · verified with the release key.</Text>
+                  <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("collections.table.caption")}</Text>
                 </View>
               </TableCaption>
             </Table>
@@ -520,26 +552,31 @@ export function CollectionsPage() {
         </Demo>
       </Section>
 
-      <Section title="Data table" detail="Sortable columns, row selection and a version column — small data, real behavior.">
+      <Section title={t("collections.dataTable.sectionTitle")} detail={t("collections.dataTable.sectionDetail")}>
         <Demo
-          title="Component versions"
-          detail="Click a header to sort by name or downloads; click a row to select it."
-          right={<Chip label="DataTable" tone="outline" />}
+          title={t("collections.dataTable.title")}
+          detail={t("collections.dataTable.detail")}
+          right={<Chip label={t("collections.dataTable.chip")} tone="outline" />}
         >
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <Text style={{ flex: 1, fontSize: 11.5, color: token("muted-foreground") }}>
-              {sort() ? `sorted by ${sort()?.key} · ${sort()?.direction}` : "unsorted"}
+              {sort()
+                ? t("collections.dataTable.sortedBy", {
+                    column: sort()?.key ?? "",
+                    direction: sort()?.direction === "descending" ? t("collections.dataTable.descending") : t("collections.dataTable.ascending"),
+                  })
+                : t("collections.dataTable.unsorted")}
             </Text>
             <If when={selectedName() != null}>
-              <Chip label={`selected: ${selectedName()}`} tone="default" />
-              <Btn kind="ghost" size="sm" label="Clear" onPress={() => selection.set(null)} />
+              <Chip label={t("collections.dataTable.selected", { name: selectedName() ?? "" })} tone="default" />
+              <Btn kind="ghost" size="sm" label={t("collections.dataTable.clear")} onPress={() => selection.set(null)} />
             </If>
-            <Btn kind="secondary" size="sm" label="Clear sort" onPress={() => sort.set(null)} />
+            <Btn kind="secondary" size="sm" label={t("collections.dataTable.clearSort")} onPress={() => sort.set(null)} />
           </View>
           <View style={{ ...corners(10), overflow: "hidden", boxShadow: `inset 0 0 0 1px ${token("border")}` }}>
             <DataTable
-              accessibilityLabel="Component release data table"
-              columns={tableColumns}
+              accessibilityLabel={t("collections.dataTable.accessibility")}
+              columns={tableColumns()}
               data={sortedRows()}
               sort={sort()}
               onSortChange={({ sort: next }) => {
@@ -555,35 +592,34 @@ export function CollectionsPage() {
               styles={{
                 root: { backgroundColor: "transparent" },
                 header: { backgroundColor: token("muted"), borderBottomWidth: 1, borderBottomColor: token("border") },
-                headerCell: { paddingHorizontal: 12 },
-                row: { borderBottomWidth: 1, borderBottomColor: token("border") },
+                headerCell: { paddingHorizontal: 12, ...motion(MOTION.base, MOTION.ease, "backgroundColor") },
+                row: { borderBottomWidth: 1, borderBottomColor: token("border"), ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow, opacity") },
                 rowHover: hovered(),
                 rowSelected: selected(),
                 cell: { paddingHorizontal: 12 },
-                sortIndicator: { opacity: 0.6 },
+                sortIndicator: { opacity: 0.6, ...motion(MOTION.base, MOTION.ease, "opacity") },
               }}
               renderCell={(cell) => {
-                const align = tableColumns[cell.column].align === "end" ? "right" : "left";
+                const row = sortedRows()[cell.row];
+                const align = tableColumns()[cell.column].align === "end" ? "right" : "left";
                 if (cell.key === "channel") {
                   return (
                     <View style={{ flexDirection: "row", alignItems: "center" }}>
-                      <Chip label={cell.text} tone={channelTone(cell.text)} />
+                      <Chip label={t(channelKey[row.channel])} tone={channelTone(row.channel)} />
                     </View>
                   );
                 }
                 if (cell.key === "status") {
                   return (
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
-                      <Dot tone={dotTone(cell.text)} />
-                      <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{statusText[cell.text as keyof typeof statusText] ?? cell.text}</Text>
+                      <Dot tone={dotTone(row.status)} />
+                      <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{t(statusKey[row.status])}</Text>
                     </View>
                   );
                 }
                 if (cell.key === "downloads") {
                   return (
-                    <Text style={{ fontSize: 12, fontFamily: "monospace", color: token("foreground"), textAlign: "right" }}>
-                      {Number(cell.text).toLocaleString("en-US")}
-                    </Text>
+                    <Text style={{ fontSize: 12, fontFamily: "monospace", color: token("foreground"), textAlign: "right" }}>{row.downloads.toLocaleString()}</Text>
                   );
                 }
                 return (
@@ -605,23 +641,33 @@ export function CollectionsPage() {
         </Demo>
       </Section>
 
-      <Section title="Queue & density" detail="The install queue, drawn compact and comfortable. It advances on its own.">
+      <Section title={t("collections.queue.sectionTitle")} detail={t("collections.queue.sectionDetail")}>
         <Demo
-          title="Install queue"
-          detail="Progress runs live; density changes row height and how much detail each row carries."
+          title={t("collections.queue.title")}
+          detail={t("collections.queue.detail")}
           right={
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-              <Btn kind={density() === "comfortable" ? "primary" : "secondary"} size="sm" label="Comfortable" onPress={() => density.set("comfortable")} />
-              <Btn kind={density() === "compact" ? "primary" : "secondary"} size="sm" label="Compact" onPress={() => density.set("compact")} />
+              <Btn kind={density() === "comfortable" ? "primary" : "secondary"} size="sm" label={t("collections.queue.comfortable")} onPress={() => density.set("comfortable")} />
+              <Btn kind={density() === "compact" ? "primary" : "secondary"} size="sm" label={t("collections.queue.compact")} onPress={() => density.set("compact")} />
             </View>
           }
         >
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <Text style={{ flex: 1, fontSize: 11.5, color: token("muted-foreground") }}>
-              {queue().filter((item) => item.status === "done").length} of {queue().length} verified · {paused() ? "paused" : "running"}
+              {t("collections.queue.summary", {
+                done: queue().filter((item) => item.status === "done").length,
+                total: queue().length,
+                state: paused() ? t("collections.queue.paused") : t("collections.queue.running"),
+              })}
             </Text>
-            <Btn kind="secondary" size="sm" icon={paused() ? "play" : "pause"} label={paused() ? "Resume" : "Pause"} onPress={() => paused.update((v) => !v)} />
-            <Btn kind="ghost" size="sm" icon="rotate-ccw" label="Reset" onPress={resetQueue} />
+            <Btn
+              kind="secondary"
+              size="sm"
+              icon={paused() ? "play" : "pause"}
+              label={paused() ? t("collections.queue.resume") : t("collections.queue.pause")}
+              onPress={() => paused.update((v) => !v)}
+            />
+            <Btn kind="ghost" size="sm" icon="rotate-ccw" label={t("collections.queue.reset")} onPress={resetQueue} />
           </View>
           <View style={{ ...corners(10), overflow: "hidden", boxShadow: `inset 0 0 0 1px ${token("border")}` }}>
             <Each of={queue()}>
@@ -637,6 +683,7 @@ export function CollectionsPage() {
                       paddingVertical: compact ? 8 : 12,
                       borderTopWidth: i() === 0 ? 0 : 1,
                       borderTopColor: token("border"),
+                      ...motion(MOTION.base, MOTION.ease, "backgroundColor, opacity"),
                     }}
                   >
                     <View
@@ -647,39 +694,36 @@ export function CollectionsPage() {
                         ...corners(9),
                         alignItems: "center",
                         justifyContent: "center",
+                        ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
                       }}
                     >
                       <Icon name={item().icon} size={compact ? 13 : 15} tint={token("foreground")} />
                     </View>
                     <View style={{ flex: 1, gap: compact ? 3 : 5 }}>
                       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                        <Text style={{ fontSize: compact ? 12.5 : 13.5, fontWeight: "550", color: token("foreground") }}>{item().name}</Text>
+                        <Text style={{ fontSize: compact ? 12.5 : 13.5, fontWeight: "550", color: token("foreground") }}>{t(item().nameKey)}</Text>
                         <If when={!compact}>
-                          <Chip label={item().channel} tone={channelTone(item().channel)} />
+                          <Chip label={t(channelKey[item().channel])} tone={channelTone(item().channel)} />
                         </If>
                         <Text style={{ fontSize: 10.5, fontFamily: "monospace", color: token("muted-foreground") }}>v{item().version}</Text>
                         <View style={{ flex: 1 }} />
                         <Text style={{ fontSize: 11, fontFamily: "monospace", color: token("muted-foreground") }}>{item().progress}%</Text>
                       </View>
-                      <View style={{ height: compact ? 5 : 7, ...corners(999), ...well() }}>
-                        <View style={{ width: `${item().progress}%`, height: compact ? 5 : 7, ...corners(999), ...ink() }} />
-                      </View>
+                      <GlassProgress
+                        value={item().progress}
+                        label={t(item().nameKey)}
+                        height={compact ? 5 : 7}
+                        trackStyle={{ height: compact ? 5 : 7, ...corners(999), ...well() }}
+                        indicatorStyle={{ height: compact ? 5 : 7, ...corners(999) }}
+                      />
                       <If when={!compact}>
-                        <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>
-                          {item().status === "running"
-                            ? "Downloading from the catalog mirror · resumable"
-                            : item().status === "queued"
-                              ? "Waiting for the current download to finish"
-                              : item().status === "done"
-                                ? "Signature verified · ready to install"
-                                : "Checksum mismatch · retry from the mirror"}
-                        </Text>
+                        <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t(queueDescKey[item().status])}</Text>
                       </If>
                     </View>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 7, width: compact ? 106 : 132, justifyContent: "flex-end" }}>
                       <Dot tone={queueDot(item().status)} />
                       <Chip
-                        label={queueLabel[item().status]}
+                        label={t(queueLabelKey[item().status])}
                         tone={item().status === "running" ? "default" : item().status === "failed" ? "destructive" : item().status === "done" ? "secondary" : "outline"}
                       />
                     </View>
@@ -691,30 +735,26 @@ export function CollectionsPage() {
         </Demo>
       </Section>
 
-      <Section title="Empty and loading" detail="The two states a table spends its first and last moments in.">
+      <Section title={t("collections.empty.sectionTitle")} detail={t("collections.empty.sectionDetail")}>
         <View style={{ flexDirection: "row", gap: 14, alignItems: "stretch", flexWrap: "wrap" }}>
           <Pane style={{ flex: 1, minWidth: 320, minHeight: 218, padding: 22, alignItems: "center", justifyContent: "center", gap: 9 }}>
             <If when={!emptied()}>
               <View style={{ ...control(), width: 44, height: 44, ...corners(999), alignItems: "center", justifyContent: "center" }}>
                 <Icon name="inbox" size={20} tint={token("muted-foreground")} />
               </View>
-              <Text style={{ fontSize: 16, fontWeight: "600", color: token("card-foreground") }}>No components match</Text>
-              <Text style={{ maxWidth: 300, fontSize: 12.5, lineHeight: 19, color: token("muted-foreground"), textAlign: "center" }}>
-                Nothing in the manifest matches the channel and status filters you picked.
-              </Text>
-              <Btn kind="secondary" size="sm" icon="refresh-cw" label="Clear filters" onPress={() => emptied.set(true)} />
+              <Text style={{ fontSize: 16, fontWeight: "600", color: token("card-foreground") }}>{t("collections.empty.emptyTitle")}</Text>
+              <Text style={{ maxWidth: 300, fontSize: 12.5, lineHeight: 19, color: token("muted-foreground"), textAlign: "center" }}>{t("collections.empty.emptyBody")}</Text>
+              <Btn kind="secondary" size="sm" icon="refresh-cw" label={t("collections.empty.clearFilters")} onPress={() => emptied.set(true)} />
             </If>
             <If when={emptied()}>
               <View style={{ width: 44, height: 44, ...corners(999), alignItems: "center", justifyContent: "center", ...ink() }}>
                 <Icon name="check" size={20} tint={token("primary-foreground")} stroke={2.5} />
               </View>
-              <Text style={{ fontSize: 16, fontWeight: "600", color: token("card-foreground") }}>Filters cleared</Text>
-              <Text style={{ maxWidth: 300, fontSize: 12.5, lineHeight: 19, color: token("muted-foreground"), textAlign: "center" }}>
-                All five components are back in the manifest.
-              </Text>
-              <Btn kind="ghost" size="sm" label="Show the empty state again" onPress={() => emptied.set(false)} />
+              <Text style={{ fontSize: 16, fontWeight: "600", color: token("card-foreground") }}>{t("collections.empty.clearedTitle")}</Text>
+              <Text style={{ maxWidth: 300, fontSize: 12.5, lineHeight: 19, color: token("muted-foreground"), textAlign: "center" }}>{t("collections.empty.clearedBody")}</Text>
+              <Btn kind="ghost" size="sm" label={t("collections.empty.showEmpty")} onPress={() => emptied.set(false)} />
             </If>
-            <Chip label="empty state" tone="outline" />
+            <Chip label={t("collections.empty.emptyChip")} tone="outline" />
           </Pane>
 
           <Pane style={{ flex: 1, minWidth: 320, minHeight: 218, padding: 22, gap: 12 }}>
@@ -723,10 +763,12 @@ export function CollectionsPage() {
                 <Icon name={loading() ? "loader-circle" : "circle-check"} size={15} tint={loading() ? token("muted-foreground") : token("success")} />
               </View>
               <View style={{ flex: 1, gap: 1 }}>
-                <Text style={{ fontSize: 15, fontWeight: "600", color: token("card-foreground") }}>{loading() ? "Loading manifest" : "Manifest loaded"}</Text>
-                <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{loading() ? "catalog.example.test · signed index" : "5 components · 456.7 MB"}</Text>
+                <Text style={{ fontSize: 15, fontWeight: "600", color: token("card-foreground") }}>{loading() ? t("collections.empty.loadingTitle") : t("collections.empty.loadedTitle")}</Text>
+                <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>
+                  {loading() ? t("collections.empty.loadingDetail") : t("collections.empty.loadedDetail")}
+                </Text>
               </View>
-              <Chip label={loading() ? "syncing" : "fresh"} tone={loading() ? "outline" : "secondary"} />
+              <Chip label={loading() ? t("collections.empty.syncing") : t("collections.empty.fresh")} tone={loading() ? "outline" : "secondary"} />
             </View>
 
             <If when={loading()}>
@@ -740,44 +782,45 @@ export function CollectionsPage() {
                   )}
                 </Each>
               </View>
-              <Progress
-                indeterminate
-                accessibilityLabel="Loading the release manifest"
-                style={{ height: 6 }}
-                trackStyle={{ height: 6, ...corners(999), ...well() }}
-                indicatorStyle={{ height: 6, width: "36%", ...corners(999), ...ink() }}
-              />
+              <GlassProgress indeterminate label={t("collections.empty.loadingAccessibility")} height={6} />
             </If>
             <If when={!loading()}>
               <View style={{ flex: 1, justifyContent: "center", gap: 4 }}>
-                <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>
-                  Every row arrived with its channel, version and signing status. Nothing refreshed, nothing blinked: the table fills the frame it already had.
-                </Text>
+                <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{t("collections.empty.loadedBody")}</Text>
               </View>
             </If>
 
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <Btn kind={loading() ? "secondary" : "primary"} size="sm" icon={loading() ? "check" : "refresh-cw"} label={loading() ? "Simulate finish" : "Reload"} onPress={() => loading.update((v) => !v)} />
+              <Btn
+                kind={loading() ? "secondary" : "primary"}
+                size="sm"
+                icon={loading() ? "check" : "refresh-cw"}
+                label={loading() ? t("collections.empty.simulateFinish") : t("collections.empty.reload")}
+                onPress={() => loading.update((v) => !v)}
+              />
               <View style={{ flex: 1 }} />
-              <Chip label="loading state" tone="outline" />
+              <Chip label={t("collections.empty.loadingChip")} tone="outline" />
             </View>
           </Pane>
         </View>
       </Section>
 
-      <Section title="More collections" detail="The other shapes a collection takes: a card carousel, an archive pager, a project tree, a custom scroll bar and a rich document.">
+      <Section title={t("collections.more.sectionTitle")} detail={t("collections.more.sectionDetail")}>
         <View style={{ flexDirection: "row", gap: 14, alignItems: "stretch", flexWrap: "wrap" }}>
           <Demo
-            title="Card carousel"
-            detail="The touchpad, the arrows or the dots move between cards; the index is the page's."
-            right={<Chip label="Carousel" tone="outline" />}
+            title={t("collections.more.carousel.title")}
+            detail={t("collections.more.carousel.detail")}
+            right={<Chip label={t("collections.more.carousel.chip")} tone="outline" />}
             style={{ flexBasis: "47%", flexGrow: 1, minWidth: 380 }}
           >
-            <Carousel index={slide()} onChange={({ index }) => slide.set(index)} accessibilityLabel="Collection cards" style={{ gap: 10 }}>
+            <Carousel index={slide()} onChange={({ index }) => slide.set(index)} accessibilityLabel={t("collections.more.carousel.accessibility")} style={{ gap: 10 }}>
               <CarouselContent style={{ height: 166, ...corners(10), overflow: "hidden" }}>
                 <Each of={carouselCards}>
                   {(card, i) => (
-                    <CarouselItem accessibilityLabel={`${i() + 1} of ${carouselCards.length}: ${card().title}`} style={{ width: "100%", height: "100%" }}>
+                    <CarouselItem
+                      accessibilityLabel={t("collections.more.carousel.slide", { index: i() + 1, total: carouselCards.length, title: t(card().titleKey) })}
+                      style={{ width: "100%", height: "100%" }}
+                    >
                       <View
                         style={{
                           flex: 1,
@@ -786,6 +829,7 @@ export function CollectionsPage() {
                           ...corners(10),
                           backgroundColor: token("muted"),
                           boxShadow: `inset 0 0 0 1px ${token("border")}`,
+                          ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
                         }}
                       >
                         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
@@ -793,13 +837,15 @@ export function CollectionsPage() {
                             <Icon name={card().icon} size={15} tint={token("brand")} />
                           </View>
                           <View style={{ flex: 1, gap: 1 }}>
-                            <Text style={{ fontSize: 14, fontWeight: "600", color: token("foreground") }}>{card().title}</Text>
-                            <Text style={{ fontSize: 10.5, fontFamily: "monospace", color: token("muted-foreground") }}>{`card ${i() + 1} / ${carouselCards.length}`}</Text>
+                            <Text style={{ fontSize: 14, fontWeight: "600", color: token("foreground") }}>{t(card().titleKey)}</Text>
+                            <Text style={{ fontSize: 10.5, fontFamily: "monospace", color: token("muted-foreground") }}>
+                              {t("collections.more.carousel.cardIndex", { index: i() + 1, total: carouselCards.length })}
+                            </Text>
                           </View>
-                          <Chip label={card().tag} tone="outline" />
+                          <Chip label={t(card().tagKey)} tone="outline" />
                         </View>
-                        <Text style={{ flex: 1, fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{card().body}</Text>
-                        <Text style={{ fontSize: 11, color: token("muted-foreground") }}>Sync every minute · catalog.example.test</Text>
+                        <Text style={{ flex: 1, fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{t(card().bodyKey)}</Text>
+                        <Text style={{ fontSize: 11, color: token("muted-foreground") }}>{t("collections.more.carousel.sync")}</Text>
                       </View>
                     </CarouselItem>
                   )}
@@ -807,33 +853,49 @@ export function CollectionsPage() {
               </CarouselContent>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                 <CarouselPrevious
-                  accessibilityLabel="Previous card"
+                  accessibilityLabel={t("collections.more.carousel.previous")}
                   hoverStyle={hovered()}
                   disabledStyle={{ opacity: 0.3 }}
-                  style={{ ...control(), width: 28, height: 28, ...corners(999), alignItems: "center", justifyContent: "center" }}
+                  style={{
+                    ...control(),
+                    width: 28,
+                    height: 28,
+                    ...corners(999),
+                    alignItems: "center",
+                    justifyContent: "center",
+                    ...motion(MOTION.base, MOTION.ease, "opacity"),
+                  }}
                 >
                   <Icon name="chevron-left" size={14} tint={token("foreground")} />
                 </CarouselPrevious>
                 <CarouselPagination
-                  accessibilityLabel="Choose a card"
+                  accessibilityLabel={t("collections.more.carousel.choose")}
                   style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }}
                 >
                   <Each of={carouselCards}>
                     {(card, i) => (
                       <CarouselPaginationItem
                         index={i()}
-                        accessibilityLabel={card().title}
-                        style={{ width: 7, height: 7, ...corners(999), backgroundColor: token("border") }}
-                        selectedStyle={{ backgroundColor: token("brand") }}
+                        accessibilityLabel={t(card().titleKey)}
+                        style={{ width: 7, height: 7, ...corners(999), backgroundColor: token("border"), ...motion(MOTION.base, MOTION.ease, "backgroundColor, opacity") }}
+                        selectedStyle={{ backgroundColor: token("brand"), ...motion(MOTION.base, MOTION.ease, "backgroundColor") }}
                       />
                     )}
                   </Each>
                 </CarouselPagination>
                 <CarouselNext
-                  accessibilityLabel="Next card"
+                  accessibilityLabel={t("collections.more.carousel.next")}
                   hoverStyle={hovered()}
                   disabledStyle={{ opacity: 0.3 }}
-                  style={{ ...control(), width: 28, height: 28, ...corners(999), alignItems: "center", justifyContent: "center" }}
+                  style={{
+                    ...control(),
+                    width: 28,
+                    height: 28,
+                    ...corners(999),
+                    alignItems: "center",
+                    justifyContent: "center",
+                    ...motion(MOTION.base, MOTION.ease, "opacity"),
+                  }}
                 >
                   <Icon name="chevron-right" size={14} tint={token("foreground")} />
                 </CarouselNext>
@@ -842,9 +904,9 @@ export function CollectionsPage() {
           </Demo>
 
           <Demo
-            title="Archive pager"
-            detail="Previous and next, the page numbers, or jump straight to a page."
-            right={<Chip label="Pagination" tone="outline" />}
+            title={t("collections.more.pager.title")}
+            detail={t("collections.more.pager.detail")}
+            right={<Chip label={t("collections.more.pager.chip")} tone="outline" />}
             style={{ flexBasis: "47%", flexGrow: 1, minWidth: 380 }}
           >
             <View style={{ ...corners(10), overflow: "hidden", boxShadow: `inset 0 0 0 1px ${token("border")}` }}>
@@ -859,10 +921,11 @@ export function CollectionsPage() {
                       paddingVertical: 8,
                       borderTopWidth: i() === 0 ? 0 : 1,
                       borderTopColor: token("border"),
+                      ...motion(MOTION.base, MOTION.ease, "backgroundColor"),
                     }}
                   >
                     <Text style={{ fontSize: 11, fontFamily: "monospace", color: token("muted-foreground") }}>{`REC-${String(n()).padStart(4, "0")}`}</Text>
-                    <Text style={{ flex: 1, fontSize: 12.5, color: token("foreground") }}>{`Release record ${n()}`}</Text>
+                    <Text style={{ flex: 1, fontSize: 12.5, color: token("foreground") }}>{t("collections.more.pager.record", { n: n() })}</Text>
                     <Dot tone={n() % 3 === 0 ? "warn" : "ok"} />
                   </View>
                 )}
@@ -883,11 +946,12 @@ export function CollectionsPage() {
                 page={page()}
                 totalPages={PAGE_COUNT}
                 visiblePages={7}
-                accessibilityLabel="Release archive pages"
-                previousAccessibilityLabel="Previous page"
-                nextAccessibilityLabel="Next page"
+                accessibilityLabel={t("collections.more.pager.accessibility")}
+                previousAccessibilityLabel={t("collections.more.pager.previous")}
+                nextAccessibilityLabel={t("collections.more.pager.next")}
                 style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 4 }}
                 itemClass="min-w-8 h-8 px-2 flex-row items-center justify-center rounded-md text-sm text-foreground transition-colors hover:bg-hover active:opacity-70 selected:bg-brand selected:text-brand-foreground disabled:opacity-35 focus:outline-2 focus:outline-ring corner-squircle"
+                itemStyle={{ ...corners(concentric(10, 8)), ...motion(MOTION.base, MOTION.ease, "color, backgroundColor, opacity") }}
                 renderItem={(item) => {
                   if (item.kind === "previous") return <Icon name="chevron-left" size={13} tint={token("muted-foreground")} />;
                   if (item.kind === "next") return <Icon name="chevron-right" size={13} tint={token("muted-foreground")} />;
@@ -899,46 +963,51 @@ export function CollectionsPage() {
             </View>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               <Text style={{ flex: 1, fontSize: 11.5, color: token("muted-foreground") }}>
-                {`Showing ${firstRow()}–${lastRow()} of ${PAGE_TOTAL} · ${PAGE_COUNT} pages`}
+                {t("collections.more.pager.showing", { from: firstRow(), to: lastRow(), total: PAGE_TOTAL, pages: PAGE_COUNT })}
               </Text>
               <View style={{ width: 88 }}>
-                <Field value={jump()} onChange={(value) => jump.set(value.replace(/[^0-9]/g, ""))} placeholder="Page" />
+                <GlassField value={jump()} onChange={(value) => jump.set(value.replace(/[^0-9]/g, ""))} placeholder={t("collections.more.pager.page")} />
               </View>
-              <Btn kind="secondary" size="sm" label="Go" onPress={jumpTo} />
+              <Btn kind="secondary" size="sm" label={t("collections.more.pager.go")} onPress={jumpTo} />
             </View>
           </Demo>
         </View>
 
         <View style={{ flexDirection: "row", gap: 14, alignItems: "stretch", flexWrap: "wrap" }}>
           <Demo
-            title="Project tree"
-            detail="Folders open with the chevron; a row is selected with a press or the arrow keys."
-            right={<Chip label="Tree" tone="outline" />}
+            title={t("collections.more.tree.title")}
+            detail={t("collections.more.tree.detail")}
+            right={<Chip label={t("collections.more.tree.chip")} tone="outline" />}
             style={{ flexBasis: "47%", flexGrow: 1, minWidth: 380 }}
           >
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               <Text style={{ flex: 1, fontSize: 11.5, color: token("muted-foreground") }}>
-                {`${treeOpen().length} folders open · selected: ${findTreeLabel(projectTree, treeSelected())}`}
+                {t("collections.more.tree.summary", {
+                  count: treeOpen().length,
+                  name: findTreeLabel(projectTree, treeSelected()) ?? t("collections.more.tree.none"),
+                })}
               </Text>
-              <Btn kind="secondary" size="sm" label="Expand all" onPress={() => treeOpen.set(projectFolders.slice())} />
-              <Btn kind="ghost" size="sm" label="Collapse all" onPress={() => treeOpen.set([])} />
+              <Btn kind="secondary" size="sm" label={t("collections.more.tree.expandAll")} onPress={() => treeOpen.set(projectFolders.slice())} />
+              <Btn kind="ghost" size="sm" label={t("collections.more.tree.collapseAll")} onPress={() => treeOpen.set([])} />
             </View>
             <View style={{ ...corners(10), overflow: "hidden", backgroundColor: token("muted"), boxShadow: `inset 0 0 0 1px ${token("border")}` }}>
               <Tree
                 items={projectTree}
                 expanded={treeOpen()}
                 selected={treeSelected()}
-                accessibilityLabel="Project files"
+                reveal
+                accessibilityLabel={t("collections.more.tree.accessibility")}
                 style={{ height: 244 }}
                 listStyle={{ padding: 6 }}
                 itemClass="group h-8 rounded-md text-foreground hover:bg-hover selected:bg-brand-muted selected:text-brand focus:outline-2 focus:outline-ring corner-squircle"
+                itemStyle={{ ...corners(concentric(10, 6)), ...motion(MOTION.base, MOTION.ease, "color, backgroundColor, opacity") }}
                 onExpandedChange={({ expanded }) => treeOpen.set(expanded)}
                 onSelectedChange={({ selected: next }) => treeSelected.set(next)}
                 renderItem={(entry) => (
                   <View style={{ height: 30, flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: 8 + entry.depth * 15, paddingRight: 8 }}>
                     <View style={{ width: 12, alignItems: "center" }}>
                       <If when={entry.folder}>
-                        <View class="transition-transform duration-150 group-aria-expanded:rotate-90">
+                        <View style={{ transform: treeOpen().includes(entry.id) ? "rotate(90deg)" : "rotate(0deg)", ...motion(MOTION.base, MOTION.float, "transform") }}>
                           <Icon name="chevron-right" size={11} tint={token("muted-foreground")} />
                         </View>
                       </If>
@@ -955,12 +1024,12 @@ export function CollectionsPage() {
           </Demo>
 
           <Demo
-            title="Scroll treatment"
-            detail="A fixed-height pane with the app's own bar: the thumb follows the content and drags it."
+            title={t("collections.more.scroll.title")}
+            detail={t("collections.more.scroll.detail")}
             right={
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                <Btn kind={barMode() === "always" ? "primary" : "secondary"} size="sm" label="Always" onPress={() => barMode.set("always")} />
-                <Btn kind={barMode() === "hover" ? "primary" : "secondary"} size="sm" label="On hover" onPress={() => barMode.set("hover")} />
+                <Btn kind={barMode() === "always" ? "primary" : "secondary"} size="sm" label={t("collections.more.scroll.always")} onPress={() => barMode.set("always")} />
+                <Btn kind={barMode() === "hover" ? "primary" : "secondary"} size="sm" label={t("collections.more.scroll.hover")} onPress={() => barMode.set("hover")} />
               </View>
             }
             style={{ flexBasis: "47%", flexGrow: 1, minWidth: 380 }}
@@ -980,6 +1049,7 @@ export function CollectionsPage() {
                           paddingVertical: 8,
                           borderTopWidth: i() === 0 ? 0 : 1,
                           borderTopColor: token("border"),
+                          ...motion(MOTION.base, MOTION.ease, "backgroundColor"),
                         }}
                       >
                         <Icon name={row().icon} size={13} tint={token("muted-foreground")} />
@@ -993,24 +1063,24 @@ export function CollectionsPage() {
               <Scrollbar
                 scroll={scrollPane}
                 mode={barMode()}
-                accessibilityLabel="Release assets"
+                accessibilityLabel={t("collections.more.scroll.accessibility")}
                 style={{ position: "absolute", top: 4, bottom: 4, right: 0, width: 14, paddingHorizontal: 4, alignItems: "flex-end" }}
                 thumbStyle={{ width: 6, ...corners(999), backgroundColor: token("muted-foreground"), opacity: 0.55 }}
               />
             </View>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <Chip label={barMode()} tone="outline" />
+              <Chip label={barMode() === "always" ? t("collections.more.scroll.always") : t("collections.more.scroll.hover")} tone="outline" />
               <Text style={{ flex: 1, fontSize: 11.5, color: token("muted-foreground") }}>
-                {`${assetRows.length} assets · drag the thumb, the wheel or the track`}
+                {t("collections.more.scroll.summary", { count: assetRows.length })}
               </Text>
             </View>
           </Demo>
         </View>
 
         <Demo
-          title="Collection notes"
-          detail="A compact rich document: Markdown shortcuts type themselves into headings, emphasis, lists and quotes."
-          right={<Chip label="RichEditor" tone="outline" />}
+          title={t("collections.more.notes.title")}
+          detail={t("collections.more.notes.detail")}
+          right={<Chip label={t("collections.more.notes.chip")} tone="outline" />}
         >
           <RichSpecimen />
         </Demo>

@@ -1,0 +1,145 @@
+navigation:
+  title: 导航
+  intro: "标签页、手风琴、折叠与列表：无论出现在哪里，选中状态都是同一块小玻璃。"
+  tabs:
+    sectionTitle: 标签页
+    sectionDetail: "指示条由内核绘制，从一个标签弹到下一个；内容与标签由应用负责。"
+    segmented:
+      title: 分段
+      detail: "用于切换分节的长条轨道；指示条就是选中材质"
+      chip: Tabs · Tab
+    underline:
+      title: 下划线
+      detail: "标签宽度随文字变化；线条会滑动并拉伸"
+    screens:
+      library: 资源库
+      updates: 更新
+      history: 历史
+      solidGlassKit: Solid Glass 套件
+      dockArea: 停靠区
+      commandPalette: 命令面板
+      app: App 2.4.1
+      core: Core 0.9.6
+      cli: CLI 0.3.2
+      publishedCatalog: 已发布目录
+      bumpedVersion: 提升版本
+      syncedIcons: 同步图标
+      stable: 稳定
+      draft: 草稿
+      review: 审核中
+      ready: 就绪
+      downloading: 下载中
+      twoMinutes: 2 分钟前
+      oneHour: 1 小时前
+      yesterday: 昨天
+    selected: "已选：%{name}"
+    unread: "%{count} 条未读"
+    markAllRead: 全部标为已读
+    reset: 重置
+    showing: "正在显示%{name}"
+    details:
+      label: 详情
+      versions: 版本
+      changelog: 更新日志
+      details1: "Solid Glass 主题的原生组件浏览器。"
+      details2: "模糊、内嵌亮边与多层阴影全部原生绘制。"
+      versions1: "2.4.1 · 11 月 3 日 · 稳定"
+      versions2: "2.4.0 · 10 月 21 日 · 稳定"
+      versions3: "2.4.0-rc.2 · 10 月 14 日 · 预览"
+      changelog1: "菜单与面板共用同一块浮层面板。"
+      changelog2: "选中状态就是一块清透玻璃色块。"
+      changelog3: "标签以弹簧移动，而不是硬切。"
+  collapsible:
+    sectionTitle: 折叠
+    sectionDetail: "标题会翻转展开；内容只创建一次并保留，所以输入框里的文字不会丢。"
+    details:
+      title: 详情
+      detail: "收起、在输入框里打字、再展开：文字还在"
+      chip: 状态保留
+      placeholder: 关于此面板的备注
+      kept: 收起期间内容始终保留在树中。
+      panel: 面板详情
+      open: 已展开
+      closed: 已收起
+    advanced:
+      label: 高级
+      body: "两个折叠区各自独立：展开一个不会影响另一个，二者都会保留自己的内容。"
+      independent: 独立
+      openAdvanced: "已展开：高级"
+  accordion:
+    sectionTitle: 手风琴
+    sectionDetail: "设置卡片：各分节独立展开，展开的行与选中的行使用同一块清透玻璃状态。"
+    settings:
+      title: 设置分节
+      detail: "可同时展开两个、全部收起，或查看卡片下方的说明；最后一项已禁用"
+      chip: "%{count} 个已展开"
+      expandAll: 全部展开
+      collapseAll: 全部收起
+      noteOpen: "已展开：%{names}"
+      noteClosed: 所有分节均已收起
+      open: 已展开
+      closed: 已收起
+      note: "面板通过 `reveal` 原生弹开；收起的面板高度为零，所以内边距放在内容上。"
+    groups:
+      sync:
+        title: 同步与离线
+        detail: 断网时也能继续工作
+        line1: "离线时安装会排队，并从上次的字节处续传。"
+        line2: "目录保留最近一次签名快照，所以在飞机上也能浏览。"
+        tagOn: 已开启
+        tagResumes: 可续传
+      appearance:
+        title: 外观
+        detail: "玻璃、模糊与唯一的选中状态"
+        line1: "面板、卡片与浮层是同一套配方，只是三种厚度。"
+        line2: "饰面始终在边缘：亮边、细线、外缘、接触影与阴影。"
+        tag: 浅色 + 深色
+      notifications:
+        title: 通知
+        detail: 只提醒你真正关心的事
+        line1: "安装完成时弹一条通知；其余一律静默。"
+        line2: "每周摘要默认关闭，需要时再开启。"
+        tag: 安静
+      privacy:
+        title: 隐私与访问
+        detail: 谁可以访问此工作区
+        line1: "已配对两台设备；任意一台都能撤销另一台。"
+        line2: "日志只留在这台机器上，从不上传。"
+        tag: 2 台设备
+  lists:
+    sectionTitle: 列表
+    sectionDetail: "侧栏一次选中一行；选中行就是共享的清透玻璃面板，而不是一种新颜色。"
+    groups:
+      workspace: 工作区
+      system: 系统
+    items:
+      store: 商店
+      library: 资源库
+      updates: 更新
+      downloads: 下载
+      settings: 设置
+      logs: 日志
+      access: 访问
+      storeDetail: "团队可以安装的内容；目录已签名。"
+      libraryDetail: "这台机器上安装的一切，按版本排列。"
+      updatesDetail: "有三个组件存在更新的已签名构建。"
+      downloadsDetail: "两个传输正在进行；都会从停止处续传。"
+      settingsDetail: "数据目录、自启动与更新渠道。"
+      logsDetail: "上一次会话，可搜索、可复制。"
+      accessDetail: "哪些设备可以访问此工作区。"
+    open: 打开
+    pin: 固定
+    opened: "已打开%{name}"
+    pinned: 固定在面板顶部
+  breadcrumb:
+    sectionTitle: 面包屑
+    sectionDetail: "文字与箭头；任何更早的面包屑都是回到上层路径的链接。"
+    title: 当前位置
+    detail: "点击面包屑返回；路径会驱动下方面板"
+    chip: "深度 %{depth}"
+    home: 首页
+    components: 组件
+    buttons: 按钮
+    install: 安装
+    back: 返回
+    deeper: 深入一层

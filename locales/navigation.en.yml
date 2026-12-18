@@ -1,0 +1,145 @@
+navigation:
+  title: Navigation
+  intro: "Tabs, accordions, disclosures and lists: selection is the same small pane of clear glass wherever it appears."
+  tabs:
+    sectionTitle: Tabs
+    sectionDetail: "The indicator is drawn by the core and springs from one tab to the next; the app owns content and labels."
+    segmented:
+      title: Segmented
+      detail: "A pill track for switching a section; the indicator is the selected material"
+      chip: Tabs · Tab
+    underline:
+      title: Underline
+      detail: "Tabs as wide as their labels; the line travels and stretches"
+    screens:
+      library: Library
+      updates: Updates
+      history: History
+      solidGlassKit: Solid Glass kit
+      dockArea: Dock area
+      commandPalette: Command palette
+      app: App 2.4.1
+      core: Core 0.9.6
+      cli: CLI 0.3.2
+      publishedCatalog: Published catalog
+      bumpedVersion: Bumped version
+      syncedIcons: Synced icons
+      stable: stable
+      draft: draft
+      review: review
+      ready: ready
+      downloading: downloading
+      twoMinutes: 2 min ago
+      oneHour: 1 h ago
+      yesterday: yesterday
+    selected: "Selected: %{name}"
+    unread: "%{count} unread"
+    markAllRead: Mark all read
+    reset: Reset
+    showing: "Showing %{name}"
+    details:
+      label: Details
+      versions: Versions
+      changelog: Changelog
+      details1: "A native component browser for the Solid Glass theme."
+      details2: "Blur, inset rims and multi-layer shadows are all native."
+      versions1: "2.4.1 · 3 November · stable"
+      versions2: "2.4.0 · 21 October · stable"
+      versions3: "2.4.0-rc.2 · 14 October · preview"
+      changelog1: "Menus and sheets share the popover pane."
+      changelog2: "Selected state is one clear-glass swatch."
+      changelog3: "Tabs travel with a spring, not a cut."
+  collapsible:
+    sectionTitle: Collapsible
+    sectionDetail: "The header flips open; content is made once and kept, so the field keeps its text."
+    details:
+      title: Details
+      detail: "Collapse it, type in the field, open it again: the text is still there"
+      chip: state kept
+      placeholder: A note about this panel
+      kept: The content stayed mounted while it was closed.
+      panel: Panel details
+      open: open
+      closed: closed
+    advanced:
+      label: Advanced
+      body: "Two disclosures open independently: opening one leaves the other as it was, and each keeps what it holds."
+      independent: independent
+      openAdvanced: "open: advanced"
+  accordion:
+    sectionTitle: Accordion
+    sectionDetail: "A settings card: sections open independently, and an open row wears the same clear-glass state as a selected row."
+    settings:
+      title: Settings sections
+      detail: "Open two at once, collapse all, or read the note under the card; the last item is disabled"
+      chip: "%{count} open"
+      expandAll: Expand all
+      collapseAll: Collapse all
+      noteOpen: "Open: %{names}"
+      noteClosed: All sections closed
+      open: open
+      closed: closed
+      note: "The panel springs open natively (`reveal`); a closed panel is zero high, so its padding lives on the content."
+    groups:
+      sync:
+        title: Sync & offline
+        detail: Keeps working when the network does not
+        line1: "Installs queue while offline and resume from the last byte."
+        line2: "The catalog holds its last signed snapshot, so browsing works on a plane."
+        tagOn: on
+        tagResumes: resumes
+      appearance:
+        title: Appearance
+        detail: "Glass, blur and the one selected state"
+        line1: "Panel, card and popover are one recipe at three thicknesses."
+        line2: "The finish stays at the edge: rim, hairline, edge, contact and shade."
+        tag: light + dark
+      notifications:
+        title: Notifications
+        detail: Only the things you asked for
+        line1: "A toast when an install finishes; silence for everything else."
+        line2: "The weekly digest stays off until you ask for one."
+        tag: quiet
+      privacy:
+        title: Privacy & access
+        detail: Who may reach this workspace
+        line1: "Two devices are paired; either one can revoke the other."
+        line2: "Logs stay on this machine and are never uploaded."
+        tag: 2 devices
+  lists:
+    sectionTitle: Lists
+    sectionDetail: "A sidebar selects one row; the selected row is the shared clear-glass pane, not a new colour."
+    groups:
+      workspace: Workspace
+      system: System
+    items:
+      store: Store
+      library: Library
+      updates: Updates
+      downloads: Downloads
+      settings: Settings
+      logs: Logs
+      access: Access
+      storeDetail: "What the team can install; the catalog is signed."
+      libraryDetail: "Everything installed on this machine, by version."
+      updatesDetail: "Three components have a newer signed build."
+      downloadsDetail: "Two transfers running; both resume where they stopped."
+      settingsDetail: "Data root, autostart and update channel."
+      logsDetail: "The last session, searchable and copyable."
+      accessDetail: "Which devices may reach this workspace."
+    open: Open
+    pin: Pin
+    opened: "Opened %{name}"
+    pinned: Pinned to the top of the panel
+  breadcrumb:
+    sectionTitle: Breadcrumb
+    sectionDetail: "Text and chevrons; any earlier crumb is a link back up the path."
+    title: Current location
+    detail: "Click a crumb to go back; the trail drives the panel below"
+    chip: "depth %{depth}"
+    home: Home
+    components: Components
+    buttons: Buttons
+    install: Install
+    back: Back
+    deeper: Deeper

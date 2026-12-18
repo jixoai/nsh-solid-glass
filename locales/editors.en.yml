@@ -1,0 +1,69 @@
+editors:
+  title: Editors
+  intro: "Code, changes and prose: nsh draws syntax itself, so the editor, the diff and the markdown document all take the theme's colours and the glass around them without a web view."
+  code:
+    sectionTitle: Code editor
+    sectionDetail: "Syntax highlighting, line numbers and folding are native. One read-only sample, one live JSON document."
+    typescript:
+      title: TypeScript · read-only
+      detail: "The theme's mono at 12.5 pt; the gutter is a muted column."
+      chip: Editor
+      readOnly: read-only
+      meta: "15 lines · typescript"
+      accessibility: TypeScript release sample
+    json:
+      title: JSON · editable
+      detail: "Type into it: the editor reports the whole text on every edit."
+      edited: edited
+      clean: clean
+      editable: editable
+      meta: "%{lines} lines · %{chars} chars"
+      accessibility: Editable release JSON
+      reset: Reset
+  diff:
+    sectionTitle: Diff
+    sectionDetail: "A before/after patch: split or unified, changes kept or reverted one at a time."
+    title: promote() · before and after
+    detail: "Words that changed are marked inside the line; unchanged lines fold under a separator."
+    split: Split
+    unified: Unified
+    stats: "+%{added} −%{deleted} · %{hunks} changes"
+    meta: "src/release.ts · typescript · word-level inline changes"
+    revert: Revert
+    keep: Keep
+    reset: Reset patch
+  markdown:
+    sectionTitle: Markdown
+    sectionDetail: "A document with headings, a list, a table, a code block and a link — all drawn natively, all selectable."
+    title: Release notes
+    detail: "The text view owns its reading typography; the theme sets the colours, the code block and the table rules."
+    chip: TextView
+    tocTitle: IN THIS DOCUMENT
+    toc:
+      paragraphs: Heading and paragraph
+      lists: Unordered and task lists
+      code: Code block with syntax
+      table: Ruled table, numbers aligned
+      link: Link with hover-ready press
+      alert: A GitHub-style tip alert
+    note: "The document is a live TextView: links report a press, the table scrolls on its own, and text can be selected across blocks."
+    document: |
+      ## Release notes
+
+      **core-runtime 1.8.2** is signed for every supported target. The catalog mirrors it within a minute; read the [migration guide](https://example.test/docs/migrate) before promoting a workspace.
+
+      - Catalog sync is incremental and resumable
+      - [x] Signed installers for macOS and Windows
+      - [ ] Linux packages (next release)
+
+      | Target | Channel | Size |
+      | --- | --- | ---: |
+      | macOS arm64 | stable | 84.6 MB |
+      | Windows x64 | stable | 91.2 MB |
+
+      ```sh
+      nsh install core-runtime@1.8.2 --channel stable
+      ```
+
+      > [!TIP]
+      > Install the beta channel beside stable; both share the same data root but keep separate profiles.

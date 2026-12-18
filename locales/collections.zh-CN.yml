@@ -1,0 +1,188 @@
+collections:
+  title: 集合
+  intro: "表格与页面像同一块表面：弱化的表头、行与行之间的细线、等宽对齐的数字。DataTable 负责排序与选择；下面的队列是实时的。"
+  channels:
+    stable: 稳定
+    beta: 测试
+    nightly: 每日
+  status:
+    signed: 已签名
+    review: 审核中
+    building: 构建中
+    failed: 失败
+  names:
+    coreRuntime: Core Runtime
+    installer: Installer
+    catalogIndex: Catalog Index
+    webBridge: Web Bridge
+    codecPack: Media Codec Pack
+  table:
+    sectionTitle: 表格
+    sectionDetail: "一份发布清单：五个组件，以及它们的渠道、版本、大小与签名状态。"
+    title: 发布清单
+    detail: "悬停任意一行。表头是弱化色带；行与行之间只有一条细线。"
+    chip: Table
+    head:
+      component: 组件
+      channel: 渠道
+      version: 版本
+      size: 大小
+      status: 状态
+    footerComponents: "5 个组件 · 3 个渠道"
+    footerChannels: "稳定、测试、每日"
+    footerSigned: "5 个中 2 个已签名"
+    caption: "清单读取自 catalog.example.test · 已用发布密钥验证。"
+    accessibility: 发布清单
+  dataTable:
+    sectionTitle: 数据表
+    sectionDetail: "可排序列、行选择与版本列——数据很小，行为真实。"
+    title: 组件版本
+    detail: "点击表头按名称或下载量排序；点击行将其选中。"
+    chip: DataTable
+    columns:
+      component: 组件
+      version: 版本
+      channel: 渠道
+      size: 大小
+      downloads: 下载量
+      status: 状态
+    accessibility: 组件发布数据表
+    sortedBy: "按 %{column} 排序 · %{direction}"
+    unsorted: 未排序
+    ascending: 升序
+    descending: 降序
+    selected: "已选：%{name}"
+    clear: 清除
+    clearSort: 清除排序
+  queue:
+    sectionTitle: 队列与密度
+    sectionDetail: "安装队列，分别以紧凑和舒适两种密度绘制。它会自行推进。"
+    title: 安装队列
+    detail: "进度实时推进；密度改变行高以及每行携带的细节。"
+    comfortable: 舒适
+    compact: 紧凑
+    summary: "%{total} 个中 %{done} 个已验证 · %{state}"
+    running: 运行中
+    paused: 已暂停
+    resume: 继续
+    pause: 暂停
+    reset: 重置
+    label:
+      running: 下载中
+      queued: 排队中
+      done: 已验证
+      failed: 失败
+    desc:
+      running: "正在从目录镜像下载 · 可续传"
+      queued: "等待当前下载完成"
+      done: "签名已验证 · 可以安装"
+      failed: "校验和不匹配 · 请从镜像重试"
+  empty:
+    sectionTitle: 空态与加载
+    sectionDetail: "表格在最初和最后会停留的两种状态。"
+    emptyTitle: 没有匹配的组件
+    emptyBody: 清单中没有内容符合你选择的渠道与状态筛选。
+    clearFilters: 清除筛选
+    clearedTitle: 筛选已清除
+    clearedBody: 五个组件都已回到清单中。
+    showEmpty: 再次显示空态
+    emptyChip: 空态
+    loadingChip: 加载态
+    loadingTitle: 正在加载清单
+    loadedTitle: 清单已加载
+    loadingDetail: "catalog.example.test · 已签名索引"
+    loadedDetail: "5 个组件 · 456.7 MB"
+    syncing: 同步中
+    fresh: 最新
+    loadingAccessibility: 正在加载发布清单
+    loadedBody: "每一行都带回了渠道、版本与签名状态。没有刷新、没有闪烁：表格填满它原本就有的框架。"
+    simulateFinish: 模拟完成
+    reload: 重新加载
+  more:
+    sectionTitle: 更多集合
+    sectionDetail: "集合的其他形态：卡片轮播、归档分页、项目树、自定义滚动条与富文本文档。"
+    carousel:
+      title: 卡片轮播
+      detail: "触摸板、箭头或圆点都能切换卡片；索引由页面持有。"
+      chip: Carousel
+      accessibility: 集合卡片
+      slide: "第 %{index} 张，共 %{total} 张：%{title}"
+      cardIndex: "第 %{index} 张 / 共 %{total} 张"
+      sync: "每分钟同步 · catalog.example.test"
+      previous: 上一张卡片
+      next: 下一张卡片
+      choose: 选择卡片
+      cards:
+        catalog:
+          title: 目录索引
+          body: "每个渠道、版本与签名都收在一份已签名索引里。"
+          tag: 测试
+        installers:
+          title: 已签名安装包
+          body: "macOS 与 Windows 包都携带发布密钥。"
+          tag: 稳定
+        mirrors:
+          title: 镜像健康
+          body: "四个镜像会在发布后一分钟内上报。"
+          tag: 实时
+        notes:
+          title: 渠道说明
+          body: "发布说明跟随组件，而不是跟随构建。"
+          tag: 草稿
+    pager:
+      title: 归档分页
+      detail: "上一页、下一页、页码，或直接跳到某一页。"
+      chip: Pagination
+      record: "发布记录 %{n}"
+      showing: "显示第 %{from}–%{to} 条，共 %{total} 条 · %{pages} 页"
+      page: 页码
+      go: 前往
+      accessibility: 发布归档分页
+      previous: 上一页
+      next: 下一页
+    tree:
+      title: 项目树
+      detail: "用箭头展开文件夹；按一下或方向键选中一行。"
+      chip: Tree
+      summary: "%{count} 个文件夹已展开 · 已选：%{name}"
+      none: 无
+      expandAll: 全部展开
+      collapseAll: 全部收起
+      accessibility: 项目文件
+    scroll:
+      title: 滚动处理
+      detail: "固定高度的面板配上应用自己的滚动条：滑块跟随内容，也能拖动内容。"
+      always: 始终显示
+      hover: 悬停时
+      accessibility: 发布资源
+      summary: "%{count} 个资源 · 拖动滑块、滚轮或轨道"
+    notes:
+      title: 集合说明
+      detail: "一份紧凑的富文本文档：Markdown 快捷输入会直接变成标题、强调、列表与引用。"
+      chip: RichEditor
+      accessibility: 集合说明
+      placeholder: 写点什么…
+      words: "%{count} 词"
+      edited: 已编辑
+      clean: 未修改
+      editedNote: "有未保存的修改 · 撤销会保留每一步"
+      cleanNote: Markdown 可在编辑器中往返
+      reset: 重置
+      toolbar:
+        undo: 撤销
+        redo: 重做
+        heading: 标题
+        paragraph: 段落
+        bold: 粗体
+        italic: 斜体
+        bullets: 项目符号列表
+      doc: |
+        # 集合说明
+
+        清单在**签名**后一分钟内完成镜像。
+
+        - 每次发布后验证签名
+        - 将[渠道说明](https://example.test/docs)与清单放在一起
+        - 仅在两次健康同步后才下线镜像
+
+        > 草稿说明会留在这里，直到版本被提升。
