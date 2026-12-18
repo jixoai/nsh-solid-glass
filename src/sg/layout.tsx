@@ -132,6 +132,10 @@ export type AppShellProps = {
   ambientLight?: boolean;
   /** The content column's maximum width in points. Default 1120. */
   contentMaxWidth?: number;
+  /** Override system material detection (e.g. a GPUI embed reports its host OS
+   * but draws no material). Default: platform.idiom !== "terminal" &&
+   * systemGlassAvailable(platform.os). */
+  nativeGlass?: boolean;
 };
 
 /** Group items in first-seen order; a group's items keep their input order. */
@@ -177,7 +181,7 @@ export function AppShell(props: AppShellProps) {
   // The platform draws the rail's glass where it has a material; the app fill
   // and blur are the fallback for backends without one. A terminal reports the
   // machine's OS but draws cells, so it always takes the fallback.
-  const nativeGlass = platform.idiom !== "terminal" && systemGlassAvailable(platform.os);
+  const nativeGlass = props.nativeGlass ?? (platform.idiom !== "terminal" && systemGlassAvailable(platform.os));
   const barHeight = () =>
     platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);
 
@@ -341,7 +345,7 @@ export function AppShell(props: AppShellProps) {
   const railPanel = (full: () => boolean, inDrawer = false) => (
     <View
       testID={inDrawer ? "sg-shell-drawer" : "sg-shell-rail"}
-      macos={{ backdrop: { material: "sidebar", blending: "withinWindow" } }}
+      macos={{ backdrop: { material: "sidebar", blending: inDrawer ? "withinWindow" : "behindWindow" } }}
       windows={{ backdrop: { material: "blur" } }}
       ios={{ backdropMaterial: "regular" }}
       style={{
@@ -415,16 +419,7 @@ export function AppShell(props: AppShellProps) {
   });
 
   return (
-    <View testID="sg-shell" style={{ flex: 1, backgroundColor: token("background") }}>
-      {/* Ambient light: three radial pools, as the theme's body paints. */}
-      <If when={ambientOn()}>
-        <>
-          <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `radial-gradient(circle at 8% 0%, ${token("light-1")}, transparent 62%)` }} />
-          <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `radial-gradient(circle at 96% 2%, ${token("light-2")}, transparent 60%)` }} />
-          <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `radial-gradient(circle at 52% 100%, ${token("light-3")}, transparent 62%)` }} />
-        </>
-      </If>
-
+    <View testID="sg-shell" style={{ flex: 1, backgroundColor: nativeGlass ? undefined : token("background") }}>
       <View style={{ flex: 1, flexDirection: "column" }}>
         {platform.idiom === "terminal" ? (
           <View style={barStyle()}>{barContent}</View>
@@ -442,7 +437,15 @@ export function AppShell(props: AppShellProps) {
         <View style={{ flex: 1, flexDirection: "row", minHeight: 0 }}>
           <If when={!isDrawer()}>{railPanel(fullRail)}</If>
 
-          <View style={{ flex: 1, minWidth: 0 }}>
+          <View testID="sg-shell-content" style={{ flex: 1, minWidth: 0, backgroundColor: token("background") }}>
+            {/* Ambient light: three radial pools over the content background. */}
+            <If when={ambientOn()}>
+              <>
+                <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `radial-gradient(circle at 8% 0%, ${token("light-1")}, transparent 62%)` }} />
+                <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `radial-gradient(circle at 96% 2%, ${token("light-2")}, transparent 60%)` }} />
+                <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `radial-gradient(circle at 52% 100%, ${token("light-3")}, transparent 62%)` }} />
+              </>
+            </If>
             <Scroll testID="sg-shell-scroll" ref={(node) => { contentScroll = node as unknown as ScrollHandle; }} style={{ flex: 1 }}>
               <View
                 style={{

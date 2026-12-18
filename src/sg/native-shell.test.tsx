@@ -40,6 +40,14 @@ test("the sidebar keeps its own fill only where no system material exists", asyn
   const macSidebar = mac.viewStyle("id:native-sidebar");
   expect(macSidebar).not.toBeNull();
   expect(macSidebar?.backgroundColor).toBeUndefined();
+  // The shell root is transparent; the content column carries the background
+  // so the native sidebar material can show the desktop behind the window.
+  const macRoot = mac.viewStyle("id:native-shell");
+  expect(macRoot?.backgroundColor).toBeUndefined();
+  const macContent = mac.viewStyle("id:native-content");
+  expect(macContent?.backgroundColor).toBeDefined();
+  const webRoot = web.viewStyle("id:native-shell");
+  expect(webRoot?.backgroundColor).toBeDefined();
 });
 
 test("collapses the sidebar away and moves its toggle into the toolbar", async () => {

@@ -246,10 +246,11 @@ The sidebar's background follows the platform, in both layouts. On macOS, Window
 paints its token fill (`sidebar`, or `NativeShell`'s `sidebarFill()`) plus `backdropFilter: BLUR.pane`, so the
 sidebar stays readable where no system material is drawn (web, Linux/GTK, Android, and a terminal — a terminal
 reports the machine's OS but draws cells, so the layouts also check `platform.idiom !== "terminal"`). On Windows the
-system blur draws only behind a transparent window: the demo's `nsh.json` sets `"window": { "transparent": true }`
-(Windows 11; macOS looks unchanged because every layout root is opaque). An opaque window draws no Windows blur, and
-the OS check cannot see transparency, so a Windows consumer must keep `transparent: true`; otherwise the sidebar has
-only the window background, not a material. A GPUI embed draws no system material but reports its host OS, so this
+system blur draws only behind a transparent window: the demo's `nsh.json` sets `"window": { "transparent": true }`.
+The layout roots are transparent on native glass while the content column carries `background`, and the macOS
+sidebar/rail backdrop uses `blending: "behindWindow"` so the desktop shows through instead of an app fill. An opaque
+window draws no blur, and the OS check cannot see transparency, so every consumer must keep `transparent: true`;
+otherwise the sidebar has only the window background, not a material. A GPUI embed draws no system material but reports its host OS, so this
 OS-based check cannot tell it apart (the same boundary
 as `nativeMode()` in §5); that remains a documented limitation, not a claim that GPUI draws a material. The toolbar
 and phone-nav fills are unchanged on every backend. The theme itself stays pinned.

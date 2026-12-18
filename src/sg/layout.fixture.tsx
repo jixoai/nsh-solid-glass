@@ -1,7 +1,6 @@
-// The smallest consumer of the public layout: no demo registry, no demo copy.
+// The fallback consumer: an embedding host without a system material (GPUI) passes.
 // `layout.test.ts` opens this entry to prove the defaults (title/subtitle from
-// the active item, brand, status dock) and the navigation contract. It is a
-// test fixture, not an export.
+// the active item, brand, status dock) and the navigation contract. It is a test fixture, not an export.
 
 import { mount, signal, Text } from "nsh";
 import { AppShell, type ShellItem } from "./layout";

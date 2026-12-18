@@ -45,6 +45,19 @@ test("the layout defaults the header to the active item and navigates", async ()
   expect(app.shows("text:Content of beta")).toBe(true);
 });
 
+test("nativeGlass={false} keeps the root and rail fallback fills on native platforms", async () => {
+  // An embedding host such as GPUI reports a native OS but draws no material;
+  // it passes nativeGlass={false} and gets the opaque fallback instead of a
+  // transparent root over nothing.
+  const mac = await open("./layout-fallback.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
+  const root = mac.viewStyle("id:sg-shell");
+  expect(root?.backgroundColor).toBeDefined();
+  const rail = mac.viewStyle("id:sg-shell-rail");
+  expect(rail?.backgroundColor).toBeDefined();
+  const content = mac.viewStyle("id:sg-shell-content");
+  expect(content?.backgroundColor).toBeDefined();
+});
+
 test("the rail keeps its own fill only where no system material exists", async () => {
   // The style branch itself, not just the helper: on web the rail paints the
   // token fill; on macOS and Windows the platform owns the material and the
@@ -58,6 +71,16 @@ test("the rail keeps its own fill only where no system material exists", async (
   const macRail = mac.viewStyle("id:sg-shell-rail");
   expect(macRail).not.toBeNull();
   expect(macRail?.backgroundColor).toBeUndefined();
+  // The root is transparent so the native material can show what is behind
+  // the window; the content column carries the app background instead.
+  const macRoot = mac.viewStyle("id:sg-shell");
+  expect(macRoot?.backgroundColor).toBeUndefined();
+  const macContent = mac.viewStyle("id:sg-shell-content");
+  expect(macContent?.backgroundColor).toBeDefined();
+  const webRoot = web.viewStyle("id:sg-shell");
+  expect(webRoot?.backgroundColor).toBeDefined();
+  const webContent = web.viewStyle("id:sg-shell-content");
+  expect(webContent?.backgroundColor).toBeDefined();
   const windows = await open("./layout.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
   const windowsRail = windows.viewStyle("id:sg-shell-rail");
   expect(windowsRail).not.toBeNull();

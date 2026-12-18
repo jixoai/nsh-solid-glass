@@ -36,6 +36,10 @@ type ShellMode = "full" | "collapsed" | "drawer" | "mobile" | "horizontal";
 
 /** What `NativeShell` takes: the nav contract plus the native-app slots. */
 export type NativeShellProps = {
+  /** Override system material detection (e.g. a GPUI embed reports its host OS
+   * but draws no material). Default: platform.idiom !== "terminal" &&
+   * systemGlassAvailable(platform.os). */
+  nativeGlass?: boolean;
   /** Nav items; groups are derived in first-seen order, counts shown when full. */
   items: readonly ShellItem[];
   /** The active item id. Pass a getter (`activeId={route()}`) to follow routes. */
@@ -121,7 +125,7 @@ export function NativeShell(props: NativeShellProps) {
   // and blur only exist where no system material would draw (web, Linux,
   // Android, a terminal — which reports the machine's OS but draws cells; a
   // GPUI embed reports its host OS and is a documented boundary there).
-  const nativeGlass = platform.idiom !== "terminal" && systemGlassAvailable(platform.os);
+  const nativeGlass = props.nativeGlass ?? (platform.idiom !== "terminal" && systemGlassAvailable(platform.os));
   const isMobile = () =>
     (props.mobileNav ?? true) &&
     (props.forceMobile ?? (!platform.desktop && platform.idiom !== "terminal" && (windowSize().width < 600 || horizontalSizeClass() === "compact")));
@@ -375,7 +379,7 @@ export function NativeShell(props: NativeShellProps) {
   const sidebarPanel = (full: () => boolean, inDrawer = false) => (
     <View
       testID={inDrawer ? "native-drawer-sidebar" : "native-sidebar"}
-      macos={{ backdrop: { material: "sidebar", blending: "withinWindow" } }}
+      macos={{ backdrop: { material: "sidebar", blending: inDrawer ? "withinWindow" : "behindWindow" } }}
       windows={{ backdrop: { material: "blur" } }}
       ios={{ backdropMaterial: "regular" }}
       style={{
@@ -497,7 +501,7 @@ export function NativeShell(props: NativeShellProps) {
     ) : (
       <TitleBar
         style={style}
-        macos={{ backdrop: { material: "titlebar", blending: "withinWindow" } }}
+        macos={{ backdrop: { material: "titlebar", blending: "behindWindow" } }}
         windows={{ backdrop: { material: "blur" } }}
         ios={{ backdropMaterial: "thick" }}
       >
@@ -603,7 +607,7 @@ export function NativeShell(props: NativeShellProps) {
   const contentBottom = () => (mode() === "mobile" ? MOBILE_NAV_HEIGHT + insets().bottom + 14 : 24 + insets().bottom);
 
   return (
-    <View testID="native-shell" style={{ flex: 1, backgroundColor: token("background") }}>
+    <View testID="native-shell" style={{ flex: 1, backgroundColor: nativeGlass ? undefined : token("background") }}>
       <View style={{ flex: 1, flexDirection: "column" }}>
         {topRow}
 
