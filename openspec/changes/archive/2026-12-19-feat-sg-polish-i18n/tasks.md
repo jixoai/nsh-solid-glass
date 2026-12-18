@@ -77,7 +77,7 @@ using `src/sg` helpers/primitives.
       motion/transition captures, zh-CN + en, light + dark, macOS + web.
 - [x] 4.3 Independent three-axis review (security/boundary, functional/linkage, visual/device);
       P0=0, P1=0.
-- [ ] 4.4 Reconcile README / AGENTS / INTEGRATION (icon, motion tokens, `glass` controls, page
+- [x] 4.4 Reconcile README / AGENTS / INTEGRATION (icon, motion tokens, `glass` controls, page
       transition, i18n, tag `sg-v1.2.0`); tag `sg-v1.2.0`; republish Pages/Release; archive change;
       notify consumer sessions.
 
