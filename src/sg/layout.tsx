@@ -1,0 +1,460 @@
+// The public layout: the native window shell a consumer app starts from.
+//
+// `AppShell` draws the hidden-title-bar window chrome — a full-width native
+// `TitleBar`, a rail that collapses to icons or a drawer, one scrolling content
+// region and a glass status dock with a progressive ramp — from caller-owned
+// slots. It knows nothing about this demo: import it through `src/sg/index.ts`,
+// pass nav items and content, and platform material, safe areas, ambient light
+// and the width breakpoints are handled here.
+//
+// Reactivity: this component body runs once. Everything that can change is
+// read where it is used — `props.activeId` in the title and item bindings, the
+// window size inside `mode()`, tokens inside style objects. A consumer passes
+// a getter (`activeId={route()}`) and the layout follows it.
+
+import { colorScheme, effect, horizontalSizeClass, platform, safeAreaInsets, Scroll, setColorScheme, signal, Text, token, View, windowSize, type JSX } from "nsh";
+import { TitleBar } from "nsh/base";
+import { titleBar } from "nsh/desktop";
+import { Icon, type IconName } from "./Icon";
+import { Btn, Chip, Dot } from "./ui";
+import { BLUR, barSurface, corners } from "./materials";
+import { buildRows, ProgressiveBlur } from "./progressive-blur";
+import { APP_BAR_HEIGHT, DOCK_HEIGHT, DOCK_RAMP_HEIGHT, RAIL_DRAWER_WIDTH, contentPaddingFor, railModeFor, railWidthFor, windowBarHeight } from "./window";
+
+/** One navigation entry: the id the caller routes on, plus its rail row. */
+export type ShellItem = {
+  id: string;
+  title: string;
+  icon: IconName;
+  group: string;
+  detail?: string;
+  badge?: string;
+  /** A trailing count (a mailbox's unread messages), shown in `NativeShell`. */
+  count?: number | string;
+};
+
+/** The rail and header brand: a name, an optional subtitle, a letter mark and
+ * an optional element drawn instead of the letter. */
+export type ShellBrand = {
+  name: string;
+  subtitle?: string;
+  glyph?: string;
+  logo?: JSX.Element;
+};
+
+/** The two ends of the status dock; the layout appends the rail-mode readout. */
+export type ShellStatus = {
+  left?: JSX.Element;
+  right?: JSX.Element;
+};
+
+/** One rail group: its items in input order. */
+export type ShellGroup = {
+  group: string;
+  items: ShellItem[];
+};
+
+/** What `AppShell` takes. Every slot is optional except the nav contract. */
+export type AppShellProps = {
+  /** Nav items; groups are derived in first-seen order. */
+  items: readonly ShellItem[];
+  /** The active item id. Pass a getter (`activeId={route()}`) to follow routes. */
+  activeId: string;
+  /** Called with an item id when a rail row is pressed. */
+  onNavigate: (id: string) => void;
+  /** Brand name/subtitle/mark. Defaults to the theme's own name and glyph. */
+  brand?: ShellBrand;
+  /** Header title; defaults to the active item's title. */
+  title?: string;
+  /** Header subtitle; defaults to the active item's detail. */
+  subtitle?: string;
+  /** Header content shown at the right on every width. */
+  headerActions?: JSX.Element;
+  /** Header content shown only when the rail is full, before the actions. */
+  headerMeta?: JSX.Element;
+  /** The page content, inside the scrolling region and the width cap. */
+  children?: JSX.Element;
+  /** Status dock, left side. Defaults to a status dot and the page title. */
+  statusLeft?: JSX.Element;
+  /** Status dock, right side; the rail-mode readout follows it. */
+  statusRight?: JSX.Element;
+  /** Show the bottom status dock and its progressive ramp. Default true. */
+  showStatusDock?: boolean;
+  /** Extra rail content above the collapse and appearance controls. */
+  railFooter?: JSX.Element;
+  /** Built-in sun/moon appearance toggle in the rail footer. Default true. */
+  appearanceToggle?: boolean;
+  /** The three radial light pools behind the layout. Default true. */
+  ambientLight?: boolean;
+  /** The content column's maximum width in points. Default 1120. */
+  contentMaxWidth?: number;
+};
+
+/** Group items in first-seen order; a group's items keep their input order. */
+export function groupItems(items: readonly ShellItem[]): ShellGroup[] {
+  const groups: ShellGroup[] = [];
+  for (const item of items) {
+    const group = groups.find((candidate) => candidate.group === item.group);
+    if (group) group.items.push(item);
+    else groups.push({ group: item.group, items: [item] });
+  }
+  return groups;
+}
+
+const DEFAULT_BRAND: ShellBrand = { name: "Solid Glass", glyph: "S" };
+
+/**
+ * The native window: a hidden system title bar (`nsh.json`), the app's top row
+ * drawn with `nsh/base` `TitleBar`, a rail that collapses to icons or a drawer,
+ * one scrolling content region, and a glass dock the content passes under. The
+ * platform material is applied per view; where a backend has none the Solid
+ * Glass surfaces stay opaque and readable.
+ */
+export function AppShell(props: AppShellProps) {
+  const pinned = signal(true);
+  const drawer = signal(false);
+  type ScrollHandle = { scrollTo(options: { x?: number; y?: number; animated?: boolean }): void };
+  let contentScroll: ScrollHandle | null = null;
+
+  // A new page starts at its top: the content scroll belongs to the shell, so
+  // it would otherwise keep the previous page's offset. The reset runs after
+  // the new page is laid out, which is what clamps a stale offset. Reading
+  // `props.activeId` here subscribes the effect when the consumer passes a
+  // getter.
+  effect(() => {
+    props.activeId;
+    setTimeout(() => contentScroll?.scrollTo({ y: 0, animated: false }), 0);
+  });
+
+  const mode = () => railModeFor(windowSize().width, horizontalSizeClass(), pinned());
+  const isDrawer = () => mode() === "drawer";
+  const fullRail = () => mode() === "full";
+  const insets = safeAreaInsets();
+  const barHeight = () =>
+    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);
+
+  const items = () => props.items;
+  const brand = () => props.brand ?? DEFAULT_BRAND;
+  const activeItem = () => items().find((item) => item.id === props.activeId);
+  const title = () => props.title ?? activeItem()?.title ?? "";
+  const subtitle = () => props.subtitle ?? activeItem()?.detail ?? "";
+  const status = (): ShellStatus => ({ left: props.statusLeft, right: props.statusRight });
+  const showDock = () => props.showStatusDock ?? true;
+  const appearanceOn = () => props.appearanceToggle ?? true;
+  const ambientOn = () => props.ambientLight ?? true;
+  const maxWidth = () => props.contentMaxWidth ?? 1120;
+
+  const go = (id: string) => {
+    props.onNavigate(id);
+    drawer.set(false);
+  };
+  const toggleRail = () => {
+    if (isDrawer()) drawer.set(!drawer());
+    else pinned.set(!pinned());
+  };
+
+  const brandMark = (size: number, radius: number, fontSize: number) => (
+    <View
+      style={{
+        width: size,
+        height: size,
+        ...corners(radius),
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: token("primary"),
+        boxShadow: `inset 0 1px 0 ${token("primary-rim")}, inset 0 -1px 0 ${token("primary-under")}`,
+      }}
+    >
+      {brand().logo ?? (
+        <Text style={{ fontSize, fontWeight: "800", color: token("primary-foreground") }}>
+          {brand().glyph ?? brand().name.slice(0, 1).toUpperCase()}
+        </Text>
+      )}
+    </View>
+  );
+
+  const navItem = (item: () => ShellItem, full: () => boolean) => {
+    const active = () => props.activeId === item().id;
+    return (
+      <Btn
+        kind="ghost"
+        selected={active()}
+        onPress={() => go(item().id)}
+        accessibilityLabel={item().title}
+        style={{
+          width: "100%",
+          justifyContent: full() ? "flex-start" : "center",
+          gap: 9,
+          paddingHorizontal: full() ? 9 : 0,
+          paddingVertical: 7,
+          ...corners(8),
+        }}
+      >
+        <Icon name={item().icon} size={15} tint={active() ? token("foreground") : token("muted-foreground")} />
+        <If when={full()}>
+          <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 6, minWidth: 0 }}>
+            <Text style={{ fontSize: 13, fontWeight: active() ? "600" : "450", color: active() ? token("foreground") : token("muted-foreground") }}>
+              {item().title}
+            </Text>
+            <View style={{ flex: 1 }} />
+            <If when={Boolean(item().badge)}>
+              <Chip label={item().badge ?? ""} tone="secondary" />
+            </If>
+          </View>
+        </If>
+      </Btn>
+    );
+  };
+
+  const navList = (full: () => boolean) => (
+    <View style={{ gap: 14, paddingBottom: 12 }}>
+      <Each of={groupItems(items())} key={(group) => group.group}>
+        {(group) => (
+          <View style={{ gap: 2 }}>
+            <If when={full()}>
+              <Text style={{ fontSize: 10, fontWeight: "600", letterSpacing: 0.6, color: token("muted-foreground"), paddingHorizontal: 9, paddingBottom: 4 }}>
+                {group().group.toUpperCase()}
+              </Text>
+            </If>
+            <Each of={group().items} key={(item) => item.id}>
+              {(item) => navItem(item, full)}
+            </Each>
+          </View>
+        )}
+      </Each>
+    </View>
+  );
+
+  const brandRow = (full: () => boolean) => (
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: full() ? "flex-start" : "center",
+        gap: 9,
+        paddingHorizontal: full() ? 7 : 0,
+        paddingTop: 6,
+        paddingBottom: 12,
+      }}
+    >
+      {brandMark(26, 8, 13)}
+      <If when={full()}>
+        <View style={{ gap: 0 }}>
+          <Text style={{ fontSize: 13, fontWeight: "700", color: token("foreground") }}>{brand().name}</Text>
+          <If when={Boolean(brand().subtitle)}>
+            <Text style={{ fontSize: 10, color: token("muted-foreground") }}>{brand().subtitle ?? ""}</Text>
+          </If>
+        </View>
+      </If>
+    </View>
+  );
+
+  const appearanceButton = (full: () => boolean) => (
+    <Btn
+      kind="ghost"
+      size="sm"
+      icon={colorScheme() === "dark" ? "sun" : "moon"}
+      accessibilityLabel={colorScheme() === "dark" ? "Switch to light appearance" : "Switch to dark appearance"}
+      label={full() ? (colorScheme() === "dark" ? "Light" : "Dark") : undefined}
+      onPress={() => setColorScheme(colorScheme() === "dark" ? "light" : "dark")}
+    />
+  );
+
+  const railFooter = (full: () => boolean, inDrawer: boolean) => (
+    <View style={{ gap: 6, paddingTop: 10, borderTopWidth: 1, borderTopColor: token("border") }}>
+      {props.railFooter}
+      <View style={{ flexDirection: full() ? "row" : "column", alignItems: "center", gap: 6, width: "100%" }}>
+        <If when={!inDrawer}>
+          <Btn
+            kind="ghost"
+            size="sm"
+            icon="panel-left"
+            accessibilityLabel={isDrawer() ? "Open menu" : full() ? "Collapse sidebar" : "Expand sidebar"}
+            selected={!full()}
+            onPress={toggleRail}
+            style={full() ? undefined : { width: "100%" }}
+          />
+        </If>
+        <If when={appearanceOn() && full()}>{appearanceButton(full)}</If>
+        <If when={appearanceOn() && !full()}>
+          <View style={{ width: "100%", alignItems: "center" }}>{appearanceButton(full)}</View>
+        </If>
+      </View>
+    </View>
+  );
+
+  const railPanel = (full: () => boolean, inDrawer = false) => (
+    <View
+      testID={inDrawer ? "sg-shell-drawer" : "sg-shell-rail"}
+      macos={{ backdrop: { material: "sidebar", blending: "withinWindow" } }}
+      windows={{ backdrop: { material: "blur" } }}
+      ios={{ backdropMaterial: "regular" }}
+      style={{
+        width: inDrawer ? RAIL_DRAWER_WIDTH : railWidthFor(mode()),
+        ...(inDrawer ? { flex: 1 } : {}),
+        padding: full() ? 12 : 8,
+        gap: 4,
+        backgroundColor: token("sidebar"),
+        backdropFilter: BLUR.pane,
+        boxShadow: `inset -1px 0 0 ${token("sidebar-border")}, inset 0 1px 0 ${token("glass-inner")}`,
+      }}
+    >
+      {brandRow(full)}
+      <Scroll style={{ flex: 1 }}>{navList(full)}</Scroll>
+      {railFooter(full, inDrawer)}
+    </View>
+  );
+
+  const barContent = (
+    <View
+      style={{
+        flex: 1,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 10,
+        paddingLeft: 12,
+        paddingRight: 12,
+        paddingTop: platform.idiom === "terminal" ? 0 : insets().top,
+      }}
+    >
+      <Btn
+        kind="ghost"
+        size="sm"
+        icon="panel-left"
+        selected={drawer()}
+        accessibilityLabel={isDrawer() ? (drawer() ? "Close menu" : "Open menu") : pinned() ? "Collapse sidebar" : "Expand sidebar"}
+        onPress={toggleRail}
+      />
+      {brandMark(24, 7, 12)}
+      <If when={!isDrawer()}>
+        <Text style={{ fontSize: 13, fontWeight: "700", color: token("foreground") }}>{brand().name}</Text>
+      </If>
+      <View style={{ width: 1, height: 18, backgroundColor: token("border"), marginHorizontal: 2 }} />
+      <View style={{ flex: 1, gap: 1, minWidth: 0 }}>
+        <Text testID="sg-shell-title" role="header" style={{ fontSize: 13, fontWeight: "600", color: token("foreground"), numberOfLines: 1 }}>
+          {title()}
+        </Text>
+        <If when={!isDrawer() && Boolean(subtitle())}>
+          <Text testID="sg-shell-subtitle" style={{ fontSize: 10.5, color: token("muted-foreground"), numberOfLines: 1 }}>
+            {subtitle()}
+          </Text>
+        </If>
+      </View>
+      <If when={fullRail()}>{props.headerMeta}</If>
+      {props.headerActions}
+    </View>
+  );
+
+  const barStyle = () => ({
+    height: barHeight(),
+    backgroundColor: barSurface("bottom").backgroundColor,
+    backdropFilter: BLUR.pane,
+    boxShadow: barSurface("bottom").boxShadow,
+  });
+
+  return (
+    <View testID="sg-shell" style={{ flex: 1, backgroundColor: token("background") }}>
+      {/* Ambient light: three radial pools, as the theme's body paints. */}
+      <If when={ambientOn()}>
+        <>
+          <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `radial-gradient(circle at 8% 0%, ${token("light-1")}, transparent 62%)` }} />
+          <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `radial-gradient(circle at 96% 2%, ${token("light-2")}, transparent 60%)` }} />
+          <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `radial-gradient(circle at 52% 100%, ${token("light-3")}, transparent 62%)` }} />
+        </>
+      </If>
+
+      <View style={{ flex: 1, flexDirection: "column" }}>
+        {platform.idiom === "terminal" ? (
+          <View style={barStyle()}>{barContent}</View>
+        ) : (
+          <TitleBar
+            style={barStyle()}
+            macos={{ backdrop: { material: "titlebar", blending: "withinWindow" } }}
+            windows={{ backdrop: { material: "blur" } }}
+            ios={{ backdropMaterial: "thick" }}
+          >
+            {barContent}
+          </TitleBar>
+        )}
+
+        <View style={{ flex: 1, flexDirection: "row", minHeight: 0 }}>
+          <If when={!isDrawer()}>{railPanel(fullRail)}</If>
+
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Scroll testID="sg-shell-scroll" ref={(node) => { contentScroll = node as unknown as ScrollHandle; }} style={{ flex: 1 }}>
+              <View
+                style={{
+                  paddingHorizontal: contentPaddingFor(mode()),
+                  paddingTop: 22,
+                  paddingBottom: (showDock() ? DOCK_HEIGHT + DOCK_RAMP_HEIGHT : 0) + insets().bottom,
+                  alignItems: "center",
+                }}
+              >
+                <View style={{ width: "100%", maxWidth: maxWidth() }}>{props.children}</View>
+              </View>
+            </Scroll>
+
+            {/* Content scrolls under the glass dock; the ramp softens the seam. */}
+            <If when={showDock()}>
+              <>
+                <ProgressiveBlur
+                  rows={() => buildRows({ count: 5, maxBlur: 18, dir: "bottom" })}
+                  style={{ position: "absolute", left: 0, right: 0, bottom: DOCK_HEIGHT + insets().bottom, height: DOCK_RAMP_HEIGHT }}
+                />
+                <View
+                  macos={{ backdrop: { material: "hudWindow", blending: "withinWindow" } }}
+                  style={{
+                    position: "absolute",
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    height: DOCK_HEIGHT + insets().bottom,
+                    paddingBottom: insets().bottom,
+                    paddingHorizontal: 14,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 8,
+                    ...barSurface("top"),
+                  }}
+                >
+                  {status().left ?? (
+                    <>
+                      <Dot tone="ok" />
+                      <Text style={{ fontSize: 10.5, color: token("muted-foreground"), numberOfLines: 1 }}>{title()}</Text>
+                    </>
+                  )}
+                  <View style={{ flex: 1 }} />
+                  {status().right}
+                  <If when={Boolean(status().right)}>
+                    <View style={{ width: 1, height: 14, backgroundColor: token("border") }} />
+                  </If>
+                  <Text style={{ fontSize: 10.5, color: token("muted-foreground"), numberOfLines: 1 }}>{mode()}</Text>
+                </View>
+              </>
+            </If>
+          </View>
+        </View>
+
+        {/* The drawer: the same rail, over the content, with a press-away scrim. */}
+        <If when={isDrawer() && drawer()}>
+          <View style={{ position: "absolute", top: barHeight(), left: 0, right: 0, bottom: 0, flexDirection: "row" }}>
+            <View
+              style={{
+                width: RAIL_DRAWER_WIDTH,
+                paddingBottom: insets().bottom,
+                backgroundColor: token("sidebar"),
+                boxShadow: `inset -1px 0 0 ${token("sidebar-border")}, 8px 0 30px -16px ${token("glass-shade")}`,
+              }}
+            >
+              <View style={{ flex: 1 }}>{railPanel(() => true, true)}</View>
+            </View>
+            <View
+              onPress={() => drawer.set(false)}
+              style={{ flex: 1, backgroundColor: `color-mix(in oklab, ${token("background")} 62%, transparent)` }}
+            />
+          </View>
+        </If>
+      </View>
+    </View>
+  );
+}
