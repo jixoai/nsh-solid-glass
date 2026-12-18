@@ -45,9 +45,9 @@ rebased first or neutralized here. Do not touch `src/sg/**` public APIs; keep be
 
 ## 审查门禁 (three-axis, independent subagents; P0/P1 = 0 to merge)
 
-- [ ] A 安全红队 / 边界：capability/env 无扩大，无密钥/私有域名/私有路径，无新增外链请求；由独立子代理复核。
-- [ ] B 功能与链路红队：逐项核对 identity/screens/copy/docs 中立性；复跑 check/test/build/neutrality（含红路径）；确认无行为回退；由独立 reviewer 子代理复核。
-- [ ] C 视觉与设备红队：web + macOS 明暗截图，品牌行/导航/Showcase 页/样本数据均为中性且无破版；由独立 vision 子代理复核。
+- [x] A 安全红队 / 边界：capability/env 无扩大，无密钥/私有域名/私有路径，无新增外链请求；由独立子代理复核。
+- [x] B 功能与链路红队：逐项核对 identity/screens/copy/docs 中立性；复跑 check/test/build/neutrality（含红路径）；确认无行为回退；由独立 reviewer 子代理复核。
+- [x] C 视觉与设备红队：web + macOS 明暗截图，品牌行/导航/Showcase 页/样本数据均为中性且无破版；由独立 vision 子代理复核。
 
 ## Evidence
 

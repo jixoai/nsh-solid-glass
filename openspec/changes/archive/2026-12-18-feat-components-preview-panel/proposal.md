@@ -14,8 +14,8 @@ shadcn-nsh components across variants and states.
 - Add `src/preview/` as a self-contained preview package: a manifest (component entries, variants, states, support notes),
   a registry mapping entries to live renderers using Solid Glass `src/sg/ui.tsx` primitives and `src/sg/materials.ts`
   styles, and an embeddable `ComponentsPreviewPanel` component.
-- Mount the panel as a freely reachable entry: a registry page (`id: "preview"`, reachable via nav, `?page=preview`,
-  `NSH_SG_PAGE=preview`) and a `ComponentsPreviewPanel` that can be embedded/toggled independently (no reference-kit tokens or
+- Mount the panel as a freely reachable entry: a registry page (`id: "preview"`, reachable via nav and the URL route `?page=preview` on
+  web/native; native hosts may also launch with `NSH_SG_PAGE=preview`) and a `ComponentsPreviewPanel` that can be embedded/toggled independently (no reference-kit tokens or
   components imported).
 - Cover the available `nsh/base` components with variants and states (default, hover/focus/disabled/loading/empty/error
   where the component has a meaningful state), with live light/dark theme switching.

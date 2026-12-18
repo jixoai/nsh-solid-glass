@@ -14,7 +14,7 @@
 #### Scenario: 无模糊平台显式降级（Linux/GTK、GPUI）
 
 - **WHEN** 平台不绘制 backdropFilter（Linux/GTK 与 GPUI；GPUI 也不绘制 maskImage）
-- **THEN** 组件使用 fading `backgroundImage` 的 opaque 降级，页面明确标注该平台走降级，不宣称玻璃模糊生效
+- **THEN** 组件使用 fading `backgroundImage` 的 opaque 降级，页面明确标注该平台走降级，不宣称玻璃模糊生效；Linux/GTK 与终端由 `nativeMode()` 自动选择，GPUI 嵌入宿主需显式传入 `mode: "fallback"`（`platform` 只上报宿主 OS）
 
 ### Requirement: continuous 圆角材料
 

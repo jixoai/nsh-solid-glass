@@ -8,7 +8,7 @@ The question: can the material survive outside a browser engine, and what does i
 
 There is no hosted demo; run it locally (see [Run](#run)).
 
-17 pages, 88 component entries, 85 `nsh/base` component exports, one theme.
+18 pages, 88 component entries, 85 `nsh/base` component exports, one theme.
 
 ## Verdict
 

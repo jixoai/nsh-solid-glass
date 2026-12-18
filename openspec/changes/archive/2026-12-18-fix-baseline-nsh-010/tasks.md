@@ -44,9 +44,9 @@ version strings and export-count copy in `AppShell.tsx`/`Overview.tsx`/`Platform
 
 ## 审查门禁 (three-axis, independent subagents; P0/P1 = 0 to merge)
 
-- [ ] A 安全红队 / 边界：capability/env 声明未扩大（`nsh.json` 仅既有 host）、无密钥入库、pin 脚本只读外部 URL 且失败时非零退出、无遗留进程/端口；由独立子代理复核。
-- [ ] B 功能与链路红队：逐项核对 `nsh check`/`nsh test`/`nsh build`/pin check 的实际输出；验证 `theme/solid-glass.json` 与上游 6e8903e4 的 token 一一对应（缺/多/改值逐条解释）；红路径：篡改 lock 后 pin check 必须失败；由独立 reviewer 子代理复核（不得实现方兼任）。
-- [ ] C 视觉与设备红队：web 截图确认 `Collections` rich editor 列表标记、runtime 文案更新后页面无破损；明暗成对；由独立 vision/视觉子代理复核。
+- [x] A 安全红队 / 边界：capability/env 声明未扩大（`nsh.json` 仅既有 host）、无密钥入库、pin 脚本只读外部 URL 且失败时非零退出、无遗留进程/端口；由独立子代理复核。
+- [x] B 功能与链路红队：逐项核对 `nsh check`/`nsh test`/`nsh build`/pin check 的实际输出；验证 `theme/solid-glass.json` 与上游 6e8903e4 的 token 一一对应（缺/多/改值逐条解释）；红路径：篡改 lock 后 pin check 必须失败；由独立 reviewer 子代理复核（不得实现方兼任）。
+- [x] C 视觉与设备红队：web 截图确认 `Collections` rich editor 列表标记、runtime 文案更新后页面无破损；明暗成对；由独立 vision/视觉子代理复核。
 
 ## Evidence
 

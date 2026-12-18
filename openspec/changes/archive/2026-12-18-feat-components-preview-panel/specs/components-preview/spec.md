@@ -8,7 +8,7 @@
 
 #### Scenario: 独立入口可进入
 
-- **WHEN** 用户从导航点击 Preview 页，或打开 `?page=preview` / 设置 `NSH_SG_PAGE=preview`
+- **WHEN** 用户从导航点击 Preview 页，或打开 `?page=preview`（web/native URL 路由），或在原生宿主以 `NSH_SG_PAGE=preview` 启动（web 无 `process.env`）
 - **THEN** 显示 ComponentsPreviewPanel，列出 manifest 中的真实组件条目并渲染 live 组件
 
 #### Scenario: 状态与变体切换
