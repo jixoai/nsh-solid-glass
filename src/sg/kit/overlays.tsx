@@ -1,0 +1,1034 @@
+// The Solid Glass overlay kit.
+//
+// nsh/base's overlays are headless: Popover, Menu, ContextMenu, Sheet,
+// HoverCard, Tooltip, Dialog, Command, Toast and ToastStack own placement,
+// dismissal, focus and keyboard behaviour and leave every surface to the app.
+// This module gives each one the Solid Glass popover pane and the shared popup
+// motion, so a consumer composes an overlay instead of redrawing the same glass
+// around every popup.
+//
+// The rules behind the styling:
+//
+// - the surface is `popover()`: the thickest pane, rim + inner hairline + edge +
+//   contact + shade, never a gradient across a face;
+// - the entry and exit are `popupMotion()` with `POPUP_START` / `POPUP_EXIT`,
+//   handed to nsh's native `popupStartingStyle` / `popupEndingStyle` hooks;
+// - every radius goes through `corners()`, every nested one through
+//   `concentric()`;
+// - no colour is literal: tokens only;
+// - no label is fetched from i18n: each visible string is a prop with an
+//   English default that the consumer overrides.
+
+import {
+  Button,
+  Command as BaseCommand,
+  ContextMenu as BaseContextMenu,
+  Dialog as BaseDialog,
+  HoverCard as BaseHoverCard,
+  Menu as BaseMenu,
+  MenuItem,
+  MenuSeparator,
+  Popover as BasePopover,
+  Sheet as BaseSheet,
+  Toast as BaseToast,
+  ToastStack as BaseToastStack,
+  Tooltip as BaseTooltip,
+  type CommandEntry,
+  type CommandItem,
+} from "nsh/base";
+import { safeAreaInsets, Text, token, View, type JSX, type ViewStyle } from "nsh";
+import { Icon, type IconName } from "../Icon";
+import { concentric, MOTION, motion, POPUP_EXIT, POPUP_START, popupMotion } from "../motion";
+import { control, corners, hovered, popover, pressed, primary, R, selected } from "../materials";
+
+/** The four sides an anchored overlay may take. */
+export type OverlayPlacement = "top" | "bottom" | "left" | "right";
+
+/** How an anchored overlay lines up with its trigger along that side. */
+export type OverlayAlign = "start" | "center" | "end";
+
+/** Where a toast viewport sits on the screen. */
+export type ToastPlacement = "topLeft" | "topCenter" | "topRight" | "bottomLeft" | "bottomCenter" | "bottomRight" | "leftCenter" | "rightCenter";
+
+/** A row of a dropdown menu or a context menu. */
+export interface MenuAction {
+  /** The app's name for the action (never the label, which changes with the language). */
+  id: string;
+  label: string;
+  icon?: IconName;
+  shortcut?: string;
+  destructive?: boolean;
+  disabled?: boolean;
+  /** Draw a hairline above this row, separating it from the group before it. */
+  separatorBefore?: boolean;
+  /** Checkable state; the app owns the value and swaps it in `onSelect`. */
+  checked?: boolean;
+  onSelect?: () => void;
+}
+
+/** A command of the palette. */
+export interface CommandAction {
+  id: string;
+  label: string;
+  group?: string;
+  icon?: IconName;
+  /** A trailing note beside the row (a scope, a state). */
+  hint?: string;
+  /** More words the query matches besides the label. */
+  keywords?: string[];
+  /** The keystroke that runs the same command, shown on the row. */
+  shortcut?: string;
+  disabled?: boolean;
+  checked?: boolean;
+  onSelect?: () => void;
+}
+
+/** The semantic colour of a toast. */
+export type ToastTone = "success" | "info" | "warning" | "error";
+
+/** An inline action on a toast, or any element the caller draws. */
+export type ToastAction = { label: string; onPress: () => void } | JSX.Element;
+
+/** The popup surface every anchored overlay shares. */
+function popupSurface(style?: ViewStyle): ViewStyle {
+  return { ...popover(), ...popupMotion(), ...(style ?? {}) };
+}
+
+/** The tint under a modal overlay. */
+function backdropStyle(style?: ViewStyle): ViewStyle {
+  return { backgroundColor: token("glass-shade"), ...(style ?? {}) };
+}
+
+/** A small close control for a dialog or a sheet header. */
+function CloseButton(props: { label: string; onPress: () => void; testID?: string }) {
+  return (
+    <Button
+      accessibilityLabel={props.label}
+      testID={props.testID}
+      onPress={props.onPress}
+      hitSlop={6}
+      hoverStyle={hovered()}
+      activeStyle={{ opacity: 0.7 }}
+      style={{
+        width: 28,
+        height: 28,
+        alignItems: "center",
+        justifyContent: "center",
+        ...corners(concentric(R.control, 3)),
+        ...motion(MOTION.base, MOTION.ease, "backgroundColor, opacity"),
+      }}
+    >
+      <Icon name="x" size={15} tint={token("popover-foreground")} />
+    </Button>
+  );
+}
+
+/** A button of a dialog footer: ink, clear glass, a tint of failure or plain text. */
+function OverlayButton(props: {
+  label: string;
+  kind?: "primary" | "secondary" | "destructive" | "ghost";
+  onPress?: () => void;
+  disabled?: boolean;
+  testID?: string;
+  accessibilityLabel?: string;
+}) {
+  const kind = props.kind ?? "secondary";
+  const solid = kind === "primary" || kind === "destructive";
+  return (
+    <Button
+      disabled={props.disabled}
+      onPress={props.onPress}
+      accessibilityLabel={props.accessibilityLabel ?? props.label}
+      testID={props.testID}
+      hoverStyle={kind === "ghost" ? hovered() : { opacity: 0.94 }}
+      activeStyle={{ opacity: 0.72 }}
+      style={{
+        height: 36,
+        paddingHorizontal: 14,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        ...(kind === "primary"
+          ? primary()
+          : kind === "destructive"
+            ? {
+                backgroundColor: token("destructive"),
+                ...corners(R.control),
+                boxShadow: `inset 0 1px 0 ${token("primary-rim")}, inset 0 -1px 0 ${token("primary-under")}, 0 1px 2px ${token("glass-contact")}, 0 8px 18px -9px ${token("glass-shade")}`,
+                ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow, opacity"),
+              }
+            : kind === "ghost"
+              ? { ...corners(R.control), ...motion(MOTION.base, MOTION.ease, "backgroundColor, opacity") }
+              : control()),
+      }}
+    >
+      <Text style={{ fontSize: 13.5, fontWeight: "500", color: solid ? token("primary-foreground") : token("foreground") }}>{props.label}</Text>
+    </Button>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Popover
+// ---------------------------------------------------------------------------
+
+export interface PopoverProps {
+  /** What opens the popover. It keeps its own role, presses and look. */
+  trigger: JSX.Element;
+  children?: JSX.Element;
+  /** Controlled open, with `onOpenChange`. Omit both to let the popover own it. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  defaultOpen?: boolean;
+  placement?: OverlayPlacement;
+  align?: OverlayAlign;
+  offset?: number;
+  margin?: number;
+  /** What screen readers call the content pane. */
+  accessibilityLabel?: string;
+  /** Extra style for the content pane (inside the glass surface). */
+  style?: ViewStyle;
+  /** Overrides the glass surface itself. */
+  popupStyle?: ViewStyle;
+  popupStartingStyle?: ViewStyle;
+  popupEndingStyle?: ViewStyle;
+  testID?: string;
+}
+
+/** A glass popover anchored to its trigger, with the shared popup motion. */
+export function Popover(props: PopoverProps) {
+  return (
+    <BasePopover
+      trigger={props.trigger}
+      open={props.open ?? null}
+      defaultOpen={props.defaultOpen}
+      onOpenChange={(event) => props.onOpenChange?.(event.open)}
+      placement={props.placement}
+      align={props.align}
+      offset={props.offset}
+      margin={props.margin}
+      testID={props.testID}
+      popupStyle={popupSurface({ padding: 14, gap: 10, minWidth: 240, ...(props.popupStyle ?? {}) })}
+      popupStartingStyle={props.popupStartingStyle ?? POPUP_START}
+      popupEndingStyle={props.popupEndingStyle ?? POPUP_EXIT}
+    >
+      <View accessible accessibilityLabel={props.accessibilityLabel} style={{ gap: 10, ...(props.style ?? {}) }}>
+        {props.children}
+      </View>
+    </BasePopover>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Dialog, ConfirmDialog and AlertDialog
+// ---------------------------------------------------------------------------
+
+export interface DialogProps {
+  open: boolean;
+  onOpenChange?: (open: boolean) => void;
+  title: string;
+  description?: string;
+  icon?: IconName;
+  children?: JSX.Element;
+  footer?: JSX.Element;
+  /** The panel's width; 420 by default. */
+  width?: number;
+  /** The share of the window the panel may take; `"92%"` by default. */
+  maxWidth?: ViewStyle["maxWidth"];
+  /** What the close control is called; "Close" by default. */
+  closeLabel?: string;
+  /** How nsh brings the dialog in; a fade by default. */
+  animation?: "slide" | "fade" | "none";
+  role?: "dialog" | "alertdialog";
+  /** Extra style for the glass panel. */
+  popupStyle?: ViewStyle;
+  backdropStyle?: ViewStyle;
+  testID?: string;
+}
+
+/** A glass modal dialog: a popover pane, a titled header and one close control. */
+export function Dialog(props: DialogProps) {
+  return (
+    <BaseDialog
+      open={props.open}
+      onOpenChange={(event) => props.onOpenChange?.(event.open)}
+      animation={props.animation ?? "fade"}
+      role={props.role ?? "dialog"}
+      accessibilityLabel={props.title}
+      accessibilityDescription={props.description}
+      backdropStyle={backdropStyle(props.backdropStyle)}
+      testID={props.testID}
+      style={[
+        popupSurface({
+          width: props.width ?? 420,
+          maxWidth: props.maxWidth ?? "92%",
+          padding: 0,
+          gap: 0,
+          overflow: "hidden",
+          ...(props.popupStyle ?? {}),
+        }),
+      ]}
+    >
+      <View testID={props.testID ? `${props.testID}-panel` : undefined} style={{ gap: 0 }}>
+        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, padding: 18 }}>
+          <If when={Boolean(props.icon)}>
+            <View style={{ ...control(), width: 34, height: 34, ...corners(concentric(R.card, 4)), alignItems: "center", justifyContent: "center" }}>
+              <Icon name={props.icon ?? "info"} size={17} tint={token("foreground")} />
+            </View>
+          </If>
+          <View style={{ flex: 1, gap: 3 }}>
+            <Text style={{ fontSize: 17, fontWeight: "600", letterSpacing: -0.2, color: token("popover-foreground") }}>{props.title}</Text>
+            <If when={Boolean(props.description)}>
+              <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{props.description ?? ""}</Text>
+            </If>
+          </View>
+          <CloseButton label={props.closeLabel ?? "Close"} onPress={() => props.onOpenChange?.(false)} />
+        </View>
+        <If when={Boolean(props.children)}>
+          <View style={{ paddingHorizontal: 18, paddingBottom: 18, gap: 12 }}>{props.children}</View>
+        </If>
+        <If when={Boolean(props.footer)}>
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "flex-end",
+              gap: 8,
+              padding: 16,
+              borderTopWidth: 1,
+              borderTopColor: token("border"),
+            }}
+          >
+            {props.footer}
+          </View>
+        </If>
+      </View>
+    </BaseDialog>
+  );
+}
+
+export interface ConfirmDialogProps {
+  open: boolean;
+  onOpenChange?: (open: boolean) => void;
+  title: string;
+  description?: string;
+  icon?: IconName;
+  /** `"destructive"` paints the confirm button with the failure token. */
+  tone?: "default" | "destructive";
+  confirmLabel?: string;
+  cancelLabel?: string;
+  closeLabel?: string;
+  onConfirm: () => void;
+  onCancel?: () => void;
+  children?: JSX.Element;
+  width?: number;
+  maxWidth?: ViewStyle["maxWidth"];
+  testID?: string;
+}
+
+/**
+ * The in-app glass confirmation: a dialog with a cancel and a confirm action.
+ * The platform's own `AlertDialog.show` stays available through nsh/base; this
+ * one is the app's glass surface instead of the system alert.
+ */
+export function ConfirmDialog(props: ConfirmDialogProps) {
+  // A dismissal from the dialog itself (Escape, the backdrop, the close
+  // control) is a cancel; the footer's confirm calls `onConfirm` directly.
+  const closed = (open: boolean) => {
+    if (!open) props.onCancel?.();
+    props.onOpenChange?.(open);
+  };
+  return (
+    <Dialog
+      open={props.open}
+      onOpenChange={closed}
+      title={props.title}
+      description={props.description}
+      icon={props.icon}
+      width={props.width ?? 400}
+      maxWidth={props.maxWidth}
+      closeLabel={props.closeLabel}
+      role="alertdialog"
+      animation="fade"
+      testID={props.testID}
+      footer={
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 8, flex: 1 }}>
+          <OverlayButton
+            label={props.cancelLabel ?? "Cancel"}
+            kind="secondary"
+            testID={props.testID ? `${props.testID}-cancel` : undefined}
+            onPress={() => {
+              props.onCancel?.();
+              props.onOpenChange?.(false);
+            }}
+          />
+          <OverlayButton
+            label={props.confirmLabel ?? "Confirm"}
+            kind={props.tone === "destructive" ? "destructive" : "primary"}
+            testID={props.testID ? `${props.testID}-confirm` : undefined}
+            onPress={() => {
+              props.onConfirm();
+              props.onOpenChange?.(false);
+            }}
+          />
+        </View>
+      }
+    >
+      {props.children}
+    </Dialog>
+  );
+}
+
+/** The glass alert: `ConfirmDialog` under the name an app expects. */
+export const AlertDialog = ConfirmDialog;
+
+// ---------------------------------------------------------------------------
+// Dropdown and context menus
+// ---------------------------------------------------------------------------
+
+function isMenuChecked(item: MenuAction): boolean {
+  return Boolean(item.checked);
+}
+
+/** One menu row: an icon or a check, the label, the shortcut. */
+function MenuActionRow(props: { item: MenuAction }) {
+  const item = props.item;
+  return (
+    <MenuItem
+      disabled={item.disabled}
+      destructive={item.destructive}
+      checked={item.checked}
+      onSelect={item.onSelect}
+      accessibilityLabel={item.label}
+      hoverStyle={hovered()}
+      activeStyle={pressed}
+      focusStyle={selected()}
+      checkedStyle={selected()}
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 9,
+        height: 32,
+        paddingHorizontal: 9,
+        marginTop: item.separatorBefore ? 5 : 0,
+        borderTopWidth: item.separatorBefore ? 1 : 0,
+        borderTopColor: token("border"),
+        ...corners(concentric(R.card, 5)),
+        opacity: item.disabled ? 0.38 : 1,
+        ...motion(MOTION.base, MOTION.ease, "backgroundColor, opacity, boxShadow"),
+      }}
+    >
+      <View style={{ width: 16, alignItems: "center", justifyContent: "center" }}>
+        <If when={isMenuChecked(item)}>
+          <Icon name="check" size={13} stroke={2.6} tint={token("popover-foreground")} />
+        </If>
+        <If when={!isMenuChecked(item) && Boolean(item.icon)}>
+          <Icon
+            name={item.icon ?? "circle-check"}
+            size={15}
+            tint={item.destructive ? token("destructive") : token("muted-foreground")}
+          />
+        </If>
+      </View>
+      <Text style={{ flex: 1, fontSize: 13, color: item.destructive ? token("destructive") : token("popover-foreground") }}>{item.label}</Text>
+      <If when={Boolean(item.shortcut)}>
+        <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{item.shortcut ?? ""}</Text>
+      </If>
+    </MenuItem>
+  );
+}
+
+/** The glass popup every menu shares. */
+function menuPopupStyle(style?: ViewStyle): ViewStyle {
+  return popupSurface({ minWidth: 232, padding: 5, ...(style ?? {}) });
+}
+
+export interface DropdownMenuProps {
+  /** What opens the menu. It keeps its own role, presses and look. */
+  trigger: JSX.Element;
+  /** The rows; omit and pass `children` to draw custom `MenuItem`s. */
+  items?: MenuAction[];
+  children?: JSX.Element;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  defaultOpen?: boolean;
+  placement?: OverlayPlacement;
+  align?: OverlayAlign;
+  offset?: number;
+  /** Extra style for the popup surface. */
+  popupStyle?: ViewStyle;
+  testID?: string;
+}
+
+/** A dropdown menu of the glass kit: trigger, popup motion and glass rows. */
+export function DropdownMenu(props: DropdownMenuProps) {
+  return (
+    <BaseMenu
+      trigger={props.trigger}
+      open={props.open ?? null}
+      defaultOpen={props.defaultOpen}
+      onOpenChange={(event) => props.onOpenChange?.(event.open)}
+      placement={props.placement}
+      align={props.align}
+      offset={props.offset}
+      testID={props.testID}
+      popupStyle={menuPopupStyle(props.popupStyle)}
+      popupStartingStyle={POPUP_START}
+      popupEndingStyle={POPUP_EXIT}
+    >
+      <If when={Boolean(props.items)}>
+        <Each of={props.items ?? []}>{(item) => <MenuActionRow item={item()} />}</Each>
+      </If>
+      {props.children}
+    </BaseMenu>
+  );
+}
+
+export interface ContextMenuProps {
+  /** What the secondary button (or a held finger) opens the menu on. */
+  trigger: JSX.Element;
+  items?: MenuAction[];
+  children?: JSX.Element;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  offset?: number;
+  /** Extra style for the popup surface. */
+  popupStyle?: ViewStyle;
+  testID?: string;
+}
+
+/** The glass context menu: the same rows and pane, opened at the pointer. */
+export function ContextMenu(props: ContextMenuProps) {
+  return (
+    <BaseContextMenu
+      trigger={props.trigger}
+      open={props.open ?? null}
+      onOpenChange={(event) => props.onOpenChange?.(event.open)}
+      offset={props.offset}
+      testID={props.testID}
+      popupStyle={menuPopupStyle({ minWidth: 210, ...(props.popupStyle ?? {}) })}
+      popupStartingStyle={POPUP_START}
+      popupEndingStyle={POPUP_EXIT}
+      backdropStyle={backdropStyle()}
+    >
+      <If when={Boolean(props.items)}>
+        <Each of={props.items ?? []}>{(item) => <MenuActionRow item={item()} />}</Each>
+      </If>
+      {props.children}
+    </BaseContextMenu>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Sheet
+// ---------------------------------------------------------------------------
+
+export interface SheetProps {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  defaultOpen?: boolean;
+  /** The edge the panel is on; bottom by default. */
+  side?: OverlayPlacement;
+  title?: string;
+  description?: string;
+  icon?: IconName;
+  children?: JSX.Element;
+  footer?: JSX.Element;
+  /** Show the drag handle above the content. */
+  grabber?: boolean;
+  /** The panel's width on a left or right edge; 360 by default. */
+  width?: number;
+  /** What the close control is called; "Close" by default. */
+  closeLabel?: string;
+  /** What screen readers call the sheet; the title by default. */
+  accessibilityLabel?: string;
+  popupStyle?: ViewStyle;
+  backdropStyle?: ViewStyle;
+  testID?: string;
+}
+
+/** A glass panel at an edge: nsh's native sheet slide, in the popover pane. */
+export function Sheet(props: SheetProps) {
+  const horizontal = props.side === "left" || props.side === "right";
+  return (
+    <BaseSheet
+      open={props.open ?? null}
+      defaultOpen={props.defaultOpen}
+      onOpenChange={(event) => props.onOpenChange?.(event.open)}
+      side={props.side}
+      accessibilityLabel={props.accessibilityLabel ?? props.title ?? props.closeLabel ?? "Sheet"}
+      grabber={props.grabber ?? false}
+      grabberStyle={{ paddingVertical: 8, alignItems: "center", justifyContent: "center" }}
+      grabberContent={<View style={{ width: 36, height: 4, ...corners(R.pill), backgroundColor: token("border") }} />}
+      backdropStyle={backdropStyle(props.backdropStyle)}
+      testID={props.testID}
+      popupStyle={popupSurface({
+        padding: 0,
+        gap: 0,
+        ...(horizontal ? { width: props.width ?? 360 } : {}),
+        ...(props.popupStyle ?? {}),
+      })}
+      footer={
+        props.footer ? (
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "flex-end",
+              gap: 8,
+              padding: 16,
+              borderTopWidth: 1,
+              borderTopColor: token("border"),
+            }}
+          >
+            {props.footer}
+          </View>
+        ) : undefined
+      }
+    >
+      <View style={{ ...(horizontal ? { flex: 1 } : {}), padding: 20, gap: 14 }}>
+        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
+          <If when={Boolean(props.icon)}>
+            <View style={{ ...control(), width: 30, height: 30, ...corners(concentric(R.card, 4)), alignItems: "center", justifyContent: "center" }}>
+              <Icon name={props.icon ?? "panel-bottom"} size={15} tint={token("foreground")} />
+            </View>
+          </If>
+          <View style={{ flex: 1, gap: 2 }}>
+            <If when={Boolean(props.title)}>
+              <Text style={{ fontSize: 17, fontWeight: "600", letterSpacing: -0.2, color: token("popover-foreground") }}>{props.title ?? ""}</Text>
+            </If>
+            <If when={Boolean(props.description)}>
+              <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{props.description ?? ""}</Text>
+            </If>
+          </View>
+          <CloseButton label={props.closeLabel ?? "Close"} onPress={() => props.onOpenChange?.(false)} />
+        </View>
+        <If when={Boolean(props.children)}>
+          <View style={{ gap: 12 }}>{props.children}</View>
+        </If>
+      </View>
+    </BaseSheet>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// HoverCard and Tooltip
+// ---------------------------------------------------------------------------
+
+export interface HoverCardProps {
+  /** Resting the pointer on it (pressing it on touch screens) opens the card. */
+  trigger: JSX.Element;
+  children?: JSX.Element;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  defaultOpen?: boolean;
+  placement?: OverlayPlacement;
+  align?: OverlayAlign;
+  offset?: number;
+  /** Milliseconds the pointer rests before it opens; nsh's default is 600. */
+  openDelay?: number;
+  /** Milliseconds after the pointer leaves both before it closes; nsh's default is 300. */
+  closeDelay?: number;
+  /** What screen readers call the card. */
+  accessibilityLabel?: string;
+  popupStyle?: ViewStyle;
+  testID?: string;
+}
+
+/** A glass preview card, shown next to its trigger with the popup motion. */
+export function HoverCard(props: HoverCardProps) {
+  return (
+    <BaseHoverCard
+      trigger={props.trigger}
+      open={props.open ?? null}
+      defaultOpen={props.defaultOpen}
+      onOpenChange={(event) => props.onOpenChange?.(event.open)}
+      placement={props.placement}
+      align={props.align}
+      offset={props.offset}
+      openDelay={props.openDelay}
+      closeDelay={props.closeDelay}
+      testID={props.testID}
+      popupStyle={popupSurface({ width: 300, padding: 14, gap: 10, ...(props.popupStyle ?? {}) })}
+      popupStartingStyle={POPUP_START}
+      popupEndingStyle={POPUP_EXIT}
+    >
+      <View accessible accessibilityLabel={props.accessibilityLabel} style={{ gap: 10 }}>
+        {props.children}
+      </View>
+    </BaseHoverCard>
+  );
+}
+
+export interface TooltipProps {
+  /** The hint: text, or any element. */
+  content: string | JSX.Element;
+  /** The element the hint is about; it keeps its own role and presses. */
+  children?: JSX.Element;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  placement?: OverlayPlacement;
+  align?: OverlayAlign;
+  offset?: number;
+  /** Milliseconds the pointer rests before the hint shows. */
+  delay?: number;
+  disabled?: boolean;
+  /** What screen readers call the bubble. */
+  accessibilityLabel?: string;
+  style?: ViewStyle;
+  testID?: string;
+}
+
+/** A glass hint about the element it wraps. */
+export function Tooltip(props: TooltipProps) {
+  return (
+    <View testID={props.testID}>
+      <View
+        tooltip={
+          <BaseTooltip
+            open={props.open ?? null}
+            onOpenChange={(event) => props.onOpenChange?.(event.open)}
+            placement={props.placement ?? "top"}
+            align={props.align}
+            offset={props.offset ?? 8}
+            delay={props.delay}
+            disabled={props.disabled}
+            style={[
+              {
+                ...popover(),
+                ...corners(8),
+                paddingHorizontal: 10,
+                paddingVertical: 6,
+                maxWidth: 280,
+                ...popupMotion(),
+                ...(props.style ?? {}),
+              },
+            ]}
+            startingStyle={POPUP_START}
+            endingStyle={POPUP_EXIT}
+          >
+            <View accessible accessibilityLabel={props.accessibilityLabel}>
+              <If when={typeof props.content === "string"}>
+                <Text style={{ fontSize: 12, color: token("popover-foreground") }}>{props.content as string}</Text>
+              </If>
+              <If when={typeof props.content !== "string"}>{props.content as JSX.Element}</If>
+            </View>
+          </BaseTooltip>
+        }
+      >
+        {props.children}
+      </View>
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Command palette
+// ---------------------------------------------------------------------------
+
+export interface CommandProps {
+  items: CommandAction[];
+  placeholder?: string;
+  /** Shown while the query matches nothing; "No matching command" by default. */
+  emptyText?: string;
+  /** Controlled query; omit to let the palette own it. */
+  query?: string;
+  onQueryChange?: (query: string) => void;
+  onSelect?: (item: CommandAction) => void;
+  /** What screen readers call the list; "Commands" by default. */
+  accessibilityLabel?: string;
+  /** What screen readers call the search field; the list's name by default. */
+  searchAccessibilityLabel?: string;
+  footer?: JSX.Element;
+  width?: number;
+  /** Extra style for the glass palette; the surface is included. */
+  style?: ViewStyle;
+  testID?: string;
+}
+
+/** A glass command palette: nsh filters and walks the rows, the kit draws them. */
+export function Command(props: CommandProps) {
+  // Read props here, in the JSX expressions, so the palette follows new items.
+  const asBase = (): CommandItem[] =>
+    props.items.map((item) => ({
+      id: item.id,
+      label: item.label,
+      group: item.group,
+      keywords: item.keywords,
+      shortcut: item.shortcut,
+      disabled: item.disabled,
+      checked: item.checked,
+    }));
+  const actionFor = (id: string): CommandAction | undefined => props.items.find((item) => item.id === id);
+  return (
+    <BaseCommand
+      items={asBase()}
+      query={props.query}
+      onQueryChange={(event) => props.onQueryChange?.(event.query)}
+      onSelect={(event) => {
+        const action = actionFor(event.id);
+        if (action) {
+          action.onSelect?.();
+          props.onSelect?.(action);
+        }
+      }}
+      autoFocus={false}
+      placeholder={props.placeholder ?? "Search commands…"}
+      accessibilityLabel={props.accessibilityLabel ?? "Commands"}
+      searchAccessibilityLabel={props.searchAccessibilityLabel}
+      testID={props.testID}
+      style={[
+        popupSurface({
+          width: props.width ?? 420,
+          maxWidth: "96%",
+          padding: 0,
+          gap: 0,
+          overflow: "hidden",
+          ...(props.style ?? {}),
+        }),
+      ]}
+      searchBarStyle={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+        height: 44,
+        paddingHorizontal: 12,
+        borderBottomWidth: 1,
+        borderBottomColor: token("border"),
+      }}
+      searchStyle={{
+        flex: 1,
+        height: 42,
+        fontSize: 13.5,
+        color: token("foreground"),
+        placeholderColor: token("muted-foreground"),
+        caretColor: token("brand"),
+        selectionColor: token("brand-muted"),
+      }}
+      searchPrefix={<Icon name="search" size={15} tint={token("muted-foreground")} />}
+      searchSuffix={
+        <View style={{ ...control(), paddingHorizontal: 6, paddingVertical: 2, ...corners(5) }}>
+          <Text style={{ fontSize: 11, fontWeight: "500", color: token("muted-foreground") }}>esc</Text>
+        </View>
+      }
+      listStyle={{ padding: 6, maxHeight: 320 }}
+      itemClass="border border-transparent hover:bg-hover-faint focus:bg-glass-state focus:border-glass-state-edge active:opacity-70 disabled:opacity-40"
+      itemStyle={{
+        ...corners(concentric(R.card, 5)),
+        ...motion(MOTION.fast, MOTION.ease, "backgroundColor, boxShadow, opacity"),
+      }}
+      groupStyle={{ fontSize: 10.5, fontWeight: "600", letterSpacing: 0.5, color: token("muted-foreground"), paddingHorizontal: 9, paddingTop: 8, paddingBottom: 3 }}
+      separatorStyle={{ height: 1, marginVertical: 4, marginHorizontal: 6, backgroundColor: token("border") }}
+      empty={
+        <View style={{ paddingVertical: 22, alignItems: "center", gap: 5 }}>
+          <Icon name="search" size={16} tint={token("muted-foreground")} />
+          <Text style={{ fontSize: 12.5, color: token("muted-foreground") }}>{props.emptyText ?? "No matching command"}</Text>
+        </View>
+      }
+      renderGroup={(group) => (
+        <Text style={{ fontSize: 10.5, fontWeight: "600", letterSpacing: 0.5, color: token("muted-foreground") }}>{group.heading}</Text>
+      )}
+      renderItem={(entry: CommandEntry) => {
+        const action = actionFor(entry.id);
+        return (
+          <View style={{ height: 34, flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 9 }}>
+            <Icon
+              name={action?.icon ?? "circle-check"}
+              size={15}
+              tint={entry.disabled ? token("muted-foreground") : token("foreground")}
+            />
+            <Text
+              style={{
+                flex: 1,
+                fontSize: 13,
+                color: entry.disabled ? token("muted-foreground") : token("foreground"),
+                numberOfLines: 1,
+              }}
+            >
+              {entry.label}
+            </Text>
+            <If when={Boolean(action?.hint)}>
+              <Text style={{ fontSize: 11, color: token("muted-foreground") }}>{action?.hint ?? ""}</Text>
+            </If>
+            <If when={Boolean(entry.shortcutLabel)}>
+              <View style={{ ...control(), paddingHorizontal: 6, paddingVertical: 2, ...corners(5) }}>
+                <Text style={{ fontSize: 11, fontWeight: "500", color: token("muted-foreground") }}>{entry.shortcutLabel ?? ""}</Text>
+              </View>
+            </If>
+          </View>
+        );
+      }}
+      footer={props.footer}
+    />
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Toasts
+// ---------------------------------------------------------------------------
+
+function toastIcon(tone: ToastTone): IconName {
+  if (tone === "success") return "circle-check";
+  if (tone === "warning") return "triangle-alert";
+  if (tone === "error") return "circle-x";
+  return "info";
+}
+
+function toastTint(tone: ToastTone): string {
+  if (tone === "success") return token("success");
+  if (tone === "warning") return token("status-interrupted");
+  if (tone === "error") return token("destructive");
+  return token("brand");
+}
+
+function isInlineAction(action: ToastAction | undefined): action is { label: string; onPress: () => void } {
+  return Boolean(action) && typeof action === "object" && action !== null && "label" in (action as object) && "onPress" in (action as object);
+}
+
+export interface ToastCardProps {
+  title: string;
+  description?: string;
+  tone?: ToastTone;
+  icon?: IconName;
+  /** A small action button, or any element. */
+  action?: ToastAction;
+  onClose?: () => void;
+  /** What the close control is called; "Dismiss" by default. */
+  closeLabel?: string;
+  /** nsh's lifecycle phase: `"starting"`, `"present"` or `"ending"`. */
+  transitionStatus?: "starting" | "present" | "ending";
+  /** What screen readers read; the title and description by default. */
+  accessibilityLabel?: string;
+  testID?: string;
+}
+
+/** One glass toast: tone icon, title, description, an optional action and close. */
+export function ToastCard(props: ToastCardProps) {
+  const tone = props.tone ?? "info";
+  const status = props.transitionStatus ?? "present";
+  const text = props.description ? `${props.title}. ${props.description}` : props.title;
+  return (
+    <BaseToast
+      transitionStatus={status}
+      accessibilityLabel={props.accessibilityLabel ?? text}
+      onDismissRequest={props.onClose}
+      testID={props.testID}
+    >
+      <View
+        style={{
+          ...popover(),
+          flexDirection: "row",
+          alignItems: "flex-start",
+          gap: 11,
+          padding: 12,
+          ...(status === "starting" ? POPUP_START : status === "ending" ? POPUP_EXIT : {}),
+          ...popupMotion(),
+        }}
+      >
+        <View
+          style={{
+            width: 28,
+            height: 28,
+            alignItems: "center",
+            justifyContent: "center",
+            ...corners(concentric(R.card, 6)),
+            backgroundColor: token("glass-control"),
+            boxShadow: `inset 0 1px 0 ${token("glass-control-rim")}, 0 0 0 1px ${token("glass-edge")}`,
+          }}
+        >
+          <Icon name={props.icon ?? toastIcon(tone)} size={16} tint={toastTint(tone)} />
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={{ fontSize: 13, fontWeight: "600", color: token("popover-foreground") }}>{props.title}</Text>
+          <If when={Boolean(props.description)}>
+            <Text style={{ fontSize: 11.5, lineHeight: 17, color: token("muted-foreground") }}>{props.description ?? ""}</Text>
+          </If>
+          <If when={Boolean(props.action)}>
+            <If when={isInlineAction(props.action)}>
+              <Button
+                accessibilityLabel={isInlineAction(props.action) ? props.action.label : "Action"}
+                onPress={() => {
+                  if (isInlineAction(props.action)) props.action.onPress();
+                }}
+                hoverStyle={hovered()}
+                activeStyle={{ opacity: 0.7 }}
+                style={{
+                  alignSelf: "flex-start",
+                  marginTop: 4,
+                  paddingHorizontal: 8,
+                  paddingVertical: 4,
+                  ...corners(concentric(R.control, 4)),
+                  ...motion(MOTION.base, MOTION.ease, "backgroundColor, opacity"),
+                }}
+              >
+                <Text style={{ fontSize: 12, fontWeight: "600", color: token("brand") }}>
+                  {isInlineAction(props.action) ? props.action.label : ""}
+                </Text>
+              </Button>
+            </If>
+            <If when={!isInlineAction(props.action)}>{isInlineAction(props.action) ? undefined : (props.action as JSX.Element)}</If>
+          </If>
+        </View>
+        <CloseButton label={props.closeLabel ?? "Dismiss"} onPress={() => props.onClose?.()} />
+      </View>
+    </BaseToast>
+  );
+}
+
+/** The toast alias an app expects (`ToastCard` with the terse name). */
+export const Toast = ToastCard;
+
+export interface ToastViewportProps {
+  placement?: ToastPlacement;
+  /** Escape while the stack holds toasts, as nsh's stack reports it. */
+  onCancel?: () => void;
+  /** The stack's width; 340 by default. */
+  width?: number;
+  children?: JSX.Element;
+  testID?: string;
+  style?: ViewStyle;
+}
+
+function placementAlignment(placement: ToastPlacement): { alignItems: "flex-start" | "center" | "flex-end"; justifyContent: "flex-start" | "center" | "flex-end"; top: boolean; bottom: boolean } {
+  const top = placement.startsWith("top");
+  const bottom = placement.startsWith("bottom");
+  const align = placement.endsWith("Left") ? "flex-start" : placement.endsWith("Right") ? "flex-end" : "center";
+  return { alignItems: align, justifyContent: top ? "flex-start" : bottom ? "flex-end" : "center", top, bottom };
+}
+
+/** A full-window toast layer: nsh's stack, placed at a safe-area edge. */
+export function ToastViewport(props: ToastViewportProps) {
+  const insets = safeAreaInsets();
+  const placement = props.placement ?? "bottomRight";
+  const alignment = placementAlignment(placement);
+  return (
+    <View
+      testID={props.testID}
+      style={{
+        position: "absolute",
+        left: 0,
+        right: 0,
+        top: 0,
+        bottom: 0,
+        pointerEvents: "box-none",
+        alignItems: alignment.alignItems,
+        justifyContent: alignment.justifyContent,
+        paddingTop: alignment.top ? 16 + insets().top : 16,
+        paddingBottom: alignment.bottom ? 16 + insets().bottom : 16,
+        paddingLeft: 16 + insets().left,
+        paddingRight: 16 + insets().right,
+        ...(props.style ?? {}),
+      }}
+    >
+      <BaseToastStack placement={placement} onCancel={props.onCancel} style={{ width: props.width ?? 340 }}>
+        {props.children}
+      </BaseToastStack>
+    </View>
+  );
+}
+
+/** The toast layer under the name an app expects. */
+export const ToastStack = ToastViewport;
+
+// Keep the separator import honest: menu rows use a border instead of a
+// separate child, so a consumer can still pass `MenuSeparator` in `children`.
+export { MenuItem, MenuSeparator };
