@@ -76,6 +76,25 @@ Target platforms are **macOS, Windows and web** only. iOS, Android, Linux/GTK an
 
 The 0.10.0 release ships the full `nsh/base` set this gallery uses: the generated type file declares 85 exports (84 JSX components plus the `AlertDialog` module), including Accordion, Slider, NumberInput, Toggle, Toolbar, Select, Tree and RichEditor. `nsh build` compiles against the release runtime; where a component is genuinely absent, the page says so instead of falling back to a source build.
 
+## Upstream theme pin
+
+`theme/solid-glass.json` is transcribed from [deeplethe/solid-glass](https://github.com/deeplethe/solid-glass) at the commit recorded in `theme/solid-glass.lock.json` — commit and date, `src/solid-glass.css` blob SHA and SHA-256, bytes, lines, MIT license and the `NOTICE.md` reference.
+
+```sh
+node scripts/check-upstream-pin.mjs --check   # network: pinned CSS hash + token parity
+node scripts/check-upstream-pin.mjs --local   # offline: lock shape + token counts
+```
+
+Updating the pin:
+
+1. `--check` reports that upstream moved and/or lists token drift (missing, extra, changed).
+2. Inspect the diff; decide whether the theme should follow.
+3. `node scripts/check-upstream-pin.mjs --update <commit-or-branch>` rewrites the lock (commit, date, blob SHA, SHA-256, counts) and prints the token drift hints. It does not edit the theme.
+4. Reconcile `theme/solid-glass.json` by hand: keep `var()` values resolved, follow the lock's `rounding` note, and record any deliberate omission in the lock's `omitted` field.
+5. Run `nsh check`, `nsh test`, `nsh build`, then `--check` again; commit the lock and theme together.
+
+`primary-solid`/`mark-solid` (percentages) and `glass-blur`/`glass-blur-control` (filter lists) are carried for parity but not exposed by nsh's `token()`, which returns colours, numbers and font families; the lock lists them under `unmapped`.
+
 ## Upstream
 
 - Solid Glass: [deeplethe/solid-glass](https://github.com/deeplethe/solid-glass), MIT. Tokens transcribed; no CSS is shipped or imported.

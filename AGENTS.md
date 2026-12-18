@@ -28,6 +28,12 @@ A research demo: can the **Solid Glass** shadcn theme be ported to **nsh** (long
 - `Each of={array}` takes an array, not an accessor. `If when={boolean}`.
 - Transitions animate colours, opacity, shadows and transforms; backdrop filters and gradients change at once.
 
+## Upstream theme pin
+
+- `theme/solid-glass.json` is transcribed from `deeplethe/solid-glass` at the commit in `theme/solid-glass.lock.json`; the lock also records the CSS blob SHA, SHA-256, bytes, lines and license.
+- Gate: `node scripts/check-upstream-pin.mjs --check` (network) or `--local` (offline sanity).
+- Update flow: `--check` → inspect the token diff → `--update <ref>` → reconcile `theme/**` by hand (resolve `var()`, record rounding/omissions in the lock) → `nsh check`/`nsh test`/`nsh build` → commit the lock and theme together.
+
 ## Build gate
 
 ```sh
