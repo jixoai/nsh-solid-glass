@@ -575,6 +575,14 @@ export function NativeShell(props: NativeShellProps) {
               boxShadow: railShown() ? `inset 1px 0 0 ${token("border")}` : undefined,
             }}
           >
+            {/* The page column gets the theme's light pools over its own fill. */}
+            <If when={ambientOn()}>
+              <>
+                <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `radial-gradient(circle at 8% 0%, ${token("light-1")}, transparent 62%)` }} />
+                <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `radial-gradient(circle at 96% 2%, ${token("light-2")}, transparent 60%)` }} />
+                <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `radial-gradient(circle at 52% 100%, ${token("light-3")}, transparent 62%)` }} />
+              </>
+            </If>
             <Scroll testID="native-shell-scroll" ref={(node) => { contentScroll = node as unknown as ScrollHandle; }} style={{ flex: 1 }}>
               <View style={{ paddingHorizontal: contentPadding(), paddingTop: 24, paddingBottom: contentBottom(), alignItems: "center" }}>
                 <View style={{ width: "100%", maxWidth: maxWidth() }}>{props.children}</View>
