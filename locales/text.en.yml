@@ -1,0 +1,46 @@
+text:
+  title: Text & Type
+  intro: "One type scale, the system sans, and the theme's colour roles. CJK and Latin share the same rhythm."
+  scale:
+    title: Scale
+    detail: "Sizes are points. The desktop tier is smaller than a touch tier by design."
+    display: Display
+    pageTitle: Page title
+    section: Section
+    cardTitle: Card title
+    body: Body
+    caption: Caption
+    sampleDisplay: "Solid Glass, at home"
+    samplePageTitle: 组件与材料
+    sampleSection: A section heading
+    sampleCardTitle: Card title
+    sampleBody: "正文：半透明玻璃上的文字仍然清晰，字重与行高保持一致。"
+    sampleCaption: "11.5 pt caption · 辅助说明"
+  colours:
+    title: Colour roles
+    detail: "Every colour is a theme token; no page hard-codes a grey."
+    foreground: Foreground
+    foregroundDetail: "token: foreground"
+    primary: "Primary reading text on a pane."
+    secondary: "Secondary text, hints and metadata."
+    links: "Links use the link token."
+    semantic: Semantic
+    semanticDetail: "status-*, success, destructive"
+    success: "success · signed and verified"
+    warning: "warning · interrupted"
+    destructive: "destructive · failed batch"
+    brand: Brand
+    brandDetail: "brand, brand-muted"
+    brandLabel: A brand-tinted label
+    brandChip: brand-muted chip
+  truncation:
+    title: Truncation and wrapping
+    detail: "numberOfLines and textOverflow are native style keys."
+    oneLine: "One-line truncation: the browser bridge multi-control plugin — coordinate local browsers by management role, governed by the global component catalog."
+    twoLine: "Two-line truncation: Omni Studio desktop app only detects installed versions read-only and guides to its own updater; the app does not write install directories or take over updates. Failed batches keep their checkpoint, and signature verification runs before install."
+    mixed: "CJK + Latin mixed: 半透明 pane 上的 13.5 pt 正文，行高 20 pt，字重 450。"
+  code:
+    title: Code and monospace
+    detail: "The theme sets font-mono; code blocks are panes with a hairline."
+    chipMono: monospace
+    chipToken: token-driven

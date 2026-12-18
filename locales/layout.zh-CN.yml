@@ -1,0 +1,139 @@
+layout:
+  title: 布局
+  intro: "窗口适配、安全区、可调面板、可停靠工作区，以及滚动内容之上的玻璃。调整窗口大小，观察读数与侧栏的变化。"
+  chips:
+    titleBar: TitleBar
+    resizable: ResizablePanelGroup
+    dock: DockArea
+    blur: ProgressiveBlur
+  windowFit:
+    title: 窗口适配
+    detail: "实时数值；调整窗口大小。"
+    readouts:
+      window: Window
+      sizeClass: 尺寸类
+      safeArea: 安全区 上/右/下/左
+      titleBar: 标题栏
+      shellRail: 外壳侧栏
+      platform: 平台
+    note: "桌面端由原生 TitleBar 负责拖拽、双击与系统控件空间（%{room}）；其他平台由应用栏加上 safeAreaInsets().top。窄窗口会折叠侧栏，但通往页面的路径始终保留。"
+    room: "左 %{left} · 右 %{right}"
+    readoutNative: "原生 %{height} pt · 左 %{left} · 右 %{right}"
+    readoutApp: "应用 %{bar} + 安全 %{safe} = %{total} pt"
+    breakpoints:
+      drawer: 抽屉
+      icons: 图标
+      full: 完整
+  resizable:
+    title: 可调工作区
+    detail: "拖动细分隔线；窄窗口会把面板堆叠起来。"
+    demoTitle: 编辑器工作区
+    demoDetail: "同一组里的三块玻璃面板；检查器可以隐藏，并保留其尺寸。"
+    vertical: 纵向
+    horizontal: 横向
+    notResized: 未调整
+    lastReset: 已重置
+    fileStats: "文件 %{files} pt · 检查器 %{inspector}"
+    hidden: 已隐藏
+    lock: 锁定
+    locked: 已锁定
+    hideInspector: 隐藏检查器
+    showInspector: 显示检查器
+    reset: 重置
+    handle: 调整面板大小
+    explorer: 资源管理器
+    fileCount: "12 个文件 · 3 个文件夹"
+    sourcePath: "示例 / 源文件"
+    inspector: 检查器
+    inspectorRows:
+      material: 材质
+      radius: 半径
+      curve: 圆角曲线
+      backdrop: 背景
+      shadow: 阴影
+      sizeRange: 尺寸范围
+      panel: 面板
+    depth: "深度即厚度"
+    drag: "拖动细分隔线来分配空间"
+    editorStatus: "无诊断 · main"
+  dock:
+    title: 停靠工作区
+    detail: "拖动标签页；窄窗口会收起侧边停靠区。"
+    summaryWide: "中间行（editor、readme | preview）· 两个停靠区"
+    summaryNarrow: "一个标签组 · 终端在下方"
+    files: 文件
+    terminal: 终端
+    lock: 锁定
+    locked: 已锁定
+    reset: 重置
+    handle: 调整停靠区大小
+    hide: 隐藏
+    emptyTitle: 所有编辑器都已关闭
+    emptyDetail: 重置可恢复布局
+    open: 打开
+    closed: 关闭
+    filesState: "文件 %{state}"
+    terminalState: "终端 %{state}"
+    keepState: "标签页在移动时保留状态"
+    panels:
+      files: 文件
+      editor: main.tsx
+      readme: README.md
+      preview: 预览
+      terminal: 终端
+    previewTitle: 实时预览
+    previewDetail: "窗格无论移到哪里都保留自己的状态。"
+    close: "关闭 %{title}"
+    readme:
+      title: "# NSH 上的 Solid Glass"
+      p1: "一个由演示其余部分相同的窗格组成"
+      p2: "的工作区：中间是分栏，左侧停靠区放"
+      p3: "文件，底部停靠区放终端。"
+      b1: "- 把标签页拖到另一个组即可加入。"
+      b2: "- 拖到组的边缘即可分栏。"
+      b3: "- 关掉一个；重置可恢复布局。"
+  glass:
+    title: 滚动内容之上的玻璃
+    detail: "macOS/iOS 使用遮罩渐变，Web/Windows 使用 CSS，其他平台使用不透明色。"
+    headerTitle: 玻璃页眉
+    headerDetail: "日志在固定页眉下滚动；渐变在边缘最强。"
+    offset: "偏移 %{offset} pt"
+    buildLog: 构建日志
+    contained: 已包含
+    headerNote: "滚动窗口属于窗格，而不属于内容：日志在固定页眉下滚动，而周围页面保持自己的位置。"
+    dockTitle: 玻璃停靠栏
+    dockDetail: "令牌条目从停靠栏下方经过；渐变让最后一行淡出。"
+    tokens: "%{count} 个令牌"
+    dockLabel: 停靠栏 · 材质
+    live: 实时
+    dockNote: "停靠栏是同一块玻璃，只是边缘在另一侧。渐变向上延伸，让最后一行溶解而不是被截断。"
+    dockHeader:
+      terminal: 终端
+      files: 文件
+    tokenRows:
+      panel: "4.5% 填充 · 最薄的窗格"
+      card: "46% 填充 · 高一级"
+      popover: "96% 填充 · 菜单与对话框"
+      control: "透明玻璃 · 按钮与输入框"
+      field: "6% 填充 · 可输入的窗格"
+      well: "凹槽 · 轨道的阴影"
+      knob: "最亮 · 轨道上的滑块"
+      selected: "一个状态 · 同一块小窗格"
+      hover: "指针下的填充"
+      primary: "墨色 · 请求按下的按钮"
+      badge: "胶囊 · 静止的标签"
+      bar: "84% 背景 · 内容从下方经过的栏"
+  platform:
+    title: 平台能力
+    detail: "已实测：macOS + Web。其余为文档记录。"
+    status:
+      measured: 已实测
+      documented: 已记录
+    scope:
+      app: 应用
+      embed: 嵌入
+    window: "窗口 · %{text}"
+    safe: "安全 · %{text}"
+    fallback: "回退 · %{text}"
+    measured: "已实测：%{list}。"
+    documented: "仅文档记录：%{list} —— 无法在本机运行。"

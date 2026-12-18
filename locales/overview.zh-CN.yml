@@ -1,0 +1,98 @@
+overview:
+  title: NSH 上的 Solid Glass
+  intro: "这是一个可运行的移植，不是静态稿。下面的一切都由 nsh 原生渲染器绘制——与原生应用出厂时相同的样式模型。材质来自最初的 solid-glass 主题，转写为设计令牌与组件层。"
+  chips:
+    runtime: nsh 0.10.0
+    measured: 已在 macOS + Web 实测
+    platforms: 覆盖所有 nsh 平台
+    dark: 深色是设计基准态
+  material:
+    title: 材质，实时呈现
+    detail: "同一套令牌，同一套边缘配方：外缘光 + 内描边 + 外缘 + 接触阴影 + 投影。"
+    panelDetail: "最薄。页面的颜色被柔化，而不是被提亮。"
+    cardDetail: "更厚、更不透明。质感只存在于边缘。"
+    popoverDetail: "最厚。菜单与对话框穿这一层。"
+    rig: "玻璃背后的颜色只是测试装置，不属于主题"
+  pane:
+    title: 一层就是一层
+    body: "比卡片更薄，卡片又比浮层更薄；越厚越不透明。质感只存在于边缘——表面是一层半透明薄膜：柔化背后的内容，并让它的颜色透过来。"
+    primaryAction: 主要操作
+    secondary: 次要操作
+    ghost: 幽灵按钮
+  popover:
+    title: 浮层
+    chip: 最厚
+    body: "菜单、对话框与浮层共用同一种材质，只是离页面更远。"
+  verdict:
+    title: 结论
+    detail: "哪些经得起移植，哪些必须重写，哪些不属于样式问题。"
+    material:
+      label: 材质系统
+      value: 可移植
+      detail: "令牌、多层阴影、内嵌外缘光、背景模糊、渐变与遮罩在 nsh 的原生样式模型中均已具备。"
+    theme:
+      label: 主题交付
+      value: 1:1 移植
+      detail: "nsh 直接读取 shadcn 的 cssVars 主题文件，oklch、alpha 与 color-mix 都在内。"
+    selectors:
+      label: 选择器层
+      value: 重写
+      detail: "solid-glass.css 通过 CSS 选择器与 @apply 绘制组件。nsh 没有 CSS 导入：同样的规则变成 nsh/base 之上的一层组件。"
+    skin:
+      label: 组件皮肤
+      value: 需要工作
+      detail: "nsh/base 天生无头。每个控件的外观归应用所有，所以主题必须按部件逐个应用。"
+    blur:
+      label: 背景模糊
+      value: 受平台限制
+      detail: "Web 与 Windows 上是真正的 CSS；遮罩堆栈在 macOS 与 iOS 上以精确半径只画模糊；Android 12+ 使用系统材质。Linux/GTK 与 GPUI 没有背景，使用不透明回退。"
+    shell:
+      label: 外壳 API
+      value: 独立轨道
+      detail: "托盘、开机自启、更新器、深链与 IPC 不属于样式问题；它们需要单独的 nsh 能力审计。"
+  changes:
+    title: 在 CSS 中改变了什么
+    detail: "把 solid-glass.css 变成 nsh 代码的四处机械转译。"
+    tokensTitle: 令牌 → 主题 JSON
+    tokensDetail: "shadcn cssVars，值保持一致"
+    materialTitle: 材质 → 样式对象
+    materialDetail: "每种窗格厚度一个函数"
+    selectorsTitle: 选择器 → 组件层
+    selectorsDetail: "data-slot 规则变成 props"
+    selectorsPre: "nsh/base 控件是无头的：Switch 有轨道与滑块，Checkbox 有指示器。solid-glass 的"
+    selectorsMid: "规则变成"
+    selectorsPost: "以及各个插槽。"
+    pseudoTitle: 伪元素 → 视图
+    pseudoDetail: "分隔线、标记、图层"
+    pseudoAnd: "与"
+    pseudoPost: "并不存在。一条线、一个标记或一束环境光，都会变成 1 pt 的 View 或叠放的渐变层。"
+  matrix:
+    title: 平台矩阵
+    detail: "玻璃在哪真实存在；完整矩阵见平台页。"
+    macos:
+      label: macOS 14+ (AppKit)
+      body: "以精确半径绘制带遮罩的 backdropFilter（无材质染色）；遮罩让模糊形成渐变。通过 macos={{ backdrop }} 使用 NSVisualEffectView；隐藏标题栏 + 原生 TitleBar。连续圆角，阴影、渐变与滤镜俱全。"
+    web:
+      label: Web
+      body: "CSS backdrop-filter 与 box-shadow：最接近原始 CSS 主题；Chromium 上为连续圆角。没有窗口装饰：应用栏承载安全区 inset。"
+    windows:
+      label: Windows 10 1809+ / 11
+      body: "所有滤镜与背景模糊，包括遮罩渐变；同半径的圆形圆角。隐藏标题栏；右上角窗口按钮；透明窗口下使用 Win11 系统模糊。"
+    ios:
+      label: iOS 15+
+      body: "精确半径的遮罩模糊；ios={{ backdropMaterial }} 选择系统材质；iOS 26 可用 Liquid Glass；连续圆角。应用栏 + 顶部安全区。"
+    android:
+      label: Android 12+
+      body: "API 31 起以系统材质实现背景模糊（半径近似）；连续圆角。应用栏 + 系统栏/挖孔 inset。"
+    linux:
+      label: Linux / GTK 4.14+
+      body: "没有背景模糊；maskImage 与连续圆角仍会绘制。渐进过渡使用不透明色；GTK 按装饰布局放置窗口按钮。"
+    gpui:
+      label: GPUI / TUI
+      body: "GPUI 上没有模糊、maskImage 与混合模式；圆形圆角。TUI 绘制字符单元。两者都是嵌入目标，使用不透明色。"
+    chrome:
+      label: 窗口装饰
+      body: "桌面端隐藏系统标题栏并绘制 nsh/base TitleBar：拖拽、双击、红绿灯/窗口按钮空间与全屏回流都由运行时提供。窄窗口把侧栏折叠为图标，再折叠为抽屉；内容区是唯一的滚动区域。"
+  walk:
+    title: 走一遍演示
+    detail: "每个 nsh/base 组件都已换肤；然后是四个示例页面。"

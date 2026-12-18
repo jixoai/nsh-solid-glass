@@ -1,0 +1,75 @@
+progressiveBlur:
+  title: Progressive Blur
+  intro: "Layers of backdrop blur whose masks ramp the blur from one edge inward. Heaviest at the edge, clear inside: the body scrolls under a header and a bottom bar that are nothing but that ramp."
+  chips:
+    backdropFilter: backdropFilter
+    maskImage: maskImage
+    opaqueTint: opaque tint
+    layers: "%{count} layers"
+    fallback: fallback
+    native: native masked blur
+  reading:
+    fallback: opaque fallback
+    native: "%{count} layers · max %{blur}px"
+  stack:
+    title: The stack
+    nativeDetail: "Every layer is a full-region backdrop blur; its mask fades the strongest layer in at the edge and lets the weakest reach the furthest."
+    fallbackDetail: "No backdrop here: one opaque tint fades out from the edge, so the text under the chrome stays readable."
+    specimen: Specimen
+    nativeSpecimenDetail: "Native masked blur: each layer covers the whole region and its mask ramps the blur in from the edge."
+    fallbackSpecimenDetail: "Opaque fallback: one tinted gradient from the edge; layers and max blur do not apply without a backdrop."
+    labels:
+      layers: LAYERS
+      maxBlur: MAX BLUR
+      direction: DIRECTION
+      rendering: RENDERING
+      slices: SLICES
+    prefixes:
+      layers: Layers
+      maxBlur: Max blur
+      direction: Direction
+      rendering: Rendering
+    direction:
+      top: top
+      bottom: bottom
+      left: left
+      right: right
+    rendering:
+      native: native
+      fallback: fallback
+    nativeNote: "nsh 0.10 draws the masked stack natively on macOS and iOS — the blur alone, at its exact radius; web and Windows draw it as CSS. Android 12+ approximates the radius with a system material."
+    fallbackNote: "Linux/GTK and terminals pick the opaque fallback automatically; a GPUI host passes it explicitly. Layers and max blur do not apply without a backdrop."
+    slice: "Slice %{index}"
+    none: None
+    all: All
+    toggleAll: Toggle all slices
+    sliceNote: "Turn a slice off: its band of the ramp disappears and a seam shows."
+    rowOpaque: opaque tint
+    rowNoBackdrop: no backdrop
+    rowBlur: "blur %{blur}px"
+    rowReach: "reach %{reach}%"
+  edges:
+    title: Header and bottom
+    detail: "How the ramp is used: the blur sits where the chrome sits — heaviest at the top and bottom edges, clearing inward."
+    demoTitle: "A window's edges"
+    demoDetail: "One scrollable body; the header and the bottom bar are chrome over the ramp, not surfaces of their own."
+    heroTitle: Solid Glass · progressive blur
+    heroDetail: "A gradient hero and 30 rows. Scroll them under the ramp."
+    row: "Row %{row} · the quick brown fox jumps over the lazy dog"
+    headerTitle: Catalog · Components
+    dock:
+      home: Home
+      apps: Apps
+      updates: Updates
+      settings: Settings
+    sideNote: "Scroll the pane: rows soften as they leave through the top edge and again as they reach the bottom. The ramp is %{depth} pt deep and strongest on the edge itself."
+    readout: "top + bottom · %{reading}"
+  slices:
+    title: What each slice is
+    detail: "The header stack, unrolled: the radius doubles toward the edge, the mask shrinks toward it, and the overlap does the rest."
+    info: "Slice 1 is the weakest and reaches the furthest in; the last slice is the strongest and is confined to the edge band. Each mask fades in where the previous one is already opaque, so the sum ramps instead of stepping."
+    rowOpaque: opaque tint
+    rowGradient: one gradient
+    rowReach: "reach %{reach}%"
+    rowOff: "off"
+    body: "Rendering is %{rendering} on %{os}. nsh 0.10 draws a masked backdropFilter as the blur alone, at its exact radius, on iOS and macOS; the web and Windows draw the same stack as CSS. Linux/GTK and GPUI have no backdrop, so they must use the tint. Keep the layers few and the area small: every layer blurs what the window shows on each frame."

@@ -1,0 +1,141 @@
+platform:
+  title: 平台矩阵
+  intro: "每个 nsh 平台：后端能绘制什么、窗口装饰如何表现，以及让界面保持可读的回退方案。"
+  chips:
+    targets: "%{count} 个目标"
+    measured: "已实测：%{list}"
+    documented: "已记录：Windows · Linux · iOS · Android · GPUI · TUI"
+  matrix:
+    title: 能力矩阵
+    detail: "每个目标的模糊、圆角、窗口装饰/安全区与回退。已实测行在本机运行过；已记录行来自 nsh 0.10 的类型与文档。"
+  labels:
+    window: 窗口
+    safeAreas: 安全区
+    fallback: 回退
+  status:
+    measured: 已实测
+    documented: 已记录
+  scope:
+    app: 应用
+    embed: 嵌入
+  survives:
+    title: 处处成立的部分
+    detail: "即使没有模糊，身份依然完整。"
+    rim: "外缘光、内描边、外缘、接触阴影与投影"
+    thickness: "三种厚度：panel < card < popover"
+    grey: "让背景透过的中性灰薄膜"
+    state: "所有控件共用一个选中态"
+    gradients: "渐变、遮罩、变换与过渡"
+    chrome: "原生窗口装饰：隐藏标题栏 + TitleBar + 安全区"
+  fallback:
+    title: 需要不透明回退的部分
+    detail: "Linux/GTK 与 GPUI 无法绘制模糊；Windows 保留圆形圆角。"
+    blur: "Linux/GTK 与 GPUI 上的背景模糊（毛玻璃）"
+    blend: "无法绘制时的混合模式与环境光晕"
+    corners: "Windows 与 GPUI 上的连续圆角（同半径的圆形）"
+    float: "没有背后模糊时，窗格浮在内容之上的感觉"
+  runtime:
+    title: 运行时覆盖
+    detail: "以 nsh 0.10.0 为基线；发布版包含本画廊使用的完整 nsh/base 组件集。"
+    pre: "本演示针对已发布的 nsh 0.10.0 运行时（CLI 138a434）构建与测试。其生成的"
+    types: "类型声明了 85 个组件导出——80 个 const JSX 组件、4 个函数 JSX 组件（"
+    comma: "、"
+    afterList: "）以及"
+    afterModule: " 模块。没有仅源码构建才有的差异。"
+    footer: "同一份页面代码可针对发布版运行时编译；无需源码构建。"
+  verification:
+    title: 验证边界
+    detail: "哪些运行过，哪些只是阅读过。"
+    body: "macOS 与 Web 已在本机用真实窗口、截图与命令日志实测。Windows、Linux/GTK、iOS 与 Android 仅依据已安装的 0.10.0 类型存根与 nsh 文档记录；未在本机运行，标记为已记录而非已验证。GPUI 与 TUI 是嵌入目标：它们承载相同的视图，但没有背景，也没有窗口装饰。"
+    measured: "已实测：%{list}"
+    documented: "已记录：%{list}"
+    runtime: 运行时 0.10.0
+  recommendation:
+    title: 对原生应用的建议
+    detail: "这是重写决策，不是样式决策。"
+    body: "视觉基础可以移植到每个 nsh 平台：macOS 与 iOS 的遮罩模糊、Web 与 Windows 的 CSS、Android 的系统材质，以及 Linux/GTK 与 GPUI 上沿用同一套边缘配方的不透明变体。窗口装饰也是原生的——隐藏标题栏、TitleBar 拖拽与系统控件空间、感知安全区的布局，以及折叠而非消失的侧栏。代价不在主题：而在无头组件层加上外壳 API（托盘、开机自启、更新器、深链、IPC），后者是一条独立的可行性轨道。"
+    feasible: "样式：可行"
+    platforms: 覆盖所有 nsh 平台
+    linux: "Linux/GPUI：不透明回退"
+    shell: "外壳：单独审计"
+  facts:
+    macos:
+      name: macOS 14+ (AppKit)
+      blur: 遮罩精确
+      blurDetail: "带遮罩的 backdropFilter 以精确半径单独绘制模糊，不带系统材质染色；macos={{ backdrop }} 会加入 NSVisualEffectView（titlebar、sidebar、popover、hudWindow）。macOS 26+ 提供 Liquid Glass。"
+      corners: 连续
+      chrome: "隐藏标题栏；nsh/base TitleBar 处理拖拽、双击、红绿灯与全屏回流（titleBar().left / height）。"
+      safe: "普通窗口为 0；带刘海的屏幕会报告显示挖孔。"
+      fallback: "系统材质，或应用自己的不透明 Solid Glass 表面。"
+      verdict: "可发布；已在本机实测。"
+      evidence: "nsh run --target macos；1440×900 与 900×700 的深色/浅色截图。"
+    windows:
+      name: "Windows 10 1809+ / 11"
+      blur: CSS + Win11 模糊
+      blurDetail: "包含 backdropFilter 在内的全部滤镜；windows={{ backdrop: { material: \"blur\" } }} 会在透明窗口后方绘制 Windows 11 系统模糊（不透明窗口没有）。"
+      corners: 圆形
+      chrome: "隐藏标题栏；窗口按钮位于右侧；titleBar().right 为其预留空间；desktop={{ windowControl }} 提供 Windows 11 贴靠布局。"
+      safe: "普通窗口为 0。"
+      fallback: "在应用自身背景上使用 CSS backdropFilter；降低透明度时使用不透明色。"
+      verdict: "可发布；此处仅为文档记录。"
+      evidence: "nsh 0.10 website/docs/windows.md + styling.md；无法在本机运行。"
+    linux:
+      name: Linux GTK 4.14+
+      blur: 无
+      blurDetail: "没有 backdropFilter，也没有窗口背景。maskImage 与连续圆角仍会绘制。"
+      corners: 连续
+      chrome: "隐藏标题栏；GTK 按桌面的装饰布局放置窗口按钮，controlsOffset 无效，titleBar().right 随之变化。"
+      safe: "普通窗口为 0。"
+      fallback: "不透明渐进色（fallbackRows）与 Solid Glass 表面。"
+      verdict: "不透明回退；此处仅为文档记录。"
+      evidence: "nsh 0.10 website/docs/linux.md；无法在本机运行。"
+    ios:
+      name: iOS 15+ (UIKit)
+      blur: 遮罩精确
+      blurDetail: "带遮罩的 backdropFilter 以精确半径单独绘制模糊；ios={{ backdropMaterial }} 选择系统材质（ultraThin…chrome）；iOS 26+ 提供 Liquid Glass。"
+      corners: 连续
+      chrome: "应用内没有系统标题栏：应用栏为自身高度加上 safeAreaInsets().top；桌面之外 titleBar() 为 0。"
+      safe: "通过 safeAreaInsets() / env(safe-area-inset-*) 处理刘海、状态栏与主屏幕指示条。"
+      fallback: "模糊使用系统材质，或使用不透明 Solid Glass 表面。"
+      verdict: "可发布；此处仅为文档记录。"
+      evidence: "nsh 0.10 类型（BackdropMaterial）+ styling.md/ios.md；无法在本机运行。"
+    android:
+      name: Android 12+ (API 31+)
+      blur: 系统材质
+      blurDetail: "API 31 起的 backdropFilter 是系统模糊材质（半径近似，30 pt 时达到全强度）；31 以下只有颜色滤镜。"
+      corners: 连续
+      chrome: "应用内没有系统标题栏：应用栏加入状态栏 inset；API 35 起系统栏边到边。"
+      safe: "通过 safeAreaInsets() 处理状态栏、导航栏、显示挖孔与键盘；宿主可追加更多。"
+      fallback: "API 31 以下使用不透明 Solid Glass 表面。"
+      verdict: "API 31 起可发布；此处仅为文档记录。"
+      evidence: "nsh 0.10 website/docs/android.md + styling.md；无法在本机运行。"
+    web:
+      name: Web（浏览器中的 WASM）
+      blur: CSS 精确
+      blurDetail: "CSS backdrop-filter 与 mask-image：最接近源主题。没有系统窗口材质。"
+      corners: "连续*"
+      chrome: "没有窗口装饰；TitleBar/titleBar() 不生效且报告 0，因此应用栏为自身高度加上 safeAreaInsets().top。"
+      safe: "通过 env(safe-area-inset-*) 处理容器 inset；普通页面为 0。"
+      fallback: "CSS 模糊堆栈与 Solid Glass 表面。"
+      verdict: "可发布；已在本机实测。"
+      evidence: "nsh run --target web，1440×900、900×800 与 420×850，深色/浅色。"
+    gpui:
+      name: GPUI 嵌入
+      blur: 无
+      blurDetail: "没有 filter: blur()、没有 backdropFilter，也没有 mixBlendMode；maskImage 同样被丢弃，因此遮罩过渡会出现硬边。"
+      corners: 圆形
+      chrome: "宿主 GPUI 应用拥有窗口、装饰与菜单；NSH 只绘制视图。"
+      safe: "0；由宿主视图决定。"
+      fallback: "不透明渐变色（mode=\"fallback\"）；用文字标签承载状态。"
+      verdict: "仅作为嵌入目标；不适合该模糊。"
+      evidence: "nsh 0.10 website/docs/gpui.md；无法在本机运行。"
+    tui:
+      name: TUI（终端）
+      blur: 无
+      blurDetail: "只有字符单元：没有模糊、阴影或圆角；边框使用线条字符。"
+      corners: 字符单元
+      chrome: "没有窗口装饰；当 platform.idiom === \"terminal\" 时不绘制应用自绘标题栏。"
+      safe: "安全区与键盘高度均为 0。"
+      fallback: "不透明色；用字符与属性表达状态。"
+      verdict: "仅作为嵌入目标；键盘优先。"
+      evidence: "nsh 0.10 website/docs/tui.md；无法在本机运行。"
