@@ -18,12 +18,14 @@ A research demo: can the **Solid Glass** shadcn theme be ported to **nsh** (long
 ## Runtime pin and platform scope
 
 - **Pinned to nsh `0.10.0` (`138a434`)**, the published release. `nsh check`, `nsh test` and `nsh build` are the gate; `scripts/check-nsh-release.mjs` reports newer releases so the pin can be re-tested before moving.
-- **Platform scope: macOS, Windows, web.** Do not design iOS/Android/Linux/GPUI fallbacks.
+- **Platform scope: macOS, Windows, web.** iOS/Android/Linux/GPUI are out of scope; the progressive blur still states its opaque fallback there explicitly — do not pretend a backdrop blur works on Linux/GTK or GPUI.
 
 ## Runtime facts
 
 - nsh 0.10.0 `nsh/base` declares 85 component exports — 80 const JSX components, 4 function JSX components (Dialog, Input, NavPage, NavStack) and the `AlertDialog` module, including Accordion, Slider, NumberInput, Toggle, Toolbar, Select, Tree and RichEditor. The generated `.nsh/types/nsh/base.d.ts` is the reference; `nsh build` is the authority: if an import is missing, the component is not in this runtime — use what exists and note the gap on the page.
 - Style props are CSS-shaped. `backdropFilter`, multi-layer `boxShadow` (including `inset`), `backgroundImage` gradients, `filter`, `maskImage`, `translate`, `transition*` all work. Multi-layer `background-image` is not supported: stack Views.
+- **Masked backdrop blur is native.** A `backdropFilter` with a `maskImage` draws the blur alone, at its exact radius, on iOS and macOS (no system-material tint); web and Windows draw the same stack as CSS; Android uses a system material and approximates the radius. Linux/GTK draws no backdrop, and GPUI draws neither backdrop nor `maskImage` — use the `mode: "fallback"`/`fallbackRows` opaque tint in `src/sg/progressive-blur.tsx` there.
+- **Continuous corners are native.** `borderCurve: "continuous"` (exported as `cornerCurve` from `src/sg/materials.ts`) draws superellipse corners on iOS, Android, macOS, Linux and Chromium web; Windows and GPUI draw circular corners of the same radius. A pill (`R.pill`) stays a pill.
 - `radial-gradient` sizes: use a simple form (`radial-gradient(60rem 40rem at 10% 0%, …)`). The parser rejects some corner/negative-position forms.
 - `Each of={array}` takes an array, not an accessor. `If when={boolean}`.
 - Transitions animate colours, opacity, shadows and transforms; backdrop filters and gradients change at once.
