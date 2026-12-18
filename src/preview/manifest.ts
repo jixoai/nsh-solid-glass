@@ -152,7 +152,7 @@ const TOAST_VARIANTS: readonly PreviewVariant[] = [
 ];
 
 /**
- * The inventory. Thirteen entries cover the components a Center screen actually
+ * The inventory. Thirteen entries cover the components a production screen actually
  * uses; where nsh 0.10 has no primitive (Badge, Textarea) the entry says so and
  * renders the runtime-equivalent composition instead of inventing a control.
  */

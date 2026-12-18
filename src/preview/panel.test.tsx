@@ -57,3 +57,33 @@ test("panel: dialog, tabs, progress and toast respond", async () => {
   await app.press("Show a toast");
   expect(app.texts()).toContain("2 in the stack · up to 3");
 });
+
+test("panel: the theme toggle re-reads tokens for live styles", async () => {
+  const app = await open("../../App.tsx", { width: 1280, height: 900, colorScheme: "dark" });
+  await app.press("Components Preview");
+  const darkButton = app.viewStyle("id:preview-button");
+  expect(Boolean(darkButton)).toBe(true);
+
+  await app.press("Toggle preview theme");
+  await app.wait(400);
+  expect(app.texts()).toContain("light");
+  const lightButton = app.viewStyle("id:preview-button");
+  expect(Boolean(lightButton)).toBe(true);
+  expect(lightButton?.backgroundColor === darkButton?.backgroundColor).toBe(false);
+
+  // The Popover trigger's material is built by the app, not the runtime: it
+  // must follow the same live change and come back when the theme returns.
+  await app.press("Popover");
+  await app.wait(150);
+  const lightPopover = app.viewStyle("id:preview-popover-trigger");
+  expect(Boolean(lightPopover)).toBe(true);
+  await app.press("Toggle preview theme");
+  await app.wait(400);
+  const darkPopover = app.viewStyle("id:preview-popover-trigger");
+  expect(Boolean(darkPopover)).toBe(true);
+  expect(darkPopover?.backgroundColor === lightPopover?.backgroundColor).toBe(false);
+  await app.press("Toggle preview theme");
+  await app.wait(400);
+  const lightPopoverAgain = app.viewStyle("id:preview-popover-trigger");
+  expect(lightPopoverAgain?.backgroundColor).toBe(lightPopover?.backgroundColor);
+});

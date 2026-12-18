@@ -67,7 +67,10 @@ function ButtonSpecimen(props: PreviewRendererProps): JSX.Element {
   const kind = props.variantId === "primary" || props.variantId === "outline" || props.variantId === "ghost" ? props.variantId : "secondary";
   const disabled = props.state === "disabled";
   const loading = props.state === "loading";
-  const base =
+  // Theme-dependent styles are functions called inside JSX, never values read
+  // once in the body: the body runs once, but a JSX expression re-reads tokens
+  // when the appearance changes.
+  const buttonBase = () =>
     kind === "primary"
       ? primary()
       : kind === "secondary"
@@ -75,9 +78,9 @@ function ButtonSpecimen(props: PreviewRendererProps): JSX.Element {
         : kind === "outline"
           ? { borderRadius: R.control, boxShadow: `inset 0 0 0 1px ${token("border")}` }
           : { borderRadius: R.control };
-  const hoverFace =
+  const buttonHover = () =>
     props.state === "hover" ? (kind === "primary" ? { filter: "brightness(1.18)" } : { backgroundColor: token("hover") }) : {};
-  const ring =
+  const buttonRing = () =>
     props.state === "focus"
       ? { padding: 2, borderRadius: R.control + 2, boxShadow: `0 0 0 1px ${token("focus-line")}` }
       : { padding: 2, borderRadius: R.control + 2 };
@@ -86,15 +89,16 @@ function ButtonSpecimen(props: PreviewRendererProps): JSX.Element {
 
   return (
     <View style={{ gap: 14, alignItems: "flex-start" }}>
-      <View style={ring}>
+      <View style={buttonRing()}>
         <BaseButton
           disabled={disabled || loading}
           busy={loading}
+          testID="preview-button"
           onPress={() => presses.set(presses() + 1)}
           accessibilityLabel={label}
           style={[
-            base,
-            hoverFace,
+            buttonBase(),
+            buttonHover(),
             { paddingHorizontal: 14, paddingVertical: 8, flexDirection: "row", alignItems: "center", gap: 6 },
             disabled ? { opacity: 0.4 } : {},
           ]}
@@ -250,7 +254,6 @@ function RadioSpecimen(props: PreviewRendererProps): JSX.Element {
             const row = option();
             const on = picked() === row.id;
             const lockedHover = props.state === "hover" && row.id === "pro";
-            const ring = props.state === "focus" && on ? `0 0 0 2px ${token("focus-line")}` : undefined;
             return (
               <Radio
                 checked={on}
@@ -270,7 +273,7 @@ function RadioSpecimen(props: PreviewRendererProps): JSX.Element {
                   ...(lockedHover ? { backgroundColor: token("hover") } : {}),
                 }}
               >
-                <View style={{ width: 17, height: 17, borderRadius: 999, alignItems: "center", justifyContent: "center", ...(on ? ink() : field()), ...(ring ? { boxShadow: ring } : {}) }}>
+                <View style={{ width: 17, height: 17, borderRadius: 999, alignItems: "center", justifyContent: "center", ...(on ? ink() : field()), ...(props.state === "focus" && on ? { boxShadow: `0 0 0 2px ${token("focus-line")}` } : {}) }}>
                   {on ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: token("primary-foreground") }} /> : null}
                 </View>
                 <View style={{ flex: 1, gap: 0 }}>
@@ -393,7 +396,7 @@ function SelectSpecimen(props: PreviewRendererProps): JSX.Element {
   const open = signal(props.variantId === "open");
   const disabled = props.state === "disabled";
   const error = props.state === "error";
-  const row = selectOptions.find((item) => item.value === value()) ?? selectOptions[0];
+  const currentRow = () => selectOptions.find((item) => item.value === value()) ?? selectOptions[0];
   const edge = () => {
     const light = `inset 0 1px 0 ${token("field-rim")}`;
     if (error) return `${light}, 0 0 0 1px ${token("destructive")}, 0 1px 2px ${token("glass-contact")}`;
@@ -401,13 +404,13 @@ function SelectSpecimen(props: PreviewRendererProps): JSX.Element {
     if (props.state === "hover") return `${light}, 0 0 0 1px ${token("border")}, 0 1px 2px ${token("glass-contact")}`;
     return `${light}, 0 0 0 1px ${token("field-edge")}, 0 1px 2px ${token("glass-contact")}`;
   };
-  const trigger = (
+  const selectTrigger = () => (
     <View
       hoverStyle={disabled ? undefined : hovered()}
       style={{ ...field(), boxShadow: edge(), flexDirection: "row", alignItems: "center", gap: 8, height: 36, paddingHorizontal: 12, opacity: disabled ? 0.5 : 1 }}
     >
-      <Icon name={value() ? row.icon : "layers"} size={15} tint={token("muted-foreground")} />
-      <Text style={{ flex: 1, numberOfLines: 1, fontSize: 14, color: value() ? token("foreground") : token("muted-foreground") }}>{value() ? row.title : "Choose a channel"}</Text>
+      <Icon name={value() ? currentRow().icon : "layers"} size={15} tint={token("muted-foreground")} />
+      <Text style={{ flex: 1, numberOfLines: 1, fontSize: 14, color: value() ? token("foreground") : token("muted-foreground") }}>{value() ? currentRow().title : "Choose a channel"}</Text>
       <Icon name="arrow-down" size={14} tint={token("muted-foreground")} />
     </View>
   );
@@ -433,10 +436,10 @@ function SelectSpecimen(props: PreviewRendererProps): JSX.Element {
           const option = selectOptions.find((candidate) => candidate.value === item.value) ?? selectOptions[0];
           return <SelectRow title={option.title} detail={option.detail} icon={option.icon} />;
         }}
-        trigger={trigger}
+        trigger={selectTrigger()}
       />
       {error ? <ErrorLine text="Choose a channel before continuing" /> : null}
-      <LiveNote text={disabled ? "Disabled · the list does not open" : error ? "Error · the trigger keeps the current value" : value() ? `Value: ${row.title}` : "Empty · no value chosen"} />
+      <LiveNote text={disabled ? "Disabled · the list does not open" : error ? "Error · the trigger keeps the current value" : value() ? `Value: ${currentRow().title}` : "Empty · no value chosen"} />
     </View>
   );
 }
@@ -448,7 +451,7 @@ function PopoverSpecimen(props: PreviewRendererProps): JSX.Element {
   const open = signal(props.state === "empty");
   const disabled = props.state === "disabled";
   const placement = props.variantId === "right" ? "right" : "bottom";
-  const triggerStyle = {
+  const popoverTrigger = () => ({
     ...control(),
     ...(open() ? selected() : {}),
     ...(props.state === "focus" ? { boxShadow: `inset 0 1px 0 ${token("glass-state-rim")}, inset 0 0 0 1px ${token("glass-state-edge")}, 0 0 0 2px ${token("focus-line")}` } : {}),
@@ -459,7 +462,7 @@ function PopoverSpecimen(props: PreviewRendererProps): JSX.Element {
     alignItems: "center" as const,
     gap: 6,
     opacity: disabled ? 0.4 : 1,
-  };
+  });
   return (
     <View style={{ gap: 12, alignItems: "flex-start" }}>
       <Popover
@@ -473,13 +476,14 @@ function PopoverSpecimen(props: PreviewRendererProps): JSX.Element {
         popupEndingStyle={{ opacity: 0 }}
         trigger={
           <View
+            testID="preview-popover-trigger"
             role="button"
             accessibilityLabel="Notifications"
             accessibilityState={{ expanded: open() }}
             focusable={!disabled}
             hoverStyle={disabled || open() ? undefined : hovered()}
             activeStyle={disabled ? undefined : pressed}
-            style={{ ...triggerStyle, ...(disabled ? { pointerEvents: "none" as const } : {}) }}
+            style={{ ...popoverTrigger(), ...(disabled ? { pointerEvents: "none" as const } : {}) }}
           >
             <Icon name="bell" size={16} tint={token("foreground")} />
             <Text style={{ fontSize: 14, fontWeight: "500", color: token("foreground") }}>Notifications</Text>
@@ -536,7 +540,7 @@ function DialogSpecimen(props: PreviewRendererProps): JSX.Element {
   const form = props.variantId === "form";
   const error = props.state === "error";
   const empty = props.state === "empty";
-  const triggerStyle =
+  const dialogTrigger = () =>
     props.state === "focus"
       ? { borderRadius: R.control, padding: 2, boxShadow: `0 0 0 1px ${token("focus-line")}` }
       : props.state === "hover"
@@ -544,7 +548,7 @@ function DialogSpecimen(props: PreviewRendererProps): JSX.Element {
         : { borderRadius: R.control, padding: 2 };
   return (
     <View style={{ gap: 12, alignItems: "flex-start" }}>
-      <View style={triggerStyle}>
+      <View testID="preview-dialog-trigger" style={dialogTrigger()}>
         <Btn
           label={form ? "Edit profile…" : "Delete workspace…"}
           icon={form ? "pencil" : "trash"}
@@ -695,7 +699,7 @@ function ProgressSpecimen(props: PreviewRendererProps): JSX.Element {
   const value = signal(props.state === "empty" ? 0 : props.state === "error" ? 68 : 42);
   const error = props.state === "error";
   const label = indeterminate ? "Verifying package" : error ? "Install failed" : props.state === "empty" ? "Nothing queued" : "Release readiness";
-  const indicator = error ? { ...ink(), backgroundColor: token("destructive") } : ink();
+  const indicator = () => (error ? { ...ink(), backgroundColor: token("destructive") } : ink());
   return (
     <View style={{ gap: 10 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -709,7 +713,7 @@ function ProgressSpecimen(props: PreviewRendererProps): JSX.Element {
         accessibilityLabel={label}
         style={{ height: 8 }}
         trackStyle={{ height: 8, borderRadius: 999, ...well() }}
-        indicatorStyle={indeterminate ? { height: 8, borderRadius: 999, width: "38%", ...indicator } : { height: 8, borderRadius: 999, ...indicator }}
+        indicatorStyle={indeterminate ? { height: 8, borderRadius: 999, width: "38%", ...indicator() } : { height: 8, borderRadius: 999, ...indicator() }}
       />
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         <Btn label="Advance" kind="secondary" size="sm" disabled={indeterminate} onPress={() => value.set(Math.min(100, value() + 9))} />
@@ -743,7 +747,7 @@ function ToastSpecimen(props: PreviewRendererProps): JSX.Element {
     const next: PreviewToast =
       tone === "info"
         ? { id: seq, title: "Catalog refreshed", detail: "Three components changed", tone: "info" }
-        : { id: seq, title: "Snapshot saved", detail: "Center · just now", tone: "success" };
+        : { id: seq, title: "Snapshot saved", detail: "App · just now", tone: "success" };
     toasts.set([...toasts(), next].slice(-3));
   };
   const dismiss = (id: number) => toasts.set(toasts().filter((item) => item.id !== id));

@@ -249,6 +249,7 @@ export function ComponentsPreviewPanel(): JSX.Element {
             size="sm"
             icon={colorScheme() === "dark" ? "sun" : "moon"}
             label={colorScheme() === "dark" ? "Light" : "Dark"}
+            accessibilityLabel="Toggle preview theme"
             onPress={() => {
               touched = true;
               setColorScheme(colorScheme() === "dark" ? "light" : "dark");

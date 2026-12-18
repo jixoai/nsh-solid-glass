@@ -55,9 +55,12 @@ grep -rn "^import .* from" src/preview --include='*.ts' --include='*.tsx' --excl
 ## Routes and scenarios
 
 - Navigation: Reference → Components Preview.
-- Deep links: `?page=preview` and `NSH_SG_PAGE=preview` work through the existing
-  initial-route logic in `src/pages/registry.ts`.
-- Reproducible scenario: `?page=preview&entry=Switch&variant=on&state=focus&theme=light`.
+- Web entry: `?page=preview` (and `#preview`) through the initial-route logic in
+  `src/pages/registry.ts`.
+- Native entry: `NSH_SG_PAGE=preview`, as used by `scripts/capture-macos.sh`.
+  The web runtime has no `process.env`, so the environment variable is not a web
+  mechanism; use the query there.
+- Web scenario: `?page=preview&entry=Switch&variant=on&state=focus&theme=light`.
   Unknown `entry` / `variant` / `state` values fall back safely; a valid but
   unsupported state stays selected so the panel can explain why it is not rendered.
   `theme` only accepts `light` or `dark`.
