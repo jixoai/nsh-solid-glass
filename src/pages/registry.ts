@@ -4,6 +4,7 @@ import process from "process";
 import type { IconName } from "../sg/Icon";
 import { Overview } from "./Overview";
 import { ControlsPage } from "./Controls";
+import { KitPage } from "./Kit";
 import { FormsPage } from "./Forms";
 import { OverlaysPage } from "./Overlays";
 import { NavigationPage } from "./Navigation";
@@ -39,6 +40,7 @@ export const pageGroup = (page: PageDef) => t(page.groupKey);
 export const pages: PageDef[] = [
   { id: "overview", titleKey: "pages.overview.title", detailKey: "pages.overview.detail", groupKey: "groups.start", icon: "sparkles", render: Overview },
   { id: "controls", titleKey: "pages.controls.title", detailKey: "pages.controls.detail", groupKey: "groups.components", icon: "sliders-horizontal", render: ControlsPage },
+  { id: "kit", titleKey: "pages.kit.title", detailKey: "pages.kit.detail", groupKey: "groups.components", icon: "blocks", render: KitPage },
   { id: "forms", titleKey: "pages.forms.title", detailKey: "pages.forms.detail", groupKey: "groups.components", icon: "text-cursor-input", render: FormsPage },
   { id: "overlays", titleKey: "pages.overlays.title", detailKey: "pages.overlays.detail", groupKey: "groups.components", icon: "layers", render: OverlaysPage },
   { id: "navigation", titleKey: "pages.navigation.title", detailKey: "pages.navigation.detail", groupKey: "groups.components", icon: "panel-left", render: NavigationPage },

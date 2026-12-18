@@ -1,0 +1,339 @@
+kit:
+  title: Component Kit
+  intro: "The whole public kit on one page: actions, display, forms, navigation, overlays and motion, each one live on the Solid Glass materials."
+  actions:
+    title: Actions
+    detail: "Buttons and links share one vocabulary of glass; the selected state is the same small pane everywhere."
+    buttonsTitle: Button
+    buttonsDetail: "Five variants and three sizes, with loading, disabled and selected states."
+    presses: "Saves: %{count}"
+    save: Save
+    preview: Preview
+    outline: Outline
+    ghost: Ghost
+    remove: Remove
+    small: Small
+    medium: Medium
+    large: Large
+    building: Building
+    disabled: Disabled
+    selected: Selected
+    selectedNote: "Selected is the same small pane of clear glass as every other selected control."
+    lastPress: "Last press: %{action}"
+    noPress: "Last press: none"
+    iconTitle: IconButton
+    iconDetail: "Square and circular icon actions, each with its own accessible name."
+    bell: Notifications
+    search: Search
+    add: Add component
+    more: More actions
+    star: Star
+    linkTitle: Link
+    linkDetail: "Three tones, and a disabled link that still reads."
+    docs: Documentation
+    changelog: Changelog
+    unavailable: Unavailable
+    groupTitle: ToggleGroup
+    groupLabel: View
+    currentView: "View: %{view}"
+    list: List
+    grid: Grid
+    gallery: Gallery
+  display:
+    title: Display
+    detail: "Statuses, cards, people, placeholders, messages and a quiet table."
+    badgeTitle: Badge
+    badgeDetail: "Six tones, plus a dot and an icon."
+    badgeNew: New
+    badgeBeta: Beta
+    badgeOutline: Outline
+    badgeError: Error
+    badgeSuccess: Success
+    badgeWarning: Warning
+    badgeLive: Live
+    avatarTitle: Avatar
+    avatarDetail: "Initials by default, four sizes, and a group that folds the rest into a count."
+    personAda: Ada Lovelace
+    personGrace: Grace Hopper
+    personAlan: Alan Turing
+    personKatherine: Katherine Johnson
+    avatarGroupLabel: Project members
+    avatarOverflow: "%{count} more members"
+    loadingTitle: Skeleton and Spinner
+    loadingDetail: "The placeholder in the shape of what loads, and the native ring."
+    loadingLabel: Loading catalog
+    syncing: Syncing the catalog
+    cardTitle: Card
+    cardDetail: "Header, description, content, a footer and a trailing action."
+    moreCard: More card actions
+    cardHeading: Composed card
+    cardDescription: "One pane, four parts, no gradient across the face."
+    cardBody: "The card is the heaviest pane below a popup. Its parts keep the card's own edge."
+    cardTag: Material
+    live: Live
+    cardFooterNote: Quiet by default
+    cardEdit: Edit
+    cardDone: Done
+    alertTitle: Alert
+    alertDetail: "A tinted edge, an icon, and a way out."
+    alertInfoTitle: Catalog refresh available
+    alertInfoDetail: "A newer component release is ready; the current pin stays live until you update."
+    retry: Retry
+    alertErrorTitle: Build failed
+    alertErrorDetail: "The macOS target stopped at signing. Nothing was published."
+    retries: "Retries: %{count}"
+    separatorTitle: Separator and Kbd
+    separatorDetail: "A hairline that can carry a label, and key hints on clear glass."
+    kbdKey: ⌘K
+    kbdNote: "Press to save."
+    separatorLabel: or
+    emptyTitle: Empty
+    emptyDetail: "What is missing, why, and the way out."
+    emptyHeading: No components yet
+    emptyDescription: "Add a component to the catalog and it appears here after the next refresh."
+    emptyAction: Add component
+    tableTitle: Table
+    tableDetail: "Header, body, selectable rows and a caption on a quiet panel."
+    tableCaption: Published components
+    colName: Component
+    colStatus: Status
+    colOwner: Owner
+    rowButton: Button
+    rowDialog: Dialog
+    rowTabs: Tabs
+    statusStable: Stable
+    statusReview: In review
+    statusDraft: Draft
+    rowLabel: "%{name} row"
+    selectedRow: "Selected row: %{name}"
+    noRow: none
+  forms:
+    title: Forms
+    detail: "Fields are clear glass to type on; every label, hint and error comes from the page."
+    fieldsTitle: Label, FormField and Input
+    fieldsDetail: "The label, the control and its hint or error as one row."
+    nameLabel: Name
+    nameHint: "Shown in the catalog and the package list."
+    namePlaceholder: "e.g. Solid Glass kit"
+    emailLabel: Email
+    emailError: "Use at least two characters."
+    emailPlaceholder: "you@example.test"
+    notesLabel: Notes
+    notesPlaceholder: "What changed in this build?"
+    sizeLabel: Small field
+    sizePlaceholder: Search components
+    liveValues: "Name: %{name} · Query: %{query}"
+    none: nothing yet
+    selectTitle: Select and Combobox
+    selectDetail: "One value from a list, or several from a searchable list."
+    regionLabel: Region
+    regionPlaceholder: Choose a region
+    regionUS: United States
+    regionUSDetail: us-east-1
+    regionEU: Europe
+    regionEUDetail: eu-west-1
+    regionAP: Asia Pacific
+    regionAPDetail: ap-southeast-1
+    regionValue: "Selected region: %{region}"
+    noRegion: "Selected region: none"
+    tagsLabel: Tags
+    tagsPlaceholder: Add tags
+    tagDesign: Design
+    tagDesignDetail: "Interface and motion"
+    tagEngineering: Engineering
+    tagEngineeringDetail: "Runtime and platform"
+    tagOperations: Operations
+    tagOperationsDetail: "Release and on-call"
+    noMatches: No matches
+    tagsValue: "Tags: %{tags}"
+    noTags: "Tags: none"
+    selectionTitle: Selection
+    notifications: Notifications
+    notificationsDetail: "Catalog changes and finished downloads"
+    pinned: Pin build
+    pinnedDetail: "Keep the current run in the dock"
+    digestLabel: Digest
+    digestDaily: Daily
+    digestDailyDetail: "One message each morning"
+    digestWeekly: Weekly
+    digestWeeklyDetail: "A summary on Monday"
+    digestMonthly: Monthly
+    digestMonthlyDetail: "A summary on the first"
+    notificationsValue: "Notifications: %{state}"
+    on: On
+    off: Off
+    digestValue: "Digest: %{digest}"
+    steppersTitle: Number, code, slider and progress
+    steppersDetail: "Values typed, stepped, filled or dragged, all on the same frame."
+    quantity: Quantity
+    quantityRange: 1–10
+    codeLabel: One-time code
+    codeComplete: Complete
+    codeProgress: "%{count} of 6"
+    clearCode: Clear code
+    volume: Volume
+    progressLabel: Release readiness
+    advance: Advance
+    reset: Reset
+  navigation:
+    title: Navigation
+    detail: "Tabs, disclosures and paths, with the scroll and split views the kit wraps."
+    tabsTitle: Tabs and Segmented
+    tabsDetail: "A pill list, an underline list and the same spring in a segmented control."
+    tabOverview: Overview
+    tabActivity: Activity
+    tabSettings: Settings
+    pillLabel: Sections
+    shown: "Showing: %{tab}"
+    underlineLabel: Views
+    segmentLabel: Range
+    range: "Range: %{range}"
+    segDay: Day
+    segWeek: Week
+    segMonth: Month
+    disclosureTitle: Accordion and Collapsible
+    disclosureDetail: "Sections that open with the core's clipped-height spring."
+    accInstallTitle: Install
+    accInstallDetail: "One command per platform"
+    accInstallBody: "The kit ships through the project pin; the command is the same on every platform."
+    accThemeTitle: Theme
+    accThemeDetail: "Tokens and brand overrides"
+    accThemeBody: "Colours come from theme tokens; a brand override replaces the accent without touching a component."
+    accPlatformTitle: Platforms
+    accPlatformDetail: "Where the blur is real"
+    accPlatformBody: "macOS, Windows 11 and iOS draw the system material; web draws the same stack as CSS; Linux falls back to an opaque tint."
+    accordionLabel: Kit sections
+    collapseTitle: Advanced options
+    collapseDescription: "Rarely needed, kept out of the way"
+    collapseBody: "The content stays mounted, so the values inside survive a close."
+    pathTitle: Breadcrumb and Pagination
+    pathDetail: "A path of steps, and a pager that folds distant pages."
+    crumbComponents: Components
+    crumbDisplay: Display
+    crumbCurrent: Card
+    breadcrumbLabel: Breadcrumb
+    location: "Location: %{place}"
+    pagePrev: Previous page
+    pageNext: Next page
+    pagesLabel: Pages
+    scrollTitle: ScrollArea
+    scrollDetail: "The native scroll view with the kit's own glass bar."
+    scrollLabel: Component list
+    scrollItemButton: Button
+    scrollItemCard: Card
+    scrollItemDialog: Dialog
+    scrollItemTabs: Tabs
+    scrollItemSelect: Select
+    scrollItemSheet: Sheet
+    scrollItemToast: Toast
+    scrollItemTable: Table
+    splitTitle: ResizablePanelGroup
+    splitDetail: "Two panels and a glass handle; the drag runs in the core."
+    splitHandle: Resize panels
+    splitLeft: Sidebar
+    splitSize: "%{size} pt"
+    splitRight: Content
+    splitHint: "Drag the handle to resize."
+  overlays:
+    title: Overlays
+    detail: "Every floating surface is the same thick popover pane, lifted clear of the page."
+    open: Open
+    closed: Closed
+    popoverTitle: Popover
+    popoverLabel: Notification settings
+    popoverTrigger: Open notifications
+    popoverBody: "The popover is the thickest pane: rim, inner hairline, edge, contact and shade."
+    popoverNote: "Applies to this device."
+    dialogTitle: Dialog
+    dialogTrigger: Open dialog
+    dialogHeading: About the kit
+    dialogDescription: "One surface, one close control."
+    dialogBody: "Every specimen on this page imports from the public barrel, never from a deep path."
+    close: Close
+    acknowledge: Acknowledge
+    confirmTitle: ConfirmDialog
+    confirmTrigger: Delete note
+    confirmHeading: Delete the note?
+    confirmDescription: "The note and its local revisions are removed."
+    confirmDelete: Delete
+    cancel: Cancel
+    confirmed: Confirmed
+    cancelled: Cancelled
+    menuTitle: DropdownMenu
+    menuTrigger: Open project menu
+    menuRename: Rename
+    menuDuplicate: Duplicate
+    menuStar: Star
+    menuRemove: Remove
+    lastAction: "Last action: %{action}"
+    nothing: nothing yet
+    contextTitle: ContextMenu
+    contextTrigger: Open context menu
+    contextCopy: Copy path
+    contextPaste: Paste
+    contextClear: Clear
+    contextTile: Project tile
+    contextHint: "Right-click the tile for the same menu."
+    sheetTitle: Sheet
+    sheetTrigger: Open sheet
+    sheetHeading: Filters
+    sheetDescription: "Narrow the list without leaving the page."
+    sheetBody: "The sheet is the popover pane sliding in from the edge."
+    apply: Apply
+    hoverTitle: HoverCard
+    hoverPin: Toggle hover card
+    hoverTrigger: Hover the component
+    hoverHeading: Card
+    hoverBody: "The card previews a component; its text uses the page tokens."
+    tooltipTitle: Tooltip
+    tooltipPin: Toggle tooltip
+    tooltipTrigger: Hover the badge
+    tooltipBody: "A hint never takes the pointer."
+    toastTitle: Toast
+    toastTrigger: Show toast
+    toastHeading: Snapshot saved
+    toastDescription: "App · just now"
+    toastDismiss: Dismiss snapshot
+    toastUndo: Undo
+    toastShown: Toast shown
+    toastGone: Toast dismissed
+    commandTitle: Command
+    commandDetail: "Filter rows by label and keyword; the palette keeps its own query."
+    commandPlaceholder: Type a command
+    commandEmpty: No matching command
+    commandLabel: Commands
+    commandSearch: Search commands
+    cmdInstall: Install kit
+    cmdGroupActions: Actions
+    cmdSettings: Open settings
+    cmdGroupNavigate: Navigate
+    cmdKeys: Keyboard shortcuts
+    cmdGroupHelp: Help
+  motion:
+    title: Motion
+    detail: "Four small pieces built on the shared MOTION tokens; reduced motion places the end state at once."
+    numberTitle: NumberFlow
+    numberDetail: "Changed digits roll through a clipped column."
+    score: Points
+    decrease: Decrease points
+    increase: Increase points
+    numberNote: "The value is the page's; the component only animates the change."
+    revealTitle: BlurReveal
+    revealDetail: "Content resolves from blur, travel and a hair of scale."
+    revealHeading: Resolved content
+    revealBody: "Replay it and the pane settles again."
+    replay: Replay reveal
+    fluidTitle: FluidHighlight
+    fluidDetail: "One clear-glass selection springs between items through sharedElement."
+    fluidLabel: Report range
+    fluidShown: "Showing: %{range}"
+    fluidNote: "The pane is one view paired across frames, not a redraw."
+    fluidDaily: Daily
+    fluidWeekly: Weekly
+    fluidMonthly: Monthly
+    morphTitle: MorphSwitch
+    morphDetail: "The thumb glyph crossfades and the thumb stretches under a press."
+    morphLabel: Theme morph
+    morphOn: "Morph: on"
+    morphOff: "Morph: off"
+    morphNote: "The same glass track and knob as the normalized switch."

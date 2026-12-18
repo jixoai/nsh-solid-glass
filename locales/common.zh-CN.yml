@@ -16,6 +16,9 @@ pages:
   controls:
     title: 控件
     detail: 按钮、链接、切换、开关、复选、单选、滑块、进度、数字、验证码
+  kit:
+    title: 组件库
+    detail: "Solid Glass 组件库：操作、表单、展示、导航、浮层与动效"
   forms:
     title: 表单
     detail: 输入框、选择、组合框、日期、时间、日历、颜色、头像
