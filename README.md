@@ -32,11 +32,14 @@ The cost is not the theme. A 4,600-line demo page tree needs roughly 120 lines o
 ## What is in here
 
 - `theme/solid-glass.json` — the upstream theme's light/dark `cssVars`, including the custom `glass-*` tokens.
-- `src/sg/index.ts` — the single public entry: primitives, materials, `Icon`, progressive blur and window helpers. It is the only import a consumer needs.
+- `src/sg/index.ts` — the single public entry: primitives, materials, `Icon`, progressive blur, window helpers and
+  the two layouts (`AppShell`, `NativeShell`). It is the only import a consumer needs.
 - `src/sg/materials.ts` — the material recipe as native style functions: panel, card, popover, control, field, primary, ink, well, knob, selected, hover, badge, and `corners(radius)` — the one rounded-corner helper.
 - `src/sg/ui.tsx` — primitives built from those materials (Pane, Panel, Btn, Chip, Field, Demo, Row, …).
-- `INTEGRATION.md` — the consumption contract: submodule + thin barrel, theme wiring and brand overrides, component inventory, platform/TUI matrix, pins, gates and migration slices.
-- `src/shell/` — the app shell: native hidden title bar via `nsh/base` `TitleBar`, glass rail that collapses to icons or a drawer, safe-area-aware page column, a glass dock with progressive blur, and the live appearance toggle.
+- `src/sg/layout.tsx` — `AppShell`, the glass shell: native full-width `TitleBar`, rail that collapses to icons or a drawer, status dock and progressive ramp.
+- `src/sg/native-shell.tsx` — `NativeShell`, the macOS/Windows native-app shell: unified vibrancy chrome with the traffic lights in the sidebar band, grouped sidebar with counts, collapsing sidebar, full-pill toolbar actions, horizontal nav strip on Windows, and a phone bottom bar with a More sheet.
+- `INTEGRATION.md` — the consumption contract: submodule + thin barrel, which layout to use, theme wiring and brand overrides, component inventory, platform/TUI matrix, pins, gates and migration slices.
+- `src/shell/` — the demo wrappers: `AppShell.tsx` feeds the gallery registry to the glass layout, `NativeShellDemo.tsx` shows the native layout for evidence.
 - `src/pages/` — a gallery of live specimens for every `nsh/base` component the installed runtime exports, four Showcase screens, and a **Progressive Blur** page (stacked masked backdrop ramps at their native radius).
 - `research/archive/` — the obsolete fork patches and corner-shape probe, kept for reference; `research/README.md` maps each to the nsh 0.10 feature that supersedes it. No fork patch is required.
 - `openspec/` — proposal, design, tasks and spec for this demo.
@@ -47,10 +50,18 @@ The public layer is `src/sg/**` + `theme/solid-glass.json` + `INTEGRATION.md`; `
 single entry. `src/pages/**`, `src/shell/**`, `src/preview/**` and `App.tsx` are the demo gallery — live
 specimens, not a component library to import.
 
-A consumer pins this repo as a git submodule at a tag (`sg-v1.0.0`（tag，合并后创建） on the merge commit), imports only
-through a thin local barrel, and points `nsh.json` at the theme. The contract — submodule commands,
-theme and brand overrides, the 85 headless `nsh/base` components, what consumers still own, the
-platform/TUI caveats, pins and migration slices — is [INTEGRATION.md](INTEGRATION.md).
+It offers two layouts with one nav contract. **`AppShell`** is the glass gallery/dev-tool shell: a full-width
+`TitleBar`, a rail that collapses to icons or a drawer, and a status dock with a progressive ramp.
+**`NativeShell`** is the macOS/Windows native-app shell: one unified vibrancy chrome with the traffic lights in
+the sidebar band, a grouped 192 pt sidebar with counts, a collapsing sidebar, full-pill toolbar action clusters,
+a horizontal nav strip on Windows, and a phone bottom bar with a More sheet. `INTEGRATION.md` has the API and
+the scenario for each.
+
+A consumer pins this repo as a git submodule at a tag (`sg-v1.1.0` for the two layouts, created after this
+change merges), imports only through a thin local barrel, and points `nsh.json` at the theme and a hidden
+`titleBar`. The contract — submodule commands, the two layouts, theme and brand overrides, the 85 headless
+`nsh/base` components, what consumers still own, the platform/TUI caveats, pins and migration slices — is
+[INTEGRATION.md](INTEGRATION.md).
 
 ## Run
 

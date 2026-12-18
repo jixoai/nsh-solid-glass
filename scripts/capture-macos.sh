@@ -25,7 +25,8 @@ trap cleanup EXIT
 for page in "$@"; do
   cleanup
   wait_dead
-  (cd "$ROOT" && NSH_SG_PAGE="$page" "$NSH" run --target macos --window-size 1440x900 >"/tmp/nsh-sg-macos-$page.log" 2>&1) &
+  entry="${NSH_ENTRY:-.}"
+  (cd "$ROOT" && NSH_SG_PAGE="$page" "$NSH" run "$entry" --target macos --window-size 1440x900 >"/tmp/nsh-sg-macos-$page.log" 2>&1) &
   bounds=""
   for _ in $(seq 1 60); do
     bounds="$(osascript -e 'tell application "System Events" to tell process "nsh-macos-host" to get {position, size} of window 1' 2>/dev/null)"

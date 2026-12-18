@@ -8,13 +8,15 @@ and platform limit below is what the repo actually provides.
 
 The versioned public layer is exactly:
 
-- `src/sg/**` — the entry `src/sg/index.ts`, materials, primitives, icons and progressive blur;
+- `src/sg/**` — the entry `src/sg/index.ts`, materials, primitives, icons, progressive blur, window helpers and the
+  two layout components (`src/sg/layout.tsx`, `src/sg/native-shell.tsx`);
 - `theme/solid-glass.json` — the pinned theme tokens;
 - `INTEGRATION.md` — this contract.
 
 `src/pages/**`, `src/shell/**`, `src/preview/**`, `App.tsx` and the tests are the demo gallery. They are
-specimens, not a component library: do not import them, copy implementations out of them, or include
-them in the public version.
+specimens, not a component library: do not import them, copy implementations out of them, or include them in the
+public version. `src/shell/AppShell.tsx` and `src/shell/NativeShellDemo.tsx` are demo wrappers that pass this
+repository's registry to the public layouts.
 
 `src/sg/index.ts` is the single import. It re-exports every public symbol once:
 
@@ -24,11 +26,58 @@ them in the public version.
 | `src/sg/materials.ts` | `R`, `BLUR`, `cornerCurve`, `corners`, `pane`, `panel`, `popover`, `control`, `barSurface`, `field`, `primary`, `primaryDown`, `ink`, `well`, `knob`, `selected`, `hovered`, `pressed`, `badge`, `text` |
 | `src/sg/Icon.tsx` | `Icon`, `IconName` |
 | `src/sg/progressive-blur.tsx` | `ProgressiveBlur`, `buildRows`, `fallbackRows`, `nativeMode`, `backdropBlurAvailable`, `PBDirection`, `PBMode`, `PBRow`, `BuildOptions` |
+| `src/sg/layout.tsx` | `AppShell`, `groupItems`, `AppShellProps`, `ShellBrand`, `ShellGroup`, `ShellItem`, `ShellStatus` |
+| `src/sg/native-shell.tsx` | `NativeShell`, `NativeShellProps` |
 | `src/sg/window.ts` | `APP_BAR_HEIGHT`, `RAIL_FULL_WIDTH`, `RAIL_ICON_WIDTH`, `RAIL_DRAWER_WIDTH`, `RAIL_COMPACT_BREAKPOINT`, `RAIL_DRAWER_BREAKPOINT`, `DOCK_HEIGHT`, `DOCK_RAMP_HEIGHT`, `railModeFor`, `railWidthFor`, `windowBarHeight`, `titleBarRoom`, `insetsLabel`, `contentPaddingFor`, `SizeClass`, `RailMode` |
 
 `selected` and `pressed` are materials, not primitives; the barrel exports them once, from
 `./materials`. `src/sg/lucide.ts` is the generated icon table behind `Icon`; it is implementation, not a
 separate public surface.
+
+### Which layout
+
+Both layouts take the same nav contract: `items` (`id`, `title`, `icon`, `group`, optional `detail`, `badge`,
+`count`), `activeId`, `onNavigate`, `brand` (`name`, optional `subtitle`, `glyph`, `logo`), optional
+`title`/`subtitle` (defaulting to the active item), `headerActions`, `headerMeta` and `children`. Neither imports
+demo pages or shell code.
+
+- **`AppShell` — the glass gallery/dev-tool shell.** A full-width native `TitleBar`, a glass rail with full,
+  compact and drawer modes, one scrolling content region, a status dock and its progressive ramp. Extra slots:
+  `statusLeft`, `statusRight`, `showStatusDock`, `railFooter`, `appearanceToggle`, `ambientLight`,
+  `contentMaxWidth`. Use it for a gallery, a tool with a persistent rail, or an app that wants the glass rail and
+  bottom status readout.
+- **`NativeShell` — the macOS/Windows native-app shell.** The Mail/App Store pattern: one translucent `TitleBar`
+  with a sidebar-vibrancy band and a toolbar band (separate fills), traffic lights in the sidebar's top band, a
+  ~192 pt grouped sidebar with counts, a search slot and one rounded selected row; collapse hides the sidebar and
+  moves its 31 pt circular toggle into the toolbar; the toolbar has a 14/11 pt title/subtitle, full-pill action
+  clusters, circular standalone actions and a 31 pt search pill. Extra slots: `sidebarHeader`, `sidebarSearch`,
+  `toolbarLeading`, `toolbarActions`, `toolbarSearch`, `railFooter`, `statusBar`, `appearanceToggle`,
+  `ambientLight`, `contentMaxWidth`, `mobileNav`, `mobileNavMax`, `forceMobile`, `defaultCollapsed`. On Windows
+  first-level nav becomes a horizontal strip; on a narrow desktop the sidebar becomes a drawer with a compact
+  toolbar; on phones the first four items move to a bottom bar and More opens a grouped bottom sheet.
+
+```tsx
+import { NativeShell, type ShellItem } from "./ui/solid-glass";
+
+const items: ShellItem[] = [
+  { id: "inbox", title: "Inbox", icon: "inbox", group: "Mailbox", count: 12 },
+  { id: "sent", title: "Sent", icon: "send", group: "Mailbox" },
+];
+
+<NativeShell items={items} activeId={route()} onNavigate={route.set} brand={{ name: "Northwind", glyph: "N" }}>
+  <InboxPage />
+</NativeShell>
+```
+
+```tsx
+import { AppShell, type ShellItem } from "./ui/solid-glass";
+
+<AppShell items={items} activeId={route()} onNavigate={route.set}>{content}</AppShell>
+```
+
+Read `props.activeId`, `props.title` and the other changing props where they are used (the layout does); do not
+destructure a consumer component's props. Pass `activeId={route()}` and `onNavigate={route.set}`; the layout
+follows the signal.
 
 ## 2. Consume it: git submodule + one local barrel
 
@@ -36,13 +85,13 @@ This repo is not published to npm. Pin it as a git submodule at a tag:
 
 ```sh
 git submodule add https://github.com/jixoai/nsh-solid-glass.git vendor/nsh-solid-glass
-git -C vendor/nsh-solid-glass checkout sg-v1.0.0
+git -C vendor/nsh-solid-glass checkout sg-v1.1.0
 git add .gitmodules vendor/nsh-solid-glass
-git commit -m "vendor nsh-solid-glass at sg-v1.0.0"
+git commit -m "vendor nsh-solid-glass at sg-v1.1.0"
 ```
 
-The first tag, `sg-v1.0.0`, is created on the merge commit of this document. Until it exists, pin the
-merge commit explicitly — never a floating branch.
+`sg-v1.1.0` is created on the merged commit that adds the two layouts; `sg-v1.0.0` remains the earlier
+primitives-only pin. Until the new tag exists, pin the merge commit explicitly — never a floating branch.
 
 Create one thin barrel in the consumer and import only through it:
 
@@ -65,8 +114,24 @@ Theme wiring in `nsh.json`:
 { "theme": "./vendor/nsh-solid-glass/theme/solid-glass.json" }
 ```
 
-The demo's `window` block is for this demo shell; a consumer does not need it. The layer itself needs
-no capabilities (no network, webview or process access).
+The demo's `window` block is for this demo; a consumer needs the hidden title bar the layouts draw into:
+
+```json
+{
+  "window": {
+    "title": "Northwind",
+    "defaultSize": { "width": 1440, "height": 900 },
+    "minSize": { "width": 760, "height": 560 },
+    "titleBar": { "style": "hidden", "height": 44 }
+  }
+}
+```
+
+Both layouts put a native `nsh/base` `TitleBar` across the top row. Without `titleBar.style: "hidden"` the
+system keeps its own title bar above the app. `NativeShell` reads `titleBar().left` to place the traffic lights
+in the sidebar band; Windows reads `titleBar().right` for the caption buttons. Off the desktops both are 0 and
+the app bar adds `safeAreaInsets().top`. The layer itself needs no capabilities (no network, webview or process
+access).
 
 Keep `tsconfig.json` as generated (`extends: "./.nsh/tsconfig.json"`, `include: ["**/*.ts", "**/*.tsx"]`);
 the submodule's files are covered by `nsh check` through that include.
@@ -89,6 +154,14 @@ Do not edit the theme in place inside the submodule: it is hash-pinned to upstre
 Override `brand`, `brand-foreground`, `brand-muted`, `link` and existing `status-*`. Do not change the
 `glass-*` material tokens: that breaks the four Solid Glass rules and contrast. Keep the theme's radii
 (14 card / 11 control) or use `R` and `corners()` consistently; see §7 for the web fit rule.
+
+`NativeShell` derives its three surfaces from the same tokens, not from hex: the content is `background` (light:
+lifted with `glass-rim`), the toolbar is a neutral mix of `background` and `foreground` (dark: lighter than
+content; light: slightly lifted), and the sidebar is a translucent `foreground` tint over the window (dark:
+between content and toolbar; light: the deepest of the three). `setColorScheme("light" | "dark")` re-reads all
+three. macOS adds `macos={{ backdrop: { material: "sidebar" | "titlebar" } }}`; Windows adds
+`windows={{ backdrop: { material: "blur" } }}`; web/Linux keep the tinted surfaces and the ambient
+`light-1/2/3` pools as the accessible fallback. The theme itself stays pinned.
 
 `primary-solid`/`mark-solid` (percentages) and `glass-blur`/`glass-blur-control` (filter lists) are
 carried for upstream parity but are not exposed by `token()`, which returns colours, numbers and font
@@ -138,6 +211,16 @@ rule, falls back to a circular corner; a clip over `backdrop-filter`ed children 
 circular shape (`nsh-curve-clip`). Do not claim that every web view is visibly superelliptical — the
 style is set everywhere, and the backend draws it where the geometry allows.
 
+**NativeShell platform behaviour.** macOS draws the sidebar and toolbar bands with system vibrancy and puts
+the traffic lights in the sidebar's top band (`titleBar().left`); collapsed, the sidebar is removed and the
+31 pt toggle follows the traffic lights in the toolbar. Windows draws the same bands with the Windows system
+blur where the window is transparent, keeps the caption buttons clear on the right (`titleBar().right`), and
+moves first-level nav to a horizontal strip under the toolbar. Linux/GTK draws no backdrop: the token-derived
+fills stay opaque and readable. Web draws the same CSS fills and gradient pools; on phones (and narrow
+non-desktop windows) the first four items move to a bottom bar, More opens a bottom sheet, and a progressive
+ramp sits above the bar (the opaque fallback on Linux/GPUI). A narrow desktop keeps a drawer and a compact
+toolbar instead of the bottom bar.
+
 **TUI caveat.** `Icon` is drawn on a Canvas, so it does not work in a terminal cell grid. A TUI host
 must use text labels or character-level icons and call `ProgressiveBlur` in fallback mode. This is a
 known gap, not a hidden degradation.
@@ -148,11 +231,11 @@ nor `maskImage` and draws circular corners.
 
 ## 6. Pins, tags and version policy
 
-- **Public version:** `sg-v1.x` covers `src/sg/**` + `theme/solid-glass.json` only. `src/pages/**` and
-  `src/shell/**` are demo code and are never part of the version.
-- **Tagging:** `sg-v1.0.0` is created on the merged commit of this contract. Later public-surface changes
-  go through an OpenSpec change, a PR, an independent review and a new tag; breaking changes are called
-  out in this document's migration notes.
+- **Public version:** `sg-v1.x` covers `src/sg/**` + `theme/solid-glass.json`; `sg-v1.1.0` adds the two layouts
+  (`AppShell`, `NativeShell`). `src/pages/**` and `src/shell/**` are demo code and are never part of the version.
+- **Tagging:** `sg-v1.1.0` is created on the merged commit of the two-layout contract; `sg-v1.0.0` remains the
+  primitives-only pin. Later public-surface changes go through an OpenSpec change, a PR, an independent review and
+  a new tag; breaking changes are called out in this document's migration notes.
 - **nsh runtime:** pinned to **0.10.0 (`138a434`)**, the published release. `nsh check`, `nsh test` and
   `nsh build` are the gate. nsh releases roughly weekly: run `node scripts/check-nsh-release.mjs`,
   re-test on an isolated branch with all gates and visual evidence, then bump the pin and the tag.
