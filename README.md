@@ -54,7 +54,7 @@ Every page is live: hover, press, select, open a popover, install a component. N
 
 ## Neutrality gate
 
-`node scripts/check-neutrality.mjs` scans every tracked file for prior-product identifiers (names, private hosts, app id, legacy page ids) and exits non-zero on a hit; CI runs it. Keep copy, sample data and docs neutral: fictional names, reserved `.test` hosts, no private links.
+`node scripts/check-neutrality.mjs` scans every tracked path and text file for prior-product and private-kit identifiers (names, private hosts, app id, legacy page ids) and exits non-zero on a hit; CI runs it. Keep copy, sample data and docs neutral: fictional names, reserved `.test` hosts, no private links.
 
 ## Runtime pin
 

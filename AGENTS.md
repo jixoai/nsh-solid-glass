@@ -38,7 +38,7 @@ A research demo: can the **Solid Glass** shadcn theme be ported to **nsh** (long
 
 ## Neutrality gate
 
-- `node scripts/check-neutrality.mjs` scans every tracked file for prior-product identifiers (brand, private hosts, app id, legacy page ids) and exits non-zero on a hit; CI runs it. New copy, sample data and docs stay neutral: fictional names, reserved `.test` hosts, no private links.
+- `node scripts/check-neutrality.mjs` scans every tracked path and text file for prior-product and private-kit identifiers (brand, kit name, private hosts, app id, legacy page ids) and exits non-zero on a hit; CI runs it. New copy, sample data and docs stay neutral: fictional names, reserved `.test` hosts, no private links.
 
 ## Build gate
 

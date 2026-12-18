@@ -4,8 +4,8 @@ Refs #3. Tracking #5.
 
 ## Why
 
-An internal reference kit has a ComponentsPreview panel (`web/kit/ComponentsPreview.tsx` and `web/kit/preview/**`) that lets a
-reviewer inspect real components by entry, variant and state. It is welded to Keel's kit components and design tokens and
+An internal reference kit has a ComponentsPreview panel (a `ComponentsPreview` component and a `preview/` directory) that lets a
+reviewer inspect real components by entry, variant and state. It is welded to the reference kit's components and design tokens and
 cannot be dropped into nsh-solid-glass. This repo has hand-written gallery pages but no independent preview panel for
 shadcn-nsh components across variants and states.
 
@@ -15,7 +15,7 @@ shadcn-nsh components across variants and states.
   a registry mapping entries to live renderers using Solid Glass `src/sg/ui.tsx` primitives and `src/sg/materials.ts`
   styles, and an embeddable `ComponentsPreviewPanel` component.
 - Mount the panel as a freely reachable entry: a registry page (`id: "preview"`, reachable via nav, `?page=preview`,
-  `NSH_SG_PAGE=preview`) and a `ComponentsPreviewPanel` that can be embedded/toggled independently (no Keel tokens or
+  `NSH_SG_PAGE=preview`) and a `ComponentsPreviewPanel` that can be embedded/toggled independently (no reference-kit tokens or
   components imported).
 - Cover the available `nsh/base` components with variants and states (default, hover/focus/disabled/loading/empty/error
   where the component has a meaningful state), with live light/dark theme switching.
@@ -24,12 +24,12 @@ shadcn-nsh components across variants and states.
 
 ## Non-goals
 
-- Porting Keel's kit manifest, kit registry generator, or Keel's design tokens.
+- Porting the reference kit's manifest, registry generator, or design tokens.
 - Reviewing components absent from the installed nsh 0.10.0 runtime (note the gap on the page instead).
 
 ## Success criteria
 
 - `nsh check`, `nsh test`, `nsh build` pass.
 - The panel is reachable independently on web and macOS and shows live entries across states/variants in both themes.
-- No import of Keel files/tokens; `src/sg/**` and `src/shell/**` do not depend on `src/preview/**` (only the page
+- No import of reference-kit files/tokens; `src/sg/**` and `src/shell/**` do not depend on `src/preview/**` (only the page
   registry imports the preview page).

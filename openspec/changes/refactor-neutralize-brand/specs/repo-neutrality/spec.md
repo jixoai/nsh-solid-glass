@@ -23,7 +23,7 @@
 #### Scenario: 新身份与导航
 
 - **WHEN** 启动应用或在 web/macOS 查看侧栏与 Showcase 页面
-- **THEN** 品牌行为 `Solid Glass`，导航分组为 `Showcase`，`?page=showcase-store` 可进入 Store 屏幕且测试断言新品牌与导航
+- **THEN** 品牌行为 `Solid Glass`，导航分组为 `Showcase`；从导航可进入 Store 屏幕，支持 URL 路由的宿主（通过 `?page=` / `NSH_SG_PAGE=`）解析 Showcase 页，且测试断言新品牌与导航
 
 ### Requirement: 文档与样本内容中性
 
