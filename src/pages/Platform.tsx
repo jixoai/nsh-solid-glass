@@ -40,7 +40,7 @@ export function PlatformPage() {
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
           <Each of={PLATFORM_FACTS}>
             {(fact) => (
-              <View style={{ flexBasis: "48%", flexGrow: 1, minWidth: 320, ...(fact().scope === "embed" ? { backgroundColor: token("popover"), ...corners(14), borderCurve: "continuous", boxShadow: `0 0 0 1px ${token("popover-edge")}, 0 10px 26px -18px ${token("glass-shade")}` } : {}), padding: 4 }}>
+              <View style={{ flexBasis: "48%", flexGrow: 1, minWidth: 320, ...(fact().scope === "embed" ? { backgroundColor: token("popover"), ...corners(14), boxShadow: `0 0 0 1px ${token("popover-edge")}, 0 10px 26px -18px ${token("glass-shade")}` } : {}), padding: 4 }}>
                 <Panel style={{ padding: 16, gap: 8 }}>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
                     <Text style={{ fontSize: 14, fontWeight: "600", color: token("foreground") }}>{fact().name}</Text>

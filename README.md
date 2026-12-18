@@ -32,12 +32,25 @@ The cost is not the theme. A 4,600-line demo page tree needs roughly 120 lines o
 ## What is in here
 
 - `theme/solid-glass.json` — the upstream theme's light/dark `cssVars`, including the custom `glass-*` tokens.
+- `src/sg/index.ts` — the single public entry: primitives, materials, `Icon`, progressive blur and window helpers. It is the only import a consumer needs.
 - `src/sg/materials.ts` — the material recipe as native style functions: panel, card, popover, control, field, primary, ink, well, knob, selected, hover, badge, and `corners(radius)` — the one rounded-corner helper.
 - `src/sg/ui.tsx` — primitives built from those materials (Pane, Panel, Btn, Chip, Field, Demo, Row, …).
+- `INTEGRATION.md` — the consumption contract: submodule + thin barrel, theme wiring and brand overrides, component inventory, platform/TUI matrix, pins, gates and migration slices.
 - `src/shell/` — the app shell: native hidden title bar via `nsh/base` `TitleBar`, glass rail that collapses to icons or a drawer, safe-area-aware page column, a glass dock with progressive blur, and the live appearance toggle.
 - `src/pages/` — a gallery of live specimens for every `nsh/base` component the installed runtime exports, four Showcase screens, and a **Progressive Blur** page (stacked masked backdrop ramps at their native radius).
 - `research/archive/` — the obsolete fork patches and corner-shape probe, kept for reference; `research/README.md` maps each to the nsh 0.10 feature that supersedes it. No fork patch is required.
 - `openspec/` — proposal, design, tasks and spec for this demo.
+
+## Public layer / integration
+
+The public layer is `src/sg/**` + `theme/solid-glass.json` + `INTEGRATION.md`; `src/sg/index.ts` is its
+single entry. `src/pages/**`, `src/shell/**`, `src/preview/**` and `App.tsx` are the demo gallery — live
+specimens, not a component library to import.
+
+A consumer pins this repo as a git submodule at a tag (`sg-v1.0.0` on the merge commit), imports only
+through a thin local barrel, and points `nsh.json` at the theme. The contract — submodule commands,
+theme and brand overrides, the 85 headless `nsh/base` components, what consumers still own, the
+platform/TUI caveats, pins and migration slices — is [INTEGRATION.md](INTEGRATION.md).
 
 ## Run
 
@@ -56,11 +69,12 @@ Every page is live: hover, press, select, open a popover, install a component. N
 
 Superellipse corners are the app-wide default. nsh 0.10 has no global corner switch — the curve is per view — so every component that draws a radius carries it itself:
 
-- Style objects spread `...corners(radius)` from `src/sg/materials.ts`, which sets `borderRadius: radius` and `borderCurve: "continuous"`. That covers materials, the shell, every page (showcase included), the preview panel and each part style (`tabStyle`, `indicatorStyle`, `trackStyle`, `thumbStyle`, `cellStyle`, `listStyle`, …). No rounded view relies on a parent's curve.
-- Tailwind class strings with a `rounded` utility also carry `corner-squircle` (nsh's class for `borderCurve: "continuous"`). Pills (`rounded-full`, half-height radii) stay pills.
+- Style objects spread `...corners(radius)` from `src/sg/materials.ts`, which sets `borderRadius: radius` and `borderCurve: "continuous"`. That covers materials, the shell, every page (showcase included), the preview panel and each part style (`tabStyle`, `indicatorStyle`, `trackStyle`, `thumbStyle`, `cellStyle`, `listStyle`, …). No rounded view relies on a parent's curve, and `borderCurve` is never repeated beside the spread.
+- Class-ish strings with a `rounded` utility also carry `corner-squircle` (nsh's class for `borderCurve: "continuous"`): `class`, `className`, `*Class` props and variables, including template literals, conditional expressions and props split over lines. Pills (`rounded-full`, half-height radii) stay pills.
 - Windows and GPUI fall back to circular corners of the same radius; iOS, Android, macOS, Linux and Chromium web draw the superellipse. Radius values are unchanged.
+- On web, nsh draws the superellipse only when `radius × 1.528 <= min(width, height) / 2`. A pill (`R.pill`) or a view constrained by that rule falls back to a circular corner, and a clip over `backdrop-filter`ed children keeps the circular shape (`nsh-curve-clip`). The curve is set everywhere; not every web view is visibly superelliptical.
 
-`node scripts/check-corners.mjs` enforces both rules over tracked `src/**` and CI runs it.
+`node scripts/check-corners.mjs` enforces both rules over tracked `src/**` — template, conditional and multiline class props and per-corner radii included; comments and prose are not styles — and CI runs it.
 
 ## Neutrality gate
 

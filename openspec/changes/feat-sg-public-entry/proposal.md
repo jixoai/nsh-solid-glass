@@ -1,10 +1,10 @@
 # Proposal: stable public sg entry, integration contract, and corners follow-ups
 
-Refs #17 (cross-repo contract for fde2e-void / Keel), #18 (corners review P2s).
+Refs #17 (cross-repo integration contract), #18 (corners review P2s).
 
 ## Why
 
-fde2e-void and Keel are switching their UI libraries to nsh-solid-glass and need a stable, versioned public
+Two consumer apps are switching their UI libraries to nsh-solid-glass and need a stable, versioned public
 surface. Today the public layer is a set of files (`src/sg/**` + `theme/solid-glass.json`) with no barrel, no
 integration doc and no tag; the corners review also left two small P2 items (duplicate `borderCurve` beside
 `corners()`, gate robustness/visual wording).

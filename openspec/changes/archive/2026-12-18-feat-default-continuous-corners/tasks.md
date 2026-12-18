@@ -29,9 +29,11 @@ Refs #15. Owner: implementer subagent in a dedicated worktree; independent revie
 
 ## 审查门禁 (three-axis, independent subagents; P0/P1 = 0 to merge)
 
-- [ ] A 安全红队 / 边界：no capability/network/secrets; no prior-brand strings; no leftover processes/ports.
-- [ ] B 功能与链路红队：re-run gates + red paths; verify every `borderRadius` is continuous and no radius value changed; class strings include `corner-squircle`; pills remain pills; tests non-tautological.
-- [ ] C 视觉与设备红队：web + macOS dark/light screenshots; continuous corners visible across shell/pages/preview; no layout/visual breakage.
+> Independent review: MERGE at head `67f8ac1`, PR #16; evidence `.agents/reports/2026-12-18-corners/review/`.
+
+- [x] A 安全红队 / 边界：no capability/network/secrets; no prior-brand strings; no leftover processes/ports.
+- [x] B 功能与链路红队：re-run gates + red paths; verify every `borderRadius` is continuous and no radius value changed; class strings include `corner-squircle`; pills remain pills; tests non-tautological.
+- [x] C 视觉与设备红队：web + macOS dark/light screenshots; continuous corners visible across shell/pages/preview; no layout/visual breakage.
 
 ## Evidence
 

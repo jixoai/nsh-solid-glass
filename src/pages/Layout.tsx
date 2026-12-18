@@ -760,7 +760,7 @@ export function LayoutPage() {
                   <Each of={TOKENS}>
                     {(row, i) => (
                       <View style={{ flexDirection: "row", alignItems: "center", gap: 9, paddingVertical: 6, borderTopWidth: i() === 0 ? 0 : 1, borderTopColor: token("border") }}>
-                        <View style={{ width: 18, height: 18, ...corners(5), ...(i() === 0 ? panel() : i() === 1 ? pane() : i() === 2 ? { backgroundColor: token("popover"), boxShadow: `0 0 0 1px ${token("popover-edge")}` } : control()), borderCurve: "continuous" }} />
+                        <View style={{ width: 18, height: 18, ...corners(5), ...(i() === 0 ? panel() : i() === 1 ? pane() : i() === 2 ? { backgroundColor: token("popover"), boxShadow: `0 0 0 1px ${token("popover-edge")}` } : control()) }} />
                         <Text style={{ width: 66, fontSize: 11, fontWeight: "600", color: token("foreground"), fontFamily: mono }}>{row()[0]}</Text>
                         <Text style={{ flex: 1, fontSize: 10.5, color: token("muted-foreground"), numberOfLines: 1 }}>{row()[1]}</Text>
                       </View>
