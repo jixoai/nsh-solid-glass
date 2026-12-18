@@ -24,6 +24,15 @@ repository's registry to the public layouts.
 | --- | --- |
 | `src/sg/ui.tsx` | `Pane`, `Panel`, `PopoverPane`, `Btn`, `Chip`, `Field`, `Section`, `Demo`, `Divider`, `Kbd`, `Dot`, `Row`, `Swatch` |
 | `src/sg/materials.ts` | `R`, `BLUR`, `cornerCurve`, `corners`, `pane`, `panel`, `popover`, `control`, `barSurface`, `field`, `primary`, `primaryDown`, `ink`, `well`, `knob`, `selected`, `hovered`, `pressed`, `badge`, `text` |
+| `src/sg/motion.ts` | `MOTION` (fast 120 / base 150 / medium 200 / slow 240 / flow 300 / page 240 ms; ease-out, ease-in-out, move, float, spring), `motion()`, `concentric()`, `blurReveal()`, `popupMotion()`, `POPUP_START`, `POPUP_END`, `POPUP_EXIT` |
+| `src/sg/brand.tsx` | `GlassMark` (the token-drawn Solid Glass tile; the default layout brand mark) |
+| `src/sg/language.tsx` | `LanguageSwitcher`, `applyLocalePreference`, `localePreference`, `LocalePreference` (follow system / English / 简体中文 via `nsh/i18n`) |
+| `src/sg/controls.tsx` | `GlassSwitch`, `GlassCheckbox`, `GlassRadio`, `GlassRadioGroup`, `GlassField`, `glassFieldStyle`, `GlassNumberInput`, `GlassOtpInput`, `GlassProgress`, `GlassSlider` |
+| `src/sg/page-transition.tsx` | `PageStack`, `pageMotion`, `nextDirection`, `PAGE_MOTION_MS` 280, `PAGE_EXIT_MS` 200, `PAGE_TRAVEL` 14, `PAGE_BLUR` 14, `PageDirection`, `PageStackProps` |
+| `src/sg/kit/base.tsx` | `Button`, `IconButton`, `Link`, `Toggle`, `ToggleGroup`, `Badge`, `Card` + `CardHeader`/`CardTitle`/`CardDescription`/`CardContent`/`CardFooter`, `Separator`, `Kbd`, `Avatar`, `AvatarGroup`, `Skeleton`, `Spinner`, `Alert`, `Empty`, `Table` + `TableHeader`/`TableBody`/`TableFooter`/`TableRow`/`TableHead`/`TableCell`/`TableCaption`, `Label`, `FormField`, `Input`, `Textarea`, `Select`, `Combobox`, and the normalized aliases `Switch`, `Checkbox`, `Radio`, `RadioGroup`, `NumberInput`, `OtpInput`, `Slider`, `Progress` |
+| `src/sg/kit/navigation.tsx` | `Tabs`, `Tab`, `NavIcon`, `Segmented`, `Accordion`, `Collapsible`, `Breadcrumb`, `Pagination`, `pageSlots`, `ScrollArea`, `ResizablePanelGroup`, `ResizablePanel` |
+| `src/sg/kit/overlays.tsx` | `Popover`, `Dialog`, `ConfirmDialog`, `AlertDialog`, `DropdownMenu`, `ContextMenu`, `Sheet`, `HoverCard`, `Tooltip`, `Command`, `ToastCard`/`Toast`, `ToastViewport`/`ToastStack`, `MenuItem`, `MenuSeparator` |
+| `src/sg/kit/motion-extras.tsx` | `NumberFlow`, `BlurReveal`, `FluidHighlight`, `MorphSwitch`, `formatFixed` |
 | `src/sg/Icon.tsx` | `Icon`, `IconName` |
 | `src/sg/progressive-blur.tsx` | `ProgressiveBlur`, `buildRows`, `fallbackRows`, `nativeMode`, `backdropBlurAvailable`, `PBDirection`, `PBMode`, `PBRow`, `BuildOptions` |
 | `src/sg/layout.tsx` | `AppShell`, `groupItems`, `AppShellProps`, `ShellBrand`, `ShellGroup`, `ShellItem`, `ShellStatus` |
@@ -44,15 +53,16 @@ demo pages or shell code.
 - **`AppShell` — the glass gallery/dev-tool shell.** A full-width native `TitleBar`, a glass rail with full,
   compact and drawer modes, one scrolling content region, a status dock and its progressive ramp. Extra slots:
   `statusLeft`, `statusRight`, `showStatusDock`, `railFooter`, `appearanceToggle`, `ambientLight`,
-  `contentMaxWidth`. Use it for a gallery, a tool with a persistent rail, or an app that wants the glass rail and
-  bottom status readout.
+  `contentMaxWidth`, `languageControl`, `renderPage`, `labels`. Use it for a gallery, a tool with a persistent rail,
+  or an app that wants the glass rail and bottom status readout.
 - **`NativeShell` — the macOS/Windows native-app shell.** The Mail/App Store pattern: two adjacent `TitleBar` panes (sidebar-vibrancy band + content toolbar band)
   with a sidebar-vibrancy band and a toolbar band (separate fills), traffic lights in the sidebar's top band, a
   ~192 pt grouped sidebar with counts, a search slot and one rounded selected row; collapse hides the sidebar and
   moves its 31 pt circular toggle into the toolbar; the toolbar has a 14/11 pt title/subtitle, full-pill action
   clusters, circular standalone actions and a 31 pt search pill. Extra slots: `sidebarHeader`, `sidebarSearch`,
   `toolbarLeading`, `toolbarActions`, `toolbarSearch`, `railFooter`, `statusBar`, `appearanceToggle`,
-  `ambientLight`, `contentMaxWidth`, `mobileNav`, `mobileNavMax`, `forceMobile`, `defaultCollapsed`. On Windows
+  `ambientLight`, `contentMaxWidth`, `mobileNav`, `mobileNavMax`, `forceMobile`, `defaultCollapsed`,
+  `languageControl`, `renderPage`, `labels`. On Windows
   first-level nav becomes a horizontal strip; on a narrow desktop the sidebar becomes a drawer with a compact
   toolbar whose secondary actions and search fold into an ellipsis popover; on phones the first four items move to
   a bottom bar and More opens a grouped bottom sheet.
@@ -79,6 +89,50 @@ import { AppShell, type ShellItem } from "./ui/solid-glass";
 Read `props.activeId`, `props.title` and the other changing props where they are used (the layout does); do not
 destructure a consumer component's props. Pass `activeId={route()}` and `onNavigate={route.set}`; the layout
 follows the signal.
+
+### Component catalog
+
+The kit is the generic layer for consumer apps; only business-semantic composites (composer, conversation column,
+workspace/settings shells) belong in a consumer. Every component is styled with the same materials, tokens,
+continuous/concentric corners and motion helpers, and every visible label is a prop.
+
+- **Actions:** `Button` (primary/secondary/outline/ghost/destructive; sm/md/lg; loading/selected), `IconButton`,
+  `Link`, `Toggle`, `ToggleGroup`.
+- **Display:** `Badge` (default/secondary/outline/destructive/success/warning), `Card` family, `Separator`, `Kbd`,
+  `Avatar`/`AvatarGroup`, `Skeleton`, `Spinner`, `Alert`, `Empty`, `Table` family.
+- **Forms:** `Label`, `FormField`, `Input`, `Textarea`, `Select`, `Combobox`, plus the normalized
+  `Switch`/`Checkbox`/`Radio`/`RadioGroup`/`NumberInput`/`OtpInput`/`Slider`/`Progress` aliases (the `Glass*`
+  names remain exported from `src/sg/controls.tsx`).
+- **Navigation:** `Tabs` (pill/underline, native spring indicator), `Tab`, `Segmented`, `Accordion`, `Collapsible`,
+  `Breadcrumb`, `Pagination`, `ScrollArea`, `ResizablePanelGroup`/`ResizablePanel`.
+- **Overlays:** `Popover`, `Dialog`, `ConfirmDialog`/`AlertDialog`, `DropdownMenu`, `ContextMenu`, `Sheet`,
+  `HoverCard`, `Tooltip`, `Command`, `ToastCard`/`Toast`, `ToastViewport`/`ToastStack` (popups use native
+  `popupStartingStyle`/`popupEndingStyle` with `popupMotion()`).
+- **Motion extras (SmoothUI-inspired, nsh-native):** `NumberFlow`, `BlurReveal`, `FluidHighlight`, `MorphSwitch`.
+- **Shell/branding/utility:** `GlassMark`, `AppShell`, `NativeShell`, `PageStack`, `LanguageSwitcher`,
+  `ProgressiveBlur`, materials, motion helpers, window helpers, Lucide `Icon`.
+
+The demo's **Component Kit** page (`src/pages/Kit.tsx`, `?page=kit`) renders every group live; the existing
+Controls/Forms/Overlays/Navigation pages keep the nsh/base reference specimens beside it.
+
+### Motion, page transition, language and labels
+
+- **Motion tokens:** import `MOTION`, `motion`, `concentric`, `popupMotion`, `POPUP_START`, `POPUP_END`,
+  `POPUP_EXIT`, `blurReveal` from the barrel. Use `motion(MOTION.base)` on stateful styles, `concentric(outer, inset)`
+  for nested radii, and pair `popupStyle={{ ...popover(), ...popupMotion() }}` with
+  `popupStartingStyle={POPUP_START}` / `popupEndingStyle={POPUP_EXIT}` on popup surfaces. Raw transition durations
+  outside `src/sg/motion.ts` are rejected by the motion gate.
+- **Page transition:** pass `renderPage={(id) => renderYourPage(id)}` alongside `activeId`; the layout renders the
+  page through `PageStack`, pairing leaving/entering views with `sharedBounds="sg-page"` + `sharedTransition` and a
+  280ms BlurIn/BlurOut (14px blur, 14pt travel, alternating down/up). Without `renderPage` the content still
+  resolves in, but there is no outgoing clone.
+- **Language:** `LanguageSwitcher` is self-contained (labels follow the resolved locale; it calls `setLocale`).
+  Pass it as `languageControl={<LanguageSwitcher />}` from your own translated app; the layouts themselves carry
+  no locale files. Localize the shell's own controls with `labels={{ ... }}` (`ShellLabels`: collapse/expand, menus,
+  light/dark, more, all pages, close). The demo's copy lives in `locales/*.en.yml` + `*.zh-CN.yml` and every
+  visible string goes through `t()` from `nsh/i18n`; `?lang=` / `NSH_SG_LOCALE` selects a launch locale.
+- **Brand:** with no `logo` or `glyph`, both layouts draw `GlassMark` from theme tokens; a consumer can pass its
+  own `brand.logo`. The demo's app icon lives in `assets/icon.png` / `assets/icon-macos.png` and `nsh.json` `icon`.
 
 ## 2. Consume it: git submodule + one local barrel
 
