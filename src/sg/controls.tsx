@@ -305,6 +305,9 @@ export function GlassNumberInput(props: {
   value: number | null;
   onChange: (value: number | null) => void;
   label: string;
+  /** What screen readers call the step buttons; defaults to English "Decrease/Increase <label>". */
+  decrementLabel?: string;
+  incrementLabel?: string;
   min?: number;
   max?: number;
   step?: number;
@@ -359,12 +362,12 @@ export function GlassNumberInput(props: {
       decrementButtonStyle={buttonStyle(atMin())}
       incrementButtonStyle={buttonStyle(atMax())}
       decrementButton={
-        <View accessible accessibilityLabel={`Decrease ${props.label}`} style={{ width: "100%", height: "100%", alignItems: "center", justifyContent: "center" }}>
+        <View accessible accessibilityLabel={props.decrementLabel ?? `Decrease ${props.label}`} style={{ width: "100%", height: "100%", alignItems: "center", justifyContent: "center" }}>
           <Icon name="minus" size={14} tint={token("foreground")} />
         </View>
       }
       incrementButton={
-        <View accessible accessibilityLabel={`Increase ${props.label}`} style={{ width: "100%", height: "100%", alignItems: "center", justifyContent: "center" }}>
+        <View accessible accessibilityLabel={props.incrementLabel ?? `Increase ${props.label}`} style={{ width: "100%", height: "100%", alignItems: "center", justifyContent: "center" }}>
           <Icon name="plus" size={14} tint={token("foreground")} />
         </View>
       }
