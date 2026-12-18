@@ -6,7 +6,10 @@ The question: can the material survive outside a browser engine, and what does i
 
 ## Open it
 
-There is no hosted demo; run it locally (see [Run](#run)).
+- **Live demo** — <http://nsh-solid-glass.jixoai.com/> (HTTPS works where GitHub has issued the custom-domain certificate).
+- **Downloads** — [latest release](https://github.com/jixoai/nsh-solid-glass/releases/latest): the macOS app (zipped, ad-hoc signed — see [Run](#run)) and the web static site (zipped at its root).
+
+Or run it locally (see [Run](#run)).
 
 18 pages, 88 component entries, 85 `nsh/base` component exports, one theme.
 
@@ -60,11 +63,11 @@ platform's own material on macOS/Windows/iOS, with no app fill or blur over it; 
 fallback on web/Linux/Android and in a terminal (a GPUI embed reports its host OS — the same OS-based boundary as
 `nativeMode()`). `INTEGRATION.md` has the API and the scenario for each.
 
-A consumer pins this repo as a git submodule at a tag (`sg-v1.1.0` for the two layouts, created after this
-change merges), imports only through a thin local barrel, and points `nsh.json` at the theme and a hidden
-`titleBar`. The contract — submodule commands, the two layouts, theme and brand overrides, the 85 headless
-`nsh/base` components, what consumers still own, the platform/TUI caveats, pins and migration slices — is
-[INTEGRATION.md](INTEGRATION.md).
+A consumer pins this repo as a git submodule at a tag (`sg-v1.1.1`, the native sidebar material, is the
+current pin; `sg-v1.1.0` introduced the two layouts), imports only through a thin local barrel, and points
+`nsh.json` at the theme and a hidden `titleBar`. The contract — submodule commands, the two layouts, theme and
+brand overrides, the 85 headless `nsh/base` components, what consumers still own, the platform/TUI caveats,
+pins and migration slices — is [INTEGRATION.md](INTEGRATION.md).
 
 ## Run
 
@@ -74,8 +77,20 @@ Requires the NSH CLI (`nsh` 0.10.0 or newer) and, for native macOS, Xcode.
 nsh build
 nsh run --target web --port 8791
 nsh run --target macos --window-size 1440x900
-nsh package --target web        # static site in .nsh/out/
+nsh package --target web -o .nsh/out              # static site: .nsh/out/NSH Solid Glass/
+nsh package --target macos --sign - -o .nsh/out   # ad-hoc signed: .nsh/out/NSH Solid Glass.app
 ```
+
+The web package is a self-contained static site (`index.html` plus content-hashed files and `assets/`); serve the
+output directory as-is. The macOS package is **ad-hoc signed** (`--sign -`) and not notarized, so Gatekeeper may
+refuse the first launch: right-click the app and choose **Open**, or clear the quarantine flag:
+
+```sh
+xattr -dr com.apple.quarantine "NSH Solid Glass.app"
+```
+
+Windows and Linux packages must be built on those hosts (`nsh package --target windows` / `--target linux`);
+this macOS host cannot cross-build them, so the release ships no Windows/Linux binaries.
 
 Every page is live: hover, press, select, open a popover, install a component. Nothing is a screenshot.
 
@@ -84,6 +99,27 @@ Demo-only switches (not public API; see [INTEGRATION.md](INTEGRATION.md#demo-and
 `?page=`, `?appearance=`, `?shell=native`, `?rail=compact` and `?mobile=1` on the web. `App.tsx` is the only
 entry: `NSH_SG_SHELL=native` mounts the native demo with `nsh.json`'s hidden title bar, and
 `scripts/capture-macos.sh` passes the variables through.
+
+## Publishing (maintainers)
+
+GitHub Pages serves the `gh-pages` branch at `nsh-solid-glass.jixoai.com`. `scripts/publish-pages.sh` rebuilds
+the web package and updates that branch in a temporary git worktree, without touching the branch you have
+checked out:
+
+```sh
+scripts/publish-pages.sh --dry-run   # build, stage and verify; no commit, no push, temp worktree removed
+scripts/publish-pages.sh --no-push   # build and commit on local gh-pages; do not push
+scripts/publish-pages.sh             # build, commit and push origin gh-pages
+```
+
+The branch root is the site itself: `index.html`, the content-hashed files, `browser/`, `assets/`, plus `CNAME`
+(`nsh-solid-glass.jixoai.com`) and `.nojekyll`. The script replaces the old tree, commits only when the content
+changed, and removes its temporary worktree and build directory on exit. `--dry-run` prints the staged paths and
+required files, then cleans up; it is safe to re-run. Set `NSH_BIN` to use a specific `nsh` binary, or
+`PAGES_BRANCH`/`PAGES_CNAME` to target another branch or domain.
+
+The [release](https://github.com/jixoai/nsh-solid-glass/releases/latest) is built from the same source: the web
+package zipped at its root, the ad-hoc signed macOS `.app`, and `SHA256SUMS.txt`.
 
 ## Continuous corners
 
