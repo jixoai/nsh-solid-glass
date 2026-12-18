@@ -1,17 +1,27 @@
 import { signal, Text, token, View } from "nsh";
+import { t } from "nsh/i18n";
 import { Icon } from "../../sg/Icon";
-import { Btn, Chip, Dot, Field, Pane, PopoverPane } from "../../sg/ui";
-import { control, corners, ink, hovered, panel, R, selected, well } from "../../sg/materials";
-import { categories, components, kindLabel, type ComponentItem } from "./data";
+import { GlassField, GlassProgress } from "../../sg/controls";
+import { Btn, Chip, Dot, Pane, PopoverPane } from "../../sg/ui";
+import { control, corners, hovered, panel, pressed, selected } from "../../sg/materials";
+import { MOTION, motion, popupMotion } from "../../sg/motion";
+import { categoryIds, categoryLabel, componentCount, componentList, kindLabel, type CategoryId, type ComponentItem } from "./data";
 
 type Phase = "idle" | "downloading" | "verifying" | "done" | "failed";
 
 function Card(props: { item: ComponentItem; phase: Phase; progress: number; install: () => void; open: () => void }) {
   const item = props.item;
   const busy = props.phase === "downloading" || props.phase === "verifying";
-  const status = !item.online ? "未上线" : item.installed ? (item.version !== item.latest ? `可更新 → ${item.latest}` : `已安装 v${item.version}`) : "未安装";
+  const status = () =>
+    !item.online
+      ? t("showcase.common.offline")
+      : item.installed
+        ? item.version !== item.latest
+          ? t("showcase.common.updateAvailable", { version: item.latest })
+          : t("showcase.common.installed", { version: item.version })
+        : t("showcase.common.notInstalled");
   return (
-    <Pane style={{ padding: 16, gap: 12, flexBasis: "48%", flexGrow: 1, minWidth: 340, opacity: item.online ? 1 : 0.55 }}>
+    <Pane style={{ padding: 16, gap: 12, flexBasis: "48%", flexGrow: 1, minWidth: 340, opacity: item.online ? 1 : 0.55, ...motion(MOTION.base, MOTION.ease, "opacity") }}>
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 11 }}>
         <View style={{ ...control(), width: 40, height: 40, alignItems: "center", justifyContent: "center" }}>
           <Icon name={item.icon} size={19} tint={token("foreground")} />
@@ -19,13 +29,13 @@ function Card(props: { item: ComponentItem; phase: Phase; progress: number; inst
         <View style={{ flex: 1, gap: 3 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
             <Text style={{ fontSize: 16, fontWeight: "600", color: token("card-foreground") }}>{item.name}</Text>
-            <Chip label={kindLabel[item.kind]} tone="outline" />
+            <Chip label={kindLabel(item.kind)} tone="outline" />
           </View>
           <View style={{ flexDirection: "row", gap: 5, flexWrap: "wrap" }}>
             <Each of={item.categories}>{(c) => <Chip label={c()} />}</Each>
           </View>
         </View>
-        <View role="button" accessibilityLabel="More actions" style={{ padding: 5, ...corners(7) }} hoverStyle={hovered()}>
+        <View role="button" accessibilityLabel={t("showcase.common.moreActions")} style={{ padding: 5, ...corners(7) }} hoverStyle={hovered()} activeStyle={pressed}>
           <Icon name="ellipsis" size={16} tint={token("muted-foreground")} />
         </View>
       </View>
@@ -34,7 +44,7 @@ function Card(props: { item: ComponentItem; phase: Phase; progress: number; inst
 
       <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
         <Dot tone={!item.online ? "muted" : item.installed ? "ok" : "muted"} />
-        <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{status}</Text>
+        <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{status()}</Text>
         <View style={{ flex: 1 }} />
         <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{item.size}</Text>
       </View>
@@ -42,50 +52,48 @@ function Card(props: { item: ComponentItem; phase: Phase; progress: number; inst
       <If when={busy}>
         <View style={{ gap: 5 }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-            <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{props.phase === "verifying" ? "校验签名" : "下载中"}</Text>
+            <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{props.phase === "verifying" ? t("showcase.common.verifying") : t("showcase.common.downloading")}</Text>
             <Text style={{ fontSize: 11.5, color: token("foreground") }}>{props.progress}%</Text>
           </View>
-          <View style={{ height: 6, ...corners(999), ...well() }}>
-            <View style={{ width: `${props.progress}%`, height: 6, ...corners(999), ...ink() }} />
-          </View>
+          <GlassProgress value={props.progress} label={t("showcase.common.installProgress", { name: item.name })} height={6} />
         </View>
       </If>
 
       <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
         <If when={item.online && !item.installed}>
-          <Btn kind="primary" size="sm" icon="download" label={props.phase === "downloading" ? "下载中" : "安装"} disabled={busy} onPress={props.install} />
-          <Btn kind="secondary" size="sm" icon="refresh-cw" label="检查更新" disabled={busy} onPress={props.install} />
+          <Btn kind="primary" size="sm" icon="download" label={props.phase === "downloading" ? t("showcase.common.downloading") : t("showcase.common.install")} disabled={busy} onPress={props.install} />
+          <Btn kind="secondary" size="sm" icon="refresh-cw" label={t("showcase.common.checkUpdates")} disabled={busy} onPress={props.install} />
         </If>
         <If when={item.installed}>
-          <Btn kind="primary" size="sm" icon="play" label="打开" onPress={props.open} />
+          <Btn kind="primary" size="sm" icon="play" label={t("showcase.common.open")} onPress={props.open} />
           <If when={item.version !== item.latest}>
-            <Btn kind="secondary" size="sm" icon="arrow-up" label={`更新到 ${item.latest}`} disabled={busy} onPress={props.install} />
+            <Btn kind="secondary" size="sm" icon="arrow-up" label={t("showcase.common.updateTo", { version: item.latest })} disabled={busy} onPress={props.install} />
           </If>
           <If when={item.version === item.latest}>
-            <Btn kind="secondary" size="sm" icon="refresh-cw" label="检查更新" onPress={props.install} />
+            <Btn kind="secondary" size="sm" icon="refresh-cw" label={t("showcase.common.checkUpdates")} onPress={props.install} />
           </If>
         </If>
         <If when={!item.online}>
-          <Chip label="该组件尚未上线，敬请期待" tone="outline" />
+          <Chip label={t("showcase.common.offlineHint")} tone="outline" />
         </If>
         <View style={{ flex: 1 }} />
-        <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>latest {item.latest}</Text>
+        <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("showcase.store.latest", { version: item.latest })}</Text>
       </View>
     </Pane>
   );
 }
 
 export function StorePage() {
-  const cat = signal("全部");
+  const cat = signal<CategoryId>("all");
   const query = signal("");
   const phases = signal<Record<string, Phase>>({});
   const progress = signal<Record<string, number>>({});
   const toast = signal("");
 
   const matches = () =>
-    components.filter(
+    componentList().filter(
       (c) =>
-        (cat() === "全部" || c.categories.includes(cat())) &&
+        (cat() === "all" || c.categoryIds.includes(cat())) &&
         (query().trim() === "" || c.name.toLowerCase().includes(query().trim().toLowerCase()) || c.description.includes(query().trim())),
     );
 
@@ -96,7 +104,7 @@ export function StorePage() {
     if (phases()[item.id] === "downloading") return;
     setPhase(item.id, "downloading");
     setProgress(item.id, 12);
-    toast.set(`开始安装 ${item.name} ${item.latest}`);
+    toast.set(t("showcase.common.installStarted", { name: item.name, version: item.latest }));
     setTimeout(() => setProgress(item.id, 58), 450);
     setTimeout(() => {
       setProgress(item.id, 100);
@@ -104,7 +112,7 @@ export function StorePage() {
     }, 900);
     setTimeout(() => {
       setPhase(item.id, "done");
-      toast.set(`${item.name} 已安装 · 签名校验通过`);
+      toast.set(t("showcase.common.installDone", { name: item.name }));
     }, 1600);
   };
 
@@ -112,32 +120,44 @@ export function StorePage() {
     <View style={{ gap: 16 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingBottom: 2 }}>
         <View style={{ width: 30, height: 30, ...corners(9), alignItems: "center", justifyContent: "center", backgroundColor: token("primary"), boxShadow: `inset 0 1px 0 ${token("primary-rim")}, inset 0 -1px 0 ${token("primary-under")}` }}>
-          <Text style={{ fontSize: 14, fontWeight: "800", color: token("primary-foreground") }}>S</Text>
+          <Text style={{ fontSize: 14, fontWeight: "800", color: token("primary-foreground") }}>{t("showcase.common.brandGlyph")}</Text>
         </View>
         <View style={{ gap: 0 }}>
-          <Text style={{ fontSize: 17, fontWeight: "700", color: token("foreground") }}>应用中心</Text>
-          <Text style={{ fontSize: 10.5, color: token("muted-foreground") }}>v0.1.12 · Solid Glass · 本机软件工具中心</Text>
+          <Text style={{ fontSize: 17, fontWeight: "700", color: token("foreground") }}>{t("showcase.store.title")}</Text>
+          <Text style={{ fontSize: 10.5, color: token("muted-foreground") }}>{t("showcase.store.subtitle")}</Text>
         </View>
         <View style={{ flex: 1 }} />
-        <Chip label="6 个组件" tone="outline" />
-        <View role="button" style={{ ...control(), padding: 7 }} accessibilityLabel="Downloads">
+        <Chip label={t("showcase.store.count", { count: String(componentCount) })} tone="outline" />
+        <View role="button" style={{ ...control(), padding: 7 }} accessibilityLabel={t("showcase.common.downloads")} hoverStyle={hovered()} activeStyle={pressed}>
           <Icon name="download" size={16} tint={token("foreground")} />
         </View>
-        <View role="button" style={{ ...control(), padding: 7 }} accessibilityLabel="Settings">
+        <View role="button" style={{ ...control(), padding: 7 }} accessibilityLabel={t("showcase.common.settings")} hoverStyle={hovered()} activeStyle={pressed}>
           <Icon name="settings" size={16} tint={token("foreground")} />
         </View>
       </View>
 
       <View style={{ ...panel(), flexDirection: "row", alignItems: "center", gap: 8, padding: 8, ...corners(13) }}>
         <View style={{ flexDirection: "row", gap: 5, flexWrap: "wrap", flex: 1 }}>
-          <Each of={categories}>
-            {(c) => {
-              const active = () => cat() === c();
+          <Each of={categoryIds}>
+            {(id) => {
+              const active = () => cat() === id();
               return (
-                <View role="button" onPress={() => cat.set(c())} activeStyle={{ opacity: 0.75 }} style={{ paddingHorizontal: 12, paddingVertical: 6, ...corners(999), ...(active() ? selected() : {}) }}>
+                <View
+                  role="button"
+                  onPress={() => cat.set(id())}
+                  hoverStyle={active() ? undefined : hovered()}
+                  activeStyle={pressed}
+                  style={{
+                    paddingHorizontal: 12,
+                    paddingVertical: 6,
+                    ...corners(999),
+                    ...(active() ? selected() : {}),
+                    ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow, opacity"),
+                  }}
+                >
                   <Text style={{ fontSize: 12.5, fontWeight: active() ? "600" : "450", color: active() ? token("foreground") : token("muted-foreground") }}>
-                    {c()}
-                    {c() !== "全部" ? ` ${components.filter((x) => x.categories.includes(c())).length}` : ""}
+                    {categoryLabel(id())}
+                    {id() !== "all" ? ` ${componentList().filter((x) => x.categoryIds.includes(id())).length}` : ""}
                   </Text>
                 </View>
               );
@@ -145,34 +165,34 @@ export function StorePage() {
           </Each>
         </View>
         <View style={{ width: 280 }}>
-          <Field value={query()} onChange={(v) => query.set(v)} placeholder="搜索组件 / 关键词" icon="search" />
+          <GlassField value={query()} onChange={(v) => query.set(v)} placeholder={t("showcase.store.search")} icon="search" accessibilityLabel={t("showcase.store.search")} />
         </View>
       </View>
 
       <View style={{ flexDirection: "row", gap: 14, flexWrap: "wrap" }}>
-        <Each of={matches()}>{(item) => <Card item={item()} phase={phases()[item().id] ?? "idle"} progress={progress()[item().id] ?? 0} install={() => install(item())} open={() => toast.set(`打开 ${item().name}`)} />}</Each>
+        <Each of={matches()}>{(item) => <Card item={item()} phase={phases()[item().id] ?? "idle"} progress={progress()[item().id] ?? 0} install={() => install(item())} open={() => toast.set(t("showcase.common.opening", { name: item().name }))} />}</Each>
       </View>
 
       <If when={matches().length === 0}>
         <Pane style={{ padding: 28, alignItems: "center", gap: 8 }}>
           <Icon name="inbox" size={26} tint={token("muted-foreground")} />
-          <Text style={{ fontSize: 14, fontWeight: "600", color: token("foreground") }}>没有匹配的组件</Text>
-          <Text style={{ fontSize: 12, color: token("muted-foreground") }}>换个关键词，或选择「全部」分类。</Text>
+          <Text style={{ fontSize: 14, fontWeight: "600", color: token("foreground") }}>{t("showcase.store.emptyTitle")}</Text>
+          <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{t("showcase.store.emptyDetail")}</Text>
         </Pane>
       </If>
 
       <View style={{ ...panel(), flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingVertical: 11, ...corners(13), borderWidth: 1, borderColor: token("border"), borderStyle: "dashed" }}>
         <Icon name="folder-input" size={17} tint={token("muted-foreground")} />
-        <Text style={{ fontSize: 12.5, color: token("muted-foreground"), flex: 1 }}>拖入任意组件 zip 到窗口任意位置，即可离线导入</Text>
-        <Btn kind="secondary" size="sm" label="选择文件" icon="folder-input" />
+        <Text style={{ fontSize: 12.5, color: token("muted-foreground"), flex: 1 }}>{t("showcase.store.dropHint")}</Text>
+        <Btn kind="secondary" size="sm" label={t("showcase.store.chooseFile")} icon="folder-input" />
       </View>
 
       <If when={toast() !== ""}>
         <View style={{ position: "absolute", right: 18, bottom: 18 }}>
-          <PopoverPane style={{ paddingHorizontal: 14, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <PopoverPane style={{ paddingHorizontal: 14, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 8, ...popupMotion() }}>
             <Icon name="circle-check" size={15} tint={token("success")} />
             <Text style={{ fontSize: 12.5, color: token("popover-foreground") }}>{toast()}</Text>
-            <View role="button" onPress={() => toast.set("")} style={{ padding: 3 }}>
+            <View role="button" accessibilityLabel={t("shell.close")} onPress={() => toast.set("")} style={{ padding: 3 }}>
               <Icon name="x" size={13} tint={token("muted-foreground")} />
             </View>
           </PopoverPane>

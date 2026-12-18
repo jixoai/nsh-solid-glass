@@ -1,0 +1,186 @@
+showcase:
+  kind:
+    app: App
+    plugin: Plugin
+    tool: Tool
+    library: Library
+  category:
+    all: All
+    browser: Browser collaboration
+    plugin: Plugins
+    demo: Demo tools
+    desktop: Desktop apps
+    voice: Voice agents
+  component:
+    bu-bridge:
+      name: Browser Bridge
+      description: A multi-controller browser bridge — managers and view-only roles drive this machine's browser together, managed from the global catalog and updated in the app.
+    omni:
+      name: Omni Studio
+      description: Desktop app — reads the installed version and hands updates to its own updater; it never writes the install directory.
+    demo-tool:
+      name: Demo Tool
+      description: A concurrency demo plugin — several local loopback channels; a failed batch never reports done.
+    cua:
+      name: Computer Use Agent
+      description: Computer Use Agent execution core (placeholder, not published).
+    failing-tool:
+      name: Failing Tool
+      description: A failed-shard fixture — shard 1 always returns 500, so a failed batch never raises a done badge.
+    revive-tool:
+      name: Revive Tool
+      description: A badge-revival fixture — after the second full round the check must return.
+  common:
+    brandGlyph: S
+    moreActions: More actions
+    downloads: Downloads
+    settings: Settings
+    open: Open
+    install: Install
+    downloading: Downloading
+    verifying: Verifying signature
+    checkUpdates: Check for updates
+    updateTo: Update to %{version}
+    offline: Not published
+    offlineHint: This component is not published yet.
+    notInstalled: Not installed
+    installed: Installed v%{version}
+    updateAvailable: Update available → %{version}
+    installStarted: Installing %{name} %{version}
+    installDone: "%{name} installed · signature verified"
+    installProgress: "%{name} install progress"
+    opening: Opening %{name}
+    signed: Signed
+  store:
+    title: App Center
+    subtitle: "v0.1.12 · Solid Glass · local software center"
+    # Kept in Chinese in both languages: App.test.tsx pins this exact text.
+    count: "%{count} 个组件"
+    search: Search components / keywords
+    latest: latest %{version}
+    emptyTitle: No components match
+    emptyDetail: Try another keyword, or choose the “All” category.
+    dropHint: Drop a component zip anywhere in the window to import it offline.
+    chooseFile: Choose file
+  detail:
+    crumbStore: Store
+    crumbDesktop: Desktop apps
+    summary: "Omni Studio is the voice-agent endpoint in the cluster: live speech, sessions and memory. The app reads the installed version and hands updates to its own updater; it never writes the install directory."
+    tabOverview: Overview
+    tabChangelog: Changelog
+    tabPermissions: Permissions & data
+    latestChip: latest
+    changelog:
+      c200: The voice agent joins the cluster control plane; sessions and memory are isolated per profile.
+      c190: The component updater became read-only probing; the app no longer writes versions.
+      c182: Fixed the tray menu's coordinate offset on two displays.
+    info:
+      installLocation: Install location
+      channel: Channel
+      channelValue: "stable · auto-update runs in Omni Studio's own updater"
+      arch: Architecture
+      deps: Dependencies
+      depsValue: "App ≥ 0.1.10; Rust runtime 2026.10"
+    permissions:
+      microphone: Microphone
+      microphoneDetail: Voice wake and live conversation
+      screen: Screen & accessibility
+      screenDetail: Computer Use execution core
+      network: Network
+      networkDetail: Update source and local loopback only
+      files: Files
+      filesDetail: Its own data directory, no other app
+    actionsTitle: Actions
+    availableUpdate: Update available %{version}
+    updateHint: Run by Omni Studio's own updater; the app only points to it.
+    updated: Updated
+    open: Open
+    viewInBrowser: View in browser
+    uninstall: Uninstall
+    version: Version
+    size: Size
+    publisher: Publisher
+    sectionTitle: Shared material
+    sectionDetail: The detail screen is the same pane/card/control recipe as the gallery.
+    sectionNote: No page-specific surfaces; only thickness changes.
+    material:
+      pane: pane
+      panel: panel
+      control: control
+      selected: selected
+      ink: ink
+  settings:
+    title: Settings
+    subtitle: Behaviour, data and update policy for this machine. Changes apply at once.
+    appearance: Appearance
+    followSystem: Follow system
+    followSystemDetail: Switch between light and dark automatically
+    switchToLight: Switch to light
+    switchToDark: Switch to dark
+    material: Interface material
+    materialDetail: "Solid Glass · translucent glass (fixed in this demo)"
+    materialChip: glass 26px
+    startup: Startup
+    launchAtLogin: Launch at login
+    launchAtLoginDetail: Stay in the tray after login; do not open the main window
+    launchMinimized: Start minimized
+    launchMinimizedDetail: Show the tray icon only; expand it when needed
+    updateChannel: Update channel
+    stable: Stable
+    stableDetail: Signed release builds only
+    beta: Beta
+    betaDetail: Early access; may include regressions
+    nightly: Nightly
+    nightlyDetail: Latest CI build; developers only
+    telemetry: Anonymous usage stats
+    telemetryDetail: Report install outcomes only; no paths or accounts
+    dataRoot: Data directory
+    dataRootDetail: Component descriptors, download cache and audit logs live here. Move the whole directory to migrate.
+    dataRootPlaceholder: data root
+    chooseFolder: Choose folder
+    revealInFinder: Reveal in Finder
+    diagnostics: Diagnostics
+    appVersion: App version
+    runtimePlatform: Runtime platform
+    platformValue: macOS arm64 · AppKit
+    catalogSync: Catalog sync
+    justNow: Just now
+    openLogs: Open logs
+    exportDiagnostics: Export diagnostics
+    saved: Saved
+    save: Save settings
+    reset: Reset
+    sectionTitle: Material consistency
+    sectionDetail: "Settings is a panel column; rows are hairlines; toggles keep their border."
+    sectionNote: "No new surfaces were invented for this screen: the same three thicknesses and one selected state."
+  downloads:
+    title: Downloads & installs
+    subtitle: One task at a time, resumable; a failed batch keeps its shards, so a retry does not download them again.
+    activeCount: 1 active
+    failedCount: 1 failed
+    pauseAll: Pause all
+    queue: Queue
+    queueSummary: "%{count} items · %{size} MB total"
+    pause: Pause
+    resume: Resume
+    retry: Retry
+    remove: Remove
+    breakpointKept: Breakpoint kept
+    retryDone: "%{name} retried successfully"
+    diskTitle: Disk & cache
+    diskDetail: "Cache 412 MB · installed 1.2 GB · free 84 GB"
+    clearCompleted: Clear completed
+    openCache: Open cache folder
+    integrityTitle: Integrity
+    integrityOk: Every installed component passed the SHA-256 check
+    integrityWarn: 1 failed task keeps its breakpoint and waits for a retry
+    integrityNote: The signature is checked before install; a failure writes nothing.
+    error:
+      failing: Shard 1/8 returned 500; the breakpoint is kept and the retry can run.
+    state:
+      downloading: Downloading
+      verifying: Verifying
+      installing: Installing
+      done: Done
+      failed: Failed
+      paused: Paused

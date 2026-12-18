@@ -32,7 +32,7 @@ test("panel: unsupported states explain themselves instead of rendering", async 
   await app.press("Button");
   await app.press("role:combobox[State]");
   await app.press("error · unsupported");
-  expect(app.texts()).toContain("此状态不支持预览");
+  expect(app.texts()).toContain("This state has no preview");
 });
 
 test("panel: dialog, tabs, progress and toast respond", async () => {

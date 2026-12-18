@@ -1,0 +1,322 @@
+preview:
+  category:
+    action: Actions
+    selection: Selection
+    form: Forms
+    overlay: Overlays
+    feedback: Feedback
+    navigation: Navigation
+    display: Display
+  unsupported:
+    generic: This component does not declare this state; the preview does not substitute a default look.
+  variant:
+    primary: Primary
+    secondary: Secondary
+    outline: Outline
+    ghost: Ghost
+    default: Default
+    destructive: Destructive
+    off: Off
+    on: On
+    unchecked: Unchecked
+    checked: Checked
+    indeterminate: Indeterminate
+    unselected: Unselected
+    selected: Selected
+    text: Text
+    search: Search
+    password: Password
+    empty: Empty
+    filled: Filled
+    closed: Closed
+    open: Open
+    bottom: Bottom
+    right: Right
+    confirm: Confirm
+    form: Form
+    underline: Underline
+    pill: Pill
+    determinate: Determinate
+    success: Success
+    info: Info
+  entry:
+    Button:
+      name: Button
+      summary: Primary, secondary, outline and ghost actions on one press target.
+      renderedBy: BaseButton with primary()/control()/outline material; a live signal counts presses.
+      notes: The same recipe as sg/ui.tsx Btn, with the hover and focus materials held so the state picker can inspect them.
+      unsupported:
+        empty: A button has no empty state; empty content belongs to the page, and the button is still an action.
+        error: A button has no error state; an error belongs to a field or a result. Show a Toast or a field error line.
+    Badge:
+      name: Badge
+      summary: A small non-interactive label for status, counts and tags.
+      renderedBy: Chip over badge() — ink, clear glass, hairline frame or a destructive tint.
+      runtimeNote: nsh 0.10 has no Badge primitive. This entry is the production composition (View + badge material), not a missing control.
+      unsupported:
+        hover: A badge is a static label with no hover state; use a Button when it must respond.
+        focus: A badge takes no focus, so it has no focus state.
+        disabled: A badge has no disabled state; express unavailability with muted text.
+        loading: A badge has no loading state; Progress or a Toast carries progress.
+        empty: A badge needs text; an empty label has nothing to read.
+        error: The destructive tone carries error meaning; a badge has no separate error state.
+    Switch:
+      name: Switch
+      summary: An on/off setting that takes effect at once.
+      renderedBy: Switch with a controlled checked signal; the track is primary()/field(), the thumb is knob().
+      notes: "The track keeps its border: the light line is the border's top edge, as on the Controls page."
+      unsupported:
+        loading: A switch has no loading state; disable it and show progress beside it.
+        empty: A switch has no empty state, only on and off.
+        error: A switch has no error state; a validation failure shows beside the field it controls.
+    Checkbox:
+      name: Checkbox
+      summary: Checked, unchecked or mixed, with an app-owned indicator.
+      renderedBy: Checkbox with controlled checked/indeterminate; the indicator is ink() or field(), the mark is a Lucide icon.
+      notes: The error state uses the runtime's invalid flag and the destructive line; the box itself stays a real checkbox.
+      unsupported:
+        loading: A checkbox has no loading state; disable it while submitting and show Progress separately.
+        empty: A checkbox has no empty state, only unchecked.
+    Radio:
+      name: Radio
+      summary: One choice from a set; the chosen row carries the shared selected state.
+      renderedBy: Two real Radio controls in a RadioGroup; the selected one wears ink() with an inner dot.
+      unsupported:
+        loading: A radio has no loading state; disable the group while options load and show progress.
+        empty: A radio group needs options; an empty group is not a real radio state.
+        error: A radio has no error state; a validation failure shows in the field error line beside the group.
+    Input:
+      name: Input
+      summary: A single line of text on a pane of clear glass.
+      renderedBy: BaseInput inside a field() frame; the value signal, focus ring and error line are live.
+      notes: The empty state is the placeholder; typing always works, whatever state is selected.
+      unsupported:
+        loading: An input has no loading state; disable the field while requesting and show Progress beside it.
+    Textarea:
+      name: Textarea
+      summary: A multi-line field for notes and longer copy.
+      renderedBy: Input multiline at 96 pt inside a field() frame; controlled value, focus line and error line.
+      runtimeNote: nsh 0.10 has no Textarea primitive. Input with multiline is the runtime's native text area; the entry stays live rather than showing a placeholder.
+      unsupported:
+        loading: A textarea has no loading state; disable it while saving and show progress beside it.
+    Select:
+      name: Select
+      summary: One value from a list, on a glass trigger with a popover list.
+      renderedBy: Real Select with items; the trigger is field(), the popup is popover(), the chosen row wears selected().
+      notes: The open variant starts with the real popup open; it still closes like a normal Select.
+      unsupported:
+        loading: A select has no loading state; disable it until the options are ready and put a Progress row in the list.
+    Popover:
+      name: Popover
+      summary: Content anchored to a trigger, lifted on the thickest pane.
+      renderedBy: Controlled Popover; the trigger is a View (a Button cannot anchor a Popover in 0.10), and the content is popover().
+      notes: "The trigger is the production pattern from the Overlays page: one clear-glass pane, press to toggle, Escape closes."
+      unsupported:
+        loading: A popover has no loading state; show Progress inside it rather than adding a state to the container.
+        error: A popover is a container; error content renders inside it, not as a popover state.
+    Dialog:
+      name: Dialog
+      summary: A modal surface for confirmation and short forms.
+      renderedBy: Controlled Dialog with a real trigger; the content sits on popover(), with a backdrop token.
+      notes: On macOS and web the runtime's Dialog is a transparent layer; the page owns the popup look. Empty and error states open the dialog with that body so the state is visible.
+      unsupported:
+        loading: A dialog has no loading state; disable the action while submitting and show busy inside the button.
+    Tabs:
+      name: Tabs
+      summary: A tab list whose indicator travels with the selected tab.
+      renderedBy: Tabs with a controlled selection; the indicator is an underline or the selected() pill.
+      unsupported:
+        loading: Tabs have no loading state; use Progress in the panel while content is not ready.
+        empty: Tabs need at least one tab; an empty set is not a real tabs state.
+        error: Tabs have no error state; error content shows in the panel it belongs to.
+    Progress:
+      name: Progress
+      summary: A linear bar for known and unknown work.
+      renderedBy: Progress with a well() track and ink() indicator; a signal and an Advance button drive the value.
+      notes: "Error is the app's own styling choice: a destructive indicator and label over the same real Progress."
+      unsupported:
+        hover: Progress takes no pointer input, so it has no hover state.
+        focus: Progress takes no focus, so it has no focus state.
+        disabled: Progress has no disabled state; say a transfer stopped in its label, or remove the row.
+    Toast:
+      name: Toast
+      summary: A short glass message over the page, dismissible by the user.
+      renderedBy: Real Toast inside ToastStack; Show adds one, dismiss removes one, tone picks the icon and tint.
+      unsupported:
+        hover: Toast hover only expands a stack; it is not a visual state of one message.
+        focus: A toast takes no keyboard focus; its dismiss button is the focusable target.
+        disabled: A toast has no disabled state; replace or remove a message instead of disabling it.
+  panel:
+    subtitle: "Real nsh/base components across variants and states · %{entries} entries · %{states} states · live light/dark"
+    count: "%{shown} of %{total}"
+    toggleTheme: Toggle preview theme
+    search: Search components, tags or notes
+    clear: Clear
+    component: Component
+    variant: Variant
+    state: State
+    noVariants: No variants
+    unsupported: unsupported
+    noMatches: No component matches
+    noMatchesFor: No component matches “%{query}”
+    clearSearch: Clear search
+    metadata: Metadata
+    statesDeclared: "%{count} states declared"
+    source: Source
+    renderedBy: Rendered by
+    summary: Summary
+    tags: TAGS
+    runtimeNote: Runtime note
+    declaredLive: "%{state} is declared and rendered live."
+    unsupportedTitle: This state has no preview
+    unsupportedDetail: "%{name} · %{state} · nothing is replaced with a default look"
+    noRenderer: No renderer for %{id}
+    registryDisagrees: The manifest and registry disagree; this is a visible failure, not a blank bay.
+  spec:
+    button:
+      installing: Installing…
+      install: Install component
+      checkUpdates: Check updates
+      noteDisabled: Disabled · the runtime refuses presses
+      noteBusy: Busy · the action is running; presses are refused
+      noteHover: Hover fill held for inspection · %{count} presses still live
+      noteFocus: Focus line held for inspection · %{count} presses still live
+      notePresses: "Presses: %{count}"
+    badge:
+      signed: Signed
+      failed: Failed
+      preview: Preview
+      stable: Stable
+      runtimeGap: nsh 0.10 · no Badge primitive
+      note: "Composed from View + materials.badge(): a label, not a control; press nothing."
+    switch:
+      label: Wi-Fi
+      detail: Connected to home-lab
+      noteDisabled: Disabled · the track dims and presses stop
+      noteOn: On · press to turn it off
+      noteOff: Off · press to turn it on
+    checkbox:
+      label: Send release notes
+      detail: Only for components this machine installed
+      error: Choose at least one notification channel
+      noteDisabled: Disabled · the box keeps its value
+      noteMixed: Mixed · a press asks for checked
+      noteChecked: Checked · a press clears it
+      noteUnchecked: Unchecked · a press checks it
+    radio:
+      groupLabel: Plan
+      personal: Personal
+      personalDetail: One machine, community feed
+      professional: Professional
+      professionalDetail: Five machines, signed packages
+      team: Team
+      teamDetail: Seat management and audit log
+      noteDisabled: Disabled · the group keeps its value
+      noteSelected: "Selected: %{name}"
+      noteNone: Nothing selected · press a row
+    input:
+      placeholder: Component name
+      searchPlaceholder: Search components / keywords
+      error: A component name is required
+      noteDisabled: Disabled · the field keeps its text
+      noteError: Error · the value is still editable
+      noteValue: "Value: %{value}"
+      empty: (empty)
+    textarea:
+      placeholder: Write a review note…
+      filled: A native text area for notes, changelogs and review comments.
+      error: A note is required before submitting
+      noteDisabled: Disabled · the text area keeps its text
+      noteError: Error · the text area still accepts text
+      noteCount: "%{count} characters · Input multiline is the 0.10 text area"
+    select:
+      label: Release channel
+      choose: Choose a channel
+      stable: Stable
+      stableDetail: Signed releases; what most fleets follow
+      beta: Beta
+      betaDetail: Early builds, checked before stable
+      nightly: Nightly
+      nightlyDetail: Built from main every night, unsigned
+      pinned: Pinned
+      pinnedDetail: Hold at the current release
+      error: Choose a channel before continuing
+      noteDisabled: Disabled · the list does not open
+      noteError: Error · the trigger keeps the current value
+      noteValue: "Value: %{value}"
+      noteEmpty: Empty · no value chosen
+    popover:
+      label: Notifications
+      emptyTitle: No notifications
+      emptyDetail: Finished installs and catalog changes appear here.
+      heading: Notify me about
+      thisDevice: this device
+      catalog: Catalog changes
+      catalogDetail: New components and signed releases
+      failures: Download failures
+      failuresDetail: Only when a transfer stops
+      closeHint: Escape or a press outside closes it
+      done: Done
+      noteDisabled: Disabled · the trigger refuses presses
+      noteOpen: Open · the popup is the real Popover
+      noteClosed: Closed · press the trigger to open
+    dialog:
+      editProfile: Edit profile…
+      deleteWorkspace: Delete workspace…
+      editProfileTitle: Edit profile
+      deleteTitle: Delete this workspace?
+      installFailed: Install failed
+      nothingToConfirm: Nothing to confirm
+      errorBody: The package signature did not match. Nothing was installed; retry after the catalog refreshes.
+      emptyBody: There is no pending workspace action. This body exercises the dialog's empty content.
+      deleteBody: The workspace and its local history are removed. This cannot be undone.
+      displayName: Display name
+      close: Close
+      cancel: Cancel
+      retry: Retry
+      save: Save
+      delete: Delete
+      noteDisabled: Disabled · the trigger refuses presses
+      noteOpen: Open · the real Dialog is showing
+      noteClosed: Closed · press the trigger
+    tabs:
+      details: Details
+      detailsBody: "A native tab list: the app owns selection and the indicator travels in the core."
+      activity: Activity
+      activityBody: Each tab is a real Tab; a disabled tab is refused by the runtime.
+      settings: Settings
+      settingsBody: The pill and underline variants share the same selection signal.
+      archived: Archived
+      archivedBody: This tab is disabled in the disabled state.
+      noteDisabled: Archived is disabled · the selected tab still switches
+      noteSelected: "Selected: %{name}"
+    progress:
+      verifying: Verifying package
+      failed: Install failed
+      empty: Nothing queued
+      readiness: Release readiness
+      working: working
+      advance: Advance
+      reset: Reset
+      noteUnknown: "No value: the runtime reports an unknown extent"
+      noteValue: "%{value} of 100"
+      error: The transfer stopped; the bar keeps its last value
+    toast:
+      installFailedTitle: Install failed
+      installFailedDetail: "Signature mismatch · nothing was written"
+      installingTitle: Installing Solid Glass kit
+      installingDetail: Verifying the package signature…
+      updateReadyTitle: Update ready
+      updateReadyDetail: Version 2.4 can install
+      verifiedTitle: Package verified
+      verifiedDetail: Signature matches the release key
+      catalogTitle: Catalog refreshed
+      catalogDetail: Three components changed
+      snapshotTitle: Snapshot saved
+      snapshotDetail: "App · just now"
+      show: Show a toast
+      clear: Clear
+      stack: "%{count} in the stack · up to 3"
+      dismiss: Dismiss %{title}
+      noteEmpty: Empty · the stack holds nothing
+      noteLive: Live · dismiss one with its cross or a swipe

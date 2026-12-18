@@ -1,10 +1,15 @@
 // The ComponentsPreview manifest: what can be inspected, in which variants,
 // and which states the real component can honestly show.
 //
-// This file is data only. It imports nothing from nsh, src/sg or the preview
-// registry, so tests and the panel can read it without mounting a renderer.
+// This file is data only. It imports no runtime from nsh, src/sg or the preview
+// registry — only the `TranslationKey` type — so tests and the panel can read
+// it without mounting a renderer. Every user-visible line is a key the panel
+// and the renderers resolve with `t()`; an explanation key holds the reason
+// only, and the panel prefixes the state id it refused.
 // `src/preview/registry.tsx` maps every entry id to a live renderer; a test
 // checks the two inventories have no missing or extra entry.
+
+import type { TranslationKey } from "nsh/i18n";
 
 /** The states the preview can ask for. An entry declares only the ones it can
  * really express; every other state carries an explanation instead of being
@@ -16,14 +21,15 @@ export type PreviewCategory = "action" | "selection" | "form" | "overlay" | "fee
 
 export const PREVIEW_CATEGORY_ORDER: readonly PreviewCategory[] = ["action", "selection", "form", "overlay", "feedback", "navigation", "display"];
 
-export const PREVIEW_CATEGORY_LABELS: Record<PreviewCategory, string> = {
-  action: "Actions",
-  selection: "Selection",
-  form: "Forms",
-  overlay: "Overlays",
-  feedback: "Feedback",
-  navigation: "Navigation",
-  display: "Display",
+/** The category labels, as keys; the panel reads them with `t()`. */
+export const PREVIEW_CATEGORY_KEYS: Record<PreviewCategory, TranslationKey> = {
+  action: "preview.category.action",
+  selection: "preview.category.selection",
+  form: "preview.category.form",
+  overlay: "preview.category.overlay",
+  feedback: "preview.category.feedback",
+  navigation: "preview.category.navigation",
+  display: "preview.category.display",
 };
 
 /** One selectable look of an entry. `props` is descriptive metadata for the
@@ -31,37 +37,40 @@ export const PREVIEW_CATEGORY_LABELS: Record<PreviewCategory, string> = {
  * directly. */
 export type PreviewVariant = {
   readonly id: string;
-  readonly label: string;
+  readonly labelKey: TranslationKey;
   readonly props?: Readonly<Record<string, string | number | boolean>>;
 };
 
 /** A state is either rendered for real or refused with a reason a reviewer can
- * read. There is no third "pretend it works" case. */
-export type PreviewSupport = { readonly supported: true } | { readonly supported: false; readonly explanation: string };
+ * read. There is no third "pretend it works" case. `explanationKey` holds the
+ * reason; the panel shows it after the state id. */
+export type PreviewSupport = { readonly supported: true } | { readonly supported: false; readonly explanationKey: TranslationKey };
 
 export type PreviewEntry = {
   readonly id: string;
-  readonly name: string;
+  /** The component name, translated. */
+  readonly nameKey: TranslationKey;
   readonly category: PreviewCategory;
   readonly tags: readonly string[];
-  readonly summary: string;
-  /** The production component this entry renders, named for the reader. */
+  readonly summaryKey: TranslationKey;
+  /** The production component this entry renders, named for the reader. A
+   * technical reference (`nsh/base Button · src/sg/ui.tsx Btn`) stays literal. */
   readonly source: string;
   /** How the renderer builds it, in one sentence. */
-  readonly renderedBy: string;
+  readonly renderedByKey: TranslationKey;
   readonly variants: readonly PreviewVariant[];
   /** The states this entry declares and can show. At least one. */
   readonly states: readonly PreviewStateId[];
   /** The full matrix: every PREVIEW_STATES id is present. */
   readonly support: Record<PreviewStateId, PreviewSupport>;
-  readonly notes?: string;
+  readonly notesKey?: TranslationKey;
   /** Set when the runtime has no primitive by this name: what stands in for it. */
-  readonly runtimeNote?: string;
+  readonly runtimeNoteKey?: TranslationKey;
 };
 
 type EntryInput = Omit<PreviewEntry, "support"> & {
-  /** Why a non-declared state is not shown. Missing keys get a generic, visible reason. */
-  readonly unsupported: Partial<Record<PreviewStateId, string>>;
+  /** Why a non-declared state is not shown. Missing keys get the generic reason. */
+  readonly unsupported: Partial<Record<PreviewStateId, TranslationKey>>;
 };
 
 function defineEntry(input: EntryInput): PreviewEntry {
@@ -72,7 +81,7 @@ function defineEntry(input: EntryInput): PreviewEntry {
     } else {
       support[state] = {
         supported: false,
-        explanation: `${state} · ${input.unsupported[state] ?? `${input.name} 没有声明这个状态；预览不会用一个默认外观冒充它。`}`,
+        explanationKey: input.unsupported[state] ?? "preview.unsupported.generic",
       };
     }
   }
@@ -81,74 +90,74 @@ function defineEntry(input: EntryInput): PreviewEntry {
 }
 
 const BUTTON_VARIANTS: readonly PreviewVariant[] = [
-  { id: "primary", label: "Primary", props: { kind: "primary" } },
-  { id: "secondary", label: "Secondary", props: { kind: "secondary" } },
-  { id: "outline", label: "Outline", props: { kind: "outline" } },
-  { id: "ghost", label: "Ghost", props: { kind: "ghost" } },
+  { id: "primary", labelKey: "preview.variant.primary", props: { kind: "primary" } },
+  { id: "secondary", labelKey: "preview.variant.secondary", props: { kind: "secondary" } },
+  { id: "outline", labelKey: "preview.variant.outline", props: { kind: "outline" } },
+  { id: "ghost", labelKey: "preview.variant.ghost", props: { kind: "ghost" } },
 ];
 
 const BADGE_VARIANTS: readonly PreviewVariant[] = [
-  { id: "default", label: "Default", props: { tone: "default" } },
-  { id: "secondary", label: "Secondary", props: { tone: "secondary" } },
-  { id: "outline", label: "Outline", props: { tone: "outline" } },
-  { id: "destructive", label: "Destructive", props: { tone: "destructive" } },
+  { id: "default", labelKey: "preview.variant.default", props: { tone: "default" } },
+  { id: "secondary", labelKey: "preview.variant.secondary", props: { tone: "secondary" } },
+  { id: "outline", labelKey: "preview.variant.outline", props: { tone: "outline" } },
+  { id: "destructive", labelKey: "preview.variant.destructive", props: { tone: "destructive" } },
 ];
 
 const SWITCH_VARIANTS: readonly PreviewVariant[] = [
-  { id: "off", label: "Off", props: { checked: false } },
-  { id: "on", label: "On", props: { checked: true } },
+  { id: "off", labelKey: "preview.variant.off", props: { checked: false } },
+  { id: "on", labelKey: "preview.variant.on", props: { checked: true } },
 ];
 
 const CHECKBOX_VARIANTS: readonly PreviewVariant[] = [
-  { id: "unchecked", label: "Unchecked", props: { checked: false } },
-  { id: "checked", label: "Checked", props: { checked: true } },
-  { id: "indeterminate", label: "Indeterminate", props: { indeterminate: true } },
+  { id: "unchecked", labelKey: "preview.variant.unchecked", props: { checked: false } },
+  { id: "checked", labelKey: "preview.variant.checked", props: { checked: true } },
+  { id: "indeterminate", labelKey: "preview.variant.indeterminate", props: { indeterminate: true } },
 ];
 
 const RADIO_VARIANTS: readonly PreviewVariant[] = [
-  { id: "unselected", label: "Unselected", props: { checked: false } },
-  { id: "selected", label: "Selected", props: { checked: true } },
+  { id: "unselected", labelKey: "preview.variant.unselected", props: { checked: false } },
+  { id: "selected", labelKey: "preview.variant.selected", props: { checked: true } },
 ];
 
 const INPUT_VARIANTS: readonly PreviewVariant[] = [
-  { id: "text", label: "Text", props: { icon: "text-cursor-input" } },
-  { id: "search", label: "Search", props: { icon: "search" } },
-  { id: "password", label: "Password", props: { masked: true } },
+  { id: "text", labelKey: "preview.variant.text", props: { icon: "text-cursor-input" } },
+  { id: "search", labelKey: "preview.variant.search", props: { icon: "search" } },
+  { id: "password", labelKey: "preview.variant.password", props: { masked: true } },
 ];
 
 const TEXTAREA_VARIANTS: readonly PreviewVariant[] = [
-  { id: "empty", label: "Empty", props: { value: "" } },
-  { id: "filled", label: "Filled", props: { value: "A native text area for notes, changelogs and review comments." } },
+  { id: "empty", labelKey: "preview.variant.empty", props: { value: "" } },
+  { id: "filled", labelKey: "preview.variant.filled", props: { value: "filled" } },
 ];
 
 const SELECT_VARIANTS: readonly PreviewVariant[] = [
-  { id: "closed", label: "Closed", props: { open: false } },
-  { id: "open", label: "Open", props: { open: true } },
+  { id: "closed", labelKey: "preview.variant.closed", props: { open: false } },
+  { id: "open", labelKey: "preview.variant.open", props: { open: true } },
 ];
 
 const POPOVER_VARIANTS: readonly PreviewVariant[] = [
-  { id: "bottom", label: "Bottom", props: { placement: "bottom" } },
-  { id: "right", label: "Right", props: { placement: "right" } },
+  { id: "bottom", labelKey: "preview.variant.bottom", props: { placement: "bottom" } },
+  { id: "right", labelKey: "preview.variant.right", props: { placement: "right" } },
 ];
 
 const DIALOG_VARIANTS: readonly PreviewVariant[] = [
-  { id: "confirm", label: "Confirm", props: { tone: "default" } },
-  { id: "form", label: "Form", props: { tone: "form" } },
+  { id: "confirm", labelKey: "preview.variant.confirm", props: { tone: "default" } },
+  { id: "form", labelKey: "preview.variant.form", props: { tone: "form" } },
 ];
 
 const TABS_VARIANTS: readonly PreviewVariant[] = [
-  { id: "underline", label: "Underline", props: { indicator: "underline" } },
-  { id: "pill", label: "Pill", props: { indicator: "pill" } },
+  { id: "underline", labelKey: "preview.variant.underline", props: { indicator: "underline" } },
+  { id: "pill", labelKey: "preview.variant.pill", props: { indicator: "pill" } },
 ];
 
 const PROGRESS_VARIANTS: readonly PreviewVariant[] = [
-  { id: "determinate", label: "Determinate", props: { indeterminate: false } },
-  { id: "indeterminate", label: "Indeterminate", props: { indeterminate: true } },
+  { id: "determinate", labelKey: "preview.variant.determinate", props: { indeterminate: false } },
+  { id: "indeterminate", labelKey: "preview.variant.indeterminate", props: { indeterminate: true } },
 ];
 
 const TOAST_VARIANTS: readonly PreviewVariant[] = [
-  { id: "success", label: "Success", props: { tone: "success" } },
-  { id: "info", label: "Info", props: { tone: "info" } },
+  { id: "success", labelKey: "preview.variant.success", props: { tone: "success" } },
+  { id: "info", labelKey: "preview.variant.info", props: { tone: "info" } },
 ];
 
 /**
@@ -159,212 +168,212 @@ const TOAST_VARIANTS: readonly PreviewVariant[] = [
 export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
   defineEntry({
     id: "Button",
-    name: "Button",
+    nameKey: "preview.entry.Button.name",
     category: "action",
     tags: ["control", "action", "press"],
-    summary: "Primary, secondary, outline and ghost actions on one press target.",
+    summaryKey: "preview.entry.Button.summary",
     source: "nsh/base Button · styled like src/sg/ui.tsx Btn",
-    renderedBy: "BaseButton with primary()/control()/outline material; a live signal counts presses.",
+    renderedByKey: "preview.entry.Button.renderedBy",
     variants: BUTTON_VARIANTS,
     states: ["default", "hover", "focus", "disabled", "loading"],
     unsupported: {
-      empty: "Button 没有空数据状态；空态由页面内容表达，按钮本身仍是一个动作。",
-      error: "Button 没有错误态；错误属于字段或结果，不是按钮。失败提示用 Toast 或字段错误行。",
+      empty: "preview.entry.Button.unsupported.empty",
+      error: "preview.entry.Button.unsupported.error",
     },
-    notes: "The same recipe as sg/ui.tsx Btn, with the hover and focus materials held so the state picker can inspect them.",
+    notesKey: "preview.entry.Button.notes",
   }),
   defineEntry({
     id: "Badge",
-    name: "Badge",
+    nameKey: "preview.entry.Badge.name",
     category: "display",
     tags: ["label", "status", "tone"],
-    summary: "A small non-interactive label for status, counts and tags.",
+    summaryKey: "preview.entry.Badge.summary",
     source: "nsh View + src/sg/ui.tsx Chip · materials.badge()",
-    renderedBy: "Chip over badge(): ink, clear glass, hairline frame or a destructive tint.",
-    runtimeNote: "nsh 0.10 has no Badge primitive. This entry is the production composition (View + badge material), not a missing control.",
+    renderedByKey: "preview.entry.Badge.renderedBy",
+    runtimeNoteKey: "preview.entry.Badge.runtimeNote",
     variants: BADGE_VARIANTS,
     states: ["default"],
     unsupported: {
-      hover: "Badge 是静态标签，没有 hover 态；需要交互时请用 Button。",
-      focus: "Badge 不接收焦点，没有 focus 态。",
-      disabled: "Badge 没有 disabled；不可用语义用 muted 文本表达。",
-      loading: "Badge 没有加载态；进度用 Progress 或 Toast 承载。",
-      empty: "Badge 必须带文本；空标签没有可读含义。",
-      error: "错误语义由 destructive 变体表达；Badge 没有独立的 error 状态。",
+      hover: "preview.entry.Badge.unsupported.hover",
+      focus: "preview.entry.Badge.unsupported.focus",
+      disabled: "preview.entry.Badge.unsupported.disabled",
+      loading: "preview.entry.Badge.unsupported.loading",
+      empty: "preview.entry.Badge.unsupported.empty",
+      error: "preview.entry.Badge.unsupported.error",
     },
   }),
   defineEntry({
     id: "Switch",
-    name: "Switch",
+    nameKey: "preview.entry.Switch.name",
     category: "selection",
     tags: ["control", "toggle", "settings"],
-    summary: "An on/off setting that takes effect at once.",
+    summaryKey: "preview.entry.Switch.summary",
     source: "nsh/base Switch · track/thumb materials",
-    renderedBy: "Switch with a controlled checked signal; track is primary()/field(), thumb is knob().",
+    renderedByKey: "preview.entry.Switch.renderedBy",
     variants: SWITCH_VARIANTS,
     states: ["default", "hover", "focus", "disabled"],
     unsupported: {
-      loading: "Switch 没有加载态；异步设置应禁用开关并在旁边显示进度。",
-      empty: "Switch 没有空态，只有开和关。",
-      error: "Switch 没有错误态；校验失败显示在它所控制的字段旁。",
+      loading: "preview.entry.Switch.unsupported.loading",
+      empty: "preview.entry.Switch.unsupported.empty",
+      error: "preview.entry.Switch.unsupported.error",
     },
-    notes: "The track keeps its border: the light line is the border's top edge, as on the Controls page.",
+    notesKey: "preview.entry.Switch.notes",
   }),
   defineEntry({
     id: "Checkbox",
-    name: "Checkbox",
+    nameKey: "preview.entry.Checkbox.name",
     category: "selection",
     tags: ["control", "multi-select", "filter"],
-    summary: "Checked, unchecked or mixed, with an app-owned indicator.",
+    summaryKey: "preview.entry.Checkbox.summary",
     source: "nsh/base Checkbox · indicator materials",
-    renderedBy: "Checkbox with controlled checked/indeterminate; indicator is ink() or field(), mark is a Lucide icon.",
+    renderedByKey: "preview.entry.Checkbox.renderedBy",
     variants: CHECKBOX_VARIANTS,
     states: ["default", "hover", "focus", "disabled", "error"],
     unsupported: {
-      loading: "Checkbox 没有加载态；提交中应 disabled 并另行显示 Progress。",
-      empty: "Checkbox 没有空态，只有未选。",
+      loading: "preview.entry.Checkbox.unsupported.loading",
+      empty: "preview.entry.Checkbox.unsupported.empty",
     },
-    notes: "The error state uses the runtime's invalid flag and the destructive line; the box itself stays a real checkbox.",
+    notesKey: "preview.entry.Checkbox.notes",
   }),
   defineEntry({
     id: "Radio",
-    name: "Radio",
+    nameKey: "preview.entry.Radio.name",
     category: "selection",
     tags: ["control", "single-select", "group"],
-    summary: "One choice from a set; the chosen row carries the shared selected state.",
+    summaryKey: "preview.entry.Radio.summary",
     source: "nsh/base Radio + RadioGroup",
-    renderedBy: "Two real Radio controls in a RadioGroup; the selected one wears ink() with an inner dot.",
+    renderedByKey: "preview.entry.Radio.renderedBy",
     variants: RADIO_VARIANTS,
     states: ["default", "hover", "focus", "disabled"],
     unsupported: {
-      loading: "Radio 没有加载态；选项加载时禁用整组并显示进度。",
-      empty: "Radio 组至少要有选项；空组不是可交互的 radio 状态。",
-      error: "Radio 没有错误态；校验失败显示在组旁的字段错误行。",
+      loading: "preview.entry.Radio.unsupported.loading",
+      empty: "preview.entry.Radio.unsupported.empty",
+      error: "preview.entry.Radio.unsupported.error",
     },
   }),
   defineEntry({
     id: "Input",
-    name: "Input",
+    nameKey: "preview.entry.Input.name",
     category: "form",
     tags: ["field", "text", "form"],
-    summary: "A single line of text on a pane of clear glass.",
+    summaryKey: "preview.entry.Input.summary",
     source: "nsh/base Input · field() material",
-    renderedBy: "BaseInput inside a field() frame; value signal, focus ring and error line are live.",
+    renderedByKey: "preview.entry.Input.renderedBy",
     variants: INPUT_VARIANTS,
     states: ["default", "hover", "focus", "disabled", "empty", "error"],
     unsupported: {
-      loading: "Input 没有加载态；请求中应禁用字段并在旁边显示 Progress。",
+      loading: "preview.entry.Input.unsupported.loading",
     },
-    notes: "The empty state is the placeholder; typing always works, whatever state is selected.",
+    notesKey: "preview.entry.Input.notes",
   }),
   defineEntry({
     id: "Textarea",
-    name: "Textarea",
+    nameKey: "preview.entry.Textarea.name",
     category: "form",
     tags: ["field", "multiline", "form"],
-    summary: "A multi-line field for notes and longer copy.",
+    summaryKey: "preview.entry.Textarea.summary",
     source: "nsh/base Input (multiline) · field() material",
-    renderedBy: "Input multiline at 96 pt inside a field() frame; controlled value, focus line and error line.",
-    runtimeNote: "nsh 0.10 has no Textarea primitive. Input with multiline is the runtime's native text area; the entry stays live rather than showing a placeholder.",
+    renderedByKey: "preview.entry.Textarea.renderedBy",
+    runtimeNoteKey: "preview.entry.Textarea.runtimeNote",
     variants: TEXTAREA_VARIANTS,
     states: ["default", "hover", "focus", "disabled", "empty", "error"],
     unsupported: {
-      loading: "Textarea 没有加载态；保存中应禁用并在旁边显示进度。",
+      loading: "preview.entry.Textarea.unsupported.loading",
     },
   }),
   defineEntry({
     id: "Select",
-    name: "Select",
+    nameKey: "preview.entry.Select.name",
     category: "form",
     tags: ["field", "popup", "single-select"],
-    summary: "One value from a list, on a glass trigger with a popover list.",
+    summaryKey: "preview.entry.Select.summary",
     source: "nsh/base Select · popover() popup",
-    renderedBy: "Real Select with items; trigger is field(), popup is popover(), the chosen row wears selected().",
+    renderedByKey: "preview.entry.Select.renderedBy",
     variants: SELECT_VARIANTS,
     states: ["default", "hover", "focus", "disabled", "empty", "error"],
     unsupported: {
-      loading: "Select 没有加载态；选项未就绪时应禁用，并在列表里放一行 Progress。",
+      loading: "preview.entry.Select.unsupported.loading",
     },
-    notes: "The open variant starts with the real popup open; it still closes like a normal Select.",
+    notesKey: "preview.entry.Select.notes",
   }),
   defineEntry({
     id: "Popover",
-    name: "Popover",
+    nameKey: "preview.entry.Popover.name",
     category: "overlay",
     tags: ["overlay", "anchored", "popup"],
-    summary: "Content anchored to a trigger, lifted on the thickest pane.",
+    summaryKey: "preview.entry.Popover.summary",
     source: "nsh/base Popover · popover() popup",
-    renderedBy: "Controlled Popover; the trigger is a View (a Button cannot anchor a Popover in 0.10), content is popover().",
+    renderedByKey: "preview.entry.Popover.renderedBy",
     variants: POPOVER_VARIANTS,
     states: ["default", "hover", "focus", "disabled", "empty"],
     unsupported: {
-      loading: "Popover 没有加载态；等待内容时在浮层里放 Progress，而不是给浮层加状态。",
-      error: "Popover 是容器，错误内容由里面渲染，不是浮层状态。",
+      loading: "preview.entry.Popover.unsupported.loading",
+      error: "preview.entry.Popover.unsupported.error",
     },
-    notes: "The trigger is the production pattern from the Overlays page: one clear-glass pane, press to toggle, Escape closes.",
+    notesKey: "preview.entry.Popover.notes",
   }),
   defineEntry({
     id: "Dialog",
-    name: "Dialog",
+    nameKey: "preview.entry.Dialog.name",
     category: "overlay",
     tags: ["overlay", "modal", "confirm"],
-    summary: "A modal surface for confirmation and short forms.",
+    summaryKey: "preview.entry.Dialog.summary",
     source: "nsh/base Dialog · popover() popup",
-    renderedBy: "Controlled Dialog with a real trigger; content sits on popover(), with a backdrop token.",
+    renderedByKey: "preview.entry.Dialog.renderedBy",
     variants: DIALOG_VARIANTS,
     states: ["default", "hover", "focus", "disabled", "empty", "error"],
     unsupported: {
-      loading: "Dialog 没有加载态；提交时应禁用动作并在按钮内显示 busy。",
+      loading: "preview.entry.Dialog.unsupported.loading",
     },
-    notes: "On macOS and web the runtime's Dialog is a transparent layer; the page owns the popup look. Empty and error states open the dialog with that body so the state is visible.",
+    notesKey: "preview.entry.Dialog.notes",
   }),
   defineEntry({
     id: "Tabs",
-    name: "Tabs",
+    nameKey: "preview.entry.Tabs.name",
     category: "navigation",
     tags: ["navigation", "selection", "sections"],
-    summary: "A tab list whose indicator travels with the selected tab.",
+    summaryKey: "preview.entry.Tabs.summary",
     source: "nsh/base Tabs + Tab",
-    renderedBy: "Tabs with a controlled selection; the indicator is an underline or the selected() pill.",
+    renderedByKey: "preview.entry.Tabs.renderedBy",
     variants: TABS_VARIANTS,
     states: ["default", "hover", "focus", "disabled"],
     unsupported: {
-      loading: "Tabs 没有加载态；内容未就绪时用 Progress 占位。",
-      empty: "Tabs 至少有一个标签；空集合不是 tabs 的真实状态。",
-      error: "Tabs 没有错误态；错误内容显示在所属面板里。",
+      loading: "preview.entry.Tabs.unsupported.loading",
+      empty: "preview.entry.Tabs.unsupported.empty",
+      error: "preview.entry.Tabs.unsupported.error",
     },
   }),
   defineEntry({
     id: "Progress",
-    name: "Progress",
+    nameKey: "preview.entry.Progress.name",
     category: "feedback",
     tags: ["feedback", "progress", "status"],
-    summary: "A linear bar for known and unknown work.",
+    summaryKey: "preview.entry.Progress.summary",
     source: "nsh/base Progress · well()/ink()",
-    renderedBy: "Progress with a well() track and ink() indicator; a signal and an Advance button drive the value.",
+    renderedByKey: "preview.entry.Progress.renderedBy",
     variants: PROGRESS_VARIANTS,
     states: ["default", "loading", "empty", "error"],
     unsupported: {
-      hover: "Progress 不接收指针输入，没有 hover 态。",
-      focus: "Progress 不接收焦点，没有 focus 态。",
-      disabled: "Progress 没有 disabled；停止的传输应显示在文案里，或直接移除这一行。",
+      hover: "preview.entry.Progress.unsupported.hover",
+      focus: "preview.entry.Progress.unsupported.focus",
+      disabled: "preview.entry.Progress.unsupported.disabled",
     },
-    notes: "Error is the app's own styling choice: a destructive indicator and label over the same real Progress.",
+    notesKey: "preview.entry.Progress.notes",
   }),
   defineEntry({
     id: "Toast",
-    name: "Toast",
+    nameKey: "preview.entry.Toast.name",
     category: "feedback",
     tags: ["feedback", "overlay", "message"],
-    summary: "A short glass message over the page, dismissible by the user.",
+    summaryKey: "preview.entry.Toast.summary",
     source: "nsh/base Toast + ToastStack · popover()",
-    renderedBy: "Real Toast inside ToastStack; Show adds one, dismiss removes one, tone picks the icon and tint.",
+    renderedByKey: "preview.entry.Toast.renderedBy",
     variants: TOAST_VARIANTS,
     states: ["default", "loading", "error", "empty"],
     unsupported: {
-      hover: "Toast 的 hover 只用于展开堆叠，不是单条消息的视觉状态。",
-      focus: "Toast 不接收键盘焦点；它的关闭按钮才是可聚焦目标。",
-      disabled: "Toast 没有 disabled；不要在展示后禁用一条消息，直接替换或移除它。",
+      hover: "preview.entry.Toast.unsupported.hover",
+      focus: "preview.entry.Toast.unsupported.focus",
+      disabled: "preview.entry.Toast.unsupported.disabled",
     },
   }),
 ];

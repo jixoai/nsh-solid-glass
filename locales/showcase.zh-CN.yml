@@ -1,0 +1,186 @@
+showcase:
+  kind:
+    app: 应用
+    plugin: 插件
+    tool: 工具
+    library: 库
+  category:
+    all: 全部
+    browser: 浏览器协作
+    plugin: 插件
+    demo: 演示工具
+    desktop: 桌面应用
+    voice: 语音智能体
+  component:
+    bu-bridge:
+      name: 浏览器桥
+      description: 多控浏览器桥插件——按管理权角色协作控制本机浏览器，受管于全局组件目录，更新在应用内执行。
+    omni:
+      name: Omni Studio
+      description: 桌面应用——只读检测已装版本并引导其自带更新器，不代写安装目录。
+    demo-tool:
+      name: 演示工具
+      description: 并发取证演示插件——本地回环多源通道，验证失败批次不误报完成。
+    cua:
+      name: 电脑操作智能体
+      description: Computer Use Agent 执行核（占位登记，未上线）。
+    failing-tool:
+      name: 故障演示工具
+      description: 失败分片取证用插件——第 1 分片恒 500，验证失败批次不误报完成角标。
+    revive-tool:
+      name: 复活演示工具
+      description: 角标复活周期取证插件——第二轮全完成后续勾必须再现。
+  common:
+    brandGlyph: S
+    moreActions: 更多操作
+    downloads: 下载
+    settings: 设置
+    open: 打开
+    install: 安装
+    downloading: 下载中
+    verifying: 校验签名
+    checkUpdates: 检查更新
+    updateTo: 更新到 %{version}
+    offline: 未上线
+    offlineHint: 该组件尚未上线，敬请期待
+    notInstalled: 未安装
+    installed: 已安装 v%{version}
+    updateAvailable: 可更新 → %{version}
+    installStarted: 开始安装 %{name} %{version}
+    installDone: "%{name} 已安装 · 签名校验通过"
+    installProgress: "%{name} 安装进度"
+    opening: 打开 %{name}
+    signed: 已签名
+  store:
+    title: 应用中心
+    subtitle: "v0.1.12 · Solid Glass · 本机软件工具中心"
+    # 两种语言都保留中文：App.test.tsx 固定断言这段文字。
+    count: "%{count} 个组件"
+    search: 搜索组件 / 关键词
+    latest: 最新 %{version}
+    emptyTitle: 没有匹配的组件
+    emptyDetail: 换个关键词，或选择「全部」分类。
+    dropHint: 拖入任意组件 zip 到窗口任意位置，即可离线导入
+    chooseFile: 选择文件
+  detail:
+    crumbStore: 商店
+    crumbDesktop: 桌面应用
+    summary: Omni Studio 是集群里的语音智能体员工端：负责临场语音反应、会话与记忆。应用只读检测已装版本并引导其自带更新器，不代写安装目录。
+    tabOverview: 概览
+    tabChangelog: 更新日志
+    tabPermissions: 权限与数据
+    latestChip: 最新
+    changelog:
+      c200: 语音智能体接入集群控制面；会话与记忆改为按 profile 隔离。
+      c190: 组件自更新器改为只读探测；应用不再代写版本。
+      c182: 修复托盘菜单在双屏下的坐标偏移。
+    info:
+      installLocation: 安装位置
+      channel: 通道
+      channelValue: stable · 自动更新由 Omni Studio 自带更新器执行
+      arch: 架构
+      deps: 依赖
+      depsValue: App ≥ 0.1.10；Rust runtime 2026.10
+    permissions:
+      microphone: 麦克风
+      microphoneDetail: 语音唤醒与临场对话
+      screen: 屏幕与辅助功能
+      screenDetail: Computer Use 执行核
+      network: 网络
+      networkDetail: 仅更新源与本地回环
+      files: 文件
+      filesDetail: 自身数据目录，不含其它应用
+    actionsTitle: 操作
+    availableUpdate: 可用更新 %{version}
+    updateHint: 由 Omni Studio 自带更新器执行，应用只引导。
+    updated: 已更新
+    open: 打开
+    viewInBrowser: 在浏览器中查看
+    uninstall: 卸载
+    version: 版本
+    size: 大小
+    publisher: 发布者
+    sectionTitle: 同源材料
+    sectionDetail: 详情页和画廊用的是同一套 pane/card/control 配方。
+    sectionNote: 没有为这个页面发明新表面，只改变厚度。
+    material:
+      pane: pane
+      panel: panel
+      control: control
+      selected: selected
+      ink: ink
+  settings:
+    title: 设置
+    subtitle: 本机应用的行为、数据与更新策略。改动即时生效。
+    appearance: 外观
+    followSystem: 跟随系统
+    followSystemDetail: 在浅色与深色之间自动切换
+    switchToLight: 切到浅色
+    switchToDark: 切到深色
+    material: 界面材质
+    materialDetail: Solid Glass · 半透明玻璃（本 demo 固定）
+    materialChip: glass 26px
+    startup: 启动
+    launchAtLogin: 开机自动启动
+    launchAtLoginDetail: 登录后在托盘常驻，不打开主窗
+    launchMinimized: 启动时最小化
+    launchMinimizedDetail: 只显示托盘图标，需要时再展开
+    updateChannel: 更新通道
+    stable: 稳定版
+    stableDetail: 只接收已签名的正式构建
+    beta: 测试版
+    betaDetail: 提前试用，可能包含回归
+    nightly: 每夜版
+    nightlyDetail: CI 最新构建，仅开发者
+    telemetry: 匿名使用统计
+    telemetryDetail: 只上报组件安装结果，不含路径与账号
+    dataRoot: 数据目录
+    dataRootDetail: 组件描述符、下载缓存与审计日志都在这里。迁移时整目录搬走即可。
+    dataRootPlaceholder: 数据目录路径
+    chooseFolder: 选择目录
+    revealInFinder: 在访达中显示
+    diagnostics: 诊断
+    appVersion: 应用版本
+    runtimePlatform: 运行平台
+    platformValue: macOS arm64 · AppKit
+    catalogSync: 目录同步
+    justNow: 刚刚
+    openLogs: 打开日志
+    exportDiagnostics: 导出诊断包
+    saved: 已保存
+    save: 保存设置
+    reset: 重置
+    sectionTitle: 材料一致性
+    sectionDetail: 设置页是一列 panel；行是细线；开关保留自己的描边。
+    sectionNote: 没有为这个页面发明新表面：同样的三种厚度和一个选中态。
+  downloads:
+    title: 下载与安装
+    subtitle: 单任务队列，断点续传；失败批次保留分片，重试不重下。
+    activeCount: 1 进行中
+    failedCount: 1 失败
+    pauseAll: 全部暂停
+    queue: 队列
+    queueSummary: "%{count} 项 · 总计 %{size} MB"
+    pause: 暂停
+    resume: 继续
+    retry: 重试
+    remove: 移除
+    breakpointKept: 断点已保留
+    retryDone: "%{name} 重试成功"
+    diskTitle: 磁盘与缓存
+    diskDetail: 下载缓存 412 MB · 已安装组件 1.2 GB · 可用空间 84 GB
+    clearCompleted: 清理已完成
+    openCache: 打开缓存目录
+    integrityTitle: 完整性
+    integrityOk: 已安装组件全部通过 SHA-256 校验
+    integrityWarn: 1 个失败任务保留断点，等待重试
+    integrityNote: 签名校验在安装前执行；失败即整批不写。
+    error:
+      failing: 分片 1/8 返回 500；已保留断点，可重试。
+    state:
+      downloading: 下载中
+      verifying: 校验中
+      installing: 安装中
+      done: 已完成
+      failed: 失败
+      paused: 已暂停

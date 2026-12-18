@@ -1,6 +1,7 @@
 // Manifest contract tests. These read the same objects the panel renders, so a
 // broken inventory fails here before it can ship a blank or dishonest bay.
 import { expect, test } from "nsh/test";
+import { t } from "nsh/i18n";
 import { PREVIEW_ENTRIES, PREVIEW_STATES, type PreviewEntry, type PreviewStateId } from "./manifest";
 import { previewRenderers } from "./registry";
 
@@ -10,7 +11,7 @@ test("manifest: the inventory is non-empty and every id is unique", () => {
   expect(PREVIEW_ENTRIES.length > 0).toBe(true);
   const ids = PREVIEW_ENTRIES.map((entry) => entry.id);
   expect(new Set(ids).size).toBe(ids.length);
-  const blank = PREVIEW_ENTRIES.filter((entry) => entry.id.trim().length === 0 || entry.name.trim().length === 0);
+  const blank = PREVIEW_ENTRIES.filter((entry) => entry.id.trim().length === 0 || entry.nameKey.trim().length === 0);
   expect(blank.map((entry) => entry.id).join(",")).toBe("");
 });
 
@@ -66,8 +67,10 @@ test("manifest: every unsupported state carries an explanation that names it", (
       const support = supportOf(entry, state);
       if (support.supported) continue;
       unsupportedCount += 1;
-      if (support.explanation.trim().length === 0) problems.push(`${entry.id}.${state} has an empty explanation`);
-      else if (!support.explanation.includes(state)) problems.push(`${entry.id}.${state} explanation does not name the state`);
+      const reason = t(support.explanationKey);
+      const explanation = `${state} · ${reason}`;
+      if (reason.trim().length === 0) problems.push(`${entry.id}.${state} has an empty explanation`);
+      else if (!explanation.includes(state)) problems.push(`${entry.id}.${state} explanation does not name the state`);
     }
   }
   expect(problems.join("; ")).toBe("");
@@ -82,10 +85,10 @@ test("manifest: Badge and Textarea state their 0.10 runtime gap instead of prete
   const textarea = PREVIEW_ENTRIES.find((entry) => entry.id === "Textarea");
   expect(Boolean(badge)).toBe(true);
   expect(Boolean(textarea)).toBe(true);
-  expect(Boolean(badge?.runtimeNote)).toBe(true);
-  expect(Boolean(textarea?.runtimeNote)).toBe(true);
-  expect(badge?.runtimeNote?.includes("0.10") ?? false).toBe(true);
-  expect(textarea?.runtimeNote?.includes("0.10") ?? false).toBe(true);
+  expect(Boolean(badge?.runtimeNoteKey)).toBe(true);
+  expect(Boolean(textarea?.runtimeNoteKey)).toBe(true);
+  expect(badge?.runtimeNoteKey ? t(badge.runtimeNoteKey).includes("0.10") : false).toBe(true);
+  expect(textarea?.runtimeNoteKey ? t(textarea.runtimeNoteKey).includes("0.10") : false).toBe(true);
   expect(textarea?.source.includes("multiline") ?? false).toBe(true);
 });
 
@@ -102,9 +105,9 @@ test("manifest: tags and summaries carry content", () => {
   for (const entry of PREVIEW_ENTRIES) {
     if (entry.tags.length === 0) problems.push(`${entry.id} has no tags`);
     if (new Set(entry.tags).size !== entry.tags.length) problems.push(`${entry.id} has duplicate tags`);
-    if (entry.summary.trim().length === 0) problems.push(`${entry.id} has an empty summary`);
+    if (entry.summaryKey.trim().length === 0) problems.push(`${entry.id} has an empty summary`);
     if (entry.source.trim().length === 0) problems.push(`${entry.id} has an empty source`);
-    if (entry.renderedBy.trim().length === 0) problems.push(`${entry.id} has no renderer description`);
+    if (entry.renderedByKey.trim().length === 0) problems.push(`${entry.id} has no renderer description`);
   }
   expect(problems.join("; ")).toBe("");
 });

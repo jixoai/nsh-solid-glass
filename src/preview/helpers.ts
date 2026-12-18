@@ -1,11 +1,14 @@
 // Pure selection, filtering and support helpers for the preview panel.
 //
-// Everything here is a function over plain manifest data: no nsh imports, no
-// signals, no rendering. The panel and the tests call the same functions, so a
-// broken fallback fails a test before it can confuse a reviewer.
+// Everything here is a function over plain manifest data: no nsh runtime, no
+// signals, no rendering. Copy is translated by the caller through
+// `PreviewText`, so this module stays testable without a locale bundle.
+// The panel and the tests call the same functions, so a broken fallback fails a
+// test before it can confuse a reviewer.
 
+import type { TranslationKey } from "nsh/i18n";
 import {
-  PREVIEW_CATEGORY_LABELS,
+  PREVIEW_CATEGORY_KEYS,
   PREVIEW_CATEGORY_ORDER,
   PREVIEW_STATES,
   type PreviewCategory,
@@ -14,6 +17,9 @@ import {
   type PreviewSupport,
   type PreviewVariant,
 } from "./manifest";
+
+/** Resolves a manifest key to the current language. The panel passes `t`. */
+export type PreviewText = (key: TranslationKey) => string;
 
 export type PreviewSelection = {
   readonly entryId: string;
@@ -25,7 +31,7 @@ export type PreviewSelection = {
 
 export type PreviewCategoryGroup = {
   readonly category: PreviewCategory;
-  readonly label: string;
+  readonly labelKey: TranslationKey;
   readonly entries: readonly PreviewEntry[];
 };
 
@@ -70,8 +76,14 @@ export function resolveState(entry: PreviewEntry, id: string | null | undefined)
 export function supportFor(entry: PreviewEntry, state: PreviewStateId): PreviewSupport {
   return entry.support[state] ?? {
     supported: false,
-    explanation: `${entry.name} 没有声明 ${state} 状态；预览不会用一个默认外观冒充它。`,
+    explanationKey: "preview.unsupported.generic",
   };
+}
+
+/** The user-visible explanation of a refused state: the state id, then the reason. */
+export function explanationFor(entry: PreviewEntry, state: PreviewStateId, translate: PreviewText): string {
+  const support = supportFor(entry, state);
+  return support.supported ? "" : `${state} · ${translate(support.explanationKey)}`;
 }
 
 export function isStateSupported(entry: PreviewEntry, state: PreviewStateId): boolean {
@@ -84,16 +96,16 @@ export function stateOptions(entry: PreviewEntry): PreviewStateOption[] {
 }
 
 /** The one haystack a search query is matched against: id, name, category, tags, summary, notes, variants. */
-function searchText(entry: PreviewEntry): string {
+function searchText(entry: PreviewEntry, translate: PreviewText): string {
   return [
     entry.id,
-    entry.name,
+    translate(entry.nameKey),
     entry.category,
-    entry.summary,
-    entry.notes ?? "",
-    entry.runtimeNote ?? "",
+    translate(entry.summaryKey),
+    entry.notesKey ? translate(entry.notesKey) : "",
+    entry.runtimeNoteKey ? translate(entry.runtimeNoteKey) : "",
     ...entry.tags,
-    ...entry.variants.map((variant) => `${variant.id} ${variant.label}`),
+    ...entry.variants.map((variant) => `${variant.id} ${translate(variant.labelKey)}`),
   ]
     .join(" ")
     .toLowerCase();
@@ -105,11 +117,11 @@ function searchText(entry: PreviewEntry): string {
  * "form password" narrows instead of widening. An empty query returns every
  * entry (in manifest order); no match returns an empty list.
  */
-export function filterEntries(entries: readonly PreviewEntry[], query: string): PreviewEntry[] {
+export function filterEntries(entries: readonly PreviewEntry[], query: string, translate: PreviewText): PreviewEntry[] {
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   if (terms.length === 0) return [...entries];
   return entries.filter((entry) => {
-    const haystack = searchText(entry);
+    const haystack = searchText(entry, translate);
     return terms.every((term) => haystack.includes(term));
   });
 }
@@ -119,7 +131,7 @@ export function groupEntries(entries: readonly PreviewEntry[]): PreviewCategoryG
   const groups: PreviewCategoryGroup[] = [];
   for (const category of PREVIEW_CATEGORY_ORDER) {
     const members = entries.filter((entry) => entry.category === category);
-    if (members.length > 0) groups.push({ category, label: PREVIEW_CATEGORY_LABELS[category], entries: members });
+    if (members.length > 0) groups.push({ category, labelKey: PREVIEW_CATEGORY_KEYS[category], entries: members });
   }
   return groups;
 }
