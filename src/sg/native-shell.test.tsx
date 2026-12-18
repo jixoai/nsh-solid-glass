@@ -99,6 +99,7 @@ test("moves the first-level nav to a phone bottom bar with a More sheet", async 
   expect(app.shows("label:Junk")).toBe(true);
   expect(app.shows("label:Archive")).toBe(false);
   expect(app.shows("label:More")).toBe(true);
+  expect(app.accessibility("label:More")?.selected).toBe(false);
   expect(app.shows("label:Refresh")).toBe(false);
   expect(app.shows("text:⌘K")).toBe(false);
   expect(app.accessibility("id:native-shell-title")?.name).toBe("Inbox");
@@ -114,5 +115,6 @@ test("moves the first-level nav to a phone bottom bar with a More sheet", async 
 
   expect(app.shows("text:All pages")).toBe(false);
   expect(app.accessibility("id:native-shell-title")?.name).toBe("Archive");
+  expect(app.accessibility("label:More")?.selected).toBe(true);
   expect(app.shows("text:Content of archive")).toBe(true);
 });

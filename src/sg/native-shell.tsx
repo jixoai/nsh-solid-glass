@@ -148,6 +148,7 @@ export function NativeShell(props: NativeShellProps) {
   const maxWidth = () => props.contentMaxWidth ?? 1120;
   const mobileTabs = () => items().slice(0, Math.max(1, props.mobileNavMax ?? MOBILE_NAV_MAX));
   const showMore = () => items().length > mobileTabs().length;
+  const moreActive = () => more() || !mobileTabs().some((item) => item.id === props.activeId);
   const compactToolbar = () => mode() === "drawer" && windowSize().width < 760;
   const sheetHeight = () => Math.max(420, Math.min(640, Math.round(windowSize().height * 0.68)));
 
@@ -523,12 +524,12 @@ export function NativeShell(props: NativeShellProps) {
   const moreTab = () => (
     <Btn
       kind="ghost"
-      selected={more()}
+      selected={moreActive()}
       accessibilityLabel="More"
       onPress={() => more.set(true)}
-      style={{ flex: 1, flexDirection: "column", gap: 3, paddingHorizontal: 2, paddingVertical: 5, ...corners(10) }}
+      style={{ flex: 1, flexDirection: "column", gap: 3, paddingHorizontal: 2, paddingVertical: 5, ...corners(10), ...(moreActive() ? selectedPane() : {}) }}
     >
-      <Icon name="ellipsis" size={17} tint={more() ? token("foreground") : token("muted-foreground")} />
+      <Icon name="ellipsis" size={17} tint={moreActive() ? token("foreground") : token("muted-foreground")} />
       <Text style={{ fontSize: 10, fontWeight: "450", color: token("muted-foreground"), numberOfLines: 1 }}>More</Text>
     </Btn>
   );
