@@ -56,6 +56,16 @@ test("the rail keeps its own fill only where no system material exists", async (
   const macRail = mac.viewStyle("id:sg-shell-rail");
   expect(macRail).not.toBeNull();
   expect(macRail?.backgroundColor).toBeUndefined();
+  // The root is transparent so the native material can show what is behind
+  // the window; the content column carries the app background instead.
+  const macRoot = mac.viewStyle("id:sg-shell");
+  expect(macRoot?.backgroundColor).toBeUndefined();
+  const macContent = mac.viewStyle("id:sg-shell-content");
+  expect(macContent?.backgroundColor).toBeDefined();
+  const webRoot = web.viewStyle("id:sg-shell");
+  expect(webRoot?.backgroundColor).toBeUndefined();
+  const webContent = web.viewStyle("id:sg-shell-content");
+  expect(webContent?.backgroundColor).toBeDefined();
   const windows = await open("./layout.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
   const windowsRail = windows.viewStyle("id:sg-shell-rail");
   expect(windowsRail).not.toBeNull();

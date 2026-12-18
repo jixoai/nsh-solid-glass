@@ -341,7 +341,7 @@ export function AppShell(props: AppShellProps) {
   const railPanel = (full: () => boolean, inDrawer = false) => (
     <View
       testID={inDrawer ? "sg-shell-drawer" : "sg-shell-rail"}
-      macos={{ backdrop: { material: "sidebar", blending: "withinWindow" } }}
+      macos={{ backdrop: { material: "sidebar", blending: "behindWindow" } }}
       windows={{ backdrop: { material: "blur" } }}
       ios={{ backdropMaterial: "regular" }}
       style={{
@@ -410,7 +410,7 @@ export function AppShell(props: AppShellProps) {
   });
 
   return (
-    <View testID="sg-shell" style={{ flex: 1, backgroundColor: token("background") }}>
+    <View testID="sg-shell" style={{ flex: 1 }}>
       {/* Ambient light: three radial pools, as the theme's body paints. */}
       <If when={ambientOn()}>
         <>
@@ -437,7 +437,7 @@ export function AppShell(props: AppShellProps) {
         <View style={{ flex: 1, flexDirection: "row", minHeight: 0 }}>
           <If when={!isDrawer()}>{railPanel(fullRail)}</If>
 
-          <View style={{ flex: 1, minWidth: 0 }}>
+          <View testID="sg-shell-content" style={{ flex: 1, minWidth: 0, backgroundColor: token("background") }}>
             <Scroll testID="sg-shell-scroll" ref={(node) => { contentScroll = node as unknown as ScrollHandle; }} style={{ flex: 1 }}>
               <View
                 style={{
