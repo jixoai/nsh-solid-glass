@@ -36,6 +36,10 @@ type ShellMode = "full" | "collapsed" | "drawer" | "mobile" | "horizontal";
 
 /** What `NativeShell` takes: the nav contract plus the native-app slots. */
 export type NativeShellProps = {
+  /** Override system material detection (e.g. a GPUI embed reports its host OS
+   * but draws no material). Default: platform.idiom !== "terminal" &&
+   * systemGlassAvailable(platform.os). */
+  nativeGlass?: boolean;
   /** Nav items; groups are derived in first-seen order, counts shown when full. */
   items: readonly ShellItem[];
   /** The active item id. Pass a getter (`activeId={route()}`) to follow routes. */
@@ -121,7 +125,7 @@ export function NativeShell(props: NativeShellProps) {
   // and blur only exist where no system material would draw (web, Linux,
   // Android, a terminal — which reports the machine's OS but draws cells; a
   // GPUI embed reports its host OS and is a documented boundary there).
-  const nativeGlass = platform.idiom !== "terminal" && systemGlassAvailable(platform.os);
+  const nativeGlass = props.nativeGlass ?? (platform.idiom !== "terminal" && systemGlassAvailable(platform.os));
   const isMobile = () =>
     (props.mobileNav ?? true) &&
     (props.forceMobile ?? (!platform.desktop && platform.idiom !== "terminal" && (windowSize().width < 600 || horizontalSizeClass() === "compact")));

@@ -132,6 +132,10 @@ export type AppShellProps = {
   ambientLight?: boolean;
   /** The content column's maximum width in points. Default 1120. */
   contentMaxWidth?: number;
+  /** Override system material detection (e.g. a GPUI embed reports its host OS
+   * but draws no material). Default: platform.idiom !== "terminal" &&
+   * systemGlassAvailable(platform.os). */
+  nativeGlass?: boolean;
 };
 
 /** Group items in first-seen order; a group's items keep their input order. */
@@ -177,7 +181,7 @@ export function AppShell(props: AppShellProps) {
   // The platform draws the rail's glass where it has a material; the app fill
   // and blur are the fallback for backends without one. A terminal reports the
   // machine's OS but draws cells, so it always takes the fallback.
-  const nativeGlass = platform.idiom !== "terminal" && systemGlassAvailable(platform.os);
+  const nativeGlass = props.nativeGlass ?? (platform.idiom !== "terminal" && systemGlassAvailable(platform.os));
   const barHeight = () =>
     platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);
 
