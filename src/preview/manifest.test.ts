@@ -1,0 +1,110 @@
+// Manifest contract tests. These read the same objects the panel renders, so a
+// broken inventory fails here before it can ship a blank or dishonest bay.
+import { expect, test } from "nsh/test";
+import { PREVIEW_ENTRIES, PREVIEW_STATES, type PreviewEntry, type PreviewStateId } from "./manifest";
+import { previewRenderers } from "./registry";
+
+const supportOf = (entry: PreviewEntry, state: PreviewStateId) => entry.support[state];
+
+test("manifest: the inventory is non-empty and every id is unique", () => {
+  expect(PREVIEW_ENTRIES.length > 0).toBe(true);
+  const ids = PREVIEW_ENTRIES.map((entry) => entry.id);
+  expect(new Set(ids).size).toBe(ids.length);
+  const blank = PREVIEW_ENTRIES.filter((entry) => entry.id.trim().length === 0 || entry.name.trim().length === 0);
+  expect(blank.map((entry) => entry.id).join(",")).toBe("");
+});
+
+test("manifest: the required components are all present", () => {
+  const ids = new Set(PREVIEW_ENTRIES.map((entry) => entry.id));
+  const required = ["Button", "Badge", "Switch", "Checkbox", "Radio", "Input", "Textarea", "Select", "Popover", "Dialog", "Tabs", "Progress", "Toast"];
+  const missing = required.filter((id) => !ids.has(id));
+  expect(missing.join(",")).toBe("");
+});
+
+test("manifest: every entry declares at least one variant and one state", () => {
+  const problems: string[] = [];
+  for (const entry of PREVIEW_ENTRIES) {
+    if (entry.variants.length === 0) problems.push(`${entry.id} has no variants`);
+    if (entry.states.length === 0) problems.push(`${entry.id} has no states`);
+    const variantIds = entry.variants.map((variant) => variant.id);
+    if (new Set(variantIds).size !== variantIds.length) problems.push(`${entry.id} has duplicate variant ids`);
+    if (variantIds.some((id) => id.trim().length === 0)) problems.push(`${entry.id} has a blank variant id`);
+    const stateIds = entry.states;
+    if (new Set(stateIds).size !== stateIds.length) problems.push(`${entry.id} has duplicate states`);
+    for (const state of stateIds) {
+      if (!(PREVIEW_STATES as readonly string[]).includes(state)) problems.push(`${entry.id} declares unknown state ${state}`);
+    }
+  }
+  expect(problems.join("; ")).toBe("");
+});
+
+test("manifest: the support matrix covers every state, and declared states are supported", () => {
+  const problems: string[] = [];
+  for (const entry of PREVIEW_ENTRIES) {
+    for (const state of PREVIEW_STATES) {
+      const support = supportOf(entry, state);
+      if (!support) {
+        problems.push(`${entry.id}.${state} has no support record`);
+        continue;
+      }
+      if (support.supported && !entry.states.includes(state)) {
+        problems.push(`${entry.id}.${state} is supported but not declared`);
+      }
+      if (!support.supported && entry.states.includes(state)) {
+        problems.push(`${entry.id}.${state} is declared but refused`);
+      }
+    }
+  }
+  expect(problems.join("; ")).toBe("");
+});
+
+test("manifest: every unsupported state carries an explanation that names it", () => {
+  const problems: string[] = [];
+  let unsupportedCount = 0;
+  for (const entry of PREVIEW_ENTRIES) {
+    for (const state of PREVIEW_STATES) {
+      const support = supportOf(entry, state);
+      if (support.supported) continue;
+      unsupportedCount += 1;
+      if (support.explanation.trim().length === 0) problems.push(`${entry.id}.${state} has an empty explanation`);
+      else if (!support.explanation.includes(state)) problems.push(`${entry.id}.${state} explanation does not name the state`);
+    }
+  }
+  expect(problems.join("; ")).toBe("");
+  // The rule above would pass on a manifest that refuses nothing; demand at
+  // least one honest refusal on each side of the matrix.
+  expect(unsupportedCount > 0).toBe(true);
+  expect(PREVIEW_ENTRIES.some((entry) => entry.states.length > 1)).toBe(true);
+});
+
+test("manifest: Badge and Textarea state their 0.10 runtime gap instead of pretending", () => {
+  const badge = PREVIEW_ENTRIES.find((entry) => entry.id === "Badge");
+  const textarea = PREVIEW_ENTRIES.find((entry) => entry.id === "Textarea");
+  expect(Boolean(badge)).toBe(true);
+  expect(Boolean(textarea)).toBe(true);
+  expect(Boolean(badge?.runtimeNote)).toBe(true);
+  expect(Boolean(textarea?.runtimeNote)).toBe(true);
+  expect(badge?.runtimeNote?.includes("0.10") ?? false).toBe(true);
+  expect(textarea?.runtimeNote?.includes("0.10") ?? false).toBe(true);
+  expect(textarea?.source.includes("multiline") ?? false).toBe(true);
+});
+
+test("manifest: the registry has exactly one renderer per entry", () => {
+  const ids = PREVIEW_ENTRIES.map((entry) => entry.id).sort();
+  const registered = Object.keys(previewRenderers).sort();
+  expect(registered.join(",")).toBe(ids.join(","));
+  const broken = PREVIEW_ENTRIES.filter((entry) => typeof previewRenderers[entry.id] !== "function");
+  expect(broken.map((entry) => entry.id).join(",")).toBe("");
+});
+
+test("manifest: tags and summaries carry content", () => {
+  const problems: string[] = [];
+  for (const entry of PREVIEW_ENTRIES) {
+    if (entry.tags.length === 0) problems.push(`${entry.id} has no tags`);
+    if (new Set(entry.tags).size !== entry.tags.length) problems.push(`${entry.id} has duplicate tags`);
+    if (entry.summary.trim().length === 0) problems.push(`${entry.id} has an empty summary`);
+    if (entry.source.trim().length === 0) problems.push(`${entry.id} has an empty source`);
+    if (entry.renderedBy.trim().length === 0) problems.push(`${entry.id} has no renderer description`);
+  }
+  expect(problems.join("; ")).toBe("");
+});
