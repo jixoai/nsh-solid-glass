@@ -1,0 +1,82 @@
+import { expect, open, test } from "nsh/test";
+
+// The navigation kit is exercised through its real controls: the core's tab
+// list, accordion and disclosure, and the kit's own breadcrumb and pager. Each
+// press must move the caller's value and update the selected/expanded state.
+
+test("the tab lists and segmented control report the new selection", async () => {
+  const app = await open("./nav.fixture.tsx", { width: 1000, height: 900 });
+
+  expect(app.shows("text:Tab: overview")).toBe(true);
+  expect(app.accessibility("role:tab[Overview]")?.selected).toBe(true);
+
+  await app.press("label:Activity");
+  expect(app.shows("text:Tab: activity")).toBe(true);
+  expect(app.accessibility("role:tab[Activity]")?.selected).toBe(true);
+  expect(app.accessibility("role:tab[Overview]")?.selected).toBe(false);
+
+  await app.press("label:Files");
+  expect(app.shows("text:Source: files")).toBe(true);
+  expect(app.accessibility("role:tab[Files]")?.selected).toBe(true);
+
+  await app.press("label:Week");
+  expect(app.shows("text:Segment: week")).toBe(true);
+  expect(app.accessibility("role:tab[Week]")?.selected).toBe(true);
+});
+
+test("the accordion and collapsible open and close through their triggers", async () => {
+  const app = await open("./nav.fixture.tsx", { width: 1000, height: 900 });
+
+  expect(app.shows("text:Open: general")).toBe(true);
+  expect(app.accessibility("role:button[Privacy]")?.expanded).toBe(false);
+
+  await app.press("label:Privacy");
+  expect(app.shows("text:Open: general,privacy")).toBe(true);
+  expect(app.accessibility("role:button[Privacy]")?.expanded).toBe(true);
+
+  await app.press("label:Privacy");
+  expect(app.shows("text:Open: general")).toBe(true);
+  expect(app.accessibility("role:button[Privacy]")?.expanded).toBe(false);
+
+  expect(app.shows("text:Details: closed")).toBe(true);
+  expect(app.accessibility("role:button[Details]")?.expanded).toBe(false);
+
+  await app.press("label:Details");
+  expect(app.shows("text:Details: open")).toBe(true);
+  expect(app.accessibility("role:button[Details]")?.expanded).toBe(true);
+
+  await app.press("label:Details");
+  expect(app.shows("text:Details: closed")).toBe(true);
+  expect(app.accessibility("role:button[Details]")?.expanded).toBe(false);
+});
+
+test("the breadcrumb presses earlier steps and marks the last as current", async () => {
+  const app = await open("./nav.fixture.tsx", { width: 1000, height: 900 });
+
+  expect(app.shows("text:Crumb: none")).toBe(true);
+  expect(app.accessibility("label:Current")?.current).toBe("location");
+
+  await app.press("label:Library");
+  expect(app.shows("text:Crumb: library")).toBe(true);
+
+  await app.press("label:Home");
+  expect(app.shows("text:Crumb: home")).toBe(true);
+});
+
+test("the pager moves by a page and keeps the current page announced", async () => {
+  const app = await open("./nav.fixture.tsx", { width: 1000, height: 900 });
+
+  expect(app.shows("text:Page now: 3")).toBe(true);
+  expect(app.accessibility("label:Page 3")?.current).toBe("page");
+
+  await app.press("label:Next page");
+  expect(app.shows("text:Page now: 4")).toBe(true);
+  expect(app.accessibility("label:Page 4")?.current).toBe("page");
+  expect(app.accessibility("label:Page 3")?.current).toBeUndefined();
+
+  await app.press("label:Previous page");
+  expect(app.shows("text:Page now: 3")).toBe(true);
+
+  await app.press("label:Page 10");
+  expect(app.shows("text:Page now: 10")).toBe(true);
+});
