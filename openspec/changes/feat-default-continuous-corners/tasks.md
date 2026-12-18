@@ -22,10 +22,10 @@ Refs #15. Owner: implementer subagent in a dedicated worktree; independent revie
 - 证据: `.agents/reports/2026-12-18-corners/s2/`
 - 回滚: revert 本切片 commit；提交即显式路径
 
-- [ ] 2.1 Add `scripts/check-corners.mjs` (Node stdlib): scan tracked `src/**/*.ts(x)` for `borderRadius` not in a `corners(` call or paired with `borderCurve` in the same style object/line context (pragmatic rule: any `borderRadius` occurrence must be on a line/file that uses `corners(` or `borderCurve`), and for every class string containing a `rounded` utility require `corner-squircle`; exit 1 with `file:line` on hits; `--self-test`.
-- [ ] 2.2 Wire into `.github/workflows/ci.yml`; document in AGENTS/README; red path proof.
-- [ ] 2.3 Visual/computed proof: web computed `corner-shape: superellipse(...)` on representative shell/page/preview views; web + macOS dark/light screenshots.
-- [ ] Acceptance: gate green + red path; `nsh check`/`test`/`build`/`check-neutrality.mjs` green.
+- [x] 2.1 Add `scripts/check-corners.mjs` (Node stdlib): scan tracked `src/**/*.ts(x)` for `borderRadius` not in a `corners(` call or paired with `borderCurve` in the same style object/line context (pragmatic rule: any `borderRadius` occurrence must be on a line/file that uses `corners(` or `borderCurve`), and for every class string containing a `rounded` utility require `corner-squircle`; exit 1 with `file:line` on hits; `--self-test`.
+- [x] 2.2 Wire into `.github/workflows/ci.yml`; document in AGENTS/README; red path proof.
+- [x] 2.3 Visual/computed proof: web computed `corner-shape: superellipse(...)` on representative shell/page/preview views; web + macOS dark/light screenshots.
+- [x] Acceptance: gate green + red path; `nsh check`/`test`/`build`/`check-neutrality.mjs` green.
 
 ## 审查门禁 (three-axis, independent subagents; P0/P1 = 0 to merge)
 
