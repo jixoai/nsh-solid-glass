@@ -1,11 +1,17 @@
-// The ComponentsPreview manifest: what can be inspected, in which variants,
-// and which states the real component can honestly show.
+// The ComponentsPreview catalog: what can be inspected, in which variants,
+// which states the real component can honestly show, and which public exports
+// each entry covers.
 //
 // This file is data only. It imports no runtime from nsh, src/sg or the preview
-// registry — only the `TranslationKey` type — so tests and the panel can read
-// it without mounting a renderer. Every user-visible line is a key the panel
-// and the renderers resolve with `t()`; an explanation key holds the reason
-// only, and the panel prefixes the state id it refused.
+// registry — only the `TranslationKey` type — so tests, the panel and
+// `scripts/check-kit-coverage.mjs` can read it without mounting a renderer.
+//
+// `covers` is the coverage contract: every public component export from
+// `src/sg/kit/*.tsx` and `src/sg/controls.tsx` appears in exactly one entry's
+// `covers` list. A family entry may list its parts (CardHeader, TableRow), so
+// the live bay shows the family while the export still has a home. The gate
+// scans `covers: [...]` literals in this file; keep them literal arrays.
+//
 // `src/preview/registry.tsx` maps every entry id to a live renderer; a test
 // checks the two inventories have no missing or extra entry.
 
@@ -17,19 +23,49 @@ import type { TranslationKey } from "nsh/i18n";
 export const PREVIEW_STATES = ["default", "hover", "focus", "disabled", "loading", "empty", "error"] as const;
 export type PreviewStateId = (typeof PREVIEW_STATES)[number];
 
-export type PreviewCategory = "action" | "selection" | "form" | "overlay" | "feedback" | "navigation" | "display";
+export type PreviewCategory =
+  | "action"
+  | "selection"
+  | "form"
+  | "display"
+  | "feedback"
+  | "navigation"
+  | "overlay"
+  | "motion"
+  | "effects"
+  | "ai"
+  | "primitive"
+  | "shell";
 
-export const PREVIEW_CATEGORY_ORDER: readonly PreviewCategory[] = ["action", "selection", "form", "overlay", "feedback", "navigation", "display"];
+export const PREVIEW_CATEGORY_ORDER: readonly PreviewCategory[] = [
+  "action",
+  "selection",
+  "form",
+  "display",
+  "feedback",
+  "navigation",
+  "overlay",
+  "motion",
+  "effects",
+  "ai",
+  "primitive",
+  "shell",
+];
 
 /** The category labels, as keys; the panel reads them with `t()`. */
 export const PREVIEW_CATEGORY_KEYS: Record<PreviewCategory, TranslationKey> = {
-  action: "preview.category.action",
-  selection: "preview.category.selection",
-  form: "preview.category.form",
-  overlay: "preview.category.overlay",
-  feedback: "preview.category.feedback",
-  navigation: "preview.category.navigation",
-  display: "preview.category.display",
+  action: "catalog.category.action",
+  selection: "catalog.category.selection",
+  form: "catalog.category.form",
+  display: "catalog.category.display",
+  feedback: "catalog.category.feedback",
+  navigation: "catalog.category.navigation",
+  overlay: "catalog.category.overlay",
+  motion: "catalog.category.motion",
+  effects: "catalog.category.effects",
+  ai: "catalog.category.ai",
+  primitive: "catalog.category.primitive",
+  shell: "catalog.category.shell",
 };
 
 /** One selectable look of an entry. `props` is descriptive metadata for the
@@ -58,6 +94,9 @@ export type PreviewEntry = {
   readonly source: string;
   /** How the renderer builds it, in one sentence. */
   readonly renderedByKey: TranslationKey;
+  /** Every public export this entry makes reachable in the preview. The
+   * coverage gate unions these lists and demands the public kit's exports. */
+  readonly covers: readonly string[];
   readonly variants: readonly PreviewVariant[];
   /** The states this entry declares and can show. At least one. */
   readonly states: readonly PreviewStateId[];
@@ -87,6 +126,43 @@ function defineEntry(input: EntryInput): PreviewEntry {
   }
   const { unsupported: _unsupported, ...entry } = input;
   return { ...entry, support };
+}
+
+const DEFAULT_VARIANT: PreviewVariant = { id: "default", labelKey: "preview.variant.default" };
+
+/** The locale keys for a catalog-only entry live under `catalog.entry.<id>`. */
+function entryKey(id: string, part: string): TranslationKey {
+  return `catalog.entry.${id}.${part}` as TranslationKey;
+}
+
+/** A catalog entry with the common shape: default variant, default state,
+ * generic refusals, and its three copy keys under `catalog.entry.<id>`. */
+function catalogEntry(input: {
+  readonly id: string;
+  readonly category: PreviewCategory;
+  readonly covers: readonly string[];
+  readonly tags: readonly string[];
+  readonly source: string;
+  readonly states?: readonly PreviewStateId[];
+  readonly variants?: readonly PreviewVariant[];
+  readonly notesKey?: TranslationKey;
+  readonly runtimeNoteKey?: TranslationKey;
+}): PreviewEntry {
+  return defineEntry({
+    id: input.id,
+    nameKey: entryKey(input.id, "name"),
+    category: input.category,
+    tags: input.tags,
+    summaryKey: entryKey(input.id, "summary"),
+    source: input.source,
+    renderedByKey: entryKey(input.id, "renderedBy"),
+    covers: input.covers,
+    variants: input.variants ?? [DEFAULT_VARIANT],
+    states: input.states ?? ["default"],
+    unsupported: {},
+    notesKey: input.notesKey,
+    runtimeNoteKey: input.runtimeNoteKey,
+  });
 }
 
 const BUTTON_VARIANTS: readonly PreviewVariant[] = [
@@ -160,20 +236,20 @@ const TOAST_VARIANTS: readonly PreviewVariant[] = [
   { id: "info", labelKey: "preview.variant.info", props: { tone: "info" } },
 ];
 
-/**
- * The inventory. Thirteen entries cover the components a production screen actually
- * uses; where nsh 0.10 has no primitive (Badge, Textarea) the entry says so and
- * renders the runtime-equivalent composition instead of inventing a control.
- */
+/** The inventory. Family entries list their parts in `covers`; every public
+ * component export therefore has one entry that renders it or its family. */
 export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
+  // -------------------------------------------------------------------------
+  // Actions
   defineEntry({
     id: "Button",
     nameKey: "preview.entry.Button.name",
     category: "action",
     tags: ["control", "action", "press"],
     summaryKey: "preview.entry.Button.summary",
-    source: "nsh/base Button · styled like src/sg/ui.tsx Btn",
+    source: "src/sg/kit/base.tsx Button · nsh/base Button with primary()/control()",
     renderedByKey: "preview.entry.Button.renderedBy",
+    covers: ["Button"],
     variants: BUTTON_VARIANTS,
     states: ["default", "hover", "focus", "disabled", "loading"],
     unsupported: {
@@ -182,34 +258,55 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     },
     notesKey: "preview.entry.Button.notes",
   }),
-  defineEntry({
-    id: "Badge",
-    nameKey: "preview.entry.Badge.name",
-    category: "display",
-    tags: ["label", "status", "tone"],
-    summaryKey: "preview.entry.Badge.summary",
-    source: "nsh View + src/sg/ui.tsx Chip · materials.badge()",
-    renderedByKey: "preview.entry.Badge.renderedBy",
-    runtimeNoteKey: "preview.entry.Badge.runtimeNote",
-    variants: BADGE_VARIANTS,
-    states: ["default"],
-    unsupported: {
-      hover: "preview.entry.Badge.unsupported.hover",
-      focus: "preview.entry.Badge.unsupported.focus",
-      disabled: "preview.entry.Badge.unsupported.disabled",
-      loading: "preview.entry.Badge.unsupported.loading",
-      empty: "preview.entry.Badge.unsupported.empty",
-      error: "preview.entry.Badge.unsupported.error",
-    },
+  catalogEntry({
+    id: "IconButton",
+    category: "action",
+    covers: ["IconButton"],
+    tags: ["press", "icon", "compact"],
+    source: "src/sg/kit/base.tsx IconButton · nsh/base Button",
+    states: ["default", "disabled", "loading"],
+    variants: [
+      { id: "square", labelKey: "catalog.variant.square", props: { shape: "square" } },
+      { id: "circle", labelKey: "catalog.variant.circle", props: { shape: "circle" } },
+    ],
   }),
+  catalogEntry({
+    id: "Link",
+    category: "action",
+    covers: ["Link"],
+    tags: ["text", "navigation", "inline"],
+    source: "src/sg/kit/base.tsx Link · nsh/base Link with the brand ink",
+    states: ["default"],
+    variants: [
+      { id: "default", labelKey: "preview.variant.default", props: { tone: "default" } },
+      { id: "brand", labelKey: "catalog.variant.brand", props: { tone: "brand" } },
+      { id: "muted", labelKey: "catalog.variant.muted", props: { tone: "muted" } },
+    ],
+  }),
+  catalogEntry({
+    id: "Toggle",
+    category: "action",
+    covers: ["Toggle", "ToggleGroup"],
+    tags: ["press", "selection", "view"],
+    source: "src/sg/kit/base.tsx Toggle + ToggleGroup",
+    states: ["default", "disabled"],
+    variants: [
+      { id: "toggle", labelKey: "catalog.variant.toggle", props: { kind: "toggle" } },
+      { id: "group", labelKey: "catalog.variant.group", props: { kind: "group" } },
+    ],
+  }),
+
+  // -------------------------------------------------------------------------
+  // Selection
   defineEntry({
     id: "Switch",
     nameKey: "preview.entry.Switch.name",
     category: "selection",
     tags: ["control", "toggle", "settings"],
     summaryKey: "preview.entry.Switch.summary",
-    source: "nsh/base Switch · track/thumb materials",
+    source: "src/sg/controls.tsx GlassSwitch · nsh/base Switch track/thumb",
     renderedByKey: "preview.entry.Switch.renderedBy",
+    covers: ["Switch", "GlassSwitch"],
     variants: SWITCH_VARIANTS,
     states: ["default", "hover", "focus", "disabled"],
     unsupported: {
@@ -225,8 +322,9 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     category: "selection",
     tags: ["control", "multi-select", "filter"],
     summaryKey: "preview.entry.Checkbox.summary",
-    source: "nsh/base Checkbox · indicator materials",
+    source: "src/sg/controls.tsx GlassCheckbox · nsh/base Checkbox indicator",
     renderedByKey: "preview.entry.Checkbox.renderedBy",
+    covers: ["Checkbox", "GlassCheckbox"],
     variants: CHECKBOX_VARIANTS,
     states: ["default", "hover", "focus", "disabled", "error"],
     unsupported: {
@@ -241,8 +339,9 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     category: "selection",
     tags: ["control", "single-select", "group"],
     summaryKey: "preview.entry.Radio.summary",
-    source: "nsh/base Radio + RadioGroup",
+    source: "src/sg/controls.tsx GlassRadio + GlassRadioGroup · nsh/base Radio",
     renderedByKey: "preview.entry.Radio.renderedBy",
+    covers: ["Radio", "RadioGroup", "GlassRadio", "GlassRadioGroup"],
     variants: RADIO_VARIANTS,
     states: ["default", "hover", "focus", "disabled"],
     unsupported: {
@@ -251,14 +350,38 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
       error: "preview.entry.Radio.unsupported.error",
     },
   }),
+  catalogEntry({
+    id: "Slider",
+    category: "selection",
+    covers: ["Slider", "GlassSlider"],
+    tags: ["control", "range", "value"],
+    source: "src/sg/controls.tsx GlassSlider · nsh/base Slider",
+    states: ["default", "disabled"],
+  }),
+
+  // -------------------------------------------------------------------------
+  // Forms
+  catalogEntry({
+    id: "GlassField",
+    category: "form",
+    covers: ["GlassField", "glassFieldStyle"],
+    tags: ["field", "text", "focus"],
+    source: "src/sg/controls.tsx GlassField + glassFieldStyle · nsh/base Input",
+    states: ["default", "focus", "disabled", "error"],
+    variants: [
+      { id: "text", labelKey: "preview.variant.text", props: { icon: "text-cursor-input" } },
+      { id: "search", labelKey: "preview.variant.search", props: { icon: "search" } },
+    ],
+  }),
   defineEntry({
     id: "Input",
     nameKey: "preview.entry.Input.name",
     category: "form",
     tags: ["field", "text", "form"],
     summaryKey: "preview.entry.Input.summary",
-    source: "nsh/base Input · field() material",
+    source: "src/sg/kit/base.tsx Input + Label + FormField",
     renderedByKey: "preview.entry.Input.renderedBy",
+    covers: ["Input", "Label", "FormField"],
     variants: INPUT_VARIANTS,
     states: ["default", "hover", "focus", "disabled", "empty", "error"],
     unsupported: {
@@ -272,9 +395,10 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     category: "form",
     tags: ["field", "multiline", "form"],
     summaryKey: "preview.entry.Textarea.summary",
-    source: "nsh/base Input (multiline) · field() material",
+    source: "src/sg/kit/base.tsx Textarea · nsh/base Input multiline",
     renderedByKey: "preview.entry.Textarea.renderedBy",
     runtimeNoteKey: "preview.entry.Textarea.runtimeNote",
+    covers: ["Textarea"],
     variants: TEXTAREA_VARIANTS,
     states: ["default", "hover", "focus", "disabled", "empty", "error"],
     unsupported: {
@@ -287,8 +411,9 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     category: "form",
     tags: ["field", "popup", "single-select"],
     summaryKey: "preview.entry.Select.summary",
-    source: "nsh/base Select · popover() popup",
+    source: "src/sg/kit/base.tsx Select · popover() popup",
     renderedByKey: "preview.entry.Select.renderedBy",
+    covers: ["Select"],
     variants: SELECT_VARIANTS,
     states: ["default", "hover", "focus", "disabled", "empty", "error"],
     unsupported: {
@@ -296,14 +421,245 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     },
     notesKey: "preview.entry.Select.notes",
   }),
+  catalogEntry({
+    id: "Combobox",
+    category: "form",
+    covers: ["Combobox"],
+    tags: ["field", "filter", "multi-select"],
+    source: "src/sg/kit/base.tsx Combobox · nsh/base Combobox",
+    states: ["default", "disabled", "empty"],
+    variants: [
+      { id: "single", labelKey: "catalog.variant.single", props: { multiple: false } },
+      { id: "multiple", labelKey: "catalog.variant.multiple", props: { multiple: true } },
+    ],
+  }),
+  catalogEntry({
+    id: "NumberInput",
+    category: "form",
+    covers: ["NumberInput", "GlassNumberInput"],
+    tags: ["field", "quantity", "stepper"],
+    source: "src/sg/controls.tsx GlassNumberInput · nsh/base NumberInput",
+    states: ["default", "disabled"],
+  }),
+  catalogEntry({
+    id: "OtpInput",
+    category: "form",
+    covers: ["OtpInput", "GlassOtpInput"],
+    tags: ["field", "code", "verification"],
+    source: "src/sg/controls.tsx GlassOtpInput · nsh/base OtpInput",
+    states: ["default", "disabled", "error"],
+    variants: [
+      { id: "empty", labelKey: "preview.variant.empty", props: { value: "" } },
+      { id: "filled", labelKey: "preview.variant.filled", props: { value: "123456" } },
+    ],
+  }),
+
+  // -------------------------------------------------------------------------
+  // Display
+  defineEntry({
+    id: "Badge",
+    nameKey: "preview.entry.Badge.name",
+    category: "display",
+    tags: ["label", "status", "tone"],
+    summaryKey: "preview.entry.Badge.summary",
+    source: "src/sg/kit/base.tsx Badge · materials.badge()",
+    renderedByKey: "preview.entry.Badge.renderedBy",
+    runtimeNoteKey: "preview.entry.Badge.runtimeNote",
+    covers: ["Badge"],
+    variants: BADGE_VARIANTS,
+    states: ["default"],
+    unsupported: {
+      hover: "preview.entry.Badge.unsupported.hover",
+      focus: "preview.entry.Badge.unsupported.focus",
+      disabled: "preview.entry.Badge.unsupported.disabled",
+      loading: "preview.entry.Badge.unsupported.loading",
+      empty: "preview.entry.Badge.unsupported.empty",
+      error: "preview.entry.Badge.unsupported.error",
+    },
+  }),
+  catalogEntry({
+    id: "Card",
+    category: "display",
+    covers: ["Card", "CardHeader", "CardTitle", "CardDescription", "CardContent", "CardFooter"],
+    tags: ["surface", "container", "settings"],
+    source: "src/sg/kit/base.tsx Card + CardHeader/Title/Description/Content/Footer",
+    states: ["default"],
+    variants: [
+      { id: "default", labelKey: "preview.variant.default", props: { selected: false } },
+      { id: "selected", labelKey: "preview.variant.selected", props: { selected: true } },
+    ],
+  }),
+  catalogEntry({
+    id: "Table",
+    category: "display",
+    covers: ["Table", "TableHeader", "TableBody", "TableFooter", "TableRow", "TableHead", "TableCell", "TableCaption"],
+    tags: ["data", "rows", "selection"],
+    source: "src/sg/kit/base.tsx Table + Header/Body/Footer/Row/Head/Cell/Caption",
+    states: ["default", "empty"],
+  }),
+  catalogEntry({
+    id: "Avatar",
+    category: "display",
+    covers: ["Avatar", "AvatarGroup"],
+    tags: ["identity", "people", "stack"],
+    source: "src/sg/kit/base.tsx Avatar + AvatarGroup",
+    states: ["default"],
+  }),
+  catalogEntry({
+    id: "Separator",
+    category: "display",
+    covers: ["Separator", "Kbd"],
+    tags: ["divider", "keyboard", "hint"],
+    source: "src/sg/kit/base.tsx Separator + Kbd",
+    states: ["default"],
+  }),
+  catalogEntry({
+    id: "Loading",
+    category: "display",
+    covers: ["Skeleton", "Spinner"],
+    tags: ["loading", "placeholder", "busy"],
+    source: "src/sg/kit/base.tsx Skeleton + Spinner",
+    states: ["default", "loading"],
+    variants: [
+      { id: "skeleton", labelKey: "catalog.variant.skeleton", props: { kind: "skeleton" } },
+      { id: "spinner", labelKey: "catalog.variant.spinner", props: { kind: "spinner" } },
+    ],
+  }),
+
+  // -------------------------------------------------------------------------
+  // Feedback
+  catalogEntry({
+    id: "Alert",
+    category: "feedback",
+    covers: ["Alert"],
+    tags: ["message", "status", "action"],
+    source: "src/sg/kit/base.tsx Alert",
+    states: ["default", "error"],
+    variants: [
+      { id: "info", labelKey: "preview.variant.info", props: { tone: "info" } },
+      { id: "success", labelKey: "preview.variant.success", props: { tone: "success" } },
+      { id: "warning", labelKey: "catalog.variant.warning", props: { tone: "warning" } },
+      { id: "destructive", labelKey: "preview.variant.destructive", props: { tone: "destructive" } },
+    ],
+  }),
+  catalogEntry({
+    id: "Empty",
+    category: "feedback",
+    covers: ["Empty"],
+    tags: ["empty", "first-run", "action"],
+    source: "src/sg/kit/base.tsx Empty",
+    states: ["default", "empty"],
+  }),
+  defineEntry({
+    id: "Progress",
+    nameKey: "preview.entry.Progress.name",
+    category: "feedback",
+    tags: ["feedback", "progress", "status"],
+    summaryKey: "preview.entry.Progress.summary",
+    source: "src/sg/kit/base.tsx Progress · well()/ink()",
+    renderedByKey: "preview.entry.Progress.renderedBy",
+    covers: ["Progress", "GlassProgress"],
+    variants: PROGRESS_VARIANTS,
+    states: ["default", "loading", "empty", "error"],
+    unsupported: {
+      hover: "preview.entry.Progress.unsupported.hover",
+      focus: "preview.entry.Progress.unsupported.focus",
+      disabled: "preview.entry.Progress.unsupported.disabled",
+    },
+    notesKey: "preview.entry.Progress.notes",
+  }),
+
+  // -------------------------------------------------------------------------
+  // Navigation
+  defineEntry({
+    id: "Tabs",
+    nameKey: "preview.entry.Tabs.name",
+    category: "navigation",
+    tags: ["navigation", "selection", "sections"],
+    summaryKey: "preview.entry.Tabs.summary",
+    source: "src/sg/kit/navigation.tsx Tabs + Tab + NavIcon",
+    renderedByKey: "preview.entry.Tabs.renderedBy",
+    covers: ["Tab", "Tabs", "NavIcon"],
+    variants: TABS_VARIANTS,
+    states: ["default", "hover", "focus", "disabled"],
+    unsupported: {
+      loading: "preview.entry.Tabs.unsupported.loading",
+      empty: "preview.entry.Tabs.unsupported.empty",
+      error: "preview.entry.Tabs.unsupported.error",
+    },
+  }),
+  catalogEntry({
+    id: "Segmented",
+    category: "navigation",
+    covers: ["Segmented"],
+    tags: ["filter", "views", "compact"],
+    source: "src/sg/kit/navigation.tsx Segmented",
+    states: ["default", "disabled"],
+  }),
+  catalogEntry({
+    id: "Accordion",
+    category: "navigation",
+    covers: ["Accordion"],
+    tags: ["disclosure", "sections", "settings"],
+    source: "src/sg/kit/navigation.tsx Accordion",
+    states: ["default", "disabled"],
+    variants: [
+      { id: "single", labelKey: "catalog.variant.single", props: { multiple: false } },
+      { id: "multiple", labelKey: "catalog.variant.multiple", props: { multiple: true } },
+    ],
+  }),
+  catalogEntry({
+    id: "Collapsible",
+    category: "navigation",
+    covers: ["Collapsible"],
+    tags: ["disclosure", "details", "compact"],
+    source: "src/sg/kit/navigation.tsx Collapsible",
+    states: ["default", "disabled"],
+  }),
+  catalogEntry({
+    id: "Breadcrumb",
+    category: "navigation",
+    covers: ["Breadcrumb"],
+    tags: ["path", "location", "history"],
+    source: "src/sg/kit/navigation.tsx Breadcrumb",
+    states: ["default"],
+  }),
+  catalogEntry({
+    id: "Pagination",
+    category: "navigation",
+    covers: ["Pagination", "pageSlots"],
+    tags: ["pager", "pages", "archive"],
+    source: "src/sg/kit/navigation.tsx Pagination + pageSlots",
+    states: ["default", "disabled"],
+  }),
+  catalogEntry({
+    id: "ScrollArea",
+    category: "navigation",
+    covers: ["ScrollArea"],
+    tags: ["scroll", "viewport", "list"],
+    source: "src/sg/kit/navigation.tsx ScrollArea",
+    states: ["default"],
+  }),
+  catalogEntry({
+    id: "Resizable",
+    category: "navigation",
+    covers: ["ResizablePanelGroup", "ResizablePanel"],
+    tags: ["split", "workspace", "drag"],
+    source: "src/sg/kit/navigation.tsx ResizablePanelGroup + ResizablePanel",
+    states: ["default", "disabled"],
+  }),
+
+  // -------------------------------------------------------------------------
+  // Overlays
   defineEntry({
     id: "Popover",
     nameKey: "preview.entry.Popover.name",
     category: "overlay",
     tags: ["overlay", "anchored", "popup"],
     summaryKey: "preview.entry.Popover.summary",
-    source: "nsh/base Popover · popover() popup",
+    source: "src/sg/kit/overlays.tsx Popover · popover() popup",
     renderedByKey: "preview.entry.Popover.renderedBy",
+    covers: ["Popover"],
     variants: POPOVER_VARIANTS,
     states: ["default", "hover", "focus", "disabled", "empty"],
     unsupported: {
@@ -318,8 +674,9 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     category: "overlay",
     tags: ["overlay", "modal", "confirm"],
     summaryKey: "preview.entry.Dialog.summary",
-    source: "nsh/base Dialog · popover() popup",
+    source: "src/sg/kit/overlays.tsx Dialog + ConfirmDialog/AlertDialog",
     renderedByKey: "preview.entry.Dialog.renderedBy",
+    covers: ["Dialog", "ConfirmDialog", "AlertDialog"],
     variants: DIALOG_VARIANTS,
     states: ["default", "hover", "focus", "disabled", "empty", "error"],
     unsupported: {
@@ -327,47 +684,63 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     },
     notesKey: "preview.entry.Dialog.notes",
   }),
-  defineEntry({
-    id: "Tabs",
-    nameKey: "preview.entry.Tabs.name",
-    category: "navigation",
-    tags: ["navigation", "selection", "sections"],
-    summaryKey: "preview.entry.Tabs.summary",
-    source: "nsh/base Tabs + Tab",
-    renderedByKey: "preview.entry.Tabs.renderedBy",
-    variants: TABS_VARIANTS,
-    states: ["default", "hover", "focus", "disabled"],
-    unsupported: {
-      loading: "preview.entry.Tabs.unsupported.loading",
-      empty: "preview.entry.Tabs.unsupported.empty",
-      error: "preview.entry.Tabs.unsupported.error",
-    },
+  catalogEntry({
+    id: "DropdownMenu",
+    category: "overlay",
+    covers: ["DropdownMenu", "MenuItem", "MenuSeparator"],
+    tags: ["menu", "actions", "anchored"],
+    source: "src/sg/kit/overlays.tsx DropdownMenu + MenuItem/MenuSeparator",
+    states: ["default"],
   }),
-  defineEntry({
-    id: "Progress",
-    nameKey: "preview.entry.Progress.name",
-    category: "feedback",
-    tags: ["feedback", "progress", "status"],
-    summaryKey: "preview.entry.Progress.summary",
-    source: "nsh/base Progress · well()/ink()",
-    renderedByKey: "preview.entry.Progress.renderedBy",
-    variants: PROGRESS_VARIANTS,
-    states: ["default", "loading", "empty", "error"],
-    unsupported: {
-      hover: "preview.entry.Progress.unsupported.hover",
-      focus: "preview.entry.Progress.unsupported.focus",
-      disabled: "preview.entry.Progress.unsupported.disabled",
-    },
-    notesKey: "preview.entry.Progress.notes",
+  catalogEntry({
+    id: "ContextMenu",
+    category: "overlay",
+    covers: ["ContextMenu"],
+    tags: ["menu", "context", "row"],
+    source: "src/sg/kit/overlays.tsx ContextMenu",
+    states: ["default"],
+  }),
+  catalogEntry({
+    id: "Sheet",
+    category: "overlay",
+    covers: ["Sheet"],
+    tags: ["panel", "edge", "filters"],
+    source: "src/sg/kit/overlays.tsx Sheet",
+    states: ["default"],
+    variants: [
+      { id: "right", labelKey: "preview.variant.right", props: { side: "right" } },
+      { id: "bottom", labelKey: "preview.variant.bottom", props: { side: "bottom" } },
+    ],
+  }),
+  catalogEntry({
+    id: "HoverCard",
+    category: "overlay",
+    covers: ["HoverCard", "Tooltip"],
+    tags: ["preview", "hint", "pointer"],
+    source: "src/sg/kit/overlays.tsx HoverCard + Tooltip",
+    states: ["default"],
+    variants: [
+      { id: "card", labelKey: "catalog.variant.card", props: { kind: "card" } },
+      { id: "tooltip", labelKey: "catalog.variant.tooltip", props: { kind: "tooltip" } },
+    ],
+  }),
+  catalogEntry({
+    id: "Command",
+    category: "overlay",
+    covers: ["Command"],
+    tags: ["palette", "search", "actions"],
+    source: "src/sg/kit/overlays.tsx Command",
+    states: ["default", "empty"],
   }),
   defineEntry({
     id: "Toast",
     nameKey: "preview.entry.Toast.name",
-    category: "feedback",
+    category: "overlay",
     tags: ["feedback", "overlay", "message"],
     summaryKey: "preview.entry.Toast.summary",
-    source: "nsh/base Toast + ToastStack · popover()",
+    source: "src/sg/kit/overlays.tsx Toast + ToastCard/ToastViewport/ToastStack",
     renderedByKey: "preview.entry.Toast.renderedBy",
+    covers: ["Toast", "ToastCard", "ToastViewport", "ToastStack"],
     variants: TOAST_VARIANTS,
     states: ["default", "loading", "error", "empty"],
     unsupported: {
@@ -376,9 +749,129 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
       disabled: "preview.entry.Toast.unsupported.disabled",
     },
   }),
+
+  // -------------------------------------------------------------------------
+  // Motion
+  catalogEntry({
+    id: "NumberFlow",
+    category: "motion",
+    covers: ["NumberFlow"],
+    tags: ["number", "roll", "value"],
+    source: "src/sg/kit/motion-extras.tsx NumberFlow",
+    states: ["default"],
+  }),
+  catalogEntry({
+    id: "BlurReveal",
+    category: "motion",
+    covers: ["BlurReveal"],
+    tags: ["reveal", "blur", "enter"],
+    source: "src/sg/kit/motion-extras.tsx BlurReveal",
+    states: ["default"],
+  }),
+  catalogEntry({
+    id: "FluidHighlight",
+    category: "motion",
+    covers: ["FluidHighlight"],
+    tags: ["shared-element", "highlight", "tabs"],
+    source: "src/sg/kit/motion-extras.tsx FluidHighlight",
+    states: ["default"],
+    variants: [
+      { id: "horizontal", labelKey: "catalog.variant.horizontal", props: { orientation: "horizontal" } },
+      { id: "vertical", labelKey: "catalog.variant.vertical", props: { orientation: "vertical" } },
+    ],
+  }),
+  catalogEntry({
+    id: "MorphSwitch",
+    category: "motion",
+    covers: ["MorphSwitch"],
+    tags: ["switch", "morph", "theme"],
+    source: "src/sg/kit/motion-extras.tsx MorphSwitch",
+    states: ["default"],
+    variants: SWITCH_VARIANTS,
+  }),
+
+  // -------------------------------------------------------------------------
+  // Primitives
+  catalogEntry({
+    id: "Primitives",
+    category: "primitive",
+    covers: ["Btn", "Chip", "Pane", "Panel", "PopoverPane", "Field", "Section", "Demo", "Divider", "Dot", "Row", "Swatch"],
+    tags: ["layout", "surface", "text"],
+    source: "src/sg/ui.tsx Pane, Panel, PopoverPane, Btn, Chip, Field, Section, Demo, Divider, Dot, Row, Swatch",
+    states: ["default"],
+  }),
+  catalogEntry({
+    id: "Icon",
+    category: "primitive",
+    covers: ["Icon"],
+    tags: ["lucide", "glyph", "canvas"],
+    source: "src/sg/Icon.tsx Icon · Lucide names",
+    states: ["default"],
+  }),
+  catalogEntry({
+    id: "ProgressiveBlur",
+    category: "primitive",
+    covers: ["ProgressiveBlur"],
+    tags: ["blur", "edge", "dock"],
+    source: "src/sg/progressive-blur.tsx ProgressiveBlur + buildRows",
+    states: ["default"],
+    variants: [
+      { id: "top", labelKey: "catalog.variant.top", props: { dir: "top" } },
+      { id: "bottom", labelKey: "preview.variant.bottom", props: { dir: "bottom" } },
+    ],
+  }),
+
+  // -------------------------------------------------------------------------
+  // Brand and shell
+  catalogEntry({
+    id: "GlassMark",
+    category: "shell",
+    covers: ["GlassMark"],
+    tags: ["brand", "mark", "icon"],
+    source: "src/sg/brand.tsx GlassMark · src/sg/assets/icon.svg",
+    states: ["default"],
+  }),
+  catalogEntry({
+    id: "LanguageSwitcher",
+    category: "shell",
+    covers: ["LanguageSwitcher"],
+    tags: ["locale", "language", "menu"],
+    source: "src/sg/language.tsx LanguageSwitcher",
+    states: ["default"],
+  }),
+  catalogEntry({
+    id: "AppShell",
+    category: "shell",
+    covers: ["AppShell"],
+    tags: ["window", "rail", "layout"],
+    source: "src/sg/layout.tsx AppShell",
+    states: ["default"],
+  }),
+  catalogEntry({
+    id: "NativeShell",
+    category: "shell",
+    covers: ["NativeShell"],
+    tags: ["window", "vibrancy", "layout"],
+    source: "src/sg/native-shell.tsx NativeShell",
+    states: ["default"],
+  }),
+  catalogEntry({
+    id: "PageStack",
+    category: "shell",
+    covers: ["PageStack"],
+    tags: ["transition", "blur", "navigation"],
+    source: "src/sg/page-transition.tsx PageStack",
+    states: ["default"],
+  }),
 ];
 
 /** The entries as a map, for direct id lookup in a renderer. */
 export const PREVIEW_ENTRY_BY_ID: Readonly<Record<string, PreviewEntry>> = Object.fromEntries(
   PREVIEW_ENTRIES.map((entry) => [entry.id, entry]),
 );
+
+/** Every public name the catalog claims. The coverage gate reads the same
+ * union from `covers` literals; this getter is for the panel and tests. */
+export function cataloguedNames(): string[] {
+  return [...new Set(PREVIEW_ENTRIES.flatMap((entry) => entry.covers))];
+}

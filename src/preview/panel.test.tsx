@@ -1,12 +1,21 @@
-// Live interaction tests for the panel inside the real app. They open the app,
-// navigate to the preview page through the rail, and press the rendered
-// controls; a static specimen would fail the readouts that follow each press.
+// Live interaction tests for the panel inside the real app. The app opens on
+// Components Preview (the home), so each test either uses the default Button
+// entry or filters the rail to the component it drives; a static specimen
+// would fail the readouts that follow each press.
 import { expect, open, test } from "nsh/test";
 
-test("panel: the rail reaches the preview page and the Button counts presses", async () => {
+const SEARCH = "label:Search components, tags or notes";
+
+/** Replace the rail's search with `term` (the clear control is only shown while
+ * a query is present, so the first query types directly). */
+async function filter(app: Awaited<ReturnType<typeof open>>, term: string, previous = false) {
+  if (previous) await app.press("Clear");
+  await app.type(SEARCH, term);
+}
+
+test("panel: the app opens on the preview and the Button counts presses", async () => {
   const app = await open("../../App.tsx", { width: 1280, height: 900 });
-  expect(app.texts()).toContain("Overview");
-  await app.press("Components Preview");
+  expect(app.texts()).toContain("Components Preview");
   expect(app.texts()).toContain("Presses: 0");
   await app.press("Install component");
   expect(app.texts()).toContain("Presses: 1");
@@ -16,11 +25,13 @@ test("panel: the rail reaches the preview page and the Button counts presses", a
 
 test("panel: switch and checkbox own their values", async () => {
   const app = await open("../../App.tsx", { width: 1280, height: 900 });
-  await app.press("Components Preview");
+  await filter(app, "Switch");
   await app.press("Switch");
   expect(app.texts()).toContain("Off · press to turn it on");
   await app.press("role:switch[Wi-Fi]");
   expect(app.texts()).toContain("On · press to turn it off");
+
+  await filter(app, "Checkbox", true);
   await app.press("Checkbox");
   await app.press("role:checkbox[Send release notes]");
   expect(app.texts()).toContain("Checked · a press clears it");
@@ -28,8 +39,6 @@ test("panel: switch and checkbox own their values", async () => {
 
 test("panel: unsupported states explain themselves instead of rendering", async () => {
   const app = await open("../../App.tsx", { width: 1280, height: 900 });
-  await app.press("Components Preview");
-  await app.press("Button");
   await app.press("role:combobox[State]");
   await app.press("error · unsupported");
   expect(app.texts()).toContain("This state has no preview");
@@ -37,22 +46,25 @@ test("panel: unsupported states explain themselves instead of rendering", async 
 
 test("panel: dialog, tabs, progress and toast respond", async () => {
   const app = await open("../../App.tsx", { width: 1280, height: 900 });
-  await app.press("Components Preview");
 
+  await filter(app, "Dialog");
   await app.press("Dialog");
   await app.press("Delete workspace…");
   expect(app.texts()).toContain("The workspace and its local history are removed. This cannot be undone.");
   await app.press("Cancel");
   expect(app.texts()).toContain("Closed · press the trigger");
 
+  await filter(app, "Tabs", true);
   await app.press("Tabs");
   await app.press("Activity");
   expect(app.texts()).toContain("Selected: Activity");
 
+  await filter(app, "Progress", true);
   await app.press("Progress");
   await app.press("Advance");
   expect(app.texts()).toContain("51%");
 
+  await filter(app, "Toast", true);
   await app.press("Toast");
   await app.press("Show a toast");
   expect(app.texts()).toContain("2 in the stack · up to 3");
@@ -60,7 +72,6 @@ test("panel: dialog, tabs, progress and toast respond", async () => {
 
 test("panel: the theme toggle re-reads tokens for live styles", async () => {
   const app = await open("../../App.tsx", { width: 1280, height: 900, colorScheme: "dark" });
-  await app.press("Components Preview");
   const darkButton = app.viewStyle("id:preview-button");
   expect(Boolean(darkButton)).toBe(true);
 
@@ -73,6 +84,7 @@ test("panel: the theme toggle re-reads tokens for live styles", async () => {
 
   // The Popover trigger's material is built by the app, not the runtime: it
   // must follow the same live change and come back when the theme returns.
+  await filter(app, "Popover");
   await app.press("Popover");
   await app.wait(150);
   const lightPopover = app.viewStyle("id:preview-popover-trigger");

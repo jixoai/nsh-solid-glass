@@ -1,0 +1,433 @@
+catalog:
+  category:
+    action: Actions
+    selection: Selection
+    form: Forms
+    display: Display
+    feedback: Feedback
+    navigation: Navigation
+    overlay: Overlays
+    motion: Motion
+    effects: Effects
+    ai: AI Elements
+    primitive: Primitives
+    shell: Shell & brand
+  variant:
+    square: Square
+    circle: Circle
+    brand: Brand
+    muted: Muted
+    toggle: Toggle
+    group: Group
+    single: Single
+    multiple: Multiple
+    skeleton: Skeleton
+    spinner: Spinner
+    warning: Warning
+    card: Hover card
+    tooltip: Tooltip
+    horizontal: Horizontal
+    vertical: Vertical
+    top: Top
+  entry:
+    IconButton:
+      name: Icon button
+      summary: An icon-only press target, square or a circle for a compact action.
+      renderedBy: IconButton on nsh/base Button with the kit's button surfaces.
+    Link:
+      name: Link
+      summary: Inline text navigation at default, muted and brand tones.
+      renderedBy: Link with an example.test href; the tone selects the ink.
+    Toggle:
+      name: Toggle
+      summary: A pressed/off action, alone or in a single-choice group.
+      renderedBy: Toggle and ToggleGroup driven by a live selection signal.
+    Slider:
+      name: Slider
+      summary: A continuous value with a glass track, ink range and a bright knob.
+      renderedBy: GlassSlider over nsh/base Slider parts and materials.
+    GlassField:
+      name: Glass field
+      summary: A framed text field whose outer edge lights on focus.
+      renderedBy: GlassField and glassFieldStyle over nsh/base Input.
+    Combobox:
+      name: Combobox
+      summary: A searchable choice, single or multiple, in a glass popover.
+      renderedBy: Combobox with real suggestions and a live values signal.
+    NumberInput:
+      name: Number input
+      summary: One framed field with decrement, value and increment inside it.
+      renderedBy: GlassNumberInput over nsh/base NumberInput parts.
+    OtpInput:
+      name: OTP input
+      summary: Six code cells in two groups with a focus edge and a caret.
+      renderedBy: GlassOtpInput over nsh/base OtpInput cells and groups.
+    Card:
+      name: Card
+      summary: A card surface with header, title, description, content and footer.
+      renderedBy: Card plus its five parts, with the selected pane as a variant.
+    Table:
+      name: Table
+      summary: A data table with header, body, row, cell and caption parts.
+      renderedBy: Table family with selectable rows and a live readout.
+    Avatar:
+      name: Avatar
+      summary: A person's initials in a glass tile, stacked with an overflow count.
+      renderedBy: Avatar and AvatarGroup with four sample people.
+    Separator:
+      name: Separator & Kbd
+      summary: A hairline divider with an optional label, and a keyboard hint.
+      renderedBy: Separator horizontal and vertical rules plus Kbd.
+    Loading:
+      name: Loading
+      summary: Skeleton placeholders and a spinner for work in progress.
+      renderedBy: Skeleton and Spinner in the same live row.
+    Alert:
+      name: Alert
+      summary: An inline message with a tone, icon and optional action.
+      renderedBy: Alert at info, success, warning and destructive tones.
+    Empty:
+      name: Empty
+      summary: A first-run block with an icon, intent and one action.
+      renderedBy: Empty with a live action button.
+    Segmented:
+      name: Segmented
+      summary: Three adjacent views in one well with a traveling glass pane.
+      renderedBy: Segmented with a live selected value.
+    Accordion:
+      name: Accordion
+      summary: Stacked sections that open one at a time or several at once.
+      renderedBy: Accordion with real triggers, disabled rows and live open state.
+    Collapsible:
+      name: Collapsible
+      summary: One disclosure whose content stays mounted between openings.
+      renderedBy: Collapsible with a controlled open signal.
+    Breadcrumb:
+      name: Breadcrumb
+      summary: A path of steps where the last is the current location.
+      renderedBy: Breadcrumb with pressable earlier steps.
+    Pagination:
+      name: Pagination
+      summary: A pager with first, last and an ellipsis around the current page.
+      renderedBy: Pagination plus pageSlots, driven by a live page signal.
+    ScrollArea:
+      name: Scroll area
+      summary: A scroll view with the kit's own rounded indicator.
+      renderedBy: ScrollArea over nsh/base Scroll and Scrollbar.
+    Resizable:
+      name: Resizable panels
+      summary: A split workspace with a glass drag handle and real panels.
+      renderedBy: ResizablePanelGroup with two ResizablePanel children.
+    DropdownMenu:
+      name: Dropdown menu
+      summary: An anchored action menu with shortcuts, separators and a destructive row.
+      renderedBy: DropdownMenu over nsh/base Menu parts, with live selection.
+    ContextMenu:
+      name: Context menu
+      summary: A menu attached to a row, opened by a press or a context gesture.
+      renderedBy: ContextMenu with a file row as its trigger.
+    Sheet:
+      name: Sheet
+      summary: A glass panel at an edge with a grabber, header and footer.
+      renderedBy: Sheet on the right or bottom edge with a live trigger.
+    HoverCard:
+      name: Hover card & tooltip
+      summary: A richer pointer preview and a one-line pinned hint.
+      renderedBy: HoverCard and Tooltip with real triggers and open state.
+    Command:
+      name: Command palette
+      summary: A searchable action list grouped by scope with shortcuts.
+      renderedBy: Command with real items, filtering and an empty state.
+    NumberFlow:
+      name: Number flow
+      summary: A number whose changed glyphs roll in clipped columns.
+      renderedBy: NumberFlow driven by a live incrementing value.
+    BlurReveal:
+      name: Blur reveal
+      summary: Content that resolves from blur, travel and a slight scale.
+      renderedBy: BlurReveal with a reveal button and a live visible signal.
+    FluidHighlight:
+      name: Fluid highlight
+      summary: A tab list whose one glass pane glides between items.
+      renderedBy: FluidHighlight with a shared-element pane and live selection.
+    MorphSwitch:
+      name: Morph switch
+      summary: A switch whose thumb stretches and morphs its icon under a press.
+      renderedBy: MorphSwitch with a live checked signal.
+    Primitives:
+      name: Primitives
+      summary: The layout and text primitives every page composes from.
+      renderedBy: Pane, Panel, PopoverPane, Btn, Chip, Field, Section, Demo, Divider, Dot, Row and Swatch together.
+    Icon:
+      name: Icon
+      summary: Lucide glyphs drawn on the runtime's Canvas at any tint.
+      renderedBy: Icon at several names and sizes over theme tints.
+    ProgressiveBlur:
+      name: Progressive blur
+      summary: A masked stack that softens an edge, with an opaque fallback.
+      renderedBy: ProgressiveBlur over buildRows, with a direction variant.
+    GlassMark:
+      name: Glass mark
+      summary: The Solid Glass tile, rendered from the product SVG asset.
+      renderedBy: GlassMark at large size over a pane.
+    LanguageSwitcher:
+      name: Language switcher
+      summary: Follow the system, English or Simplified Chinese.
+      renderedBy: The real LanguageSwitcher with its native popover.
+    AppShell:
+      name: App shell
+      summary: "The public glass layout: native title bar, rail, content and status dock."
+      renderedBy: A live AppShell embedded in a bounded frame with local nav.
+    NativeShell:
+      name: Native shell
+      summary: "The vibrancy layout: unified chrome, grouped sidebar and bottom nav."
+      renderedBy: A live NativeShell embedded in a bounded frame with local nav.
+    PageStack:
+      name: Page stack
+      summary: The shared-bounds route transition with BlurIn and BlurOut.
+      renderedBy: PageStack switching two real pages with a live active id.
+  panel:
+    covers: Covers
+  spec:
+    common:
+      live: Live specimen · real controls and real presses.
+      disabled: Disabled · the control refuses presses.
+      value: "Value: %{value}"
+      selected: "Selected: %{value}"
+      empty: Empty
+      press: "Pressed %{count} times"
+    iconButton:
+      refresh: Refresh
+      share: Share
+      note: Square by default; circle for a compact action. Each is a real press target.
+    link:
+      docs: Read the integration guide
+      note: Inline text at three tones; the destination is the caller's.
+    toggle:
+      bold: Bold
+      italic: Italic
+      view: View
+      list: List
+      grid: Grid
+      board: Board
+      note: One pressed action, then a single-choice group with the same materials.
+    slider:
+      label: Volume
+      note: "Value: %{value} of 100 · drag the knob or use the arrow keys."
+    glassField:
+      placeholder: Search components
+      error: A query is required
+      note: Focus lights the outer line; an error replaces it without hiding the text.
+    input:
+      name: Project name
+      hint: Shown in the sidebar
+      note: FormField, Label and Input compose the same field a production form uses.
+    combobox:
+      label: Tags
+      placeholder: Search tags
+      design: Design
+      engineering: Engineering
+      operations: Operations
+      note: "Values: %{value} · type to filter, press a suggestion to add it."
+    numberInput:
+      label: Quantity
+      note: "Value: %{value} · the stepper stays inside one frame."
+    otp:
+      label: Verification code
+      note: "Value: %{value} · six cells in two groups, a caret in the next cell."
+    card:
+      title: Production
+      description: eu-west-1 · two instances
+      body: Rolling deploy, 12% of traffic on the new build.
+      open: Open
+      live: Live
+      note: Header action, title, description, content and footer are live parts.
+    table:
+      name: Name
+      status: Status
+      owner: Owner
+      alpha: Alpha
+      beta: Beta
+      draft: Draft
+      live: Live
+      caption: Projects in this workspace
+      note: "Rows are real press targets · selected: %{value}"
+      none: none
+    avatar:
+      ada: Ada Lovelace
+      grace: Grace Hopper
+      alan: Alan Turing
+      katherine: Katherine Johnson
+      group: Eight reviewers
+      note: The ring separates a single identity from thinned coverage over a surface.
+    separator:
+      label: Advanced
+      note: A horizontal rule with a label, a vertical rule, and a keyboard hint.
+    loading:
+      note: Skeletons hold the layout; the spinner reports work without moving it.
+    alert:
+      title: Deployment failed
+      body: The build stopped at the signing step.
+      action: Retry
+      note: "Tone changes ink and icon; the action is a real button · retries: %{count}"
+    empty:
+      title: No projects
+      body: Create a project to get started.
+      action: New project
+      note: The action is live; the block keeps a page first-run at a readable size.
+    segmented:
+      day: Day
+      week: Week
+      month: Month
+      note: "Selected: %{value} · one well, one traveling pane."
+    accordion:
+      general: General
+      generalDetail: Everyday preferences
+      privacy: Privacy
+      privacyDetail: What is shared
+      legacy: Legacy
+      legacyDetail: Unavailable
+      generalBody: General preferences are live controls owned by the caller.
+      privacyBody: Privacy choices stay open while the section is open.
+      legacyBody: A disabled row still shows its content when opened by the app.
+      note: "Open: %{value}"
+    collapsible:
+      title: Details
+      detail: A short disclosure
+      body: The content stays mounted, so an input inside keeps its text.
+      note: "Details: %{value}"
+    breadcrumb:
+      home: Home
+      library: Library
+      current: Current
+      note: "Last press: %{value}"
+    pagination:
+      previous: Previous page
+      next: Next page
+      page: Page %{page}
+      note: "Page %{page} of %{pages} · the ellipsis folds the runs between."
+    scrollArea:
+      release: Release notes
+      changelog: Changelog
+      roadmap: Roadmap
+      note: Scroll the list; the kit's rounded indicator follows the native scroll.
+    resizable:
+      left: Left panel
+      right: Right panel
+      handle: Resize panels
+      note: Drag the glass handle; the panels are the runtime's own.
+    dropdownMenu:
+      trigger: Open project menu
+      rename: Rename
+      duplicate: Duplicate
+      delete: Delete
+      note: "Last action: %{value}"
+    contextMenu:
+      file: report.txt
+      copyPath: Copy path
+      star: Star
+      remove: Remove
+      note: "Last action: %{value}"
+    sheet:
+      title: Filters
+      description: Narrow the list without leaving the page.
+      body: The sheet keeps the popover material and the native edge slide.
+      close: Close sheet
+      apply: Apply
+      open: Open sheet
+      note: "Sheet: %{value}"
+      closed: closed
+      shown: open
+    hoverCard:
+      trigger: Preview kit
+      title: Hover card body
+      body: A preview, held while the pointer rests.
+      tooltipTrigger: Toggle tooltip
+      tooltip: Pinned hint
+      note: "Overlay: %{value}"
+      closed: closed
+      shown: open
+    command:
+      placeholder: Type a command
+      search: Search commands
+      install: Install kit
+      settings: Open settings
+      cache: Delete cache
+      empty: No matching command
+      note: "Last command: %{value}"
+      nothing: nothing yet
+    numberFlow:
+      label: Revenue
+      increment: Increment
+      note: The value is the caller's; only changed glyphs roll.
+    blurReveal:
+      content: Revealed from blur, travel and a slight scale.
+      reveal: Reveal
+      note: "Visible: %{value}"
+      yes: yes
+      no: no
+    fluidHighlight:
+      alpha: Alpha
+      beta: Beta
+      gamma: Gamma
+      note: "Selected: %{value} · one shared glass pane glides between the items."
+    morphSwitch:
+      label: Dark appearance
+      note: "Checked: %{value} · the thumb stretches under a press and morphs its icon."
+      on: "on"
+      off: "off"
+    primitives:
+      surface: Surface
+      pane: Pane
+      panel: Panel
+      popoverPane: Popover pane
+      chip: Chip
+      dot: Status dot
+      row: Row
+      swatch: Swatch
+      field: Primitive field
+      section: Section
+      sectionDetail: A heading and one line of intent
+      demo: Demo
+      demoDetail: A card the gallery composes from
+      note: Twelve primitives, all live and all on the same materials.
+    icon:
+      sparkles: Sparkles
+      blocks: Blocks
+      bell: Bell
+      search: Search
+      settings: Settings
+      download: Download
+      note: "Glyphs: %{count} · names come from the generated Lucide union."
+    progressiveBlur:
+      label: Progressive blur ramp
+      under: Content stays readable under the glass ramp.
+      note: The row list is built by buildRows; without a backdrop it becomes an opaque tint.
+    glassMark:
+      note: The real product icon, rendered from src/sg/assets/icon.svg through Image.
+    languageSwitcher:
+      note: Follow system, English or Simplified Chinese; the choice applies at once.
+    appShell:
+      start: Start
+      components: Components
+      overview: Overview
+      settings: Settings
+      title: App shell
+      detail: Native title bar, rail, content and status dock
+      body: This embedded shell is the public layout, not a drawing of it.
+      note: Resize the preview window; the rail collapses to icons, then a drawer.
+    nativeShell:
+      start: Start
+      components: Components
+      overview: Overview
+      settings: Settings
+      title: Native shell
+      detail: Unified vibrancy chrome with a grouped sidebar
+      body: The sidebar, toolbar and bottom nav are the public layout's own.
+      note: The layout reports its real width; the sidebar collapses and the phone bar appears.
+    pageStack:
+      first: First page
+      second: Second page
+      body: The new page resolves from blur and travel while the old one defocuses.
+      switch: Switch page
+      note: "Active page: %{value} · shared bounds plus BlurIn and BlurOut."

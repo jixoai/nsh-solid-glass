@@ -1,17 +1,18 @@
 import { expect, open, test } from "nsh/test";
 
 // Real assertions on the demo shell: the brand, the nav, the runtime chip and
-// the overview page all come from AppShell + the page registry. Removing a nav
-// item, the chip or the page render fails these tests.
+// the Components Preview home all come from AppShell + the page registry.
+// Removing a nav item, the chip or the page render fails these tests.
 
-test("renders the shell and the overview page", async () => {
+test("renders the shell with Components Preview as the home page", async () => {
   const app = await open("./App.tsx", { width: 1280, height: 900 });
   const texts = app.texts();
 
-  // The rail: brand and nav groups/items.
+  // The rail: brand and nav groups/items. Preview is the first Start item.
   expect(texts).toContain("Solid Glass");
   expect(texts).toContain("NSH · Theme demo");
   expect(texts).toContain("START");
+  expect(texts).toContain("Components Preview");
   expect(texts).toContain("Overview");
   expect(texts).toContain("COMPONENTS");
   expect(texts).toContain("Controls");
@@ -19,13 +20,13 @@ test("renders the shell and the overview page", async () => {
   expect(texts).toContain("SHOWCASE");
   expect(texts).toContain("Showcase · Store");
 
-  // The header: runtime pin and appearance toggle.
+  // The header: runtime pin and the preview's own detail line.
   expect(texts).toContain("NSH 0.10.0");
-  expect(texts).toContain("What ports, what changes, what to decide");
+  expect(texts).toContain("Live entries across variants, states and themes");
 
-  // The page body: the overview headline and the material demo.
-  expect(texts).toContain("Solid Glass on NSH");
-  expect(texts).toContain("The material, live");
+  // The page body: the live catalog, not the prose overview.
+  expect(texts).toContain("Presses: 0");
+  expect(texts).toContain("Install component");
 });
 
 test("navigates to another page from the rail", async () => {
@@ -93,14 +94,15 @@ test("the Platform page states every target and the verification boundary", asyn
 test("the active page is marked in the rail and names the header", async () => {
   const app = await open("./App.tsx", { width: 1280, height: 900 });
 
-  expect(app.accessibility("id:sg-shell-rail >> label:Overview")?.selected).toBe(true);
-  expect(app.accessibility("id:sg-shell-rail >> label:Controls")?.selected).toBe(false);
-  expect(app.accessibility("id:sg-shell-title")?.name).toBe("Overview");
+  // Preview is the home: selected on launch, and the header names it.
+  expect(app.accessibility("id:sg-shell-rail >> label:Components Preview")?.selected).toBe(true);
+  expect(app.accessibility("id:sg-shell-rail >> label:Overview")?.selected).toBe(false);
+  expect(app.accessibility("id:sg-shell-title")?.name).toBe("Components Preview");
 
   await app.press("id:sg-shell-rail >> label:Controls");
 
   expect(app.accessibility("id:sg-shell-rail >> label:Controls")?.selected).toBe(true);
-  expect(app.accessibility("id:sg-shell-rail >> label:Overview")?.selected).toBe(false);
+  expect(app.accessibility("id:sg-shell-rail >> label:Components Preview")?.selected).toBe(false);
   expect(app.accessibility("id:sg-shell-title")?.name).toBe("Controls");
   expect(app.texts()).toContain("Button, link, toggle, switch, checkbox, radio, slider, progress, number, OTP");
 });
@@ -133,6 +135,7 @@ test("the rail collapses to icons and the drawer opens when the window narrows",
 
 test("a new page starts at the top of the content scroll", async () => {
   const app = await open("./App.tsx", { width: 1280, height: 900 });
+  await app.press("id:sg-shell-rail >> label:Overview");
   const headline = () => app.layout("text:Solid Glass on NSH")?.y ?? -1;
   const atTop = headline();
 
@@ -195,12 +198,12 @@ test("a route change swaps the page at once and the old page defocuses over it",
   // the old page is still on screen for its short BlurOut.
   expect(app.accessibility("id:sg-shell-title")?.name).toBe("Controls");
   expect(app.texts()).toContain("nsh/base controls are headless: each specimen below is the same behaviour with Solid Glass applied to its parts.");
-  expect(app.texts()).toContain("Solid Glass on NSH");
+  expect(app.texts()).toContain("Presses: 0");
 
   await app.clock?.runFor(400);
 
   expect(app.texts()).toContain("nsh/base controls are headless: each specimen below is the same behaviour with Solid Glass applied to its parts.");
-  expect(app.texts()).not.toContain("Solid Glass on NSH");
+  expect(app.texts()).not.toContain("Presses: 0");
 });
 
 test("reduced motion places the new page without a BlurIn or a clone", async () => {
@@ -224,26 +227,27 @@ test("opens in the device language: Simplified Chinese", async () => {
   expect(texts).toContain("控件");
   expect(texts).toContain("平台矩阵");
   expect(texts).toContain("示例 · 应用中心");
-  expect(texts).toContain("迁移了什么、改写了什么、需要决定什么");
-  expect(app.accessibility("id:sg-shell-title")?.name).toBe("概览");
+  expect(texts).toContain("组件预览");
+  expect(texts).toContain("跨变体、状态与主题的实时条目");
+  expect(app.accessibility("id:sg-shell-title")?.name).toBe("组件预览");
 });
 
 test("the language switcher changes the shell and page metadata without a reload", async () => {
   const app = await open("./App.tsx", { width: 1280, height: 900 });
-  expect(app.accessibility("id:sg-shell-title")?.name).toBe("Overview");
+  expect(app.accessibility("id:sg-shell-title")?.name).toBe("Components Preview");
 
   await app.press("label:Language");
   expect(app.shows("id:sg-lang-zh-CN")).toBe(true);
   await app.press("id:sg-lang-zh-CN");
 
-  expect(app.accessibility("id:sg-shell-title")?.name).toBe("概览");
+  expect(app.accessibility("id:sg-shell-title")?.name).toBe("组件预览");
   expect(app.texts()).toContain("控件");
-  expect(app.texts()).toContain("迁移了什么、改写了什么、需要决定什么");
+  expect(app.texts()).toContain("跨变体、状态与主题的实时条目");
 
   await app.press("label:语言");
   await app.press("id:sg-lang-en");
-  expect(app.accessibility("id:sg-shell-title")?.name).toBe("Overview");
-  expect(app.texts()).toContain("Overview");
+  expect(app.accessibility("id:sg-shell-title")?.name).toBe("Components Preview");
+  expect(app.texts()).toContain("Components Preview");
 });
 
 test("every page renders in zh-CN without missing-key fallbacks", async () => {
@@ -258,6 +262,6 @@ test("every page renders in zh-CN without missing-key fallbacks", async () => {
     expect(app.accessibility("id:sg-shell-title")?.name).toBe(label);
     const joined = app.texts().join(" ");
     // nsh/i18n renders a missing key as `<locale>.<key>`; catch any fallback.
-    expect(/\b(?:en|zh-CN)\.(?:pages|controls|forms|overlays|navigation|collections|editors|layout|text|media|progressive-blur|platform|preview|coverage|showcase|kit|shell|brand|groups|language)\./.test(joined)).toBe(false);
+    expect(/\b(?:en|zh-CN)\.(?:pages|controls|forms|overlays|navigation|collections|editors|layout|text|media|progressive-blur|platform|preview|coverage|showcase|kit|shell|brand|groups|language|catalog)\./.test(joined)).toBe(false);
   }
 });

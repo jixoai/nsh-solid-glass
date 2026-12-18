@@ -1,0 +1,433 @@
+catalog:
+  category:
+    action: 操作
+    selection: 选择
+    form: 表单
+    display: 展示
+    feedback: 反馈
+    navigation: 导航
+    overlay: 浮层
+    motion: 动效
+    effects: 特效
+    ai: AI 元素
+    primitive: 基础
+    shell: 外壳与品牌
+  variant:
+    square: 方形
+    circle: 圆形
+    brand: 品牌
+    muted: 弱化
+    toggle: 切换
+    group: 组
+    single: 单选
+    multiple: 多选
+    skeleton: 骨架
+    spinner: 转圈
+    warning: 警告
+    card: 悬停卡
+    tooltip: 提示
+    horizontal: 横向
+    vertical: 纵向
+    top: 顶部
+  entry:
+    IconButton:
+      name: 图标按钮
+      summary: 只有图标的按压目标，方形或用于紧凑操作的圆形。
+      renderedBy: IconButton 基于 nsh/base Button，沿用组件库的按钮表面。
+    Link:
+      name: 链接
+      summary: 内联文本导航，提供默认、弱化与品牌三种色调。
+      renderedBy: Link 使用 example.test 地址；色调决定文字颜色。
+    Toggle:
+      name: 切换
+      summary: 一个按下/关闭的操作，也可组成单选组。
+      renderedBy: Toggle 与 ToggleGroup 由实时选择信号驱动。
+    Slider:
+      name: 滑块
+      summary: 连续值，带玻璃轨道、墨色范围和明亮的旋钮。
+      renderedBy: GlassSlider 基于 nsh/base Slider 的部件与材质。
+    GlassField:
+      name: 玻璃输入框
+      summary: 带边框的文本框，聚焦时外沿点亮。
+      renderedBy: GlassField 与 glassFieldStyle 基于 nsh/base Input。
+    Combobox:
+      name: 组合框
+      summary: 可搜索的选择，支持单选或多选，浮层为玻璃材质。
+      renderedBy: Combobox 提供真实建议与实时值信号。
+    NumberInput:
+      name: 数字输入
+      summary: 同一个框内包含减号、数值与加号。
+      renderedBy: GlassNumberInput 基于 nsh/base NumberInput 的部件。
+    OtpInput:
+      name: 验证码输入
+      summary: 六个格子分为两组，带聚焦边与光标。
+      renderedBy: GlassOtpInput 基于 nsh/base OtpInput 的格子与分组。
+    Card:
+      name: 卡片
+      summary: 卡片表面，包含头部、标题、描述、内容与页脚。
+      renderedBy: Card 及五个部件，并以选中玻璃面作为变体。
+    Table:
+      name: 表格
+      summary: 数据表格，包含表头、表体、行、单元格与说明。
+      renderedBy: Table 家族，支持可选行与实时读数。
+    Avatar:
+      name: 头像
+      summary: 玻璃方片中的姓名缩写，可叠加并显示溢出数量。
+      renderedBy: Avatar 与 AvatarGroup，使用四个示例人物。
+    Separator:
+      name: 分隔线与按键
+      summary: 可带标签的细线分隔，以及键盘提示。
+      renderedBy: Separator 的横线、竖线与 Kbd。
+    Loading:
+      name: 加载
+      summary: 骨架占位与转圈，表示正在进行的工作。
+      renderedBy: Skeleton 与 Spinner 在同一行实时展示。
+    Alert:
+      name: 提示
+      summary: 行内消息，带色调、图标与可选操作。
+      renderedBy: Alert 的信息、成功、警告与危险四种色调。
+    Empty:
+      name: 空状态
+      summary: 首次运行区块，带图标、意图与一个操作。
+      renderedBy: Empty，带实时操作按钮。
+    Segmented:
+      name: 分段控件
+      summary: 同一凹槽中的三个视图，玻璃面随之移动。
+      renderedBy: Segmented，带实时选中值。
+    Accordion:
+      name: 手风琴
+      summary: 堆叠分区，可单个或同时展开多个。
+      renderedBy: Accordion 带真实触发器、禁用行与实时展开状态。
+    Collapsible:
+      name: 折叠
+      summary: 单个展开区，内容在开合之间保持挂载。
+      renderedBy: Collapsible，展开状态受控。
+    Breadcrumb:
+      name: 面包屑
+      summary: 步骤路径，最后一项为当前位置。
+      renderedBy: Breadcrumb，前面的步骤可按压。
+    Pagination:
+      name: 分页
+      summary: 包含首尾页、当前页与省略号的分页器。
+      renderedBy: Pagination 与 pageSlots，由实时页码信号驱动。
+    ScrollArea:
+      name: 滚动区域
+      summary: 带组件库自有圆角指示条的滚动视图。
+      renderedBy: ScrollArea 基于 nsh/base Scroll 与 Scrollbar。
+    Resizable:
+      name: 可调面板
+      summary: 带玻璃拖拽手柄与真实面板的分栏工作区。
+      renderedBy: ResizablePanelGroup 与两个 ResizablePanel 子项。
+    DropdownMenu:
+      name: 下拉菜单
+      summary: 锚定操作菜单，含快捷键、分隔与危险行。
+      renderedBy: DropdownMenu 基于 nsh/base Menu 部件，带实时选择。
+    ContextMenu:
+      name: 上下文菜单
+      summary: 附着在行上的菜单，由按压或上下文手势打开。
+      renderedBy: ContextMenu，以文件行为触发器。
+    Sheet:
+      name: 侧边面板
+      summary: 位于边缘的玻璃面板，带拖拽条、头部与页脚。
+      renderedBy: Sheet 位于右侧或底部，带实时触发器。
+    HoverCard:
+      name: 悬停卡与提示
+      summary: 更丰富的指针预览，以及单行固定提示。
+      renderedBy: HoverCard 与 Tooltip，带真实触发器与展开状态。
+    Command:
+      name: 命令面板
+      summary: 可搜索的操作列表，按范围分组并显示快捷键。
+      renderedBy: Command，带真实条目、筛选与空状态。
+    NumberFlow:
+      name: 数字流动
+      summary: 变化的数字字符在裁剪列中滚动。
+      renderedBy: NumberFlow 由实时递增的值驱动。
+    BlurReveal:
+      name: 模糊显现
+      summary: 内容从模糊、位移与轻微缩放中显现。
+      renderedBy: BlurReveal，带显现按钮与实时可见信号。
+    FluidHighlight:
+      name: 流动高亮
+      summary: 标签列表中的同一块玻璃面在条目间滑动。
+      renderedBy: FluidHighlight，带共享元素玻璃面与实时选择。
+    MorphSwitch:
+      name: 形变开关
+      summary: 按压时拇指拉伸并变换图标的开关。
+      renderedBy: MorphSwitch，带实时选中信号。
+    Primitives:
+      name: 基础件
+      summary: 每个页面都在组合的布局与文本基础件。
+      renderedBy: Pane、Panel、PopoverPane、Btn、Chip、Field、Section、Demo、Divider、Dot、Row 与 Swatch 同场展示。
+    Icon:
+      name: 图标
+      summary: 运行时画布绘制的 Lucide 字形，可任意着色。
+      renderedBy: Icon 的多个名称与尺寸，使用主题色调。
+    ProgressiveBlur:
+      name: 渐进模糊
+      summary: 遮罩层叠柔化边缘，无背景模糊时使用不透明回退。
+      renderedBy: ProgressiveBlur 基于 buildRows，带方向变体。
+    GlassMark:
+      name: 玻璃标记
+      summary: Solid Glass 方片，由产品 SVG 资源渲染。
+      renderedBy: GlassMark 以较大尺寸置于玻璃面上。
+    LanguageSwitcher:
+      name: 语言切换
+      summary: 跟随系统、英文或简体中文。
+      renderedBy: 真实的 LanguageSwitcher 与原生浮层。
+    AppShell:
+      name: 玻璃外壳
+      summary: 公共玻璃布局：原生标题栏、侧栏、内容区与状态栏。
+      renderedBy: 在限定框架中嵌入真实的 AppShell，导航状态本地维护。
+    NativeShell:
+      name: 原生气质外壳
+      summary: 原生气质布局：统一窗饰、分组侧栏与底部导航。
+      renderedBy: 在限定框架中嵌入真实的 NativeShell，导航状态本地维护。
+    PageStack:
+      name: 页面栈
+      summary: 共享边界的路由过渡，包含 BlurIn 与 BlurOut。
+      renderedBy: PageStack 在两个真实页面间切换，活动 id 实时变化。
+  panel:
+    covers: 覆盖
+  spec:
+    common:
+      live: 实时样品 · 真实控件与真实按压。
+      disabled: 已禁用 · 控件拒绝按压。
+      value: "值：%{value}"
+      selected: "已选：%{value}"
+      empty: 空
+      press: "已按压 %{count} 次"
+    iconButton:
+      refresh: 刷新
+      share: 分享
+      note: 默认方形；紧凑操作使用圆形。每个都是真实按压目标。
+    link:
+      docs: 阅读集成指南
+      note: 三种色调的内联文本；目标地址由调用方提供。
+    toggle:
+      bold: 粗体
+      italic: 斜体
+      view: 视图
+      list: 列表
+      grid: 网格
+      board: 看板
+      note: 一个按下操作，然后是使用同一材质的单选组。
+    slider:
+      label: 音量
+      note: "值：%{value} / 100 · 拖动旋钮或使用方向键。"
+    glassField:
+      placeholder: 搜索组件
+      error: 请输入查询内容
+      note: 聚焦点亮外沿；错误只替换边线，不会隐藏文本。
+    input:
+      name: 项目名称
+      hint: 显示在侧栏
+      note: FormField、Label 与 Input 组成生产表单使用的同一个输入框。
+    combobox:
+      label: 标签
+      placeholder: 搜索标签
+      design: 设计
+      engineering: 工程
+      operations: 运营
+      note: "值：%{value} · 输入以筛选，按建议项以添加。"
+    numberInput:
+      label: 数量
+      note: "值：%{value} · 步进器保持在同一个框内。"
+    otp:
+      label: 验证码
+      note: "值：%{value} · 六个格子分为两组，光标停在下一格。"
+    card:
+      title: 生产环境
+      description: eu-west-1 · 两个实例
+      body: 滚动发布，12% 流量进入新构建。
+      open: 打开
+      live: 在线
+      note: 头部操作、标题、描述、内容与页脚都是实时部件。
+    table:
+      name: 名称
+      status: 状态
+      owner: 负责人
+      alpha: Alpha
+      beta: Beta
+      draft: 草稿
+      live: 在线
+      caption: 此工作区中的项目
+      note: "行是真实按压目标 · 已选：%{value}"
+      none: 无
+    avatar:
+      ada: Ada Lovelace
+      grace: Grace Hopper
+      alan: Alan Turing
+      katherine: Katherine Johnson
+      group: 八位评审
+      note: 圆环区分单个身份与叠放时减薄的覆盖。
+    separator:
+      label: 高级
+      note: 带标签的横线、竖线，以及键盘提示。
+    loading:
+      note: 骨架保持布局；转圈报告工作而不移动布局。
+    alert:
+      title: 部署失败
+      body: 构建在签名步骤停止。
+      action: 重试
+      note: "色调改变墨色与图标；操作是真实按钮 · 重试次数：%{count}"
+    empty:
+      title: 没有项目
+      body: 创建一个项目即可开始。
+      action: 新建项目
+      note: 操作是实时的；区块让首次运行的页面保持可读尺寸。
+    segmented:
+      day: 日
+      week: 周
+      month: 月
+      note: "已选：%{value} · 一个凹槽，一块移动的玻璃面。"
+    accordion:
+      general: 通用
+      generalDetail: 日常偏好
+      privacy: 隐私
+      privacyDetail: 共享了什么
+      legacy: 旧版
+      legacyDetail: 不可用
+      generalBody: 通用偏好是由调用方拥有的实时控件。
+      privacyBody: 分区展开时，隐私选择保持可见。
+      legacyBody: 禁用行在应用展开时仍显示其内容。
+      note: "展开：%{value}"
+    collapsible:
+      title: 详情
+      detail: 一个简短的展开区
+      body: 内容保持挂载，因此其中的输入框会保留文本。
+      note: "详情：%{value}"
+    breadcrumb:
+      home: 首页
+      library: 资料库
+      current: 当前
+      note: "上次按压：%{value}"
+    pagination:
+      previous: 上一页
+      next: 下一页
+      page: 第 %{page} 页
+      note: "第 %{page} 页，共 %{pages} 页 · 省略号折叠中间的页。"
+    scrollArea:
+      release: 发行说明
+      changelog: 变更日志
+      roadmap: 路线图
+      note: 滚动列表；组件库的圆角指示条跟随原生滚动。
+    resizable:
+      left: 左面板
+      right: 右面板
+      handle: 调整面板
+      note: 拖动玻璃手柄；面板由运行时自身管理。
+    dropdownMenu:
+      trigger: 打开项目菜单
+      rename: 重命名
+      duplicate: 复制
+      delete: 删除
+      note: "上次操作：%{value}"
+    contextMenu:
+      file: report.txt
+      copyPath: 复制路径
+      star: 星标
+      remove: 移除
+      note: "上次操作：%{value}"
+    sheet:
+      title: 筛选
+      description: 不离开页面即可缩小列表。
+      body: 面板沿用浮层材质与原生边缘滑动。
+      close: 关闭面板
+      apply: 应用
+      open: 打开面板
+      note: "面板：%{value}"
+      closed: 关闭
+      shown: 打开
+    hoverCard:
+      trigger: 预览组件库
+      title: 悬停卡内容
+      body: 指针停留时保持的预览。
+      tooltipTrigger: 切换提示
+      tooltip: 固定提示
+      note: "浮层：%{value}"
+      closed: 关闭
+      shown: 打开
+    command:
+      placeholder: 输入命令
+      search: 搜索命令
+      install: 安装组件库
+      settings: 打开设置
+      cache: 删除缓存
+      empty: 没有匹配的命令
+      note: "最后命令：%{value}"
+      nothing: 暂无
+    numberFlow:
+      label: 收入
+      increment: 增加
+      note: 值由调用方拥有；只有变化的字符会滚动。
+    blurReveal:
+      content: 从模糊、位移与轻微缩放中显现。
+      reveal: 显现
+      note: "可见：%{value}"
+      yes: 是
+      no: 否
+    fluidHighlight:
+      alpha: Alpha
+      beta: Beta
+      gamma: Gamma
+      note: "已选：%{value} · 同一块共享玻璃面在条目间滑动。"
+    morphSwitch:
+      label: 深色外观
+      note: "已选：%{value} · 按压时拇指拉伸并变换图标。"
+      on: "开"
+      off: "关"
+    primitives:
+      surface: 表面
+      pane: 面板
+      panel: 薄面板
+      popoverPane: 浮层面板
+      chip: 标签
+      dot: 状态点
+      row: 行
+      swatch: 色块
+      field: 基础输入框
+      section: 区块
+      sectionDetail: 一个标题与一行意图
+      demo: 演示卡
+      demoDetail: 画廊由此组合的卡片
+      note: 十二个基础件，全部实时，全部使用同一套材质。
+    icon:
+      sparkles: 闪烁
+      blocks: 区块
+      bell: 铃铛
+      search: 搜索
+      settings: 设置
+      download: 下载
+      note: "字形：%{count} · 名称来自生成的 Lucide 联合类型。"
+    progressiveBlur:
+      label: 渐进模糊渐变
+      under: 内容在玻璃渐变下保持可读。
+      note: 行列表由 buildRows 构建；没有背景模糊时变为不透明色调。
+    glassMark:
+      note: 真实产品图标，经由 Image 从 src/sg/assets/icon.svg 渲染。
+    languageSwitcher:
+      note: 跟随系统、英文或简体中文；选择立即生效。
+    appShell:
+      start: 开始
+      components: 组件
+      overview: 概览
+      settings: 设置
+      title: 玻璃外壳
+      detail: 原生标题栏、侧栏、内容区与状态栏
+      body: 这个嵌入外壳就是公共布局本身，不是它的绘制。
+      note: 调整预览窗口；侧栏会先收起为图标，再变为抽屉。
+    nativeShell:
+      start: 开始
+      components: 组件
+      overview: 概览
+      settings: 设置
+      title: 原生气质外壳
+      detail: 统一窗饰与分组侧栏
+      body: 侧栏、工具栏与底部导航都是公共布局自身的部件。
+      note: 布局读取真实宽度；侧栏会收起，手机底栏会出现。
+    pageStack:
+      first: 第一页
+      second: 第二页
+      body: 新页面从模糊与位移中显现，旧页面同时失焦。
+      switch: 切换页面
+      note: "活动页面：%{value} · 共享边界加上 BlurIn 与 BlurOut。"

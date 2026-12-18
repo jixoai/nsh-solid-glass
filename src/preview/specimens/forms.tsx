@@ -1,0 +1,209 @@
+// Form specimens: the kit's fields, selectors and normalized inputs.
+
+import { type JSX, signal, Text, token, View } from "nsh";
+import { t } from "nsh/i18n";
+import { Combobox, Input, Select, Textarea } from "../../sg/kit/base";
+import { GlassField, GlassNumberInput, GlassOtpInput } from "../../sg/controls";
+import { ErrorLine, LiveNote, type PreviewRenderer, type PreviewRendererProps } from "./shared";
+
+function GlassFieldSpecimen(props: PreviewRendererProps): JSX.Element {
+  const value = signal(props.variantId === "search" ? "" : "solid-glass");
+  const disabled = props.state === "disabled";
+  const error = props.state === "error";
+  return (
+    <View style={{ gap: 10 }}>
+      <GlassField
+        value={value()}
+        onChange={(next) => value.set(next)}
+        placeholder={t("catalog.spec.glassField.placeholder")}
+        icon={props.variantId === "search" ? "search" : "text-cursor-input"}
+        disabled={disabled}
+        error={error ? t("catalog.spec.glassField.error") : undefined}
+        accessibilityLabel={t("catalog.spec.glassField.placeholder")}
+      />
+      {error ? <ErrorLine text={t("catalog.spec.glassField.error")} /> : null}
+      <LiveNote text={disabled ? t("catalog.spec.common.disabled") : t("catalog.spec.common.value", { value: value() || t("catalog.spec.common.empty") })} />
+      <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("catalog.spec.glassField.note")}</Text>
+    </View>
+  );
+}
+
+function InputSpecimen(props: PreviewRendererProps): JSX.Element {
+  const initial = props.state === "empty" ? "" : props.variantId === "password" ? "correct-horse-battery" : "solid-glass";
+  const value = signal(initial);
+  const disabled = props.state === "disabled";
+  const error = props.state === "error";
+  const icon = props.variantId === "search" ? "search" : props.variantId === "password" ? "lock" : "text-cursor-input";
+  return (
+    <View style={{ gap: 10 }}>
+      <FormFieldRow label={t("catalog.spec.input.name")} hint={t("catalog.spec.input.hint")} error={error ? t("catalog.spec.input.hint") : undefined} disabled={disabled}>
+        <Input
+          value={value()}
+          onChange={(next) => value.set(next)}
+          placeholder={t("catalog.spec.input.name")}
+          icon={icon}
+          masked={props.variantId === "password"}
+          disabled={disabled}
+          error={error ? t("catalog.spec.input.hint") : undefined}
+          accessibilityLabel={t("catalog.spec.input.name")}
+        />
+      </FormFieldRow>
+      <LiveNote text={disabled ? t("catalog.spec.common.disabled") : t("catalog.spec.common.value", { value: value() || t("catalog.spec.common.empty") })} />
+      <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("catalog.spec.input.note")}</Text>
+    </View>
+  );
+}
+
+/** A label, a field and its hint/error, without importing FormField's wrapper
+ * (the same composition the kit exposes; used so the label/error line is local). */
+function FormFieldRow(props: { label: string; hint?: string; error?: string; disabled?: boolean; children?: JSX.Element }) {
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={{ fontSize: 12.5, fontWeight: "500", color: props.error ? token("destructive") : props.disabled ? token("muted-foreground") : token("foreground") }}>{props.label}</Text>
+      {props.children}
+      <If when={Boolean(props.error)}>
+        <ErrorLine text={props.error ?? ""} />
+      </If>
+      <If when={!props.error && Boolean(props.hint)}>
+        <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{props.hint ?? ""}</Text>
+      </If>
+    </View>
+  );
+}
+
+function TextareaSpecimen(props: PreviewRendererProps): JSX.Element {
+  const initial = props.state === "empty" ? "" : props.variantId === "filled" ? t("preview.spec.textarea.filled") : "";
+  const value = signal(initial);
+  const disabled = props.state === "disabled";
+  const error = props.state === "error";
+  return (
+    <View style={{ gap: 10 }}>
+      <Textarea
+        value={value()}
+        onChange={(next) => value.set(next)}
+        placeholder={t("preview.spec.textarea.placeholder")}
+        rows={3}
+        disabled={disabled}
+        error={error ? t("preview.spec.textarea.error") : undefined}
+        accessibilityLabel={t("preview.spec.textarea.placeholder")}
+      />
+      {error ? <ErrorLine text={t("preview.spec.textarea.error")} /> : null}
+      <LiveNote text={disabled ? t("preview.spec.textarea.noteDisabled") : error ? t("preview.spec.textarea.noteError") : t("preview.spec.textarea.noteCount", { count: String(value().length) })} />
+    </View>
+  );
+}
+
+type SelectOption = { readonly value: string; readonly titleKey: "preview.spec.select.stable" | "preview.spec.select.beta" | "preview.spec.select.nightly" | "preview.spec.select.pinned"; readonly detailKey: "preview.spec.select.stableDetail" | "preview.spec.select.betaDetail" | "preview.spec.select.nightlyDetail" | "preview.spec.select.pinnedDetail"; readonly icon: "circle-check" | "activity" | "moon" | "lock" };
+
+const selectOptions: readonly SelectOption[] = [
+  { value: "stable", titleKey: "preview.spec.select.stable", detailKey: "preview.spec.select.stableDetail", icon: "circle-check" },
+  { value: "beta", titleKey: "preview.spec.select.beta", detailKey: "preview.spec.select.betaDetail", icon: "activity" },
+  { value: "nightly", titleKey: "preview.spec.select.nightly", detailKey: "preview.spec.select.nightlyDetail", icon: "moon" },
+  { value: "pinned", titleKey: "preview.spec.select.pinned", detailKey: "preview.spec.select.pinnedDetail", icon: "lock" },
+];
+
+function SelectSpecimen(props: PreviewRendererProps): JSX.Element {
+  const value = signal<string | null>(props.state === "empty" ? null : "stable");
+  const open = signal(props.variantId === "open");
+  const disabled = props.state === "disabled";
+  const error = props.state === "error";
+  const current = () => selectOptions.find((item) => item.value === value());
+  return (
+    <View style={{ gap: 10, alignItems: "flex-start" }}>
+      <Select
+        items={selectOptions.map((item) => ({ value: item.value, title: t(item.titleKey), detail: t(item.detailKey), icon: item.icon }))}
+        value={value()}
+        onChange={(next) => value.set(next)}
+        open={open()}
+        onOpenChange={(next) => open.set(next)}
+        placeholder={t("preview.spec.select.choose")}
+        disabled={disabled}
+        error={error ? t("preview.spec.select.error") : undefined}
+        accessibilityLabel={t("preview.spec.select.label")}
+        width={280}
+      />
+      {error ? <ErrorLine text={t("preview.spec.select.error")} /> : null}
+      <LiveNote
+        text={disabled ? t("preview.spec.select.noteDisabled") : error ? t("preview.spec.select.noteError") : value() ? t("preview.spec.select.noteValue", { value: current() ? t(current()!.titleKey) : value()! }) : t("preview.spec.select.noteEmpty")}
+      />
+    </View>
+  );
+}
+
+type TagOption = { readonly value: string; readonly titleKey: "catalog.spec.combobox.design" | "catalog.spec.combobox.engineering" | "catalog.spec.combobox.operations" };
+
+const tagOptions: readonly TagOption[] = [
+  { value: "design", titleKey: "catalog.spec.combobox.design" },
+  { value: "engineering", titleKey: "catalog.spec.combobox.engineering" },
+  { value: "operations", titleKey: "catalog.spec.combobox.operations" },
+];
+
+function ComboboxSpecimen(props: PreviewRendererProps): JSX.Element {
+  const multiple = props.variantId !== "single";
+  const value = signal<string[]>(props.state === "empty" ? [] : multiple ? ["design", "engineering"] : ["design"]);
+  const disabled = props.state === "disabled";
+  return (
+    <View style={{ gap: 10 }}>
+      <Combobox
+        items={tagOptions.map((item) => ({ value: item.value, title: t(item.titleKey) }))}
+        value={value()}
+        onChange={(next) => value.set(next)}
+        multiple={multiple}
+        cleanable
+        placeholder={t("catalog.spec.combobox.placeholder")}
+        disabled={disabled}
+        accessibilityLabel={t("catalog.spec.combobox.label")}
+        emptyLabel={t("catalog.spec.common.empty")}
+        width={300}
+      />
+      <LiveNote text={disabled ? t("catalog.spec.common.disabled") : t("catalog.spec.combobox.note", { value: value().length === 0 ? t("catalog.spec.common.empty") : value().join(", ") })} />
+    </View>
+  );
+}
+
+function NumberInputSpecimen(props: PreviewRendererProps): JSX.Element {
+  const value = signal<number | null>(3);
+  const disabled = props.state === "disabled";
+  return (
+    <View style={{ gap: 10, alignItems: "flex-start" }}>
+      <GlassNumberInput
+        value={value()}
+        onChange={(next) => value.set(next)}
+        label={t("catalog.spec.numberInput.label")}
+        decrementLabel={t("catalog.spec.numberInput.label")}
+        incrementLabel={t("catalog.spec.numberInput.label")}
+        min={0}
+        max={20}
+        disabled={disabled}
+      />
+      <LiveNote text={disabled ? t("catalog.spec.common.disabled") : t("catalog.spec.numberInput.note", { value: String(value() ?? t("catalog.spec.common.empty")) })} />
+    </View>
+  );
+}
+
+function OtpInputSpecimen(props: PreviewRendererProps): JSX.Element {
+  const value = signal(props.variantId === "filled" ? "123456" : "");
+  const disabled = props.state === "disabled";
+  return (
+    <View style={{ gap: 12, alignItems: "center" }}>
+      <GlassOtpInput
+        testID="preview-otp"
+        value={value()}
+        onChange={(next) => value.set(next)}
+        label={t("catalog.spec.otp.label")}
+        disabled={disabled}
+      />
+      <LiveNote text={disabled ? t("catalog.spec.common.disabled") : t("catalog.spec.otp.note", { value: value() || t("catalog.spec.common.empty") })} />
+    </View>
+  );
+}
+
+export const formRenderers: Readonly<Record<string, PreviewRenderer>> = {
+  GlassField: GlassFieldSpecimen,
+  Input: InputSpecimen,
+  Textarea: TextareaSpecimen,
+  Select: SelectSpecimen,
+  Combobox: ComboboxSpecimen,
+  NumberInput: NumberInputSpecimen,
+  OtpInput: OtpInputSpecimen,
+};

@@ -38,6 +38,7 @@ export const pageDetail = (page: PageDef) => t(page.detailKey);
 export const pageGroup = (page: PageDef) => t(page.groupKey);
 
 export const pages: PageDef[] = [
+  { id: "preview", titleKey: "pages.preview.title", detailKey: "pages.preview.detail", groupKey: "groups.start", icon: "blocks", render: ComponentsPreviewPage },
   { id: "overview", titleKey: "pages.overview.title", detailKey: "pages.overview.detail", groupKey: "groups.start", icon: "sparkles", render: Overview },
   { id: "controls", titleKey: "pages.controls.title", detailKey: "pages.controls.detail", groupKey: "groups.components", icon: "sliders-horizontal", render: ControlsPage },
   { id: "kit", titleKey: "pages.kit.title", detailKey: "pages.kit.detail", groupKey: "groups.components", icon: "blocks", render: KitPage },
@@ -51,7 +52,6 @@ export const pages: PageDef[] = [
   { id: "media", titleKey: "pages.media.title", detailKey: "pages.media.detail", groupKey: "groups.primitives", icon: "image", render: MediaPage },
   { id: "progressive-blur", titleKey: "pages.progressive-blur.title", detailKey: "pages.progressive-blur.detail", groupKey: "groups.primitives", icon: "wind", render: ProgressiveBlurPage },
   { id: "platform", titleKey: "pages.platform.title", detailKey: "pages.platform.detail", groupKey: "groups.reference", icon: "globe", render: PlatformPage },
-  { id: "preview", titleKey: "pages.preview.title", detailKey: "pages.preview.detail", groupKey: "groups.reference", icon: "blocks", render: ComponentsPreviewPage },
   { id: "coverage", titleKey: "pages.coverage.title", detailKey: "pages.coverage.detail", groupKey: "groups.reference", icon: "list-todo", render: CoveragePage },
   { id: "showcase-store", titleKey: "pages.showcase-store.title", detailKey: "pages.showcase-store.detail", groupKey: "groups.showcase", icon: "blocks", render: StorePage },
   { id: "showcase-detail", titleKey: "pages.showcase-detail.title", detailKey: "pages.showcase-detail.detail", groupKey: "groups.showcase", icon: "inbox", render: DetailPage },
@@ -91,19 +91,23 @@ function requestedPage(): string {
   } catch {
     // no browser location in this realm
   }
-  return "overview";
+  return "preview";
 }
 
+/** The home route: Components Preview. `?page=overview` and every other page
+ * stay deep-linkable; a launch with no route opens the catalog. */
+const HOME_PAGE = "preview";
 const initial = requestedPage();
-const route = signal(pages.some((p) => p.id === initial) ? initial : "overview");
+const bootRoute = pages.some((p) => p.id === initial) ? initial : HOME_PAGE;
+const route = signal(bootRoute);
 
 // The web host can install the address a moment after the module first runs.
 // Re-read once, and only while the app still shows its initial page, so a deep
-// link such as `?page=preview` is not lost to that ordering.
+// link such as `?page=overview` is not lost to that ordering.
 try {
   setTimeout(() => {
     const requested = requestedPage();
-    if (route() === "overview" && requested !== "overview" && pages.some((p) => p.id === requested)) route.set(requested);
+    if (route() === bootRoute && requested !== bootRoute && pages.some((p) => p.id === requested)) route.set(requested);
   }, 0);
 } catch {
   // no timers in this realm; the module-time read stands

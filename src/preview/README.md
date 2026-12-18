@@ -1,20 +1,40 @@
 # ComponentsPreview
 
-An independent inspector for the nsh/base components this demo uses. It is not a
-port of an internal reference kit's preview: the structure (manifest →
-renderer registry → panel) is borrowed, while every token, material and
-component comes from this repository.
+The live catalog and the demo's home page. It is not a port of an internal
+reference kit's preview: the structure (manifest → renderer registry → panel)
+is borrowed, while every token, material and component comes from this
+repository.
+
+## What it covers
+
+Every public component in `src/sg`: the kit (`base`, `navigation`, `overlays`,
+`motion-extras`), the normalized controls (`Glass*` and their plain aliases),
+the UI primitives, `Icon`, the progressive ramp, the brand mark, the language
+switcher, both public layouts (`AppShell`, `NativeShell`) and `PageStack`.
+Entries are grouped as actions, selection, forms, display, feedback,
+navigation, overlays, motion, effects, AI elements, primitives, and shell &
+brand. Two empty groups (`effects`, `ai`) are ready for the next kit modules.
+
+Each entry renders one real specimen, not a screenshot. Family entries list
+their parts in `covers` (Card covers CardHeader…Footers; Table covers
+TableHeader…TableCaption), and the panel shows every covered export name. A
+variant picker, a seven-state support matrix, a light/dark switch, search,
+`?entry`/`?variant`/`?state`/`?theme` deep links and the panel's own measured
+narrow layout make a reviewed scenario reproducible.
 
 ## Files
 
 | File | Role |
 | --- | --- |
-| `manifest.ts` | Typed inventory: id, name, category, tags, variants, declared states, per-state support, source and rendering notes. Data only. |
+| `manifest.ts` | Typed inventory: id, name, category, tags, `covers`, variants, declared states, per-state support, source and rendering notes. Data only. |
 | `helpers.ts` | Pure search, grouping, selection resolution and safe fallbacks. No nsh imports. |
-| `registry.tsx` | One live renderer per entry. Real `nsh/base` controls dressed with `src/sg/materials.ts`; Badge and Textarea use the runtime-equivalent composition the manifest documents. |
-| `ComponentsPreviewPanel.tsx` | The embeddable panel: searchable entry rail, variant/state pickers, light/dark toggle, live bay, metadata readout. Responsive by its own measured width. |
+| `registry.tsx` | Assembles one live renderer per entry from `specimens/*`. |
+| `specimens/` | The renderers: actions, selection, forms, display, feedback, navigation, overlays, motion, primitives/shell. Every colour is a `token()`, every surface a material, every radius `corners()`. |
+| `ComponentsPreviewPanel.tsx` | The embeddable panel: searchable grouped rail, variant/state pickers, light/dark toggle, live bay, coverage/source readout. Responsive by its own measured width. |
 | `App.tsx` | Standalone mount. It is also why `nsh test src/preview` treats the directory as an app root (the CLI requires an `App.tsx` there). |
-| `*.test.ts` | Manifest contract and helper tests under `nsh test`. |
+| `*.test.ts(x)` | Manifest contract, helper logic, live panel interactions and a headless mount of every entry. |
+| `../../PreviewGallery.fixture.tsx` | Root-level test entry that mounts every entry; it lives at the root so the brand SVG under `src/sg/assets` is inside the app directory. |
+| `../../scripts/check-kit-coverage.mjs` | The gate: kit exports ↔ `covers` ↔ `INTEGRATION.md` ↔ tests, with `--self-test`. |
 
 ## Dependency direction
 
@@ -26,7 +46,7 @@ src/sg/materials.ts ──► src/sg/ui.tsx ──► src/sg/Icon.tsx
         │                                  │
         └──────────────┬───────────────────┘
                        ▼
-                 src/preview/**            (manifest, helpers, registry, panel)
+                 src/preview/**            (manifest, helpers, specimens, panel)
                        │
                        ▼
         src/pages/ComponentsPreview.tsx    (thin page wrapper)
@@ -41,7 +61,7 @@ src/sg/materials.ts ──► src/sg/ui.tsx ──► src/sg/Icon.tsx
 - The only production edge is the page registry: `src/pages/registry.ts` imports
   `src/pages/ComponentsPreview.tsx`, which imports the panel. The panel itself
   does not import the registry, the shell, any page or any external kit file.
-- No external kit paths, tokens, manifest or generator are imported.
+- No external kit paths, tokens, manifest or generator is imported.
 
 Boundary check (run from the repository root). The first command must print
 nothing; the second must list only `nsh`, `nsh/base`, `nsh/test`, `src/sg` and
@@ -54,16 +74,30 @@ grep -rn "^import .* from" src/preview --include='*.ts' --include='*.tsx' --excl
 
 ## Routes and scenarios
 
-- Navigation: Reference → Components Preview.
-- Web entry: `?page=preview` (and `#preview`) through the initial-route logic in
-  `src/pages/registry.ts`.
+- Home: Components Preview is the default route (first Start item). Overview is
+  the second Start item and stays available.
+- Web entry: `?page=preview` (also `#preview`) and `?page=overview` for the old
+  home, through the initial-route logic in `src/pages/registry.ts`.
 - Native entry: `NSH_SG_PAGE=preview`, as used by `scripts/capture-macos.sh`.
   The web runtime has no `process.env`, so the environment variable is not a web
   mechanism; use the query there.
 - Web scenario: `?page=preview&entry=Switch&variant=on&state=focus&theme=light`.
   Unknown `entry` / `variant` / `state` values fall back safely; a valid but
-  unsupported state stays selected so the panel can explain why it is not rendered.
-  `theme` only accepts `light` or `dark`.
+  unsupported state stays selected so the panel can explain why it is not
+  rendered. `theme` only accepts `light` or `dark`.
+
+## Adding a kit module (AI Elements, effects, …)
+
+1. Add the module under `src/sg/kit/` and export it from `src/sg/index.ts`.
+2. Add its name to the `INTEGRATION.md` catalog table.
+3. Add one `catalogEntry({ id, category: "ai" | "effects", covers: ["Export", "Part"], … })`
+   per component family in `src/preview/manifest.ts`, with the copy keys under
+   `catalog.entry.<id>` in `locales/preview-catalog.en.yml` and
+   `.zh-CN.yml`. Keep `covers` a literal single-line array: the gate reads it.
+4. Add a renderer to `src/preview/specimens/` and spread its map in
+   `src/preview/registry.tsx`.
+5. Name each export in a test file (the kit's own live test is ideal).
+6. Run `node scripts/check-kit-coverage.mjs` and `node scripts/check-kit-coverage.mjs --self-test`.
 
 ## Tests
 
@@ -71,8 +105,9 @@ grep -rn "^import .* from" src/preview --include='*.ts' --include='*.tsx' --excl
 ~/.local/bin/nsh test src/preview
 ```
 
-The tests read the same manifest and helpers the panel uses. They pin unique ids,
-at least one variant and state per entry, the full support matrix, non-empty
-explanations for every unsupported state, the runtime-gap notes, the registry
-inventory, search/grouping, and the negative fallbacks (unknown ids, empty
-inventory, no search match).
+The tests read the same manifest and helpers the panel uses. They pin unique
+ids, at least one variant and state per entry, the full support matrix,
+non-empty explanations for every unsupported state, the runtime-gap notes, the
+registry inventory, unique `covers`, resolved locale keys, search/grouping, the
+negative fallbacks (unknown ids, empty inventory, no search match), every live
+entry mounting in the headless gallery, and the panel interactions.
