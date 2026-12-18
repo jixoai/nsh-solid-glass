@@ -1,0 +1,679 @@
+// The native-app shell: a second public layout beside the glass gallery shell.
+//
+// The reference is a macOS app like Mail or the App Store: one translucent
+// window chrome — traffic lights in the sidebar's top band, a toolbar that
+// spans the content above it — a vibrancy sidebar with grouped sections,
+// counts and one rounded selected row, and a content surface distinct from
+// both. Collapsing hides the sidebar and moves its toggle into the toolbar;
+// a narrow desktop keeps a drawer, and a phone moves the first four items to a
+// bottom bar with the rest behind More in a bottom sheet.
+//
+// Reactivity matches `AppShell`: this body runs once, so `props.activeId`,
+// `windowSize()` and tokens are read inside the bindings that use them. A
+// consumer passes getters (`activeId={route()}`) to follow its own state.
+
+import { colorScheme, effect, horizontalSizeClass, platform, safeAreaInsets, Scroll, setColorScheme, signal, Text, token, View, windowSize, type JSX } from "nsh";
+import { Sheet, TitleBar } from "nsh/base";
+import { titleBar } from "nsh/desktop";
+import { Icon, type IconName } from "./Icon";
+import { Btn, Chip } from "./ui";
+import { BLUR, corners } from "./materials";
+import { buildRows, ProgressiveBlur } from "./progressive-blur";
+import { groupItems, type ShellBrand, type ShellItem } from "./layout";
+import { APP_BAR_HEIGHT, windowBarHeight } from "./window";
+
+/** The expanded sidebar (fig2), the drawer, and the phone bottom bar. */
+const RAIL_FULL = 192;
+const RAIL_DRAWER = 280;
+const MOBILE_NAV_HEIGHT = 54;
+const MOBILE_NAV_MAX = 4;
+const MOBILE_RAMP_HEIGHT = 44;
+
+/** How the shell is arranged at this width and platform. */
+type ShellMode = "full" | "collapsed" | "drawer" | "mobile" | "horizontal";
+
+/** What `NativeShell` takes: the nav contract plus the native-app slots. */
+export type NativeShellProps = {
+  /** Nav items; groups are derived in first-seen order, counts shown when full. */
+  items: readonly ShellItem[];
+  /** The active item id. Pass a getter (`activeId={route()}`) to follow routes. */
+  activeId: string;
+  /** Called with an item id when a row, strip item or phone tab is pressed. */
+  onNavigate: (id: string) => void;
+  /** Brand name/subtitle/mark. Defaults to the theme's own name and glyph. */
+  brand?: ShellBrand;
+  /** Toolbar title; defaults to the active item's title. */
+  title?: string;
+  /** Toolbar subtitle; defaults to the active item's detail. */
+  subtitle?: string;
+  /** Toolbar content at the far right, after the action cluster. */
+  headerActions?: JSX.Element;
+  /** Toolbar content after the title (chips, a segmented control). */
+  headerMeta?: JSX.Element;
+  /** The page content, inside the scrolling region and the width cap. */
+  children?: JSX.Element;
+  /** Extra content in the sidebar's top band, before the toggle. */
+  sidebarHeader?: JSX.Element;
+  /** A 25 pt search field under the sidebar brand; hidden when collapsed. */
+  sidebarSearch?: JSX.Element;
+  /** Toolbar content before the title, in a pill capsule (back/forward). */
+  toolbarLeading?: JSX.Element;
+  /** Toolbar actions after the title, in a pill capsule (refresh, compose). */
+  toolbarActions?: JSX.Element;
+  /** A 31 pt search pill at the toolbar's far right. */
+  toolbarSearch?: JSX.Element;
+  /** Extra sidebar content above the appearance toggle. */
+  railFooter?: JSX.Element;
+  /** Built-in sun/moon appearance toggle in the chrome. Default true. */
+  appearanceToggle?: boolean;
+  /** The three radial light pools behind the layout. Default true. */
+  ambientLight?: boolean;
+  /** The content column's maximum width in points. Default 1120. */
+  contentMaxWidth?: number;
+  /** A slim status row under the content (desktop); hidden on phones. */
+  statusBar?: JSX.Element;
+  /** Bottom navigation on phones and narrow non-desktop windows. Default true. */
+  mobileNav?: boolean;
+  /** How many items the bottom bar shows before More. Default 4. */
+  mobileNavMax?: number;
+  /** Draw the phone shell on any platform, for a preview or a tablet app. */
+  forceMobile?: boolean;
+  /** Start with the sidebar collapsed. Default false. */
+  defaultCollapsed?: boolean;
+};
+
+/** A pane of clear glass, used by the selected row and the phone tab. */
+const selectedPane = () => ({
+  backgroundColor: token("glass-state"),
+  backgroundImage: `linear-gradient(${token("glass-state")}, ${token("glass-state")})`,
+  boxShadow: `inset 0 1px 0 ${token("glass-state-rim")}, inset 0 0 0 1px ${token("glass-state-edge")}`,
+});
+
+/**
+ * The native window: one `TitleBar` across the window with a vibrancy sidebar
+ * band and a toolbar band, a grouped sidebar that hides when collapsed, and a
+ * phone bottom bar with a More sheet.
+ */
+export function NativeShell(props: NativeShellProps) {
+  const pinned = signal(!(props.defaultCollapsed ?? false));
+  const drawer = signal(false);
+  const more = signal(false);
+  type ScrollHandle = { scrollTo(options: { x?: number; y?: number; animated?: boolean }): void };
+  let contentScroll: ScrollHandle | null = null;
+
+  effect(() => {
+    props.activeId;
+    setTimeout(() => contentScroll?.scrollTo({ y: 0, animated: false }), 0);
+  });
+
+  const insets = safeAreaInsets();
+  const isMobile = () =>
+    (props.mobileNav ?? true) &&
+    (props.forceMobile ?? (!platform.desktop && platform.idiom !== "terminal" && (windowSize().width < 600 || horizontalSizeClass() === "compact")));
+  const mode = (): ShellMode => {
+    if (isMobile()) return "mobile";
+    if (platform.os === "windows") return "horizontal";
+    const width = windowSize().width;
+    if (width < 760 || horizontalSizeClass() === "compact") return "drawer";
+    return pinned() ? "full" : "collapsed";
+  };
+  const railShown = () => mode() === "full";
+  const railWidth = () => (mode() === "full" ? RAIL_FULL : 0);
+  const leftInset = () => (platform.desktop ? titleBar().left : 0);
+  const sidebarHeaderWidth = () => Math.max(0, railWidth() - leftInset());
+  const barHeight = () =>
+    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);
+
+  // The three native surfaces. Dark: toolbar lighter than sidebar, both above
+  // the content; light: content brightest, sidebar deepest. All are derived
+  // from the theme tokens, so a brand override or light/dark switch follows.
+  const sidebarFill = () =>
+    colorScheme() === "dark"
+      ? `color-mix(in oklab, ${token("foreground")} 6%, transparent)`
+      : `color-mix(in oklab, ${token("foreground")} 3%, transparent)`;
+  const toolbarFill = () =>
+    colorScheme() === "dark"
+      ? `color-mix(in oklab, ${token("foreground")} 9%, ${token("background")})`
+      : `color-mix(in oklab, ${token("background")} 88%, ${token("glass-rim")})`;
+  const contentFill = () =>
+    colorScheme() === "dark" ? token("background") : `color-mix(in oklab, ${token("background")} 65%, ${token("glass-rim")})`;
+
+  const items = () => props.items;
+  const brand = () => props.brand ?? { name: "Solid Glass", glyph: "S" };
+  const activeItem = () => items().find((item) => item.id === props.activeId);
+  const title = () => props.title ?? activeItem()?.title ?? "";
+  const subtitle = () => props.subtitle ?? activeItem()?.detail ?? "";
+  const appearanceOn = () => props.appearanceToggle ?? true;
+  const ambientOn = () => props.ambientLight ?? true;
+  const maxWidth = () => props.contentMaxWidth ?? 1120;
+  const mobileTabs = () => items().slice(0, Math.max(1, props.mobileNavMax ?? MOBILE_NAV_MAX));
+  const showMore = () => items().length > mobileTabs().length;
+  const compactToolbar = () => mode() === "drawer" && windowSize().width < 760;
+  const sheetHeight = () => Math.max(420, Math.min(640, Math.round(windowSize().height * 0.68)));
+
+  const go = (id: string) => {
+    props.onNavigate(id);
+    drawer.set(false);
+    more.set(false);
+  };
+  const toggleDrawer = () => drawer.set(!drawer());
+  const toggleSidebar = () => {
+    if (mode() === "drawer") toggleDrawer();
+    else pinned.set(!pinned());
+  };
+
+  const brandMark = (size: number, radius: number, fontSize: number) => (
+    <View
+      style={{
+        width: size,
+        height: size,
+        ...corners(radius),
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: token("primary"),
+        boxShadow: `inset 0 1px 0 ${token("primary-rim")}, inset 0 -1px 0 ${token("primary-under")}`,
+      }}
+    >
+      {brand().logo ?? (
+        <Text style={{ fontSize, fontWeight: "800", color: token("primary-foreground") }}>
+          {brand().glyph ?? brand().name.slice(0, 1).toUpperCase()}
+        </Text>
+      )}
+    </View>
+  );
+
+  const circleButton = (icon: IconName, label: string, onPress: () => void, selected = false) => (
+    <Btn
+      kind="secondary"
+      size="sm"
+      icon={icon}
+      accessibilityLabel={label}
+      selected={selected}
+      onPress={onPress}
+      style={{ width: 31, height: 31, paddingHorizontal: 0, paddingVertical: 0, ...corners(999) }}
+    />
+  );
+
+  // A full-pill capsule of grouped actions: two layers of glass-control, a
+  // top rim, a hairline and a contact shadow. Give it 1 pt Views as dividers.
+  const capsule = (content: JSX.Element) => (
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 2,
+        paddingHorizontal: 3,
+        paddingVertical: 2,
+        ...corners(999),
+        backgroundColor: token("glass-control"),
+        backgroundImage: `linear-gradient(${token("glass-control")}, ${token("glass-control")})`,
+        backdropFilter: BLUR.control,
+        boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 0 0 1px ${token("glass-inner")}, 0 0 0 1px ${token("glass-edge")}, 0 1px 2px ${token("glass-contact")}`,
+      }}
+    >
+      {content}
+    </View>
+  );
+
+  const searchPill = (content: JSX.Element) => (
+    <View
+      style={{
+        height: 31,
+        flexDirection: "row",
+        alignItems: "center",
+        paddingHorizontal: 10,
+        ...corners(999),
+        backgroundColor: token("glass-control"),
+        backgroundImage: `linear-gradient(180deg, ${token("glass-rim")}, transparent)`,
+        backdropFilter: BLUR.control,
+        boxShadow: `inset 0 0 0 1px ${token("glass-edge")}, 0 1px 2px ${token("glass-contact")}`,
+      }}
+    >
+      {content}
+    </View>
+  );
+
+  const navRow = (item: () => ShellItem, full: () => boolean) => {
+    const active = () => props.activeId === item().id;
+    return (
+      <Btn
+        kind="ghost"
+        selected={active()}
+        onPress={() => go(item().id)}
+        accessibilityLabel={item().title}
+        style={{
+          width: "100%",
+          minHeight: 28,
+          justifyContent: full() ? "flex-start" : "center",
+          gap: 9,
+          paddingHorizontal: full() ? 10 : 0,
+          paddingVertical: 4,
+          ...corners(7),
+          ...(active() ? selectedPane() : {}),
+        }}
+      >
+        <Icon name={item().icon} size={15} tint={active() ? token("foreground") : token("muted-foreground")} />
+        <If when={full()}>
+          <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 6, minWidth: 0 }}>
+            <Text style={{ fontSize: 13, fontWeight: active() ? "600" : "450", color: active() ? token("foreground") : token("muted-foreground") }}>
+              {item().title}
+            </Text>
+            <View style={{ flex: 1 }} />
+            <If when={item().count !== undefined}>
+              <Text style={{ fontSize: 12, color: token("muted-foreground"), fontVariant: ["tabular-nums"] }}>{String(item().count)}</Text>
+            </If>
+            <If when={Boolean(item().badge)}>
+              <Chip label={item().badge ?? ""} tone="secondary" />
+            </If>
+          </View>
+        </If>
+      </Btn>
+    );
+  };
+
+  const navList = (full: () => boolean) => (
+    <View style={{ gap: 12, paddingBottom: 10 }}>
+      <Each of={groupItems(items())} key={(group) => group.group}>
+        {(group) => (
+          <View style={{ gap: 2 }}>
+            <If when={full()}>
+              <Text style={{ fontSize: 11, fontWeight: "600", color: token("muted-foreground"), paddingHorizontal: 12, paddingBottom: 3 }}>
+                {group().group}
+              </Text>
+            </If>
+            <Each of={group().items} key={(item) => item.id}>
+              {(item) => navRow(item, full)}
+            </Each>
+          </View>
+        )}
+      </Each>
+    </View>
+  );
+
+  const brandRow = (full: () => boolean) => (
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: full() ? "flex-start" : "center",
+        gap: 9,
+        paddingHorizontal: full() ? 8 : 0,
+        paddingTop: 4,
+        paddingBottom: 8,
+      }}
+    >
+      {brandMark(24, 7, 12)}
+      <If when={full()}>
+        <View style={{ flex: 1, gap: 0, minWidth: 0 }}>
+          <Text style={{ fontSize: 13, fontWeight: "700", color: token("foreground") }}>{brand().name}</Text>
+          <If when={Boolean(brand().subtitle)}>
+            <Text style={{ fontSize: 10, color: token("muted-foreground") }}>{brand().subtitle ?? ""}</Text>
+          </If>
+        </View>
+      </If>
+    </View>
+  );
+
+  const appearanceButton = (full: () => boolean) => (
+    <Btn
+      kind="ghost"
+      size="sm"
+      icon={colorScheme() === "dark" ? "sun" : "moon"}
+      accessibilityLabel={colorScheme() === "dark" ? "Switch to light appearance" : "Switch to dark appearance"}
+      label={full() ? (colorScheme() === "dark" ? "Light" : "Dark") : undefined}
+      onPress={() => setColorScheme(colorScheme() === "dark" ? "light" : "dark")}
+    />
+  );
+
+  const appearanceCircle = () =>
+    circleButton(
+      colorScheme() === "dark" ? "sun" : "moon",
+      colorScheme() === "dark" ? "Switch to light appearance" : "Switch to dark appearance",
+      () => setColorScheme(colorScheme() === "dark" ? "light" : "dark"),
+    );
+
+  const sidebarFooter = (full: () => boolean) => (
+    <View style={{ gap: 6, paddingTop: 10, borderTopWidth: 1, borderTopColor: token("border") }}>
+      {props.railFooter}
+      <View style={{ flexDirection: full() ? "row" : "column", alignItems: "center", gap: 6, width: "100%" }}>
+        <If when={appearanceOn() && full()}>{appearanceButton(full)}</If>
+        <If when={appearanceOn() && !full()}>
+          <View style={{ width: "100%", alignItems: "center" }}>{appearanceButton(full)}</View>
+        </If>
+      </View>
+    </View>
+  );
+
+  const sidebarPanel = (full: () => boolean, inDrawer = false) => (
+    <View
+      testID={inDrawer ? "native-drawer-sidebar" : "native-sidebar"}
+      macos={{ backdrop: { material: "sidebar", blending: "withinWindow" } }}
+      windows={{ backdrop: { material: "blur" } }}
+      ios={{ backdropMaterial: "regular" }}
+      style={{
+        width: inDrawer ? RAIL_DRAWER : railWidth(),
+        ...(inDrawer ? { flex: 1 } : {}),
+        padding: full() ? 8 : 6,
+        gap: 4,
+        backgroundColor: sidebarFill(),
+        backdropFilter: BLUR.pane,
+        boxShadow: `inset -1px 0 0 ${token("sidebar-border")}, inset 0 1px 0 ${token("glass-inner")}`,
+      }}
+    >
+      {brandRow(full)}
+      <If when={full() && Boolean(props.sidebarSearch)}>
+        <View
+          style={{
+            height: 25,
+            justifyContent: "center",
+            ...corners(7),
+            backgroundColor: token("glass-control"),
+            boxShadow: `inset 0 0 0 1px ${token("glass-edge")}`,
+            paddingHorizontal: 7,
+            marginBottom: 4,
+          }}
+        >
+          {props.sidebarSearch}
+        </View>
+      </If>
+      <Scroll style={{ flex: 1 }}>{navList(full)}</Scroll>
+      {sidebarFooter(full)}
+    </View>
+  );
+
+  const toolbar = (
+    <View
+      testID="native-toolbar"
+      style={{
+        flex: 1,
+        minWidth: 0,
+        height: "100%",
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+        paddingLeft: railShown() ? 10 : 12,
+        paddingRight: 12,
+        backgroundColor: toolbarFill(),
+        backdropFilter: BLUR.pane,
+        boxShadow: `inset 0 -1px 0 ${token("border")}`,
+      }}
+    >
+      <If when={!railShown() && mode() !== "mobile" && mode() !== "horizontal"}>
+        {circleButton("panel-left", mode() === "drawer" ? (drawer() ? "Close menu" : "Open menu") : "Expand sidebar", toggleSidebar, drawer())}
+      </If>
+      <If when={(mode() === "drawer" && !compactToolbar()) || mode() === "horizontal"}>
+        {brandMark(24, 7, 12)}
+      </If>      <If when={mode() === "mobile"}>{brandMark(24, 7, 12)}</If>
+      <If when={!compactToolbar() && Boolean(props.toolbarLeading)}>{capsule(props.toolbarLeading)}</If>
+      <View style={{ flex: 1, minWidth: 0, gap: 0 }}>
+        <Text testID="native-shell-title" role="header" style={{ fontSize: 14, fontWeight: "600", color: token("foreground"), numberOfLines: 1 }}>
+          {title()}
+        </Text>
+        <If when={!compactToolbar() && Boolean(subtitle())}>
+          <Text testID="native-shell-subtitle" style={{ fontSize: 11, color: token("muted-foreground"), numberOfLines: 1 }}>
+            {subtitle()}
+          </Text>
+        </If>
+      </View>
+      <If when={!compactToolbar() && mode() !== "mobile"}>{props.headerMeta}</If>
+      <If when={!compactToolbar() && mode() !== "mobile" && Boolean(props.toolbarActions)}>{capsule(props.toolbarActions)}</If>
+      {props.headerActions}
+      <If when={!railShown() && appearanceOn()}>{appearanceCircle()}</If>
+      <If when={!compactToolbar() && mode() !== "mobile" && Boolean(props.toolbarSearch)}>{searchPill(props.toolbarSearch)}</If>
+    </View>
+  );
+
+  const barContent = (
+    <View
+      style={{
+        flex: 1,
+        minWidth: 0,
+        flexDirection: "row",
+        alignItems: "stretch",
+        paddingTop: platform.idiom === "terminal" ? 0 : insets().top,
+      }}
+    >
+      <If when={railShown()}>
+        <View
+          testID="native-sidebar-header"
+          style={{
+            width: sidebarHeaderWidth(),
+            height: "100%",
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "flex-end",
+            gap: 6,
+            paddingRight: 10,
+            backgroundColor: sidebarFill(),
+            backdropFilter: BLUR.pane,
+            boxShadow: `inset -1px 0 0 ${token("sidebar-border")}`,
+          }}
+        >
+          {props.sidebarHeader}
+          {circleButton("panel-left", "Collapse sidebar", toggleSidebar)}
+        </View>
+      </If>
+      {toolbar}
+    </View>
+  );
+
+  const barStyle = () => ({
+    height: barHeight(),
+    backgroundColor: railShown() && platform.os === "macos" ? sidebarFill() : toolbarFill(),
+    backdropFilter: BLUR.pane,
+    boxShadow: `inset 0 -1px 0 ${token("border")}`,
+  });
+
+  const stripButton = (item: () => ShellItem) => {
+    const active = () => props.activeId === item().id;
+    return (
+      <Btn
+        kind="ghost"
+        size="sm"
+        selected={active()}
+        accessibilityLabel={item().title}
+        onPress={() => go(item().id)}
+        style={{ gap: 6, paddingHorizontal: 9, paddingVertical: 4, ...corners(7), ...(active() ? selectedPane() : {}) }}
+      >
+        <Icon name={item().icon} size={14} tint={active() ? token("foreground") : token("muted-foreground")} />
+        <Text style={{ fontSize: 12, fontWeight: active() ? "600" : "450", color: active() ? token("foreground") : token("muted-foreground") }}>{item().title}</Text>
+      </Btn>
+    );
+  };
+
+  const navStrip = (
+    <View
+      testID="native-nav-strip"
+      style={{
+        height: 42,
+        flexDirection: "row",
+        alignItems: "center",
+        paddingHorizontal: 10,
+        backgroundColor: toolbarFill(),
+        borderBottomWidth: 1,
+        borderBottomColor: token("border"),
+      }}
+    >
+      <Scroll horizontal style={{ flex: 1 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
+          <Each of={items()} key={(item) => item.id}>{(item) => stripButton(item)}</Each>
+        </View>
+      </Scroll>
+    </View>
+  );
+
+  const mobileTab = (item: () => ShellItem) => {
+    const active = () => props.activeId === item().id;
+    return (
+      <Btn
+        kind="ghost"
+        selected={active()}
+        accessibilityLabel={item().title}
+        onPress={() => go(item().id)}
+        style={{ flex: 1, flexDirection: "column", gap: 3, paddingHorizontal: 2, paddingVertical: 5, ...corners(10), ...(active() ? selectedPane() : {}) }}
+      >
+        <Icon name={item().icon} size={17} tint={active() ? token("foreground") : token("muted-foreground")} />
+        <Text style={{ fontSize: 10, fontWeight: active() ? "600" : "450", color: active() ? token("foreground") : token("muted-foreground"), numberOfLines: 1 }}>
+          {item().title}
+        </Text>
+      </Btn>
+    );
+  };
+
+  const moreTab = () => (
+    <Btn
+      kind="ghost"
+      selected={more()}
+      accessibilityLabel="More"
+      onPress={() => more.set(true)}
+      style={{ flex: 1, flexDirection: "column", gap: 3, paddingHorizontal: 2, paddingVertical: 5, ...corners(10) }}
+    >
+      <Icon name="ellipsis" size={17} tint={more() ? token("foreground") : token("muted-foreground")} />
+      <Text style={{ fontSize: 10, fontWeight: "450", color: token("muted-foreground"), numberOfLines: 1 }}>More</Text>
+    </Btn>
+  );
+
+  const contentPadding = () => (mode() === "mobile" ? 16 : railShown() ? 24 : 22);
+  const contentBottom = () => (mode() === "mobile" ? MOBILE_NAV_HEIGHT + insets().bottom + 14 : 24 + insets().bottom);
+
+  return (
+    <View testID="native-shell" style={{ flex: 1, backgroundColor: token("background") }}>
+      <If when={ambientOn()}>
+        <>
+          <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `radial-gradient(circle at 8% 0%, ${token("light-1")}, transparent 62%)` }} />
+          <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `radial-gradient(circle at 96% 2%, ${token("light-2")}, transparent 60%)` }} />
+          <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `radial-gradient(circle at 52% 100%, ${token("light-3")}, transparent 62%)` }} />
+        </>
+      </If>
+
+      <View style={{ flex: 1, flexDirection: "column" }}>
+        {platform.idiom === "terminal" ? (
+          <View style={barStyle()}>{barContent}</View>
+        ) : (
+          <TitleBar
+            style={barStyle()}
+            macos={{ backdrop: { material: "titlebar", blending: "withinWindow" } }}
+            windows={{ backdrop: { material: "blur" } }}
+            ios={{ backdropMaterial: "thick" }}
+          >
+            {barContent}
+          </TitleBar>
+        )}
+
+        <If when={mode() === "horizontal"}>{navStrip}</If>
+
+        <View style={{ flex: 1, flexDirection: "row", minHeight: 0 }}>
+          <If when={railShown()}>{sidebarPanel(() => true)}</If>
+
+          <View
+            testID="native-content"
+            style={{
+              flex: 1,
+              minWidth: 0,
+              backgroundColor: contentFill(),
+              boxShadow: railShown() ? `inset 1px 0 0 ${token("border")}` : undefined,
+            }}
+          >
+            <Scroll testID="native-shell-scroll" ref={(node) => { contentScroll = node as unknown as ScrollHandle; }} style={{ flex: 1 }}>
+              <View style={{ paddingHorizontal: contentPadding(), paddingTop: 24, paddingBottom: contentBottom(), alignItems: "center" }}>
+                <View style={{ width: "100%", maxWidth: maxWidth() }}>{props.children}</View>
+              </View>
+            </Scroll>
+
+            <If when={mode() !== "mobile" && Boolean(props.statusBar)}>
+              <View style={{ paddingHorizontal: 18, paddingVertical: 6, borderTopWidth: 1, borderTopColor: token("border"), backgroundColor: contentFill() }}>
+                {props.statusBar}
+              </View>
+            </If>
+
+            <If when={mode() === "mobile"}>
+              <>
+                <ProgressiveBlur
+                  rows={() => buildRows({ count: 5, maxBlur: 18, dir: "bottom" })}
+                  style={{ position: "absolute", left: 0, right: 0, bottom: MOBILE_NAV_HEIGHT + insets().bottom, height: MOBILE_RAMP_HEIGHT }}
+                />
+                <View
+                  testID="native-mobile-nav"
+                  style={{
+                    position: "absolute",
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    height: MOBILE_NAV_HEIGHT + insets().bottom,
+                    paddingBottom: insets().bottom,
+                    paddingHorizontal: 8,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 4,
+                    backgroundColor: toolbarFill(),
+                    backdropFilter: BLUR.pane,
+                    boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 -1px 0 ${token("border")}`,
+                  }}
+                >
+                  <Each of={mobileTabs()} key={(item) => item.id}>{(item) => mobileTab(item)}</Each>
+                  <If when={showMore()}>{moreTab()}</If>
+                </View>
+              </>
+            </If>
+          </View>
+        </View>
+
+        {/* The drawer: the sidebar over the content on a narrow desktop. */}
+        <If when={mode() === "drawer" && drawer()}>
+          <View style={{ position: "absolute", top: barHeight(), left: 0, right: 0, bottom: 0, flexDirection: "row" }}>
+            <View
+              testID="native-drawer"
+              style={{
+                width: RAIL_DRAWER,
+                paddingBottom: insets().bottom,
+                backgroundColor: sidebarFill(),
+                boxShadow: `inset -1px 0 0 ${token("sidebar-border")}, 8px 0 30px -16px ${token("glass-shade")}`,
+              }}
+            >
+              <View style={{ flex: 1 }}>{sidebarPanel(() => true, true)}</View>
+            </View>
+            <View
+              onPress={() => drawer.set(false)}
+              style={{ flex: 1, backgroundColor: `color-mix(in oklab, ${token("background")} 62%, transparent)` }}
+            />
+          </View>
+        </If>
+
+        {/* The phone's More sheet: the full long nav, grouped, in one scroll. */}
+        <If when={mode() === "mobile"}>
+          <Sheet
+            open={more()}
+            onOpenChange={(event) => more.set(event.open)}
+            accessibilityLabel="All pages"
+            closeOnSwipe
+            grabber
+            grabberStyle={{ width: 36, height: 5, ...corners(999), backgroundColor: token("muted-foreground"), opacity: 0.45 }}
+            popupStyle={{ ...popoverSurface(), padding: 0 }}
+            backdropStyle={{ backgroundColor: `color-mix(in oklab, ${token("background")} 62%, transparent)` }}
+          >
+            <View
+              testID="native-more-panel"
+              style={{ width: "100%", height: sheetHeight(), paddingHorizontal: 18, paddingTop: 14, paddingBottom: insets().bottom + 14, gap: 10 }}
+            >
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                <Text style={{ flex: 1, fontSize: 17, fontWeight: "600", color: token("foreground") }}>All pages</Text>
+                <Btn kind="ghost" size="sm" icon="x" accessibilityLabel="Close" onPress={() => more.set(false)} />
+              </View>
+              <Scroll style={{ flex: 1 }}>{navList(() => true)}</Scroll>
+            </View>
+          </Sheet>
+        </If>
+      </View>
+    </View>
+  );
+}
+
+/** The sheet panel: the thickest glass, with a 22 pt top radius. */
+function popoverSurface() {
+  return {
+    backgroundColor: token("popover"),
+    backdropFilter: BLUR.pane,
+    ...corners(22),
+    boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 -1px 0 ${token("popover-under")}, 0 0 0 1px ${token("popover-edge")}, 0 24px 60px -18px ${token("glass-shade")}`,
+  };
+}

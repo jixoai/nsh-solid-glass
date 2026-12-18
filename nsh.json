@@ -14,7 +14,7 @@
   },
   "capabilities": {
     "process": {
-      "env": ["NSH_SG_PAGE", "NSH_SG_APPEARANCE"]
+      "env": ["NSH_SG_PAGE", "NSH_SG_APPEARANCE", "NSH_SG_RAIL", "NSH_SG_MOBILE"]
     },
     "network": {
       "hosts": ["interactive-examples.mdn.mozilla.net"]

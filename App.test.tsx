@@ -89,3 +89,57 @@ test("the Platform page states every target and the verification boundary", asyn
   expect(texts).toContain("Verification boundary");
   expect(texts.join(" ")).toContain("documented, not verified");
 });
+
+test("the active page is marked in the rail and names the header", async () => {
+  const app = await open("./App.tsx", { width: 1280, height: 900 });
+
+  expect(app.accessibility("id:sg-shell-rail >> label:Overview")?.selected).toBe(true);
+  expect(app.accessibility("id:sg-shell-rail >> label:Controls")?.selected).toBe(false);
+  expect(app.accessibility("id:sg-shell-title")?.name).toBe("Overview");
+
+  await app.press("id:sg-shell-rail >> label:Controls");
+
+  expect(app.accessibility("id:sg-shell-rail >> label:Controls")?.selected).toBe(true);
+  expect(app.accessibility("id:sg-shell-rail >> label:Overview")?.selected).toBe(false);
+  expect(app.accessibility("id:sg-shell-title")?.name).toBe("Controls");
+  expect(app.texts()).toContain("Button, link, toggle, switch, checkbox, radio, slider, progress, number, OTP");
+});
+
+test("the rail collapses to icons and the drawer opens when the window narrows", async () => {
+  const app = await open("./App.tsx", { width: 1280, height: 900 });
+  expect(app.shows("text:NSH · Theme demo")).toBe(true);
+  expect(app.texts()).toContain("full");
+
+  await app.setViewport(900, 800);
+
+  // Compact: the rail keeps icons; labels and the rail brand subtitle go.
+  expect(app.shows("text:NSH · Theme demo")).toBe(false);
+  expect(app.shows("text:COMPONENTS")).toBe(false);
+  expect(app.texts()).toContain("compact");
+
+  await app.setViewport(420, 850);
+
+  // Drawer: the rail leaves the layout behind a menu button.
+  expect(app.shows("label:Open menu")).toBe(true);
+  expect(app.shows("text:COMPONENTS")).toBe(false);
+  await app.press("label:Open menu");
+  expect(app.shows("label:Close menu")).toBe(true);
+  expect(app.shows("text:NSH · Theme demo")).toBe(true);
+  expect(app.shows("text:COMPONENTS")).toBe(true);
+  await app.press("id:sg-shell-drawer >> label:Controls");
+  expect(app.shows("label:Close menu")).toBe(false);
+  expect(app.accessibility("id:sg-shell-title")?.name).toBe("Controls");
+});
+
+test("a new page starts at the top of the content scroll", async () => {
+  const app = await open("./App.tsx", { width: 1280, height: 900 });
+  const headline = () => app.layout("text:Solid Glass on NSH")?.y ?? -1;
+  const atTop = headline();
+
+  await app.scroll("id:sg-shell-scroll", 600);
+  expect(headline()).toBeLessThan(atTop);
+
+  await app.press("id:sg-shell-rail >> label:Controls");
+  await app.press("id:sg-shell-rail >> label:Overview");
+  expect(Math.abs(headline() - atTop)).toBeLessThan(2);
+});

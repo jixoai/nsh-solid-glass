@@ -1,6 +1,6 @@
 import { expect, test } from "nsh/test";
 import * as sg from "./index";
-import type { IconName } from "./index";
+import type { AppShellProps, IconName, NativeShellProps, ShellBrand, ShellItem } from "./index";
 
 // The barrel is a contract: every symbol below is named by INTEGRATION.md and
 // is imported through `./index`. The assertions check values and pure helper
@@ -63,6 +63,27 @@ test("the barrel exports the progressive-blur helpers", () => {
   expect(rows.length).toBe(3);
   expect(rows.map((row) => row.meta.blur)).toEqual([2, 4, 8]);
   expect(rows.map((row) => row.id)).toEqual(["top:blur:3:0", "top:blur:3:1", "top:blur:3:2"]);
+});
+
+test("the barrel exports the public layout", () => {
+  expect(typeof sg.AppShell).toBe("function");
+  expect(typeof sg.groupItems).toBe("function");
+
+  // The layout contract is typed through the barrel: items, brand and props.
+  const item: ShellItem = { id: "start", title: "Start", icon: "sparkles", group: "Start" };
+  const brand: ShellBrand = { name: "Solid Glass", subtitle: "Demo", glyph: "S" };
+  const props: AppShellProps = { items: [item], activeId: item.id, onNavigate: () => {}, brand };
+  expect(props.items.length).toBe(1);
+  expect(sg.groupItems(props.items).map((group) => group.group)).toEqual(["Start"]);
+});
+
+test("the barrel exports the native-app layout", () => {
+  expect(typeof sg.NativeShell).toBe("function");
+
+  const item: ShellItem = { id: "inbox", title: "Inbox", icon: "inbox", group: "Mailbox", count: 12 };
+  const props: NativeShellProps = { items: [item], activeId: item.id, onNavigate: () => {}, mobileNavMax: 4 };
+  expect(props.items[0].count).toBe(12);
+  expect(sg.groupItems(props.items).map((group) => group.group)).toEqual(["Mailbox"]);
 });
 
 test("the barrel exports the window helpers", () => {

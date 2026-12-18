@@ -1,0 +1,42 @@
+import { expect, open, test } from "nsh/test";
+import { groupItems, type ShellItem } from "./layout";
+
+// The rail is built from a flat item list: groups appear in first-seen order
+// and keep their items in input order, whatever interleaving the caller used.
+
+const item = (id: string, group: string): ShellItem => ({ id, title: id, icon: "check", group });
+
+test("groupItems keeps first-seen group order and input item order", () => {
+  const items = [item("a", "Start"), item("b", "Components"), item("c", "Start"), item("d", "Reference"), item("e", "Components")];
+  const groups = groupItems(items);
+
+  expect(groups.map((group) => group.group)).toEqual(["Start", "Components", "Reference"]);
+  expect(groups.map((group) => group.items.map((entry) => entry.id))).toEqual([["a", "c"], ["b", "e"], ["d"]]);
+  // The helper reads the input without changing it.
+  expect(items.map((entry) => entry.id)).toEqual(["a", "b", "c", "d", "e"]);
+  expect(groups[0].items[1]).toBe(items[2]);
+});
+
+test("groupItems returns no groups for no items", () => {
+  expect(groupItems([])).toEqual([]);
+  expect(groupItems([item("solo", "Showcase")]).map((group) => group.group)).toEqual(["Showcase"]);
+});
+
+test("the layout defaults the header to the active item and navigates", async () => {
+  const app = await open("./layout.fixture.tsx", { width: 1280, height: 900 });
+
+  // No title/subtitle/brand/handlers passed: the active item names the header
+  // and the default brand, status dock and rail-mode readout are drawn.
+  expect(app.accessibility("id:sg-shell-title")?.name).toBe("Alpha");
+  expect(app.shows("text:Alpha detail")).toBe(true);
+  expect(app.shows("text:Solid Glass")).toBe(true);
+  expect(app.texts()).toContain("full");
+
+  await app.press("id:sg-shell-rail >> label:Beta");
+
+  expect(app.accessibility("id:sg-shell-rail >> label:Beta")?.selected).toBe(true);
+  expect(app.accessibility("id:sg-shell-rail >> label:Alpha")?.selected).toBe(false);
+  expect(app.accessibility("id:sg-shell-title")?.name).toBe("Beta");
+  expect(app.shows("text:Alpha detail")).toBe(false);
+  expect(app.shows("text:Content of beta")).toBe(true);
+});

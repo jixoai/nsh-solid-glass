@@ -32,5 +32,13 @@ export { Icon, type IconName } from "./Icon";
 // Progressive blur: layer builder, opaque fallback, component and types.
 export * from "./progressive-blur";
 
+// The window shell: a native TitleBar, responsive rail/drawer, content region
+// and status dock built from caller slots.
+export { AppShell, groupItems, type AppShellProps, type ShellBrand, type ShellGroup, type ShellItem, type ShellStatus } from "./layout";
+
+// The native-app shell: unified vibrancy chrome, grouped sidebar with counts,
+// a collapsing icon rail and a phone bottom bar with a More sheet.
+export { NativeShell, type NativeShellProps } from "./native-shell";
+
 // Window and width decisions for a responsive shell, as pure functions.
 export * from "./window";
