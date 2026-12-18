@@ -7,3 +7,6 @@
 - [x] Tests: root transparent, content background, fallback fills unchanged.
 - [x] INTEGRATION/README/AGENTS updated.
 - [x] `nsh check`, `nsh test`, `nsh build` green.
+- [x] iOS sidebar material pairs `backdropMaterial` with a positive `backdropFilter` radius.
+- [x] NativeShell sidebar top band uses the sidebar material; light content is backed by opaque `token("background")`.
+- [x] Docs specify `nativeGlass={false}`, `behindWindow` docked vs `withinWindow` drawer, iOS blur pairing and opaque light content.

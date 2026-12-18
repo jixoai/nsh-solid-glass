@@ -161,6 +161,13 @@ export function NativeShell(props: NativeShellProps) {
       : `color-mix(in oklab, ${token("background")} 88%, ${token("glass-rim")})`;
   const contentFill = () =>
     colorScheme() === "dark" ? token("background") : `color-mix(in oklab, ${token("background")} 65%, ${token("glass-rim")})`;
+  // On native glass the root is transparent; paint the opaque background
+  // under the light lifted fill so no desktop leaks through the content in
+  // light mode (the fill alone is ~96.5% opaque because glass-rim is alpha).
+  const contentSurface = () =>
+    nativeGlass && colorScheme() !== "dark"
+      ? { backgroundColor: token("background"), backgroundImage: `linear-gradient(${contentFill()}, ${contentFill()})` }
+      : { backgroundColor: contentFill() };
   const sidebarInk = () =>
     colorScheme() === "dark" ? token("muted-foreground") : `color-mix(in oklab, ${token("foreground")} 62%, transparent)`;
 
@@ -388,8 +395,9 @@ export function NativeShell(props: NativeShellProps) {
         padding: full() ? 8 : 6,
         gap: 4,
         // Native glass platforms show the system material alone; on fallback
-        // platforms the token-derived tint and blur carry the sidebar.
-        ...(nativeGlass ? {} : { backgroundColor: sidebarFill(), backdropFilter: BLUR.pane }),
+        // platforms the token-derived tint and blur carry the sidebar. iOS
+        // pairs `backdropMaterial` with a positive blur radius to draw.
+        ...(nativeGlass ? (platform.os === "ios" ? { backdropFilter: BLUR.pane } : {}) : { backgroundColor: sidebarFill(), backdropFilter: BLUR.pane }),
         boxShadow: `inset -1px 0 0 ${token("sidebar-border")}, inset 0 1px 0 ${token("glass-inner")}`,
       }}
     >
@@ -495,15 +503,17 @@ export function NativeShell(props: NativeShellProps) {
   // toolbar pane ends at the caption-button edge, so each native TitleBar
   // reserves exactly the system room for the pane it covers. `controlsInset`
   // states that contract for tests and aligns the Windows nav strip below.
-  const barFrame = (style: object, content: JSX.Element) =>
+  // The sidebar top band uses the sidebar material so its vibrancy matches
+  // the sidebar below; the toolbar band keeps the titlebar material over its fill.
+  const barFrame = (style: object, content: JSX.Element, sidebar = false) =>
     platform.idiom === "terminal" ? (
       <View style={style}>{content}</View>
     ) : (
       <TitleBar
         style={style}
-        macos={{ backdrop: { material: "titlebar", blending: "behindWindow" } }}
+        macos={{ backdrop: { material: sidebar ? "sidebar" : "titlebar", blending: "behindWindow" } }}
         windows={{ backdrop: { material: "blur" } }}
-        ios={{ backdropMaterial: "thick" }}
+        ios={{ backdropMaterial: sidebar ? "regular" : "thick" }}
       >
         {content}
       </TitleBar>
@@ -514,7 +524,7 @@ export function NativeShell(props: NativeShellProps) {
     height: barHeight(),
     // Same rule as the sidebar panel: the system material owns this band on
     // native platforms; the token tint and blur are the readable fallback.
-    ...(nativeGlass ? {} : { backgroundColor: sidebarFill(), backdropFilter: BLUR.pane }),
+    ...(nativeGlass ? (platform.os === "ios" ? { backdropFilter: BLUR.pane } : {}) : { backgroundColor: sidebarFill(), backdropFilter: BLUR.pane }),
     boxShadow: `inset -1px 0 0 ${token("sidebar-border")}`,
   });
 
@@ -528,7 +538,7 @@ export function NativeShell(props: NativeShellProps) {
 
   const topRow = (
     <View style={{ flexDirection: "row", minWidth: 0 }}>
-      <If when={railShown()}>{barFrame(sidebarBarStyle(), sidebarHeaderBar)}</If>
+      <If when={railShown()}>{barFrame(sidebarBarStyle(), sidebarHeaderBar, true)}</If>
       {barFrame(toolbarBarStyle(), toolbar)}
     </View>
   );
@@ -621,7 +631,7 @@ export function NativeShell(props: NativeShellProps) {
             style={{
               flex: 1,
               minWidth: 0,
-              backgroundColor: contentFill(),
+              ...contentSurface(),
               boxShadow: railShown() ? `inset 1px 0 0 ${token("border")}` : undefined,
             }}
           >
