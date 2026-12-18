@@ -1,13 +1,14 @@
 import { platform, Scroll, signal, Text, token, View } from "nsh";
 import { Icon, type IconName } from "../sg/Icon";
 import { Btn, Chip, Demo, Divider, Pane, Section } from "../sg/ui";
-import { control, field, panel, R, selected } from "../sg/materials";
-import { buildRows, ProgressiveBlur, type PBDirection, type PBMode } from "../sg/progressive-blur";
+import { control, field, panel, primary, R, selected } from "../sg/materials";
+import { buildRows, nativeMode, ProgressiveBlur, type PBDirection, type PBMode } from "../sg/progressive-blur";
 
 /** Monospace, for the readouts. */
 const mono = "monospace";
 
-/** How far each ramp reaches from its edge, in points. */
+/** How far each ramp reaches from its edge, in points: the stack's box is the
+ * ramp's extent. */
 const HEADER_DEPTH = 112;
 const DOCK_DEPTH = 112;
 
@@ -71,19 +72,32 @@ const stage = () => ({
   overflow: "hidden" as const,
 });
 
-/** A row of options; `isOn` and `press` come from the page's signals. */
+/** A row of options; `isOn` and `press` come from the page's signals. A host
+ * View, not a component, so the selected style is a binding that follows the
+ * signal (a component's props are captured once). */
 function OptionRow(props: { values: readonly string[]; prefix: string; isOn: (v: string) => boolean; press: (v: string) => void }) {
   return (
     <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
       <Each of={props.values}>
         {(value) => (
-          <Btn
-            size="sm"
-            kind={props.isOn(value()) ? "primary" : "secondary"}
-            label={value()}
+          <View
+            role="button"
+            focusable
             accessibilityLabel={`${props.prefix} ${value()}`}
             onPress={() => props.press(value())}
-          />
+            hoverStyle={{ opacity: 0.9 }}
+            activeStyle={{ opacity: 0.7 }}
+            style={{
+              ...(props.isOn(value()) ? primary() : control()),
+              paddingHorizontal: 10,
+              paddingVertical: 5,
+              borderRadius: R.control,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Text style={{ fontSize: 12, fontWeight: "500", color: props.isOn(value()) ? token("primary-foreground") : token("foreground") }}>{value()}</Text>
+          </View>
         )}
       </Each>
     </View>
@@ -91,50 +105,59 @@ function OptionRow(props: { values: readonly string[]; prefix: string; isOn: (v:
 }
 
 export function ProgressiveBlurPage() {
-  // One set of controls drives the specimen and all three scenarios.
-  const count = signal(8);
+  // One set of controls drives the specimen and both scenarios.
+  const count = signal(5);
   const maxBlur = signal(16);
   const dir = signal<PBDirection>("top");
-  // The masks draw on every platform in this port: web via CSS, AppKit via a
-  // Core Image masked blur (fork). "band" stays as the seam-showing control.
-  const mode = signal<PBMode>("mask");
+  // Native masked blur where the backend draws it; the opaque tint on
+  // Linux/GTK and GPUI. The toggle shows either on any platform.
+  const mode = signal<PBMode>(nativeMode());
   const onMask = signal(-1);
 
   const toggle = (k: number) => onMask.set(onMask() ^ (1 << k));
   const allOn = () => onMask() === -1;
   const sliceOn = (k: number) => ((onMask() >> k) & 1) === 1;
 
-  // The stacks. The scenarios fix their own direction and depth; everything
-  // else follows the controls.
-  const specRows = () => buildRows({ count: count(), maxBlur: maxBlur(), dir: dir(), mode: mode(), depth: 180, onMask: onMask() });
-  const headerRows = () => buildRows({ count: count(), maxBlur: maxBlur(), dir: "top", mode: mode(), depth: HEADER_DEPTH, onMask: onMask() });
-  const dockRows = () => buildRows({ count: count(), maxBlur: maxBlur(), dir: "bottom", mode: mode(), depth: DOCK_DEPTH, onMask: onMask() });
+  // The stacks. The scenarios fix their own direction; everything else
+  // follows the controls. The component's box is the ramp's depth.
+  const specRows = () => buildRows({ count: count(), maxBlur: maxBlur(), dir: dir(), mode: mode(), onMask: onMask() });
+  const headerRows = () => buildRows({ count: count(), maxBlur: maxBlur(), dir: "top", mode: mode(), onMask: onMask() });
+  const dockRows = () => buildRows({ count: count(), maxBlur: maxBlur(), dir: "bottom", mode: mode(), onMask: onMask() });
 
-  const reading = () => `${mode()} · ${count()} slices · max ${maxBlur()}px`;
+  const fallback = () => mode() === "fallback";
+  const reading = () => (fallback() ? "opaque fallback" : `${count()} layers · max ${maxBlur()}px`);
 
   return (
     <View style={{ gap: 26 }}>
       <View style={{ gap: 6 }}>
         <Text style={{ fontSize: 28, fontWeight: "750", letterSpacing: -0.5, color: token("foreground") }}>Progressive Blur</Text>
         <Text style={{ fontSize: 13.5, color: token("muted-foreground") }}>
-          A stack of backdrop blurs whose masks ramp the blur from one edge inward. Heaviest at the edge, clear inside: the body scrolls under a header and a bottom bar that are nothing but that ramp.
+          Layers of backdrop blur whose masks ramp the blur from one edge inward. Heaviest at the edge, clear inside: the body scrolls under a header and a bottom bar that are nothing but that ramp.
         </Text>
         <View style={{ flexDirection: "row", gap: 8, paddingTop: 2 }}>
           <Chip label="backdropFilter" tone="outline" />
           <Chip label="maskImage" tone="outline" />
-          <Chip label={`${count()} layers`} tone="secondary" />
-          <Chip label={mode() === "band" ? "band fallback" : "gradient masks"} tone="outline" />
+          <Chip label={fallback() ? "opaque tint" : `${count()} layers`} tone="secondary" />
+          <Chip label={fallback() ? "fallback" : "native masked blur"} tone="outline" />
         </View>
       </View>
 
       <Section
         title="The stack"
-        detail="Every slice is a full-region backdrop blur; the mask fades the strongest one in at the edge and lets the weakest reach the furthest."
+        detail={
+          fallback()
+            ? "No backdrop here: one opaque tint fades out from the edge, so the text under the chrome stays readable."
+            : "Every layer is a full-region backdrop blur; its mask fades the strongest layer in at the edge and lets the weakest reach the furthest."
+        }
         right={<Chip label={reading()} tone="secondary" />}
       >
         <Demo
           title="Specimen"
-          detail={mode() === "band" ? "Band fallback: each slice is a shorter band at the strong edge (AppKit ignores maskImage)." : "Gradient masks: each slice is the whole region, the mask ramps its blur in."}
+          detail={
+            fallback()
+              ? "Opaque fallback: one tinted gradient from the edge; layers and max blur do not apply without a backdrop."
+              : "Native masked blur: each layer covers the whole region and its mask ramps the blur in from the edge."
+          }
         >
           <View style={{ gap: 12 }}>
             <View style={{ flexDirection: "row", gap: 20, flexWrap: "wrap", alignItems: "flex-start" }}>
@@ -148,31 +171,38 @@ export function ProgressiveBlurPage() {
               </View>
               <View style={{ gap: 6 }}>
                 <Text style={{ fontSize: 11, fontWeight: "600", letterSpacing: 0.6, color: token("muted-foreground") }}>DIRECTION</Text>
-                <OptionRow values={["top", "bottom", "left", "vignette"]} prefix="Direction" isOn={(v) => dir() === v} press={(v) => dir.set(v as PBDirection)} />
+                <OptionRow values={["top", "bottom", "left", "right"]} prefix="Direction" isOn={(v) => dir() === v} press={(v) => dir.set(v as PBDirection)} />
               </View>
               <View style={{ gap: 6 }}>
                 <Text style={{ fontSize: 11, fontWeight: "600", letterSpacing: 0.6, color: token("muted-foreground") }}>RENDERING</Text>
-                <OptionRow values={["mask", "band"]} prefix="Rendering" isOn={(v) => mode() === v} press={(v) => mode.set(v as PBMode)} />
+                <OptionRow
+                  values={["native", "fallback"]}
+                  prefix="Rendering"
+                  isOn={(v) => (v === "fallback") === fallback()}
+                  press={(v) => mode.set(v === "fallback" ? "fallback" : "blur")}
+                />
               </View>
             </View>
 
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-              <Text style={{ fontSize: 11, fontWeight: "600", letterSpacing: 0.6, color: token("muted-foreground") }}>SLICES</Text>
-              <Each of={Array.from({ length: count() }, (_, i) => i)}>
-                {(i) => (
-                  <Btn
-                    size="sm"
-                    kind={sliceOn(i()) ? "secondary" : "ghost"}
-                    selected={sliceOn(i())}
-                    label={String(i() + 1)}
-                    accessibilityLabel={`Slice ${i() + 1}`}
-                    onPress={() => toggle(i())}
-                  />
-                )}
-              </Each>
-              <Btn size="sm" kind="ghost" icon="layers" label={allOn() ? "None" : "All"} accessibilityLabel="Toggle all slices" onPress={() => onMask.set(allOn() ? 0 : -1)} />
-              <Text style={{ fontSize: 11, color: token("muted-foreground") }}>Turn a slice off: its band of the ramp disappears and a seam shows.</Text>
-            </View>
+            <If when={!fallback()}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <Text style={{ fontSize: 11, fontWeight: "600", letterSpacing: 0.6, color: token("muted-foreground") }}>SLICES</Text>
+                <Each of={Array.from({ length: count() }, (_, i) => i)}>
+                  {(i) => (
+                    <Btn
+                      size="sm"
+                      kind={sliceOn(i()) ? "secondary" : "ghost"}
+                      selected={sliceOn(i())}
+                      label={String(i() + 1)}
+                      accessibilityLabel={`Slice ${i() + 1}`}
+                      onPress={() => toggle(i())}
+                    />
+                  )}
+                </Each>
+                <Btn size="sm" kind="ghost" icon="layers" label={allOn() ? "None" : "All"} accessibilityLabel="Toggle all slices" onPress={() => onMask.set(allOn() ? 0 : -1)} />
+                <Text style={{ fontSize: 11, color: token("muted-foreground") }}>Turn a slice off: its band of the ramp disappears and a seam shows.</Text>
+              </View>
+            </If>
 
             <View style={{ height: 300, ...stage() }}>
               <Scroll style={{ flex: 1 }}>
@@ -187,8 +217,8 @@ export function ProgressiveBlurPage() {
             <Each of={specRows()} key="index">
               {(row) => (
                 <View style={{ ...(row().meta.on ? selected() : control()), paddingHorizontal: 9, paddingVertical: 5, borderRadius: 9, gap: 2, opacity: row().meta.on ? 1 : 0.55 }}>
-                  <Text style={{ fontSize: 10.5, fontWeight: "600", color: token("foreground"), fontFamily: mono }}>{`blur ${row().meta.blur}px`}</Text>
-                  <Text style={{ fontSize: 9.5, color: token("muted-foreground"), fontFamily: mono }}>{`reach ${row().meta.band} pt`}</Text>
+                  <Text style={{ fontSize: 10.5, fontWeight: "600", color: token("foreground"), fontFamily: mono }}>{row().meta.fallback ? "opaque tint" : `blur ${row().meta.blur}px`}</Text>
+                  <Text style={{ fontSize: 9.5, color: token("muted-foreground"), fontFamily: mono }}>{row().meta.fallback ? "no backdrop" : `reach ${row().meta.reach}%`}</Text>
                 </View>
               )}
             </Each>
@@ -235,27 +265,32 @@ export function ProgressiveBlurPage() {
         </Demo>
       </Section>
 
-      <Section title="What each slice is" detail="The header stack, unrolled: the radius grows with the slice, its reach shrinks, and the mask does the rest.">
+      <Section title="What each slice is" detail="The header stack, unrolled: the radius doubles toward the edge, the mask shrinks toward it, and the overlap does the rest.">
         <Pane style={{ padding: 16, gap: 10 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <Icon name="info" size={14} tint={token("muted-foreground")} />
             <Text style={{ flex: 1, fontSize: 12, lineHeight: 17, color: token("muted-foreground") }}>
-              Slice 1 is the weakest and reaches the furthest in; the last slice is the strongest and is confined to the edge band. They overlap by about one band, so the sum ramps instead of stepping.
+              Slice 1 is the weakest and reaches the furthest in; the last slice is the strongest and is confined to the edge band. Each mask fades in where the previous one is already opaque, so the sum ramps instead of stepping.
             </Text>
           </View>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             <Each of={headerRows()} key="index">
               {(row, i) => (
                 <View style={{ ...panel(), paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10, gap: 2, minWidth: 92, opacity: row().meta.on ? 1 : 0.5 }}>
-                  <Text style={{ fontSize: 10.5, fontWeight: "600", color: token("foreground"), fontFamily: mono }}>{`#${i() + 1} · ${row().meta.blur}px`}</Text>
-                  <Text style={{ fontSize: 9.5, color: token("muted-foreground"), fontFamily: mono }}>{row().meta.on ? `reach ${row().meta.band} pt` : "off"}</Text>
+                  <Text style={{ fontSize: 10.5, fontWeight: "600", color: token("foreground"), fontFamily: mono }}>
+                    {row().meta.fallback ? "opaque tint" : `#${i() + 1} · ${row().meta.blur}px`}
+                  </Text>
+                  <Text style={{ fontSize: 9.5, color: token("muted-foreground"), fontFamily: mono }}>
+                    {row().meta.fallback ? "one gradient" : row().meta.on ? `reach ${row().meta.reach}%` : "off"}
+                  </Text>
                 </View>
               )}
             </Each>
           </View>
           <Text style={{ fontSize: 11.5, lineHeight: 17, color: token("muted-foreground") }}>
-            Rendering is <Text style={{ fontFamily: mono, fontSize: 11.5 }}>{mode()}</Text> on {platform.os}
-            {platform.os === "macos" ? " — the masks reach AppKit through a Core Image masked blur (fork)" : ""}. The control above flips between the two so the difference is visible.
+            Rendering is <Text style={{ fontFamily: mono, fontSize: 11.5 }}>{fallback() ? "opaque fallback" : "native masked blur"}</Text> on {platform.os}. nsh 0.10
+            draws a masked backdropFilter as the blur alone, at its exact radius, on iOS and macOS; the web and Windows draw the same stack as CSS. Linux/GTK
+            and GPUI have no backdrop, so they must use the tint. Keep the layers few and the area small: every layer blurs what the window shows on each frame.
           </Text>
         </Pane>
       </Section>

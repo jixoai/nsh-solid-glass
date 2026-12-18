@@ -1,171 +1,178 @@
-// Progressive blur: a stack of N backdrop-blurred slices whose masks ramp the
-// blur from one edge inward, so content scrolling under a header (or a dock,
-// or an edge vignette) softens gradually instead of at a hard line.
+// Progressive blur, the nsh 0.10 way: a stack of full-region Views whose
+// `backdropFilter` radius doubles toward the strong edge, each masked in with a
+// `maskImage` linear gradient (the official five-layer recipe from the nsh
+// styling guide). A masked `backdropFilter` draws the blur alone, at its exact
+// radius — no system material tint — on iOS and macOS; the web and Windows
+// draw the same stack as CSS. Content scrolling under a header, a dock or an
+// edge therefore softens gradually instead of at a hard line.
 //
-// Every slice is a full-region, absolutely-positioned View. Slice k carries
-// `backdropFilter: blur(r_k)` — the radius grows with k — and a `maskImage`
-// gradient whose alpha decides how much of that slice draws. The masks overlap
-// by roughly one band, so the alpha of the strongest slice is highest at the
-// strong edge and gone a band or two in, while the weakest slice still reaches
-// across the whole region; summed, they ramp the blur instead of stepping it.
+// Layers are ordered weakest first, strongest last. Layer k carries
+// `blur(maxBlur / 2 ** (count - 1 - k))`; its mask is opaque from
+// `(k + 1) / count` of the region to the strong edge, so the weakest layer
+// reaches furthest in and the strongest stays on the edge. The overlapping
+// alpha ramps add up to a smooth ramp.
 //
-// Two renderings, because backends differ:
-//   * "mask" — the canonical one: every slice is the full region and a
-//     `maskImage` gradient fades its blur in (web CSS; AppKit through the
-//     system material with a layer mask, see the fork's maskImage port).
-//   * "steps" — mask-free: adjacent bands of uniform blur, strongest at the
-//     edge. Works wherever a plain backdrop blur does, and travels with the
-//     layer under transforms (no window-space mask).
-//   * "band" — the seam-showing fallback for a backend that ignores
-//     `maskImage`: each slice is a band anchored at the strong edge, shorter
-//     the stronger it is, so the overlap itself ramps the blur.
+// Platforms without a backdrop blur (Linux/GTK and GPUI; GPUI also drops
+// `maskImage`) must not pretend: `mode: "fallback"` (or `fallbackRows`) paints
+// one opaque `backgroundImage` tint that fades out from the same edge, so text
+// over it stays readable. `nativeMode()` picks that fallback for Linux and
+// terminals; an embedding host such as GPUI reports its host OS, so it passes
+// `mode: "fallback"` itself. The ProgressiveBlur page has a live toggle.
 //
-// Reactivity note: the component runs once, like any other, so everything that
-// can change — the slice list, the direction, the mode — arrives as an
-// accessor read inside a binding (`<Each of={…}>`), and each slice is a
-// complete style object whose keys never change for a given `id`; changing the
-// structural parameters changes the `id`, which makes `<Each>` build fresh rows
-// instead of trying to unset a property.
+// Reactivity: the component runs once, so everything that can change — the
+// layer list, the direction, the mode — arrives as an accessor read inside a
+// binding (`<Each of={…}>`). Each layer's id encodes the structural choices,
+// so changing the layer count rebuilds the rows instead of trying to unset a
+// style key; changing the radius only updates the style in place.
 
-import { type JSX, View } from "nsh";
+import { platform, token, type JSX, View } from "nsh";
 
-export type PBDirection = "top" | "bottom" | "left" | "vignette";
-export type PBMode = "mask" | "band" | "steps";
+/** The four linear edges. The blur is strongest on `top`, `bottom`, `left` or
+ * `right` and clears toward the opposite edge. */
+export type PBDirection = "top" | "bottom" | "left" | "right";
 
-/** One slice of the stack, ready to drop on a View as its style. */
+/** Native masked backdrop blur, or the opaque tint for platforms without one. */
+export type PBMode = "blur" | "fallback";
+
+/** One layer of the stack, ready to drop on a View as its style. */
 export type PBRow = {
   /** Identity: `<Each>` rebuilds a row when this changes. */
   id: string;
-  /** The slice's whole style. */
+  /** The layer's whole style. */
   style: object;
-  /** What the slice is, for a readout. */
-  meta: { blur: number; band: number; on: boolean };
+  /** What the layer is, for a readout. */
+  meta: {
+    /** 1-based position, weakest first. */
+    layer: number;
+    /** Backdrop blur radius in points; 0 in the fallback. */
+    blur: number;
+    /** How deep the layer's mask reaches from the strong edge, in percent. */
+    reach: number;
+    /** Whether the layer draws (the page's per-layer toggles). */
+    on: boolean;
+    /** True for the opaque fallback tint. */
+    fallback: boolean;
+  };
 };
 
-/** The axis a linear mask runs along, starting at the strong edge. */
-function maskAxis(dir: PBDirection) {
-  if (dir === "bottom") return "to top";
-  if (dir === "left") return "to right";
-  return "to bottom";
-}
+/** Where a linear mask's strong edge is, as a CSS gradient axis. */
+const STRONG_EDGE: Record<PBDirection, string> = {
+  top: "to top",
+  bottom: "to bottom",
+  left: "to left",
+  right: "to right",
+};
 
-/** The edge a band is anchored to. */
-function bandAnchor(dir: PBDirection, band: number): object {
-  if (dir === "bottom") return { bottom: 0, left: 0, right: 0, height: band };
-  if (dir === "left") return { left: 0, top: 0, bottom: 0, width: band };
-  return { top: 0, left: 0, right: 0, height: band };
-}
-
-/** Overlap between neighbouring masks, in bands. Above 1 the ramps cross. */
-const FEATHER = 1.6;
-
-/** The radial reach of the weakest slice, and how much further the strongest
- * stays out: a fraction of the farthest-corner radius. */
-const VIGNETTE_NEAR = 0.3;
-const VIGNETTE_FAR = 0.72;
+/** The same edge read from the strong side, for the fallback tint. */
+const FADE_AXIS: Record<PBDirection, string> = {
+  top: "to bottom",
+  bottom: "to top",
+  left: "to right",
+  right: "to left",
+};
 
 /** Round to a stable precision, so a re-render sends no needless style diff. */
 const p2 = (n: number) => Math.round(n * 100) / 100;
 
+/** Whether this backend draws a `backdropFilter` at all. Linux/GTK draws none;
+ * a terminal draws in cells. GPUI is an embedding host and reports its host
+ * OS, so it is not detectable here — pass `mode: "fallback"` there. */
+export function backdropBlurAvailable(): boolean {
+  return platform.os !== "linux" && platform.idiom !== "terminal";
+}
+
+/** The truthful mode for this backend. Callers on GPUI pass `"fallback"`
+ * explicitly; everything else can let this choose. */
+export function nativeMode(): PBMode {
+  return backdropBlurAvailable() ? "blur" : "fallback";
+}
+
+/** The opaque fallback: one full-region View painted with a tint that fades
+ * from the strong edge toward the far one. `tint` defaults to the theme's
+ * background, so text stays readable where the chrome sits. */
+export function fallbackRows(opts: { dir: PBDirection; tint?: string }): PBRow[] {
+  const tint = opts.tint ?? token("background");
+  return [
+    {
+      id: `fallback:${opts.dir}`,
+      style: {
+        position: "absolute" as const,
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        // Fully opaque on the edge (the chrome's own surface), 82% at 38% of
+        // the depth, then clear: readable without a blur behind it.
+        backgroundImage: `linear-gradient(${FADE_AXIS[opts.dir]}, ${tint} 0%, color-mix(in oklab, ${tint} 82%, transparent) 38%, transparent 100%)`,
+      },
+      meta: { layer: 1, blur: 0, reach: 100, on: true, fallback: true },
+    },
+  ];
+}
+
 export type BuildOptions = {
+  /** Number of layers; the radius doubles toward the strong edge. */
   count: number;
+  /** The strongest layer's blur radius, in points. */
   maxBlur: number;
+  /** The edge the blur is strongest on. */
   dir: PBDirection;
-  mode: PBMode;
-  /** How far the ramp reaches from the strong edge, in points (band mode). */
-  depth: number;
-  /** Bit k set: slice k draws. `-1` is every slice. */
-  onMask: number;
+  /** Native masked blur or the opaque fallback. Defaults to `nativeMode()`. */
+  mode?: PBMode;
+  /** Bit k set: layer k draws. Omit or `-1` for every layer. */
+  onMask?: number;
+  /** The fallback tint; defaults to the theme background. */
+  tint?: string;
 };
 
 /**
- * The slice stack for one direction. Slice 0 is the weakest and longest
- * reaching; slice `count-1` is the strongest, confined to the edge band.
- * That ordering is what makes the sum ramp: at the strong edge every slice
- * overlaps, and further in the weaker-only slices take over.
+ * The layer stack for one direction. Layer 1 is the weakest and reaches
+ * furthest; the last layer is the strongest and is confined to the edge band.
  */
 export function buildRows(opts: BuildOptions): PBRow[] {
-  const { count, maxBlur, dir, mode, depth, onMask } = opts;
-  const rows: PBRow[] = [];
-  const band = 100 / count;
+  const mode = opts.mode ?? nativeMode();
+  if (mode === "fallback") return fallbackRows({ dir: opts.dir, tint: opts.tint });
 
+  const count = Math.min(16, Math.max(1, Math.round(opts.count)));
+  const maxBlur = Math.max(0.5, opts.maxBlur);
+  const onMask = opts.onMask ?? -1;
   const onOf = (k: number) => ((onMask >> k) & 1) === 1;
-  // A slice that is off stays in the tree as a no-op (`blur(0)`) so the stack
-  // never changes shape; it draws nothing on any backend.
-  const blurOf = (k: number, on: boolean) => {
-    const r = Math.max(1, Math.round((maxBlur * (k + 1)) / count));
-    return { r, css: on ? `blur(${r}px)` : "blur(0px)" };
-  };
+  const axis = STRONG_EDGE[opts.dir];
+  const band = 100 / count;
+  const rows: PBRow[] = [];
 
-  if (dir === "vignette") {
-    for (let k = 0; k < count; k++) {
-      const on = onOf(k);
-      const { r, css } = blurOf(k, on);
-      // Blur reaches in to `near%` of the farthest-corner radius for the
-      // weakest slice, and only to `far%` for the strongest: opaque at the
-      // rim, transparent in the middle.
-      const t = count === 1 ? 1 : k / (count - 1);
-      const reach = (VIGNETTE_NEAR + (VIGNETTE_FAR - VIGNETTE_NEAR) * t) * 100;
-      const mask = `radial-gradient(ellipse at 50% 50%, transparent 0%, transparent ${p2(Math.max(6, reach - 12))}%, black ${p2(reach)}%)`;
-      const style =
-        mode === "band"
-          ? { position: "absolute" as const, top: 0, left: 0, right: 0, bottom: 0, backdropFilter: css, maskImage: mask }
-          : { position: "absolute" as const, top: 0, left: 0, right: 0, bottom: 0, backdropFilter: css, maskImage: mask };
-      rows.push({ id: `v:${mode}:${count}:${k}`, style, meta: { blur: r, band: depth, on } });
-    }
-    return rows;
-  }
-
-  if (mode === "steps") {
-    // Mask-free ramp: `count` adjacent bands (no maskImage), each with a
-    // uniform blur that grows toward the strong edge. Blur radii step by
-    // `maxBlur / count`, which the eye reads as a ramp; unlike a mask, it does
-    // not depend on the backdrop's window coordinates (so it holds up under
-    // scrolling and transforms).
-    for (let k = 0; k < count; k++) {
-      const on = onOf(k);
-      // Strongest at the strong edge (k = 0), weakest at the far end.
-      const r = Math.max(1, Math.round((maxBlur * (count - k)) / count));
-      const css = on ? `blur(${r}px)` : "blur(0px)";
-      const band = 100 / count;
-      const start = p2(k * band);
-      const anchor =
-        dir === "bottom"
-          ? { bottom: `${start}%`, left: 0, right: 0, height: `${band}%` }
-          : dir === "left"
-            ? { left: `${start}%`, top: 0, bottom: 0, width: `${band}%` }
-            : { top: `${start}%`, left: 0, right: 0, height: `${band}%` };
-      rows.push({
-        id: `${dir}:steps:${count}:${k}`,
-        style: { position: "absolute" as const, ...anchor, backdropFilter: css },
-        meta: { blur: r, band: Math.round((depth * (count - k)) / count), on },
-      });
-    }
-    return rows;
-  }
-
-  const axis = maskAxis(dir);
   for (let k = 0; k < count; k++) {
     const on = onOf(k);
-    const { r, css } = blurOf(k, on);
-    // Alpha 1 from the strong edge to `start`, easing to 0 at `end`. `end`
-    // shrinks with k, so the strongest slice reaches least far in.
-    const end = ((count - k) / count) * 100;
-    const start = Math.max(0, end - band * FEATHER);
-    const mask = `linear-gradient(${axis}, black 0%, black ${p2(start)}%, transparent ${p2(end)}%)`;
-    const reach = Math.round(Math.max(6, (depth * (count - k)) / count));
-    const style =
-      mode === "band"
-        ? { position: "absolute" as const, ...bandAnchor(dir, reach), backdropFilter: css, maskImage: mask }
-        : { position: "absolute" as const, top: 0, left: 0, right: 0, bottom: 0, backdropFilter: css, maskImage: mask };
-    rows.push({ id: `${dir}:${mode}:${count}:${k}`, style, meta: { blur: r, band: reach, on } });
+    // Weakest first: 2 ** (count - 1 - k) is 16 at count 5, down to 1 last.
+    const blur = p2(maxBlur / 2 ** (count - 1 - k));
+    const start = p2(k * band);
+    const end = p2((k + 1) * band);
+    // Opaque from `end` to the strong edge, fading in from `start`: the
+    // strongest layer's ramp lies wholly on the edge, the weakest reaches in.
+    const mask = `linear-gradient(${axis}, transparent ${start}%, black ${end}%)`;
+    rows.push({
+      id: `${opts.dir}:blur:${count}:${k}`,
+      style: {
+        position: "absolute" as const,
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        // An off layer stays in the tree as a no-op, so the stack's shape
+        // never changes; it draws nothing on any backend.
+        backdropFilter: on ? `blur(${blur}px)` : "blur(0px)",
+        maskImage: mask,
+      },
+      meta: { layer: k + 1, blur, reach: p2(100 - start), on, fallback: false },
+    });
   }
   return rows;
 }
 
 /**
  * The stack. `rows` is read inside `<Each>`, so a caller may pass a plain
- * function over its own signals and the stack follows them.
+ * function over its own signals and the stack follows them. The box the
+ * component is given is the ramp's extent: size it to the edge depth.
  */
 export function ProgressiveBlur(props: { rows: () => PBRow[]; style?: object }) {
   return (
