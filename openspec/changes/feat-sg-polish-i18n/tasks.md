@@ -93,3 +93,49 @@ using `src/sg` helpers/primitives.
 ## Evidence
 
 - `.agents/reports/2026-12-18-sg-polish-i18n/`
+
+## Slice 5 — Solid Glass component kit (owner: kit subagents; evidence `s5/`)
+
+Goal: `src/sg` is the complete styled kit for consumers (Keel/void) so they do not maintain generic components.
+Only business composites (composer, conversation column, workspace/settings shells) stay in consumer repos.
+
+- [ ] 5.1 Kit base (new files `src/sg/kit/**`): Button/IconButton/Link, Badge, Card family
+      (Card/Header/Title/Description/Content/Footer), Input/Textarea/Label/FormField, Select, Combobox,
+      Separator, Skeleton, Spinner, Avatar/AvatarGroup, Alert, Toast surface, Tooltip, Table parts,
+      Empty, Resizable/Scroll wrappers; reuse `materials`, `motion`, `controls`; aliases for clean names
+      (`Switch`, `Checkbox`, `Radio`, `RadioGroup`, `NumberInput`, `OtpInput`, `Slider`, `Progress`).
+- [ ] 5.2 Kit navigation/overlays (new files `src/sg/kit/**`): Tabs (underline/pill), Segmented,
+      Accordion, Collapsible, Breadcrumb, Pagination, Popover, Dialog, AlertDialog/ConfirmDialog,
+      DropdownMenu, ContextMenu, Sheet, HoverCard, Command, ToastStack; popup surfaces use
+      `popupMotion()` + `POPUP_START`/`POPUP_EXIT` (native `popupStartingStyle`/`popupEndingStyle`),
+      glass surfaces and concentric corners.
+- [ ] 5.3 Kit motion extras: NumberFlow (rolling digits), BlurReveal (focus reveal), FluidHighlight
+      (moving selected/hover pane), MorphSwitch (icon morph / press stretch) — exported only if
+      genuinely reusable and nsh-native.
+- [ ] 5.4 Barrel (`src/sg/index.ts`) exports the whole catalog once; `index.test.ts` contract test;
+      `INTEGRATION.md` component catalog; live Kit page (`src/pages/Kit.tsx`, registered in
+      `src/pages/registry.ts`) with specimens in en + zh-CN, plus existing pages use kit wrappers
+      where they replace duplicated local styling.
+- [ ] Acceptance: kit tests + full gates; every exported component has a live specimen; no hard-coded
+      hex; `corners()`/`motion()`/`concentric()` respected; interactive components animate.
+
+## Slice 6 — Quantified acceptance gates (owner: gates subagent; evidence `s6/`)
+
+- [ ] 6.1 `scripts/check-motion.mjs` (`--self-test`): allowed duration/easing set derived from
+      `MOTION`/page constants; no raw `transitionDuration`/easing literals outside `src/sg/motion.ts`
+      (and page transition constants); interactive kit components use `motion()`/`popupMotion()`/
+      `blurReveal()`; both layouts wire `PageStack` + `sharedBounds`/`sharedTransition`; blur travel
+      constants 14/14 and direction alternation exported.
+- [ ] 6.2 `scripts/check-icon.mjs` (`--self-test`): `assets/icon.png` and `assets/icon-macos.png` are
+      1024×1024 RGBA PNGs; macOS alpha bounding box is inset 100±2px (824/1024 artwork); `nsh.json`
+      icon map covers `macos`, `web`, `windows`, `linux`, `ios`, `android` with existing files.
+- [ ] 6.3 Extend `scripts/check-corners.mjs`: concentric rule (nested radius consumers use
+      `concentric(outer, inset)`; inner radius equation holds) + self-tests.
+- [ ] 6.4 `scripts/check-i18n.mjs` (`--self-test`): `locales/*.en.yml` and `*.zh-CN.yml` key parity
+      100% and `%{name}` placeholder parity; page/preview/shell JSX has no bare user-visible strings
+      (JSX text nodes and label/title/detail/accessibilityLabel/placeholder props must be `t(...)` or
+      allowlisted technical/code tokens).
+- [ ] 6.5 Wire all gates into `.github/workflows/ci.yml`, `AGENTS.md` build gate, `README.md`; add
+      quantitative tests (headless geometry centering for Radio/OTP/NumberInput, transition constants,
+      zh-CN/en locale switch).
+- [ ] Acceptance: all gates green on final tree; `--self-test` green; CI runs them.
