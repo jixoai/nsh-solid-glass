@@ -1,6 +1,6 @@
 # Proposal: native glass sidebar — no app background fill on native platforms
 
-Refs #25. Owner feedback 2026-12-18: the sidebar/rail must be the native glass material on macOS/Windows; the app-added background fill belongs only to non-native fallbacks (web, Linux, etc.).
+Refs #26. Owner feedback 2026-12-18: the sidebar/rail must be the native glass material on macOS/Windows; the app-added background fill belongs only to non-native fallbacks (web, Linux, etc.).
 
 ## Why
 

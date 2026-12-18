@@ -109,7 +109,8 @@ export function NativeShell(props: NativeShellProps) {
   const insets = safeAreaInsets();
   // The sidebar is the platform's material on macOS/Windows/iOS: the app fill
   // and blur only exist where no system material would draw (web, Linux,
-  // Android, GPUI, a terminal — which reports the machine's OS but draws cells).
+  // Android, a terminal — which reports the machine's OS but draws cells; a
+  // GPUI embed reports its host OS and is a documented boundary there).
   const nativeGlass = platform.idiom !== "terminal" && systemGlassAvailable(platform.os);
   const isMobile = () =>
     (props.mobileNav ?? true) &&
