@@ -66,9 +66,11 @@ test("helpers: stateOptions lists every state with its support flag", () => {
 
 test("helpers: filterEntries searches ids, names, tags, summaries and variants", () => {
   expect(filterEntries(PREVIEW_ENTRIES, "", translate).length).toBe(PREVIEW_ENTRIES.length);
-  expect(filterEntries(PREVIEW_ENTRIES, "switch", translate).map((entry) => entry.id).join(",")).toBe("Switch");
-  expect(filterEntries(PREVIEW_ENTRIES, "SWITCH", translate).map((entry) => entry.id).join(",")).toBe("Switch");
-  expect(filterEntries(PREVIEW_ENTRIES, "form", translate).some((entry) => entry.id === "Input")).toBe(true);
+  const switches = filterEntries(PREVIEW_ENTRIES, "switch", translate).map((entry) => entry.id);
+  expect(switches.includes("Switch")).toBe(true);
+  // MorphSwitch carries the same word in its id; the query is a search, not an exact id match.
+  expect(switches.includes("MorphSwitch")).toBe(true);
+  expect(filterEntries(PREVIEW_ENTRIES, "multi-select", translate).map((entry) => entry.id).join(",")).toBe("Checkbox,Combobox");
   // Two terms must both match: "form password" narrows to Input, whose
   // variant ids carry "password", and excludes Switch.
   const twoTerms = filterEntries(PREVIEW_ENTRIES, "form password", translate);
@@ -83,12 +85,12 @@ test("helpers: groupEntries keeps category order and drops empty groups", () => 
   const groups = groupEntries(PREVIEW_ENTRIES);
   expect(groups.length > 0).toBe(true);
   const categories = groups.map((group) => group.category);
-  expect(categories.join(",")).toBe("action,selection,form,overlay,feedback,navigation,display");
+  expect(categories.join(",")).toBe("action,selection,form,display,feedback,navigation,overlay,motion,primitive,shell");
   expect(groups.every((group) => group.entries.length > 0)).toBe(true);
   const total = groups.reduce((count, group) => count + group.entries.length, 0);
   expect(total).toBe(PREVIEW_ENTRIES.length);
   // Filtering first narrows the grouping instead of leaking hidden entries.
-  const filtered = groupEntries(filterEntries(PREVIEW_ENTRIES, "switch", translate));
+  const filtered = groupEntries(filterEntries(PREVIEW_ENTRIES, "checkbox", translate));
   expect(filtered.map((group) => group.category).join(",")).toBe("selection");
 });
 

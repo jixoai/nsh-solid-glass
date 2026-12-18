@@ -38,16 +38,21 @@ import {
 } from "./helpers";
 import { rendererFor } from "./registry";
 
-const NARROW_WIDTH = 780;
+const NARROW_WIDTH = 820;
 
 const CATEGORY_ICONS: Record<PreviewCategory, IconName> = {
   action: "circle-play",
   selection: "circle-check",
   form: "text-cursor-input",
-  overlay: "layers",
+  display: "blocks",
   feedback: "bell",
   navigation: "panel-left",
-  display: "blocks",
+  overlay: "layers",
+  motion: "play",
+  effects: "sparkles",
+  ai: "message-circle",
+  primitive: "layers",
+  shell: "panel-top",
 };
 
 const selectItemClass = "group rounded-[8px] border border-transparent active:opacity-70 focus:bg-hover focus:border-border selected:bg-glass-state corner-squircle";
@@ -355,7 +360,7 @@ export function ComponentsPreviewPanel(): JSX.Element {
               </View>
               <Divider />
               <View style={{ padding: 18, minHeight: 220, alignItems: "center", justifyContent: "center" }}>
-                <View style={{ ...well(), width: "100%", minHeight: 170, ...corners(10), padding: 24, alignItems: "center", justifyContent: "center" }}>
+                <View style={{ ...well(), width: "100%", minHeight: 170, ...corners(10), padding: 24, alignItems: "center", justifyContent: "center" }} testID="preview-bay">
                   {isSupported(entry(), state()) ? (
                     <Each of={[`${entry().id}:${currentVariant()?.id ?? ""}:${state()}`]}>{(scenario) => <Specimen />}</Each>
                   ) : (
@@ -390,6 +395,12 @@ export function ComponentsPreviewPanel(): JSX.Element {
                 <Text style={{ width: 92, fontSize: 11, fontWeight: "600", letterSpacing: 0.3, color: token("muted-foreground") }}>{t("preview.panel.tags")}</Text>
                 <View style={{ flex: 1, flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
                   <Each of={[...entry().tags]}>{(tag) => <Chip label={tag()} tone="outline" />}</Each>
+                </View>
+              </View>
+              <View style={{ flexDirection: "row", gap: 12, alignItems: "flex-start" }}>
+                <Text style={{ width: 92, fontSize: 11, fontWeight: "600", letterSpacing: 0.3, color: token("muted-foreground") }}>{t("catalog.panel.covers")}</Text>
+                <View style={{ flex: 1, flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
+                  <Each of={[...entry().covers]}>{(name) => <Chip label={name()} tone="secondary" />}</Each>
                 </View>
               </View>
               <Divider />

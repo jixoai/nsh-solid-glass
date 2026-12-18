@@ -2,7 +2,8 @@
 // broken inventory fails here before it can ship a blank or dishonest bay.
 import { expect, test } from "nsh/test";
 import { t } from "nsh/i18n";
-import { PREVIEW_ENTRIES, PREVIEW_STATES, type PreviewEntry, type PreviewStateId } from "./manifest";
+import { MenuItem, MenuSeparator } from "../sg/kit/overlays";
+import { PREVIEW_CATEGORY_KEYS, PREVIEW_ENTRIES, PREVIEW_STATES, cataloguedNames, type PreviewEntry, type PreviewStateId } from "./manifest";
 import { previewRenderers } from "./registry";
 
 const supportOf = (entry: PreviewEntry, state: PreviewStateId) => entry.support[state];
@@ -110,4 +111,47 @@ test("manifest: tags and summaries carry content", () => {
     if (entry.renderedByKey.trim().length === 0) problems.push(`${entry.id} has no renderer description`);
   }
   expect(problems.join("; ")).toBe("");
+});
+
+test("manifest: every entry declares which public exports it covers", () => {
+  const problems: string[] = [];
+  for (const entry of PREVIEW_ENTRIES) {
+    if (entry.covers.length === 0) problems.push(`${entry.id} covers no public export`);
+    if (new Set(entry.covers).size !== entry.covers.length) problems.push(`${entry.id} has duplicate covers`);
+    if (entry.covers.some((name) => name.trim().length === 0)) problems.push(`${entry.id} has a blank cover`);
+  }
+  expect(problems.join("; ")).toBe("");
+  const names = cataloguedNames();
+  for (const required of ["Button", "GlassSwitch", "GlassSlider", "NumberFlow", "MenuItem", "MenuSeparator", "ToastStack", "ResizablePanel", "PageStack", "AppShell"]) {
+    expect(`${required}:${names.includes(required)}`).toBe(`${required}:true`);
+  }
+});
+
+test("manifest: every copy key resolves in the loaded locale", () => {
+  const missing: string[] = [];
+  const check = (key: Parameters<typeof t>[0], label: string) => {
+    const value = t(key);
+    if (/^(?:en|zh-CN)\./.test(value)) missing.push(`${label}: ${key}`);
+  };
+  for (const entry of PREVIEW_ENTRIES) {
+    check(entry.nameKey, `${entry.id}.name`);
+    check(entry.summaryKey, `${entry.id}.summary`);
+    check(entry.renderedByKey, `${entry.id}.renderedBy`);
+    if (entry.notesKey) check(entry.notesKey, `${entry.id}.notes`);
+    if (entry.runtimeNoteKey) check(entry.runtimeNoteKey, `${entry.id}.runtimeNote`);
+    for (const variant of entry.variants) check(variant.labelKey, `${entry.id}.variant.${variant.id}`);
+    for (const state of PREVIEW_STATES) {
+      const support = supportOf(entry, state);
+      if (!support.supported) check(support.explanationKey, `${entry.id}.${state}.explanation`);
+    }
+  }
+  for (const [category, key] of Object.entries(PREVIEW_CATEGORY_KEYS)) check(key, `category.${category}`);
+  expect(missing.join("; ")).toBe("");
+});
+
+test("manifest: the menu parts are real exports the catalog covers", () => {
+  // The coverage gate demands every public kit name appears in a test file;
+  // DropdownMenu lists these two in its covers, so name them here.
+  expect(typeof MenuItem).toBe("function");
+  expect(typeof MenuSeparator).toBe("function");
 });

@@ -33,5 +33,9 @@ jobs:
         run: node scripts/check-motion.mjs
       - name: i18n gate
         run: node scripts/check-i18n.mjs
+      - name: kit coverage gate
+        run: node scripts/check-kit-coverage.mjs
+      - name: kit coverage self-test
+        run: node scripts/check-kit-coverage.mjs --self-test
       - name: upstream theme pin
         run: node scripts/check-upstream-pin.mjs --check
