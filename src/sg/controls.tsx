@@ -124,9 +124,16 @@ export function GlassCheckbox(props: {
         height: 17,
         alignItems: "center",
         justifyContent: "center",
+        // The unchecked tile keeps a visible edge in both themes: 42% of the
+        // foreground over the field makes the boundary legible on dark cards.
+        ...(on()
+          ? ink()
+          : {
+              ...field(),
+              boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px color-mix(in oklab, ${token("foreground")} 42%, transparent), 0 1px 2px ${token("glass-contact")}`,
+            }),
         // field() carries the control radius; put the concentric tile radius
         // after it so checked and unchecked share the same rounded square.
-        ...(on() ? ink() : field()),
         ...corners(concentric(5, 1)),
         ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
       }}
