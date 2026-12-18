@@ -3,13 +3,13 @@ import { Chip, Demo, Divider, Pane, Panel, Section } from "../sg/ui";
 import { ink } from "../sg/materials";
 
 const rows: [string, string, string, string][] = [
-  ["macOS 14+ (AppKit)", "Fork-patched", "Stock nsh gives any positive radius one system blur material — radius ignored, maskImage dropped, and every pane tinted. Fork patches: a 25-line maskImage port (gradient masks ramp the blur), and the material at alpha 0.62 so the tint is light. A transparent Core Image backdrop was prototyped and measured but does not survive this host's compositing (child layers get only their parent's buffer; own-layer filters blur the window; scrolling transforms stop the capture).", "Ship with the fork patches; the transparent path needs host-level work."],
-  ["Web (WASM)", "Exact", "CSS backdrop-filter, multi-layer box-shadow, gradients, filters — the closest to the source CSS.", "Ship. Also the fastest review channel."],
-  ["Windows 10 1809+", "Yes", "Every filter and backdrop blur; not inside a view that has a filter or a 3D transform. Continuous corners are not drawn (circular only).", "Ship, with the exclusion documented."],
-  ["iOS 15+", "Material", "A system blur material approximates the radius; Liquid Glass via glassEffect on iOS 26.", "Out of scope for this port."],
-  ["Android 12+", "API 31+", "Backdrop blur from API 31; colour filters only below.", "Out of scope for this port."],
-  ["Linux GTK 4.14+", "None", "No backdrop blur and no blend mode; the background colour still draws.", "Out of scope: the port targets macOS, Windows and web."],
-  ["GPUI embed", "None", "No blur, no blend; colour filters and drop-shadow only.", "Out of scope."],
+  ["macOS 14+ (AppKit)", "Exact", "A masked backdropFilter draws the blur alone, at its exact radius, without the system material's tint. Continuous (superellipse) corners are drawn natively. nsh 0.10 needs no fork patch.", "Ship."],
+  ["Web (WASM)", "Exact", "CSS backdrop-filter, multi-layer box-shadow, gradients, filters — the closest to the source CSS. Continuous corners are drawn where the browser has CSS corner-shape (Chromium).", "Ship. Also the fastest review channel."],
+  ["Windows 10 1809+", "Yes", "Every filter and backdrop blur, masked ramps included; not inside a view that has a filter or a 3D transform. Continuous corners are not drawn — circular corners of the same radius.", "Ship, with the exclusion documented."],
+  ["iOS 15+", "Exact", "A masked backdropFilter draws the blur alone at its exact radius; continuous corners are native; Liquid Glass via glassEffect on iOS 26.", "Out of scope for this port; the docs claim exact masked blur."],
+  ["Android 12+", "API 31+", "Backdrop blur from API 31 as a system material (the radius is approximated); continuous corners are native. Colour filters only below.", "Out of scope for this port."],
+  ["Linux GTK 4.14+", "None", "No backdrop blur; maskImage is drawn and corners are continuous. The progressive ramp must use its opaque backgroundImage fallback here.", "Out of scope: the port targets macOS, Windows and web."],
+  ["GPUI embed", "None", "No backdrop blur, no blend and no maskImage; colour filters and drop-shadow only. Continuous corners fall back to circular.", "Out of scope."],
 ];
 
 const runtimeExports = ["Accordion", "Slider", "NumberInput", "Toggle", "Toolbar", "Select", "Tree", "RichEditor", "Combobox", "DatePicker", "ColorPicker", "OtpInput"];

@@ -71,6 +71,7 @@ const SOURCES: Record<string, string[]> = {
 const INSPECTOR_ROWS: [string, string][] = [
   ["Material", "card"],
   ["Radius", "14 pt"],
+  ["Corner curve", "continuous"],
   ["Backdrop", "blur 26 · saturate 180%"],
   ["Shadow", "rim · hairline · edge · contact · shade"],
   ["Size range", "180 – 340 pt"],
@@ -211,7 +212,7 @@ function Inspector() {
           {(row, i) => (
             <View style={{ gap: 2, paddingVertical: 6, borderTopWidth: i() === 0 ? 0 : 1, borderTopColor: token("border") }}>
               <Text style={{ fontSize: 10.5, color: token("muted-foreground") }}>{row()[0]}</Text>
-              <Text style={{ fontSize: 11.5, color: token("foreground"), fontFamily: i() === 3 ? undefined : mono }}>{row()[1]}</Text>
+              <Text style={{ fontSize: 11.5, color: token("foreground"), fontFamily: i() === 4 ? undefined : mono }}>{row()[1]}</Text>
             </View>
           )}
         </Each>
