@@ -25,7 +25,7 @@ export function CoveragePage() {
         <View style={{ flexDirection: "row", gap: 8 }}>
           <Chip label={`${total} entries`} tone="default" />
           <Chip label="all live" tone="secondary" />
-          <Chip label="source runtime 4e95ae5" tone="outline" />
+          <Chip label="runtime 0.10.0" tone="outline" />
         </View>
       </View>
 

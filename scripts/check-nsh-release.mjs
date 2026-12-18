@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 /**
  * Reports the latest longbridge/nsh GitHub release, so the demo's pinned
- * main revision can be re-tested when a release catches up with it.
+ * runtime (0.10.0, 138a434) can be re-tested when a newer release lands.
  *
- * Usage: node scripts/check-nsh-release.mjs [pinnedRevision]
+ * Usage: node scripts/check-nsh-release.mjs [pinnedVersion]
  * Exit code 0 always (informational); prints a one-line verdict.
+ * Needs network access to api.github.com.
  */
-const pinned = process.argv[2] ?? "4e95ae5";
+const pinned = process.argv[2] ?? "0.10.0";
 
 async function main() {
   const res = await fetch("https://api.github.com/repos/longbridge/nsh/releases/latest", {
@@ -14,16 +15,20 @@ async function main() {
   });
   if (!res.ok) {
     console.error(`nsh release check failed: HTTP ${res.status}`);
-    process.exit(0);
+    return;
   }
   const release = await res.json();
   const tag = release.tag_name ?? "?";
   const at = release.published_at ?? "?";
   const notes = (release.body ?? "").replace(/\s+/g, " ").slice(0, 160);
   console.log(`latest release: ${tag} (${at})`);
-  console.log(`pinned main:    ${pinned}`);
-  console.log(`action:         re-run \`nsh build\` + \`nsh check\` against the release runtime to see whether it exposes the full 75-export set before moving the pin.`);
+  console.log(`pinned:         nsh ${pinned} (138a434)`);
+  console.log(`action:         when the release moves past the pin, re-run \`nsh build\` + \`nsh check\` + \`nsh test\` against it before updating README/AGENTS and the runtime chips.`);
   if (notes) console.log(`release notes:  ${notes}`);
 }
 
-await main();
+try {
+  await main();
+} catch (error) {
+  console.error(`nsh release check failed: ${error instanceof Error ? error.message : String(error)}`);
+}

@@ -101,7 +101,7 @@ export function AppShell() {
               <Text style={{ fontSize: 14, fontWeight: "600", color: token("foreground") }}>{page().title}</Text>
               <Text style={{ fontSize: 11, color: token("muted-foreground") }}>{page().detail}</Text>
             </View>
-            <Chip label="NSH 0.3.0" tone="outline" />
+            <Chip label="NSH 0.10.0" tone="outline" />
             <Chip label={colorScheme()} tone="secondary" />
             <Kbd label="⌘K" />
           </View>

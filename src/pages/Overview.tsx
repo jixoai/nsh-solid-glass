@@ -21,7 +21,7 @@ export function Overview() {
           A working port, not a mockup. Everything below is drawn by nsh's native renderer — the same style model that would ship inside a rewritten Center. The material is the original solid-glass theme, transcribed to design tokens and a component layer.
         </Text>
         <View style={{ flexDirection: "row", gap: 8 }}>
-          <Chip label="nsh 0.3.0" tone="outline" />
+          <Chip label="nsh 0.10.0" tone="outline" />
           <Chip label="macOS native" tone="default" />
           <Chip label="web" tone="secondary" />
           <Chip label="dark is the designed state" tone="secondary" />
