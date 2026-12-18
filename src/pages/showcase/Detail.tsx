@@ -83,7 +83,7 @@ export function DetailPage() {
 
             <Text style={{ fontSize: 13.5, lineHeight: 21, color: token("muted-foreground") }}>{t("showcase.detail.summary")}</Text>
 
-            <Tabs indicatorStyle={{ height: 2, ...corners(1), backgroundColor: token("foreground"), ...motion(MOTION.base, MOTION.float, "transform") }}>
+            <Tabs indicatorStyle={{ height: 2, ...corners(999), backgroundColor: token("foreground"), ...motion(MOTION.base, MOTION.float, "transform") }}>
               <View style={{ flexDirection: "row", gap: 18 }}>
                 <Each of={[["overview", "showcase.detail.tabOverview"], ["changelog", "showcase.detail.tabChangelog"], ["permissions", "showcase.detail.tabPermissions"]] as [string, TranslationKey][]}>
                   {(row) => (

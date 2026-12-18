@@ -730,7 +730,7 @@ function TabsSpecimen(props: PreviewRendererProps): JSX.Element {
       ) : (
         <View>
           <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 1, backgroundColor: token("border") }} />
-          <Tabs style={{ flexDirection: "row", gap: 6 }} indicatorStyle={{ bottom: 0, height: 2, ...corners(1), backgroundColor: token("brand"), ...motion(MOTION.base, MOTION.float, "transform") }}>
+          <Tabs style={{ flexDirection: "row", gap: 6 }} indicatorStyle={{ bottom: 0, height: 2, ...corners(999), backgroundColor: token("brand"), ...motion(MOTION.base, MOTION.float, "transform") }}>
             <Each of={tabOptions}>
               {(tab) => (
                 <Tab
