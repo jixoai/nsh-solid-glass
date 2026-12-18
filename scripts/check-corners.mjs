@@ -299,6 +299,53 @@ export function checkSource(text) {
   return problems.sort((a, b) => a.line - b.line || a.kind.localeCompare(b.kind));
 }
 
+/**
+ * Concentric corners: an inner radius is the outer radius minus its inset.
+ * Inline arithmetic in `corners(...)` hides the relationship, and a rounded
+ * part (indicator, thumb, caret, range) with a raw literal radius in a page or
+ * kit component is not derived from the track it sits in.
+ * @param {string} text
+ * @param {string} file repo-relative path
+ */
+export function checkConcentric(text, file) {
+  const { masked } = lex(text);
+  const problems = [];
+  const partScoped = file.startsWith("src/pages/") || file.startsWith("src/sg/kit/") || file.startsWith("src/preview/");
+  // (a) No inline arithmetic inside corners(): write concentric(outer, inset).
+  for (const match of masked.matchAll(/\.\.\.\s*corners\(([^)]*)\)/g)) {
+    const arg = match[1].trim();
+    if (/\d\s*-\s*\d|[A-Za-z_$)]\s*-\s*[A-Za-z_$(\d]/.test(arg)) {
+      problems.push({
+        line: lineAt(text, match.index),
+        kind: "concentric",
+        message: "arithmetic inside corners(); use concentric(outer, inset)",
+        detail: text.slice(match.index, match.index + 80).split("\n")[0].trim(),
+      });
+    }
+  }
+  // (b) Rounded parts derive their inner radius from the track.
+  if (partScoped) {
+    for (const match of masked.matchAll(/\b(indicatorStyle|thumbStyle|caretStyle|rangeStyle)\s*[:=]\s*\{/g)) {
+      const open = match.index + match[0].length - 1;
+      const close = matchingBrace(masked, open);
+      if (close < 0) continue;
+      const body = masked.slice(open + 1, close);
+      const cornersCall = /\.\.\.\s*corners\(\s*(\d+)\s*\)/.exec(body);
+      if (!cornersCall) continue;
+      const radius = Number(cornersCall[1]);
+      if (radius === 999) continue;
+      if (/concentric\(/.test(body)) continue;
+      problems.push({
+        line: lineAt(text, match.index),
+        kind: "concentric",
+        message: `${match[1]} uses corners(${radius}); derive it with concentric(outer, inset) or a pill`,
+        detail: text.slice(match.index, match.index + 100).split("\n")[0].trim(),
+      });
+    }
+  }
+  return problems;
+}
+
 function selfTest() {
   const cases = [
     // [kind, source, expected problems]
@@ -359,7 +406,26 @@ function selfTest() {
     ["class", '<View class="rounded-md corner-squircle" label="rounded" />', 0],
     ["radius", "style={{ borderRadius: 8 }}", 1],
   ];
+  const concentricCases = [
+    ["src/sg/kit/base.tsx", "const s = { ...corners(12 - 3) };", 1],
+    ["src/sg/kit/base.tsx", "const s = { ...corners(concentric(12, 3)) };", 0],
+    ["src/sg/kit/base.tsx", "const s = { indicatorStyle: { ...corners(9) } };", 1],
+    ["src/sg/kit/base.tsx", "const s = { indicatorStyle: { ...corners(concentric(12, 3)) } };", 0],
+    ["src/sg/kit/base.tsx", "const s = { indicatorStyle: { ...corners(999) } };", 0],
+    ["src/pages/X.tsx", "const s = { thumbStyle: { width: 16, height: 16, ...corners(8) } };", 1],
+    ["src/sg/controls.tsx", "const s = { thumbStyle: { width: 16, height: 16, ...corners(8) } };", 0],
+    ["src/pages/X.tsx", "const s = { indicatorStyle: { ...corners(R.control) } };", 0],
+  ];
   let failed = 0;
+  for (const [file, source, expected] of concentricCases) {
+    const got = checkConcentric(source, file).length;
+    if (got === expected) {
+      console.log(`ok   concentric: ${source}`);
+    } else {
+      console.error(`FAIL concentric expected ${expected} hit(s), got ${got}: ${source}`);
+      failed += 1;
+    }
+  }
   for (const [kind, source, expected] of cases) {
     const got = checkSource(source).filter((problem) => problem.kind === kind).length;
     if (got === expected) {
@@ -406,7 +472,7 @@ function main() {
       continue;
     }
     files += 1;
-    for (const problem of checkSource(text)) {
+    for (const problem of [...checkSource(text), ...checkConcentric(text, file)]) {
       hits += 1;
       console.error(`${file}:${problem.line}: [${problem.message}] ${problem.detail.slice(0, 160)}`);
     }

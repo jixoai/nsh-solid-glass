@@ -114,6 +114,7 @@ test("the barrel exports the motion tokens and helpers", () => {
   expect(sg.MOTION.base).toBe(150);
   expect(sg.MOTION.medium).toBe(200);
   expect(sg.MOTION.slow).toBe(240);
+  expect(sg.MOTION.flow).toBe(300);
   expect(sg.MOTION.page).toBe(240);
   expect(sg.MOTION.ease).toBe("ease-out");
   expect(sg.MOTION.easeInOut).toBe("ease-in-out");

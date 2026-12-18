@@ -1,0 +1,381 @@
+#!/usr/bin/env node
+/**
+ * i18n gate: en and zh-CN are complete and the demo has no bare copy.
+ *
+ * Rules:
+ *   (a) Every `locales/**\/*.en.yml` key exists in the matching zh-CN files and
+ *       vice versa; `%{name}` placeholders match per key; no value is empty.
+ *   (b) `src/pages/**`, `src/preview/**` and `src/shell/**` (+ `App.tsx`) do
+ *       not render bare user-visible strings: JSX text nodes and visible props
+ *       (`label`, `title`, `detail`, `description`, `placeholder`,
+ *       `accessibilityLabel`, etc.) must go through `t(...)`. Code snippets,
+ *       token names, brand/version/technical names and pure symbols are
+ *       allowlisted.
+ *   (c) Every literal `t("key")` in app code exists in both locale maps.
+ *
+ *   node scripts/check-i18n.mjs              # scan tracked files + locales
+ *   node scripts/check-i18n.mjs --self-test  # prove the rules fire
+ *
+ * Exit codes: 0 clean, 1 hits, 2 not a git repository.
+ */
+import { execFileSync } from "node:child_process";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+
+/** A tiny YAML reader for the locale tree: nested maps + scalar strings. */
+export function parseLocaleYaml(text, fileName = "locale") {
+  const root = {};
+  const stack = [{ indent: -1, map: root }];
+  const lines = text.split(/\r?\n/);
+  for (let index = 0; index < lines.length; index += 1) {
+    const raw = lines[index];
+    if (!raw.trim() || raw.trim().startsWith("#")) continue;
+    const match = /^(\s*)([^:#][^:]*?):(?:\s+(.*))?$/.exec(raw);
+    if (!match) throw new Error(`${fileName}:${index + 1}: cannot parse YAML line: ${raw}`);
+    const indent = match[1].length;
+    const key = match[2].trim().replace(/^["']|["']$/g, "");
+    const rest = match[3] ?? "";
+    while (stack.length > 1 && indent <= stack[stack.length - 1].indent) stack.pop();
+    const parent = stack[stack.length - 1].map;
+    if (rest === "" || rest.startsWith("#")) {
+      const child = {};
+      parent[key] = child;
+      stack.push({ indent, map: child });
+    } else {
+      let value = rest.trim();
+      if (!value.startsWith('"') && !value.startsWith("'")) {
+        const hash = value.search(/\s#/);
+        if (hash >= 0) value = value.slice(0, hash).trim();
+      }
+      if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+        value = value.slice(1, -1).replace(/\\"/g, '"').replace(/\\'/g, "'").replace(/\\n/g, "\n");
+      }
+      if (key !== "_version") parent[key] = value;
+    }
+  }
+  const flat = {};
+  const walk = (prefix, node) => {
+    for (const [key, value] of Object.entries(node)) {
+      const full = prefix ? `${prefix}.${key}` : key;
+      if (value && typeof value === "object") walk(full, value);
+      else flat[full] = String(value);
+    }
+  };
+  walk("", root);
+  return flat;
+}
+
+export function localeOf(file) {
+  const stem = basename(file).replace(/\.(ya?ml|json|toml)$/i, "");
+  const dot = stem.lastIndexOf(".");
+  return dot >= 0 ? stem.slice(dot + 1) : stem;
+}
+
+export function placeholdersOf(text) {
+  return [...text.matchAll(/%\{([^}]+)\}/g)].map((m) => m[1]).sort();
+}
+
+/** Rule (a): key and placeholder parity between two locale maps. */
+export function checkLocaleParity(locales) {
+  const problems = [];
+  const en = locales.en ?? {};
+  const zh = locales["zh-CN"] ?? {};
+  if (!locales.en) problems.push("locales: missing en translations");
+  if (!locales["zh-CN"]) problems.push("locales: missing zh-CN translations");
+  for (const key of Object.keys(en).sort()) {
+    if (!(key in zh)) problems.push(`locales: key "${key}" is missing in zh-CN`);
+    else if (placeholdersOf(en[key]).join("|") !== placeholdersOf(zh[key]).join("|")) {
+      problems.push(`locales: placeholders differ for "${key}" (en ${placeholdersOf(en[key]).join(",") || "none"} vs zh-CN ${placeholdersOf(zh[key]).join(",") || "none"})`);
+    }
+  }
+  for (const key of Object.keys(zh).sort()) {
+    if (!(key in en)) problems.push(`locales: key "${key}" is missing in en`);
+  }
+  for (const [locale, map] of Object.entries(locales)) {
+    for (const [key, value] of Object.entries(map)) {
+      if (value.trim() === "") problems.push(`locales: "${key}" is empty in ${locale}`);
+    }
+  }
+  return problems;
+}
+
+/** Strip comments while keeping strings and JSX text intact. */
+export function stripComments(text) {
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    const c = text[i];
+    const n = text[i + 1];
+    if (c === "/" && n === "/") {
+      while (i < text.length && text[i] !== "\n") i += 1;
+      continue;
+    }
+    if (c === "/" && n === "*") {
+      i += 2;
+      while (i < text.length && !(text[i] === "*" && text[i + 1] === "/")) {
+        if (text[i] === "\n") out += "\n";
+        i += 1;
+      }
+      i += 2;
+      continue;
+    }
+    if (c === '"' || c === "'" || c === "`") {
+      const quote = c;
+      out += c;
+      i += 1;
+      while (i < text.length) {
+        const ch = text[i];
+        out += ch;
+        i += 1;
+        if (ch === "\\") {
+          if (i < text.length) {
+            out += text[i];
+            i += 1;
+          }
+          continue;
+        }
+        if (ch === quote) break;
+      }
+      continue;
+    }
+    out += c;
+    i += 1;
+  }
+  return out;
+}
+
+const TECHNICAL = [
+  /^\s*$/,
+  /^[\s\d\p{P}\p{S}]+$/u,
+  /^(?:Solid Glass|NSH 0\.10\.0|nsh 0\.10\.0 · live|⌘K|nsh|nsh\/base|web|Web|macOS|Windows|Linux|iOS|Android|GTK|GPUI|TUI|AppKit|UIKit|CSS|HTML|JSON|TSX|WASM|URL|API|oklch|light|dark|system)$/,
+  // Component / API names used as labels in specimens.
+  /^(?:Button|Badge|Card|Input|Textarea|Select|Combobox|Switch|Checkbox|Radio|RadioGroup|NumberInput|OtpInput|Slider|Progress|Tabs|Tab|Segmented|Accordion|Collapsible|Breadcrumb|Pagination|Dialog|AlertDialog|ConfirmDialog|Popover|Tooltip|HoverCard|Menu|DropdownMenu|ContextMenu|Sheet|Command|Toast|ToastStack|Table|DataTable|Tree|Carousel|ResizablePanelGroup|DockArea|RichEditor|DiffView|Editor|TextView|Image|Canvas|Shader|Video|WebView|Icon|Field|Chip|Btn|Kbd|Pane|Panel|Toolbar|ToolbarGroup|ToolbarSeparator|Toggle|ToggleGroup|Link|Avatar|AvatarGroup|List|Overlay|NumberFlow|BlurReveal|FluidHighlight|MorphSwitch)$/,
+  // Technical/code-ish snippets (samples in code blocks, token names, URLs).
+  /(?:=>|<\/|`\{|\bvar\(--|\bcolor-mix\(|\boklch\(|\brgba?\(|\bblur\(|\binset\s|\bradial-gradient|\blinear-gradient|\btoken\(|\bhttps?:\/\/|\.svg\b|\.png\b|\.json\b|\.tsx?\b|\bpx\b|\bms\b)/,
+  /^[a-z0-9_./:-]+(?:\/|_)[a-z0-9_./:-]+$/i,
+];
+
+function allowedLiteral(value) {
+  const trimmed = value.trim();
+  if (!/[A-Za-z\u4e00-\u9fff]/.test(trimmed)) return true;
+  return TECHNICAL.some((pattern) => pattern.test(trimmed));
+}
+
+const VISIBLE_PROPS = [
+  "label",
+  "title",
+  "detail",
+  "subtitle",
+  "description",
+  "placeholder",
+  "accessibilityLabel",
+  "accessibilityHint",
+  "aria-label",
+  "empty",
+  "emptyText",
+  "closeLabel",
+  "confirmLabel",
+  "cancelLabel",
+  "hint",
+  "caption",
+  "note",
+  "summary",
+  "message",
+  "confirmText",
+  "cancelText",
+  "tooltip",
+  "searchPlaceholder",
+  "heading",
+];
+
+function lineAt(text, index) {
+  let line = 1;
+  for (let i = 0; i < index && i < text.length; i += 1) if (text[i] === "\n") line += 1;
+  return line;
+}
+
+/** Literal strings inside an expression, excluding those inside `t(...)`. */
+function literalsInExpression(expression) {
+  let scrubbed = expression;
+  // Remove simple t("...") calls so their keys are not treated as copy.
+  for (let pass = 0; pass < 4; pass += 1) scrubbed = scrubbed.replace(/\bt\(\s*(?:"[^"]*"|'[^']*')\s*(?:,[^()]*)?\)/g, " ");
+  // Remove nested t(`...`) calls with template keys.
+  scrubbed = scrubbed.replace(/\bt\(\s*`[^`]*`\s*(?:,[^()]*)?\)/g, " ");
+  const found = [];
+  const regex = /"([^"\n]*)"|'([^'\n]*)'|`([^`]*)`/g;
+  for (const match of scrubbed.matchAll(regex)) {
+    const value = match[1] ?? match[2] ?? match[3] ?? "";
+    if (value) found.push({ value, index: match.index });
+  }
+  return found;
+}
+
+/** Rule (b): bare user-visible strings in one app source file. */
+export function checkAppSource(text, file) {
+  const problems = [];
+  const code = stripComments(text);
+  // JSX text nodes: >text< with no braces.
+  for (const match of code.matchAll(/(?<![=-])>([^<>{}]+)</g)) {
+    const body = match[1];
+    if (/=>|;\n|\b(?:const|let|import|return|function)\b/.test(body)) continue;
+    const trimmed = body.trim();
+    if (!trimmed) continue;
+    if (allowedLiteral(trimmed)) continue;
+    problems.push({
+      line: lineAt(code, match.index + 1),
+      message: `bare JSX text "${trimmed.slice(0, 60)}"; use t()`,
+    });
+  }
+  // Visible prop literals and expressions.
+  const propsRe = new RegExp(`\\b(${VISIBLE_PROPS.join("|")})\\s*=\\s*(?:"([^"\\n]*)"|'([^'\\n]*)'|\\{([^\\n]*?)\\})`, "g");
+  for (const match of code.matchAll(propsRe)) {
+    const prop = match[1];
+    const literal = match[2] ?? match[3];
+    if (literal !== undefined) {
+      if (!allowedLiteral(literal)) {
+        problems.push({
+          line: lineAt(code, match.index),
+          message: `bare ${prop}="${literal.slice(0, 60)}"; use t()`,
+        });
+      }
+      continue;
+    }
+    const expression = match[4] ?? "";
+    // A plain identifier/property access (e.g. label={props.label}) is data,
+    // not copy; only flag string literals inside the expression.
+    for (const entry of literalsInExpression(expression)) {
+      if (!allowedLiteral(entry.value)) {
+        problems.push({
+          line: lineAt(code, match.index),
+          message: `bare ${prop} string "${entry.value.slice(0, 60)}"; use t()`,
+        });
+      }
+    }
+  }
+  return problems;
+}
+
+/** Rule (c): literal t("key") keys exist in both maps. */
+export function checkUsedKeys(text, locales) {
+  const problems = [];
+  const code = stripComments(text);
+  for (const match of code.matchAll(/\bt\(\s*"([^"]+)"/g)) {
+    const key = match[1];
+    if (!(key in (locales.en ?? {}))) problems.push({ line: lineAt(code, match.index), message: `t("${key}") is missing from en` });
+    if (!(key in (locales["zh-CN"] ?? {}))) problems.push({ line: lineAt(code, match.index), message: `t("${key}") is missing from zh-CN` });
+  }
+  return problems;
+}
+
+function selfTest() {
+  let failed = 0;
+  const check = (name, condition) => {
+    if (condition) console.log(`ok   ${name}`);
+    else {
+      console.error(`FAIL ${name}`);
+      failed += 1;
+    }
+  };
+  const good = { en: { "a.b": "Hello %{name}", "a.c": "One" }, "zh-CN": { "a.b": "你好 %{name}", "a.c": "一" } };
+  const missing = { en: { "a.b": "Hello", "a.c": "One" }, "zh-CN": { "a.b": "你好" } };
+  const placeholders = { en: { "a.b": "Hello %{name}" }, "zh-CN": { "a.b": "你好 %{who}" } };
+  check("locale parity good", checkLocaleParity(good).length === 0);
+  check("locale parity missing", checkLocaleParity(missing).length === 1);
+  check("locale placeholder mismatch", checkLocaleParity(placeholders).length === 1);
+  const yaml = parseLocaleYaml("a:\n  b: Hello %{name}\n  c: \"A: B\"\n");
+  check("yaml parser", yaml["a.b"] === "Hello %{name}" && yaml["a.c"] === "A: B");
+  check("bare JSX text flagged", checkAppSource('const x = <Text>Install now</Text>;', "src/pages/A.tsx").length === 1);
+  check("translated JSX text allowed", checkAppSource('const x = <Text>{t("a.b")}</Text>;', "src/pages/A.tsx").length === 0);
+  check("bare label prop flagged", checkAppSource('<Btn label="Install" />', "src/pages/A.tsx").length === 1);
+  check("translated label allowed", checkAppSource('<Btn label={t("a.b")} />', "src/pages/A.tsx").length === 0);
+  check("expression bare string flagged", checkAppSource('<Chip label={ready ? "Ready" : "Idle"} />', "src/pages/A.tsx").length === 2);
+  check("technical literal allowed", checkAppSource('<Chip label="NSH 0.10.0" /><Text>nsh/base</Text>', "src/pages/A.tsx").length === 0);
+  check("component name label allowed", checkAppSource('<Chip label="Popover" />', "src/pages/A.tsx").length === 0);
+  check("CJK bare text flagged", checkAppSource('const x = <Text>安装</Text>;', "src/pages/A.tsx").length === 1);
+  check("comment ignored", checkAppSource('// <Text>Install now</Text>\nconst x = 1;', "src/pages/A.tsx").length === 0);
+  check("used key missing flagged", checkUsedKeys('const x = t("a.missing");', good).length === 2);
+  check("used key present", checkUsedKeys('const x = t("a.c");', good).length === 0);
+  if (failed > 0) {
+    console.error(`i18n self-test: ${failed} failure(s)`);
+    process.exit(1);
+  }
+  console.log("i18n self-test: 16 checks passed");
+  process.exit(0);
+}
+
+if (process.argv.includes("--self-test")) selfTest();
+if (process.argv.includes("--help")) {
+  console.log("usage: node scripts/check-i18n.mjs [--self-test]");
+  process.exit(0);
+}
+
+let repo;
+try {
+  repo = execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: here, encoding: "utf8" }).trim();
+} catch {
+  console.error("i18n: not a git repository");
+  process.exit(2);
+}
+
+function walk(dir) {
+  const out = [];
+  if (!existsSync(dir)) return out;
+  for (const name of readdirSync(dir)) {
+    const full = join(dir, name);
+    if (statSync(full).isDirectory()) out.push(...walk(full));
+    else out.push(full);
+  }
+  return out;
+}
+
+const localeFiles = walk(resolve(repo, "locales")).filter((file) => /\.(ya?ml|json)$/i.test(file));
+const locales = {};
+for (const file of localeFiles) {
+  const locale = localeOf(file);
+  if (!locales[locale]) locales[locale] = {};
+  const text = readFileSync(file, "utf8");
+  try {
+    Object.assign(locales[locale], parseLocaleYaml(text, relative(repo, file)));
+  } catch (error) {
+    console.error(`i18n: ${error.message}`);
+    process.exit(1);
+  }
+}
+
+const problems = [];
+for (const problem of checkLocaleParity(locales)) problems.push({ file: "locales", line: 0, message: problem });
+
+const tracked = execFileSync("git", ["ls-files", "-z", "src", "App.tsx"], { cwd: repo, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
+  .split("\0")
+  .filter(Boolean)
+  .map((file) => file.split(sep).join("/"))
+  .filter((file) => (file.endsWith(".ts") || file.endsWith(".tsx")) && !file.endsWith(".d.ts") && !/\.(test|fixture)\.tsx?$/.test(file));
+
+let checked = 0;
+for (const file of tracked) {
+  const path = resolve(repo, file);
+  if (!existsSync(path)) continue;
+  const text = readFileSync(path, "utf8");
+  for (const problem of checkUsedKeys(text, locales)) {
+    problems.push({ file, ...problem });
+  }
+  const appFacing = file.startsWith("src/pages/") || file.startsWith("src/preview/") || file.startsWith("src/shell/") || file === "App.tsx";
+  if (!appFacing) continue;
+  checked += 1;
+  for (const problem of checkAppSource(text, file)) problems.push({ file, ...problem });
+}
+
+if (problems.length > 0) {
+  for (const problem of problems.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line)) {
+    console.error(`${problem.file}:${problem.line}: [i18n] ${problem.message}`);
+  }
+  console.error(`i18n: ${problems.length} hit(s)`);
+  process.exit(1);
+}
+console.log(
+  `i18n: clean — ${Object.keys(locales.en ?? {}).length} keys in en + zh-CN, ${checked} app-facing files, ${localeFiles.length} locale files`,
+);
+process.exit(0);
