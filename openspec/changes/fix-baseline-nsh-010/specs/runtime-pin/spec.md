@@ -14,7 +14,7 @@
 #### Scenario: pin 文案不陈旧
 
 - **WHEN** 检索 README、AGENTS、`scripts/check-nsh-release.mjs`、`src/shell/AppShell.tsx`、`src/pages/{Overview,Platform,Coverage}.tsx`
-- **THEN** 不出现把当前运行时描述为 `0.3.0` 或 `4e95ae5` 的陈旧文案；`check-nsh-release.mjs` 默认 pin 指向 0.10.0
+- **THEN** 不出现把当前运行时描述为 `0.3.0` 或 `4e95ae5` 的陈旧文案，也不出现陈旧的「35 / 75 exports」子集计数（0.10.0 类型桩约 81 个组件导出，文案以实际为准）；`check-nsh-release.mjs` 默认 pin 指向 0.10.0
 
 ### Requirement: 测试非空转
 

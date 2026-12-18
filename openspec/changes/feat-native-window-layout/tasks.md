@@ -4,22 +4,40 @@ Refs #4. Owner: implementer subagent in a worktree; independent reviewer before 
 and `feat-native-glass` (progressive blur + continuous corners). Coordinates `src/pages/registry.ts` with
 `feat-components-preview-panel` (serialise merge).
 
+Ordering: rebase on `fix-baseline-nsh-010`, `feat-native-glass` (materials + progressive blur) and
+`feat-components-preview-panel` (shared `src/pages/registry.ts`) before editing shared files.
+
 ## Slice 1 — platform truth + nsh.json window (owner: implementer)
 
-- [ ] 1.1 Read nsh 0.10 window/desktop/platform docs and `.nsh/types/nsh/desktop.d.ts` + `types.d.ts`; define the platform matrix (macOS/Windows/Linux/iOS/Android/web + GPUI/TUI embed notes): backdrop blur, continuous corners, window chrome, safe areas, fallback.
-- [ ] 1.2 Update `nsh.json` with `window` options supported by nsh 0.10 (hidden title bar, default/min size, appearance, backdrop if schema supports); validate `nsh build`/`nsh run`.
+- 文件: `research/platform-matrix-0.10.md`, `nsh.json`, `README.md`, `AGENTS.md`
+- 验收命令: `nsh check`、`nsh build`
+- 证据: `.agents/reports/2026-12-18-native-window-layout/s1/`（绑定 commit + dirty 状态）
+- 回滚: revert 本切片 commit；完成即显式路径提交
+
+- [ ] 1.1 Produce `research/platform-matrix-0.10.md` (one row per platform: macOS/Windows/Linux/iOS/Android/web + GPUI/TUI embed notes; columns: backdrop blur, corners, window chrome, safe areas, fallback) with a doc (`website/docs/*.md`) or `.nsh/types` citation per cell, verified against the installed 0.10.0 stubs.
+- [ ] 1.2 Update `nsh.json` with the documented `window` object, e.g. `"window": { "title": "…", "defaultSize": { "width": 1440, "height": 900 }, "minSize": { "width": 720, "height": 560 }, "titleBar": { "style": "hidden", "height": 44 } }` (plus `transparent`/`backdrop` only if the schema and window capability allow; verify with `nsh build`/`nsh run` and drop what fails). Keep `appearance` consistent.
 - [ ] 1.3 Update README/AGENTS platform scope from "macOS/Windows/web only" to all nsh platforms with per-platform notes.
 - [ ] Acceptance: `nsh check` green; `nsh.json` accepted by `nsh build`.
 
 ## Slice 2 — AppShell native window (owner: implementer)
 
-- [ ] 2.1 AppShell: replace generic header with a real hidden-title-bar row using `nsh/desktop` `titleBar()` (`height`, `left`/`right` control room) and `desktop={{ windowDrag: true }}` with interactive children exempt; keep double-click system behaviour.
+- 文件: `src/shell/AppShell.tsx`, `src/sg/*`（如抽出窗口/断点 helper）
+- 验收命令: `nsh check`、`nsh test`、`nsh build`、web + macOS 截图
+- 证据: `.agents/reports/2026-12-18-native-window-layout/s2/`
+- 回滚: revert 本切片 commit；完成即显式路径提交
+
+- [ ] 2.1 AppShell: use the native `<TitleBar>` component from `nsh/base` (it already handles height, drag, system-control padding incl. full screen, and clickable children; verify against `.nsh/types/nsh/base.d.ts:5802`). Use `nsh/desktop` `titleBar()` only for manual insets outside the bar; do not hand-roll `windowDrag` unless `<TitleBar>` cannot cover the case. On non-desktop platforms (where `titleBar()` is all zeros) use the app's own bar height + `safeAreaInsets().top`.
 - [ ] 2.2 Apply system window backdrop/material where available (`macos`/`windows`/`ios` host props, transparent window support in nsh.json/host); keep web/Linux opaque fallback readable in light/dark.
-- [ ] 2.3 Safe areas + responsive: use `safeAreaInsets()` / `env()` and `windowSize()` breakpoints so narrow windows collapse the rail (e.g. compact rail / drawer) and preserve primary task; no horizontal overflow; scroll only content region.
+- [ ] 2.3 Safe areas + responsive: use `safeAreaInsets()` / `env()` and `windowSize()` / `horizontalSizeClass` (compact below 600pt; nsh 0.10 has no CSS breakpoint API) so narrow windows collapse the rail (compact rail / drawer) and preserve primary task; no horizontal overflow; scroll only content region.
 - [ ] 2.4 Use native progressive blur (from `feat-native-glass`) for scrolling-under header/dock; verified on web + macOS.
 - [ ] Acceptance: web 1440 + narrow, macOS 1440 + narrow screenshots; no broken layout; `nsh check`/`test`/`build` green.
 
 ## Slice 3 — Layout page rebuild (owner: implementer)
+
+- 文件: `src/pages/Layout.tsx`, `src/pages/Platform.tsx`, `src/pages/Coverage.tsx`, 相关测试
+- 验收命令: `nsh check`、`nsh test`、`nsh build`、web + macOS 截图
+- 证据: `.agents/reports/2026-12-18-native-window-layout/s3/`
+- 回滚: revert 本切片 commit；完成即显式路径提交
 
 - [ ] 3.1 Rebuild `src/pages/Layout.tsx`: title bar/safe-area demo, ResizablePanelGroup with min sizes and persisted/visible sizes, DockArea, scroll regions with glass header/dock, responsive behavior readout, platform matrix with fallback notes.
 - [ ] 3.2 Update `src/pages/Platform.tsx` and `src/pages/Coverage.tsx` for the new platform truth (all platforms, native masked blur, continuous corners, window chrome); remove out-of-scope claims.

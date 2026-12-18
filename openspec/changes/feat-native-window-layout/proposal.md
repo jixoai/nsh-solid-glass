@@ -17,9 +17,10 @@ ResizablePanel/DockArea sampler. nsh 0.10 now exposes everything a native shell 
   embed targets) in README/AGENTS/Platform page, with real per-platform material/blur/radius/safe-area/window-truth
   and fallbacks (Linux/GPUI opaque fallback).
 - Make the shell a real native window: `nsh.json` `window` options (hidden title bar, default/min size, backdrop where
-  configurable), `AppShell` using `titleBar()` for macOS/Windows/Linux control room + drag region, system window
-  material / transparent window where supported, safe-area aware layout, narrow-window responsive behaviour
-  (`windowSize()` / breakpoints), glass header/dock over scrolling content using native progressive blur.
+  configurable), `AppShell` using the native `<TitleBar>` from `nsh/base` (with `titleBar()` only for manual insets
+  outside the bar), system window material / transparent window where supported, safe-area aware layout,
+  narrow-window responsive behaviour (`windowSize()` / `horizontalSizeClass`), glass header/dock over scrolling
+  content using native progressive blur.
 - Rebuild `src/pages/Layout.tsx` around real window layouts: title bar & safe areas, resizable panels with mins,
   dock/split layouts, scroll regions with progressive blur, platform capability matrix and responsive breakpoints.
 - Evidence: web (1440 + narrow) and macOS native screenshots; Windows/Linux/iOS/Android verification boundaries stated

@@ -3,7 +3,15 @@
 Refs #2. Owner: implementer subagent in a worktree; independent reviewer before merge. Depends on `fix-baseline-nsh-010`
 for a green `nsh check`/`nsh test`/`nsh build` baseline.
 
+Ordering: rebase on `fix-baseline-nsh-010` before editing shared files (`README.md`, `AGENTS.md`,
+`src/pages/Platform.tsx`, `src/pages/Layout.tsx`, `research/**`). `feat-native-window-layout` rebases on this change.
+
 ## Slice 1 — progressive blur (owner: implementer)
+
+- 文件: `src/sg/progressive-blur.tsx`, `src/pages/ProgressiveBlur.tsx`（证明性更新）
+- 验收命令: `nsh build`、web 截图
+- 证据: `.agents/reports/2026-12-18-native-glass/s1/`（绑定 commit + dirty 状态）
+- 回滚: revert 本切片 commit；完成即显式路径提交
 
 - [ ] 1.1 Rewrite `src/sg/progressive-blur.tsx`: native stack of full-region layers with `backdropFilter: blur(r)` (r doubling toward the strong edge) and `maskImage` linear gradient ramps; keep `ProgressiveBlur` component API and `rows` accessor pattern. Remove `band` / `steps` modes and fork-patch comments.
 - [ ] 1.2 Support directions `top` / `bottom` / `left` / `right` (and vignette if still useful, using supported simple `radial-gradient` forms) + edge depth; no unsupported gradient syntax.
@@ -12,15 +20,25 @@ for a green `nsh check`/`nsh test`/`nsh build` baseline.
 
 ## Slice 2 — continuous corners (owner: implementer)
 
+- 文件: `src/sg/materials.ts`, `src/pages/Platform.tsx`
+- 验收命令: `nsh check`、web/macOS 截图
+- 证据: `.agents/reports/2026-12-18-native-glass/s2/`
+- 回滚: revert 本切片 commit；完成即显式路径提交
+
 - [ ] 2.1 Add `borderCurve: "continuous"` to `pane`, `panel`, `popover`, `control`, `field`, `primary` and other rounded Solid Glass materials in `src/sg/materials.ts`; keep `R.pill` pills as pills; centralise via helper if cleaner.
-- [ ] 2.2 Ensure no page text hard-codes a contradictory radius; update `Layout.tsx` / `Platform.tsx` copy that says Windows/Linux do not draw continuous corners (verify against nsh 0.10 docs & types: iOS/Android/macOS/Linux + Chromium web).
+- [ ] 2.2 Keep platform corner facts accurate: continuous corners on iOS, Android, macOS, Linux and web where the browser has CSS `corner-shape` (Chromium); **Windows and GPUI draw circular corners of the same radius** (keep the existing Windows note in `Platform.tsx:8`). Update `Layout.tsx`/`Platform.tsx` copy that wrongly says macOS/Linux lack continuous corners; do not remove the true Windows note.
 - [ ] Acceptance: `nsh check` green; web/macOS screenshots show continuous corners on large panes.
 
 ## Slice 3 — page + docs + archive (owner: implementer)
 
+- 文件: `src/pages/ProgressiveBlur.tsx`, `src/pages/Layout.tsx`, `README.md`, `AGENTS.md`, `research/**`
+- 验收命令: `nsh check`、`nsh test`、`nsh build`
+- 证据: `.agents/reports/2026-12-18-native-glass/s3/`（归档前后清单、截图）
+- 回滚: revert 本切片 commit；完成即显式路径提交
+
 - [ ] 3.1 Update `src/pages/ProgressiveBlur.tsx`: controls (layers / max blur / direction), specimen + header/dock scenarios using the rewritten component; copy reflects native masked blur on macOS/web/iOS.
-- [ ] 3.2 Update `src/pages/Layout.tsx` usages and `README.md`/`AGENTS.md` platform facts (remove "macOS needs fork patches" narrative; note `maskImage` now drawn natively).
-- [ ] 3.3 Archive old research: move `research/macos-mask-image`, `research/macos-ci-backdrop`, `research/corner-shape` under `research/archive/`; add `research/README.md` explaining supersession and that no fork patch is required; ensure `nsh test` no longer discovers the probe.
+- [ ] 3.2 Update `src/pages/Layout.tsx` usages and `README.md`/`AGENTS.md` platform facts (remove the "macOS needs fork patches" narrative and `README.md:67` "ship with the fork patches" row; note `maskImage` now drawn natively).
+- [ ] 3.3 Archive old research: move `research/macos-mask-image`, `research/macos-ci-backdrop`, `research/corner-shape` under `research/archive/` (including the probe's own `nsh.json`/`App.tsx` so it is no longer a build/test app entry); add `research/README.md` with a table mapping each archived patch/probe to the superseding nsh 0.10 feature (masked backdropFilter, `borderCurve: "continuous"`, system window backdrop) and stating no fork patch is required.
 - [ ] Acceptance: `nsh check`, `nsh test`, `nsh build` exit 0; evidence screenshots saved.
 
 ## 审查门禁 (three-axis, independent subagents; P0/P1 = 0 to merge)

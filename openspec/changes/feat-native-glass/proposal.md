@@ -14,10 +14,11 @@ fork patches and research probes are now dead weight (and their probe test break
 
 - Replace `src/sg/progressive-blur.tsx` with the native nsh 0.10 approach: stacked full-region `backdropFilter` layers
   with `maskImage` ramps (official 5-layer doubling recipe), configurable layers / max blur / direction / edge depth,
-  no band/steps fork fallbacks. Provide an explicit opaque fallback for platforms without backdrop blur (Linux/GPUI),
-  documented rather than simulated.
-- Add `borderCurve: "continuous"` to the Solid Glass materials (`src/sg/materials.ts`) for the pane/card/popover/control/
-  field radii; pills stay pills. Expose it through `R` / a shared material helper so pages do not hard-code it.
+  no band/steps fork fallbacks. Platforms without backdrop blur (Linux/GTK, GPUI) use an explicit fading
+  `backgroundImage` opaque fallback, labelled on the page rather than simulated as blur.
+- Add `borderCurve: "continuous"` to the Solid Glass materials that carry a radius (`pane`, `panel`, `popover`, `control`,
+  `field`, `primary`, `badge`) in `src/sg/materials.ts`; pills stay pills. Expose it through `R` / a shared material
+  helper so pages do not hard-code it. Windows and GPUI keep circular corners (documented, not "fixed").
 - Update `src/pages/ProgressiveBlur.tsx` and `src/pages/Layout.tsx` to use the new component and describe the native
   behaviour truthfully; update `Platform.tsx` / README / AGENTS platform truth (macOS masked blur native, no fork).
 - Archive obsolete research: move `research/macos-mask-image`, `research/macos-ci-backdrop`, `research/corner-shape`

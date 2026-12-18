@@ -3,7 +3,15 @@
 Refs #3. Owner: implementer subagent in a worktree; independent reviewer before merge. Depends on `fix-baseline-nsh-010`
 baseline. Shares `src/pages/registry.ts` with `feat-native-window-layout` — serialise integration or coordinate entry.
 
+Ordering: rebase on `fix-baseline-nsh-010` before starting; this slice and `feat-native-glass` touch disjoint files;
+`feat-native-window-layout` rebases after both (shared `src/pages/registry.ts`).
+
 ## Slice 1 — preview core (owner: implementer)
+
+- 文件: `src/preview/**`（manifest / registry / helpers / ComponentsPreviewPanel）
+- 验收命令: `nsh check`、web 渲染
+- 证据: `.agents/reports/2026-12-18-components-preview/s1/`（绑定 commit + dirty 状态）
+- 回滚: revert 本切片 commit；完成即显式路径提交
 
 - [ ] 1.1 Create `src/preview/manifest.ts`: typed entries (`id`, `name`, `category`, `variants`, `states`, `support`, `source`), with at least Button, Badge, Switch, Checkbox, Input, Select, Popover/Dialog (document nsh 0.10 export availability; list unsupported/unavailable ones honestly).
 - [ ] 1.2 Create `src/preview/registry.tsx` (or similar): live renderers built from `nsh/base` + `src/sg/ui.tsx` + `src/sg/materials.ts`; states (default/hover/focus/disabled/loading/empty/error where meaningful) and variants driven by manifest; no hard-coded hex, Lucide icons only.
@@ -13,12 +21,22 @@ baseline. Shares `src/pages/registry.ts` with `feat-native-window-layout` — se
 
 ## Slice 2 — entry + boundary (owner: implementer)
 
+- 文件: `src/preview/README.md`, `src/preview/*.test.ts(x)`, `src/pages/ComponentsPreview.tsx`, `src/pages/registry.ts`
+- 验收命令: `nsh test`、`nsh build`、边界 grep
+- 证据: `.agents/reports/2026-12-18-components-preview/s2/`
+- 回滚: revert 本切片 commit；完成即显式路径提交
+
 - [ ] 2.1 Add `src/pages/ComponentsPreview.tsx` page wrapper and register it in `src/pages/registry.ts` (group appropriate; `?page=preview` / `NSH_SG_PAGE=preview` works via existing initial route logic). Keep `ComponentsPreviewPanel` importable standalone.
 - [ ] 2.2 Add tests `src/preview/*.test.ts(x)` under `nsh test`: manifest ids unique, each entry has ≥1 variant/state, support/state resolution, filter query; a red path (unknown id → fallback/empty) fails if broken.
 - [ ] 2.3 Verify boundary: `src/sg/**` and `src/shell/**` have no imports of `src/preview/**`; no Keel imports; document in `src/preview/README.md`.
 - [ ] Acceptance: `nsh test` green; `nsh build` green; grep boundary check.
 
 ## Slice 3 — visual fit + evidence (owner: implementer)
+
+- 文件: `src/preview/**`（样式打磨）
+- 验收命令: web + macOS 截图（明暗、窄窗）
+- 证据: `.agents/reports/2026-12-18-components-preview/s3/`
+- 回滚: revert 本切片 commit；完成即显式路径提交
 
 - [ ] 3.1 Polish the panel to match Solid Glass: three thicknesses, selected state, focus/hover, typographic roles; light/dark screenshots.
 - [ ] 3.2 Capture web + macOS screenshots (panel default, another entry, light/dark, narrow width) into `.agents/reports/2026-12-18-components-preview/`.
