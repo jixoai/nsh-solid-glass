@@ -31,6 +31,7 @@
     "transparent": true
   },
   "capabilities": {
+    "clipboard": true,
     "process": {
       "env": [
         "NSH_SG_PAGE",
