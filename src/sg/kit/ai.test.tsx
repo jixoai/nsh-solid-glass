@@ -1,0 +1,246 @@
+// The AI Elements contract, driven through the live gallery: a transcript that
+// follows the reader, a real composer, disclosures that open and close, a
+// confirmation that reports both decisions, popups that choose, and file/test
+// views that select. Assertions read the app, never a style object.
+
+import { expect, open, test } from "nsh/test";
+
+const VIEWPORT = { width: 1280, height: 3000, platform: "macos" as const };
+
+test("the transcript follows the end and the jump control returns", async () => {
+  const app = await open("./ai.fixture.tsx", VIEWPORT);
+
+  expect(app.shows("text:Message 6: a longer line so the transcript has somewhere to scroll.")).toBe(true);
+  expect(app.shows("label:Jump to latest")).toBe(false);
+
+  await app.scroll("id:chat-viewport", -360);
+  await app.waitUntil(() => app.shows("label:Jump to latest"));
+
+  expect(app.shows("label:Jump to latest")).toBe(true);
+
+  await app.press("label:Jump to latest");
+  await app.waitUntil(() => !app.shows("label:Jump to latest"));
+
+  expect(app.shows("label:Jump to latest")).toBe(false);
+});
+
+test("a bubble reaction counts and a bubble wears the card radius", async () => {
+  const app = await open("./ai.fixture.tsx", VIEWPORT);
+
+  expect(app.shows("text:Reactions: 2")).toBe(true);
+  await app.scroll("id:chat-viewport", -1000);
+  await app.press("label:Helpful, 2");
+  expect(app.shows("text:Reactions: 3")).toBe(true);
+
+  const bubble = app.viewStyle("id:bubble-assistant");
+  expect(bubble?.backgroundColor).toBeDefined();
+  expect(bubble?.cornerRadii).toEqual([14, 14, 14, 14]);
+});
+
+test("the prompt composer types, sends with its attachments, stops and removes a file", async () => {
+  const app = await open("./ai.fixture.tsx", VIEWPORT);
+
+  expect(app.enabled("id:prompt-send")).toBe(false);
+  await app.type("id:prompt-input", "Hello kit");
+  expect(app.value("id:prompt-input")).toBe("Hello kit");
+  expect(app.enabled("id:prompt-send")).toBe(true);
+
+  await app.press("id:prompt-send");
+  expect(app.shows("text:Submitted: Hello kit / 1 attachments")).toBe(true);
+  expect(app.value("id:prompt-input")).toBe("");
+
+  expect(app.shows("label:Remove notes.md")).toBe(true);
+  await app.press("label:Remove notes.md");
+  expect(app.shows("label:Remove notes.md")).toBe(false);
+
+  await app.press("id:set-loading");
+  expect(app.shows("id:prompt-stop")).toBe(true);
+  expect(app.shows("id:prompt-send")).toBe(false);
+
+  await app.press("id:prompt-stop");
+  expect(app.shows("text:Stopped: yes")).toBe(true);
+});
+
+test("reasoning opens while streaming, closes when done, and stays where the reader put it", async () => {
+  const app = await open("./ai.fixture.tsx", VIEWPORT);
+
+  expect(app.shows("text:Auto reasoning is streaming.")).toBe(true);
+  expect(app.shows("text:The model read the issue and split the work into base components and patterns.")).toBe(true);
+
+  await app.press("id:reasoning-auto");
+  expect(app.shows("text:The model read the issue and split the work into base components and patterns.")).toBe(false);
+
+  await app.press("label:Finish auto reasoning");
+  expect(app.shows("text:The model read the issue and split the work into base components and patterns.")).toBe(false);
+
+  expect(app.shows("text:A trace the reader opened by hand.")).toBe(true);
+  await app.press("id:reasoning-manual");
+  expect(app.shows("text:A trace the reader opened by hand.")).toBe(false);
+  await app.press("label:Finish manual reasoning");
+  expect(app.shows("text:A trace the reader opened by hand.")).toBe(false);
+});
+
+test("a tool discloses its input and output and reports every status", async () => {
+  const app = await open("./ai.fixture.tsx", VIEWPORT);
+
+  expect(app.shows("text:run_tests")).toBe(true);
+  expect(app.shows("text:Input")).toBe(true);
+  expect(app.shows("text:12 passed")).toBe(true);
+
+  await app.press("id:tool");
+  expect(app.shows("text:12 passed")).toBe(false);
+
+  await app.press("label:Set tool error");
+  expect(app.shows("text:Failed")).toBe(true);
+
+  await app.press("id:tool");
+  expect(app.shows("text:12 passed")).toBe(true);
+
+  await app.press("label:Set tool denied");
+  expect(app.shows("text:Denied")).toBe(true);
+
+  await app.press("label:Set tool done");
+  expect(app.shows("text:Done")).toBe(true);
+});
+
+test("the confirmation approves and denies, and resets between decisions", async () => {
+  const app = await open("./ai.fixture.tsx", VIEWPORT);
+
+  expect(app.shows("text:Decision: pending")).toBe(true);
+
+  await app.press("id:confirm-approve");
+  expect(app.shows("text:Decision: approved")).toBe(true);
+  expect(app.shows("text:Approved")).toBe(true);
+  expect(app.shows("id:confirm-approve")).toBe(false);
+
+  await app.press("label:Reset confirmation");
+  expect(app.shows("text:Decision: pending")).toBe(true);
+
+  await app.press("id:confirm-deny");
+  expect(app.shows("text:Decision: denied")).toBe(true);
+  expect(app.shows("text:Denied")).toBe(true);
+  expect(app.shows("id:confirm-deny")).toBe(false);
+});
+
+test("the model selector chooses a model and an effort, then closes", async () => {
+  const app = await open("./ai.fixture.tsx", VIEWPORT);
+
+  expect(app.shows("text:Model: nova-pro / high")).toBe(true);
+
+  await app.press("id:model-selector");
+  expect(app.shows("text:Nova Fast")).toBe(true);
+
+  await app.press("id:model-selector-model-nova-fast");
+  await app.waitUntil(() => !app.shows("text:Low latency"));
+  expect(app.shows("text:Model: nova-fast / high")).toBe(true);
+
+  await app.press("id:model-selector");
+  await app.press("id:model-selector-effort-low");
+  expect(app.shows("text:Model: nova-fast / low")).toBe(true);
+  await app.press("id:model-selector");
+  await app.waitUntil(() => !app.shows("text:Low latency"));
+});
+
+test("the code block copies its text and shows the copied state", async () => {
+  const app = await open("./ai.fixture.tsx", VIEWPORT);
+
+  expect(app.shows("text:Copied: no")).toBe(true);
+  expect(app.shows("label:Copy")).toBe(true);
+
+  await app.press("id:code-copy");
+  await app.waitUntil(() => app.shows("text:Copied: yes"));
+
+  expect(app.shows("text:Copied")).toBe(true);
+  expect(app.clipboard()).toContain("const answer = 42;");
+});
+
+test("sources open their snippet and an inline citation shows its source", async () => {
+  const app = await open("./ai.fixture.tsx", VIEWPORT);
+
+  expect(app.shows("text:Keep the transcript anchored at the end.")).toBe(false);
+  await app.press("label:Native interface notes");
+
+  expect(app.shows("text:Keep the transcript anchored at the end.")).toBe(true);
+  expect(app.shows("text:Source: s1")).toBe(true);
+
+  expect(app.shows("text:A transcript should follow the reader until they scroll away, then offer a way back.")).toBe(false);
+  await app.press("id:citation");
+
+  expect(app.shows("text:Designing native AI interfaces")).toBe(true);
+  expect(app.shows("text:A transcript should follow the reader until they scroll away, then offer a way back.")).toBe(true);
+});
+
+test("plan, task, queue and context report their progress", async () => {
+  const app = await open("./ai.fixture.tsx", VIEWPORT);
+
+  expect(app.shows("text:1 of 3 steps")).toBe(true);
+  expect(app.shows("text:1/3")).toBe(true);
+  expect(app.shows("text:1 of 3 complete")).toBe(true);
+
+  await app.press("label:Context usage");
+  expect(app.shows("text:48,200 of 128,000 tokens used")).toBe(true);
+  expect(app.shows("text:Conversation")).toBe(true);
+  expect(app.shows("text:31,200")).toBe(true);
+});
+
+test("a checkpoint restores and a suggestion selects", async () => {
+  const app = await open("./ai.fixture.tsx", VIEWPORT);
+
+  expect(app.shows("text:Checkpoint: not restored")).toBe(true);
+  await app.press("label:Restore");
+  expect(app.shows("text:Checkpoint: restored")).toBe(true);
+  expect(app.shows("text:Restored")).toBe(true);
+
+  expect(app.shows("text:Suggestion: none")).toBe(true);
+  await app.press("text:Summarize the thread");
+  expect(app.shows("text:Suggestion: suggestion-0")).toBe(true);
+});
+
+test("a stack trace, a subagent, a terminal and test results disclose their detail", async () => {
+  const app = await open("./ai.fixture.tsx", VIEWPORT);
+
+  expect(app.shows("text:submit();")).toBe(false);
+  await app.press("id:stack-trace");
+  expect(app.shows("text:src/sg/kit/ai.tsx:410:9")).toBe(true);
+  expect(app.shows("text:submit();")).toBe(true);
+
+  expect(app.shows("text:Read the failing test")).toBe(false);
+  await app.press("id:subagent");
+  expect(app.shows("text:Read the failing test")).toBe(true);
+  expect(app.shows("text:Patch the composer")).toBe(true);
+
+  expect(app.shows("text:nsh test src/sg/kit/ai.test.tsx")).toBe(true);
+  expect(app.shows("text:Running")).toBe(true);
+  await app.press("label:Finish terminal");
+  expect(app.shows("text:Done")).toBe(true);
+
+  expect(app.shows("text:1 passed, 1 failed, 1 skipped")).toBe(true);
+  expect(app.shows("text:prompt input sends")).toBe(false);
+  await app.press("id:test-results-trigger");
+  expect(app.shows("text:prompt input sends")).toBe(true);
+  expect(app.shows("text:expected Denied")).toBe(true);
+});
+
+test("a changed-file tree selects a file", async () => {
+  const app = await open("./ai.fixture.tsx", VIEWPORT);
+
+  expect(app.shows("text:File: none")).toBe(true);
+  expect(app.shows("text:src/sg/kit/ai.tsx")).toBe(false);
+
+  await app.press("label:src/sg/kit/ai.tsx");
+  expect(app.shows("text:File: src/sg/kit/ai.tsx")).toBe(true);
+  expect(app.accessibility("label:src/sg/kit/ai.tsx")?.selected).toBe(true);
+});
+
+test("the raw scroller also reports its anchor and jumps", async () => {
+  const app = await open("./ai.fixture.tsx", VIEWPORT);
+
+  expect(app.shows("text:Raw row 8")).toBe(true);
+  expect(app.count("label:Jump to latest")).toBe(0);
+
+  await app.scroll("id:raw-viewport", -160);
+  await app.waitUntil(() => app.count("label:Jump to latest") > 0);
+
+  await app.press("label:Jump to latest");
+  await app.waitUntil(() => app.count("label:Jump to latest") === 0);
+});

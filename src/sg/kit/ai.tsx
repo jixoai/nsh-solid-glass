@@ -1,0 +1,2928 @@
+// The Solid Glass AI Elements kit.
+//
+// shadcn/ui's current AI Elements define the vocabulary of a chat and agent
+// interface: a transcript that follows the reader, messages and bubbles,
+// attachments, a prompt composer, reasoning/tool/plan traces, sources and
+// citations, context use, confirmations, model selection, checkpoints,
+// suggestions, stack traces, subagents, terminals, test results and a changed
+// file tree. This module rebuilds that vocabulary natively: nsh/base owns the
+// behaviour, nsh draws the views, and every surface comes from the Solid Glass
+// materials.
+//
+// Rules kept here, as in the rest of the kit:
+// - colours come from `token()`, surfaces from `../materials`; no hex;
+// - every radius is a superellipse through `corners()`, and a radius nested in
+//   a pane goes through `concentric()`;
+// - state changes carry `motion()`, popups `popupMotion()` with the native
+//   starting/ending styles;
+// - no label is imported from an i18n module: every visible string is a prop
+//   with an English default that the page overrides.
+
+import {
+  Clipboard,
+  Scroll,
+  Text,
+  cleanup,
+  context as createContext,
+  effect,
+  signal,
+  token,
+  View,
+  type Accessor,
+  type JSX,
+  type ScrollRef,
+  type TextStyle,
+  type ViewStyle,
+} from "nsh";
+import { Input as BaseTextInput } from "nsh/base";
+import { Avatar, Button, IconButton, Progress, Spinner } from "./base";
+import { Icon, type IconName } from "../Icon";
+import { corners, hovered, pane, R, selected } from "../materials";
+import { concentric, MOTION, motion } from "../motion";
+import { Popover } from "./overlays";
+
+// ---------------------------------------------------------------------------
+// Shared vocabulary
+// ---------------------------------------------------------------------------
+
+/** The lifecycle a trace, tool, queue row or step can be in. */
+export type AIStatus = "pending" | "running" | "success" | "done" | "error" | "denied";
+
+/** The four states a trace line shows. */
+export type TraceStatus = "pending" | "running" | "success" | "error";
+
+/** The statuses a tool call reports. */
+export type ToolStatus = "running" | "done" | "error" | "denied";
+
+/** The tone a status paints its icon and label with. */
+function statusTone(status: AIStatus | TraceStatus | ToolStatus): string {
+  if (status === "running") return token("status-running");
+  if (status === "success" || status === "done") return token("success");
+  if (status === "error") return token("destructive");
+  if (status === "denied") return token("status-interrupted");
+  return token("muted-foreground");
+}
+
+/** The Lucide mark a status uses when the caller gives none. */
+function statusIcon(status: AIStatus | TraceStatus | ToolStatus): IconName {
+  if (status === "running") return "loader-circle";
+  if (status === "success" || status === "done") return "circle-check";
+  if (status === "error") return "circle-x";
+  if (status === "denied") return "x";
+  return "clock";
+}
+
+/** The English word a status reports, overridable per component. */
+function statusWord(status: AIStatus | TraceStatus | ToolStatus): string {
+  if (status === "running") return "Running";
+  if (status === "success" || status === "done") return "Done";
+  if (status === "error") return "Failed";
+  if (status === "denied") return "Denied";
+  return "Pending";
+}
+
+/** A short duration, as a reasoning line writes it. */
+function formatDuration(ms: number): string {
+  if (ms < 1000) return `${Math.round(ms)} ms`;
+  const seconds = ms / 1000;
+  const rounded = seconds >= 10 ? Math.round(seconds) : Math.round(seconds * 10) / 10;
+  return `${rounded}s`;
+}
+
+/** A quiet pane for traces and inline cards: one hairline, no elevation. */
+function quietSurface(style?: ViewStyle): ViewStyle {
+  return {
+    backgroundColor: token("muted"),
+    ...corners(R.control),
+    boxShadow: `inset 0 1px 0 ${token("glass-control-rim")}, inset 0 0 0 1px ${token("border")}`,
+    ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
+    ...(style ?? {}),
+  };
+}
+
+/** The focus edge shared by pressable rows and fields. */
+function focusRing(): ViewStyle {
+  return { outlineWidth: 2, outlineColor: token("focus-line"), outlineOffset: 1 };
+}
+
+/** A chevron that turns with the disclosure it belongs to. */
+function Chevron(props: { open: boolean; tint?: string }) {
+  return (
+    <View style={{ rotate: props.open ? 90 : 0, ...motion(MOTION.base, MOTION.float, "transform") }}>
+      <Icon name="chevron-right" size={13} tint={props.tint ?? token("muted-foreground")} />
+    </View>
+  );
+}
+
+/** The status mark of a trace: a spinner while running, an icon otherwise. */
+export function TraceIcon(props: { status?: AIStatus | TraceStatus | ToolStatus; name?: IconName; icon?: IconName; size?: number }) {
+  const size = () => props.size ?? 15;
+  const running = () => (props.status ?? "pending") === "running";
+  return (
+    <View style={{ width: size(), height: size(), alignItems: "center", justifyContent: "center" }}>
+      <If when={running()}>
+        <Spinner size="sm" tint={statusTone(props.status ?? "pending")} decorative />
+      </If>
+      <If when={!running()}>
+        <Icon name={props.name ?? props.icon ?? statusIcon(props.status ?? "pending")} size={size()} tint={statusTone(props.status ?? "pending")} />
+      </If>
+    </View>
+  );
+}
+
+/** The title of a trace line. */
+export function TraceTitle(props: { children?: JSX.Element; style?: TextStyle }) {
+  return <Text style={{ flex: 1, fontSize: 13, fontWeight: "500", color: token("foreground"), ...(props.style ?? {}) }}>{props.children}</Text>;
+}
+
+/** The description under a trace line. */
+export function TraceDescription(props: { children?: JSX.Element; style?: TextStyle }) {
+  return <Text style={{ fontSize: 11.5, lineHeight: 16, color: token("muted-foreground"), ...(props.style ?? {}) }}>{props.children}</Text>;
+}
+
+// ---------------------------------------------------------------------------
+// Message, Bubble, MessageScroller
+// ---------------------------------------------------------------------------
+
+/** Which side a message sits on. */
+export type BubbleAlign = "start" | "end";
+
+/** The Solid Glass surfaces a bubble can wear. */
+export type BubbleVariant = "default" | "secondary" | "muted" | "outline" | "ghost" | "accent" | "destructive";
+
+/** The surface of a bubble, before layout. */
+function bubbleSurface(variant: BubbleVariant): ViewStyle {
+  if (variant === "secondary") {
+    return {
+      backgroundColor: token("glass-control"),
+      backdropFilter: "blur(14px)",
+      ...corners(R.card),
+      boxShadow: `inset 0 1px 0 ${token("glass-rim")}, 0 0 0 1px ${token("glass-edge")}, 0 1px 2px ${token("glass-contact")}`,
+      ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
+    };
+  }
+  if (variant === "muted") {
+    return {
+      backgroundColor: token("muted"),
+      ...corners(R.card),
+      boxShadow: `inset 0 0 0 1px ${token("border")}`,
+      ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
+    };
+  }
+  if (variant === "outline") {
+    return {
+      backgroundColor: "transparent",
+      ...corners(R.card),
+      boxShadow: `inset 0 1px 0 ${token("glass-control-rim")}, inset 0 0 0 1px ${token("border")}`,
+      ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
+    };
+  }
+  if (variant === "ghost") {
+    return { backgroundColor: "transparent", ...corners(R.card), ...motion(MOTION.base, MOTION.ease, "backgroundColor") };
+  }
+  if (variant === "accent") {
+    return {
+      backgroundColor: token("brand-muted"),
+      ...corners(R.card),
+      boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 0 0 1px ${token("brand")}`,
+      ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
+    };
+  }
+  if (variant === "destructive") {
+    return {
+      backgroundColor: `color-mix(in oklch, ${token("destructive")} 12%, transparent)`,
+      ...corners(R.card),
+      boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 0 0 1px color-mix(in oklch, ${token("destructive")} 28%, transparent)`,
+      ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
+    };
+  }
+  return { ...pane() };
+}
+
+/** A row of quick reactions under a bubble. */
+export interface BubbleReaction {
+  id: string;
+  label: string;
+  icon?: IconName;
+  count?: number;
+  active?: boolean;
+}
+
+export interface BubbleReactionsProps {
+  reactions: BubbleReaction[];
+  onToggle?: (id: string) => void;
+  align?: BubbleAlign;
+  testID?: string;
+}
+
+/** The reaction pills under a bubble. */
+export function BubbleReactions(props: BubbleReactionsProps) {
+  return (
+    <View testID={props.testID} style={{ flexDirection: "row", flexWrap: "wrap", gap: 5, justifyContent: props.align === "end" ? "flex-end" : "flex-start" }}>
+      <Each of={props.reactions}>
+        {(reaction) => (
+          <View
+            role="button"
+            accessibilityLabel={`${reaction().label}${reaction().count !== undefined ? `, ${reaction().count}` : ""}`}
+            accessibilityState={{ selected: Boolean(reaction().active) }}
+            hoverStyle={hovered()}
+            activeStyle={{ opacity: 0.72 }}
+            focusVisibleStyle={focusRing()}
+            onPress={() => props.onToggle?.(reaction().id)}
+            style={[
+              {
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 4,
+                paddingHorizontal: 7,
+                paddingVertical: 3,
+                ...corners(R.pill),
+                ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
+              },
+              reaction().active ? selected() : quietSurface({ ...corners(R.pill) }),
+            ]}
+          >
+            <If when={Boolean(reaction().icon)}>
+              <Icon name={reaction().icon ?? "sparkles"} size={11} tint={token("muted-foreground")} />
+            </If>
+            <Text style={{ fontSize: 10.5, fontWeight: "500", color: token("foreground") }}>{reaction().label}</Text>
+            <If when={reaction().count !== undefined}>
+              <Text style={{ fontSize: 10.5, color: token("muted-foreground") }}>{String(reaction().count ?? 0)}</Text>
+            </If>
+          </View>
+        )}
+      </Each>
+    </View>
+  );
+}
+
+export interface BubbleProps {
+  align?: BubbleAlign;
+  children?: JSX.Element;
+  style?: ViewStyle;
+  testID?: string;
+}
+
+/** The column a bubble and its reactions sit in. */
+export function Bubble(props: BubbleProps) {
+  const align = () => props.align ?? "start";
+  return (
+    <View
+      testID={props.testID}
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        alignItems: align() === "end" ? "flex-end" : "flex-start",
+        gap: 5,
+        maxWidth: "86%",
+        ...(props.style ?? {}),
+      }}
+    >
+      {props.children}
+    </View>
+  );
+}
+
+export interface BubbleContentProps {
+  variant?: BubbleVariant;
+  align?: BubbleAlign;
+  children?: JSX.Element;
+  style?: ViewStyle;
+  testID?: string;
+  accessibilityLabel?: string;
+}
+
+/** The pane of a message: one of the Solid Glass surfaces. */
+export function BubbleContent(props: BubbleContentProps) {
+  return (
+    <View
+      testID={props.testID}
+      accessible={Boolean(props.accessibilityLabel)}
+      accessibilityLabel={props.accessibilityLabel}
+      style={[
+        bubbleSurface(props.variant ?? "default"),
+        {
+          paddingHorizontal: 12,
+          paddingVertical: 9,
+          gap: 6,
+          minWidth: 44,
+          alignSelf: props.align === "end" ? "flex-end" : "flex-start",
+          ...(props.style ?? {}),
+        },
+      ]}
+    >
+      {props.children}
+    </View>
+  );
+}
+
+export interface MessageProps {
+  align?: BubbleAlign;
+  children?: JSX.Element;
+  style?: ViewStyle;
+  testID?: string;
+}
+
+/** A row of the transcript: an avatar and the message column. */
+export function Message(props: MessageProps) {
+  const align = () => props.align ?? "start";
+  return (
+    <View
+      testID={props.testID}
+      style={{
+        flexDirection: align() === "end" ? "row-reverse" : "row",
+        alignItems: "flex-start",
+        gap: 9,
+        width: "100%",
+        ...(props.style ?? {}),
+      }}
+    >
+      {props.children}
+    </View>
+  );
+}
+
+export interface MessageAvatarProps {
+  name?: string;
+  src?: string;
+  size?: "sm" | "md" | "lg";
+  icon?: IconName;
+  accessibilityLabel?: string;
+  testID?: string;
+}
+
+/** The speaker's face, or a product mark for the assistant. */
+export function MessageAvatar(props: MessageAvatarProps) {
+  const box = () => (props.size === "lg" ? 40 : props.size === "md" ? 32 : 28);
+  return (
+    <View testID={props.testID} style={{ width: box(), height: box(), alignItems: "center", justifyContent: "center" }}>
+      <If when={Boolean(props.icon)}>
+        <View
+          accessible
+          accessibilityLabel={props.accessibilityLabel ?? props.name}
+          style={{
+            width: box(),
+            height: box(),
+            alignItems: "center",
+            justifyContent: "center",
+            ...corners(box() / 2),
+            backgroundColor: token("glass-control"),
+            boxShadow: `inset 0 0 0 1px ${token("field-edge")}`,
+          }}
+        >
+          <Icon name={props.icon ?? "sparkles"} size={Math.round(box() * 0.5)} tint={token("foreground")} />
+        </View>
+      </If>
+      <If when={!props.icon}>
+        <Avatar name={props.name} src={props.src} size={props.size ?? "sm"} accessibilityLabel={props.accessibilityLabel ?? props.name} />
+      </If>
+    </View>
+  );
+}
+
+export interface MessageContentProps {
+  align?: BubbleAlign;
+  children?: JSX.Element;
+  style?: ViewStyle;
+  testID?: string;
+}
+
+/** The column holding a message's header, bubble and footer. */
+export function MessageContent(props: MessageContentProps) {
+  const align = () => props.align ?? "start";
+  return (
+    <View
+      testID={props.testID}
+      style={{
+        flex: 1,
+        minWidth: 0,
+        gap: 5,
+        alignItems: align() === "end" ? "flex-end" : "flex-start",
+        ...(props.style ?? {}),
+      }}
+    >
+      {props.children}
+    </View>
+  );
+}
+
+export interface MessageHeaderProps {
+  name?: string;
+  detail?: string;
+  icon?: IconName;
+  align?: BubbleAlign;
+  children?: JSX.Element;
+  style?: ViewStyle;
+}
+
+/** The speaker's name and the time of the message. */
+export function MessageHeader(props: MessageHeaderProps) {
+  const align = () => props.align ?? "start";
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 6, justifyContent: align() === "end" ? "flex-end" : "flex-start", ...(props.style ?? {}) }}>
+      <If when={Boolean(props.icon)}>
+        <Icon name={props.icon ?? "sparkles"} size={11} tint={token("muted-foreground")} />
+      </If>
+      {props.children}
+      <If when={Boolean(props.name)}>
+        <Text style={{ fontSize: 11.5, fontWeight: "600", color: token("foreground") }}>{props.name ?? ""}</Text>
+      </If>
+      <If when={Boolean(props.detail)}>
+        <Text style={{ fontSize: 10.5, color: token("muted-foreground") }}>{props.detail ?? ""}</Text>
+      </If>
+    </View>
+  );
+}
+
+export interface MessageFooterProps {
+  align?: BubbleAlign;
+  children?: JSX.Element;
+  style?: ViewStyle;
+}
+
+/** The actions under a message: reactions, copy, retry. */
+export function MessageFooter(props: MessageFooterProps) {
+  const align = () => props.align ?? "start";
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 6, justifyContent: align() === "end" ? "flex-end" : "flex-start", ...(props.style ?? {}) }}>
+      {props.children}
+    </View>
+  );
+}
+
+/** What the scroller shares with its viewport and jump button. */
+interface ScrollerValue {
+  atEnd: Accessor<boolean>;
+  setAtEnd: (atEnd: boolean) => void;
+  setViewport: (ref: ScrollRef | null) => void;
+  threshold: Accessor<number | undefined>;
+  followToEnd: () => void;
+  jumpToLatest: () => void;
+}
+
+const ScrollerContext = createContext<ScrollerValue | null>(null);
+
+export interface MessageScrollerProps {
+  children?: JSX.Element;
+  /** How far from the end still counts as following it; 32 pt by default. */
+  threshold?: number;
+  style?: ViewStyle;
+  testID?: string;
+}
+
+/**
+ * A transcript that follows the end until the reader scrolls away, then shows
+ * a jump-to-latest control. The viewport reports its offset, so the behaviour
+ * is the same with a mouse, a wheel, a trackpad or a finger.
+ */
+export function MessageScroller(props: MessageScrollerProps) {
+  const atEnd = signal(true);
+  const viewport = signal<ScrollRef | null>(null);
+  const value: ScrollerValue = {
+    atEnd,
+    setAtEnd: (next) => atEnd.set(next),
+    setViewport: (ref) => viewport.set(ref),
+    threshold: () => props.threshold,
+    followToEnd: () => {
+      viewport()?.scrollTo({ y: 1_000_000, animated: false });
+      atEnd.set(true);
+    },
+    jumpToLatest: () => {
+      viewport()?.scrollTo({ y: 1_000_000, animated: true });
+      atEnd.set(true);
+    },
+  };
+  return (
+    <ScrollerContext.Provider value={value}>
+      <View testID={props.testID} style={{ flex: 1, minHeight: 0, position: "relative", ...(props.style ?? {}) }}>
+        {props.children}
+      </View>
+    </ScrollerContext.Provider>
+  );
+}
+
+export interface MessageScrollerViewportProps {
+  children?: JSX.Element;
+  threshold?: number;
+  style?: ViewStyle;
+  testID?: string;
+  accessibilityLabel?: string;
+}
+
+/** The scroller's viewport: the only region that scrolls. */
+export function MessageScrollerViewport(props: MessageScrollerViewportProps) {
+  const shared = ScrollerContext();
+  const viewportHeight = signal(0);
+  const contentHeight = signal(0);
+  let lastFollow = -1;
+  let pending: ReturnType<typeof setTimeout> | null = null;
+  cleanup(() => {
+    if (pending !== null) clearTimeout(pending);
+  });
+  const scheduleFollow = () => {
+    if (!shared || !shared.atEnd()) return;
+    const height = viewportHeight();
+    const content = contentHeight();
+    if (height <= 0 || content <= 0) return;
+    const y = Math.max(0, content - height);
+    if (y === lastFollow) return;
+    lastFollow = y;
+    if (pending !== null) clearTimeout(pending);
+    pending = setTimeout(() => {
+      pending = null;
+      if (!shared || !shared.atEnd()) return;
+      shared.followToEnd();
+    }, 0);
+  };
+  return (
+    <Scroll
+      testID={props.testID}
+      accessibilityLabel={props.accessibilityLabel ?? "Conversation"}
+      scrollbar={false}
+      onLayout={(event) => {
+        viewportHeight.set(event.bounds.size.height);
+        scheduleFollow();
+      }}
+      onScroll={(event) => {
+        if (!shared) return;
+        shared.setAtEnd(event.offset.y + event.size.height >= event.contentSize.height - (props.threshold ?? shared.threshold() ?? 32));
+      }}
+      ref={(node) => shared?.setViewport(node)}
+      style={{ flex: 1, minHeight: 0, ...(props.style ?? {}) }}
+      contentStyle={{ flexGrow: 1 }}
+    >
+      <View
+        onLayout={(event) => {
+          contentHeight.set(event.bounds.size.height);
+          scheduleFollow();
+        }}
+        style={{ flexDirection: "column", gap: 14, padding: 14 }}
+      >
+        {props.children}
+      </View>
+    </Scroll>
+  );
+}
+
+export interface MessageScrollerContentProps {
+  children?: JSX.Element;
+  style?: ViewStyle;
+  testID?: string;
+}
+
+/** The column of transcript rows. */
+export function MessageScrollerContent(props: MessageScrollerContentProps) {
+  return (
+    <View testID={props.testID} style={{ flexDirection: "column", gap: 16, ...(props.style ?? {}) }}>
+      {props.children}
+    </View>
+  );
+}
+
+export interface MessageScrollerItemProps {
+  children?: JSX.Element;
+  style?: ViewStyle;
+  testID?: string;
+}
+
+/** One row of the transcript. */
+export function MessageScrollerItem(props: MessageScrollerItemProps) {
+  return (
+    <View testID={props.testID} style={{ width: "100%", ...(props.style ?? {}) }}>
+      {props.children}
+    </View>
+  );
+}
+
+export interface MessageScrollerButtonProps {
+  label?: string;
+  onPress?: () => void;
+  alwaysVisible?: boolean;
+  style?: ViewStyle;
+  testID?: string;
+}
+
+/** The jump-to-latest control, shown once the reader leaves the end. */
+export function MessageScrollerButton(props: MessageScrollerButtonProps) {
+  const shared = ScrollerContext();
+  if (!shared) return null;
+  return (
+    <If when={Boolean(props.alwaysVisible) || !shared.atEnd()}>
+      <View style={{ position: "absolute", bottom: 12, left: 0, right: 0, alignItems: "center" }}>
+        <Button
+          testID={props.testID}
+          label={props.label ?? "Jump to latest"}
+          icon="arrow-down"
+          size="sm"
+          variant="secondary"
+          accessibilityLabel={props.label ?? "Jump to latest"}
+          onPress={() => {
+            shared.jumpToLatest();
+            props.onPress?.();
+          }}
+          style={{ boxShadow: `0 8px 22px -10px ${token("glass-shade")}`, ...(props.style ?? {}) }}
+        />
+      </View>
+    </If>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Attachment
+// ---------------------------------------------------------------------------
+
+export type AttachmentStatus = "idle" | "uploading" | "done" | "error";
+
+export interface AttachmentProps {
+  children?: JSX.Element;
+  status?: AttachmentStatus;
+  onPress?: () => void;
+  onRemove?: () => void;
+  style?: ViewStyle;
+  testID?: string;
+}
+
+/** A file attached to a prompt or a message. */
+export function Attachment(props: AttachmentProps) {
+  return (
+    <View
+      testID={props.testID}
+      hoverStyle={props.onPress ? hovered() : undefined}
+      activeStyle={props.onPress ? { opacity: 0.8 } : undefined}
+      onPress={props.onPress}
+      style={[
+        quietSurface({ padding: 8, flexDirection: "row", alignItems: "center", gap: 9 }),
+        { ...(props.style ?? {}) },
+      ]}
+    >
+      {props.children}
+    </View>
+  );
+}
+
+export interface AttachmentMediaProps {
+  icon?: IconName;
+  status?: AttachmentStatus;
+  size?: number;
+  style?: ViewStyle;
+}
+
+/** The file's mark: its type icon, or a spinner while it uploads. */
+export function AttachmentMedia(props: AttachmentMediaProps) {
+  const box = () => props.size ?? 30;
+  return (
+    <View
+      style={{
+        width: box(),
+        height: box(),
+        alignItems: "center",
+        justifyContent: "center",
+        ...corners(concentric(R.control, 5)),
+        backgroundColor: token("glass-control"),
+        boxShadow: `inset 0 0 0 1px ${token("glass-edge")}`,
+        ...(props.style ?? {}),
+      }}
+    >
+      <If when={props.status === "uploading"}>
+        <Spinner size="sm" decorative />
+      </If>
+      <If when={props.status !== "uploading"}>
+        <Icon name={props.icon ?? "file-text"} size={Math.round(box() * 0.48)} tint={token("muted-foreground")} />
+      </If>
+    </View>
+  );
+}
+
+export interface AttachmentContentProps {
+  children?: JSX.Element;
+  style?: ViewStyle;
+}
+
+/** The text column of an attachment. */
+export function AttachmentContent(props: AttachmentContentProps) {
+  return <View style={{ flex: 1, minWidth: 0, gap: 1, ...(props.style ?? {}) }}>{props.children}</View>;
+}
+
+/** An attachment's name. */
+export function AttachmentTitle(props: { children?: JSX.Element; style?: TextStyle }) {
+  return (
+    <Text style={{ numberOfLines: 1, fontSize: 12.5, fontWeight: "500", color: token("foreground"), ...(props.style ?? {}) }}>
+      {props.children}
+    </Text>
+  );
+}
+
+/** An attachment's size, type or upload state. */
+export function AttachmentDescription(props: { children?: JSX.Element; style?: TextStyle }) {
+  return (
+    <Text style={{ numberOfLines: 1, fontSize: 10.5, color: token("muted-foreground"), ...(props.style ?? {}) }}>
+      {props.children}
+    </Text>
+  );
+}
+
+/** The action row of an attachment. */
+export function AttachmentActions(props: { children?: JSX.Element; style?: ViewStyle }) {
+  return <View style={{ flexDirection: "row", alignItems: "center", gap: 4, ...(props.style ?? {}) }}>{props.children}</View>;
+}
+
+export interface AttachmentActionProps {
+  icon: IconName;
+  label: string;
+  onPress?: () => void;
+  testID?: string;
+}
+
+/** One icon action on an attachment (remove, open, retry). */
+export function AttachmentAction(props: AttachmentActionProps) {
+  return <IconButton icon={props.icon} accessibilityLabel={props.label} size="sm" onPress={props.onPress} testID={props.testID} />;
+}
+
+// ---------------------------------------------------------------------------
+// InputGroup
+// ---------------------------------------------------------------------------
+
+export interface InputGroupProps {
+  children?: JSX.Element;
+  disabled?: boolean;
+  style?: ViewStyle;
+  testID?: string;
+}
+
+/** A glass field that holds an input, a textarea and the controls around them. */
+export function InputGroup(props: InputGroupProps) {
+  return (
+    <View
+      testID={props.testID}
+      style={[
+        {
+          backgroundColor: token("field"),
+          backdropFilter: "blur(14px)",
+          ...corners(R.control),
+          boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("field-edge")}, 0 1px 2px ${token("glass-contact")}`,
+          padding: 8,
+          gap: 7,
+          opacity: props.disabled ? 0.55 : 1,
+          ...motion(MOTION.base, MOTION.ease, "boxShadow, opacity, backgroundColor"),
+        },
+        props.style ?? {},
+      ]}
+      focusWithinStyle={{ boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("focus-line")}, 0 1px 2px ${token("glass-contact")}` }}
+    >
+      {props.children}
+    </View>
+  );
+}
+
+export interface InputGroupInputProps {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  accessibilityLabel?: string;
+  testID?: string;
+  onSubmit?: (text: string) => void;
+  style?: ViewStyle;
+}
+
+/** A single-line input inside an input group. */
+export function InputGroupInput(props: InputGroupInputProps) {
+  return (
+    <InputSurface
+      value={props.value}
+      onChange={props.onChange}
+      placeholder={props.placeholder}
+      disabled={props.disabled}
+      accessibilityLabel={props.accessibilityLabel}
+      testID={props.testID}
+      onSubmit={props.onSubmit}
+      multiline={false}
+      style={props.style}
+    />
+  );
+}
+
+export interface InputGroupTextareaProps {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  accessibilityLabel?: string;
+  testID?: string;
+  onSubmit?: (text: string) => void;
+  maxHeight?: number;
+  style?: ViewStyle;
+}
+
+/** A multiline input inside an input group; its frame grows with the text. */
+export function InputGroupTextarea(props: InputGroupTextareaProps) {
+  return (
+    <InputSurface
+      value={props.value}
+      onChange={props.onChange}
+      placeholder={props.placeholder}
+      disabled={props.disabled}
+      accessibilityLabel={props.accessibilityLabel}
+      testID={props.testID}
+      onSubmit={props.onSubmit}
+      multiline
+      maxHeight={props.maxHeight}
+      style={props.style}
+    />
+  );
+}
+
+/** The native input both input-group variants draw on. */
+function InputSurface(props: {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  accessibilityLabel?: string;
+  testID?: string;
+  onSubmit?: (text: string) => void;
+  multiline: boolean;
+  maxHeight?: number;
+  style?: ViewStyle;
+}) {
+  const line = 19;
+  const grown = signal(props.multiline ? line * 2 : 32);
+  return (
+    <BaseTextInput
+      testID={props.testID}
+      multiline={props.multiline}
+      value={props.value}
+      onChange={({ value }) => props.onChange(value)}
+      onSubmit={({ text }) => props.onSubmit?.(text)}
+      onContentSizeChange={({ size }) => {
+        if (props.multiline) grown.set(Math.max(line * 2, Math.min(props.maxHeight ?? 180, size.height)));
+      }}
+      placeholder={props.placeholder}
+      disabled={props.disabled}
+      accessibilityLabel={props.accessibilityLabel}
+      submitBehavior={props.multiline ? "submit" : "blurAndSubmit"}
+      style={{
+        flex: 1,
+        minWidth: 0,
+        minHeight: props.multiline ? grown() : 30,
+        maxHeight: props.maxHeight ?? 180,
+        fontSize: 13.5,
+        lineHeight: line,
+        textAlignVertical: props.multiline ? "top" : "center",
+        color: token("foreground"),
+        placeholderColor: token("muted-foreground"),
+        caretColor: token("brand"),
+        selectionColor: token("brand-muted"),
+        ...(props.style ?? {}),
+      }}
+    />
+  );
+}
+
+export type InputGroupAddonAlign = "inline-start" | "inline-end" | "block-start" | "block-end";
+
+export interface InputGroupAddonProps {
+  align?: InputGroupAddonAlign;
+  children?: JSX.Element;
+  style?: ViewStyle;
+}
+
+/** A slot around an input group's text (attachments, hints, actions). */
+export function InputGroupAddon(props: InputGroupAddonProps) {
+  const align = () => props.align ?? "inline-start";
+  return (
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        flexWrap: align() === "block-start" ? "wrap" : "nowrap",
+        gap: 6,
+        minHeight: 26,
+        justifyContent: align() === "block-end" || align() === "inline-end" ? "flex-end" : "flex-start",
+        ...(props.style ?? {}),
+      }}
+    >
+      {props.children}
+    </View>
+  );
+}
+
+export interface InputGroupButtonProps {
+  icon: IconName;
+  label: string;
+  onPress?: () => void;
+  disabled?: boolean;
+  loading?: boolean;
+  variant?: "primary" | "secondary" | "ghost" | "outline" | "destructive";
+  testID?: string;
+}
+
+/** A compact icon action in an input group. */
+export function InputGroupButton(props: InputGroupButtonProps) {
+  return (
+    <IconButton
+      icon={props.icon}
+      accessibilityLabel={props.label}
+      size="sm"
+      variant={props.variant ?? "ghost"}
+      disabled={props.disabled}
+      loading={props.loading}
+      onPress={props.onPress}
+      testID={props.testID}
+    />
+  );
+}
+
+/** A muted hint or counter in an input group. */
+export function InputGroupText(props: { children?: JSX.Element; style?: TextStyle }) {
+  return <Text style={{ fontSize: 10.5, color: token("muted-foreground"), ...(props.style ?? {}) }}>{props.children}</Text>;
+}
+
+// ---------------------------------------------------------------------------
+// CodeBlock
+// ---------------------------------------------------------------------------
+
+interface CodeBlockValue {
+  code: () => string;
+  lines: () => string[] | undefined;
+  wrap: () => boolean;
+  showLineNumbers: () => boolean;
+  copied: Accessor<boolean>;
+  setCopied: (copied: boolean) => void;
+}
+
+const CodeBlockContext = createContext<CodeBlockValue | null>(null);
+
+export interface CodeBlockProps {
+  code?: string;
+  lines?: string[];
+  language?: string;
+  wrap?: boolean;
+  showLineNumbers?: boolean;
+  children?: JSX.Element;
+  style?: ViewStyle;
+  testID?: string;
+}
+
+/** A monospaced block of code on a quiet pane. */
+export function CodeBlock(props: CodeBlockProps) {
+  const copied = signal(false);
+  const value: CodeBlockValue = {
+    code: () => props.code ?? (props.lines ?? []).join("\n"),
+    lines: () => props.lines,
+    wrap: () => props.wrap ?? true,
+    showLineNumbers: () => Boolean(props.showLineNumbers),
+    copied,
+    setCopied: (next) => copied.set(next),
+  };
+  return (
+    <CodeBlockContext.Provider value={value}>
+      <View
+        testID={props.testID}
+        style={[
+          {
+            backgroundColor: token("muted"),
+            ...corners(R.control),
+            boxShadow: `inset 0 1px 0 ${token("glass-control-rim")}, inset 0 0 0 1px ${token("border")}`,
+            overflow: "hidden",
+            ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
+          },
+          props.style ?? {},
+        ]}
+      >
+        {props.children}
+      </View>
+    </CodeBlockContext.Provider>
+  );
+}
+
+/** The bar above a code block. */
+export function CodeBlockHeader(props: { children?: JSX.Element; style?: ViewStyle }) {
+  return (
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+        paddingHorizontal: 10,
+        paddingVertical: 7,
+        borderBottomWidth: 1,
+        borderBottomColor: token("border"),
+        backgroundColor: token("hover-faint"),
+        ...(props.style ?? {}),
+      }}
+    >
+      {props.children}
+    </View>
+  );
+}
+
+/** A code block's file name or language. */
+export function CodeBlockTitle(props: { children?: JSX.Element; language?: string; style?: TextStyle }) {
+  return (
+    <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 6, minWidth: 0 }}>
+      <Text style={{ numberOfLines: 1, fontSize: 11.5, fontWeight: "500", color: token("foreground"), ...(props.style ?? {}) }}>
+        {props.children}
+      </Text>
+      <If when={Boolean(props.language)}>
+        <Text style={{ fontSize: 10, color: token("muted-foreground") }}>{props.language ?? ""}</Text>
+      </If>
+    </View>
+  );
+}
+
+/** The action row on a code block's header. */
+export function CodeBlockActions(props: { children?: JSX.Element; style?: ViewStyle }) {
+  return <View style={{ flexDirection: "row", alignItems: "center", gap: 4, ...(props.style ?? {}) }}>{props.children}</View>;
+}
+
+export interface CodeBlockCopyButtonProps {
+  text?: string;
+  label?: string;
+  copiedLabel?: string;
+  onCopy?: (text: string) => void;
+  testID?: string;
+}
+
+/** Copies the block's text with nsh's clipboard, then says it copied. */
+export function CodeBlockCopyButton(props: CodeBlockCopyButtonProps) {
+  const shared = CodeBlockContext();
+  const local = signal(false);
+  const copied = () => (shared ? shared.copied() : local());
+  const mark = (next: boolean) => {
+    if (shared) shared.setCopied(next);
+    else local.set(next);
+  };
+  const text = () => props.text ?? shared?.code() ?? "";
+  return (
+    <View
+      testID={props.testID}
+      role="button"
+      accessibilityLabel={copied() ? props.copiedLabel ?? "Copied" : props.label ?? "Copy"}
+      accessibilityState={{ selected: copied() }}
+      hoverStyle={hovered()}
+      activeStyle={{ opacity: 0.72 }}
+      focusVisibleStyle={focusRing()}
+      onPress={() => {
+        const value = text();
+        mark(true);
+        props.onCopy?.(value);
+        Clipboard.writeText(value).catch(() => mark(false));
+      }}
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 4,
+        paddingHorizontal: 6,
+        paddingVertical: 3,
+        ...corners(concentric(R.control, 3)),
+        ...motion(MOTION.base, MOTION.ease, "backgroundColor, opacity"),
+      }}
+    >
+      <Icon name={copied() ? "check" : "copy"} size={12} tint={copied() ? token("success") : token("muted-foreground")} />
+      <Text style={{ fontSize: 10.5, fontWeight: "500", color: copied() ? token("success") : token("muted-foreground") }}>
+        {copied() ? props.copiedLabel ?? "Copied" : props.label ?? "Copy"}
+      </Text>
+    </View>
+  );
+}
+
+export interface CodeBlockLineProps {
+  text?: string;
+  number?: number;
+  wrap?: boolean;
+  children?: JSX.Element;
+  style?: ViewStyle;
+}
+
+/** One line of a code block. */
+export function CodeBlockLine(props: CodeBlockLineProps) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, ...(props.style ?? {}) }}>
+      <If when={props.number !== undefined}>
+        <Text
+          style={{
+            width: 24,
+            textAlign: "right",
+            fontSize: 11,
+            lineHeight: 18,
+            fontFamily: "ui-monospace, Menlo, monospace",
+            color: token("muted-foreground"),
+          }}
+        >
+          {String(props.number ?? 0)}
+        </Text>
+      </If>
+      <If when={props.children === undefined}>
+        <Text
+          style={{
+            numberOfLines: props.wrap === false ? 1 : 0,
+            flex: 1,
+            fontSize: 11.5,
+            lineHeight: 18,
+            fontFamily: "ui-monospace, Menlo, monospace",
+            color: token("foreground"),
+          }}
+        >
+          {props.text ?? ""}
+        </Text>
+      </If>
+      {props.children}
+    </View>
+  );
+}
+
+export interface CodeBlockContentProps {
+  code?: string;
+  lines?: string[];
+  wrap?: boolean;
+  showLineNumbers?: boolean;
+  maxHeight?: number;
+  children?: JSX.Element;
+  style?: ViewStyle;
+}
+
+/** The code itself: one text per line, a gutter when asked. */
+export function CodeBlockContent(props: CodeBlockContentProps) {
+  const shared = CodeBlockContext();
+  const raw = () => props.code ?? shared?.code() ?? "";
+  const rows = () => {
+    const explicit = props.lines ?? shared?.lines();
+    return explicit ?? raw().split("\n");
+  };
+  const wrap = () => props.wrap ?? shared?.wrap() ?? true;
+  const numbers = () => props.showLineNumbers ?? shared?.showLineNumbers() ?? false;
+  const longest = () => rows().reduce((max, line) => Math.max(max, line.length), 0);
+  return (
+    <Scroll
+      horizontal={!wrap()}
+      scrollbar={false}
+      style={{ maxHeight: props.maxHeight ?? 420 }}
+      contentStyle={{ flexGrow: 1 }}
+    >
+      <View
+        style={{
+          minWidth: wrap() ? undefined : 24 + longest() * 7.2,
+          paddingHorizontal: 10,
+          paddingVertical: 8,
+          gap: 1,
+          ...(props.style ?? {}),
+        }}
+      >
+        {props.children ?? (
+          <Each of={rows()}>
+            {(line, index) => <CodeBlockLine text={line()} number={numbers() ? index() + 1 : undefined} wrap={wrap()} />}
+          </Each>
+        )}
+      </View>
+    </Scroll>
+  );
+}
+
+/** The bar below a code block: a caption or a run hint. */
+export function CodeBlockFooter(props: { children?: JSX.Element; style?: ViewStyle }) {
+  return (
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+        paddingHorizontal: 10,
+        paddingVertical: 6,
+        borderTopWidth: 1,
+        borderTopColor: token("border"),
+        ...(props.style ?? {}),
+      }}
+    >
+      {props.children}
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Trace (the accessible expandable status line)
+// ---------------------------------------------------------------------------
+
+export interface TraceCollapsibleTriggerProps {
+  open: boolean;
+  onPress?: () => void;
+  accessibilityLabel?: string;
+  disabled?: boolean;
+  children?: JSX.Element;
+  style?: ViewStyle;
+  testID?: string;
+}
+
+/** The pressable line that opens a trace; screen readers hear its state. */
+export function TraceCollapsibleTrigger(props: TraceCollapsibleTriggerProps) {
+  return (
+    <View
+      testID={props.testID}
+      role="button"
+      accessibilityLabel={props.accessibilityLabel}
+      accessibilityState={{ expanded: props.open, disabled: Boolean(props.disabled) }}
+      disabled={props.disabled}
+      hoverStyle={hovered()}
+      activeStyle={{ opacity: 0.78 }}
+      focusVisibleStyle={focusRing()}
+      onPress={props.onPress}
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+        paddingHorizontal: 9,
+        paddingVertical: 7,
+        ...corners(R.control),
+        ...motion(MOTION.base, MOTION.ease, "backgroundColor, opacity"),
+        ...(props.style ?? {}),
+      }}
+    >
+      {props.children}
+      <Chevron open={props.open} />
+    </View>
+  );
+}
+
+/** The region a trace reveals; out of the tree while closed. */
+export function TraceCollapsible(props: { open: boolean; children?: JSX.Element; style?: ViewStyle }) {
+  return (
+    <If when={props.open}>
+      <View style={{ paddingHorizontal: 2, paddingBottom: 8, gap: 8, ...(props.style ?? {}) }}>
+        <TraceCollapsibleContent>{props.children}</TraceCollapsibleContent>
+      </View>
+    </If>
+  );
+}
+
+/** Kept as its own export: a named content slot for composition. */
+export function TraceCollapsibleContent(props: { children?: JSX.Element; style?: ViewStyle }) {
+  return <View style={{ gap: 8, ...(props.style ?? {}) }}>{props.children}</View>;
+}
+
+export interface TraceLineProps {
+  status?: AIStatus | TraceStatus | ToolStatus;
+  icon?: IconName;
+  title: string;
+  description?: string;
+  statusText?: string;
+  open?: boolean;
+  onPress?: () => void;
+  accessibilityLabel?: string;
+  style?: ViewStyle;
+  testID?: string;
+}
+
+/** One status line: icon, title, description and an optional chevron. */
+export function TraceLine(props: TraceLineProps) {
+  return (
+    <TraceCollapsibleTrigger
+      open={Boolean(props.open)}
+      onPress={props.onPress}
+      accessibilityLabel={props.accessibilityLabel ?? props.title}
+      testID={props.testID}
+      style={props.style}
+    >
+      <TraceIcon status={props.status} name={props.icon} />
+      <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+        <TraceTitle>{props.title}</TraceTitle>
+        <If when={Boolean(props.description)}>
+          <TraceDescription>{props.description ?? ""}</TraceDescription>
+        </If>
+      </View>
+      <If when={Boolean(props.statusText)}>
+        <Text style={{ fontSize: 10.5, fontWeight: "500", color: statusTone(props.status ?? "pending") }}>{props.statusText ?? ""}</Text>
+      </If>
+    </TraceCollapsibleTrigger>
+  );
+}
+
+export interface TraceProps {
+  title: string;
+  description?: string;
+  status?: AIStatus | TraceStatus | ToolStatus;
+  icon?: IconName;
+  statusText?: string;
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  children?: JSX.Element;
+  style?: ViewStyle;
+  testID?: string;
+  accessibilityLabel?: string;
+}
+
+/** An expandable status line with its content: reasoning, tools, steps. */
+export function Trace(props: TraceProps) {
+  const internal = signal(Boolean(props.defaultOpen));
+  const isOpen = () => props.open ?? internal();
+  const setOpen = (next: boolean) => {
+    if (props.open === undefined) internal.set(next);
+    props.onOpenChange?.(next);
+  };
+  return (
+    <View style={[quietSurface({ padding: 0 }), props.style ?? {}]}>
+      <TraceLine
+        status={props.status}
+        icon={props.icon}
+        title={props.title}
+        description={props.description}
+        statusText={props.statusText}
+        open={isOpen()}
+        onPress={() => setOpen(!isOpen())}
+        accessibilityLabel={props.accessibilityLabel ?? props.title}
+        testID={props.testID}
+      />
+      <TraceCollapsible open={isOpen()}>
+        <TraceCollapsibleContent>{props.children}</TraceCollapsibleContent>
+      </TraceCollapsible>
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Marker
+// ---------------------------------------------------------------------------
+
+export interface MarkerProps {
+  label: string;
+  icon?: IconName;
+  tone?: "default" | "muted" | "outline";
+  children?: JSX.Element;
+  style?: ViewStyle;
+  testID?: string;
+}
+
+/** A labelled divider in a transcript ("Earlier", "New", a date). */
+export function Marker(props: MarkerProps) {
+  return (
+    <View testID={props.testID} style={{ flexDirection: "row", alignItems: "center", gap: 10, width: "100%", ...(props.style ?? {}) }}>
+      <View style={{ flex: 1, height: 1, backgroundColor: token("border") }} />
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 5,
+          paddingHorizontal: 8,
+          paddingVertical: 2,
+          ...corners(R.pill),
+          backgroundColor: props.tone === "default" ? token("glass-state") : props.tone === "outline" ? "transparent" : token("background"),
+          boxShadow: props.tone === "outline" ? `inset 0 0 0 1px ${token("border")}` : `inset 0 1px 0 ${token("glass-control-rim")}`,
+        }}
+      >
+        <If when={Boolean(props.icon)}>
+          <Icon name={props.icon ?? "clock"} size={10} tint={token("muted-foreground")} />
+        </If>
+        <Text style={{ fontSize: 10.5, fontWeight: "500", color: token("muted-foreground") }}>{props.label}</Text>
+      </View>
+      <View style={{ flex: 1, height: 1, backgroundColor: token("border") }} />
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Reasoning
+// ---------------------------------------------------------------------------
+
+export interface ReasoningProps {
+  streaming?: boolean;
+  duration?: number;
+  durationLabel?: string;
+  title?: string;
+  streamingLabel?: string;
+  children?: JSX.Element;
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  testID?: string;
+  accessibilityLabel?: string;
+}
+
+/**
+ * A reasoning trace: it opens while the model streams, closes when the stream
+ * ends, and stays where the reader put it if they toggled it themselves.
+ */
+export function Reasoning(props: ReasoningProps) {
+  const internal = signal(Boolean(props.defaultOpen) || Boolean(props.streaming));
+  const userToggled = signal(false);
+  const seenStreaming = signal(Boolean(props.streaming));
+  effect(() => {
+    const streaming = Boolean(props.streaming);
+    if (streaming) seenStreaming.set(true);
+    if (props.open !== undefined || userToggled()) return;
+    if (streaming) internal.set(true);
+    else if (seenStreaming()) internal.set(false);
+  });
+  const isOpen = () => props.open ?? internal();
+  const setOpen = (next: boolean) => {
+    if (props.open === undefined) internal.set(next);
+    props.onOpenChange?.(next);
+  };
+  const streaming = () => Boolean(props.streaming);
+  const description = () =>
+    props.durationLabel ?? (props.duration !== undefined ? `${streaming() ? "Thinking for" : "Thought for"} ${formatDuration(props.duration)}` : streaming() ? "Working through the answer" : undefined);
+  return (
+    <Trace
+      testID={props.testID}
+      accessibilityLabel={props.accessibilityLabel ?? props.title ?? "Reasoning"}
+      status={streaming() ? "running" : "success"}
+      icon="sparkles"
+      statusText={streaming() ? "Streaming" : undefined}
+      title={props.title ?? (streaming() ? props.streamingLabel ?? "Thinking…" : "Thought")}
+      description={description()}
+      open={isOpen()}
+      onOpenChange={(next) => {
+        userToggled.set(true);
+        setOpen(next);
+      }}
+    >
+      <View style={{ paddingHorizontal: 9, gap: 6 }}>
+        <If when={typeof props.children === "string"}>
+          <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{props.children}</Text>
+        </If>
+        <If when={typeof props.children !== "string"}>{props.children}</If>
+      </View>
+    </Trace>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Tool
+// ---------------------------------------------------------------------------
+
+export interface ToolProps {
+  title: string;
+  status?: ToolStatus;
+  description?: string;
+  input?: string;
+  output?: string;
+  inputLabel?: string;
+  outputLabel?: string;
+  language?: string;
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  children?: JSX.Element;
+  testID?: string;
+  accessibilityLabel?: string;
+}
+
+/** A tool call: its status, its input and its output. */
+export function Tool(props: ToolProps) {
+  const internal = signal(Boolean(props.defaultOpen));
+  const isOpen = () => props.open ?? internal();
+  const setOpen = (next: boolean) => {
+    if (props.open === undefined) internal.set(next);
+    props.onOpenChange?.(next);
+  };
+  const status = () => props.status ?? "running";
+  const word = () => statusWord(status());
+  return (
+    <Trace
+      testID={props.testID}
+      accessibilityLabel={props.accessibilityLabel ?? props.title}
+      status={status()}
+      icon="sliders-horizontal"
+      statusText={word()}
+      title={props.title}
+      description={props.description}
+      open={isOpen()}
+      onOpenChange={setOpen}
+    >
+      <View style={{ paddingHorizontal: 9, gap: 8 }}>
+        <If when={Boolean(props.input)}>
+          <CodeBlock code={props.input ?? ""} language={props.language} style={{ ...corners(concentric(R.control, 4)) }}>
+            <CodeBlockHeader>
+              <CodeBlockTitle language={props.language}>{props.inputLabel ?? "Input"}</CodeBlockTitle>
+              <CodeBlockActions>
+                <CodeBlockCopyButton />
+              </CodeBlockActions>
+            </CodeBlockHeader>
+            <CodeBlockContent maxHeight={180} />
+          </CodeBlock>
+        </If>
+        <If when={Boolean(props.output)}>
+          <CodeBlock code={props.output ?? ""} language={props.language} style={{ ...corners(concentric(R.control, 4)) }}>
+            <CodeBlockHeader>
+              <CodeBlockTitle language={props.language}>{props.outputLabel ?? "Output"}</CodeBlockTitle>
+              <CodeBlockActions>
+                <CodeBlockCopyButton />
+              </CodeBlockActions>
+            </CodeBlockHeader>
+            <CodeBlockContent maxHeight={240} />
+          </CodeBlock>
+        </If>
+        {props.children}
+      </View>
+    </Trace>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// ChainOfThought, Plan, Task, Queue
+// ---------------------------------------------------------------------------
+
+export interface ChainOfThoughtStep {
+  id: string;
+  title: string;
+  detail?: string;
+  status?: TraceStatus;
+  content?: JSX.Element;
+}
+
+export interface ChainOfThoughtProps {
+  steps: ChainOfThoughtStep[];
+  title?: string;
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  testID?: string;
+}
+
+/** A sequence of reasoning steps behind one disclosure. */
+export function ChainOfThought(props: ChainOfThoughtProps) {
+  const internal = signal(Boolean(props.defaultOpen));
+  const isOpen = () => props.open ?? internal();
+  const setOpen = (next: boolean) => {
+    if (props.open === undefined) internal.set(next);
+    props.onOpenChange?.(next);
+  };
+  const done = () => props.steps.filter((step) => step.status === "success").length;
+  return (
+    <Trace
+      testID={props.testID}
+      status={done() === props.steps.length ? "success" : "running"}
+      icon="sparkles"
+      title={props.title ?? "Chain of thought"}
+      description={`${done()} of ${props.steps.length} steps`}
+      open={isOpen()}
+      onOpenChange={setOpen}
+    >
+      <View style={{ paddingHorizontal: 9, gap: 7 }}>
+        <Each of={props.steps}>
+          {(step) => (
+            <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
+              <View style={{ paddingTop: 1 }}>
+                <TraceIcon status={step().status ?? "pending"} />
+              </View>
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                <Text style={{ fontSize: 12.5, fontWeight: "500", color: token("foreground") }}>{step().title}</Text>
+                <If when={Boolean(step().detail)}>
+                  <Text style={{ fontSize: 11, lineHeight: 16, color: token("muted-foreground") }}>{step().detail ?? ""}</Text>
+                </If>
+                {step().content}
+              </View>
+            </View>
+          )}
+        </Each>
+      </View>
+    </Trace>
+  );
+}
+
+export interface PlanStep {
+  id: string;
+  title: string;
+  detail?: string;
+  status: "pending" | "running" | "done" | "error";
+}
+
+export interface PlanProps {
+  steps: PlanStep[];
+  title?: string;
+  testID?: string;
+  style?: ViewStyle;
+}
+
+/** A plan with its step statuses and a progress bar. */
+export function Plan(props: PlanProps) {
+  const done = () => props.steps.filter((step) => step.status === "done").length;
+  const percent = () => (props.steps.length === 0 ? 0 : Math.round((done() / props.steps.length) * 100));
+  return (
+    <View testID={props.testID} style={[quietSurface({ padding: 9, gap: 8 }), props.style ?? {}]}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <Icon name="list-todo" size={14} tint={token("muted-foreground")} />
+        <Text style={{ flex: 1, fontSize: 12.5, fontWeight: "600", color: token("foreground") }}>{props.title ?? "Plan"}</Text>
+        <Text style={{ fontSize: 10.5, color: token("muted-foreground") }}>{`${done()} of ${props.steps.length} steps`}</Text>
+      </View>
+      <Progress value={percent()} label={props.title ?? "Plan progress"} height={8} />
+      <View style={{ gap: 6 }}>
+        <Each of={props.steps}>
+          {(step) => (
+            <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
+              <View style={{ paddingTop: 1 }}>
+                <TraceIcon status={step().status} />
+              </View>
+              <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                <Text style={{ fontSize: 12, fontWeight: "500", color: token("foreground") }}>{step().title}</Text>
+                <If when={Boolean(step().detail)}>
+                  <Text style={{ fontSize: 10.5, color: token("muted-foreground") }}>{step().detail ?? ""}</Text>
+                </If>
+              </View>
+            </View>
+          )}
+        </Each>
+      </View>
+    </View>
+  );
+}
+
+export interface TaskItem {
+  id: string;
+  title: string;
+  status: "pending" | "running" | "done" | "error";
+}
+
+export interface TaskProps {
+  title: string;
+  description?: string;
+  status?: "pending" | "running" | "done" | "error";
+  items: TaskItem[];
+  testID?: string;
+  style?: ViewStyle;
+}
+
+/** A task card: its state and its checklist. */
+export function Task(props: TaskProps) {
+  const done = () => props.items.filter((item) => item.status === "done").length;
+  return (
+    <View testID={props.testID} style={[quietSurface({ padding: 9, gap: 7 }), props.style ?? {}]}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <TraceIcon status={props.status ?? "pending"} icon="list" />
+        <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+          <Text style={{ fontSize: 12.5, fontWeight: "600", color: token("foreground") }}>{props.title}</Text>
+          <If when={Boolean(props.description)}>
+            <Text style={{ fontSize: 10.5, color: token("muted-foreground") }}>{props.description ?? ""}</Text>
+          </If>
+        </View>
+        <Text style={{ fontSize: 10.5, color: token("muted-foreground") }}>{`${done()}/${props.items.length}`}</Text>
+      </View>
+      <View style={{ gap: 5 }}>
+        <Each of={props.items}>
+          {(item) => (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
+              <TraceIcon status={item().status === "done" ? "success" : item().status} size={12} />
+              <Text style={{ flex: 1, fontSize: 11.5, color: item().status === "done" ? token("muted-foreground") : token("foreground") }}>{item().title}</Text>
+            </View>
+          )}
+        </Each>
+      </View>
+    </View>
+  );
+}
+
+export interface QueueItem {
+  id: string;
+  title: string;
+  detail?: string;
+  status: "pending" | "running" | "done" | "error";
+}
+
+export interface QueueProps {
+  items: QueueItem[];
+  title?: string;
+  testID?: string;
+  style?: ViewStyle;
+}
+
+/** Queued work, in order, with the one running called out. */
+export function Queue(props: QueueProps) {
+  const done = () => props.items.filter((item) => item.status === "done").length;
+  return (
+    <View testID={props.testID} style={[quietSurface({ padding: 9, gap: 7 }), props.style ?? {}]}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <Icon name="list-ordered" size={14} tint={token("muted-foreground")} />
+        <Text style={{ flex: 1, fontSize: 12.5, fontWeight: "600", color: token("foreground") }}>{props.title ?? "Queue"}</Text>
+        <Text style={{ fontSize: 10.5, color: token("muted-foreground") }}>{`${done()} of ${props.items.length} complete`}</Text>
+      </View>
+      <View style={{ gap: 5 }}>
+        <Each of={props.items}>
+          {(item, index) => (
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 8,
+                paddingHorizontal: 7,
+                paddingVertical: 5,
+                ...corners(concentric(R.control, 3)),
+                backgroundColor: item().status === "running" ? token("glass-state") : "transparent",
+                ...motion(MOTION.base, MOTION.ease, "backgroundColor"),
+              }}
+            >
+              <Text style={{ width: 16, fontSize: 10.5, color: token("muted-foreground") }}>{String(index() + 1)}</Text>
+              <TraceIcon status={item().status === "done" ? "success" : item().status} size={12} />
+              <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                <Text style={{ fontSize: 11.5, color: token("foreground") }}>{item().title}</Text>
+                <If when={Boolean(item().detail)}>
+                  <Text style={{ fontSize: 10, color: token("muted-foreground") }}>{item().detail ?? ""}</Text>
+                </If>
+              </View>
+            </View>
+          )}
+        </Each>
+      </View>
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Sources and InlineCitation
+// ---------------------------------------------------------------------------
+
+export interface Source {
+  id: string;
+  title: string;
+  url?: string;
+  snippet?: string;
+  icon?: IconName;
+}
+
+/** The host a source URL names, for the small line under its title. */
+function sourceHost(url?: string): string {
+  if (!url) return "";
+  return url.replace(/^[a-z]+:\/\//i, "").split("/")[0] ?? "";
+}
+
+export interface SourcesProps {
+  sources: Source[];
+  onOpen?: (source: Source) => void;
+  title?: string;
+  defaultExpanded?: string;
+  testID?: string;
+  style?: ViewStyle;
+}
+
+/** The sources a reply used, each card opening its snippet. */
+export function Sources(props: SourcesProps) {
+  const expanded = signal<string | null>(props.defaultExpanded ?? null);
+  return (
+    <View testID={props.testID} style={{ gap: 6, ...(props.style ?? {}) }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+        <Icon name="link" size={12} tint={token("muted-foreground")} />
+        <Text style={{ fontSize: 10.5, fontWeight: "600", color: token("muted-foreground") }}>{props.title ?? "Sources"}</Text>
+      </View>
+      <Each of={props.sources}>
+        {(source) => {
+          const open = () => expanded() === source().id;
+          return (
+            <View
+              role="button"
+              accessibilityLabel={source().title}
+              accessibilityState={{ expanded: open() }}
+              hoverStyle={hovered()}
+              activeStyle={{ opacity: 0.82 }}
+              focusVisibleStyle={focusRing()}
+              onPress={() => {
+                expanded.set(open() ? null : source().id);
+                props.onOpen?.(source());
+              }}
+              style={quietSurface({ padding: 8, gap: 4 })}
+            >
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <Icon name={source().icon ?? "globe"} size={12} tint={token("muted-foreground")} />
+                <Text style={{ numberOfLines: 1, flex: 1, fontSize: 11.5, fontWeight: "500", color: token("foreground") }}>{source().title}</Text>
+                <Chevron open={open()} />
+              </View>
+              <If when={Boolean(source().url)}>
+                <Text style={{ numberOfLines: 1, fontSize: 10, color: token("muted-foreground") }}>{sourceHost(source().url)}</Text>
+              </If>
+              <If when={open() && Boolean(source().snippet)}>
+                <Text style={{ fontSize: 11, lineHeight: 16, color: token("muted-foreground") }}>{source().snippet ?? ""}</Text>
+              </If>
+            </View>
+          );
+        }}
+      </Each>
+    </View>
+  );
+}
+
+export interface InlineCitationProps {
+  source: Source;
+  index?: number;
+  label?: string;
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  onOpenSource?: (source: Source) => void;
+  testID?: string;
+}
+
+/** The numbered chip that opens one source beside the sentence it supports. */
+export function InlineCitation(props: InlineCitationProps) {
+  const index = () => props.index ?? 1;
+  return (
+    <Popover
+      open={props.open}
+      defaultOpen={props.defaultOpen}
+      onOpenChange={(open) => props.onOpenChange?.(open)}
+      placement="top"
+      align="center"
+      offset={6}
+      accessibilityLabel={props.label ?? `Source ${index()}`}
+      trigger={
+        <View
+          testID={props.testID}
+          role="button"
+          accessibilityLabel={props.label ?? `Source ${index()}`}
+          hoverStyle={hovered()}
+          activeStyle={{ opacity: 0.7 }}
+          focusVisibleStyle={focusRing()}
+          style={{
+            alignItems: "center",
+            justifyContent: "center",
+            minWidth: 18,
+            height: 18,
+            paddingHorizontal: 4,
+            ...corners(R.pill),
+            backgroundColor: token("glass-state"),
+            boxShadow: `inset 0 0 0 1px ${token("glass-state-edge")}`,
+            ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
+          }}
+        >
+          <Text style={{ fontSize: 9.5, fontWeight: "600", color: token("foreground") }}>{String(index())}</Text>
+        </View>
+      }
+      popupStyle={{ width: 286 }}
+    >
+      <View style={{ gap: 5 }}>
+        <Text style={{ fontSize: 12.5, fontWeight: "600", color: token("popover-foreground") }}>{props.source.title}</Text>
+        <If when={Boolean(props.source.url)}>
+          <Text style={{ fontSize: 10.5, color: token("muted-foreground") }}>{sourceHost(props.source.url)}</Text>
+        </If>
+        <If when={Boolean(props.source.snippet)}>
+          <Text style={{ fontSize: 11.5, lineHeight: 17, color: token("muted-foreground") }}>{props.source.snippet ?? ""}</Text>
+        </If>
+        <View
+          role="button"
+          accessibilityLabel={`Open ${props.source.title}`}
+          hoverStyle={hovered()}
+          activeStyle={{ opacity: 0.7 }}
+          onPress={() => props.onOpenSource?.(props.source)}
+          style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingTop: 3 }}
+        >
+          <Icon name="external-link" size={11} tint={token("brand")} />
+          <Text style={{ fontSize: 11, fontWeight: "500", color: token("brand") }}>Open source</Text>
+        </View>
+      </View>
+    </Popover>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Context (token use)
+// ---------------------------------------------------------------------------
+
+export interface ContextUsage {
+  label: string;
+  value: number;
+}
+
+export interface ContextProps {
+  used: number;
+  total: number;
+  label?: string;
+  breakdown?: ContextUsage[];
+  testID?: string;
+  style?: ViewStyle;
+}
+
+/** How much of the context window the conversation uses, with its breakdown. */
+export function Context(props: ContextProps) {
+  const percent = () => (props.total <= 0 ? 0 : Math.min(100, Math.round((props.used / props.total) * 100)));
+  return (
+    <Popover
+      placement="top"
+      align="start"
+      offset={6}
+      accessibilityLabel={props.label ?? "Context usage"}
+      trigger={
+        <View
+          testID={props.testID}
+          role="button"
+          accessibilityLabel={props.label ?? "Context usage"}
+          accessibilityValue={{ min: 0, max: 100, now: percent(), text: `${percent()}%` }}
+          hoverStyle={hovered()}
+          activeStyle={{ opacity: 0.8 }}
+          focusVisibleStyle={focusRing()}
+          style={{
+            gap: 5,
+            paddingHorizontal: 8,
+            paddingVertical: 6,
+            minWidth: 150,
+            ...corners(R.control),
+            ...motion(MOTION.base, MOTION.ease, "backgroundColor"),
+          }}
+        >
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <Icon name="layers" size={11} tint={token("muted-foreground")} />
+            <Text style={{ flex: 1, fontSize: 10.5, fontWeight: "500", color: token("foreground") }}>{props.label ?? "Context"}</Text>
+            <Text style={{ fontSize: 10, color: token("muted-foreground") }}>{`${percent()}%`}</Text>
+          </View>
+          <Progress value={percent()} label={props.label ?? "Context usage"} height={5} />
+        </View>
+      }
+      popupStyle={{ width: 260 }}
+    >
+      <View style={{ gap: 7 }}>
+        <Text style={{ fontSize: 12, fontWeight: "600", color: token("popover-foreground") }}>{props.label ?? "Context window"}</Text>
+        <Text style={{ fontSize: 11, color: token("muted-foreground") }}>{`${props.used.toLocaleString()} of ${props.total.toLocaleString()} tokens used`}</Text>
+        <Each of={props.breakdown ?? []}>
+          {(entry) => (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <Text style={{ flex: 1, fontSize: 11, color: token("muted-foreground") }}>{entry().label}</Text>
+              <Text style={{ fontSize: 11, color: token("popover-foreground") }}>{entry().value.toLocaleString()}</Text>
+            </View>
+          )}
+        </Each>
+      </View>
+    </Popover>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Confirmation
+// ---------------------------------------------------------------------------
+
+export type ConfirmationStatus = "pending" | "approved" | "denied";
+
+export interface ConfirmationProps {
+  title: string;
+  description?: string;
+  status?: ConfirmationStatus;
+  defaultStatus?: ConfirmationStatus;
+  approveLabel?: string;
+  denyLabel?: string;
+  approvedLabel?: string;
+  deniedLabel?: string;
+  onApprove?: () => void;
+  onDeny?: () => void;
+  onStatusChange?: (status: ConfirmationStatus) => void;
+  testID?: string;
+  style?: ViewStyle;
+}
+
+/** An ask before the agent acts, with approve and deny decisions. */
+export function Confirmation(props: ConfirmationProps) {
+  const internal = signal<ConfirmationStatus>(props.defaultStatus ?? "pending");
+  const status = () => props.status ?? internal();
+  const decide = (next: ConfirmationStatus) => {
+    if (status() !== "pending") return;
+    if (props.status === undefined) internal.set(next);
+    props.onStatusChange?.(next);
+    if (next === "approved") props.onApprove?.();
+    else props.onDeny?.();
+  };
+  const decided = () => status() !== "pending";
+  return (
+    <View
+      testID={props.testID}
+      role="alert"
+      accessibilityLabel={props.title}
+      style={[quietSurface({ padding: 10, gap: 8 }), props.style ?? {}]}
+    >
+      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
+        <View style={{ paddingTop: 1 }}>
+          <TraceIcon status={status() === "pending" ? "pending" : status() === "approved" ? "success" : "denied"} icon={status() === "pending" ? "info" : undefined} />
+        </View>
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <Text style={{ fontSize: 12.5, fontWeight: "600", color: token("foreground") }}>{props.title}</Text>
+          <If when={Boolean(props.description)}>
+            <Text style={{ fontSize: 11, lineHeight: 16, color: token("muted-foreground") }}>{props.description ?? ""}</Text>
+          </If>
+        </View>
+      </View>
+      <If when={!decided()}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 7, justifyContent: "flex-end" }}>
+          <Button testID={props.testID ? `${props.testID}-deny` : "ai-confirm-deny"} label={props.denyLabel ?? "Deny"} size="sm" variant="ghost" onPress={() => decide("denied")} />
+          <Button testID={props.testID ? `${props.testID}-approve` : "ai-confirm-approve"} label={props.approveLabel ?? "Approve"} size="sm" variant="primary" onPress={() => decide("approved")} />
+        </View>
+      </If>
+      <If when={decided()}>
+        <Text
+          testID={props.testID ? `${props.testID}-status` : "ai-confirm-status"}
+          style={{ alignSelf: "flex-end", fontSize: 10.5, fontWeight: "600", color: status() === "approved" ? token("success") : token("destructive") }}
+        >
+          {status() === "approved" ? props.approvedLabel ?? "Approved" : props.deniedLabel ?? "Denied"}
+        </Text>
+      </If>
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// ModelSelector
+// ---------------------------------------------------------------------------
+
+export interface ModelOption {
+  id: string;
+  title: string;
+  detail?: string;
+  icon?: IconName;
+}
+
+export interface ModelSelectorProps {
+  models: ModelOption[];
+  value?: string;
+  onChange?: (id: string) => void;
+  efforts?: string[];
+  effort?: string;
+  onEffortChange?: (effort: string) => void;
+  label?: string;
+  modelLabel?: string;
+  effortLabel?: string;
+  compact?: boolean;
+  testID?: string;
+  style?: ViewStyle;
+}
+
+/** The model and reasoning effort, chosen from one glass popup. */
+export function ModelSelector(props: ModelSelectorProps) {
+  const internalModel = signal(props.models[0]?.id ?? "");
+  const internalEffort = signal(props.effort ?? props.efforts?.[0] ?? "");
+  const open = signal(false);
+  const model = () => props.value ?? internalModel();
+  const effort = () => props.effort ?? internalEffort();
+  const current = () => props.models.find((candidate) => candidate.id === model());
+  return (
+    <Popover
+      open={open()}
+      onOpenChange={(next) => open.set(next)}
+      placement="bottom"
+      align="end"
+      offset={6}
+      accessibilityLabel={props.label ?? "Model"}
+      trigger={
+        <View
+          testID={props.testID}
+          role="button"
+          accessibilityLabel={props.label ?? "Model"}
+          accessibilityState={{ expanded: open() }}
+          hoverStyle={hovered()}
+          activeStyle={{ opacity: 0.8 }}
+          focusVisibleStyle={focusRing()}
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 6,
+            height: 26,
+            paddingHorizontal: 8,
+            ...corners(concentric(R.control, 3)),
+            backgroundColor: token("glass-state"),
+            boxShadow: `inset 0 0 0 1px ${token("glass-state-edge")}`,
+            ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
+          }}
+        >
+          <Icon name={current()?.icon ?? "sparkles"} size={12} tint={token("muted-foreground")} />
+          <Text style={{ numberOfLines: 1, maxWidth: props.compact ? 110 : 170, fontSize: 11, fontWeight: "500", color: token("foreground") }}>
+            {current()?.title ?? props.models[0]?.title ?? "Model"}
+          </Text>
+          <If when={Boolean(effort())}>
+            <Text style={{ fontSize: 9.5, color: token("muted-foreground") }}>{effort()}</Text>
+          </If>
+          <Chevron open={open()} />
+        </View>
+      }
+      popupStyle={{ width: 268 }}
+    >
+      <View style={{ gap: 5 }}>
+        <Text style={{ fontSize: 10.5, fontWeight: "600", color: token("muted-foreground") }}>{props.modelLabel ?? "Model"}</Text>
+        <Each of={props.models}>
+          {(candidate) => {
+            const chosen = () => candidate().id === model();
+            return (
+              <View
+                role="menuitem"
+                testID={props.testID ? `${props.testID}-model-${candidate().id}` : undefined}
+                accessibilityLabel={candidate().title}
+                accessibilityState={{ selected: chosen() }}
+                hoverStyle={hovered()}
+                activeStyle={{ opacity: 0.75 }}
+                focusVisibleStyle={focusRing()}
+                onPress={() => {
+                  if (props.value === undefined) internalModel.set(candidate().id);
+                  props.onChange?.(candidate().id);
+                  open.set(false);
+                }}
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 8,
+                  paddingHorizontal: 8,
+                  paddingVertical: 6,
+                  ...corners(concentric(R.card, 5)),
+                  ...(chosen() ? selected() : {}),
+                  ...motion(MOTION.base, MOTION.ease, "backgroundColor"),
+                }}
+              >
+                <Icon name={candidate().icon ?? "sparkles"} size={13} tint={token("muted-foreground")} />
+                <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                  <Text style={{ fontSize: 11.5, fontWeight: "500", color: token("popover-foreground") }}>{candidate().title}</Text>
+                  <If when={Boolean(candidate().detail)}>
+                    <Text style={{ fontSize: 10, color: token("muted-foreground") }}>{candidate().detail ?? ""}</Text>
+                  </If>
+                </View>
+                <If when={chosen()}>
+                  <Icon name="check" size={12} tint={token("foreground")} />
+                </If>
+              </View>
+            );
+          }}
+        </Each>
+      </View>
+      <If when={(props.efforts ?? []).length > 0}>
+        <View style={{ gap: 5, paddingTop: 3 }}>
+          <Text style={{ fontSize: 10.5, fontWeight: "600", color: token("muted-foreground") }}>{props.effortLabel ?? "Effort"}</Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 5 }}>
+            <Each of={props.efforts ?? []}>
+              {(option) => {
+                const chosen = () => option() === effort();
+                return (
+                  <View
+                    role="radio"
+                    testID={props.testID ? `${props.testID}-effort-${option()}` : undefined}
+                    accessibilityLabel={option()}
+                    accessibilityState={{ checked: chosen() }}
+                    hoverStyle={hovered()}
+                    activeStyle={{ opacity: 0.75 }}
+                    focusVisibleStyle={focusRing()}
+                    onPress={() => {
+                      if (props.effort === undefined) internalEffort.set(option());
+                      props.onEffortChange?.(option());
+                    }}
+                    style={{
+                      paddingHorizontal: 8,
+                      paddingVertical: 4,
+                      ...corners(R.pill),
+                      backgroundColor: chosen() ? token("glass-state") : "transparent",
+                      boxShadow: `inset 0 0 0 1px ${chosen() ? token("glass-state-edge") : token("border")}`,
+                      ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
+                    }}
+                  >
+                    <Text style={{ fontSize: 10.5, fontWeight: "500", color: token("foreground"), textTransform: "capitalize" }}>{option()}</Text>
+                  </View>
+                );
+              }}
+            </Each>
+          </View>
+        </View>
+      </If>
+    </Popover>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Checkpoint, Suggestion
+// ---------------------------------------------------------------------------
+
+export type CheckpointStatus = "ready" | "restored" | "pending";
+
+export interface CheckpointProps {
+  title: string;
+  description?: string;
+  time?: string;
+  status?: CheckpointStatus;
+  defaultStatus?: CheckpointStatus;
+  restoreLabel?: string;
+  restoredLabel?: string;
+  onRestore?: () => void;
+  testID?: string;
+  style?: ViewStyle;
+}
+
+/** A saved point in the conversation, with a restore action. */
+export function Checkpoint(props: CheckpointProps) {
+  const internal = signal<CheckpointStatus>(props.defaultStatus ?? "ready");
+  const status = () => props.status ?? internal();
+  return (
+    <View testID={props.testID} style={[quietSurface({ padding: 9, flexDirection: "row", alignItems: "center", gap: 8 }), props.style ?? {}]}>
+      <Icon name="rotate-ccw" size={14} tint={status() === "restored" ? token("success") : token("muted-foreground")} />
+      <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+        <Text style={{ fontSize: 12, fontWeight: "600", color: token("foreground") }}>{props.title}</Text>
+        <If when={Boolean(props.description) || Boolean(props.time)}>
+          <Text style={{ numberOfLines: 1, fontSize: 10.5, color: token("muted-foreground") }}>
+            {props.description ?? props.time ?? ""}
+          </Text>
+        </If>
+      </View>
+      <Button
+        label={status() === "restored" ? props.restoredLabel ?? "Restored" : props.restoreLabel ?? "Restore"}
+        size="sm"
+        variant={status() === "restored" ? "ghost" : "secondary"}
+        disabled={status() === "restored"}
+        onPress={() => {
+          if (status() === "restored") return;
+          if (props.status === undefined) internal.set("restored");
+          props.onRestore?.();
+        }}
+      />
+    </View>
+  );
+}
+
+export interface SuggestionOption {
+  id: string;
+  label: string;
+  icon?: IconName;
+}
+
+export interface SuggestionProps {
+  suggestions: (string | SuggestionOption)[];
+  onSelect?: (option: SuggestionOption) => void;
+  value?: string;
+  title?: string;
+  testID?: string;
+  style?: ViewStyle;
+}
+
+/** A row of prompts the reader can pick instead of typing. */
+export function Suggestion(props: SuggestionProps) {
+  const normalized = () =>
+    props.suggestions.map((entry, index) => (typeof entry === "string" ? { id: `suggestion-${index}`, label: entry } : entry));
+  return (
+    <View testID={props.testID} style={{ gap: 6, ...(props.style ?? {}) }}>
+      <If when={Boolean(props.title)}>
+        <Text style={{ fontSize: 10.5, fontWeight: "600", color: token("muted-foreground") }}>{props.title ?? ""}</Text>
+      </If>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+        <Each of={normalized()}>
+          {(option) => {
+            const chosen = () => props.value === option().id || props.value === option().label;
+            return (
+              <View
+                role="button"
+                accessibilityLabel={option().label}
+                accessibilityState={{ selected: chosen() }}
+                hoverStyle={hovered()}
+                activeStyle={{ opacity: 0.78 }}
+                focusVisibleStyle={focusRing()}
+                onPress={() => props.onSelect?.(option())}
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 5,
+                  paddingHorizontal: 9,
+                  paddingVertical: 5,
+                  ...corners(R.pill),
+                  backgroundColor: chosen() ? token("glass-state") : token("glass-control"),
+                  boxShadow: `inset 0 1px 0 ${token("glass-control-rim")}, inset 0 0 0 1px ${chosen() ? token("glass-state-edge") : token("glass-edge")}`,
+                  ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
+                }}
+              >
+                <If when={Boolean(option().icon)}>
+                  <Icon name={option().icon ?? "sparkles"} size={11} tint={token("muted-foreground")} />
+                </If>
+                <Text style={{ fontSize: 11, fontWeight: "500", color: token("foreground") }}>{option().label}</Text>
+              </View>
+            );
+          }}
+        </Each>
+      </View>
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// StackTrace
+// ---------------------------------------------------------------------------
+
+export interface StackFrame {
+  file: string;
+  line?: number;
+  column?: number;
+  functionName?: string;
+  code?: string;
+  current?: boolean;
+}
+
+export interface StackTraceProps {
+  frames: StackFrame[];
+  title?: string;
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  testID?: string;
+  style?: ViewStyle;
+}
+
+/** An error's frames; the current one is called out. */
+export function StackTrace(props: StackTraceProps) {
+  const internal = signal(Boolean(props.defaultOpen));
+  const isOpen = () => props.open ?? internal();
+  const setOpen = (next: boolean) => {
+    if (props.open === undefined) internal.set(next);
+    props.onOpenChange?.(next);
+  };
+  return (
+    <Trace
+      testID={props.testID}
+      status="error"
+      icon="triangle-alert"
+      statusText={`${props.frames.length} frames`}
+      title={props.title ?? "Stack trace"}
+      open={isOpen()}
+      onOpenChange={setOpen}
+      style={props.style}
+    >
+      <View style={{ paddingHorizontal: 9, gap: 3 }}>
+        <Each of={props.frames}>
+          {(frame) => (
+            <View
+              style={{
+                gap: 1,
+                paddingHorizontal: 6,
+                paddingVertical: 4,
+                ...corners(concentric(R.control, 3)),
+                backgroundColor: frame().current ? token("glass-state") : "transparent",
+                ...motion(MOTION.base, MOTION.ease, "backgroundColor"),
+              }}
+            >
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <Text style={{ numberOfLines: 1, flex: 1, fontSize: 11, fontFamily: "ui-monospace, Menlo, monospace", color: token("foreground") }}>
+                  {`${frame().file}${frame().line !== undefined ? `:${frame().line}` : ""}${frame().column !== undefined ? `:${frame().column}` : ""}`}
+                </Text>
+                <If when={Boolean(frame().functionName)}>
+                  <Text style={{ fontSize: 9.5, color: token("muted-foreground") }}>{frame().functionName ?? ""}</Text>
+                </If>
+              </View>
+              <If when={Boolean(frame().code)}>
+                <Text style={{ fontSize: 10.5, fontFamily: "ui-monospace, Menlo, monospace", color: token("muted-foreground") }}>{frame().code ?? ""}</Text>
+              </If>
+            </View>
+          )}
+        </Each>
+      </View>
+    </Trace>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Subagent
+// ---------------------------------------------------------------------------
+
+export interface SubagentStep {
+  id: string;
+  title: string;
+  detail?: string;
+  status?: TraceStatus;
+}
+
+export interface SubagentProps {
+  name: string;
+  description?: string;
+  status?: ToolStatus;
+  steps?: SubagentStep[];
+  children?: JSX.Element;
+  defaultOpen?: boolean;
+  testID?: string;
+  style?: ViewStyle;
+}
+
+/** A child agent's work, nested in the parent trace. */
+export function Subagent(props: SubagentProps) {
+  return (
+    <Trace
+      testID={props.testID}
+      status={props.status}
+      icon="user-plus"
+      statusText={statusWord(props.status ?? "running")}
+      title={props.name}
+      description={props.description}
+      defaultOpen={props.defaultOpen}
+      style={props.style}
+    >
+      <View style={{ paddingHorizontal: 9, gap: 7 }}>
+        <Each of={props.steps ?? []}>
+          {(step) => (
+            <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
+              <View style={{ paddingTop: 1 }}>
+                <TraceIcon status={step().status ?? "pending"} />
+              </View>
+              <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                <Text style={{ fontSize: 11.5, fontWeight: "500", color: token("foreground") }}>{step().title}</Text>
+                <If when={Boolean(step().detail)}>
+                  <Text style={{ fontSize: 10.5, color: token("muted-foreground") }}>{step().detail ?? ""}</Text>
+                </If>
+              </View>
+            </View>
+          )}
+        </Each>
+        {props.children}
+      </View>
+    </Trace>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Terminal
+// ---------------------------------------------------------------------------
+
+export type TerminalLineKind = "command" | "output" | "error" | "success" | "muted";
+
+export interface TerminalLine {
+  id?: string;
+  kind?: TerminalLineKind;
+  text: string;
+}
+
+export interface TerminalProps {
+  lines: TerminalLine[];
+  title?: string;
+  status?: "running" | "done" | "error" | "idle";
+  cwd?: string;
+  testID?: string;
+  style?: ViewStyle;
+}
+
+/** A command and its output, on a monospaced pane. */
+export function Terminal(props: TerminalProps) {
+  const status = () => props.status ?? "idle";
+  return (
+    <View
+      testID={props.testID}
+      style={{
+        backgroundColor: token("panel"),
+        ...corners(R.control),
+        boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 0 0 1px ${token("border")}`,
+        overflow: "hidden",
+        ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
+        ...(props.style ?? {}),
+      }}
+    >
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 7,
+          paddingHorizontal: 10,
+          paddingVertical: 6,
+          borderBottomWidth: 1,
+          borderBottomColor: token("border"),
+        }}
+      >
+        <Icon name="square-code" size={12} tint={token("muted-foreground")} />
+        <Text style={{ numberOfLines: 1, flex: 1, fontSize: 10.5, fontWeight: "500", color: token("foreground") }}>{props.title ?? "Terminal"}</Text>
+        <If when={Boolean(props.cwd)}>
+          <Text style={{ numberOfLines: 1, fontSize: 9.5, fontFamily: "ui-monospace, Menlo, monospace", color: token("muted-foreground") }}>{props.cwd ?? ""}</Text>
+        </If>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+          <If when={status() === "running"}>
+            <Spinner size="sm" decorative />
+          </If>
+          <If when={status() !== "running"}>
+            <View
+              style={{
+                width: 6,
+                height: 6,
+                ...corners(3),
+                backgroundColor: status() === "error" ? token("destructive") : status() === "done" ? token("success") : token("muted-foreground"),
+                ...motion(MOTION.base, MOTION.ease, "backgroundColor"),
+              }}
+            />
+          </If>
+          <Text style={{ fontSize: 9.5, fontWeight: "500", color: status() === "error" ? token("destructive") : token("muted-foreground") }}>
+            {status() === "running" ? "Running" : status() === "error" ? "Failed" : status() === "done" ? "Done" : "Idle"}
+          </Text>
+        </View>
+      </View>
+      <View style={{ paddingHorizontal: 10, paddingVertical: 8, gap: 2 }}>
+        <Each of={props.lines}>
+          {(line) => (
+            <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 6 }}>
+              <If when={line().kind === "command"}>
+                <Text style={{ fontSize: 10.5, fontFamily: "ui-monospace, Menlo, monospace", color: token("brand") }}>$</Text>
+              </If>
+              <Text
+                style={{
+                  flex: 1,
+                  fontSize: 10.5,
+                  lineHeight: 16,
+                  fontFamily: "ui-monospace, Menlo, monospace",
+                  color:
+                    line().kind === "error"
+                      ? token("destructive")
+                      : line().kind === "success"
+                        ? token("success")
+                        : line().kind === "muted"
+                          ? token("muted-foreground")
+                          : line().kind === "command"
+                            ? token("foreground")
+                            : token("muted-foreground"),
+                }}
+              >
+                {line().text}
+              </Text>
+            </View>
+          )}
+        </Each>
+      </View>
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// TestResults
+// ---------------------------------------------------------------------------
+
+export type TestStatus = "passed" | "failed" | "skipped" | "running";
+
+export interface TestCase {
+  id: string;
+  name: string;
+  status: TestStatus;
+  duration?: number;
+  message?: string;
+}
+
+export interface TestResultsProps {
+  results: TestCase[];
+  title?: string;
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  testID?: string;
+  style?: ViewStyle;
+}
+
+/** A test run's summary, with each case behind a disclosure. */
+export function TestResults(props: TestResultsProps) {
+  const internal = signal(Boolean(props.defaultOpen));
+  const isOpen = () => props.open ?? internal();
+  const setOpen = (next: boolean) => {
+    if (props.open === undefined) internal.set(next);
+    props.onOpenChange?.(next);
+  };
+  const count = (status: TestStatus) => props.results.filter((result) => result.status === status).length;
+  const failed = () => count("failed") > 0;
+  return (
+    <View testID={props.testID} style={[quietSurface({ padding: 0 }), props.style ?? {}]}>
+      <TraceCollapsibleTrigger
+        open={isOpen()}
+        onPress={() => setOpen(!isOpen())}
+        accessibilityLabel={props.title ?? "Test results"}
+        testID={props.testID ? `${props.testID}-trigger` : undefined}
+      >
+        <TraceIcon status={failed() ? "error" : count("running") > 0 ? "running" : "success"} icon="circle-check" />
+        <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+          <TraceTitle>{props.title ?? "Test results"}</TraceTitle>
+          <TraceDescription>
+            {`${count("passed")} passed, ${count("failed")} failed, ${count("skipped")} skipped`}
+          </TraceDescription>
+        </View>
+        <Text style={{ fontSize: 10.5, fontWeight: "600", color: failed() ? token("destructive") : token("success") }}>
+          {failed() ? "Failed" : "Passed"}
+        </Text>
+      </TraceCollapsibleTrigger>
+      <TraceCollapsible open={isOpen()}>
+        <View style={{ paddingHorizontal: 9, gap: 3 }}>
+          <Each of={props.results}>
+            {(result) => (
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "flex-start",
+                  gap: 7,
+                  paddingHorizontal: 6,
+                  paddingVertical: 4,
+                  ...corners(concentric(R.control, 3)),
+                  backgroundColor: result().status === "failed" ? `color-mix(in oklch, ${token("destructive")} 8%, transparent)` : "transparent",
+                }}
+              >
+                <View style={{ paddingTop: 1 }}>
+                  <TraceIcon status={result().status === "passed" ? "success" : result().status === "failed" ? "error" : result().status === "running" ? "running" : "pending"} size={12} />
+                </View>
+                <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                  <Text style={{ fontSize: 11, color: token("foreground") }}>{result().name}</Text>
+                  <If when={Boolean(result().message)}>
+                    <Text style={{ fontSize: 10, color: token("destructive") }}>{result().message ?? ""}</Text>
+                  </If>
+                </View>
+                <If when={result().duration !== undefined}>
+                  <Text style={{ fontSize: 9.5, color: token("muted-foreground") }}>{`${result().duration ?? 0} ms`}</Text>
+                </If>
+              </View>
+            )}
+          </Each>
+        </View>
+      </TraceCollapsible>
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// FileTree
+// ---------------------------------------------------------------------------
+
+export type FileStatus = "added" | "modified" | "deleted" | "renamed";
+
+export interface ChangedFile {
+  path: string;
+  status: FileStatus;
+}
+
+interface TreeDir {
+  name: string;
+  path: string;
+  dirs: TreeDir[];
+  files: ChangedFile[];
+}
+
+function emptyTree(name: string, path: string): TreeDir {
+  return { name, path, dirs: [], files: [] };
+}
+
+/** Builds the folder tree the changed paths imply. */
+function buildTree(files: ChangedFile[]): TreeDir {
+  const root = emptyTree("", "");
+  for (const file of files) {
+    const parts = file.path.split("/").filter(Boolean);
+    let node = root;
+    for (let index = 0; index < parts.length - 1; index += 1) {
+      const name = parts[index];
+      const existing = node.dirs.find((dir) => dir.name === name);
+      if (existing) node = existing;
+      else {
+        const next = emptyTree(name, node.path ? `${node.path}/${name}` : name);
+        node.dirs.push(next);
+        node = next;
+      }
+    }
+    node.files.push(file);
+  }
+  return root;
+}
+
+function fileLetter(status: FileStatus): string {
+  if (status === "added") return "A";
+  if (status === "deleted") return "D";
+  if (status === "renamed") return "R";
+  return "M";
+}
+
+function fileTone(status: FileStatus): string {
+  if (status === "added") return token("success");
+  if (status === "deleted") return token("destructive");
+  if (status === "renamed") return token("brand");
+  return token("status-interrupted");
+}
+
+function fileName(path: string): string {
+  const parts = path.split("/").filter(Boolean);
+  return parts[parts.length - 1] ?? path;
+}
+
+interface FileTreeRowProps {
+  file: ChangedFile;
+  depth: number;
+  isSelected: () => boolean;
+  onSelect?: (file: ChangedFile) => void;
+}
+
+function FileTreeRow(props: FileTreeRowProps) {
+  return (
+    <View
+      role="treeitem"
+      accessibilityLabel={props.file.path}
+      accessibilityState={{ selected: props.isSelected() }}
+      hoverStyle={hovered()}
+      activeStyle={{ opacity: 0.75 }}
+      focusVisibleStyle={focusRing()}
+      onPress={() => props.onSelect?.(props.file)}
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        paddingVertical: 4,
+        paddingLeft: 7 + props.depth * 12,
+        paddingRight: 7,
+        ...corners(concentric(R.control, 3)),
+        ...(props.isSelected() ? selected() : {}),
+        ...motion(MOTION.base, MOTION.ease, "backgroundColor"),
+      }}
+    >
+      <Icon name="file-text" size={12} tint={token("muted-foreground")} />
+      <Text style={{ numberOfLines: 1, flex: 1, fontSize: 11.5, color: token("foreground") }}>{fileName(props.file.path)}</Text>
+      <Text style={{ fontSize: 10, fontWeight: "600", color: fileTone(props.file.status) }}>{fileLetter(props.file.status)}</Text>
+    </View>
+  );
+}
+
+interface TreeDirRowsProps {
+  node: TreeDir;
+  depth: number;
+  selected: () => string | null;
+  onSelect?: (file: ChangedFile) => void;
+}
+
+function TreeDirRows(props: TreeDirRowsProps) {
+  return (
+    <View style={{ gap: 1 }}>
+      <Each of={props.node.dirs}>
+        {(dir) => (
+          <View style={{ gap: 1 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 3, paddingLeft: 7 + props.depth * 12 }}>
+              <Icon name="folder-input" size={12} tint={token("muted-foreground")} />
+              <Text style={{ numberOfLines: 1, flex: 1, fontSize: 11, fontWeight: "500", color: token("muted-foreground") }}>{dir().name}</Text>
+            </View>
+            <TreeDirRows node={dir()} depth={props.depth + 1} selected={props.selected} onSelect={props.onSelect} />
+          </View>
+        )}
+      </Each>
+      <Each of={props.node.files}>
+        {(file) => (
+          <FileTreeRow
+            file={file()}
+            depth={props.depth}
+            isSelected={() => props.selected() === file().path}
+            onSelect={props.onSelect}
+          />
+        )}
+      </Each>
+    </View>
+  );
+}
+
+export interface FileTreeProps {
+  files: ChangedFile[];
+  selected?: string | null;
+  onSelect?: (file: ChangedFile) => void;
+  title?: string;
+  testID?: string;
+  style?: ViewStyle;
+}
+
+/** The files a change touched, as a tree with their statuses. */
+export function FileTree(props: FileTreeProps) {
+  const tree = () => buildTree(props.files);
+  const selected = () => props.selected ?? null;
+  return (
+    <View testID={props.testID} style={[quietSurface({ padding: 2 }), props.style ?? {}]}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 9, paddingVertical: 7 }}>
+        <Icon name="folder-input" size={13} tint={token("muted-foreground")} />
+        <Text style={{ flex: 1, fontSize: 12, fontWeight: "600", color: token("foreground") }}>{props.title ?? "Changed files"}</Text>
+        <Text style={{ fontSize: 10, color: token("muted-foreground") }}>{String(props.files.length)}</Text>
+      </View>
+      <View style={{ paddingHorizontal: 4, paddingBottom: 5 }}>
+        <TreeDirRows node={tree()} depth={0} selected={selected} onSelect={props.onSelect} />
+      </View>
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// PromptInput
+// ---------------------------------------------------------------------------
+
+export interface PromptAttachment {
+  id: string;
+  name: string;
+  detail?: string;
+  icon?: IconName;
+}
+
+export interface PromptSubmitPayload {
+  text: string;
+  attachments?: PromptAttachment[];
+}
+
+export interface PromptInputProps {
+  value?: string;
+  onChange?: (text: string) => void;
+  onSubmit?: (payload: PromptSubmitPayload) => void;
+  onStop?: () => void;
+  attachments?: PromptAttachment[];
+  onRemoveAttachment?: (id: string) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  loading?: boolean;
+  maxHeight?: number;
+  submitLabel?: string;
+  stopLabel?: string;
+  modelSlot?: JSX.Element;
+  header?: JSX.Element;
+  footer?: JSX.Element;
+  hint?: string;
+  accessibilityLabel?: string;
+  testID?: string;
+  inputTestID?: string;
+  style?: ViewStyle;
+}
+
+/** The composer: text, attachments, a model slot and a send/stop action. */
+export function PromptInput(props: PromptInputProps) {
+  const internal = signal("");
+  const text = () => props.value ?? internal();
+  const setText = (next: string) => {
+    if (props.value === undefined) internal.set(next);
+    props.onChange?.(next);
+  };
+  const canSend = () => !props.disabled && !props.loading && text().trim().length > 0;
+  const submit = () => {
+    if (!canSend()) return;
+    props.onSubmit?.({ text: text().trim(), attachments: props.attachments });
+    if (props.value === undefined) internal.set("");
+  };
+  return (
+    <View testID={props.testID} style={{ gap: 7, ...(props.style ?? {}) }}>
+      {props.header}
+      <InputGroup disabled={props.disabled}>
+        <If when={(props.attachments ?? []).length > 0}>
+          <InputGroupAddon align="block-start">
+            <Each of={props.attachments ?? []}>
+              {(attachment) => (
+                <View
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 5,
+                    paddingLeft: 7,
+                    paddingRight: 2,
+                    paddingVertical: 2,
+                    ...corners(R.pill),
+                    backgroundColor: token("glass-control"),
+                    boxShadow: `inset 0 1px 0 ${token("glass-control-rim")}, inset 0 0 0 1px ${token("glass-edge")}`,
+                  }}
+                >
+                  <Icon name={attachment().icon ?? "file-text"} size={10} tint={token("muted-foreground")} />
+                  <Text style={{ numberOfLines: 1, maxWidth: 150, fontSize: 10.5, color: token("foreground") }}>{attachment().name}</Text>
+                  <IconButton
+                    icon="x"
+                    accessibilityLabel={`Remove ${attachment().name}`}
+                    size="sm"
+                    onPress={() => props.onRemoveAttachment?.(attachment().id)}
+                  />
+                </View>
+              )}
+            </Each>
+          </InputGroupAddon>
+        </If>
+        <InputGroupTextarea
+          testID={props.inputTestID}
+          value={text()}
+          onChange={setText}
+          placeholder={props.placeholder ?? "Send a message"}
+          disabled={props.disabled}
+          accessibilityLabel={props.accessibilityLabel ?? props.placeholder ?? "Message"}
+          maxHeight={props.maxHeight ?? 160}
+          onSubmit={submit}
+        />
+        <InputGroupAddon align="block-end">
+          {props.modelSlot}
+          <View style={{ flex: 1 }} />
+          <If when={Boolean(props.hint)}>
+            <InputGroupText>{props.hint ?? ""}</InputGroupText>
+          </If>
+          <If when={props.loading}>
+            <InputGroupButton icon="pause" label={props.stopLabel ?? "Stop"} variant="secondary" onPress={props.onStop} testID={props.testID ? `${props.testID}-stop` : "prompt-stop"} />
+          </If>
+          <If when={!props.loading}>
+            <IconButton
+              icon="send"
+              accessibilityLabel={props.submitLabel ?? "Send"}
+              size="sm"
+              variant="primary"
+              disabled={!canSend()}
+              onPress={submit}
+              testID={props.testID ? `${props.testID}-send` : "prompt-send"}
+            />
+          </If>
+        </InputGroupAddon>
+      </InputGroup>
+      {props.footer}
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Chat
+// ---------------------------------------------------------------------------
+
+export interface ChatProps {
+  children?: JSX.Element;
+  composer?: JSX.Element;
+  header?: JSX.Element;
+  accessibilityLabel?: string;
+  style?: ViewStyle;
+  testID?: string;
+}
+
+/** A transcript and its composer: the common chat composition. */
+export function Chat(props: ChatProps) {
+  return (
+    <View
+      testID={props.testID}
+      role="region"
+      accessibilityLabel={props.accessibilityLabel ?? "Chat"}
+      style={{ flex: 1, minHeight: 0, gap: 10, ...(props.style ?? {}) }}
+    >
+      {props.header}
+      <MessageScroller style={{ flex: 1 }}>
+        <MessageScrollerViewport testID={props.testID ? `${props.testID}-viewport` : "chat-viewport"}>
+          <MessageScrollerContent>{props.children}</MessageScrollerContent>
+        </MessageScrollerViewport>
+        <MessageScrollerButton />
+      </MessageScroller>
+      {props.composer}
+    </View>
+  );
+}
