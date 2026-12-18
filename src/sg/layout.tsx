@@ -356,7 +356,9 @@ export function AppShell(props: AppShellProps) {
         // On macOS/Windows/iOS the system material is the sidebar; an app fill
         // or blur over it would hide exactly what the platform drew. Elsewhere
         // the token fill and blur keep the rail readable.
-        ...(nativeGlass ? {} : { backgroundColor: token("sidebar"), backdropFilter: BLUR.pane }),
+        // iOS needs a positive blur radius beside `backdropMaterial` to draw
+        // the system material; macOS/Windows use the backdrop prop alone.
+        ...(nativeGlass ? (platform.os === "ios" ? { backdropFilter: BLUR.pane } : {}) : { backgroundColor: token("sidebar"), backdropFilter: BLUR.pane }),
         boxShadow: `inset -1px 0 0 ${token("sidebar-border")}, inset 0 1px 0 ${token("glass-inner")}`,
       }}
     >

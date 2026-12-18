@@ -53,7 +53,7 @@ demo pages or shell code.
 - **`AppShell` — the glass gallery/dev-tool shell.** A full-width native `TitleBar`, a glass rail with full,
   compact and drawer modes, one scrolling content region, a status dock and its progressive ramp. Extra slots:
   `statusLeft`, `statusRight`, `showStatusDock`, `railFooter`, `appearanceToggle`, `ambientLight`,
-  `contentMaxWidth`, `languageControl`, `renderPage`, `labels`. Use it for a gallery, a tool with a persistent rail,
+  `contentMaxWidth`, `languageControl`, `renderPage`, `labels`, `nativeGlass`. Use it for a gallery, a tool with a persistent rail,
   or an app that wants the glass rail and bottom status readout.
 - **`NativeShell` — the macOS/Windows native-app shell.** The Mail/App Store pattern: two adjacent `TitleBar` panes (sidebar-vibrancy band + content toolbar band)
   with a sidebar-vibrancy band and a toolbar band (separate fills), traffic lights in the sidebar's top band, a
@@ -62,7 +62,7 @@ demo pages or shell code.
   clusters, circular standalone actions and a 31 pt search pill. Extra slots: `sidebarHeader`, `sidebarSearch`,
   `toolbarLeading`, `toolbarActions`, `toolbarSearch`, `railFooter`, `statusBar`, `appearanceToggle`,
   `ambientLight`, `contentMaxWidth`, `mobileNav`, `mobileNavMax`, `forceMobile`, `defaultCollapsed`,
-  `languageControl`, `renderPage`, `labels`. On Windows
+  `languageControl`, `renderPage`, `labels`, `nativeGlass`. On Windows
   first-level nav becomes a horizontal strip; on a narrow desktop the sidebar becomes a drawer with a compact
   toolbar whose secondary actions and search fold into an ellipsis popover; on phones the first four items move to
   a bottom bar and More opens a grouped bottom sheet.
@@ -238,22 +238,31 @@ between content and toolbar; light: the deepest of the three); on macOS/Windows/
 sidebar instead (see below). `setColorScheme("light" | "dark")` re-reads all three.
 
 The sidebar's background follows the platform, in both layouts. On macOS, Windows and iOS the sidebar/rail —
-`NativeShell`'s sidebar panel and its title band, and either layout's drawer — is the system material alone:
-`macos={{ backdrop: { material: "sidebar", blending: "withinWindow" } }}`,
-`windows={{ backdrop: { material: "blur" } }}`, `ios={{ backdropMaterial: "regular" }}`, with no app
-`backgroundColor` or `backdropFilter` over it. `systemGlassAvailable(platform.os)` decides (true for `macos`,
-`windows` and `ios`; false for `web`, `linux`, `android` and any other host). On the fallback backends the layout
-paints its token fill (`sidebar`, or `NativeShell`'s `sidebarFill()`) plus `backdropFilter: BLUR.pane`, so the
-sidebar stays readable where no system material is drawn (web, Linux/GTK, Android, and a terminal — a terminal
-reports the machine's OS but draws cells, so the layouts also check `platform.idiom !== "terminal"`). On Windows the
-system blur draws only behind a transparent window: the demo's `nsh.json` sets `"window": { "transparent": true }`.
-The layout roots are transparent on native glass while the content column carries `background`, and the macOS
-sidebar/rail backdrop uses `blending: "behindWindow"` so the desktop shows through instead of an app fill. An opaque
-window draws no blur, and the OS check cannot see transparency, so every consumer must keep `transparent: true`;
-otherwise the sidebar has only the window background, not a material. A GPUI embed draws no system material but reports its host OS, so this
-OS-based check cannot tell it apart (the same boundary
-as `nativeMode()` in §5); that remains a documented limitation, not a claim that GPUI draws a material. The toolbar
-and phone-nav fills are unchanged on every backend. The theme itself stays pinned.
+`NativeShell`'s sidebar panel and its top band, AppShell's rail, and either layout's drawer — is the system material
+alone (`blending: "behindWindow"` while docked; `"withinWindow"` for a drawer floating over the page), with no app
+`backgroundColor` over it:
+`macos={{ backdrop: { material: "sidebar", blending: "behindWindow" } }}`,
+`windows={{ backdrop: { material: "blur" } }}`, `ios={{ backdropMaterial: "regular" }}`.
+`systemGlassAvailable(platform.os)` decides (true for `macos`, `windows` and `ios`; false for `web`, `linux`,
+`android` and any other host); a host that reports a system OS but draws no material (GPUI) passes
+`nativeGlass={false}` to take the opaque fallback explicitly. On iOS `backdropMaterial` is paired with a positive
+`backdropFilter: BLUR.pane` radius on the rail/sidebar views (and sidebar band), as nsh requires to draw the
+material. On the fallback backends the layout paints its token fill (`sidebar`, or `NativeShell`'s `sidebarFill()`)
+plus `backdropFilter: BLUR.pane`, so the sidebar stays readable where no system material is drawn (web, Linux/GTK,
+Android, and a terminal — a terminal reports the machine's OS but draws cells, so the layouts also check
+`platform.idiom !== "terminal"`).
+
+On native glass the layout roots are transparent while the content column carries an opaque `background`:
+`AppShell`'s content column paints `token("background")`; `NativeShell`'s content backs the light lifted fill with
+an opaque `token("background")` layer so no desktop bleeds through. macOS's docked sidebar/rail and NativeShell's
+sidebar band use `blending: "behindWindow"`, so the desktop shows through the transparent `nsh.json` window
+(`"window": { "transparent": true }`, which the demo sets); a drawer floating over the page uses `"withinWindow"`
+so it blurs the page it covers. AppShell's full-width `TitleBar` is above the rail, not part of it, and keeps its
+titlebar material over its bar surface. On Windows the system blur also needs Windows 11 and `transparent: true`
+(the root stays transparent on native glass; the content stays opaque). An opaque window draws no blur, so every
+consumer without fallback opt-in must keep `transparent: true`; otherwise the sidebar has only the window
+background, not a material. The toolbar and phone-nav fills are unchanged on every backend. The theme itself stays
+pinned.
 
 `primary-solid`/`mark-solid` (percentages) and `glass-blur`/`glass-blur-control` (filter lists) are
 carried for upstream parity but are not exposed by `token()`, which returns colours, numbers and font
