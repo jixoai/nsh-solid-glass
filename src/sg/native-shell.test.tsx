@@ -89,6 +89,8 @@ test("a narrow desktop keeps a drawer and a compact toolbar", async () => {
 
   expect(app.shows("id:native-drawer")).toBe(true);
   expect(app.shows("text:Mailbox")).toBe(true);
+  // Drawer mode owns the single brand mark: the toolbar never repeats it.
+  expect(app.shows("id:native-toolbar-brand")).toBe(false);
   await app.press("id:native-drawer >> label:Archive");
   expect(app.shows("id:native-drawer")).toBe(false);
   expect(app.accessibility("id:native-shell-title")?.name).toBe("Archive");
