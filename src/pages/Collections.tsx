@@ -37,7 +37,7 @@ import { Icon, type IconName } from "../sg/Icon";
 import { Btn, Chip, Demo, Dot, Field, Pane, Section } from "../sg/ui";
 import { control, hovered, ink, selected, well } from "../sg/materials";
 
-// The releases the manifest lists: one row per component, as the Center reads
+// The releases the manifest lists: one row per component, as the app reads
 // them from the catalog.
 type Release = {
   id: string;
@@ -241,7 +241,7 @@ const RICH_DOC = `# Collection notes
 The manifest is **signed** and mirrored within a minute of a promotion.
 
 - Verify the signature after each promotion
-- Keep the [channel notes](https://www.fde2e.com/docs) beside the manifest
+- Keep the [channel notes](https://example.test/docs) beside the manifest
 - Retire a mirror only after two healthy syncs
 
 > Draft notes stay here until the release is promoted.
@@ -512,7 +512,7 @@ export function CollectionsPage() {
               </TableFooter>
               <TableCaption>
                 <View style={{ paddingHorizontal: 12, paddingVertical: 9, borderTopWidth: 1, borderTopColor: token("border") }}>
-                  <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>Manifest read from catalog.fde2e.com · verified with the release key.</Text>
+                  <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>Manifest read from catalog.example.test · verified with the release key.</Text>
                 </View>
               </TableCaption>
             </Table>
@@ -724,7 +724,7 @@ export function CollectionsPage() {
               </View>
               <View style={{ flex: 1, gap: 1 }}>
                 <Text style={{ fontSize: 15, fontWeight: "600", color: token("card-foreground") }}>{loading() ? "Loading manifest" : "Manifest loaded"}</Text>
-                <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{loading() ? "catalog.fde2e.com · signed index" : "5 components · 456.7 MB"}</Text>
+                <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{loading() ? "catalog.example.test · signed index" : "5 components · 456.7 MB"}</Text>
               </View>
               <Chip label={loading() ? "syncing" : "fresh"} tone={loading() ? "outline" : "secondary"} />
             </View>
@@ -799,7 +799,7 @@ export function CollectionsPage() {
                           <Chip label={card().tag} tone="outline" />
                         </View>
                         <Text style={{ flex: 1, fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{card().body}</Text>
-                        <Text style={{ fontSize: 11, color: token("muted-foreground") }}>Sync every minute · catalog.fde2e.com</Text>
+                        <Text style={{ fontSize: 11, color: token("muted-foreground") }}>Sync every minute · catalog.example.test</Text>
                       </View>
                     </CarouselItem>
                   )}

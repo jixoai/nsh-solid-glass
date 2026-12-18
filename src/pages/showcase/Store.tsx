@@ -112,11 +112,11 @@ export function StorePage() {
     <View style={{ gap: 16 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingBottom: 2 }}>
         <View style={{ width: 30, height: 30, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: token("primary"), boxShadow: `inset 0 1px 0 ${token("primary-rim")}, inset 0 -1px 0 ${token("primary-under")}` }}>
-          <Text style={{ fontSize: 14, fontWeight: "800", color: token("primary-foreground") }}>F</Text>
+          <Text style={{ fontSize: 14, fontWeight: "800", color: token("primary-foreground") }}>S</Text>
         </View>
         <View style={{ gap: 0 }}>
-          <Text style={{ fontSize: 17, fontWeight: "700", color: token("foreground") }}>FDE2E 中心</Text>
-          <Text style={{ fontSize: 10.5, color: token("muted-foreground") }}>v0.1.12 · FDE2E™ · 本机软件工具中心</Text>
+          <Text style={{ fontSize: 17, fontWeight: "700", color: token("foreground") }}>应用中心</Text>
+          <Text style={{ fontSize: 10.5, color: token("muted-foreground") }}>v0.1.12 · Solid Glass · 本机软件工具中心</Text>
         </View>
         <View style={{ flex: 1 }} />
         <Chip label="6 个组件" tone="outline" />
@@ -163,7 +163,7 @@ export function StorePage() {
 
       <View style={{ ...panel(), flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingVertical: 11, borderRadius: 13, borderWidth: 1, borderColor: token("border"), borderStyle: "dashed" }}>
         <Icon name="folder-input" size={17} tint={token("muted-foreground")} />
-        <Text style={{ fontSize: 12.5, color: token("muted-foreground"), flex: 1 }}>拖入任意 FDE2E 组件 zip 到窗口任意位置，即可离线导入</Text>
+        <Text style={{ fontSize: 12.5, color: token("muted-foreground"), flex: 1 }}>拖入任意组件 zip 到窗口任意位置，即可离线导入</Text>
         <Btn kind="secondary" size="sm" label="选择文件" icon="folder-input" />
       </View>
 

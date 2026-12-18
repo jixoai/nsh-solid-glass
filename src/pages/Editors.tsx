@@ -59,7 +59,7 @@ export function promote(release: Release): Release {
 
 const DOCUMENT = `## Release notes
 
-**core-runtime 1.8.2** is signed for every supported target. The catalog mirrors it within a minute; read the [migration guide](https://www.fde2e.com/docs/migrate) before promoting a workspace.
+**core-runtime 1.8.2** is signed for every supported target. The catalog mirrors it within a minute; read the [migration guide](https://example.test/docs/migrate) before promoting a workspace.
 
 - Catalog sync is incremental and resumable
 - [x] Signed installers for macOS and Windows

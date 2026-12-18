@@ -13,7 +13,7 @@
  * steps.json schema：
  * {
  *   "title": "页面主标题",
- *   "brand": "左上角品牌行（可选，默认 FDE2E™ Center · 端到端交付报告）",
+ *   "brand": "左上角品牌行（可选，默认 Solid Glass · 端到端交付报告）",
  *   "subtitle": "副标题（可选）",
  *   "meta": "一行元信息（日期 · change · 断言数 · 环境）",
  *   "thesis": "交付主张（绿色高亮块）",
@@ -119,7 +119,7 @@ th,td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:left}th{ba
 footer{text-align:center;color:var(--sub);font-size:12px;margin-top:60px}
 </style></head><body>
 <header>
-<div class="brand">${esc(data.brand ?? 'FDE2E™ Center · 端到端交付报告')}</div>
+<div class="brand">${esc(data.brand ?? 'Solid Glass · 端到端交付报告')}</div>
 <h1>${esc(data.title ?? '')}</h1>
 ${data.subtitle ? `<div class="meta">${esc(data.subtitle)}</div>` : ''}
 ${data.meta ? `<div class="meta">${esc(data.meta)}</div>` : ''}

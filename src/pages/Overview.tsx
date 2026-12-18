@@ -9,7 +9,7 @@ const verdict = [
   ["Selector layer", "Rewrite", "solid-glass.css paints components through CSS selectors and @apply. nsh has no CSS import: the same rules become a component layer over nsh/base."],
   ["Component skin", "Work", "nsh/base is headless by design. Every control's look is app-owned, so the theme must be applied part by part."],
   ["Backdrop blur", "Platform-bound", "Real CSS on web and Windows; a masked stack draws the blur alone at its exact radius on macOS and iOS; Android 12+ uses a system material. Linux/GTK and GPUI have no backdrop and use the opaque fallback."],
-  ["Center shell APIs", "Separate track", "Tray, auto-launch, updater, deep links and IPC are not part of the style question; they need their own nsh capability audit."],
+  ["Shell APIs", "Separate track", "Tray, auto-launch, updater, deep links and IPC are not part of the style question; they need their own nsh capability audit."],
 ];
 
 export function Overview() {
@@ -18,7 +18,7 @@ export function Overview() {
       <View style={{ gap: 10 }}>
         <Text style={{ fontSize: 34, fontWeight: "800", letterSpacing: -0.8, color: token("foreground") }}>Solid Glass on NSH</Text>
         <Text style={{ fontSize: 15, lineHeight: 23, color: token("muted-foreground"), maxWidth: 820 }}>
-          A working port, not a mockup. Everything below is drawn by nsh's native renderer — the same style model that would ship inside a rewritten Center. The material is the original solid-glass theme, transcribed to design tokens and a component layer.
+          A working port, not a mockup. Everything below is drawn by nsh's native renderer — the same style model that would ship inside a native app. The material is the original solid-glass theme, transcribed to design tokens and a component layer.
         </Text>
         <View style={{ flexDirection: "row", gap: 8 }}>
           <Chip label="nsh 0.10.0" tone="outline" />

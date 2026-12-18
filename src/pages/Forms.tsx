@@ -474,7 +474,7 @@ export function FormsPage() {
               </View>
               <View style={{ flex: 1, gap: 1 }}>
                 <Text style={{ fontSize: 15, fontWeight: "600", color: token("card-foreground") }}>New source</Text>
-                <Text style={{ fontSize: 12, color: token("muted-foreground") }}>Register a feed the Center can install from.</Text>
+                <Text style={{ fontSize: 12, color: token("muted-foreground") }}>Register a feed the app can install from.</Text>
               </View>
               <If when={saved()} else={<Chip label="live" tone="outline" />}>
                 <Chip label="added" tone="default" />
@@ -644,7 +644,7 @@ export function FormsPage() {
               <Btn kind="ghost" label="Clear" onPress={reset} />
               <View style={{ flex: 1 }} />
               <Text style={{ fontSize: 11.5, color: saved() ? token("success") : token("muted-foreground") }}>
-                {saved() ? "Added to this Center" : formOk() ? "Ready to add" : "Fill the required fields"}
+                {saved() ? "Added to this app" : formOk() ? "Ready to add" : "Fill the required fields"}
               </Text>
             </View>
 
@@ -758,7 +758,7 @@ export function FormsPage() {
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={{ fontSize: 12.5, fontWeight: "500", color: token("foreground") }}>Release channel</Text>
-                  <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>Which ring this Center follows</Text>
+                  <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>Which ring this app follows</Text>
                 </View>
                 <Select
                   items={channels.map(([value, title]) => ({ value, title }))}

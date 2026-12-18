@@ -7,7 +7,7 @@ import { components, kindLabel } from "./data";
 
 const changelog = [
   ["2.0.0", "语音智能体接入集群控制面；会话与记忆改为按 profile 隔离。"],
-  ["1.9.0", "组件自更新器改为只读探测；center 不再代写版本。"],
+  ["1.9.0", "组件自更新器改为只读探测；应用不再代写版本。"],
   ["1.8.2", "修复托盘菜单在双屏下的坐标偏移。"],
 ];
 
@@ -65,7 +65,7 @@ export function DetailPage() {
             </View>
 
             <Text style={{ fontSize: 13.5, lineHeight: 21, color: token("muted-foreground") }}>
-              FDE2E Omni 是集群里的语音智能体员工端：负责临场语音反应、会话与记忆。Center 只读检测已装版本并引导其自带更新器，不代写安装目录。
+              Omni Studio 是集群里的语音智能体员工端：负责临场语音反应、会话与记忆。应用只读检测已装版本并引导其自带更新器，不代写安装目录。
             </Text>
 
             <Tabs indicatorStyle={{ height: 2, borderRadius: 1, backgroundColor: token("foreground") }}>
@@ -83,10 +83,10 @@ export function DetailPage() {
             <If when={tab() === "overview"}>
               <View style={{ gap: 10 }}>
                 <Each of={[
-                  ["安装位置", "~/Library/Application Support/FDE2E/Omni"],
-                  ["通道", "stable · 自动更新由 Omni 自带更新器执行"],
+                  ["安装位置", "~/Library/Application Support/SolidGlass/Omni"],
+                  ["通道", "stable · 自动更新由 Omni Studio 自带更新器执行"],
                   ["架构", "Apple Silicon / x86_64 / Windows x64"],
-                  ["依赖", "Center ≥ 0.1.10；Rust runtime 2026.10"],
+                  ["依赖", "App ≥ 0.1.10；Rust runtime 2026.10"],
                 ]}>
                   {(row) => (
                     <View style={{ flexDirection: "row", gap: 12 }}>
@@ -118,7 +118,7 @@ export function DetailPage() {
 
             <If when={tab() === "permissions"}>
               <View style={{ gap: 8 }}>
-                <Each of={[["麦克风", "语音唤醒与临场对话"], ["屏幕与辅助功能", "Computer Use 执行核"], ["网络", "仅 fde2e.com 与本地回环"], ["文件", "自身数据目录，不含其它应用"]]}>
+                <Each of={[["麦克风", "语音唤醒与临场对话"], ["屏幕与辅助功能", "Computer Use 执行核"], ["网络", "仅更新源与本地回环"], ["文件", "自身数据目录，不含其它应用"]]}>
                   {(row) => (
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                       <View style={{ width: 20, height: 20, borderRadius: 6, alignItems: "center", justifyContent: "center", ...ink() }}>
@@ -142,7 +142,7 @@ export function DetailPage() {
               <Icon name="arrow-up" size={15} tint={token("foreground")} />
               <Text style={{ fontSize: 12.5, fontWeight: "600", color: token("foreground") }}>可用更新 {item.latest}</Text>
             </View>
-            <Text style={{ fontSize: 11.5, lineHeight: 17, color: token("muted-foreground") }}>由 Omni 自带更新器执行，Center 只引导。</Text>
+            <Text style={{ fontSize: 11.5, lineHeight: 17, color: token("muted-foreground") }}>由 Omni Studio 自带更新器执行，应用只引导。</Text>
             <Btn kind="primary" label={phase() === "done" ? "已更新" : phase() === "downloading" ? "下载中" : phase() === "verifying" ? "校验中" : "更新"} icon="download" disabled={phase() === "downloading" || phase() === "verifying"} onPress={update} />
             <If when={phase() !== "idle" && phase() !== "done"}>
               <View style={{ height: 6, borderRadius: 999, ...well() }}>

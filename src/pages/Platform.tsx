@@ -81,7 +81,7 @@ export function PlatformPage() {
         </Panel>
       </Section>
 
-      <Section title="Recommendation for Center" detail="A rewrite decision, not a style decision.">
+      <Section title="Recommendation for a native app" detail="A rewrite decision, not a style decision.">
         <Pane style={{ padding: 18, gap: 8 }}>
           <Text style={{ fontSize: 13.5, lineHeight: 21, color: token("foreground") }}>
             The visual foundation is portable: macOS, web and Windows all keep the material; Linux needs an opaque variant. The cost is not the theme — it is the headless component layer plus the Electron shell APIs (tray, auto-launch, updater, deep links, IPC), which are a separate feasibility track.

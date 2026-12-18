@@ -30,14 +30,14 @@ export function SettingsPage() {
   const minimized = signal(true);
   const telemetry = signal(false);
   const channel = signal("stable");
-  const root = signal("~/Library/Application Support/FDE2E/center");
+  const root = signal("~/Library/Application Support/SolidGlass/app");
   const saved = signal(false);
 
   return (
     <View style={{ gap: 16 }}>
       <View style={{ gap: 4 }}>
         <Text style={{ fontSize: 24, fontWeight: "750", letterSpacing: -0.4, color: token("foreground") }}>设置</Text>
-        <Text style={{ fontSize: 12.5, color: token("muted-foreground") }}>本机中心的行为、数据与更新策略。改动即时生效。</Text>
+        <Text style={{ fontSize: 12.5, color: token("muted-foreground") }}>本机应用的行为、数据与更新策略。改动即时生效。</Text>
       </View>
 
       <View style={{ flexDirection: "row", gap: 16, alignItems: "flex-start", flexWrap: "wrap" }}>
@@ -113,7 +113,7 @@ export function SettingsPage() {
           <Panel style={{ padding: 18, gap: 10 }}>
             <Text style={{ fontSize: 15, fontWeight: "600", color: token("foreground") }}>诊断</Text>
             <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-              <Text style={{ fontSize: 12, color: token("muted-foreground") }}>Center 版本</Text>
+              <Text style={{ fontSize: 12, color: token("muted-foreground") }}>应用版本</Text>
               <Text style={{ fontSize: 12, color: token("foreground") }}>0.1.12</Text>
             </View>
             <View style={{ flexDirection: "row", justifyContent: "space-between" }}>

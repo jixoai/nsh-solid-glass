@@ -102,7 +102,7 @@ export function ControlsPage() {
               <Text style={{ fontSize: 15, fontWeight: "600", color: token("card-foreground") }}>Switch</Text>
               <Chip label="settings" />
             </View>
-            <SwitchRow first label="Wi-Fi" detail="Connected to fde2e-lab" on={wifi()} set={wifi.set} />
+            <SwitchRow first label="Wi-Fi" detail="Connected to glass-lab" on={wifi()} set={wifi.set} />
             <SwitchRow label="Push notifications" detail="Catalog changes and finished downloads" on={push()} set={push.set} />
             <SwitchRow label="Usage analytics" detail="Anonymous, helps prioritise components" on={analytics()} set={analytics.set} />
           </Pane>

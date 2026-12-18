@@ -1,15 +1,14 @@
 # nsh-solid-glass
 
-A live research demo: **Solid Glass** (the shadcn/ui theme that Center is built on) ported to **NSH** (`longbridge/nsh`), a native UI framework rendered by AppKit / Win32 / GTK / UIKit / Android views — no webview.
+A live research demo: **Solid Glass** (a shadcn/ui theme) ported to **NSH** (`longbridge/nsh`), a native UI framework rendered by AppKit / Win32 / GTK / UIKit / Android views — no webview.
 
-The question: can the material survive outside a browser engine, and what does it cost to rebuild Center on NSH?
+The question: can the material survive outside a browser engine, and what does it cost to rebuild a desktop app on NSH?
 
 ## Open it
 
-- **Live demo** (pre-delivery): <https://alpha-nsh-solid-glass.fde2e.com/>
-- **Acceptance report** (16 steps, screenshots): <https://alpha-nsh-solid-glass.fde2e.com/report.html>
+There is no hosted demo; run it locally (see [Run](#run)).
 
-16 pages, 88 component entries, 85 `nsh/base` component exports, one theme.
+17 pages, 88 component entries, 85 `nsh/base` component exports, one theme.
 
 ## Verdict
 
@@ -36,7 +35,7 @@ The cost is not the theme. A 4,600-line demo page tree needs roughly 120 lines o
 - `src/sg/materials.ts` — the material recipe as native style functions: panel, card, popover, control, field, primary, ink, well, knob, selected, hover, badge.
 - `src/sg/ui.tsx` — primitives built from those materials (Pane, Panel, Btn, Chip, Field, Demo, Row, …).
 - `src/shell/` — the app shell: glass rail, glass header, one scroll surface, live appearance toggle.
-- `src/pages/` — a gallery of live specimens for every `nsh/base` component the installed runtime exports, four Center screens, and a **Progressive Blur** page (stacked masked backdrop ramps at their native radius).
+- `src/pages/` — a gallery of live specimens for every `nsh/base` component the installed runtime exports, four Showcase screens, and a **Progressive Blur** page (stacked masked backdrop ramps at their native radius).
 - `research/archive/` — the obsolete fork patches and corner-shape probe, kept for reference; `research/README.md` maps each to the nsh 0.10 feature that supersedes it. No fork patch is required.
 - `openspec/` — proposal, design, tasks and spec for this demo.
 

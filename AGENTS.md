@@ -1,6 +1,6 @@
 # nsh-solid-glass · agent rules
 
-A research demo: can the **Solid Glass** shadcn theme be ported to **nsh** (longbridge/nsh) as a native UI, and would it hold up as the visual foundation for a Center rewrite?
+A research demo: can the **Solid Glass** shadcn theme be ported to **nsh** (longbridge/nsh) as a native UI, and would it hold up as the visual foundation for a native app?
 
 ## Non-negotiables
 
