@@ -140,14 +140,16 @@ This repo is not published to npm. Pin it as a git submodule at a tag:
 
 ```sh
 git submodule add https://github.com/jixoai/nsh-solid-glass.git vendor/nsh-solid-glass
-git -C vendor/nsh-solid-glass checkout sg-v1.2.1
+git -C vendor/nsh-solid-glass checkout sg-v1.2.2
 git add .gitmodules vendor/nsh-solid-glass
-git commit -m "vendor nsh-solid-glass at sg-v1.2.1"
+git commit -m "vendor nsh-solid-glass at sg-v1.2.2"
 ```
 
-`sg-v1.2.1` is the current pin (brand mark rendered from the real SVG asset through `Image`, one brand per
-screen); `sg-v1.2.0` added the complete component kit, motion/concentric helpers, `PageStack` BlurIn/BlurOut
-transition, `GlassMark`, `LanguageSwitcher`/`ShellLabels`; `sg-v1.1.1` added the native sidebar material,
+`sg-v1.2.2` is the current pin (transparent native root + `behindWindow` sidebar material; `main` after it adds
+the iOS blur pairing, NativeShell sidebar-band material and opaque light content for the next tag);
+`sg-v1.2.1` made the brand mark a real SVG asset through `Image` with one brand per screen; `sg-v1.2.0` added the
+complete component kit, motion/concentric helpers, `PageStack` BlurIn/BlurOut transition, `GlassMark`,
+`LanguageSwitcher`/`ShellLabels`; `sg-v1.1.1` added the native sidebar material,
 `sg-v1.1.0` added the two layouts and `sg-v1.0.0` is the earlier primitives-only pin. Pin a tag or an explicit
 commit — never a floating branch.
 
@@ -339,13 +341,13 @@ nor `maskImage` and draws circular corners.
 ## 6. Pins, tags and version policy
 
 - **Public version:** `sg-v1.x` covers `src/sg/**` (including `src/sg/assets/icon.svg`) + `theme/solid-glass.json`;
-  `sg-v1.2.1` is current (real SVG brand mark through `Image`, single brand per screen, 100 tests, 19-check icon
-  gate); `sg-v1.2.0` added the complete kit, motion/concentric helpers, page transition, icon/brand mark, language
+  `sg-v1.2.2` is current (transparent native root + `behindWindow` sidebar material); `sg-v1.2.1` added the real
+  SVG brand mark through `Image` and one brand per screen; `sg-v1.2.0` added the complete kit, motion/concentric helpers, page transition, icon/brand mark, language
   switch and shell labels; `sg-v1.1.1` added the native sidebar material and `sg-v1.1.0` added the two layouts
   (`AppShell`, `NativeShell`). `src/pages/**`, `src/shell/**`, `src/preview/**` and `App.tsx` are demo code and
   are never part of the version.
-- **Tagging:** each public-surface change gets a new tag (`sg-v1.2.1` for the brand/header fix; `sg-v1.2.0` for
-  the kit/motion/i18n pass; `sg-v1.1.1` for native sidebar material; `sg-v1.1.0` for the two-layout contract);
+- **Tagging:** each public-surface change gets a new tag (`sg-v1.2.2` for transparent native root + behind-window
+  sidebar material; `sg-v1.2.1` for the brand/header fix; `sg-v1.2.0` for the kit/motion/i18n pass; `sg-v1.1.1` for native sidebar material; `sg-v1.1.0` for the two-layout contract);
   `sg-v1.0.0` remains the primitives-only pin. Later public-surface changes go through an OpenSpec change, a PR,
   an independent review and a new tag; breaking changes are called out in this document's migration notes.
   `sg-v1.2.1` is additive: `GlassMark` keeps its component API (`size`, `testID`) and now renders the bundled SVG

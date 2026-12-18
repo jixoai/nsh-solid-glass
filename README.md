@@ -68,8 +68,8 @@ platform's own material on macOS/Windows/iOS, with no app fill or blur over it; 
 fallback on web/Linux/Android and in a terminal (a GPUI embed reports its host OS — the same OS-based boundary as
 `nativeMode()`). `INTEGRATION.md` has the API and the scenario for each.
 
-A consumer pins this repo as a git submodule at a tag (`sg-v1.2.1`, the brand/header fix, is the current pin;
-`sg-v1.2.0` added the complete component kit + motion/i18n; `sg-v1.1.1` added the native sidebar material,
+A consumer pins this repo as a git submodule at a tag (`sg-v1.2.2`, transparent native root + behind-window sidebar material, is the current pin;
+`sg-v1.2.1` added the real-SVG brand mark/one brand per screen; `sg-v1.2.0` added the complete component kit + motion/i18n; `sg-v1.1.1` added the native sidebar material,
 `sg-v1.1.0` introduced the two layouts), imports
 only through a thin local barrel, and points
 `nsh.json` at the theme and a hidden `titleBar`. The contract — submodule commands, the two layouts, theme and
