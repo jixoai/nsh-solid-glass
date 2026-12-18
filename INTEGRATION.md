@@ -25,7 +25,7 @@ repository's registry to the public layouts.
 | `src/sg/ui.tsx` | `Pane`, `Panel`, `PopoverPane`, `Btn`, `Chip`, `Field`, `Section`, `Demo`, `Divider`, `Dot`, `Row`, `Swatch` (`Kbd` is exported from the kit) |
 | `src/sg/materials.ts` | `R`, `BLUR`, `cornerCurve`, `corners`, `pane`, `panel`, `popover`, `control`, `barSurface`, `field`, `primary`, `primaryDown`, `ink`, `well`, `knob`, `selected`, `hovered`, `pressed`, `badge`, `text` |
 | `src/sg/motion.ts` | `MOTION` (fast 120 / base 150 / medium 200 / slow 240 / flow 300 / page 240 ms; ease-out, ease-in-out, move, float, spring), `motion()`, `concentric()`, `blurReveal()`, `popupMotion()`, `POPUP_START`, `POPUP_END`, `POPUP_EXIT` |
-| `src/sg/brand.tsx` | `GlassMark` (the token-drawn Solid Glass tile; the default layout brand mark) |
+| `src/sg/brand.tsx` | `GlassMark` (the Solid Glass icon SVG from `assets/icon.svg` rendered through `<Image>`; the default layout brand mark) |
 | `src/sg/language.tsx` | `LanguageSwitcher`, `applyLocalePreference`, `localePreference`, `LocalePreference` (follow system / English / 简体中文 via `nsh/i18n`) |
 | `src/sg/controls.tsx` | `GlassSwitch`, `GlassCheckbox`, `GlassRadio`, `GlassRadioGroup`, `GlassField`, `glassFieldStyle`, `GlassNumberInput`, `GlassOtpInput`, `GlassProgress`, `GlassSlider` |
 | `src/sg/page-transition.tsx` | `PageStack`, `pageMotion`, `nextDirection`, `PAGE_MOTION_MS` 280, `PAGE_EXIT_MS` 200, `PAGE_TRAVEL` 14, `PAGE_BLUR` 14, `PAGE_SHARED` (200ms float bezier), `PageDirection`, `PageStackProps` |
@@ -131,7 +131,7 @@ Controls/Forms/Overlays/Navigation pages keep the nsh/base reference specimens b
   no locale files. Localize the shell's own controls with `labels={{ ... }}` (`ShellLabels`: collapse/expand, menus,
   light/dark, more, all pages, close). The demo's copy lives in `locales/*.en.yml` + `*.zh-CN.yml` and every
   visible string goes through `t()` from `nsh/i18n`; `?lang=` / `NSH_SG_LOCALE` selects a launch locale.
-- **Brand:** with no `logo` or `glyph`, both layouts draw `GlassMark` from theme tokens; a consumer can pass its
+- **Brand:** with no `logo` or `glyph`, both layouts render `GlassMark` from the bundled icon SVG asset; a consumer can pass its
   own `brand.logo`. The demo's app icon lives in `assets/icon.png` / `assets/icon-macos.png` and `nsh.json` `icon`.
 
 ## 2. Consume it: git submodule + one local barrel

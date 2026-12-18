@@ -158,6 +158,22 @@ export function fullBleedProblems(insets) {
   return problems;
 }
 
+/** Problems for the rendered brand mark. The site/shell logo must be the
+ * real vector/raster asset drawn through `<Image>`, not hand-drawn Views. */
+export function brandSourceProblems(source) {
+  const problems = [];
+  if (!/import\s+\w+\s+from\s+["'][^"']+\.(svg|png)["']/.test(source)) {
+    problems.push("src/sg/brand.tsx must import an SVG or PNG brand asset");
+  }
+  if (!/<Image\b[\s\S]*?src=\{/.test(source)) {
+    problems.push("src/sg/brand.tsx must render the brand asset through <Image src={...}>");
+  }
+  if (/<View\b/.test(source)) {
+    problems.push("src/sg/brand.tsx must not hand-draw the brand with Views");
+  }
+  return problems;
+}
+
 /** Problems for the nsh.json icon map. */
 export function iconMapProblems(manifest, baseDir) {
   const problems = [];
@@ -187,6 +203,10 @@ function selfTest() {
   cases.push(["full bleed inset", fullBleedProblems({ left: 20, top: 20, right: 20, bottom: 20, width: 984, height: 984 }).length > 0, true]);
   cases.push(["missing icon map", iconMapProblems({}, here).length > 0, true]);
   cases.push(["missing icon file", iconMapProblems({ icon: { macos: "nope.png", web: "nope.png", windows: "nope.png", linux: "nope.png", ios: "nope.png", android: "nope.png" } }, here).length, 6]);
+  cases.push(["brand asset good", brandSourceProblems('import icon from "../../assets/icon.svg";\nreturn <Image src={icon} />;').length, 0]);
+  cases.push(["brand hand-drawn views rejected", brandSourceProblems('return <View style={{ width: 24 }} />;').length > 0, true]);
+  cases.push(["brand missing asset import rejected", brandSourceProblems('const icon = "x"; return <Image src={icon} />;').length > 0, true]);
+  cases.push(["brand without Image rejected", brandSourceProblems('import icon from "../../assets/icon.svg"; return icon;').length > 0, true]);
   for (const [name, got, expected] of cases) {
     if (got !== expected) {
       console.error(`FAIL ${name}: expected ${expected}, got ${got}`);
@@ -223,6 +243,10 @@ try {
 }
 if (manifest) problems.push(...iconMapProblems(manifest, repo));
 
+const brandPath = resolve(repo, "src/sg/brand.tsx");
+if (!existsSync(brandPath)) problems.push("src/sg/brand.tsx: missing");
+else problems.push(...brandSourceProblems(readFileSync(brandPath, "utf8")).map((p) => `src/sg/brand.tsx: ${p}`));
+
 const iconScriptRel = relative(repo, fileURLToPath(import.meta.url)).split(sep).join("/");
 void iconScriptRel;
 
@@ -251,5 +275,5 @@ if (problems.length > 0) {
   for (const problem of problems) console.error(`icon: ${problem}`);
   process.exit(1);
 }
-console.log("icon: clean — 1024 RGBA icons, macOS artwork 824/1024 inset, all platform mappings present");
+console.log("icon: clean — 1024 RGBA icons, macOS artwork 824/1024 inset, all platform mappings present, brand mark is a real image asset");
 process.exit(0);
