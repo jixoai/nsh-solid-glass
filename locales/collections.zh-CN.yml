@@ -32,7 +32,7 @@ collections:
     sectionDetail: "一份发布清单：%{count} 个组件，以及它们的渠道、版本、大小与签名状态。"
     title: 发布清单
     detail: "悬停任意一行。表头是弱化色带；行与行之间只有一条细线。"
-    chip: Table
+    chip: 表格
     head:
       component: 组件
       channel: 渠道
@@ -49,7 +49,7 @@ collections:
     sectionDetail: "可排序列、行选择与版本列——数据很小，行为真实。"
     title: 组件版本
     detail: "点击表头按名称或下载量排序；点击行将其选中。"
-    chip: DataTable
+    chip: 数据表
     columns:
       component: 组件
       version: 版本

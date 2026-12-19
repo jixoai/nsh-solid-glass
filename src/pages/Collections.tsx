@@ -117,11 +117,11 @@ function SummaryTile(props: { icon: IconName; label: string; value: string; deta
           <Text style={{ numberOfLines: 1, fontSize: 19, fontWeight: "650", letterSpacing: -0.3, color: token("foreground") }}>
             {props.value}
           </Text>
+          <Text style={{ numberOfLines: 2, fontSize: 10.5, lineHeight: 15, color: token("muted-foreground") }}>
+            {props.detail}
+          </Text>
         </View>
       </View>
-      <Text style={{ numberOfLines: 2, fontSize: 10.5, lineHeight: 15, color: token("muted-foreground") }}>
-        {props.detail}
-      </Text>
     </Pane>
   );
 }

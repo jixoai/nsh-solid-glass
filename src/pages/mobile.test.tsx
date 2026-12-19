@@ -55,9 +55,14 @@ function pageLimit(tree: Node[]): number {
 function pageOverflow(tree: Node[], limit: number): string[] {
   const hits: string[] = [];
   const walk = (node: Node, path: string, inHorizontal: boolean) => {
+    // A horizontal scroller lays its children side by side past its own right
+    // edge (the carousel slides); that is its own scroll region, not page
+    // overflow. The shell's vertical page scroll clips horizontally too, so
+    // `clipped` cannot be used to skip nodes here: a too-wide page child is
+    // clipped by that scroll and still leaks past the page column.
     const horizontal =
       node.type === "scroll" &&
-      node.children.some((child) => child.frame.width > node.frame.width + 1 && child.frame.height <= node.frame.height + 1);
+      node.children.some((child) => child.frame.x + child.frame.width > node.frame.x + node.frame.width + 1);
     const nextHorizontal = inHorizontal || horizontal;
     const next = `${path}/${node.testID ?? node.type}`;
     if (
@@ -65,7 +70,6 @@ function pageOverflow(tree: Node[], limit: number): string[] {
       next.includes("sg-page") &&
       !next.includes("sg-page-outgoing") &&
       !node.hidden &&
-      !node.clipped &&
       node.frame.x + node.frame.width > limit + 1
     ) {
       hits.push(`${next} right=${Math.round(node.frame.x + node.frame.width)} limit=${Math.round(limit)}`);
@@ -108,6 +112,23 @@ test("every owned page stays inside its column at 768 px", async () => {
   await sweep(768);
 });
 
+test("the overflow walk catches clipped wide page content and ignores carousel scroll regions", () => {
+  const frame = (x: number, width: number, height = 20) => ({ x, y: 0, width, height });
+  const node = (type: string, f: ReturnType<typeof frame>, children: any[] = [], testID?: string) =>
+    ({ type, frame: f, hidden: false, clipped: true, children, ...(testID ? { testID } : {}) }) as any;
+  const page = node("view", frame(16, 358, 400), [
+    node("view", frame(16, 900), [], "deliberate-overflow"),
+    node("scroll", frame(16, 322, 178), [
+      node("view", frame(16, 322, 178)),
+      node("view", frame(338, 322, 178)),
+    ], "carousel"),
+  ], "sg-page");
+  const hits = pageOverflow([page], 374);
+  expect(hits.length).toBe(1);
+  expect(hits[0]).toContain("deliberate-overflow");
+  expect(hits[0]).toContain("right=916");
+});
+
 test("the compact rail keeps the version chips one press away", async () => {
   const phone = await openPage(390);
   // The header meta is not in the bar at this width; the drawer footer holds it.
@@ -125,9 +146,15 @@ test("the compact rail keeps the version chips one press away", async () => {
   expect(tablet.shows(`text:${VERSION}`)).toBe(true);
 });
 
-test("the shell's scheme chip follows the language", async () => {
+test("the shell's scheme chip and meta trigger follow the language", async () => {
   const app = await open("../../App.tsx", { width: 1280, height: 900, locale: "zh-CN" });
   expect(app.texts()).toContain("深色");
+
+  const phone = await open("../../App.tsx", { width: 390, height: 844, locale: "zh-CN" });
+  await phone.press("label:打开菜单 >> nth=0");
+  await phone.wait(100);
+  expect(phone.shows("label:更多工具栏操作")).toBe(true);
+  expect(phone.shows("label:More toolbar actions")).toBe(false);
 });
 
 test("the preview panel stacks its pickers by its own width", async () => {

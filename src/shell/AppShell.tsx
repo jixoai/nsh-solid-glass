@@ -31,6 +31,7 @@ const labels = (): Partial<ShellLabels> => ({
   dark: t("shell.dark"),
   switchToLight: t("shell.switchToLight"),
   switchToDark: t("shell.switchToDark"),
+  moreToolbarActions: t("shell.moreToolbarActions"),
 });
 
 /**

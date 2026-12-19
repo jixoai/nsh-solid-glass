@@ -1,11 +1,12 @@
-import { signal, Text, token, View, type JSX } from "nsh";
+import { signal, Text, token, View, type JSX, type ViewStyle } from "nsh";
 import { t } from "nsh/i18n";
 import { Aurora, BlurText, BorderBeam, CountUp, Particles, SpotlightCard } from "../sg/kit/effects";
 import { Button, Chip, Pane, Section, corners } from "../sg";
+import { containerQuery } from "../sg/container";
 
-function EffectCard(props: { title: string; detail: string; note?: string; right?: JSX.Element; children?: JSX.Element }) {
+function EffectCard(props: { title: string; detail: string; note?: string; right?: JSX.Element; children?: JSX.Element; style?: ViewStyle }) {
   return (
-    <Pane style={{ flexBasis: "46%", flexGrow: 1, minWidth: 300, padding: 16, gap: 12 }}>
+    <Pane style={{ flexGrow: 1, padding: 16, gap: 12, ...(props.style ?? {}) }}>
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
         <View style={{ flex: 1, gap: 3 }}>
           <Text style={{ fontSize: 15, fontWeight: "600", color: token("card-foreground") }}>{props.title}</Text>
@@ -19,10 +20,11 @@ function EffectCard(props: { title: string; detail: string; note?: string; right
   );
 }
 
-function AuroraCard(): JSX.Element {
+function AuroraCard(props: { style?: ViewStyle }): JSX.Element {
   const paused = signal(false);
   return (
     <EffectCard
+      style={props.style}
       title={t("effects.aurora.title")}
       detail={t("effects.aurora.detail")}
       note={t("effects.aurora.note")}
@@ -35,11 +37,12 @@ function AuroraCard(): JSX.Element {
   );
 }
 
-function ParticlesCard(): JSX.Element {
+function ParticlesCard(props: { style?: ViewStyle }): JSX.Element {
   const paused = signal(false);
   const count = signal(56);
   return (
     <EffectCard
+      style={props.style}
       title={t("effects.particles.title")}
       detail={t("effects.particles.detail")}
       note={t("effects.particles.note")}
@@ -57,10 +60,11 @@ function ParticlesCard(): JSX.Element {
   );
 }
 
-function BeamCard(): JSX.Element {
+function BeamCard(props: { style?: ViewStyle }): JSX.Element {
   const paused = signal(false);
   return (
     <EffectCard
+      style={props.style}
       title={t("effects.beam.title")}
       detail={t("effects.beam.detail")}
       right={<Button label={paused() ? t("effects.resume") : t("effects.pause")} variant="secondary" size="sm" onPress={() => paused.set(!paused())} />}
@@ -75,10 +79,10 @@ function BeamCard(): JSX.Element {
   );
 }
 
-function CountCard(): JSX.Element {
+function CountCard(props: { style?: ViewStyle }): JSX.Element {
   const value = signal(1240);
   return (
-    <EffectCard title={t("effects.count.title")} detail={t("effects.count.detail")} note={t("effects.count.note", { value: String(value()) })}>
+    <EffectCard style={props.style} title={t("effects.count.title")} detail={t("effects.count.detail")} note={t("effects.count.note", { value: String(value()) })}>
       <View style={{ flexDirection: "row", alignItems: "baseline", gap: 10 }}>
         <Text style={{ fontSize: 13, color: token("muted-foreground") }}>{t("effects.count.label")}</Text>
         <CountUp value={value()} separator="," style={{ fontSize: 38, fontWeight: "700", color: token("foreground") }} testID="effects-count" />
@@ -91,10 +95,11 @@ function CountCard(): JSX.Element {
   );
 }
 
-function BlurCard(): JSX.Element {
+function BlurCard(props: { style?: ViewStyle }): JSX.Element {
   const replay = signal(0);
   return (
     <EffectCard
+      style={props.style}
       title={t("effects.blur.title")}
       detail={t("effects.blur.detail")}
       right={<Button label={t("effects.replay")} variant="secondary" size="sm" icon="rotate-ccw" onPress={() => replay.set(replay() + 1)} />}
@@ -106,9 +111,9 @@ function BlurCard(): JSX.Element {
   );
 }
 
-function SpotlightPanel(): JSX.Element {
+function SpotlightPanel(props: { style?: ViewStyle }): JSX.Element {
   return (
-    <EffectCard title={t("effects.spotlight.title")} detail={t("effects.spotlight.detail")} note={t("effects.spotlight.note")}>
+    <EffectCard style={props.style} title={t("effects.spotlight.title")} detail={t("effects.spotlight.detail")} note={t("effects.spotlight.note")}>
       <SpotlightCard style={{ width: "100%" }} testID="effects-spotlight">
         <View style={{ padding: 22, gap: 5 }}>
           <Text style={{ fontSize: 15, fontWeight: "600", color: token("foreground") }}>{t("effects.spotlight.cardTitle")}</Text>
@@ -120,8 +125,11 @@ function SpotlightPanel(): JSX.Element {
 }
 
 export function EffectsPage() {
+  const q = containerQuery();
+  const narrow = () => q.narrow(760);
+  const cardStyle = (): ViewStyle => ({ flexBasis: narrow() ? "100%" : "46%", minWidth: narrow() ? 0 : 300 });
   return (
-    <View style={{ gap: 22 }}>
+    <View style={{ gap: 22 }} onLayout={q.onLayout}>
       <View style={{ gap: 10 }}>
         <Text style={{ fontSize: 34, fontWeight: "800", letterSpacing: -0.8, color: token("foreground") }}>{t("effects.title")}</Text>
         <Text style={{ fontSize: 15, lineHeight: 23, color: token("muted-foreground"), maxWidth: 840 }}>{t("effects.intro")}</Text>
@@ -135,12 +143,12 @@ export function EffectsPage() {
 
       <Section title={t("effects.sectionTitle")} detail={t("effects.attribution")}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14, alignItems: "stretch" }}>
-          <AuroraCard />
-          <ParticlesCard />
-          <BeamCard />
-          <CountCard />
-          <BlurCard />
-          <SpotlightPanel />
+          <AuroraCard style={cardStyle()} />
+          <ParticlesCard style={cardStyle()} />
+          <BeamCard style={cardStyle()} />
+          <CountCard style={cardStyle()} />
+          <BlurCard style={cardStyle()} />
+          <SpotlightPanel style={cardStyle()} />
         </View>
       </Section>
 

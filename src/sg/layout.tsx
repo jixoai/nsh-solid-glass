@@ -107,7 +107,9 @@ export type AppShellProps = {
   subtitle?: string;
   /** Header content shown at the right on every width. */
   headerActions?: JSX.Element;
-  /** Header content shown only when the rail is full, before the actions. */
+  /** Header content (version/runtime chips) shown before the actions in the
+   * full rail; in compact/drawer modes the layout exposes it from the rail
+   * footer's info popover instead of dropping it. */
   headerMeta?: JSX.Element;
   /** The page content, inside the scrolling region and the width cap. */
   children?: JSX.Element;
