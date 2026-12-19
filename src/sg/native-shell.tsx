@@ -29,7 +29,7 @@ const RAIL_FULL = 192;
 const RAIL_DRAWER = 280;
 const MOBILE_NAV_HEIGHT = 54;
 const MOBILE_NAV_MAX = 4;
-const MOBILE_RAMP_HEIGHT = 44;
+const MOBILE_RAMP_HEIGHT = 16;
 
 /** How the shell is arranged at this width and platform. */
 type ShellMode = "full" | "collapsed" | "drawer" | "mobile" | "horizontal";
@@ -222,7 +222,7 @@ export function NativeShell(props: NativeShellProps) {
   // content, so this only keeps the pane's edge out of the system area.
   const floatingPadding = () => ({
     paddingTop: floatingInset(),
-    paddingBottom: floatingInset() + insets().bottom,
+    paddingBottom: floatingInset(),
     paddingLeft: floatingInset() + (railShown() ? 0 : insets().left),
     paddingRight: floatingInset() + insets().right,
   });
@@ -291,7 +291,7 @@ export function NativeShell(props: NativeShellProps) {
   const sidebarFallbackTint = () =>
     `color-mix(in oklab, ${token("foreground")} ${colorScheme() === "dark" ? 6 : 4}%, ${token("background")})`;
   const sidebarRampRows = (dir: "top" | "bottom") => () =>
-    buildRows({ count: 3, maxBlur: Math.min(18, sidebarBlurHeight()), dir, mode: sidebarBlurPaint(), tint: sidebarFallbackTint() });
+    buildRows({ count: 3, maxBlur: Math.min(2, Math.max(1, sidebarBlurHeight() / 9)), dir, mode: sidebarBlurPaint(), tint: sidebarFallbackTint() });
   // A new mode or a drawer opening starts at the top of its own scroll; clear
   // the stale offset so the new sidebar cannot light a top ramp before its
   // Scroll reports. The measured heights are replaced by the new onLayout.
@@ -730,9 +730,15 @@ export function NativeShell(props: NativeShellProps) {
         paddingLeft: (railShown() ? 10 : 12) + insets().left,
         paddingRight: 12 + insets().right,
         paddingTop: platform.idiom === "terminal" ? 0 : insets().top,
-        backgroundColor: toolbarFill(),
-        backdropFilter: BLUR.pane,
-        boxShadow: `inset 0 -1px 0 ${token("border")}`,
+        // On the floating canvas the full-window chrome owns the material;
+        // the classic layout keeps its own toolbar fill, blur and hairline.
+        ...(floating()
+          ? {}
+          : {
+              backgroundColor: toolbarFill(),
+              backdropFilter: BLUR.pane,
+              boxShadow: `inset 0 -1px 0 ${token("border")}`,
+            }),
       }}
     >
       <If when={!railShown() && mode() !== "mobile" && mode() !== "horizontal"}>
@@ -992,7 +998,7 @@ export function NativeShell(props: NativeShellProps) {
       <If when={mode() === "mobile"}>
         <>
           <ProgressiveBlur
-            rows={() => buildRows({ count: 5, maxBlur: 18, dir: "bottom" })}
+            rows={() => buildRows({ count: 3, maxBlur: 2, dir: "bottom" })}
             style={{ position: "absolute", left: 0, right: 0, bottom: MOBILE_NAV_HEIGHT + insets().bottom, height: MOBILE_RAMP_HEIGHT }}
           />
           <View

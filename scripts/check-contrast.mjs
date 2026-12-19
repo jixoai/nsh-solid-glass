@@ -287,9 +287,13 @@ export function measure(theme, share) {
       // and destructive use the tone inks liquidInk() returns. `clear` is
       // exposed only because these controlled surfaces clear AA.
       const liquidGlass = composite(tokenColor(theme, scheme, "glass-control"), bg);
+      const liquidSelectedColor = mixOklab(glassState, 0.94, foreground, 0.06);
+      const liquidSelectedBg = composite(liquidSelectedColor, bg);
       check(scheme, name, "Liquid glass", "regular/clear", foreground, liquidGlass);
       check(scheme, name, "Liquid primary", "rest", primaryInk, composite({ ...primary, a: 0.82 }, bg));
       check(scheme, name, "Liquid destructive", "rest", semanticInk.destructive, composite(tint(theme, scheme, "destructive", 24), bg));
+      check(scheme, name, "Liquid selected primary", "rest", foreground, liquidSelectedBg);
+      check(scheme, name, "Liquid selected destructive", "rest", foreground, liquidSelectedBg);
 
       // Alert icons sit in a 14% tone tile on the alert's pane.
       const alertPane = composite(tokenColor(theme, scheme, "card"), bg);
@@ -388,6 +392,8 @@ export function sourceProblems({ materials, base, ui, overlays, ai, solid, liqui
   if (liquid !== undefined) {
     if (!/toneInk\("destructive"\)/.test(liquid)) problems.push("src/sg/kit/liquid.tsx: destructive ink must use toneInk(\"destructive\")");
     if (!/token\("glass-control"\)/.test(liquid)) problems.push("src/sg/kit/liquid.tsx: the glass fill must use token(\"glass-control\")");
+    if (!/props\.selected \? token\("foreground"\) : liquidInk\(tone\)/.test(liquid)) problems.push("src/sg/kit/liquid.tsx: selected liquid ink must use foreground");
+    if (!/opts\.selected \? token\("glass-state"\) : liquidTint\(tone, opts\.tint\)/.test(liquid)) problems.push("src/sg/kit/liquid.tsx: selected liquid fill must use glass-state");
     if (/#[0-9a-f]{3,8}\b/i.test(liquid)) problems.push("src/sg/kit/liquid.tsx: no literal hex colour");
   }
   const toast = block(overlays, "function toastTint", "\n}");
@@ -504,7 +510,7 @@ const FIXTURE_SOURCES = {
   ].join("\n"),
   ai: 'function statusTone() { return toneInk("success") + toneInk("destructive") + toneInk("warning"); }\nfunction fileTone() { return toneInk("success") + toneInk("destructive") + toneInk("warning"); }\ntint={state() === "error" ? toneInk("destructive") : undefined}\ncolor: props.state === "error" ? toneInk("destructive") : token("muted-foreground"),',
   solid: 'color: props.tone === "error" ? toneInk("destructive") : token("foreground")\nfontSize: 11.5, lineHeight: 16, color: toneInk("warning")\nfraction() >= 0.9 ? toneInk("destructive") : fraction() >= 0.7 ? toneInk("warning")\nnotice().status === "completed"\n                    ? toneInk("success")\n                    : notice().status === "failed"\n                      ? toneInk("destructive")\nnumberOfLines: 1, fontSize: 12, lineHeight: 16, color: props.error ? toneInk("destructive")\nfontVariant: ["tabular-nums"], fontSize: 12, lineHeight: 17, color: toneInk("success")\ncolor: toneInk("destructive") }}>{`−${props.removed}`}\ncolor: line().startsWith("+")\n                  ? toneInk("success")\nline().startsWith("-")\n                    ? toneInk("destructive")\nmarginTop: 8, fontSize: 14, lineHeight: 20, color: toneInk("destructive")',
-  liquid: 'export function liquidInk() { return toneInk("destructive"); }\nexport const glass = token("glass-control");',
+  liquid: 'export function liquidInk() { return toneInk("destructive"); }\nexport const glass = token("glass-control");\nconst ink = () => (props.selected ? token("foreground") : liquidInk(tone));\nconst tint = opts.selected ? token("glass-state") : liquidTint(tone, opts.tint);',
 };
 
 function selfTest() {

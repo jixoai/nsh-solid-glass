@@ -235,3 +235,11 @@ test("light and dark follow the theme tokens", async () => {
   expect(Boolean(darkTint)).toBe(true);
   expect(lightTint).not.toBe(darkTint);
 });
+
+test("a selected primary liquid button uses foreground ink on the glass state", async () => {
+  const app = await open("./liquid.fixture.tsx", { width: 1100, height: 1200, platform: "web" });
+
+  const selected = app.viewStyle("id:liquid-selected-primary");
+  expect(selected?.backgroundColor).toBeDefined();
+  expect(app.spanStyle("text:Selected primary").color).toBe(app.spanStyle("text:Glass action").color);
+});

@@ -242,7 +242,7 @@ export function AppShell(props: AppShellProps) {
   // this only keeps the pane's edge out of the system area.
   const floatingPadding = () => ({
     paddingTop: floatingInset(),
-    paddingBottom: floatingInset() + insets().bottom,
+    paddingBottom: floatingInset(),
     paddingLeft: floatingInset() + (isDrawer() ? insets().left : 0),
     paddingRight: floatingInset() + insets().right,
   });
@@ -291,7 +291,7 @@ export function AppShell(props: AppShellProps) {
   // The fallback tint is the opaque page background the translucent sidebar
   // fill sits over, so the ramp matches the readable surface.
   const sidebarRampRows = (dir: "top" | "bottom") => () =>
-    buildRows({ count: 3, maxBlur: Math.min(18, sidebarBlurHeight()), dir, mode: sidebarBlurPaint(), tint: token("background") });
+    buildRows({ count: 3, maxBlur: Math.min(2, Math.max(1, sidebarBlurHeight() / 9)), dir, mode: sidebarBlurPaint(), tint: token("background") });
   // A rail mounted at a new mode or a drawer opening starts at the top of its
   // own scroll; clearing the offset stops a stale one from lighting the top
   // ramp before the new Scroll reports. Content/viewport stay measured for the
@@ -665,7 +665,7 @@ export function AppShell(props: AppShellProps) {
       <If when={showDock()}>
         <>
           <ProgressiveBlur
-            rows={() => buildRows({ count: 5, maxBlur: 18, dir: "bottom" })}
+            rows={() => buildRows({ count: 3, maxBlur: 2, dir: "bottom" })}
             style={{ position: "absolute", left: 0, right: 0, bottom: DOCK_HEIGHT + insets().bottom, height: DOCK_RAMP_HEIGHT }}
           />
           <View

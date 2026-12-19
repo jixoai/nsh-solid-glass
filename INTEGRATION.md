@@ -33,7 +33,7 @@ repository's registry to the public layouts.
 | `src/sg/kit/navigation.tsx` | `Tabs`, `Tab`, `NavIcon`, `Segmented`, `PanelTabs`, `Accordion`, `Collapsible`, `Breadcrumb`, `Pagination`, `pageSlots`, `ScrollArea`, `ResizablePanelGroup`, `ResizablePanel` |
 | `src/sg/kit/grid.tsx` | `TileGrid` |
 | `src/sg/kit/overlays.tsx` | `Popover`, `Dialog`, `ConfirmDialog`, `AlertDialog`, `DropdownMenu`, `ContextMenu`, `Sheet`, `HoverCard`, `Tooltip`, `Command`, `ToastCard`/`Toast`, `ToastViewport`/`ToastStack`, `MenuItem`, `MenuSeparator` |
-| `src/sg/kit/liquid.tsx` | `LiquidButton`, `LiquidMenu`, `liquidTier`, `liquidControl`, `liquidPopover`, `liquidGlassEffect`, `liquidMenuOrigin`, `LiquidMaterial`, `WebLiquidMode`, `LiquidTier`, `LiquidTierOptions`, `LiquidShape`, `LiquidButtonProps`, `LiquidMenuProps` |
+| `src/sg/kit/liquid.tsx` | `LiquidButton`, `LiquidMenu`, `liquidTier`, `liquidNative`, `liquidRimmed`, `liquidControl`, `liquidPopover`, `liquidGlassEffect`, `liquidMenuOrigin`, `liquidTint`, `liquidInk`, `LiquidMaterial`, `WebLiquidMode`, `LiquidTier`, `LiquidTierOptions`, `LiquidShape`, `LiquidButtonProps`, `LiquidMenuProps` |
 | `src/sg/kit/motion-extras.tsx` | `NumberFlow`, `BlurReveal`, `FluidHighlight`, `MorphSwitch`, `formatFixed` |
 | `src/sg/Icon.tsx` | `Icon`, `IconName` |
 | `src/sg/progressive-blur.tsx` | `ProgressiveBlur`, `buildRows`, `fallbackRows`, `nativeMode`, `backdropBlurAvailable`, `sidebarRampFor`, `clampSidebarBlurHeight`, `PBDirection`, `PBMode`, `PBRow`, `BuildOptions`, `SidebarBlur`, `SidebarRampInput` |
@@ -219,7 +219,7 @@ by `nativeMode()` on Linux/GTK and in a terminal, passed explicitly by a GPUI ho
 `fallbackRows` tint in the sidebar's own fill colour. The pure `sidebarRampFor` decision and the height clamp are
 exported for tests and custom chrome.
 
-#### Floating canvas (opt-in, target `sg-v1.5.0`)
+#### Floating canvas (opt-in)
 
 `floatingCanvas?: boolean` (default `false`) swaps the classic top bar / rail / content split for one full-window
 chrome layer plus one large floating content card. The classic layout — structure, testIDs, fills, drawer, phone
@@ -232,9 +232,6 @@ migration.
   activeId={route()}
   onNavigate={route.set}
   sidebarBlur="auto"          // add sidebarBlurMode="fallback" on a GPUI embed
-/>
-```
-
   floatingCanvas
   floatingPanels={{
     right: <Inspector />,          // optional
