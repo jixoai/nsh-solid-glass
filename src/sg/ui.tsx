@@ -1,7 +1,7 @@
 import { type JSX, signal, Text, token, View } from "nsh";
 import { Button as BaseButton, Input as BaseInput } from "nsh/base";
 import { Icon, type IconName } from "./Icon";
-import { badge, control, corners, field, hovered, pane, panel, popover, pressed, primary, primaryDown, R, selected, text } from "./materials";
+import { badge, control, corners, field, hovered, pane, panel, popover, pressed, primary, primaryDown, R, selected, text, toneInk } from "./materials";
 import { MOTION, motion } from "./motion";
 import { containerQuery } from "./container";
 
@@ -73,7 +73,7 @@ export function Chip(props: { label: string; tone?: "default" | "secondary" | "o
   const tone = props.tone ?? "secondary";
   return (
     <View style={{ ...badge(tone), maxWidth: "100%" }}>
-      <Text style={{ flexShrink: 1, fontSize: 11, fontWeight: "500", color: tone === "default" ? token("primary-foreground") : tone === "destructive" ? token("destructive") : token("secondary-foreground") }}>{props.label}</Text>
+      <Text style={{ flexShrink: 1, fontSize: 11, fontWeight: "500", color: tone === "default" ? token("primary-foreground") : tone === "destructive" ? toneInk("destructive") : token("secondary-foreground") }}>{props.label}</Text>
     </View>
   );
 }
@@ -178,7 +178,7 @@ export function Dot(props: { tone?: "ok" | "warn" | "bad" | "muted" | "busy" }) 
         height: 7,
         ...corners(999),
         ...motion(MOTION.base, MOTION.ease, "backgroundColor"),
-        backgroundColor: tone === "ok" ? token("success") : tone === "warn" ? token("status-interrupted") : tone === "bad" ? token("destructive") : tone === "busy" ? token("status-running") : token("muted-foreground"),
+        backgroundColor: tone === "ok" ? toneInk("success") : tone === "warn" ? toneInk("warning") : tone === "bad" ? toneInk("destructive") : tone === "busy" ? token("status-running") : token("muted-foreground"),
       }}
     />
   );

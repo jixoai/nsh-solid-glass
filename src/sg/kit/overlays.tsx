@@ -39,7 +39,7 @@ import {
 import { safeAreaInsets, Text, token, View, type JSX, type ViewStyle } from "nsh";
 import { Icon, type IconName } from "../Icon";
 import { concentric, MOTION, motion, POPUP_EXIT, POPUP_START, popupMotion } from "../motion";
-import { control, corners, hovered, popover, pressed, primary, R, selected } from "../materials";
+import { control, corners, hovered, popover, pressed, primary, R, selected, toneInk } from "../materials";
 
 /** The four sides an anchored overlay may take. */
 export type OverlayPlacement = "top" | "bottom" | "left" | "right";
@@ -141,7 +141,7 @@ function OverlayButton(props: {
       accessibilityLabel={props.accessibilityLabel ?? props.label}
       testID={props.testID}
       hoverStyle={kind === "ghost" ? hovered() : { opacity: 0.94 }}
-      activeStyle={{ opacity: 0.72 }}
+      activeStyle={{ opacity: kind === "destructive" ? 0.9 : 0.72 }}
       style={{
         height: 36,
         paddingHorizontal: 14,
@@ -152,7 +152,7 @@ function OverlayButton(props: {
           ? primary()
           : kind === "destructive"
             ? {
-                backgroundColor: token("destructive"),
+                backgroundColor: `color-mix(in oklab, ${token("destructive")} 88%, ${token("foreground")} 12%)`,
                 ...corners(R.control),
                 boxShadow: `inset 0 1px 0 ${token("primary-rim")}, inset 0 -1px 0 ${token("primary-under")}, 0 1px 2px ${token("glass-contact")}, 0 8px 18px -9px ${token("glass-shade")}`,
                 ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow, opacity"),
@@ -425,11 +425,11 @@ function MenuActionRow(props: { item: MenuAction }) {
           <Icon
             name={item.icon ?? "circle-check"}
             size={15}
-            tint={item.destructive ? token("destructive") : token("muted-foreground")}
+            tint={item.destructive ? toneInk("destructive") : token("muted-foreground")}
           />
         </If>
       </View>
-      <Text style={{ flex: 1, fontSize: 13, color: item.destructive ? token("destructive") : token("popover-foreground") }}>{item.label}</Text>
+      <Text style={{ flex: 1, fontSize: 13, color: item.destructive ? toneInk("destructive") : token("popover-foreground") }}>{item.label}</Text>
       <If when={Boolean(item.shortcut)}>
         <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{item.shortcut ?? ""}</Text>
       </If>
@@ -874,9 +874,9 @@ function toastIcon(tone: ToastTone): IconName {
 }
 
 function toastTint(tone: ToastTone): string {
-  if (tone === "success") return token("success");
-  if (tone === "warning") return token("status-interrupted");
-  if (tone === "error") return token("destructive");
+  if (tone === "success") return toneInk("success");
+  if (tone === "warning") return toneInk("warning");
+  if (tone === "error") return toneInk("destructive");
   return token("brand");
 }
 

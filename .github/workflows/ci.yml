@@ -49,5 +49,9 @@ jobs:
         run: node scripts/check-ai-parity.mjs
       - name: AI parity self-test
         run: node scripts/check-ai-parity.mjs --self-test
+      - name: contrast gate
+        run: node scripts/check-contrast.mjs
+      - name: contrast self-test
+        run: node scripts/check-contrast.mjs --self-test
       - name: upstream theme pin
         run: node scripts/check-upstream-pin.mjs --check

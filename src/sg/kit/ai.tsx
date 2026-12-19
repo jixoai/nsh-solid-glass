@@ -37,7 +37,7 @@ import {
 import { Input as BaseTextInput } from "nsh/base";
 import { Avatar, Button, IconButton, Progress, Spinner } from "./base";
 import { Icon, type IconName } from "../Icon";
-import { BLUR, corners, hovered, pane, R, selected } from "../materials";
+import { BLUR, corners, hovered, pane, R, selected, toneInk } from "../materials";
 import { concentric, MOTION, motion } from "../motion";
 import { Popover } from "./overlays";
 
@@ -57,9 +57,9 @@ export type ToolStatus = "running" | "done" | "error" | "denied";
 /** The tone a status paints its icon and label with. */
 function statusTone(status: AIStatus | TraceStatus | ToolStatus): string {
   if (status === "running") return token("status-running");
-  if (status === "success" || status === "done") return token("success");
-  if (status === "error") return token("destructive");
-  if (status === "denied") return token("status-interrupted");
+  if (status === "success" || status === "done") return toneInk("success");
+  if (status === "error") return toneInk("destructive");
+  if (status === "denied") return toneInk("warning");
   return token("muted-foreground");
 }
 
@@ -1350,8 +1350,8 @@ export function CodeBlockCopyButton(props: CodeBlockCopyButtonProps) {
         ...motion(MOTION.base, MOTION.ease, "backgroundColor, opacity"),
       }}
     >
-      <Icon name={copied() ? "check" : "copy"} size={12} tint={copied() ? token("success") : token("muted-foreground")} />
-      <Text style={{ fontSize: 10.5, fontWeight: "500", color: copied() ? token("success") : token("muted-foreground") }}>
+      <Icon name={copied() ? "check" : "copy"} size={12} tint={copied() ? toneInk("success") : token("muted-foreground")} />
+      <Text style={{ fontSize: 10.5, fontWeight: "500", color: copied() ? toneInk("success") : token("muted-foreground") }}>
         {copied() ? props.copiedLabel ?? "Copied" : props.label ?? "Copy"}
       </Text>
     </View>
@@ -2350,7 +2350,7 @@ export function Confirmation(props: ConfirmationProps) {
       <If when={decided()}>
         <Text
           testID={props.testID ? `${props.testID}-status` : "ai-confirm-status"}
-          style={{ alignSelf: "flex-end", fontSize: 10.5, fontWeight: "600", color: status() === "approved" ? token("success") : token("destructive") }}
+          style={{ alignSelf: "flex-end", fontSize: 10.5, fontWeight: "600", color: status() === "approved" ? toneInk("success") : toneInk("destructive") }}
         >
           {status() === "approved" ? props.approvedLabel ?? "Approved" : props.deniedLabel ?? "Denied"}
         </Text>
@@ -2547,7 +2547,7 @@ export function Checkpoint(props: CheckpointProps) {
   const status = () => props.status ?? internal();
   return (
     <View testID={props.testID} style={[quietSurface({ padding: 9, flexDirection: "row", alignItems: "center", gap: 8 }), props.style ?? {}]}>
-      <Icon name="rotate-ccw" size={14} tint={status() === "restored" ? token("success") : token("muted-foreground")} />
+      <Icon name="rotate-ccw" size={14} tint={status() === "restored" ? toneInk("success") : token("muted-foreground")} />
       <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
         <Text style={{ fontSize: 12, fontWeight: "600", color: token("foreground") }}>{props.title}</Text>
         <If when={Boolean(props.description) || Boolean(props.time)}>
@@ -2829,12 +2829,12 @@ export function Terminal(props: TerminalProps) {
                 width: 6,
                 height: 6,
                 ...corners(3),
-                backgroundColor: status() === "error" ? token("destructive") : status() === "done" ? token("success") : token("muted-foreground"),
+                backgroundColor: status() === "error" ? toneInk("destructive") : status() === "done" ? toneInk("success") : token("muted-foreground"),
                 ...motion(MOTION.base, MOTION.ease, "backgroundColor"),
               }}
             />
           </If>
-          <Text style={{ fontSize: 9.5, fontWeight: "500", color: status() === "error" ? token("destructive") : token("muted-foreground") }}>
+          <Text style={{ fontSize: 9.5, fontWeight: "500", color: status() === "error" ? toneInk("destructive") : token("muted-foreground") }}>
             {props.statusLabels?.[status()] ?? (status() === "running" ? "Running" : status() === "error" ? "Failed" : status() === "done" ? "Done" : "Idle")}
           </Text>
         </View>
@@ -2854,9 +2854,9 @@ export function Terminal(props: TerminalProps) {
                   fontFamily: "ui-monospace, Menlo, monospace",
                   color:
                     line().kind === "error"
-                      ? token("destructive")
+                      ? toneInk("destructive")
                       : line().kind === "success"
-                        ? token("success")
+                        ? toneInk("success")
                         : line().kind === "muted"
                           ? token("muted-foreground")
                           : line().kind === "command"
@@ -2926,7 +2926,7 @@ export function TestResults(props: TestResultsProps) {
             {props.summaryLabel ? props.summaryLabel(count("passed"), count("failed"), count("skipped")) : `${count("passed")} passed, ${count("failed")} failed, ${count("skipped")} skipped`}
           </TraceDescription>
         </View>
-        <Text style={{ fontSize: 10.5, fontWeight: "600", color: failed() ? token("destructive") : token("success") }}>
+        <Text style={{ fontSize: 10.5, fontWeight: "600", color: failed() ? toneInk("destructive") : toneInk("success") }}>
           {failed() ? props.failedLabel ?? "Failed" : props.passedLabel ?? "Passed"}
         </Text>
       </TraceCollapsibleTrigger>
@@ -2951,7 +2951,7 @@ export function TestResults(props: TestResultsProps) {
                 <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
                   <Text style={{ fontSize: 11, color: token("foreground") }}>{result().name}</Text>
                   <If when={Boolean(result().message)}>
-                    <Text style={{ fontSize: 10, color: token("destructive") }}>{result().message ?? ""}</Text>
+                    <Text style={{ fontSize: 10, color: toneInk("destructive") }}>{result().message ?? ""}</Text>
                   </If>
                 </View>
                 <If when={result().duration !== undefined}>
@@ -3017,10 +3017,10 @@ function fileLetter(status: FileStatus): string {
 }
 
 function fileTone(status: FileStatus): string {
-  if (status === "added") return token("success");
-  if (status === "deleted") return token("destructive");
+  if (status === "added") return toneInk("success");
+  if (status === "deleted") return toneInk("destructive");
   if (status === "renamed") return token("brand");
-  return token("status-interrupted");
+  return toneInk("warning");
 }
 
 function fileName(path: string): string {
