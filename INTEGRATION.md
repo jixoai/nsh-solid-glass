@@ -25,7 +25,7 @@ repository's registry to the public layouts.
 | `src/sg/ui.tsx` | `Pane`, `Panel`, `PopoverPane`, `Btn`, `Chip`, `Field`, `Section`, `Demo`, `Divider`, `Dot`, `Row`, `Swatch` (`Kbd` is exported from the kit) |
 | `src/sg/materials.ts` | `R`, `BLUR`, `cornerCurve`, `corners`, `pane`, `panel`, `popover`, `control`, `barSurface`, `field`, `primary`, `primaryDown`, `ink`, `well`, `knob`, `selected`, `hovered`, `pressed`, `badge`, `text` |
 | `src/sg/motion.ts` | `MOTION` (fast 120 / base 150 / medium 200 / slow 240 / flow 300 / page 240 ms; ease-out, ease-in-out, move, float, spring), `motion()`, `concentric()`, `blurReveal()`, `popupMotion()`, `POPUP_START`, `POPUP_END`, `POPUP_EXIT` |
-| `src/sg/brand.tsx` + `src/sg/assets/icon.ts` | `GlassMark` (the Solid Glass icon inlined as a `data:image/svg+xml;base64` URI and rendered through `<Image>`; the default layout brand mark; the generated module decodes to the canonical `assets/icon.svg` byte for byte) |
+| `src/sg/brand.tsx` + `src/sg/assets/icon.svg` | `GlassMark` (the Solid Glass icon SVG rendered through `<Image>`; the default layout brand mark; the SVG is bundled inside the public layer and mirrors `assets/icon.svg`) |
 | `src/sg/language.tsx` | `LanguageSwitcher`, `applyLocalePreference`, `localePreference`, `LocalePreference` (follow system / English / 简体中文 via `nsh/i18n`) |
 | `src/sg/controls.tsx` | `GlassSwitch`, `GlassCheckbox`, `GlassRadio`, `GlassRadioGroup`, `GlassField`, `glassFieldStyle`, `GlassNumberInput`, `GlassOtpInput`, `GlassProgress`, `GlassSlider` |
 | `src/sg/page-transition.tsx` | `PageStack`, `pageMotion`, `nextDirection`, `PAGE_MOTION_MS` 280, `PAGE_EXIT_MS` 200, `PAGE_TRAVEL` 14, `PAGE_BLUR` 14, `PAGE_SHARED` (200ms float bezier), `PageDirection`, `PageStackProps` |
@@ -110,18 +110,28 @@ continuous/concentric corners and motion helpers, and every visible label is a p
   `HoverCard`, `Tooltip`, `Command`, `ToastCard`/`Toast`, `ToastViewport`/`ToastStack` (popups use native
   `popupStartingStyle`/`popupEndingStyle` with `popupMotion()`).
 - **Motion extras (SmoothUI-inspired, nsh-native):** `NumberFlow`, `BlurReveal`, `FluidHighlight`, `MorphSwitch`.
-- **AI Elements (shadcn/ui AI Elements replicated natively):** base — `Bubble`, `BubbleContent`,
-  `BubbleReactions`, `Message`, `MessageAvatar`, `MessageContent`, `MessageHeader`, `MessageFooter`,
-  `MessageScroller`, `MessageScrollerViewport`, `MessageScrollerContent`, `MessageScrollerItem`,
-  `MessageScrollerButton`, `Attachment`, `AttachmentMedia`, `AttachmentContent`, `AttachmentTitle`,
-  `AttachmentDescription`, `AttachmentActions`, `AttachmentAction`, `InputGroup`, `InputGroupInput`,
+- **AI Elements (Solid Glass's own agent/AI set, traced from upstream solid-glass at the pinned commit):**
+  base — `BubbleGroup`, `Bubble`, `BubbleContent`, `BubbleReactions`, `MessageGroup`, `Message`,
+  `MessageAvatar`, `MessageContent`, `MessageHeader`, `MessageFooter`, `MessageScroller`,
+  `MessageScrollerViewport`, `MessageScrollerContent`, `MessageScrollerItem`, `MessageScrollerButton`,
+  `AttachmentGroup`, `Attachment`, `AttachmentTrigger`, `AttachmentMedia`, `AttachmentContent`,
+  `AttachmentTitle`, `AttachmentDescription`, `AttachmentActions`, `AttachmentAction`, `Composer`,
+  `ComposerFooter`, `ComposerFooterEnd`, `ComposerPick`, `InputGroup`, `InputGroupInput`,
   `InputGroupTextarea`, `InputGroupAddon`, `InputGroupButton`, `InputGroupText`, `CodeBlock`,
   `CodeBlockHeader`, `CodeBlockTitle`, `CodeBlockActions`, `CodeBlockCopyButton`, `CodeBlockLine`,
   `CodeBlockContent`, `CodeBlockFooter`, `Trace`, `TraceLine`, `TraceIcon`, `TraceTitle`, `TraceDescription`,
-  `TraceCollapsible`, `TraceCollapsibleTrigger`, `TraceCollapsibleContent`, `Marker`; patterns — `Reasoning`,
+  `TraceCollapsible`, `TraceCollapsibleTrigger`, `TraceCollapsibleContent`, `Marker`, `MarkerIcon`,
+  `MarkerContent`, `StatusGlyph`, `RollingNumber`, `TurnStatus`, `DotLoader`, `Tag`, `StepGroup`, `StepList`,
+  `StepRow`, `OutputBlock`, `DiffView`, `DiffStats`, `AskCard`, `ContextRing`, `TaskNotice`, `AgentPanel`,
+  `PanelRow` (upstream's `Panel`, renamed so the primitive `Panel` keeps its name), `Questionnaire`,
+  `QuestionnaireProgress`, `QuestionnaireItem`, `QuestionnaireTitle`, `QuestionnaireDescription`,
+  `QuestionnaireChoices`, `QuestionnaireChoice`, `QuestionnaireChoiceDescription`, `QuestionnaireInput`,
+  `QuestionnaireError`, `QuestionnaireActions`, `QuestionnairePrevious`, `QuestionnaireSkip`,
+  `QuestionnaireNext`, `QuestionnaireSubmit`; patterns — `Reasoning`,
   `Tool`, `ChainOfThought`, `Plan`, `Task`, `Queue`, `Sources`, `InlineCitation`, `Context`, `Confirmation`,
   `ModelSelector`, `Checkpoint`, `Suggestion`, `StackTrace`, `Subagent`, `Terminal`, `TestResults`, `FileTree`,
-  `PromptInput`, `Chat`. All copy is prop-driven for localization.
+  `PromptInput`, `Chat`. All copy is prop-driven for localization. The upstream-to-native parity matrix,
+  metrics and remaining gaps live in `research/solid-glass-ai-parity.md`.
 - **Effects (ReactBits-inspired, nsh Canvas/Shader/native motion):** `Aurora` (WGSL Shader + Canvas 2D/opaque
   fallback), `Particles` (Canvas 2D), `BorderBeam` (Canvas 2D), `CountUp` (finite native tween), `BlurText`
   (staggered blur/travel reveal), `SpotlightCard` (pointer radial light with static fallback); all honor
@@ -151,8 +161,8 @@ Controls/Forms/Overlays/Navigation pages keep the nsh/base reference specimens b
   no locale files. Localize the shell's own controls with `labels={{ ... }}` (`ShellLabels`: collapse/expand, menus,
   light/dark, more, all pages, close). The demo's copy lives in `locales/*.en.yml` + `*.zh-CN.yml` and every
   visible string goes through `t()` from `nsh/i18n`; `?lang=` / `NSH_SG_LOCALE` selects a launch locale.
-- **Brand:** with no `logo` or `glyph`, both layouts render `GlassMark` from an inline `data:image/svg+xml;base64` URI in `src/sg/assets/icon.ts` (generated from the canonical `assets/icon.svg`; `check-icon.mjs` requires the decoded bytes to match). The public layer imports no file assets, so it works when the submodule lives outside the app root. A consumer can pass its
-  own `brand.logo`. The demo's app icon lives in `assets/icon.png` / `assets/icon-macos.png` and `nsh.json` `icon`. Regenerate the data URI with `node scripts/gen-icon-data.mjs` after changing the artwork (`--check` reports drift).
+- **Brand:** with no `logo` or `glyph`, both layouts render `GlassMark` from the bundled `src/sg/assets/icon.svg` asset inside the public layer (byte-identical to the app-icon source `assets/icon.svg`); a consumer can pass its
+  own `brand.logo`. The demo's app icon lives in `assets/icon.png` / `assets/icon-macos.png` and `nsh.json` `icon`.
 
 ## 2. Consume it: git submodule + one local barrel
 
@@ -160,21 +170,22 @@ This repo is not published to npm. Pin it as a git submodule at a tag:
 
 ```sh
 git submodule add https://github.com/jixoai/nsh-solid-glass.git vendor/nsh-solid-glass
-git -C vendor/nsh-solid-glass checkout sg-v1.3.2
+git -C vendor/nsh-solid-glass checkout sg-v1.4.0
 git add .gitmodules vendor/nsh-solid-glass
-git commit -m "vendor nsh-solid-glass at sg-v1.3.2"
+git commit -m "vendor nsh-solid-glass at sg-v1.4.0"
 ```
 
-`sg-v1.3.2` is the current pin (MIT LICENSE added; brand icon inlined as a data URI so submodules outside the app
-root build; `sg-v1.3.1` added 320px mobile polish + container-query refinements; `sg-v1.3.0` added AI Elements +
-ReactBits-inspired effects + Preview home + Motion page + kit polish incl. progress steps, themed table headers,
-AvatarGroup ring/overlap, all toast placements, version export, transparent native root + `behindWindow` sidebar
-material, iOS blur pairing, sidebar-band material and opaque light content; `sg-v1.2.2` added the transparent
-native root + `behindWindow` sidebar material; `sg-v1.2.1` made the brand mark a real SVG asset through `Image`
-with one brand per screen; `sg-v1.2.0` added the complete component kit, motion/concentric helpers, `PageStack`
-BlurIn/BlurOut transition, `GlassMark`, `LanguageSwitcher`/`ShellLabels`; `sg-v1.1.1` added the native sidebar
-material; `sg-v1.1.0` added the two layouts and `sg-v1.0.0` is the earlier primitives-only pin). Pin a tag or an
-explicit commit — never a floating branch.
+`sg-v1.4.0` is the current pin (Solid Glass AI parity: upstream's own composer, tool steps, ask card, context ring,
+status glyph, turn status, notices, tag, diff view, panel and questionnaire, plus a quantified parity gate; on top of
+`sg-v1.3.1`: 320px mobile polish + container-query refinements; `sg-v1.3.0`: AI Elements + ReactBits-inspired effects + Preview home + Motion page + kit polish;
+progress step animation, themed table headers, AvatarGroup ring/overlap, all toast placements, version export;
+transparent native root + `behindWindow` sidebar material, iOS blur pairing, sidebar-band material and opaque light
+content); `sg-v1.2.2` added the transparent native root + `behindWindow` sidebar material; `sg-v1.2.1` made the
+brand mark a real SVG asset through `Image` with one brand per screen; `sg-v1.2.0` added the complete component
+kit, motion/concentric helpers, `PageStack` BlurIn/BlurOut transition, `GlassMark`,
+`LanguageSwitcher`/`ShellLabels`; `sg-v1.1.1` added the native sidebar material,
+`sg-v1.1.0` added the two layouts and `sg-v1.0.0` is the earlier primitives-only pin. Pin a tag or an explicit
+commit — never a floating branch.
 
 Create one thin barrel in the consumer and import only through it:
 
@@ -188,13 +199,8 @@ import { Btn, corners, panel } from "./ui/solid-glass";
 ```
 
 `ui.tsx`'s relative imports (`./Icon`, `./materials`, `./lucide`) resolve inside the submodule; no
-copies or path rewriting are needed. The public layer imports no file assets — the brand mark is an
-inline `data:` URI from `src/sg/assets/icon.ts` — so the submodule may sit outside the app root: a
-consumer with app root `web/` and the submodule at `third_party/nsh-solid-glass` resolves the
-submodule's TypeScript without the “is outside the app's directory” asset error (issue #46). Do not
-reintroduce `.svg`/`.png` imports in `src/sg/**`; `scripts/check-icon.mjs` rejects them. Do not rely on
-a `tsconfig` `paths` alias until `nsh check` has been run in the consumer with that alias — path
-mapping support has not been verified.
+copies or path rewriting are needed. Do not rely on a `tsconfig` `paths` alias until `nsh check` has
+been run in the consumer with that alias — path mapping support has not been verified.
 
 Theme wiring in `nsh.json`:
 
@@ -373,14 +379,14 @@ nor `maskImage` and draws circular corners.
 
 ## 6. Pins, tags and version policy
 
-- **Public version:** `sg-v1.x` covers `src/sg/**` (including the generated `src/sg/assets/icon.ts` and its readable `src/sg/assets/icon.svg` baseline) + `theme/solid-glass.json`;
-  `sg-v1.3.2` is current (inline brand icon data URI so submodules outside the app root build; `sg-v1.3.1` added 320px mobile polish and container-query responsive refinements; `sg-v1.3.0` added AI Elements, effects, Preview home, Motion page and kit polish); `sg-v1.2.2` added the
+- **Public version:** `sg-v1.x` covers `src/sg/**` (including `src/sg/assets/icon.svg`) + `theme/solid-glass.json`;
+  `sg-v1.4.0` is current (Solid Glass AI parity: upstream's own composer, tool steps, ask card, context ring, status glyph, turn status, notices, tag, diff view, panel and questionnaire, with a quantified parity gate); `sg-v1.3.1` added 320px mobile polish and container-query responsive refinements; `sg-v1.3.0` added AI Elements, effects, Preview home, Motion page and kit polish; `sg-v1.2.2` added the
   transparent native root + `behindWindow` sidebar material; `sg-v1.2.1` added the real SVG brand mark through
   `Image` and one brand per screen; `sg-v1.2.0` added the complete kit, motion/concentric helpers, page transition, icon/brand mark, language
   switch and shell labels; `sg-v1.1.1` added the native sidebar material and `sg-v1.1.0` added the two layouts
   (`AppShell`, `NativeShell`). `src/pages/**`, `src/shell/**`, `src/preview/**` and `App.tsx` are demo code and
   are never part of the version.
-- **Tagging:** each public-surface change gets a new tag (`sg-v1.3.2` for the inline brand icon keeping out-of-app-root submodules buildable; `sg-v1.3.1` for 320px mobile polish; `sg-v1.3.0` for AI Elements + effects + Preview home +
+- **Tagging:** each public-surface change gets a new tag (`sg-v1.4.0` for Solid Glass AI parity; `sg-v1.3.1` for 320px mobile polish; `sg-v1.3.0` for AI Elements + effects + Preview home +
   Motion page + kit polish; `sg-v1.2.2` for transparent native root + behind-window sidebar material; `sg-v1.2.1` for
   the brand/header fix; `sg-v1.2.0` for the kit/motion/i18n pass; `sg-v1.1.1` for native sidebar material;
   `sg-v1.1.0` for the two-layout contract);

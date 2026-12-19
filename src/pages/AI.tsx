@@ -2,6 +2,8 @@ import { signal, Text, token, View } from "nsh";
 import { t } from "nsh/i18n";
 import { containerQuery } from "../sg/container";
 import {
+  AgentPanel,
+  AskCard,
   Attachment,
   AttachmentAction,
   AttachmentActions,
@@ -24,8 +26,14 @@ import {
   CodeBlockFooter,
   CodeBlockHeader,
   CodeBlockTitle,
+  Composer,
+  ComposerFooter,
+  ComposerFooterEnd,
+  ComposerPick,
   Confirmation,
   Context,
+  ContextRing,
+  DotLoader,
   FileTree,
   InlineCitation,
   Marker,
@@ -36,23 +44,42 @@ import {
   MessageHeader,
   ModelSelector,
   Pane,
+  PanelRow,
   Plan,
   PromptInput,
+  Questionnaire,
+  QuestionnaireActions,
+  QuestionnaireChoice,
+  QuestionnaireChoiceDescription,
+  QuestionnaireChoices,
+  QuestionnaireDescription,
+  QuestionnaireItem,
+  QuestionnaireNext,
+  QuestionnairePrevious,
+  QuestionnaireProgress,
+  QuestionnaireSubmit,
+  QuestionnaireTitle,
   Queue,
   Reasoning,
   Section,
   Sources,
   StackTrace,
+  StatusGlyph,
+  StepGroup,
   Subagent,
   Suggestion,
+  Tag,
   Task,
+  TaskNotice,
   Terminal,
   TestResults,
   Tool,
   Trace,
+  TurnStatus,
   corners,
   type ConfirmationStatus,
   type PromptAttachment,
+  type Step,
   type ToolStatus,
 } from "../sg";
 
@@ -70,6 +97,18 @@ export function AIPage() {
   const helpful = signal(2);
   const selectedFile = signal<string | null>(null);
   const restored = signal(false);
+  const solidText = signal("");
+  const solidSent = signal("");
+  const solidMode = signal("balanced");
+  const solidAnswer = signal("none");
+  const solidChoice = signal("clear");
+  const solidRow = signal("row-1");
+  const solidTokens = signal(482);
+  const solidSteps = (): Step[] => [
+    { id: "ss1", label: t("ai.solidStepRead"), status: "done", detail: "cat theme/solid-glass.json", output: t("ai.toolOutput") },
+    { id: "ss2", label: t("ai.solidStepSearch"), status: streaming() ? "running" : "done", detail: t("ai.solidStepSearchDetail"), output: t("ai.solidSteps", { count: 211 }) },
+    { id: "ss3", label: t("ai.solidStepEdit"), status: streaming() ? "running" : "done", detail: t("ai.solidStepEditDetail"), output: "19.6 · 11.2 · 8.4" },
+  ];
   const attachments = signal<PromptAttachment[]>([
     { id: "a1", name: t("ai.attachmentName"), detail: t("ai.attachmentDetail"), icon: "file-text" },
   ]);
@@ -96,6 +135,126 @@ export function AIPage() {
           <Chip label={t("ai.chips.native")} tone="secondary" />
         </View>
       </View>
+
+      <Section title={t("ai.solidTitle")} detail={t("ai.solidDetail")}>
+        <View style={{ flexDirection: narrow() ? "column" : "row", flexWrap: "wrap", gap: 14, alignItems: "flex-start" }}>
+          <Pane style={{ flexBasis: narrow() ? "auto" : 400, flexGrow: 1, minWidth: narrow() ? 0 : 320, width: narrow() ? "100%" : undefined, padding: 14, gap: 10 }}>
+            <Composer
+              testID="ai-solid-composer"
+              value={solidText()}
+              onValueChange={solidText.set}
+              onSubmit={(value) => {
+                solidSent.set(value);
+                solidText.set("");
+              }}
+              placeholder={t("ai.promptPlaceholder")}
+              textareaProps={{ id: "ai-solid-composer-input", accessibilityLabel: t("ai.promptPlaceholder") }}
+              sendLabel={t("ai.promptSubmit")}
+              stopLabel={t("ai.promptStop")}
+              tags={<Tag icon="file-text" onRemove={() => undefined} removeLabel={t("ai.solidTagRemove")}>{t("ai.solidTag")}</Tag>}
+            />
+            <ComposerFooter>
+              <ComposerPick
+                label={t("ai.solidMode")}
+                value={solidMode()}
+                options={[
+                  { value: "balanced", label: t("ai.solidBalanced"), hint: t("ai.solidComposerHint") },
+                  { value: "fast", label: t("ai.solidFast") },
+                ]}
+                onValueChange={(value) => solidMode.set(value)}
+              />
+              <ComposerFooterEnd />
+            </ComposerFooter>
+            <Text testID="ai-solid-sent" style={{ numberOfLines: 1, flexShrink: 1, minWidth: 0, fontSize: 11, lineHeight: 16, color: token("muted-foreground") }}>
+              {solidSent() ? t("ai.promptSent", { value: solidSent() }) : t("ai.solidComposerHint")}
+            </Text>
+            <TurnStatus defaultOpen activity={streaming() ? "thinking" : "writing"} label={t("ai.solidTurn")} since={Date.now() - 4200} tokens={solidTokens()} tokensLabel={t("ai.solidTokensLabel")}>
+              <View style={{ paddingTop: 4 }}>
+                <StepGroup
+                  testID="ai-solid-steps"
+                  steps={solidSteps()}
+                  defaultOpen
+                  ranLabel={(count) => t("ai.solidSteps", { count })}
+                  runningLabel={(count) => t("ai.solidSteps", { count })}
+                />
+              </View>
+            </TurnStatus>
+          </Pane>
+
+          <Pane style={{ flexBasis: narrow() ? "auto" : 320, flexGrow: 1, minWidth: narrow() ? 0 : 280, width: narrow() ? "100%" : undefined, padding: 14, gap: 12 }}>
+            <AskCard
+              eyebrow={t("ai.solidAsk")}
+              question={t("ai.solidAskQuestion")}
+              options={[t("ai.solidAskOne"), t("ai.solidAskTwo")]}
+              onAnswer={(option) => solidAnswer.set(option)}
+            />
+            <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{solidAnswer() ? t("ai.solidAskAnswered", { value: solidAnswer() }) : t("ai.solidAsk")}</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+              <ContextRing
+                used={solidTokens() * 100}
+                window={128000}
+                title={t("ai.solidContextTitle")}
+                freeLabel={t("ai.solidContextFree")}
+                note={t("ai.solidContextNote")}
+                parts={[
+                  { key: "conversation", label: t("ai.contextConversation"), tokens: 31200, tint: token("brand") },
+                  { key: "attachments", label: t("ai.contextAttachments"), tokens: 12000, tint: token("status-done") },
+                  { key: "system", label: t("ai.contextSystem"), tokens: 5000, tint: token("status-interrupted") },
+                ]}
+              />
+              <DotLoader />
+              <StatusGlyph activity={streaming() ? "searching" : "compacting"} />
+            </View>
+            <TaskNotice
+              notices={[
+                { id: "sn1", title: t("ai.solidNoticeCompleted"), status: "completed", note: t("ai.solidNoticeNote") },
+                { id: "sn2", title: t("ai.solidNoticeFailed"), status: "failed" },
+                { id: "sn3", title: t("ai.solidNoticeStopped"), status: "stopped" },
+              ]}
+            />
+            <Tag icon="file-text" progress={0.42} onRemove={() => undefined} removeLabel={t("ai.solidTagRemove")}>
+              {t("ai.solidTag")}
+            </Tag>
+          </Pane>
+
+          <Pane style={{ flexBasis: narrow() ? "auto" : 280, flexGrow: 1, minWidth: narrow() ? 0 : 260, width: narrow() ? "100%" : undefined, padding: 14, gap: 12 }}>
+            <AgentPanel title={t("ai.solidPanel")} style={{ maxHeight: 190 }}>
+              <View style={{ padding: 4, gap: 2 }}>
+                <PanelRow chosen={solidRow() === "row-1"} onPress={() => solidRow.set("row-1")}>
+                  <Text style={{ fontSize: 12.5, color: token("foreground") }}>{t("ai.solidPanelRow1")}</Text>
+                </PanelRow>
+                <PanelRow chosen={solidRow() === "row-2"} onPress={() => solidRow.set("row-2")}>
+                  <Text style={{ fontSize: 12.5, color: token("foreground") }}>{t("ai.solidPanelRow2")}</Text>
+                </PanelRow>
+              </View>
+            </AgentPanel>
+            <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("ai.solidPanelChosen", { value: solidRow() })}</Text>
+            <Questionnaire>
+              <QuestionnaireProgress>{t("ai.solidQuestionTitle")}</QuestionnaireProgress>
+              <QuestionnaireItem>
+                <QuestionnaireTitle>{t("ai.solidQuestionTitle")}</QuestionnaireTitle>
+                <QuestionnaireDescription>{t("ai.solidQuestionBody")}</QuestionnaireDescription>
+                <QuestionnaireChoices>
+                  <QuestionnaireChoice type="radio" checked={solidChoice() === "clear"} onPress={() => solidChoice.set("clear")}>
+                    <Text style={{ fontSize: 14, color: token("foreground") }}>{t("ai.solidChoiceOne")}</Text>
+                    <QuestionnaireChoiceDescription>{t("ai.solidChoiceOneDetail")}</QuestionnaireChoiceDescription>
+                  </QuestionnaireChoice>
+                  <QuestionnaireChoice type="radio" checked={solidChoice() === "ink"} onPress={() => solidChoice.set("ink")} shortcut="2">
+                    <Text style={{ fontSize: 14, color: token("foreground") }}>{t("ai.solidChoiceTwo")}</Text>
+                    <QuestionnaireChoiceDescription>{t("ai.solidChoiceTwoDetail")}</QuestionnaireChoiceDescription>
+                  </QuestionnaireChoice>
+                </QuestionnaireChoices>
+                <QuestionnaireActions>
+                  <QuestionnairePrevious label={t("ai.solidPrevious")} />
+                  <QuestionnaireNext label={t("ai.solidNext")} onPress={() => solidAnswer.set(solidChoice())} />
+                  <QuestionnaireSubmit label={t("ai.solidSubmit")} onPress={() => solidAnswer.set(solidChoice())} />
+                </QuestionnaireActions>
+              </QuestionnaireItem>
+            </Questionnaire>
+            <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{solidAnswer() ? t("ai.solidAnswer", { value: solidAnswer() }) : t("ai.solidAnswer", { value: "—" })}</Text>
+          </Pane>
+        </View>
+      </Section>
 
       <Section
         title={t("ai.transcript.title")}
@@ -186,7 +345,7 @@ export function AIPage() {
                     <MessageHeader name={t("ai.userLabel")} detail={t("ai.assistantDetail")} align="end" />
                     <Bubble align="end">
                       <BubbleContent variant="secondary" align="end">
-                        <Text style={{ fontSize: 13, lineHeight: 19, color: token("foreground") }}>{t("ai.userMessage")}</Text>
+                        <Text style={{ fontSize: 14, lineHeight: 22.75, color: token("foreground") }}>{t("ai.userMessage")}</Text>
                       </BubbleContent>
                     </Bubble>
                   </MessageContent>
@@ -262,7 +421,7 @@ export function AIPage() {
                     <Bubble align="start">
                       <BubbleContent variant="default" align="start">
                         <View style={{ gap: 6 }}>
-                          <Text style={{ fontSize: 13, lineHeight: 19, color: token("foreground") }}>{t("ai.reply")}</Text>
+                          <Text style={{ fontSize: 14, lineHeight: 22.75, color: token("foreground") }}>{t("ai.reply")}</Text>
                           <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                             <InlineCitation
                               index={1}
