@@ -37,7 +37,7 @@ repository's registry to the public layouts.
 | `src/sg/progressive-blur.tsx` | `ProgressiveBlur`, `buildRows`, `fallbackRows`, `nativeMode`, `backdropBlurAvailable`, `PBDirection`, `PBMode`, `PBRow`, `BuildOptions` |
 | `src/sg/version.ts` | `SG_VERSION`, `SG_RELEASE`, `SG_RELEASES_URL` (shown in both shells' header alongside the nsh runtime version) |
 | `src/sg/layout.tsx` | `AppShell`, `groupItems`, `AppShellProps`, `ShellBrand`, `ShellGroup`, `ShellItem`, `ShellStatus` |
-| `src/sg/native-shell.tsx` | `NativeShell`, `NativeShellProps` |
+| `src/sg/native-shell.tsx` | `NativeShell`, `NativeShellProps`, `NativeShellSecondaryNav`, `SecondaryNavItem` |
 | `src/sg/window.ts` | `APP_BAR_HEIGHT`, `RAIL_FULL_WIDTH`, `RAIL_ICON_WIDTH`, `RAIL_DRAWER_WIDTH`, `RAIL_COMPACT_BREAKPOINT`, `RAIL_DRAWER_BREAKPOINT`, `DOCK_HEIGHT`, `DOCK_RAMP_HEIGHT`, `systemGlassAvailable`, `railModeFor`, `railWidthFor`, `windowBarHeight`, `titleBarRoom`, `toolbarControlInset`, `insetsLabel`, `contentPaddingFor`, `SizeClass`, `RailMode` |
 
 `selected` and `pressed` are materials, not primitives; the barrel exports them once, from
@@ -48,8 +48,8 @@ separate public surface.
 
 Both layouts take the same nav contract: `items` (`id`, `title`, `icon`, `group`, optional `detail`, `badge`,
 `count`), `activeId`, `onNavigate`, `brand` (`name`, optional `subtitle`, `glyph`, `logo`), optional
-`title`/`subtitle` (defaulting to the active item), `headerActions`, `headerMeta` and `children`. Neither imports
-demo pages or shell code.
+`title`/`subtitle` (defaulting to the active item), `headerActions`, `headerMeta`, `children` and
+`onAppearanceChange`. Neither imports demo pages or shell code.
 
 - **`AppShell` — the glass gallery/dev-tool shell.** A full-width native `TitleBar`, a glass rail with full,
   compact and drawer modes, one scrolling content region, a status dock and its progressive ramp. Extra slots:
@@ -63,10 +63,34 @@ demo pages or shell code.
   clusters, circular standalone actions and a 31 pt search pill. Extra slots: `sidebarHeader`, `sidebarSearch`,
   `toolbarLeading`, `toolbarActions`, `toolbarSearch`, `railFooter`, `statusBar`, `appearanceToggle`,
   `ambientLight`, `contentMaxWidth`, `mobileNav`, `mobileNavMax`, `forceMobile`, `defaultCollapsed`,
-  `languageControl`, `renderPage`, `labels`, `nativeGlass`. On Windows
+  `languageControl`, `renderPage`, `labels`, `nativeGlass`, plus the workspace options `contentMode`,
+  `secondaryNav` and `onAppearanceChange` below. On Windows
   first-level nav becomes a horizontal strip; on a narrow desktop the sidebar becomes a drawer with a compact
   toolbar whose secondary actions and search fold into an ellipsis popover; on phones the first four items move to
   a bottom bar and More opens a grouped bottom sheet.
+
+#### Workspace options
+
+`onAppearanceChange?: (scheme: "light" | "dark") => void` (both layouts) runs after the built-in sun/moon
+toggle has already called `setColorScheme`. The default is unchanged; persist the value wherever your app keeps
+its preference (no storage is imposed by the layer). A custom toggle keeps working with `appearanceToggle={false}`.
+
+`contentMode?: "scroll" | "fill"` (default `"scroll"`) chooses what owns scrolling. `"scroll"` is the existing
+one padded, `contentMaxWidth`-capped page area. `"fill"` renders no outer `Scroll` and no default padding/width
+cap: `children` (and `PageStack`/`renderPage`, which keep their BlurIn/BlurOut) fill the content column's
+remaining height below the toolbar and above `statusBar` / the phone bottom nav. Side and bottom safe-area
+insets, the `statusBar` row and the phone nav placement are preserved. Use it when the page is a workspace of
+independent scroll columns; otherwise keep the default.
+
+`secondaryNav?: NativeShellSecondaryNav` adds an independent, scrollable second column between the primary
+sidebar and the content on every desktop/non-mobile mode — including a collapsed primary rail and the Windows
+horizontal strip. Its rows use the same selected glass pane, continuous corners and motion as the primary nav.
+`SecondaryNavItem` is `{ id, title, icon?, count?, badge?, detail?, disabled? }`; the group is
+`{ items, activeId, onNavigate, title?, accessibilityLabel?, width?, header? }` (default width 200 pt,
+clamped to the window). `activeId`/`onNavigate` are consumer content state: the primary `activeId` still drives
+`PageStack` page transitions, so a secondary section changes inside the current page rather than routing.
+Disabled rows are inert. On phones the column is not rendered (the bottom bar and More sheet are the phone nav),
+so design the secondary sections to also be reachable inside the page on narrow screens.
 
 ```tsx
 import { NativeShell, type ShellItem } from "./ui/solid-glass";
@@ -86,6 +110,79 @@ import { AppShell, type ShellItem } from "./ui/solid-glass";
 
 <AppShell items={items} activeId={route()} onNavigate={route.set}>{content}</AppShell>
 ```
+
+A complete `NativeShell` workspace wiring (no demo code): three independently scrolling columns, a secondary
+settings column, a status row and an appearance preference. `Scroll`, `View` and `signal` come from `nsh`.
+
+```tsx
+import { Scroll, signal, View } from "nsh";
+import {
+  NativeShell,
+  type NativeShellSecondaryNav,
+  type SecondaryNavItem,
+  type ShellItem,
+} from "./ui/solid-glass";
+
+const items: ShellItem[] = [
+  { id: "workspace", title: t("nav.workspace"), icon: "list", group: t("nav.groupStart") },
+  { id: "settings", title: t("nav.settings"), icon: "settings", group: t("nav.groupStart") },
+];
+
+const sections: SecondaryNavItem[] = [
+  { id: "general", title: t("settings.general"), icon: "sliders-horizontal" },
+  { id: "appearance", title: t("settings.appearance"), icon: "sun" },
+  { id: "advanced", title: t("settings.advanced"), icon: "circle-x" },
+];
+
+// Consumer-owned state: routing for the page transition, and the secondary
+// section + appearance inside the current page.
+const section = signal("general");
+const appearance = signal(loadAppearancePreference()); // "light" | "dark"
+
+const secondary: NativeShellSecondaryNav = {
+  items: sections,
+  activeId: section(),                     // primary activeId still drives page transitions
+  onNavigate: section.set,
+  title: t("settings.sections"),
+  accessibilityLabel: t("settings.sections"),
+};
+
+function WorkspacePage(props: { pageId: string }) {
+  return (
+    <View style={{ flex: 1, flexDirection: "row", minHeight: 0 }}>
+      <Scroll style={{ flex: 1 }}>
+        <SessionList />
+      </Scroll>
+      <Scroll style={{ flex: 1 }}>
+        <Conversation pageId={props.pageId} section={section()} />
+      </Scroll>
+      <Scroll style={{ flex: 1 }}>
+        <Detail section={section()} />
+      </Scroll>
+    </View>
+  );
+}
+
+<NativeShell
+  items={items}
+  activeId={route()}
+  onNavigate={route.set}
+  contentMode="fill"
+  secondaryNav={secondary}
+  statusBar={<StatusRow />}
+  appearanceToggle
+  onAppearanceChange={(scheme) => {
+    appearance.set(scheme);
+    saveAppearancePreference(scheme);      // your persistence (key, file, user defaults)
+  }}
+  renderPage={(id) => <WorkspacePage pageId={id} />}
+/>
+```
+
+With `renderPage`, `children` is ignored for the page body (the stack needs both pages for the BlurOut/BlurIn).
+Pass one or the other. On phones `secondaryNav` is not rendered, so the same sections must also be reachable
+inside the page (a segmented control or a list); `contentMode="fill"` still keeps the content above the bottom
+bar and inside the safe-area insets.
 
 Read `props.activeId`, `props.title` and the other changing props where they are used (the layout does); do not
 destructure a consumer component's props. Pass `activeId={route()}` and `onNavigate={route.set}`; the layout
@@ -208,7 +305,9 @@ Theme wiring in `nsh.json`:
 { "theme": "./vendor/nsh-solid-glass/theme/solid-glass.json" }
 ```
 
-The demo's `window` block is for this demo; a consumer needs the hidden title bar the layouts draw into:
+The demo's `window` block is for this demo; a consumer needs the hidden title bar the layouts draw into. The
+transparent window is what lets the macOS `behindWindow` sidebar material and the Windows 11 system blur show
+through, so keep it on unless the app draws its own opaque chrome:
 
 ```json
 {
@@ -216,7 +315,8 @@ The demo's `window` block is for this demo; a consumer needs the hidden title ba
     "title": "Northwind",
     "defaultSize": { "width": 1440, "height": 900 },
     "minSize": { "width": 760, "height": 560 },
-    "titleBar": { "style": "hidden", "height": 44 }
+    "titleBar": { "style": "hidden", "height": 44 },
+    "transparent": true
   }
 }
 ```
@@ -224,7 +324,15 @@ The demo's `window` block is for this demo; a consumer needs the hidden title ba
 Both layouts use the native `nsh/base` `TitleBar` chrome across the top row (`NativeShell` uses two adjacent `TitleBar` panes: sidebar band + toolbar band). Without `titleBar.style: "hidden"` the
 system keeps its own title bar above the app. `NativeShell` reads `titleBar().left` to place the traffic lights
 in the sidebar band; Windows reads `titleBar().right` for the caption buttons. Off the desktops both are 0 and
-the app bar adds `safeAreaInsets().top`. The layer needs no network, webview or process access. `CodeBlockCopyButton`
+the app bar adds `safeAreaInsets().top`.
+
+**Do not set `titleBar.controlsOffset` when using either layout.** The layouts measure the runtime's
+`titleBar().left` / `titleBar().right` themselves (and reserve those insets from the pane that owns each edge:
+`NativeShell`'s sidebar band owns the traffic lights, its toolbar band ends at the caption buttons). Adding
+`controlsOffset` on top would reserve the room twice. Only custom window chrome — a consumer drawing its own
+bar without these layouts — should set it.
+
+The layer needs no network, webview or process access. `CodeBlockCopyButton`
 uses `Clipboard.writeText`; grant `"capabilities": { "clipboard": true }` in `nsh.json` when you use copy actions (the
 demo sets it). The button marks Copied only when the write resolves `"written"` or `"requested"`, ignores `"failed"`,
 and clears the state after two seconds.
@@ -367,7 +475,9 @@ material alone (no app fill or blur); on the fallback backends — web, Linux/GT
 fills and gradient pools; on phones (and narrow
 non-desktop windows) the first four items move to a bottom bar, More opens a bottom sheet, and a progressive
 ramp sits above the bar (the opaque fallback on Linux/GPUI). A narrow desktop keeps a drawer and a compact
-toolbar instead of the bottom bar.
+toolbar instead of the bottom bar. An optional `secondaryNav` column sits beside the content on every
+desktop/non-mobile mode and is not rendered on phones; `contentMode="fill"` keeps its page inside the
+safe-area insets and above the phone bar on every backend.
 
 **TUI caveat.** `Icon` is drawn on a Canvas, so it does not work in a terminal cell grid. A TUI host
 must use text labels or character-level icons and call `ProgressiveBlur` in fallback mode. This is a

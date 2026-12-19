@@ -34,6 +34,34 @@ const MOBILE_RAMP_HEIGHT = 44;
 /** How the shell is arranged at this width and platform. */
 type ShellMode = "full" | "collapsed" | "drawer" | "mobile" | "horizontal";
 
+/** One row of the optional second nav column (a settings section, a workspace
+ * view). Consumer-owned: the shell draws the row and reports the press. */
+export type SecondaryNavItem = {
+  id: string;
+  title: string;
+  icon?: IconName;
+  count?: number | string;
+  badge?: string;
+  detail?: string;
+  disabled?: boolean;
+};
+
+/** The optional second nav column, shown between the primary sidebar and the
+ * content on desktop widths. Its `activeId` is consumer content state: the
+ * primary `activeId` still drives the page transition. */
+export type NativeShellSecondaryNav = {
+  items: readonly SecondaryNavItem[];
+  activeId: string;
+  onNavigate: (id: string) => void;
+  /** Accessible label for the secondary nav column; also its heading when set. */
+  title?: string;
+  accessibilityLabel?: string;
+  /** Column width in points, default 200 (clamped to the window). */
+  width?: number;
+  /** Optional heading above the list. */
+  header?: JSX.Element;
+};
+
 /** What `NativeShell` takes: the nav contract plus the native-app slots. */
 export type NativeShellProps = {
   /** Override system material detection (e.g. a GPUI embed reports its host OS
@@ -58,6 +86,20 @@ export type NativeShellProps = {
   headerMeta?: JSX.Element;
   /** The page content, inside the scrolling region and the width cap. */
   children?: JSX.Element;
+  /** "scroll" (default): one padded, max-width-capped scrolling page area.
+   * "fill": no outer `Scroll` and no page padding or width cap; children fill
+   * the content column's remaining height (below the toolbar, above
+   * `statusBar` / the phone nav) so the consumer can render independent
+   * scrolling columns. */
+  contentMode?: "scroll" | "fill";
+  /** An optional second nav column (desktop/non-mobile) between the primary
+   * sidebar and content. The primary `activeId` still drives page transitions;
+   * this selection is consumer content state. Hidden in the phone layout. */
+  secondaryNav?: NativeShellSecondaryNav;
+  /** Called after the built-in sun/moon toggle switches appearance, with the
+   * scheme it switched to. Persist it here; the toggle still calls
+   * `setColorScheme`. Default behavior is unchanged when omitted. */
+  onAppearanceChange?: (scheme: "light" | "dark") => void;
   /** Renders a page by id for the route transition: the layout keeps the
    * leaving page for its BlurOut and the entering one for its BlurIn. With it,
    * `children` is ignored for the page body. */
@@ -180,6 +222,13 @@ export function NativeShell(props: NativeShellProps) {
   const appearanceOn = () => props.appearanceToggle ?? true;
   const ambientOn = () => props.ambientLight ?? true;
   const maxWidth = () => props.contentMaxWidth ?? 1120;
+  const fillContent = () => props.contentMode === "fill";
+  const secondary = () => props.secondaryNav;
+  // The second column is desktop chrome: the phone layout drops it rather than
+  // squeezing the content column. It stays when the primary rail is collapsed
+  // (or replaced by the Windows strip) because it is independent of the rail.
+  const secondaryShown = () => mode() !== "mobile" && secondary() !== undefined;
+  const secondaryWidth = () => Math.max(160, Math.min(secondary()?.width ?? 200, windowSize().width - 420));
   const mobileTabs = () => items().slice(0, Math.max(1, props.mobileNavMax ?? MOBILE_NAV_MAX));
   const showMore = () => items().length > mobileTabs().length;
   const moreActive = () => more() || !mobileTabs().some((item) => item.id === props.activeId);
@@ -197,6 +246,13 @@ export function NativeShell(props: NativeShellProps) {
   const toggleSidebar = () => {
     if (mode() === "drawer") toggleDrawer();
     else pinned.set(!pinned());
+  };
+  // The built-in toggle keeps its behavior — the scheme switches immediately —
+  // and then hands the new value to the consumer so it can persist it.
+  const toggleAppearance = () => {
+    const next = colorScheme() === "dark" ? "light" : "dark";
+    setColorScheme(next);
+    props.onAppearanceChange?.(next);
   };
 
   const brandMark = (size: number) => {
@@ -329,6 +385,97 @@ export function NativeShell(props: NativeShellProps) {
     </View>
   );
 
+  const secondaryRow = (item: () => SecondaryNavItem) => {
+    const active = () => secondary()?.activeId === item().id;
+    const disabled = () => item().disabled === true;
+    return (
+      <Btn
+        kind="ghost"
+        disabled={disabled()}
+        selected={active()}
+        onPress={() => {
+          if (!disabled()) secondary()?.onNavigate(item().id);
+        }}
+        accessibilityLabel={item().title}
+        style={{
+          width: "100%",
+          minHeight: 28,
+          justifyContent: "flex-start",
+          gap: 9,
+          paddingHorizontal: 10,
+          paddingVertical: 5,
+          ...corners(7),
+          ...(active() ? selectedPane() : {}),
+        }}
+      >
+        <If when={Boolean(item().icon)}>
+          <Icon name={item().icon as IconName} size={15} tint={active() ? token("foreground") : token("muted-foreground")} />
+        </If>
+        <View style={{ flex: 1, gap: 1, minWidth: 0 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, minWidth: 0 }}>
+            <Text style={{ fontSize: 13, fontWeight: active() ? "600" : "450", color: active() ? token("foreground") : sidebarInk(), numberOfLines: 1 }}>
+              {item().title}
+            </Text>
+            <View style={{ flex: 1 }} />
+            <If when={item().count !== undefined}>
+              <Text style={{ fontSize: 12, color: sidebarInk(), fontVariant: ["tabular-nums"] }}>{String(item().count)}</Text>
+            </If>
+            <If when={Boolean(item().badge)}>
+              <Chip label={item().badge ?? ""} tone="secondary" />
+            </If>
+          </View>
+          <If when={Boolean(item().detail)}>
+            <Text style={{ fontSize: 11, color: sidebarInk(), numberOfLines: 1 }}>{item().detail ?? ""}</Text>
+          </If>
+        </View>
+      </Btn>
+    );
+  };
+
+  // A second column of the workspace: its own scroll, its own selection, the
+  // same small pane of glass for the selected row as the primary sidebar. It
+  // sits beside the content on every desktop mode, including a collapsed rail
+  // or the Windows horizontal strip; the phone layout does not render it.
+  const secondaryPanel = () => {
+    const nav = secondary();
+    if (!nav) return null;
+    const label = nav.accessibilityLabel ?? nav.title;
+    return (
+      <View
+        testID="native-secondary-nav"
+        role="navigation"
+        accessibilityLabel={label}
+        style={{
+          width: secondaryWidth(),
+          flexShrink: 0,
+          ...contentSurface(),
+          // The column separates from the sidebar (when one is docked) and
+          // from the content; the content drops its own left rule so the
+          // boundary is one hairline, not two.
+          boxShadow: railShown()
+            ? `inset 1px 0 0 ${token("border")}, inset -1px 0 0 ${token("border")}`
+            : `inset -1px 0 0 ${token("border")}`,
+        }}
+      >
+        <If when={Boolean(nav.header)}>
+          <View style={{ paddingHorizontal: 12, paddingTop: 12, paddingBottom: 4 }}>{nav.header}</View>
+        </If>
+        <If when={!nav.header && Boolean(nav.title)}>
+          <Text role="header" style={{ fontSize: 11, fontWeight: "600", color: sidebarInk(), paddingHorizontal: 18, paddingTop: 12, paddingBottom: 4 }}>
+            {nav.title ?? ""}
+          </Text>
+        </If>
+        <Scroll testID="native-secondary-nav-scroll" style={{ flex: 1 }}>
+          <View style={{ gap: 2, paddingHorizontal: 8, paddingVertical: 8 }}>
+            <Each of={nav.items} key={(item) => item.id}>
+              {(item) => secondaryRow(item)}
+            </Each>
+          </View>
+        </Scroll>
+      </View>
+    );
+  };
+
   const brandRow = (full: () => boolean) => (
     <View
       style={{
@@ -360,7 +507,7 @@ export function NativeShell(props: NativeShellProps) {
       icon={colorScheme() === "dark" ? "sun" : "moon"}
       accessibilityLabel={colorScheme() === "dark" ? label("switchToLight") : label("switchToDark")}
       label={full() ? (colorScheme() === "dark" ? label("light") : label("dark")) : undefined}
-      onPress={() => setColorScheme(colorScheme() === "dark" ? "light" : "dark")}
+      onPress={toggleAppearance}
     />
   );
 
@@ -368,7 +515,7 @@ export function NativeShell(props: NativeShellProps) {
     circleButton(
       colorScheme() === "dark" ? "sun" : "moon",
       colorScheme() === "dark" ? label("switchToLight") : label("switchToDark"),
-      () => setColorScheme(colorScheme() === "dark" ? "light" : "dark"),
+      toggleAppearance,
     );
 
   const sidebarFooter = (full: () => boolean) => (
@@ -627,13 +774,15 @@ export function NativeShell(props: NativeShellProps) {
         <View style={{ flex: 1, flexDirection: "row", minHeight: 0 }}>
           <If when={railShown()}>{sidebarPanel(() => true)}</If>
 
+          <If when={secondaryShown()}>{secondaryPanel()}</If>
+
           <View
             testID="native-content"
             style={{
               flex: 1,
               minWidth: 0,
               ...contentSurface(),
-              boxShadow: railShown() ? `inset 1px 0 0 ${token("border")}` : undefined,
+              boxShadow: railShown() && !secondaryShown() ? `inset 1px 0 0 ${token("border")}` : undefined,
             }}
           >
             {/* The page column gets the theme's light pools over its own fill. */}
@@ -644,24 +793,43 @@ export function NativeShell(props: NativeShellProps) {
                 <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `radial-gradient(circle at 52% 100%, ${token("light-3")}, transparent 62%)` }} />
               </>
             </If>
-            <Scroll testID="native-shell-scroll" ref={(node) => { contentScroll = node as unknown as ScrollHandle; }} style={{ flex: 1 }}>
+            {/* Scroll mode: the layout owns one padded, width-capped page area.
+                Fill mode: the page fills the column and owns its own scrolling,
+                with the safe-area sides/bottom and the phone nav kept clear. */}
+            <If when={fillContent()}>
               <View
+                testID="native-shell-fill"
                 style={{
-                  paddingLeft: contentPadding() + (railShown() ? 0 : insets().left),
-                  paddingRight: contentPadding() + insets().right,
-                  paddingTop: 24,
-                  paddingBottom: contentBottom(),
-                  alignItems: "center",
+                  flex: 1,
+                  minHeight: 0,
+                  paddingLeft: railShown() ? 0 : insets().left,
+                  paddingRight: insets().right,
+                  paddingBottom: mode() === "mobile" ? MOBILE_NAV_HEIGHT + insets().bottom : insets().bottom,
                 }}
               >
-                <View style={{ width: "100%", maxWidth: maxWidth() }}>
-                  <PageStack activeId={props.activeId} renderPage={props.renderPage}>{props.children}</PageStack>
-                </View>
+                <PageStack fill activeId={props.activeId} renderPage={props.renderPage}>{props.children}</PageStack>
               </View>
-            </Scroll>
+            </If>
+            <If when={!fillContent()}>
+              <Scroll testID="native-shell-scroll" ref={(node) => { contentScroll = node as unknown as ScrollHandle; }} style={{ flex: 1 }}>
+                <View
+                  style={{
+                    paddingLeft: contentPadding() + (railShown() ? 0 : insets().left),
+                    paddingRight: contentPadding() + insets().right,
+                    paddingTop: 24,
+                    paddingBottom: contentBottom(),
+                    alignItems: "center",
+                  }}
+                >
+                  <View style={{ width: "100%", maxWidth: maxWidth() }}>
+                    <PageStack activeId={props.activeId} renderPage={props.renderPage}>{props.children}</PageStack>
+                  </View>
+                </View>
+              </Scroll>
+            </If>
 
             <If when={mode() !== "mobile" && Boolean(props.statusBar)}>
-              <View style={{ paddingLeft: 18 + (railShown() ? 0 : insets().left), paddingRight: 18 + insets().right, paddingVertical: 6, borderTopWidth: 1, borderTopColor: token("border"), backgroundColor: contentFill() }}>
+              <View testID="native-status-bar" style={{ paddingLeft: 18 + (railShown() ? 0 : insets().left), paddingRight: 18 + insets().right, paddingVertical: 6, borderTopWidth: 1, borderTopColor: token("border"), backgroundColor: contentFill() }}>
                 {props.statusBar}
               </View>
             </If>

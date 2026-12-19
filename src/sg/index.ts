@@ -78,8 +78,9 @@ export * from "./progressive-blur";
 export { AppShell, DEFAULT_SHELL_LABELS, groupItems, type AppShellProps, type ShellBrand, type ShellGroup, type ShellItem, type ShellLabels, type ShellStatus } from "./layout";
 
 // The native-app shell: unified vibrancy chrome, grouped sidebar with counts,
-// a collapsing icon rail and a phone bottom bar with a More sheet.
-export { NativeShell, type NativeShellProps } from "./native-shell";
+// a collapsing icon rail, an optional second nav column and a phone bottom bar
+// with a More sheet.
+export { NativeShell, type NativeShellProps, type NativeShellSecondaryNav, type SecondaryNavItem } from "./native-shell";
 
 // Window and width decisions for a responsive shell, as pure functions.
 export * from "./window";

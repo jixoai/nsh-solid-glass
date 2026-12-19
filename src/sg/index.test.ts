@@ -1,6 +1,6 @@
 import { expect, test } from "nsh/test";
 import * as sg from "./index";
-import type { AppShellProps, IconName, NativeShellProps, ShellBrand, ShellItem } from "./index";
+import type { AppShellProps, IconName, NativeShellProps, NativeShellSecondaryNav, SecondaryNavItem, ShellBrand, ShellItem } from "./index";
 
 // The barrel is a contract: every symbol below is named by INTEGRATION.md and
 // is imported through `./index`. The assertions check values and pure helper
@@ -72,7 +72,7 @@ test("the barrel exports the public layout", () => {
   // The layout contract is typed through the barrel: items, brand and props.
   const item: ShellItem = { id: "start", title: "Start", icon: "sparkles", group: "Start" };
   const brand: ShellBrand = { name: "Solid Glass", subtitle: "Demo", glyph: "S" };
-  const props: AppShellProps = { items: [item], activeId: item.id, onNavigate: () => {}, brand };
+  const props: AppShellProps = { items: [item], activeId: item.id, onNavigate: () => {}, brand, onAppearanceChange: () => {} };
   expect(props.items.length).toBe(1);
   expect(sg.groupItems(props.items).map((group) => group.group)).toEqual(["Start"]);
 });
@@ -81,8 +81,25 @@ test("the barrel exports the native-app layout", () => {
   expect(typeof sg.NativeShell).toBe("function");
 
   const item: ShellItem = { id: "inbox", title: "Inbox", icon: "inbox", group: "Mailbox", count: 12 };
-  const props: NativeShellProps = { items: [item], activeId: item.id, onNavigate: () => {}, mobileNavMax: 4 };
+  const section: SecondaryNavItem = { id: "general", title: "General", icon: "settings", disabled: false };
+  const secondary: NativeShellSecondaryNav = {
+    items: [section],
+    activeId: section.id,
+    onNavigate: () => {},
+    width: 200,
+  };
+  const props: NativeShellProps = {
+    items: [item],
+    activeId: item.id,
+    onNavigate: () => {},
+    mobileNavMax: 4,
+    contentMode: "fill",
+    secondaryNav: secondary,
+    onAppearanceChange: () => {},
+  };
   expect(props.items[0].count).toBe(12);
+  expect(props.contentMode).toBe("fill");
+  expect(props.secondaryNav?.items[0].id).toBe("general");
   expect(sg.groupItems(props.items).map((group) => group.group)).toEqual(["Mailbox"]);
 });
 

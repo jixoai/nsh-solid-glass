@@ -107,3 +107,15 @@ test("the bar carries the brand only when no rail or open drawer shows it", asyn
   expect(narrow.shows("id:sg-shell-drawer")).toBe(true);
   expect(narrow.shows("id:sg-bar-brand")).toBe(false);
 });
+
+test("the built-in appearance toggle reports the new scheme", async () => {
+  const app = await open("./layout-appearance.fixture.tsx", { width: 1280, height: 900 });
+
+  expect(app.shows("text:Appearance: dark")).toBe(true);
+  expect(app.shows("label:Switch to light appearance")).toBe(true);
+
+  await app.press("label:Switch to light appearance");
+
+  expect(app.shows("text:Appearance: light")).toBe(true);
+  expect(app.shows("label:Switch to dark appearance")).toBe(true);
+});

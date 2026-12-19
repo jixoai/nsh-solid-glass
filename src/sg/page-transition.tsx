@@ -82,6 +82,11 @@ export type PageStackProps = {
   children?: JSX.Element;
   /** The stack's test id. Default `sg-page-stack`. */
   testID?: string;
+  /** Fill the caller's height instead of sizing to the page's content. The
+   * stack, the page wrapper and the shared page view take `flex: 1`, so a page
+   * can own its scrolling columns (a layout's `contentMode: "fill"`). Default
+   * false: the stack stays as tall as its page, inside the layout's `Scroll`. */
+  fill?: boolean;
 };
 
 /**
@@ -96,6 +101,7 @@ export function PageStack(props: PageStackProps) {
   const entering = signal(false);
   const animating = signal(false);
   const direction = signal<PageDirection>("up");
+  const stretch = () => props.fill === true;
 
   // Plain variables: reading a signal inside the effect would make its own
   // writes re-run it and cancel the timers just started.
@@ -168,7 +174,7 @@ export function PageStack(props: PageStackProps) {
   const shownPages = () => [shown()];
 
   return (
-    <View testID={props.testID ?? "sg-page-stack"} style={{ position: "relative", width: "100%" }}>
+    <View testID={props.testID ?? "sg-page-stack"} style={{ position: "relative", width: "100%", ...(stretch() ? { flex: 1, minHeight: 0 } : {}) }}>
       <View
         testID="sg-page"
         style={{
@@ -176,6 +182,7 @@ export function PageStack(props: PageStackProps) {
           filter: entering() ? `blur(${PAGE_BLUR}px)` : "blur(0px)",
           translate: [0, entering() ? (direction() === "down" ? -PAGE_TRAVEL : PAGE_TRAVEL) : 0],
           scale: entering() ? 0.992 : 1,
+          ...(stretch() ? { flex: 1, minHeight: 0 } : {}),
           ...(animating()
             ? { transitionProperty: "opacity, filter, transform", transitionDuration: PAGE_MOTION_MS, transitionTimingFunction: MOTION.float }
             : {}),
@@ -187,7 +194,7 @@ export function PageStack(props: PageStackProps) {
             content. A persistent View would carry the prop but never pair. */}
         <Each of={shownPages()} key={(id: string) => id}>
           {(id) => (
-            <View testID="sg-page-shared" sharedBounds="sg-page" sharedTransition={PAGE_SHARED} style={{ width: "100%" }}>
+            <View testID="sg-page-shared" sharedBounds="sg-page" sharedTransition={PAGE_SHARED} style={{ width: "100%", ...(stretch() ? { flex: 1, minHeight: 0 } : {}) }}>
               {body(id())}
             </View>
           )}
@@ -204,6 +211,9 @@ export function PageStack(props: PageStackProps) {
             top: 0,
             left: 0,
             right: 0,
+            // In fill mode the leaving clone covers the same column height as
+            // the entering page; in scroll mode it keeps its natural height.
+            ...(stretch() ? { bottom: 0 } : {}),
             pointerEvents: "none",
             ...pageMotion(currentDirection, leaving() ? "exit" : "rest"),
           }}
