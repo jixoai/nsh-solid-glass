@@ -6,6 +6,7 @@ import { Btn, Chip, Demo, Divider, Panel, Pane, Section } from "../sg/ui";
 import { GlassField } from "../sg/controls";
 import { control, corners, hovered, panel, pressed, R, selected, well } from "../sg/materials";
 import { concentric, MOTION, motion } from "../sg/motion";
+import { containerQuery } from "../sg/container";
 
 type ScreenRow = { name: TranslationKey; status: TranslationKey; positive?: boolean };
 type Screen = { id: string; label: TranslationKey; icon: IconName; count?: string; rows: ScreenRow[] };
@@ -148,6 +149,8 @@ function DisclosureChevron(props: { open: boolean }) {
 }
 
 export function NavigationPage() {
+  const q = containerQuery();
+  const stacked = () => q.narrow(760);
   const screen = signal("library");
   const picked = signal<TranslationKey>("navigation.tabs.screens.solidGlassKit");
   const detailTab = signal("details");
@@ -185,7 +188,7 @@ export function NavigationPage() {
     noteDraft() ?? (noteItem() ? t("navigation.lists.opened", { name: t(noteItem() as TranslationKey) }) : t("navigation.lists.pinned"));
 
   return (
-    <View style={{ gap: 26 }}>
+    <View style={{ gap: 26 }} onLayout={q.onLayout}>
       <View style={{ gap: 6 }}>
         <Text style={{ fontSize: 28, fontWeight: "750", letterSpacing: -0.5, color: token("foreground") }}>{t("navigation.title")}</Text>
         <Text style={{ fontSize: 13.5, color: token("muted-foreground") }}>{t("navigation.intro")}</Text>
@@ -207,11 +210,11 @@ export function NavigationPage() {
                     activeStyle={pressed}
                     style={{
                       height: 32,
-                      paddingHorizontal: 12,
+                      paddingHorizontal: stacked() ? 9 : 12,
                       ...corners(concentric(12, 3)),
                       flexDirection: "row",
                       alignItems: "center",
-                      gap: 6,
+                      gap: stacked() ? 4 : 6,
                       ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow, opacity"),
                     }}
                   >
@@ -226,7 +229,7 @@ export function NavigationPage() {
                     >
                       {t(s().label)}
                     </Text>
-                    <If when={s().count}>
+                    <If when={!stacked() && Boolean(s().count)}>
                       <Text style={{ fontSize: 11, color: token("muted-foreground") }}>{s().count ?? ""}</Text>
                     </If>
                   </Tab>
@@ -329,7 +332,7 @@ export function NavigationPage() {
                   <GlassField value={note()} onChange={(value) => noteDraft.set(value)} placeholder={t("navigation.collapsible.details.placeholder")} icon="pencil" />
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                     <Icon name="circle-check" size={13} tint={token("success")} />
-                    <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{t("navigation.collapsible.details.kept")}</Text>
+                    <Text style={{ flex: 1, minWidth: 0, fontSize: 12, color: token("muted-foreground") }}>{t("navigation.collapsible.details.kept")}</Text>
                   </View>
                 </View>
               }
@@ -491,7 +494,7 @@ export function NavigationPage() {
                       <AccordionPanel reveal accessibilityLabel={t(item().titleKey)}>
                         <View style={{ paddingStart: 48, paddingEnd: 12, paddingBottom: 12, gap: 6 }}>
                           <Each of={item().lineKeys}>{(line) => <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{t(line())}</Text>}</Each>
-                          <View style={{ flexDirection: "row", gap: 6, paddingTop: 2 }}>
+                          <View style={{ flexDirection: "row", gap: 6, paddingTop: 2, flexWrap: "wrap" }}>
                             <Each of={item().tagKeys}>{(tag) => <Chip label={t(tag())} tone="outline" />}</Each>
                           </View>
                         </View>
@@ -507,8 +510,8 @@ export function NavigationPage() {
       </Section>
 
       <Section title={t("navigation.lists.sectionTitle")} detail={t("navigation.lists.sectionDetail")}>
-        <View style={{ flexDirection: "row", gap: 14, alignItems: "stretch" }}>
-          <Panel style={{ width: 248, padding: 8, gap: 2 }}>
+        <View style={{ flexDirection: stacked() ? "column" : "row", gap: 14, alignItems: "stretch" }}>
+          <Panel style={{ width: stacked() ? "100%" : 248, minWidth: 0, padding: 8, gap: 2 }}>
             <Each of={sidebar}>
               {(group, gi) => (
                 <View style={{ gap: 2, paddingTop: gi() === 0 ? 2 : 10 }}>
@@ -558,26 +561,28 @@ export function NavigationPage() {
             </Each>
           </Panel>
 
-          <Pane style={{ flex: 1, padding: 18, gap: 10 }}>
+          <Pane style={{ flex: 1, minWidth: 0, padding: 18, gap: 10 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 9 }}>
               <Icon name={currentItem().icon} size={17} tint={token("foreground")} />
               <Text style={{ flex: 1, fontSize: 16, fontWeight: "600", color: token("card-foreground") }}>{t(currentItem().labelKey)}</Text>
               <Chip label={t(currentItem().labelKey)} tone="secondary" />
             </View>
             <Text style={{ fontSize: 13, lineHeight: 20, color: token("muted-foreground") }}>{t(currentItem().detailKey)}</Text>
-            <View style={{ flexDirection: "row", gap: 8, alignItems: "center", paddingTop: 2 }}>
-              <Btn
-                label={t("navigation.lists.open")}
-                kind="primary"
-                size="sm"
-                icon="external-link"
-                onPress={() => {
-                  noteItem.set(currentItem().labelKey);
-                  noteDraft.set(null);
-                }}
-              />
-              <Btn label={t("navigation.lists.pin")} kind="ghost" size="sm" icon="map-pin" />
-              <Text style={{ flex: 1, fontSize: 11.5, color: token("muted-foreground") }}>{note()}</Text>
+            <View style={{ flexDirection: stacked() ? "column" : "row", gap: 8, alignItems: stacked() ? "stretch" : "center", paddingTop: 2 }}>
+              <View style={{ flexDirection: "row", gap: 8 }}>
+                <Btn
+                  label={t("navigation.lists.open")}
+                  kind="primary"
+                  size="sm"
+                  icon="external-link"
+                  onPress={() => {
+                    noteItem.set(currentItem().labelKey);
+                    noteDraft.set(null);
+                  }}
+                />
+                <Btn label={t("navigation.lists.pin")} kind="ghost" size="sm" icon="map-pin" />
+              </View>
+              <Text style={{ flex: 1, minWidth: 0, fontSize: 11.5, color: token("muted-foreground") }}>{note()}</Text>
             </View>
           </Pane>
         </View>
@@ -626,7 +631,7 @@ export function NavigationPage() {
             </Each>
           </View>
           <Divider />
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
             <Icon name="folder-input" size={15} tint={token("muted-foreground")} />
             <Text style={{ flex: 1, fontSize: 13, color: token("foreground") }}>
               {crumbs.slice(0, depth() + 1).map((crumb) => t(crumb)).join(" / ")}

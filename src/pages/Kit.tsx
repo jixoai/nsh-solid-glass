@@ -1,4 +1,4 @@
-import { type JSX, signal, Text, token, View } from "nsh";
+import { type JSX, Scroll, signal, Text, token, View } from "nsh";
 import { t, type TranslationKey } from "nsh/i18n";
 import {
   Accordion,
@@ -73,6 +73,7 @@ import {
   type SelectItem,
   type ToastPlacement,
 } from "../sg";
+import { containerQuery } from "../sg/container";
 
 /** Translate with percent parameters; the keys and their names are checked by nsh. */
 const tr = (key: TranslationKey, params?: Record<string, string | number>) => t(key, (params ?? {}) as never);
@@ -133,6 +134,10 @@ function OverlayCell(props: { title: string; open: boolean; children?: JSX.Eleme
 }
 
 export function KitPage() {
+  const q = containerQuery();
+  const stacked = () => q.narrow(760);
+  const fluid = { minWidth: 0, flexBasis: "100%" as const };
+  const gridStyle = (flex: number, minWidth: number) => ({ flex, minWidth: stacked() ? 0 : minWidth, ...(stacked() ? fluid : {}) });
   // Actions.
   const saves = signal(0);
   const pinnedAction = signal(false);
@@ -250,7 +255,7 @@ export function KitPage() {
   const rowAccessibilityLabel = (name: string) => tr("kit.display.rowLabel", { name });
 
   return (
-    <View style={{ gap: 26 }}>
+    <View style={{ gap: 26 }} onLayout={q.onLayout}>
       <View style={{ gap: 6 }}>
         <Text style={{ fontSize: 28, fontWeight: "750", letterSpacing: -0.5, color: token("foreground") }}>{t("kit.title")}</Text>
         <Text style={{ fontSize: 13.5, color: token("muted-foreground") }}>{t("kit.intro")}</Text>
@@ -259,7 +264,7 @@ export function KitPage() {
       {/* ---------------------------------------------------------------- */}
       <Section title={t("kit.actions.title")} detail={t("kit.actions.detail")}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14, alignItems: "flex-start" }}>
-          <Demo title={t("kit.actions.buttonsTitle")} detail={t("kit.actions.buttonsDetail")} style={{ flex: 2, minWidth: 420 }} right={<Badge label={pressesLabel()} />}>
+          <Demo title={t("kit.actions.buttonsTitle")} detail={t("kit.actions.buttonsDetail")} style={gridStyle(2, 420)} right={<Badge label={pressesLabel()} />}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 9, flexWrap: "wrap" }}>
               <Button variant="primary" label={t("kit.actions.save")} icon="download" onPress={() => saves.set(saves() + 1)} />
               <Button variant="secondary" label={t("kit.actions.preview")} icon="play" onPress={() => lastPress.set("kit.actions.preview")} />
@@ -281,7 +286,7 @@ export function KitPage() {
             </Text>
           </Demo>
 
-          <View style={{ flex: 1, minWidth: 300, gap: 14 }}>
+          <View style={{ flex: 1, minWidth: stacked() ? 0 : 300, ...(stacked() ? fluid : {}), gap: 14 }}>
             <Pane style={{ padding: 16, gap: 10 }}>
               <Text style={{ fontSize: 13.5, fontWeight: "600", color: token("card-foreground") }}>{t("kit.actions.iconTitle")}</Text>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
@@ -316,7 +321,7 @@ export function KitPage() {
       {/* ---------------------------------------------------------------- */}
       <Section title={t("kit.display.title")} detail={t("kit.display.detail")}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14, alignItems: "flex-start" }}>
-          <Demo title={t("kit.display.badgeTitle")} detail={t("kit.display.badgeDetail")} style={{ flex: 1, minWidth: 300 }}>
+          <Demo title={t("kit.display.badgeTitle")} detail={t("kit.display.badgeDetail")} style={gridStyle(1, 300)}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
               <Badge label={t("kit.display.badgeNew")} tone="default" />
               <Badge label={t("kit.display.badgeBeta")} tone="secondary" />
@@ -328,7 +333,7 @@ export function KitPage() {
             </View>
           </Demo>
 
-          <Demo title={t("kit.display.avatarTitle")} detail={t("kit.display.avatarDetail")} style={{ flex: 1, minWidth: 300 }}>
+          <Demo title={t("kit.display.avatarTitle")} detail={t("kit.display.avatarDetail")} style={gridStyle(1, 300)}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
               <Avatar name={t("kit.display.personAda")} size="sm" />
               <Avatar name={t("kit.display.personGrace")} size="md" ring />
@@ -345,7 +350,7 @@ export function KitPage() {
             />
           </Demo>
 
-          <Demo title={t("kit.display.loadingTitle")} detail={t("kit.display.loadingDetail")} style={{ flex: 1, minWidth: 280 }}>
+          <Demo title={t("kit.display.loadingTitle")} detail={t("kit.display.loadingDetail")} style={gridStyle(1, 280)}>
             <View style={{ gap: 8 }}>
               <Skeleton width="72%" height={14} />
               <Skeleton width="94%" height={10} />
@@ -361,7 +366,7 @@ export function KitPage() {
         </View>
 
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14, alignItems: "stretch" }}>
-          <Demo title={t("kit.display.cardTitle")} detail={t("kit.display.cardDetail")} style={{ flex: 2, minWidth: 380 }}>
+          <Demo title={t("kit.display.cardTitle")} detail={t("kit.display.cardDetail")} style={gridStyle(2, 380)}>
             <Card>
               <CardHeader action={<IconButton icon="ellipsis" accessibilityLabel={t("kit.display.moreCard")} size="sm" />}>
                 <CardTitle>{t("kit.display.cardHeading")}</CardTitle>
@@ -383,7 +388,7 @@ export function KitPage() {
             </Card>
           </Demo>
 
-          <View style={{ flex: 1, minWidth: 320, gap: 14 }}>
+          <View style={{ flex: 1, minWidth: stacked() ? 0 : 320, ...(stacked() ? fluid : {}), gap: 14 }}>
             <Demo title={t("kit.display.alertTitle")} detail={t("kit.display.alertDetail")}>
               <Alert
                 tone="info"
@@ -406,7 +411,7 @@ export function KitPage() {
         </View>
 
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14, alignItems: "stretch" }}>
-          <Demo title={t("kit.display.emptyTitle")} detail={t("kit.display.emptyDetail")} style={{ flex: 1, minWidth: 300 }}>
+          <Demo title={t("kit.display.emptyTitle")} detail={t("kit.display.emptyDetail")} style={gridStyle(1, 300)}>
             <Empty
               icon="blocks"
               title={t("kit.display.emptyHeading")}
@@ -415,8 +420,8 @@ export function KitPage() {
             />
           </Demo>
 
-          <Demo title={t("kit.display.tableTitle")} detail={t("kit.display.tableDetail")} style={{ flex: 2, minWidth: 420 }}>
-            <Table accessibilityLabel={t("kit.display.tableCaption")}>
+          <Demo title={t("kit.display.tableTitle")} detail={t("kit.display.tableDetail")} style={gridStyle(2, 420)}>
+            <Table scrollable minWidth={520} accessibilityLabel={t("kit.display.tableCaption")}>
               <TableCaption>{t("kit.display.tableCaption")}</TableCaption>
               <TableHeader>
                 <TableRow>
@@ -465,7 +470,7 @@ export function KitPage() {
       {/* ---------------------------------------------------------------- */}
       <Section title={t("kit.forms.title")} detail={t("kit.forms.detail")}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14, alignItems: "flex-start" }}>
-          <Demo title={t("kit.forms.fieldsTitle")} detail={t("kit.forms.fieldsDetail")} style={{ flex: 1, minWidth: 340 }}>
+          <Demo title={t("kit.forms.fieldsTitle")} detail={t("kit.forms.fieldsDetail")} style={gridStyle(1, 340)}>
             <FormField label={t("kit.forms.nameLabel")} required hint={t("kit.forms.nameHint")}>
               <Input value={name()} onChange={(value) => name.set(value)} placeholder={t("kit.forms.namePlaceholder")} accessibilityLabel={t("kit.forms.nameLabel")} testID="kit-name-input" icon="folder-input" />
             </FormField>
@@ -485,7 +490,7 @@ export function KitPage() {
             </Text>
           </Demo>
 
-          <View style={{ flex: 1, minWidth: 320, gap: 14 }}>
+          <View style={{ flex: 1, minWidth: stacked() ? 0 : 320, ...(stacked() ? fluid : {}), gap: 14 }}>
             <Demo title={t("kit.forms.selectTitle")} detail={t("kit.forms.selectDetail")}>
               <FormField label={t("kit.forms.regionLabel")}>
                 <Select
@@ -580,15 +585,21 @@ export function KitPage() {
       {/* ---------------------------------------------------------------- */}
       <Section title={t("kit.navigation.title")} detail={t("kit.navigation.detail")}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14, alignItems: "flex-start" }}>
-          <Demo title={t("kit.navigation.tabsTitle")} detail={t("kit.navigation.tabsDetail")} style={{ flex: 1, minWidth: 360 }}>
-            <Tabs items={tabItems()} value={pillTab()} onChange={pillTab.set} accessibilityLabel={t("kit.navigation.pillLabel")} />
+          <Demo title={t("kit.navigation.tabsTitle")} detail={t("kit.navigation.tabsDetail")} style={gridStyle(1, 360)}>
+            <Scroll horizontal style={{ width: "100%" }}>
+              <Tabs items={tabItems()} value={pillTab()} onChange={pillTab.set} accessibilityLabel={t("kit.navigation.pillLabel")} />
+            </Scroll>
             <Text testID="kit-tab-readout" style={{ fontSize: 11.5, color: token("muted-foreground") }}>{tr("kit.navigation.shown", { tab: selectedTab() })}</Text>
-            <Tabs variant="underline" items={tabItems()} value={underlineTab()} onChange={underlineTab.set} accessibilityLabel={t("kit.navigation.underlineLabel")} />
-            <Segmented items={segItems()} value={segment()} onChange={segment.set} accessibilityLabel={t("kit.navigation.segmentLabel")} />
+            <Scroll horizontal style={{ width: "100%" }}>
+              <Tabs variant="underline" items={tabItems()} value={underlineTab()} onChange={underlineTab.set} accessibilityLabel={t("kit.navigation.underlineLabel")} />
+            </Scroll>
+            <Scroll horizontal style={{ width: "100%" }}>
+              <Segmented items={segItems()} value={segment()} onChange={segment.set} accessibilityLabel={t("kit.navigation.segmentLabel")} />
+            </Scroll>
             <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{tr("kit.navigation.range", { range: selectedSegment() })}</Text>
           </Demo>
 
-          <View style={{ flex: 1, minWidth: 340, gap: 14 }}>
+          <View style={{ flex: 1, minWidth: stacked() ? 0 : 340, ...(stacked() ? fluid : {}), gap: 14 }}>
             <Demo title={t("kit.navigation.disclosureTitle")} detail={t("kit.navigation.disclosureDetail")}>
               <Accordion items={accordionItems()} open={sections()} onOpenChange={(value) => sections.set(value)} accessibilityLabel={t("kit.navigation.accordionLabel")} />
               <Collapsible open={advanced()} onOpenChange={advanced.set} title={t("kit.navigation.collapseTitle")} description={t("kit.navigation.collapseDescription")} icon="settings">
@@ -599,7 +610,7 @@ export function KitPage() {
         </View>
 
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14, alignItems: "stretch" }}>
-          <Demo title={t("kit.navigation.pathTitle")} detail={t("kit.navigation.pathDetail")} style={{ flex: 1, minWidth: 340 }}>
+          <Demo title={t("kit.navigation.pathTitle")} detail={t("kit.navigation.pathDetail")} style={gridStyle(1, 340)}>
             <Breadcrumb
               items={[
                 { label: t("kit.navigation.crumbComponents"), icon: "blocks", onPress: () => location.set("components") },
@@ -623,7 +634,7 @@ export function KitPage() {
             />
           </Demo>
 
-          <Demo title={t("kit.navigation.scrollTitle")} detail={t("kit.navigation.scrollDetail")} style={{ flex: 1, minWidth: 280 }}>
+          <Demo title={t("kit.navigation.scrollTitle")} detail={t("kit.navigation.scrollDetail")} style={gridStyle(1, 280)}>
             <ScrollArea height={148} accessibilityLabel={t("kit.navigation.scrollLabel")} contentStyle={{ gap: 4, paddingEnd: 12 }}>
               <Each of={scrollRows}>
                 {(row) => (
@@ -636,7 +647,7 @@ export function KitPage() {
             </ScrollArea>
           </Demo>
 
-          <Demo title={t("kit.navigation.splitTitle")} detail={t("kit.navigation.splitDetail")} style={{ flex: 1, minWidth: 280 }}>
+          <Demo title={t("kit.navigation.splitTitle")} detail={t("kit.navigation.splitDetail")} style={gridStyle(1, 280)}>
             <View style={{ height: 148, overflow: "hidden" }}>
               <ResizablePanelGroup axis="horizontal" handleAccessibilityLabel={t("kit.navigation.splitHandle")} onResize={({ sizes }) => split.set(Math.round(sizes[0] ?? 0))}>
                 <ResizablePanel size={140} minSize={90}>
@@ -773,13 +784,17 @@ export function KitPage() {
           </OverlayCell>
 
           <OverlayCell title={t("kit.overlays.toastTitle")} open={toastShown()}>
-            <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+            <View testID="kit-toast-placements" style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
               <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("kit.overlays.toastPlacement")}</Text>
               <Each
                 of={[
                   ["topLeft", "kit.overlays.toastTopLeft"],
+                  ["topCenter", "kit.overlays.toastTopCenter"],
                   ["topRight", "kit.overlays.toastTopRight"],
+                  ["leftCenter", "kit.overlays.toastLeftCenter"],
+                  ["rightCenter", "kit.overlays.toastRightCenter"],
                   ["bottomLeft", "kit.overlays.toastBottomLeft"],
+                  ["bottomCenter", "kit.overlays.toastBottomCenter"],
                   ["bottomRight", "kit.overlays.toastBottomRight"],
                 ] as const}
               >
@@ -820,7 +835,7 @@ export function KitPage() {
             emptyText={t("kit.overlays.commandEmpty")}
             accessibilityLabel={t("kit.overlays.commandLabel")}
             searchAccessibilityLabel={t("kit.overlays.commandSearch")}
-            width={360}
+            width={stacked() ? Math.max(220, Math.min(360, q.width() - 40)) : 360}
             onSelect={() => undefined}
             footer={<Text style={{ fontSize: 11.5, color: token("muted-foreground"), paddingHorizontal: 12, paddingVertical: 8 }}>{tr("kit.overlays.lastAction", { action: lastAction(commandResult()) })}</Text>}
           />

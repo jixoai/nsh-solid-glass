@@ -308,13 +308,17 @@ function ToastSpecimen(props: PreviewRendererProps): JSX.Element {
         <Btn label={t("preview.spec.toast.clear")} kind="ghost" size="sm" onPress={() => toasts.set([])} />
         <Text style={{ flex: 1, fontSize: 11.5, color: token("muted-foreground") }}>{t("preview.spec.toast.stack", { count: String(toasts().length) })}</Text>
       </View>
-      <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+      <View testID="preview-toast-placements" style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
         <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("preview.spec.toastPlacement.placement")}</Text>
         <Each
           of={[
             ["topLeft", "preview.spec.toastPlacement.topLeft"],
+            ["topCenter", "preview.spec.toastPlacement.topCenter"],
             ["topRight", "preview.spec.toastPlacement.topRight"],
+            ["leftCenter", "preview.spec.toastPlacement.leftCenter"],
+            ["rightCenter", "preview.spec.toastPlacement.rightCenter"],
             ["bottomLeft", "preview.spec.toastPlacement.bottomLeft"],
+            ["bottomCenter", "preview.spec.toastPlacement.bottomCenter"],
             ["bottomRight", "preview.spec.toastPlacement.bottomRight"],
           ] as const}
         >

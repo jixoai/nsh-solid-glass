@@ -13,14 +13,15 @@
 // a getter (`activeId={route()}`) and the layout follows it.
 
 import { colorScheme, effect, horizontalSizeClass, platform, safeAreaInsets, Scroll, setColorScheme, signal, Text, token, View, windowSize, type JSX } from "nsh";
-import { TitleBar } from "nsh/base";
+import { Popover, TitleBar } from "nsh/base";
 import { titleBar } from "nsh/desktop";
 import { Icon, type IconName } from "./Icon";
 import { GlassMark } from "./brand";
 import { PageStack } from "./page-transition";
 import { Btn, Chip, Dot } from "./ui";
-import { BLUR, barSurface, corners } from "./materials";
+import { BLUR, barSurface, corners, popover } from "./materials";
 import { buildRows, ProgressiveBlur } from "./progressive-blur";
+import { POPUP_EXIT, POPUP_START, popupMotion } from "./motion";
 import { APP_BAR_HEIGHT, DOCK_HEIGHT, DOCK_RAMP_HEIGHT, RAIL_DRAWER_WIDTH, contentPaddingFor, railModeFor, railWidthFor, systemGlassAvailable, windowBarHeight } from "./window";
 
 /** One navigation entry: the id the caller routes on, plus its rail row. */
@@ -315,9 +316,28 @@ export function AppShell(props: AppShellProps) {
     />
   );
 
+  // The header's meta (version/runtime chips) is only in the bar while the
+  // full rail is shown. Compact and drawer widths keep the same information
+  // one press away from the rail footer instead of dropping it.
+  const metaPopover = () => (
+    <Popover
+      placement="top"
+      align="start"
+      popupStyle={{ ...popover(), ...popupMotion(), padding: 10, maxWidth: 250 }}
+      popupStartingStyle={POPUP_START}
+      popupEndingStyle={POPUP_EXIT}
+      trigger={<Btn kind="ghost" size="sm" icon="info" accessibilityLabel={label("moreToolbarActions")} />}
+    >
+      <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>{props.headerMeta}</View>
+    </Popover>
+  );
+
   const railFooter = (full: () => boolean, inDrawer: boolean) => (
     <View style={{ gap: 6, paddingTop: 10, borderTopWidth: 1, borderTopColor: token("border") }}>
       {props.railFooter}
+      <If when={(inDrawer || !full()) && Boolean(props.headerMeta)}>
+        <View style={{ width: "100%", alignItems: full() ? "flex-start" : "center" }}>{metaPopover()}</View>
+      </If>
       <View style={{ flexDirection: full() ? "row" : "column", alignItems: "center", gap: 6, width: "100%" }}>
         <If when={!inDrawer}>
           <Btn

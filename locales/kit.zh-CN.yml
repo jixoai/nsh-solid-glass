@@ -294,6 +294,10 @@ kit:
     toastTopRight: 右上
     toastBottomLeft: 左下
     toastBottomRight: 右下
+    toastTopCenter: 顶部居中
+    toastBottomCenter: 底部居中
+    toastLeftCenter: 左侧居中
+    toastRightCenter: 右侧居中
     toastTitle: 通知
     toastTrigger: 显示通知
     toastHeading: 快照已保存

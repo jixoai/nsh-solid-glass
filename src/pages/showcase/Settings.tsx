@@ -3,6 +3,7 @@ import { t, type TranslationKey } from "nsh/i18n";
 import { Icon } from "../../sg/Icon";
 import { GlassField, GlassRadio, GlassRadioGroup, GlassSwitch } from "../../sg/controls";
 import { Btn, Chip, Divider, Dot, Pane, Panel, Row, Section } from "../../sg/ui";
+import { containerQuery } from "../../sg/container";
 
 const channels: [string, TranslationKey, TranslationKey][] = [
   ["stable", "showcase.settings.stable", "showcase.settings.stableDetail"],
@@ -11,6 +12,8 @@ const channels: [string, TranslationKey, TranslationKey][] = [
 ];
 
 export function SettingsPage() {
+  const q = containerQuery();
+  const stacked = () => q.narrow(800);
   const autostart = signal(true);
   const minimized = signal(true);
   const telemetry = signal(false);
@@ -19,14 +22,14 @@ export function SettingsPage() {
   const saved = signal(false);
 
   return (
-    <View style={{ gap: 16 }}>
+    <View style={{ gap: 16 }} onLayout={q.onLayout}>
       <View style={{ gap: 4 }}>
         <Text style={{ fontSize: 24, fontWeight: "750", letterSpacing: -0.4, color: token("foreground") }}>{t("showcase.settings.title")}</Text>
         <Text style={{ fontSize: 12.5, color: token("muted-foreground") }}>{t("showcase.settings.subtitle")}</Text>
       </View>
 
       <View style={{ flexDirection: "row", gap: 16, alignItems: "flex-start", flexWrap: "wrap" }}>
-        <View style={{ flex: 1, minWidth: 420, gap: 14 }}>
+        <View style={{ flex: 1, minWidth: stacked() ? 0 : 420, ...(stacked() ? { flexBasis: "100%" } : {}), gap: 14 }}>
           <Pane style={{ padding: 18, gap: 4 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingBottom: 6 }}>
               <Icon name="sun" size={16} tint={token("foreground")} />
@@ -84,7 +87,7 @@ export function SettingsPage() {
           </Pane>
         </View>
 
-        <View style={{ width: 360, gap: 14 }}>
+        <View style={{ width: stacked() ? "100%" : 360, minWidth: 0, gap: 14 }}>
           <Panel style={{ padding: 18, gap: 10 }}>
             <Text style={{ fontSize: 15, fontWeight: "600", color: token("foreground") }}>{t("showcase.settings.dataRoot")}</Text>
             <Text style={{ fontSize: 11.5, lineHeight: 17, color: token("muted-foreground") }}>{t("showcase.settings.dataRootDetail")}</Text>
@@ -117,7 +120,7 @@ export function SettingsPage() {
             <Btn kind="ghost" size="sm" label={t("showcase.settings.exportDiagnostics")} icon="upload" />
           </Panel>
 
-          <View style={{ flexDirection: "row", gap: 8 }}>
+          <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
             <Btn kind="primary" label={saved() ? t("showcase.settings.saved") : t("showcase.settings.save")} icon="check" onPress={() => saved.set(true)} />
             <Btn kind="ghost" label={t("showcase.settings.reset")} onPress={() => saved.set(false)} />
           </View>
@@ -125,9 +128,9 @@ export function SettingsPage() {
       </View>
 
       <Section title={t("showcase.settings.sectionTitle")} detail={t("showcase.settings.sectionDetail")}>
-        <Panel style={{ padding: 14, flexDirection: "row", gap: 10, alignItems: "center" }}>
+        <Panel style={{ padding: 14, flexDirection: "row", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
           <Chip label={t("showcase.detail.material.panel")} tone="outline" />
-          <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{t("showcase.settings.sectionNote")}</Text>
+          <Text style={{ flex: 1, minWidth: 0, fontSize: 12, color: token("muted-foreground") }}>{t("showcase.settings.sectionNote")}</Text>
         </Panel>
       </Section>
     </View>

@@ -4,6 +4,7 @@ import specimen from "../assets/glass-specimen.svg";
 import { Icon } from "../sg/Icon";
 import { Btn, Chip, Demo, Divider, Section } from "../sg/ui";
 import { corners, field, R } from "../sg/materials";
+import { containerQuery } from "../sg/container";
 
 /** Monospace, for the code and the readouts. */
 const mono = "monospace";
@@ -271,6 +272,9 @@ const webPage = (nonce: number) => {
 };
 
 export function MediaPage() {
+  const q = containerQuery();
+  const stacked = () => q.narrow(760);
+  const fluid = { width: "100%", minWidth: 0 } as const;
   const loaded = signal("—");
   const failed = signal("");
 
@@ -296,11 +300,11 @@ export function MediaPage() {
   const look = () => DEPTHS[depth()] ?? DEPTHS[1];
 
   return (
-    <View style={{ gap: 26 }}>
+    <View style={{ gap: 26 }} onLayout={q.onLayout}>
       <View style={{ gap: 6 }}>
         <Text style={{ fontSize: 28, fontWeight: "750", letterSpacing: -0.5, color: token("foreground") }}>{t("media.title")}</Text>
         <Text style={{ fontSize: 13.5, color: token("muted-foreground") }}>{t("media.intro")}</Text>
-        <View style={{ flexDirection: "row", gap: 8, paddingTop: 2 }}>
+        <View style={{ flexDirection: "row", gap: 8, paddingTop: 2, flexWrap: "wrap" }}>
           <Chip label={t("media.chips.image")} tone="outline" />
           <Chip label={t("media.chips.canvas")} tone="outline" />
           <Chip label={t("media.chips.shader")} tone="outline" />
@@ -325,7 +329,7 @@ export function MediaPage() {
               />
             </View>
           </View>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             <Icon name="image" size={13} tint={token("muted-foreground")} />
             <Text style={{ flex: 1, fontSize: 11, color: token("muted-foreground"), fontFamily: mono }}>{t("media.image.path")}</Text>
             <Chip label={t("media.image.bundled")} tone="outline" />
@@ -334,7 +338,7 @@ export function MediaPage() {
         </Demo>
 
         <Demo title={t("media.image.fitTitle")} detail={t("media.image.fitDetail")}>
-          <View style={{ flexDirection: "row", gap: 12 }}>
+          <View style={{ flexDirection: "row", gap: 12, flexWrap: "wrap" }}>
             <Each
               of={[
                 { label: t("media.image.fitCover"), fit: "cover" as const, tint: undefined as string | undefined },
@@ -344,7 +348,7 @@ export function MediaPage() {
               ]}
             >
               {(tile) => (
-                <View style={{ flex: 1, gap: 7 }}>
+                <View style={{ flex: 1, minWidth: stacked() ? 120 : 0, flexBasis: stacked() ? "46%" : undefined, gap: 7 }}>
                   <View style={{ height: 104, ...frame() }}>
                     <Image src={specimen} style={{ width: "100%", height: "100%", objectFit: tile().fit, tintColor: tile().tint }} />
                   </View>
@@ -363,7 +367,7 @@ export function MediaPage() {
           detail={t("media.canvas.demoDetail")}
           right={<Chip label={`${look().name} · r${look().radius}`} tone="secondary" />}
         >
-          <View style={{ flexDirection: "row", gap: 14, alignItems: "stretch" }}>
+          <View style={{ flexDirection: stacked() ? "column" : "row", gap: 14, alignItems: "stretch" }}>
             <View style={{ flex: 1, height: 330, ...field(), ...corners(R.control), overflow: "hidden" }}>
               <Canvas
                 style={{ width: "100%", height: "100%" }}
@@ -384,7 +388,7 @@ export function MediaPage() {
                 draw={(cx, { width, height }) => drawRecipe(cx, width, height, depth(), handX(), handY())}
               />
             </View>
-            <View style={{ width: 252, gap: 10 }}>
+            <View style={{ width: stacked() ? "100%" : 252, minWidth: 0, gap: 10 }}>
               <Text style={{ fontSize: 11, fontWeight: "600", letterSpacing: 0.6, color: token("muted-foreground") }}>{t("media.canvas.thickness")}</Text>
               <View style={{ flexDirection: "row", gap: 6 }}>
                 <Each of={DEPTHS}>
@@ -426,7 +430,7 @@ export function MediaPage() {
           detail={t("media.shader.demoDetail")}
           right={<Chip label={t("media.shader.live")} tone="secondary" />}
         >
-          <View style={{ flexDirection: "row", gap: 14, alignItems: "stretch" }}>
+          <View style={{ flexDirection: stacked() ? "column" : "row", gap: 14, alignItems: "stretch" }}>
             <View style={{ flex: 1, height: 250, ...corners(R.control), overflow: "hidden", backgroundColor: token("background") }}>
               <Shader
                 source={FIELD}
@@ -446,7 +450,7 @@ export function MediaPage() {
                 }}
               />
             </View>
-            <View style={{ width: 252, gap: 10 }}>
+            <View style={{ width: stacked() ? "100%" : 252, minWidth: 0, gap: 10 }}>
               <Text style={{ fontSize: 12, lineHeight: 18, color: token("foreground") }}>{t("media.shader.body")}</Text>
               <View style={{ flexDirection: "row", gap: 8 }}>
                 <Btn size="sm" kind="secondary" icon={shaderPaused() ? "play" : "pause"} label={shaderPaused() ? t("media.shader.play") : t("media.shader.pause")} onPress={() => shaderPaused.set(!shaderPaused())} />
@@ -466,7 +470,7 @@ export function MediaPage() {
       </Section>
 
       <Section title={t("media.embedded.title")} detail={t("media.embedded.detail")}>
-        <View style={{ flexDirection: "row", gap: 14, alignItems: "stretch" }}>
+        <View style={{ flexDirection: stacked() ? "column" : "row", gap: 14, alignItems: "stretch" }}>
           <Demo
             title={t("media.embedded.webViewTitle")}
             detail={t("media.embedded.webViewDetail")}

@@ -6,6 +6,7 @@ import { GlassProgress } from "../../sg/controls";
 import { Btn, Chip, Divider, Dot, Pane, Panel, Section } from "../../sg/ui";
 import { control, corners, hovered, ink, pressed, R, selected } from "../../sg/materials";
 import { MOTION, motion } from "../../sg/motion";
+import { containerQuery } from "../../sg/container";
 import { componentList, kindLabel } from "./data";
 
 const changelog: [string, TranslationKey][] = [
@@ -29,6 +30,8 @@ const permissionRows: [TranslationKey, TranslationKey][] = [
 ];
 
 export function DetailPage() {
+  const q = containerQuery();
+  const stacked = () => q.narrow(800);
   const item = () => componentList()[1];
   const tab = signal("overview");
   const phase = signal<"idle" | "downloading" | "verifying" | "done">("idle");
@@ -47,9 +50,9 @@ export function DetailPage() {
   };
 
   return (
-    <View style={{ gap: 16 }}>
+    <View style={{ gap: 16 }} onLayout={q.onLayout}>
       {/* Breadcrumb. */}
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
         <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{t("showcase.detail.crumbStore")}</Text>
         <Icon name="chevron-right" size={12} tint={token("muted-foreground")} />
         <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{t("showcase.detail.crumbDesktop")}</Text>
@@ -57,23 +60,23 @@ export function DetailPage() {
         <Text style={{ fontSize: 12, color: token("foreground") }}>{item().name}</Text>
       </View>
 
-      <View style={{ flexDirection: "row", gap: 16, alignItems: "flex-start" }}>
-        <View style={{ flex: 1, gap: 14 }}>
+      <View style={{ flexDirection: stacked() ? "column" : "row", gap: 16, alignItems: stacked() ? "stretch" : "flex-start" }}>
+        <View style={{ flex: 1, minWidth: 0, gap: 14 }}>
           <Pane style={{ padding: 20, gap: 14 }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
               <View style={{ ...control(), width: 62, height: 62, ...corners(16), alignItems: "center", justifyContent: "center" }}>
                 <Icon name={item().icon} size={28} tint={token("foreground")} />
               </View>
               <View style={{ flex: 1, gap: 4 }}>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                   <Text style={{ fontSize: 24, fontWeight: "750", letterSpacing: -0.4, color: token("card-foreground") }}>{item().name}</Text>
                   <Chip label={kindLabel(item().kind)} tone="outline" />
                   <Chip label={t("showcase.common.signed")} tone="secondary" />
                 </View>
                 <Text style={{ fontSize: 12.5, color: token("muted-foreground") }}>{item().publisher} · {item().size} · {item().categories.join(" / ")}</Text>
               </View>
-              <View style={{ alignItems: "flex-end", gap: 3 }}>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+              <View style={{ alignItems: stacked() ? "flex-start" : "flex-end", gap: 3 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                   <Dot tone="ok" />
                   <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{t("showcase.common.installed", { version: item().version })}</Text>
                 </View>
@@ -151,7 +154,7 @@ export function DetailPage() {
         </View>
 
         {/* The action pane: the same install state machine as the card. */}
-        <Panel style={{ width: 300, padding: 16, gap: 12 }}>
+        <Panel style={{ width: stacked() ? "100%" : 300, minWidth: 0, padding: 16, gap: 12 }}>
           <Text style={{ fontSize: 15, fontWeight: "600", color: token("foreground") }}>{t("showcase.detail.actionsTitle")}</Text>
           <View style={{ ...selected(), ...corners(R.control), padding: 12, gap: 8 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -193,13 +196,13 @@ export function DetailPage() {
       </View>
 
       <Section title={t("showcase.detail.sectionTitle")} detail={t("showcase.detail.sectionDetail")}>
-        <Panel style={{ padding: 14, flexDirection: "row", gap: 10, alignItems: "center" }}>
+        <Panel style={{ padding: 14, flexDirection: "row", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
           <Chip label={t("showcase.detail.material.pane")} />
           <Chip label={t("showcase.detail.material.panel")} />
           <Chip label={t("showcase.detail.material.control")} />
           <Chip label={t("showcase.detail.material.selected")} />
           <Chip label={t("showcase.detail.material.ink")} tone="default" />
-          <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{t("showcase.detail.sectionNote")}</Text>
+          <Text style={{ flex: 1, minWidth: 0, fontSize: 12, color: token("muted-foreground") }}>{t("showcase.detail.sectionNote")}</Text>
         </Panel>
       </Section>
     </View>

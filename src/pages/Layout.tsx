@@ -6,6 +6,7 @@ import { Icon, type IconName } from "../sg/Icon";
 import { Btn, Chip, Demo, Divider, Dot, Pane, Section } from "../sg/ui";
 import { barSurface, control, corners, field, panel, pane, R, selected } from "../sg/materials";
 import { concentric, MOTION, motion } from "../sg/motion";
+import { containerQuery } from "../sg/container";
 import { buildRows, ProgressiveBlur } from "../sg/progressive-blur";
 import {
   APP_BAR_HEIGHT,
@@ -172,11 +173,12 @@ function FileTree() {
 
 /** The editor: two tabs, a gutter and a glass surface behind the code. */
 function Editor() {
+  const q = containerQuery();
   const file = signal("Layout.tsx");
   const lines = () => SOURCES[file()] ?? [];
   return (
-    <View style={{ flex: 1, padding: 10, gap: 8 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+    <View style={{ flex: 1, padding: 10, gap: 8 }} onLayout={q.onLayout}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
         <Each of={["Layout.tsx", "Media.tsx"]}>
           {(name) => {
             const on = () => file() === name();
@@ -222,7 +224,7 @@ function Editor() {
               {(line, i) => (
                 <View style={{ flexDirection: "row", gap: 12 }}>
                   <Text style={{ width: 22, textAlign: "right", fontSize: 11, lineHeight: 18, color: token("muted-foreground"), fontFamily: mono, opacity: 0.6 }}>{String(i() + 1)}</Text>
-                  <Text style={{ flex: 1, fontSize: 11.5, lineHeight: 18, color: i() === 4 ? token("brand") : token("foreground"), fontFamily: mono, opacity: i() === 4 ? 1 : 0.86 }}>{line()}</Text>
+                  <Text style={{ width: "82%", minWidth: 0, fontSize: 11.5, lineHeight: 18, color: i() === 4 ? token("brand") : token("foreground"), fontFamily: mono, opacity: i() === 4 ? 1 : 0.86 }}>{line()}</Text>
                 </View>
               )}
             </Each>
@@ -385,7 +387,7 @@ function DockEditor() {
           {(line, i) => (
             <View style={{ flexDirection: "row", gap: 12 }}>
               <Text style={{ width: 20, textAlign: "right", fontSize: 10.5, lineHeight: 17, color: token("muted-foreground"), fontFamily: mono, opacity: 0.55 }}>{String(i() + 1)}</Text>
-              <Text style={{ fontSize: 11, lineHeight: 17, color: token("foreground"), fontFamily: mono, opacity: 0.85 }}>{line()}</Text>
+              <Text style={{ width: "82%", fontSize: 11, lineHeight: 17, color: token("foreground"), fontFamily: mono, opacity: 0.85 }}>{line()}</Text>
             </View>
           )}
         </Each>

@@ -3,6 +3,7 @@ import { t, type TranslationKey } from "nsh/i18n";
 import { Btn, Chip, Demo, Divider, Pane, Panel, PopoverPane, Section } from "../sg/ui";
 import { control, corners, field, ink, pane, panel, popover, primary, selected, well } from "../sg/materials";
 import { blurReveal } from "../sg/motion";
+import { containerQuery } from "../sg/container";
 import { nav } from "./registry";
 
 type VerdictTone = "default" | "secondary" | "outline";
@@ -64,9 +65,11 @@ export function Overview() {
   // (no layout travel), so the page transition keeps its own rhythm.
   const shown = signal(false);
   effect(() => shown.set(true));
+  const q = containerQuery();
+  const compact = () => q.narrow(720);
 
   return (
-    <View style={{ gap: 26 }}>
+    <View style={{ gap: 26 }} onLayout={q.onLayout}>
       <View style={{ gap: 10 }}>
         <Text style={{ fontSize: 34, fontWeight: "800", letterSpacing: -0.8, color: token("foreground") }}>{t("overview.title")}</Text>
         <Text style={{ fontSize: 15, lineHeight: 23, color: token("muted-foreground"), maxWidth: 820 }}>{t("overview.intro")}</Text>
@@ -79,65 +82,109 @@ export function Overview() {
       </View>
 
       <Section title={t("overview.material.title")} detail={t("overview.material.detail")}>
-        <View style={{ height: 250, ...corners(16), overflow: "hidden", backgroundImage: "linear-gradient(120deg, #ff8a00 0%, #e52e71 32%, #7b2ff7 64%, #1fa2ff 100%)", ...blurReveal(shown(), 0) }}>
-          <View style={{ position: "absolute", left: 26, top: 34, width: 240, height: 150, padding: 14, ...panel() }}>
-            <Text style={{ fontSize: 12, fontWeight: "600", color: token("foreground") }}>panel</Text>
-            <Text style={{ fontSize: 11, color: token("muted-foreground"), marginTop: 3 }}>{t("overview.material.panelDetail")}</Text>
-          </View>
-          <View style={{ position: "absolute", left: 292, top: 60, width: 250, height: 160, padding: 14, ...pane() }}>
-            <Text style={{ fontSize: 12, fontWeight: "600", color: token("card-foreground") }}>card</Text>
-            <Text style={{ fontSize: 11, color: token("muted-foreground"), marginTop: 3 }}>{t("overview.material.cardDetail")}</Text>
-            <View style={{ flexDirection: "row", gap: 7, marginTop: 10 }}>
-              <View style={{ paddingHorizontal: 10, paddingVertical: 5, ...primary() }}>
-                <Text style={{ fontSize: 11, fontWeight: "500", color: token("primary-foreground") }}>primary</Text>
+        <View style={{ height: compact() ? undefined : 250, ...corners(16), overflow: "hidden", backgroundImage: "linear-gradient(120deg, #ff8a00 0%, #e52e71 32%, #7b2ff7 64%, #1fa2ff 100%)", ...blurReveal(shown(), 0) }}>
+          <If when={compact()}>
+            {/* The rig's fixed scene becomes one column of the same panes, so
+                the hero reads at phone widths instead of clipping the card,
+                popover and field off the right edge. */}
+            <View style={{ padding: 12, gap: 8 }}>
+              <View style={{ padding: 12, ...panel() }}>
+                <Text style={{ fontSize: 12, fontWeight: "600", color: token("foreground") }}>panel</Text>
+                <Text style={{ fontSize: 11, color: token("muted-foreground"), marginTop: 3 }}>{t("overview.material.panelDetail")}</Text>
               </View>
-              <View style={{ paddingHorizontal: 10, paddingVertical: 5, ...control() }}>
-                <Text style={{ fontSize: 11, color: token("foreground") }}>control</Text>
+              <View style={{ padding: 12, ...pane() }}>
+                <Text style={{ fontSize: 12, fontWeight: "600", color: token("card-foreground") }}>card</Text>
+                <Text style={{ fontSize: 11, color: token("muted-foreground"), marginTop: 3 }}>{t("overview.material.cardDetail")}</Text>
+                <View style={{ flexDirection: "row", gap: 7, marginTop: 8, flexWrap: "wrap" }}>
+                  <View style={{ paddingHorizontal: 10, paddingVertical: 5, ...primary() }}>
+                    <Text style={{ fontSize: 11, fontWeight: "500", color: token("primary-foreground") }}>primary</Text>
+                  </View>
+                  <View style={{ paddingHorizontal: 10, paddingVertical: 5, ...control() }}>
+                    <Text style={{ fontSize: 11, color: token("foreground") }}>control</Text>
+                  </View>
+                </View>
+              </View>
+              <View style={{ padding: 12, ...popover() }}>
+                <Text style={{ fontSize: 12, fontWeight: "600", color: token("popover-foreground") }}>popover</Text>
+                <Text style={{ fontSize: 11, color: token("muted-foreground"), marginTop: 3 }}>{t("overview.material.popoverDetail")}</Text>
+                <View style={{ flexDirection: "row", gap: 6, marginTop: 8, flexWrap: "wrap" }}>
+                  <View style={{ paddingHorizontal: 8, paddingVertical: 3, ...selected(), ...corners(999) }}>
+                    <Text style={{ fontSize: 10.5, color: token("foreground") }}>selected</Text>
+                  </View>
+                  <View style={{ paddingHorizontal: 8, paddingVertical: 3, ...ink(), ...corners(999) }}>
+                    <Text style={{ fontSize: 10.5, color: token("primary-foreground") }}>ink</Text>
+                  </View>
+                </View>
+              </View>
+              <View style={{ padding: 12, ...field() }}>
+                <Text style={{ fontSize: 11, fontWeight: "600", color: token("foreground") }}>field / well</Text>
+                <View style={{ height: 7, ...corners(999), ...well(), marginTop: 8 }}>
+                  <View style={{ width: "62%", height: 7, ...corners(999), ...ink() }} />
+                </View>
+              </View>
+              <Text style={{ fontSize: 10.5, color: "rgba(255,255,255,0.85)", paddingHorizontal: 2 }}>{t("overview.material.rig")}</Text>
+            </View>
+          </If>
+          <If when={!compact()}>
+            <View style={{ position: "absolute", left: 26, top: 34, width: 240, height: 150, padding: 14, ...panel() }}>
+              <Text style={{ fontSize: 12, fontWeight: "600", color: token("foreground") }}>panel</Text>
+              <Text style={{ fontSize: 11, color: token("muted-foreground"), marginTop: 3 }}>{t("overview.material.panelDetail")}</Text>
+            </View>
+            <View style={{ position: "absolute", left: 292, top: 60, width: 250, height: 160, padding: 14, ...pane() }}>
+              <Text style={{ fontSize: 12, fontWeight: "600", color: token("card-foreground") }}>card</Text>
+              <Text style={{ fontSize: 11, color: token("muted-foreground"), marginTop: 3 }}>{t("overview.material.cardDetail")}</Text>
+              <View style={{ flexDirection: "row", gap: 7, marginTop: 10 }}>
+                <View style={{ paddingHorizontal: 10, paddingVertical: 5, ...primary() }}>
+                  <Text style={{ fontSize: 11, fontWeight: "500", color: token("primary-foreground") }}>primary</Text>
+                </View>
+                <View style={{ paddingHorizontal: 10, paddingVertical: 5, ...control() }}>
+                  <Text style={{ fontSize: 11, color: token("foreground") }}>control</Text>
+                </View>
               </View>
             </View>
-          </View>
-          <View style={{ position: "absolute", left: 578, top: 36, width: 230, height: 140, padding: 14, ...popover() }}>
-            <Text style={{ fontSize: 12, fontWeight: "600", color: token("popover-foreground") }}>popover</Text>
-            <Text style={{ fontSize: 11, color: token("muted-foreground"), marginTop: 3 }}>{t("overview.material.popoverDetail")}</Text>
-            <View style={{ flexDirection: "row", gap: 6, marginTop: 10 }}>
-              <View style={{ paddingHorizontal: 8, paddingVertical: 3, ...selected(), ...corners(999) }}>
-                <Text style={{ fontSize: 10.5, color: token("foreground") }}>selected</Text>
-              </View>
-              <View style={{ paddingHorizontal: 8, paddingVertical: 3, ...ink(), ...corners(999) }}>
-                <Text style={{ fontSize: 10.5, color: token("primary-foreground") }}>ink</Text>
+            <View style={{ position: "absolute", left: 578, top: 36, width: 230, height: 140, padding: 14, ...popover() }}>
+              <Text style={{ fontSize: 12, fontWeight: "600", color: token("popover-foreground") }}>popover</Text>
+              <Text style={{ fontSize: 11, color: token("muted-foreground"), marginTop: 3 }}>{t("overview.material.popoverDetail")}</Text>
+              <View style={{ flexDirection: "row", gap: 6, marginTop: 10 }}>
+                <View style={{ paddingHorizontal: 8, paddingVertical: 3, ...selected(), ...corners(999) }}>
+                  <Text style={{ fontSize: 10.5, color: token("foreground") }}>selected</Text>
+                </View>
+                <View style={{ paddingHorizontal: 8, paddingVertical: 3, ...ink(), ...corners(999) }}>
+                  <Text style={{ fontSize: 10.5, color: token("primary-foreground") }}>ink</Text>
+                </View>
               </View>
             </View>
-          </View>
-          <View style={{ position: "absolute", left: 806, top: 120, width: 176, height: 86, padding: 12, ...field() }}>
-            <Text style={{ fontSize: 11, fontWeight: "600", color: token("foreground") }}>field / well</Text>
-            <View style={{ height: 7, ...corners(999), ...well(), marginTop: 8 }}>
-              <View style={{ width: "62%", height: 7, ...corners(999), ...ink() }} />
+            <View style={{ position: "absolute", left: 806, top: 120, width: 176, height: 86, padding: 12, ...field() }}>
+              <Text style={{ fontSize: 11, fontWeight: "600", color: token("foreground") }}>field / well</Text>
+              <View style={{ height: 7, ...corners(999), ...well(), marginTop: 8 }}>
+                <View style={{ width: "62%", height: 7, ...corners(999), ...ink() }} />
+              </View>
             </View>
-          </View>
-          <View style={{ position: "absolute", right: 20, bottom: 14 }}>
-            <Text style={{ fontSize: 10.5, color: "rgba(255,255,255,0.85)" }}>{t("overview.material.rig")}</Text>
-          </View>
+            <View style={{ position: "absolute", right: 20, bottom: 14 }}>
+              <Text style={{ fontSize: 10.5, color: "rgba(255,255,255,0.85)" }}>{t("overview.material.rig")}</Text>
+            </View>
+          </If>
         </View>
       </Section>
 
-      <View style={{ flexDirection: "row", gap: 16, alignItems: "flex-start" }}>
-        <Pane style={{ flex: 1, padding: 20, gap: 12 }}>
+      <View style={{ flexDirection: compact() ? "column" : "row", gap: 16, alignItems: "stretch" }}>
+        <Pane style={{ flex: 1, minWidth: 0, padding: 20, gap: 12 }}>
           <Text style={{ fontSize: 16, fontWeight: "600", color: token("card-foreground") }}>{t("overview.pane.title")}</Text>
           <Text style={{ fontSize: 13, lineHeight: 20, color: token("muted-foreground") }}>{t("overview.pane.body")}</Text>
-          <View style={{ flexDirection: "row", gap: 8 }}>
+          <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
             <Btn label={t("overview.pane.primaryAction")} kind="primary" icon="download" />
             <Btn label={t("overview.pane.secondary")} kind="secondary" icon="refresh-cw" />
             <Btn label={t("overview.pane.ghost")} kind="ghost" icon="ellipsis" />
           </View>
         </Pane>
-        <PopoverPane style={{ width: 330, padding: 18, gap: 10 }}>
+        <PopoverPane style={{ width: compact() ? "100%" : 330, minWidth: 0, padding: 18, gap: 10 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <Text style={{ fontSize: 15, fontWeight: "600", color: token("popover-foreground") }}>{t("overview.popover.title")}</Text>
             <Chip label={t("overview.popover.chip")} tone="secondary" />
           </View>
           <Text style={{ fontSize: 12, lineHeight: 18, color: token("muted-foreground") }}>{t("overview.popover.body")}</Text>
           <Divider />
-          <View style={{ flexDirection: "row", gap: 8 }}>
+          <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
             <Chip label="default" tone="default" />
             <Chip label="secondary" />
             <Chip label="outline" tone="outline" />
@@ -150,14 +197,14 @@ export function Overview() {
         <Panel style={{ padding: 4 }}>
           <Each of={verdict}>
             {(row, i) => (
-              <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 14, paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: i() === 0 ? 0 : 1, borderTopColor: token("border") }}>
-                <View style={{ width: 132 }}>
+              <View style={{ flexDirection: compact() ? "column" : "row", alignItems: "flex-start", gap: compact() ? 6 : 14, paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: i() === 0 ? 0 : 1, borderTopColor: token("border") }}>
+                <View style={{ width: compact() ? undefined : 132 }}>
                   <Text style={{ fontSize: 13, fontWeight: "600", color: token("foreground") }}>{t(row().label)}</Text>
                 </View>
-                <View style={{ width: 108 }}>
+                <View style={{ width: compact() ? undefined : 108 }}>
                   <Chip label={t(row().value)} tone={row().tone} />
                 </View>
-                <Text style={{ flex: 1, fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{t(row().detail)}</Text>
+                <Text style={{ flex: 1, minWidth: 0, fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{t(row().detail)}</Text>
               </View>
             )}
           </Each>
@@ -194,9 +241,9 @@ export function Overview() {
         <Panel style={{ padding: 16, gap: 8 }}>
           <Each of={matrix}>
             {(row) => (
-              <View style={{ flexDirection: "row", gap: 12 }}>
-                <Text style={{ width: 170, fontSize: 12.5, fontWeight: "600", color: token("foreground") }}>{t(row().label)}</Text>
-                <Text style={{ flex: 1, fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{t(row().body)}</Text>
+              <View style={{ flexDirection: compact() ? "column" : "row", gap: compact() ? 2 : 12 }}>
+                <Text style={{ width: compact() ? undefined : 170, fontSize: 12.5, fontWeight: "600", color: token("foreground") }}>{t(row().label)}</Text>
+                <Text style={{ flex: 1, minWidth: 0, fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{t(row().body)}</Text>
               </View>
             )}
           </Each>

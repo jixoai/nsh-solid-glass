@@ -307,6 +307,10 @@ preview:
       topRight: 右上
       bottomLeft: 左下
       bottomRight: 右下
+      topCenter: 顶部居中
+      bottomCenter: 底部居中
+      leftCenter: 左侧居中
+      rightCenter: 右侧居中
     toast:
       installFailedTitle: 安装失败
       installFailedDetail: 签名不匹配 · 没有写入任何内容

@@ -3,6 +3,7 @@ import { t, type TranslationKey } from "nsh/i18n";
 import { Icon } from "../sg/Icon";
 import { Chip, Demo, Divider, Pane, Panel, Section } from "../sg/ui";
 import { concentric } from "../sg/motion";
+import { containerQuery } from "../sg/container";
 import { corners, ink } from "../sg/materials";
 import { PLATFORM_FACTS, platformFacts, documentedPlatforms, measuredPlatforms } from "./platform-facts";
 
@@ -27,8 +28,10 @@ const needsFallback: TranslationKey[] = [
 const mono = { fontFamily: "monospace", fontSize: 12 };
 
 export function PlatformPage() {
+  const q = containerQuery();
+  const stacked = () => q.narrow(700);
   return (
-    <View style={{ gap: 26 }}>
+    <View style={{ gap: 26 }} onLayout={q.onLayout}>
       <View style={{ gap: 6 }}>
         <Text style={{ fontSize: 28, fontWeight: "750", letterSpacing: -0.5, color: token("foreground") }}>{t("platform.title")}</Text>
         <Text style={{ fontSize: 13.5, color: token("muted-foreground") }}>{t("platform.intro")}</Text>
@@ -45,9 +48,9 @@ export function PlatformPage() {
             {(fact) => (
               <View
                 style={{
-                  flexBasis: "48%",
+                  flexBasis: stacked() ? "100%" : "48%",
                   flexGrow: 1,
-                  minWidth: 320,
+                  minWidth: stacked() ? 0 : 320,
                   ...(fact().scope === "embed" ? { backgroundColor: token("popover"), ...corners(14), boxShadow: `0 0 0 1px ${token("popover-edge")}, 0 10px 26px -18px ${token("glass-shade")}` } : {}),
                   padding: 4,
                 }}
@@ -70,7 +73,7 @@ export function PlatformPage() {
                     <Text style={{ fontSize: 11.5, lineHeight: 17, color: token("muted-foreground") }}><Text style={{ fontWeight: "600", color: token("foreground") }}>{t("platform.labels.safeAreas")}</Text> · {fact().safe}</Text>
                     <Text style={{ fontSize: 11.5, lineHeight: 17, color: token("muted-foreground") }}><Text style={{ fontWeight: "600", color: token("foreground") }}>{t("platform.labels.fallback")}</Text> · {fact().fallback}</Text>
                   </View>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 2 }}>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 2, flexWrap: "wrap" }}>
                     <Text style={{ flex: 1, fontSize: 10.5, color: token("muted-foreground") }}>{fact().evidence}</Text>
                     <Text style={{ fontSize: 10.5, fontWeight: "600", color: fact().status === "measured" ? token("success") : token("muted-foreground") }}>{fact().verdict}</Text>
                   </View>
@@ -82,7 +85,7 @@ export function PlatformPage() {
       </Section>
 
       <View style={{ flexDirection: "row", gap: 14, alignItems: "flex-start", flexWrap: "wrap" }}>
-        <Demo title={t("platform.survives.title")} detail={t("platform.survives.detail")} style={{ flex: 1, minWidth: 300 }}>
+        <Demo title={t("platform.survives.title")} detail={t("platform.survives.detail")} style={{ flex: 1, minWidth: stacked() ? 0 : 300 }}>
           <Each of={survives}>
             {(line) => (
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -94,7 +97,7 @@ export function PlatformPage() {
             )}
           </Each>
         </Demo>
-        <Demo title={t("platform.fallback.title")} detail={t("platform.fallback.detail")} style={{ flex: 1, minWidth: 300 }}>
+        <Demo title={t("platform.fallback.title")} detail={t("platform.fallback.detail")} style={{ flex: 1, minWidth: stacked() ? 0 : 300 }}>
           <Each of={needsFallback}>
             {(line) => (
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
