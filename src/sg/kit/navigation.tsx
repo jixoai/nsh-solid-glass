@@ -25,6 +25,7 @@ import {
 import { Icon, type IconName } from "../Icon";
 import { control, corners, hovered, panel, pressed, R, selected, toneInk, well } from "../materials";
 import { concentric, MOTION, motion } from "../motion";
+import { HoverCard } from "./overlays";
 
 /** One entry of a tab list, a segmented control or a fluid highlight. */
 export type NavItem = {
@@ -237,6 +238,14 @@ export function Tabs(props: TabsProps) {
   );
 }
 
+/** A tab's connection/stream health signal. */
+export type PanelTabStatus = "idle" | "ok" | "busy" | "warn" | "error";
+
+/** Which parts of `PanelTabs` to render: the whole component, only the tab
+ * strip (e.g. inside an AppShell top bar), or only the panel area (filling the
+ * content region, sharing the controlled `tabs`/`value`/`onChange`). */
+export type PanelTabsParts = "all" | "strip" | "panels";
+
 /** One tab of `PanelTabs`: a document or a view that keeps its own state. */
 export type PanelTab = {
   /** What identifies it in `value`, `onChange`, `onCloseTab` and the rects. */
@@ -255,6 +264,16 @@ export type PanelTab = {
   closable?: boolean;
   /** The tab takes no presses. */
   disabled?: boolean;
+  /** A small status signal beside the title (connection/stream health). */
+  status?: PanelTabStatus;
+  /** Accessible description of the status; defaults to the localized labels
+   * from `PanelTabsLabels.status` or the English defaults. */
+  statusLabel?: string;
+  /** Rich hover content (URL/binding, fps, lease/controller, an error reason):
+   * a string or any Solid Glass JSX, rendered in a `HoverCard`. */
+  tooltip?: JSX.Element | string;
+  /** Accessible summary of a JSX tooltip; string tooltips use their own text. */
+  tooltipLabel?: string;
 };
 
 /** The copy `PanelTabs` needs. Every string is the caller's; the English
@@ -274,10 +293,20 @@ export type PanelTabsLabels = {
   horizontal: string;
   /** The name of the vertical orientation. */
   vertical: string;
+  /** Accessible status labels, overridable per status. */
+  status?: Partial<Record<PanelTabStatus, string>>;
 };
 
 /** The English copy `PanelTabs` falls back to; a consumer overrides any field
  * through `labels`. */
+const DEFAULT_PANEL_TAB_STATUS_LABELS: Record<PanelTabStatus, string> = {
+  idle: "Idle",
+  ok: "Ready",
+  busy: "Busy",
+  warn: "Warning",
+  error: "Error",
+};
+
 const DEFAULT_PANEL_TABS_LABELS: PanelTabsLabels = {
   list: "Panels",
   add: "New tab",
@@ -286,7 +315,20 @@ const DEFAULT_PANEL_TABS_LABELS: PanelTabsLabels = {
   orientation: "Tab orientation",
   horizontal: "Horizontal",
   vertical: "Vertical",
+  status: DEFAULT_PANEL_TAB_STATUS_LABELS,
 };
+
+function panelStatusInk(status: PanelTabStatus): string {
+  return status === "ok"
+    ? toneInk("success")
+    : status === "busy"
+      ? toneInk("running")
+      : status === "warn"
+        ? toneInk("warning")
+        : status === "error"
+          ? toneInk("destructive")
+          : token("muted-foreground");
+}
 
 /** What `PanelTabs` takes. */
 export type PanelTabsProps = {
@@ -294,6 +336,15 @@ export type PanelTabsProps = {
   /** The selected tab id; the caller owns it. */
   value: string;
   onChange: (id: string) => void;
+  /** Render the whole component (default), only its strip (for a top bar), or
+   * only its panel area (filling a content region). Split instances share the
+   * same controlled `tabs`/`value`/`onChange`. */
+  parts?: PanelTabsParts;
+  /** Trailing tools in the strip header beside the add/orientation controls
+   * (e.g. a plus button or a toggle). */
+  actions?: JSX.Element;
+  /** Hover delay for `PanelTab.tooltip`, in milliseconds. Default 350. */
+  tooltipDelay?: number;
   /** The direction of the tab strip. Default `"horizontal"`. */
   orientation?: TabOrientation;
   /** Show a built-in orientation toggle. Defaults to true when this callback
@@ -309,8 +360,9 @@ export type PanelTabsProps = {
    * and web views keep their state. Default true; false unmounts a panel when
    * it leaves. */
   keepMounted?: boolean;
-  /** The active tab's content; called for every mounted panel. */
-  renderPanel: (tab: PanelTab) => JSX.Element;
+  /** The active tab's content; called for every mounted panel. Required when
+   * rendering panels (`parts` is `"all"` or `"panels"`). */
+  renderPanel?: (tab: PanelTab) => JSX.Element;
   /** Every user-visible string, in the caller's language. A partial object
    * overrides only the keys it names. */
   labels?: Partial<PanelTabsLabels>;
@@ -340,17 +392,31 @@ function PanelTabButton(props: {
   labels: PanelTabsLabels;
   testID: string;
   closable: boolean;
+  tooltipDelay?: number;
   onSelect: () => void;
   onMeasure: (id: string, bounds: { x: number; y: number; width: number; height: number }) => void;
 }) {
   const vertical = props.orientation === "vertical";
-  return (
+  const statusLabel = () => {
+    if (!props.tab.status) return "";
+    return props.tab.statusLabel ?? props.labels.status?.[props.tab.status] ?? DEFAULT_PANEL_TAB_STATUS_LABELS[props.tab.status];
+  };
+  const description = () => {
+    const bits: string[] = [];
+    const status = statusLabel();
+    if (status) bits.push(status);
+    const tipLabel = props.tab.tooltipLabel ?? (typeof props.tab.tooltip === "string" ? props.tab.tooltip : "");
+    if (tipLabel) bits.push(tipLabel);
+    if (props.closable) bits.push(props.labels.close(props.tab.label));
+    return bits.length > 0 ? bits.join(" · ") : null;
+  };
+  const tab = (
     <BaseTab
       selected={props.selected}
       disabled={props.tab.disabled}
       onPress={props.onSelect}
       accessibilityLabel={props.tab.dirty ? props.labels.dirty(props.tab.label) : props.tab.label}
-      accessibilityDescription={props.closable ? props.labels.close(props.tab.label) : undefined}
+      accessibilityDescription={description()}
       testID={`${props.testID}-tab-${props.tab.id}`}
       onLayout={(e) => props.onMeasure(props.tab.id, { x: e.bounds.origin.x, y: e.bounds.origin.y, width: e.bounds.size.width, height: e.bounds.size.height })}
       hoverStyle={props.selected || props.tab.disabled ? undefined : hovered()}
@@ -382,9 +448,25 @@ function PanelTabButton(props: {
           textOverflow: "ellipsis",
           ...motion(MOTION.base, MOTION.ease, "color"),
         }}
-      >
+        >
         {props.tab.label}
       </Text>
+      <If when={Boolean(props.tab.status)}>
+        <View
+          testID={`${props.testID}-status-${props.tab.id}`}
+          accessible={false}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{
+            width: 6,
+            height: 6,
+            ...corners(R.pill),
+            backgroundColor: panelStatusInk(props.tab.status ?? "idle"),
+            opacity: props.tab.disabled ? 0.6 : 1,
+            ...motion(MOTION.base, MOTION.ease, "backgroundColor, opacity"),
+          }}
+        />
+      </If>
       <If when={Boolean(props.tab.dirty)}>
         <View
           testID={`${props.testID}-dirty-${props.tab.id}`}
@@ -412,6 +494,26 @@ function PanelTabButton(props: {
         </Text>
       </If>
     </BaseTab>
+  );
+  if (props.tab.tooltip === undefined || props.tab.tooltip === null) return tab;
+  const tipLabel = props.tab.tooltipLabel ?? (typeof props.tab.tooltip === "string" ? props.tab.tooltip : props.tab.label);
+  return (
+    <HoverCard
+      trigger={tab}
+      placement={vertical ? "right" : "bottom"}
+      align="start"
+      offset={6}
+      openDelay={props.tooltipDelay ?? 350}
+      closeDelay={100}
+      accessibilityLabel={tipLabel}
+      testID={`${props.testID}-tooltip-${props.tab.id}`}
+    >
+      {typeof props.tab.tooltip === "string" ? (
+        <Text style={{ fontSize: 12, lineHeight: 18, color: token("popover-foreground") }}>{props.tab.tooltip}</Text>
+      ) : (
+        props.tab.tooltip
+      )}
+    </HoverCard>
   );
 }
 
@@ -444,7 +546,11 @@ export function PanelTabs(props: PanelTabsProps) {
   const rootTestID = props.testID ?? "panel-tabs";
   const orientation = (): TabOrientation => props.orientation ?? "horizontal";
   const horizontal = () => orientation() === "horizontal";
-  const labels = (): PanelTabsLabels => ({ ...DEFAULT_PANEL_TABS_LABELS, ...(props.labels ?? {}) });
+  const labels = (): PanelTabsLabels => ({
+    ...DEFAULT_PANEL_TABS_LABELS,
+    ...(props.labels ?? {}),
+    status: { ...DEFAULT_PANEL_TAB_STATUS_LABELS, ...(props.labels?.status ?? {}) },
+  });
   const showOrientation = () => Boolean(props.onOrientationChange) && (props.showOrientationToggle ?? true);
 
   const positions = signal<Record<string, { x: number; y: number; width: number; height: number }>>({});
@@ -596,6 +702,7 @@ export function PanelTabs(props: PanelTabsProps) {
             labels={labels()}
             testID={rootTestID}
             closable={Boolean(props.onCloseTab) && (tab().closable ?? true)}
+            tooltipDelay={props.tooltipDelay}
             onSelect={() => props.onChange(tab().id)}
             onMeasure={measureTab}
           />
@@ -604,6 +711,10 @@ export function PanelTabs(props: PanelTabsProps) {
     </BaseTabs>
   );
 
+  const parts = (): PanelTabsParts => props.parts ?? "all";
+  const showStrip = () => parts() !== "panels";
+  const showPanels = () => parts() !== "strip";
+
   return (
     <View
       testID={rootTestID}
@@ -611,109 +722,116 @@ export function PanelTabs(props: PanelTabsProps) {
         flexDirection: horizontal() ? "column" : "row",
         alignItems: "stretch",
         gap: 8,
+        ...(parts() === "strip" && horizontal() ? { flexGrow: 1, flexShrink: 1, minWidth: 0 } : {}),
+        ...(parts() === "panels" ? { flexGrow: 1, flexShrink: 1, minWidth: 0, minHeight: 0 } : {}),
         ...(props.style ?? {}),
       }}
     >
-      <View
-        style={{
-          flexDirection: horizontal() ? "row" : "column",
-          alignItems: horizontal() ? "center" : "stretch",
-          gap: 4,
-          ...(horizontal() ? { minWidth: 0 } : { width: PANEL_RAIL_WIDTH, flexShrink: 0 }),
-        }}
-      >
-        <If when={horizontal()}>
-          <Scroll
-            ref={(view) => (horizontalScroll = view)}
-            horizontal
-            scrollbar={false}
-            fadingEdgeLength={TAB_FADE}
-            onLayout={(e) => {
-              const width = e.bounds.size.width;
-              const height = e.bounds.size.height;
-              if (width !== viewport().width || height !== viewport().height) viewport.set({ width, height });
-            }}
-            onScroll={(e) => offset.set({ x: e.offset.x, y: e.offset.y })}
-            testID={`${rootTestID}-strip`}
-            style={{ flexGrow: 1, flexShrink: 1, minWidth: 0 }}
-          >
-            {tabsContent()}
-          </Scroll>
-        </If>
-        <If when={!horizontal()}>
-          <Scroll
-            ref={(view) => (verticalScroll = view)}
-            scrollbar={false}
-            fadingEdgeLength={TAB_FADE}
-            onLayout={(e) => {
-              const width = e.bounds.size.width;
-              const height = e.bounds.size.height;
-              if (width !== viewport().width || height !== viewport().height) viewport.set({ width, height });
-            }}
-            onScroll={(e) => offset.set({ x: e.offset.x, y: e.offset.y })}
-            testID={`${rootTestID}-strip`}
-            style={{ width: "100%", maxHeight: PANEL_RAIL_MAX_HEIGHT }}
-          >
-            {tabsContent()}
-          </Scroll>
-        </If>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 0 }}>
-          <If when={Boolean(props.onAddTab)}>
-            <BaseButton
-              accessibilityLabel={labels().add}
-              testID={`${rootTestID}-add`}
-              onPress={props.onAddTab}
-              hoverStyle={hovered()}
-              activeStyle={pressed}
-              focusVisibleStyle={{ outlineWidth: 2, outlineColor: token("focus-line"), outlineOffset: 1 }}
-              style={stripButtonStyle()}
-            >
-              <Icon name="plus" size={13} tint={token("muted-foreground")} />
-            </BaseButton>
-          </If>
-          <If when={showOrientation()}>
-            <BaseButton
-              accessibilityLabel={labels().orientation}
-              accessibilityValue={{ text: horizontal() ? labels().horizontal : labels().vertical }}
-              testID={`${rootTestID}-orientation`}
-              onPress={() => props.onOrientationChange?.(horizontal() ? "vertical" : "horizontal")}
-              hoverStyle={hovered()}
-              activeStyle={pressed}
-              focusVisibleStyle={{ outlineWidth: 2, outlineColor: token("focus-line"), outlineOffset: 1 }}
-              style={stripButtonStyle()}
-            >
-              <Icon name={horizontal() ? "panel-left" : "panel-top"} size={13} tint={token("muted-foreground")} />
-            </BaseButton>
-          </If>
-        </View>
-      </View>
-      <View style={{ flexGrow: 1, flexShrink: 1, minWidth: 0, minHeight: 0 }}>
-        <Each of={visibleTabs()} key={(tab) => tab.id}>
-          {(tab) => {
-            const active = () => props.value === tab().id;
-            return (
-              <View
-                testID={`${rootTestID}-panel-${tab().id}`}
-                role={active() ? "tabpanel" : undefined}
-                accessibilityLabel={active() ? (tab().dirty ? labels().dirty(tab().label) : tab().label) : undefined}
-                accessibilityElementsHidden={!active()}
-                importantForAccessibility={active() ? "yes" : "no-hide-descendants"}
-                style={{
-                  display: active() ? "flex" : "none",
-                  flexDirection: "column",
-                  flexGrow: 1,
-                  minWidth: 0,
-                  minHeight: 0,
-                  pointerEvents: active() ? "auto" : "none",
-                  ...(props.panelStyle ?? {}),
-                }}
-              >
-                {props.renderPanel(tab())}
-              </View>
-            );
+      <If when={showStrip()}>
+        <View
+          style={{
+            flexDirection: horizontal() ? "row" : "column",
+            alignItems: horizontal() ? "center" : "stretch",
+            gap: 4,
+            ...(horizontal() ? { minWidth: 0 } : { width: PANEL_RAIL_WIDTH, flexShrink: 0 }),
           }}
-        </Each>
-      </View>
+        >
+          <If when={horizontal()}>
+            <Scroll
+              ref={(view) => (horizontalScroll = view)}
+              horizontal
+              scrollbar={false}
+              fadingEdgeLength={TAB_FADE}
+              onLayout={(e) => {
+                const width = e.bounds.size.width;
+                const height = e.bounds.size.height;
+                if (width !== viewport().width || height !== viewport().height) viewport.set({ width, height });
+              }}
+              onScroll={(e) => offset.set({ x: e.offset.x, y: e.offset.y })}
+              testID={`${rootTestID}-strip`}
+              style={{ flexGrow: 1, flexShrink: 1, minWidth: 0 }}
+            >
+              {tabsContent()}
+            </Scroll>
+          </If>
+          <If when={!horizontal()}>
+            <Scroll
+              ref={(view) => (verticalScroll = view)}
+              scrollbar={false}
+              fadingEdgeLength={TAB_FADE}
+              onLayout={(e) => {
+                const width = e.bounds.size.width;
+                const height = e.bounds.size.height;
+                if (width !== viewport().width || height !== viewport().height) viewport.set({ width, height });
+              }}
+              onScroll={(e) => offset.set({ x: e.offset.x, y: e.offset.y })}
+              testID={`${rootTestID}-strip`}
+              style={{ width: "100%", maxHeight: PANEL_RAIL_MAX_HEIGHT }}
+            >
+              {tabsContent()}
+            </Scroll>
+          </If>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 0 }}>
+            <If when={Boolean(props.onAddTab)}>
+              <BaseButton
+                accessibilityLabel={labels().add}
+                testID={`${rootTestID}-add`}
+                onPress={props.onAddTab}
+                hoverStyle={hovered()}
+                activeStyle={pressed}
+                focusVisibleStyle={{ outlineWidth: 2, outlineColor: token("focus-line"), outlineOffset: 1 }}
+                style={stripButtonStyle()}
+              >
+                <Icon name="plus" size={13} tint={token("muted-foreground")} />
+              </BaseButton>
+            </If>
+            <If when={showOrientation()}>
+              <BaseButton
+                accessibilityLabel={labels().orientation}
+                accessibilityValue={{ text: horizontal() ? labels().horizontal : labels().vertical }}
+                testID={`${rootTestID}-orientation`}
+                onPress={() => props.onOrientationChange?.(horizontal() ? "vertical" : "horizontal")}
+                hoverStyle={hovered()}
+                activeStyle={pressed}
+                focusVisibleStyle={{ outlineWidth: 2, outlineColor: token("focus-line"), outlineOffset: 1 }}
+                style={stripButtonStyle()}
+              >
+                <Icon name={horizontal() ? "panel-left" : "panel-top"} size={13} tint={token("muted-foreground")} />
+              </BaseButton>
+            </If>
+            {props.actions}
+          </View>
+        </View>
+      </If>
+      <If when={showPanels()}>
+        <View style={{ flexGrow: 1, flexShrink: 1, minWidth: 0, minHeight: 0 }}>
+          <Each of={visibleTabs()} key={(tab) => tab.id}>
+            {(tab) => {
+              const active = () => props.value === tab().id;
+              return (
+                <View
+                  testID={`${rootTestID}-panel-${tab().id}`}
+                  role={active() ? "tabpanel" : undefined}
+                  accessibilityLabel={active() ? (tab().dirty ? labels().dirty(tab().label) : tab().label) : undefined}
+                  accessibilityElementsHidden={!active()}
+                  importantForAccessibility={active() ? "yes" : "no-hide-descendants"}
+                  style={{
+                    display: active() ? "flex" : "none",
+                    flexDirection: "column",
+                    flexGrow: 1,
+                    minWidth: 0,
+                    minHeight: 0,
+                    pointerEvents: active() ? "auto" : "none",
+                    ...(props.panelStyle ?? {}),
+                  }}
+                >
+                  {props.renderPanel ? props.renderPanel(tab()) : <View />}
+                </View>
+              );
+            }}
+          </Each>
+        </View>
+      </If>
     </View>
   );
 }

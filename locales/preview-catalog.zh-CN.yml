@@ -496,6 +496,12 @@ catalog:
       orientation: 面板方向
       horizontal: 水平
       vertical: 垂直
+      statusIdle: 空闲
+      statusOk: 就绪
+      statusBusy: 忙碌
+      statusWarn: 注意
+      statusError: 错误
+      notesTooltip: "笔记 · 12 秒前自动保存 · 2 处待写入"
       overview: 概览
       overviewBody: 当前面板保留自己的视图状态。
       notes: 笔记
@@ -672,6 +678,7 @@ catalog:
       detail: 原生标题栏、侧栏、内容区与状态栏
       body: 这个嵌入外壳就是公共布局本身，不是它的绘制。
       note: 调整预览窗口；侧栏会先收起为图标，再变为抽屉。
+      topbar: "工作区标签页"
     nativeShell:
       start: 开始
       components: 组件

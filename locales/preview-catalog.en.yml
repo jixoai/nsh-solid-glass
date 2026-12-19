@@ -496,6 +496,12 @@ catalog:
       orientation: Panel orientation
       horizontal: Horizontal
       vertical: Vertical
+      statusIdle: Idle
+      statusOk: Ready
+      statusBusy: Busy
+      statusWarn: Attention
+      statusError: Error
+      notesTooltip: "Notes · autosaved 12s ago · 2 edits pending"
       overview: Overview
       overviewBody: The active panel keeps its own view state.
       notes: Notes
@@ -672,6 +678,7 @@ catalog:
       detail: Native title bar, rail, content and status dock
       body: This embedded shell is the public layout, not a drawing of it.
       note: Resize the preview window; the rail collapses to icons, then a drawer.
+      topbar: "Workspace tabs"
     nativeShell:
       start: Start
       components: Components

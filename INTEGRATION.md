@@ -63,9 +63,11 @@ Vibrancy `NativeShell`.
 - **`AppShell` — the glass gallery/dev-tool shell.** A full-width native `TitleBar`, a glass rail with full,
   compact and drawer modes, one scrolling content region, a status dock and its progressive ramp. Extra slots:
   `statusLeft`, `statusRight`, `showStatusDock`, `railFooter`, `appearanceToggle`, `ambientLight`,
-  `contentMaxWidth`, `languageControl`, `renderPage`, `labels`, `nativeGlass`, `sidebarBlur`,
+  `contentMaxWidth`, `contentMode` (`"padded"` default or `"fullBleed"`), `topBar`,
+  `topBarPlacement`, `languageControl`, `renderPage`, `labels`, `nativeGlass`, `sidebarBlur`,
   `sidebarBlurHeight`, `sidebarBlurMode`. Use it for a gallery, a tool with a persistent rail,
-  or an app that wants the glass rail and bottom status readout.
+  or an app that wants the glass rail and bottom status readout; see the immersive full-bleed
+  workspace and top-bar slot below.
 - **`NativeShell` — the macOS/Windows native-app shell.** The Mail/App Store pattern: two adjacent `TitleBar` panes (sidebar-vibrancy band + content toolbar band)
   with a sidebar-vibrancy band and a toolbar band (separate fills), traffic lights in the sidebar's top band, a
   ~192 pt grouped sidebar with counts, a search slot and one rounded selected row; collapse hides the sidebar and
@@ -131,6 +133,107 @@ import { AppShell, type ShellItem } from "./ui/solid-glass";
 
 <AppShell items={items} activeId={route()} onNavigate={route.set}>{content}</AppShell>
 ```
+
+#### Immersive AppShell: full-bleed content and top-bar slot
+
+`contentMode="fullBleed"` hands the right content region to the page edge-to-edge: no outer
+`Scroll`, no page padding and no `contentMaxWidth` cap; `PageStack fill` (and `renderPage`) fills
+the region's full width and height so the page owns its own scrolling and columns. It works in
+classic and `floatingCanvas` (the card's inset, corners and ambient light still bound the page)
+and honors safe-area sides/bottom. The status dock is separate -- pass `showStatusDock={false}`
+when the page should be fully immersive. The default `"padded"` branch is unchanged.
+
+`topBar?: JSX.Element | ((activeId: string) => JSX.Element)` renders inside the native
+`TitleBar` beside the rail toggle, so window drag, traffic-light/caption-button insets and safe
+areas stay intact. `topBarPlacement="center"` (default) keeps the title/subtitle and gives the
+slot the flexible center; `"replaceTitle"` replaces the title/subtitle block. On compact and
+drawer widths with a `topBar`, title/subtitle give way to the slot while the toggle and
+`headerActions` remain; the function form receives the current `activeId`.
+
+A full-bleed workspace (canvas, editor, browser) pairs this with a split `PanelTabs`: the strip
+lives in the top bar and the panels fill the body, sharing one controlled tab list.
+
+```tsx
+import { PanelTabs, type PanelTab } from "./ui/solid-glass";
+
+const tabs: PanelTab[] = [
+  { id: "canvas", label: t("tabs.canvas"), icon: "palette" },
+  { id: "browser", label: t("tabs.browser"), icon: "globe" },
+];
+const activeTab = signal("canvas");
+
+<AppShell
+  items={items}
+  activeId={route()}
+  onNavigate={route.set}
+  contentMode="fullBleed"
+  showStatusDock={false}
+  topBarPlacement="replaceTitle"
+  topBar={(activeId) => (
+    <PanelTabs
+      parts="strip"
+      tabs={tabs}
+      value={activeTab()}
+      onChange={activeTab.set}
+      tooltipDelay={350}
+      testID="workspace-tabs"
+    />
+  )}
+>
+  <PanelTabs
+    parts="panels"
+    tabs={tabs}
+    value={activeTab()}
+    onChange={activeTab.set}
+    renderPanel={(tab) => <WorkspaceSurface tab={tab} />}
+    panelStyle={{ flex: 1, minHeight: 0 }}
+  />
+</AppShell>
+```
+
+The same composition works for a browser panel: give each tab `status` (`"idle" | "ok" |
+"busy" | "warn" | "error"`), `statusLabel` and a rich `tooltip` (URL/binding, fps, lease or
+failure reason) and put the connection state on the tab instead of inside the body:
+
+```tsx
+const browserTabs: PanelTab[] = [
+  {
+    id: "docs",
+    label: t("browser.docs"),
+    icon: "globe",
+    status: "ok",
+    statusLabel: t("browser.online"),
+    tooltipLabel: t("browser.docsTooltipLabel"),
+    tooltip: (
+      <View style={{ gap: 2 }}>
+        <Text>{t("browser.url", { url: "docs.example.test" })}</Text>
+        <Text>{t("browser.lease", { id: "studio-1" })}</Text>
+      </View>
+    ),
+  },
+  {
+    id: "preview",
+    label: t("browser.preview"),
+    icon: "eye",
+    status: "busy",
+    tooltip: t("browser.previewTooltip"),
+  },
+];
+
+<PanelTabs
+  parts="strip"
+  tabs={browserTabs}
+  value={activeBrowser()}
+  onChange={activeBrowser.set}
+  onAddTab={addBrowser}
+  actions={<BrowserTools />}
+  testID="browser-tabs"
+/>
+```
+
+`PanelTabs` renders the strip only (`parts="strip"`, sized to fill the top-bar row), the panels
+only (`parts="panels"`, fills its container), or both (`parts="all"`, default). All copy is
+prop-driven; pass localized `labels.status` labels for the status descriptions.
 
 A complete `NativeShell` workspace wiring (no demo code): three independently scrolling columns, a secondary
 settings column, a status row and an appearance preference. `Scroll`, `View` and `signal` come from `nsh`.
@@ -307,7 +410,8 @@ continuous/concentric corners and motion helpers, and every visible label is a p
   names remain exported from `src/sg/controls.tsx`).
 - **Navigation:** `Tabs` (pill/underline, horizontal or vertical, native spring indicator, optional `scrollable`
   strip with hidden scrollbars and fading edges), `Tab`, `Segmented`, `PanelTabs` (add/close, dirty markers,
-  orientation toggle, overflow scrolling and independently mounted panels), `Accordion`, `Collapsible`,
+  orientation toggle, overflow scrolling and independently mounted panels; `parts`, `actions`, tab `status`
+  and rich `tooltip`), `Accordion`, `Collapsible`,
   `Breadcrumb`, `Pagination`, `ScrollArea` (`height` fixed, `maxHeight` capped, otherwise fills the parent),
   `ResizablePanelGroup`/`ResizablePanel`.
 - **Layout:** `TileGrid` — a responsive row-major grid with explicit or auto-derived columns, `colSpan`/`rowSpan`,
@@ -346,20 +450,30 @@ continuous/concentric corners and motion helpers, and every visible label is a p
   fallback), `Particles` (Canvas 2D), `BorderBeam` (Canvas 2D), `CountUp` (finite native tween), `BlurText`
   (staggered blur/travel reveal), `SpotlightCard` (pointer radial light with static fallback); all honor
   reduced motion and clean up timers/loops. Attribution and platform fallback matrix: `research/reactbits.md`.
-- **Shell/branding/utility:** `GlassMark`, `AppShell`, `NativeShell`, `PageStack`, `LanguageSwitcher`,
-  `ProgressiveBlur`, materials, motion helpers, window helpers, Lucide `Icon`.
+- **Shell/branding/utility:** `GlassMark`, `AppShell`, `NativeShell`, `UnifiedShell`, `PageStack`,
+  `LanguageSwitcher`, `ProgressiveBlur`, materials, motion helpers, window helpers, Lucide `Icon`.
 - **Responsive primitives:** `Demo` and `Row` measure their own container width (the internal
   `src/sg/container.ts` `onLayout` helper, not exported from the barrel) and stack below 360 / 300 pt;
   `FluidHighlight` items use 8 pt horizontal padding so the control fits a 288 pt phone column.
 
 **Panel workspace tabs.** `PanelTabs` takes `tabs` (`id`, `label`, `icon`, `count`, `dirty`, `closable`,
-`disabled`), a controlled `value`/`onChange`, optional `onAddTab`/`onCloseTab`, `orientation` with
-`onOrientationChange` (the toggle's labels come from `labels`), and `renderPanel(tab)`. `keepMounted` (default
-true) keeps every visited panel mounted; hidden panels are `display: none`, out of the accessibility tree and take
-no presses, so an editor or web view keeps its state. All copy is prop-driven (`PanelTabsLabels`: `list`, `add`,
-`close(label)`, `dirty(label)`, `orientation`, `horizontal`, `vertical`); English defaults exist, and a partial
-`labels` overrides only the keys it names. The strip scrolls natively at both orientations and reveals the selected
-or newly added tab.
+`disabled`, optional `status`/`statusLabel`/`tooltip`/`tooltipLabel`), a controlled `value`/`onChange`, optional
+`onAddTab`/`onCloseTab`, `orientation` with `onOrientationChange` (the toggle's labels come from `labels`),
+`parts` (`"all"` default, `"strip"` or `"panels"`), trailing `actions`, `tooltipDelay` (default 350 ms) and
+`renderPanel(tab)` (optional when `parts="strip"`). `parts="strip"` fits a top-bar row; `parts="panels"` fills its
+container — the split form shares `tabs`/`value`/`onChange` between an `AppShell.topBar` strip and a full-bleed
+body. `keepMounted` (default true) keeps every visited panel mounted; hidden panels are `display: none`, out of
+the accessibility tree and take no presses, so an editor or web view keeps its state.
+
+`PanelTab.status?: PanelTabStatus` (`"idle" | "ok" | "busy" | "warn" | "error"`) draws a small accessible signal
+beside the title in both orientations; `statusLabel` overrides its accessible text, otherwise
+`PanelTabsLabels.status` or the English defaults apply, and the state joins the tab's accessibility description.
+`PanelTab.tooltip?: JSX.Element | string` opens a rich `HoverCard` on hover (delay `tooltipDelay`, close 100 ms;
+below horizontal tabs, right of vertical tabs; `tooltipLabel` names a JSX tooltip; a string is its own label)
+without taking the tab's press or keyboard navigation. Status, dirty dot, count, close and tooltip work in both
+orientations. All copy is prop-driven (`PanelTabsLabels`: `list`, `add`, `close(label)`, `dirty(label)`,
+`orientation`, `horizontal`, `vertical`, `status`); English defaults exist, and a partial `labels` overrides only
+the keys it names. The strip scrolls natively at both orientations and reveals the selected or newly added tab.
 
 **Tile grid geometry.** `TileGrid` measures its own width through `onLayout`; `columns` may be explicit or left to
 `minColumnWidth`/`maxColumns`. Cells are packed row-major first-fit with `colSpan`/`rowSpan` and absolutely
@@ -739,7 +853,7 @@ known gap, not a hidden degradation.
 ## 6. Pins, tags and version policy
 
 - **Public version:** `sg-v1.x` covers `src/sg/**` (including generated `src/sg/assets/icon.ts` and its readable `src/sg/assets/icon.svg` baseline) + `theme/solid-glass.json`;
-  `sg-v1.6.0` is current (adds `UnifiedShell` — no top bar, sidebar/main, floating native controls migrating between sidebar and main; `sg-v1.5.3`: demo window uses Glass Shell + Floating Canvas; `sg-v1.5.2` added accessible brand/running ink and hardened icon gate + CI data check; `sg-v1.5.1` added `filter`, `eye` and `eye-off` Lucide icon names; `sg-v1.5.0` — Glass Shell opt-in `floatingCanvas` + `floatingPanels`; `LiquidButton`/`LiquidMenu` native glass tiers with Solid Glass fallback and web opt-in; sidebar `sidebarBlur`; on top of `sg-v1.4.0`, Solid Glass AI parity: upstream's own composer, tool steps, ask card, context ring, status glyph, turn status, notices, tag, diff view, panel and questionnaire, with a quantified parity gate; `PanelTabs`/`TileGrid`; NativeShell `contentMode`/`secondaryNav`/`onAppearanceChange`; accessible semantic tone ink; 26 additional Lucide icon names plus the `sg-v1.5.1` patch); `sg-v1.3.2` inlined the brand icon as a data URI for out-of-app-root submodules and added MIT LICENSE; `sg-v1.3.1` added 320px mobile polish and container-query responsive refinements; `sg-v1.3.0` added AI Elements, effects, Preview home, Motion page and kit polish; `sg-v1.2.2` added the
+  `sg-v1.7.0` is current (adds `AppShell` `contentMode="fullBleed"` + `topBar`/`topBarPlacement` and `PanelTabs` `parts`/`actions`/`status`/rich `tooltip`; `sg-v1.6.0` added `UnifiedShell` — no top bar, sidebar/main, floating native controls migrating between sidebar and main; `sg-v1.5.3`: demo window uses Glass Shell + Floating Canvas; `sg-v1.5.2` added accessible brand/running ink and hardened icon gate + CI data check; `sg-v1.5.1` added `filter`, `eye` and `eye-off` Lucide icon names; `sg-v1.5.0` — Glass Shell opt-in `floatingCanvas` + `floatingPanels`; `LiquidButton`/`LiquidMenu` native glass tiers with Solid Glass fallback and web opt-in; sidebar `sidebarBlur`; on top of `sg-v1.4.0`, Solid Glass AI parity: upstream's own composer, tool steps, ask card, context ring, status glyph, turn status, notices, tag, diff view, panel and questionnaire, with a quantified parity gate; `PanelTabs`/`TileGrid`; NativeShell `contentMode`/`secondaryNav`/`onAppearanceChange`; accessible semantic tone ink; 26 additional Lucide icon names plus the `sg-v1.5.1` patch); `sg-v1.3.2` inlined the brand icon as a data URI for out-of-app-root submodules and added MIT LICENSE; `sg-v1.3.1` added 320px mobile polish and container-query responsive refinements; `sg-v1.3.0` added AI Elements, effects, Preview home, Motion page and kit polish; `sg-v1.2.2` added the
   transparent native root + `behindWindow` sidebar material; `sg-v1.2.1` added the real SVG brand mark through
   `Image` and one brand per screen; `sg-v1.2.0` added the complete kit, motion/concentric helpers, page transition, icon/brand mark, language
   switch and shell labels; `sg-v1.1.1` added the native sidebar material and `sg-v1.1.0` added the two layouts
@@ -748,9 +862,10 @@ known gap, not a hidden degradation.
 - **Migration notes for `sg-v1.5.0`:** `floatingCanvas`/`floatingPanels` and `LiquidButton`/`LiquidMenu` are additive; the classic layout structure, fills and testIDs are unchanged when `floatingCanvas` is absent, but the shared dock/phone edge ramps are tightened in this release (`DOCK_RAMP_HEIGHT` 52→16, three layers with ≤2 px blur) so the last visible row stays readable. `sidebarBlur` defaults to `"auto"`, so existing layouts gain progressive edge ramps only when the sidebar content overflows; pass `sidebarBlur="off"` to keep the prior look. Liquid controls fall back to the existing Solid Glass Button/DropdownMenu on unsupported backends; `webGlass` defaults to `"off"`.
 - **Migration notes for `sg-v1.5.1`:** additive icon-name patch (`filter`, `eye`, `eye-off`); no component, prop, token, layout or runtime change.
 - **Migration notes for `sg-v1.5.2`:** additive contrast patch — brand and running-status text/marks now route through the accessible ink helper (light/dark hue preserved, WCAG AA), and the icon gate checks every asset-import form + CI runs the inline-icon data check; no API or theme change.
+- **Migration notes for `sg-v1.7.0`:** additive AppShell and PanelTabs APIs. `AppShell` `contentMode`, `topBar` and `topBarPlacement` default to the previous padded/absent behavior; `PanelTabs` `parts` defaults to `"all"`, `actions`/`tooltipDelay` are optional, `renderPanel` is now optional only when no panels render, and tab `status`/`tooltip` are optional. No theme token, motion or runtime change; existing `sg-v1.6.0` consumers can bump without code changes.
 - **Migration notes for `sg-v1.6.0`:** additive public component `UnifiedShell` (`UnifiedShellProps`) plus the `?shell=unified`/`NSH_SG_SHELL=unified` demo path and preview entry; `AppShell` and `NativeShell` are unchanged. Runtime stays nsh `0.10.1` (`b799cb0`); no theme token or motion change.
 - **Migration notes for `sg-v1.5.3`:** the demo window wrappers pass `floatingCanvas`; the public `floatingCanvas` default remains `false` and the classic/default branch is unchanged. Consumers already passing `floatingCanvas` get the corrected floating grid and divider behavior: inner content padding subtracts the card inset so the padded scroll page column matches the classic layout at every breakpoint (and stops double-applying side safe-area insets), dock/status-bar/phone-nav side insets are no longer applied inside the already-inset card, and the rail/sidebar footer + horizontal nav-strip rules are suppressed in floating mode. No component, prop, token or runtime API change.
-- **Tagging:** each public-surface change gets a new tag (`sg-v1.6.0` for `UnifiedShell` (no top bar, floating native controls, binary sidebar); `sg-v1.5.3` for the demo window using the Glass Shell + Floating Canvas; `sg-v1.5.2` for accessible brand/running ink + hardened icon gate/CI data check; `sg-v1.5.1` for the `filter`/`eye`/`eye-off` icon-name patch; `sg-v1.5.0` for Glass Shell floating canvas + LiquidButton/LiquidMenu + sidebar progressive blur; `sg-v1.4.0` for Solid Glass AI parity + PanelTabs/TileGrid + NativeShell workspace options + accessible tone ink + 26 icon names; `sg-v1.3.2` for the inline brand icon; `sg-v1.3.1` for 320px mobile polish; `sg-v1.3.0` for AI Elements + effects + Preview home +
+- **Tagging:** each public-surface change gets a new tag (`sg-v1.7.0` for immersive AppShell fullBleed/topBar and PanelTabs parts/actions/status/rich tooltip; `sg-v1.6.0` for `UnifiedShell` (no top bar, floating native controls, binary sidebar); `sg-v1.5.3` for the demo window using the Glass Shell + Floating Canvas; `sg-v1.5.2` for accessible brand/running ink + hardened icon gate/CI data check; `sg-v1.5.1` for the `filter`/`eye`/`eye-off` icon-name patch; `sg-v1.5.0` for Glass Shell floating canvas + LiquidButton/LiquidMenu + sidebar progressive blur; `sg-v1.4.0` for Solid Glass AI parity + PanelTabs/TileGrid + NativeShell workspace options + accessible tone ink + 26 icon names; `sg-v1.3.2` for the inline brand icon; `sg-v1.3.1` for 320px mobile polish; `sg-v1.3.0` for AI Elements + effects + Preview home +
   Motion page + kit polish; `sg-v1.2.2` for transparent native root + behind-window sidebar material; `sg-v1.2.1` for
   the brand/header fix; `sg-v1.2.0` for the kit/motion/i18n pass; `sg-v1.1.1` for native sidebar material;
   `sg-v1.1.0` for the two-layout contract);
