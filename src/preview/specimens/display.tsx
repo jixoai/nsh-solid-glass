@@ -25,7 +25,8 @@ import {
   TableRow,
 } from "../../sg/kit/base";
 import { Btn, Chip } from "../../sg/ui";
-import { corners, R } from "../../sg/materials";
+import { TileGrid, type TileGridItem, type TileGridMetrics } from "../../sg/kit/grid";
+import { corners, R, well } from "../../sg/materials";
 import { LiveNote, type PreviewRenderer, type PreviewRendererProps } from "./shared";
 
 function BadgeSpecimen(props: PreviewRendererProps): JSX.Element {
@@ -181,6 +182,118 @@ function LoadingSpecimen(props: PreviewRendererProps): JSX.Element {
   );
 }
 
+const tileItems: readonly TileGridItem[] = [
+  { id: "a", colSpan: 2 },
+  { id: "b", rowSpan: 2 },
+  { id: "c" },
+  { id: "d" },
+  { id: "e" },
+  { id: "f" },
+  { id: "g" },
+];
+
+const emptyTileMetrics: TileGridMetrics = { width: 0, height: 0, columns: 0, rows: 0, gap: 0, rects: {} };
+
+function TileGridSpecimen(props: PreviewRendererProps): JSX.Element {
+  const empty = props.state === "empty";
+  const fixed = props.variantId === "fixed";
+  const metrics = signal<TileGridMetrics>(emptyTileMetrics);
+  const items = (): readonly TileGridItem[] => (empty ? [] : tileItems);
+  return (
+    <View style={{ gap: 10, width: "100%" }}>
+      <TileGrid
+        items={items()}
+        columns={fixed ? 3 : undefined}
+        minColumnWidth={150}
+        maxColumns={4}
+        gap={10}
+        rowHeight={fixed ? 84 : 96}
+        selectedId={empty ? undefined : "d"}
+        onMetricsChange={(next) => metrics.set(next)}
+        renderCell={(item, ctx) => (
+          <View
+            style={{
+              flexGrow: 1,
+              padding: 10,
+              gap: 3,
+              ...corners(R.control),
+              ...well(),
+              backgroundColor: ctx.selected ? token("glass-state") : token("hover-faint"),
+              boxShadow: `inset 0 0 0 1px ${token("border")}`,
+            }}
+          >
+            <Text style={{ fontSize: 12.5, fontWeight: "600", color: token("foreground") }}>
+              {t("catalog.spec.tileGrid.cell", { index: String(ctx.index + 1) })}
+            </Text>
+            <Text style={{ fontSize: 11, color: token("muted-foreground") }}>
+              {`${Math.round(ctx.rect.width)} × ${Math.round(ctx.rect.height)}`}
+            </Text>
+          </View>
+        )}
+        overlay={(next) => {
+          const a = next.rects.a;
+          const b = next.rects.b;
+          if (!a || !b) return <View />;
+          const x1 = a.x + a.width / 2;
+          const y1 = a.y + a.height / 2;
+          const x2 = b.x + b.width / 2;
+          const y2 = b.y + b.height / 2;
+          return (
+            <View style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0 }}>
+              <View
+                style={{
+                  position: "absolute",
+                  left: Math.min(x1, x2),
+                  top: y1,
+                  width: Math.abs(x2 - x1),
+                  height: 2,
+                  backgroundColor: token("brand"),
+                  opacity: 0.5,
+                }}
+              />
+              <View
+                style={{
+                  position: "absolute",
+                  left: x1 - 3,
+                  top: y1 - 3,
+                  width: 6,
+                  height: 6,
+                  ...corners(R.pill),
+                  backgroundColor: token("brand"),
+                }}
+              />
+              <View
+                style={{
+                  position: "absolute",
+                  left: x2 - 3,
+                  top: y2 - 3,
+                  width: 6,
+                  height: 6,
+                  ...corners(R.pill),
+                  backgroundColor: token("brand"),
+                }}
+              />
+            </View>
+          );
+        }}
+        accessibilityLabel={t("catalog.entry.TileGrid.name")}
+        testID="preview-tile-grid"
+      />
+      <LiveNote
+        text={
+          empty
+            ? t("catalog.spec.tileGrid.emptyNote")
+            : t("catalog.spec.tileGrid.note", {
+                columns: String(metrics().columns),
+                rows: String(metrics().rows),
+                cells: String(items().length),
+              })
+        }
+      />
+    </View>
+  );
+}
+
 export const displayRenderers: Readonly<Record<string, PreviewRenderer>> = {
   Badge: BadgeSpecimen,
   Card: CardSpecimen,
@@ -188,4 +301,5 @@ export const displayRenderers: Readonly<Record<string, PreviewRenderer>> = {
   Avatar: AvatarSpecimen,
   Separator: SeparatorSpecimen,
   Loading: LoadingSpecimen,
+  TileGrid: TileGridSpecimen,
 };

@@ -30,7 +30,8 @@ repository's registry to the public layouts.
 | `src/sg/controls.tsx` | `GlassSwitch`, `GlassCheckbox`, `GlassRadio`, `GlassRadioGroup`, `GlassField`, `glassFieldStyle`, `GlassNumberInput`, `GlassOtpInput`, `GlassProgress`, `GlassSlider` |
 | `src/sg/page-transition.tsx` | `PageStack`, `pageMotion`, `nextDirection`, `PAGE_MOTION_MS` 280, `PAGE_EXIT_MS` 200, `PAGE_TRAVEL` 14, `PAGE_BLUR` 14, `PAGE_SHARED` (200ms float bezier), `PageDirection`, `PageStackProps` |
 | `src/sg/kit/base.tsx` | `Button`, `IconButton`, `Link`, `Toggle`, `ToggleGroup`, `Badge`, `Card` + `CardHeader`/`CardTitle`/`CardDescription`/`CardContent`/`CardFooter`, `Separator`, `Kbd`, `Avatar`, `AvatarGroup`, `Skeleton`, `Spinner`, `Alert`, `Empty`, `Table` + `TableHeader`/`TableBody`/`TableFooter`/`TableRow`/`TableHead`/`TableCell`/`TableCaption`, `Label`, `FormField`, `Input`, `Textarea`, `Select`, `Combobox`, and the normalized aliases `Switch`, `Checkbox`, `Radio`, `RadioGroup`, `NumberInput`, `OtpInput`, `Slider`, `Progress` |
-| `src/sg/kit/navigation.tsx` | `Tabs`, `Tab`, `NavIcon`, `Segmented`, `Accordion`, `Collapsible`, `Breadcrumb`, `Pagination`, `pageSlots`, `ScrollArea`, `ResizablePanelGroup`, `ResizablePanel` |
+| `src/sg/kit/navigation.tsx` | `Tabs`, `Tab`, `NavIcon`, `Segmented`, `PanelTabs`, `Accordion`, `Collapsible`, `Breadcrumb`, `Pagination`, `pageSlots`, `ScrollArea`, `ResizablePanelGroup`, `ResizablePanel` |
+| `src/sg/kit/grid.tsx` | `TileGrid` |
 | `src/sg/kit/overlays.tsx` | `Popover`, `Dialog`, `ConfirmDialog`, `AlertDialog`, `DropdownMenu`, `ContextMenu`, `Sheet`, `HoverCard`, `Tooltip`, `Command`, `ToastCard`/`Toast`, `ToastViewport`/`ToastStack`, `MenuItem`, `MenuSeparator` |
 | `src/sg/kit/motion-extras.tsx` | `NumberFlow`, `BlurReveal`, `FluidHighlight`, `MorphSwitch`, `formatFixed` |
 | `src/sg/Icon.tsx` | `Icon`, `IconName` |
@@ -201,8 +202,14 @@ continuous/concentric corners and motion helpers, and every visible label is a p
 - **Forms:** `Label`, `FormField`, `Input`, `Textarea`, `Select`, `Combobox`, plus the normalized
   `Switch`/`Checkbox`/`Radio`/`RadioGroup`/`NumberInput`/`OtpInput`/`Slider`/`Progress` aliases (the `Glass*`
   names remain exported from `src/sg/controls.tsx`).
-- **Navigation:** `Tabs` (pill/underline, native spring indicator), `Tab`, `Segmented`, `Accordion`, `Collapsible`,
+- **Navigation:** `Tabs` (pill/underline, horizontal or vertical, native spring indicator, optional `scrollable`
+  strip with hidden scrollbars and fading edges), `Tab`, `Segmented`, `PanelTabs` (add/close, dirty markers,
+  orientation toggle, overflow scrolling and independently mounted panels), `Accordion`, `Collapsible`,
   `Breadcrumb`, `Pagination`, `ScrollArea`, `ResizablePanelGroup`/`ResizablePanel`.
+- **Layout:** `TileGrid` — a responsive row-major grid with explicit or auto-derived columns, `colSpan`/`rowSpan`,
+  deterministic `TileGridMetrics.rects`, a coordinate-matched non-interactive-by-default overlay, and an inner
+  scroll when `height`/`maxHeight` constrains it. It mounts every cell (no virtualization); the caller renders the
+  cells and owns their lifecycle.
 - **Overlays:** `Popover`, `Dialog`, `ConfirmDialog`/`AlertDialog`, `DropdownMenu`, `ContextMenu`, `Sheet`,
   `HoverCard`, `Tooltip`, `Command`, `ToastCard`/`Toast`, `ToastViewport`/`ToastStack` (popups use native
   `popupStartingStyle`/`popupEndingStyle` with `popupMotion()`).
@@ -239,8 +246,22 @@ continuous/concentric corners and motion helpers, and every visible label is a p
   `src/sg/container.ts` `onLayout` helper, not exported from the barrel) and stack below 360 / 300 pt;
   `FluidHighlight` items use 8 pt horizontal padding so the control fits a 288 pt phone column.
 
-The demo's **Component Kit** page (`src/pages/Kit.tsx`, `?page=kit`) renders every group live; the existing
-Controls/Forms/Overlays/Navigation pages keep the nsh/base reference specimens beside it.
+**Panel workspace tabs.** `PanelTabs` takes `tabs` (`id`, `label`, `icon`, `count`, `dirty`, `closable`,
+`disabled`), a controlled `value`/`onChange`, optional `onAddTab`/`onCloseTab`, `orientation` with
+`onOrientationChange` (the toggle's labels come from `labels`), and `renderPanel(tab)`. `keepMounted` (default
+true) keeps every visited panel mounted; hidden panels are `display: none`, out of the accessibility tree and take
+no presses, so an editor or web view keeps its state. All copy is prop-driven (`PanelTabsLabels`: `list`, `add`,
+`close(label)`, `dirty(label)`, `orientation`, `horizontal`, `vertical`); English defaults exist, and a partial
+`labels` overrides only the keys it names. The strip scrolls natively at both orientations and reveals the selected
+or newly added tab.
+
+**Tile grid geometry.** `TileGrid` measures its own width through `onLayout`; `columns` may be explicit or left to
+`minColumnWidth`/`maxColumns`. Cells are packed row-major first-fit with `colSpan`/`rowSpan` and absolutely
+positioned, so `onMetricsChange` and `renderCell(item, { index, rect, selected })` receive the same
+`TileGridMetrics.rects` the `overlay` does. The overlay is drawn above the cells in the same content coordinates
+and is `pointerEvents: "none"` unless `overlayInteractive` is set. With no `height`/`maxHeight` the grid takes its
+intrinsic content height; otherwise it scrolls inside itself and the overlay scrolls with the content. Every cell
+is mounted (no virtualization), so the caller decides how expensive views live.
 
 ### Motion, page transition, language and labels
 

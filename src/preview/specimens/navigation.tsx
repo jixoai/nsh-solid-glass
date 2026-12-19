@@ -2,7 +2,7 @@
 
 import { type JSX, signal, Text, token, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Accordion, Breadcrumb, Collapsible, Pagination, ResizablePanel, ResizablePanelGroup, ScrollArea, Segmented, Tabs, type AccordionEntry, type NavItem } from "../../sg/kit/navigation";
+import { Accordion, Breadcrumb, Collapsible, Pagination, PanelTabs, ResizablePanel, ResizablePanelGroup, ScrollArea, Segmented, Tabs, type AccordionEntry, type NavItem, type PanelTab, type TabOrientation } from "../../sg/kit/navigation";
 import { corners, R, well } from "../../sg/materials";
 import { LiveNote, type PreviewRenderer, type PreviewRendererProps } from "./shared";
 
@@ -17,15 +17,109 @@ const tabOptions: readonly TabOption[] = [
 
 function TabsSpecimen(props: PreviewRendererProps): JSX.Element {
   const picked = signal("details");
+  const vertical = props.variantId === "vertical";
   const current = () => tabOptions.find((tab) => tab.id === picked()) ?? tabOptions[0];
   const items = (): NavItem[] => tabOptions.map((tab) => ({ id: tab.id, label: t(tab.labelKey), icon: tab.icon, disabled: props.state === "disabled" && tab.id === "archived" }));
   return (
     <View style={{ gap: 12, alignItems: "flex-start" }}>
-      <Tabs items={items()} value={picked()} onChange={(id) => picked.set(id)} variant={props.variantId === "pill" ? "pill" : "underline"} accessibilityLabel={t("preview.entry.Tabs.name")} />
+      <Tabs items={items()} value={picked()} onChange={(id) => picked.set(id)} variant={vertical ? "underline" : props.variantId === "pill" ? "pill" : "underline"} orientation={vertical ? "vertical" : "horizontal"} accessibilityLabel={t("preview.entry.Tabs.name")} />
       <View style={{ ...well(), ...corners(R.control), padding: 12, minHeight: 58, alignSelf: "stretch" }}>
         <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{t(current().bodyKey)}</Text>
       </View>
       <LiveNote text={props.state === "disabled" ? t("preview.spec.tabs.noteDisabled") : t("preview.spec.tabs.noteSelected", { name: t(current().labelKey) })} />
+    </View>
+  );
+}
+
+type PanelOption = {
+  readonly id: string;
+  readonly labelKey: "catalog.spec.panelTabs.overview" | "catalog.spec.panelTabs.notes" | "catalog.spec.panelTabs.chat" | "catalog.spec.panelTabs.terminal" | "catalog.spec.panelTabs.logs";
+  readonly bodyKey: "catalog.spec.panelTabs.overviewBody" | "catalog.spec.panelTabs.notesBody" | "catalog.spec.panelTabs.chatBody" | "catalog.spec.panelTabs.terminalBody" | "catalog.spec.panelTabs.logsBody";
+};
+
+const panelOptions: readonly PanelOption[] = [
+  { id: "overview", labelKey: "catalog.spec.panelTabs.overview", bodyKey: "catalog.spec.panelTabs.overviewBody" },
+  { id: "notes", labelKey: "catalog.spec.panelTabs.notes", bodyKey: "catalog.spec.panelTabs.notesBody" },
+  { id: "chat", labelKey: "catalog.spec.panelTabs.chat", bodyKey: "catalog.spec.panelTabs.chatBody" },
+  { id: "terminal", labelKey: "catalog.spec.panelTabs.terminal", bodyKey: "catalog.spec.panelTabs.terminalBody" },
+  { id: "logs", labelKey: "catalog.spec.panelTabs.logs", bodyKey: "catalog.spec.panelTabs.logsBody" },
+];
+
+function PanelTabsSpecimen(props: PreviewRendererProps): JSX.Element {
+  const disabled = props.state === "disabled";
+  const orientation = signal<TabOrientation>(props.variantId === "vertical" ? "vertical" : "horizontal");
+  const initial = (): PanelTab[] =>
+    panelOptions.map((option) => ({
+      id: option.id,
+      label: t(option.labelKey),
+      dirty: option.id === "notes",
+      count: option.id === "chat" ? 3 : undefined,
+      disabled: disabled && option.id === "logs",
+    }));
+  const tabs = signal<PanelTab[]>(initial());
+  const active = signal("overview");
+  let created = 0;
+
+  const add = () => {
+    created += 1;
+    const id = `new-${created}`;
+    tabs.update((list) => [...list, { id, label: t("catalog.spec.panelTabs.newLabel", { count: String(created) }), dirty: true }]);
+    active.set(id);
+  };
+  const close = (id: string) => {
+    const list = tabs();
+    const index = list.findIndex((tab) => tab.id === id);
+    const next = list.filter((tab) => tab.id !== id);
+    tabs.set(next);
+    if (active() === id && next.length > 0) active.set(next[Math.min(index, next.length - 1)].id);
+  };
+  const current = () => tabs().find((tab) => tab.id === active()) ?? tabs()[0];
+  const body = (tab: PanelTab) => {
+    const option = panelOptions.find((entry) => entry.id === tab.id);
+    return option ? t(option.bodyKey) : t("catalog.spec.panelTabs.newBody");
+  };
+  const labels = {
+    list: t("catalog.spec.panelTabs.listName"),
+    add: t("catalog.spec.panelTabs.add"),
+    close: (name: string) => t("catalog.spec.panelTabs.close", { name }),
+    dirty: (name: string) => t("catalog.spec.panelTabs.dirty", { name }),
+    orientation: t("catalog.spec.panelTabs.orientation"),
+    horizontal: t("catalog.spec.panelTabs.horizontal"),
+    vertical: t("catalog.spec.panelTabs.vertical"),
+  };
+
+  return (
+    <View style={{ gap: 10, width: "100%", maxWidth: 520 }}>
+      <PanelTabs
+        tabs={tabs()}
+        value={active()}
+        onChange={(id) => active.set(id)}
+        orientation={orientation()}
+        onOrientationChange={(next) => orientation.set(next)}
+        onAddTab={add}
+        onCloseTab={close}
+        renderPanel={(tab) => (
+          <View style={{ ...well(), ...corners(R.control), padding: 12, minHeight: 84, gap: 4 }}>
+            <Text style={{ fontSize: 13, fontWeight: "600", color: token("foreground") }}>{tab.label}</Text>
+            <Text style={{ fontSize: 12, lineHeight: 18, color: token("muted-foreground") }}>{body(tab)}</Text>
+          </View>
+        )}
+        labels={labels}
+        accessibilityLabel={t("catalog.entry.PanelTabs.name")}
+        testID="preview-panel-tabs"
+        style={{ height: orientation() === "vertical" ? 300 : 260 }}
+      />
+      <LiveNote
+        text={
+          disabled
+            ? t("catalog.spec.panelTabs.disabledNote")
+            : t("catalog.spec.panelTabs.note", {
+                name: current()?.label ?? "",
+                orientation: orientation() === "vertical" ? t("catalog.spec.panelTabs.vertical") : t("catalog.spec.panelTabs.horizontal"),
+                count: String(tabs().length),
+              })
+        }
+      />
     </View>
   );
 }
@@ -201,6 +295,7 @@ function ResizableSpecimen(props: PreviewRendererProps): JSX.Element {
 
 export const navigationRenderers: Readonly<Record<string, PreviewRenderer>> = {
   Tabs: TabsSpecimen,
+  PanelTabs: PanelTabsSpecimen,
   Segmented: SegmentedSpecimen,
   Accordion: AccordionSpecimen,
   Collapsible: CollapsibleSpecimen,

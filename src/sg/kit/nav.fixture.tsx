@@ -45,6 +45,7 @@ function Harness() {
       <Segmented items={segmentItems} value={segment()} onChange={(id) => segment.set(id)} accessibilityLabel="Range" testID="segmented" />
       <Text testID="segment-readout">Segment: {segment()}</Text>
 
+
       <Text testID="crumb-readout">Crumb: {crumb()}</Text>
       <Breadcrumb
         items={[

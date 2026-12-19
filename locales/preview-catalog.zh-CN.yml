@@ -29,6 +29,8 @@ catalog:
     horizontal: 横向
     vertical: 纵向
     top: 顶部
+    auto: 自动
+    fixed: 固定
   entry:
     IconButton:
       name: 图标按钮
@@ -90,6 +92,26 @@ catalog:
       name: 空状态
       summary: 首次运行区块，带图标、意图与一个操作。
       renderedBy: Empty，带实时操作按钮。
+    PanelTabs:
+      name: 面板标签页
+      summary: 多实例标签页，支持新增、关闭、脏标记、方向切换与可滚动标签条。
+      renderedBy: PanelTabs 基于 nsh/base Tabs；访问过的面板保持挂载并隐藏，所有文案由调用方传入。
+      unsupported:
+        hover: 面板标签页整体没有 hover 态；标签与按钮各自带有 hover 玻璃效果。
+        focus: 面板标签页整体没有 focus 态；获得焦点的标签或按钮显示自己的焦点环。
+        loading: 面板标签页没有加载态；在面板内放 Progress。
+        empty: 面板标签页至少需要一个标签；空标签集合属于调用方的空页面。
+        error: 面板标签页没有错误态；错误内容属于面板内部。
+    TileGrid:
+      name: 网格瓦片
+      summary: 响应式行优先网格，支持跨行列、精确单元格矩形与同坐标覆盖层。
+      renderedBy: TileGrid 自行测量宽度、排列每个单元格、绝对定位并用同一套坐标绘制覆盖层。
+      unsupported:
+        hover: 网格是布局层，没有 hover 态；hover 样式由单元格自己负责。
+        focus: 网格不接收焦点；单元格与覆盖层控件才是焦点停靠点。
+        disabled: 网格没有 disabled 态；需要时把 item 标记为 disabled 交给单元格渲染器。
+        loading: 网格没有加载态；改用骨架单元格。
+        error: 网格没有错误态；错误内容放在单元格内部。
     Segmented:
       name: 分段控件
       summary: 同一凹槽中的三个视图，玻璃面随之移动。
@@ -449,6 +471,32 @@ catalog:
       body: 创建一个项目即可开始。
       action: 新建项目
       note: 操作是实时的；区块让首次运行的页面保持可读尺寸。
+    panelTabs:
+      listName: 工作区面板
+      add: 新建面板
+      close: "关闭 %{name}"
+      dirty: "%{name}，已修改"
+      orientation: 面板方向
+      horizontal: 水平
+      vertical: 垂直
+      overview: 概览
+      overviewBody: 当前面板保留自己的视图状态。
+      notes: 笔记
+      notesBody: 脏标签会显示圆点，并在可访问名称中标记已修改。
+      chat: 对话
+      chatBody: 隐藏的面板保持挂载，但会退出可访问性树。
+      terminal: 终端
+      terminalBody: 关闭标签时不会先切换选中项。
+      logs: 日志
+      logsBody: 标签超出宽度时标签条会滚动。
+      newLabel: "面板 %{count}"
+      newBody: 新面板拥有自己独立的状态。
+      note: "当前：%{name} · %{orientation} · %{count} 个标签"
+      disabledNote: 已锁定的标签被禁用，其余标签仍可切换与关闭
+    tileGrid:
+      cell: "单元格 %{index}"
+      note: "列：%{columns} · 行：%{rows} · 单元格：%{cells}"
+      emptyNote: 没有单元格 · 网格报告零行与零高度
     segmented:
       day: 日
       week: 周

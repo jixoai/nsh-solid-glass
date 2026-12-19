@@ -36,6 +36,7 @@ export * from "./motion";
 // SmoothUI-inspired motion components, all on the shared materials and motion.
 export * from "./kit/base";
 export * from "./kit/navigation";
+export * from "./kit/grid";
 export * from "./kit/overlays";
 export * from "./kit/motion-extras";
 export * from "./kit/ai";
