@@ -13,6 +13,7 @@ independent reviewer before merge. Base `8600bee` (sg-v1.3.0).
 
 ## 审查门禁
 
-- [ ] A 安全红队 / 边界（独立子代理）：无新增网络/密钥/权限；`src/sg/**` 无文件资源 import；无遗留进程/端口。
-- [ ] B 功能与链路红队（独立 reviewer 子代理）：consumer-outside-app-root 复现 base 失败/head 通过；门禁与 self-test 红路径真实；data URI 与 `assets/icon.svg` 字节一致；文档与代码一致。
-- [ ] C 视觉与设备（独立视觉/截图）：`GlassMark` 的 web 渲染与 base 视觉一致（before/after 截图或 DOM 断言）；明暗成对。
+- [x] A 安全红队 / 边界：无新增网络/密钥/权限；`src/sg/**` 无文件资源 import；无遗留进程/端口（独立复核确认）。
+- [x] B 功能与链路红队：consumer-outside-app-root 独立复现 base `8600bee` 失败 / head `45f5bfbd` 通过；门禁与 self-test 红路径真实；data URI 与 `assets/icon.svg` 字节一致；文档与代码一致（独立复核 MERGE，P0=0/P1=0，follow-up #50）。
+- [x] C 视觉与设备：独立 macOS 截图逐字节对比 base 与 head 相同（sha256 `49ed2f1e48fd22973a499626af5067f2018bd207a07a735317e879cb876eae53`）；渲染断言覆盖 28/48 pt。
+- [x] Release sg-v1.3.2（tag、macOS/web release assets、Pages），归档 change。

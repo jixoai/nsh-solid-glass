@@ -160,20 +160,21 @@ This repo is not published to npm. Pin it as a git submodule at a tag:
 
 ```sh
 git submodule add https://github.com/jixoai/nsh-solid-glass.git vendor/nsh-solid-glass
-git -C vendor/nsh-solid-glass checkout sg-v1.3.1
+git -C vendor/nsh-solid-glass checkout sg-v1.3.2
 git add .gitmodules vendor/nsh-solid-glass
-git commit -m "vendor nsh-solid-glass at sg-v1.3.1"
+git commit -m "vendor nsh-solid-glass at sg-v1.3.2"
 ```
 
-`sg-v1.3.1` is the current pin (320px mobile polish + container-query refinements on top of `sg-v1.3.0`: AI Elements + ReactBits-inspired effects + Preview home + Motion page + kit polish;
-progress step animation, themed table headers, AvatarGroup ring/overlap, all toast placements, version export;
-transparent native root + `behindWindow` sidebar material, iOS blur pairing, sidebar-band material and opaque light
-content); `sg-v1.2.2` added the transparent native root + `behindWindow` sidebar material; `sg-v1.2.1` made the
-brand mark a real SVG asset through `Image` with one brand per screen; `sg-v1.2.0` added the complete component
-kit, motion/concentric helpers, `PageStack` BlurIn/BlurOut transition, `GlassMark`,
-`LanguageSwitcher`/`ShellLabels`; `sg-v1.1.1` added the native sidebar material,
-`sg-v1.1.0` added the two layouts and `sg-v1.0.0` is the earlier primitives-only pin. Pin a tag or an explicit
-commit — never a floating branch.
+`sg-v1.3.2` is the current pin (MIT LICENSE added; brand icon inlined as a data URI so submodules outside the app
+root build; `sg-v1.3.1` added 320px mobile polish + container-query refinements; `sg-v1.3.0` added AI Elements +
+ReactBits-inspired effects + Preview home + Motion page + kit polish incl. progress steps, themed table headers,
+AvatarGroup ring/overlap, all toast placements, version export, transparent native root + `behindWindow` sidebar
+material, iOS blur pairing, sidebar-band material and opaque light content; `sg-v1.2.2` added the transparent
+native root + `behindWindow` sidebar material; `sg-v1.2.1` made the brand mark a real SVG asset through `Image`
+with one brand per screen; `sg-v1.2.0` added the complete component kit, motion/concentric helpers, `PageStack`
+BlurIn/BlurOut transition, `GlassMark`, `LanguageSwitcher`/`ShellLabels`; `sg-v1.1.1` added the native sidebar
+material; `sg-v1.1.0` added the two layouts and `sg-v1.0.0` is the earlier primitives-only pin). Pin a tag or an
+explicit commit — never a floating branch.
 
 Create one thin barrel in the consumer and import only through it:
 
@@ -373,13 +374,13 @@ nor `maskImage` and draws circular corners.
 ## 6. Pins, tags and version policy
 
 - **Public version:** `sg-v1.x` covers `src/sg/**` (including the generated `src/sg/assets/icon.ts` and its readable `src/sg/assets/icon.svg` baseline) + `theme/solid-glass.json`;
-  `sg-v1.3.1` is current (320px mobile polish, container-query responsive refinements; `sg-v1.3.0` added AI Elements, effects, Preview home, Motion page and kit polish); `sg-v1.2.2` added the
+  `sg-v1.3.2` is current (inline brand icon data URI so submodules outside the app root build; `sg-v1.3.1` added 320px mobile polish and container-query responsive refinements; `sg-v1.3.0` added AI Elements, effects, Preview home, Motion page and kit polish); `sg-v1.2.2` added the
   transparent native root + `behindWindow` sidebar material; `sg-v1.2.1` added the real SVG brand mark through
   `Image` and one brand per screen; `sg-v1.2.0` added the complete kit, motion/concentric helpers, page transition, icon/brand mark, language
   switch and shell labels; `sg-v1.1.1` added the native sidebar material and `sg-v1.1.0` added the two layouts
   (`AppShell`, `NativeShell`). `src/pages/**`, `src/shell/**`, `src/preview/**` and `App.tsx` are demo code and
   are never part of the version.
-- **Tagging:** each public-surface change gets a new tag (`sg-v1.3.1` for 320px mobile polish; `sg-v1.3.0` for AI Elements + effects + Preview home +
+- **Tagging:** each public-surface change gets a new tag (`sg-v1.3.2` for the inline brand icon keeping out-of-app-root submodules buildable; `sg-v1.3.1` for 320px mobile polish; `sg-v1.3.0` for AI Elements + effects + Preview home +
   Motion page + kit polish; `sg-v1.2.2` for transparent native root + behind-window sidebar material; `sg-v1.2.1` for
   the brand/header fix; `sg-v1.2.0` for the kit/motion/i18n pass; `sg-v1.1.1` for native sidebar material;
   `sg-v1.1.0` for the two-layout contract);

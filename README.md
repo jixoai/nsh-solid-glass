@@ -68,8 +68,8 @@ platform's own material on macOS/Windows/iOS, with no app fill or blur over it; 
 fallback on web/Linux/Android and in a terminal (a GPUI embed reports its host OS — the same OS-based boundary as
 `nativeMode()`). `INTEGRATION.md` has the API and the scenario for each.
 
-A consumer pins this repo as a git submodule at a tag (`sg-v1.3.1`, 320px mobile polish and container-query refinements on `sg-v1.3.0`, which added AI Elements + Effects + Preview home + Motion page + kit polish, is the current pin;
-`sg-v1.2.2` added the transparent native root + behind-window sidebar material; `sg-v1.2.1` added the real-SVG brand mark/one brand per screen; `sg-v1.2.0` added the complete component kit + motion/i18n; `sg-v1.1.1` added the native sidebar material,
+A consumer pins this repo as a git submodule at a tag (current pin: `sg-v1.3.2`, which inlines the brand icon as a data URI so submodules outside the app root build; `sg-v1.3.1` added 320px mobile polish and container-query refinements on `sg-v1.3.0`, which added AI Elements + Effects + Preview home + Motion page + kit polish;
+`sg-v1.2.2` added the transparent native root + behind-window sidebar material; `sg-v1.2.1` added the real-SVG brand mark/one brand per screen; `sg-v1.2.0` added the complete component kit + motion/i18n; `sg-v1.1.1` added the native sidebar material;
 `sg-v1.1.0` introduced the two layouts), imports
 only through a thin local barrel, and points
 `nsh.json` at the theme and a hidden `titleBar`. The public layer imports no
@@ -150,15 +150,23 @@ Nested radii are concentric: inner radius = outer radius − inset, expressed wi
 
 - **Motion:** one vocabulary in `src/sg/motion.ts` — solid-glass's `150ms ease-out` colours/shadows, `220ms cubic-bezier(0.22, 1, 0.36, 1)` float-in, `240ms ease-out` fade; shadcn/tw-animate-css 200ms `fade/zoom/slide` popups (native `popupStartingStyle`/`popupEndingStyle` + `popupMotion()`); SmoothUI's ease-out quint and 200–300ms range. Page switches use nsh 0.10 shared elements (`sharedBounds`/`sharedTransition`) and a glass-panel BlurIn/BlurOut (14px blur, 14pt travel, 280ms, alternating down/up) in both layouts.
 - **i18n:** `locales/*.en.yml` + `*.zh-CN.yml` via `nsh/i18n`; every visible string/aria label/sample label uses `t()`; both shells carry `LanguageSwitcher` (`跟随系统 / English / 简体中文`), and `?lang=` / `NSH_SG_LOCALE` selects a launch locale.
-- **Gates:** `node scripts/check-icon.mjs` (1024 RGBA icons, macOS 824/1024 inset, nsh.json mapping), `check-motion.mjs` (shared durations, PageStack/sharedBounds wiring, transitions), `check-i18n.mjs` (en/zh-CN key + placeholder parity, no bare copy), `check-corners.mjs` (continuous + concentric), `check-kit-coverage.mjs` (every public kit/AI/effects export in the preview catalog, `INTEGRATION.md` and tests), `check-version.mjs` (Solid Glass release version matches `nsh.json` and both shells show it), `check-kit-contracts.mjs` (progress step transform, toast placement mapping, symmetric FluidHighlight padding, themed DataTable header), `check-neutrality.mjs`; each has `--self-test` and CI runs them all. The header shows both **Solid Glass v1.3.1** and **NSH 0.10.1**; releases live at <https://github.com/jixoai/nsh-solid-glass/releases>.
+- **Gates:** `node scripts/check-icon.mjs` (1024 RGBA icons, macOS 824/1024 inset, nsh.json mapping), `check-motion.mjs` (shared durations, PageStack/sharedBounds wiring, transitions), `check-i18n.mjs` (en/zh-CN key + placeholder parity, no bare copy), `check-corners.mjs` (continuous + concentric), `check-kit-coverage.mjs` (every public kit/AI/effects export in the preview catalog, `INTEGRATION.md` and tests), `check-version.mjs` (Solid Glass release version matches `nsh.json` and both shells show it), `check-kit-contracts.mjs` (progress step transform, toast placement mapping, symmetric FluidHighlight padding, themed DataTable header), `check-neutrality.mjs`; each has `--self-test` and CI runs them all. The header shows both **Solid Glass v1.3.2** and **NSH 0.10.1**; releases live at <https://github.com/jixoai/nsh-solid-glass/releases>.
 
 ## Neutrality gate
 
 `node scripts/check-neutrality.mjs` scans every tracked path and text file for prior-product and private-kit identifiers (names, private hosts, app id, legacy page ids) and exits non-zero on a hit; CI runs it. Keep copy, sample data and docs neutral: fictional names, reserved `.test` hosts, no private links.
 
+## License
+
+This repository is released under the **MIT License** (`LICENSE`, Copyright (c) 2026 jixoai). Third-party
+attributions are collected in `NOTICE`: the Solid Glass theme is transcribed from
+[deeplethe/solid-glass](https://github.com/deeplethe/solid-glass) (MIT, Copyright (c) 2026 DeepLethe), the
+Lucide icon table is ISC, ReactBits-inspired effects are noted with their MIT + Commons Clause terms, and
+NSH is Apache-2.0. Consumers should keep `LICENSE` and `NOTICE` with vendored copies.
+
 ## Attribution
 
-- **Solid Glass theme:** transcribed from [deeplethe/solid-glass](https://github.com/deeplethe/solid-glass) (MIT); the exact commit and CSS blob hash are in `theme/solid-glass.lock.json`.
+- **Solid Glass theme:** transcribed from [deeplethe/solid-glass](https://github.com/deeplethe/solid-glass) (MIT, Copyright (c) 2026 DeepLethe); the exact commit and CSS blob hash are in `theme/solid-glass.lock.json`.
 - **AI Elements:** patterns and naming are inspired by [shadcn/ui AI Elements](https://ui.shadcn.com/docs/ai-elements); every component here is an independent Solid Glass/nsh TSX implementation — no upstream code is copied.
 - **Effects:** inspired by [ReactBits](https://www.reactbits.dev/) (MIT + Commons Clause v1.0); reimplemented natively with nsh Canvas, Shader and motion — no copied source, no React/Motion/GSAP/Three dependency. Attribution and the platform fallback matrix live in `research/reactbits.md`.
 - **SmoothUI:** motion timing ideas (ease-out quint, 200–300 ms range, blur focus) referenced in `src/sg/motion.ts`.
