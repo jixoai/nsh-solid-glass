@@ -5,4 +5,4 @@
 - [x] Collections: tiny DataTable columns and wrapping Pagination row.
 - [x] Forms team row, Motion grid, Layout cards/dock/platform facts, Detail hero/tabs, Settings action rows & scheme chip, Downloads rows/actions.
 - [x] Run full gates/tests/build; independent review.
-- [ ] Release `sg-v1.3.1`, Pages, notify consumers, archive change.
+- [x] Release `sg-v1.3.1`, Pages, notify consumers, archive change.
