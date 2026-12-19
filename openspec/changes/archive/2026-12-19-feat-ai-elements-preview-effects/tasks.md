@@ -19,7 +19,7 @@ Refs #34. Independent review required before merge; vision audit for native UI.
       test results, stack trace, scroller anchor/jump behavior.
 - [x] 1.4 Live `AI Assistant` demo page (`src/pages/AI.tsx`) with scripted streaming conversation exercising the
       full pattern set; all copy via `locales/ai.*` en + zh-CN; no duplicated local styling.
-- [ ] Acceptance: nsh check/test/build, neutrality, corners, motion, i18n; vision captures en/zh light/dark.
+- [x] Acceptance: nsh check/test/build, neutrality, corners, motion, i18n; vision captures en/zh light/dark.
 
 ## Slice 2 — Preview as home + full coverage
 
@@ -30,7 +30,7 @@ Refs #34. Independent review required before merge; vision audit for native UI.
       grouping, theme, en/zh; overview/preview remains stable at narrow widths.
 - [x] 2.3 Add `scripts/check-kit-coverage.mjs` (+ `--self-test`) requiring every public component export to appear
       in `INTEGRATION.md`, the preview catalog and at least one test assertion; wire into CI and AGENTS/README gates.
-- [ ] Acceptance: preview as home renders, `nsh test` covers route default + preview entries; coverage gate green.
+- [x] Acceptance: preview as home renders, `nsh test` covers route default + preview entries; coverage gate green.
 
 ## Slice 3 — ReactBits-inspired effects
 
@@ -42,9 +42,9 @@ Refs #34. Independent review required before merge; vision audit for native UI.
       interactive controls; preview entries; `research/reactbits.md` + README/NOTICE attribution (MIT + Commons
       Clause; ideas reimplemented natively, no copied source).
 - [x] 3.3 Verify Canvas/Shader cross-platform limits and document fallback matrix; vision captures web/macOS.
-- [ ] Acceptance: effects animate without console errors, pause/static under reduced motion, gates green.
+- [x] Acceptance: effects animate without console errors, pause/static under reduced motion, gates green.
 
 ## Slice 4 — Integration, verification, release
 
-- [ ] 4.1 Full gates + independent three-axis review (P0=0/P1=0) + vision audit.
-- [ ] 4.2 Reconcile docs, tag `sg-v1.3.0`, republish Pages/Release, rebuild artifacts, archive change, notify.
+- [x] 4.1 Full gates + independent three-axis review (P0=0/P1=0) + vision audit.
+- [x] 4.2 Reconcile docs, tag `sg-v1.3.0`, republish Pages/Release, rebuild artifacts, archive change, notify.
