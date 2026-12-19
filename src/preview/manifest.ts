@@ -1245,6 +1245,11 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     tags: ["window", "rail", "layout"],
     source: "src/sg/layout.tsx AppShell",
     states: ["default"],
+    variants: [
+      { id: "default", labelKey: "preview.variant.default" },
+      { id: "floating", labelKey: "preview.variant.floating" },
+      { id: "floating-panels", labelKey: "preview.variant.floatingPanels" },
+    ],
   }),
   catalogEntry({
     id: "NativeShell",
@@ -1253,6 +1258,11 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     tags: ["window", "vibrancy", "layout"],
     source: "src/sg/native-shell.tsx NativeShell",
     states: ["default"],
+    variants: [
+      { id: "default", labelKey: "preview.variant.default" },
+      { id: "floating", labelKey: "preview.variant.floating" },
+      { id: "floating-panels", labelKey: "preview.variant.floatingPanels" },
+    ],
   }),
   catalogEntry({
     id: "PageStack",

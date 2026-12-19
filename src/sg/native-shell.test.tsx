@@ -310,3 +310,84 @@ test("the status bar owns the bottom safe-area inset instead of the filling cont
   expect(Math.abs((insetStatus?.frame.height ?? 0) - (plainStatus?.frame.height ?? 0) - 21)).toBeLessThan(1);
   expect(Math.abs((fill?.frame.height ?? 0) + (status?.frame.height ?? 0) - (content?.frame.height ?? 0))).toBeLessThan(1);
 });
+
+test("floatingCanvas draws one chrome layer, one card and keeps navigation", async () => {
+  const app = await open("./native-shell-floating.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
+
+  expect(app.shows("id:native-chrome")).toBe(true);
+  expect(app.shows("id:native-canvas")).toBe(true);
+  expect(app.shows("id:native-content")).toBe(true);
+  expect(app.shows("text:Page of inbox")).toBe(true);
+  // The status bar lives inside the card, not in a separate opaque container.
+  expect(app.shows("id:native-status-bar")).toBe(true);
+  expect(app.shows("text:Ready")).toBe(true);
+
+  const card = app.viewStyle("id:native-canvas");
+  expect(card).not.toBeNull();
+  expect(card?.cornerRadii).toEqual([18, 18, 18, 18]);
+  // Desktop inset 12 after the 192 pt sidebar.
+  expect(app.layout("id:native-canvas")?.x).toBe(204);
+
+  await app.press("id:native-sidebar >> label:Sent");
+  expect(app.accessibility("id:native-shell-title")?.name).toBe("Sent");
+  expect(app.shows("text:Page of sent")).toBe(true);
+
+  // The classic layout is unchanged: no chrome/card.
+  const classic = await open("./native-shell.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
+  expect(classic.shows("id:native-chrome")).toBe(false);
+  expect(classic.shows("id:native-canvas")).toBe(false);
+  expect(classic.shows("id:native-content")).toBe(true);
+});
+
+test("native floating panels mount on a wide desktop and unmount below it", async () => {
+  const wide = await open("./native-shell-floating.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
+  expect(wide.shows("id:native-panel-bottom")).toBe(true);
+  expect(wide.shows("id:native-panel-right")).toBe(true);
+  expect(wide.shows("text:Bottom timeline")).toBe(true);
+  expect(wide.shows("text:Right inspector")).toBe(true);
+
+  const narrow = await open("./native-shell-floating.fixture.tsx", { width: 1000, height: 800, platform: "macos" });
+  expect(narrow.shows("id:native-panel-bottom")).toBe(false);
+  expect(narrow.shows("id:native-panel-right")).toBe(false);
+  expect(narrow.shows("id:native-canvas")).toBe(true);
+
+  // Non-desktop hosts never mount them.
+  const ios = await open("./native-shell-floating.fixture.tsx", { width: 1280, height: 900, platform: "ios" });
+  expect(ios.shows("id:native-panel-bottom")).toBe(false);
+  expect(ios.shows("id:native-panel-right")).toBe(false);
+});
+
+test("the native floating card uses the 8 pt phone inset and floats the bottom nav", async () => {
+  const phone = await open("./native-shell-floating.fixture.tsx", { width: 420, height: 850 });
+
+  expect(phone.shows("id:native-canvas")).toBe(true);
+  expect(phone.layout("id:native-canvas")?.x).toBe(8);
+  expect(phone.layout("id:native-canvas")?.width).toBe(404);
+  expect(phone.shows("id:native-mobile-nav")).toBe(true);
+  expect(phone.shows("id:native-panel-bottom")).toBe(false);
+  expect(phone.shows("id:native-panel-right")).toBe(false);
+});
+
+test("nativeGlass={false} paints the native floating chrome opaquely", async () => {
+  const fallback = await open("./native-shell-floating-fallback.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
+  const chrome = fallback.viewStyle("id:native-chrome");
+  expect(chrome).not.toBeNull();
+  expect(chrome?.backgroundColor).toBeDefined();
+  const card = fallback.viewStyle("id:native-canvas");
+  expect(card?.cornerRadii).toEqual([18, 18, 18, 18]);
+  const sidebar = fallback.viewStyle("id:native-sidebar");
+  expect(sidebar?.backgroundColor).toBeUndefined();
+});
+
+test("the native floating canvas follows light and dark", async () => {
+  const app = await open("./native-shell-floating.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
+  const darkCard = app.viewStyle("id:native-canvas");
+
+  await app.press("label:Switch to light appearance");
+  await app.wait(400);
+
+  const lightCard = app.viewStyle("id:native-canvas");
+  expect(lightCard?.backgroundColor).toBeDefined();
+  expect(lightCard?.backgroundColor).not.toBe(darkCard?.backgroundColor);
+  expect(app.shows("id:native-canvas")).toBe(true);
+});

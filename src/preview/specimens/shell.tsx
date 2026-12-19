@@ -163,8 +163,12 @@ const shellLabels = () => ({
   close: t("shell.close"),
 });
 
-function AppShellSpecimen(): JSX.Element {
+function AppShellSpecimen(props: PreviewRendererProps): JSX.Element {
   const active = signal("components");
+  const floating = props.variantId === "floating" || props.variantId === "floating-panels";
+  const panelText = () => (
+    <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{t("catalog.spec.appShell.body")}</Text>
+  );
   return (
     <View style={{ gap: 10 }}>
       <View style={{ height: 360, ...corners(R.card), overflow: "hidden", backgroundColor: token("background") }}>
@@ -178,6 +182,18 @@ function AppShellSpecimen(): JSX.Element {
           labels={shellLabels()}
           languageControl={<LanguageSwitcher compact />}
           headerMeta={<Chip label="NSH 0.10.1" tone="outline" />}
+          floatingCanvas={floating}
+          floatingPanels={
+            props.variantId === "floating-panels"
+              ? {
+                  bottom: panelText(),
+                  right: panelText(),
+                  bottomHeight: 84,
+                  rightWidth: 150,
+                  collapseBelow: 760,
+                }
+              : undefined
+          }
         >
           <View style={{ gap: 8, paddingBottom: 20 }}>
             <Text style={{ fontSize: 20, fontWeight: "700", color: token("foreground") }}>{t("catalog.spec.appShell.title")}</Text>
@@ -190,8 +206,12 @@ function AppShellSpecimen(): JSX.Element {
   );
 }
 
-function NativeShellSpecimen(): JSX.Element {
+function NativeShellSpecimen(props: PreviewRendererProps): JSX.Element {
   const active = signal("components");
+  const floating = props.variantId === "floating" || props.variantId === "floating-panels";
+  const panelText = () => (
+    <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{t("catalog.spec.nativeShell.body")}</Text>
+  );
   return (
     <View style={{ gap: 10 }}>
       <View style={{ height: 380, ...corners(R.card), overflow: "hidden", backgroundColor: token("background") }}>
@@ -204,6 +224,18 @@ function NativeShellSpecimen(): JSX.Element {
           subtitle={t("catalog.spec.nativeShell.detail")}
           labels={shellLabels()}
           languageControl={<LanguageSwitcher compact />}
+          floatingCanvas={floating}
+          floatingPanels={
+            props.variantId === "floating-panels"
+              ? {
+                  bottom: panelText(),
+                  right: panelText(),
+                  bottomHeight: 84,
+                  rightWidth: 150,
+                  collapseBelow: 760,
+                }
+              : undefined
+          }
         >
           <View style={{ gap: 8, paddingBottom: 20 }}>
             <Text style={{ fontSize: 20, fontWeight: "700", color: token("foreground") }}>{t("catalog.spec.nativeShell.title")}</Text>

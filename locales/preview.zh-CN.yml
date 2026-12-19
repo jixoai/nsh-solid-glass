@@ -40,6 +40,8 @@ preview:
     success: 成功
     warning: 警告
     info: 信息
+    floating: 浮动画布
+    floatingPanels: 浮动画布 + 面板
   entry:
     Button:
       name: 按钮

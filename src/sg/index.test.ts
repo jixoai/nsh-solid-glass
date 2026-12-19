@@ -1,6 +1,6 @@
 import { expect, test } from "nsh/test";
 import * as sg from "./index";
-import type { AppShellProps, IconName, NativeShellProps, NativeShellSecondaryNav, SecondaryNavItem, ShellBrand, ShellItem } from "./index";
+import type { AppShellProps, FloatingPanels, IconName, NativeShellProps, NativeShellSecondaryNav, SecondaryNavItem, ShellBrand, ShellItem } from "./index";
 
 // The barrel is a contract: every symbol below is named by INTEGRATION.md and
 // is imported through `./index`. The assertions check values and pure helper
@@ -33,7 +33,25 @@ test("the barrel exports the material recipes and constants", () => {
   ];
   for (const recipe of recipes) expect(typeof recipe).toBe("function");
 
-  expect(sg.R).toEqual({ card: 14, control: 11, pill: 999 });
+  expect(sg.R).toEqual({ card: 14, control: 11, pill: 999, floating: 18 });
+  expect(sg.FLOATING_INSET).toBe(12);
+  expect(sg.FLOATING_COMPACT_INSET).toBe(8);
+  expect(sg.FLOATING_PANEL_GAP).toBe(10);
+  expect(sg.concentric(sg.R.floating, sg.FLOATING_PANEL_GAP)).toBe(8);
+  const surface = sg.floatingSurface();
+  expect(surface.borderRadius).toBe(18);
+  expect(surface.borderCurve).toBe("continuous");
+  expect(surface.backgroundColor).toBeDefined();
+  expect(surface.backdropFilter).toBe(sg.BLUR.pane);
+  const chrome = sg.floatingChrome();
+  expect(chrome.backgroundColor).toContain("color-mix");
+  expect("backdropFilter" in chrome ? chrome.backdropFilter : undefined).toBe(sg.BLUR.pane);
+  const opaqueChrome = sg.floatingChrome(true);
+  expect(opaqueChrome.backgroundColor).not.toContain("transparent");
+  expect("backdropFilter" in opaqueChrome).toBe(false);
+  const nested = sg.floatingPanel();
+  expect(nested.borderRadius).toBe(8);
+  expect(nested.borderCurve).toBe("continuous");
   expect(sg.BLUR).toEqual({ pane: "blur(26px) saturate(180%)", control: "blur(14px)" });
   expect(sg.cornerCurve).toBe("continuous");
   expect(sg.corners(8)).toEqual({ borderRadius: 8, borderCurve: "continuous" });
@@ -80,6 +98,11 @@ test("the barrel exports the public layout", () => {
   const item: ShellItem = { id: "start", title: "Start", icon: "sparkles", group: "Start" };
   const brand: ShellBrand = { name: "Solid Glass", subtitle: "Demo", glyph: "S" };
   const props: AppShellProps = { items: [item], activeId: item.id, onNavigate: () => {}, brand, onAppearanceChange: () => {}, sidebarBlur: "auto", sidebarBlurHeight: 18, sidebarBlurMode: "blur" };
+  const panels: FloatingPanels = { bottomHeight: 200, rightWidth: 300, collapseBelow: 1100 };
+  props.floatingCanvas = true;
+  props.floatingPanels = panels;
+  expect(props.floatingCanvas).toBe(true);
+  expect(props.floatingPanels?.collapseBelow).toBe(1100);
   expect(props.items.length).toBe(1);
   expect(sg.groupItems(props.items).map((group) => group.group)).toEqual(["Start"]);
 });

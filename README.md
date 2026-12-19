@@ -75,6 +75,12 @@ no app fill over the native sidebar material, use `sidebarBlurHeight` (18 pt, cl
 `sidebarBlurMode`, and fall back to the existing opaque tint on Linux/GTK, GPUI and TUI. The pure
 `sidebarRampFor()` decision is exported for custom chrome.
 
+Both layouts also accept an opt-in **floating canvas** (`floatingCanvas`, plus `floatingPanels` right/bottom
+slots): one full-window chrome layer carrying the platform material, with the page in one large inset card. It is
+off by default, so the classic layout and existing consumers are unchanged; panels are desktop-only above
+`collapseBelow` and app-drawn. The target public tag is `sg-v1.5.0`; the API, fallback matrix and migration notes
+are in `INTEGRATION.md`.
+
 A consumer pins this repo as a git submodule at a tag (`sg-v1.4.0`, Solid Glass AI parity traced from upstream's own agent components, public `PanelTabs` and `TileGrid`, NativeShell `contentMode`/`secondaryNav`/`onAppearanceChange`, accessible semantic tone ink and 26 additional Lucide icon names, is the current pin;
 `sg-v1.3.2` inlined the brand icon as a data URI for out-of-app-root submodules; `sg-v1.3.1` added 320px mobile polish and container-query refinements; `sg-v1.3.0` added AI Elements + Effects + Preview home + Motion page + kit polish;
 `sg-v1.2.2` added the transparent native root + behind-window sidebar material; `sg-v1.2.1` added the real-SVG brand mark/one brand per screen; `sg-v1.2.0` added the complete component kit + motion/i18n; `sg-v1.1.1` added the native sidebar material,
