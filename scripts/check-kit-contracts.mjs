@@ -118,6 +118,11 @@ export function contractProblems({ controls, overlays, motionExtras, collections
     }
   }
   if (effects) {
+    const alpha = block(effects, "function withAlpha", "\n}");
+    if (!alpha) problems.push("src/sg/kit/effects.tsx: withAlpha is missing");
+    else if (!/slice\(0, 7\)|\{8\}/.test(alpha)) {
+      problems.push("withAlpha must replace the alpha byte on #rrggbbaa token colours (token() returns 8-digit hex)");
+    }
     const beam = block(effects, "export function BorderBeam", "\n// ---------------------------------------------------------------------------\n// CountUp");
     if (!beam) problems.push("src/sg/kit/effects.tsx: BorderBeam is missing");
     else {
@@ -160,6 +165,7 @@ function selfTest() {
     collections: 'styles={{ headerCell: { paddingHorizontal: 12, color: token("muted-foreground") } }}',
     base: 'export function Select(props: SelectProps) { const c = <Icon name="chevron-down" />; return c; }\nexport interface ComboboxProps {}',
     effects: [
+      'function withAlpha(color, alpha) { return color.slice(0, 7) + alpha; }',
       'export function BorderBeam() { const g = cx.createConicGradient(0, 0, 0); return g; }',
       '// ---------------------------------------------------------------------------',
       '// CountUp',
@@ -184,6 +190,7 @@ function selfTest() {
     ["sheet css motion", contractProblems({ ...good, overlays: good.overlays.replace("return { ...popover() };", "return { ...popover(), ...popupMotion() };") }).length > 0, true],
     ["menu row button border", contractProblems({ ...good, overlays: good.overlays.replace("return <MenuSeparator />;", "return <View style={{ borderTopWidth: 1 }} />;") }).length > 0, true],
     ["border beam dashed", contractProblems({ ...good, effects: good.effects.replace("createConicGradient(0, 0, 0)", "setLineDash([4, 4])") }).length > 0, true],
+    ["border beam alpha ignored", contractProblems({ ...good, effects: good.effects.replace("color.slice(0, 7)", "color") }).length > 0, true],
     ["blur double delay", contractProblems({ ...good, effects: good.effects.replace('verticalAlign: "baseline"', "transitionDelay: 10") }).length > 0, true],
     ["spotlight snaps", contractProblems({ ...good, effects: good.effects.replace("Math.hypot(1, 2)", "Math.abs(1)") }).length > 0, true],
   ];
