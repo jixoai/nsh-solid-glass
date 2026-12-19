@@ -5,11 +5,12 @@ import { GlassField, GlassProgress } from "../../sg/controls";
 import { Btn, Chip, Dot, Pane, PopoverPane } from "../../sg/ui";
 import { control, corners, hovered, panel, pressed, selected } from "../../sg/materials";
 import { MOTION, motion, popupMotion } from "../../sg/motion";
+import { containerQuery } from "../../sg/container";
 import { categoryIds, categoryLabel, componentCount, componentList, kindLabel, type CategoryId, type ComponentItem } from "./data";
 
 type Phase = "idle" | "downloading" | "verifying" | "done" | "failed";
 
-function Card(props: { item: ComponentItem; phase: Phase; progress: number; install: () => void; open: () => void }) {
+function Card(props: { item: ComponentItem; phase: Phase; progress: number; install: () => void; open: () => void; stacked?: boolean }) {
   const item = props.item;
   const busy = props.phase === "downloading" || props.phase === "verifying";
   const status = () =>
@@ -21,7 +22,7 @@ function Card(props: { item: ComponentItem; phase: Phase; progress: number; inst
           : t("showcase.common.installed", { version: item.version })
         : t("showcase.common.notInstalled");
   return (
-    <Pane style={{ padding: 16, gap: 12, flexBasis: "48%", flexGrow: 1, minWidth: 340, opacity: item.online ? 1 : 0.55, ...motion(MOTION.base, MOTION.ease, "opacity") }}>
+    <Pane style={{ padding: 16, gap: 12, flexBasis: props.stacked ? "100%" : "48%", flexGrow: 1, minWidth: props.stacked ? 0 : 340, opacity: item.online ? 1 : 0.55, ...motion(MOTION.base, MOTION.ease, "opacity") }}>
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 11 }}>
         <View style={{ ...control(), width: 40, height: 40, alignItems: "center", justifyContent: "center" }}>
           <Icon name={item.icon} size={19} tint={token("foreground")} />
@@ -59,7 +60,7 @@ function Card(props: { item: ComponentItem; phase: Phase; progress: number; inst
         </View>
       </If>
 
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
         <If when={item.online && !item.installed}>
           <Btn kind="primary" size="sm" icon="download" label={props.phase === "downloading" ? t("showcase.common.downloading") : t("showcase.common.install")} disabled={busy} onPress={props.install} />
           <Btn kind="secondary" size="sm" icon="refresh-cw" label={t("showcase.common.checkUpdates")} disabled={busy} onPress={props.install} />
@@ -84,6 +85,8 @@ function Card(props: { item: ComponentItem; phase: Phase; progress: number; inst
 }
 
 export function StorePage() {
+  const q = containerQuery();
+  const stacked = () => q.narrow(720);
   const cat = signal<CategoryId>("all");
   const query = signal("");
   const phases = signal<Record<string, Phase>>({});
@@ -117,8 +120,8 @@ export function StorePage() {
   };
 
   return (
-    <View style={{ gap: 16 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingBottom: 2 }}>
+    <View style={{ gap: 16 }} onLayout={q.onLayout}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingBottom: 2, flexWrap: "wrap" }}>
         <View style={{ width: 30, height: 30, ...corners(9), alignItems: "center", justifyContent: "center", backgroundColor: token("primary"), boxShadow: `inset 0 1px 0 ${token("primary-rim")}, inset 0 -1px 0 ${token("primary-under")}` }}>
           <Text style={{ fontSize: 14, fontWeight: "800", color: token("primary-foreground") }}>{t("showcase.common.brandGlyph")}</Text>
         </View>
@@ -136,7 +139,7 @@ export function StorePage() {
         </View>
       </View>
 
-      <View style={{ ...panel(), flexDirection: "row", alignItems: "center", gap: 8, padding: 8, ...corners(13) }}>
+      <View style={{ ...panel(), flexDirection: stacked() ? "column" : "row", alignItems: "stretch", gap: 8, padding: 8, ...corners(13) }}>
         <View style={{ flexDirection: "row", gap: 5, flexWrap: "wrap", flex: 1 }}>
           <Each of={categoryIds}>
             {(id) => {
@@ -164,13 +167,13 @@ export function StorePage() {
             }}
           </Each>
         </View>
-        <View style={{ width: 280 }}>
+        <View style={{ width: stacked() ? "100%" : 280, minWidth: 0 }}>
           <GlassField value={query()} onChange={(v) => query.set(v)} placeholder={t("showcase.store.search")} icon="search" accessibilityLabel={t("showcase.store.search")} />
         </View>
       </View>
 
       <View style={{ flexDirection: "row", gap: 14, flexWrap: "wrap" }}>
-        <Each of={matches()}>{(item) => <Card item={item()} phase={phases()[item().id] ?? "idle"} progress={progress()[item().id] ?? 0} install={() => install(item())} open={() => toast.set(t("showcase.common.opening", { name: item().name }))} />}</Each>
+        <Each of={matches()}>{(item) => <Card item={item()} stacked={stacked()} phase={phases()[item().id] ?? "idle"} progress={progress()[item().id] ?? 0} install={() => install(item())} open={() => toast.set(t("showcase.common.opening", { name: item().name }))} />}</Each>
       </View>
 
       <If when={matches().length === 0}>
@@ -181,14 +184,14 @@ export function StorePage() {
         </Pane>
       </If>
 
-      <View style={{ ...panel(), flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingVertical: 11, ...corners(13), borderWidth: 1, borderColor: token("border"), borderStyle: "dashed" }}>
+      <View style={{ ...panel(), flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingVertical: 11, flexWrap: "wrap", ...corners(13), borderWidth: 1, borderColor: token("border"), borderStyle: "dashed" }}>
         <Icon name="folder-input" size={17} tint={token("muted-foreground")} />
         <Text style={{ fontSize: 12.5, color: token("muted-foreground"), flex: 1 }}>{t("showcase.store.dropHint")}</Text>
         <Btn kind="secondary" size="sm" label={t("showcase.store.chooseFile")} icon="folder-input" />
       </View>
 
       <If when={toast() !== ""}>
-        <View style={{ position: "absolute", right: 18, bottom: 18 }}>
+        <View style={{ position: "absolute", right: stacked() ? 12 : 18, bottom: 18, left: stacked() ? 12 : undefined }}>
           <PopoverPane style={{ paddingHorizontal: 14, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 8, ...popupMotion() }}>
             <Icon name="circle-check" size={15} tint={token("success")} />
             <Text style={{ fontSize: 12.5, color: token("popover-foreground") }}>{toast()}</Text>

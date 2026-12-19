@@ -5,6 +5,7 @@ import { Icon } from "../sg/Icon";
 import { Btn, Chip, Demo, Section } from "../sg/ui";
 import { corners } from "../sg/materials";
 import { MOTION, motion } from "../sg/motion";
+import { containerQuery } from "../sg/container";
 
 const TS_SAMPLE = `type Channel = "stable" | "beta" | "nightly";
 
@@ -70,6 +71,9 @@ const tocKeys: TranslationKey[] = [
 ];
 
 export function EditorsPage() {
+  const q = containerQuery();
+  const stacked = () => q.narrow(760);
+  const fluid = { minWidth: 0, flexBasis: "100%" as const };
   const json = signal(JSON_SAMPLE);
   const jsonEdited = () => json() !== JSON_SAMPLE;
   const jsonLines = () => json().split("\n").length;
@@ -81,7 +85,7 @@ export function EditorsPage() {
   let diff: DiffViewRef | undefined;
 
   return (
-    <View style={{ gap: 26 }}>
+    <View style={{ gap: 26 }} onLayout={q.onLayout}>
       <View style={{ gap: 6 }}>
         <Text style={{ fontSize: 28, fontWeight: "750", letterSpacing: -0.5, color: token("foreground") }}>{t("editors.title")}</Text>
         <Text style={{ fontSize: 13.5, lineHeight: 21, color: token("muted-foreground") }}>{t("editors.intro")}</Text>
@@ -93,7 +97,7 @@ export function EditorsPage() {
             title={t("editors.code.typescript.title")}
             detail={t("editors.code.typescript.detail")}
             right={<Chip label={t("editors.code.typescript.chip")} tone="outline" />}
-            style={{ flexBasis: "47%", flexGrow: 1, minWidth: 380 }}
+            style={{ flexBasis: stacked() ? "100%" : "47%", flexGrow: 1, minWidth: stacked() ? 0 : 380 }}
           >
             <View
               style={{
@@ -132,7 +136,7 @@ export function EditorsPage() {
                 tone={jsonEdited() ? "default" : "secondary"}
               />
             }
-            style={{ flexBasis: "47%", flexGrow: 1, minWidth: 380 }}
+            style={{ flexBasis: stacked() ? "100%" : "47%", flexGrow: 1, minWidth: stacked() ? 0 : 380 }}
           >
             <View
               style={{
@@ -177,7 +181,7 @@ export function EditorsPage() {
             </View>
           }
         >
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             <Chip
               label={t("editors.diff.stats", { added: stats().added, deleted: stats().deleted, hunks: stats().hunks })}
               tone="outline"
@@ -250,8 +254,9 @@ export function EditorsPage() {
             <View
               style={{
                 flex: 1,
-                minWidth: 420,
-                maxWidth: 760,
+                minWidth: stacked() ? 0 : 420,
+                flexBasis: stacked() ? "100%" : undefined,
+                maxWidth: stacked() ? undefined : 760,
                 paddingHorizontal: 22,
                 paddingVertical: 18,
                 ...corners(10),
@@ -279,7 +284,7 @@ export function EditorsPage() {
                 }}
               />
             </View>
-            <View style={{ width: 248, gap: 8 }}>
+            <View style={{ width: stacked() ? "100%" : 248, minWidth: 0, gap: 8 }}>
               <Text style={{ fontSize: 12, fontWeight: "600", letterSpacing: 0.4, color: token("muted-foreground") }}>{t("editors.markdown.tocTitle")}</Text>
               <Each of={tocKeys}>
                 {(line) => (

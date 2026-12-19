@@ -23,6 +23,7 @@ import { Btn, Chip, Demo, Divider, Dot, Pane, Panel, Section } from "../sg/ui";
 import { GlassCheckbox, GlassRadio, GlassRadioGroup, glassFieldStyle } from "../sg/controls";
 import { control, corners, field, hovered, pane, popover } from "../sg/materials";
 import { concentric, MOTION, motion, POPUP_EXIT, POPUP_START, popupMotion } from "../sg/motion";
+import { containerQuery } from "../sg/container";
 
 type Channel = "stable" | "beta" | "nightly";
 type SourceKind = "catalog" | "git" | "mirror";
@@ -327,6 +328,9 @@ const categoryDetail = (value: string) => t(categoryRow(value)[2]);
 const categoryIcon = (value: string) => categoryRow(value)[3];
 
 export function FormsPage() {
+  const q = containerQuery();
+  const stacked = () => q.narrow(760);
+  const compactFaces = () => q.narrow(420);
   const name = signal("");
   const feed = signal("");
   const secret = signal("");
@@ -456,15 +460,15 @@ export function FormsPage() {
   ];
 
   return (
-    <View style={{ gap: 26 }}>
+    <View style={{ gap: 26 }} onLayout={q.onLayout}>
       <View style={{ gap: 6 }}>
         <Text style={{ fontSize: 28, fontWeight: "750", letterSpacing: -0.5, color: token("foreground") }}>{t("forms.title")}</Text>
         <Text style={{ fontSize: 13.5, color: token("muted-foreground") }}>{t("forms.intro")}</Text>
       </View>
 
       <Section title={t("forms.addSource.title")} detail={t("forms.addSource.detail")}>
-        <View style={{ flexDirection: "row", gap: 14, alignItems: "flex-start" }}>
-          <Pane style={{ flex: 1.45, padding: 20, gap: 14 }}>
+        <View style={{ flexDirection: stacked() ? "column" : "row", gap: 14, alignItems: stacked() ? "stretch" : "flex-start" }}>
+          <Pane style={{ flex: 1.45, minWidth: 0, padding: 20, gap: 14 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
               <View style={{ ...control(), width: 30, height: 30, ...corners(concentric(11, 2)), alignItems: "center", justifyContent: "center" }}>
                 <Icon name="globe" size={15} tint={token("foreground")} />
@@ -574,9 +578,9 @@ export function FormsPage() {
                   }}
                   trigger={<TriggerField label={kindLabel(kind())} icon={kindIcon(kind())} open={pickerOpen()} />}
                 />
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
                   <Chip label={t("forms.addSource.selectChip")} tone="outline" />
-                  <Text style={{ fontSize: 11, color: token("muted-foreground") }}>{t("forms.addSource.selectNote")}</Text>
+                  <Text style={{ flex: 1, minWidth: 0, fontSize: 11, color: token("muted-foreground") }}>{t("forms.addSource.selectNote")}</Text>
                 </View>
               </View>
             </Labeled>
@@ -622,7 +626,7 @@ export function FormsPage() {
               />
             </View>
 
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 2 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 2, flexWrap: "wrap" }}>
               <Btn kind="primary" icon={saved() ? "check" : "plus"} label={saved() ? t("forms.addSource.sourceAdded") : t("forms.addSource.addSource")} disabled={!formOk()} onPress={submit} />
               <Btn kind="ghost" label={t("forms.addSource.clear")} onPress={reset} />
               <View style={{ flex: 1 }} />
@@ -654,7 +658,7 @@ export function FormsPage() {
             </If>
           </Pane>
 
-          <Panel style={{ flex: 1, padding: 18, gap: 12 }}>
+          <Panel style={{ flex: 1, minWidth: 0, padding: 18, gap: 12 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               <Text style={{ flex: 1, fontSize: 15, fontWeight: "600", color: token("foreground") }}>{t("forms.addSource.preview.title")}</Text>
               <Chip label={saved() ? t("forms.addSource.added") : t("forms.addSource.preview.draft")} tone={saved() ? "default" : "secondary"} />
@@ -709,7 +713,7 @@ export function FormsPage() {
           <View style={{ flexDirection: "row", gap: 12, flexWrap: "wrap" }}>
             <Each of={anatomy}>
               {(row) => (
-                <View style={{ flexBasis: "21%", flexGrow: 1, minWidth: 150, gap: 7 }}>
+                <View style={{ flexBasis: stacked() ? "46%" : "21%", flexGrow: 1, minWidth: stacked() ? 0 : 150, gap: 7 }}>
                   <View style={row().style} />
                   <Text style={{ fontSize: 12, fontWeight: "600", color: token("foreground") }}>{t(row().label)}</Text>
                   <Text style={{ fontFamily: "monospace", fontSize: 10.5, color: token("muted-foreground") }}>{row().note}</Text>
@@ -727,7 +731,7 @@ export function FormsPage() {
 
       <Section title={t("forms.more.title")} detail={t("forms.more.detail")}>
         <View style={{ flexDirection: "row", gap: 14, alignItems: "flex-start", flexWrap: "wrap" }}>
-          <Demo title={t("forms.more.selectTitle")} detail={t("forms.more.selectDetail")} right={<Chip label="Select" tone="outline" />} style={{ flexBasis: 360, flexGrow: 1 }}>
+          <Demo title={t("forms.more.selectTitle")} detail={t("forms.more.selectDetail")} right={<Chip label="Select" tone="outline" />} style={{ flexBasis: stacked() ? "100%" : 360, flexGrow: 1, minWidth: 0 }}>
             <View style={{ gap: 10 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                 <View style={{ flex: 1, gap: 2 }}>
@@ -763,7 +767,7 @@ export function FormsPage() {
             </View>
           </Demo>
 
-          <Demo title={t("forms.more.comboboxTitle")} detail={t("forms.more.comboboxDetail")} right={<Chip label="Combobox" tone="outline" />} style={{ flexBasis: 400, flexGrow: 1.2 }}>
+          <Demo title={t("forms.more.comboboxTitle")} detail={t("forms.more.comboboxDetail")} right={<Chip label="Combobox" tone="outline" />} style={{ flexBasis: stacked() ? "100%" : 400, flexGrow: 1.2, minWidth: 0 }}>
             <View style={{ gap: 10 }}>
               <Combobox
                 items={categories.map(([value, titleKey]) => ({ value, title: t(titleKey) }))}
@@ -806,7 +810,7 @@ export function FormsPage() {
         </View>
 
         <View style={{ flexDirection: "row", gap: 14, alignItems: "flex-start", flexWrap: "wrap" }}>
-          <Demo title={t("forms.more.dateTitle")} detail={t("forms.more.dateDetail")} right={<Chip label="DatePicker" tone="outline" />} style={{ flexBasis: 440, flexGrow: 1.4 }}>
+          <Demo title={t("forms.more.dateTitle")} detail={t("forms.more.dateDetail")} right={<Chip label="DatePicker" tone="outline" />} style={{ flexBasis: stacked() ? "100%" : 440, flexGrow: 1.4, minWidth: 0 }}>
             <View style={{ flexDirection: "row", gap: 16, alignItems: "flex-start", flexWrap: "wrap" }}>
               <View style={{ flexBasis: 200, flexGrow: 1, gap: 7 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -875,7 +879,7 @@ export function FormsPage() {
             </View>
           </Demo>
 
-          <Demo title={t("forms.more.timeTitle")} detail={t("forms.more.timeDetail")} right={<Chip label="TimeField" tone="outline" />} style={{ flexBasis: 300, flexGrow: 1 }}>
+          <Demo title={t("forms.more.timeTitle")} detail={t("forms.more.timeDetail")} right={<Chip label="TimeField" tone="outline" />} style={{ flexBasis: stacked() ? "100%" : 300, flexGrow: 1, minWidth: 0 }}>
             <View style={{ gap: 10 }}>
               <View style={{ ...field(), flexDirection: "row", alignItems: "center", gap: 10, height: 40, paddingHorizontal: 12 }}>
                 <Icon name="clock" size={15} tint={token("muted-foreground")} />
@@ -895,14 +899,14 @@ export function FormsPage() {
               </View>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
                 <Icon name="info" size={13} tint={token("muted-foreground")} />
-                <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("forms.more.timeNote")}</Text>
+                <Text style={{ flex: 1, minWidth: 0, fontSize: 11.5, color: token("muted-foreground") }}>{t("forms.more.timeNote")}</Text>
               </View>
             </View>
           </Demo>
         </View>
 
         <View style={{ flexDirection: "row", gap: 14, alignItems: "flex-start", flexWrap: "wrap" }}>
-          <Demo title={t("forms.more.calendarTitle")} detail={t("forms.more.calendarDetail")} right={<Chip label="Calendar" tone="outline" />} style={{ flexBasis: 300, flexGrow: 1 }}>
+          <Demo title={t("forms.more.calendarTitle")} detail={t("forms.more.calendarDetail")} right={<Chip label="Calendar" tone="outline" />} style={{ flexBasis: stacked() ? "100%" : 300, flexGrow: 1, minWidth: 0 }}>
             <View style={{ gap: 10 }}>
               <Calendar
                 value={chosenDay()}
@@ -922,7 +926,7 @@ export function FormsPage() {
             </View>
           </Demo>
 
-          <Demo title={t("forms.more.colorTitle")} detail={t("forms.more.colorDetail")} right={<Chip label="ColorPicker" tone="outline" />} style={{ flexBasis: 480, flexGrow: 1.5 }}>
+          <Demo title={t("forms.more.colorTitle")} detail={t("forms.more.colorDetail")} right={<Chip label="ColorPicker" tone="outline" />} style={{ flexBasis: stacked() ? "100%" : 480, flexGrow: 1.5, minWidth: 0 }}>
             <View style={{ flexDirection: "row", gap: 16, alignItems: "flex-start", flexWrap: "wrap" }}>
               <ColorPicker
                 value={brand() || token("brand")}
@@ -931,7 +935,7 @@ export function FormsPage() {
                   brand.set(value);
                   brandText.set(formatted);
                 }}
-                style={{ flexBasis: 280, flexGrow: 1, gap: 10 }}
+                style={{ flexBasis: stacked() ? "100%" : 280, flexGrow: 1, minWidth: 0, gap: 10 }}
               >
                 <ColorArea
                   accessibilityLabel={t("forms.more.areaLabel")}
@@ -1008,7 +1012,7 @@ export function FormsPage() {
                   </Each>
                 </View>
               </ColorPicker>
-              <View style={{ flexBasis: 160, flexGrow: 1, gap: 8 }}>
+              <View style={{ flexBasis: stacked() ? "100%" : 160, flexGrow: 1, minWidth: 0, gap: 8 }}>
                 <View style={{ ...pane(), padding: 12, gap: 8 }}>
                   <View
                     style={{
@@ -1030,10 +1034,10 @@ export function FormsPage() {
 
         <Demo title={t("forms.more.avatarTitle")} detail={t("forms.more.avatarDetail")} right={<Chip label={t("forms.more.avatarLabel")} tone="outline" />}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 18, flexWrap: "wrap" }}>
-            <View style={{ flexDirection: "row", gap: 12 }}>
+            <View style={{ flexDirection: "row", gap: 12, flexWrap: "wrap" }}>
               <Each of={team}>
                 {(person, index) => (
-                  <View style={{ alignItems: "center", gap: 6, width: 72 }}>
+                  <View style={{ alignItems: "center", gap: 6, width: compactFaces() ? 60 : 72 }}>
                     <View
                       role="button"
                       accessibilityLabel={tr("forms.person.status", { name: person().name, status: presenceLabel(presence()[index()]) })}
@@ -1096,7 +1100,9 @@ export function FormsPage() {
               </AvatarGroup>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
                 <Dot tone="ok" />
-                <Text style={{ flex: 1, fontSize: 11.5, color: token("muted-foreground") }}>{tr("forms.more.online", { online: online() })}</Text>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={{ flex: 1, minWidth: 0, fontSize: 11.5, color: token("muted-foreground") }}>{tr("forms.more.online", { online: online() })}</Text>
+                </View>
               </View>
               <Text style={{ fontSize: 11, lineHeight: 16, color: token("muted-foreground") }}>{t("forms.more.initialsNote")}</Text>
             </View>

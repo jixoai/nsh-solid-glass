@@ -15,6 +15,7 @@ import {
 } from "../sg/controls";
 import { control, corners, hovered, selected } from "../sg/materials";
 import { concentric, MOTION, motion } from "../sg/motion";
+import { containerQuery } from "../sg/container";
 
 const queryText = signal("");
 const codeText = signal("");
@@ -40,6 +41,9 @@ const viewModes: [string, TranslationKey][] = [
 const tr = (key: TranslationKey, params?: Record<string, string | number>) => t(key, (params ?? {}) as never);
 
 export function ControlsPage() {
+  const q = containerQuery();
+  const oneColumn = () => q.narrow(700);
+  const fluid = { minWidth: 0, flexBasis: "100%" as const };
   const wifi = signal(true);
   const push = signal(false);
   const analytics = signal(true);
@@ -51,7 +55,7 @@ export function ControlsPage() {
   const allChecked = () => checks().length === 2;
 
   return (
-    <View style={{ gap: 26 }}>
+    <View style={{ gap: 26 }} onLayout={q.onLayout}>
       <View style={{ gap: 6 }}>
         <Text style={{ fontSize: 28, fontWeight: "750", letterSpacing: -0.5, color: token("foreground") }}>{t("controls.title")}</Text>
         <Text style={{ fontSize: 13.5, color: token("muted-foreground") }}>{t("controls.intro")}</Text>
@@ -68,17 +72,17 @@ export function ControlsPage() {
             <Btn label={t("controls.buttons.disabled")} kind="primary" disabled icon="lock" />
           </View>
           <Divider />
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
             <Btn label={t("controls.buttons.selected")} kind="secondary" selected icon="check" />
             <Btn label={t("controls.buttons.unselected")} kind="secondary" icon="circle-check" />
-            <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{t("controls.buttons.selectedNote")}</Text>
+            <Text style={{ flex: 1, minWidth: 0, fontSize: 12, color: token("muted-foreground") }}>{t("controls.buttons.selectedNote")}</Text>
           </View>
         </Demo>
       </Section>
 
       <Section title={t("controls.selection.title")} detail={t("controls.selection.detail")}>
-        <View style={{ flexDirection: "row", gap: 14, alignItems: "flex-start", flexWrap: "wrap" }}>
-          <Pane style={{ flex: 1, minWidth: 300, padding: 18 }}>
+        <View style={{ flexDirection: "row", gap: 14, alignItems: "stretch", flexWrap: "wrap" }}>
+          <Pane style={{ flex: 1, minWidth: oneColumn() ? 0 : 300, ...(oneColumn() ? fluid : {}), padding: 18 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingBottom: 6 }}>
               <Text style={{ fontSize: 15, fontWeight: "600", color: token("card-foreground") }}>{t("controls.selection.switchHeading")}</Text>
               <Chip label={t("controls.selection.switchChip")} />
@@ -88,7 +92,7 @@ export function ControlsPage() {
             <GlassSwitch label={t("controls.selection.analytics")} detail={t("controls.selection.analyticsDetail")} checked={analytics()} onChange={analytics.set} />
           </Pane>
 
-          <Pane style={{ flex: 1, minWidth: 300, padding: 18, gap: 6 }}>
+          <Pane style={{ flex: 1, minWidth: oneColumn() ? 0 : 300, ...(oneColumn() ? fluid : {}), padding: 18, gap: 6 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingBottom: 4 }}>
               <Text style={{ fontSize: 15, fontWeight: "600", color: token("card-foreground") }}>{t("controls.selection.checkboxHeading")}</Text>
               <Chip label={t("controls.selection.checkboxChip")} />
@@ -106,7 +110,7 @@ export function ControlsPage() {
         </View>
 
         <View style={{ flexDirection: "row", gap: 14, alignItems: "stretch", flexWrap: "wrap" }}>
-          <Pane style={{ flex: 1, minWidth: 300, padding: 18, gap: 8 }}>
+          <Pane style={{ flex: 1, minWidth: oneColumn() ? 0 : 300, ...(oneColumn() ? fluid : {}), padding: 18, gap: 8 }}>
             <Text style={{ fontSize: 15, fontWeight: "600", color: token("card-foreground") }}>{t("controls.selection.radioHeading")}</Text>
             <GlassRadioGroup accessibilityLabel={t("controls.selection.radioLabel")}>
               <Each of={plans}>
@@ -127,7 +131,7 @@ export function ControlsPage() {
             </GlassRadioGroup>
           </Pane>
 
-          <Pane style={{ flex: 1, minWidth: 300, padding: 18, gap: 10 }}>
+          <Pane style={{ flex: 1, minWidth: oneColumn() ? 0 : 300, ...(oneColumn() ? fluid : {}), padding: 18, gap: 10 }}>
             <Text style={{ fontSize: 15, fontWeight: "600", color: token("card-foreground") }}>{t("controls.selection.progressHeading")}</Text>
             <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
               <Text style={{ fontSize: 13, color: token("foreground") }}>{t("controls.selection.readiness")}</Text>
@@ -146,12 +150,12 @@ export function ControlsPage() {
       </Section>
 
       <Section title={t("controls.inputs.title")} detail={t("controls.inputs.detail")}>
-        <View style={{ flexDirection: "row", gap: 14, alignItems: "flex-start", flexWrap: "wrap" }}>
-          <Demo title={t("controls.inputs.textTitle")} detail={t("controls.inputs.textDetail")} style={{ flex: 1, minWidth: 300 }}>
+        <View style={{ flexDirection: "row", gap: 14, alignItems: "stretch", flexWrap: "wrap" }}>
+          <Demo title={t("controls.inputs.textTitle")} detail={t("controls.inputs.textDetail")} style={{ flex: 1, minWidth: oneColumn() ? 0 : 300, ...(oneColumn() ? fluid : {}) }}>
             <GlassField value={queryText()} onChange={(v) => queryText.set(v)} placeholder={t("controls.inputs.searchPlaceholder")} icon="search" accessibilityLabel={t("controls.inputs.searchPlaceholder")} />
             <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("controls.inputs.textNote")}</Text>
           </Demo>
-          <Demo title={t("controls.inputs.numberTitle")} detail={t("controls.inputs.numberDetail")} style={{ flex: 1, minWidth: 300 }}>
+          <Demo title={t("controls.inputs.numberTitle")} detail={t("controls.inputs.numberDetail")} style={{ flex: 1, minWidth: oneColumn() ? 0 : 300, ...(oneColumn() ? fluid : {}) }}>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingVertical: 4 }}>
               <Text style={{ fontSize: 13, color: token("muted-foreground") }}>{t("controls.inputs.quantity")}</Text>
               <GlassNumberInput value={qty()} onChange={(value) => qty.set(value ?? 1)} min={1} max={10} step={1} label={t("controls.inputs.quantity")} decrementLabel={tr("controls.inputs.decreaseQuantity", { label: t("controls.inputs.quantity") })} incrementLabel={tr("controls.inputs.increaseQuantity", { label: t("controls.inputs.quantity") })} width={44} />
@@ -175,7 +179,7 @@ export function ControlsPage() {
 
       <Section title={t("controls.slider.title")} detail={t("controls.slider.detail")}>
         <View style={{ flexDirection: "row", gap: 14, flexWrap: "wrap" }}>
-          <Pane style={{ flex: 1, minWidth: 300, padding: 18, gap: 8 }}>
+          <Pane style={{ flex: 1, minWidth: oneColumn() ? 0 : 300, ...(oneColumn() ? fluid : {}), padding: 18, gap: 8 }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
               <Text style={{ fontSize: 13, color: token("foreground") }}>{t("controls.slider.volume")}</Text>
               <Text style={{ fontSize: 13, color: token("muted-foreground") }}>{volume()}%</Text>
@@ -183,7 +187,7 @@ export function ControlsPage() {
             <GlassSlider value={volume()} onChange={volume.set} label={t("controls.slider.volume")} min={0} max={100} step={1} />
             <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("controls.slider.rail")}</Text>
           </Pane>
-          <Pane style={{ flex: 1, minWidth: 300, padding: 18, gap: 8 }}>
+          <Pane style={{ flex: 1, minWidth: oneColumn() ? 0 : 300, ...(oneColumn() ? fluid : {}), padding: 18, gap: 8 }}>
             <Text style={{ fontSize: 13, color: token("foreground") }}>{t("controls.slider.bars")}</Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               <Toggle pressed={boldState()} onChange={({ pressed }) => boldState.set(pressed)} pressedStyle={selected()} style={{ ...control(), paddingHorizontal: 10, paddingVertical: 5 }}>

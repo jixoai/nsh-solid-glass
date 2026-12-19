@@ -140,6 +140,7 @@ test("moves the first-level nav to a phone bottom bar with a More sheet", async 
   await app.press("label:More");
 
   expect(app.shows("text:All pages")).toBe(true);
+  expect(app.shows("text:Northwind 2.0")).toBe(true);
   expect(app.shows("text:Mailbox")).toBe(true);
   expect(app.shows("text:Other")).toBe(true);
   expect(app.shows("label:Archive")).toBe(true);

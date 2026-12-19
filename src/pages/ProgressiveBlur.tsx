@@ -5,6 +5,7 @@ import { Btn, Chip, Demo, Divider, Pane, Section } from "../sg/ui";
 import { control, corners, field, panel, primary, R, selected } from "../sg/materials";
 import { MOTION, motion } from "../sg/motion";
 import { buildRows, nativeMode, ProgressiveBlur, type PBDirection, type PBMode } from "../sg/progressive-blur";
+import { containerQuery } from "../sg/container";
 
 /** Monospace, for the readouts. */
 const mono = "monospace";
@@ -121,6 +122,8 @@ function OptionRow(props: { values: readonly string[]; prefix: string; isOn: (v:
 }
 
 export function ProgressiveBlurPage() {
+  const q = containerQuery();
+  const stacked = () => q.narrow(760);
   // One set of controls drives the specimen and both scenarios.
   const count = signal(5);
   const maxBlur = signal(16);
@@ -144,11 +147,11 @@ export function ProgressiveBlurPage() {
   const reading = () => (fallback() ? t("progressiveBlur.reading.fallback") : t("progressiveBlur.reading.native", { count: count(), blur: maxBlur() }));
 
   return (
-    <View style={{ gap: 26 }}>
+    <View style={{ gap: 26 }} onLayout={q.onLayout}>
       <View style={{ gap: 6 }}>
         <Text style={{ fontSize: 28, fontWeight: "750", letterSpacing: -0.5, color: token("foreground") }}>{t("progressiveBlur.title")}</Text>
         <Text style={{ fontSize: 13.5, color: token("muted-foreground") }}>{t("progressiveBlur.intro")}</Text>
-        <View style={{ flexDirection: "row", gap: 8, paddingTop: 2 }}>
+        <View style={{ flexDirection: "row", gap: 8, paddingTop: 2, flexWrap: "wrap" }}>
           <Chip label={t("progressiveBlur.chips.backdropFilter")} tone="outline" />
           <Chip label={t("progressiveBlur.chips.maskImage")} tone="outline" />
           <Chip label={fallback() ? t("progressiveBlur.chips.opaqueTint") : t("progressiveBlur.chips.layers", { count: count() })} tone="secondary" />
@@ -197,7 +200,7 @@ export function ProgressiveBlurPage() {
               </View>
             </View>
 
-            <Text style={{ fontSize: 11, lineHeight: 16, color: token("muted-foreground") }}>
+            <Text style={{ width: "100%", fontSize: 11, lineHeight: 16, color: token("muted-foreground") }}>
               {fallback() ? t("progressiveBlur.stack.fallbackNote") : t("progressiveBlur.stack.nativeNote")}
             </Text>
 
@@ -217,7 +220,7 @@ export function ProgressiveBlurPage() {
                   )}
                 </Each>
                 <Btn size="sm" kind="ghost" icon="layers" label={allOn() ? t("progressiveBlur.stack.none") : t("progressiveBlur.stack.all")} accessibilityLabel={t("progressiveBlur.stack.toggleAll")} onPress={() => onMask.set(allOn() ? 0 : -1)} />
-                <Text style={{ fontSize: 11, color: token("muted-foreground") }}>{t("progressiveBlur.stack.sliceNote")}</Text>
+                <Text style={{ width: "100%", fontSize: 11, color: token("muted-foreground") }}>{t("progressiveBlur.stack.sliceNote")}</Text>
               </View>
             </If>
 
@@ -245,7 +248,7 @@ export function ProgressiveBlurPage() {
 
       <Section title={t("progressiveBlur.edges.title")} detail={t("progressiveBlur.edges.detail")}>
         <Demo title={t("progressiveBlur.edges.demoTitle")} detail={t("progressiveBlur.edges.demoDetail")}>
-          <View style={{ flexDirection: "row", gap: 14, alignItems: "stretch" }}>
+          <View style={{ flexDirection: stacked() ? "column" : "row", gap: 14, alignItems: "stretch" }}>
             <View style={{ flex: 1, height: 440, ...stage() }}>
               <Scroll style={{ flex: 1 }}>
                 <Body plain />
@@ -272,7 +275,7 @@ export function ProgressiveBlurPage() {
                 </Each>
               </View>
             </View>
-            <View style={{ width: 206, gap: 6 }}>
+            <View style={{ width: stacked() ? "100%" : 206, minWidth: 0, gap: 6 }}>
               <Text style={{ fontSize: 12, lineHeight: 18, color: token("muted-foreground") }}>
                 {t("progressiveBlur.edges.sideNote", { depth: HEADER_DEPTH })}
               </Text>

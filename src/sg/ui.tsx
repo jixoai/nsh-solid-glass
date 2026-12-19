@@ -3,6 +3,7 @@ import { Button as BaseButton, Input as BaseInput } from "nsh/base";
 import { Icon, type IconName } from "./Icon";
 import { badge, control, corners, field, hovered, pane, panel, popover, pressed, primary, primaryDown, R, selected, text } from "./materials";
 import { MOTION, motion } from "./motion";
+import { containerQuery } from "./container";
 
 /** A card, the standard surface a demo sits on. */
 export function Pane(props: { children?: JSX.Element; style?: object; onPress?: () => void }) {
@@ -71,8 +72,8 @@ export function Btn(props: {
 export function Chip(props: { label: string; tone?: "default" | "secondary" | "outline" | "destructive" }) {
   const tone = props.tone ?? "secondary";
   return (
-    <View style={badge(tone)}>
-      <Text style={{ fontSize: 11, fontWeight: "500", color: tone === "default" ? token("primary-foreground") : tone === "destructive" ? token("destructive") : token("secondary-foreground") }}>{props.label}</Text>
+    <View style={{ ...badge(tone), maxWidth: "100%" }}>
+      <Text style={{ flexShrink: 1, fontSize: 11, fontWeight: "500", color: tone === "default" ? token("primary-foreground") : tone === "destructive" ? token("destructive") : token("secondary-foreground") }}>{props.label}</Text>
     </View>
   );
 }
@@ -124,12 +125,14 @@ export function Field(props: {
 
 /** A section heading inside a page. */
 export function Section(props: { title: string; detail?: string; right?: JSX.Element; children?: JSX.Element }) {
+  const q = containerQuery();
+  const stacked = () => q.narrow(520);
   return (
-    <View style={{ gap: 10 }}>
-      <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 10 }}>
+    <View style={{ gap: 10 }} onLayout={q.onLayout}>
+      <View style={{ flexDirection: stacked() ? "column" : "row", alignItems: stacked() ? "stretch" : "flex-end", gap: stacked() ? 4 : 10, flexWrap: stacked() ? "nowrap" : "wrap" }}>
         <Text style={{ fontSize: 19, fontWeight: "600", color: text.title() }}>{props.title}</Text>
-        {props.detail ? <Text style={{ flex: 1, fontSize: 13, color: text.muted() }}>{props.detail}</Text> : null}
-        {props.right}
+        {props.detail ? <Text style={{ flex: stacked() ? undefined : 1, width: stacked() ? "100%" : undefined, minWidth: 0, fontSize: 13, color: text.muted() }}>{props.detail}</Text> : null}
+        {props.right ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{props.right}</View> : null}
       </View>
       {props.children}
     </View>
@@ -140,8 +143,8 @@ export function Section(props: { title: string; detail?: string; right?: JSX.Ele
 export function Demo(props: { title: string; detail?: string; right?: JSX.Element; children?: JSX.Element; style?: object }) {
   return (
     <Pane style={{ padding: 18, gap: 12, ...(props.style ?? {}) }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-        <View style={{ flex: 1, gap: 2 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <Text style={{ fontSize: 15, fontWeight: "600", color: token("card-foreground") }}>{props.title}</Text>
           {props.detail ? <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{props.detail}</Text> : null}
         </View>

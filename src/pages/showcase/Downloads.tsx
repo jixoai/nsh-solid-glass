@@ -4,6 +4,7 @@ import { Icon } from "../../sg/Icon";
 import { GlassProgress } from "../../sg/controls";
 import { Btn, Chip, Dot, Pane, Panel } from "../../sg/ui";
 import { corners, ink } from "../../sg/materials";
+import { containerQuery } from "../../sg/container";
 import { downloadList, downloadQueue, type DownloadItem } from "./data";
 
 type DownState = DownloadItem["state"];
@@ -27,7 +28,7 @@ function Row(props: { item: DownloadItem; phase: DownState; progress: number; ac
           <Icon name={props.phase === "failed" ? "triangle-alert" : props.phase === "done" ? "check" : "download"} size={15} tint={token("primary-foreground")} />
         </View>
         <View style={{ flex: 1, gap: 1 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
             <Text style={{ fontSize: 13.5, fontWeight: "600", color: token("foreground") }}>{item.name}</Text>
             <Chip label={`v${item.version}`} tone="outline" />
             <Chip label={t(stateKeys[props.phase])} tone={props.phase === "failed" ? "destructive" : props.phase === "done" ? "default" : "secondary"} />
@@ -58,6 +59,8 @@ function Row(props: { item: DownloadItem; phase: DownState; progress: number; ac
 }
 
 export function DownloadsPage() {
+  const q = containerQuery();
+  const stacked = () => q.narrow(760);
   const phases = signal<Record<string, DownState>>(Object.fromEntries(downloadQueue.map((d) => [d.id, d.state])));
   const progress = signal<Record<string, number>>(Object.fromEntries(downloadQueue.map((d) => [d.id, d.progress])));
   const toast = signal("");
@@ -80,8 +83,8 @@ export function DownloadsPage() {
   };
 
   return (
-    <View style={{ gap: 16 }}>
-      <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 10 }}>
+    <View style={{ gap: 16 }} onLayout={q.onLayout}>
+      <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 10, flexWrap: "wrap" }}>
         <View style={{ flex: 1, gap: 4 }}>
           <Text style={{ fontSize: 24, fontWeight: "750", letterSpacing: -0.4, color: token("foreground") }}>{t("showcase.downloads.title")}</Text>
           <Text style={{ fontSize: 12.5, color: token("muted-foreground") }}>{t("showcase.downloads.subtitle")}</Text>
@@ -92,7 +95,7 @@ export function DownloadsPage() {
       </View>
 
       <Panel style={{ padding: 4 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingVertical: 10 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingVertical: 10, flexWrap: "wrap" }}>
           <Text style={{ fontSize: 13, fontWeight: "600", color: token("foreground") }}>{t("showcase.downloads.queue")}</Text>
           <View style={{ flex: 1 }} />
           <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("showcase.downloads.queueSummary", { count: String(downloadQueue.length), size: "203.8" })}</Text>
@@ -113,8 +116,8 @@ export function DownloadsPage() {
         </Each>
       </Panel>
 
-      <View style={{ flexDirection: "row", gap: 14 }}>
-        <Pane style={{ flex: 1, padding: 16, gap: 6 }}>
+      <View style={{ flexDirection: stacked() ? "column" : "row", gap: 14 }}>
+        <Pane style={{ flex: 1, minWidth: 0, padding: 16, gap: 6 }}>
           <Text style={{ fontSize: 14, fontWeight: "600", color: token("card-foreground") }}>{t("showcase.downloads.diskTitle")}</Text>
           <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{t("showcase.downloads.diskDetail")}</Text>
           <GlassProgress value={38} label={t("showcase.downloads.diskTitle")} height={8} trackStyle={{ marginTop: 4 }} />
@@ -123,15 +126,15 @@ export function DownloadsPage() {
             <Btn kind="ghost" size="sm" label={t("showcase.downloads.openCache")} icon="folder-input" />
           </View>
         </Pane>
-        <Pane style={{ flex: 1, padding: 16, gap: 6 }}>
+        <Pane style={{ flex: 1, minWidth: 0, padding: 16, gap: 6 }}>
           <Text style={{ fontSize: 14, fontWeight: "600", color: token("card-foreground") }}>{t("showcase.downloads.integrityTitle")}</Text>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
             <Dot tone="ok" />
-            <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{t("showcase.downloads.integrityOk")}</Text>
+            <Text style={{ flex: 1, minWidth: 0, fontSize: 12, color: token("muted-foreground") }}>{t("showcase.downloads.integrityOk")}</Text>
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
             <Dot tone="warn" />
-            <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{t("showcase.downloads.integrityWarn")}</Text>
+            <Text style={{ flex: 1, minWidth: 0, fontSize: 12, color: token("muted-foreground") }}>{t("showcase.downloads.integrityWarn")}</Text>
           </View>
           <Text style={{ fontSize: 11.5, color: token("muted-foreground"), marginTop: 4 }}>{t("showcase.downloads.integrityNote")}</Text>
         </Pane>

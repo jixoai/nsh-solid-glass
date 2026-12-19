@@ -294,6 +294,10 @@ kit:
     toastTopRight: Top right
     toastBottomLeft: Bottom left
     toastBottomRight: Bottom right
+    toastTopCenter: Top center
+    toastBottomCenter: Bottom center
+    toastLeftCenter: Left center
+    toastRightCenter: Right center
     toastTitle: Toast
     toastTrigger: Show toast
     toastHeading: Snapshot saved

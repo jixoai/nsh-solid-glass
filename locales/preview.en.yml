@@ -307,6 +307,10 @@ preview:
       topRight: Top right
       bottomLeft: Bottom left
       bottomRight: Bottom right
+      topCenter: Top center
+      bottomCenter: Bottom center
+      leftCenter: Left center
+      rightCenter: Right center
     toast:
       installFailedTitle: Install failed
       installFailedDetail: "Signature mismatch · nothing was written"

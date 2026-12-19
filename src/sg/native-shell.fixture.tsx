@@ -31,6 +31,7 @@ function Harness() {
       toolbarLeading={<Btn kind="ghost" size="sm" icon="chevron-left" accessibilityLabel="Back" />}
       toolbarActions={<Btn kind="ghost" size="sm" icon="refresh-cw" accessibilityLabel="Refresh" />}
       toolbarSearch={<Kbd label="⌘K" />}
+      headerMeta={<Chip label="Northwind 2.0" tone="secondary" />}
     >
       <Text testID="native-content-text">Content of {route()}</Text>
     </NativeShell>

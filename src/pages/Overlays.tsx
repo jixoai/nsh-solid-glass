@@ -21,6 +21,7 @@ import { Icon, type IconName } from "../sg/Icon";
 import { Btn, Chip, Demo, Divider, Field, Kbd, Section } from "../sg/ui";
 import { control, corners, hovered, popover, pressed, R, selected, well } from "../sg/materials";
 import { concentric, MOTION, motion, POPUP_EXIT, POPUP_START, popupMotion } from "../sg/motion";
+import { containerQuery } from "../sg/container";
 
 /** Translate with percent parameters; the keys and their names are checked by nsh. */
 const tr = (key: TranslationKey, params?: Record<string, string | number>) => t(key, (params ?? {}) as never);
@@ -263,6 +264,9 @@ const sides = [
 ] as const;
 
 export function OverlaysPage() {
+  const q = containerQuery();
+  const stacked = () => q.narrow(760);
+  const fluid = { minWidth: 0, flexBasis: "100%" as const };
   const popOpen = signal(false);
   const menuOpen = signal(false);
   const scope = signal("mentions");
@@ -318,15 +322,15 @@ export function OverlaysPage() {
   };
 
   return (
-    <View style={{ gap: 26 }}>
+    <View style={{ gap: 26 }} onLayout={q.onLayout}>
       <View style={{ gap: 6 }}>
         <Text style={{ fontSize: 28, fontWeight: "750", letterSpacing: -0.5, color: token("foreground") }}>{t("overlays.title")}</Text>
         <Text style={{ fontSize: 13.5, color: token("muted-foreground") }}>{t("overlays.intro")}</Text>
       </View>
 
       <Section title={t("overlays.anchored.title")} detail={t("overlays.anchored.detail")}>
-        <View style={{ flexDirection: "row", gap: 14, alignItems: "flex-start" }}>
-          <Demo title={t("overlays.anchored.popoverTitle")} detail={t("overlays.anchored.popoverDetail")} right={<Chip label="Popover" tone="outline" />} style={{ flex: 1 }}>
+        <View style={{ flexDirection: stacked() ? "column" : "row", gap: 14, alignItems: stacked() ? "stretch" : "flex-start" }}>
+          <Demo title={t("overlays.anchored.popoverTitle")} detail={t("overlays.anchored.popoverDetail")} right={<Chip label="Popover" tone="outline" />} style={{ flex: 1, minWidth: 0, ...(stacked() ? fluid : {}) }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
               <Popover
                 open={popOpen()}
@@ -385,7 +389,7 @@ export function OverlaysPage() {
             </View>
           </Demo>
 
-          <Demo title={t("overlays.anchored.tooltipTitle")} detail={t("overlays.anchored.tooltipDetail")} right={<Chip label="Tooltip" tone="outline" />} style={{ flex: 1 }}>
+          <Demo title={t("overlays.anchored.tooltipTitle")} detail={t("overlays.anchored.tooltipDetail")} right={<Chip label="Tooltip" tone="outline" />} style={{ flex: 1, minWidth: 0, ...(stacked() ? fluid : {}) }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
               <Each of={sides}>
                 {(side) => (
@@ -503,8 +507,8 @@ export function OverlaysPage() {
       </Section>
 
       <Section title={t("overlays.menus.title")} detail={t("overlays.menus.detail")}>
-        <View style={{ flexDirection: "row", gap: 14, alignItems: "flex-start" }}>
-          <Demo title={t("overlays.menus.menuTitle")} detail={t("overlays.menus.menuDetail")} right={<Chip label={tr("overlays.menus.lastChip", { message: lastText() })} tone="secondary" />} style={{ flex: 1 }}>
+        <View style={{ flexDirection: stacked() ? "column" : "row", gap: 14, alignItems: stacked() ? "stretch" : "flex-start" }}>
+          <Demo title={t("overlays.menus.menuTitle")} detail={t("overlays.menus.menuDetail")} right={<Chip label={tr("overlays.menus.lastChip", { message: lastText() })} tone="secondary" />} style={{ flex: 1, minWidth: 0, ...(stacked() ? fluid : {}) }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
               <Menu
                 open={menuOpen()}
@@ -532,7 +536,7 @@ export function OverlaysPage() {
             </View>
           </Demo>
 
-          <Demo title={t("overlays.menus.contextTitle")} detail={t("overlays.menus.contextDetail")} right={<Chip label={t("overlays.menus.rightClick")} tone="outline" />} style={{ flex: 1 }}>
+          <Demo title={t("overlays.menus.contextTitle")} detail={t("overlays.menus.contextDetail")} right={<Chip label={t("overlays.menus.rightClick")} tone="outline" />} style={{ flex: 1, minWidth: 0, ...(stacked() ? fluid : {}) }}>
             <View style={{ gap: 2 }}>
               <Each of={["roadmap.md", "manifest.json", "notes.txt"]}>
                 {(name) => (
@@ -570,8 +574,8 @@ export function OverlaysPage() {
       </Section>
 
       <Section title={t("overlays.sheets.title")} detail={t("overlays.sheets.detail")}>
-        <View style={{ flexDirection: "row", gap: 14, alignItems: "flex-start" }}>
-          <Demo title={t("overlays.sheets.sheetTitle")} detail={t("overlays.sheets.sheetDetail")} right={<Chip label="Sheet" tone="outline" />} style={{ flex: 1 }}>
+        <View style={{ flexDirection: stacked() ? "column" : "row", gap: 14, alignItems: stacked() ? "stretch" : "flex-start" }}>
+          <Demo title={t("overlays.sheets.sheetTitle")} detail={t("overlays.sheets.sheetDetail")} right={<Chip label="Sheet" tone="outline" />} style={{ flex: 1, minWidth: 0, ...(stacked() ? fluid : {}) }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
               <Btn label={t("overlays.sheets.openPanel")} icon="settings" kind="primary" onPress={() => sheetOpen.set(true)} />
               <Text style={{ flex: 1, fontSize: 12, color: token("muted-foreground") }}>{tr("overlays.sheets.workspace", { name: sheetName() })}</Text>
@@ -609,7 +613,7 @@ export function OverlaysPage() {
             </Sheet>
           </Demo>
 
-          <Demo title={t("overlays.sheets.alertTitle")} detail={t("overlays.sheets.alertDetail")} right={<Chip label={t("overlays.sheets.systemAlert")} tone="secondary" />} style={{ flex: 1 }}>
+          <Demo title={t("overlays.sheets.alertTitle")} detail={t("overlays.sheets.alertDetail")} right={<Chip label={t("overlays.sheets.systemAlert")} tone="secondary" />} style={{ flex: 1, minWidth: 0, ...(stacked() ? fluid : {}) }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
               <Btn label={t("overlays.sheets.deleteWorkspace")} icon="trash" onPress={() => void askDelete()} />
               <Text style={{ flex: 1, fontSize: 12, color: token("muted-foreground") }}>{alertText()}</Text>
@@ -630,7 +634,7 @@ export function OverlaysPage() {
             <Text style={{ flex: 1, fontSize: 12, color: token("muted-foreground") }}>{tr("overlays.toast.count", { count: toasts().length })}</Text>
           </View>
           <View style={{ ...well(), height: 210, ...corners(R.card), padding: 14, justifyContent: "flex-end", alignItems: "flex-end", overflow: "hidden" }}>
-            <ToastStack placement="bottomRight" style={{ width: 330 }} onCancel={() => toasts.set([])}>
+            <ToastStack placement="bottomRight" style={{ width: stacked() ? "100%" : 330 }} onCancel={() => toasts.set([])}>
               <Each of={toasts()}>
                 {(toast) => {
                   const title = t(toast().titleKey);
@@ -668,8 +672,8 @@ export function OverlaysPage() {
 
       <Section title={t("overlays.command.title")} detail={t("overlays.command.detail")}>
         <Demo title={t("overlays.command.demoTitle")} detail={t("overlays.command.demoDetail")} right={<Chip label={tr("overlays.command.countChip", { matches: commandMatches(), total: commands.length })} tone="secondary" />}>
-          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 14 }}>
-            <View style={{ flex: 1, minWidth: 320 }}>
+          <View style={{ flexDirection: stacked() ? "column" : "row", alignItems: stacked() ? "stretch" : "flex-start", gap: 14 }}>
+            <View style={{ flex: 1, minWidth: stacked() ? 0 : 320, ...(stacked() ? fluid : {}) }}>
               <Command
                 ref={(r) => (palette = r)}
                 items={commandItems()}
@@ -745,7 +749,7 @@ export function OverlaysPage() {
                 }
               />
             </View>
-            <View style={{ width: 280, gap: 10, paddingTop: 4 }}>
+            <View style={{ width: stacked() ? "100%" : 280, gap: 10, paddingTop: 4 }}>
               <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{t("overlays.command.tip")}</Text>
               <View style={{ ...well(), padding: 10, ...corners(R.control), gap: 2 }}>
                 <Text style={{ fontSize: 11, color: token("muted-foreground") }}>{t("overlays.command.lastCommand")}</Text>

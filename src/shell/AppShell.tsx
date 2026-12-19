@@ -54,7 +54,7 @@ export function AppShell() {
         <>
           <Chip label={t("brand.version", { version: SG_VERSION })} tone="secondary" />
           <Chip label="NSH 0.10.1" tone="outline" />
-          <Chip label={colorScheme()} tone="secondary" />
+          <Chip label={colorScheme() === "dark" ? t("shell.dark") : t("shell.light")} tone="secondary" />
           <Kbd label="⌘K" />
         </>
       }

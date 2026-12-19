@@ -37,6 +37,7 @@ import {
   supportFor,
 } from "./helpers";
 import { rendererFor } from "./registry";
+import { containerQuery } from "../sg/container";
 
 const NARROW_WIDTH = 820;
 
@@ -69,9 +70,11 @@ function Picker(props: {
   empty?: JSX.Element;
   searchable?: boolean;
   grow?: number;
+  vertical?: boolean;
+  testID?: string;
 }) {
   return (
-    <View style={{ gap: 4, flexBasis: 150, flexGrow: props.grow ?? 1, minWidth: 132 }}>
+    <View testID={props.testID} style={{ gap: 4, flexBasis: props.vertical ? "auto" : 150, flexGrow: props.vertical ? 0 : (props.grow ?? 1), width: props.vertical ? "100%" : undefined, minWidth: props.vertical ? 0 : 132 }}>
       <Text style={{ fontSize: 10.5, fontWeight: "600", letterSpacing: 0.5, color: token("muted-foreground") }}>{props.label.toUpperCase()}</Text>
       <Select
         items={props.items}
@@ -175,7 +178,7 @@ export function ComponentsPreviewPanel(): JSX.Element {
   if (initial?.scheme) setColorScheme(initial.scheme);
 
   const search = signal("");
-  const width = signal(0);
+  const q = containerQuery();
   const entryId = signal(initial?.entryId ?? PREVIEW_ENTRIES[0].id);
   const variantId = signal(initial?.variantId ?? PREVIEW_ENTRIES[0].variants[0]?.id ?? "");
   const stateId = signal<PreviewStateId>(initial?.stateId ?? resolveState(PREVIEW_ENTRIES[0], "default"));
@@ -203,7 +206,8 @@ export function ComponentsPreviewPanel(): JSX.Element {
   const support = () => supportFor(entry(), state());
   const supportNote = () => explanationFor(entry(), state(), translate);
   const filtered = () => filterEntries(PREVIEW_ENTRIES, search(), translate);
-  const narrow = () => width() > 0 && width() < NARROW_WIDTH;
+  const narrow = () => q.narrow(NARROW_WIDTH);
+  const compact = () => q.narrow(520);
   const currentVariant = () => resolveVariant(entry(), variantId());
   const variantLabel = () => {
     const current = currentVariant();
@@ -245,9 +249,7 @@ export function ComponentsPreviewPanel(): JSX.Element {
   };
 
   return (
-    <View style={{ gap: 14 }} onLayout={({ bounds }) => {
-      if (Math.abs(bounds.size.width - width()) > 1) width.set(bounds.size.width);
-    }}>
+    <View style={{ gap: 14 }} onLayout={q.onLayout}>
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
         <View style={{ ...control(), width: 36, height: 36, ...corners(10), alignItems: "center", justifyContent: "center" }}>
           <Icon name="blocks" size={18} tint={token("foreground")} />
@@ -258,7 +260,7 @@ export function ComponentsPreviewPanel(): JSX.Element {
             {t("preview.panel.subtitle", { entries: String(PREVIEW_ENTRIES.length), states: String(PREVIEW_STATES.length) })}
           </Text>
         </View>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
           <Chip label={colorScheme()} tone="secondary" />
           <Btn
             kind="secondary"
@@ -289,6 +291,8 @@ export function ComponentsPreviewPanel(): JSX.Element {
           {narrow() ? (
             <View style={{ width: "100%" }}>
               <Picker
+                vertical
+                testID="preview-component-picker"
                 label={t("preview.panel.component")}
                 value={entry().id}
                 valueLabel={t(entry().nameKey)}
@@ -327,8 +331,10 @@ export function ComponentsPreviewPanel(): JSX.Element {
           )}
 
           <View style={{ flex: 1, width: narrow() ? "100%" : undefined, gap: 14 }}>
-            <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}>
+            <View style={{ flexDirection: compact() ? "column" : "row", gap: 10, flexWrap: "wrap" }}>
               <Picker
+                vertical={compact()}
+                testID="preview-variant-picker"
                 label={t("preview.panel.variant")}
                 value={currentVariant()?.id ?? null}
                 valueLabel={variantLabel()}
@@ -339,6 +345,8 @@ export function ComponentsPreviewPanel(): JSX.Element {
                 }}
               />
               <Picker
+                vertical={compact()}
+                testID="preview-state-picker"
                 label={t("preview.panel.state")}
                 value={state()}
                 valueLabel={isSupported(entry(), state()) ? state() : `${state()} · ${t("preview.panel.unsupported")}`}

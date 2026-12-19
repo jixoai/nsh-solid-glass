@@ -733,6 +733,11 @@ export function NativeShell(props: NativeShellProps) {
                 <Text style={{ flex: 1, fontSize: 17, fontWeight: "600", color: token("foreground") }}>{label("allPages")}</Text>
                 <Btn kind="ghost" size="sm" icon="x" accessibilityLabel={label("close")} onPress={() => more.set(false)} />
               </View>
+              {/* The toolbar drops its meta on a phone; the More sheet keeps the
+                  version/runtime chips reachable instead. */}
+              <If when={Boolean(props.headerMeta)}>
+                <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>{props.headerMeta}</View>
+              </If>
               <Scroll style={{ flex: 1 }}>{navList(() => true)}</Scroll>
             </View>
           </Sheet>
