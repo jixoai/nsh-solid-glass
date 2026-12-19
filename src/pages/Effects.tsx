@@ -111,7 +111,7 @@ function SpotlightPanel(): JSX.Element {
     <EffectCard title={t("effects.spotlight.title")} detail={t("effects.spotlight.detail")} note={t("effects.spotlight.note")}>
       <SpotlightCard style={{ width: "100%" }} testID="effects-spotlight">
         <View style={{ padding: 22, gap: 5 }}>
-          <Text style={{ fontSize: 15, fontWeight: "600", color: token("foreground") }}>{t("effects.spotlight.title")}</Text>
+          <Text style={{ fontSize: 15, fontWeight: "600", color: token("foreground") }}>{t("effects.spotlight.cardTitle")}</Text>
           <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{t("effects.spotlight.body")}</Text>
         </View>
       </SpotlightCard>
@@ -133,7 +133,7 @@ export function EffectsPage() {
         </View>
       </View>
 
-      <Section title={t("effects.title")} detail={t("effects.attribution")}>
+      <Section title={t("effects.sectionTitle")} detail={t("effects.attribution")}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14, alignItems: "stretch" }}>
           <AuroraCard />
           <ParticlesCard />

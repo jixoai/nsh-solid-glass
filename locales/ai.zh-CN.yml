@@ -139,4 +139,20 @@ ai:
   subagentStep1: 读取 token
   subagentStep2: 对比 CSS 配方
   subagentStep3: 汇报结果
+  conversation: 对话
+  jumpToLatest: 跳到最新
+  stepsCount: "%{done} / %{total} 步"
+  queueProgress: "%{done} / %{total} 已完成"
+  contextTokens: "已用 %{used} / %{total} tokens"
+  stackFrames: "%{count} 帧"
+  testsSummary: "%{passed} 通过，%{failed} 失败，%{skipped} 跳过"
+  testsPassed: 通过
+  testsFailed: 失败
+  statusError: 失败
+  statusDenied: 已拒绝
+  terminalFailed: 失败
+  terminalIdle: 空闲
+  removeAttachment: "移除 %{name}"
+  reasoningStreamingDescription: 正在梳理回答
+  reasoningStatusStreaming: 流式输出
   chatLabel: AI 元素对话记录

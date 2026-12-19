@@ -37,7 +37,7 @@ import {
 import { Input as BaseTextInput } from "nsh/base";
 import { Avatar, Button, IconButton, Progress, Spinner } from "./base";
 import { Icon, type IconName } from "../Icon";
-import { corners, hovered, pane, R, selected } from "../materials";
+import { BLUR, corners, hovered, pane, R, selected } from "../materials";
 import { concentric, MOTION, motion } from "../motion";
 import { Popover } from "./overlays";
 
@@ -73,7 +73,8 @@ function statusIcon(status: AIStatus | TraceStatus | ToolStatus): IconName {
 }
 
 /** The English word a status reports, overridable per component. */
-function statusWord(status: AIStatus | TraceStatus | ToolStatus): string {
+function statusWord(status: AIStatus | TraceStatus | ToolStatus, labels?: Partial<Record<AIStatus | TraceStatus | ToolStatus, string>>): string {
+  if (labels?.[status]) return labels[status] as string;
   if (status === "running") return "Running";
   if (status === "success" || status === "done") return "Done";
   if (status === "error") return "Failed";
@@ -155,7 +156,7 @@ function bubbleSurface(variant: BubbleVariant): ViewStyle {
   if (variant === "secondary") {
     return {
       backgroundColor: token("glass-control"),
-      backdropFilter: "blur(14px)",
+      backdropFilter: BLUR.control,
       ...corners(R.card),
       boxShadow: `inset 0 1px 0 ${token("glass-rim")}, 0 0 0 1px ${token("glass-edge")}, 0 1px 2px ${token("glass-contact")}`,
       ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
@@ -757,7 +758,7 @@ export function InputGroup(props: InputGroupProps) {
       style={[
         {
           backgroundColor: token("field"),
-          backdropFilter: "blur(14px)",
+          backdropFilter: BLUR.control,
           ...corners(R.control),
           boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("field-edge")}, 0 1px 2px ${token("glass-contact")}`,
           padding: 8,
@@ -1054,6 +1055,10 @@ export function CodeBlockCopyButton(props: CodeBlockCopyButtonProps) {
     else local.set(next);
   };
   const text = () => props.text ?? shared?.code() ?? "";
+  let resetTimer: ReturnType<typeof setTimeout> | null = null;
+  cleanup(() => {
+    if (resetTimer !== null) clearTimeout(resetTimer);
+  });
   return (
     <View
       testID={props.testID}
@@ -1065,9 +1070,19 @@ export function CodeBlockCopyButton(props: CodeBlockCopyButtonProps) {
       focusVisibleStyle={focusRing()}
       onPress={() => {
         const value = text();
-        mark(true);
-        props.onCopy?.(value);
-        Clipboard.writeText(value).catch(() => mark(false));
+        if (resetTimer !== null) clearTimeout(resetTimer);
+        Clipboard.writeText(value).then((outcome) => {
+          if (outcome === "failed") {
+            mark(false);
+            return;
+          }
+          mark(true);
+          props.onCopy?.(value);
+          resetTimer = setTimeout(() => {
+            resetTimer = null;
+            mark(false);
+          }, 2000);
+        }, () => mark(false));
       }}
       style={{
         flexDirection: "row",
@@ -1389,6 +1404,9 @@ export interface ReasoningProps {
   durationLabel?: string;
   title?: string;
   streamingLabel?: string;
+  streamingDescription?: string;
+  streamingStatusLabel?: string;
+  thoughtForLabel?: string;
   children?: JSX.Element;
   open?: boolean;
   defaultOpen?: boolean;
@@ -1418,15 +1436,17 @@ export function Reasoning(props: ReasoningProps) {
     props.onOpenChange?.(next);
   };
   const streaming = () => Boolean(props.streaming);
-  const description = () =>
-    props.durationLabel ?? (props.duration !== undefined ? `${streaming() ? "Thinking for" : "Thought for"} ${formatDuration(props.duration)}` : streaming() ? "Working through the answer" : undefined);
+  const description = () => {
+    if (streaming()) return props.streamingDescription ?? "Working through the answer";
+    return props.durationLabel ?? (props.duration !== undefined ? `${props.thoughtForLabel ?? "Thought for"} ${formatDuration(props.duration)}` : undefined);
+  };
   return (
     <Trace
       testID={props.testID}
       accessibilityLabel={props.accessibilityLabel ?? props.title ?? "Reasoning"}
       status={streaming() ? "running" : "success"}
       icon="sparkles"
-      statusText={streaming() ? "Streaming" : undefined}
+      statusText={streaming() ? props.streamingStatusLabel ?? "Streaming" : undefined}
       title={props.title ?? (streaming() ? props.streamingLabel ?? "Thinking…" : "Thought")}
       description={description()}
       open={isOpen()}
@@ -1457,11 +1477,14 @@ export interface ToolProps {
   output?: string;
   inputLabel?: string;
   outputLabel?: string;
+  copyLabel?: string;
+  copiedLabel?: string;
   language?: string;
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
   children?: JSX.Element;
+  statusLabels?: Partial<Record<ToolStatus, string>>;
   testID?: string;
   accessibilityLabel?: string;
 }
@@ -1475,7 +1498,7 @@ export function Tool(props: ToolProps) {
     props.onOpenChange?.(next);
   };
   const status = () => props.status ?? "running";
-  const word = () => statusWord(status());
+  const word = () => statusWord(status(), props.statusLabels);
   return (
     <Trace
       testID={props.testID}
@@ -1494,7 +1517,7 @@ export function Tool(props: ToolProps) {
             <CodeBlockHeader>
               <CodeBlockTitle language={props.language}>{props.inputLabel ?? "Input"}</CodeBlockTitle>
               <CodeBlockActions>
-                <CodeBlockCopyButton />
+                <CodeBlockCopyButton label={props.copyLabel} copiedLabel={props.copiedLabel} />
               </CodeBlockActions>
             </CodeBlockHeader>
             <CodeBlockContent maxHeight={180} />
@@ -1505,7 +1528,7 @@ export function Tool(props: ToolProps) {
             <CodeBlockHeader>
               <CodeBlockTitle language={props.language}>{props.outputLabel ?? "Output"}</CodeBlockTitle>
               <CodeBlockActions>
-                <CodeBlockCopyButton />
+                <CodeBlockCopyButton label={props.copyLabel} copiedLabel={props.copiedLabel} />
               </CodeBlockActions>
             </CodeBlockHeader>
             <CodeBlockContent maxHeight={240} />
@@ -1535,6 +1558,7 @@ export interface ChainOfThoughtProps {
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
+  progressLabel?: (done: number, total: number) => string;
   testID?: string;
 }
 
@@ -1553,7 +1577,7 @@ export function ChainOfThought(props: ChainOfThoughtProps) {
       status={done() === props.steps.length ? "success" : "running"}
       icon="sparkles"
       title={props.title ?? "Chain of thought"}
-      description={`${done()} of ${props.steps.length} steps`}
+      description={props.progressLabel ? props.progressLabel(done(), props.steps.length) : `${done()} of ${props.steps.length} steps`}
       open={isOpen()}
       onOpenChange={setOpen}
     >
@@ -1589,6 +1613,7 @@ export interface PlanStep {
 export interface PlanProps {
   steps: PlanStep[];
   title?: string;
+  progressLabel?: (done: number, total: number) => string;
   testID?: string;
   style?: ViewStyle;
 }
@@ -1602,7 +1627,7 @@ export function Plan(props: PlanProps) {
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         <Icon name="list-todo" size={14} tint={token("muted-foreground")} />
         <Text style={{ flex: 1, fontSize: 12.5, fontWeight: "600", color: token("foreground") }}>{props.title ?? "Plan"}</Text>
-        <Text style={{ fontSize: 10.5, color: token("muted-foreground") }}>{`${done()} of ${props.steps.length} steps`}</Text>
+        <Text style={{ fontSize: 10.5, color: token("muted-foreground") }}>{props.progressLabel ? props.progressLabel(done(), props.steps.length) : `${done()} of ${props.steps.length} steps`}</Text>
       </View>
       <Progress value={percent()} label={props.title ?? "Plan progress"} height={8} />
       <View style={{ gap: 6 }}>
@@ -1680,6 +1705,7 @@ export interface QueueItem {
 export interface QueueProps {
   items: QueueItem[];
   title?: string;
+  progressLabel?: (done: number, total: number) => string;
   testID?: string;
   style?: ViewStyle;
 }
@@ -1692,7 +1718,7 @@ export function Queue(props: QueueProps) {
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         <Icon name="list-ordered" size={14} tint={token("muted-foreground")} />
         <Text style={{ flex: 1, fontSize: 12.5, fontWeight: "600", color: token("foreground") }}>{props.title ?? "Queue"}</Text>
-        <Text style={{ fontSize: 10.5, color: token("muted-foreground") }}>{`${done()} of ${props.items.length} complete`}</Text>
+        <Text style={{ fontSize: 10.5, color: token("muted-foreground") }}>{props.progressLabel ? props.progressLabel(done(), props.items.length) : `${done()} of ${props.items.length} complete`}</Text>
       </View>
       <View style={{ gap: 5 }}>
         <Each of={props.items}>
@@ -1801,6 +1827,7 @@ export interface InlineCitationProps {
   source: Source;
   index?: number;
   label?: string;
+  openLabel?: string;
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -1853,17 +1880,20 @@ export function InlineCitation(props: InlineCitationProps) {
         <If when={Boolean(props.source.snippet)}>
           <Text style={{ fontSize: 11.5, lineHeight: 17, color: token("muted-foreground") }}>{props.source.snippet ?? ""}</Text>
         </If>
-        <View
-          role="button"
-          accessibilityLabel={`Open ${props.source.title}`}
-          hoverStyle={hovered()}
-          activeStyle={{ opacity: 0.7 }}
-          onPress={() => props.onOpenSource?.(props.source)}
-          style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingTop: 3 }}
-        >
-          <Icon name="external-link" size={11} tint={token("brand")} />
-          <Text style={{ fontSize: 11, fontWeight: "500", color: token("brand") }}>Open source</Text>
-        </View>
+        <If when={Boolean(props.onOpenSource)}>
+          <View
+            role="button"
+            accessibilityLabel={props.openLabel ?? "Open source"}
+            hoverStyle={hovered()}
+            activeStyle={{ opacity: 0.7 }}
+            focusVisibleStyle={focusRing()}
+            onPress={() => props.onOpenSource?.(props.source)}
+            style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingTop: 3 }}
+          >
+            <Icon name="external-link" size={11} tint={token("brand")} />
+            <Text style={{ fontSize: 11, fontWeight: "500", color: token("brand") }}>{props.openLabel ?? "Open source"}</Text>
+          </View>
+        </If>
       </View>
     </Popover>
   );
@@ -1882,6 +1912,7 @@ export interface ContextProps {
   used: number;
   total: number;
   label?: string;
+  usageLabel?: (used: number, total: number) => string;
   breakdown?: ContextUsage[];
   testID?: string;
   style?: ViewStyle;
@@ -1926,7 +1957,7 @@ export function Context(props: ContextProps) {
     >
       <View style={{ gap: 7 }}>
         <Text style={{ fontSize: 12, fontWeight: "600", color: token("popover-foreground") }}>{props.label ?? "Context window"}</Text>
-        <Text style={{ fontSize: 11, color: token("muted-foreground") }}>{`${props.used.toLocaleString()} of ${props.total.toLocaleString()} tokens used`}</Text>
+        <Text style={{ fontSize: 11, color: token("muted-foreground") }}>{props.usageLabel ? props.usageLabel(props.used, props.total) : `${props.used.toLocaleString()} of ${props.total.toLocaleString()} tokens used`}</Text>
         <Each of={props.breakdown ?? []}>
           {(entry) => (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -2031,6 +2062,7 @@ export interface ModelSelectorProps {
   label?: string;
   modelLabel?: string;
   effortLabel?: string;
+  effortLabels?: Record<string, string>;
   compact?: boolean;
   testID?: string;
   style?: ViewStyle;
@@ -2043,6 +2075,7 @@ export function ModelSelector(props: ModelSelectorProps) {
   const open = signal(false);
   const model = () => props.value ?? internalModel();
   const effort = () => props.effort ?? internalEffort();
+  const effortText = (value: string) => props.effortLabels?.[value] ?? value;
   const current = () => props.models.find((candidate) => candidate.id === model());
   return (
     <Popover
@@ -2078,7 +2111,7 @@ export function ModelSelector(props: ModelSelectorProps) {
             {current()?.title ?? props.models[0]?.title ?? "Model"}
           </Text>
           <If when={Boolean(effort())}>
-            <Text style={{ fontSize: 9.5, color: token("muted-foreground") }}>{effort()}</Text>
+            <Text style={{ fontSize: 9.5, color: token("muted-foreground") }}>{effortText(effort())}</Text>
           </If>
           <Chevron open={open()} />
         </View>
@@ -2141,7 +2174,7 @@ export function ModelSelector(props: ModelSelectorProps) {
                   <View
                     role="radio"
                     testID={props.testID ? `${props.testID}-effort-${option()}` : undefined}
-                    accessibilityLabel={option()}
+                    accessibilityLabel={effortText(option())}
                     accessibilityState={{ checked: chosen() }}
                     hoverStyle={hovered()}
                     activeStyle={{ opacity: 0.75 }}
@@ -2159,7 +2192,7 @@ export function ModelSelector(props: ModelSelectorProps) {
                       ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
                     }}
                   >
-                    <Text style={{ fontSize: 10.5, fontWeight: "500", color: token("foreground"), textTransform: "capitalize" }}>{option()}</Text>
+                    <Text style={{ fontSize: 10.5, fontWeight: "500", color: token("foreground"), textTransform: "capitalize" }}>{effortText(option())}</Text>
                   </View>
                 );
               }}
@@ -2301,6 +2334,7 @@ export interface StackTraceProps {
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
+  framesLabel?: (count: number) => string;
   testID?: string;
   style?: ViewStyle;
 }
@@ -2318,7 +2352,7 @@ export function StackTrace(props: StackTraceProps) {
       testID={props.testID}
       status="error"
       icon="triangle-alert"
-      statusText={`${props.frames.length} frames`}
+      statusText={props.framesLabel ? props.framesLabel(props.frames.length) : `${props.frames.length} frames`}
       title={props.title ?? "Stack trace"}
       open={isOpen()}
       onOpenChange={setOpen}
@@ -2374,6 +2408,7 @@ export interface SubagentProps {
   steps?: SubagentStep[];
   children?: JSX.Element;
   defaultOpen?: boolean;
+  statusLabels?: Partial<Record<ToolStatus, string>>;
   testID?: string;
   style?: ViewStyle;
 }
@@ -2385,7 +2420,7 @@ export function Subagent(props: SubagentProps) {
       testID={props.testID}
       status={props.status}
       icon="user-plus"
-      statusText={statusWord(props.status ?? "running")}
+      statusText={statusWord(props.status ?? "running", props.statusLabels)}
       title={props.name}
       description={props.description}
       defaultOpen={props.defaultOpen}
@@ -2429,6 +2464,7 @@ export interface TerminalProps {
   lines: TerminalLine[];
   title?: string;
   status?: "running" | "done" | "error" | "idle";
+  statusLabels?: Partial<Record<"running" | "done" | "error" | "idle", string>>;
   cwd?: string;
   testID?: string;
   style?: ViewStyle;
@@ -2481,7 +2517,7 @@ export function Terminal(props: TerminalProps) {
             />
           </If>
           <Text style={{ fontSize: 9.5, fontWeight: "500", color: status() === "error" ? token("destructive") : token("muted-foreground") }}>
-            {status() === "running" ? "Running" : status() === "error" ? "Failed" : status() === "done" ? "Done" : "Idle"}
+            {props.statusLabels?.[status()] ?? (status() === "running" ? "Running" : status() === "error" ? "Failed" : status() === "done" ? "Done" : "Idle")}
           </Text>
         </View>
       </View>
@@ -2540,6 +2576,9 @@ export interface TestResultsProps {
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
+  summaryLabel?: (passed: number, failed: number, skipped: number) => string;
+  passedLabel?: string;
+  failedLabel?: string;
   testID?: string;
   style?: ViewStyle;
 }
@@ -2566,11 +2605,11 @@ export function TestResults(props: TestResultsProps) {
         <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
           <TraceTitle>{props.title ?? "Test results"}</TraceTitle>
           <TraceDescription>
-            {`${count("passed")} passed, ${count("failed")} failed, ${count("skipped")} skipped`}
+            {props.summaryLabel ? props.summaryLabel(count("passed"), count("failed"), count("skipped")) : `${count("passed")} passed, ${count("failed")} failed, ${count("skipped")} skipped`}
           </TraceDescription>
         </View>
         <Text style={{ fontSize: 10.5, fontWeight: "600", color: failed() ? token("destructive") : token("success") }}>
-          {failed() ? "Failed" : "Passed"}
+          {failed() ? props.failedLabel ?? "Failed" : props.passedLabel ?? "Passed"}
         </Text>
       </TraceCollapsibleTrigger>
       <TraceCollapsible open={isOpen()}>
@@ -2798,6 +2837,7 @@ export interface PromptInputProps {
   maxHeight?: number;
   submitLabel?: string;
   stopLabel?: string;
+  removeAttachmentLabel?: (name: string) => string;
   modelSlot?: JSX.Element;
   header?: JSX.Element;
   footer?: JSX.Element;
@@ -2847,7 +2887,7 @@ export function PromptInput(props: PromptInputProps) {
                   <Text style={{ numberOfLines: 1, maxWidth: 150, fontSize: 10.5, color: token("foreground") }}>{attachment().name}</Text>
                   <IconButton
                     icon="x"
-                    accessibilityLabel={`Remove ${attachment().name}`}
+                    accessibilityLabel={props.removeAttachmentLabel ? props.removeAttachmentLabel(attachment().name) : `Remove ${attachment().name}`}
                     size="sm"
                     onPress={() => props.onRemoveAttachment?.(attachment().id)}
                   />
@@ -2902,6 +2942,8 @@ export interface ChatProps {
   composer?: JSX.Element;
   header?: JSX.Element;
   accessibilityLabel?: string;
+  conversationLabel?: string;
+  jumpLabel?: string;
   style?: ViewStyle;
   testID?: string;
 }
@@ -2917,10 +2959,10 @@ export function Chat(props: ChatProps) {
     >
       {props.header}
       <MessageScroller style={{ flex: 1 }}>
-        <MessageScrollerViewport testID={props.testID ? `${props.testID}-viewport` : "chat-viewport"}>
+        <MessageScrollerViewport testID={props.testID ? `${props.testID}-viewport` : "chat-viewport"} accessibilityLabel={props.conversationLabel}>
           <MessageScrollerContent>{props.children}</MessageScrollerContent>
         </MessageScrollerViewport>
-        <MessageScrollerButton />
+        <MessageScrollerButton label={props.jumpLabel} />
       </MessageScroller>
       {props.composer}
     </View>

@@ -30,6 +30,15 @@ test("CountUp tweens to its value and lands at once under reduced motion", async
   await app.wait(400);
   expect(app.accessibility("id:count-up")?.label).toBe("1,240 units");
 
+  // A dependency change mid-tween (duration) restarts from the current value
+  // and still lands on the target instead of freezing midway.
+  await app.press("label:Reset count");
+  await app.press("label:Set count");
+  await app.wait(100);
+  await app.press("label:Slow tween");
+  await app.wait(800);
+  expect(app.accessibility("id:count-up")?.label).toBe("1,240 units");
+
   const still = await open("./effects.fixture.tsx", { width: 820, height: 1150, reducedMotion: true, clock: {} });
   expect(still.accessibility("id:count-up")?.label).toBe("120 units");
   await still.press("label:Set count");
@@ -74,6 +83,13 @@ test("effects unmount and remount without leaving timers or frames behind", asyn
   await app.wait(420);
   expect(app.shows("id:aurora")).toBe(false);
   expect(app.shows("id:count-up")).toBe(false);
+  const quiet = app.workCounts();
+  await app.wait(360);
+  const later = app.workCounts();
+  expect(later.ops - quiet.ops).toBe(0);
+  expect(later.commits - quiet.commits).toBe(0);
+  expect(later.mountItems - quiet.mountItems).toBe(0);
+  expect(later.layouts - quiet.layouts).toBe(0);
 
   await app.press("label:Toggle effects");
   await app.wait(420);

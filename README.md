@@ -11,7 +11,7 @@ The question: can the material survive outside a browser engine, and what does i
 
 Or run it locally (see [Run](#run)).
 
-22 pages — **Components Preview is the home page** — including the live Component Kit, **AI Elements**, **Effects**, **Motion** (split out under Primitives), and four Showcase screens; 88 `nsh/base` reference entries, 85 `nsh/base` component exports, 151 public kit/AI/effects components, one theme — bilingual (English / 简体中文).
+22 pages — **Components Preview is the home page** — including the live Component Kit, **AI Elements**, **Effects**, **Motion** (split out under Primitives), and four Showcase screens; 88 `nsh/base` reference entries, 85 `nsh/base` component exports, 170 public kit/AI/effects components, one theme — bilingual (English / 简体中文).
 
 ## Verdict
 
@@ -47,7 +47,7 @@ The cost is not the theme. A 4,600-line demo page tree needs roughly 120 lines o
 - `locales/` — every visible string in English and Simplified Chinese (`nsh/i18n`), switched at runtime from either shell.
 - `INTEGRATION.md` — the consumption contract: submodule + thin barrel, which layout to use, theme wiring and brand overrides, component inventory, platform/TUI matrix, pins, gates and migration slices.
 - `src/shell/` — the demo wrappers: `AppShell.tsx` feeds the gallery registry to the glass layout, `NativeShellDemo.tsx` shows the native layout for evidence.
-- `src/pages/` — **Components Preview** (`preview`, the default home: 86 catalog entries covering 151 public components with variants, states, search, en/zh-CN and light/dark), the **AI Elements** page (`ai`: scripted assistant turn with reasoning, tools, plans, sources, confirmation, prompt composer, files, tests, terminal, stack trace and checkpoint), the **Effects** page (`effects`: six live cross-platform effects), the Component Kit, the `nsh/base` reference gallery, four Showcase screens, and a **Progressive Blur** page.
+- `src/pages/` — **Components Preview** (`preview`, the default home: 86 catalog entries covering 170 public components with variants, states, search, en/zh-CN and light/dark), the **AI Elements** page (`ai`: scripted assistant turn with reasoning, tools, plans, sources, confirmation, prompt composer, files, tests, terminal, stack trace and checkpoint), the **Effects** page (`effects`: six live cross-platform effects), the Component Kit, the `nsh/base` reference gallery, four Showcase screens, and a **Progressive Blur** page.
 - `research/archive/` — the obsolete fork patches and corner-shape probe, kept for reference; `research/README.md` maps each to the nsh 0.10 feature that supersedes it. No fork patch is required.
 - `openspec/` — proposal, design, tasks and spec for this demo.
 

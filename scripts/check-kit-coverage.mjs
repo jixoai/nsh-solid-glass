@@ -4,22 +4,24 @@
  * Components Preview and documented for consumers.
  *
  * Sources of truth:
- *   - `src/sg/kit/*.tsx` (excluding `*.test.tsx` / `*.fixture.tsx`) and
- *     `src/sg/controls.tsx`: every exported const/function/name. New kit
- *     modules (`ai.tsx`, `effects.tsx`, …) are auto-discovered.
+ *   - `src/sg/index.ts` (the public barrel): every value it re-exports from
+ *     `./ui`, `./kit/*`, `./controls`, `./layout`, `./native-shell`,
+ *     `./brand`, `./language`, `./page-transition`, `./progressive-blur`,
+ *     `./Icon`, materials, motion, window and version. Wildcard exports are
+ *     resolved against the module source; explicit `export { ... }` lists
+ *     only contribute the names the barrel actually exposes. A new public
+ *     component in any public module (or a new wildcard module) is therefore
+ *     auto-discovered.
  *   - `src/preview/manifest.ts`: the `covers: [...]` literals. A family entry
  *     may cover its parts (CardHeader, TableRow); the gate only demands that
  *     each export appear somewhere in the union.
  *   - `INTEGRATION.md`: the consumer catalog lists every export by name.
  *   - `src/**\/*.test.*` plus `App.test.tsx`: at least one test file names it.
  *
- * Non-visual helpers are allowlisted here, with the reason:
- *   - `formatFixed`  — number formatting used inside NumberFlow, not a component
- *   - `pageSlots`    — pager arithmetic used inside Pagination, not a component
- *   - `glassFieldStyle` — the style recipe behind GlassField, not a component
- * Types and interfaces are not value exports; the parser skips them. A new
- * lowercase export that is not in this list fails loudly, so a helper cannot
- * slip past the catalog unnoticed.
+ * Non-visual values are allowlisted here, grouped by module and reason.
+ * Types and interfaces are not value exports; the parser skips them. Any new
+ * value not in this list must be a covered component, so a helper or token
+ * cannot slip past the catalog unnoticed.
  *
  *   node scripts/check-kit-coverage.mjs              # scan this repo
  *   node scripts/check-kit-coverage.mjs --self-test  # prove the checks fire
@@ -33,8 +35,31 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, "..");
 
-/** Lowercase exports that are deliberately not components. */
-export const ALLOWLIST = new Set(["formatFixed", "pageSlots", "glassFieldStyle"]);
+/** Public values that are deliberately not components. */
+export const ALLOWLIST = new Set([
+  // helpers and recipes inside component modules
+  "formatFixed", "pageSlots", "glassFieldStyle",
+  // materials: tokens, radii, surfaces and state recipes
+  "R", "BLUR", "cornerCurve", "corners", "pane", "panel", "popover", "control", "barSurface",
+  "field", "primary", "primaryDown", "ink", "well", "knob", "selected", "hovered", "pressed", "badge", "text",
+  // motion vocabulary
+  "MOTION", "POPUP_START", "POPUP_END", "POPUP_EXIT", "motion", "concentric", "popupMotion", "blurReveal",
+  // release metadata
+  "SG_VERSION", "SG_RELEASE", "SG_RELEASES_URL",
+  // window measurements and decisions
+  "APP_BAR_HEIGHT", "RAIL_FULL_WIDTH", "RAIL_ICON_WIDTH", "RAIL_DRAWER_WIDTH", "RAIL_COMPACT_BREAKPOINT",
+  "RAIL_DRAWER_BREAKPOINT", "DOCK_HEIGHT", "DOCK_RAMP_HEIGHT", "systemGlassAvailable", "railModeFor",
+  "railWidthFor", "windowBarHeight", "titleBarRoom", "toolbarControlInset", "nativeToolbarBrandShown",
+  "insetsLabel", "contentPaddingFor",
+  // page transition timings and helpers
+  "PAGE_MOTION_MS", "PAGE_EXIT_MS", "PAGE_TRAVEL", "PAGE_BLUR", "PAGE_SHARED", "nextDirection", "pageMotion",
+  // progressive blur ramps
+  "backdropBlurAvailable", "nativeMode", "fallbackRows", "buildRows",
+  // shell helpers and default labels
+  "DEFAULT_SHELL_LABELS", "groupItems",
+  // locale helpers
+  "localePreference", "applyLocalePreference",
+]);
 
 /** The text a failure names, so the fix is obvious. */
 const CATALOG_FILE = "src/preview/manifest.ts";
@@ -68,6 +93,47 @@ export function parseExports(source, file) {
     }
   });
   return exports;
+}
+
+/** Resolve the public barrel's export statements against module sources. */
+export function parsePublicExports(indexSource, readModule, indexFile = "src/sg/index.ts") {
+  const clean = indexSource
+    .replace(/\/\*[\s\S]*?\*\//g, " ")
+    .replace(/^\s*\/\/.*$/gm, "");
+  const out = [];
+  const statements = /export\s+(\*|\{[^}]*\})\s+from\s+["']([^"']+)["']/g;
+  const baseDir = dirname(indexFile);
+  let statement;
+  while ((statement = statements.exec(clean))) {
+    const clause = statement[1];
+    const spec = statement[2];
+    if (!spec.startsWith(".")) continue;
+    const stem = join(baseDir, spec).split(sep).join("/");
+    let found = null;
+    for (const candidate of [`${stem}.tsx`, `${stem}.ts`, stem]) {
+      const source = readModule(candidate);
+      if (source != null) {
+        found = { file: candidate, source };
+        break;
+      }
+    }
+    if (!found) throw new Error(`public barrel re-exports missing module ${spec}`);
+    const declared = parseExports(found.source, found.file);
+    const byName = new Map(declared.map((item) => [item.name, item]));
+    if (clause === "*") {
+      for (const item of declared) out.push(item);
+      continue;
+    }
+    for (const raw of clause.slice(1, -1).split(",")) {
+      const part = raw.trim();
+      if (!part || /^type\s+/.test(part)) continue;
+      const [original, alias] = part.split(/\s+as\s+/).map((value) => value.trim());
+      const item = byName.get(original);
+      if (!item) continue;
+      out.push({ ...item, name: alias ?? original });
+    }
+  }
+  return out;
 }
 
 /** Every `covers: ["A", "B"]` literal in the manifest; the catalog's claims. */
@@ -137,23 +203,24 @@ export function audit({ exports, covers, integration, tests }) {
   return problems;
 }
 
-/** Locate the kit sources, parse them, and run the audit against the repo. */
+/** Locate the public exports through the barrel and run the audit. */
 export function scan(root = repo) {
-  const modules = [];
-  const kitDir = join(root, "src/sg/kit");
-  for (const entry of readdirSync(kitDir, { withFileTypes: true })) {
-    if (!entry.isFile() || !entry.name.endsWith(".tsx")) continue;
-    if (entry.name.endsWith(".test.tsx") || entry.name.endsWith(".fixture.tsx")) continue;
-    modules.push(join(kitDir, entry.name));
-  }
-  modules.push(join(root, "src/sg/controls.tsx"));
-  modules.sort();
-
-  const exports = [];
-  for (const path of modules) {
-    const file = relative(root, path).split(sep).join("/");
-    exports.push(...parseExports(readFileSync(path, "utf8"), file));
-  }
+  const indexFile = "src/sg/index.ts";
+  const exports = parsePublicExports(
+    readFileSync(join(root, indexFile), "utf8"),
+    (file) => {
+      for (const candidate of [file, `${file}.tsx`, `${file}.ts`]) {
+        try {
+          return readFileSync(join(root, candidate), "utf8");
+        } catch {
+          // try the next extension
+        }
+      }
+      return null;
+    },
+    indexFile,
+  );
+  const modules = [...new Set(exports.map((item) => item.file))].sort();
   const covers = parseCatalogCovers(readFileSync(join(root, CATALOG_FILE), "utf8"));
   const integration = readFileSync(join(root, INTEGRATION_FILE), "utf8");
   const tests = testFiles(root)
@@ -194,6 +261,26 @@ function selfTest() {
 
   const empty = audit({ ...synthetic, exports: [] });
   cases.push(["an empty inventory fails rather than passing vacuously", empty.some((p) => p.includes("no public component exports")), empty]);
+
+  const moduleSources = {
+    "src/sg/kit/sample.tsx": "export function Button() {}\nexport function FreshCard() {}\nexport function formatFixed() {}\n",
+    "src/sg/internal.tsx": "export function Hidden() {}\nexport function Picked() {}\n",
+  };
+  const barrel = 'export * from "./kit/sample";\nexport { Picked } from "./internal";\n';
+  const publicExports = parsePublicExports(barrel, (file) => moduleSources[file] ?? null);
+  const publicNames = publicExports.map((item) => item.name).sort();
+  cases.push([
+    "barrel parsing includes wildcard and explicit exports only",
+    publicNames.join(",") === "Button,FreshCard,Picked,formatFixed",
+    publicExports,
+  ]);
+  const wildcardOnly = parsePublicExports('export * from "./kit/sample";\n', (file) => moduleSources[file] ?? null);
+  const wildcardMissing = audit({ ...synthetic, exports: wildcardOnly, covers: [{ name: "Button", line: 4 }, { name: "formatFixed", line: 5 }] });
+  cases.push([
+    "a new component added to a wildcard public module is caught",
+    wildcardMissing.some((p) => p.includes("FreshCard") && p.includes("preview catalog")),
+    wildcardMissing,
+  ]);
 
   let failed = false;
   for (const [name, ok, detail] of cases) {

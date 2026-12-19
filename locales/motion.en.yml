@@ -1,2 +1,4 @@
 motion:
   intro: "Motion is a first-class primitive: one timing vocabulary in src/sg/motion.ts, shared by every component, the page transition and these four live motion pieces."
+  sectionTitle: Four motion pieces
+  sectionDetail: "NumberFlow, BlurReveal, FluidHighlight and MorphSwitch, all driven by the same timing tokens."

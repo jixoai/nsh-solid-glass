@@ -1,5 +1,6 @@
 effects:
   title: Effects
+  sectionTitle: Live effects
   intro: "Six ReactBits-inspired effects reimplemented natively with nsh: Canvas 2D, WGSL Shader and shared motion. Every effect pauses on demand, honors reduced motion and cleans up its timers."
   chips:
     runtime: nsh 0.10.1
@@ -37,6 +38,7 @@ effects:
     text: Solid Glass, revealed from blur and travel.
   spotlight:
     title: Spotlight card
+    cardTitle: Pointer light on glass
     detail: A pointer-following radial light over the glass card surface.
     body: Move the pointer across the card; without a pointer the light rests at the centre.
     note: Reduced motion keeps the light still.

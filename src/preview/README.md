@@ -11,7 +11,7 @@ Every public component in `src/sg`: the kit (`base`, `navigation`, `overlays`,
 `motion-extras`, `ai`, `effects`), the normalized controls (`Glass*` and their
 plain aliases), the UI primitives, `Icon`, the progressive ramp, the brand mark,
 the language switcher, both public layouts (`AppShell`, `NativeShell`) and
-`PageStack`. The catalog has 52 entries covering 151 exports: actions,
+`PageStack`. The catalog has 86 entries covering 170 public component exports: actions,
 selection, forms, display, feedback, navigation, overlays, motion, effects,
 AI elements, primitives, and shell & brand. The **effects** and **ai** groups
 render the ReactBits-inspired effects and the shadcn AI Elements patterns from
@@ -36,7 +36,7 @@ narrow layout make a reviewed scenario reproducible.
 | `App.tsx` | Standalone mount. It is also why `nsh test src/preview` treats the directory as an app root (the CLI requires an `App.tsx` there). |
 | `*.test.ts(x)` | Manifest contract, helper logic, live panel interactions and a headless mount of every entry. |
 | `../../PreviewGallery.fixture.tsx` | Root-level test entry that mounts every entry; it lives at the root so the brand SVG under `src/sg/assets` is inside the app directory. |
-| `../../scripts/check-kit-coverage.mjs` | The gate: kit exports ↔ `covers` ↔ `INTEGRATION.md` ↔ tests, with `--self-test`. |
+| `../../scripts/check-kit-coverage.mjs` | The gate: public barrel (`src/sg/index.ts`) exports resolved against module sources ↔ `covers` ↔ `INTEGRATION.md` ↔ tests, with `--self-test`. |
 
 ## Dependency direction
 

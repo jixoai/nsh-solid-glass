@@ -139,4 +139,20 @@ ai:
   subagentStep1: Read the tokens
   subagentStep2: Compare the CSS recipe
   subagentStep3: Report back
+  conversation: Conversation
+  jumpToLatest: Jump to latest
+  stepsCount: "%{done} of %{total} steps"
+  queueProgress: "%{done} of %{total} complete"
+  contextTokens: "%{used} of %{total} tokens used"
+  stackFrames: "%{count} frames"
+  testsSummary: "%{passed} passed, %{failed} failed, %{skipped} skipped"
+  testsPassed: Passed
+  testsFailed: Failed
+  statusError: Failed
+  statusDenied: Denied
+  terminalFailed: Failed
+  terminalIdle: Idle
+  removeAttachment: "Remove %{name}"
+  reasoningStreamingDescription: Working through the answer
+  reasoningStatusStreaming: Streaming
   chatLabel: AI Elements transcript

@@ -237,7 +237,14 @@ function ReasoningSpecimen(): JSX.Element {
   const streaming = signal(true);
   return (
     <View style={{ gap: 10, width: "100%" }}>
-      <Reasoning streaming={streaming()} duration={4200} title={t("catalog.spec.ai.reasoningTitle")} durationLabel={t("catalog.spec.ai.reasoningDone")}>
+      <Reasoning
+        streaming={streaming()}
+        duration={4200}
+        title={t("catalog.spec.ai.reasoningTitle")}
+        streamingDescription={t("ai.reasoningStreamingDescription")}
+        streamingStatusLabel={t("ai.reasoningStatusStreaming")}
+        durationLabel={streaming() ? undefined : t("catalog.spec.ai.reasoningDone")}
+      >
         <View style={{ paddingHorizontal: 10, paddingBottom: 9 }}>
           <Text style={{ fontSize: 12, lineHeight: 18, color: token("muted-foreground") }}>{t("catalog.spec.ai.reasoning")}</Text>
         </View>
@@ -259,6 +266,9 @@ function ToolSpecimen(): JSX.Element {
         output={t("catalog.spec.ai.toolOutput")}
         inputLabel={t("catalog.spec.ai.toolInputLabel")}
         outputLabel={t("catalog.spec.ai.toolOutputLabel")}
+        copyLabel={t("catalog.spec.ai.codeCopy")}
+        copiedLabel={t("catalog.spec.ai.codeCopied")}
+        statusLabels={{ running: t("ai.toolRunning"), done: t("ai.toolDone"), error: t("ai.statusError"), denied: t("ai.statusDenied") }}
         defaultOpen
       />
       <Btn label={t("catalog.spec.ai.toolTitle")} kind="secondary" size="sm" onPress={() => status.set(next())} />
@@ -270,6 +280,7 @@ function ChainOfThoughtSpecimen(): JSX.Element {
   return (
     <ChainOfThought
       title={t("catalog.spec.ai.cotTitle")}
+      progressLabel={(done, total) => t("ai.stepsCount", { done, total })}
       defaultOpen
       steps={[
         { id: "c1", title: t("catalog.spec.ai.cotStep1"), detail: t("catalog.spec.ai.cotStep1Detail"), status: "success" },
@@ -284,6 +295,7 @@ function PlanSpecimen(): JSX.Element {
   return (
     <Plan
       title={t("catalog.spec.ai.planTitle")}
+      progressLabel={(done, total) => t("ai.stepsCount", { done, total })}
       steps={[
         { id: "p1", title: t("catalog.spec.ai.stepRead"), status: "done" },
         { id: "p2", title: t("catalog.spec.ai.stepMap"), status: "running" },
@@ -313,6 +325,7 @@ function QueueSpecimen(): JSX.Element {
   return (
     <Queue
       title={t("catalog.spec.ai.queueTitle")}
+      progressLabel={(done, total) => t("ai.queueProgress", { done, total })}
       items={[
         { id: "q1", title: t("catalog.spec.ai.queueIndex"), status: "done" },
         { id: "q2", title: t("catalog.spec.ai.queueTests"), status: "running", detail: t("catalog.spec.ai.queueDetail") },
@@ -359,6 +372,7 @@ function ContextSpecimen(): JSX.Element {
       used={4200}
       total={8192}
       label={t("catalog.spec.ai.contextLabel")}
+      usageLabel={(used, total) => t("ai.contextTokens", { used, total })}
       breakdown={[
         { label: t("catalog.spec.ai.contextConversation"), value: 3200 },
         { label: t("catalog.spec.ai.contextAttachments"), value: 600 },
@@ -407,6 +421,7 @@ function ModelSelectorSpecimen(): JSX.Element {
         label={t("catalog.spec.ai.modelLabel")}
         modelLabel={t("catalog.spec.ai.modelLabel")}
         effortLabel={t("catalog.spec.ai.effortLabel")}
+        effortLabels={{ high: t("catalog.spec.ai.effortHigh"), low: t("catalog.spec.ai.effortLow") }}
       />
       <LiveNote text={`${picked()} · ${t("catalog.spec.ai.effortLabel")}: ${effort() === "high" ? t("catalog.spec.ai.effortHigh") : t("catalog.spec.ai.effortLow")}`} />
     </View>
@@ -449,6 +464,7 @@ function StackTraceSpecimen(): JSX.Element {
   return (
     <StackTrace
       title={t("catalog.spec.ai.stackTitle")}
+      framesLabel={(count) => t("ai.stackFrames", { count })}
       defaultOpen
       frames={[
         { file: "src/sg/kit/ai.tsx", line: 410, column: 9, functionName: "PromptInput", code: t("catalog.spec.ai.stackFrameCode"), current: true },
@@ -465,6 +481,7 @@ function SubagentSpecimen(): JSX.Element {
       name={t("catalog.spec.ai.subagentName")}
       description={t("catalog.spec.ai.subagentBody")}
       status="running"
+      statusLabels={{ running: t("ai.toolRunning"), done: t("ai.toolDone"), error: t("ai.statusError"), denied: t("ai.statusDenied") }}
       defaultOpen
       steps={[
         { id: "sa1", title: t("catalog.spec.ai.subagentStepOne"), status: "success" },
@@ -479,6 +496,7 @@ function TerminalSpecimen(): JSX.Element {
     <Terminal
       title={t("catalog.spec.ai.terminalTitle")}
       status="done"
+      statusLabels={{ running: t("ai.toolRunning"), done: t("ai.toolDone"), error: t("ai.terminalFailed"), idle: t("ai.terminalIdle") }}
       lines={[
         { id: "l1", kind: "command", text: t("catalog.spec.ai.terminalCommand") },
         { id: "l2", kind: "output", text: t("catalog.spec.ai.terminalOutput") },
@@ -492,6 +510,9 @@ function TestResultsSpecimen(): JSX.Element {
   return (
     <TestResults
       title={t("catalog.spec.ai.testsTitle")}
+      summaryLabel={(passed, failed, skipped) => t("ai.testsSummary", { passed, failed, skipped })}
+      passedLabel={t("ai.testsPassed")}
+      failedLabel={t("ai.testsFailed")}
       defaultOpen
       results={[
         { id: "r1", name: t("catalog.spec.ai.testPass"), status: "passed", duration: 12 },
@@ -540,6 +561,7 @@ function PromptInputSpecimen(): JSX.Element {
         placeholder={t("catalog.spec.ai.promptPlaceholder")}
         submitLabel={t("catalog.spec.ai.promptSubmit")}
         stopLabel={t("catalog.spec.ai.promptStop")}
+        removeAttachmentLabel={(name) => t("ai.removeAttachment", { name })}
         hint={t("catalog.spec.ai.promptHint")}
         accessibilityLabel={t("catalog.spec.ai.promptPlaceholder")}
       />
@@ -553,6 +575,8 @@ function ChatSpecimen(): JSX.Element {
     <View style={{ height: 290, width: "100%" }}>
       <Chat
         accessibilityLabel={t("catalog.spec.ai.chatLabel")}
+        conversationLabel={t("catalog.spec.ai.chatLabel")}
+        jumpLabel={t("catalog.spec.ai.jumpLatest")}
         composer={<PromptInput placeholder={t("catalog.spec.ai.promptPlaceholder")} submitLabel={t("catalog.spec.ai.promptSubmit")} accessibilityLabel={t("catalog.spec.ai.promptPlaceholder")} />}
       >
         <Message align="start">

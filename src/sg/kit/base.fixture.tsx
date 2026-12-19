@@ -167,6 +167,7 @@ function Gallery() {
         />
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <Avatar name="Ada Lovelace" size="lg" ring testID="avatar-ring" />
+          <Avatar name="Grace Hopper" size="lg" ring style={{ opacity: 0.5 }} testID="avatar-styled" />
           <AvatarGroup people={people} max={3} total={8} accessibilityLabel="Eight reviewers" testID="avatar-group" />
         </View>
         <Separator label="Advanced" />

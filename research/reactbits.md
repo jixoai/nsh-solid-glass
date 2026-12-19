@@ -84,9 +84,11 @@ docs (`canvas.md`, `elements/shader.md`, `tui.md`, `gpui.md`, `styling.md`).
   set. The suite runs on this machine only.
 - **Documented only:** Windows, Linux/GTK, iOS, Android, GPUI and TUI. This
   host can build and run neither, so nothing in those rows is marked verified.
-- **Visual verification is Slice 3.3.** This slice implements and tests the
-  kit; the live Effects page and its web/macOS captures are the demo owner's
-  slice. This note does not claim a visual pass that was not run.
+- **Visual verification (Slice 3.3).** The live Effects page was captured on
+  web (dark and light, en and zh) and macOS after the theme-aware shader and
+  light-particle contrast fix. Captures live under
+  `.agents/reports/2026-12-19-ai-elements-preview-effects/` (local evidence,
+  not part of the public layer).
 - **Canvas caveats.** TUI canvases are braille; text on a canvas is
   approximated on GPUI; `clearRect` is a no-op for GPUI canvas text. These
   affect polish, not whether an effect renders.

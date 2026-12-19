@@ -112,6 +112,8 @@ test("AvatarGroup draws unclipped rings and overlaps at a quarter", async () => 
   expect(ring?.backgroundColor).toBeDefined();
   expect(ring?.cornerRadii).toEqual([20, 20, 20, 20]);
   expect(app.layout("id:avatar-ring")?.width).toBe(40);
+  const styled = app.viewStyle("id:avatar-styled");
+  expect(styled?.opacity).toBe(0.5);
 
   const find = (nodes: any[], id: string): any => {
     for (const node of nodes) {

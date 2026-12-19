@@ -407,6 +407,15 @@ export function GlassOtpInput(props: {
   );
 }
 
+/** The full-width, left-origin indicator style for a determinate value: nsh
+ * animates transforms, so the track width stays fixed and `scaleX` carries the
+ * step; an indeterminate bar keeps the runtime's own animated width. */
+export function progressIndicatorStyle(value?: number, indeterminate?: boolean): ViewStyle {
+  const ratio = Math.max(0, Math.min(1, Number.isFinite(value ?? 0) ? (value ?? 0) / 100 : 0));
+  if (indeterminate) return {};
+  return { width: "100%", transformOrigin: "left center", scale: [ratio, 1] };
+}
+
 /** A progress track: a groove and an ink indicator that steps smoothly to each
  * new value. The runtime sets the indicator's width to the value; the kit instead
  * keeps it full-width and animates `scaleX` from the left, because nsh's native
@@ -421,11 +430,7 @@ export function GlassProgress(props: {
   testID?: string;
 }) {
   const height = props.height ?? 8;
-  const ratio = () => Math.max(0, Math.min(1, Number.isFinite(props.value ?? 0) ? (props.value ?? 0) / 100 : 0));
-  const step = () =>
-    props.indeterminate
-      ? {}
-      : { width: "100%" as const, transformOrigin: "left center" as const, scale: [ratio(), 1] as [number, number] };
+  const step = () => progressIndicatorStyle(props.value, props.indeterminate);
   return (
     <Progress
       value={props.value}

@@ -7,6 +7,7 @@ import { Aurora, BlurText, BorderBeam, CountUp, Particles, SpotlightCard } from 
 
 const count = signal(120);
 const replay = signal(0);
+const duration = signal(300);
 const mounted = signal(true);
 
 function Button(props: { label: string; onPress: () => void }) {
@@ -44,8 +45,10 @@ function Gallery() {
             <Text style={{ fontSize: 14, color: token("card-foreground") }}>Beam frame</Text>
           </BorderBeam>
 
-          <CountUp value={count()} from={120} separator="," suffix=" units" testID="count-up" />
+          <CountUp value={count()} from={120} duration={duration()} separator="," suffix=" units" testID="count-up" />
           <Button label="Set count" onPress={() => count.set(1240)} />
+          <Button label="Slow tween" onPress={() => duration.set(600)} />
+          <Button label="Reset count" onPress={() => { count.set(120); duration.set(300); }} />
 
           <BlurText text="Glass resolves word by word" replayKey={replay()} delay={60} step={30} duration={180} testID="blur-text" />
           <Button label="Replay" onPress={() => replay.set(replay() + 1)} />

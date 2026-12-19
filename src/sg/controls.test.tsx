@@ -1,4 +1,5 @@
 import { expect, open, test } from "nsh/test";
+import { progressIndicatorStyle } from "./controls";
 
 // The progress bar animates steps with a transform while the runtime keeps
 // the accessible value. The indicator stays full-track width and scales from
@@ -25,6 +26,16 @@ test("GlassProgress keeps a full-width indicator and scales by value", async () 
   const indicator = track?.children?.[0];
   expect(track?.frame.width).toBe(260);
   expect(indicator?.frame.width).toBe(260);
+  // The style contract: full-width indicator scaled from the left; the
+  // runtime value carries the step and indeterminate bars keep their own width.
+  const before = progressIndicatorStyle(25, false) as any;
+  const after = progressIndicatorStyle(75, false) as any;
+  expect(before.width).toBe("100%");
+  expect(before.transformOrigin).toBe("left center");
+  expect(before.scale).toEqual([0.25, 1]);
+  expect(after.scale).toEqual([0.75, 1]);
+  expect((progressIndicatorStyle(42, true) as any).scale).toBeUndefined();
+
   await app.press("label:Advance");
   const updated = find(app.layoutTree() as any[], "probe-progress");
   expect(updated.children?.[0]?.children?.[0]?.frame.width).toBe(260);
