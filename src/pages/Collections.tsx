@@ -35,7 +35,7 @@ import {
 } from "nsh/base";
 import { GlassField, GlassProgress } from "../sg/controls";
 import { Icon, type IconName } from "../sg/Icon";
-import { Btn, Chip, Demo, Dot, Pane, Section } from "../sg/ui";
+import { Btn, Chip, Demo, Dot, Pane } from "../sg/ui";
 import { control, corners, hovered, ink, selected, well } from "../sg/materials";
 import { concentric, MOTION, motion } from "../sg/motion";
 
@@ -73,15 +73,62 @@ const releases: Release[] = [
   { id: "catalog-index", nameKey: "collections.names.catalogIndex", icon: "list-filter", channel: "beta", version: "0.9.6", size: "12.8 MB", status: "review" },
   { id: "web-bridge", nameKey: "collections.names.webBridge", icon: "globe", channel: "nightly", version: "0.3.0-rc.2", size: "6.1 MB", status: "building" },
   { id: "codec-pack", nameKey: "collections.names.codecPack", icon: "image", channel: "beta", version: "2.1.4", size: "240.9 MB", status: "failed" },
+  { id: "docs-bundle", nameKey: "collections.names.docsBundle", icon: "file-text", channel: "stable", version: "3.2.1", size: "18.4 MB", status: "signed" },
+  { id: "theme-pack", nameKey: "collections.names.themePack", icon: "palette", channel: "beta", version: "1.0.5", size: "4.7 MB", status: "building" },
 ];
 
 const channelTone = (channel: Channel): "default" | "secondary" | "outline" => (channel === "stable" ? "secondary" : channel === "beta" ? "outline" : "default");
 
 const dotTone = (status: ReleaseStatus): "ok" | "warn" | "busy" | "bad" => (status === "signed" ? "ok" : status === "review" ? "warn" : status === "building" ? "busy" : "bad");
 
+const grouped = (value: number) => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+
+// A single band above and below the rows, so the plain Table and the
+// DataTable read as the same collection (the review's header-tone mismatch).
+const band = () => ({ backgroundColor: token("muted"), ...motion(MOTION.slow, MOTION.ease, "backgroundColor") });
+
+// The table sits in a well of its own inside the demo card: one hairline all
+// round, no second card surface over the page's.
+const tableWell = () => ({
+  width: "100%" as const,
+  minWidth: 0,
+  ...corners(10),
+  overflow: "hidden" as const,
+  boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 0 0 1px ${token("border")}`,
+  ...motion(MOTION.slow, MOTION.ease, "boxShadow"),
+});
+
+const signedCount = releases.filter((release) => release.status === "signed").length;
+const totalSize = `${releases.reduce((sum, release) => sum + Number.parseFloat(release.size), 0).toFixed(1)} MB`;
+const channelCount = new Set(releases.map((release) => release.channel)).size;
+
+/** A summary tile: one figure of the manifest, read before the tables. */
+function SummaryTile(props: { icon: IconName; label: string; value: string; detail: string; style?: object }) {
+  return (
+    <Pane style={{ flexGrow: 1, padding: 12, gap: 7, minWidth: 0, ...(props.style ?? {}) }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minWidth: 0 }}>
+        <View style={{ ...control(), width: 30, height: 30, ...corners(9), alignItems: "center", justifyContent: "center" }}>
+          <Icon name={props.icon} size={15} tint={token("foreground")} />
+        </View>
+        <View style={{ flex: 1, minWidth: 0, gap: 0 }}>
+          <Text style={{ numberOfLines: 1, fontSize: 10.5, fontWeight: "550", letterSpacing: 0.2, color: token("muted-foreground") }}>
+            {props.label}
+          </Text>
+          <Text style={{ numberOfLines: 1, fontSize: 19, fontWeight: "650", letterSpacing: -0.3, color: token("foreground") }}>
+            {props.value}
+          </Text>
+        </View>
+      </View>
+      <Text style={{ numberOfLines: 2, fontSize: 10.5, lineHeight: 15, color: token("muted-foreground") }}>
+        {props.detail}
+      </Text>
+    </Pane>
+  );
+}
+
 /** A manifest cell: fixed column or flexible, numbers right-aligned in mono. */
 function Cell(props: { head?: boolean; width?: number; flex?: number; end?: boolean; children?: JSX.Element }) {
-  const look = { width: props.width, flex: props.flex, paddingHorizontal: 12, paddingVertical: 11, justifyContent: "center" as const, alignItems: props.end ? ("flex-end" as const) : undefined };
+  const look = { width: props.width, flex: props.flex, minWidth: 0, paddingHorizontal: 12, paddingVertical: 11, justifyContent: "center" as const, alignItems: props.end ? ("flex-end" as const) : undefined };
   return props.head ? <TableHead style={look}>{props.children}</TableHead> : <TableCell style={look}>{props.children}</TableCell>;
 }
 
@@ -103,7 +150,11 @@ const tableRows: ReleaseRow[] = [
   { id: "catalog-index", nameKey: "collections.names.catalogIndex", icon: "list-filter", channel: "beta", version: "0.9.6", size: "12.8 MB", downloads: 2604, status: "review" },
   { id: "web-bridge", nameKey: "collections.names.webBridge", icon: "globe", channel: "nightly", version: "0.3.0-rc.2", size: "6.1 MB", downloads: 742, status: "building" },
   { id: "codec-pack", nameKey: "collections.names.codecPack", icon: "image", channel: "beta", version: "2.1.4", size: "240.9 MB", downloads: 1895, status: "failed" },
+  { id: "docs-bundle", nameKey: "collections.names.docsBundle", icon: "file-text", channel: "stable", version: "3.2.1", size: "18.4 MB", downloads: 3540, status: "signed" },
+  { id: "theme-pack", nameKey: "collections.names.themePack", icon: "palette", channel: "beta", version: "1.0.5", size: "4.7 MB", downloads: 962, status: "building" },
 ];
+
+const totalDownloads = tableRows.reduce((sum, row) => sum + row.downloads, 0);
 
 const columnKey: Record<string, TranslationKey> = {
   name: "collections.dataTable.columns.component",
@@ -113,15 +164,6 @@ const columnKey: Record<string, TranslationKey> = {
   downloads: "collections.dataTable.columns.downloads",
   status: "collections.dataTable.columns.status",
 };
-
-const tableColumns = (): DataTableColumn[] => [
-  { key: "name", title: t(columnKey.name), width: 210, sortable: true },
-  { key: "version", title: t(columnKey.version), width: 120 },
-  { key: "channel", title: t(columnKey.channel), width: 110 },
-  { key: "size", title: t(columnKey.size), width: 100, align: "end" },
-  { key: "downloads", title: t(columnKey.downloads), width: 120, align: "end", sortable: true },
-  { key: "status", title: t(columnKey.status), width: 120 },
-];
 
 // The install queue: four components in different phases.
 type QueueStatus = "running" | "queued" | "done" | "failed";
@@ -252,7 +294,8 @@ const assetRows: AssetRow[] = [
 ];
 
 // ---- A compact toolbar button for the rich document. ----
-function ToolButton(props: { icon: IconName; label: string; active?: boolean; disabled?: boolean; onPress: () => void }) {
+function ToolButton(props: { icon: IconName; label: string; active?: boolean; disabled?: boolean; size?: number; onPress: () => void }) {
+  const size = props.size ?? 27;
   return (
     <Button
       accessibilityLabel={props.label}
@@ -263,8 +306,8 @@ function ToolButton(props: { icon: IconName; label: string; active?: boolean; di
       style={[
         props.active ? selected() : {},
         {
-          width: 27,
-          height: 27,
+          width: size,
+          height: size,
           ...corners(8),
           alignItems: "center",
           justifyContent: "center",
@@ -272,13 +315,13 @@ function ToolButton(props: { icon: IconName; label: string; active?: boolean; di
         },
       ]}
     >
-      <Icon name={props.icon} size={13} tint={token("foreground")} />
+      <Icon name={props.icon} size={props.size ? 14 : 13} tint={token("foreground")} />
     </Button>
   );
 }
 
 /** A small rich document: Tiptap-style blocks, run by the editor's own commands. */
-function RichSpecimen() {
+function RichSpecimen(props: { compact: () => boolean }) {
   const editor = createRichEditor({ extensions: [StarterKit], content: t("collections.more.notes.doc"), format: "markdown" });
   const initialText = editor.getText();
   const revision = signal(editor.revision);
@@ -318,6 +361,7 @@ function RichSpecimen() {
         <View
           style={{
             flexDirection: "row",
+            flexWrap: "wrap",
             alignItems: "center",
             gap: 3,
             paddingHorizontal: 8,
@@ -327,22 +371,24 @@ function RichSpecimen() {
             borderBottomColor: token("border"),
           }}
         >
-          <ToolButton icon="undo-2" label={t("collections.more.notes.toolbar.undo")} disabled={!can(undo())} onPress={() => run(undo())} />
-          <ToolButton icon="redo-2" label={t("collections.more.notes.toolbar.redo")} disabled={!can(redo())} onPress={() => run(redo())} />
+          <ToolButton size={props.compact() ? 30 : undefined} icon="undo-2" label={t("collections.more.notes.toolbar.undo")} disabled={!can(undo())} onPress={() => run(undo())} />
+          <ToolButton size={props.compact() ? 30 : undefined} icon="redo-2" label={t("collections.more.notes.toolbar.redo")} disabled={!can(redo())} onPress={() => run(redo())} />
           <View style={{ width: 1, height: 16, marginHorizontal: 3, backgroundColor: token("border") }} />
-          <ToolButton icon="heading-2" label={t("collections.more.notes.toolbar.heading")} active={on("heading", { level: 2 })} disabled={!can(heading)} onPress={() => run(heading)} />
-          <ToolButton icon="pilcrow" label={t("collections.more.notes.toolbar.paragraph")} active={on("paragraph")} disabled={!can(paragraph)} onPress={() => run(paragraph)} />
-          <ToolButton icon="bold" label={t("collections.more.notes.toolbar.bold")} active={on("bold")} disabled={!can(bold)} onPress={() => run(bold)} />
-          <ToolButton icon="italic" label={t("collections.more.notes.toolbar.italic")} active={on("italic")} disabled={!can(italic)} onPress={() => run(italic)} />
-          <ToolButton icon="list" label={t("collections.more.notes.toolbar.bullets")} active={on("bulletList")} disabled={!can(bullet)} onPress={() => run(bullet)} />
-          <View style={{ flex: 1 }} />
-          <Text style={{ fontSize: 10.5, fontFamily: "monospace", color: token("muted-foreground") }}>{t("collections.more.notes.words", { count: words() })}</Text>
+          <ToolButton size={props.compact() ? 30 : undefined} icon="heading-2" label={t("collections.more.notes.toolbar.heading")} active={on("heading", { level: 2 })} disabled={!can(heading)} onPress={() => run(heading)} />
+          <ToolButton size={props.compact() ? 30 : undefined} icon="pilcrow" label={t("collections.more.notes.toolbar.paragraph")} active={on("paragraph")} disabled={!can(paragraph)} onPress={() => run(paragraph)} />
+          <ToolButton size={props.compact() ? 30 : undefined} icon="bold" label={t("collections.more.notes.toolbar.bold")} active={on("bold")} disabled={!can(bold)} onPress={() => run(bold)} />
+          <ToolButton size={props.compact() ? 30 : undefined} icon="italic" label={t("collections.more.notes.toolbar.italic")} active={on("italic")} disabled={!can(italic)} onPress={() => run(italic)} />
+          <ToolButton size={props.compact() ? 30 : undefined} icon="list" label={t("collections.more.notes.toolbar.bullets")} active={on("bulletList")} disabled={!can(bullet)} onPress={() => run(bullet)} />
+          <If when={!props.compact()}>
+            <View style={{ flex: 1 }} />
+            <Text style={{ fontSize: 10.5, fontFamily: "monospace", color: token("muted-foreground") }}>{t("collections.more.notes.words", { count: words() })}</Text>
+          </If>
         </View>
         <RichEditor
           editor={editor}
           accessibilityLabel={t("collections.more.notes.accessibility")}
           placeholder={t("collections.more.notes.placeholder")}
-          style={{ height: 214 }}
+          style={{ height: props.compact() ? 178 : 214 }}
           styles={{
             root: { color: token("foreground") },
             content: { gap: 8, paddingHorizontal: 16, paddingVertical: 12 },
@@ -369,9 +415,9 @@ function RichSpecimen() {
           }}
         />
       </View>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
         <Chip label={dirty() ? t("collections.more.notes.edited") : t("collections.more.notes.clean")} tone={dirty() ? "default" : "secondary"} />
-        <Text style={{ flex: 1, fontSize: 11.5, color: token("muted-foreground") }}>
+        <Text style={{ numberOfLines: 2, flexGrow: 1, flexBasis: 150, minWidth: 0, fontSize: 11.5, color: token("muted-foreground") }}>
           {dirty() ? t("collections.more.notes.editedNote") : t("collections.more.notes.cleanNote")}
         </Text>
         <Btn kind="ghost" size="sm" icon="rotate-ccw" label={t("collections.more.notes.reset")} onPress={() => editor.setContent(t("collections.more.notes.doc"), "markdown")} />
@@ -380,10 +426,80 @@ function RichSpecimen() {
   );
 }
 
+/** A section heading that keeps its title above the line when the pane narrows. */
+function PageSection(props: { title: string; detail?: string; stacked: () => boolean; children?: JSX.Element }) {
+  return (
+    <View style={{ gap: 10 }}>
+      <View
+        style={{
+          flexDirection: props.stacked() ? "column" : "row",
+          alignItems: props.stacked() ? "flex-start" : "flex-end",
+          gap: props.stacked() ? 4 : 10,
+        }}
+      >
+        <Text style={{ fontSize: 19, fontWeight: "600", color: token("foreground") }}>{props.title}</Text>
+        <If when={Boolean(props.detail)}>
+          <Text style={{ flexGrow: 1, fontSize: 13, lineHeight: 19, color: token("muted-foreground") }}>{props.detail ?? ""}</Text>
+        </If>
+      </View>
+      {props.children}
+    </View>
+  );
+}
+
+/** A row of the loaded / cleared collection preview. */
+function StateRow(props: { icon: IconName; title: string; detail: string; tone: "ok" | "warn" | "busy" | "bad"; first?: boolean }) {
+  return (
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 9,
+        paddingVertical: 6,
+        borderTopWidth: props.first ? 0 : 1,
+        borderTopColor: token("border"),
+      }}
+    >
+      <Icon name={props.icon} size={13} tint={token("muted-foreground")} />
+      <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+        <Text style={{ numberOfLines: 1, fontSize: 12.5, fontWeight: "500", color: token("foreground") }}>
+          {props.title}
+        </Text>
+        <Text style={{ numberOfLines: 1, fontFamily: "monospace", fontSize: 10.5, color: token("muted-foreground") }}>
+          {props.detail}
+        </Text>
+      </View>
+      <Dot tone={props.tone} />
+    </View>
+  );
+}
+
 export function CollectionsPage() {
-  // ---- Data table state: the app owns sort and selection. ----
+  // The page measures its own pane: the shell, a split view and a preview
+  // pane hand it different widths, and the layout follows the container
+  // rather than the window.
+  const paneWidth = signal(1000);
+  const phone = () => paneWidth() < 520;
+  const compact = () => paneWidth() < 760;
+
+  // ---- Data table state: the app owns filter, sort and selection. ----
   const sort = signal<DataTableSort | null>({ key: "name", direction: "ascending" });
   const selection = signal<DataTableSelection | null>(null);
+  const query = signal("");
+  const channelFilter = signal<Channel | "all">("all");
+
+  const tableColumns = (): DataTableColumn[] => {
+    const narrow = phone();
+    const stacked = compact();
+    return [
+      { key: "name", title: t(columnKey.name), width: narrow ? 180 : stacked ? 210 : 232, minWidth: narrow ? 110 : 170, grow: 1, sortable: true },
+      { key: "version", title: t(columnKey.version), width: 110, hidden: narrow },
+      { key: "channel", title: t(columnKey.channel), width: 110, hidden: stacked },
+      { key: "size", title: t(columnKey.size), width: 104, align: "end", hidden: stacked },
+      { key: "downloads", title: t(columnKey.downloads), width: 120, align: "end", sortable: true, hidden: narrow },
+      { key: "status", title: t(columnKey.status), width: narrow ? 98 : 132 },
+    ];
+  };
 
   const sortedRows = () => {
     const rows = tableRows.map((row) => ({ ...row, name: t(row.nameKey) }));
@@ -393,9 +509,46 @@ export function CollectionsPage() {
     rows.sort((a, b) => (by.key === "downloads" ? a.downloads - b.downloads : a.name.localeCompare(b.name)) * dir);
     return rows;
   };
-  const selectedName = () => {
+
+  const visibleRows = () => {
+    const needle = query().trim().toLowerCase();
+    const channel = channelFilter();
+    return sortedRows().filter(
+      (row) => (channel === "all" || row.channel === channel) && (needle === "" || row.name.toLowerCase().includes(needle) || row.id.includes(needle)),
+    );
+  };
+
+  const selectedRow = () => {
     const sel = selection();
-    return sel && sel.row != null ? sortedRows()[sel.row]?.name : undefined;
+    return sel && sel.row != null ? visibleRows()[sel.row] : undefined;
+  };
+  const selectedName = () => selectedRow()?.name;
+  const selectedQueued = () => {
+    const row = selectedRow();
+    return row ? queue().some((item) => item.id === row.id) : false;
+  };
+  const sortLabel = () => {
+    const by = sort();
+    if (!by) return "";
+    return tableColumns().find((column) => column.key === by.key)?.title ?? by.key;
+  };
+  const resultsText = () => {
+    const base = t("collections.dataTable.results", { shown: visibleRows().length, total: tableRows.length });
+    const by = sort();
+    if (!by) return base;
+    return `${base} · ${t("collections.dataTable.sortedBy", {
+      column: sortLabel(),
+      direction: by.direction === "descending" ? t("collections.dataTable.descending") : t("collections.dataTable.ascending"),
+    })}`;
+  };
+  const clearFilters = () => {
+    query.set("");
+    channelFilter.set("all");
+    selection.set(null);
+  };
+  const pickChannel = (channel: Channel | "all") => {
+    channelFilter.set(channel);
+    selection.set(null);
   };
 
   // ---- Queue state: it advances on its own, as a real queue does. ----
@@ -426,6 +579,15 @@ export function CollectionsPage() {
 
   const resetQueue = () => queue.set(initialQueue.map((item) => ({ ...item })));
 
+  const enqueueSelected = () => {
+    const row = selectedRow();
+    if (!row) return;
+    if (!queue().some((item) => item.id === row.id)) {
+      queue.set([{ id: row.id, nameKey: row.nameKey, version: row.version, channel: row.channel, icon: row.icon, progress: 0, status: "queued" }, ...queue()]);
+    }
+    selection.set(null);
+  };
+
   // ---- Empty and loading specimens, each with its own switch. ----
   const emptied = signal(false);
   const loading = signal(true);
@@ -448,136 +610,244 @@ export function CollectionsPage() {
   const barMode = signal<"always" | "hover">("always");
   let scrollPane: ScrollRef | undefined;
 
+  const paired = () => paneWidth() >= 760;
+
   return (
-    <View style={{ gap: 26 }}>
-      <View style={{ gap: 6 }}>
-        <Text style={{ fontSize: 28, fontWeight: "750", letterSpacing: -0.5, color: token("foreground") }}>{t("collections.title")}</Text>
-        <Text style={{ fontSize: 13.5, lineHeight: 21, color: token("muted-foreground") }}>{t("collections.intro")}</Text>
+    <View
+      testID="collections-page"
+      style={{ gap: 26 }}
+      onLayout={({ bounds }) => {
+        const next = Math.round(bounds.size.width);
+        if (Math.abs(next - paneWidth()) > 1) paneWidth.set(next);
+      }}
+    >
+      <View style={{ gap: 7 }}>
+        <Text style={{ fontSize: 30, fontWeight: "750", letterSpacing: -0.6, color: token("foreground") }}>{t("collections.title")}</Text>
+        <Text style={{ maxWidth: 760, fontSize: 13.5, lineHeight: 21, color: token("muted-foreground") }}>{t("collections.intro")}</Text>
       </View>
 
-      <Section title={t("collections.table.sectionTitle")} detail={t("collections.table.sectionDetail")}>
+      <View testID="collections-summary" style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+        <SummaryTile
+          icon="layers"
+          label={t("collections.summary.components")}
+          value={String(releases.length)}
+          detail={t("collections.summary.componentsDetail", { channels: channelCount })}
+          style={{ flexBasis: paneWidth() >= 900 ? "22%" : "45%", minWidth: 150 }}
+        />
+        <SummaryTile
+          icon="circle-check"
+          label={t("collections.summary.signed")}
+          value={`${signedCount} / ${releases.length}`}
+          detail={t("collections.summary.signedDetail", { signed: signedCount, total: releases.length })}
+          style={{ flexBasis: paneWidth() >= 900 ? "22%" : "45%", minWidth: 150 }}
+        />
+        <SummaryTile
+          icon="download"
+          label={t("collections.summary.downloads")}
+          value={grouped(totalDownloads)}
+          detail={t("collections.summary.downloadsDetail", { releases: releases.length })}
+          style={{ flexBasis: paneWidth() >= 900 ? "22%" : "45%", minWidth: 150 }}
+        />
+        <SummaryTile
+          icon="database"
+          label={t("collections.summary.size")}
+          value={totalSize}
+          detail={t("collections.summary.sizeDetail")}
+          style={{ flexBasis: paneWidth() >= 900 ? "22%" : "45%", minWidth: 150 }}
+        />
+      </View>
+
+      <PageSection stacked={compact} title={t("collections.table.sectionTitle")} detail={t("collections.table.sectionDetail", { count: releases.length })}>
         <Demo
           title={t("collections.table.title")}
           detail={t("collections.table.detail")}
           right={<Chip label={t("collections.table.chip")} tone="outline" />}
         >
-          <View style={{ ...corners(10), overflow: "hidden", boxShadow: `inset 0 0 0 1px ${token("border")}` }}>
-            <Table accessibilityLabel={t("collections.table.accessibility")}>
-              <TableHeader>
-                <TableRow style={{ backgroundColor: token("muted"), borderBottomWidth: 1, borderBottomColor: token("border") }}>
+          <View style={tableWell()}>
+            <Table testID="collections-manifest" accessibilityLabel={t("collections.table.accessibility")} style={{ width: "100%", alignItems: "stretch" }}>
+              <TableHeader style={{ width: "100%" }}>
+                <TableRow style={{ width: "100%", ...band(), borderBottomWidth: 1, borderBottomColor: token("border") }}>
                   <Cell head flex={1}>
                     <HeadLabel label={t("collections.table.head.component")} />
                   </Cell>
-                  <Cell head width={124}>
-                    <HeadLabel label={t("collections.table.head.channel")} />
-                  </Cell>
-                  <Cell head width={122}>
-                    <HeadLabel label={t("collections.table.head.version")} />
-                  </Cell>
-                  <Cell head width={104} end>
-                    <HeadLabel label={t("collections.table.head.size")} end />
-                  </Cell>
-                  <Cell head width={132}>
+                  <If when={!compact()}>
+                    <Cell head width={150}>
+                      <HeadLabel label={t("collections.table.head.channel")} />
+                    </Cell>
+                  </If>
+                  <If when={!phone()}>
+                    <Cell head width={108}>
+                      <HeadLabel label={t("collections.table.head.version")} />
+                    </Cell>
+                  </If>
+                  <If when={!compact()}>
+                    <Cell head width={104} end>
+                      <HeadLabel label={t("collections.table.head.size")} end />
+                    </Cell>
+                  </If>
+                  <Cell head width={phone() ? 112 : 132}>
                     <HeadLabel label={t("collections.table.head.status")} />
                   </Cell>
                 </TableRow>
               </TableHeader>
-              <TableBody>
+              <TableBody style={{ width: "100%" }}>
                 <Each of={releases}>
                   {(release, i) => (
                     <TableRow
                       hoverStyle={hovered()}
                       style={{
+                        width: "100%",
                         borderTopWidth: i() === 0 ? 0 : 1,
                         borderTopColor: token("border"),
+                        borderBottomWidth: 0,
                         ...motion(MOTION.base, MOTION.ease, "backgroundColor, opacity"),
                       }}
                     >
                       <Cell flex={1}>
-                        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                          <View style={{ ...control(), width: 26, height: 26, ...corners(8), alignItems: "center", justifyContent: "center" }}>
-                            <Icon name={release().icon} size={13} tint={token("foreground")} />
-                          </View>
-                          <View style={{ gap: 1 }}>
-                            <Text style={{ fontSize: 13, fontWeight: "550", color: token("foreground") }}>{t(release().nameKey)}</Text>
-                            <Text style={{ fontSize: 10.5, fontFamily: "monospace", color: token("muted-foreground") }}>{release().id}</Text>
+                        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minWidth: 0 }}>
+                          <If when={!phone()}>
+                            <View style={{ ...control(), width: 28, height: 28, ...corners(8), alignItems: "center", justifyContent: "center" }}>
+                              <Icon name={release().icon} size={14} tint={token("foreground")} />
+                            </View>
+                          </If>
+                          <View style={{ flex: 1, minWidth: 0, overflow: "hidden", gap: 1 }}>
+                            <Text style={{ numberOfLines: 1, fontSize: 13, fontWeight: "550", color: token("foreground") }}>
+                              {t(release().nameKey)}
+                            </Text>
+                            <Text style={{ numberOfLines: 1, fontSize: 10.5, fontFamily: "monospace", color: token("muted-foreground") }}>
+                              {phone() ? `${release().id} · ${release().version}` : release().id}
+                            </Text>
                           </View>
                         </View>
                       </Cell>
-                      <Cell width={124}>
-                        <View style={{ flexDirection: "row" }}>
-                          <Chip label={t(channelKey[release().channel])} tone={channelTone(release().channel)} />
-                        </View>
-                      </Cell>
-                      <Cell width={122}>
-                        <Text style={{ fontSize: 12, fontFamily: "monospace", color: token("foreground") }}>{release().version}</Text>
-                      </Cell>
-                      <Cell width={104} end>
-                        <Text style={{ fontSize: 12, fontFamily: "monospace", color: token("foreground"), textAlign: "right" }}>{release().size}</Text>
-                      </Cell>
-                      <Cell width={132}>
+                      <If when={!compact()}>
+                        <Cell width={150}>
+                          <View style={{ flexDirection: "row" }}>
+                            <Chip label={t(channelKey[release().channel])} tone={channelTone(release().channel)} />
+                          </View>
+                        </Cell>
+                      </If>
+                      <If when={!phone()}>
+                        <Cell width={108}>
+                          <Text style={{ fontSize: 12, fontFamily: "monospace", color: token("foreground") }}>{release().version}</Text>
+                        </Cell>
+                      </If>
+                      <If when={!compact()}>
+                        <Cell width={104} end>
+                          <Text style={{ fontSize: 12, fontFamily: "monospace", color: token("foreground"), textAlign: "right" }}>{release().size}</Text>
+                        </Cell>
+                      </If>
+                      <Cell width={phone() ? 112 : 132}>
                         <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
                           <Dot tone={dotTone(release().status)} />
-                          <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{t(statusKey[release().status])}</Text>
+                          <Text style={{ numberOfLines: 1, fontSize: 12, color: token("muted-foreground") }}>{t(statusKey[release().status])}</Text>
                         </View>
                       </Cell>
                     </TableRow>
                   )}
                 </Each>
               </TableBody>
-              <TableFooter>
-                <TableRow style={{ borderTopWidth: 1, borderTopColor: token("border"), backgroundColor: token("muted") }}>
+              <TableFooter style={{ width: "100%", borderTopWidth: 1, borderTopColor: token("border") }}>
+                <TableRow style={{ width: "100%", ...band() }}>
                   <Cell flex={1}>
-                    <Text style={{ fontSize: 11.5, fontWeight: "600", color: token("foreground") }}>{t("collections.table.footerComponents")}</Text>
+                    <Text style={{ fontSize: 11.5, fontWeight: "600", color: token("foreground") }}>
+                      {t("collections.table.footerComponents", { components: releases.length, channels: channelCount })}
+                    </Text>
                   </Cell>
-                  <Cell width={124}>
-                    <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("collections.table.footerChannels")}</Text>
-                  </Cell>
-                  <Cell width={122} />
-                  <Cell width={104} end>
-                    <Text style={{ fontSize: 11.5, fontFamily: "monospace", color: token("foreground"), textAlign: "right" }}>456.7 MB</Text>
-                  </Cell>
-                  <Cell width={132}>
-                    <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("collections.table.footerSigned")}</Text>
+                  <If when={!compact()}>
+                    <Cell width={150}>
+                      <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("collections.table.footerChannels")}</Text>
+                    </Cell>
+                  </If>
+                  <If when={!phone()}>
+                    <Cell width={108} />
+                  </If>
+                  <If when={!compact()}>
+                    <Cell width={104} end>
+                      <Text style={{ fontSize: 11.5, fontFamily: "monospace", color: token("foreground"), textAlign: "right" }}>{totalSize}</Text>
+                    </Cell>
+                  </If>
+                  <Cell width={phone() ? 112 : 132}>
+                    <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("collections.table.footerSigned", { signed: signedCount, total: releases.length })}</Text>
                   </Cell>
                 </TableRow>
               </TableFooter>
               <TableCaption>
-                <View style={{ paddingHorizontal: 12, paddingVertical: 9, borderTopWidth: 1, borderTopColor: token("border") }}>
-                  <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("collections.table.caption")}</Text>
+                <View style={{ width: "100%", paddingHorizontal: 12, paddingVertical: 9, borderTopWidth: 1, borderTopColor: token("border") }}>
+                  <Text style={{ fontSize: 11.5, lineHeight: 16, color: token("muted-foreground") }}>{t("collections.table.caption")}</Text>
                 </View>
               </TableCaption>
             </Table>
           </View>
         </Demo>
-      </Section>
+      </PageSection>
 
-      <Section title={t("collections.dataTable.sectionTitle")} detail={t("collections.dataTable.sectionDetail")}>
+      <PageSection stacked={compact} title={t("collections.dataTable.sectionTitle")} detail={t("collections.dataTable.sectionDetail")}>
         <Demo
           title={t("collections.dataTable.title")}
           detail={t("collections.dataTable.detail")}
           right={<Chip label={t("collections.dataTable.chip")} tone="outline" />}
         >
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-            <Text style={{ flex: 1, fontSize: 11.5, color: token("muted-foreground") }}>
-              {sort()
-                ? t("collections.dataTable.sortedBy", {
-                    column: sort()?.key ?? "",
-                    direction: sort()?.direction === "descending" ? t("collections.dataTable.descending") : t("collections.dataTable.ascending"),
-                  })
-                : t("collections.dataTable.unsorted")}
+          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+            <View testID="collections-data-search" style={{ flexGrow: 1, flexBasis: 190, minWidth: 150 }}>
+              <GlassField
+                value={query()}
+                onChange={(value) => {
+                  query.set(value);
+                  selection.set(null);
+                }}
+                placeholder={t("collections.dataTable.searchPlaceholder")}
+                accessibilityLabel={t("collections.dataTable.searchAccessibility")}
+                icon="search"
+              />
+            </View>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 4 }}>
+              <Btn
+                kind={channelFilter() === "all" ? "primary" : "secondary"}
+                size="sm"
+                label={t("collections.dataTable.channelAll")}
+                accessibilityLabel={t("collections.dataTable.filterChannel", { channel: t("collections.dataTable.channelAll") })}
+                onPress={() => pickChannel("all")}
+              />
+              <Each of={(["stable", "beta", "nightly"] as Channel[])}>
+                {(channel) => (
+                  <Btn
+                    kind={channelFilter() === channel() ? "primary" : "secondary"}
+                    size="sm"
+                    label={t(channelKey[channel()])}
+                    accessibilityLabel={t("collections.dataTable.filterChannel", { channel: t(channelKey[channel()]) })}
+                    onPress={() => pickChannel(channel())}
+                  />
+                )}
+              </Each>
+            </View>
+          </View>
+
+          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8, minHeight: 26 }}>
+            <Text style={{ flexGrow: 1, flexBasis: 150, minWidth: 0, fontSize: 11.5, color: token("muted-foreground") }}>
+              {resultsText()}
             </Text>
+            <If when={sort() != null}>
+              <Btn kind="ghost" size="sm" label={t("collections.dataTable.clearSort")} onPress={() => sort.set(null)} />
+            </If>
             <If when={selectedName() != null}>
               <Chip label={t("collections.dataTable.selected", { name: selectedName() ?? "" })} tone="default" />
-              <Btn kind="ghost" size="sm" label={t("collections.dataTable.clear")} onPress={() => selection.set(null)} />
+              <If when={!selectedQueued()}>
+                <Btn kind="primary" size="sm" icon="download" label={t("collections.dataTable.addToQueue")} onPress={enqueueSelected} />
+              </If>
+              <If when={selectedQueued()}>
+                <Chip label={t("collections.dataTable.inQueue")} tone="secondary" />
+              </If>
+              <Btn kind="ghost" size="sm" label={t("collections.dataTable.deselect")} onPress={() => selection.set(null)} />
             </If>
-            <Btn kind="secondary" size="sm" label={t("collections.dataTable.clearSort")} onPress={() => sort.set(null)} />
           </View>
-          <View style={{ ...corners(10), overflow: "hidden", boxShadow: `inset 0 0 0 1px ${token("border")}` }}>
+
+          <View style={tableWell()}>
             <DataTable
+              testID="collections-data-table"
               accessibilityLabel={t("collections.dataTable.accessibility")}
               columns={tableColumns()}
-              data={sortedRows()}
+              data={visibleRows()}
               sort={sort()}
               onSortChange={({ sort: next }) => {
                 sort.set(next);
@@ -585,13 +855,13 @@ export function CollectionsPage() {
               }}
               selection={selection()}
               onSelectionChange={({ selection: next }) => selection.set(next)}
-              rowHeight={36}
-              headerHeight={34}
+              rowHeight={38}
+              headerHeight={36}
               fontSize={12.5}
-              style={{ height: 236 }}
+              style={{ height: phone() ? 286 : 312 }}
               styles={{
                 root: { backgroundColor: "transparent" },
-                header: { backgroundColor: token("hover-faint"), borderBottomWidth: 1, borderBottomColor: token("border") },
+                header: { ...band(), borderBottomWidth: 1, borderBottomColor: token("border") },
                 headerCell: { paddingHorizontal: 12, color: token("muted-foreground"), fontWeight: "600", ...motion(MOTION.base, MOTION.ease, "backgroundColor, color") },
                 headerContent: { color: token("muted-foreground") },
                 row: { borderBottomWidth: 1, borderBottomColor: token("border"), ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow, opacity") },
@@ -600,9 +870,40 @@ export function CollectionsPage() {
                 cell: { paddingHorizontal: 12 },
                 sortIndicator: { color: token("muted-foreground"), opacity: 0.6, ...motion(MOTION.base, MOTION.ease, "opacity, color") },
               }}
+              empty={
+                <View style={{ paddingVertical: 26, paddingHorizontal: 16, alignItems: "center", gap: 6 }}>
+                  <View style={{ ...control(), width: 34, height: 34, ...corners(10), alignItems: "center", justifyContent: "center" }}>
+                    <Icon name="search" size={16} tint={token("muted-foreground")} />
+                  </View>
+                  <Text style={{ fontSize: 13, fontWeight: "600", color: token("foreground") }}>{t("collections.dataTable.noResults")}</Text>
+                  <Text style={{ maxWidth: 280, fontSize: 11.5, lineHeight: 17, textAlign: "center", color: token("muted-foreground") }}>
+                    {t("collections.dataTable.noResultsBody")}
+                  </Text>
+                  <Btn kind="secondary" size="sm" label={t("collections.dataTable.clearFilters")} onPress={clearFilters} />
+                </View>
+              }
               renderCell={(cell) => {
-                const row = sortedRows()[cell.row];
+                const row = visibleRows()[cell.row];
                 const align = tableColumns()[cell.column].align === "end" ? "right" : "left";
+                if (cell.key === "name") {
+                  return (
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 9, minWidth: 0 }}>
+                      <If when={!phone()}>
+                        <View style={{ ...control(), width: 24, height: 24, ...corners(7), alignItems: "center", justifyContent: "center" }}>
+                          <Icon name={row.icon} size={12} tint={token("foreground")} />
+                        </View>
+                      </If>
+                      <View style={{ flex: 1, minWidth: 0, overflow: "hidden", gap: 0 }}>
+                        <Text testID={`collections-row-${row.id}`} style={{ numberOfLines: 1, fontSize: 13, fontWeight: "550", color: token("foreground") }}>
+                          {row.name}
+                        </Text>
+                        <Text style={{ numberOfLines: 1, fontFamily: "monospace", fontSize: 10, color: token("muted-foreground") }}>
+                          {phone() ? `${row.id} · v${row.version}` : row.id}
+                        </Text>
+                      </View>
+                    </View>
+                  );
+                }
                 if (cell.key === "channel") {
                   return (
                     <View style={{ flexDirection: "row", alignItems: "center" }}>
@@ -614,20 +915,17 @@ export function CollectionsPage() {
                   return (
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
                       <Dot tone={dotTone(row.status)} />
-                      <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{t(statusKey[row.status])}</Text>
+                      <Text style={{ numberOfLines: 1, fontSize: 12, color: token("muted-foreground") }}>{t(statusKey[row.status])}</Text>
                     </View>
                   );
                 }
                 if (cell.key === "downloads") {
-                  return (
-                    <Text style={{ fontSize: 12, fontFamily: "monospace", color: token("foreground"), textAlign: "right" }}>{row.downloads.toLocaleString()}</Text>
-                  );
+                  return <Text style={{ fontSize: 12, fontFamily: "monospace", color: token("foreground"), textAlign: "right" }}>{grouped(row.downloads)}</Text>;
                 }
                 return (
                   <Text
                     style={{
-                      fontSize: cell.key === "name" ? 13 : 12,
-                      fontWeight: cell.key === "name" ? "550" : "400",
+                      fontSize: 12,
                       fontFamily: cell.key === "version" || cell.key === "size" ? "monospace" : undefined,
                       color: token("foreground"),
                       textAlign: align,
@@ -640,27 +938,22 @@ export function CollectionsPage() {
             />
           </View>
         </Demo>
-      </Section>
+      </PageSection>
 
-      <Section title={t("collections.queue.sectionTitle")} detail={t("collections.queue.sectionDetail")}>
-        <Demo
-          title={t("collections.queue.title")}
-          detail={t("collections.queue.detail")}
-          right={
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-              <Btn kind={density() === "comfortable" ? "primary" : "secondary"} size="sm" label={t("collections.queue.comfortable")} onPress={() => density.set("comfortable")} />
-              <Btn kind={density() === "compact" ? "primary" : "secondary"} size="sm" label={t("collections.queue.compact")} onPress={() => density.set("compact")} />
-            </View>
-          }
-        >
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <Text style={{ flex: 1, fontSize: 11.5, color: token("muted-foreground") }}>
+      <PageSection stacked={compact} title={t("collections.queue.sectionTitle")} detail={t("collections.queue.sectionDetail")}>
+        <Demo title={t("collections.queue.title")} detail={t("collections.queue.detail")}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+            <Text style={{ flexGrow: 1, flexBasis: 170, minWidth: 0, fontSize: 11.5, color: token("muted-foreground") }}>
               {t("collections.queue.summary", {
                 done: queue().filter((item) => item.status === "done").length,
                 total: queue().length,
                 state: paused() ? t("collections.queue.paused") : t("collections.queue.running"),
               })}
             </Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+              <Btn kind={density() === "comfortable" ? "primary" : "secondary"} size="sm" label={t("collections.queue.comfortable")} onPress={() => density.set("comfortable")} />
+              <Btn kind={density() === "compact" ? "primary" : "secondary"} size="sm" label={t("collections.queue.compact")} onPress={() => density.set("compact")} />
+            </View>
             <Btn
               kind="secondary"
               size="sm"
@@ -670,18 +963,18 @@ export function CollectionsPage() {
             />
             <Btn kind="ghost" size="sm" icon="rotate-ccw" label={t("collections.queue.reset")} onPress={resetQueue} />
           </View>
-          <View style={{ ...corners(10), overflow: "hidden", boxShadow: `inset 0 0 0 1px ${token("border")}` }}>
+          <View style={tableWell()}>
             <Each of={queue()}>
               {(item, i) => {
-                const compact = density() === "compact";
+                const dense = () => density() === "compact" || phone();
                 return (
                   <View
                     style={{
                       flexDirection: "row",
                       alignItems: "center",
-                      gap: 12,
-                      paddingHorizontal: 14,
-                      paddingVertical: compact ? 8 : 12,
+                      gap: dense() ? 9 : 12,
+                      paddingHorizontal: dense() ? 10 : 14,
+                      paddingVertical: dense() ? 8 : 12,
                       borderTopWidth: i() === 0 ? 0 : 1,
                       borderTopColor: token("border"),
                       ...motion(MOTION.base, MOTION.ease, "backgroundColor, opacity"),
@@ -690,38 +983,40 @@ export function CollectionsPage() {
                     <View
                       style={{
                         ...control(),
-                        width: compact ? 28 : 34,
-                        height: compact ? 28 : 34,
+                        width: dense() ? 28 : 34,
+                        height: dense() ? 28 : 34,
                         ...corners(9),
                         alignItems: "center",
                         justifyContent: "center",
                         ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
                       }}
                     >
-                      <Icon name={item().icon} size={compact ? 13 : 15} tint={token("foreground")} />
+                      <Icon name={item().icon} size={dense() ? 13 : 15} tint={token("foreground")} />
                     </View>
-                    <View style={{ flex: 1, gap: compact ? 3 : 5 }}>
-                      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                        <Text style={{ fontSize: compact ? 12.5 : 13.5, fontWeight: "550", color: token("foreground") }}>{t(item().nameKey)}</Text>
-                        <If when={!compact}>
+                    <View style={{ flex: 1, minWidth: 0, gap: dense() ? 3 : 5 }}>
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minWidth: 0 }}>
+                        <Text style={{ numberOfLines: 1, flexShrink: 1, fontSize: dense() ? 12.5 : 13.5, fontWeight: "550", color: token("foreground") }}>{t(item().nameKey)}</Text>
+                        <If when={!dense()}>
                           <Chip label={t(channelKey[item().channel])} tone={channelTone(item().channel)} />
                         </If>
-                        <Text style={{ fontSize: 10.5, fontFamily: "monospace", color: token("muted-foreground") }}>v{item().version}</Text>
+                        <Text style={{ numberOfLines: 1, fontSize: 10.5, fontFamily: "monospace", color: token("muted-foreground") }}>v{item().version}</Text>
                         <View style={{ flex: 1 }} />
-                        <Text style={{ fontSize: 11, fontFamily: "monospace", color: token("muted-foreground") }}>{item().progress}%</Text>
+                        <If when={!dense()}>
+                          <Text style={{ fontSize: 11, fontFamily: "monospace", color: token("muted-foreground") }}>{item().progress}%</Text>
+                        </If>
                       </View>
                       <GlassProgress
                         value={item().progress}
                         label={t(item().nameKey)}
-                        height={compact ? 5 : 7}
-                        trackStyle={{ height: compact ? 5 : 7, ...corners(999), ...well() }}
-                        indicatorStyle={{ height: compact ? 5 : 7, ...corners(999) }}
+                        height={dense() ? 5 : 7}
+                        trackStyle={{ height: dense() ? 5 : 7, ...corners(999), ...well() }}
+                        indicatorStyle={{ height: dense() ? 5 : 7, ...corners(999) }}
                       />
-                      <If when={!compact}>
-                        <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t(queueDescKey[item().status])}</Text>
+                      <If when={!dense()}>
+                        <Text style={{ numberOfLines: 2, fontSize: 11.5, lineHeight: 16, color: token("muted-foreground") }}>{t(queueDescKey[item().status])}</Text>
                       </If>
                     </View>
-                    <View style={{ flexDirection: "row", alignItems: "center", gap: 7, width: compact ? 106 : 132, justifyContent: "flex-end" }}>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 6, width: dense() ? 92 : 132, justifyContent: "flex-end" }}>
                       <Dot tone={queueDot(item().status)} />
                       <Chip
                         label={t(queueLabelKey[item().status])}
@@ -734,39 +1029,64 @@ export function CollectionsPage() {
             </Each>
           </View>
         </Demo>
-      </Section>
+      </PageSection>
 
-      <Section title={t("collections.empty.sectionTitle")} detail={t("collections.empty.sectionDetail")}>
-        <View style={{ flexDirection: "row", gap: 14, alignItems: "stretch", flexWrap: "wrap" }}>
-          <Pane style={{ flex: 1, minWidth: 320, minHeight: 218, padding: 22, alignItems: "center", justifyContent: "center", gap: 9 }}>
+      <PageSection stacked={compact} title={t("collections.empty.sectionTitle")} detail={t("collections.empty.sectionDetail")}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14, alignItems: "stretch" }}>
+          <Pane style={{ flexBasis: compact() ? "100%" : "47%", flexGrow: 1, minWidth: 0, minHeight: 240, padding: 18 }}>
             <If when={!emptied()}>
-              <View style={{ ...control(), width: 44, height: 44, ...corners(999), alignItems: "center", justifyContent: "center" }}>
-                <Icon name="inbox" size={20} tint={token("muted-foreground")} />
+              <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 9, paddingVertical: 6 }}>
+                <View style={{ ...control(), width: 46, height: 46, ...corners(999), alignItems: "center", justifyContent: "center" }}>
+                  <Icon name="inbox" size={21} tint={token("muted-foreground")} />
+                </View>
+                <Text style={{ fontSize: 16, fontWeight: "600", color: token("card-foreground") }}>{t("collections.empty.emptyTitle")}</Text>
+                <Text style={{ maxWidth: 300, fontSize: 12.5, lineHeight: 19, color: token("muted-foreground"), textAlign: "center" }}>{t("collections.empty.emptyBody")}</Text>
+                <Btn kind="secondary" size="sm" icon="refresh-cw" label={t("collections.empty.clearFilters")} onPress={() => emptied.set(true)} />
+                <Chip label={t("collections.empty.emptyChip")} tone="outline" />
               </View>
-              <Text style={{ fontSize: 16, fontWeight: "600", color: token("card-foreground") }}>{t("collections.empty.emptyTitle")}</Text>
-              <Text style={{ maxWidth: 300, fontSize: 12.5, lineHeight: 19, color: token("muted-foreground"), textAlign: "center" }}>{t("collections.empty.emptyBody")}</Text>
-              <Btn kind="secondary" size="sm" icon="refresh-cw" label={t("collections.empty.clearFilters")} onPress={() => emptied.set(true)} />
             </If>
             <If when={emptied()}>
-              <View style={{ width: 44, height: 44, ...corners(999), alignItems: "center", justifyContent: "center", ...ink() }}>
-                <Icon name="check" size={20} tint={token("primary-foreground")} stroke={2.5} />
+              <View style={{ flex: 1, gap: 10 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 9 }}>
+                  <View style={{ width: 34, height: 34, ...corners(999), alignItems: "center", justifyContent: "center", ...ink() }}>
+                    <Icon name="check" size={16} tint={token("primary-foreground")} stroke={2.5} />
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                    <Text style={{ fontSize: 15, fontWeight: "600", color: token("card-foreground") }}>{t("collections.empty.clearedTitle")}</Text>
+                    <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("collections.empty.clearedBody", { count: releases.length })}</Text>
+                  </View>
+                  <Chip label={t("collections.empty.fresh")} tone="secondary" />
+                </View>
+                <View style={{ gap: 0 }}>
+                  <Each of={releases.slice(0, 3)}>
+                    {(release, i) => (
+                      <StateRow
+                        first={i() === 0}
+                        icon={release().icon}
+                        title={t(release().nameKey)}
+                        detail={`${release().version} · ${release().size}`}
+                        tone={dotTone(release().status)}
+                      />
+                    )}
+                  </Each>
+                </View>
+                <View style={{ flexDirection: "row", alignItems: "center" }}>
+                  <View style={{ flex: 1 }} />
+                  <Btn kind="ghost" size="sm" label={t("collections.empty.showEmpty")} onPress={() => emptied.set(false)} />
+                </View>
               </View>
-              <Text style={{ fontSize: 16, fontWeight: "600", color: token("card-foreground") }}>{t("collections.empty.clearedTitle")}</Text>
-              <Text style={{ maxWidth: 300, fontSize: 12.5, lineHeight: 19, color: token("muted-foreground"), textAlign: "center" }}>{t("collections.empty.clearedBody")}</Text>
-              <Btn kind="ghost" size="sm" label={t("collections.empty.showEmpty")} onPress={() => emptied.set(false)} />
             </If>
-            <Chip label={t("collections.empty.emptyChip")} tone="outline" />
           </Pane>
 
-          <Pane style={{ flex: 1, minWidth: 320, minHeight: 218, padding: 22, gap: 12 }}>
+          <Pane style={{ flexBasis: compact() ? "100%" : "47%", flexGrow: 1, minWidth: 0, minHeight: 240, padding: 18, gap: 12 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 9 }}>
-              <View style={{ ...control(), width: 30, height: 30, ...corners(9), alignItems: "center", justifyContent: "center" }}>
+              <View style={{ ...control(), width: 32, height: 32, ...corners(9), alignItems: "center", justifyContent: "center" }}>
                 <Icon name={loading() ? "loader-circle" : "circle-check"} size={15} tint={loading() ? token("muted-foreground") : token("success")} />
               </View>
-              <View style={{ flex: 1, gap: 1 }}>
+              <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
                 <Text style={{ fontSize: 15, fontWeight: "600", color: token("card-foreground") }}>{loading() ? t("collections.empty.loadingTitle") : t("collections.empty.loadedTitle")}</Text>
-                <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>
-                  {loading() ? t("collections.empty.loadingDetail") : t("collections.empty.loadedDetail")}
+                <Text style={{ numberOfLines: 1, fontSize: 11.5, color: token("muted-foreground") }}>
+                  {loading() ? t("collections.empty.loadingDetail") : t("collections.empty.loadedDetail", { count: releases.length, size: totalSize })}
                 </Text>
               </View>
               <Chip label={loading() ? t("collections.empty.syncing") : t("collections.empty.fresh")} tone={loading() ? "outline" : "secondary"} />
@@ -786,12 +1106,25 @@ export function CollectionsPage() {
               <GlassProgress indeterminate label={t("collections.empty.loadingAccessibility")} height={6} />
             </If>
             <If when={!loading()}>
-              <View style={{ flex: 1, justifyContent: "center", gap: 4 }}>
+              <View style={{ flex: 1, gap: 6 }}>
                 <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{t("collections.empty.loadedBody")}</Text>
+                <View style={{ gap: 0 }}>
+                  <Each of={releases.slice(0, 3)}>
+                    {(release, i) => (
+                      <StateRow
+                        first={i() === 0}
+                        icon={release().icon}
+                        title={t(release().nameKey)}
+                        detail={`${release().version} · ${release().size}`}
+                        tone={dotTone(release().status)}
+                      />
+                    )}
+                  </Each>
+                </View>
               </View>
             </If>
 
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
               <Btn
                 kind={loading() ? "secondary" : "primary"}
                 size="sm"
@@ -804,18 +1137,18 @@ export function CollectionsPage() {
             </View>
           </Pane>
         </View>
-      </Section>
+      </PageSection>
 
-      <Section title={t("collections.more.sectionTitle")} detail={t("collections.more.sectionDetail")}>
+      <PageSection stacked={compact} title={t("collections.more.sectionTitle")} detail={t("collections.more.sectionDetail")}>
         <View style={{ flexDirection: "row", gap: 14, alignItems: "stretch", flexWrap: "wrap" }}>
           <Demo
             title={t("collections.more.carousel.title")}
             detail={t("collections.more.carousel.detail")}
             right={<Chip label={t("collections.more.carousel.chip")} tone="outline" />}
-            style={{ flexBasis: "47%", flexGrow: 1, minWidth: 380 }}
+            style={{ flexBasis: paired() ? "47%" : "100%", flexGrow: 1, minWidth: 0 }}
           >
             <Carousel index={slide()} onChange={({ index }) => slide.set(index)} accessibilityLabel={t("collections.more.carousel.accessibility")} style={{ gap: 10 }}>
-              <CarouselContent style={{ height: 166, ...corners(10), overflow: "hidden" }}>
+              <CarouselContent style={{ height: phone() ? 178 : 166, ...corners(10), overflow: "hidden" }}>
                 <Each of={carouselCards}>
                   {(card, i) => (
                     <CarouselItem
@@ -833,20 +1166,23 @@ export function CollectionsPage() {
                           ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
                         }}
                       >
-                        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minWidth: 0 }}>
                           <View style={{ ...control(), width: 32, height: 32, ...corners(9), alignItems: "center", justifyContent: "center" }}>
                             <Icon name={card().icon} size={15} tint={token("brand")} />
                           </View>
-                          <View style={{ flex: 1, gap: 1 }}>
-                            <Text style={{ fontSize: 14, fontWeight: "600", color: token("foreground") }}>{t(card().titleKey)}</Text>
+                          <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                            <Text style={{ numberOfLines: 1, fontSize: 14, fontWeight: "600", color: token("foreground") }}>{t(card().titleKey)}</Text>
                             <Text style={{ fontSize: 10.5, fontFamily: "monospace", color: token("muted-foreground") }}>
                               {t("collections.more.carousel.cardIndex", { index: i() + 1, total: carouselCards.length })}
                             </Text>
                           </View>
                           <Chip label={t(card().tagKey)} tone="outline" />
                         </View>
-                        <Text style={{ flex: 1, fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{t(card().bodyKey)}</Text>
-                        <Text style={{ fontSize: 11, color: token("muted-foreground") }}>{t("collections.more.carousel.sync")}</Text>
+                        <Text style={{ numberOfLines: 3, flex: 1, fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{t(card().bodyKey)}</Text>
+                        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                          <Dot tone="ok" />
+                          <Text style={{ numberOfLines: 1, fontSize: 11, color: token("muted-foreground") }}>{t("collections.more.carousel.sync")}</Text>
+                        </View>
                       </View>
                     </CarouselItem>
                   )}
@@ -859,8 +1195,8 @@ export function CollectionsPage() {
                   disabledStyle={{ opacity: 0.3 }}
                   style={{
                     ...control(),
-                    width: 28,
-                    height: 28,
+                    width: phone() ? 32 : 28,
+                    height: phone() ? 32 : 28,
                     ...corners(999),
                     alignItems: "center",
                     justifyContent: "center",
@@ -890,8 +1226,8 @@ export function CollectionsPage() {
                   disabledStyle={{ opacity: 0.3 }}
                   style={{
                     ...control(),
-                    width: 28,
-                    height: 28,
+                    width: phone() ? 32 : 28,
+                    height: phone() ? 32 : 28,
                     ...corners(999),
                     alignItems: "center",
                     justifyContent: "center",
@@ -908,9 +1244,9 @@ export function CollectionsPage() {
             title={t("collections.more.pager.title")}
             detail={t("collections.more.pager.detail")}
             right={<Chip label={t("collections.more.pager.chip")} tone="outline" />}
-            style={{ flexBasis: "47%", flexGrow: 1, minWidth: 380 }}
+            style={{ flexBasis: paired() ? "47%" : "100%", flexGrow: 1, minWidth: 0 }}
           >
-            <View style={{ ...corners(10), overflow: "hidden", boxShadow: `inset 0 0 0 1px ${token("border")}` }}>
+            <View style={tableWell()}>
               <Each of={previewRows()}>
                 {(n, i) => (
                   <View
@@ -926,7 +1262,7 @@ export function CollectionsPage() {
                     }}
                   >
                     <Text style={{ fontSize: 11, fontFamily: "monospace", color: token("muted-foreground") }}>{`REC-${String(n()).padStart(4, "0")}`}</Text>
-                    <Text style={{ flex: 1, fontSize: 12.5, color: token("foreground") }}>{t("collections.more.pager.record", { n: n() })}</Text>
+                    <Text style={{ numberOfLines: 1, flex: 1, minWidth: 0, fontSize: 12.5, color: token("foreground") }}>{t("collections.more.pager.record", { n: n() })}</Text>
                     <Dot tone={n() % 3 === 0 ? "warn" : "ok"} />
                   </View>
                 )}
@@ -946,7 +1282,7 @@ export function CollectionsPage() {
               <Pagination
                 page={page()}
                 totalPages={PAGE_COUNT}
-                visiblePages={7}
+                visiblePages={phone() ? 5 : 7}
                 accessibilityLabel={t("collections.more.pager.accessibility")}
                 previousAccessibilityLabel={t("collections.more.pager.previous")}
                 nextAccessibilityLabel={t("collections.more.pager.next")}
@@ -962,8 +1298,8 @@ export function CollectionsPage() {
                 onChange={({ page: next }) => page.set(next)}
               />
             </View>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <Text style={{ flex: 1, fontSize: 11.5, color: token("muted-foreground") }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+              <Text style={{ flexGrow: 1, flexBasis: 170, minWidth: 0, fontSize: 11.5, color: token("muted-foreground") }}>
                 {t("collections.more.pager.showing", { from: firstRow(), to: lastRow(), total: PAGE_TOTAL, pages: PAGE_COUNT })}
               </Text>
               <View style={{ width: 88 }}>
@@ -979,17 +1315,19 @@ export function CollectionsPage() {
             title={t("collections.more.tree.title")}
             detail={t("collections.more.tree.detail")}
             right={<Chip label={t("collections.more.tree.chip")} tone="outline" />}
-            style={{ flexBasis: "47%", flexGrow: 1, minWidth: 380 }}
+            style={{ flexBasis: paired() ? "47%" : "100%", flexGrow: 1, minWidth: 0 }}
           >
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <Text style={{ flex: 1, fontSize: 11.5, color: token("muted-foreground") }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+              <Text style={{ flexGrow: 1, flexBasis: 160, minWidth: 0, fontSize: 11.5, color: token("muted-foreground") }}>
                 {t("collections.more.tree.summary", {
                   count: treeOpen().length,
                   name: findTreeLabel(projectTree, treeSelected()) ?? t("collections.more.tree.none"),
                 })}
               </Text>
-              <Btn kind="secondary" size="sm" label={t("collections.more.tree.expandAll")} onPress={() => treeOpen.set(projectFolders.slice())} />
-              <Btn kind="ghost" size="sm" label={t("collections.more.tree.collapseAll")} onPress={() => treeOpen.set([])} />
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <Btn kind="secondary" size="sm" label={t("collections.more.tree.expandAll")} onPress={() => treeOpen.set(projectFolders.slice())} />
+                <Btn kind="ghost" size="sm" label={t("collections.more.tree.collapseAll")} onPress={() => treeOpen.set([])} />
+              </View>
             </View>
             <View style={{ ...corners(10), overflow: "hidden", backgroundColor: token("muted"), boxShadow: `inset 0 0 0 1px ${token("border")}` }}>
               <Tree
@@ -1005,7 +1343,7 @@ export function CollectionsPage() {
                 onExpandedChange={({ expanded }) => treeOpen.set(expanded)}
                 onSelectedChange={({ selected: next }) => treeSelected.set(next)}
                 renderItem={(entry) => (
-                  <View style={{ height: 30, flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: 8 + entry.depth * 15, paddingRight: 8 }}>
+                  <View style={{ height: phone() ? 36 : 30, flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: 8 + entry.depth * 15, paddingRight: 8 }}>
                     <View style={{ width: 12, alignItems: "center" }}>
                       <If when={entry.folder}>
                         <View style={{ transform: treeOpen().includes(entry.id) ? "rotate(90deg)" : "rotate(0deg)", ...motion(MOTION.base, MOTION.float, "transform") }}>
@@ -1014,7 +1352,7 @@ export function CollectionsPage() {
                       </If>
                     </View>
                     <Icon name={entry.folder ? "folder-input" : "file-text"} size={13} tint={entry.folder ? token("brand") : token("muted-foreground")} />
-                    <Text style={{ flex: 1, fontSize: 12.5 }}>{entry.label}</Text>
+                    <Text style={{ numberOfLines: 1, flex: 1, minWidth: 0, fontSize: 12.5 }}>{entry.label}</Text>
                     <If when={!entry.folder && projectSizes[entry.id] != null}>
                       <Text style={{ fontSize: 10.5, fontFamily: "monospace", color: token("muted-foreground") }}>{projectSizes[entry.id]}</Text>
                     </If>
@@ -1027,13 +1365,7 @@ export function CollectionsPage() {
           <Demo
             title={t("collections.more.scroll.title")}
             detail={t("collections.more.scroll.detail")}
-            right={
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                <Btn kind={barMode() === "always" ? "primary" : "secondary"} size="sm" label={t("collections.more.scroll.always")} onPress={() => barMode.set("always")} />
-                <Btn kind={barMode() === "hover" ? "primary" : "secondary"} size="sm" label={t("collections.more.scroll.hover")} onPress={() => barMode.set("hover")} />
-              </View>
-            }
-            style={{ flexBasis: "47%", flexGrow: 1, minWidth: 380 }}
+            style={{ flexBasis: paired() ? "47%" : "100%", flexGrow: 1, minWidth: 0 }}
           >
             <View style={{ position: "relative", ...corners(10), overflow: "hidden", boxShadow: `inset 0 0 0 1px ${token("border")}` }}>
               <Scroll ref={(r) => (scrollPane = r)} scrollbar={false} style={{ height: 232 }}>
@@ -1054,7 +1386,7 @@ export function CollectionsPage() {
                         }}
                       >
                         <Icon name={row().icon} size={13} tint={token("muted-foreground")} />
-                        <Text style={{ flex: 1, fontSize: 12, fontFamily: "monospace", color: token("foreground") }}>{row().name}</Text>
+                        <Text style={{ numberOfLines: 1, flex: 1, minWidth: 0, fontSize: 12, fontFamily: "monospace", color: token("foreground") }}>{row().name}</Text>
                         <Text style={{ fontSize: 10.5, fontFamily: "monospace", color: token("muted-foreground") }}>{row().size}</Text>
                       </View>
                     )}
@@ -1069,11 +1401,14 @@ export function CollectionsPage() {
                 thumbStyle={{ width: 6, ...corners(999), backgroundColor: token("muted-foreground"), opacity: 0.55 }}
               />
             </View>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <Chip label={barMode() === "always" ? t("collections.more.scroll.always") : t("collections.more.scroll.hover")} tone="outline" />
-              <Text style={{ flex: 1, fontSize: 11.5, color: token("muted-foreground") }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+              <Text style={{ flexGrow: 1, flexBasis: 150, minWidth: 0, fontSize: 11.5, color: token("muted-foreground") }}>
                 {t("collections.more.scroll.summary", { count: assetRows.length })}
               </Text>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <Btn kind={barMode() === "always" ? "primary" : "secondary"} size="sm" label={t("collections.more.scroll.always")} onPress={() => barMode.set("always")} />
+                <Btn kind={barMode() === "hover" ? "primary" : "secondary"} size="sm" label={t("collections.more.scroll.hover")} onPress={() => barMode.set("hover")} />
+              </View>
             </View>
           </Demo>
         </View>
@@ -1083,9 +1418,9 @@ export function CollectionsPage() {
           detail={t("collections.more.notes.detail")}
           right={<Chip label={t("collections.more.notes.chip")} tone="outline" />}
         >
-          <RichSpecimen />
+          <RichSpecimen compact={phone} />
         </Demo>
-      </Section>
+      </PageSection>
     </View>
   );
 }
