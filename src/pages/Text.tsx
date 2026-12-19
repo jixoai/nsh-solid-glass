@@ -48,17 +48,17 @@ export function TextPage() {
 
       <Section title={t("text.colours.title")} detail={t("text.colours.detail")}>
         <View style={{ flexDirection: "row", gap: 14, flexWrap: "wrap" }}>
-          <Demo title={t("text.colours.foreground")} detail={t("text.colours.foregroundDetail")} style={{ flexBasis: "30%", flexGrow: 1 }}>
+          <Demo title={t("text.colours.foreground")} detail={t("text.colours.foregroundDetail")} style={{ flexBasis: narrow() ? "100%" : "30%", flexGrow: 1 }}>
             <Text style={{ fontSize: 14, color: token("foreground") }}>{t("text.colours.primary")}</Text>
             <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{t("text.colours.secondary")}</Text>
             <Text style={{ fontSize: 12, color: token("link") }}>{t("text.colours.links")}</Text>
           </Demo>
-          <Demo title={t("text.colours.semantic")} detail={t("text.colours.semanticDetail")} style={{ flexBasis: "30%", flexGrow: 1 }}>
+          <Demo title={t("text.colours.semantic")} detail={t("text.colours.semanticDetail")} style={{ flexBasis: narrow() ? "100%" : "30%", flexGrow: 1 }}>
             <Text style={{ fontSize: 13, color: token("success") }}>{t("text.colours.success")}</Text>
             <Text style={{ fontSize: 13, color: token("status-interrupted") }}>{t("text.colours.warning")}</Text>
             <Text style={{ fontSize: 13, color: token("destructive") }}>{t("text.colours.destructive")}</Text>
           </Demo>
-          <Demo title={t("text.colours.brand")} detail={t("text.colours.brandDetail")} style={{ flexBasis: "30%", flexGrow: 1 }}>
+          <Demo title={t("text.colours.brand")} detail={t("text.colours.brandDetail")} style={{ flexBasis: narrow() ? "100%" : "30%", flexGrow: 1 }}>
             <Text style={{ fontSize: 13, color: token("brand") }}>{t("text.colours.brandLabel")}</Text>
             <View style={{ backgroundColor: token("brand-muted"), ...corners(6), paddingHorizontal: 8, paddingVertical: 4, alignSelf: "flex-start" }}>
               <Text style={{ fontSize: 12, color: token("brand") }}>{t("text.colours.brandChip")}</Text>

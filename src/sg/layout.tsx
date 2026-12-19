@@ -371,9 +371,12 @@ export function AppShell(props: AppShellProps) {
       windows={{ backdrop: { material: "blur" } }}
       ios={{ backdropMaterial: "regular" }}
       style={{
-        width: inDrawer ? RAIL_DRAWER_WIDTH : railWidthFor(mode()),
+        width: inDrawer ? RAIL_DRAWER_WIDTH : railWidthFor(mode()) + insets().left,
         ...(inDrawer ? { flex: 1 } : {}),
         padding: full() ? 12 : 8,
+        // A landscape notch sits over the rail's edge: widen the band so the
+        // material still reaches the edge while the icons move clear of it.
+        ...(inDrawer ? {} : { paddingLeft: (full() ? 12 : 8) + insets().left }),
         gap: 4,
         // On macOS/Windows/iOS the system material is the sidebar; an app fill
         // or blur over it would hide exactly what the platform drew. Elsewhere
@@ -397,8 +400,8 @@ export function AppShell(props: AppShellProps) {
         flexDirection: "row",
         alignItems: "center",
         gap: 10,
-        paddingLeft: 12,
-        paddingRight: 12,
+        paddingLeft: 12 + insets().left,
+        paddingRight: 12 + insets().right,
         paddingTop: platform.idiom === "terminal" ? 0 : insets().top,
       }}
     >
@@ -416,7 +419,8 @@ export function AppShell(props: AppShellProps) {
       <If when={isDrawer() && !drawer()}>
         <View testID="sg-bar-brand" style={{ flexDirection: "row", alignItems: "center", gap: 9 }}>
           {brandMark(24)}
-          <Text style={{ fontSize: 13, fontWeight: "700", color: token("foreground") }}>{brand().name}</Text>
+          {/* The drawer names the app when it opens; on a phone the bar keeps
+              only the mark so the page title owns the rest of the width. */}
         </View>
         <View style={{ width: 1, height: 18, backgroundColor: token("border"), marginHorizontal: 2 }} />
       </If>
@@ -473,7 +477,10 @@ export function AppShell(props: AppShellProps) {
             <Scroll testID="sg-shell-scroll" ref={(node) => { contentScroll = node as unknown as ScrollHandle; }} style={{ flex: 1 }}>
               <View
                 style={{
-                  paddingHorizontal: contentPaddingFor(mode()),
+                  // The docked rail already carries the left inset; the content
+                  // column carries the right one, and both in drawer mode.
+                  paddingLeft: contentPaddingFor(mode()) + (isDrawer() ? insets().left : 0),
+                  paddingRight: contentPaddingFor(mode()) + insets().right,
                   paddingTop: 22,
                   paddingBottom: (showDock() ? DOCK_HEIGHT + DOCK_RAMP_HEIGHT : 0) + insets().bottom,
                   alignItems: "center",
@@ -501,7 +508,8 @@ export function AppShell(props: AppShellProps) {
                     bottom: 0,
                     height: DOCK_HEIGHT + insets().bottom,
                     paddingBottom: insets().bottom,
-                    paddingHorizontal: 14,
+                    paddingLeft: 14 + (isDrawer() ? insets().left : 0),
+                    paddingRight: 14 + insets().right,
                     flexDirection: "row",
                     alignItems: "center",
                     gap: 8,

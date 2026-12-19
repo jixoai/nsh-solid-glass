@@ -30,6 +30,7 @@ const mono = { fontFamily: "monospace", fontSize: 12 };
 export function PlatformPage() {
   const q = containerQuery();
   const stacked = () => q.narrow(700);
+  const stackEvidence = () => q.narrow(420);
   return (
     <View style={{ gap: 26 }} onLayout={q.onLayout}>
       <View style={{ gap: 6 }}>
@@ -73,8 +74,17 @@ export function PlatformPage() {
                     <Text style={{ fontSize: 11.5, lineHeight: 17, color: token("muted-foreground") }}><Text style={{ fontWeight: "600", color: token("foreground") }}>{t("platform.labels.safeAreas")}</Text> · {fact().safe}</Text>
                     <Text style={{ fontSize: 11.5, lineHeight: 17, color: token("muted-foreground") }}><Text style={{ fontWeight: "600", color: token("foreground") }}>{t("platform.labels.fallback")}</Text> · {fact().fallback}</Text>
                   </View>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 2, flexWrap: "wrap" }}>
-                    <Text style={{ flex: 1, fontSize: 10.5, color: token("muted-foreground") }}>{fact().evidence}</Text>
+                  <View
+                    testID={`platform-evidence-${fact().id}`}
+                    style={{
+                      flexDirection: stackEvidence() ? "column" : "row",
+                      alignItems: stackEvidence() ? "flex-start" : "center",
+                      gap: 6,
+                      paddingTop: 2,
+                      flexWrap: stackEvidence() ? "nowrap" : "wrap",
+                    }}
+                  >
+                    <Text testID={`platform-evidence-${fact().id}-text`} style={{ ...(stackEvidence() ? {} : { flex: 1 }), minWidth: 0, fontSize: 10.5, color: token("muted-foreground") }}>{fact().evidence}</Text>
                     <Text style={{ fontSize: 10.5, fontWeight: "600", color: fact().status === "measured" ? token("success") : token("muted-foreground") }}>{fact().verdict}</Text>
                   </View>
                 </Panel>

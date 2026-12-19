@@ -151,6 +151,7 @@ function DisclosureChevron(props: { open: boolean }) {
 export function NavigationPage() {
   const q = containerQuery();
   const stacked = () => q.narrow(760);
+  const stackCrumbActions = () => q.narrow(480);
   const screen = signal("library");
   const picked = signal<TranslationKey>("navigation.tabs.screens.solidGlassKit");
   const detailTab = signal("details");
@@ -631,20 +632,30 @@ export function NavigationPage() {
             </Each>
           </View>
           <Divider />
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-            <Icon name="folder-input" size={15} tint={token("muted-foreground")} />
-            <Text style={{ flex: 1, fontSize: 13, color: token("foreground") }}>
-              {crumbs.slice(0, depth() + 1).map((crumb) => t(crumb)).join(" / ")}
-            </Text>
-            <Btn label={t("navigation.breadcrumb.back")} size="sm" kind="ghost" icon="chevron-left" disabled={depth() === 0} onPress={() => depth.set(Math.max(0, depth() - 1))} />
-            <Btn
-              label={t("navigation.breadcrumb.deeper")}
-              size="sm"
-              kind="secondary"
-              icon="chevron-right"
-              disabled={depth() === crumbs.length - 1}
-              onPress={() => depth.set(Math.min(crumbs.length - 1, depth() + 1))}
-            />
+          <View
+            style={{
+              flexDirection: stackCrumbActions() ? "column" : "row",
+              alignItems: stackCrumbActions() ? "stretch" : "center",
+              gap: stackCrumbActions() ? 8 : 10,
+            }}
+          >
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minWidth: 0, ...(stackCrumbActions() ? {} : { flex: 1 }) }}>
+              <Icon name="folder-input" size={15} tint={token("muted-foreground")} />
+              <Text testID="navigation-crumb-path" style={{ flex: 1, minWidth: 0, fontSize: 13, color: token("foreground") }}>
+                {crumbs.slice(0, depth() + 1).map((crumb) => t(crumb)).join(" / ")}
+              </Text>
+            </View>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <Btn label={t("navigation.breadcrumb.back")} size="sm" kind="ghost" icon="chevron-left" disabled={depth() === 0} onPress={() => depth.set(Math.max(0, depth() - 1))} />
+              <Btn
+                label={t("navigation.breadcrumb.deeper")}
+                size="sm"
+                kind="secondary"
+                icon="chevron-right"
+                disabled={depth() === crumbs.length - 1}
+                onPress={() => depth.set(Math.min(crumbs.length - 1, depth() + 1))}
+              />
+            </View>
           </View>
         </Demo>
       </Section>
