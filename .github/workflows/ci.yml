@@ -45,5 +45,9 @@ jobs:
         run: node scripts/check-kit-coverage.mjs
       - name: kit coverage self-test
         run: node scripts/check-kit-coverage.mjs --self-test
+      - name: AI parity gate
+        run: node scripts/check-ai-parity.mjs
+      - name: AI parity self-test
+        run: node scripts/check-ai-parity.mjs --self-test
       - name: upstream theme pin
         run: node scripts/check-upstream-pin.mjs --check

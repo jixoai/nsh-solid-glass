@@ -156,3 +156,46 @@ ai:
   reasoningStreamingDescription: 正在梳理回答
   reasoningStatusStreaming: 流式输出
   chatLabel: AI 元素对话记录
+  solidTitle: Solid Glass 代理界面
+  solidDetail: 输入器、步骤列表、询问卡、状态图形、通知、标签与面板都从固定提交的上游 solid-glass 逐项对应而来，并非对 shadcn/ui AI Elements 的近似移植。
+  solidComposerHint: Enter 发送 · Shift+Enter 换行
+  solidMode: 模式
+  solidBalanced: 均衡
+  solidFast: 快速
+  solidTurn: 正在梳理边缘配方
+  solidTokensLabel: tokens
+  solidSteps: 运行了 %{count} 步
+  solidStepRead: 读取主题 token
+  solidStepSearch: 在组件库中搜索圆角
+  solidStepSearchDetail: "rg \"corners\" src/sg"
+  solidStepEdit: 编辑材质配方
+  solidStepEditDetail: src/sg/materials.ts
+  solidAsk: 需要你决定
+  solidAskQuestion: 默认气泡继续使用清玻璃吗？
+  solidAskOne: 保持清玻璃
+  solidAskTwo: 改用实心墨色
+  solidAskAnswered: "已回答：%{value}"
+  solidTag: theme.json
+  solidTagRemove: 移除主题标签
+  solidNoticeCompleted: 测试完成
+  solidNoticeFailed: 构建失败
+  solidNoticeStopped: 子代理已停止
+  solidNoticeNote: 124 项测试 · 4.2 秒
+  solidPanel: 代理活动
+  solidPanelRow1: 读取需求
+  solidPanelRow2: 映射组件
+  solidPanelChosen: "已选择：%{value}"
+  solidContextTitle: 上下文窗口
+  solidContextFree: 空闲
+  solidContextNote: 这段对话占用了多少窗口，较早的回合会被压缩。
+  solidQuestionTitle: 输入器应该穿哪种表面？
+  solidQuestionBody: 选择与页面相符的质感。
+  solidChoiceOne: 清玻璃
+  solidChoiceOneDetail: 默认气泡的面
+  solidChoiceTwo: 实心墨色
+  solidChoiceTwoDetail: 主按钮的面
+  solidPrevious: 上一步
+  solidSkip: 跳过
+  solidNext: 下一步
+  solidSubmit: 提交
+  solidAnswer: "答案：%{value}"

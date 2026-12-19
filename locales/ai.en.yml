@@ -156,3 +156,46 @@ ai:
   reasoningStreamingDescription: Working through the answer
   reasoningStatusStreaming: Streaming
   chatLabel: AI Elements transcript
+  solidTitle: Solid Glass agent surfaces
+  solidDetail: The composer, step list, ask card, status glyph, notices, tag and panel are traced from upstream solid-glass at the pinned commit, not approximated from shadcn/ui AI Elements.
+  solidComposerHint: Enter sends · Shift+Enter adds a line
+  solidMode: Mode
+  solidBalanced: Balanced
+  solidFast: Fast
+  solidTurn: Working through the edge recipe
+  solidTokensLabel: tokens
+  solidSteps: Ran %{count} steps
+  solidStepRead: Read the theme tokens
+  solidStepSearch: Searched the kit for corners
+  solidStepSearchDetail: "rg \"corners\" src/sg"
+  solidStepEdit: Edited the materials recipe
+  solidStepEditDetail: src/sg/materials.ts
+  solidAsk: Needs your decision
+  solidAskQuestion: Keep the default bubble as clear glass?
+  solidAskOne: Keep clear glass
+  solidAskTwo: Use solid ink
+  solidAskAnswered: "Answered: %{value}"
+  solidTag: theme.json
+  solidTagRemove: Remove theme tag
+  solidNoticeCompleted: Tests finished
+  solidNoticeFailed: Build failed
+  solidNoticeStopped: Subagent stopped
+  solidNoticeNote: 124 tests · 4.2 s
+  solidPanel: Agent activity
+  solidPanelRow1: Read the request
+  solidPanelRow2: Map the components
+  solidPanelChosen: "Chosen: %{value}"
+  solidContextTitle: Context window
+  solidContextFree: Free
+  solidContextNote: How much of the window this conversation takes up.
+  solidQuestionTitle: Which surface should the composer wear?
+  solidQuestionBody: Choose the finish that matches the page.
+  solidChoiceOne: Clear glass
+  solidChoiceOneDetail: The default bubble pane
+  solidChoiceTwo: Solid ink
+  solidChoiceTwoDetail: The primary button pane
+  solidPrevious: Previous
+  solidSkip: Skip
+  solidNext: Next
+  solidSubmit: Submit
+  solidAnswer: "Answer: %{value}"
