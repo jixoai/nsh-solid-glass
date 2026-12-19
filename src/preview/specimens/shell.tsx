@@ -166,6 +166,7 @@ const shellLabels = () => ({
 
 function AppShellSpecimen(props: PreviewRendererProps): JSX.Element {
   const active = signal("components");
+  const immersive = props.variantId === "immersive";
   const floating = props.variantId === "floating" || props.variantId === "floating-panels";
   const panelText = () => (
     <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{t("catalog.spec.appShell.body")}</Text>
@@ -184,6 +185,18 @@ function AppShellSpecimen(props: PreviewRendererProps): JSX.Element {
           languageControl={<LanguageSwitcher compact />}
           headerMeta={<Chip label="NSH 0.10.1" tone="outline" />}
           floatingCanvas={floating}
+          contentMode={immersive ? "fullBleed" : "padded"}
+          showStatusDock={!immersive}
+          topBarPlacement="replaceTitle"
+          topBar={
+            immersive
+              ? () => (
+                  <View testID="preview-immersive-topbar" style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center" }}>
+                    <Text style={{ fontSize: 12.5, fontWeight: "600", color: token("foreground") }}>{t("catalog.spec.appShell.topbar")}</Text>
+                  </View>
+                )
+              : undefined
+          }
           floatingPanels={
             props.variantId === "floating-panels"
               ? {
@@ -196,7 +209,7 @@ function AppShellSpecimen(props: PreviewRendererProps): JSX.Element {
               : undefined
           }
         >
-          <View style={{ gap: 8, paddingBottom: 20 }}>
+          <View style={immersive ? { flex: 1, gap: 8, padding: 16 } : { gap: 8, paddingBottom: 20 }}>
             <Text style={{ fontSize: 20, fontWeight: "700", color: token("foreground") }}>{t("catalog.spec.appShell.title")}</Text>
             <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{t("catalog.spec.appShell.body")}</Text>
           </View>

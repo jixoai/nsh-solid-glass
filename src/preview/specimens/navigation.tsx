@@ -33,16 +33,17 @@ function TabsSpecimen(props: PreviewRendererProps): JSX.Element {
 
 type PanelOption = {
   readonly id: string;
+  readonly status: "idle" | "ok" | "busy" | "warn" | "error";
   readonly labelKey: "catalog.spec.panelTabs.overview" | "catalog.spec.panelTabs.notes" | "catalog.spec.panelTabs.chat" | "catalog.spec.panelTabs.terminal" | "catalog.spec.panelTabs.logs";
   readonly bodyKey: "catalog.spec.panelTabs.overviewBody" | "catalog.spec.panelTabs.notesBody" | "catalog.spec.panelTabs.chatBody" | "catalog.spec.panelTabs.terminalBody" | "catalog.spec.panelTabs.logsBody";
 };
 
 const panelOptions: readonly PanelOption[] = [
-  { id: "overview", labelKey: "catalog.spec.panelTabs.overview", bodyKey: "catalog.spec.panelTabs.overviewBody" },
-  { id: "notes", labelKey: "catalog.spec.panelTabs.notes", bodyKey: "catalog.spec.panelTabs.notesBody" },
-  { id: "chat", labelKey: "catalog.spec.panelTabs.chat", bodyKey: "catalog.spec.panelTabs.chatBody" },
-  { id: "terminal", labelKey: "catalog.spec.panelTabs.terminal", bodyKey: "catalog.spec.panelTabs.terminalBody" },
-  { id: "logs", labelKey: "catalog.spec.panelTabs.logs", bodyKey: "catalog.spec.panelTabs.logsBody" },
+  { id: "overview", status: "ok", labelKey: "catalog.spec.panelTabs.overview", bodyKey: "catalog.spec.panelTabs.overviewBody" },
+  { id: "notes", status: "busy", labelKey: "catalog.spec.panelTabs.notes", bodyKey: "catalog.spec.panelTabs.notesBody" },
+  { id: "chat", status: "warn", labelKey: "catalog.spec.panelTabs.chat", bodyKey: "catalog.spec.panelTabs.chatBody" },
+  { id: "terminal", status: "idle", labelKey: "catalog.spec.panelTabs.terminal", bodyKey: "catalog.spec.panelTabs.terminalBody" },
+  { id: "logs", status: "error", labelKey: "catalog.spec.panelTabs.logs", bodyKey: "catalog.spec.panelTabs.logsBody" },
 ];
 
 function PanelTabsSpecimen(props: PreviewRendererProps): JSX.Element {
@@ -54,6 +55,8 @@ function PanelTabsSpecimen(props: PreviewRendererProps): JSX.Element {
       label: t(option.labelKey),
       dirty: option.id === "notes",
       count: option.id === "chat" ? 3 : undefined,
+      status: option.status,
+      tooltip: option.id === "notes" ? t("catalog.spec.panelTabs.notesTooltip") : undefined,
       disabled: disabled && option.id === "logs",
     }));
   const tabs = signal<PanelTab[]>(initial());
@@ -86,6 +89,13 @@ function PanelTabsSpecimen(props: PreviewRendererProps): JSX.Element {
     orientation: t("catalog.spec.panelTabs.orientation"),
     horizontal: t("catalog.spec.panelTabs.horizontal"),
     vertical: t("catalog.spec.panelTabs.vertical"),
+    status: {
+      idle: t("catalog.spec.panelTabs.statusIdle"),
+      ok: t("catalog.spec.panelTabs.statusOk"),
+      busy: t("catalog.spec.panelTabs.statusBusy"),
+      warn: t("catalog.spec.panelTabs.statusWarn"),
+      error: t("catalog.spec.panelTabs.statusError"),
+    },
   };
 
   return (

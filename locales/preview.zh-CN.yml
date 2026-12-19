@@ -42,6 +42,7 @@ preview:
     info: 信息
     floating: 浮动画布
     floatingPanels: 浮动画布 + 面板
+    immersive: 沉浸式
     collapsed: 已收起
   entry:
     Button:

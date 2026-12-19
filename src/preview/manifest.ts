@@ -1277,6 +1277,7 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
       { id: "default", labelKey: "preview.variant.default" },
       { id: "floating", labelKey: "preview.variant.floating" },
       { id: "floating-panels", labelKey: "preview.variant.floatingPanels" },
+      { id: "immersive", labelKey: "preview.variant.immersive" },
     ],
   }),
   catalogEntry({

@@ -127,6 +127,22 @@ export type AppShellProps = {
    * full rail; in compact/drawer modes the layout exposes it from the rail
    * footer's info popover instead of dropping it. */
   headerMeta?: JSX.Element;
+  /** Content mode. `"padded"` (default) keeps the scrolling, padded, width-capped
+   * page area. `"fullBleed"` gives the page the content region edge-to-edge:
+   * no outer Scroll, no padding and no `contentMaxWidth` cap; the page fills the
+   * full width and height (use `PageStack fill` semantics) and owns its own
+   * scrolling. Works in classic and `floatingCanvas` (inside the card). */
+  contentMode?: "padded" | "fullBleed";
+  /** Optional top-bar slot for a page-level toolbar or tab strip (e.g.
+   * `PanelTabs parts="strip"`). A function receives the active page id. It
+   * renders inside the native `TitleBar`, so window drag, traffic-light and
+   * caption-button insets, and safe areas stay intact. */
+  topBar?: JSX.Element | ((activeId: string) => JSX.Element);
+  /** Where `topBar` sits relative to the title: `"center"` (default) keeps
+   * title/subtitle and gives the slot the flexible center; `"replaceTitle"`
+   * replaces the title/subtitle block. On narrow/drawer widths title/subtitle
+   * give way to the slot. */
+  topBarPlacement?: "center" | "replaceTitle";
   /** The page content, inside the scrolling region and the width cap. */
   children?: JSX.Element;
   /** Renders a page by id for the route transition: the layout keeps the
@@ -574,6 +590,18 @@ export function AppShell(props: AppShellProps) {
     </View>
   );
 
+  const fullBleed = () => props.contentMode === "fullBleed";
+  const hasTopBar = () => props.topBar !== undefined && props.topBar !== null;
+  const topBarSlot = () => {
+    const slot = props.topBar;
+    if (slot === undefined || slot === null) return undefined;
+    return typeof slot === "function" ? slot(props.activeId) : slot;
+  };
+  const titleShown = () =>
+    // With a top-bar slot, the title/subtitle only keep their room in the
+    // full rail; compact and drawer widths give the whole bar to the slot.
+    hasTopBar() ? props.topBarPlacement !== "replaceTitle" && mode() === "full" : true;
+
   const barContent = (
     <View
       style={{
@@ -605,16 +633,29 @@ export function AppShell(props: AppShellProps) {
         </View>
         <View style={{ width: 1, height: 18, backgroundColor: token("border"), marginHorizontal: 2 }} />
       </If>
-      <View style={{ flex: 1, gap: 1, minWidth: 0 }}>
-        <Text testID="sg-shell-title" role="header" style={{ fontSize: 13, fontWeight: "600", color: token("foreground"), numberOfLines: 1 }}>
-          {title()}
-        </Text>
-        <If when={!isDrawer() && Boolean(subtitle())}>
-          <Text testID="sg-shell-subtitle" style={{ fontSize: 10.5, color: token("muted-foreground"), numberOfLines: 1 }}>
-            {subtitle()}
+      <If when={titleShown()}>
+        <View
+          style={{
+            ...(hasTopBar() ? { flexShrink: 1, maxWidth: 220 } : { flex: 1 }),
+            gap: 1,
+            minWidth: 0,
+          }}
+        >
+          <Text testID="sg-shell-title" role="header" style={{ fontSize: 13, fontWeight: "600", color: token("foreground"), numberOfLines: 1 }}>
+            {title()}
           </Text>
-        </If>
-      </View>
+          <If when={!isDrawer() && Boolean(subtitle())}>
+            <Text testID="sg-shell-subtitle" style={{ fontSize: 10.5, color: token("muted-foreground"), numberOfLines: 1 }}>
+              {subtitle()}
+            </Text>
+          </If>
+        </View>
+      </If>
+      <If when={hasTopBar()}>
+        <View testID="sg-shell-topbar" style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 8 }}>
+          {topBarSlot()}
+        </View>
+      </If>
       <If when={fullRail()}>{props.headerMeta}</If>
       {props.headerActions}
     </View>
@@ -646,26 +687,49 @@ export function AppShell(props: AppShellProps) {
           <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `radial-gradient(circle at 52% 100%, ${token("light-3")}, transparent 62%)` }} />
         </>
       </If>
-      <Scroll testID="sg-shell-scroll" ref={(node) => { contentScroll = node as unknown as ScrollHandle; }} style={{ flex: 1 }}>
+      <If when={fullBleed()}>
         <View
+          testID="sg-shell-fullbleed"
           style={{
-            // The docked rail already carries the left inset; the content
-            // column carries the right one, and both in drawer mode. Inside
-            // the floating card the outer inset owns the safe areas, so the
-            // inner padding is reduced by that inset to keep the same page
-            // grid (and full width on phones) as the classic layout.
-            paddingLeft: (floating() ? contentPaddingFor(mode()) - floatingInset() : contentPaddingFor(mode())) + (!floating() && isDrawer() ? insets().left : 0),
-            paddingRight: (floating() ? contentPaddingFor(mode()) - floatingInset() : contentPaddingFor(mode())) + (floating() ? 0 : insets().right),
-            paddingTop: 22,
-            paddingBottom: (showDock() ? DOCK_HEIGHT + DOCK_RAMP_HEIGHT : 0) + insets().bottom,
-            alignItems: "center",
+            flex: 1,
+            minHeight: 0,
+            minWidth: 0,
+            flexDirection: "column",
+            overflow: "hidden",
+            // No page padding/width cap/outer Scroll: the page owns the full
+            // content region. Keep the shell's safe-area sides and bottom so
+            // notched hosts stay readable; inside the floating card the outer
+            // inset owns the sides and only the bottom safe area remains.
+            paddingLeft: floating() ? 0 : isDrawer() ? insets().left : 0,
+            paddingRight: floating() ? 0 : insets().right,
+            paddingBottom: insets().bottom,
           }}
         >
-          <View style={{ width: "100%", maxWidth: maxWidth() }}>
-            <PageStack activeId={props.activeId} renderPage={props.renderPage}>{props.children}</PageStack>
-          </View>
+          <PageStack fill activeId={props.activeId} renderPage={props.renderPage}>{props.children}</PageStack>
         </View>
-      </Scroll>
+      </If>
+      <If when={!fullBleed()}>
+        <Scroll testID="sg-shell-scroll" ref={(node) => { contentScroll = node as unknown as ScrollHandle; }} style={{ flex: 1 }}>
+          <View
+            style={{
+              // The docked rail already carries the left inset; the content
+              // column carries the right one, and both in drawer mode. Inside
+              // the floating card the outer inset owns the safe areas, so the
+              // inner padding is reduced by that inset to keep the same page
+              // grid (and full width on phones) as the classic layout.
+              paddingLeft: (floating() ? contentPaddingFor(mode()) - floatingInset() : contentPaddingFor(mode())) + (!floating() && isDrawer() ? insets().left : 0),
+              paddingRight: (floating() ? contentPaddingFor(mode()) - floatingInset() : contentPaddingFor(mode())) + (floating() ? 0 : insets().right),
+              paddingTop: 22,
+              paddingBottom: (showDock() ? DOCK_HEIGHT + DOCK_RAMP_HEIGHT : 0) + insets().bottom,
+              alignItems: "center",
+            }}
+          >
+            <View style={{ width: "100%", maxWidth: maxWidth() }}>
+              <PageStack activeId={props.activeId} renderPage={props.renderPage}>{props.children}</PageStack>
+            </View>
+          </View>
+        </Scroll>
+      </If>
 
       {/* Content scrolls under the glass dock; the ramp softens the seam. */}
       <If when={showDock()}>
