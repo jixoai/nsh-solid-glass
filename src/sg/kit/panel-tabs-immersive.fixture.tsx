@@ -20,18 +20,14 @@ const tabs = signal<PanelTab[]>([
     ),
     tooltipLabel: "Browser connected at example.test",
   },
-  { id: "craft", label: "Craft", icon: "palette", status: "busy", dirty: true, tooltip: "Rendering frame 12" },
+  { id: "canvas", label: "Canvas", icon: "palette", status: "busy", dirty: true, tooltip: "Rendering frame 12" },
   { id: "logs", label: "Logs", icon: "terminal", status: "error", tooltipLabel: "Offline reason" },
 ]);
 
 const active = signal("browser");
 const orientation = signal<TabOrientation>("horizontal");
 const added = signal(0);
-
-export const immersiveTabs = tabs;
-export const immersiveActive = active;
-export const immersiveOrientation = orientation;
-export const immersedAdd = added;
+const closed = signal("none");
 
 function Harness() {
   return (
@@ -44,6 +40,7 @@ function Harness() {
         orientation={orientation()}
         onOrientationChange={(next) => orientation.set(next)}
         onAddTab={() => added.set(added() + 1)}
+        onCloseTab={(id) => closed.set(id)}
         actions={<Text testID="imm-action">tools</Text>}
         tooltipDelay={40}
         labels={{
@@ -70,6 +67,7 @@ function Harness() {
       <Text testID="imm-readout">
         Active: {active()} · {orientation()} · added {added()}
       </Text>
+      <Text testID="imm-closed">Closed: {closed()}</Text>
     </View>
   );
 }

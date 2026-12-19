@@ -1,15 +1,24 @@
-// A route change as a glass panel: BlurOut, then BlurIn.
+// A route change as a glass panel: paired BlurIn and BlurOut.
 //
 // Both public layouts render their page through `PageStack`. A navigation
 // swaps the live page in the same update — so its title, text and controls are
 // there at once — while nsh pairs the leaving and entering wrappers through
 // `sharedBounds` / `sharedTransition` (a bounds morph and content crossfade
-// over PAGE_SHARED). On top of
-// that, the new page resolves from a 14 pt blur, 14 pt of travel and a 0.992
-// scale, and a short-lived, non-interactive clone of the leaving page defocuses
-// out above it. The direction alternates each navigation: "down" enters from
-// above and leaves downwards, "up" the other way, as fadeInDown/fadeOutDown
-// and fadeInUp/fadeOutUp do.
+// over PAGE_SHARED). On top of that, both pages resolve over the same
+// PAGE_MOTION_MS 280 ms balanced window: the new page focuses in from a 14 pt
+// blur, 14 pt of travel and a 0.992 scale, while a short-lived, non-interactive
+// clone of the leaving page stays on screen and defocuses out above it (14 pt
+// blur, travel and 0.996 scale), so the old page is visibly paired with the new
+// one instead of vanishing. The direction alternates each navigation: "down"
+// enters from above and leaves downwards, "up" the other way, as
+// fadeInDown/fadeOutDown and fadeInUp/fadeOutUp do.
+//
+// Pages that want a content-specific shared element can mark matching views on
+// both pages with the same `sharedBounds` id; nsh pairs leaving and entering
+// views in the keyed swap, and `PageStack` keeps both rows mounted until the
+// shared transition finishes. A generic layout cannot infer which elements on
+// two arbitrary pages correspond, so the wrapper pairing above is the shell's
+// own shared element.
 //
 // Reduced motion skips the clone and the timers entirely: the new page is
 // placed, and the caller resets the scroll, at once.
@@ -20,16 +29,18 @@ import { MOTION, motion } from "./motion";
 /** How long the entering panel takes to resolve, in ms. */
 export const PAGE_MOTION_MS = 280;
 
-/** How long the leaving clone takes to defocus, in ms. */
-export const PAGE_EXIT_MS = MOTION.medium;
+/** How long the leaving clone takes to defocus, in ms. Paired with the
+ * entering page's PAGE_MOTION_MS so both halves of the crossfade stay legible. */
+export const PAGE_EXIT_MS = PAGE_MOTION_MS;
 
 /** How far a page travels, in points, and how far it blurs. */
 export const PAGE_TRAVEL = 14;
 export const PAGE_BLUR = 14;
 
-/** The shared-bounds crossfade runs with the BlurOut, so the leaving panel is
- * gone by the time the incoming page finishes focusing in (200ms, float-out). */
-export const PAGE_SHARED = { type: "bezier" as const, duration: MOTION.medium, bezier: [0.22, 1, 0.36, 1] as [number, number, number, number] };
+/** The shared-bounds crossfade runs over the same 280 ms balanced window as
+ * the paired BlurIn/BlurOut, so the old wrapper is gone when the incoming page
+ * lands. */
+export const PAGE_SHARED = { type: "bezier" as const, duration: PAGE_MOTION_MS, bezier: [0.645, 0.045, 0.355, 1] as [number, number, number, number] };
 
 /** The direction of one navigation: "down" enters from above, "up" from below. */
 export type PageDirection = "down" | "up";
@@ -47,7 +58,7 @@ export function pageMotion(direction: PageDirection, phase: "rest" | "enter" | "
       filter: "blur(0px)",
       translate: [0, 0] as [number, number],
       scale: 1,
-      ...motion(PAGE_MOTION_MS, MOTION.float, "opacity, filter, transform"),
+      ...motion(PAGE_MOTION_MS, MOTION.move, "opacity, filter, transform"),
     };
   }
   const down = direction === "down";
@@ -58,7 +69,7 @@ export function pageMotion(direction: PageDirection, phase: "rest" | "enter" | "
       filter: `blur(${PAGE_BLUR}px)`,
       translate: [0, down ? -PAGE_TRAVEL : PAGE_TRAVEL] as [number, number],
       scale: 0.992,
-      ...motion(PAGE_MOTION_MS, MOTION.float, "opacity, filter, transform"),
+      ...motion(PAGE_MOTION_MS, MOTION.move, "opacity, filter, transform"),
     };
   }
   // fadeOutDown leaves downwards; fadeOutUp the reverse.
@@ -67,7 +78,7 @@ export function pageMotion(direction: PageDirection, phase: "rest" | "enter" | "
     filter: `blur(${PAGE_BLUR}px)`,
     translate: [0, down ? PAGE_TRAVEL : -PAGE_TRAVEL] as [number, number],
     scale: 0.996,
-    ...motion(PAGE_EXIT_MS, MOTION.float, "opacity, filter, transform"),
+    ...motion(PAGE_EXIT_MS, MOTION.move, "opacity, filter, transform"),
   };
 }
 
@@ -84,7 +95,7 @@ export type PageStackProps = {
   testID?: string;
   /** Fill the caller's height instead of sizing to the page's content. The
    * stack, the page wrapper and the shared page view take `flex: 1`, so a page
-   * can own its scrolling columns (a layout's `contentMode: "fill"`). Default
+   * can own its scrolling columns (a layout's fill content mode, e.g. `contentMode: "fill"` or `"fullBleed"`). Default
    * false: the stack stays as tall as its page, inside the layout's `Scroll`. */
   fill?: boolean;
 };
@@ -184,7 +195,7 @@ export function PageStack(props: PageStackProps) {
           scale: entering() ? 0.992 : 1,
           ...(stretch() ? { flex: 1, minHeight: 0 } : {}),
           ...(animating()
-            ? { transitionProperty: "opacity, filter, transform", transitionDuration: PAGE_MOTION_MS, transitionTimingFunction: MOTION.float }
+            ? { transitionProperty: "opacity, filter, transform", transitionDuration: PAGE_MOTION_MS, transitionTimingFunction: MOTION.move }
             : {}),
         }}
       >
@@ -215,6 +226,7 @@ export function PageStack(props: PageStackProps) {
             // the entering page; in scroll mode it keeps its natural height.
             ...(stretch() ? { bottom: 0 } : {}),
             pointerEvents: "none",
+            zIndex: 1,
             ...pageMotion(currentDirection, leaving() ? "exit" : "rest"),
           }}
         >

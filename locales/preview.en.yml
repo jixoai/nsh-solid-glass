@@ -158,8 +158,8 @@ preview:
     search: Search components, tags or notes
     clear: Clear
     component: Component
-    variant: Variant
-    state: State
+    variant: Variants (%{count})
+    state: States (%{count})
     noVariants: No variants
     unsupported: unsupported
     noMatches: No component matches

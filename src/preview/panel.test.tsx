@@ -17,6 +17,13 @@ test("panel: the app opens on the preview and the Button counts presses", async 
   const app = await open("../../App.tsx", { width: 1280, height: 900 });
   expect(app.texts()).toContain("Components Preview");
   expect(app.texts()).toContain("Presses: 0");
+  // Fused panel: picker labels carry option counts, the body has no duplicate
+  // theme toggle, and the Variant/State Selects use the standard md trigger.
+  expect(app.texts()).toContain("VARIANTS (5)");
+  expect(app.texts()).toContain("STATES (5)");
+  expect(app.shows("label:Toggle preview theme")).toBe(false);
+  expect(app.layout("id:preview-variant-picker-select")?.height).toBe(36);
+  expect(app.layout("id:preview-state-picker-select")?.height).toBe(36);
   await app.press("Install component");
   expect(app.texts()).toContain("Presses: 1");
   await app.press("Install component");
@@ -39,7 +46,7 @@ test("panel: switch and checkbox own their values", async () => {
 
 test("panel: unsupported states explain themselves instead of rendering", async () => {
   const app = await open("../../App.tsx", { width: 1280, height: 900 });
-  await app.press("role:combobox[State]");
+  await app.press("id:preview-state-picker-select");
   await app.press("error · unsupported");
   expect(app.texts()).toContain("This state has no preview");
 });
@@ -75,7 +82,7 @@ test("panel: the theme toggle re-reads tokens for live styles", async () => {
   const darkButton = app.viewStyle("id:preview-button");
   expect(Boolean(darkButton)).toBe(true);
 
-  await app.press("Toggle preview theme");
+  await app.press("label:Switch to light appearance >> nth=0");
   await app.wait(400);
   expect(app.texts()).not.toContain("dark");
   expect(app.texts()).toContain("Light");
@@ -90,12 +97,12 @@ test("panel: the theme toggle re-reads tokens for live styles", async () => {
   await app.wait(150);
   const lightPopover = app.viewStyle("id:preview-popover-trigger");
   expect(Boolean(lightPopover)).toBe(true);
-  await app.press("Toggle preview theme");
+  await app.press("label:Switch to dark appearance >> nth=0");
   await app.wait(400);
   const darkPopover = app.viewStyle("id:preview-popover-trigger");
   expect(Boolean(darkPopover)).toBe(true);
   expect(darkPopover?.backgroundColor === lightPopover?.backgroundColor).toBe(false);
-  await app.press("Toggle preview theme");
+  await app.press("label:Switch to light appearance >> nth=0");
   await app.wait(400);
   const lightPopoverAgain = app.viewStyle("id:preview-popover-trigger");
   expect(lightPopoverAgain?.backgroundColor).toBe(lightPopover?.backgroundColor);

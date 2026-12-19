@@ -1,26 +1,26 @@
 // ComponentsPreviewPanel: a standalone inspector for the manifest entries.
 //
-// Layout: a searchable entry rail (wide), a variant picker, a state picker, a
-// light/dark switch, one live specimen bay and the entry's source readout.
-// At narrow widths the rail becomes a searchable Select and the columns stack.
+// Layout: one fused panel with a searchable entry rail (wide), the Variant and
+// State Solid Glass Selects, one live specimen bay and the entry's metadata —
+// no repeated page heading or theme toggle (the shell owns those). At narrow
+// widths the rail becomes a component Select and the columns stack.
 //
 // The panel reads only preview/manifest, preview/helpers and preview/registry;
 // it never touches production pages or the shell. `?entry`, `?variant`,
 // `?state` and `?theme` make a reviewed scenario reproducible in a browser.
 // Every visible line is a `preview.*` or `shell.*` key read with `t()`.
 
-import { batch, colorScheme, type JSX, Scroll, setColorScheme, signal, Text, token, UrlScheme, View } from "nsh";
+import { batch, type JSX, Scroll, setColorScheme, signal, Text, token, UrlScheme, View } from "nsh";
 import { t, type TranslationKey } from "nsh/i18n";
-import { Select } from "nsh/base";
+import { Select } from "../sg/kit/base";
 import { Icon, type IconName } from "../sg/Icon";
 import { GlassField } from "../sg/controls";
 import { Btn, Chip, Divider, Panel, Pane } from "../sg/ui";
-import { control, corners, field, hovered, panel, popover, pressed, selected, toneInk, well } from "../sg/materials";
-import { MOTION, motion, POPUP_EXIT, POPUP_START, popupMotion } from "../sg/motion";
+import { corners, hovered, pressed, selected, toneInk, well } from "../sg/materials";
+import { MOTION, motion } from "../sg/motion";
 import {
   PREVIEW_CATEGORY_KEYS,
   PREVIEW_ENTRIES,
-  PREVIEW_STATES,
   type PreviewCategory,
   type PreviewEntry,
   type PreviewStateId,
@@ -56,49 +56,34 @@ const CATEGORY_ICONS: Record<PreviewCategory, IconName> = {
   shell: "panel-top",
 };
 
-const selectItemClass = "group rounded-[8px] border border-transparent active:opacity-70 focus:bg-hover focus:border-border selected:bg-glass-state corner-squircle";
-
 const translate = (key: TranslationKey) => t(key);
 
-/** A labelled glass Select used by the panel's three pickers. */
+/** A labelled Solid Glass Select used by the panel's pickers: one standard
+ * field geometry, padding, caret and popup — never a hand-styled trigger. */
 function Picker(props: {
   label: string;
   value: string | null;
-  valueLabel: string;
+  valueLabel?: string;
   items: { value: string; title: string }[];
   onChange: (value: string) => void;
   empty?: JSX.Element;
-  searchable?: boolean;
   grow?: number;
   vertical?: boolean;
   testID?: string;
 }) {
   return (
-    <View testID={props.testID} style={{ gap: 4, flexBasis: props.vertical ? "auto" : 150, flexGrow: props.vertical ? 0 : (props.grow ?? 1), width: props.vertical ? "100%" : undefined, minWidth: props.vertical ? 0 : 132 }}>
+    <View testID={props.testID} style={{ gap: 6, flexBasis: props.vertical ? "auto" : 150, flexGrow: props.vertical ? 0 : (props.grow ?? 1), width: props.vertical ? "100%" : undefined, minWidth: props.vertical ? 0 : 132 }}>
       <Text style={{ fontSize: 10.5, fontWeight: "600", letterSpacing: 0.5, color: token("muted-foreground") }}>{props.label.toUpperCase()}</Text>
       <Select
         items={props.items}
         value={props.value}
-        searchable={props.searchable}
-        onChange={({ value }) => {
+        onChange={(value) => {
           if (value) props.onChange(value);
         }}
         accessibilityLabel={props.label}
-        placement="bottom"
-        align="start"
-        offset={6}
-        popupStyle={{ ...popover(), padding: 5, minWidth: 220, ...popupMotion() }}
-        popupStartingStyle={POPUP_START}
-        popupEndingStyle={POPUP_EXIT}
-        itemClass={selectItemClass}
-        itemStyle={{ fontSize: 13, color: token("foreground") }}
+        placeholder={props.valueLabel}
         empty={props.empty}
-        trigger={
-          <View hoverStyle={hovered()} style={{ ...field(), flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 10 }}>
-            <Text style={{ flex: 1, numberOfLines: 1, fontSize: 13, color: token("foreground") }}>{props.valueLabel}</Text>
-            <Icon name="arrow-down" size={13} tint={token("muted-foreground")} />
-          </View>
-        }
+        testID={props.testID ? `${props.testID}-select` : undefined}
       />
     </View>
   );
@@ -249,34 +234,7 @@ export function ComponentsPreviewPanel(): JSX.Element {
   };
 
   return (
-    <View style={{ gap: 14 }} onLayout={q.onLayout}>
-      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
-        <View style={{ ...control(), width: 36, height: 36, ...corners(10), alignItems: "center", justifyContent: "center" }}>
-          <Icon name="blocks" size={18} tint={token("foreground")} />
-        </View>
-        <View style={{ flex: 1, minWidth: 220, gap: 2 }}>
-          <Text style={{ fontSize: 22, fontWeight: "700", letterSpacing: -0.3, color: token("foreground") }}>{t("pages.preview.title")}</Text>
-          <Text style={{ fontSize: 12.5, lineHeight: 18, color: token("muted-foreground") }}>
-            {t("preview.panel.subtitle", { entries: String(PREVIEW_ENTRIES.length), states: String(PREVIEW_STATES.length) })}
-          </Text>
-        </View>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-          <Chip label={colorScheme() === "dark" ? t("shell.dark") : t("shell.light")} tone="secondary" />
-          <Btn
-            kind="secondary"
-            size="sm"
-            icon={colorScheme() === "dark" ? "sun" : "moon"}
-            label={colorScheme() === "dark" ? t("shell.light") : t("shell.dark")}
-            accessibilityLabel={t("preview.panel.toggleTheme")}
-            onPress={() => {
-              touched = true;
-              setColorScheme(colorScheme() === "dark" ? "light" : "dark");
-            }}
-          />
-        </View>
-      </View>
-
-      <View style={{ ...panel(), padding: 14, gap: 14 }}>
+    <View style={{ gap: 14, width: "100%" }} onLayout={q.onLayout}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           <View style={{ flexGrow: 1, flexBasis: compact() ? 0 : 260, minWidth: compact() ? 0 : 200 }}>
             <GlassField value={search()} onChange={(value) => search.set(value)} placeholder={t("preview.panel.search")} icon="search" accessibilityLabel={t("preview.panel.search")} />
@@ -335,7 +293,7 @@ export function ComponentsPreviewPanel(): JSX.Element {
               <Picker
                 vertical={compact()}
                 testID="preview-variant-picker"
-                label={t("preview.panel.variant")}
+                label={t("preview.panel.variant", { count: String(variantItems().length) })}
                 value={currentVariant()?.id ?? null}
                 valueLabel={variantLabel()}
                 items={variantItems()}
@@ -347,7 +305,7 @@ export function ComponentsPreviewPanel(): JSX.Element {
               <Picker
                 vertical={compact()}
                 testID="preview-state-picker"
-                label={t("preview.panel.state")}
+                label={t("preview.panel.state", { count: String(entry().states.length) })}
                 value={state()}
                 valueLabel={isSupported(entry(), state()) ? state() : `${state()} · ${t("preview.panel.unsupported")}`}
                 items={stateItems()}
@@ -434,6 +392,5 @@ export function ComponentsPreviewPanel(): JSX.Element {
           </View>
         </View>
       </View>
-    </View>
   );
 }

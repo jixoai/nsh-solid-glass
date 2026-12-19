@@ -109,11 +109,10 @@ function DialogSpecimen(props: PreviewRendererProps): JSX.Element {
         closeLabel={t("preview.spec.dialog.close")}
         footer={
           <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 8 }}>
-            <Btn label={t("preview.spec.dialog.cancel")} kind="secondary" size="sm" onPress={() => open.set(false)} />
+            <Btn label={t("preview.spec.dialog.cancel")} kind="secondary" onPress={() => open.set(false)} />
             <Btn
               label={error ? t("preview.spec.dialog.retry") : empty ? t("preview.spec.dialog.close") : form ? t("preview.spec.dialog.save") : t("preview.spec.dialog.delete")}
               kind={form || empty ? "primary" : "secondary"}
-              size="sm"
               icon={error ? "refresh-cw" : form ? "check" : empty ? "x" : "trash"}
               onPress={() => open.set(false)}
             />
@@ -203,7 +202,7 @@ function SheetSpecimen(props: PreviewRendererProps): JSX.Element {
         icon="panel-bottom"
         grabber
         closeLabel={t("catalog.spec.sheet.close")}
-        footer={<Btn label={t("catalog.spec.sheet.apply")} kind="primary" size="sm" onPress={() => open.set(false)} />}
+        footer={<Btn label={t("catalog.spec.sheet.apply")} kind="primary" onPress={() => open.set(false)} />}
       >
         <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("popover-foreground") }}>{t("catalog.spec.sheet.body")}</Text>
       </Sheet>

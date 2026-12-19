@@ -78,6 +78,14 @@ test("center placement keeps the title beside the topBar and yields on narrow", 
   expect(compactFull?.width).toBe(760 - 64);
   expect(compactFull?.height).toBe(700 - 44);
 
+  // A deliberately collapsed rail at a wide window still keeps the title.
+  await wide.press("id:sg-shell-bar >> label:Collapse sidebar");
+  expect(wide.shows("id:sg-shell-title")).toBe(true);
+  expect(wide.shows("id:sg-shell-topbar")).toBe(true);
+  const collapsedTop = wide.layout("id:sg-shell-topbar");
+  const collapsedTitle = wide.layout("id:sg-shell-title");
+  expect((collapsedTop?.x ?? 0) > (collapsedTitle?.x ?? 0)).toBe(true);
+
   // Drawer/narrow widths give the slot the bar: title/subtitle give way.
   const narrow = await open("./layout-immersive-center.fixture.tsx", { width: 390, height: 844, platform: "macos" });
   expect(narrow.shows("id:sg-shell-title")).toBe(false);
@@ -85,4 +93,22 @@ test("center placement keeps the title beside the topBar and yields on narrow", 
   expect(narrow.shows("id:imm-top-tabs-tab-canvas")).toBe(true);
   expect(narrow.shows("id:sg-shell-fullbleed")).toBe(true);
   expect(narrow.layout("id:sg-shell-fullbleed")?.width).toBe(390);
+});
+
+test("fullBleed keeps safe-area sides and bottom on a notched phone", async () => {
+  const app = await open("./layout-immersive.fixture.tsx", {
+    width: 390,
+    height: 844,
+    platform: "ios",
+    safeArea: { top: 47, left: 0, right: 0, bottom: 34 },
+  });
+  const full = app.layout("id:sg-shell-fullbleed");
+  const surface = app.layout("id:imm-surface-canvas");
+  expect(full).not.toBeNull();
+  expect(full?.width).toBe(390);
+  expect(full?.y).toBe(44 + 47);
+  expect(full?.height).toBe(844 - 44 - 47);
+  // The bottom safe area is reserved inside the full-bleed region.
+  expect(surface?.y).toBe(44 + 47);
+  expect(surface?.height).toBe(844 - 44 - 47 - 34);
 });

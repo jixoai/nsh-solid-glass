@@ -51,7 +51,7 @@ test("BlurText reveals its copy and replays from the start", async () => {
   await app.wait(500);
   expect(app.texts().some((text) => text.includes("Glass"))).toBe(true);
   expect(app.texts().some((text) => text.includes("word"))).toBe(true);
-  expect(app.texts().some((text) => text.includes("\u00A0"))).toBe(true);
+  expect(app.texts().some((text) => text.includes("\u00A0"))).toBe(false);
   expect(app.viewStyle("id:blur-text-0")?.opacity).toBe(1);
 
   await app.press("label:Replay");

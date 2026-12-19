@@ -893,4 +893,4 @@ catalog:
       blurTextText: Solid Glass, revealed from blur and travel.
       spotlightTitle: Spotlight card
       spotlightBody: A pointer-following light over the glass material.
-      spotlightNote: Moves with the pointer; static without one.
+      spotlightNote: Glides toward the pointer and eases out on release.

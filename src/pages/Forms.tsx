@@ -1,3 +1,4 @@
+// solid-glass-lint-ignore standard-select — this gallery demonstrates the headless base Select/Combobox custom-trigger props.
 import { cleanup, type JSX, signal, Text, token, View, type ViewStyle } from "nsh";
 import { t, type TranslationKey } from "nsh/i18n";
 import {
@@ -183,7 +184,7 @@ function TriggerField(props: { label: string; icon: IconName; open: boolean; pla
     >
       <Icon name={props.icon} size={15} tint={token("muted-foreground")} />
       <Text style={{ flex: 1, numberOfLines: 1, fontSize: 14, color: props.placeholder ? token("muted-foreground") : token("foreground") }}>{props.label}</Text>
-      <Icon name="arrow-down" size={14} tint={token("muted-foreground")} />
+      <Icon name="chevron-down" size={14} tint={token("muted-foreground")} />
     </View>
   );
 }
@@ -793,7 +794,7 @@ export function FormsPage() {
                 prefix={<Chip label={tr("forms.more.picked", { count: picked().length })} tone="secondary" />}
                 triggerButton={
                   <View style={{ ...control(), width: 26, height: 26, ...corners(concentric(11, 3)), alignItems: "center", justifyContent: "center" }}>
-                    <Icon name="arrow-down" size={13} tint={token("muted-foreground")} />
+                    <Icon name="chevron-down" size={13} tint={token("muted-foreground")} />
                   </View>
                 }
                 empty={<Text style={{ paddingVertical: 16, textAlign: "center", fontSize: 12.5, color: token("muted-foreground") }}>{t("forms.more.noMatch")}</Text>}

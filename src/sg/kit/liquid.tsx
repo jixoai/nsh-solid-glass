@@ -43,7 +43,7 @@ import {
   type OS,
   type ViewStyle,
 } from "nsh";
-import { Button as BaseButton, Menu as BaseMenu, MenuItem } from "nsh/base";
+import { Button as BaseButton, Menu as BaseMenu, MenuItem, MenuSeparator } from "nsh/base";
 import { Icon } from "../Icon";
 import { glassTooltipBubble } from "../tooltip-bubble";
 import { Button, Spinner, type ButtonProps, type ButtonVariant, type ControlSize } from "./base";
@@ -501,43 +501,44 @@ export function LiquidButton(props: LiquidButtonProps) {
 function LiquidMenuRow(props: { item: MenuAction }) {
   const item = props.item;
   return (
-    <MenuItem
-      disabled={item.disabled}
-      destructive={item.destructive}
-      checked={item.checked}
-      onSelect={item.onSelect}
-      accessibilityLabel={item.label}
-      hoverStyle={{ backgroundColor: token("hover"), ...motion(MOTION.base, MOTION.ease, "backgroundColor") }}
-      activeStyle={{ opacity: 0.72 }}
-      focusStyle={selectedMaterial()}
-      checkedStyle={selectedMaterial()}
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 9,
-        height: 32,
-        paddingHorizontal: 9,
-        marginTop: item.separatorBefore ? 5 : 0,
-        borderTopWidth: item.separatorBefore ? 1 : 0,
-        borderTopColor: token("border"),
-        ...corners(concentric(R.card, 5)),
-        opacity: item.disabled ? 0.38 : 1,
-        ...motion(MOTION.base, MOTION.ease, "backgroundColor, opacity, boxShadow"),
-      }}
-    >
-      <View style={{ width: 16, alignItems: "center", justifyContent: "center" }}>
-        <If when={Boolean(item.checked)}>
-          <Icon name="check" size={13} stroke={2.6} tint={token("popover-foreground")} />
-        </If>
-        <If when={!item.checked && Boolean(item.icon)}>
-          <Icon name={item.icon ?? "circle-check"} size={15} tint={item.destructive ? toneInk("destructive") : token("muted-foreground")} />
-        </If>
-      </View>
-      <Text style={{ flex: 1, fontSize: 13, color: item.destructive ? toneInk("destructive") : token("popover-foreground") }}>{item.label}</Text>
-      <If when={Boolean(item.shortcut)}>
-        <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{item.shortcut ?? ""}</Text>
+    <>
+      <If when={item.separatorBefore}>
+        <MenuSeparator style={{ height: 1, marginVertical: 4, marginHorizontal: 4, backgroundColor: token("border") }} />
       </If>
-    </MenuItem>
+      <MenuItem
+        disabled={item.disabled}
+        destructive={item.destructive}
+        checked={item.checked}
+        onSelect={item.onSelect}
+        accessibilityLabel={item.label}
+        hoverStyle={{ backgroundColor: token("hover"), ...motion(MOTION.base, MOTION.ease, "backgroundColor") }}
+        activeStyle={{ opacity: 0.72 }}
+        focusStyle={{ backgroundColor: token("hover"), ...motion(MOTION.base, MOTION.ease, "backgroundColor") }}
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 9,
+          height: 32,
+          paddingHorizontal: 8,
+          ...corners(concentric(R.card, 5)),
+          opacity: item.disabled ? 0.38 : 1,
+          ...motion(MOTION.base, MOTION.ease, "backgroundColor, opacity"),
+        }}
+      >
+        <View style={{ width: 16, alignItems: "center", justifyContent: "center" }}>
+          <If when={Boolean(item.checked)}>
+            <Icon name="check" size={13} stroke={2.6} tint={token("popover-foreground")} />
+          </If>
+          <If when={!item.checked && Boolean(item.icon)}>
+            <Icon name={item.icon ?? "circle-check"} size={15} tint={item.destructive ? toneInk("destructive") : token("muted-foreground")} />
+          </If>
+        </View>
+        <Text style={{ flex: 1, fontSize: 13, color: item.destructive ? toneInk("destructive") : token("popover-foreground") }}>{item.label}</Text>
+        <If when={Boolean(item.shortcut)}>
+          <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{item.shortcut ?? ""}</Text>
+        </If>
+      </MenuItem>
+    </>
   );
 }
 
