@@ -25,7 +25,7 @@ repository's registry to the public layouts.
 | `src/sg/ui.tsx` | `Pane`, `Panel`, `PopoverPane`, `Btn`, `Chip`, `Field`, `Section`, `Demo`, `Divider`, `Dot`, `Row`, `Swatch` (`Kbd` is exported from the kit) |
 | `src/sg/materials.ts` | `R`, `BLUR`, `cornerCurve`, `corners`, `pane`, `panel`, `popover`, `control`, `barSurface`, `field`, `primary`, `primaryDown`, `ink`, `well`, `knob`, `selected`, `hovered`, `pressed`, `badge`, `text` |
 | `src/sg/motion.ts` | `MOTION` (fast 120 / base 150 / medium 200 / slow 240 / flow 300 / page 240 ms; ease-out, ease-in-out, move, float, spring), `motion()`, `concentric()`, `blurReveal()`, `popupMotion()`, `POPUP_START`, `POPUP_END`, `POPUP_EXIT` |
-| `src/sg/brand.tsx` + `src/sg/assets/icon.svg` | `GlassMark` (the Solid Glass icon SVG rendered through `<Image>`; the default layout brand mark; the SVG is bundled inside the public layer and mirrors `assets/icon.svg`) |
+| `src/sg/brand.tsx` + `src/sg/assets/icon.ts` | `GlassMark` (the Solid Glass icon inlined as a `data:image/svg+xml;base64` URI and rendered through `<Image>`; the default layout brand mark; the generated module decodes to the canonical `assets/icon.svg` byte for byte) |
 | `src/sg/language.tsx` | `LanguageSwitcher`, `applyLocalePreference`, `localePreference`, `LocalePreference` (follow system / English / 简体中文 via `nsh/i18n`) |
 | `src/sg/controls.tsx` | `GlassSwitch`, `GlassCheckbox`, `GlassRadio`, `GlassRadioGroup`, `GlassField`, `glassFieldStyle`, `GlassNumberInput`, `GlassOtpInput`, `GlassProgress`, `GlassSlider` |
 | `src/sg/page-transition.tsx` | `PageStack`, `pageMotion`, `nextDirection`, `PAGE_MOTION_MS` 280, `PAGE_EXIT_MS` 200, `PAGE_TRAVEL` 14, `PAGE_BLUR` 14, `PAGE_SHARED` (200ms float bezier), `PageDirection`, `PageStackProps` |
@@ -151,8 +151,8 @@ Controls/Forms/Overlays/Navigation pages keep the nsh/base reference specimens b
   no locale files. Localize the shell's own controls with `labels={{ ... }}` (`ShellLabels`: collapse/expand, menus,
   light/dark, more, all pages, close). The demo's copy lives in `locales/*.en.yml` + `*.zh-CN.yml` and every
   visible string goes through `t()` from `nsh/i18n`; `?lang=` / `NSH_SG_LOCALE` selects a launch locale.
-- **Brand:** with no `logo` or `glyph`, both layouts render `GlassMark` from the bundled `src/sg/assets/icon.svg` asset inside the public layer (byte-identical to the app-icon source `assets/icon.svg`); a consumer can pass its
-  own `brand.logo`. The demo's app icon lives in `assets/icon.png` / `assets/icon-macos.png` and `nsh.json` `icon`.
+- **Brand:** with no `logo` or `glyph`, both layouts render `GlassMark` from an inline `data:image/svg+xml;base64` URI in `src/sg/assets/icon.ts` (generated from the canonical `assets/icon.svg`; `check-icon.mjs` requires the decoded bytes to match). The public layer imports no file assets, so it works when the submodule lives outside the app root. A consumer can pass its
+  own `brand.logo`. The demo's app icon lives in `assets/icon.png` / `assets/icon-macos.png` and `nsh.json` `icon`. Regenerate the data URI with `node scripts/gen-icon-data.mjs` after changing the artwork (`--check` reports drift).
 
 ## 2. Consume it: git submodule + one local barrel
 
@@ -187,8 +187,13 @@ import { Btn, corners, panel } from "./ui/solid-glass";
 ```
 
 `ui.tsx`'s relative imports (`./Icon`, `./materials`, `./lucide`) resolve inside the submodule; no
-copies or path rewriting are needed. Do not rely on a `tsconfig` `paths` alias until `nsh check` has
-been run in the consumer with that alias — path mapping support has not been verified.
+copies or path rewriting are needed. The public layer imports no file assets — the brand mark is an
+inline `data:` URI from `src/sg/assets/icon.ts` — so the submodule may sit outside the app root: a
+consumer with app root `web/` and the submodule at `third_party/nsh-solid-glass` resolves the
+submodule's TypeScript without the “is outside the app's directory” asset error (issue #46). Do not
+reintroduce `.svg`/`.png` imports in `src/sg/**`; `scripts/check-icon.mjs` rejects them. Do not rely on
+a `tsconfig` `paths` alias until `nsh check` has been run in the consumer with that alias — path
+mapping support has not been verified.
 
 Theme wiring in `nsh.json`:
 
@@ -367,7 +372,7 @@ nor `maskImage` and draws circular corners.
 
 ## 6. Pins, tags and version policy
 
-- **Public version:** `sg-v1.x` covers `src/sg/**` (including `src/sg/assets/icon.svg`) + `theme/solid-glass.json`;
+- **Public version:** `sg-v1.x` covers `src/sg/**` (including the generated `src/sg/assets/icon.ts` and its readable `src/sg/assets/icon.svg` baseline) + `theme/solid-glass.json`;
   `sg-v1.3.1` is current (320px mobile polish, container-query responsive refinements; `sg-v1.3.0` added AI Elements, effects, Preview home, Motion page and kit polish); `sg-v1.2.2` added the
   transparent native root + `behindWindow` sidebar material; `sg-v1.2.1` added the real SVG brand mark through
   `Image` and one brand per screen; `sg-v1.2.0` added the complete kit, motion/concentric helpers, page transition, icon/brand mark, language
