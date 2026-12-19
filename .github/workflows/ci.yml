@@ -29,6 +29,10 @@ jobs:
         run: node scripts/check-corners.mjs
       - name: icon gate
         run: node scripts/check-icon.mjs
+      - name: icon gate self-test
+        run: node scripts/check-icon.mjs --self-test
+      - name: icon data check
+        run: node scripts/gen-icon-data.mjs --check
       - name: Lucide table check
         run: node scripts/gen-lucide.mjs --check
       - name: motion gate

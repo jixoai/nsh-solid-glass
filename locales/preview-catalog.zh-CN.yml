@@ -239,7 +239,7 @@ catalog:
       renderedBy: ProgressiveBlur 基于 buildRows，带方向变体。
     GlassMark:
       name: 玻璃标记
-      summary: Solid Glass 方片，由产品 SVG 资源渲染。
+      summary: Solid Glass 方片，由 src/sg/assets/icon.ts 生成的数据 URI 渲染。
       renderedBy: GlassMark 以较大尺寸置于玻璃面上。
     LanguageSwitcher:
       name: 语言切换

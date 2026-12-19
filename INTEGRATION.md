@@ -750,6 +750,8 @@ node scripts/check-neutrality.mjs
 node scripts/check-corners.mjs
 node scripts/check-corners.mjs --self-test
 node scripts/check-icon.mjs
+node scripts/check-icon.mjs --self-test
+node scripts/gen-icon-data.mjs --check
 node scripts/check-motion.mjs
 node scripts/check-i18n.mjs
 node scripts/check-kit-coverage.mjs
