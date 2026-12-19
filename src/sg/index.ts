@@ -39,6 +39,7 @@ export * from "./kit/navigation";
 export * from "./kit/overlays";
 export * from "./kit/motion-extras";
 export * from "./kit/ai";
+export * from "./kit/solid-ai";
 export * from "./kit/effects";
 
 // The brand mark: the Solid Glass icon SVG rendered through Image.

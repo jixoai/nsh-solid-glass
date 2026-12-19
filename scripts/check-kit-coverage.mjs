@@ -39,6 +39,8 @@ const repo = resolve(here, "..");
 export const ALLOWLIST = new Set([
   // helpers and recipes inside component modules
   "formatFixed", "pageSlots", "glassFieldStyle",
+  // Solid Glass AI parity data and pure helpers (not components)
+  "STATUS_FIGURES", "formatDuration", "useElapsed", "compactTokens", "patchStats",
   // materials: tokens, radii, surfaces and state recipes
   "R", "BLUR", "cornerCurve", "corners", "pane", "panel", "popover", "control", "barSurface",
   "field", "primary", "primaryDown", "ink", "well", "knob", "selected", "hovered", "pressed", "badge", "text",

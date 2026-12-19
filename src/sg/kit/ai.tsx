@@ -148,56 +148,74 @@ export function TraceDescription(props: { children?: JSX.Element; style?: TextSt
 /** Which side a message sits on. */
 export type BubbleAlign = "start" | "end";
 
-/** The Solid Glass surfaces a bubble can wear. */
-export type BubbleVariant = "default" | "secondary" | "muted" | "outline" | "ghost" | "accent" | "destructive";
+/** Which edge the reaction pill floats on. */
+export type BubbleReactionSide = "top" | "bottom";
 
-/** The surface of a bubble, before layout. */
+/** The Solid Glass surfaces a bubble can wear. The names and their paints are
+ * the pinned upstream set (`default`, `secondary`, `muted`, `tinted`, `outline`,
+ * `ghost`, `destructive`); `accent` remains as a legacy alias of `tinted` so
+ * pages written against the earlier kit keep working. */
+export type BubbleVariant = "default" | "secondary" | "muted" | "tinted" | "accent" | "outline" | "ghost" | "destructive";
+
+/** `--radius-xl`: upstream's `rounded-xl`, 1.4 × the 14 px theme radius. */
+const BUBBLE_RADIUS = 19.6;
+
+/** The upstream `.glass-control` edge shared by the bubble's clear panes. */
+const bubbleEdge = `inset 0 1px 0 ${token("glass-control-rim")}, inset 0 0 0 1px ${token("glass-edge")}, 0 1px 2px ${token("glass-contact")}`;
+
+/** The surface of a bubble, before layout. Mirrors upstream `bubble.tsx`
+ * plus `solid-glass.css`: the default bubble is clear glass over the
+ * secondary fill (not a block of ink), and every kind keeps the finish at its
+ * edge. */
 function bubbleSurface(variant: BubbleVariant): ViewStyle {
-  if (variant === "secondary") {
-    return {
-      backgroundColor: token("glass-control"),
-      backdropFilter: BLUR.control,
-      ...corners(R.card),
-      boxShadow: `inset 0 1px 0 ${token("glass-rim")}, 0 0 0 1px ${token("glass-edge")}, 0 1px 2px ${token("glass-contact")}`,
-      ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
-    };
-  }
-  if (variant === "muted") {
-    return {
-      backgroundColor: token("muted"),
-      ...corners(R.card),
-      boxShadow: `inset 0 0 0 1px ${token("border")}`,
-      ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
-    };
-  }
-  if (variant === "outline") {
-    return {
-      backgroundColor: "transparent",
-      ...corners(R.card),
-      boxShadow: `inset 0 1px 0 ${token("glass-control-rim")}, inset 0 0 0 1px ${token("border")}`,
-      ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
-    };
-  }
   if (variant === "ghost") {
-    return { backgroundColor: "transparent", ...corners(R.card), ...motion(MOTION.base, MOTION.ease, "backgroundColor") };
-  }
-  if (variant === "accent") {
-    return {
-      backgroundColor: token("brand-muted"),
-      ...corners(R.card),
-      boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 0 0 1px ${token("brand")}`,
-      ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
-    };
+    return { backgroundColor: "transparent", ...corners(0), ...motion(MOTION.base, MOTION.ease, "backgroundColor") };
   }
   if (variant === "destructive") {
     return {
-      backgroundColor: `color-mix(in oklch, ${token("destructive")} 12%, transparent)`,
-      ...corners(R.card),
-      boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 0 0 1px color-mix(in oklch, ${token("destructive")} 28%, transparent)`,
+      backgroundColor: `color-mix(in oklch, ${token("destructive")} 10%, transparent)`,
+      ...corners(BUBBLE_RADIUS),
+      boxShadow: `inset 0 1px 0 color-mix(in oklch, ${token("destructive")} 30%, transparent), inset 0 0 0 1px color-mix(in oklch, ${token("destructive")} 16%, transparent)`,
       ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
     };
   }
-  return { ...pane() };
+  if (variant === "muted" || variant === "outline") {
+    // Upstream paints both kinds with `--panel`; `outline`'s own border is
+    // cancelled by the glass pane rules (`border-width: 0`).
+    return {
+      backgroundColor: token("panel"),
+      backdropFilter: BLUR.pane,
+      ...corners(BUBBLE_RADIUS),
+      boxShadow: bubbleEdge,
+      ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
+    };
+  }
+  if (variant === "tinted" || variant === "accent") {
+    return {
+      backgroundColor: token("bubble-tinted"),
+      ...corners(BUBBLE_RADIUS),
+      boxShadow: bubbleEdge,
+      ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
+    };
+  }
+  // `default` and `secondary`: a small pane of clear glass over the secondary
+  // fill. Upstream's CSS turns the default's primary ink back into this pane.
+  return {
+    backgroundColor: token("secondary"),
+    backdropFilter: BLUR.control,
+    ...corners(BUBBLE_RADIUS),
+    boxShadow: bubbleEdge,
+    ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
+  };
+}
+
+/** The column a run of bubbles shares: `flex flex-col gap-2`. */
+export function BubbleGroup(props: { children?: JSX.Element; style?: ViewStyle; testID?: string }) {
+  return (
+    <View testID={props.testID} style={{ flexDirection: "column", gap: 8, minWidth: 0, ...(props.style ?? {}) }}>
+      {props.children}
+    </View>
+  );
 }
 
 /** A row of quick reactions under a bubble. */
@@ -213,13 +231,37 @@ export interface BubbleReactionsProps {
   reactions: BubbleReaction[];
   onToggle?: (id: string) => void;
   align?: BubbleAlign;
+  /** The edge of the bubble it floats over; bottom by default. */
+  side?: BubbleReactionSide;
   testID?: string;
 }
 
-/** The reaction pills under a bubble. */
+/** The reaction pills, as upstream draws them: one small pane of the thickest
+ * glass floating on the bubble's corner (left for a start bubble, right for an
+ * end one), not a row in the flow. */
 export function BubbleReactions(props: BubbleReactionsProps) {
+  const side = () => props.side ?? "bottom";
   return (
-    <View testID={props.testID} style={{ flexDirection: "row", flexWrap: "wrap", gap: 5, justifyContent: props.align === "end" ? "flex-end" : "flex-start" }}>
+    <View
+      testID={props.testID}
+      style={{
+        position: "absolute",
+        zIndex: 10,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 4,
+        paddingHorizontal: 6,
+        paddingVertical: 2,
+        ...corners(R.pill),
+        backgroundColor: token("popover"),
+        boxShadow: `inset 0 1px 0 ${token("glass-rim")}, 0 0 0 1px ${token("glass-edge")}, 0 3px 8px -3px ${token("glass-lift")}`,
+        top: side() === "top" ? 0 : undefined,
+        bottom: side() === "bottom" ? 0 : undefined,
+        left: props.align === "start" ? 12 : undefined,
+        right: props.align === "end" ? 12 : undefined,
+        transform: [{ translateY: side() === "top" ? -20 : 20 }],
+      }}
+    >
       <Each of={props.reactions}>
         {(reaction) => (
           <View
@@ -235,20 +277,20 @@ export function BubbleReactions(props: BubbleReactionsProps) {
                 flexDirection: "row",
                 alignItems: "center",
                 gap: 4,
-                paddingHorizontal: 7,
-                paddingVertical: 3,
+                paddingHorizontal: 4,
+                paddingVertical: 2,
                 ...corners(R.pill),
                 ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
               },
-              reaction().active ? selected() : quietSurface({ ...corners(R.pill) }),
+              reaction().active ? selected() : {},
             ]}
           >
             <If when={Boolean(reaction().icon)}>
-              <Icon name={reaction().icon ?? "sparkles"} size={11} tint={token("muted-foreground")} />
+              <Icon name={reaction().icon ?? "sparkles"} size={13} tint={token("muted-foreground")} />
             </If>
-            <Text style={{ fontSize: 10.5, fontWeight: "500", color: token("foreground") }}>{reaction().label}</Text>
+            <Text style={{ fontSize: 14, lineHeight: 20, color: token("foreground") }}>{reaction().label}</Text>
             <If when={reaction().count !== undefined}>
-              <Text style={{ fontSize: 10.5, color: token("muted-foreground") }}>{String(reaction().count ?? 0)}</Text>
+              <Text style={{ fontSize: 14, lineHeight: 20, color: token("muted-foreground") }}>{String(reaction().count ?? 0)}</Text>
             </If>
           </View>
         )}
@@ -259,23 +301,30 @@ export function BubbleReactions(props: BubbleReactionsProps) {
 
 export interface BubbleProps {
   align?: BubbleAlign;
+  variant?: BubbleVariant;
   children?: JSX.Element;
   style?: ViewStyle;
   testID?: string;
 }
 
-/** The column a bubble and its reactions sit in. */
+/** The column a bubble and its reactions sit in: upstream's
+ * `relative flex w-fit max-w-[80%] min-w-0 flex-col gap-1`, self-aligned by
+ * `align`; a ghost bubble may use the full width. */
 export function Bubble(props: BubbleProps) {
   const align = () => props.align ?? "start";
+  const ghost = () => props.variant === "ghost";
   return (
     <View
       testID={props.testID}
       style={{
-        display: "flex",
+        position: "relative",
         flexDirection: "column",
         alignItems: align() === "end" ? "flex-end" : "flex-start",
-        gap: 5,
-        maxWidth: "86%",
+        alignSelf: align() === "end" ? "flex-end" : "flex-start",
+        gap: 4,
+        minWidth: 0,
+        width: "fit-content",
+        maxWidth: ghost() ? "100%" : "80%",
         ...(props.style ?? {}),
       }}
     >
@@ -291,23 +340,31 @@ export interface BubbleContentProps {
   style?: ViewStyle;
   testID?: string;
   accessibilityLabel?: string;
+  onPress?: () => void;
 }
 
-/** The pane of a message: one of the Solid Glass surfaces. */
+/** The pane of a message: upstream's `w-fit max-w-full min-w-0
+ * rounded-xl px-3 py-2 text-sm leading-relaxed`; the page supplies the 14 px
+ * text through its own `Text` so both languages share one role. */
 export function BubbleContent(props: BubbleContentProps) {
+  const variant = () => props.variant ?? "default";
   return (
     <View
       testID={props.testID}
       accessible={Boolean(props.accessibilityLabel)}
       accessibilityLabel={props.accessibilityLabel}
+      role={props.onPress ? "button" : undefined}
+      hoverStyle={props.onPress ? { backgroundColor: `color-mix(in oklch, ${token("foreground")} 14%, transparent)` } : undefined}
+      onPress={props.onPress}
       style={[
-        bubbleSurface(props.variant ?? "default"),
+        bubbleSurface(variant()),
         {
-          paddingHorizontal: 12,
-          paddingVertical: 9,
-          gap: 6,
-          minWidth: 44,
+          minWidth: 0,
+          maxWidth: "100%",
+          width: "fit-content",
           alignSelf: props.align === "end" ? "flex-end" : "flex-start",
+          paddingHorizontal: variant() === "ghost" ? 0 : 12,
+          paddingVertical: variant() === "ghost" ? 0 : 8,
           ...(props.style ?? {}),
         },
       ]}
@@ -324,17 +381,30 @@ export interface MessageProps {
   testID?: string;
 }
 
-/** A row of the transcript: an avatar and the message column. */
+/** A run of messages sharing one speaker: upstream `flex flex-col gap-2`. */
+export function MessageGroup(props: { children?: JSX.Element; style?: ViewStyle; testID?: string }) {
+  return (
+    <View testID={props.testID} style={{ flexDirection: "column", gap: 8, minWidth: 0, ...(props.style ?? {}) }}>
+      {props.children}
+    </View>
+  );
+}
+
+/** A row of the transcript: an avatar and the message column. Upstream's
+ * `group/message relative flex w-full min-w-0 gap-2 text-sm`; an end message
+ * reverses the row. */
 export function Message(props: MessageProps) {
   const align = () => props.align ?? "start";
   return (
     <View
       testID={props.testID}
       style={{
+        position: "relative",
         flexDirection: align() === "end" ? "row-reverse" : "row",
         alignItems: "flex-start",
-        gap: 9,
+        gap: 8,
         width: "100%",
+        minWidth: 0,
         ...(props.style ?? {}),
       }}
     >
@@ -348,15 +418,31 @@ export interface MessageAvatarProps {
   src?: string;
   size?: "sm" | "md" | "lg";
   icon?: IconName;
+  /** The message has a footer: upstream lifts the avatar by 32 px so it sits
+   * level with the last line of text rather than the header. */
+  footer?: boolean;
   accessibilityLabel?: string;
   testID?: string;
 }
 
-/** The speaker's face, or a product mark for the assistant. */
+/** The speaker's face, or a product mark for the assistant. Upstream:
+ * `min-w-8 self-end rounded-full bg-muted`, shifted up when a footer exists. */
 export function MessageAvatar(props: MessageAvatarProps) {
-  const box = () => (props.size === "lg" ? 40 : props.size === "md" ? 32 : 28);
+  const box = () => (props.size === "lg" ? 40 : props.size === "md" ? 32 : 32);
   return (
-    <View testID={props.testID} style={{ width: box(), height: box(), alignItems: "center", justifyContent: "center" }}>
+    <View
+      testID={props.testID}
+      style={{
+        width: box(),
+        minWidth: box(),
+        height: box(),
+        alignItems: "center",
+        justifyContent: "center",
+        alignSelf: "flex-end",
+        transform: [{ translateY: props.footer ? -32 : 0 }],
+        ...motion(MOTION.base, MOTION.float, "transform"),
+      }}
+    >
       <If when={Boolean(props.icon)}>
         <View
           accessible
@@ -367,11 +453,11 @@ export function MessageAvatar(props: MessageAvatarProps) {
             alignItems: "center",
             justifyContent: "center",
             ...corners(box() / 2),
-            backgroundColor: token("glass-control"),
-            boxShadow: `inset 0 0 0 1px ${token("field-edge")}`,
+            backgroundColor: token("muted"),
+            boxShadow: `inset 0 0 0 1px ${token("glass-edge")}`,
           }}
         >
-          <Icon name={props.icon ?? "sparkles"} size={Math.round(box() * 0.5)} tint={token("foreground")} />
+          <Icon name={props.icon ?? "sparkles"} size={Math.round(box() * 0.46)} tint={token("muted-foreground")} />
         </View>
       </If>
       <If when={!props.icon}>
@@ -388,7 +474,8 @@ export interface MessageContentProps {
   testID?: string;
 }
 
-/** The column holding a message's header, bubble and footer. */
+/** The column holding a message's header, bubble and footer:
+ * `flex w-full min-w-0 flex-col gap-2.5`. */
 export function MessageContent(props: MessageContentProps) {
   const align = () => props.align ?? "start";
   return (
@@ -397,7 +484,7 @@ export function MessageContent(props: MessageContentProps) {
       style={{
         flex: 1,
         minWidth: 0,
-        gap: 5,
+        gap: 10,
         alignItems: align() === "end" ? "flex-end" : "flex-start",
         ...(props.style ?? {}),
       }}
@@ -412,24 +499,38 @@ export interface MessageHeaderProps {
   detail?: string;
   icon?: IconName;
   align?: BubbleAlign;
+  /** A ghost message drops the 12 px inset, as upstream's group rule does. */
+  ghost?: boolean;
   children?: JSX.Element;
   style?: ViewStyle;
 }
 
-/** The speaker's name and the time of the message. */
+/** The speaker's name and the time of the message: `px-3 text-xs
+ * font-medium text-muted-foreground`. */
 export function MessageHeader(props: MessageHeaderProps) {
   const align = () => props.align ?? "start";
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 6, justifyContent: align() === "end" ? "flex-end" : "flex-start", ...(props.style ?? {}) }}>
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        paddingHorizontal: props.ghost ? 0 : 12,
+        minWidth: 0,
+        maxWidth: "100%",
+        justifyContent: align() === "end" ? "flex-end" : "flex-start",
+        ...(props.style ?? {}),
+      }}
+    >
       <If when={Boolean(props.icon)}>
-        <Icon name={props.icon ?? "sparkles"} size={11} tint={token("muted-foreground")} />
+        <Icon name={props.icon ?? "sparkles"} size={12} tint={token("muted-foreground")} />
       </If>
       {props.children}
       <If when={Boolean(props.name)}>
-        <Text style={{ fontSize: 11.5, fontWeight: "600", color: token("foreground") }}>{props.name ?? ""}</Text>
+        <Text style={{ fontSize: 12, fontWeight: "500", color: token("muted-foreground") }}>{props.name ?? ""}</Text>
       </If>
       <If when={Boolean(props.detail)}>
-        <Text style={{ fontSize: 10.5, color: token("muted-foreground") }}>{props.detail ?? ""}</Text>
+        <Text style={{ fontSize: 12, fontWeight: "500", color: token("muted-foreground") }}>{props.detail ?? ""}</Text>
       </If>
     </View>
   );
@@ -437,15 +538,29 @@ export function MessageHeader(props: MessageHeaderProps) {
 
 export interface MessageFooterProps {
   align?: BubbleAlign;
+  /** A ghost message drops the 12 px inset, as upstream's group rule does. */
+  ghost?: boolean;
   children?: JSX.Element;
   style?: ViewStyle;
 }
 
-/** The actions under a message: reactions, copy, retry. */
+/** The actions under a message: `px-3 text-xs font-medium
+ * text-muted-foreground`, justified to the end for an end message. */
 export function MessageFooter(props: MessageFooterProps) {
   const align = () => props.align ?? "start";
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 6, justifyContent: align() === "end" ? "flex-end" : "flex-start", ...(props.style ?? {}) }}>
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        paddingHorizontal: props.ghost ? 0 : 12,
+        minWidth: 0,
+        maxWidth: "100%",
+        justifyContent: align() === "end" ? "flex-end" : "flex-start",
+        ...(props.style ?? {}),
+      }}
+    >
       {props.children}
     </View>
   );
@@ -557,7 +672,7 @@ export function MessageScrollerViewport(props: MessageScrollerViewportProps) {
           contentHeight.set(event.bounds.size.height);
           scheduleFollow();
         }}
-        style={{ flexDirection: "column", gap: 14, padding: 14 }}
+        style={{ flexDirection: "column", gap: 0, padding: 0 }}
       >
         {props.children}
       </View>
@@ -571,10 +686,10 @@ export interface MessageScrollerContentProps {
   testID?: string;
 }
 
-/** The column of transcript rows. */
+/** The column of transcript rows: upstream `gap-6` (24 pt). */
 export function MessageScrollerContent(props: MessageScrollerContentProps) {
   return (
-    <View testID={props.testID} style={{ flexDirection: "column", gap: 16, ...(props.style ?? {}) }}>
+    <View testID={props.testID} style={{ flexDirection: "column", gap: 24, ...(props.style ?? {}) }}>
       {props.children}
     </View>
   );
@@ -632,28 +747,62 @@ export function MessageScrollerButton(props: MessageScrollerButtonProps) {
 // Attachment
 // ---------------------------------------------------------------------------
 
-export type AttachmentStatus = "idle" | "uploading" | "done" | "error";
+/** The five states upstream's Attachment reports. `status` is kept as an
+ * alias for the earlier kit's four-state prop. */
+export type AttachmentStatus = "idle" | "uploading" | "processing" | "done" | "error";
+
+export type AttachmentSize = "default" | "sm" | "xs";
+export type AttachmentOrientation = "horizontal" | "vertical";
+
+const ATTACHMENT_METRICS: Record<AttachmentSize, { gap: number; fontSize: number; media: number; mediaRadius: number; cardRadius: number }> = {
+  default: { gap: 8, fontSize: 14, media: 40, mediaRadius: 14, cardRadius: 19.6 },
+  sm: { gap: 10, fontSize: 12, media: 32, mediaRadius: 14, cardRadius: 19.6 },
+  xs: { gap: 6, fontSize: 12, media: 28, mediaRadius: 11.2, cardRadius: 14 },
+};
 
 export interface AttachmentProps {
   children?: JSX.Element;
+  /** The earlier kit's prop; `state` wins when both are given. */
   status?: AttachmentStatus;
+  state?: AttachmentStatus;
+  size?: AttachmentSize;
+  orientation?: AttachmentOrientation;
   onPress?: () => void;
   onRemove?: () => void;
   style?: ViewStyle;
   testID?: string;
 }
 
-/** A file attached to a prompt or a message. */
+/** A file attached to a prompt or a message. Upstream's card pane: a `bg-card`
+ * surface, a 19.6 pt card radius (14 pt at `xs`), and the state's edge. */
 export function Attachment(props: AttachmentProps) {
+  const size = () => props.size ?? "default";
+  const metrics = () => ATTACHMENT_METRICS[size()];
+  const orientation = () => props.orientation ?? "horizontal";
+  const state = () => props.state ?? props.status ?? "done";
   return (
     <View
       testID={props.testID}
-      hoverStyle={props.onPress ? hovered() : undefined}
+      hoverStyle={props.onPress ? { backgroundColor: token("hover-faint") } : undefined}
       activeStyle={props.onPress ? { opacity: 0.8 } : undefined}
       onPress={props.onPress}
       style={[
-        quietSurface({ padding: 8, flexDirection: "row", alignItems: "center", gap: 9 }),
-        { ...(props.style ?? {}) },
+        {
+          ...pane(),
+          ...corners(metrics().cardRadius),
+          flexDirection: orientation() === "vertical" ? "column" : "row",
+          alignItems: orientation() === "vertical" ? "flex-start" : "center",
+          flexWrap: "wrap",
+          width: orientation() === "vertical" ? 96 : "fit-content",
+          minWidth: orientation() === "vertical" ? 0 : 160,
+          maxWidth: "100%",
+          padding: 8,
+          gap: metrics().gap,
+          ...(state() === "idle" ? { borderWidth: 1, borderStyle: "dashed", borderColor: token("border") } : {}),
+          ...(state() === "error" ? { borderWidth: 1, borderColor: `color-mix(in oklch, ${token("destructive")} 30%, transparent)`, backgroundColor: token("card") } : {}),
+          ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
+        },
+        props.style ?? {},
       ]}
     >
       {props.children}
@@ -664,31 +813,53 @@ export function Attachment(props: AttachmentProps) {
 export interface AttachmentMediaProps {
   icon?: IconName;
   status?: AttachmentStatus;
-  size?: number;
+  state?: AttachmentStatus;
+  size?: AttachmentSize;
+  orientation?: AttachmentOrientation;
+  /** `image` lets an `Image` child fill the square, as upstream's media does. */
+  variant?: "icon" | "image";
+  /** Overrides the size's box (the earlier kit exposed this). */
+  boxSize?: number;
   style?: ViewStyle;
 }
 
-/** The file's mark: its type icon, or a spinner while it uploads. */
+/** The file's mark: a 40 pt (32 sm / 28 xs) square of clear glass, full width
+ * in a vertical attachment, holding its type icon or a spinner while it
+ * uploads. */
 export function AttachmentMedia(props: AttachmentMediaProps) {
-  const box = () => props.size ?? 30;
+  const size = () => props.size ?? "default";
+  const metrics = () => ATTACHMENT_METRICS[size()];
+  const orientation = () => props.orientation ?? "horizontal";
+  const state = () => props.state ?? props.status ?? "done";
+  const box = () => props.boxSize ?? metrics().media;
+  const vertical = () => orientation() === "vertical";
+  const uploading = () => state() === "uploading" || state() === "processing";
   return (
     <View
       style={{
-        width: box(),
-        height: box(),
+        width: vertical() ? "100%" : box(),
+        height: vertical() ? box() : box(),
+        aspectRatio: 1,
+        flexShrink: 0,
         alignItems: "center",
         justifyContent: "center",
-        ...corners(concentric(R.control, 5)),
-        backgroundColor: token("glass-control"),
-        boxShadow: `inset 0 0 0 1px ${token("glass-edge")}`,
+        overflow: "hidden",
+        ...corners(metrics().mediaRadius),
+        backgroundColor: state() === "error" ? `color-mix(in oklch, ${token("destructive")} 10%, transparent)` : token("muted"),
+        boxShadow: `inset 0 1px 0 ${token("glass-inner")}, inset 0 0 0 1px ${token("glass-edge")}`,
+        opacity: props.variant === "image" && !uploading() ? 1 : undefined,
         ...(props.style ?? {}),
       }}
     >
-      <If when={props.status === "uploading"}>
-        <Spinner size="sm" decorative />
+      <If when={uploading()}>
+        <Spinner size="sm" decorative tint={state() === "error" ? token("destructive") : undefined} />
       </If>
-      <If when={props.status !== "uploading"}>
-        <Icon name={props.icon ?? "file-text"} size={Math.round(box() * 0.48)} tint={token("muted-foreground")} />
+      <If when={!uploading()}>
+        <Icon
+          name={props.icon ?? "file-text"}
+          size={vertical() ? 24 : size() === "xs" ? 14 : 16}
+          tint={state() === "error" ? token("destructive") : token("foreground")}
+        />
       </If>
     </View>
   );
@@ -696,35 +867,85 @@ export function AttachmentMedia(props: AttachmentMediaProps) {
 
 export interface AttachmentContentProps {
   children?: JSX.Element;
+  orientation?: AttachmentOrientation;
   style?: ViewStyle;
 }
 
-/** The text column of an attachment. */
+/** The text column: `flex-1 min-w-0 leading-tight`, inset 4 pt in a vertical
+ * attachment. */
 export function AttachmentContent(props: AttachmentContentProps) {
-  return <View style={{ flex: 1, minWidth: 0, gap: 1, ...(props.style ?? {}) }}>{props.children}</View>;
+  return (
+    <View
+      style={{
+        flex: 1,
+        minWidth: 0,
+        maxWidth: "100%",
+        gap: 0,
+        paddingHorizontal: props.orientation === "vertical" ? 4 : 0,
+        ...(props.style ?? {}),
+      }}
+    >
+      {props.children}
+    </View>
+  );
 }
 
-/** An attachment's name. */
-export function AttachmentTitle(props: { children?: JSX.Element; style?: TextStyle }) {
+/** An attachment's name: 14 pt medium (12 pt at `sm`/`xs`), one line. */
+export function AttachmentTitle(props: { children?: JSX.Element; size?: AttachmentSize; style?: TextStyle }) {
   return (
-    <Text style={{ numberOfLines: 1, fontSize: 12.5, fontWeight: "500", color: token("foreground"), ...(props.style ?? {}) }}>
+    <Text
+      style={{
+        numberOfLines: 1,
+        fontSize: ATTACHMENT_METRICS[props.size ?? "default"].fontSize,
+        lineHeight: ATTACHMENT_METRICS[props.size ?? "default"].fontSize * 1.35,
+        fontWeight: "500",
+        color: token("foreground"),
+        ...(props.style ?? {}),
+      }}
+    >
       {props.children}
     </Text>
   );
 }
 
-/** An attachment's size, type or upload state. */
-export function AttachmentDescription(props: { children?: JSX.Element; style?: TextStyle }) {
+/** An attachment's size, type or upload state: 12 pt muted, 2 pt under the
+ * title, destructive while the upload failed. */
+export function AttachmentDescription(props: { children?: JSX.Element; state?: AttachmentStatus; style?: TextStyle }) {
   return (
-    <Text style={{ numberOfLines: 1, fontSize: 10.5, color: token("muted-foreground"), ...(props.style ?? {}) }}>
+    <Text
+      style={{
+        numberOfLines: 1,
+        marginTop: 2,
+        fontSize: 12,
+        lineHeight: 16,
+        color: props.state === "error" ? `color-mix(in oklch, ${token("destructive")} 80%, transparent)` : token("muted-foreground"),
+        ...(props.style ?? {}),
+      }}
+    >
       {props.children}
     </Text>
   );
 }
 
-/** The action row of an attachment. */
-export function AttachmentActions(props: { children?: JSX.Element; style?: ViewStyle }) {
-  return <View style={{ flexDirection: "row", alignItems: "center", gap: 4, ...(props.style ?? {}) }}>{props.children}</View>;
+/** The action row: inline at the end, or absolute over the media in a
+ * vertical attachment. */
+export function AttachmentActions(props: { children?: JSX.Element; orientation?: AttachmentOrientation; style?: ViewStyle }) {
+  const vertical = () => props.orientation === "vertical";
+  return (
+    <View
+      style={{
+        zIndex: 20,
+        flexDirection: "row",
+        alignItems: "center",
+        flexShrink: 0,
+        gap: vertical() ? 4 : 4,
+        ...(vertical() ? { position: "absolute", top: 12, right: 12 } : {}),
+        ...(props.style ?? {}),
+      }}
+    >
+      {props.children}
+    </View>
+  );
 }
 
 export interface AttachmentActionProps {
@@ -734,9 +955,44 @@ export interface AttachmentActionProps {
   testID?: string;
 }
 
-/** One icon action on an attachment (remove, open, retry). */
+/** One icon action on an attachment (remove, open, retry), 24 pt at the
+ * upstream `icon-xs` size. */
 export function AttachmentAction(props: AttachmentActionProps) {
   return <IconButton icon={props.icon} accessibilityLabel={props.label} size="sm" onPress={props.onPress} testID={props.testID} />;
+}
+
+export interface AttachmentTriggerProps {
+  label: string;
+  onPress?: () => void;
+  children?: JSX.Element;
+  testID?: string;
+}
+
+/** An invisible button over the whole card, so a card that opens a file is
+ * still one press target (upstream's `absolute inset-0 z-10`). */
+export function AttachmentTrigger(props: AttachmentTriggerProps) {
+  return (
+    <View
+      testID={props.testID}
+      role="button"
+      accessibilityLabel={props.label}
+      onPress={props.onPress}
+      focusVisibleStyle={focusRing()}
+      style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 10 }}
+    >
+      {props.children}
+    </View>
+  );
+}
+
+/** A horizontal rail of attachments: `flex gap-3 overflow-x-auto py-1`, each
+ * card a snap stop. */
+export function AttachmentGroup(props: { children?: JSX.Element; style?: ViewStyle; testID?: string }) {
+  return (
+    <Scroll testID={props.testID} horizontal style={{ width: "100%", ...(props.style ?? {}) }} contentStyle={{ flexDirection: "row", gap: 12, paddingVertical: 4, alignItems: "center" }}>
+      {props.children}
+    </Scroll>
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -1358,38 +1614,71 @@ export function Trace(props: TraceProps) {
 // Marker
 // ---------------------------------------------------------------------------
 
+export type MarkerViewant = "default" | "separator" | "border";
+
 export interface MarkerProps {
-  label: string;
+  /** The earlier kit's one-string label; `children` may be used instead. */
+  label?: string;
   icon?: IconName;
-  tone?: "default" | "muted" | "outline";
+  /** `default` is a plain row (upstream), `separator` rules both sides, and
+   * `border` draws the 8 pt-underlined heading upstream uses. */
+  variant?: MarkerViewant;
   children?: JSX.Element;
   style?: ViewStyle;
   testID?: string;
 }
 
-/** A labelled divider in a transcript ("Earlier", "New", a date). */
+/** One line that marks a point in the transcript, upstream's
+ * `relative flex min-h-4 w-full items-center gap-2 text-sm text-muted-foreground`. */
 export function Marker(props: MarkerProps) {
+  const variant = () => props.variant ?? "default";
   return (
-    <View testID={props.testID} style={{ flexDirection: "row", alignItems: "center", gap: 10, width: "100%", ...(props.style ?? {}) }}>
-      <View style={{ flex: 1, height: 1, backgroundColor: token("border") }} />
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 5,
-          paddingHorizontal: 8,
-          paddingVertical: 2,
-          ...corners(R.pill),
-          backgroundColor: props.tone === "default" ? token("glass-state") : props.tone === "outline" ? "transparent" : token("background"),
-          boxShadow: props.tone === "outline" ? `inset 0 0 0 1px ${token("border")}` : `inset 0 1px 0 ${token("glass-control-rim")}`,
-        }}
-      >
-        <If when={Boolean(props.icon)}>
-          <Icon name={props.icon ?? "clock"} size={10} tint={token("muted-foreground")} />
-        </If>
-        <Text style={{ fontSize: 10.5, fontWeight: "500", color: token("muted-foreground") }}>{props.label}</Text>
-      </View>
-      <View style={{ flex: 1, height: 1, backgroundColor: token("border") }} />
+    <View
+      testID={props.testID}
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+        width: "100%",
+        minHeight: 16,
+        paddingBottom: variant() === "border" ? 8 : 0,
+        ...(variant() === "border" ? { borderBottomWidth: 1, borderBottomColor: token("border") } : {}),
+        ...(props.style ?? {}),
+      }}
+    >
+      <If when={variant() === "separator"}>
+        <View style={{ flex: 1, height: 1, minWidth: 0, marginRight: 4, backgroundColor: token("border") }} />
+      </If>
+      <If when={Boolean(props.icon)}>
+        <MarkerIcon icon={props.icon ?? "clock"} />
+      </If>
+      <If when={Boolean(props.children) || Boolean(props.label)}>
+        <MarkerContent>{props.children ?? <Text style={{ fontSize: 14, lineHeight: 20, color: token("muted-foreground") }}>{props.label ?? ""}</Text>}</MarkerContent>
+      </If>
+      <If when={variant() === "separator"}>
+        <View style={{ flex: 1, height: 1, minWidth: 0, marginLeft: 4, backgroundColor: token("border") }} />
+      </If>
+    </View>
+  );
+}
+
+/** The 16 pt slot a marker's glyph sits in. */
+export function MarkerIcon(props: { icon: IconName; tint?: string; style?: ViewStyle }) {
+  return (
+    <View style={{ width: 16, height: 16, flexShrink: 0, alignItems: "center", justifyContent: "center", ...(props.style ?? {}) }}>
+      <Icon name={props.icon} size={16} tint={props.tint ?? token("muted-foreground")} />
+    </View>
+  );
+}
+
+/** The marker's words: `min-w-0 wrap-break-word`, centred when ruled. */
+export function MarkerContent(props: { children?: JSX.Element; centered?: boolean; style?: ViewStyle }) {
+  return (
+    <View style={{ minWidth: 0, flexShrink: props.centered ? 0 : 1, ...(props.style ?? {}) }}>
+      <If when={typeof props.children === "string"}>
+        <Text style={{ fontSize: 14, lineHeight: 20, color: token("muted-foreground"), textAlign: props.centered ? "center" : "start" }}>{props.children}</Text>
+      </If>
+      <If when={typeof props.children !== "string"}>{props.children}</If>
     </View>
   );
 }
@@ -1436,32 +1725,61 @@ export function Reasoning(props: ReasoningProps) {
     props.onOpenChange?.(next);
   };
   const streaming = () => Boolean(props.streaming);
-  const description = () => {
-    if (streaming()) return props.streamingDescription ?? "Working through the answer";
+  const summary = () => (streaming() ? props.title ?? props.streamingLabel ?? "Thinking…" : props.title ?? "Thought process");
+  const detail = () => {
+    if (streaming()) return props.streamingDescription;
     return props.durationLabel ?? (props.duration !== undefined ? `${props.thoughtForLabel ?? "Thought for"} ${formatDuration(props.duration)}` : undefined);
   };
   return (
-    <Trace
-      testID={props.testID}
-      accessibilityLabel={props.accessibilityLabel ?? props.title ?? "Reasoning"}
-      status={streaming() ? "running" : "success"}
-      icon="sparkles"
-      statusText={streaming() ? props.streamingStatusLabel ?? "Streaming" : undefined}
-      title={props.title ?? (streaming() ? props.streamingLabel ?? "Thinking…" : "Thought")}
-      description={description()}
-      open={isOpen()}
-      onOpenChange={(next) => {
-        userToggled.set(true);
-        setOpen(next);
-      }}
-    >
-      <View style={{ paddingHorizontal: 9, gap: 6 }}>
-        <If when={typeof props.children === "string"}>
-          <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{props.children}</Text>
+    <View style={{ gap: 0 }}>
+      <View
+        testID={props.testID}
+        role="button"
+        accessibilityLabel={props.accessibilityLabel ?? summary()}
+        accessibilityState={{ expanded: isOpen() }}
+        focusVisibleStyle={focusRing()}
+        hoverStyle={{ opacity: 0.86 }}
+        onPress={() => {
+          userToggled.set(true);
+          setOpen(!isOpen());
+        }}
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 6,
+          width: "fit-content",
+          maxWidth: "100%",
+          cursor: "pointer",
+          ...motion(MOTION.base, MOTION.ease, "opacity, transform"),
+        }}
+      >
+        <Text style={{ fontSize: 12.5, lineHeight: 18, color: token("muted-foreground") }}>{summary()}</Text>
+        <If when={streaming() && Boolean(props.streamingStatusLabel)}>
+          <Text style={{ fontSize: 11.5, lineHeight: 16, color: token("muted-foreground") }}>{props.streamingStatusLabel ?? ""}</Text>
         </If>
-        <If when={typeof props.children !== "string"}>{props.children}</If>
+        <View style={{ rotate: isOpen() ? 90 : 0, ...motion(MOTION.base, MOTION.float, "transform") }}>
+          <Icon name="chevron-right" size={14} tint={token("muted-foreground")} />
+        </View>
       </View>
-    </Trace>
+      <If when={Boolean(detail())}>
+        <Text style={{ marginTop: 2, fontSize: 11.5, lineHeight: 16, color: token("muted-foreground") }}>{detail() ?? ""}</Text>
+      </If>
+      <If when={isOpen()}>
+        <View
+          style={{
+            marginTop: 8,
+            paddingLeft: 12,
+            borderLeftWidth: 2,
+            borderLeftColor: token("border"),
+          }}
+        >
+          <If when={typeof props.children === "string"}>
+            <Text style={{ fontSize: 13, lineHeight: 21.125, color: token("muted-foreground") }}>{props.children}</Text>
+          </If>
+          <If when={typeof props.children !== "string"}>{props.children}</If>
+        </View>
+      </If>
+    </View>
   );
 }
 
