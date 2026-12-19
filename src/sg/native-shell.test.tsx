@@ -125,7 +125,6 @@ test("a Windows window moves the first-level nav to a horizontal strip", async (
 
 test("moves the first-level nav to a phone bottom bar with a More sheet", async () => {
   const app = await open("./native-shell.fixture.tsx", { width: 420, height: 850 });
-
   // Four tabs plus More; items past the fourth are only in the sheet.
   expect(app.shows("id:native-mobile-nav")).toBe(true);
   expect(app.shows("label:Inbox")).toBe(true);
@@ -151,4 +150,17 @@ test("moves the first-level nav to a phone bottom bar with a More sheet", async 
   expect(app.accessibility("id:native-shell-title")?.name).toBe("Archive");
   expect(app.accessibility("label:More")?.selected).toBe(true);
   expect(app.shows("text:Content of archive")).toBe(true);
+});
+
+test("landscape side safe areas keep the sidebar and content off the notch", async () => {
+  const app = await open("./native-shell.fixture.tsx", {
+    width: 844,
+    height: 390,
+    platform: "ios",
+    safeArea: { top: 0, left: 47, right: 47, bottom: 21 },
+  });
+  // The full sidebar is 192 pt; the left inset widens it instead of hiding it.
+  expect(app.layout("id:native-content")?.x).toBe(192 + 47);
+  expect(app.layout("id:native-content-text")?.x).toBeGreaterThanOrEqual(192 + 47 + 24);
+  expect(app.layout("id:native-shell-title")?.x).toBeGreaterThanOrEqual(192 + 47 + 10);
 });

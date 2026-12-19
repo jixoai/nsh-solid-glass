@@ -40,6 +40,32 @@ const PAGES = [
   "Showcase · Downloads",
 ];
 
+// The same pages in zh-CN: the long copy has its own wrapping at 320.
+const PAGES_ZH = [
+  "组件预览",
+  "概览",
+  "控件",
+  "组件库",
+  "表单",
+  "浮层",
+  "导航",
+  "集合",
+  "AI 元素",
+  "特效",
+  "动效",
+  "编辑器",
+  "布局",
+  "文本与排版",
+  "媒体",
+  "渐进模糊",
+  "平台矩阵",
+  "覆盖",
+  "示例 · 应用中心",
+  "示例 · 详情",
+  "示例 · 设置",
+  "示例 · 下载",
+];
+
 function pageLimit(tree: Node[]): number {
   let right = 0;
   const find = (node: Node) => {
@@ -82,23 +108,23 @@ function pageOverflow(tree: Node[], limit: number): string[] {
   return [...new Set(hits)];
 }
 
-async function openPage(width: number): Promise<App> {
-  return open("../../App.tsx", { width, height: width < 600 ? 844 : 1024 });
+async function openPage(width: number, locale?: string): Promise<App> {
+  return open("../../App.tsx", { width, height: width < 600 ? 844 : 1024, ...(locale ? { locale } : {}) });
 }
 
-async function go(app: App, width: number, label: string): Promise<void> {
+async function go(app: App, width: number, label: string, menuLabel = "Open menu"): Promise<void> {
   if (width < 600) {
-    await app.press("label:Open menu >> nth=0");
+    await app.press(`label:${menuLabel} >> nth=0`);
     await app.wait(80);
   }
   await app.press(`label:${label} >> nth=0`);
   await app.wait(450);
 }
 
-async function sweep(width: number): Promise<void> {
-  for (const page of PAGES) {
-    const app = await openPage(width);
-    await go(app, width, page);
+async function sweep(width: number, labels = PAGES, locale?: string, menuLabel = "Open menu"): Promise<void> {
+  for (const page of labels) {
+    const app = await openPage(width, locale);
+    await go(app, width, page, menuLabel);
     const tree = app.layoutTree();
     const limit = pageLimit(tree);
     expect(limit).toBeGreaterThan(0);
@@ -116,6 +142,10 @@ test("every owned page stays inside its column at 390 px", async () => {
 
 test("every owned page stays inside its column at 768 px", async () => {
   await sweep(768);
+});
+
+test("every owned page stays inside its column at 320 px in zh-CN", async () => {
+  await sweep(320, PAGES_ZH, "zh-CN", "打开菜单");
 });
 
 test("the overflow walk catches clipped wide page content and ignores carousel scroll regions", () => {
@@ -184,4 +214,109 @@ test("the preview panel stacks its pickers by its own width", async () => {
   expect(state!.x).toBe(variant!.x);
   expect(state!.y).toBeGreaterThan(variant!.y);
   expect(Math.abs(state!.width - variant!.width)).toBeLessThan(2);
+});
+
+test("the phone bar gives the page title the width of a mark-only brand", async () => {
+  for (const width of [320, 390]) {
+    const app = await openPage(width);
+    const brand = app.layout("id:sg-bar-brand");
+    const title = app.layout("id:sg-shell-title");
+    expect(brand).not.toBeNull();
+    expect(title).not.toBeNull();
+    // The drawer names the app; the bar keeps the mark so the title is not cut.
+    expect(brand!.width).toBeLessThan(40);
+    if (width === 320) expect(title!.width).toBeGreaterThan(130);
+  }
+
+  // The longest showcase title still gets its full name at 320.
+  const phone = await openPage(320);
+  await go(phone, 320, "Showcase · Downloads");
+  expect(phone.layout("id:sg-shell-title")!.width).toBeGreaterThan(130);
+});
+
+test("the install location keeps one readable line at 320", async () => {
+  const app = await openPage(320);
+  await go(app, 320, "Showcase · Detail");
+  const path = app.layout("id:detail-install-location");
+  expect(path).not.toBeNull();
+  // One clamped line with a middle ellipsis, not a word broken over two.
+  expect(path!.height).toBeLessThan(20);
+  expect(path!.width).toBeGreaterThan(100);
+});
+
+test("the avatar team makes a 2 × 2 block at 320", async () => {
+  const app = await openPage(320);
+  await go(app, 320, "Forms");
+  const items = [0, 1, 2, 3].map((index) => app.layout(`id:forms-team-${index}`));
+  items.forEach((item) => expect(item).not.toBeNull());
+  const [first, second, third, fourth] = items as NonNullable<(typeof items)[number]>[];
+  expect(Math.abs(first.y - second.y)).toBeLessThan(2);
+  expect(third.y).toBeGreaterThan(second.y);
+  expect(Math.abs(third.y - fourth.y)).toBeLessThan(2);
+  expect(second.x).toBeGreaterThan(first.x);
+  expect(Math.abs(third.x - first.x)).toBeLessThan(2);
+  expect(fourth.x).toBeGreaterThan(third.x);
+});
+
+test("fixed-width label rows stack at 320", async () => {
+  const coverage = await openPage(320);
+  await go(coverage, 320, "Coverage");
+  const row = coverage.layout("id:coverage-shell-navLabel");
+  const body = coverage.layout("id:coverage-shell-navLabel-body");
+  expect(row).not.toBeNull();
+  expect(body).not.toBeNull();
+  expect(body!.x - row!.x).toBeLessThan(2);
+  expect(body!.y).toBeGreaterThan(row!.y);
+
+  const platform = await openPage(320);
+  await go(platform, 320, "Platform Matrix");
+  const evidence = platform.layout("id:platform-evidence-linux-text");
+  expect(evidence).not.toBeNull();
+  expect(evidence!.width).toBeGreaterThan(200);
+  expect(platform.layout("id:platform-evidence-linux")!.height).toBeLessThan(80);
+
+  const navigation = await openPage(320);
+  await go(navigation, 320, "Navigation");
+  const crumb = navigation.layout("id:navigation-crumb-path");
+  expect(crumb).not.toBeNull();
+  expect(crumb!.width).toBeGreaterThan(200);
+
+  const editors = await openPage(320);
+  await go(editors, 320, "Editors");
+  const meta = editors.layout("id:editors-diff-meta");
+  expect(meta).not.toBeNull();
+  expect(meta!.width).toBeGreaterThan(100);
+  expect(meta!.height).toBeLessThan(60);
+  // A split diff has no room on a phone; the control is gone and it opens unified.
+  expect(editors.shows("label:Split")).toBe(false);
+});
+
+test("side safe areas inset the rail, content and dock", async () => {
+  // iPhone landscape: the notch sits over both side edges.
+  const landscape = await open("../../App.tsx", {
+    width: 844,
+    height: 390,
+    platform: "ios",
+    safeArea: { top: 0, left: 47, right: 47, bottom: 21 },
+  });
+  const content = landscape.layout("id:sg-shell-content");
+  const page = landscape.layout("id:sg-page");
+  expect(content).not.toBeNull();
+  expect(page).not.toBeNull();
+  // The compact rail (64 pt) widens by the left inset instead of hiding under it.
+  expect(content!.x).toBeGreaterThanOrEqual(111);
+  expect(page!.x + page!.width).toBeLessThanOrEqual(844 - 47);
+  expect(pageOverflow(landscape.layoutTree(), pageLimit(landscape.layoutTree()))).toEqual([]);
+});
+
+test("the portrait safe area moves the bar and page down by the top inset", async () => {
+  const app = await open("../../App.tsx", {
+    width: 390,
+    height: 844,
+    platform: "ios",
+    safeArea: { top: 47, bottom: 34 },
+  });
+  expect(app.layout("id:sg-shell-content")!.y).toBe(44 + 47);
+  expect(app.layout("id:sg-page")!.y).toBe(44 + 47 + 22);
+  expect(pageOverflow(app.layoutTree(), pageLimit(app.layoutTree()))).toEqual([]);
 });

@@ -390,9 +390,10 @@ export function NativeShell(props: NativeShellProps) {
       windows={{ backdrop: { material: "blur" } }}
       ios={{ backdropMaterial: "regular" }}
       style={{
-        width: inDrawer ? RAIL_DRAWER : railWidth(),
+        width: inDrawer ? RAIL_DRAWER : railWidth() + insets().left,
         ...(inDrawer ? { flex: 1 } : {}),
         padding: full() ? 8 : 6,
+        ...(inDrawer ? {} : { paddingLeft: (full() ? 8 : 6) + insets().left }),
         gap: 4,
         // Native glass platforms show the system material alone; on fallback
         // platforms the token-derived tint and blur carry the sidebar. iOS
@@ -432,8 +433,8 @@ export function NativeShell(props: NativeShellProps) {
         flexDirection: "row",
         alignItems: "center",
         gap: 8,
-        paddingLeft: railShown() ? 10 : 12,
-        paddingRight: 12,
+        paddingLeft: (railShown() ? 10 : 12) + insets().left,
+        paddingRight: 12 + insets().right,
         paddingTop: platform.idiom === "terminal" ? 0 : insets().top,
         backgroundColor: toolbarFill(),
         backdropFilter: BLUR.pane,
@@ -520,7 +521,7 @@ export function NativeShell(props: NativeShellProps) {
     );
 
   const sidebarBarStyle = () => ({
-    width: railWidth(),
+    width: railWidth() + insets().left,
     height: barHeight(),
     // Same rule as the sidebar panel: the system material owns this band on
     // native platforms; the token tint and blur are the readable fallback.
@@ -567,8 +568,8 @@ export function NativeShell(props: NativeShellProps) {
         height: 42,
         flexDirection: "row",
         alignItems: "center",
-        paddingLeft: 10,
-        paddingRight: 10 + controlsInset().right,
+        paddingLeft: 10 + insets().left,
+        paddingRight: 10 + controlsInset().right + insets().right,
         backgroundColor: toolbarFill(),
         borderBottomWidth: 1,
         borderBottomColor: token("border"),
@@ -644,7 +645,15 @@ export function NativeShell(props: NativeShellProps) {
               </>
             </If>
             <Scroll testID="native-shell-scroll" ref={(node) => { contentScroll = node as unknown as ScrollHandle; }} style={{ flex: 1 }}>
-              <View style={{ paddingHorizontal: contentPadding(), paddingTop: 24, paddingBottom: contentBottom(), alignItems: "center" }}>
+              <View
+                style={{
+                  paddingLeft: contentPadding() + (railShown() ? 0 : insets().left),
+                  paddingRight: contentPadding() + insets().right,
+                  paddingTop: 24,
+                  paddingBottom: contentBottom(),
+                  alignItems: "center",
+                }}
+              >
                 <View style={{ width: "100%", maxWidth: maxWidth() }}>
                   <PageStack activeId={props.activeId} renderPage={props.renderPage}>{props.children}</PageStack>
                 </View>
@@ -652,7 +661,7 @@ export function NativeShell(props: NativeShellProps) {
             </Scroll>
 
             <If when={mode() !== "mobile" && Boolean(props.statusBar)}>
-              <View style={{ paddingHorizontal: 18, paddingVertical: 6, borderTopWidth: 1, borderTopColor: token("border"), backgroundColor: contentFill() }}>
+              <View style={{ paddingLeft: 18 + (railShown() ? 0 : insets().left), paddingRight: 18 + insets().right, paddingVertical: 6, borderTopWidth: 1, borderTopColor: token("border"), backgroundColor: contentFill() }}>
                 {props.statusBar}
               </View>
             </If>
@@ -672,7 +681,8 @@ export function NativeShell(props: NativeShellProps) {
                     bottom: 0,
                     height: MOBILE_NAV_HEIGHT + insets().bottom,
                     paddingBottom: insets().bottom,
-                    paddingHorizontal: 8,
+                    paddingLeft: 8 + insets().left,
+                    paddingRight: 8 + insets().right,
                     flexDirection: "row",
                     alignItems: "center",
                     gap: 4,

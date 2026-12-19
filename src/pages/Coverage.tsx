@@ -3,6 +3,7 @@ import { t, type TranslationKey } from "nsh/i18n";
 import { Icon } from "../sg/Icon";
 import { Btn, Chip, Panel, Section } from "../sg/ui";
 import { corners, ink } from "../sg/materials";
+import { containerQuery } from "../sg/container";
 import { nav } from "./registry";
 
 const groups: { name: TranslationKey; id: string; parts: string[] }[] = [
@@ -31,9 +32,11 @@ const notHere: { label: TranslationKey; body: TranslationKey }[] = [
 ];
 
 export function CoveragePage() {
+  const q = containerQuery();
+  const stackRows = () => q.narrow(520);
   const total = groups.reduce((n, g) => n + g.parts.length, 0);
   return (
-    <View style={{ gap: 24 }}>
+    <View style={{ gap: 24 }} onLayout={q.onLayout}>
       <View style={{ gap: 6 }}>
         <Text style={{ fontSize: 28, fontWeight: "750", letterSpacing: -0.5, color: token("foreground") }}>{t("coverage.title")}</Text>
         <Text style={{ fontSize: 13.5, color: token("muted-foreground") }}>{t("coverage.intro")}</Text>
@@ -68,9 +71,12 @@ export function CoveragePage() {
         <Panel style={{ padding: 16, gap: 8 }}>
           <Each of={shellRows}>
             {(row) => (
-              <View style={{ flexDirection: "row", gap: 12 }}>
-                <Text style={{ width: 170, fontSize: 12.5, fontWeight: "600", color: token("foreground") }}>{t(row().label)}</Text>
-                <Text style={{ flex: 1, fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{t(row().body)}</Text>
+              <View
+                testID={`coverage-shell-${row().label.split(".").pop()}`}
+                style={{ flexDirection: stackRows() ? "column" : "row", gap: stackRows() ? 3 : 12 }}
+              >
+                <Text style={{ width: stackRows() ? "auto" : 170, fontSize: 12.5, fontWeight: "600", color: token("foreground") }}>{t(row().label)}</Text>
+                <Text testID={`coverage-shell-${row().label.split(".").pop()}-body`} style={{ ...(stackRows() ? {} : { flex: 1 }), minWidth: 0, fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{t(row().body)}</Text>
               </View>
             )}
           </Each>
@@ -81,9 +87,12 @@ export function CoveragePage() {
         <Panel style={{ padding: 16, gap: 8 }}>
           <Each of={notHere}>
             {(row) => (
-              <View style={{ flexDirection: "row", gap: 12 }}>
-                <Text style={{ width: 170, fontSize: 12.5, fontWeight: "600", color: token("foreground") }}>{t(row().label)}</Text>
-                <Text style={{ flex: 1, fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{t(row().body)}</Text>
+              <View
+                testID={`coverage-nothere-${row().label.split(".").pop()}`}
+                style={{ flexDirection: stackRows() ? "column" : "row", gap: stackRows() ? 3 : 12 }}
+              >
+                <Text style={{ width: stackRows() ? "auto" : 170, fontSize: 12.5, fontWeight: "600", color: token("foreground") }}>{t(row().label)}</Text>
+                <Text testID={`coverage-nothere-${row().label.split(".").pop()}-body`} style={{ ...(stackRows() ? {} : { flex: 1 }), minWidth: 0, fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{t(row().body)}</Text>
               </View>
             )}
           </Each>

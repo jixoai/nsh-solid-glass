@@ -331,6 +331,7 @@ export function FormsPage() {
   const q = containerQuery();
   const stacked = () => q.narrow(760);
   const compactFaces = () => q.narrow(420);
+  const twoByTwo = () => q.narrow(330);
   const name = signal("");
   const feed = signal("");
   const secret = signal("");
@@ -1034,10 +1035,19 @@ export function FormsPage() {
 
         <Demo title={t("forms.more.avatarTitle")} detail={t("forms.more.avatarDetail")} right={<Chip label={t("forms.more.avatarLabel")} tone="outline" />}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 18, flexWrap: "wrap" }}>
-            <View style={{ flexDirection: "row", gap: 12, flexWrap: "wrap", width: compactFaces() ? "100%" : undefined, minWidth: 0 }}>
+            <View
+              style={{
+                flexDirection: "row",
+                gap: 12,
+                flexWrap: "wrap",
+                width: compactFaces() ? "100%" : undefined,
+                minWidth: 0,
+                justifyContent: twoByTwo() ? "space-between" : "flex-start",
+              }}
+            >
               <Each of={team}>
                 {(person, index) => (
-                  <View style={{ alignItems: "center", gap: 6, width: compactFaces() ? 60 : 72 }}>
+                  <View testID={`forms-team-${index()}`} style={{ alignItems: "center", gap: 6, width: twoByTwo() ? "47%" : compactFaces() ? 60 : 72 }}>
                     <View
                       role="button"
                       accessibilityLabel={tr("forms.person.status", { name: person().name, status: presenceLabel(presence()[index()]) })}

@@ -15,8 +15,8 @@ const changelog: [string, TranslationKey][] = [
   ["1.8.2", "showcase.detail.changelog.c182"],
 ];
 
-const infoRows: [TranslationKey, string, TranslationKey?][] = [
-  ["showcase.detail.info.installLocation", "~/Library/Application Support/SolidGlass/Omni"],
+const infoRows: [TranslationKey, string, TranslationKey?, boolean?][] = [
+  ["showcase.detail.info.installLocation", "~/Library/Application Support/SolidGlass/Omni", undefined, true],
   ["showcase.detail.info.channel", "", "showcase.detail.info.channelValue"],
   ["showcase.detail.info.arch", "Apple Silicon / x86_64 / Windows x64"],
   ["showcase.detail.info.deps", "", "showcase.detail.info.depsValue"],
@@ -32,6 +32,7 @@ const permissionRows: [TranslationKey, TranslationKey][] = [
 export function DetailPage() {
   const q = containerQuery();
   const stacked = () => q.narrow(800);
+  const infoStack = () => q.narrow(420);
   const item = () => componentList()[1];
   const tab = signal("overview");
   const phase = signal<"idle" | "downloading" | "verifying" | "done">("idle");
@@ -108,9 +109,21 @@ export function DetailPage() {
               <View style={{ gap: 10 }}>
                 <Each of={infoRows}>
                   {(row) => (
-                    <View style={{ flexDirection: "row", gap: 12 }}>
-                      <Text style={{ width: 90, fontSize: 12, color: token("muted-foreground") }}>{t(row()[0])}</Text>
-                      <Text style={{ flex: 1, fontSize: 12.5, color: token("foreground") }}>{row()[2] ? t(row()[2] as TranslationKey) : row()[1]}</Text>
+                    <View style={{ flexDirection: infoStack() ? "column" : "row", gap: infoStack() ? 2 : 12 }}>
+                      <Text style={{ width: infoStack() ? "auto" : 90, fontSize: 12, lineHeight: 16, color: token("muted-foreground") }}>{t(row()[0])}</Text>
+                      <Text
+                        testID={row()[3] ? "detail-install-location" : undefined}
+                        style={{
+                          ...(infoStack() ? {} : { flex: 1 }),
+                          minWidth: 0,
+                          fontSize: 12.5,
+                          lineHeight: 17,
+                          color: token("foreground"),
+                          ...(row()[3] ? { numberOfLines: 1, textOverflow: "ellipsis-middle" as const } : {}),
+                        }}
+                      >
+                        {row()[2] ? t(row()[2] as TranslationKey) : row()[1]}
+                      </Text>
                     </View>
                   )}
                 </Each>

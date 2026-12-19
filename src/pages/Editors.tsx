@@ -1,4 +1,4 @@
-import { signal, Text, token, View } from "nsh";
+import { signal, Text, token, View, windowSize } from "nsh";
 import { t, type TranslationKey } from "nsh/i18n";
 import { DiffView, type DiffLayout, type DiffStats, type DiffViewRef, Editor, TextView } from "nsh/base";
 import { Icon } from "../sg/Icon";
@@ -73,12 +73,15 @@ const tocKeys: TranslationKey[] = [
 export function EditorsPage() {
   const q = containerQuery();
   const stacked = () => q.narrow(760);
+  const phone = () => q.narrow(520);
   const fluid = { minWidth: 0, flexBasis: "100%" as const };
   const json = signal(JSON_SAMPLE);
   const jsonEdited = () => json() !== JSON_SAMPLE;
   const jsonLines = () => json().split("\n").length;
 
-  const layout = signal<DiffLayout>("split");
+  // A phone opens the diff unified: a split needs room for two code columns.
+  // The signal starts from the window so the first mount already picks it.
+  const layout = signal<DiffLayout>(windowSize().width < 520 ? "unified" : "split");
   const oldText = signal(DIFF_OLD);
   const newText = signal(DIFF_NEW);
   const stats = signal<DiffStats>({ added: 0, deleted: 0, hunks: 0 });
@@ -175,30 +178,37 @@ export function EditorsPage() {
           title={t("editors.diff.title")}
           detail={t("editors.diff.detail")}
           right={
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-              <Btn kind={layout() === "split" ? "primary" : "secondary"} size="sm" label={t("editors.diff.split")} onPress={() => layout.set("split")} />
-              <Btn kind={layout() === "unified" ? "primary" : "secondary"} size="sm" label={t("editors.diff.unified")} onPress={() => layout.set("unified")} />
-            </View>
+            phone() ? undefined : (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <Btn kind={layout() === "split" ? "primary" : "secondary"} size="sm" label={t("editors.diff.split")} onPress={() => layout.set("split")} />
+                <Btn kind={layout() === "unified" ? "primary" : "secondary"} size="sm" label={t("editors.diff.unified")} onPress={() => layout.set("unified")} />
+              </View>
+            )
           }
         >
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-            <Chip
-              label={t("editors.diff.stats", { added: stats().added, deleted: stats().deleted, hunks: stats().hunks })}
-              tone="outline"
-            />
-            <Text style={{ flex: 1, fontSize: 11.5, color: token("muted-foreground") }}>{t("editors.diff.meta")}</Text>
-            <Btn
-              kind="ghost"
-              size="sm"
-              icon="rotate-ccw"
-              label={t("editors.diff.reset")}
-              onPress={() => {
-                oldText.set(DIFF_OLD);
-                newText.set(DIFF_NEW);
-              }}
-            />
+          <View style={{ flexDirection: phone() ? "column" : "row", alignItems: phone() ? "stretch" : "center", gap: 8 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minWidth: 0, ...(phone() ? {} : { flex: 1 }) }}>
+              <Chip
+                label={t("editors.diff.stats", { added: stats().added, deleted: stats().deleted, hunks: stats().hunks })}
+                tone="outline"
+              />
+              <Text testID="editors-diff-meta" style={{ flex: 1, minWidth: 0, fontSize: 11.5, color: token("muted-foreground") }}>{t("editors.diff.meta")}</Text>
+            </View>
+            <View style={{ flexDirection: "row", justifyContent: phone() ? "flex-start" : "flex-end" }}>
+              <Btn
+                kind="ghost"
+                size="sm"
+                icon="rotate-ccw"
+                label={t("editors.diff.reset")}
+                onPress={() => {
+                  oldText.set(DIFF_OLD);
+                  newText.set(DIFF_NEW);
+                }}
+              />
+            </View>
           </View>
           <View
+            testID="editors-diff"
             style={{
               ...corners(10),
               overflow: "hidden",
@@ -211,13 +221,13 @@ export function EditorsPage() {
               oldValue={oldText()}
               newValue={newText()}
               language="typescript"
-              layout={layout()}
+              layout={phone() ? "unified" : layout()}
               inline="word"
               indicators="classic"
               contextLines={2}
               fontSize={12.5}
               lineHeight={21}
-              style={{ height: 300 }}
+              style={{ height: 300, width: "100%" }}
               onChange={({ change }) => {
                 oldText.set(change.oldValue);
                 newText.set(change.newValue);
@@ -225,8 +235,22 @@ export function EditorsPage() {
               onStatsChange={({ stats: next }) => stats.set(next)}
               renderHunkActions={(hunk) => (
                 <View style={{ flexDirection: "row", gap: 5 }}>
-                  <Btn kind="secondary" size="sm" label={t("editors.diff.revert")} onPress={() => diff?.revertHunk(hunk.index)} />
-                  <Btn kind="primary" size="sm" label={t("editors.diff.keep")} onPress={() => diff?.acceptHunk(hunk.index)} />
+                  <Btn
+                    kind="secondary"
+                    size="sm"
+                    icon="rotate-ccw"
+                    label={phone() ? undefined : t("editors.diff.revert")}
+                    accessibilityLabel={t("editors.diff.revert")}
+                    onPress={() => diff?.revertHunk(hunk.index)}
+                  />
+                  <Btn
+                    kind="primary"
+                    size="sm"
+                    icon="check"
+                    label={phone() ? undefined : t("editors.diff.keep")}
+                    accessibilityLabel={t("editors.diff.keep")}
+                    onPress={() => diff?.acceptHunk(hunk.index)}
+                  />
                 </View>
               )}
               styles={{
