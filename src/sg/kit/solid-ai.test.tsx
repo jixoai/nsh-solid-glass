@@ -109,7 +109,7 @@ test("Questionnaire, QuestionnaireProgress, QuestionnaireItem, QuestionnaireTitl
   expect(app.shows("id:q-skip")).toBe(true);
 
   await app.press("id:q-ink");
-  expect(app.accessibility("id:q-ink")?.selected).toBe(true);
+  expect(app.accessibility("id:q-ink")?.checked).toBe("true");
   await app.press("id:q-next");
   expect(app.shows("text:Answer: ink")).toBe(true);
 

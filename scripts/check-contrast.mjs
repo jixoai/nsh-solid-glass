@@ -262,6 +262,15 @@ export function measure(theme, share) {
       check(scheme, name, "AI status success", "rest", semanticInk.success, bg);
       check(scheme, name, "AI status warning", "rest", semanticInk.warning, bg);
       check(scheme, name, "AI status error", "rest", semanticInk.destructive, bg);
+      check(scheme, name, "AI ask eyebrow", "rest", semanticInk.warning, bg);
+      check(scheme, name, "AI output error", "rest", semanticInk.destructive, bg);
+      check(scheme, name, "AI tag error", "rest", semanticInk.destructive, bg);
+      check(scheme, name, "AI diff added", "rest", semanticInk.success, bg);
+      check(scheme, name, "AI diff removed", "rest", semanticInk.destructive, bg);
+      check(scheme, name, "AI questionnaire error", "rest", semanticInk.destructive, bg);
+      check(scheme, name, "AI context ring warning", "rest", semanticInk.warning, bg);
+      check(scheme, name, "AI task notice success", "rest", semanticInk.success, bg);
+      check(scheme, name, "AI attachment error", "rest", semanticInk.destructive, bg);
 
       // Menu destructive rows live on the popover pane.
       const popover = composite(tokenColor(theme, scheme, "popover"), bg);
@@ -307,7 +316,7 @@ function block(text, start, next) {
   return text.slice(at, end > 0 ? end : text.length);
 }
 
-export function sourceProblems({ materials, base, ui, overlays, ai }) {
+export function sourceProblems({ materials, base, ui, overlays, ai, solid }) {
   const problems = [];
   if (!/const TONE_INK_SHARE = \d+;/.test(materials)) problems.push("src/sg/materials.ts: missing TONE_INK_SHARE");
   if (!/export const toneInk =/.test(materials)) problems.push("src/sg/materials.ts: missing toneInk()");
@@ -381,6 +390,27 @@ export function sourceProblems({ materials, base, ui, overlays, ai }) {
     problems.push("src/sg/kit/overlays.tsx: destructive OverlayButton active opacity must stay at 0.9");
   }
 
+  for (const [fragment, tone, label] of [
+    ['color: props.tone === "error" ? toneInk("destructive") : token("foreground")', "destructive", "OutputBlock error"],
+    ['fontSize: 11.5, lineHeight: 16, color: toneInk("warning")', "warning", "AskCard eyebrow"],
+    ['fraction() >= 0.9 ? toneInk("destructive") : fraction() >= 0.7 ? toneInk("warning")', "warning", "ContextRing tone"],
+    ['notice().status === "completed"\n                    ? toneInk("success")\n                    : notice().status === "failed"\n                      ? toneInk("destructive")', "success", "TaskNotice dots"],
+    ['numberOfLines: 1, fontSize: 12, lineHeight: 16, color: props.error ? toneInk("destructive")', "destructive", "Tag error text"],
+    ['fontVariant: ["tabular-nums"], fontSize: 12, lineHeight: 17, color: toneInk("success")', "success", "DiffStats added"],
+    ['color: toneInk("destructive") }}>{`−${props.removed}`}', "destructive", "DiffStats removed"],
+    ['color: line().startsWith("+")\n                  ? toneInk("success")', "success", "DiffView added text"],
+    ['line().startsWith("-")\n                    ? toneInk("destructive")', "destructive", "DiffView removed text"],
+    ['marginTop: 8, fontSize: 14, lineHeight: 20, color: toneInk("destructive")', "destructive", "QuestionnaireError"],
+  ]) {
+    const hits = solid.split(fragment).length - 1;
+    if (hits < 1) problems.push(`src/sg/kit/solid-ai.tsx: ${label} must use toneInk("${tone}")`);
+  }
+  if (!/tint=\{state\(\) === "error" \? toneInk\("destructive"\)/.test(ai)) {
+    problems.push("src/sg/kit/ai.tsx: AttachmentMedia error marks must use toneInk(\"destructive\")");
+  }
+  if (!/props\.state === "error" \? toneInk\("destructive"\) : token\("muted-foreground"\)/.test(ai)) {
+    problems.push("src/sg/kit/ai.tsx: AttachmentDescription error text must use toneInk(\"destructive\")");
+  }
   for (const [name, tone] of [
     ["statusTone", "success"],
     ["statusTone", "destructive"],
@@ -458,7 +488,8 @@ const FIXTURE_SOURCES = {
     'function toastTint(tone: ToastTone): string { if (tone === "success") return toneInk("success"); if (tone === "warning") return toneInk("warning"); if (tone === "error") return toneInk("destructive"); return token("brand"); }',
     'function OverlayButton() { activeStyle={{ opacity: kind === "destructive" ? 0.9 : 0.72 }}; backgroundColor: `color-mix(in oklab, ${token("destructive")} 88%, ${token("foreground")} 12%)`; }',
   ].join("\n"),
-  ai: 'function statusTone() { return toneInk("success") + toneInk("destructive") + toneInk("warning"); }\nfunction fileTone() { return toneInk("success") + toneInk("destructive") + toneInk("warning"); }',
+  ai: 'function statusTone() { return toneInk("success") + toneInk("destructive") + toneInk("warning"); }\nfunction fileTone() { return toneInk("success") + toneInk("destructive") + toneInk("warning"); }\ntint={state() === "error" ? toneInk("destructive") : undefined}\ncolor: props.state === "error" ? toneInk("destructive") : token("muted-foreground"),',
+  solid: 'color: props.tone === "error" ? toneInk("destructive") : token("foreground")\nfontSize: 11.5, lineHeight: 16, color: toneInk("warning")\nfraction() >= 0.9 ? toneInk("destructive") : fraction() >= 0.7 ? toneInk("warning")\nnotice().status === "completed"\n                    ? toneInk("success")\n                    : notice().status === "failed"\n                      ? toneInk("destructive")\nnumberOfLines: 1, fontSize: 12, lineHeight: 16, color: props.error ? toneInk("destructive")\nfontVariant: ["tabular-nums"], fontSize: 12, lineHeight: 17, color: toneInk("success")\ncolor: toneInk("destructive") }}>{`−${props.removed}`}\ncolor: line().startsWith("+")\n                  ? toneInk("success")\nline().startsWith("-")\n                    ? toneInk("destructive")\nmarginTop: 8, fontSize: 14, lineHeight: 20, color: toneInk("destructive")',
 };
 
 function selfTest() {
@@ -472,6 +503,8 @@ function selfTest() {
     ["0.82 press fails", sourceProblems({ ...FIXTURE_SOURCES, base: FIXTURE_SOURCES.base.replace("opacity: 0.92", "opacity: 0.82") }).length > 0, true],
     ["reverted toast ink fails", sourceProblems({ ...FIXTURE_SOURCES, overlays: FIXTURE_SOURCES.overlays.replace('return toneInk("success")', 'return token("success")') }).length > 0, true],
     ["raw solid destructive fails", sourceProblems({ ...FIXTURE_SOURCES, overlays: FIXTURE_SOURCES.overlays.replace('backgroundColor: `color-mix(in oklab, ${token("destructive")} 88%, ${token("foreground")} 12%)`', 'backgroundColor: token("destructive")') }).length > 0, true],
+    ["reverted solid-ai eyebrow fails", sourceProblems({ ...FIXTURE_SOURCES, solid: FIXTURE_SOURCES.solid.replace('fontSize: 11.5, lineHeight: 16, color: toneInk("warning")', 'fontSize: 11.5, lineHeight: 16, color: token("status-interrupted")') }).length > 0, true],
+    ["reverted attachment error fails", sourceProblems({ ...FIXTURE_SOURCES, ai: FIXTURE_SOURCES.ai.replace('color: props.state === "error" ? toneInk("destructive") : token("muted-foreground"),', 'color: props.state === "error" ? token("destructive") : token("muted-foreground"),') }).length > 0, true],
   ];
   for (const [name, got, expected] of cases) {
     if (got !== expected) {
@@ -545,6 +578,7 @@ problems.push(
     ui: read("src/sg/ui.tsx"),
     overlays: read("src/sg/kit/overlays.tsx"),
     ai: read("src/sg/kit/ai.tsx"),
+    solid: read("src/sg/kit/solid-ai.tsx"),
   }),
 );
 

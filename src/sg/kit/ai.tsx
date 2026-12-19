@@ -814,7 +814,8 @@ export interface AttachmentMediaProps {
   icon?: IconName;
   status?: AttachmentStatus;
   state?: AttachmentStatus;
-  size?: AttachmentSize;
+  /** Named size, or the earlier kit's numeric box in points (legacy). */
+  size?: AttachmentSize | number;
   orientation?: AttachmentOrientation;
   /** `image` lets an `Image` child fill the square, as upstream's media does. */
   variant?: "icon" | "image";
@@ -827,11 +828,12 @@ export interface AttachmentMediaProps {
  * in a vertical attachment, holding its type icon or a spinner while it
  * uploads. */
 export function AttachmentMedia(props: AttachmentMediaProps) {
-  const size = () => props.size ?? "default";
+  const numeric = () => typeof props.size === "number";
+  const size = () => (typeof props.size === "number" ? "default" : props.size ?? "default");
   const metrics = () => ATTACHMENT_METRICS[size()];
   const orientation = () => props.orientation ?? "horizontal";
   const state = () => props.state ?? props.status ?? "done";
-  const box = () => props.boxSize ?? metrics().media;
+  const box = () => props.boxSize ?? (numeric() ? (props.size as number) : metrics().media);
   const vertical = () => orientation() === "vertical";
   const uploading = () => state() === "uploading" || state() === "processing";
   return (
@@ -852,13 +854,13 @@ export function AttachmentMedia(props: AttachmentMediaProps) {
       }}
     >
       <If when={uploading()}>
-        <Spinner size="sm" decorative tint={state() === "error" ? token("destructive") : undefined} />
+        <Spinner size="sm" decorative tint={state() === "error" ? toneInk("destructive") : undefined} />
       </If>
       <If when={!uploading()}>
         <Icon
           name={props.icon ?? "file-text"}
-          size={vertical() ? 24 : size() === "xs" ? 14 : 16}
-          tint={state() === "error" ? token("destructive") : token("foreground")}
+          size={vertical() ? 24 : numeric() ? Math.round(box() * 0.48) : size() === "xs" ? 14 : 16}
+          tint={state() === "error" ? toneInk("destructive") : token("foreground")}
         />
       </If>
     </View>
@@ -918,7 +920,7 @@ export function AttachmentDescription(props: { children?: JSX.Element; state?: A
         marginTop: 2,
         fontSize: 12,
         lineHeight: 16,
-        color: props.state === "error" ? `color-mix(in oklch, ${token("destructive")} 80%, transparent)` : token("muted-foreground"),
+        color: props.state === "error" ? toneInk("destructive") : token("muted-foreground"),
         ...(props.style ?? {}),
       }}
     >
@@ -1620,6 +1622,10 @@ export interface MarkerProps {
   /** The earlier kit's one-string label; `children` may be used instead. */
   label?: string;
   icon?: IconName;
+  /** The earlier kit's pill tone. Kept as a deprecated alias: when `variant` is
+   * omitted the earlier divider/pill marker renders (using `tone` if given);
+   * pass `variant` explicitly for the upstream row/separator/border forms. */
+  tone?: "default" | "muted" | "outline";
   /** `default` is a plain row (upstream), `separator` rules both sides, and
    * `border` draws the 8 pt-underlined heading upstream uses. */
   variant?: MarkerViewant;
@@ -1628,35 +1634,65 @@ export interface MarkerProps {
   testID?: string;
 }
 
-/** One line that marks a point in the transcript, upstream's
- * `relative flex min-h-4 w-full items-center gap-2 text-sm text-muted-foreground`. */
+/** One line that marks a point in the transcript. With no `variant` it keeps
+ * the earlier divider/pill marker for existing consumers; `variant` selects
+ * upstream's row (`default`), ruled separator or underlined heading. */
 export function Marker(props: MarkerProps) {
+  const legacy = () => props.variant === undefined;
   const variant = () => props.variant ?? "default";
+  const label = () => props.label ?? "";
   return (
     <View
       testID={props.testID}
       style={{
         flexDirection: "row",
         alignItems: "center",
-        gap: 8,
+        gap: legacy() ? 10 : 8,
         width: "100%",
-        minHeight: 16,
-        paddingBottom: variant() === "border" ? 8 : 0,
-        ...(variant() === "border" ? { borderBottomWidth: 1, borderBottomColor: token("border") } : {}),
+        ...(legacy()
+          ? {}
+          : {
+              minHeight: 16,
+              paddingBottom: variant() === "border" ? 8 : 0,
+              ...(variant() === "border" ? { borderBottomWidth: 1, borderBottomColor: token("border") } : {}),
+            }),
         ...(props.style ?? {}),
       }}
     >
-      <If when={variant() === "separator"}>
-        <View style={{ flex: 1, height: 1, minWidth: 0, marginRight: 4, backgroundColor: token("border") }} />
+      <If when={legacy()}>
+        <View style={{ flex: 1, height: 1, backgroundColor: token("border") }} />
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 5,
+            paddingHorizontal: 8,
+            paddingVertical: 2,
+            ...corners(R.pill),
+            backgroundColor: props.tone === "default" ? token("glass-state") : props.tone === "outline" ? "transparent" : token("background"),
+            boxShadow: props.tone === "outline" ? `inset 0 0 0 1px ${token("border")}` : `inset 0 1px 0 ${token("glass-control-rim")}`,
+          }}
+        >
+          <If when={Boolean(props.icon)}>
+            <Icon name={props.icon ?? "clock"} size={10} tint={token("muted-foreground")} />
+          </If>
+          <Text style={{ fontSize: 10.5, fontWeight: "500", color: token("muted-foreground") }}>{label()}</Text>
+        </View>
+        <View style={{ flex: 1, height: 1, backgroundColor: token("border") }} />
       </If>
-      <If when={Boolean(props.icon)}>
-        <MarkerIcon icon={props.icon ?? "clock"} />
-      </If>
-      <If when={Boolean(props.children) || Boolean(props.label)}>
-        <MarkerContent>{props.children ?? <Text style={{ fontSize: 14, lineHeight: 20, color: token("muted-foreground") }}>{props.label ?? ""}</Text>}</MarkerContent>
-      </If>
-      <If when={variant() === "separator"}>
-        <View style={{ flex: 1, height: 1, minWidth: 0, marginLeft: 4, backgroundColor: token("border") }} />
+      <If when={!legacy()}>
+        <If when={variant() === "separator"}>
+          <View style={{ flex: 1, height: 1, minWidth: 0, marginRight: 4, backgroundColor: token("border") }} />
+        </If>
+        <If when={Boolean(props.icon)}>
+          <MarkerIcon icon={props.icon ?? "clock"} />
+        </If>
+        <If when={Boolean(props.children) || Boolean(props.label)}>
+          <MarkerContent>{props.children ?? <Text style={{ fontSize: 14, lineHeight: 20, color: token("muted-foreground") }}>{props.label ?? ""}</Text>}</MarkerContent>
+        </If>
+        <If when={variant() === "separator"}>
+          <View style={{ flex: 1, height: 1, minWidth: 0, marginLeft: 4, backgroundColor: token("border") }} />
+        </If>
       </If>
     </View>
   );

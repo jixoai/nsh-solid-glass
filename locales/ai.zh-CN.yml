@@ -170,6 +170,9 @@ ai:
   solidStepSearchDetail: "rg \"corners\" src/sg"
   solidStepEdit: 编辑材质配方
   solidStepEditDetail: src/sg/materials.ts
+  solidStepInput: 输入
+  solidStepOutput: 输出
+  solidStepError: 错误
   solidAsk: 需要你决定
   solidAskQuestion: 默认气泡继续使用清玻璃吗？
   solidAskOne: 保持清玻璃
@@ -189,6 +192,7 @@ ai:
   solidContextFree: 空闲
   solidContextNote: 这段对话占用了多少窗口，较早的回合会被压缩。
   solidQuestionTitle: 输入器应该穿哪种表面？
+  solidQuestionProgress: 第 1 题，共 2 题
   solidQuestionBody: 选择与页面相符的质感。
   solidChoiceOne: 清玻璃
   solidChoiceOneDetail: 默认气泡的面

@@ -762,7 +762,8 @@ export function NativeShell(props: NativeShellProps) {
   );
 
   const contentPadding = () => (mode() === "mobile" ? 16 : railShown() ? 24 : 22);
-  const contentBottom = () => (mode() === "mobile" ? MOBILE_NAV_HEIGHT + insets().bottom + 14 : 24 + insets().bottom);
+  const statusBarShown = () => mode() !== "mobile" && Boolean(props.statusBar);
+  const contentBottom = () => (mode() === "mobile" ? MOBILE_NAV_HEIGHT + insets().bottom + 14 : 24 + (statusBarShown() ? 0 : insets().bottom));
 
   return (
     <View testID="native-shell" style={{ flex: 1, backgroundColor: nativeGlass ? undefined : token("background") }}>
@@ -804,7 +805,7 @@ export function NativeShell(props: NativeShellProps) {
                   minHeight: 0,
                   paddingLeft: railShown() ? 0 : insets().left,
                   paddingRight: insets().right,
-                  paddingBottom: mode() === "mobile" ? MOBILE_NAV_HEIGHT + insets().bottom : insets().bottom,
+                  paddingBottom: mode() === "mobile" ? MOBILE_NAV_HEIGHT + insets().bottom : statusBarShown() ? 0 : insets().bottom,
                 }}
               >
                 <PageStack fill activeId={props.activeId} renderPage={props.renderPage}>{props.children}</PageStack>
@@ -828,8 +829,8 @@ export function NativeShell(props: NativeShellProps) {
               </Scroll>
             </If>
 
-            <If when={mode() !== "mobile" && Boolean(props.statusBar)}>
-              <View testID="native-status-bar" style={{ paddingLeft: 18 + (railShown() ? 0 : insets().left), paddingRight: 18 + insets().right, paddingVertical: 6, borderTopWidth: 1, borderTopColor: token("border"), backgroundColor: contentFill() }}>
+            <If when={statusBarShown()}>
+              <View testID="native-status-bar" style={{ paddingLeft: 18 + (railShown() ? 0 : insets().left), paddingRight: 18 + insets().right, paddingTop: 6, paddingBottom: 6 + insets().bottom, borderTopWidth: 1, borderTopColor: token("border"), backgroundColor: contentFill() }}>
                 {props.statusBar}
               </View>
             </If>

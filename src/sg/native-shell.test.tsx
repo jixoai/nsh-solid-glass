@@ -288,3 +288,25 @@ test("the built-in appearance toggle reports light and dark and still switches",
   expect(app.shows("text:Appearance: dark")).toBe(true);
   expect(app.shows("label:Switch to light appearance")).toBe(true);
 });
+
+test("the status bar owns the bottom safe-area inset instead of the filling content", async () => {
+  const plain = await open("./native-shell-workspace.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
+  const inset = await open("./native-shell-workspace.fixture.tsx", {
+    width: 1280,
+    height: 900,
+    platform: "ios",
+    safeArea: { top: 0, left: 0, right: 0, bottom: 21 },
+  });
+  const plainStatus = findNode(plain.layoutTree() as TreeNode[], "native-status-bar");
+  const insetStatus = findNode(inset.layoutTree() as TreeNode[], "native-status-bar");
+  const fill = findNode(inset.layoutTree() as TreeNode[], "native-shell-fill");
+  const status = findNode(inset.layoutTree() as TreeNode[], "native-status-bar");
+  const content = findNode(inset.layoutTree() as TreeNode[], "native-content");
+  expect(plainStatus).not.toBeNull();
+  expect(insetStatus).not.toBeNull();
+  expect(fill).not.toBeNull();
+  expect(status).not.toBeNull();
+  expect(content).not.toBeNull();
+  expect(Math.abs((insetStatus?.frame.height ?? 0) - (plainStatus?.frame.height ?? 0) - 21)).toBeLessThan(1);
+  expect(Math.abs((fill?.frame.height ?? 0) + (status?.frame.height ?? 0) - (content?.frame.height ?? 0))).toBeLessThan(1);
+});

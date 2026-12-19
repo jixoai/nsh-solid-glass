@@ -715,9 +715,15 @@ function ToolStepsSpecimen(): JSX.Element {
   ];
   return (
     <View style={{ gap: 12, width: "100%" }}>
-      <StepGroup steps={steps} defaultOpen ranLabel={(count) => t("catalog.spec.ai.stepsRan", { count })} runningLabel={(count) => t("catalog.spec.ai.stepsRunning", { count })} />
-      <StepList steps={steps.slice(0, 2)} />
-      <StepRow step={steps[2]} />
+      <StepGroup
+        steps={steps}
+        defaultOpen
+        ranLabel={(count) => t("catalog.spec.ai.stepsRan", { count })}
+        runningLabel={(count) => t("catalog.spec.ai.stepsRunning", { count })}
+        labels={{ detail: t("catalog.spec.ai.stepInput"), output: t("catalog.spec.ai.stepOutput"), error: t("catalog.spec.ai.stepError") }}
+      />
+      <StepList steps={steps.slice(0, 2)} labels={{ detail: t("catalog.spec.ai.stepInput"), output: t("catalog.spec.ai.stepOutput"), error: t("catalog.spec.ai.stepError") }} />
+      <StepRow step={steps[2]} labels={{ detail: t("catalog.spec.ai.stepInput"), output: t("catalog.spec.ai.stepOutput"), error: t("catalog.spec.ai.stepError") }} />
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         <DiffStats added={stats.added} removed={stats.removed} />
         <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("catalog.spec.ai.stepDiffNote")}</Text>

@@ -177,8 +177,8 @@ native (the nsh input grows with its content); no `ResizeObserver` is needed.
 | `ContextPart.tint` (a background class) | `ContextPart.tint` (a colour value/token) | nsh has no class runtime; pages pass `token(...)`. |
 | `BubbleVariant` had `accent` in the earlier kit | `tinted` is upstream's name; `accent` remains an alias | Additive, no page breaks. |
 | `Attachment.status` | `state` is preferred; `status` remains | Additive. |
-| `AttachmentMedia.size` was a number | `size` is now `default/sm/xs`; `boxSize` keeps the old override | Additive. |
-| `Marker.label` | `label` and `children` both work; `variant` adds separator/border | Additive. |
+| `AttachmentMedia.size` was a number | `size` accepts `number` (legacy box in points) or `default/sm/xs`; `boxSize` keeps the override | Backward-compatible. |
+| `Marker.label` / `tone` | With no `variant` the earlier divider/pill marker renders (`label`, `tone` kept); `variant` opts into the upstream row/separator/border | Backward-compatible. |
 
 The earlier public AI vocabulary (`Trace`, `Tool`, `ChainOfThought`, `Plan`, `Task`, `Queue`,
 `Sources`, `InlineCitation`, `Context`, `Confirmation`, `ModelSelector`, `Checkpoint`, `Suggestion`,
@@ -194,8 +194,8 @@ upstream parity component.
    label (the native text stack has no `background-clip: text`). The words and type size match.
 3. **Composer backspace hand-off.** `onBackspaceAtStart` is not exposed (selection position is not in
    the key event nsh hands the kit); callers compose it above the composer.
-4. **Composer autosize.** nsh's multiline input grows natively; the upstream `ResizeObserver` path is
-   not reproduced.
+4. **Composer autosize.** The native composer uses nsh's multiline input; it does not yet grow with
+   content the way upstream's `ResizeObserver` path does.
 5. **Attachment focus-within ring.** Upstream lights the card when a child takes focus; the native
    card has no focus-within primitive. The hover, error, idle and vertical states are present.
 6. **Attachment idle border.** Upstream's `.bg-card { border-width: 0 }` rule cancels its own
@@ -223,5 +223,5 @@ upstream parity component.
   attachment and the existing patterns; the bubble radius assertion is 19.6 → 20 rounded.
 - `nsh check`, `nsh test`, `nsh build`, `check-kit-coverage`, `check-i18n`, `check-corners`,
   `check-motion`, `check-neutrality`, `check-kit-contracts`, `check-version` and the upstream pin.
-- Screenshots: `.agents/reports/2026-12-19-solid-glass-ai-parity/` (web, light/dark, en/zh, 1440
-  and 390).
+- Screenshots were captured locally during verification (web, light/dark, en/zh, 1440 and 390) and are
+  not tracked in the repository; rerun the web demo on the current build for fresh evidence.

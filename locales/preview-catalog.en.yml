@@ -794,6 +794,8 @@ catalog:
       stepPatchLabel: Patch
       stepRunning: Running the gates
       stepOutput: "82 tokens"
+      stepInput: Input
+      stepError: Error
       stepDiffNote: The edited step opens to a coloured unified diff.
       askEyebrow: Needs your decision
       askQuestion: Should the composer send on Enter?

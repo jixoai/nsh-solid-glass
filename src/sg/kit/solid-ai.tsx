@@ -36,7 +36,7 @@ import {
 } from "nsh";
 import { Input as BaseTextInput } from "nsh/base";
 import { Icon, type IconName } from "../Icon";
-import { BLUR, corners, hovered, pane, R, selected } from "../materials";
+import { BLUR, corners, hovered, pane, R, selected, toneInk } from "../materials";
 import { concentric, MOTION, motion } from "../motion";
 import { Button, Spinner } from "./base";
 import { Popover } from "./overlays";
@@ -732,7 +732,7 @@ export function OutputBlock(props: { label: string; text: string; tone?: "error"
             fontFamily: mono,
             fontSize: 11.5,
             lineHeight: 18.4,
-            color: props.tone === "error" ? token("destructive") : token("foreground"),
+            color: props.tone === "error" ? toneInk("destructive") : token("foreground"),
           }}
         >
           {props.text}
@@ -884,7 +884,7 @@ export function AskCard(props: AskCardProps) {
   const options = () => props.options ?? [];
   return (
     <View testID={props.testID} style={glassPanelSurface({ paddingHorizontal: 14, paddingVertical: 12, ...(props.style ?? {}) })}>
-      <Text style={{ fontSize: 11.5, lineHeight: 16, color: token("status-interrupted") }}>{props.eyebrow ?? "Needs your decision"}</Text>
+      <Text style={{ fontSize: 11.5, lineHeight: 16, color: toneInk("warning") }}>{props.eyebrow ?? "Needs your decision"}</Text>
       <Text style={{ marginTop: 4, fontSize: 14, lineHeight: 22.75, color: token("foreground") }}>{props.question}</Text>
       <If when={options().length > 0}>
         <View style={{ marginTop: 10, flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
@@ -951,14 +951,13 @@ export function ContextRing(props: ContextRingProps) {
   const detailed = signal(false);
   const fraction = () => (props.window > 0 ? Math.min(props.used / props.window, 1) : 0);
   const percent = () => Math.round(fraction() * 100);
-  const tone = () => (fraction() >= 0.9 ? token("destructive") : fraction() >= 0.7 ? token("status-interrupted") : token("status-done"));
+  const tone = () => (fraction() >= 0.9 ? toneInk("destructive") : fraction() >= 0.7 ? toneInk("warning") : token("status-done"));
   const counted = () => (props.parts ?? []).reduce((sum, part) => sum + part.tokens, 0);
   const free = () => Math.max(props.window - Math.max(props.used, counted()), 0);
   const ring = (cx: CanvasRenderingContext2D, { width, height }: { width: number; height: number }) => {
     cx.clearRect(0, 0, width, height);
     const k = width / 16;
     const r = 6 * k;
-    const around = TAU * r;
     cx.lineWidth = 2 * k;
     cx.lineCap = "round";
     cx.strokeStyle = tone();
@@ -968,7 +967,7 @@ export function ContextRing(props: ContextRingProps) {
     cx.stroke();
     cx.globalAlpha = 1;
     cx.beginPath();
-    cx.arc(width / 2, height / 2, r, -Math.PI / 2, -Math.PI / 2 + around * fraction());
+    cx.arc(width / 2, height / 2, r, -Math.PI / 2, -Math.PI / 2 + TAU * fraction());
     cx.stroke();
   };
   return (
@@ -1072,9 +1071,9 @@ export function TaskNotice(props: { notices: Notice[]; style?: ViewStyle; testID
                 ...corners(3),
                 backgroundColor:
                   notice().status === "completed"
-                    ? `color-mix(in oklch, ${token("success")} 80%, transparent)`
+                    ? toneInk("success")
                     : notice().status === "failed"
-                      ? token("destructive")
+                      ? toneInk("destructive")
                       : `color-mix(in oklch, ${token("muted-foreground")} 60%, transparent)`,
               }}
             />
@@ -1181,7 +1180,7 @@ export function Tag(props: TagProps) {
       </If>
       <View style={{ position: "relative", flexShrink: 0 }}>
         <If when={Boolean(props.error)}>
-          <Icon name="x" size={14} tint={token("destructive")} />
+          <Icon name="x" size={14} tint={toneInk("destructive")} />
         </If>
         <If when={!props.error && going()}>
           <Spinner size="sm" decorative />
@@ -1192,7 +1191,7 @@ export function Tag(props: TagProps) {
       </View>
       <View style={{ position: "relative", minWidth: 0, flexShrink: 1 }}>
         <If when={typeof props.children === "string"}>
-          <Text style={{ numberOfLines: 1, fontSize: 12, lineHeight: 16, color: props.error ? token("destructive") : token("foreground") }}>{props.children}</Text>
+          <Text style={{ numberOfLines: 1, fontSize: 12, lineHeight: 16, color: props.error ? toneInk("destructive") : token("foreground") }}>{props.children}</Text>
         </If>
         <If when={typeof props.children !== "string"}>{props.children}</If>
       </View>
@@ -1261,8 +1260,8 @@ export function patchStats(patch: string): { added: number; removed: number } {
 export function DiffStats(props: { added: number; removed: number; style?: ViewStyle; testID?: string }) {
   return (
     <View testID={props.testID} style={{ flexDirection: "row", flexShrink: 0, gap: 2, ...(props.style ?? {}) }}>
-      <Text style={{ fontVariant: ["tabular-nums"], fontSize: 12, lineHeight: 17, color: token("success") }}>{`+${props.added}`}</Text>
-      <Text style={{ fontVariant: ["tabular-nums"], fontSize: 12, lineHeight: 17, color: `color-mix(in oklch, ${token("destructive")} 75%, ${token("foreground")})` }}>{`−${props.removed}`}</Text>
+      <Text style={{ fontVariant: ["tabular-nums"], fontSize: 12, lineHeight: 17, color: toneInk("success") }}>{`+${props.added}`}</Text>
+      <Text style={{ fontVariant: ["tabular-nums"], fontSize: 12, lineHeight: 17, color: toneInk("destructive") }}>{`−${props.removed}`}</Text>
     </View>
   );
 }
@@ -1298,9 +1297,9 @@ export function DiffView(props: { patch: string; maxHeight?: number; style?: Vie
                 lineHeight: 18.4,
                 fontStyle: line().startsWith("...") ? "italic" : "normal",
                 color: line().startsWith("+")
-                  ? token("success")
+                  ? toneInk("success")
                   : line().startsWith("-")
-                    ? token("destructive")
+                    ? toneInk("destructive")
                     : line().startsWith("@@") || line().startsWith("...")
                       ? token("muted-foreground")
                       : token("foreground"),
@@ -1454,9 +1453,14 @@ export function QuestionnaireDescription(props: { children?: JSX.Element; style?
   );
 }
 
-export function QuestionnaireChoices(props: { children?: JSX.Element; style?: ViewStyle; testID?: string }) {
+export function QuestionnaireChoices(props: { children?: JSX.Element; style?: ViewStyle; testID?: string; accessibilityLabel?: string; role?: "group" | "radiogroup" }) {
   return (
-    <View testID={props.testID} style={{ flexDirection: "column", gap: 8, minWidth: 0, ...(props.style ?? {}) }}>
+    <View
+      testID={props.testID}
+      role={props.role ?? "group"}
+      accessibilityLabel={props.accessibilityLabel}
+      style={{ flexDirection: "column", gap: 8, minWidth: 0, ...(props.style ?? {}) }}
+    >
       {props.children}
     </View>
   );
@@ -1484,7 +1488,7 @@ export function QuestionnaireChoice(props: QuestionnaireChoiceProps) {
       testID={props.testID}
       role={radio() ? "radio" : "checkbox"}
       accessibilityLabel={typeof props.children === "string" ? props.children : undefined}
-      accessibilityState={{ selected: checked(), disabled: Boolean(props.disabled) }}
+      accessibilityState={{ checked: checked(), disabled: Boolean(props.disabled) }}
       disabled={props.disabled}
       onPress={props.onPress}
       hoverStyle={props.disabled ? undefined : { backgroundColor: `color-mix(in oklch, ${token("muted")} 50%, transparent)` }}
@@ -1594,7 +1598,7 @@ export function QuestionnaireInput(props: QuestionnaireInputProps) {
 
 export function QuestionnaireError(props: { children?: JSX.Element; style?: TextStyle; testID?: string }) {
   return (
-    <Text testID={props.testID} style={{ marginTop: 8, fontSize: 14, lineHeight: 20, color: token("destructive"), ...(props.style ?? {}) }}>
+    <Text testID={props.testID} style={{ marginTop: 8, fontSize: 14, lineHeight: 20, color: toneInk("destructive"), ...(props.style ?? {}) }}>
       {props.children}
     </Text>
   );

@@ -86,10 +86,10 @@ export const PROBES = [
   { file: "solid", pattern: /maxHeight: props\.maxHeight \?\? 256/, bad: "maxHeight: 200", why: "OutputBlock max-h-64 (256)" },
   { file: "solid", pattern: /maxHeight: props\.maxHeight \?\? 320/, bad: "maxHeight: 280", why: "DiffView max-h-80 (320)" },
   { file: "solid", pattern: /export function patchStats/, bad: "function patchStats", why: "patchStats export" },
-  { file: "solid", pattern: /fontVariant: \["tabular-nums"\], fontSize: 12, lineHeight: 17, color: token\("success"\)/, bad: "fontSize: 13", why: "DiffStats 12 pt tabular" },
+  { file: "solid", pattern: /fontVariant: \["tabular-nums"\], fontSize: 12, lineHeight: 17, color: toneInk\("success"\)/, bad: "fontSize: 13", why: "DiffStats 12 pt tabular" },
 
   // ---- AskCard / ContextRing ----------------------------------------------
-  { file: "solid", pattern: /fontSize: 11\.5, lineHeight: 16, color: token\("status-interrupted"\)/, bad: "fontSize: 11", why: "AskCard eyebrow 11.5" },
+  { file: "solid", pattern: /fontSize: 11\.5, lineHeight: 16, color: toneInk\("warning"\)/, bad: "fontSize: 11", why: "AskCard eyebrow 11.5" },
   { file: "solid", pattern: /marginTop: 4, fontSize: 14, lineHeight: 22\.75/, bad: "fontSize: 13", why: "AskCard question 14 / relaxed" },
   { file: "solid", pattern: /height: 28,\n\s*paddingHorizontal: 10,/, bad: "height: 30,", why: "AskCard option h-7" },
   { file: "solid", pattern: /export function ContextRing[\s\S]{0,2200}?width: 24, height: 24, alignItems: "center", justifyContent: "center", \.\.\.corners\(RADIUS_SM\)/, bad: "export function ContextRingOld() { return null }", why: "ContextRing trigger 24" },

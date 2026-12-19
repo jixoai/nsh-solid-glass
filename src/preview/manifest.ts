@@ -170,6 +170,7 @@ const BUTTON_VARIANTS: readonly PreviewVariant[] = [
   { id: "secondary", labelKey: "preview.variant.secondary", props: { kind: "secondary" } },
   { id: "outline", labelKey: "preview.variant.outline", props: { kind: "outline" } },
   { id: "ghost", labelKey: "preview.variant.ghost", props: { kind: "ghost" } },
+  { id: "destructive", labelKey: "preview.variant.destructive", props: { kind: "destructive" } },
 ];
 
 const BADGE_VARIANTS: readonly PreviewVariant[] = [
@@ -177,6 +178,8 @@ const BADGE_VARIANTS: readonly PreviewVariant[] = [
   { id: "secondary", labelKey: "preview.variant.secondary", props: { tone: "secondary" } },
   { id: "outline", labelKey: "preview.variant.outline", props: { tone: "outline" } },
   { id: "destructive", labelKey: "preview.variant.destructive", props: { tone: "destructive" } },
+  { id: "success", labelKey: "preview.variant.success", props: { tone: "success" } },
+  { id: "warning", labelKey: "preview.variant.warning", props: { tone: "warning" } },
 ];
 
 const SWITCH_VARIANTS: readonly PreviewVariant[] = [

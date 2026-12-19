@@ -5,13 +5,13 @@ import { t } from "nsh/i18n";
 import { Button as BaseButton } from "nsh/base";
 import { Icon } from "../../sg/Icon";
 import { IconButton, Link, Toggle, ToggleGroup } from "../../sg/kit/base";
-import { control, corners, hovered, primary, R } from "../../sg/materials";
+import { control, corners, hovered, primary, R, toneInk } from "../../sg/materials";
 import { MOTION, motion } from "../../sg/motion";
 import { LiveNote, type PreviewRenderer, type PreviewRendererProps } from "./shared";
 
 function ButtonSpecimen(props: PreviewRendererProps): JSX.Element {
   const presses = signal(0);
-  const kind = props.variantId === "primary" || props.variantId === "outline" || props.variantId === "ghost" ? props.variantId : "secondary";
+  const kind = props.variantId === "primary" || props.variantId === "outline" || props.variantId === "ghost" || props.variantId === "destructive" ? props.variantId : "secondary";
   const disabled = props.state === "disabled";
   const loading = props.state === "loading";
   const buttonBase = () =>
@@ -21,15 +21,29 @@ function ButtonSpecimen(props: PreviewRendererProps): JSX.Element {
         ? control()
         : kind === "outline"
           ? { ...corners(R.control), boxShadow: `inset 0 0 0 1px ${token("border")}`, ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow") }
-          : { ...corners(R.control), ...motion(MOTION.base, MOTION.ease, "opacity, backgroundColor") };
+          : kind === "destructive"
+            ? {
+                ...corners(R.control),
+                backgroundColor: `color-mix(in oklab, ${token("destructive")} 12%, transparent)`,
+                boxShadow: `inset 0 1px 0 color-mix(in oklab, ${token("destructive")} 26%, transparent), inset 0 0 0 1px color-mix(in oklab, ${token("destructive")} 18%, transparent)`,
+                ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
+              }
+            : { ...corners(R.control), ...motion(MOTION.base, MOTION.ease, "opacity, backgroundColor") };
   const buttonHover = () =>
-    props.state === "hover" ? (kind === "primary" ? { filter: "brightness(1.18)" } : { backgroundColor: token("hover") }) : {};
+    props.state === "hover"
+      ? kind === "primary"
+        ? { filter: "brightness(1.18)" }
+        : kind === "destructive"
+          ? { backgroundColor: `color-mix(in oklab, ${token("destructive")} 18%, transparent)` }
+          : { backgroundColor: token("hover") }
+      : {};
   const buttonRing = () =>
     props.state === "focus"
       ? { padding: 2, ...corners(R.control + 2), boxShadow: `0 0 0 1px ${token("focus-line")}` }
       : { padding: 2, ...corners(R.control + 2) };
-  const label = () => (loading ? t("preview.spec.button.installing") : kind === "primary" ? t("preview.spec.button.install") : t("preview.spec.button.checkUpdates"));
-  const icon = loading ? "loader-circle" : kind === "primary" ? "download" : "refresh-cw";
+  const label = () => (loading ? t("preview.spec.button.installing") : kind === "primary" ? t("preview.spec.button.install") : kind === "destructive" ? t("preview.spec.button.remove") : t("preview.spec.button.checkUpdates"));
+  const icon = loading ? "loader-circle" : kind === "primary" ? "download" : kind === "destructive" ? "trash" : "refresh-cw";
+  const ink = () => (kind === "primary" ? token("primary-foreground") : kind === "destructive" ? toneInk("destructive") : token("foreground"));
 
   return (
     <View style={{ gap: 14, alignItems: "flex-start" }}>
@@ -47,8 +61,8 @@ function ButtonSpecimen(props: PreviewRendererProps): JSX.Element {
             disabled ? { opacity: 0.4 } : {},
           ]}
         >
-          <Icon name={icon} size={16} tint={kind === "primary" ? token("primary-foreground") : token("foreground")} />
-          <Text style={{ fontSize: 14, fontWeight: "500", color: kind === "primary" ? token("primary-foreground") : token("foreground") }}>{label()}</Text>
+          <Icon name={icon} size={16} tint={ink()} />
+          <Text style={{ fontSize: 14, fontWeight: "500", color: ink() }}>{label()}</Text>
         </BaseButton>
       </View>
       <LiveNote
