@@ -1,6 +1,6 @@
 import { expect, test } from "nsh/test";
 import * as sg from "./index";
-import type { AppShellProps, FloatingPanels, IconName, NativeShellProps, NativeShellSecondaryNav, SecondaryNavItem, ShellBrand, ShellItem } from "./index";
+import type { AppShellProps, FloatingPanels, IconName, NativeShellProps, NativeShellSecondaryNav, SecondaryNavItem, ShellBrand, ShellItem, UnifiedShellProps } from "./index";
 
 // The barrel is a contract: every symbol below is named by INTEGRATION.md and
 // is imported through `./index`. The assertions check values and pure helper
@@ -143,6 +143,22 @@ test("the barrel exports the native-app layout", () => {
   expect(props.contentMode).toBe("fill");
   expect(props.secondaryNav?.items[0].id).toBe("general");
   expect(sg.groupItems(props.items).map((group) => group.group)).toEqual(["Mailbox"]);
+});
+
+test("the barrel exports the unified-toolbar layout", () => {
+  expect(typeof sg.UnifiedShell).toBe("function");
+  const item: ShellItem = { id: "start", title: "Start", icon: "sparkles", group: "Start" };
+  const props: UnifiedShellProps = {
+    items: [item],
+    activeId: item.id,
+    onNavigate: () => {},
+    defaultCollapsed: false,
+    onCollapsedChange: () => {},
+    onAppearanceChange: () => {},
+    labels: { collapseSidebar: "Collapse sidebar" },
+  };
+  expect(props.items.length).toBe(1);
+  expect(props.defaultCollapsed).toBe(false);
 });
 
 test("the barrel exports the window helpers", () => {

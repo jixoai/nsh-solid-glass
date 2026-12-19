@@ -9,14 +9,14 @@ and platform limit below is what the repo actually provides.
 The versioned public layer is exactly:
 
 - `src/sg/**` — the entry `src/sg/index.ts`, materials, primitives, icons, progressive blur, window helpers and the
-  two layout components (`src/sg/layout.tsx`, `src/sg/native-shell.tsx`);
+  three layout components (`src/sg/layout.tsx`, `src/sg/native-shell.tsx`, `src/sg/unified-shell.tsx`);
 - `theme/solid-glass.json` — the pinned theme tokens;
 - `INTEGRATION.md` — this contract.
 
 `src/pages/**`, `src/shell/**`, `src/preview/**`, `App.tsx` and the tests are the demo gallery. They are
 specimens, not a component library: do not import them, copy implementations out of them, or include them in the
-public version. `src/shell/AppShell.tsx` and `src/shell/NativeShellDemo.tsx` are demo wrappers that pass this
-repository's registry to the public layouts.
+public version. `src/shell/AppShell.tsx`, `src/shell/NativeShellDemo.tsx` and `src/shell/UnifiedShellDemo.tsx` are demo wrappers
+that pass this repository's registry to the public layouts.
 
 `src/sg/index.ts` is the single import. It re-exports every public symbol once:
 
@@ -37,9 +37,10 @@ repository's registry to the public layouts.
 | `src/sg/kit/motion-extras.tsx` | `NumberFlow`, `BlurReveal`, `FluidHighlight`, `MorphSwitch`, `formatFixed` |
 | `src/sg/Icon.tsx` | `Icon`, `IconName` |
 | `src/sg/progressive-blur.tsx` | `ProgressiveBlur`, `buildRows`, `fallbackRows`, `nativeMode`, `backdropBlurAvailable`, `sidebarRampFor`, `clampSidebarBlurHeight`, `PBDirection`, `PBMode`, `PBRow`, `BuildOptions`, `SidebarBlur`, `SidebarRampInput` |
-| `src/sg/version.ts` | `SG_VERSION`, `SG_RELEASE`, `SG_RELEASES_URL` (shown in both shells' header alongside the nsh runtime version) |
+| `src/sg/version.ts` | `SG_VERSION`, `SG_RELEASE`, `SG_RELEASES_URL` (shown in the shell headers alongside the nsh runtime version) |
 | `src/sg/layout.tsx` | `AppShell`, `groupItems`, `AppShellProps`, `FloatingPanels`, `ShellBrand`, `ShellGroup`, `ShellItem`, `ShellStatus` |
 | `src/sg/native-shell.tsx` | `NativeShell`, `NativeShellProps`, `NativeShellSecondaryNav`, `SecondaryNavItem` |
+| `src/sg/unified-shell.tsx` | `UnifiedShell`, `UnifiedShellProps` |
 | `src/sg/window.ts` | `APP_BAR_HEIGHT`, `RAIL_FULL_WIDTH`, `RAIL_ICON_WIDTH`, `RAIL_DRAWER_WIDTH`, `RAIL_COMPACT_BREAKPOINT`, `RAIL_DRAWER_BREAKPOINT`, `DOCK_HEIGHT`, `DOCK_RAMP_HEIGHT`, `systemGlassAvailable`, `railModeFor`, `railWidthFor`, `windowBarHeight`, `titleBarRoom`, `toolbarControlInset`, `insetsLabel`, `contentPaddingFor`, `SizeClass`, `RailMode` |
 
 `selected` and `pressed` are materials, not primitives; the barrel exports them once, from
@@ -48,10 +49,16 @@ separate public surface.
 
 ### Which layout
 
-Both layouts take the same nav contract: `items` (`id`, `title`, `icon`, `group`, optional `detail`, `badge`,
+The three layouts take the same nav contract: `items` (`id`, `title`, `icon`, `group`, optional `detail`, `badge`,
 `count`), `activeId`, `onNavigate`, `brand` (`name`, optional `subtitle`, `glyph`, `logo`), optional
 `title`/`subtitle` (defaulting to the active item), `headerActions`, `headerMeta`, `children` and
-`onAppearanceChange`. Neither imports demo pages or shell code.
+`onAppearanceChange`. None imports demo pages or shell code.
+
+**AppShell family names.** `AppShell` is the **Glass Shell** (with the Floating Canvas as its opt-in card variant),
+`NativeShell` is the **Native Vibrancy** shell, and `UnifiedShell` is the **Unified Toolbar** shell — the macOS
+*unified titlebar/toolbar* (window controls and toolbar combined) plus *navigation split view* (sidebar/detail)
+pattern. The name `UnifiedShell` follows that industry vocabulary and distinguishes this no-top-bar layout from the
+Vibrancy `NativeShell`.
 
 - **`AppShell` — the glass gallery/dev-tool shell.** A full-width native `TitleBar`, a glass rail with full,
   compact and drawer modes, one scrolling content region, a status dock and its progressive ramp. Extra slots:
@@ -72,6 +79,16 @@ Both layouts take the same nav contract: `items` (`id`, `title`, `icon`, `group`
   first-level nav becomes a horizontal strip; on a narrow desktop the sidebar becomes a drawer with a compact
   toolbar whose secondary actions and search fold into an ellipsis popover; on phones the first four items move to
   a bottom bar and More opens a grouped bottom sheet.
+
+- **`UnifiedShell` — the no-top-bar unified-toolbar shell.** A full-height sidebar (240 pt, or an overlay when the window is below 760 pt / compact) and main content fill the window directly; there is no top-bar band or bar fill. Native window controls live in an absolute topmost row of `nsh/base` `TitleBar` panes: when the sidebar is expanded a sidebar pane starts at the window's left edge (macOS traffic lights in the sidebar region, toggle beside them); when collapsed that pane unmounts and the main pane spans the window (the toggle and controls appear over main). On Windows the main pane always ends at the window's right edge, keeping caption controls at the top-right of main. Sidebar states are strictly binary — expanded or fully unmounted, never an icon rail. Extra slots: `toolbarLeading`, `sidebarHeader`, `sidebarSearch`, `railFooter`, `languageControl`, `appearanceToggle`, `onAppearanceChange`, `defaultCollapsed`, `onCollapsedChange`, `ambientLight`, `contentMaxWidth`, `renderPage`, `labels`, `nativeGlass`. It takes the same `ShellItem`/`ShellBrand`/`ShellLabels` contracts; `sidebarBlur` and `floatingCanvas` belong to the other two layouts. Demo launch: `?shell=unified` / `NSH_SG_SHELL=unified`.
+
+```tsx
+import { UnifiedShell, type ShellItem } from "./ui/solid-glass";
+
+<UnifiedShell items={items} activeId={route()} onNavigate={route.set} brand={{ name: "Northwind", glyph: "N" }}>
+  <Page />
+</UnifiedShell>
+```
 
 #### Workspace options
 
@@ -498,7 +515,7 @@ and previews only:
 | --- | --- | --- |
 | `NSH_SG_PAGE`, `?page=` | `src/pages/registry.ts` | The initial page id (`overview`, `layout`, …). |
 | `NSH_SG_APPEARANCE`, `?appearance=` | `App.tsx`, `NativeShellDemo.tsx` | `light` or `dark` at launch. |
-| `NSH_SG_SHELL`, `?shell=` | `App.tsx` | `native` mounts `NativeShellDemo` through the main entry, so `nsh.json`'s hidden title bar still applies; anything else mounts the glass demo. |
+| `NSH_SG_SHELL`, `?shell=` | `App.tsx` | `native` mounts `NativeShellDemo`, `unified` mounts `UnifiedShellDemo`, anything else mounts the glass demo; all go through the main entry so `nsh.json`'s hidden title bar still applies. |
 | `NSH_SG_RAIL`, `?rail=` | `NativeShellDemo.tsx` | `compact` starts `NativeShell` collapsed. |
 | `NSH_SG_MOBILE`, `?mobile=` | `NativeShellDemo.tsx` | `1` previews the phone bottom bar even in a desktop browser. |
 
@@ -722,7 +739,7 @@ known gap, not a hidden degradation.
 ## 6. Pins, tags and version policy
 
 - **Public version:** `sg-v1.x` covers `src/sg/**` (including generated `src/sg/assets/icon.ts` and its readable `src/sg/assets/icon.svg` baseline) + `theme/solid-glass.json`;
-  `sg-v1.5.3` is current (the demo's own window wrappers use the Glass Shell + Floating Canvas; `sg-v1.5.2` added accessible brand/running ink and hardened icon gate + CI data check; `sg-v1.5.1` added `filter`, `eye` and `eye-off` Lucide icon names; `sg-v1.5.0` — Glass Shell opt-in `floatingCanvas` + `floatingPanels`; `LiquidButton`/`LiquidMenu` native glass tiers with Solid Glass fallback and web opt-in; sidebar `sidebarBlur`; on top of `sg-v1.4.0`, Solid Glass AI parity: upstream's own composer, tool steps, ask card, context ring, status glyph, turn status, notices, tag, diff view, panel and questionnaire, with a quantified parity gate; `PanelTabs`/`TileGrid`; NativeShell `contentMode`/`secondaryNav`/`onAppearanceChange`; accessible semantic tone ink; 26 additional Lucide icon names plus the `sg-v1.5.1` patch); `sg-v1.3.2` inlined the brand icon as a data URI for out-of-app-root submodules and added MIT LICENSE; `sg-v1.3.1` added 320px mobile polish and container-query responsive refinements; `sg-v1.3.0` added AI Elements, effects, Preview home, Motion page and kit polish; `sg-v1.2.2` added the
+  `sg-v1.6.0` is current (adds `UnifiedShell` — no top bar, sidebar/main, floating native controls migrating between sidebar and main; `sg-v1.5.3`: demo window uses Glass Shell + Floating Canvas; `sg-v1.5.2` added accessible brand/running ink and hardened icon gate + CI data check; `sg-v1.5.1` added `filter`, `eye` and `eye-off` Lucide icon names; `sg-v1.5.0` — Glass Shell opt-in `floatingCanvas` + `floatingPanels`; `LiquidButton`/`LiquidMenu` native glass tiers with Solid Glass fallback and web opt-in; sidebar `sidebarBlur`; on top of `sg-v1.4.0`, Solid Glass AI parity: upstream's own composer, tool steps, ask card, context ring, status glyph, turn status, notices, tag, diff view, panel and questionnaire, with a quantified parity gate; `PanelTabs`/`TileGrid`; NativeShell `contentMode`/`secondaryNav`/`onAppearanceChange`; accessible semantic tone ink; 26 additional Lucide icon names plus the `sg-v1.5.1` patch); `sg-v1.3.2` inlined the brand icon as a data URI for out-of-app-root submodules and added MIT LICENSE; `sg-v1.3.1` added 320px mobile polish and container-query responsive refinements; `sg-v1.3.0` added AI Elements, effects, Preview home, Motion page and kit polish; `sg-v1.2.2` added the
   transparent native root + `behindWindow` sidebar material; `sg-v1.2.1` added the real SVG brand mark through
   `Image` and one brand per screen; `sg-v1.2.0` added the complete kit, motion/concentric helpers, page transition, icon/brand mark, language
   switch and shell labels; `sg-v1.1.1` added the native sidebar material and `sg-v1.1.0` added the two layouts
@@ -731,8 +748,9 @@ known gap, not a hidden degradation.
 - **Migration notes for `sg-v1.5.0`:** `floatingCanvas`/`floatingPanels` and `LiquidButton`/`LiquidMenu` are additive; the classic layout structure, fills and testIDs are unchanged when `floatingCanvas` is absent, but the shared dock/phone edge ramps are tightened in this release (`DOCK_RAMP_HEIGHT` 52→16, three layers with ≤2 px blur) so the last visible row stays readable. `sidebarBlur` defaults to `"auto"`, so existing layouts gain progressive edge ramps only when the sidebar content overflows; pass `sidebarBlur="off"` to keep the prior look. Liquid controls fall back to the existing Solid Glass Button/DropdownMenu on unsupported backends; `webGlass` defaults to `"off"`.
 - **Migration notes for `sg-v1.5.1`:** additive icon-name patch (`filter`, `eye`, `eye-off`); no component, prop, token, layout or runtime change.
 - **Migration notes for `sg-v1.5.2`:** additive contrast patch — brand and running-status text/marks now route through the accessible ink helper (light/dark hue preserved, WCAG AA), and the icon gate checks every asset-import form + CI runs the inline-icon data check; no API or theme change.
+- **Migration notes for `sg-v1.6.0`:** additive public component `UnifiedShell` (`UnifiedShellProps`) plus the `?shell=unified`/`NSH_SG_SHELL=unified` demo path and preview entry; `AppShell` and `NativeShell` are unchanged. Runtime stays nsh `0.10.1` (`b799cb0`); no theme token or motion change.
 - **Migration notes for `sg-v1.5.3`:** the demo window wrappers pass `floatingCanvas`; the public `floatingCanvas` default remains `false` and the classic/default branch is unchanged. Consumers already passing `floatingCanvas` get the corrected floating grid and divider behavior: inner content padding subtracts the card inset so the padded scroll page column matches the classic layout at every breakpoint (and stops double-applying side safe-area insets), dock/status-bar/phone-nav side insets are no longer applied inside the already-inset card, and the rail/sidebar footer + horizontal nav-strip rules are suppressed in floating mode. No component, prop, token or runtime API change.
-- **Tagging:** each public-surface change gets a new tag (`sg-v1.5.3` for the demo window using the Glass Shell + Floating Canvas; `sg-v1.5.2` for accessible brand/running ink + hardened icon gate/CI data check; `sg-v1.5.1` for the `filter`/`eye`/`eye-off` icon-name patch; `sg-v1.5.0` for Glass Shell floating canvas + LiquidButton/LiquidMenu + sidebar progressive blur; `sg-v1.4.0` for Solid Glass AI parity + PanelTabs/TileGrid + NativeShell workspace options + accessible tone ink + 26 icon names; `sg-v1.3.2` for the inline brand icon; `sg-v1.3.1` for 320px mobile polish; `sg-v1.3.0` for AI Elements + effects + Preview home +
+- **Tagging:** each public-surface change gets a new tag (`sg-v1.6.0` for `UnifiedShell` (no top bar, floating native controls, binary sidebar); `sg-v1.5.3` for the demo window using the Glass Shell + Floating Canvas; `sg-v1.5.2` for accessible brand/running ink + hardened icon gate/CI data check; `sg-v1.5.1` for the `filter`/`eye`/`eye-off` icon-name patch; `sg-v1.5.0` for Glass Shell floating canvas + LiquidButton/LiquidMenu + sidebar progressive blur; `sg-v1.4.0` for Solid Glass AI parity + PanelTabs/TileGrid + NativeShell workspace options + accessible tone ink + 26 icon names; `sg-v1.3.2` for the inline brand icon; `sg-v1.3.1` for 320px mobile polish; `sg-v1.3.0` for AI Elements + effects + Preview home +
   Motion page + kit polish; `sg-v1.2.2` for transparent native root + behind-window sidebar material; `sg-v1.2.1` for
   the brand/header fix; `sg-v1.2.0` for the kit/motion/i18n pass; `sg-v1.1.1` for native sidebar material;
   `sg-v1.1.0` for the two-layout contract);

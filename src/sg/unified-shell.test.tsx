@@ -1,0 +1,144 @@
+import { expect, open, test } from "nsh/test";
+
+const FIXTURE = "./unified-shell.fixture.tsx";
+
+test("UnifiedShell renders a full-height sidebar + main with floating controls", async () => {
+  const app = await open(FIXTURE, { width: 1280, height: 900, platform: "macos" });
+
+  expect(app.shows("id:unified-shell")).toBe(true);
+  expect(app.shows("id:unified-sidebar")).toBe(true);
+  expect(app.shows("id:unified-main")).toBe(true);
+  expect(app.shows("id:unified-controls")).toBe(true);
+
+  // No top-bar band: the panes fill the window and the control row is an
+  // absolute floating layer over them.
+  expect(app.layout("id:unified-sidebar")?.x).toBe(0);
+  expect(app.layout("id:unified-sidebar")?.width).toBe(240);
+  expect(app.layout("id:unified-sidebar")?.y).toBe(0);
+  expect(app.layout("id:unified-sidebar")?.height).toBe(900);
+  expect(app.layout("id:unified-main")?.x).toBe(240);
+  expect(app.layout("id:unified-main")?.width).toBe(1040);
+  expect(app.layout("id:unified-main")?.height).toBe(900);
+  expect(app.layout("id:unified-controls")?.y).toBe(0);
+
+  // Controls sit at the left over the expanded sidebar; main owns the right.
+  expect(app.layout("id:unified-sidebar-bar")?.x).toBe(0);
+  expect(app.layout("id:unified-sidebar-bar")?.width).toBe(240);
+  expect(app.layout("id:unified-main-bar")?.x).toBe(240);
+  expect(app.layout("id:unified-main-bar")?.width).toBe(1040);
+  expect(app.shows("id:unified-sidebar-toggle")).toBe(true);
+  expect(app.shows("id:unified-main-toggle")).toBe(false);
+  expect(app.shows("id:unified-sidebar-slot")).toBe(true);
+  expect(app.shows("id:unified-leading")).toBe(true);
+  expect(app.accessibility("id:unified-title")?.name).toBe("Inbox");
+  expect(app.texts()).toContain("Page of inbox");
+
+  // The page column starts below the floating controls, not inside a top bar.
+  expect((app.layout("id:unified-sidebar-scroll")?.y ?? 0)).toBeGreaterThanOrEqual(44);
+  expect((app.layout("id:unified-main-scroll")?.y ?? 0)).toBeGreaterThanOrEqual(44);
+});
+
+test("collapsing the sidebar moves the toggle into the main pane", async () => {
+  const app = await open(FIXTURE, { width: 1280, height: 900, platform: "macos" });
+  expect(app.texts()).toContain("0");
+
+  await app.press("label:Collapse sidebar");
+  expect(app.shows("id:unified-sidebar")).toBe(false);
+  expect(app.shows("id:unified-sidebar-bar")).toBe(false);
+  expect(app.shows("id:unified-sidebar-toggle")).toBe(false);
+  expect(app.shows("id:unified-main-toggle")).toBe(true);
+  expect(app.layout("id:unified-main")?.x).toBe(0);
+  expect(app.layout("id:unified-main")?.width).toBe(1280);
+  expect(app.layout("id:unified-main-bar")?.x).toBe(0);
+  expect(app.layout("id:unified-main-bar")?.width).toBe(1280);
+  expect(app.texts()).toContain("1");
+  expect(app.texts()).toContain("Page of inbox");
+
+  await app.press("label:Expand sidebar");
+  expect(app.shows("id:unified-sidebar")).toBe(true);
+  expect(app.shows("id:unified-sidebar-bar")).toBe(true);
+  expect(app.shows("id:unified-sidebar-toggle")).toBe(true);
+  expect(app.shows("id:unified-main-toggle")).toBe(false);
+  expect(app.layout("id:unified-main")?.x).toBe(240);
+  expect(app.texts()).toContain("2");
+});
+
+test("navigation stays inside the expanded sidebar", async () => {
+  const app = await open(FIXTURE, { width: 1280, height: 900, platform: "macos" });
+  await app.press("id:unified-sidebar >> label:Sent");
+  expect(app.accessibility("id:unified-title")?.name).toBe("Sent");
+  expect(app.texts()).toContain("Page of sent");
+  expect(app.shows("id:unified-sidebar")).toBe(true);
+});
+
+test("there is no compact icon rail: intermediate widths keep the full sidebar", async () => {
+  const app = await open(FIXTURE, { width: 900, height: 800, platform: "macos" });
+  expect(app.shows("id:unified-sidebar")).toBe(true);
+  expect(app.layout("id:unified-sidebar")?.width).toBe(240);
+  expect(app.layout("id:unified-main")?.x).toBe(240);
+  expect(app.layout("id:unified-main")?.width).toBe(660);
+  // Full row labels are visible (the icon-rail state does not exist).
+  expect(app.texts()).toContain("Inbox");
+  expect(app.texts()).toContain("Sent");
+});
+
+test("a narrow window starts collapsed and expands the sidebar as an overlay", async () => {
+  const app = await open(FIXTURE, { width: 700, height: 800, platform: "macos" });
+  expect(app.shows("id:unified-sidebar")).toBe(false);
+  expect(app.layout("id:unified-main")?.x).toBe(0);
+  expect(app.layout("id:unified-main")?.width).toBe(700);
+  expect(app.shows("id:unified-main-toggle")).toBe(true);
+
+  await app.press("label:Expand sidebar");
+  expect(app.shows("id:unified-sidebar")).toBe(true);
+  expect(app.layout("id:unified-sidebar")?.x).toBe(0);
+  expect(app.layout("id:unified-sidebar")?.width).toBe(240);
+  // The overlay does not squeeze main; the sidebar fills its own column.
+  expect(app.layout("id:unified-main")?.x).toBe(0);
+  expect(app.layout("id:unified-main")?.width).toBe(700);
+  expect(app.layout("id:unified-main-bar")?.x).toBe(240);
+  expect(app.layout("id:unified-main-bar")?.width).toBe(460);
+
+  await app.press("label:Sent");
+  expect(app.texts()).toContain("Page of sent");
+  expect(app.shows("id:unified-sidebar")).toBe(false);
+});
+
+test("Windows keeps the main bar at the window's right edge in both states", async () => {
+  const app = await open(FIXTURE, { width: 1280, height: 900, platform: "windows" });
+  expect(app.layout("id:unified-sidebar")?.width).toBe(240);
+  expect(app.layout("id:unified-main-bar")?.x).toBe(240);
+  expect(app.layout("id:unified-main-bar")?.width).toBe(1040);
+  expect(app.layout("id:unified-sidebar-toggle")?.x).toBeGreaterThanOrEqual(0);
+
+  await app.press("label:Collapse sidebar");
+  expect(app.layout("id:unified-main-bar")?.x).toBe(0);
+  expect(app.layout("id:unified-main-bar")?.width).toBe(1280);
+  expect(app.shows("id:unified-main-toggle")).toBe(true);
+});
+
+test("iOS phones start collapsed and respect the top safe area", async () => {
+  const app = await open(FIXTURE, { width: 390, height: 844, platform: "ios", safeArea: { top: 47, bottom: 34 } });
+  expect(app.shows("id:unified-sidebar")).toBe(false);
+  expect(app.layout("id:unified-main")?.width).toBe(390);
+  expect(app.layout("id:unified-controls")?.height).toBe(44 + 47);
+  await app.press("label:Expand sidebar");
+  expect(app.shows("id:unified-sidebar")).toBe(true);
+  expect(app.layout("id:unified-sidebar")?.width).toBe(240);
+  await app.press("label:Collapse sidebar");
+  expect(app.shows("id:unified-sidebar")).toBe(false);
+});
+
+test("web fallback paints the sidebar and main surfaces", async () => {
+  const app = await open(FIXTURE, { width: 1280, height: 900, platform: "web" });
+  expect(app.viewStyle("id:unified-shell")?.backgroundColor).toBeDefined();
+  expect(app.viewStyle("id:unified-main")?.backgroundColor).toBeDefined();
+  expect(app.viewStyle("id:unified-sidebar")?.backgroundColor).toBeDefined();
+});
+
+test("labels and the appearance callback follow the shell contract", async () => {
+  const app = await open(FIXTURE, { width: 1280, height: 900, platform: "macos" });
+  // The built-in appearance toggle switches the scheme and stays live.
+  await app.press("label:Switch to light appearance");
+  expect(app.texts()).toContain("meta");
+});

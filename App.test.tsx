@@ -29,6 +29,22 @@ test("renders the shell with Components Preview as the home page", async () => {
   expect(texts).toContain("Install component");
 });
 
+test("the unified shell launches from the runtime environment", async () => {
+  const app = await open("./App.tsx", {
+    width: 1280,
+    height: 900,
+    platform: "macos",
+    modules: { process: { default: { env: { NSH_SG_SHELL: "unified" } } } } as any,
+  });
+  expect(app.shows("id:unified-shell")).toBe(true);
+  expect(app.shows("id:unified-sidebar")).toBe(true);
+  expect(app.shows("id:unified-main")).toBe(true);
+  expect(app.accessibility("id:unified-title")?.name).toBe("Components Preview");
+  await app.press("label:Collapse sidebar");
+  expect(app.shows("id:unified-sidebar")).toBe(false);
+  expect(app.shows("id:unified-main-toggle")).toBe(true);
+});
+
 test("the demo window uses the floating Glass Shell canvas", async () => {
   const app = await open("./App.tsx", { width: 1280, height: 900 });
 

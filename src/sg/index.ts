@@ -86,5 +86,9 @@ export { AppShell, DEFAULT_SHELL_LABELS, groupItems, type AppShellProps, type Fl
 // with a More sheet.
 export { NativeShell, type NativeShellProps, type NativeShellSecondaryNav, type SecondaryNavItem } from "./native-shell";
 
+// The unified-toolbar shell: no top bar, a full-height sidebar beside main and
+// native window controls floating over whichever pane owns the window edge.
+export { UnifiedShell, type UnifiedShellProps } from "./unified-shell";
+
 // Window and width decisions for a responsive shell, as pure functions.
 export * from "./window";

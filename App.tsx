@@ -2,12 +2,13 @@ import { mount, setColorScheme, UrlScheme } from "nsh";
 import process from "process";
 import { AppShell } from "./src/shell/AppShell";
 import { NativeShellDemo } from "./src/shell/NativeShellDemo";
+import { UnifiedShellDemo } from "./src/shell/UnifiedShellDemo";
 import { applyLocalePreference, type LocalePreference } from "./src/sg/language";
 
 // The main entry keeps `nsh.json`'s hidden title bar for both shells. The
-// native shell is selected at launch (`NSH_SG_SHELL=native` on a native host;
-// `?shell=native` on the web) so the macOS demo is not a standalone entry that
-// would open a system title bar above the app's own.
+// native and unified shells are selected at launch (`NSH_SG_SHELL=native|unified`
+// on a native host; `?shell=native|unified` on the web) so the macOS demo is not
+// a standalone entry that would open a system title bar above the app's own.
 function query(name: string): string {
   try {
     const url = UrlScheme.url();
@@ -41,4 +42,4 @@ try {
   // no environment in an embedded build: the glass shell applies
 }
 
-mount(shell === "native" ? NativeShellDemo : AppShell);
+mount(shell === "native" ? NativeShellDemo : shell === "unified" ? UnifiedShellDemo : AppShell);
