@@ -10,7 +10,7 @@ through button slots instead of direct icon names.
 ## What Changes
 
 - Add `eye`, `eye-off` and `filter` to the Lucide 1.61.0 source list in `scripts/gen-lucide.mjs` and regenerate
-  `src/sg/lucide.ts` with `node scripts/gen-lucide.mjs --write` (141 → 144 entries). All three are read from
+  `src/sg/lucide.ts` with `node scripts/gen-lucide.mjs --write` (generated table 141 → 144 entries; source list 126 → 129). All three are read from
   the pinned `lucide-static@1.61.0` package; no hand-drawn paths and no new alias.
 - Extend `src/sg/icon.fixture.tsx` and `src/sg/Icon.test.tsx` so the three names are typed `IconName` members,
   exist in the generated table and render through the Canvas path.
