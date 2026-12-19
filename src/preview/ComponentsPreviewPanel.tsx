@@ -278,7 +278,7 @@ export function ComponentsPreviewPanel(): JSX.Element {
 
       <View style={{ ...panel(), padding: 14, gap: 14 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-          <View style={{ flexGrow: 1, flexBasis: 260, minWidth: 200 }}>
+          <View style={{ flexGrow: 1, flexBasis: compact() ? 0 : 260, minWidth: compact() ? 0 : 200 }}>
             <GlassField value={search()} onChange={(value) => search.set(value)} placeholder={t("preview.panel.search")} icon="search" accessibilityLabel={t("preview.panel.search")} />
           </View>
           <Chip label={t("preview.panel.count", { shown: String(filtered().length), total: String(PREVIEW_ENTRIES.length) })} tone={filtered().length === 0 ? "destructive" : "secondary"} />

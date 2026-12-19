@@ -69,6 +69,7 @@ if (appearance === "light" || appearance === "dark") setColorScheme(appearance);
 export function NativeShellDemo() {
   return (
     <NativeShell
+      floatingCanvas
       items={items()}
       activeId={nav.route()}
       onNavigate={(id) => nav.go(id)}

@@ -36,12 +36,15 @@ const labels = (): Partial<ShellLabels> => ({
 
 /**
  * The demo shell: the public `AppShell` plus this gallery's nav, copy, chips
- * and status. Everything visual and responsive lives in `src/sg/layout.tsx`,
- * which is the code consumer apps import.
+ * and status. It opts into the Glass Shell + Floating Canvas so the app's own
+ * window uses the finished design (full-window chrome, one floating content
+ * card, no top/left divider lines). Everything visual and responsive lives in
+ * `src/sg/layout.tsx`, which is the code consumer apps import.
  */
 export function AppShell() {
   return (
     <SgAppShell
+      floatingCanvas
       items={items()}
       activeId={nav.route()}
       onNavigate={(id) => nav.go(id)}

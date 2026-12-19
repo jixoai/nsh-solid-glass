@@ -142,6 +142,10 @@ test("floatingCanvas draws one chrome layer and one inset card", async () => {
 
   // Desktop inset 12: the card starts past the 232 pt rail with one gap.
   expect(mac.layout("id:sg-shell-canvas")?.x).toBe(244);
+  // Inner padding subtracts the card inset, preserving the classic page grid.
+  const page = mac.layout("id:sg-page");
+  expect(page?.x).toBe(258);
+  expect(page?.width).toBe(996);
   // The page is still live and navigable inside the card.
   expect(mac.shows("text:Content of alpha")).toBe(true);
   await mac.press("id:sg-shell-rail >> label:Beta");

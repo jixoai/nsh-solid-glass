@@ -490,7 +490,7 @@ export function AppShell(props: AppShellProps) {
   );
 
   const railFooter = (full: () => boolean, inDrawer: boolean) => (
-    <View style={{ gap: 6, paddingTop: 10, borderTopWidth: 1, borderTopColor: token("border") }}>
+    <View style={{ gap: 6, paddingTop: 10, borderTopWidth: floating() ? 0 : 1, borderTopColor: token("border") }}>
       {props.railFooter}
       <If when={(inDrawer || !full()) && Boolean(props.headerMeta)}>
         <View style={{ width: "100%", alignItems: full() ? "flex-start" : "center" }}>{metaPopover()}</View>
@@ -650,9 +650,12 @@ export function AppShell(props: AppShellProps) {
         <View
           style={{
             // The docked rail already carries the left inset; the content
-            // column carries the right one, and both in drawer mode.
-            paddingLeft: contentPaddingFor(mode()) + (isDrawer() ? insets().left : 0),
-            paddingRight: contentPaddingFor(mode()) + insets().right,
+            // column carries the right one, and both in drawer mode. Inside
+            // the floating card the outer inset owns the safe areas, so the
+            // inner padding is reduced by that inset to keep the same page
+            // grid (and full width on phones) as the classic layout.
+            paddingLeft: (floating() ? contentPaddingFor(mode()) - floatingInset() : contentPaddingFor(mode())) + (!floating() && isDrawer() ? insets().left : 0),
+            paddingRight: (floating() ? contentPaddingFor(mode()) - floatingInset() : contentPaddingFor(mode())) + (floating() ? 0 : insets().right),
             paddingTop: 22,
             paddingBottom: (showDock() ? DOCK_HEIGHT + DOCK_RAMP_HEIGHT : 0) + insets().bottom,
             alignItems: "center",
@@ -672,6 +675,7 @@ export function AppShell(props: AppShellProps) {
             style={{ position: "absolute", left: 0, right: 0, bottom: DOCK_HEIGHT + insets().bottom, height: DOCK_RAMP_HEIGHT }}
           />
           <View
+            testID="sg-shell-dock"
             macos={{ backdrop: { material: "hudWindow", blending: "withinWindow" } }}
             style={{
               position: "absolute",
@@ -680,8 +684,10 @@ export function AppShell(props: AppShellProps) {
               bottom: 0,
               height: DOCK_HEIGHT + insets().bottom,
               paddingBottom: insets().bottom,
-              paddingLeft: 14 + (isDrawer() ? insets().left : 0),
-              paddingRight: 14 + insets().right,
+              // Inside the floating card the outer inset already respects the
+              // side safe areas; the dock adds no second side inset there.
+              paddingLeft: 14 + (!floating() && isDrawer() ? insets().left : 0),
+              paddingRight: 14 + (floating() ? 0 : insets().right),
               flexDirection: "row",
               alignItems: "center",
               gap: 8,
@@ -719,9 +725,10 @@ export function AppShell(props: AppShellProps) {
           />
         </If>
         {platform.idiom === "terminal" ? (
-          <View style={barStyle()}>{barContent}</View>
+          <View testID="sg-shell-bar" style={barStyle()}>{barContent}</View>
         ) : (
           <TitleBar
+            testID="sg-shell-bar"
             style={barStyle()}
             macos={floating() ? undefined : { backdrop: { material: "titlebar", blending: "withinWindow" } }}
             windows={floating() ? undefined : { backdrop: { material: "blur" } }}
