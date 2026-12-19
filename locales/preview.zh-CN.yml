@@ -43,8 +43,8 @@ preview:
   entry:
     Button:
       name: 按钮
-      summary: 主要、次要、描边与幽灵动作，共用同一个按压目标。
-      renderedBy: BaseButton 搭配 primary()/control()/outline 材质；一个实时信号统计按压次数。
+      summary: 主要、次要、描边、幽灵与危险动作，共用同一个按压目标。
+      renderedBy: BaseButton 搭配 primary()/control()/outline/ghost 或危险色淡染材质；一个实时信号统计按压次数。
       notes: 与 sg/ui.tsx Btn 同一套配方；hover 与 focus 材质被按住，方便状态选择器检查。
       unsupported:
         empty: 按钮没有空数据状态；空态由页面内容表达，按钮本身仍是一个动作。
@@ -52,7 +52,7 @@ preview:
     Badge:
       name: 徽标
       summary: 用于状态、计数与标签的小型非交互标签。
-      renderedBy: Chip 叠加 badge()——墨色、清玻璃、细线框或危险色淡染。
+      renderedBy: Chip 叠加 badge()——墨色、清玻璃、细线框，或带语义色的成功/警告/危险文字与淡染底。
       runtimeNote: nsh 0.10 没有 Badge 原语。这个条目是产品里的组合（View + badge 材质），不是缺失的控件。
       unsupported:
         hover: 徽标是静态标签，没有 hover 态；需要交互时请用按钮。

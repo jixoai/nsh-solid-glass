@@ -26,7 +26,7 @@ import {
 } from "../../sg/kit/base";
 import { Btn, Chip } from "../../sg/ui";
 import { TileGrid, type TileGridItem, type TileGridMetrics } from "../../sg/kit/grid";
-import { corners, R, well } from "../../sg/materials";
+import { corners, R, selected, well } from "../../sg/materials";
 import { LiveNote, type PreviewRenderer, type PreviewRendererProps } from "./shared";
 
 function BadgeSpecimen(props: PreviewRendererProps): JSX.Element {
@@ -223,8 +223,7 @@ function TileGridSpecimen(props: PreviewRendererProps): JSX.Element {
               gap: 3,
               ...corners(R.control),
               ...well(),
-              backgroundColor: ctx.selected ? token("glass-state") : token("hover-faint"),
-              boxShadow: `inset 0 0 0 1px ${token("border")}`,
+              ...(ctx.selected ? selected() : { backgroundColor: token("hover-faint"), boxShadow: `inset 0 0 0 1px ${token("border")}` }),
             }}
           >
             <Text style={{ fontSize: 12.5, fontWeight: "600", color: token("foreground") }}>
