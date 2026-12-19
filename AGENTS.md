@@ -72,6 +72,7 @@ A research demo: can the **Solid Glass** shadcn theme be ported to **nsh** (long
 ## Quantified gates
 
 - `scripts/check-icon.mjs`: `assets/icon-macos.png` and `assets/icon.png` are 1024×1024 8-bit RGBA PNGs; the macOS opaque artwork bbox is 824×824 at 100±2 pt inset; `nsh.json` `icon` maps every platform to an existing PNG; `src/sg/**` imports no file assets and `GlassMark`'s inline data URI decodes byte-identical to `assets/icon.svg` (`gen-icon-data.mjs --check`).
+- `scripts/gen-lucide.mjs --check`: fetches the pinned `lucide-static@1.61.0` tarball (SHA-256 verified), regenerates the icon table in memory and fails if `src/sg/lucide.ts` drifts; CI runs it.
 - `scripts/check-motion.mjs`: raw transition literals only in `motion.ts`/`page-transition.tsx`; `motion(N)` uses shared durations; both layouts render `PageStack` + `renderPage`; page transition keeps `sharedBounds`, `sharedTransition`, 14pt blur/travel, 280ms, `nextDirection`; controls/kit/pages carry motion where states change and popup surfaces pair starting/ending styles.
 - `scripts/check-i18n.mjs`: en/zh-CN key + placeholder parity; no bare JSX text or visible-prop strings in pages/preview/shell/App; literal `t("key")` keys exist in both locales.
 - `scripts/check-kit-coverage.mjs`: every public component export resolved from the `src/sg/index.ts` barrel must appear in `src/preview/manifest.ts` `covers: [...]`, `INTEGRATION.md` and at least one test file; non-component helpers need the explicit allowlist; self-test proves missing catalog/docs/test cases fail.

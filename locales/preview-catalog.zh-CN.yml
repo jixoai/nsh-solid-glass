@@ -818,6 +818,7 @@ catalog:
       panelRowTwo: 映射组件
       panelRowChosen: "已选择：%{value}"
       questionnaireProgress: 第 1 题，共 2 题
+      questionGroup: 选项
       questionnaireTitle: 输入器应该穿哪种表面？
       questionnaireDescription: 选择与页面相符的质感。
       questionnaireChoiceOne: 清玻璃

@@ -235,7 +235,7 @@ export function AIPage() {
               <QuestionnaireItem>
                 <QuestionnaireTitle>{t("ai.solidQuestionTitle")}</QuestionnaireTitle>
                 <QuestionnaireDescription>{t("ai.solidQuestionBody")}</QuestionnaireDescription>
-                <QuestionnaireChoices>
+                <QuestionnaireChoices role="radiogroup" accessibilityLabel={t("ai.solidQuestionGroup")}>
                   <QuestionnaireChoice type="radio" checked={solidChoice() === "clear"} onPress={() => solidChoice.set("clear")}>
                     <Text style={{ fontSize: 14, color: token("foreground") }}>{t("ai.solidChoiceOne")}</Text>
                     <QuestionnaireChoiceDescription>{t("ai.solidChoiceOneDetail")}</QuestionnaireChoiceDescription>
@@ -339,7 +339,7 @@ export function AIPage() {
                   />
                 }
               >
-                <Marker label={t("ai.markerEarlier")} icon="clock" />
+                <Marker label={t("ai.markerEarlier")} icon="clock" variant="default" />
                 <Message align="end">
                   <MessageAvatar name={t("ai.userLabel")} />
                   <MessageContent align="end">

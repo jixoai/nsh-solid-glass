@@ -818,6 +818,7 @@ catalog:
       panelRowTwo: Map the components
       panelRowChosen: "Chosen: %{value}"
       questionnaireProgress: Question 1 of 2
+      questionGroup: Answer choices
       questionnaireTitle: Which surface should the composer wear?
       questionnaireDescription: Choose the finish that matches the page.
       questionnaireChoiceOne: Clear glass
