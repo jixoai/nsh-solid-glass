@@ -1,0 +1,714 @@
+# Liquid Glass on nsh 0.10.1 — reference study, native feasibility and API design
+
+Research for Owner issues [#57], [#58] and [#59] (2026-12-19). This note is a
+design input, not a shipped feature: no production code, theme token, version or
+tag changes are included. It studies two public Liquid Glass references, audits
+what nsh 0.10.1 really draws, and proposes the exact public API, materials and
+fallback matrix that the OpenSpec change `feat-glass-shell-liquid-glass` will
+implement for `sg-v1.5.0`.
+
+## 0. Method and evidence boundary
+
+- **Runtime authority:** the installed types under `.nsh/types/nsh/` for
+  `nsh 0.10.1 (b799cb0)`, as pinned by this repository. `nsh build` remains the
+  compile authority; no probe app was built for this note.
+- **Host:** macOS 27.2.1 (Darwin 27.2.0). The host can verify `glassEffect`,
+  masked backdrop blur, shaders and Canvas in a later implementation slice.
+  Windows, Linux/GTK, iOS, Android, GPUI and TUI are **documented only** here;
+  nothing in their rows is claimed as measured.
+- **References:** read through public docs, the public README and the public
+  licence files. No package was installed, no script was downloaded or run, and
+  no reference source file was copied.
+- **Neutrality:** no consumer or private-repository identifiers are used below.
+
+## 1. The two references
+
+### 1.1 Liquid Glass UI — `liquidglass.onemorethink.dev`
+
+A React 19 + Tailwind v4 component set distributed through a shadcn registry
+(no npm package; the docs say to copy files). The glass is drawn by a
+zero-dependency WebGL2 engine; keyboard, focus, forms and ARIA come from a
+separate UI SDK, so the controls stay real DOM and the glass canvas sits behind
+them.
+
+**Visual model**
+
+- One shared WebGL2 context draws every glass surface on the page, then copies
+  each result into that surface's own 2D canvas. This avoids the browser's
+  WebGL-context limit on a page with many pieces of glass.
+- The GLSL lens paints tinted glass, a 1 px border, a frosted resting state, an
+  optional gooey droplet and an optional frosted blur.
+- **Refraction is real:** the page behind each piece is painted into a texture
+  and bent by the shader, so lines behind a button visibly curve under its rim.
+  The Button demo exposes `refraction: 44`; the value is a demo control, not a
+  documented physical unit.
+- **The rim mirrors its surroundings.** A colourful neighbour appears on the
+  side of the rim facing it. The engine fades a rim colour change over roughly
+  half a second (`MIRROR.fade`).
+- Materials are `clear` (bends the page; optional tint 0–1, default 0.6) and
+  `tinted` (takes the background colour). Glass buttons have sizes 32/40/48/64
+  px in the demo (`sm`/`md`/`lg`/`xl`).
+
+**Interaction**
+
+- Button is the "Press" verb: it **swells under the pointer** and bends the
+  page behind it. A press runs spring phases — press, pull, stretch, release —
+  and the button follows a held drag slightly (`pull` defaults to `true`).
+- Two pulled-together buttons melt into one body; the shadow stops at the
+  pre-pull boundary.
+- A label or icon change resolves letter by letter out of blur, and an icon
+  rises as one piece; `tempo` is `default` (about 400 ms) or `quick` (250 ms).
+- The dropdown menu is explicitly **expandable**: by default the list swells
+  out of the whole trigger, the neck between trigger and list stretches and
+  snaps, and items arrive one after another; closing plays it backwards.
+  `over="center"` makes the button unfold into a menu with the button in its
+  middle; `over="edge"` grows the menu from the button's own edge; `from`
+  chooses top or bottom. `sideOffset` (12 by default) is the gap where the neck
+  stretches. The trigger's clear glass needs something behind it to bend.
+- Menus are WAI-ARIA menu buttons: arrow keys, Home/End, type-ahead, Enter,
+  Escape and focus return are expected. Icon-only triggers need an `aria-label`.
+- The Menu is meant for a few actions on one item, not as a persistent
+  selection control; the docs warn that many stretching menus on one screen are
+  noise.
+
+**Performance and fallback**
+
+- The render loop runs only while a spring moves, a surface is dirty, or the
+  pointer light changes; at rest it stops. Off-screen surfaces are not drawn,
+  and frames identical to the current canvas are skipped.
+- Slider, Switch and Checkbox are the exception that keeps a second WebGL
+  context.
+- **WebGL2 is required.** Without it, or before the first frame, a component
+  keeps its plain CSS look — never a blank box.
+- With reduced motion, springs stop, the badge text stops animating, label/icon
+  swaps do not play, and changes fade over 150 ms rather than jump.
+
+**Licensing:** MIT, copyright Bilal Abdullah Gürşen. The project asks users to
+copy files verbatim; that is **not** the route for this repository. We study
+behaviour only.
+
+### 1.2 Glass-HQ — `glassapp.dev/liquid-glass`
+
+An MIT-licensed (copyright Glass HQ) React/web/Electron kit. Its glass is drawn
+by one WebGL2 renderer in a **web worker**; the page is captured into a display
+list and repainted on the GPU. Content stays real DOM; the glass is a canvas
+behind it. This avoids `backdrop-filter` and SVG filters so Chrome, Safari,
+Firefox and Electron look the same.
+
+**Visual model (documented README values)**
+
+- **Refraction:** within 15 px of the edge the backdrop is pulled inward by as
+  much as one third of the corner radius, with falloff at the 2.5th power of
+  depth.
+- **Frost:** regular glass applies a σ 10 px Gaussian and a milky tone so text
+  stays legible.
+- **Specular rim:** light comes from directly above; two thin specular rims sit
+  on a 1.2 px bevel, with top and bottom sheen, faint flank shading and a
+  hairline just outside the edge.
+- **Chromatic aberration:** on clear glass, red and blue split by 22% of the
+  inward pull.
+- **Corners:** continuous "squircle" corners by default, reaching about 1.8 r
+  along each edge.
+- **Readability adaptation:** the GPU measures mean luma, contrast and detail
+  behind each surface. Small regular glass flips between light and dark with
+  hysteresis and a 0.3 s cross-fade; clear glass dims bright content and labels
+  switch tone.
+
+**API shape (the part worth borrowing as a vocabulary)**
+
+- `material`: `regular` (frosted and toned) or `clear` (sharp backdrop, rim
+  only).
+- `floating`: for menus, popovers and dialogs; a panel look with a deeper
+  shadow.
+- `tintAmount`: scene-level for regular glass — `clear`, `default` (0.5),
+  `tinted`, or a number 0–1; it moves frost from about σ 6 to σ 14 px and
+  changes milkiness.
+- `specular`: off by default; highlights turn toward the pointer or device
+  tilt.
+- `radius`: `capsule`, a number, or four values.
+- Other options: `appearance`, `tint`, `smoothing`, `labelsInGlass`, `bleed`,
+  `adaptive`, `backdrop`, `telemetry`.
+- Components: `GlassScene`, `GlassSurface`, `GlassButton`, `GlassHighlight`,
+  toolbar/button/separator/spacer, tab bar/tab, segmented control, menu family,
+  context menu, switch, slider, colour picker, `GlassGroup` and
+  `GlassProgressiveBlur`.
+- `GlassGroup` melts nearby surfaces into one piece at a default spacing of
+  7.33 px.
+- `GlassProgressiveBlur` is made of five `backdrop-filter` layers — the same
+  idea as this repository's `ProgressiveBlur` stack.
+
+**Interaction**
+
+- A button grows under the pointer and springs back.
+- A menu **morphs out of its button and back**; a tab bar's selection lifts into
+  a draggable lens; switch/slider/colour-picker thumbs lift into a lens while
+  held.
+
+**Performance and support**
+
+- WebGL2 in workers, `OffscreenCanvas` and `transferControlToOffscreen()` are
+  required. Supported: Chrome/Edge 111+, Safari 17+ (macOS, iOS, iPadOS),
+  Firefox 117+ and comparable Electron; frames run at display rate, including
+  120 Hz in iOS Safari.
+- If required APIs are missing or the GPU context fails, surfaces fall back to a
+  translucent CSS background (`data-lg-fallback`) and the reason is reported in
+  `scene.error`.
+- Not supported under glass: iframes, cross-origin images without CORS, CSS
+  filters, blend modes, masks, inset shadows, `backdrop-filter` on content and
+  3D perspective.
+- Reduced motion removes springs and stretch.
+- Bundle: about 10 KB gzip React entry and about 70 KB gzip engine in three
+  lazy chunks.
+
+### 1.3 What to keep, what not to copy
+
+**Keep as design patterns**
+
+1. **Edge-local optics.** Refraction belongs within roughly 15 px of the rim;
+   the face stays readable and is not a gradient.
+2. **The finish is at the edge.** A top specular rim, a hairline just outside
+   the edge, a contact shadow and a deeper ambient shadow. This is already the
+   four Solid Glass rules; Liquid Glass adds the rim highlight and a slight
+   inward pull.
+3. **Capsule controls and a floating content surface.** A capsule button and a
+   large, high-opacity, rounded content card with a small inset margin and a
+   soft shadow are the visual grammar the Owner asked for.
+4. **Press swell and menu growth.** A press may deform and spring back; a menu
+   may grow from its trigger rather than appear from nowhere.
+5. **One popup at a time, one shared scene.** Glass is expensive; do not carpet
+   the UI with it.
+6. **Honest fallback.** Plain CSS/Solid Glass when the effect cannot be drawn —
+   never a blank or a fake glass claim.
+7. **Real controls.** Native buttons and menus own focus, keyboard and ARIA;
+   decorative glass is hidden from assistive technology.
+8. **Idle pause and reduced motion.** Stop work when nothing moves; reduced
+   motion removes springs and stretch.
+
+**Do not copy**
+
+- No GLSL/TS/CSS source, SVG displacement maps, logos, screenshots or demo
+  assets from either project.
+- No WebGL scene, worker, OffscreenCanvas pipeline or DOM capture engine in this
+  native app. nsh draws its own views.
+- No per-frame CPU simulation of refraction. The native `glassEffect` or, on an
+  opt-in web path, a WGSL `ShaderEffect` is the only justified route.
+- No chromatic aberration or luma-adaptive tone in v1. Both are visually loud,
+  and nsh exposes no system luma sampler; the theme tokens are the contract.
+- No "neck" morph on Apple. nsh's native menu has no built-in neck/morph, and a
+  connected neck would need a custom overlay; a scale/translate from the trigger
+  is the honest approximation.
+
+### 1.4 Licensing and attribution caution
+
+Both references are MIT. MIT permits reuse with the copyright and permission
+notice, but this repository's rule is stricter and simpler: **study the
+patterns, write an independent implementation, copy no code or assets.** The
+two references disagree on details (WebGL in a worker vs shared context, luma
+adaptation vs tokens, `capsule` vs numeric radius), so copying either would also
+import choices that do not fit a native nsh app.
+
+- Record both sources and their licences here and in the eventual kit docs.
+- Do not vendor either package, add it as a dependency, or copy its shaders.
+- Do not ship reference screenshots, logos or sample artwork in `assets/`.
+- "Liquid Glass" is Apple's design term; use it descriptively in docs and API
+  names (`LiquidButton`, `LiquidMenu`) with no Apple affiliation or asset.
+- If a later implementation is derived from a specific numeric recipe in a
+  reference (for example a 15 px edge reach), document it as an observation and
+  re-derive the value against this theme.
+
+## 2. What nsh 0.10.1 actually provides
+
+### 2.1 Native material: `glassEffect`
+
+`ViewStyle` in `.nsh/types/nsh/types.d.ts` includes:
+
+```ts
+glassEffect?: "none" | "regular" | "clear" | "regular interactive" | "clear interactive";
+glassTintColor?: ColorValue;
+```
+
+The type documentation is explicit:
+
+- Drawn on **iOS 26+**, **macOS 26+**, and as a matching glass material on
+  **Android 13+**. Everywhere else the view's `backdropFilter` is drawn as
+  before, so a glass view must carry a blur fallback.
+- `interactive` lets the glass **react to presses**: it swells and highlights
+  under the finger or pointer, and clips its content to the glass shape
+  regardless of `overflow`. It is supported on **iOS 26, macOS 27 and Android
+  13+**; on macOS 26 it is the plain material.
+- `glassTintColor` tints the material on iOS 26, macOS 26 and Android 13+; `null`
+  is the system default. A transparent colour is an explicit tint, not a reset.
+  It has no effect without glass; the blur fallback is unchanged.
+
+There is **no `glassEffect` availability accessor** in 0.10.1. The only
+truthful gate is `platform.os` + `platform.version` (macOS/iOS OS version,
+Android API level) plus an explicit opt-out for embedding hosts. This is the
+same boundary style as `systemGlassAvailable()` and `nativeMode()`.
+
+### 2.2 Blur, masks and materials
+
+- `backdropFilter` and `maskImage` are CSS-shaped native style props. A masked
+  `backdropFilter` draws the blur alone, at its exact radius, on iOS and macOS;
+  web and Windows draw the same stack as CSS; Android uses a system material
+  and approximates the radius; Linux/GTK draws no backdrop blur; GPUI draws
+  neither backdrop nor mask.
+- macOS also has `macos={{ backdrop: { material, blending, state } }}` with
+  `NSVisualEffectView` materials (`titlebar`, `sidebar`, `windowBackground`,
+  `underWindowBackground`, `hudWindow`, …). `behindWindow` needs a transparent
+  window. Windows has `windows={{ backdrop: { material: "blur" } }}` (Windows
+  11 + transparent window). iOS has `backdropMaterial`
+  (`ultraThin`/`thin`/`regular`/`thick`/`chrome`) paired with a positive
+  `backdropFilter` radius.
+
+### 2.3 Shaders and Canvas
+
+- `ShaderEffect` is a GPU view whose WGSL `shade` reads its children with
+  `sample_content(uv)` and **what is behind the view with `sample_backdrop(uv)`**.
+  It also reads `nsh.progress` (a number or animated value) and `maxSampleOffset`.
+  This is the only native hook that can implement real refraction of live
+  content without a browser: sample the backdrop, pull it inward near the rim,
+  add a specular rim, draw the result.
+- `Shader` fills its own box but cannot sample the backdrop. Use
+  `ShaderEffect`, not `Shader`, for a lens.
+- `shadersAvailable()` is false where the platform was built without a renderer
+  or draws in a terminal's cells. Elsewhere it is true until the first shader
+  mounts on a machine without a GPU (WebGL 2 in a browser), then false for good.
+  Always keep a Canvas/backdrop fallback.
+- Shader caveats from the existing effects research: one draw per display frame
+  and only while something changes; a shader over 4096 px per side is drawn at a
+  lower scale; source limit is 64 KiB; `paused` still redraws on uniform or size
+  changes.
+- `Canvas` 2D records a picture on every backend, including braille in a TUI.
+  It cannot sample the backdrop, so it is a **rim/specular/highlight overlay**,
+  not a refraction engine. Text and some path operations are approximated on
+  GPUI.
+- Web shaders run on WebGL2. A shader may be refused (context loss, GPU
+  refusal); `onError` must drop it and leave the fallback.
+
+### 2.4 Motion, appearance, geometry and scroll
+
+- `reduceMotion()` is reactive; `motion()` already turns durations to 0 when it
+  is on. `colorScheme()` is reactive; `token()` follows it.
+- `platform.version` is the OS version on iOS/macOS and the API level on
+  Android; `platform.idiom` distinguishes `terminal`, `desktop`, `phone`, `pad`.
+- `Scroll` exposes `onScroll` with `offset`, `contentSize` and `size`, plus
+  `onScrollDragStart`/`onScrollDragEnd`/`onScrollEnd`. `onLayout` reports a
+  view's bounds. Together they give a reliable overflow check and top/end
+  state without guessing.
+- `nsh/base` `Menu` owns placement, dismissal, focus and keyboard. Its popup
+  accepts `popupStyle`, `popupStartingStyle`, `popupEndingStyle`; `ViewStyle`
+  has `transformOrigin`, so a popup can scale from the trigger's edge.
+- No 0.10.1 accessor reports reduced transparency, increased contrast, or glass
+  availability. Do not invent one; use the OS version gate and document the
+  boundary.
+
+## 3. Feasibility tiers
+
+| Tier | Where | What is real | What is not |
+| --- | --- | --- | --- |
+| **A. Native glass** | iOS 26+, macOS 26+, Android 13+ | The platform's Liquid Glass material, tinted from theme tokens. `interactive` adds press swell/highlight on iOS 26, macOS 27, Android 13+. Real backdrop optics drawn by the OS. | No custom refraction control; no chromatic aberration control; no luma-adaptive label tone exposed. |
+| **B. Opt-in shader lens** | Web with WebGL2 (`webGlass: "shader"`), where the probe proves `sample_backdrop` works | WGSL `ShaderEffect`: edge refraction, specular rim, press uniforms. Canvas rim overlay as the always-present fallback. | Not allowed by default; no fake claim on Windows/Linux; performance and stale-backdrop risk; no platform material sampling guarantee. |
+| **C. Solid Glass fallback** | Windows, Linux/GTK, older iOS/macOS/Android, GPUI, TUI, web without opt-in | Existing `Button`, `DropdownMenu`, `control()`, `popover()`, `panel()`, `pane()`, solid materials and motion. | No refraction, no native glass; this is a deliberate, documented downgrade — not a look-alike. |
+
+**Why Windows is Tier C even though it has shaders.** Issue #58 explicitly
+requires automatic fallback to Solid Glass on Windows/unsupported backends.
+Windows has `backdropFilter` and WGSL shaders, but not `glassEffect`; a custom
+shader lens there would be a new, unproven visual language, not Apple Liquid
+Glass. The design keeps Windows on Solid Glass and leaves a shader lens as a
+possible later opt-in only if the Owner reopens it.
+
+**Why GPUI is Tier C.** GPUI reports its host OS, so a version gate can look
+like macOS/Windows while the backend draws neither backdrop nor `maskImage`.
+Every liquid surface therefore accepts `glass: "off"` (the same escape hatch as
+`nativeGlass={false}`), and a GPUI host passes it.
+
+## 4. Proposed public API
+
+### 4.1 Glass shell (issues #57 and #59)
+
+Both public layouts gain the same additive contract. The default is the current
+layout; `floatingCanvas` is opt-in so existing consumers keep working.
+
+```ts
+// src/sg/layout.tsx and src/sg/native-shell.tsx
+export type FloatingPanels = {
+  /** App-drawn bottom slot; mounted only on a wide desktop. */
+  bottom?: JSX.Element;
+  /** App-drawn right slot; mounted only on a wide desktop. */
+  right?: JSX.Element;
+  /** Bottom slot height in points (default 200). */
+  bottomHeight?: number;
+  /** Right slot width in points (default 300). */
+  rightWidth?: number;
+  /** Below this window width, no panels render (default 1100). */
+  collapseBelow?: number;
+};
+
+floatingCanvas?: boolean;          // default false — classic shell unchanged
+floatingPanels?: FloatingPanels;   // default undefined — no slots exist
+```
+
+Geometry and material names:
+
+| Name | Value / role |
+| --- | --- |
+| `R.floating` | `18` — the floating content card's continuous radius (additive; `R.card` 14, `R.control` 11, `R.pill` 999 stay). |
+| `FLOATING_INSET` | `12` pt desktop. |
+| `FLOATING_COMPACT_INSET` | `8` pt when the shell is compact (below 760 pt or a compact size class) and on phones. |
+| `FLOATING_PANEL_GAP` | `10` pt between the page and an inner bottom/right slot. |
+| `floatingSurface()` | The one content surface: `token("card")` at high opacity, `backdropFilter: BLUR.pane`, `corners(R.floating)`, rim + inner hairline + edge + contact + a deeper ambient shade. |
+| `floatingChrome()` | The one full-window chrome fallback layer: a `background` tint at ~78% and `BLUR.pane`; native platforms use the system material instead. |
+| `floatingPanel()` | An inner slot pane: `panel()` fill, `corners(concentric(R.floating, FLOATING_PANEL_GAP))`, a hairline separator. |
+
+**Layout language**
+
+- One full-window chrome layer (testID `sg-shell-chrome` / `native-chrome`)
+  sits behind everything. On native glass it is the platform material
+  (`macos` sidebar/window material with `behindWindow`, `windows` blur, `ios`
+  backdrop material + a positive blur radius). On fallback backends it is
+  `floatingChrome()`. There is **no separate opaque top bar or left container**:
+  `TitleBar`, rail/sidebar and nav strip are transparent over this layer.
+- The content is one floating card (`sg-shell-canvas` / `native-canvas`) with
+  `floatingSurface()`, inset by `FLOATING_INSET` from the chrome edges (top
+  below the title bar, left after the rail/sidebar, right and bottom at the
+  window edge), clipped with `overflow: "hidden"`, carrying the ambient light
+  pools and the page scroll. The status dock/status bar stays, but inside the
+  card's bottom edge with the existing ramp; it is not another opaque container.
+- Optional panels are **inside** the floating card, not separate top/left
+  containers: a right column and a bottom row, each an app-drawn slot with
+  `floatingPanel()`, a 1 pt `border` hairline and a concentric radius. They are
+  mounted only when the corresponding prop exists; `floatingPanels` itself is
+  optional and absent by default.
+- Panels render only on a desktop (`platform.desktop`) at or above
+  `collapseBelow`; when the window narrows below it, both are unmounted and the
+  page takes the space. There is no fake collapsed panel, no horizontal scroll,
+  and no consumer content is remounted into a look-alike.
+- On phones and narrow windows the floating card keeps an 8 pt inset, the phone
+  bottom bar floats over it, and panels never render. Drawers float over the
+  card; the card's content behind a drawer keeps its own surface.
+- Classic (`floatingCanvas` absent or `false`) is structurally identical to the
+  current layout and testIDs: root transparency rules, rail fills, title bar
+  fills, dock, drawer, mobile bar and `nativeGlass` semantics are untouched.
+
+### 4.2 Liquid controls (issue #58)
+
+New module `src/sg/kit/liquid.tsx`, exported through the barrel.
+
+```ts
+export type LiquidMaterial = "regular" | "clear";
+export type WebLiquidMode = "off" | "css" | "shader";
+export type LiquidTier = "interactive" | "material" | "shader" | "css" | "fallback";
+
+/** The truthful tier for this host; web needs an explicit webGlass mode. */
+export function liquidTier(opts?: {
+  os?: OS;
+  version?: string;
+  webGlass?: WebLiquidMode;
+  shaders?: boolean;
+}): LiquidTier;
+
+export interface LiquidButtonProps {
+  label?: string;
+  children?: JSX.Element;
+  icon?: IconName;
+  iconRight?: IconName;
+  size?: ControlSize;                 // sm 28 / md 34 / lg 40, as the kit
+  tone?: "glass" | "primary" | "destructive"; // default "glass"
+  material?: LiquidMaterial;          // default "regular"
+  shape?: "capsule" | "rounded";      // default "capsule" (R.pill)
+  tint?: string;                      // defaults from tone; glassTintColor
+  interactive?: boolean;              // default true; platform press swell
+  glass?: "auto" | "off";             // default "auto"; GPUI passes "off"
+  webGlass?: WebLiquidMode;           // default "off"
+  loading?: boolean;
+  disabled?: boolean;
+  selected?: boolean;
+  fullWidth?: boolean;
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
+  onPress?: () => void;
+  style?: ViewStyle;
+  testID?: string;
+}
+
+export interface LiquidMenuProps {
+  trigger: JSX.Element;
+  items?: MenuAction[];
+  children?: JSX.Element;
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  placement?: OverlayPlacement;       // top / bottom / left / right
+  align?: OverlayAlign;               // start / center / end
+  offset?: number;                    // default 12; the gap the popup grows across
+  material?: LiquidMaterial;          // default "regular"
+  expand?: boolean;                   // default true; scale/translate from trigger
+  glass?: "auto" | "off";
+  webGlass?: WebLiquidMode;           // default "off"
+  popupStyle?: ViewStyle;
+  testID?: string;
+}
+```
+
+**Rendering rules**
+
+- `liquidTier()` reads platform + version:
+  - iOS ≥ 26 → `"interactive"`; macOS ≥ 27 → `"interactive"`; macOS 26 →
+    `"material"`; Android API ≥ 33 → `"interactive"`; otherwise `"fallback"`.
+  - Web with `webGlass: "shader"` and `shadersAvailable()` → `"shader"`; with
+    `webGlass: "css"` → `"css"`; otherwise `"fallback"`.
+  - `glass: "off"` overrides any tier to `"fallback"`.
+- **Tier A** draws `nsh/base` `Button`/`Menu` with a `liquidControl()` /
+  `liquidPopover()` surface: `glassEffect` (`regular`/`clear`, with
+  ` interactive` only on an interactive tier), `glassTintColor` from `tone`/
+  `tint`/`token("glass-control")`, a `backdropFilter: BLUR.pane` fallback, a
+  token fill, `corners(shape === "capsule" ? R.pill : R.control)`, the Solid
+  Glass rim/hairline/contact shadow, and a focus ring. The native material owns
+  the optics; no Canvas imitation is stacked on top.
+- **Tier C** returns the existing `Button` (`variant` mapped from `tone`) or
+  `DropdownMenu` with the same props. There is no shader and no glassEffect on
+  Windows/Linux/GPUI/TUI; the fallback is the existing, tested control.
+- **Tier B (web opt-in)**:
+  - `"css"`: `backdropFilter` + a Canvas-drawn specular rim/hairline; explicitly
+    **no refraction** (honest "frosted rim" variant).
+  - `"shader"`: `ShaderEffect` with `sample_backdrop`, edge refraction, a
+    top specular rim and a `progress`/press uniform; a Canvas layer remains
+    underneath as the fallback; `onError` drops the shader. Small controls and
+    popups only; no full-window shader.
+  - Both are off by default; `webGlass` is never consulted on a native tier.
+- **Press:** on an interactive native tier the platform swells/highlights. On
+  other tiers a small scale/opacity press uses
+  `motion(MOTION.fast, MOTION.float, "transform, opacity")` and is skipped
+  entirely under `reduceMotion()`; `motion()` already lands at once when
+  reduced motion is on.
+- **Menu expansion:** reuse `nsh/base` `Menu` for placement, dismissal, focus
+  and keyboard. `expand` derives `transformOrigin` from `placement`/`align`
+  (e.g. bottom placement → `top center`/`top start`/`top end`) and keeps
+  `popupMotion()` with `POPUP_START`/`POPUP_EXIT`; the popup scales/translates
+  from the trigger. There is no neck/morph; document that. Under reduced motion
+  the transition is 0 and the menu lands without travel.
+- **Contrast:** default `regular` is tinted and readable over arbitrary
+  content. `clear` is intended for a controlled backdrop; it keeps the rim,
+  hairline and focus ring, and it does not claim adaptive luma (nsh exposes no
+  sampler). Do not use `clear` for long labels on unknown content.
+- **Accessibility:** real `nsh/base` button/menu roles; `accessibilityLabel`
+  required for icon-only buttons; loading reports busy; disabled is skipped;
+  focus ring is an outline, never a replacement shadow. Decorative Canvas/
+  Shader layers are `pointerEvents: "none"` and hidden from assistive
+  technology. Keyboard and type-ahead come from the native menu, not a custom
+  implementation.
+- **Theme:** labels use `foreground`/`popover-foreground`; tint and rim use
+  `glass-control`, `glass-rim`, `glass-inner`, `glass-edge`, `glass-shade`,
+  `popover*`, `primary*`; light/dark follow `colorScheme()`. No new theme token
+  and no literal hex.
+
+### 4.3 Sidebar progressive blur (issue #59)
+
+```ts
+export type SidebarBlur = "auto" | "always" | "off";
+
+// AppShellProps and NativeShellProps additions
+sidebarBlur?: SidebarBlur;       // default "auto"
+sidebarBlurHeight?: number;      // default 18 pt
+sidebarBlurMode?: PBMode;        // default nativeMode(); GPUI passes "fallback"
+```
+
+- **Auto:** measure the sidebar viewport (`onLayout` on the scroll wrapper) and
+  the nav content (`onLayout` on the inner content). When
+  `contentHeight <= viewportHeight + 1`, no ramp is mounted at all. When it
+  overflows, the bottom ramp shows until the end is reached, and the top ramp
+  shows once the content has scrolled away from the top; both stay off at the
+  corresponding end. `onScroll` (`offset`, `contentSize`, `size`) updates the
+  state; a 1 pt hysteresis prevents flicker.
+- **Always:** both ramps render whenever the sidebar has content, without
+  requiring overflow or a scroll position. **Off:** no ramp and no measurement
+  work.
+- The ramps are the existing `ProgressiveBlur` stack: three layers by default
+  (fewer than the dock's five, because the sidebar is narrow), masked
+  `backdropFilter` only, no app background fill. On iOS/macOS the masked blur
+  draws the blur alone; the system sidebar material underneath is untouched. On
+  web/Windows/Android the same stack is CSS/system blur; on Linux/GTK, GPUI and
+  TUI `sidebarBlurMode: "fallback"` (or `nativeMode()`) paints the opaque
+  `fallbackRows` tint, using the sidebar's own fill colour so it matches the
+  surface, and text stays readable. No fake blur is claimed there.
+- **Reduced motion:** the ramp is a static image, so nothing needs to animate;
+  render it without transitions and with three layers. There is no
+  reduced-transparency accessor in 0.10.1, so do not invent one; the opaque
+  fallback is selected by backend, not by a guessed preference.
+- **Native material preserved:** on native glass the rail/sidebar keeps no app
+  fill, and the ramp adds no tint; on fallback it overlays the token fill. A
+  drawer uses the same rules with `withinWindow`.
+- The pure decision helper is testable without a renderer:
+
+```ts
+export function sidebarRampFor(input: {
+  mode: SidebarBlur;
+  overflow: boolean;
+  offsetY: number;
+  contentHeight: number;
+  viewportHeight: number;
+}): { top: boolean; bottom: boolean };
+```
+
+`off` returns `{ top: false, bottom: false }`; `always` returns both true
+whenever `contentHeight > 0`; `auto` applies the overflow and edge rules above.
+
+## 5. Tokens and materials: change vs derive
+
+**No change to `theme/solid-glass.json`.** It is hash-pinned upstream; the new
+surfaces are derived from existing tokens, so a consumer's brand override and
+light/dark switch keep working.
+
+| Existing | Status |
+| --- | --- |
+| `pane()`, `panel()`, `popover()`, `control()`, `field()`, `primary()`, `ink()`, `well()`, `knob()`, `selected()`, `hovered()`, `badge()`, `barSurface()` | Unchanged. Liquid controls fall back to these. |
+| `R.card` 14, `R.control` 11, `R.pill` 999, `cornerCurve`, `corners()` | Unchanged; `R.floating` is added beside them. |
+| `token("card")`, `background`, `panel`, `popover`, `popover-*`, `border`, `glass-*`, `primary*`, `foreground`, `muted-foreground`, `focus-line`, `brand` | Reused; no new token. |
+| `MOTION`, `motion()`, `popupMotion()`, `POPUP_START`, `POPUP_EXIT`, `concentric()` | Reused; no new raw duration or curve. |
+
+**New derived API**
+
+- `R.floating = 18`.
+- `FLOATING_INSET`, `FLOATING_COMPACT_INSET`, `FLOATING_PANEL_GAP`.
+- `floatingSurface()`, `floatingChrome()`, `floatingPanel()`.
+- `liquidControl(opts)`, `liquidPopover(opts)` (styles; `glassEffect`,
+  `glassTintColor`, blur fallback, corners, shadows).
+- `LiquidButton`, `LiquidMenu`, `LiquidMaterial`, `WebLiquidMode`, `LiquidTier`,
+  `liquidTier()`.
+- `SidebarBlur`, `sidebarRampFor()`; layout props `floatingCanvas`,
+  `floatingPanels`, `sidebarBlur`, `sidebarBlurHeight`, `sidebarBlurMode`.
+
+## 6. Platform and fallback matrix
+
+| Platform | Floating shell | LiquidButton / LiquidMenu | Sidebar progressive blur |
+| --- | --- | --- | --- |
+| **macOS 26** | System material behind chrome; one high-opacity card. `glassEffect` = material (no press swell until macOS 27). | Tier A (`material`): native glass, app press scale for feedback. | Masked native blur; 3 layers; native material untouched. |
+| **macOS 27+** (this host) | Same. | Tier A (`interactive`): native press swell/highlight and clipping. | Same. |
+| **iOS 26+** | System material + card; safe areas; drawer over card. | Tier A (`interactive`). | Masked native blur; native material untouched. |
+| **Android 13+** | System blur/material behind chrome; card. | Tier A (`interactive`); `glassEffect` system material. | System blur; 3 layers, narrow area; CSS-less fallback if material unavailable. |
+| **Windows 10/11** | `backdropFilter` + tint behind chrome (transparent window for system blur); circular corners. | Tier C: existing Solid Glass Button/DropdownMenu. No fake glass. | CSS `backdropFilter`; opaque tint if the window/backend cannot blur. |
+| **Linux/GTK** | No backdrop; `floatingChrome()` opaque tint behind chrome; card stays readable. | Tier C: Solid Glass. | Opaque `fallbackRows` tint (no blur). |
+| **Web (Chromium)** | CSS `backdrop-filter` behind chrome, card; floating is opt-in. | Tier C by default; `webGlass: "css"` (blur + Canvas rim, no refraction) or `"shader"` (WGSL `ShaderEffect` + Canvas fallback) opt-in. | CSS masked stack; fallback tint if the browser drops it. |
+| **GPUI embed** | No backdrop/mask; opaque tint; pass `nativeGlass={false}`. | Tier C; pass `glass="off"`. | `sidebarBlurMode: "fallback"` opaque tint. |
+| **TUI** | Flat token tint; no card glass, no radii; text-first. | Tier C / text; no Canvas icons. | Opaque tint or `sidebarBlur: "off"`. |
+
+On every platform the content card remains readable in light and dark; no
+platform is described as transparent when its backend has no transparency.
+
+## 7. Performance and risks
+
+| Risk | Why it matters | Mitigation |
+| --- | --- | --- |
+| `glassEffect` support cannot be queried | A version gate is a heuristic; the material may not draw for a host/OS build. | Gate on `platform.os`/`version`; always pair glass with a `backdropFilter` + token fill; `glass: "off"` for GPUI; screenshot evidence on macOS 27 and documented-only elsewhere. |
+| Interactive glass clips content | Docs say `interactive` clips to the glass shape regardless of `overflow`; padding can be eaten. | Keep an internal padding budget; test labels/icons at every size; do not put focus rings outside the clip. |
+| Clear glass contrast | No adaptive luma in nsh; clear glass over arbitrary content can lose text. | Default `regular`; `clear` only for controlled backdrops; keep a rim/hairline and focus ring; document the constraint. |
+| No native menu morph | The reference's neck/morph is not available from `nsh/base` `Menu`. | Scale/translate from the trigger with `transformOrigin`; call it expansion, not a morph; no fake shader on Apple. |
+| Web shader cost | `ShaderEffect` samples the backdrop per frame; WebGL2 context loss/refusal; stale refraction while scrolling. | Off by default; only small controls/popups; `shadersAvailable()` + `onError` fallback; pause when idle; test scroll/popup; ship `"css"` first, `"shader"` only after a measured probe. |
+| Full-window chrome blur | A full-window `backdropFilter` is expensive on web and unnecessary where the card covers most of it. | Native platforms use the OS material; fallback uses a static tint + blur only in the opt-in floating mode; measure on web; document the cost. |
+| Ten backdrop layers in the sidebar | Two ramps × five layers is a lot for a narrow area, especially Android. | Three layers, 18 pt height, only the visible edges, only on overflow, no transitions; `off` available for low-end hosts. |
+| Overflow measurement | Content can change after first layout; sub-pixel sizes can flicker. | `onLayout` viewport + content, `onScroll` sizes, 1 pt hysteresis; recompute when the nav item list changes; tests for short/long lists. |
+| Version drift | `glassEffect` interactive semantics may change in a later nsh release. | Pin 0.10.1; `scripts/check-nsh-release.mjs`; re-test the tier helper and screenshots before moving. |
+| Trademark/naming | "Liquid Glass" is Apple's term. | Descriptive use only, no Apple assets/affiliation, no claim of API parity. |
+
+## 8. Test and screenshot evidence plan
+
+**Headless tests (`nsh test`)**
+
+- `liquidTier()`: iOS 26/25, macOS 26/27, Android API 33/32, Windows, Linux, web
+  with `webGlass` off/css/shader and `shadersAvailable` true/false; `glass:
+  "off"` always fallback.
+- `LiquidButton`: supported tier renders `glassEffect` + `glassTintColor` and
+  the right material/interactive string; Windows/Linux render the Solid Glass
+  `Button`; icon-only requires a label; loading/disabled; reduced motion skips
+  the scale; `webGlass` is ignored on native tiers.
+- `LiquidMenu`: supported tier uses `nsh/base` `Menu` with `popupStyle`,
+  `transformOrigin`, starting/ending styles; fallback is `DropdownMenu`;
+  `expand=false` keeps the popup at its resting origin; reduced motion lands at
+  once; items still respond.
+- Glass shell: classic default structure/testIDs unchanged; `floatingCanvas`
+  renders the chrome layer and one card; `floatingPanels` absent by default;
+  panels appear only at the wide desktop threshold; narrowing unmounts them;
+  drawer/mobile keep the card and bottom bar; `nativeGlass={false}` still
+  opaque.
+- Sidebar: `sidebarRampFor` for auto/always/off, short/long content, top/end
+  offsets, 1 pt hysteresis; layout mounts zero ramps when short, bottom only at
+  top, both while scrolling, top only at end; fallback mode paints the opaque
+  tint; reduced motion uses three layers and no transition.
+- Existing tests for `AppShell`/`NativeShell` continue to pass without changes
+  to their default branches.
+
+**Gates**
+
+`nsh check`, `nsh test`, `nsh build`, `check-neutrality`, `check-corners`,
+`check-icon`, `check-motion`, `check-i18n`, `check-kit-coverage` (new
+`LiquidButton`/`LiquidMenu` in manifest + INTEGRATION + tests), `check-version`
+(at release), `check-kit-contracts` (add liquid fallback/sidebar assertions if
+the gate is extended), and `check-upstream-pin --local`.
+
+**Visual evidence**
+
+- macOS 27.2.1: Components Preview entries `LiquidButton` (regular/clear,
+  sm/md/lg, default/pressed/disabled, light/dark), `LiquidMenu` (open, expanded
+  from top/bottom, keyboard focus), `AppShell`/`NativeShell` variants `classic`
+  and `floating` (with and without bottom/right panels), and the sidebar
+  short/long/auto/off states at 1440×900 and a narrow width.
+- Web Chromium: the same specimens, with `webGlass` off (Solid Glass fallback),
+  `css` and, if the probe passes, `shader`; light/dark; 1440×900 and 420×850.
+- Force-fallback captures use a demo-only switch planned in the implementation
+  (`?glass=off`, `?floating=1`, `?sidebarBlur=off`; `NSH_SG_*` equivalents).
+  These are harness switches, not public API.
+- Windows, Linux/GTK, iOS, Android, GPUI and TUI stay documented-only on this
+  host; no screenshot from this machine is labelled as their evidence.
+- Keep captures under `.agents/reports/<date>-feat-glass-shell-liquid-glass/`
+  and reference them from the change's final review, not from the public layer.
+
+## 9. Recommended implementation slices
+
+1. **Contracts and materials (no UI):** add `R.floating`, `FLOATING_*`,
+   `floatingSurface/Chrome/Panel`, `liquidControl/liquidPopover`, the
+   `liquidTier()` helper and `sidebarRampFor()`. Tests and types only.
+2. **Sidebar blur (#59):** measure and mount the ramps in both layouts, with
+   auto/always/off, fallback and reduced-motion paths. Smallest independent
+   slice; proves the overflow plumbing.
+3. **Floating canvas (#57), AppShell first:** chrome layer, one card, classic
+   default unchanged, then the same for `NativeShell`; add panels and responsive
+   thresholds last.
+4. **LiquidButton (#58):** native tier + Solid Glass fallback; preview entry,
+   tests, docs.
+5. **LiquidMenu (#58):** native `Menu` popup surface with expansion origin +
+   `DropdownMenu` fallback; keyboard/a11y tests.
+6. **Web opt-in:** ship `webGlass: "css"` first; run a measured `ShaderEffect`
+   `sample_backdrop` probe for `"shader"` and include it only if it is stable
+   and performant. No Windows/Linux shader tier in this change.
+7. **Docs, evidence, release:** update `INTEGRATION.md`, README, AGENTS, the
+   Platform/Layout pages, preview catalog and locales; run all gates; capture
+   macOS/web evidence; independent review; tag `sg-v1.5.0` after `sg-v1.4.0`.
+   The version bump and tag happen only in the implementation release, not in
+   this research change.
+
+## 10. Open questions for the Owner
+
+1. **Panels:** inside the one floating card (proposed) or as separate sibling
+   glass cards? Inside keeps one shadow and one surface; separate reads more
+   like independent canvases.
+2. **Floating opt-in:** keep `floatingCanvas` opt-in (proposed) or make it the
+   default for new consumers at `sg-v1.5.0`? The former protects every existing
+   submodule.
+3. **Chrome:** one full-window material (proposed) or a material only in the
+   top/left margins? The latter is cheaper on web but can look like separate
+   containers unless masked.
+4. **Windows:** confirm no shader "liquid" tier, only Solid Glass, as issue #58
+   states. A later opt-in could be a separate change.
+5. **Web:** is `webGlass: "shader"` required for v1.5.0, or is the honest
+   `"css"` rim variant enough until a measured probe passes?
+6. **Menu naming:** `LiquidMenu` vs `LiquidDropdownMenu`; the reference uses
+   dropdown/menu for different things. Proposed `LiquidMenu` for the public
+   component, with `items` rows.
+7. **Clear material:** allow it in the public API on day one, or default it off
+   behind `material="regular"` until contrast is measured on real content?
+8. **Version:** confirm `sg-v1.4.0` is the preceding release and `sg-v1.5.0` is
+   the target; this research change does not bump either.
+
+[#57]: https://github.com/jixoai/nsh-solid-glass/issues/57
+[#58]: https://github.com/jixoai/nsh-solid-glass/issues/58
+[#59]: https://github.com/jixoai/nsh-solid-glass/issues/59
