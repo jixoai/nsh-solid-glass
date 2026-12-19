@@ -82,16 +82,19 @@ off by default, so the classic layout and existing consumers are unchanged; pane
 `glassEffect` with automatic Solid Glass fallback; both layouts also gain `sidebarBlur` progressive edges when the
 nav overflows. The API, fallback matrix and migration notes are in `INTEGRATION.md`.
 
-A consumer pins this repo as a git submodule at a tag (`sg-v1.5.0`, Glass Shell opt-in floating canvas +
-floatingPanels, `LiquidButton`/`LiquidMenu` with native glass and fallback, and sidebar progressive blur, on top
-of `sg-v1.4.0`, Solid Glass AI parity traced from upstream's own agent components, public `PanelTabs` and `TileGrid`, NativeShell `contentMode`/`secondaryNav`/`onAppearanceChange`, accessible semantic tone ink and 26 additional Lucide icon names, is the current pin;
-`sg-v1.3.2` inlined the brand icon as a data URI for out-of-app-root submodules; `sg-v1.3.1` added 320px mobile polish and container-query refinements; `sg-v1.3.0` added AI Elements + Effects + Preview home + Motion page + kit polish;
-`sg-v1.2.2` added the transparent native root + behind-window sidebar material; `sg-v1.2.1` added the real-SVG brand mark/one brand per screen; `sg-v1.2.0` added the complete component kit + motion/i18n; `sg-v1.1.1` added the native sidebar material,
-`sg-v1.1.0` introduced the two layouts), imports
-only through a thin local barrel, and points
-`nsh.json` at the theme and a hidden `titleBar`. The contract — submodule commands, the two layouts, theme and
-brand overrides, the 85 headless `nsh/base` components, what consumers still own, the platform/TUI caveats,
-pins and migration slices — is [INTEGRATION.md](INTEGRATION.md).
+A consumer pins this repo as a git submodule at a tag (`sg-v1.5.1`, a patch on `sg-v1.5.0` adding `filter`, `eye`
+and `eye-off` to `IconName`; `sg-v1.5.0` added the Glass Shell opt-in floating canvas + `floatingPanels`,
+`LiquidButton`/`LiquidMenu` with native glass and fallback, and sidebar progressive blur; on top of `sg-v1.4.0`,
+Solid Glass AI parity traced from upstream's own agent components, public `PanelTabs` and `TileGrid`, NativeShell
+`contentMode`/`secondaryNav`/`onAppearanceChange`, accessible semantic tone ink and 26 additional Lucide icon
+names), imports only through a thin local barrel, and points `nsh.json` at the theme and a hidden `titleBar`.
+`sg-v1.3.2` inlined the brand icon as a data URI for out-of-app-root submodules; `sg-v1.3.1` added 320px mobile
+polish and container-query refinements; `sg-v1.3.0` added AI Elements + Effects + Preview home + Motion page + kit
+polish; `sg-v1.2.2` added the transparent native root + behind-window sidebar material; `sg-v1.2.1` added the
+real-SVG brand mark/one brand per screen; `sg-v1.2.0` added the complete component kit + motion/i18n; `sg-v1.1.1`
+added the native sidebar material; `sg-v1.1.0` introduced the two layouts. The contract — submodule commands, the
+two layouts, theme and brand overrides, the 85 headless `nsh/base` components, what consumers still own, the
+platform/TUI caveats, pins and migration slices — is [INTEGRATION.md](INTEGRATION.md).
 
 ## Run
 
@@ -162,7 +165,7 @@ Nested radii are concentric: inner radius = outer radius − inset, expressed wi
 
 - **Motion:** one vocabulary in `src/sg/motion.ts` — solid-glass's `150ms ease-out` colours/shadows, `220ms cubic-bezier(0.22, 1, 0.36, 1)` float-in, `240ms ease-out` fade; shadcn/tw-animate-css 200ms `fade/zoom/slide` popups (native `popupStartingStyle`/`popupEndingStyle` + `popupMotion()`); SmoothUI's ease-out quint and 200–300ms range. Page switches use nsh 0.10 shared elements (`sharedBounds`/`sharedTransition`) and a glass-panel BlurIn/BlurOut (14px blur, 14pt travel, 280ms, alternating down/up) in both layouts.
 - **i18n:** `locales/*.en.yml` + `*.zh-CN.yml` via `nsh/i18n`; every visible string/aria label/sample label uses `t()`; both shells carry `LanguageSwitcher` (`跟随系统 / English / 简体中文`), and `?lang=` / `NSH_SG_LOCALE` selects a launch locale.
-- **Gates:** `node scripts/check-icon.mjs` (1024 RGBA icons, macOS 824/1024 inset, nsh.json mapping), `node scripts/gen-lucide.mjs --check` (Lucide 1.61.0 pinned tarball + generated table matches), `check-motion.mjs` (shared durations, PageStack/sharedBounds wiring, transitions), `check-i18n.mjs` (en/zh-CN key + placeholder parity, no bare copy), `check-corners.mjs` (continuous + concentric), `check-kit-coverage.mjs` (every public kit/AI/effects export in the preview catalog, `INTEGRATION.md` and tests), `check-ai-parity.mjs` (upstream Solid Glass AI radii, paddings, gaps, type sizes and exports; `research/solid-glass-ai-parity.md`), `check-contrast.mjs` (semantic tone ink and destructive actions clear WCAG AA 4.5:1 in light/dark on background, card and panel), `check-version.mjs` (Solid Glass release version matches `nsh.json` and both shells show it), `check-kit-contracts.mjs` (progress step transform, toast placement mapping, symmetric FluidHighlight padding, themed DataTable header), `check-neutrality.mjs`; each has `--self-test` and CI runs them all. The header shows both **Solid Glass v1.5.0** and **NSH 0.10.1**; releases live at <https://github.com/jixoai/nsh-solid-glass/releases>.
+- **Gates:** `node scripts/check-icon.mjs` (1024 RGBA icons, macOS 824/1024 inset, nsh.json mapping), `node scripts/gen-lucide.mjs --check` (Lucide 1.61.0 pinned tarball + generated table matches), `check-motion.mjs` (shared durations, PageStack/sharedBounds wiring, transitions), `check-i18n.mjs` (en/zh-CN key + placeholder parity, no bare copy), `check-corners.mjs` (continuous + concentric), `check-kit-coverage.mjs` (every public kit/AI/effects export in the preview catalog, `INTEGRATION.md` and tests), `check-ai-parity.mjs` (upstream Solid Glass AI radii, paddings, gaps, type sizes and exports; `research/solid-glass-ai-parity.md`), `check-contrast.mjs` (semantic tone ink and destructive actions clear WCAG AA 4.5:1 in light/dark on background, card and panel), `check-version.mjs` (Solid Glass release version matches `nsh.json` and both shells show it), `check-kit-contracts.mjs` (progress step transform, toast placement mapping, symmetric FluidHighlight padding, themed DataTable header), `check-neutrality.mjs`; each has `--self-test` and CI runs them all. The header shows both **Solid Glass v1.5.1** and **NSH 0.10.1**; releases live at <https://github.com/jixoai/nsh-solid-glass/releases>.
 
 ## Neutrality gate
 
