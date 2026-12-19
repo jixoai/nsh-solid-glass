@@ -187,7 +187,7 @@ export function Dot(props: { tone?: "ok" | "warn" | "bad" | "muted" | "busy" }) 
 /** A row of a settings block: label, description, trailing control. */
 export function Row(props: { label: string; detail?: string; first?: boolean; children?: JSX.Element }) {
   const q = containerQuery();
-  const narrow = () => q.narrow(340);
+  const narrow = () => q.narrow(300);
   return (
     <View
       onLayout={q.onLayout}

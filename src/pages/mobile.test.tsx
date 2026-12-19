@@ -1,10 +1,11 @@
 // Phone and tablet layout gates for the demo pages this work owns.
 //
-// Each page is opened at a phone (390 × 844) and a tablet/compact-desktop
-// (768 × 1024) viewport. The layout tree is walked relative to the page
-// column: no live page node may extend past it (horizontal scroll regions are
-// the one deliberate exception). The shell's compact version surface and the
-// preview panel's container-query pickers are checked at the same widths.
+// Each page is opened at a small phone (320 × 844), a phone (390 × 844) and a
+// tablet/compact-desktop (768 × 1024) viewport. The layout tree is walked
+// relative to the page column: no live visible page node may extend past it
+// (true horizontal scroll regions, hidden nodes and zero-width nodes are the
+// deliberate exceptions). The shell's compact version surface and the preview
+// panel's container-query pickers are checked at the same widths.
 
 import { expect, open, test } from "nsh/test";
 import { SG_VERSION } from "../sg/version";
