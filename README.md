@@ -11,7 +11,7 @@ The question: can the material survive outside a browser engine, and what does i
 
 Or run it locally (see [Run](#run)).
 
-21 pages — **Components Preview is the home page** — including the live Component Kit, **AI Elements**, **Effects**, and four Showcase screens; 88 `nsh/base` reference entries, 85 `nsh/base` component exports, 151 public kit/AI/effects components, one theme — bilingual (English / 简体中文).
+22 pages — **Components Preview is the home page** — including the live Component Kit, **AI Elements**, **Effects**, **Motion** (split out under Primitives), and four Showcase screens; 88 `nsh/base` reference entries, 85 `nsh/base` component exports, 151 public kit/AI/effects components, one theme — bilingual (English / 简体中文).
 
 ## Verdict
 
@@ -68,8 +68,8 @@ platform's own material on macOS/Windows/iOS, with no app fill or blur over it; 
 fallback on web/Linux/Android and in a terminal (a GPUI embed reports its host OS — the same OS-based boundary as
 `nativeMode()`). `INTEGRATION.md` has the API and the scenario for each.
 
-A consumer pins this repo as a git submodule at a tag (`sg-v1.2.2`, transparent native root + behind-window sidebar material, is the current pin;
-`sg-v1.2.1` added the real-SVG brand mark/one brand per screen; `sg-v1.2.0` added the complete component kit + motion/i18n; `sg-v1.1.1` added the native sidebar material,
+A consumer pins this repo as a git submodule at a tag (`sg-v1.3.0`, AI Elements + Effects + Preview home + Motion page + kit polish, is the current pin;
+`sg-v1.2.2` added the transparent native root + behind-window sidebar material; `sg-v1.2.1` added the real-SVG brand mark/one brand per screen; `sg-v1.2.0` added the complete component kit + motion/i18n; `sg-v1.1.1` added the native sidebar material,
 `sg-v1.1.0` introduced the two layouts), imports
 only through a thin local barrel, and points
 `nsh.json` at the theme and a hidden `titleBar`. The contract — submodule commands, the two layouts, theme and
@@ -78,7 +78,7 @@ pins and migration slices — is [INTEGRATION.md](INTEGRATION.md).
 
 ## Run
 
-Requires the NSH CLI (`nsh` 0.10.0 or newer) and, for native macOS, Xcode.
+Requires the NSH CLI (`nsh` 0.10.1 or newer) and, for native macOS, Xcode.
 
 ```sh
 nsh build
@@ -145,7 +145,7 @@ Nested radii are concentric: inner radius = outer radius − inset, expressed wi
 
 - **Motion:** one vocabulary in `src/sg/motion.ts` — solid-glass's `150ms ease-out` colours/shadows, `220ms cubic-bezier(0.22, 1, 0.36, 1)` float-in, `240ms ease-out` fade; shadcn/tw-animate-css 200ms `fade/zoom/slide` popups (native `popupStartingStyle`/`popupEndingStyle` + `popupMotion()`); SmoothUI's ease-out quint and 200–300ms range. Page switches use nsh 0.10 shared elements (`sharedBounds`/`sharedTransition`) and a glass-panel BlurIn/BlurOut (14px blur, 14pt travel, 280ms, alternating down/up) in both layouts.
 - **i18n:** `locales/*.en.yml` + `*.zh-CN.yml` via `nsh/i18n`; every visible string/aria label/sample label uses `t()`; both shells carry `LanguageSwitcher` (`跟随系统 / English / 简体中文`), and `?lang=` / `NSH_SG_LOCALE` selects a launch locale.
-- **Gates:** `node scripts/check-icon.mjs` (1024 RGBA icons, macOS 824/1024 inset, nsh.json mapping), `check-motion.mjs` (shared durations, PageStack/sharedBounds wiring, transitions), `check-i18n.mjs` (en/zh-CN key + placeholder parity, no bare copy), `check-corners.mjs` (continuous + concentric), `check-kit-coverage.mjs` (every public kit/AI/effects export in the preview catalog, `INTEGRATION.md` and tests), `check-neutrality.mjs`; each has `--self-test` and CI runs them all.
+- **Gates:** `node scripts/check-icon.mjs` (1024 RGBA icons, macOS 824/1024 inset, nsh.json mapping), `check-motion.mjs` (shared durations, PageStack/sharedBounds wiring, transitions), `check-i18n.mjs` (en/zh-CN key + placeholder parity, no bare copy), `check-corners.mjs` (continuous + concentric), `check-kit-coverage.mjs` (every public kit/AI/effects export in the preview catalog, `INTEGRATION.md` and tests), `check-version.mjs` (Solid Glass release version matches `nsh.json` and both shells show it), `check-kit-contracts.mjs` (progress step transform, toast placement mapping, symmetric FluidHighlight padding, themed DataTable header), `check-neutrality.mjs`; each has `--self-test` and CI runs them all. The header shows both **Solid Glass v1.3.0** and **NSH 0.10.1**; releases live at <https://github.com/jixoai/nsh-solid-glass/releases>.
 
 ## Neutrality gate
 
@@ -160,7 +160,7 @@ Nested radii are concentric: inner radius = outer radius − inset, expressed wi
 
 ## Runtime pin
 
-This demo is pinned to **nsh 0.10.0 (`138a434`)** — the published release is the baseline; no source build is required. `nsh check`, `nsh test` and `nsh build` run against it. `scripts/check-nsh-release.mjs` reports the latest GitHub release so the pin can be re-tested when a newer release lands; before moving the pin, re-run the three commands and update the runtime copy in README, AGENTS and the shell/page chips.
+This demo is pinned to **nsh 0.10.1 (`b799cb0`)** — the published release is the baseline; no source build is required. `nsh check`, `nsh test` and `nsh build` run against it. `scripts/check-nsh-release.mjs` reports the latest GitHub release so the pin can be re-tested when a newer release lands; before moving the pin, re-run the three commands and update the runtime copy in README, AGENTS and the shell/page chips.
 
 ## Platform scope
 
@@ -169,7 +169,7 @@ Target platforms are **every nsh platform**: macOS, Windows, Linux/GTK, iOS, And
 - **Window chrome.** Desktops run a hidden system title bar (`nsh.json` `window.titleBar`), and the app's top row is the native `nsh/base` `TitleBar`: drag, double-click, traffic-light/caption-button room and full-screen reflow come from the runtime. Web, iOS and Android have no window controls, so the app bar uses `APP_BAR_HEIGHT + safeAreaInsets().top`.
 - **Window material.** System material is opt-in per view where it exists (`macos={{ backdrop }}`, `windows={{ backdrop }}`, `ios={{ backdropMaterial }}`); the layout roots are transparent on native glass while the content column carries an opaque `background`, so the desktop shows through the sidebar and light/dark pages remain readable. In both layouts the left sidebar/rail is the native material alone on macOS/Windows/iOS (macOS `behindWindow`; a drawer over the page uses `withinWindow`; iOS pairs the material with a positive blur radius, and NativeShell's sidebar top band uses the sidebar material). The token fill and `backdropFilter` are the fallback on web/Linux/Android and in a terminal (a GPUI embed reports its host OS and draws no material; pass `nativeGlass={false}` for that fallback). On Windows the system blur needs Windows 11 and `"window": { "transparent": true }` — the demo's `nsh.json` sets it. Linux/GTK uses the opaque progressive ramp automatically; a GPUI host passes `mode: "fallback"` because it reports its host OS.
 - **Safe areas and width.** `safeAreaInsets()` / `env(safe-area-inset-*)` keep content clear of notches, status bars and home indicators. Below 960 pt the rail collapses to icons; below 600 pt (or a compact size class) it becomes a drawer with a menu button, so the path to every page survives. Only the content region scrolls.
-- **Verification boundary.** macOS and web are measured on this host (screenshots and commands in the change evidence). Windows/Linux/iOS/Android follow the installed 0.10.0 types and docs; they are documented-only here and are not marked verified.
+- **Verification boundary.** macOS and web are measured on this host (screenshots and commands in the change evidence). Windows/Linux/iOS/Android follow the installed 0.10.1 types and docs; they are documented-only here and are not marked verified.
 
 ## Platform matrix
 
@@ -186,7 +186,7 @@ Target platforms are **every nsh platform**: macOS, Windows, Linux/GTK, iOS, And
 
 ## Runtime note
 
-The 0.10.0 release ships the full `nsh/base` set this gallery uses: the generated type file declares 85 component exports — 80 const JSX components, 4 function JSX components and the `AlertDialog` module — including Accordion, Slider, NumberInput, Toggle, Toolbar, Select, Tree and RichEditor. `nsh build` compiles against the release runtime; where a component is genuinely absent, the page says so instead of falling back to a source build.
+The 0.10.1 release ships the full `nsh/base` set this gallery uses: the generated type file declares 85 component exports — 80 const JSX components, 4 function JSX components and the `AlertDialog` module — including Accordion, Slider, NumberInput, Toggle, Toolbar, Select, Tree and RichEditor. `nsh build` compiles against the release runtime; where a component is genuinely absent, the page says so instead of falling back to a source build.
 
 ## Upstream theme pin
 

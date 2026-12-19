@@ -35,6 +35,7 @@ repository's registry to the public layouts.
 | `src/sg/kit/motion-extras.tsx` | `NumberFlow`, `BlurReveal`, `FluidHighlight`, `MorphSwitch`, `formatFixed` |
 | `src/sg/Icon.tsx` | `Icon`, `IconName` |
 | `src/sg/progressive-blur.tsx` | `ProgressiveBlur`, `buildRows`, `fallbackRows`, `nativeMode`, `backdropBlurAvailable`, `PBDirection`, `PBMode`, `PBRow`, `BuildOptions` |
+| `src/sg/version.ts` | `SG_VERSION`, `SG_RELEASE`, `SG_RELEASES_URL` (shown in both shells' header alongside the nsh runtime version) |
 | `src/sg/layout.tsx` | `AppShell`, `groupItems`, `AppShellProps`, `ShellBrand`, `ShellGroup`, `ShellItem`, `ShellStatus` |
 | `src/sg/native-shell.tsx` | `NativeShell`, `NativeShellProps` |
 | `src/sg/window.ts` | `APP_BAR_HEIGHT`, `RAIL_FULL_WIDTH`, `RAIL_ICON_WIDTH`, `RAIL_DRAWER_WIDTH`, `RAIL_COMPACT_BREAKPOINT`, `RAIL_DRAWER_BREAKPOINT`, `DOCK_HEIGHT`, `DOCK_RAMP_HEIGHT`, `systemGlassAvailable`, `railModeFor`, `railWidthFor`, `windowBarHeight`, `titleBarRoom`, `toolbarControlInset`, `insetsLabel`, `contentPaddingFor`, `SizeClass`, `RailMode` |
@@ -156,15 +157,17 @@ This repo is not published to npm. Pin it as a git submodule at a tag:
 
 ```sh
 git submodule add https://github.com/jixoai/nsh-solid-glass.git vendor/nsh-solid-glass
-git -C vendor/nsh-solid-glass checkout sg-v1.2.2
+git -C vendor/nsh-solid-glass checkout sg-v1.3.0
 git add .gitmodules vendor/nsh-solid-glass
-git commit -m "vendor nsh-solid-glass at sg-v1.2.2"
+git commit -m "vendor nsh-solid-glass at sg-v1.3.0"
 ```
 
-`sg-v1.2.2` is the current pin (transparent native root + `behindWindow` sidebar material; `main` after it adds
-the iOS blur pairing, NativeShell sidebar-band material and opaque light content for the next tag);
-`sg-v1.2.1` made the brand mark a real SVG asset through `Image` with one brand per screen; `sg-v1.2.0` added the
-complete component kit, motion/concentric helpers, `PageStack` BlurIn/BlurOut transition, `GlassMark`,
+`sg-v1.3.0` is the current pin (AI Elements + ReactBits-inspired effects + Preview home + Motion page + kit polish:
+progress step animation, themed table headers, AvatarGroup ring/overlap, all toast placements, version export;
+transparent native root + `behindWindow` sidebar material, iOS blur pairing, sidebar-band material and opaque light
+content); `sg-v1.2.2` added the transparent native root + `behindWindow` sidebar material; `sg-v1.2.1` made the
+brand mark a real SVG asset through `Image` with one brand per screen; `sg-v1.2.0` added the complete component
+kit, motion/concentric helpers, `PageStack` BlurIn/BlurOut transition, `GlassMark`,
 `LanguageSwitcher`/`ShellLabels`; `sg-v1.1.1` added the native sidebar material,
 `sg-v1.1.0` added the two layouts and `sg-v1.0.0` is the earlier primitives-only pin. Pin a tag or an explicit
 commit — never a floating branch.
@@ -288,7 +291,7 @@ families. A consumer that needs them reads its own theme file.
 
 ## 4. Component inventory and what consumers still own
 
-`nsh/base` 0.10.0 is a headless behaviour layer: 85 component exports — 80 const JSX components, 4
+`nsh/base` 0.10.1 is a headless behaviour layer: 85 component exports — 80 const JSX components, 4
 function JSX components (`Dialog`, `Input`, `NavPage`, `NavStack`) and the `AlertDialog` module — plus
 the rich-text utilities. It includes Button, Input, Switch, Checkbox, Radio, Select, Combobox, Slider,
 Tabs, Accordion, Dialog, Popover, Menu, Sheet, Toast, Tooltip, Table, DataTable, RichEditor, Editor,
@@ -310,7 +313,7 @@ and a tag — never a copy from `src/pages/**`.
 
 ## 5. Platform matrix
 
-Measured on this host: **macOS and web**. Documented-only from the installed nsh 0.10.0 types and docs:
+Measured on this host: **macOS and web**. Documented-only from the installed nsh 0.10.1 types and docs:
 Windows, Linux/GTK, iOS, Android, GPUI, TUI. Do not mark a platform verified without a run on that host.
 
 | Target | Backdrop blur | Corners | Window chrome / safe areas | Fallback |
@@ -357,18 +360,21 @@ nor `maskImage` and draws circular corners.
 ## 6. Pins, tags and version policy
 
 - **Public version:** `sg-v1.x` covers `src/sg/**` (including `src/sg/assets/icon.svg`) + `theme/solid-glass.json`;
-  `sg-v1.2.2` is current (transparent native root + `behindWindow` sidebar material); `sg-v1.2.1` added the real
-  SVG brand mark through `Image` and one brand per screen; `sg-v1.2.0` added the complete kit, motion/concentric helpers, page transition, icon/brand mark, language
+  `sg-v1.3.0` is current (AI Elements, effects, Preview home, Motion page and kit polish); `sg-v1.2.2` added the
+  transparent native root + `behindWindow` sidebar material; `sg-v1.2.1` added the real SVG brand mark through
+  `Image` and one brand per screen; `sg-v1.2.0` added the complete kit, motion/concentric helpers, page transition, icon/brand mark, language
   switch and shell labels; `sg-v1.1.1` added the native sidebar material and `sg-v1.1.0` added the two layouts
   (`AppShell`, `NativeShell`). `src/pages/**`, `src/shell/**`, `src/preview/**` and `App.tsx` are demo code and
   are never part of the version.
-- **Tagging:** each public-surface change gets a new tag (`sg-v1.2.2` for transparent native root + behind-window
-  sidebar material; `sg-v1.2.1` for the brand/header fix; `sg-v1.2.0` for the kit/motion/i18n pass; `sg-v1.1.1` for native sidebar material; `sg-v1.1.0` for the two-layout contract);
+- **Tagging:** each public-surface change gets a new tag (`sg-v1.3.0` for AI Elements + effects + Preview home +
+  Motion page + kit polish; `sg-v1.2.2` for transparent native root + behind-window sidebar material; `sg-v1.2.1` for
+  the brand/header fix; `sg-v1.2.0` for the kit/motion/i18n pass; `sg-v1.1.1` for native sidebar material;
+  `sg-v1.1.0` for the two-layout contract);
   `sg-v1.0.0` remains the primitives-only pin. Later public-surface changes go through an OpenSpec change, a PR,
   an independent review and a new tag; breaking changes are called out in this document's migration notes.
   `sg-v1.2.1` is additive: `GlassMark` keeps its component API (`size`, `testID`) and now renders the bundled SVG
   asset; `sg-v1.2.0` added optional props (`renderPage`, `labels`, `languageControl`) and the kit exports.
-- **nsh runtime:** pinned to **0.10.0 (`138a434`)**, the published release. `nsh check`, `nsh test` and
+- **nsh runtime:** pinned to **0.10.1 (`b799cb0`)**, the published release. `nsh check`, `nsh test` and
   `nsh build` are the gate. nsh releases roughly weekly: run `node scripts/check-nsh-release.mjs`,
   re-test on an isolated branch with all gates and visual evidence, then bump the pin and the tag.
 - **Upstream theme:** `theme/solid-glass.json` is transcribed from upstream at the commit in
@@ -390,7 +396,7 @@ node scripts/check-corners.mjs --self-test
 node scripts/check-upstream-pin.mjs --check   # network; --local is the offline sanity check
 ```
 
-`.github/workflows/ci.yml` runs the same commands on `nsh` 0.10.0. GitHub Actions on the repository
+`.github/workflows/ci.yml` runs the same commands on `nsh` 0.10.1. GitHub Actions on the repository
 owner's account currently cannot execute (a billing annotation), so the local runs and the evidence
 under `.agents/reports/` are the record; the workflow is kept in sync for when it can run.
 

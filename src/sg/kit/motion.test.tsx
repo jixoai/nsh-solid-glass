@@ -59,3 +59,28 @@ test("MorphSwitch toggles its checked state and glyph", async () => {
   expect(app.shows("text:Theme: off")).toBe(true);
   expect(app.accessibility("label:Theme")?.checked).toBe("false");
 });
+
+test("FluidHighlight keeps its inner and outer padding symmetric", async () => {
+  const app = await open("./motion.fixture.tsx", { width: 900, height: 700 });
+  const find = (nodes: any[], id: string): any => {
+    for (const node of nodes) {
+      if (node.testID === id) return node;
+      const hit = node.children ? find(node.children, id) : null;
+      if (hit) return hit;
+    }
+    return null;
+  };
+  const tree = app.layoutTree() as any[];
+  const outer = find(tree, "fluid");
+  expect(outer).not.toBeNull();
+  const tabs = (outer.children ?? []).filter((child: any) => child.frame?.height === 32);
+  expect(tabs.length).toBe(3);
+  const top = tabs[0].frame.y - outer.frame.y;
+  const bottom = outer.frame.y + outer.frame.height - (tabs[0].frame.y + tabs[0].frame.height);
+  const left = tabs[0].frame.x - outer.frame.x;
+  const right = outer.frame.x + outer.frame.width - (tabs[2].frame.x + tabs[2].frame.width);
+  expect(top).toBe(3);
+  expect(bottom).toBe(3);
+  expect(left).toBe(3);
+  expect(right).toBe(3);
+});

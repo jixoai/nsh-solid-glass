@@ -1,14 +1,14 @@
-# Platform matrix — NSH 0.10.0
+# Platform matrix — NSH 0.10.1
 
-Scope: every platform NSH 0.10.0 supports, with the facts this demo relies on for material, corners,
+Scope: every platform NSH 0.10.1 supports, with the facts this demo relies on for material, corners,
 window chrome/title bars and safe areas. GPUI and TUI are embedding targets, not app packages.
 
 ## Sources and verification boundary
 
-- **Runtime**: installed CLI/types `nsh 0.10.0 (138a434)`. The type stubs under `.nsh/types/nsh/` are the
+- **Runtime**: installed CLI/types `nsh 0.10.1 (b799cb0)`. The type stubs under `.nsh/types/nsh/` are the
   API authority; `nsh build` is the compile authority.
 - **Docs**: the local `longbridge/nsh` checkout at `fb1dad716` (website/docs), because the released CLI
-  ships no docs. Every API below was also checked in the installed 0.10.0 stubs; a doc/API mismatch would
+  ships no docs. Every API below was also checked in the installed 0.10.1 stubs; a doc/API mismatch would
   be resolved by the stubs and `nsh build`.
 - **Measured on this host**: macOS (AppKit host) and web (WASM in Chromium). Windows, Linux/GTK, iOS and
   Android are **documented only** here: this host can build and run neither, so nothing in their rows is

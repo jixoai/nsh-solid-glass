@@ -103,3 +103,40 @@ test("a button and a card wear a material with continuous-corner radii", async (
   expect(card?.backgroundColor).toBeDefined();
   expect(card?.cornerRadii).toEqual([14, 14, 14, 14]);
 });
+
+test("AvatarGroup draws unclipped rings and overlaps at a quarter", async () => {
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 1700 });
+
+  // The ring is a transparent-surface frame around the clipped picture.
+  const ring = app.viewStyle("id:avatar-ring");
+  expect(ring?.backgroundColor).toBeDefined();
+  expect(ring?.cornerRadii).toEqual([20, 20, 20, 20]);
+  expect(app.layout("id:avatar-ring")?.width).toBe(40);
+
+  const find = (nodes: any[], id: string): any => {
+    for (const node of nodes) {
+      if (node.testID === id) return node;
+      const hit = node.children ? find(node.children, id) : null;
+      if (hit) return hit;
+    }
+    return null;
+  };
+  const tree = app.layoutTree() as any[];
+  const group = find(tree, "avatar-group");
+  expect(group).not.toBeNull();
+  const frames = (group.children ?? []).flatMap((child: any) => child.frame?.width === 32 ? [child.frame] : (child.children ?? []).filter((c: any) => c.frame?.width === 32).map((c: any) => c.frame));
+  expect(frames.length).toBeGreaterThanOrEqual(2);
+  // Sixteen pixels are hidden between consecutive 32 pt avatars (25% overlap).
+  expect(frames[1].x - frames[0].x).toBe(24);
+});
+
+test("table headers follow the light and dark theme tokens", async () => {
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 1700 });
+  const first = app.spanStyle("text:Status").color;
+  expect(first).toBeDefined();
+  await app.press("label:Toggle scheme");
+  await app.wait(80);
+  const second = app.spanStyle("text:Status").color;
+  expect(second).toBeDefined();
+  expect(second).not.toBe(first);
+});

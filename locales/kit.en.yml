@@ -1,6 +1,6 @@
 kit:
   title: Component Kit
-  intro: "The whole public kit on one page: actions, display, forms, navigation, overlays and motion, each one live on the Solid Glass materials."
+  intro: "The whole public kit on one page: actions, display, forms, navigation and overlays, each one live on the Solid Glass materials."
   actions:
     title: Actions
     detail: "Buttons and links share one vocabulary of glass; the selected state is the same small pane everywhere."
@@ -289,6 +289,11 @@ kit:
     tooltipPin: Toggle tooltip
     tooltipTrigger: Hover the badge
     tooltipBody: "A hint never takes the pointer."
+    toastPlacement: Placement
+    toastTopLeft: Top left
+    toastTopRight: Top right
+    toastBottomLeft: Bottom left
+    toastBottomRight: Bottom right
     toastTitle: Toast
     toastTrigger: Show toast
     toastHeading: Snapshot saved

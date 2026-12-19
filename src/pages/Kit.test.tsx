@@ -14,7 +14,7 @@ test("the kit page renders its six sections and key specimens in English", async
   expect(app.accessibility("id:sg-shell-title")?.name).toBe("Component Kit");
 
   const texts = app.texts();
-  for (const heading of ["Actions", "Display", "Forms", "Navigation", "Overlays", "Motion"]) {
+  for (const heading of ["Actions", "Display", "Forms", "Navigation", "Overlays"]) {
     expect(texts).toContain(heading);
   }
   expect(texts).toContain("Component Kit");
@@ -24,7 +24,6 @@ test("the kit page renders its six sections and key specimens in English", async
   expect(texts).toContain("Selected region: United States");
   expect(texts).toContain("Showing: Overview");
   expect(texts).toContain("Toast dismissed");
-  expect(texts).toContain("Morph: off");
   expect(app.shows("label:Save")).toBe(true);
   expect(app.shows("label:Open dialog")).toBe(true);
 });
@@ -36,13 +35,12 @@ test("the kit page follows the app language", async () => {
   expect(app.accessibility("id:sg-shell-title")?.name).toBe("组件库");
 
   const texts = app.texts();
-  for (const heading of ["操作", "展示", "表单", "导航", "浮层", "动效"]) {
+  for (const heading of ["操作", "展示", "表单", "导航", "浮层"]) {
     expect(texts).toContain(heading);
   }
   expect(texts).toContain("组合卡片");
   expect(texts).toContain("已选区域：美国");
   expect(texts).toContain("通知已关闭");
-  expect(texts).toContain("形变：关");
 });
 
 test("the kit page re-reads its copy on a live language switch", async () => {
@@ -60,33 +58,14 @@ test("the kit page re-reads its copy on a live language switch", async () => {
   expect(app.texts()).toContain("已选区域：美国");
 });
 
-test("the kit specimens are live: number, select, highlight, morph and dialog", async () => {
+test("the kit specimens are live: select, overlay and dialog", async () => {
   const app = await open(APP, VIEWPORT);
   await app.press("id:sg-shell-rail >> label:Component Kit");
-
-  // NumberFlow rolls its value, and the accessible label reports the new one.
-  expect(app.accessibility("id:kit-number-flow")?.label).toBe("41");
-  await app.press("label:Increase points");
-  expect(app.accessibility("id:kit-number-flow")?.label).toBe("42");
-  await app.press("label:Decrease points");
-  expect(app.accessibility("id:kit-number-flow")?.label).toBe("41");
 
   // Select chooses a value and the page readout follows it.
   await app.press("id:kit-select-trigger");
   await app.press("text:Europe");
   expect(app.texts()).toContain("Selected region: Europe");
-
-  // FluidHighlight moves the selected pane and reports the new range.
-  await app.press("role:tab[Monthly]");
-  expect(app.texts()).toContain("Showing: Monthly");
-  expect(app.accessibility("role:tab[Monthly]")?.selected).toBe(true);
-  expect(app.accessibility("role:tab[Weekly]")?.selected).toBe(false);
-
-  // MorphSwitch flips its checked state and its readout.
-  expect(app.accessibility("label:Theme morph")?.checked).toBe("false");
-  await app.press("label:Theme morph");
-  expect(app.accessibility("label:Theme morph")?.checked).toBe("true");
-  expect(app.texts()).toContain("Morph: on");
 
   // The dialog opens on its trigger and closes from its own action.
   await app.press("label:Open dialog");

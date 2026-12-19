@@ -177,7 +177,7 @@ function AppShellSpecimen(): JSX.Element {
           subtitle={t("catalog.spec.appShell.detail")}
           labels={shellLabels()}
           languageControl={<LanguageSwitcher compact />}
-          headerMeta={<Chip label="NSH 0.10.0" tone="outline" />}
+          headerMeta={<Chip label="NSH 0.10.1" tone="outline" />}
         >
           <View style={{ gap: 8, paddingBottom: 20 }}>
             <Text style={{ fontSize: 20, fontWeight: "700", color: token("foreground") }}>{t("catalog.spec.appShell.title")}</Text>

@@ -2,7 +2,7 @@ effects:
   title: Effects
   intro: "Six ReactBits-inspired effects reimplemented natively with nsh: Canvas 2D, WGSL Shader and shared motion. Every effect pauses on demand, honors reduced motion and cleans up its timers."
   chips:
-    runtime: nsh 0.10.0
+    runtime: nsh 0.10.1
     canvas: Canvas 2D
     shader: WGSL Shader
     fallback: Opaque fallback

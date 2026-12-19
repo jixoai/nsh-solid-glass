@@ -1,10 +1,10 @@
 coverage:
   title: 覆盖
-  intro: "nsh 0.10.0 运行时导出的组件部件，以及每个部件的实时展示页面。"
+  intro: "nsh 0.10.1 运行时导出的组件部件，以及每个部件的实时展示页面。"
   chips:
     entries: "%{total} 个条目"
     allLive: 全部实时
-    runtime: 运行时 0.10.0
+    runtime: 运行时 0.10.1
     chrome: "窗口装饰：原生 TitleBar"
   groups:
     controls: 控件

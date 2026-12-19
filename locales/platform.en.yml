@@ -36,8 +36,8 @@ platform:
     float: "The sense that a pane floats over content without a blur behind it"
   runtime:
     title: Runtime coverage
-    detail: "nsh 0.10.0 is the baseline; the release carries the full nsh/base set this gallery uses."
-    pre: "This demo builds and tests against the published nsh 0.10.0 runtime (CLI 138a434). Its generated"
+    detail: "nsh 0.10.1 is the baseline; the release carries the full nsh/base set this gallery uses."
+    pre: "This demo builds and tests against the published nsh 0.10.1 runtime (CLI b799cb0). Its generated"
     types: "types declare 85 component exports — 80 const JSX components, 4 function JSX components ("
     comma: ", "
     afterList: ") and the"
@@ -46,10 +46,10 @@ platform:
   verification:
     title: Verification boundary
     detail: "What was run, and what was read."
-    body: "macOS and web are measured on this host with real windows, screenshots and command logs. Windows, Linux/GTK, iOS and Android are documented from the installed 0.10.0 type stubs and the nsh docs; they were not run here and are marked documented, not verified. GPUI and TUI are embedding targets: they host the same views, with no backdrop and no window chrome."
+    body: "macOS and web are measured on this host with real windows, screenshots and command logs. Windows, Linux/GTK, iOS and Android are documented from the installed 0.10.1 type stubs and the nsh docs; they were not run here and are marked documented, not verified. GPUI and TUI are embedding targets: they host the same views, with no backdrop and no window chrome."
     measured: "measured: %{list}"
     documented: "documented: %{list}"
-    runtime: runtime 0.10.0
+    runtime: runtime 0.10.1
   recommendation:
     title: Recommendation for a native app
     detail: "A rewrite decision, not a style decision."

@@ -17,6 +17,7 @@ import {
   Tooltip,
   type CommandAction,
   type MenuAction,
+  type ToastPlacement,
 } from "../../sg/kit/overlays";
 import { Btn, Chip, Divider } from "../../sg/ui";
 import { corners, R, well } from "../../sg/materials";
@@ -272,6 +273,7 @@ type PreviewToast = { id: number; titleKey: TranslationKey; detailKey: Translati
 
 function ToastSpecimen(props: PreviewRendererProps): JSX.Element {
   const tone = props.variantId === "info" ? "info" : "success";
+  const placement = signal<ToastPlacement>("bottomRight");
   const initial: PreviewToast[] =
     props.state === "empty"
       ? []
@@ -306,8 +308,28 @@ function ToastSpecimen(props: PreviewRendererProps): JSX.Element {
         <Btn label={t("preview.spec.toast.clear")} kind="ghost" size="sm" onPress={() => toasts.set([])} />
         <Text style={{ flex: 1, fontSize: 11.5, color: token("muted-foreground") }}>{t("preview.spec.toast.stack", { count: String(toasts().length) })}</Text>
       </View>
+      <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+        <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("preview.spec.toastPlacement.placement")}</Text>
+        <Each
+          of={[
+            ["topLeft", "preview.spec.toastPlacement.topLeft"],
+            ["topRight", "preview.spec.toastPlacement.topRight"],
+            ["bottomLeft", "preview.spec.toastPlacement.bottomLeft"],
+            ["bottomRight", "preview.spec.toastPlacement.bottomRight"],
+          ] as const}
+        >
+          {(option) => (
+            <Btn
+              label={t(option()[1])}
+              kind={placement() === option()[0] ? "primary" : "ghost"}
+              size="sm"
+              onPress={() => placement.set(option()[0])}
+            />
+          )}
+        </Each>
+      </View>
       <View style={{ ...well(), height: 190, ...corners(R.card), overflow: "hidden" }}>
-        <ToastViewport placement="bottomRight" width={300} style={{ padding: 10 }}>
+        <ToastViewport placement={placement()} width={300} style={{ padding: 10 }}>
           <Each of={toasts()}>
             {(toast) => {
               const item = toast();

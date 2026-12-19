@@ -2,7 +2,8 @@ brand:
   name: Solid Glass
   demoSubtitle: NSH · 主题演示
   nativeSubtitle: 原生外壳
-  status: nsh 0.10.0 · 实时
+  version: "Solid Glass v%{version}"
+  status: nsh 0.10.1 · 实时
 groups:
   start: 开始
   components: 组件
@@ -25,7 +26,7 @@ pages:
     detail: 按钮、链接、切换、开关、复选、单选、滑块、进度、数字、验证码
   kit:
     title: 组件库
-    detail: "Solid Glass 组件库：操作、表单、展示、导航、浮层与动效"
+    detail: "Solid Glass 组件库：操作、表单、展示、导航与浮层"
   forms:
     title: 表单
     detail: 输入框、选择、组合框、日期、时间、日历、颜色、头像
@@ -50,6 +51,9 @@ pages:
   media:
     title: 媒体
     detail: 图像、画布、着色器、视频、Web 视图
+  motion:
+    title: 动效
+    detail: 共享时长、曲线与四个动效组件
   progressive-blur:
     title: 渐进模糊
     detail: 多层背景模糊与渐变遮罩——页眉、停靠栏与边缘过渡

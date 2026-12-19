@@ -10,6 +10,7 @@ import process from "process";
 import { nav, pageDetail, pageTitle, pages } from "../pages/registry";
 import type { ShellItem, ShellLabels } from "../sg/layout";
 import { LanguageSwitcher } from "../sg/language";
+import { SG_VERSION } from "../sg/version";
 import { NativeShell } from "../sg/native-shell";
 import { Btn, Chip, Kbd } from "../sg/ui";
 
@@ -79,7 +80,12 @@ export function NativeShellDemo() {
       languageControl={<LanguageSwitcher />}
       defaultCollapsed={collapsed}
       forceMobile={mobile}
-      headerMeta={<Chip label="NSH 0.10.0" tone="outline" />}
+      headerMeta={
+        <>
+          <Chip label={t("brand.version", { version: SG_VERSION })} tone="secondary" />
+          <Chip label="NSH 0.10.1" tone="outline" />
+        </>
+      }
       toolbarActions={
         <>
           <Btn kind="ghost" size="sm" icon="refresh-cw" accessibilityLabel={t("shell.refresh")} />

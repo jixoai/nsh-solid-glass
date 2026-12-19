@@ -301,6 +301,12 @@ preview:
       noteUnknown: "No value: the runtime reports an unknown extent"
       noteValue: "%{value} of 100"
       error: The transfer stopped; the bar keeps its last value
+    toastPlacement:
+      placement: Placement
+      topLeft: Top left
+      topRight: Top right
+      bottomLeft: Bottom left
+      bottomRight: Bottom right
     toast:
       installFailedTitle: Install failed
       installFailedDetail: "Signature mismatch · nothing was written"

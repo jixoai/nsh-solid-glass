@@ -4,6 +4,7 @@ import { AppShell as SgAppShell, type ShellItem, type ShellLabels } from "../sg/
 import { Btn, Chip, Kbd } from "../sg/ui";
 import { LanguageSwitcher } from "../sg/language";
 import { corners } from "../sg/materials";
+import { SG_VERSION } from "../sg/version";
 import { nav, pageDetail, pageTitle, pages } from "../pages/registry";
 
 // The demo's gallery, projected onto the public layout's nav contract. Groups
@@ -51,7 +52,8 @@ export function AppShell() {
       languageControl={<LanguageSwitcher />}
       headerMeta={
         <>
-          <Chip label="NSH 0.10.0" tone="outline" />
+          <Chip label={t("brand.version", { version: SG_VERSION })} tone="secondary" />
+          <Chip label="NSH 0.10.1" tone="outline" />
           <Chip label={colorScheme()} tone="secondary" />
           <Kbd label="⌘K" />
         </>

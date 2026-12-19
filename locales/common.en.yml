@@ -2,7 +2,8 @@ brand:
   name: Solid Glass
   demoSubtitle: NSH · Theme demo
   nativeSubtitle: Native shell
-  status: nsh 0.10.0 · live
+  version: "Solid Glass v%{version}"
+  status: nsh 0.10.1 · live
 groups:
   start: Start
   components: Components
@@ -25,7 +26,7 @@ pages:
     detail: Button, link, toggle, switch, checkbox, radio, slider, progress, number, OTP
   kit:
     title: Component Kit
-    detail: "The Solid Glass kit: actions, forms, display, navigation, overlays and motion"
+    detail: "The Solid Glass kit: actions, forms, display, navigation and overlays"
   forms:
     title: Forms
     detail: Input, select, combobox, date, time, calendar, color, avatar
@@ -50,6 +51,9 @@ pages:
   media:
     title: Media
     detail: Image, canvas, shader, video, web view
+  motion:
+    title: Motion
+    detail: Shared timing, curves and the four motion components
   progressive-blur:
     title: Progressive Blur
     detail: Multi-layer backdrop blur with gradient masks — headers, docks and edge ramps

@@ -407,7 +407,10 @@ export function GlassOtpInput(props: {
   );
 }
 
-/** A progress track: a groove, an ink indicator, a colour/shadow transition. */
+/** A progress track: a groove and an ink indicator that steps smoothly to each
+ * new value. The runtime sets the indicator's width to the value; the kit instead
+ * keeps it full-width and animates `scaleX` from the left, because nsh's native
+ * transition vocabulary animates transforms (not layout width). */
 export function GlassProgress(props: {
   value?: number;
   indeterminate?: boolean;
@@ -415,16 +418,30 @@ export function GlassProgress(props: {
   height?: number;
   trackStyle?: ViewStyle;
   indicatorStyle?: ViewStyle;
+  testID?: string;
 }) {
   const height = props.height ?? 8;
+  const ratio = () => Math.max(0, Math.min(1, Number.isFinite(props.value ?? 0) ? (props.value ?? 0) / 100 : 0));
+  const step = () =>
+    props.indeterminate
+      ? {}
+      : { width: "100%" as const, transformOrigin: "left center" as const, scale: [ratio(), 1] as [number, number] };
   return (
     <Progress
       value={props.value}
       indeterminate={props.indeterminate}
       accessibilityLabel={props.label}
+      testID={props.testID}
       style={{ height }}
       trackStyle={{ height, ...corners(R.pill), ...well(), ...(props.trackStyle ?? {}) }}
-      indicatorStyle={{ height, ...corners(R.pill), ...ink(), ...motion(MOTION.slow, MOTION.ease, "backgroundColor, boxShadow"), ...(props.indicatorStyle ?? {}) }}
+      indicatorStyle={{
+        height,
+        ...corners(R.pill),
+        ...ink(),
+        ...step(),
+        ...motion(MOTION.medium, MOTION.float, "transform, backgroundColor, boxShadow"),
+        ...(props.indicatorStyle ?? {}),
+      }}
     />
   );
 }
