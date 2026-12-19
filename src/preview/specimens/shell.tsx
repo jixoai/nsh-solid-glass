@@ -10,6 +10,7 @@ import { GlassMark } from "../../sg/brand";
 import { LanguageSwitcher } from "../../sg/language";
 import { AppShell, type ShellItem } from "../../sg/layout";
 import { NativeShell } from "../../sg/native-shell";
+import { UnifiedShell } from "../../sg/unified-shell";
 import { PageStack } from "../../sg/page-transition";
 import { Btn, Chip, Demo, Divider, Dot, Field, Pane, Panel, PopoverPane, Row, Section, Swatch } from "../../sg/ui";
 import { corners, R } from "../../sg/materials";
@@ -271,6 +272,35 @@ function PageStackSpecimen(): JSX.Element {
   );
 }
 
+function UnifiedShellSpecimen(props: PreviewRendererProps): JSX.Element {
+  const active = signal("components");
+  const current = () => shellItems().find((item) => item.id === active()) ?? shellItems()[0];
+  return (
+    <View style={{ gap: 10 }}>
+      <View style={{ height: 360, ...corners(R.card), overflow: "hidden", backgroundColor: token("background") }}>
+        <UnifiedShell
+          items={shellItems()}
+          activeId={active()}
+          onNavigate={(id) => active.set(id)}
+          brand={{ name: t("brand.name"), subtitle: t("brand.demoSubtitle") }}
+          title={current().title}
+          subtitle={t("catalog.spec.unifiedShell.detail")}
+          labels={shellLabels()}
+          languageControl={<LanguageSwitcher compact />}
+          headerMeta={<Chip label="NSH 0.10.1" tone="outline" />}
+          defaultCollapsed={props.variantId === "collapsed"}
+        >
+          <View style={{ gap: 8, paddingBottom: 20 }}>
+            <Text style={{ fontSize: 20, fontWeight: "700", color: token("foreground") }}>{current().title}</Text>
+            <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{t("catalog.spec.unifiedShell.body")}</Text>
+          </View>
+        </UnifiedShell>
+      </View>
+      <LiveNote text={t("catalog.spec.unifiedShell.note")} />
+    </View>
+  );
+}
+
 export const shellRenderers: Readonly<Record<string, PreviewRenderer>> = {
   Primitives: PrimitivesSpecimen,
   Icon: IconSpecimen,
@@ -279,5 +309,6 @@ export const shellRenderers: Readonly<Record<string, PreviewRenderer>> = {
   LanguageSwitcher: LanguageSwitcherSpecimen,
   AppShell: AppShellSpecimen,
   NativeShell: NativeShellSpecimen,
+  UnifiedShell: UnifiedShellSpecimen,
   PageStack: PageStackSpecimen,
 };

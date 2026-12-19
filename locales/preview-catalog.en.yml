@@ -253,6 +253,10 @@ catalog:
       name: Native shell
       summary: "The vibrancy layout: unified chrome, grouped sidebar and bottom nav."
       renderedBy: A live NativeShell embedded in a bounded frame with local nav.
+    UnifiedShell:
+      name: Unified shell
+      summary: "No top bar: a full-height sidebar or main content, with native controls floating over the sidebar when expanded and over main when collapsed."
+      renderedBy: A live UnifiedShell embedded in a bounded frame with local nav.
     PageStack:
       name: Page stack
       summary: The shared-bounds route transition with BlurIn and BlurOut.
@@ -677,6 +681,15 @@ catalog:
       detail: Unified vibrancy chrome with a grouped sidebar
       body: The sidebar, toolbar and bottom nav are the public layout's own.
       note: The layout reports its real width; the sidebar collapses and the phone bar appears.
+    unifiedShell:
+      start: Start
+      components: Components
+      overview: Overview
+      settings: Settings
+      title: Unified shell
+      detail: No top bar; floating native controls over the sidebar and main content
+      body: The full-height sidebar and main content are the public layout's own, with native controls floating at the top.
+      note: Collapse the sidebar; the toggle and native controls move from the sidebar bar to the main bar.
     pageStack:
       first: First page
       second: Second page

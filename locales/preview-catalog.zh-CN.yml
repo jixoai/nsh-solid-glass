@@ -253,6 +253,10 @@ catalog:
       name: 原生气质外壳
       summary: 原生气质布局：统一窗饰、分组侧栏与底部导航。
       renderedBy: 在限定框架中嵌入真实的 NativeShell，导航状态本地维护。
+    UnifiedShell:
+      name: 统一工具栏外壳
+      summary: 无顶栏：全高侧栏与主体直接并排；原生控件浮在最顶层，侧栏展开时位于侧栏，收起时位于主体。
+      renderedBy: 在限定框架中嵌入真实的 UnifiedShell，导航状态本地维护。
     PageStack:
       name: 页面栈
       summary: 共享边界的路由过渡，包含 BlurIn 与 BlurOut。
@@ -677,6 +681,15 @@ catalog:
       detail: 统一窗饰与分组侧栏
       body: 侧栏、工具栏与底部导航都是公共布局自身的部件。
       note: 布局读取真实宽度；侧栏会收起，手机底栏会出现。
+    unifiedShell:
+      start: 开始
+      components: 组件
+      overview: 概览
+      settings: 设置
+      title: 统一工具栏外壳
+      detail: 无顶栏；原生控件浮在侧栏与主体之上
+      body: 全高侧栏与主体都由公共布局自身渲染，原生窗口控件浮在最顶层。
+      note: 收起侧栏后，切换按钮与原生控件会从侧栏顶部移动到主体顶部。
     pageStack:
       first: 第一页
       second: 第二页

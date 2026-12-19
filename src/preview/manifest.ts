@@ -1293,6 +1293,18 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     ],
   }),
   catalogEntry({
+    id: "UnifiedShell",
+    category: "shell",
+    covers: ["UnifiedShell"],
+    tags: ["window", "sidebar", "layout"],
+    source: "src/sg/unified-shell.tsx UnifiedShell",
+    states: ["default"],
+    variants: [
+      { id: "default", labelKey: "preview.variant.default" },
+      { id: "collapsed", labelKey: "preview.variant.collapsed" },
+    ],
+  }),
+  catalogEntry({
     id: "PageStack",
     category: "shell",
     covers: ["PageStack"],

@@ -42,6 +42,7 @@ preview:
     info: Info
     floating: Floating canvas
     floatingPanels: Floating with panels
+    collapsed: Collapsed
   entry:
     Button:
       name: Button
