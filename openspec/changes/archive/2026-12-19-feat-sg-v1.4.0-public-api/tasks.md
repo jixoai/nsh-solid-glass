@@ -5,5 +5,5 @@
 - [x] Add NativeShell `contentMode`, `secondaryNav`, `onAppearanceChange`, `PageStack` fill, fixtures/tests and INTEGRATION window/consumer docs (`e08242c`).
 - [x] Reconcile README/AGENTS/INTEGRATION docs for required tag history, inline brand icon policy and LICENSE.
 - [x] Gates: `nsh check`, `nsh test` (191/191), `nsh build`, all `scripts/check-*.mjs` + self-tests, upstream pin local, icon data check.
-- [ ] Independent review and vision audit on the combined v1.4.0 integration branch.
-- [ ] Merge, tag `sg-v1.4.0`, publish Release + Pages, notify consumers.
+- [x] Independent review (MERGE, P0=0/P1=0) and vision audit/fixes on the combined v1.4.0 integration branch.
+- [x] Merge (PR #60, 0021035), tag `sg-v1.4.0`, publish Release + Pages, notify consumers.
