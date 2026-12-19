@@ -217,9 +217,9 @@ export function NativeShell(props: NativeShellProps) {
   const floating = () => props.floatingCanvas === true;
   const floatingInset = () =>
     windowSize().width < RAIL_COMPACT_BREAKPOINT || horizontalSizeClass() === "compact" ? FLOATING_COMPACT_INSET : FLOATING_INSET;
-  // The card clears the chrome by the inset and the safe areas around it; the
-  // content/status/phone bar already reserve the bottom inset for their own
-  // content, so this only keeps the pane's edge out of the system area.
+  // The card clears the chrome by the inset on top/left/right; the
+  // content/status/phone bar already reserve `insets().bottom`, so bottom
+  // padding stays the floating inset without double-counting the safe area.
   const floatingPadding = () => ({
     paddingTop: floatingInset(),
     paddingBottom: floatingInset(),
