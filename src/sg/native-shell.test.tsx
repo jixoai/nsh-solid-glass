@@ -5,6 +5,17 @@ import { expect, open, test } from "nsh/test";
 // whose More sheet holds the full long list. The fixture imports only nsh and
 // `src/sg`, never the demo registry.
 
+type TreeNode = { testID?: string | null; frame: { x: number; y: number; width: number; height: number }; children?: TreeNode[] };
+
+function findNode(nodes: TreeNode[], id: string): TreeNode | null {
+  for (const node of nodes) {
+    if (node.testID === id) return node;
+    const hit = node.children ? findNode(node.children, id) : null;
+    if (hit) return hit;
+  }
+  return null;
+}
+
 test("groups the sidebar, shows counts and follows navigation", async () => {
   const app = await open("./native-shell.fixture.tsx", { width: 1280, height: 900 });
 
@@ -163,4 +174,117 @@ test("landscape side safe areas keep the sidebar and content off the notch", asy
   expect(app.layout("id:native-content")?.x).toBe(192 + 47);
   expect(app.layout("id:native-content-text")?.x).toBeGreaterThanOrEqual(192 + 47 + 24);
   expect(app.layout("id:native-shell-title")?.x).toBeGreaterThanOrEqual(192 + 47 + 10);
+});
+
+test("contentMode fill drops the outer scroll and fills the content height", async () => {
+  const app = await open("./native-shell-workspace.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
+
+  // No layout-owned scroll; the consumer's three columns fill the column.
+  expect(app.shows("id:native-shell-scroll")).toBe(false);
+  expect(app.shows("id:native-shell-fill")).toBe(true);
+  expect(app.shows("id:workspace-columns")).toBe(true);
+
+  const content = findNode(app.layoutTree() as TreeNode[], "native-content");
+  const fill = findNode(app.layoutTree() as TreeNode[], "native-shell-fill");
+  const status = findNode(app.layoutTree() as TreeNode[], "native-status-bar");
+  const columns = findNode(app.layoutTree() as TreeNode[], "workspace-columns");
+  expect(content).not.toBeNull();
+  expect(fill).not.toBeNull();
+  expect(status).not.toBeNull();
+  expect(columns).not.toBeNull();
+  // The status bar still reserves its own row below the filling page.
+  expect(Math.abs((fill?.frame.height ?? 0) + (status?.frame.height ?? 0) - (content?.frame.height ?? 0))).toBeLessThan(1);
+  // The page, the stack and the consumer's column row all fill that height.
+  expect(Math.abs((columns?.frame.height ?? 0) - (fill?.frame.height ?? 0))).toBeLessThan(1);
+  expect(Math.abs((columns?.frame.width ?? 0) - (fill?.frame.width ?? 0))).toBeLessThan(1);
+  expect(Math.abs((columns?.frame.y ?? 0) - (fill?.frame.y ?? 0))).toBeLessThan(1);
+
+  // Each column is its own scroll view inside the row.
+  const list = findNode(app.layoutTree() as TreeNode[], "workspace-column-list");
+  const main = findNode(app.layoutTree() as TreeNode[], "workspace-column-main");
+  const detail = findNode(app.layoutTree() as TreeNode[], "workspace-column-detail");
+  expect(list).not.toBeNull();
+  expect(main).not.toBeNull();
+  expect(detail).not.toBeNull();
+  expect((list?.frame.width ?? 0) > 0).toBe(true);
+
+  // The scroll-mode layout is unchanged: the shell owns the Scroll.
+  const scroll = await open("./native-shell.fixture.tsx", { width: 1280, height: 900 });
+  expect(scroll.shows("id:native-shell-scroll")).toBe(true);
+  expect(scroll.shows("id:native-shell-fill")).toBe(false);
+});
+
+test("fill mode keeps page transitions and statusBar placement", async () => {
+  const app = await open("./native-shell-workspace.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
+
+  // A primary navigation still runs through PageStack/renderPage...
+  await app.press("id:native-sidebar >> label:Settings");
+  expect(app.accessibility("id:native-shell-title")?.name).toBe("Settings");
+  expect(app.shows("text:List settings")).toBe(true);
+  // ...and the entering page fills exactly as the first one did.
+  const fill = findNode(app.layoutTree() as TreeNode[], "native-shell-fill");
+  const columns = findNode(app.layoutTree() as TreeNode[], "workspace-columns");
+  expect(Math.abs((columns?.frame.height ?? 0) - (fill?.frame.height ?? 0))).toBeLessThan(1);
+});
+
+test("secondaryNav renders a selected, scrollable column and navigates", async () => {
+  const app = await open("./native-shell-workspace.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
+
+  expect(app.shows("id:native-secondary-nav")).toBe(true);
+  expect(app.shows("id:native-secondary-nav-scroll")).toBe(true);
+  expect(app.accessibility("id:native-secondary-nav")?.role).toBe("navigation");
+  expect(app.accessibility("id:native-secondary-nav >> label:General")?.selected).toBe(true);
+  expect(app.accessibility("id:native-secondary-nav >> label:Appearance")?.selected).toBe(false);
+  expect(app.shows("text:Chat general")).toBe(true);
+
+  await app.press("id:native-secondary-nav >> label:Appearance");
+
+  expect(app.accessibility("id:native-secondary-nav >> label:Appearance")?.selected).toBe(true);
+  expect(app.accessibility("id:native-secondary-nav >> label:General")?.selected).toBe(false);
+  expect(app.shows("text:Chat appearance")).toBe(true);
+
+  // A disabled row is inert.
+  expect(app.accessibility("id:native-secondary-nav >> label:Advanced")?.disabled).toBe(true);
+  expect(app.enabled("id:native-secondary-nav >> label:Advanced")).toBe(false);
+});
+
+test("the secondary column survives a collapsed rail and Windows, and hides on phones", async () => {
+  const app = await open("./native-shell-workspace.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
+  await app.press("label:Collapse sidebar");
+  expect(app.shows("id:native-sidebar")).toBe(false);
+  expect(app.shows("id:native-secondary-nav")).toBe(true);
+  expect(app.shows("id:native-secondary-nav >> label:General")).toBe(true);
+
+  // Windows keeps the horizontal primary strip and still shows the column.
+  const windows = await open("./native-shell-workspace.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
+  expect(windows.shows("id:native-nav-strip")).toBe(true);
+  expect(windows.shows("id:native-secondary-nav")).toBe(true);
+
+  // The phone layout drops the column and keeps the bottom bar.
+  const phone = await open("./native-shell-workspace.fixture.tsx", { width: 420, height: 850 });
+  expect(phone.shows("id:native-secondary-nav")).toBe(false);
+  expect(phone.shows("id:native-mobile-nav")).toBe(true);
+  const columns = findNode(phone.layoutTree() as TreeNode[], "workspace-columns");
+  const nav = findNode(phone.layoutTree() as TreeNode[], "native-mobile-nav");
+  expect(columns).not.toBeNull();
+  expect(nav).not.toBeNull();
+  // The filling content stops above the phone nav, not under it.
+  expect((columns?.frame.y ?? 0) + (columns?.frame.height ?? 0) <= (nav?.frame.y ?? 0) + 1).toBe(true);
+});
+
+test("the built-in appearance toggle reports light and dark and still switches", async () => {
+  const app = await open("./native-shell-workspace.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
+
+  expect(app.shows("text:Appearance: dark")).toBe(true);
+  expect(app.shows("label:Switch to light appearance")).toBe(true);
+
+  await app.press("label:Switch to light appearance");
+
+  expect(app.shows("text:Appearance: light")).toBe(true);
+  expect(app.shows("label:Switch to dark appearance")).toBe(true);
+
+  await app.press("label:Switch to dark appearance");
+
+  expect(app.shows("text:Appearance: dark")).toBe(true);
+  expect(app.shows("label:Switch to light appearance")).toBe(true);
 });

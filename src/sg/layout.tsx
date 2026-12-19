@@ -129,6 +129,10 @@ export type AppShellProps = {
   languageControl?: JSX.Element;
   /** Built-in sun/moon appearance toggle in the rail footer. Default true. */
   appearanceToggle?: boolean;
+  /** Called after the built-in appearance toggle switches, with the scheme it
+   * switched to. Persist it here; the toggle still calls `setColorScheme`.
+   * Default behavior is unchanged when omitted. */
+  onAppearanceChange?: (scheme: "light" | "dark") => void;
   /** Localized labels for the shell's own controls. Defaults to English. */
   labels?: Partial<ShellLabels>;
   /** The three radial light pools behind the layout. Default true. */
@@ -207,6 +211,13 @@ export function AppShell(props: AppShellProps) {
   const toggleRail = () => {
     if (isDrawer()) drawer.set(!drawer());
     else pinned.set(!pinned());
+  };
+  // The built-in toggle switches the scheme as before, then reports the new
+  // value so the consumer can persist it.
+  const toggleAppearance = () => {
+    const next = colorScheme() === "dark" ? "light" : "dark";
+    setColorScheme(next);
+    props.onAppearanceChange?.(next);
   };
 
   const brandMark = (size: number) => {
@@ -314,7 +325,7 @@ export function AppShell(props: AppShellProps) {
       icon={colorScheme() === "dark" ? "sun" : "moon"}
       accessibilityLabel={colorScheme() === "dark" ? label("switchToLight") : label("switchToDark")}
       label={full() ? (colorScheme() === "dark" ? label("light") : label("dark")) : undefined}
-      onPress={() => setColorScheme(colorScheme() === "dark" ? "light" : "dark")}
+      onPress={toggleAppearance}
     />
   );
 
