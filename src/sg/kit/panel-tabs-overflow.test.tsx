@@ -1,7 +1,8 @@
 import { expect, open, test } from "nsh/test";
 
 test("selecting a far tooltip tab reveals it inside the strip", async () => {
-  const app = await open("./panel-tabs-tooltip-overflow.fixture.tsx", { width: 700, height: 400 });
+  const app = await open("./panel-tabs-tooltip-overflow.fixture.tsx", { width: 700, height: 400, platform: "web" });
+  expect(app.shows("id:ov-strip-tooltip-doc-10")).toBe(true);
   const strip = app.layout("id:ov-strip-strip");
   const last = app.layout("id:ov-strip-tab-doc-10");
   expect(strip).not.toBeNull();

@@ -1131,6 +1131,6 @@ export function ToastViewport(props: ToastViewportProps) {
 /** The toast layer under the name an app expects. */
 export const ToastStack = ToastViewport;
 
-// Keep the separator import honest: menu rows use a border instead of a
-// separate child, so a consumer can still pass `MenuSeparator` in `children`.
+// Re-export the menu parts so consumers can compose custom menus with the
+// same row/separator primitives the kit uses.
 export { MenuItem, MenuSeparator };

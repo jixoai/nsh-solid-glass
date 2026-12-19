@@ -1,14 +1,14 @@
-# Change: BorderBeam smooth flowing light (Gemini/iOS-inspired)
+# Change: BorderBeam smooth flowing light (orbiting-edge shimmer / orbiting-edge glow-inspired)
 
 ## Why
 The owner reports visible banding/"steps" in the BorderBeam effect and wants a flowing light
-closer to Gemini's border shimmer / iOS AI glow, if feasible cross-platform.
+closer to orbiting-edge AI shimmer / orbiting-edge glow, if feasible cross-platform.
 
 ## What Changes
 - Remove the banding by drawing the beam as a continuous masked gradient/arc with smooth alpha
   falloff and blur (Canvas 2D with additive/soft blending), avoiding discrete opaque segments
   and hard seams; keep the native fallback and reduced-motion static frame.
-- Research Gemini-style and iOS AI glow reference implementations (vision/browser research if
+- Research orbiting-edge AI shimmer and orbiting-edge glow reference implementations (vision/browser research if
   available; if no faithful reference is findable, iterate on a smooth flowing conic-like beam
   in the same Canvas/native constraints) and land the best feasible nsh cross-platform version.
 - Add contract checks for no stepped segment count/seam settings, reduced movement/frame, and

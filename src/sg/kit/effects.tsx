@@ -88,12 +88,15 @@ function seeded(seed: number): () => number {
 const fill: ViewStyle = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 };
 
 /** A token colour with an explicit alpha byte (Canvas gradients need CSS
- * colours; tokens are six-digit hex or already an rgba/colour-mix string). */
+ * colours). `token()` returns `#rrggbbaa` (and callers may pass #rgb/#rgba/
+ * #rrggbb); replace any existing alpha so the falloff actually varies. */
 function withAlpha(color: string, alpha: number) {
   const a = Math.round(clamp(alpha, 0, 1) * 255)
     .toString(16)
     .padStart(2, "0");
+  if (/^#[0-9a-fA-F]{8}$/.test(color)) return `${color.slice(0, 7)}${a}`;
   if (/^#[0-9a-fA-F]{6}$/.test(color)) return `${color}${a}`;
+  if (/^#[0-9a-fA-F]{4}$/.test(color)) return `#${color[1]}${color[1]}${color[2]}${color[2]}${color[3]}${color[3]}${a}`;
   if (/^#[0-9a-fA-F]{3}$/.test(color)) return `#${color[1]}${color[1]}${color[2]}${color[2]}${color[3]}${color[3]}${a}`;
   return color;
 }
@@ -382,7 +385,7 @@ export type BorderBeamProps = {
   duration?: number;
   /** The beam and its glow. Defaults to the theme's brand. */
   color?: string;
-  /** How many fading tails follow the head. Default 3. */
+  /** Softness of the beam's trailing falloff (0–6, default 3). */
   trail?: number;
   /** Holds the beam at a fixed point on the frame. */
   paused?: boolean;
@@ -393,7 +396,7 @@ export type BorderBeamProps = {
 
 /** A light that runs around a rounded frame: a rotating conic gradient
  * strokes the rounded rect in one continuous pass, so its falloff has no
- * dashed seams or stepped tails (Gemini-style edge shimmer). Canvas 2D;
+ * dashed seams or stepped tails (orbiting-edge AI shimmer). Canvas 2D;
  * reduced motion parks the light instead of leaving an empty box. */
 export function BorderBeam(props: BorderBeamProps) {
   const phase = signal(0);
@@ -691,8 +694,8 @@ export type BlurTextProps = {
  * spaces and baseline stay those of a single paragraph while the View carries
  * the blur/fade/travel transition (nested Text spans only style glyphs). Each
  * unit is triggered once by its own timer — no double transition delay — and
- * replay remounts the units so they restart from blur. Reduced motion shows
- * every unit at once. */
+ * replay snaps the units to hidden before re-running the timers. Reduced
+ * motion shows every unit at once. */
 export function BlurText(props: BlurTextProps) {
   const visible = signal(0);
   const animate = signal(false);

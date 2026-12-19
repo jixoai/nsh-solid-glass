@@ -34,7 +34,7 @@ consistent with the component kit.
 - **Picker labels with counts.** Variant and State labels include their option
   counts: `preview.panel.variant` / `preview.panel.state` render as e.g.
   `Variants (3)` / `States (3)` (en) and `变体(3)` / `状态(3)` (zh-CN), derived
-  from actual `variantItems()` / `stateItems()` lengths.
+  from actual `variantItems()` / `stateItems()` lengths (all picker options shown, including unsupported states).
 - **Standard Select geometry.** Variant and State pickers use the same
   Solid Glass Select sizing/padding/field treatment as other selects (no fully
   collapsed padding); fix the shared Picker wrapper or use the standard

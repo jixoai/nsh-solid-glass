@@ -20,7 +20,7 @@ test("panel: the app opens on the preview and the Button counts presses", async 
   // Fused panel: picker labels carry option counts, the body has no duplicate
   // theme toggle, and the Variant/State Selects use the standard md trigger.
   expect(app.texts()).toContain("VARIANTS (5)");
-  expect(app.texts()).toContain("STATES (5)");
+  expect(app.texts()).toContain("STATES (7)");
   expect(app.shows("label:Toggle preview theme")).toBe(false);
   expect(app.layout("id:preview-variant-picker-select")?.height).toBe(36);
   expect(app.layout("id:preview-state-picker-select")?.height).toBe(36);

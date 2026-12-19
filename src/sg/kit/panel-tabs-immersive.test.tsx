@@ -76,7 +76,11 @@ function centerInside(inner: { x: number; y: number; width: number; height: numb
 }
 
 test("tooltip tabs keep their close button on their own tab in both orientations", async () => {
-  const app = await open(fixture, { width: 900, height: 900 });
+  const app = await open(fixture, { width: 900, height: 900, platform: "web" });
+  // The HoverCard host is mounted while closed, so this exercises the
+  // tooltip-wrapped path (not the direct-tab fallback).
+  expect(app.shows("id:imm-strip-tooltip-browser")).toBe(true);
+  expect(app.shows("id:imm-strip-tooltip-canvas")).toBe(true);
 
   for (const orientation of ["horizontal", "vertical"] as const) {
     if (orientation === "vertical") await app.press("id:imm-strip-orientation");

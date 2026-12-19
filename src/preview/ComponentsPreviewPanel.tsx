@@ -305,7 +305,7 @@ export function ComponentsPreviewPanel(): JSX.Element {
               <Picker
                 vertical={compact()}
                 testID="preview-state-picker"
-                label={t("preview.panel.state", { count: String(entry().states.length) })}
+                label={t("preview.panel.state", { count: String(stateItems().length) })}
                 value={state()}
                 valueLabel={isSupported(entry(), state()) ? state() : `${state()} · ${t("preview.panel.unsupported")}`}
                 items={stateItems()}

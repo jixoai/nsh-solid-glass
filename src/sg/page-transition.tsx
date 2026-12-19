@@ -15,10 +15,10 @@
 //
 // Pages that want a content-specific shared element can mark matching views on
 // both pages with the same `sharedBounds` id; nsh pairs leaving and entering
-// views in the keyed swap, and `PageStack` keeps both rows mounted until the
-// shared transition finishes. A generic layout cannot infer which elements on
-// two arbitrary pages correspond, so the wrapper pairing above is the shell's
-// own shared element.
+// views in the keyed swap while the separate outgoing clone carries the
+// visible BlurOut. A generic layout cannot infer which elements on two
+// arbitrary pages correspond, so the wrapper pairing above is the shell's own
+// shared element.
 //
 // Reduced motion skips the clone and the timers entirely: the new page is
 // placed, and the caller resets the scroll, at once.
