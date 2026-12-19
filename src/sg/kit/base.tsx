@@ -314,7 +314,7 @@ export interface LinkProps {
 export function Link(props: LinkProps) {
   const tone = props.tone ?? "default";
   const ink = () =>
-    tone === "brand" ? token("brand") : tone === "muted" ? token("muted-foreground") : token("foreground");
+    tone === "brand" ? toneInk("brand") : tone === "muted" ? token("muted-foreground") : token("foreground");
   return (
     <BaseLink
       testID={props.testID}
@@ -913,7 +913,7 @@ function alertTone(tone: AlertTone): { tint: string; ink: string; icon: IconName
   if (tone === "success") return { tint: token("success"), ink: toneInk("success"), icon: "circle-check" };
   if (tone === "warning") return { tint: token("status-interrupted"), ink: toneInk("warning"), icon: "triangle-alert" };
   if (tone === "destructive") return { tint: token("destructive"), ink: toneInk("destructive"), icon: "triangle-alert" };
-  if (tone === "info") return { tint: token("brand"), ink: token("brand"), icon: "info" };
+  if (tone === "info") return { tint: token("brand"), ink: toneInk("brand"), icon: "info" };
   return { tint: token("muted-foreground"), ink: token("muted-foreground"), icon: "info" };
 }
 

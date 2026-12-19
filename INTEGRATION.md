@@ -607,8 +607,9 @@ returns `DropdownMenu` with the same rows and props.
 `clear` keeps the rim/hairline/focus ring but assumes a controlled backdrop; nsh exposes no adaptive
 luma sampler, so the component does not claim one. Light/dark follow `colorScheme()` and every colour
 is a token: no literal hex, no new theme token. `scripts/check-contrast.mjs` measures the glass,
-primary and destructive liquid inks on the background, card and panel surfaces in both schemes (AA
-4.5:1), which is the condition for exposing `clear`.
+primary and destructive liquid inks plus the semantic tone, brand and running-status inks on the
+background, card and panel surfaces in both schemes (AA 4.5:1 for text, 3:1 for meaningful marks),
+which is the condition for exposing `clear`.
 
 **Accessibility and motion.** Both controls keep real `nsh/base` button/menu roles; loading reports
 `busy`, disabled skips presses, and the focus ring is an outline rather than a shadow. Decorative

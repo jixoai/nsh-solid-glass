@@ -36,7 +36,7 @@ import {
 import { GlassField, GlassProgress } from "../sg/controls";
 import { Icon, type IconName } from "../sg/Icon";
 import { Btn, Chip, Demo, Dot, Pane } from "../sg/ui";
-import { control, corners, hovered, ink, selected, well } from "../sg/materials";
+import { control, corners, hovered, ink, selected, toneInk, well } from "../sg/materials";
 import { concentric, MOTION, motion } from "../sg/motion";
 
 // The releases the manifest lists: one row per component, as the app reads
@@ -1169,7 +1169,7 @@ export function CollectionsPage() {
                       >
                         <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minWidth: 0 }}>
                           <View style={{ ...control(), width: 32, height: 32, ...corners(9), alignItems: "center", justifyContent: "center" }}>
-                            <Icon name={card().icon} size={15} tint={token("brand")} />
+                            <Icon name={card().icon} size={15} tint={toneInk("brand")} />
                           </View>
                           <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
                             <Text style={{ numberOfLines: 1, fontSize: 14, fontWeight: "600", color: token("foreground") }}>{t(card().titleKey)}</Text>
@@ -1216,7 +1216,7 @@ export function CollectionsPage() {
                         index={i()}
                         accessibilityLabel={t(card().titleKey)}
                         style={{ width: 7, height: 7, ...corners(999), backgroundColor: token("border"), ...motion(MOTION.base, MOTION.ease, "backgroundColor, opacity") }}
-                        selectedStyle={{ backgroundColor: token("brand"), ...motion(MOTION.base, MOTION.ease, "backgroundColor") }}
+                        selectedStyle={{ backgroundColor: toneInk("brand"), ...motion(MOTION.base, MOTION.ease, "backgroundColor") }}
                       />
                     )}
                   </Each>
@@ -1352,7 +1352,7 @@ export function CollectionsPage() {
                         </View>
                       </If>
                     </View>
-                    <Icon name={entry.folder ? "folder-input" : "file-text"} size={13} tint={entry.folder ? token("brand") : token("muted-foreground")} />
+                    <Icon name={entry.folder ? "folder-input" : "file-text"} size={13} tint={entry.folder ? toneInk("brand") : token("muted-foreground")} />
                     <Text style={{ numberOfLines: 1, flex: 1, minWidth: 0, fontSize: 12.5 }}>{entry.label}</Text>
                     <If when={!entry.folder && projectSizes[entry.id] != null}>
                       <Text style={{ fontSize: 10.5, fontFamily: "monospace", color: token("muted-foreground") }}>{projectSizes[entry.id]}</Text>

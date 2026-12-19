@@ -926,7 +926,7 @@ function toastTint(tone: ToastTone): string {
   if (tone === "success") return toneInk("success");
   if (tone === "warning") return toneInk("warning");
   if (tone === "error") return toneInk("destructive");
-  return token("brand");
+  return toneInk("brand");
 }
 
 function isInlineAction(action: ToastAction | undefined): action is { label: string; onPress: () => void } {
@@ -1009,7 +1009,7 @@ export function ToastCard(props: ToastCardProps) {
                   ...motion(MOTION.base, MOTION.ease, "backgroundColor, opacity"),
                 }}
               >
-                <Text style={{ fontSize: 12, fontWeight: "600", color: token("brand") }}>
+                <Text style={{ fontSize: 12, fontWeight: "600", color: toneInk("brand") }}>
                   {isInlineAction(props.action) ? props.action.label : ""}
                 </Text>
               </Button>

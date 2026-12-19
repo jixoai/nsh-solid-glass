@@ -178,7 +178,7 @@ export function Dot(props: { tone?: "ok" | "warn" | "bad" | "muted" | "busy" }) 
         height: 7,
         ...corners(999),
         ...motion(MOTION.base, MOTION.ease, "backgroundColor"),
-        backgroundColor: tone === "ok" ? toneInk("success") : tone === "warn" ? toneInk("warning") : tone === "bad" ? toneInk("destructive") : tone === "busy" ? token("status-running") : token("muted-foreground"),
+        backgroundColor: tone === "ok" ? toneInk("success") : tone === "warn" ? toneInk("warning") : tone === "bad" ? toneInk("destructive") : tone === "busy" ? toneInk("running") : token("muted-foreground"),
       }}
     />
   );

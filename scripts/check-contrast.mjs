@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /**
- * Contrast gate: semantic tone ink and destructive actions must clear WCAG AA
- * (4.5:1) in both colour schemes, on the background, card and panel surfaces.
+ * Contrast gate: semantic tone ink (success/warning/destructive), brand ink and
+ * running-status ink, plus destructive actions, must clear WCAG AA in both
+ * colour schemes, on the background, card and panel surfaces. Text clears
+ * 4.5:1; meaningful marks (icons, dots, indicators) clear 3:1.
  *
  * The theme tokens are read from `theme/solid-glass.json`; nothing here is a
  * hard-coded colour. The tests mirror the recipes in the public layer:
@@ -13,10 +15,14 @@
  *   (c) The audited tone marks: Chip/Dot, menu destructive rows, toast icons,
  *       alert icons, form errors and AI status text/icons.
  *   (d) OverlayButton's solid destructive action at rest/hover/active.
+ *   (e) Brand ink: Link, navigation active icons/indicator, alert/toast info
+ *       icons, AI source/prompt accents, file "renamed" and text.accent.
+ *   (f) Running ink: Dot busy, AI running text/spinner and DotLoader marks.
  *
  * It also proves the source still uses `toneInk()`: if anyone reverts a Badge,
- * a destructive Button or one of the audited marks to the raw tone token, the
- * gate fails even though the colour maths would no longer see the recipe.
+ * a destructive Button, a brand or running mark, or one of the audited uses to
+ * the raw tone token, the gate fails even though the colour maths would no
+ * longer see the recipe.
  *
  *   node scripts/check-contrast.mjs              # scan this repo
  *   node scripts/check-contrast.mjs --self-test  # prove the probes fire
@@ -32,7 +38,14 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const D2R = Math.PI / 180;
 const MIN_CONTRAST = 4.5;
-const TONE_TOKENS = { success: "success", warning: "status-interrupted", destructive: "destructive" };
+const MIN_MARK_CONTRAST = 3;
+const TONE_TOKENS = {
+  success: "success",
+  warning: "status-interrupted",
+  destructive: "destructive",
+  brand: "brand",
+  running: "status-running",
+};
 
 // ---------------------------------------------------------------------------
 // Colour maths: sRGB <-> OKLab, CSS color-mix(in oklab), alpha compositing.
@@ -202,11 +215,11 @@ export function measure(theme, share) {
   const rows = [];
   const problems = [];
 
-  const check = (scheme, surface, subject, state, ink, background) => {
+  const check = (scheme, surface, subject, state, ink, background, min = MIN_CONTRAST) => {
     const ratio = contrast(flatten(ink, background), background);
-    rows.push({ scheme, surface, subject, state, ratio });
-    if (!(ratio >= MIN_CONTRAST)) {
-      problems.push(`${scheme}/${surface}: ${subject} ${state} = ${ratio.toFixed(2)}:1 (< ${MIN_CONTRAST}:1)`);
+    rows.push({ scheme, surface, subject, state, ratio, min });
+    if (!(ratio >= min)) {
+      problems.push(`${scheme}/${surface}: ${subject} ${state} = ${ratio.toFixed(2)}:1 (< ${min}:1)`);
     }
   };
 
@@ -223,6 +236,8 @@ export function measure(theme, share) {
       success: toneInk(theme, scheme, "success", share),
       warning: toneInk(theme, scheme, "warning", share),
       destructive: toneInk(theme, scheme, "destructive", share),
+      brand: toneInk(theme, scheme, "brand", share),
+      running: toneInk(theme, scheme, "running", share),
     };
 
     for (const name of ["background", "card", "panel"]) {
@@ -301,6 +316,31 @@ export function measure(theme, share) {
       check(scheme, name, "Alert warning icon", "rest", semanticInk.warning, composite(tint(theme, scheme, "status-interrupted", 14), alertPane));
       check(scheme, name, "Alert destructive icon", "rest", semanticInk.destructive, composite(tint(theme, scheme, "destructive", 14), alertPane));
 
+      // Brand ink: text and meaningful marks keep the brand hue while clearing
+      // AA. Text sits on the page, the popover or the toast action row; marks
+      // sit in control tiles, alert tiles, nav rails and the context ring.
+      const navTile = composite(tokenColor(theme, scheme, "glass-control"), bg);
+      const secondaryTrack = composite(secondary, popover);
+      check(scheme, name, "Text accent brand", "rest", semanticInk.brand, bg);
+      check(scheme, name, "Link brand", "rest", semanticInk.brand, bg);
+      check(scheme, name, "AI source brand", "rest", semanticInk.brand, popover);
+      check(scheme, name, "AI prompt brand", "rest", semanticInk.brand, bg);
+      check(scheme, name, "Toast action brand", "rest", semanticInk.brand, popover);
+      check(scheme, name, "File renamed", "rest", semanticInk.brand, bg);
+      check(scheme, name, "File renamed", "selected", semanticInk.brand, selectedBg);
+      check(scheme, name, "Nav active icon", "rest", semanticInk.brand, navTile, MIN_MARK_CONTRAST);
+      check(scheme, name, "Nav indicator", "rest", semanticInk.brand, bg, MIN_MARK_CONTRAST);
+      check(scheme, name, "Toast info icon", "rest", semanticInk.brand, toastTile, MIN_MARK_CONTRAST);
+      check(scheme, name, "Alert info icon", "rest", semanticInk.brand, composite(tint(theme, scheme, "brand", 14), alertPane), MIN_MARK_CONTRAST);
+      check(scheme, name, "AI source icon", "rest", semanticInk.brand, popover, MIN_MARK_CONTRAST);
+      check(scheme, name, "Context ring brand", "rest", semanticInk.brand, secondaryTrack, MIN_MARK_CONTRAST);
+
+      // Running ink: the busy dot and AI running text/spinner. The text must
+      // clear 4.5:1; the mark is retested against the 3:1 graphics threshold.
+      check(scheme, name, "AI running text", "rest", semanticInk.running, bg);
+      check(scheme, name, "Dot busy", "rest", semanticInk.running, bg, MIN_MARK_CONTRAST);
+      check(scheme, name, "AI running mark", "rest", semanticInk.running, bg, MIN_MARK_CONTRAST);
+
       // The solid destructive footer action: a 12% foreground mix carries the
       // primary foreground at rest, hover and active.
       const solid = mixOklab(destructive, 0.88, foreground, 0.12);
@@ -329,10 +369,14 @@ function block(text, start, next) {
   return text.slice(at, end > 0 ? end : text.length);
 }
 
-export function sourceProblems({ materials, base, ui, overlays, ai, solid, liquid }) {
+export function sourceProblems({ materials, base, ui, overlays, ai, solid, liquid, navigation }) {
   const problems = [];
   if (!/const TONE_INK_SHARE = \d+;/.test(materials)) problems.push("src/sg/materials.ts: missing TONE_INK_SHARE");
   if (!/export const toneInk =/.test(materials)) problems.push("src/sg/materials.ts: missing toneInk()");
+  if (!/brand:\s*"brand"/.test(materials)) problems.push("src/sg/materials.ts: TONE_TOKEN is missing brand");
+  if (!/running:\s*"status-running"/.test(materials)) problems.push("src/sg/materials.ts: TONE_TOKEN is missing running (status-running)");
+  if (!/accent: \(\) => toneInk\("brand"\)/.test(materials)) problems.push("src/sg/materials.ts: text.accent must use toneInk(\"brand\")");
+  if (/accent: \(\) => token\("brand"\)/.test(materials)) problems.push("src/sg/materials.ts: text.accent falls back to token(\"brand\")");
   if (!/color-mix\(in oklab/.test(materials) || !/token\("foreground"\)/.test(materials)) {
     problems.push("src/sg/materials.ts: toneInk() must mix the tone with token(\"foreground\") in oklab");
   }
@@ -347,6 +391,10 @@ export function sourceProblems({ materials, base, ui, overlays, ai, solid, liqui
   if (!/toneInk\(/.test(badgeInk)) problems.push("src/sg/kit/base.tsx: Badge ink must use toneInk()");
   if (/token\("(destructive|success|status-interrupted)"\)/.test(badgeInk)) problems.push("src/sg/kit/base.tsx: Badge ink falls back to a raw tone token");
   if (!/13%/.test(block(base, "function badgeSurface", "\n}"))) problems.push("src/sg/kit/base.tsx: success/warning badge tint must stay at 13%");
+
+  const link = block(base, "export function Link", "\n}");
+  if (!/tone === "brand" \? toneInk\("brand"\)/.test(link)) problems.push("src/sg/kit/base.tsx: Link tone=\"brand\" must use toneInk(\"brand\")");
+  if (/token\("brand"\)/.test(link)) problems.push("src/sg/kit/base.tsx: Link tone=\"brand\" falls back to token(\"brand\")");
 
   const buttonInk = block(base, "function buttonInk", "\n}");
   if (!/toneInk\("destructive"\)/.test(buttonInk)) problems.push("src/sg/kit/base.tsx: destructive Button ink must use toneInk(\"destructive\")");
@@ -372,6 +420,10 @@ export function sourceProblems({ materials, base, ui, overlays, ai, solid, liqui
       problems.push(`src/sg/kit/base.tsx: Alert ${tone} icon must use toneInk("${tone}")`);
     }
   }
+  const alert = block(base, "function alertTone", "\n}");
+  if (!/tone === "info"\) return \{ tint: token\("brand"\), ink: toneInk\("brand"\)/.test(alert)) {
+    problems.push('src/sg/kit/base.tsx: Alert info icon must use toneInk("brand") over the brand tint');
+  }
   if (!/props\.error \? toneInk\("destructive"\)/.test(block(base, "export function Label", "\n}"))) {
     problems.push("src/sg/kit/base.tsx: Label error ink must use toneInk(\"destructive\")");
   }
@@ -384,6 +436,14 @@ export function sourceProblems({ materials, base, ui, overlays, ai, solid, liqui
   }
   if (!/toneInk\("success"\)/.test(block(ui, "export function Dot", "\n}"))) {
     problems.push("src/sg/ui.tsx: Dot semantic tones must use toneInk()");
+  }
+  const dot = block(ui, "export function Dot", "\n}");
+  if (!/tone === "busy" \? toneInk\("running"\)/.test(dot)) problems.push("src/sg/ui.tsx: Dot busy must use toneInk(\"running\")");
+  if (/token\("status-running"\)/.test(dot)) problems.push("src/sg/ui.tsx: Dot busy falls back to token(\"status-running\")");
+
+  if (navigation !== undefined) {
+    if (!/toneInk\("brand"\)/.test(navigation)) problems.push("src/sg/kit/navigation.tsx: navigation active marks must use toneInk(\"brand\")");
+    if (/token\("brand"\)/.test(navigation)) problems.push("src/sg/kit/navigation.tsx: navigation marks fall back to token(\"brand\")");
   }
 
   if (!/toneInk\("destructive"\)/.test(block(overlays, "function MenuActionRow", "\n}"))) {
@@ -402,6 +462,11 @@ export function sourceProblems({ materials, base, ui, overlays, ai, solid, liqui
       problems.push(`src/sg/kit/overlays.tsx: toast ${tone} icon must use toneInk("${tone}")`);
     }
   }
+  if (!/return toneInk\("brand"\)/.test(toast)) problems.push("src/sg/kit/overlays.tsx: toast info icon must use toneInk(\"brand\")");
+  if (/token\("brand"\)/.test(toast)) problems.push("src/sg/kit/overlays.tsx: toast info icon falls back to token(\"brand\")");
+  const toastCard = block(overlays, "export function ToastCard", "\n}");
+  if (!/color: toneInk\("brand"\)/.test(toastCard)) problems.push("src/sg/kit/overlays.tsx: toast action label must use toneInk(\"brand\")");
+  if (/color: token\("brand"\)/.test(toastCard)) problems.push("src/sg/kit/overlays.tsx: toast action label falls back to token(\"brand\")");
   const overlayButton = block(overlays, "function OverlayButton", "\n}\n");
   if (!/backgroundColor: `color-mix\(in oklab, \$\{token\("destructive"\)\} 88%, \$\{token\("foreground"\)\} 12%\)`/.test(overlayButton)) {
     problems.push("src/sg/kit/overlays.tsx: destructive OverlayButton must mix 12% foreground into the fill");
@@ -443,6 +508,57 @@ export function sourceProblems({ materials, base, ui, overlays, ai, solid, liqui
       problems.push(`src/sg/kit/ai.tsx: ${name} must use toneInk("${tone}")`);
     }
   }
+  if (!/if \(status === "running"\) return toneInk\("running"\)/.test(block(ai, "function statusTone", "\n}"))) {
+    problems.push('src/sg/kit/ai.tsx: statusTone running must use toneInk("running")');
+  }
+  if (/token\("status-running"\)/.test(ai)) problems.push("src/sg/kit/ai.tsx: raw token(\"status-running\") remains");
+  const inlineCitation = block(ai, "export function InlineCitation", "\n}");
+  if (!/tint=\{toneInk\("brand"\)\}/.test(inlineCitation) || !/color: toneInk\("brand"\)/.test(inlineCitation)) {
+    problems.push('src/sg/kit/ai.tsx: source icon and "Open source" text must use toneInk("brand")');
+  }
+  if (!/color: toneInk\("brand"\)/.test(block(ai, "export function Terminal", "\n}"))) {
+    problems.push('src/sg/kit/ai.tsx: command prompt accent must use toneInk("brand")');
+  }
+  if (!/status === "renamed"\) return toneInk\("brand"\)/.test(block(ai, "function fileTone", "\n}"))) {
+    problems.push('src/sg/kit/ai.tsx: renamed file mark must use toneInk("brand")');
+  }
+  const dotLoader = block(solid, "export function DotLoader", "\n}");
+  if (!/toneInk\("running"\)/.test(dotLoader)) problems.push('src/sg/kit/solid-ai.tsx: DotLoader must use toneInk("running")');
+  if (/token\("status-running"\)/.test(dotLoader)) problems.push("src/sg/kit/solid-ai.tsx: DotLoader falls back to token(\"status-running\")");
+  return problems;
+}
+
+// ---------------------------------------------------------------------------
+// Demo/preview sources: brand text and meaningful icons must also route
+// through toneInk("brand"). Decorative brand surfaces (swatches, gradients,
+// effect colours, carets, fixtures) intentionally keep the raw token.
+// ---------------------------------------------------------------------------
+
+const DEMO_RULES = [
+  { path: "src/pages/Text.tsx", count: 2, require: /color: toneInk\("brand"\)/, forbid: /color: token\("brand"\)/ },
+  { path: "src/pages/Layout.tsx", count: 7, require: /toneInk\("brand"\)/, forbid: /token\("brand"\)/ },
+  { path: "src/pages/Overlays.tsx", count: 2, require: /toneInk\("brand"\)/, forbid: /(?:color|tint)[^\n]*token\("brand"\)/ },
+  { path: "src/pages/Editors.tsx", count: 1, require: /toneInk\("brand"\)/, forbid: /token\("brand"\)/ },
+  { path: "src/pages/Navigation.tsx", count: 2, require: /toneInk\("brand"\)/, forbid: /token\("brand"\)/ },
+  { path: "src/pages/ProgressiveBlur.tsx", count: 1, require: /toneInk\("brand"\)/, forbid: /tint=\{[^}]*token\("brand"\)/ },
+  { path: "src/pages/Collections.tsx", count: 3, require: /toneInk\("brand"\)/, forbid: /token\("brand"\)/ },
+  { path: "src/pages/AI.tsx", count: 1, require: /toneInk\("brand"\)/, forbid: /token\("brand"\)/ },
+  { path: "src/preview/ComponentsPreviewPanel.tsx", count: 1, require: /toneInk\("brand"\)/, forbid: /token\("brand"\)/ },
+  { path: "src/preview/specimens/ai.tsx", count: 1, require: /toneInk\("brand"\)/, forbid: /token\("brand"\)/ },
+];
+
+export function demoSourceProblems(files) {
+  const problems = [];
+  for (const rule of DEMO_RULES) {
+    const text = files[rule.path];
+    if (text === undefined) {
+      problems.push(`${rule.path}: missing from the contrast scan`);
+      continue;
+    }
+    const hits = (text.match(new RegExp(rule.require.source, "g")) ?? []).length;
+    if (hits < (rule.count ?? 1)) problems.push(`${rule.path}: expected at least ${rule.count ?? 1} toneInk("brand") route(s)`);
+    if (rule.forbid && rule.forbid.test(text)) problems.push(`${rule.path}: raw brand token fallback remains (${rule.forbid})`);
+  }
   return problems;
 }
 
@@ -465,6 +581,8 @@ const FIXTURE_THEME = {
       destructive: "oklch(0.577 0.245 27.325)",
       success: "oklch(0.58 0.15 152)",
       "status-interrupted": "oklch(0.66 0.16 58)",
+      brand: "oklch(0.68 0.13 165)",
+      "status-running": "oklch(0.52 0 0)",
       "glass-state": "oklch(0.3 0.02 265 / 9%)",
       "glass-control": "oklch(1 0 0 / 55%)",
     },
@@ -481,6 +599,8 @@ const FIXTURE_THEME = {
       destructive: "oklch(0.704 0.191 22.216)",
       success: "oklch(0.74 0.16 152)",
       "status-interrupted": "oklch(0.77 0.15 62)",
+      brand: "oklch(0.78 0.13 166)",
+      "status-running": "oklch(0.72 0 0)",
       "glass-state": "oklch(1 0 0 / 7%)",
       "glass-control": "oklch(1 0 0 / 7%)",
     },
@@ -488,7 +608,13 @@ const FIXTURE_THEME = {
 };
 
 const FIXTURE_SOURCES = {
-  materials: 'const TONE_INK_SHARE = 40;\nexport const toneInk = (tone: SemanticTone) =>\n  `color-mix(in oklab, ${toneToken(tone)} ${TONE_INK_SHARE}%, ${token("foreground")} ${100 - TONE_INK_SHARE}%)`;\nexport const badge = (tone) => ({ backgroundColor: `color-mix(in oklch, ${token("destructive")} 12%, transparent)` });',
+  materials: [
+    'const TONE_INK_SHARE = 40;',
+    'const TONE_TOKEN = { success: "success", warning: "status-interrupted", destructive: "destructive", brand: "brand", running: "status-running" };',
+    'export const toneInk = (tone: SemanticTone) =>\n  `color-mix(in oklab, ${toneToken(tone)} ${TONE_INK_SHARE}%, ${token("foreground")} ${100 - TONE_INK_SHARE}%)`;',
+    'export const badge = (tone) => ({ backgroundColor: `color-mix(in oklch, ${token("destructive")} 12%, transparent)` });',
+    'export const text = { accent: () => toneInk("brand") };',
+  ].join("\n"),
   base: [
     'function badgeInk(tone: BadgeTone): string { return toneInk(tone); }',
     'function badgeSurface(tone: BadgeTone, size: "sm" | "md"): ViewStyle { return { backgroundColor: `color-mix(in oklab, ${toneToken(tone)} 13%, transparent)` }; }',
@@ -498,19 +624,35 @@ const FIXTURE_SOURCES = {
     'function buttonHover(variant: ButtonVariant, isSelected: boolean): ViewStyle { return destructiveTint(18); }',
     'const destructiveDown = () => ({ opacity: 0.92 });',
     'const buttonActive = (variant: ButtonVariant): ViewStyle => (variant === "destructive" ? destructiveDown() : pressDown());',
-    'function alertTone(tone: AlertTone) { return { ink: toneInk("success") + toneInk("warning") + toneInk("destructive") }; }',
+    'function alertTone(tone: AlertTone) { if (tone === "success") return { ink: toneInk("success") }; if (tone === "warning") return { ink: toneInk("warning") }; if (tone === "destructive") return { ink: toneInk("destructive") }; if (tone === "info") return { tint: token("brand"), ink: toneInk("brand") }; }',
+    'export function Link(props: LinkProps) { const ink = () => (tone === "brand" ? toneInk("brand") : token("foreground")); }',
     'export function Label(props: LabelProps) { const ink = () => (props.error ? toneInk("destructive") : token("foreground")); }',
     'export function FormField(props: FormFieldProps) { <Icon tint={toneInk("destructive")} /> <Text style={{ color: toneInk("destructive") }} /> }',
   ].join("\n"),
-  ui: 'export function Chip() { toneInk("destructive"); }\nexport function Dot() { toneInk("success"); }',
+  ui: 'export function Chip() { toneInk("destructive"); }\nexport function Dot() { toneInk("success"); tone === "busy" ? toneInk("running") : token("muted-foreground"); }',
+  navigation: 'const indicator = () => toneInk("brand"); const active = () => toneInk("brand"); const dirty = () => toneInk("brand");',
   overlays: [
     'function MenuActionRow(props: { item: MenuAction }) { item.destructive ? toneInk("destructive") : token("muted-foreground"); }',
-    'function toastTint(tone: ToastTone): string { if (tone === "success") return toneInk("success"); if (tone === "warning") return toneInk("warning"); if (tone === "error") return toneInk("destructive"); return token("brand"); }',
+    'function toastTint(tone: ToastTone): string { if (tone === "success") return toneInk("success"); if (tone === "warning") return toneInk("warning"); if (tone === "error") return toneInk("destructive"); return toneInk("brand"); }',
+    'export function ToastCard() { <Text style={{ fontSize: 12, fontWeight: "600", color: toneInk("brand") }} /> }',
     'function OverlayButton() { activeStyle={{ opacity: kind === "destructive" ? 0.9 : 0.72 }}; backgroundColor: `color-mix(in oklab, ${token("destructive")} 88%, ${token("foreground")} 12%)`; }',
   ].join("\n"),
-  ai: 'function statusTone() { return toneInk("success") + toneInk("destructive") + toneInk("warning"); }\nfunction fileTone() { return toneInk("success") + toneInk("destructive") + toneInk("warning"); }\ntint={state() === "error" ? toneInk("destructive") : undefined}\ncolor: props.state === "error" ? toneInk("destructive") : token("muted-foreground"),',
-  solid: 'color: props.tone === "error" ? toneInk("destructive") : token("foreground")\nfontSize: 11.5, lineHeight: 16, color: toneInk("warning")\nfraction() >= 0.9 ? toneInk("destructive") : fraction() >= 0.7 ? toneInk("warning")\nnotice().status === "completed"\n                    ? toneInk("success")\n                    : notice().status === "failed"\n                      ? toneInk("destructive")\nnumberOfLines: 1, fontSize: 12, lineHeight: 16, color: props.error ? toneInk("destructive")\nfontVariant: ["tabular-nums"], fontSize: 12, lineHeight: 17, color: toneInk("success")\ncolor: toneInk("destructive") }}>{`−${props.removed}`}\ncolor: line().startsWith("+")\n                  ? toneInk("success")\nline().startsWith("-")\n                    ? toneInk("destructive")\nmarginTop: 8, fontSize: 14, lineHeight: 20, color: toneInk("destructive")',
+  ai: 'function statusTone() { if (status === "running") return toneInk("running"); return toneInk("success") + toneInk("destructive") + toneInk("warning"); }\nfunction fileTone() { if (status === "renamed") return toneInk("brand"); return toneInk("success") + toneInk("destructive") + toneInk("warning"); }\nexport function InlineCitation() { <Icon tint={toneInk("brand")} /> <Text style={{ color: toneInk("brand") }} /> }\nexport function Terminal() { <Text style={{ color: toneInk("brand") }} /> }\ntint={state() === "error" ? toneInk("destructive") : undefined}\ncolor: props.state === "error" ? toneInk("destructive") : token("muted-foreground"),',
+  solid: 'color: props.tone === "error" ? toneInk("destructive") : token("foreground")\nfontSize: 11.5, lineHeight: 16, color: toneInk("warning")\nfraction() >= 0.9 ? toneInk("destructive") : fraction() >= 0.7 ? toneInk("warning")\nnotice().status === "completed"\n                    ? toneInk("success")\n                    : notice().status === "failed"\n                      ? toneInk("destructive")\nnumberOfLines: 1, fontSize: 12, lineHeight: 16, color: props.error ? toneInk("destructive")\nfontVariant: ["tabular-nums"], fontSize: 12, lineHeight: 17, color: toneInk("success")\ncolor: toneInk("destructive") }}>{`−${props.removed}`}\ncolor: line().startsWith("+")\n                  ? toneInk("success")\nline().startsWith("-")\n                    ? toneInk("destructive")\nmarginTop: 8, fontSize: 14, lineHeight: 20, color: toneInk("destructive")\nexport function DotLoader() { backgroundColor: props.tint ?? toneInk("running"); }',
   liquid: 'export function liquidInk() { return toneInk("destructive"); }\nexport const glass = token("glass-control");\nconst ink = () => (props.selected ? token("foreground") : liquidInk(tone));\nconst tint = opts.selected ? token("glass-state") : liquidTint(tone, opts.tint);',
+};
+
+const FIXTURE_DEMO = {
+  "src/pages/Text.tsx": 'color: toneInk("brand"); color: toneInk("brand");',
+  "src/pages/Layout.tsx": Array.from({ length: 7 }, () => 'toneInk("brand")').join(" "),
+  "src/pages/Overlays.tsx": 'toneInk("brand") toneInk("brand")',
+  "src/pages/Editors.tsx": 'toneInk("brand")',
+  "src/pages/Navigation.tsx": 'toneInk("brand") toneInk("brand")',
+  "src/pages/ProgressiveBlur.tsx": 'toneInk("brand")',
+  "src/pages/Collections.tsx": 'toneInk("brand") toneInk("brand") toneInk("brand")',
+  "src/pages/AI.tsx": 'toneInk("brand")',
+  "src/preview/ComponentsPreviewPanel.tsx": 'toneInk("brand")',
+  "src/preview/specimens/ai.tsx": 'toneInk("brand")',
 };
 
 function selfTest() {
@@ -519,7 +661,16 @@ function selfTest() {
     ["raw tone ink at 100% fails", measure(FIXTURE_THEME, 100).problems.length > 0, true],
     ["ink mixed toward the surface fails", measure({ cssVars: { ...FIXTURE_THEME.cssVars, light: { ...FIXTURE_THEME.cssVars.light, foreground: "oklch(0.925 0.007 265)" } } }, 40).problems.length > 0, true],
     ["valid source recipes", sourceProblems(FIXTURE_SOURCES).length, 0],
+    ["valid demo recipes", demoSourceProblems(FIXTURE_DEMO).length, 0],
     ["reverted Badge ink fails", sourceProblems({ ...FIXTURE_SOURCES, base: FIXTURE_SOURCES.base.replace("function badgeInk(tone: BadgeTone): string { return toneInk(tone); }", 'function badgeInk(tone: BadgeTone): string { return token("destructive"); }') }).length > 0, true],
+    ["reverted Link brand ink fails", sourceProblems({ ...FIXTURE_SOURCES, base: FIXTURE_SOURCES.base.replace('tone === "brand" ? toneInk("brand")', 'tone === "brand" ? token("brand")') }).length > 0, true],
+    ["reverted Alert info ink fails", sourceProblems({ ...FIXTURE_SOURCES, base: FIXTURE_SOURCES.base.replace('ink: toneInk("brand")', 'ink: token("brand")') }).length > 0, true],
+    ["reverted Dot busy ink fails", sourceProblems({ ...FIXTURE_SOURCES, ui: FIXTURE_SOURCES.ui.replace('tone === "busy" ? toneInk("running")', 'tone === "busy" ? token("status-running")') }).length > 0, true],
+    ["reverted AI running ink fails", sourceProblems({ ...FIXTURE_SOURCES, ai: FIXTURE_SOURCES.ai.replace('if (status === "running") return toneInk("running");', 'if (status === "running") return token("status-running");') }).length > 0, true],
+    ["reverted toast info ink fails", sourceProblems({ ...FIXTURE_SOURCES, overlays: FIXTURE_SOURCES.overlays.replace('return toneInk("brand")', 'return token("brand")') }).length > 0, true],
+    ["reverted raw brand navigation fails", sourceProblems({ ...FIXTURE_SOURCES, navigation: 'const indicator = () => token("brand");' }).length > 0, true],
+    ["reverted raw brand page text fails", demoSourceProblems({ ...FIXTURE_DEMO, "src/pages/Text.tsx": 'color: token("brand"); color: token("brand");' }).length > 0, true],
+    ["reverted raw brand page icon fails", demoSourceProblems({ ...FIXTURE_DEMO, "src/pages/Navigation.tsx": 'toneInk("brand") token("brand")' }).length > 0, true],
     ["12% hover fails", sourceProblems({ ...FIXTURE_SOURCES, base: FIXTURE_SOURCES.base.replace("destructiveTint(18)", "destructiveTint(12)") }).length > 0, true],
     ["0.82 press fails", sourceProblems({ ...FIXTURE_SOURCES, base: FIXTURE_SOURCES.base.replace("opacity: 0.92", "opacity: 0.82") }).length > 0, true],
     ["reverted toast ink fails", sourceProblems({ ...FIXTURE_SOURCES, overlays: FIXTURE_SOURCES.overlays.replace('return toneInk("success")', 'return token("success")') }).length > 0, true],
@@ -603,14 +754,19 @@ problems.push(
     ai: read("src/sg/kit/ai.tsx"),
     solid: read("src/sg/kit/solid-ai.tsx"),
     liquid: read("src/sg/kit/liquid.tsx"),
+    navigation: read("src/sg/kit/navigation.tsx"),
   }),
 );
+
+const demoFiles = {};
+for (const rule of DEMO_RULES) demoFiles[rule.path] = read(rule.path);
+problems.push(...demoSourceProblems(demoFiles));
 
 if (problems.length > 0) {
   for (const problem of problems) console.error(`contrast: ${problem}`);
   process.exit(1);
 }
 console.log(
-  `contrast: clean — semantic ink and destructive actions clear ${MIN_CONTRAST}:1 in light/dark on background, card and panel (${theme.cssVars ? "theme" : "?"} tokens)`,
+  `contrast: clean — semantic, brand and running ink clear ${MIN_CONTRAST}:1 for text and ${MIN_MARK_CONTRAST}:1 for marks in light/dark on background, card and panel (${theme.cssVars ? "theme" : "?"} tokens)`,
 );
 process.exit(0);

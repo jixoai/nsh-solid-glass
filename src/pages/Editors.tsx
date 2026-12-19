@@ -3,7 +3,7 @@ import { t, type TranslationKey } from "nsh/i18n";
 import { DiffView, type DiffLayout, type DiffStats, type DiffViewRef, Editor, TextView } from "nsh/base";
 import { Icon } from "../sg/Icon";
 import { Btn, Chip, Demo, Section } from "../sg/ui";
-import { corners } from "../sg/materials";
+import { corners, toneInk } from "../sg/materials";
 import { MOTION, motion } from "../sg/motion";
 import { containerQuery } from "../sg/container";
 
@@ -314,7 +314,7 @@ export function EditorsPage() {
                 {(line) => (
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                     <View style={{ width: 16, height: 16, ...corners(999), alignItems: "center", justifyContent: "center", backgroundColor: token("brand-muted") }}>
-                      <Icon name="check" size={10} tint={token("brand")} stroke={3} />
+                      <Icon name="check" size={10} tint={toneInk("brand")} stroke={3} />
                     </View>
                     <Text style={{ fontSize: 12.5, color: token("foreground") }}>{t(line())}</Text>
                   </View>

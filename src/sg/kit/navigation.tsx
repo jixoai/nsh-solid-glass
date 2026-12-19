@@ -23,7 +23,7 @@ import {
   Tabs as BaseTabs,
 } from "nsh/base";
 import { Icon, type IconName } from "../Icon";
-import { control, corners, hovered, panel, pressed, R, selected, well } from "../materials";
+import { control, corners, hovered, panel, pressed, R, selected, toneInk, well } from "../materials";
 import { concentric, MOTION, motion } from "../motion";
 
 /** One entry of a tab list, a segmented control or a fluid highlight. */
@@ -190,8 +190,8 @@ export function Tabs(props: TabsProps) {
       indicatorStyle={
         variant() === "underline"
           ? horizontal()
-            ? { bottom: 0, height: 2, ...corners(1), backgroundColor: token("brand"), ...motion(MOTION.base, MOTION.ease, "backgroundColor") }
-            : { left: 0, width: 2, ...corners(1), backgroundColor: token("brand"), ...motion(MOTION.base, MOTION.ease, "backgroundColor") }
+            ? { bottom: 0, height: 2, ...corners(1), backgroundColor: toneInk("brand"), ...motion(MOTION.base, MOTION.ease, "backgroundColor") }
+            : { left: 0, width: 2, ...corners(1), backgroundColor: toneInk("brand"), ...motion(MOTION.base, MOTION.ease, "backgroundColor") }
           : horizontal()
             ? { top: 3, bottom: 3, ...corners(concentric(12, 3)), ...selected() }
             : { left: 3, right: 3, ...corners(concentric(12, 3)), ...selected() }
@@ -392,7 +392,7 @@ function PanelTabButton(props: {
             width: 6,
             height: 6,
             ...corners(R.pill),
-            backgroundColor: token("brand"),
+            backgroundColor: toneInk("brand"),
             opacity: props.tab.disabled ? 0.6 : 1,
             ...motion(MOTION.base, MOTION.ease, "opacity, backgroundColor"),
           }}
@@ -819,7 +819,7 @@ export function Accordion(props: AccordionProps) {
                 >
                   <If when={Boolean(item().icon)}>
                     <View style={{ ...control(), width: 28, height: 28, ...corners(concentric(9, 1)), alignItems: "center", justifyContent: "center" }}>
-                      <Icon name={item().icon ?? "circle-check"} size={15} tint={isOpen(item().value) ? token("brand") : token("muted-foreground")} />
+                      <Icon name={item().icon ?? "circle-check"} size={15} tint={isOpen(item().value) ? toneInk("brand") : token("muted-foreground")} />
                     </View>
                   </If>
                   <View style={{ flex: 1, gap: 1, minWidth: 0 }}>
@@ -910,7 +910,7 @@ export function Collapsible(props: CollapsibleProps) {
         >
           <If when={Boolean(props.icon)}>
             <View style={{ ...control(), width: 28, height: 28, ...corners(concentric(9, 1)), alignItems: "center", justifyContent: "center" }}>
-              <Icon name={props.icon ?? "circle-check"} size={15} tint={props.open ? token("brand") : token("muted-foreground")} />
+              <Icon name={props.icon ?? "circle-check"} size={15} tint={props.open ? toneInk("brand") : token("muted-foreground")} />
             </View>
           </If>
           <View style={{ flex: 1, gap: 1, minWidth: 0 }}>

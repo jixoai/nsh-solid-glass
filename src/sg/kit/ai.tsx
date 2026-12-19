@@ -56,7 +56,7 @@ export type ToolStatus = "running" | "done" | "error" | "denied";
 
 /** The tone a status paints its icon and label with. */
 function statusTone(status: AIStatus | TraceStatus | ToolStatus): string {
-  if (status === "running") return token("status-running");
+  if (status === "running") return toneInk("running");
   if (status === "success" || status === "done") return toneInk("success");
   if (status === "error") return toneInk("destructive");
   if (status === "denied") return toneInk("warning");
@@ -2244,8 +2244,8 @@ export function InlineCitation(props: InlineCitationProps) {
             onPress={() => props.onOpenSource?.(props.source)}
             style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingTop: 3 }}
           >
-            <Icon name="external-link" size={11} tint={token("brand")} />
-            <Text style={{ fontSize: 11, fontWeight: "500", color: token("brand") }}>{props.openLabel ?? "Open source"}</Text>
+            <Icon name="external-link" size={11} tint={toneInk("brand")} />
+            <Text style={{ fontSize: 11, fontWeight: "500", color: toneInk("brand") }}>{props.openLabel ?? "Open source"}</Text>
           </View>
         </If>
       </View>
@@ -2880,7 +2880,7 @@ export function Terminal(props: TerminalProps) {
           {(line) => (
             <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 6 }}>
               <If when={line().kind === "command"}>
-                <Text style={{ fontSize: 10.5, fontFamily: "ui-monospace, Menlo, monospace", color: token("brand") }}>$</Text>
+                <Text style={{ fontSize: 10.5, fontFamily: "ui-monospace, Menlo, monospace", color: toneInk("brand") }}>$</Text>
               </If>
               <Text
                 style={{
@@ -3055,7 +3055,7 @@ function fileLetter(status: FileStatus): string {
 function fileTone(status: FileStatus): string {
   if (status === "added") return toneInk("success");
   if (status === "deleted") return toneInk("destructive");
-  if (status === "renamed") return token("brand");
+  if (status === "renamed") return toneInk("brand");
   return toneInk("warning");
 }
 
