@@ -112,6 +112,21 @@ if (problems.length > 0) {
   process.exit(1);
 }
 const version = /export const SG_VERSION = "([^"]+)"/.exec(read("src/sg/version.ts"))?.[1];
-const runtime = execFileSync(process.env.NSH_BIN || `${process.env.HOME}/.local/bin/nsh`, ["--version"], { encoding: "utf8" }).trim();
+const candidates = [process.env.NSH_BIN, process.env.HOME ? `${process.env.HOME}/.local/bin/nsh` : "", "nsh"].filter(Boolean);
+let runtime = null;
+for (const bin of candidates) {
+  try {
+    runtime = execFileSync(bin, ["--version"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+    break;
+  } catch (error) {
+    if (error && error.code === "ENOENT") continue;
+    console.error(`version: ${bin} --version failed: ${error?.message ?? error}`);
+    process.exit(1);
+  }
+}
+if (!runtime) {
+  console.error("version: nsh not found (set NSH_BIN or put nsh on PATH)");
+  process.exit(1);
+}
 console.log(`version: clean — Solid Glass sg-v${version} (nsh.json agrees), shells show it; runtime ${runtime}`);
 process.exit(0);
