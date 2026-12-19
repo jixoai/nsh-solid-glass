@@ -86,14 +86,16 @@ export function DownloadsPage() {
 
   return (
     <View style={{ gap: 16 }} onLayout={q.onLayout}>
-      <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 10, flexWrap: "wrap" }}>
-        <View style={{ flex: 1, gap: 4 }}>
+      <View style={{ flexDirection: stacked() ? "column" : "row", alignItems: stacked() ? "stretch" : "flex-end", gap: 10, flexWrap: "wrap" }}>
+        <View style={{ flex: stacked() ? undefined : 1, minWidth: 0, gap: 4 }}>
           <Text style={{ fontSize: 24, fontWeight: "750", letterSpacing: -0.4, color: token("foreground") }}>{t("showcase.downloads.title")}</Text>
           <Text style={{ fontSize: 12.5, color: token("muted-foreground") }}>{t("showcase.downloads.subtitle")}</Text>
         </View>
-        <Chip label={t("showcase.downloads.activeCount")} />
-        <Chip label={t("showcase.downloads.failedCount")} tone="destructive" />
-        <Btn kind="ghost" size="sm" label={t("showcase.downloads.pauseAll")} icon="pause" />
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+          <Chip label={t("showcase.downloads.activeCount")} />
+          <Chip label={t("showcase.downloads.failedCount")} tone="destructive" />
+          <Btn kind="ghost" size="sm" label={t("showcase.downloads.pauseAll")} icon="pause" />
+        </View>
       </View>
 
       <Panel style={{ padding: 4 }}>

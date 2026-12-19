@@ -128,6 +128,9 @@ continuous/concentric corners and motion helpers, and every visible label is a p
   reduced motion and clean up timers/loops. Attribution and platform fallback matrix: `research/reactbits.md`.
 - **Shell/branding/utility:** `GlassMark`, `AppShell`, `NativeShell`, `PageStack`, `LanguageSwitcher`,
   `ProgressiveBlur`, materials, motion helpers, window helpers, Lucide `Icon`.
+- **Responsive primitives:** `Demo` and `Row` measure their own container width (the internal
+  `src/sg/container.ts` `onLayout` helper, not exported from the barrel) and stack below 360 / 300 pt;
+  `FluidHighlight` items use 8 pt horizontal padding so the control fits a 288 pt phone column.
 
 The demo's **Component Kit** page (`src/pages/Kit.tsx`, `?page=kit`) renders every group live; the existing
 Controls/Forms/Overlays/Navigation pages keep the nsh/base reference specimens beside it.

@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Every page fits a 320 pt phone container
-The mobile overflow sweep SHALL cover 320, 390 and 768 pt viewports with the strict container-width walker; nodes clipped by the page scroll still count, and only true horizontal scrollers are skipped.
+The mobile overflow sweep SHALL cover 320, 390 and 768 pt viewports with the strict container-width walker; nodes clipped by the page scroll still count. Only true horizontal scrollers, hidden nodes and zero-width nodes are skipped.
 
 #### Scenario: 320 pt sweep stays inside the page column
 - **WHEN** `nsh test src/pages/mobile.test.tsx` runs
