@@ -84,8 +84,8 @@ const SIDEBAR_BLUR_HEIGHT = 18;
 const SIDEBAR_BLUR_MIN = 8;
 const SIDEBAR_BLUR_MAX = 48;
 
-/** A usable sidebar ramp height: whole points from 8 to 48, defaulting to 18
- * for an absent, non-finite or out-of-range value. */
+/** A usable sidebar ramp height: whole points clamped to 8–48, defaulting to
+ * 18 for an absent or non-finite value. */
 export function clampSidebarBlurHeight(value?: number): number {
   if (value === undefined || !Number.isFinite(value)) return SIDEBAR_BLUR_HEIGHT;
   return Math.min(SIDEBAR_BLUR_MAX, Math.max(SIDEBAR_BLUR_MIN, Math.round(value)));

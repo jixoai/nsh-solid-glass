@@ -321,6 +321,8 @@ test("floatingCanvas draws one chrome layer, one card and keeps navigation", asy
   // The status bar lives inside the card, not in a separate opaque container.
   expect(app.shows("id:native-status-bar")).toBe(true);
   expect(app.shows("text:Ready")).toBe(true);
+  // The full-window chrome owns the material: the inner toolbar paints no fill.
+  expect(app.viewStyle("id:native-toolbar")?.backgroundColor).toBeUndefined();
 
   const card = app.viewStyle("id:native-canvas");
   expect(card).not.toBeNull();
@@ -337,6 +339,7 @@ test("floatingCanvas draws one chrome layer, one card and keeps navigation", asy
   expect(classic.shows("id:native-chrome")).toBe(false);
   expect(classic.shows("id:native-canvas")).toBe(false);
   expect(classic.shows("id:native-content")).toBe(true);
+  expect(classic.viewStyle("id:native-toolbar")?.backgroundColor).toBeDefined();
 });
 
 test("native floating panels mount on a wide desktop and unmount below it", async () => {

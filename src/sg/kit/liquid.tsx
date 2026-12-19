@@ -49,7 +49,7 @@ import { glassTooltipBubble } from "../tooltip-bubble";
 import { Button, Spinner, type ButtonProps, type ButtonVariant, type ControlSize } from "./base";
 import { DropdownMenu, type MenuAction, type OverlayAlign, type OverlayPlacement } from "./overlays";
 import { BLUR, corners, R, selected as selectedMaterial, toneInk, toneToken } from "../materials";
-import { MOTION, motion, POPUP_EXIT, POPUP_START, popupMotion } from "../motion";
+import { concentric, MOTION, motion, POPUP_EXIT, POPUP_START, popupMotion } from "../motion";
 
 // ---------------------------------------------------------------------------
 // Tiers and helpers
@@ -218,14 +218,15 @@ export function liquidControl(opts: {
 }): ViewStyle {
   const tone = opts.tone ?? "glass";
   const radius = liquidRadius(opts.shape ?? "capsule");
-  const tint = liquidTint(tone, opts.tint);
+  const tint = opts.selected ? token("glass-state") : liquidTint(tone, opts.tint);
   const effect = liquidGlassEffect(opts.tier, opts.material, opts.interactive);
   const base: ViewStyle = {
-    backgroundColor: opts.selected ? token("glass-state") : tint,
+    backgroundColor: tint,
     backdropFilter: BLUR.pane,
     ...corners(radius),
-    boxShadow:
-      tone === "primary"
+    boxShadow: opts.selected
+      ? `inset 0 1px 0 ${token("glass-state-rim")}, inset 0 0 0 1px color-mix(in oklab, ${token("foreground")} 16%, transparent), 0 1px 2px ${token("glass-contact")}`
+      : tone === "primary"
         ? `inset 0 1px 0 ${token("primary-rim")}, inset 0 -1px 0 ${token("primary-under")}, inset 0 0 0 1px ${token("primary-inner")}, 0 1px 2px ${token("glass-contact")}, 0 8px 18px -9px ${token("glass-shade")}`
         : `inset 0 1px 0 ${token("glass-rim")}, inset 0 0 0 1px ${token("glass-inner")}, 0 0 0 1px ${token("glass-edge")}, 0 1px 2px ${token("glass-contact")}, 0 10px 22px -12px ${token("glass-shade")}`,
     ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow, opacity, transform"),
@@ -422,7 +423,7 @@ export function LiquidButton(props: LiquidButtonProps) {
   }
 
   const metrics = LIQUID_METRICS[size];
-  const ink = () => liquidInk(tone);
+  const ink = () => (props.selected ? token("foreground") : liquidInk(tone));
   const isBusy = () => Boolean(props.loading);
   const isInteractive = tier === "interactive" && props.interactive !== false;
   const surface = () =>
@@ -518,7 +519,7 @@ function LiquidMenuRow(props: { item: MenuAction }) {
         marginTop: item.separatorBefore ? 5 : 0,
         borderTopWidth: item.separatorBefore ? 1 : 0,
         borderTopColor: token("border"),
-        ...corners(R.control),
+        ...corners(concentric(R.card, 5)),
         opacity: item.disabled ? 0.38 : 1,
         ...motion(MOTION.base, MOTION.ease, "backgroundColor, opacity, boxShadow"),
       }}

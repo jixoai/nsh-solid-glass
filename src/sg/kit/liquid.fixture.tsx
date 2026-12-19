@@ -42,6 +42,7 @@ function LiquidGallery() {
         <LiquidButton testID="liquid-button" label="Glass action" icon="sparkles" onPress={() => presses.set(presses() + 1)} />
         <LiquidButton testID="liquid-solid" label="Solid action" glass="off" onPress={() => solidPresses.set(solidPresses() + 1)} />
         <LiquidButton testID="liquid-primary" label="Primary" tone="primary" icon="check" />
+        <LiquidButton testID="liquid-selected-primary" label="Selected primary" tone="primary" selected webGlass="css" />
         <LiquidButton testID="liquid-destructive" label="Delete" tone="destructive" icon="trash" />
       </View>
 

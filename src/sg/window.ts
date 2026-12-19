@@ -24,7 +24,7 @@ export const RAIL_DRAWER_BREAKPOINT = 600;
 export const DOCK_HEIGHT = 34;
 
 /** The height of the progressive ramp above the dock. */
-export const DOCK_RAMP_HEIGHT = 52;
+export const DOCK_RAMP_HEIGHT = 16;
 
 export type SizeClass = "compact" | "regular";
 export type RailMode = "full" | "compact" | "drawer";

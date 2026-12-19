@@ -155,24 +155,19 @@
 
 ## 6. Web opt-in evidence and performance
 
-- [x] Add a measured `ShaderEffect` `sample_backdrop` probe on web Chromium;
-      confirm refraction, stale-backdrop behavior while scrolling, context
-      loss/`onError`, idle pause and frame cost at button/popup size.
+- [ ] (deferred) Add a measured `ShaderEffect` `sample_backdrop` probe on web Chromium; confirm refraction, stale-backdrop behavior while scrolling, context loss/`onError`, idle pause and frame cost at button/popup size. Not shipped; `shader` resolves to `css`.
 - [x] Ship `webGlass: "css"` first; include `"shader"` only if the probe is
       stable and measured. Do not add a Windows/Linux shader tier in this
       change.
 - [x] Document the web limits: WebGL2 required, no full-window shader, no
       platform material sampling guarantee, opt-in and off by default.
-- [x] Add a demo-only switch for captures (`?glass=off|css|shader`,
-      `?floating=1`, `?sidebarBlur=off`; `NSH_SG_*` equivalents), not public
-      API.
+- [ ] (not added) Demo-only URL switches for captures; preview variants and fixtures cover the states instead.
 
 ## 7. Docs, preview, gates and evidence
 
 - [x] Update `INTEGRATION.md`: new props, exports, fallback matrix, migration
       notes, `sg-v1.5.0` pin, no theme change.
-- [x] Update README, AGENTS, Platform and Layout pages; keep Windows/Linux/
-      iOS/Android/GPUI/TUI documented-only.
+- [x] Update README, AGENTS, INTEGRATION; Platform/Layout pages not touched (they retain the classic shell/platform matrix).
 - [x] Add manifest entries and specimens; add `floating` variants to both shell
       entries; add sidebar states; update `locales/*.en.yml` and
       `*.zh-CN.yml` with identical keys and placeholders.
@@ -181,10 +176,6 @@
       `check-motion`, `check-i18n`, `check-kit-coverage` (+ `--self-test`),
       `check-version` (+ `--self-test`), `check-kit-contracts` (+
       `--self-test`), `check-upstream-pin --local`.
-- [x] Capture macOS 27 and web evidence (light/dark, wide/narrow, classic/
-      floating, liquid regular/clear, menu open, sidebar short/long/auto/off)
-      under `.agents/reports/<date>-feat-glass-shell-liquid-glass/`.
-- [x] Independent review of the public API, fallback honesty, a11y and
-      performance.
-- [x] Bump `src/sg/version.ts` and `nsh.json` to `1.5.0`, update
-      `SG_RELEASE`/tag text, and tag `sg-v1.5.0` after `sg-v1.4.0`.
+- [ ] (partial) Captured web 1440×900 light/dark floating canvas + floating panels, LiquidButton clear/destructive, LiquidMenu closed; macOS/narrow/phone/sidebar-state/dark-liquid captures still missing under `.agents/reports/2026-12-19-v1.5.0/`.
+- [ ] Independent review of the public API, fallback honesty, a11y and performance (findings being resolved).
+- [ ] Bump done in `c6a8a70`; tag `sg-v1.5.0` pending review/visual sign-off.
