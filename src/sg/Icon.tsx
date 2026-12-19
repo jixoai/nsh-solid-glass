@@ -1,5 +1,5 @@
 // Lucide icons drawn on a Canvas (the nsh gallery's approach; Lucide is ISC,
-// the icon table is generated from lucide-static by nsh's scripts/lucide.py).
+// the icon table is generated from lucide-static by scripts/gen-lucide.mjs).
 import { Canvas, type CanvasRenderingContext2D, Path2D } from "nsh";
 import { lucide, type LucideElement, type LucideName } from "./lucide";
 
