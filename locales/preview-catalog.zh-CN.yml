@@ -893,4 +893,4 @@ catalog:
       blurTextText: Solid Glass，从模糊与位移中显现。
       spotlightTitle: 聚光卡片
       spotlightBody: 跟随指针的灯光落在玻璃材质上。
-      spotlightNote: 跟随指针移动；无指针时静态显示。
+      spotlightNote: 平滑跟随指针，离开时缓动收束。

@@ -693,7 +693,7 @@ export function KitPage() {
               icon="info"
               closeLabel={t("kit.overlays.close")}
               testID="kit-dialog"
-              footer={<Button size="sm" variant="primary" label={t("kit.overlays.acknowledge")} onPress={() => dialogOpen.set(false)} />}
+              footer={<Button variant="primary" label={t("kit.overlays.acknowledge")} onPress={() => dialogOpen.set(false)} />}
             >
               <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("popover-foreground") }}>{t("kit.overlays.dialogBody")}</Text>
             </Dialog>
@@ -757,7 +757,7 @@ export function KitPage() {
               icon="panel-bottom"
               closeLabel={t("kit.overlays.close")}
               testID="kit-sheet"
-              footer={<Button size="sm" variant="primary" label={t("kit.overlays.apply")} onPress={() => sheetOpen.set(false)} />}
+              footer={<Button variant="primary" label={t("kit.overlays.apply")} onPress={() => sheetOpen.set(false)} />}
             >
               <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("popover-foreground") }}>{t("kit.overlays.sheetBody")}</Text>
             </Sheet>

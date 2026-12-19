@@ -6,7 +6,9 @@
  * Rules:
  *   (a) GlassProgress animates steps: the indicator keeps full width, scales
  *       from the left (`transformOrigin: "left center"`, `scale: [ratio, 1]`)
- *       and transitions `transform` with the shared motion helper.
+ *       and transitions `transform` with the shared motion helper; the pill
+ *       track clips the indicator (`overflow: "hidden"`) so its rounded slot
+ *       owns the corners at every value.
  *   (b) ToastViewport resolves left/right for both naming forms:
  *       `topLeft`/`bottomRight` (suffix) and `leftCenter`/`rightCenter` (prefix).
  *   (c) FluidHighlight keeps equal explicit padding on all four sides (3 pt).
@@ -32,7 +34,7 @@ function block(text, start, next) {
   return text.slice(at, end > 0 ? end : text.length);
 }
 
-export function contractProblems({ controls, overlays, motionExtras, collections }) {
+export function contractProblems({ controls, overlays, motionExtras, collections, base, effects }) {
   const problems = [];
   const step = block(controls, "export function progressIndicatorStyle", "\nexport function ");
   if (!step) problems.push("src/sg/controls.tsx: progressIndicatorStyle is missing");
@@ -46,6 +48,7 @@ export function contractProblems({ controls, overlays, motionExtras, collections
   else {
     if (!/progressIndicatorStyle\(/.test(progress)) problems.push("GlassProgress must consume progressIndicatorStyle()");
     if (!/motion\([^)]*["'][^"']*transform/.test(progress)) problems.push("GlassProgress indicator must transition transform with motion()");
+    if (!/overflow:\s*"hidden"/.test(progress)) problems.push("GlassProgress track must clip its indicator (overflow: \"hidden\")");
   }
 
   const align = block(overlays, "function placementAlignment", "\n}");
@@ -59,6 +62,11 @@ export function contractProblems({ controls, overlays, motionExtras, collections
     ]) {
       if (!needle.test(align)) problems.push(`ToastViewport placementAlignment must map the ${label}`);
     }
+  }
+  const viewport = block(overlays, "export function ToastViewport", "\nexport const ToastStack");
+  if (!viewport) problems.push("src/sg/kit/overlays.tsx: ToastViewport is missing");
+  else if (!/const placement = \(\) =>/.test(viewport)) {
+    problems.push("ToastViewport placement must stay reactive (const placement = () => props.placement ...)");
   }
 
   const fluid = block(motionExtras, "export function FluidHighlight", "\n}\n");
@@ -76,23 +84,108 @@ export function contractProblems({ controls, overlays, motionExtras, collections
   if (!/color:\s*token\("muted-foreground"\)/.test(headerCell)) {
     problems.push("Collections DataTable headerCell must set color: token(\"muted-foreground\")");
   }
+
+  if (base) {
+    const select = block(base, "export function Select(props: SelectProps)", "\nexport interface ComboboxProps");
+    if (!select) problems.push("src/sg/kit/base.tsx: Select is missing");
+    else {
+      if (!/name="chevron-down"/.test(select)) problems.push("Select trigger must use the Lucide chevron-down caret");
+      if (/name="arrow-down"/.test(select)) problems.push("Select trigger must not use the three-prong arrow-down icon");
+    }
+  }
+  if (overlays) {
+    const dialog = block(overlays, "export function Dialog(props: DialogProps)", "\nexport interface ConfirmDialogProps");
+    if (!dialog) problems.push("src/sg/kit/overlays.tsx: Dialog is missing");
+    else {
+      if (!/margin:\s*"auto"/.test(dialog)) problems.push("Dialog popup must center with margin: \"auto\"");
+      if (/popupMotion\(/.test(dialog) || /popupSurface\(/.test(dialog)) {
+        problems.push("Dialog must let the native modal animation own its entrance (no CSS popupMotion on the popup)");
+      }
+    }
+    const sheetBlock = block(overlays, "export function Sheet(props: SheetProps)", "\n// ---------------------------------------------------------------------------\n// HoverCard and Tooltip");
+    if (!sheetBlock) problems.push("src/sg/kit/overlays.tsx: Sheet is missing");
+    else {
+      if (!/popover\(\)/.test(sheetBlock)) problems.push("Sheet popupStyle must use the plain popover() surface");
+      if (/popupSurface\(/.test(sheetBlock) || /popupMotion\(/.test(sheetBlock)) {
+        problems.push("Sheet must let the native sheet slide own its motion (no CSS popupMotion on popupStyle)");
+      }
+    }
+    const menuRow = block(overlays, "function MenuActionRow(props: { item: MenuAction })", "\nfunction menuPopupStyle");
+    if (!menuRow) problems.push("src/sg/kit/overlays.tsx: MenuActionRow is missing");
+    else {
+      if (!/MenuSeparator/.test(menuRow)) problems.push("MenuActionRow must draw group separators with MenuSeparator");
+      if (/borderTopWidth/.test(menuRow)) problems.push("MenuActionRow must not draw a button-like border on the row (use MenuSeparator)");
+    }
+  }
+  if (effects) {
+    const beam = block(effects, "export function BorderBeam", "\n// ---------------------------------------------------------------------------\n// CountUp");
+    if (!beam) problems.push("src/sg/kit/effects.tsx: BorderBeam is missing");
+    else {
+      if (!/createConicGradient/.test(beam)) problems.push("BorderBeam must draw one continuous conic-gradient beam");
+      if (/setLineDash/.test(beam)) problems.push("BorderBeam must not use dashed segments (banding)");
+    }
+    const blur = block(effects, "export function BlurText", "\n// ---------------------------------------------------------------------------\n// SpotlightCard");
+    if (!blur) problems.push("src/sg/kit/effects.tsx: BlurText is missing");
+    else {
+      if (/transitionDelay/.test(blur)) problems.push("BlurText must stagger with timers, not double transitionDelay");
+      if (!/requestAnimationFrame/.test(blur)) problems.push("BlurText must paint its hidden starting frame before revealing");
+      if (!/verticalAlign:\s*"baseline"/.test(blur)) problems.push("BlurText units must stay inline in one paragraph (verticalAlign baseline)");
+    }
+    const spot = effects.indexOf("export function SpotlightCard");
+    const spotBlock = spot >= 0 ? effects.slice(spot) : "";
+    if (!spotBlock) problems.push("src/sg/kit/effects.tsx: SpotlightCard is missing");
+    else {
+      if (!/requestAnimationFrame/.test(spotBlock) || !/Math\.hypot/.test(spotBlock)) {
+        problems.push("SpotlightCard must smooth pointer follow/release by pointer distance");
+      }
+    }
+  }
   return problems;
 }
 
 function selfTest() {
   const good = {
-    controls: 'export function progressIndicatorStyle() { return { width: "100%", transformOrigin: "left center", scale: [ratio(), 1] }; }\nexport function GlassProgress() { const step = progressIndicatorStyle(); return { ...step, ...motion(MOTION.medium, MOTION.float, "transform, backgroundColor") }; }\nexport function Other() {}',
-    overlays: 'function placementAlignment() { const isLeft = placement.startsWith("left") || placement.endsWith("Left"); const isRight = placement.startsWith("right") || placement.endsWith("Right"); }\nconst x = 1;',
+    controls: 'export function progressIndicatorStyle() { return { width: "100%", transformOrigin: "left center", scale: [ratio(), 1] }; }\nexport function GlassProgress() { const step = progressIndicatorStyle(); const track = { trackStyle: { overflow: "hidden" } }; return { ...step, ...track, ...motion(MOTION.medium, MOTION.float, "transform, backgroundColor") }; }\nexport function Other() {}',
+    overlays: [
+      'function placementAlignment() { const isLeft = placement.startsWith("left") || placement.endsWith("Left"); const isRight = placement.startsWith("right") || placement.endsWith("Right"); }',
+      'export function Dialog(props: DialogProps) { return { ...popover(), margin: "auto" }; }',
+      'export interface ConfirmDialogProps {}',
+      'function MenuActionRow(props: { item: MenuAction }) { return <MenuSeparator />; }',
+      '\nfunction menuPopupStyle() {}',
+      'export function Sheet(props: SheetProps) { return { ...popover() }; }',
+      'export function ToastViewport(props) { const placement = () => props.placement ?? "bottomRight"; return null; }',
+      'export const ToastStack = ToastViewport;',
+    ].join('\n'),
     motionExtras: 'export function FluidHighlight() { const s = { paddingTop: 3, paddingBottom: 3, paddingLeft: 3, paddingRight: 3 }; }\nconst x = 1;',
     collections: 'styles={{ headerCell: { paddingHorizontal: 12, color: token("muted-foreground") } }}',
+    base: 'export function Select(props: SelectProps) { const c = <Icon name="chevron-down" />; return c; }\nexport interface ComboboxProps {}',
+    effects: [
+      'export function BorderBeam() { const g = cx.createConicGradient(0, 0, 0); return g; }',
+      '// ---------------------------------------------------------------------------',
+      '// CountUp',
+      'export function BlurText() { const frame = requestAnimationFrame(() => {}); const s = { verticalAlign: "baseline" }; return [frame, s]; }',
+      '// ---------------------------------------------------------------------------',
+      '// SpotlightCard',
+      'export function SpotlightCard() { const d = Math.hypot(1, 2); return requestAnimationFrame(() => d); }',
+    ].join("\n"),
   };
   const cases = [
     ["valid contract fixture", contractProblems(good).length, 0],
     ["progress scale missing", contractProblems({ ...good, controls: good.controls.replace("scale: [ratio(), 1]", "") }).length > 0, true],
+    ["progress track does not clip", contractProblems({ ...good, controls: good.controls.replace('overflow: "hidden"', 'overflow: "visible"') }).length > 0, true],
     ["progress helper unwired", contractProblems({ ...good, controls: good.controls.replace("progressIndicatorStyle();", "{};") }).length > 0, true],
-    ["toast leftCenter bug", contractProblems({ ...good, overlays: 'function placementAlignment() { const align = placement.endsWith("Left"); }\nconst x = 1;' }).length > 0, true],
+    ["toast leftCenter bug", contractProblems({ ...good, overlays: 'function placementAlignment() { const align = placement.endsWith("Left"); }\nexport function ToastViewport(props) { const placement = () => props.placement ?? "bottomRight"; return null; }\nexport const ToastStack = ToastViewport;' }).length > 0, true],
+    ["toast placement snapshot", contractProblems({ ...good, overlays: good.overlays.replace("const placement = () => props.placement ?? \"bottomRight\";", "const placement = props.placement ?? \"bottomRight\";") }).length > 0, true],
     ["fluid asymmetric padding", contractProblems({ ...good, motionExtras: good.motionExtras.replace("paddingBottom: 3", "paddingBottom: 5") }).length > 0, true],
     ["datatable header missing colour", contractProblems({ ...good, collections: 'styles={{ headerCell: { paddingHorizontal: 12 } }}' }).length > 0, true],
+    ["select arrow bug", contractProblems({ ...good, base: good.base.replace('name="chevron-down"', 'name="arrow-down"') }).length > 0, true],
+    ["dialog off-center", contractProblems({ ...good, overlays: good.overlays.replace(', margin: "auto"', "") }).length > 0, true],
+    ["dialog css motion", contractProblems({ ...good, overlays: good.overlays.replace('return { ...popover(), margin: "auto" };', 'return { ...popover(), ...popupMotion(), margin: "auto" };') }).length > 0, true],
+    ["sheet css motion", contractProblems({ ...good, overlays: good.overlays.replace("return { ...popover() };", "return { ...popover(), ...popupMotion() };") }).length > 0, true],
+    ["menu row button border", contractProblems({ ...good, overlays: good.overlays.replace("return <MenuSeparator />;", "return <View style={{ borderTopWidth: 1 }} />;") }).length > 0, true],
+    ["border beam dashed", contractProblems({ ...good, effects: good.effects.replace("createConicGradient(0, 0, 0)", "setLineDash([4, 4])") }).length > 0, true],
+    ["blur double delay", contractProblems({ ...good, effects: good.effects.replace('verticalAlign: "baseline"', "transitionDelay: 10") }).length > 0, true],
+    ["spotlight snaps", contractProblems({ ...good, effects: good.effects.replace("Math.hypot(1, 2)", "Math.abs(1)") }).length > 0, true],
   ];
   for (const [name, got, expected] of cases) {
     if (got !== expected) {
@@ -131,6 +224,8 @@ const problems = contractProblems({
   overlays: read("src/sg/kit/overlays.tsx"),
   motionExtras: read("src/sg/kit/motion-extras.tsx"),
   collections: read("src/pages/Collections.tsx"),
+  base: read("src/sg/kit/base.tsx"),
+  effects: read("src/sg/kit/effects.tsx"),
 });
 if (problems.length > 0) {
   for (const problem of problems) console.error(`kit contracts: ${problem}`);

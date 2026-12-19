@@ -1452,6 +1452,8 @@ export interface SelectProps {
   onOpenChange?: (open: boolean) => void;
   testID?: string;
   style?: ViewStyle;
+  /** What the popup shows when the list has no matches; "No matches" by default. */
+  empty?: JSX.Element;
 }
 
 /** One row of a Select or Combobox list: a mark, the title, its detail and the chosen tick. */
@@ -1525,7 +1527,7 @@ export function Select(props: SelectProps) {
         {chosen()?.title ?? props.placeholder ?? "Select"}
       </Text>
       <View style={{ rotate: open() ? 180 : 0, ...motion(MOTION.base, MOTION.float, "transform") }}>
-        <Icon name="arrow-down" size={14} tint={token("muted-foreground")} />
+        <Icon name="chevron-down" size={14} tint={token("muted-foreground")} />
       </View>
     </View>
   );
@@ -1553,7 +1555,7 @@ export function Select(props: SelectProps) {
         const item = props.items.find((candidate) => candidate.value === entry.value);
         return <OptionRow title={entry.title} detail={item?.detail} icon={item?.icon} />;
       }}
-      empty={<Text style={{ padding: 10, fontSize: 12.5, color: token("muted-foreground") }}>No matches</Text>}
+      empty={props.empty ?? <Text style={{ padding: 10, fontSize: 12.5, color: token("muted-foreground") }}>No matches</Text>}
       style={[{ alignSelf: "flex-start", width: props.width ?? "100%" }, props.style ?? {}]}
     />
   );
@@ -1628,7 +1630,7 @@ export function Combobox(props: ComboboxProps) {
       }}
       triggerButton={
         <View style={{ width: 24, height: 24, alignItems: "center", justifyContent: "center", ...corners(concentric(R.control, 4)), ...control() }}>
-          <Icon name="arrow-down" size={13} tint={token("muted-foreground")} />
+          <Icon name="chevron-down" size={13} tint={token("muted-foreground")} />
         </View>
       }
       clearButton={

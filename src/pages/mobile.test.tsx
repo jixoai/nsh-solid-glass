@@ -291,7 +291,7 @@ test("fixed-width label rows stack at 320", async () => {
   expect(editors.shows("label:Split")).toBe(false);
 });
 
-test("side safe areas inset the rail, content and dock", async () => {
+test("side safe areas inset the rail and content", async () => {
   // iPhone landscape: the notch sits over both side edges.
   const landscape = await open("../../App.tsx", {
     width: 844,
@@ -301,16 +301,13 @@ test("side safe areas inset the rail, content and dock", async () => {
   });
   const canvas = landscape.layout("id:sg-shell-canvas");
   const page = landscape.layout("id:sg-page");
-  const dock = landscape.layout("id:sg-shell-dock");
   expect(canvas).not.toBeNull();
   expect(page).not.toBeNull();
-  expect(dock).not.toBeNull();
-  // The compact rail (64 pt) widens by the left inset instead of hiding under it.
+  // The preview shell has no bottom status dock; the content sits inside the
+  // inset card and respects both side safe areas.
+  expect(landscape.shows("id:sg-shell-dock")).toBe(false);
   expect(canvas!.x).toBeGreaterThanOrEqual(111);
   expect(page!.x + page!.width).toBeLessThanOrEqual(844 - 47);
-  // The dock sits inside the inset card rather than adding a second side inset.
-  expect(dock!.x).toBeGreaterThanOrEqual(canvas!.x);
-  expect(dock!.x + dock!.width).toBeLessThanOrEqual(canvas!.x + canvas!.width);
   expect(pageOverflow(landscape.layoutTree(), pageLimit(landscape.layoutTree()))).toEqual([]);
 });
 

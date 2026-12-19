@@ -25,6 +25,10 @@ jobs:
         run: nsh build
       - name: neutrality gate
         run: node scripts/check-neutrality.mjs
+      - name: consumer style lint
+        run: node scripts/lint-solid-glass.mjs --root .
+      - name: consumer style self-test
+        run: node scripts/lint-solid-glass.mjs --self-test
       - name: corner gate
         run: node scripts/check-corners.mjs
       - name: icon gate

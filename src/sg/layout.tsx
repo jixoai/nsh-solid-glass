@@ -129,9 +129,10 @@ export type AppShellProps = {
   headerMeta?: JSX.Element;
   /** Content mode. `"padded"` (default) keeps the scrolling, padded, width-capped
    * page area. `"fullBleed"` gives the page the content region edge-to-edge:
-   * no outer Scroll, no padding and no `contentMaxWidth` cap; the page fills the
-   * full width and height (use `PageStack fill` semantics) and owns its own
-   * scrolling. Works in classic and `floatingCanvas` (inside the card). */
+   * no outer Scroll, no page padding and no `contentMaxWidth` cap; the page
+   * fills the full width and height (safe-area sides/bottom remain) and owns
+   * its own scrolling. Works in classic and `floatingCanvas` (inside the card).
+   * `NativeShell.contentMode` uses `"scroll" | "fill"` for the same fill branch. */
   contentMode?: "padded" | "fullBleed";
   /** Optional top-bar slot for a page-level toolbar or tab strip (e.g.
    * `PanelTabs parts="strip"`). A function receives the active page id. It
@@ -140,10 +141,11 @@ export type AppShellProps = {
   topBar?: JSX.Element | ((activeId: string) => JSX.Element);
   /** Where `topBar` sits relative to the title: `"center"` (default) keeps
    * title/subtitle and gives the slot the flexible center; `"replaceTitle"`
-   * replaces the title/subtitle block. On narrow/drawer widths title/subtitle
-   * give way to the slot. */
+   * replaces the title/subtitle block. On narrow widths (below the compact-rail
+   * breakpoint) or a compact size class, title/subtitle give way to the slot. */
   topBarPlacement?: "center" | "replaceTitle";
-  /** The page content, inside the scrolling region and the width cap. */
+  /** The page content: inside the padded scroll/width cap, or filling the
+   * content region with `contentMode="fullBleed"`. */
   children?: JSX.Element;
   /** Renders a page by id for the route transition: the layout keeps the
    * leaving page for its BlurOut and the entering one for its BlurIn. With it,
@@ -597,10 +599,13 @@ export function AppShell(props: AppShellProps) {
     if (slot === undefined || slot === null) return undefined;
     return typeof slot === "function" ? slot(props.activeId) : slot;
   };
+  const narrowBar = () =>
+    windowSize().width < RAIL_COMPACT_BREAKPOINT || horizontalSizeClass() === "compact";
   const titleShown = () =>
-    // With a top-bar slot, the title/subtitle only keep their room in the
-    // full rail; compact and drawer widths give the whole bar to the slot.
-    hasTopBar() ? props.topBarPlacement !== "replaceTitle" && mode() === "full" : true;
+    // With a top-bar slot, title/subtitle only keep their room on a wide
+    // window; narrow/drawer widths give the whole bar to the slot. A wide
+    // window with a deliberately collapsed rail still has room for the title.
+    hasTopBar() ? props.topBarPlacement !== "replaceTitle" && !narrowBar() : true;
 
   const barContent = (
     <View

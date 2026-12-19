@@ -146,9 +146,14 @@ when the page should be fully immersive. The default `"padded"` branch is unchan
 `topBar?: JSX.Element | ((activeId: string) => JSX.Element)` renders inside the native
 `TitleBar` beside the rail toggle, so window drag, traffic-light/caption-button insets and safe
 areas stay intact. `topBarPlacement="center"` (default) keeps the title/subtitle and gives the
-slot the flexible center; `"replaceTitle"` replaces the title/subtitle block. On compact and
-drawer widths with a `topBar`, title/subtitle give way to the slot while the toggle and
-`headerActions` remain; the function form receives the current `activeId`.
+slot the flexible center; `"replaceTitle"` replaces the title/subtitle block. On narrow windows
+(below the compact-rail breakpoint) or a compact size class with a `topBar`, title/subtitle give
+way to the slot while the toggle and `headerActions` remain; a wide window with a deliberately
+collapsed rail keeps the title. The function form receives the current `activeId`; because it
+re-evaluates on route changes, keep stateful toolbar contents in the element form or their own
+signal. Note the naming: `AppShell.contentMode` is `"padded" | "fullBleed"`, while
+`NativeShell.contentMode` is `"scroll" | "fill"`; both fill modes enter the same `PageStack fill`
+branch.
 
 A full-bleed workspace (canvas, editor, browser) pairs this with a split `PanelTabs`: the strip
 lives in the top bar and the panels fill the body, sharing one controlled tab list.
@@ -447,9 +452,10 @@ continuous/concentric corners and motion helpers, and every visible label is a p
   `PromptInput`, `Chat`. All copy is prop-driven for localization. The upstream-to-native parity matrix,
   metrics and remaining gaps live in `research/solid-glass-ai-parity.md`.
 - **Effects (ReactBits-inspired, nsh Canvas/Shader/native motion):** `Aurora` (WGSL Shader + Canvas 2D/opaque
-  fallback), `Particles` (Canvas 2D), `BorderBeam` (Canvas 2D), `CountUp` (finite native tween), `BlurText`
-  (staggered blur/travel reveal), `SpotlightCard` (pointer radial light with static fallback); all honor
-  reduced motion and clean up timers/loops. Attribution and platform fallback matrix: `research/reactbits.md`.
+  fallback), `Particles` (Canvas 2D), `BorderBeam` (Canvas 2D continuous conic-gradient beam, no dashed seams),
+  `CountUp` (finite native tween), `BlurText` (one paragraph with inline units resolving from blur/travel),
+  `SpotlightCard` (pointer radial light with distance-eased follow and fade-out release); all honor reduced
+  motion (static frame) and clean up timers/loops. Attribution and platform fallback matrix: `research/reactbits.md`.
 - **Shell/branding/utility:** `GlassMark`, `AppShell`, `NativeShell`, `UnifiedShell`, `PageStack`,
   `LanguageSwitcher`, `ProgressiveBlur`, materials, motion helpers, window helpers, Lucide `Icon`.
 - **Responsive primitives:** `Demo` and `Row` measure their own container width (the internal
@@ -468,12 +474,17 @@ the accessibility tree and take no presses, so an editor or web view keeps its s
 `PanelTab.status?: PanelTabStatus` (`"idle" | "ok" | "busy" | "warn" | "error"`) draws a small accessible signal
 beside the title in both orientations; `statusLabel` overrides its accessible text, otherwise
 `PanelTabsLabels.status` or the English defaults apply, and the state joins the tab's accessibility description.
-`PanelTab.tooltip?: JSX.Element | string` opens a rich `HoverCard` on hover (delay `tooltipDelay`, close 100 ms;
-below horizontal tabs, right of vertical tabs; `tooltipLabel` names a JSX tooltip; a string is its own label)
-without taking the tab's press or keyboard navigation. Status, dirty dot, count, close and tooltip work in both
-orientations. All copy is prop-driven (`PanelTabsLabels`: `list`, `add`, `close(label)`, `dirty(label)`,
-`orientation`, `horizontal`, `vertical`, `status`); English defaults exist, and a partial `labels` overrides only
-the keys it names. The strip scrolls natively at both orientations and reveals the selected or newly added tab.
+`PanelTab.tooltip?: JSX.Element | string` opens a rich `HoverCard` on desktop pointer platforms only (delay
+`tooltipDelay`, close 100 ms; below horizontal tabs, right of vertical tabs; `tooltipLabel` names a JSX tooltip;
+a string is its own label) without taking the tab's press or keyboard navigation. On touch platforms a tab press
+only switches tabs (no card pops over the panel); the status/tooltip label stays in the accessibility description.
+Status, dirty dot, count, close and tooltip work in both orientations; every tab's close button and strip reveal
+use the tab's own wrapper bounds, so a tab with a tooltip lands exactly like any other. All copy is prop-driven
+(`PanelTabsLabels`: `list`, `add`, `close(label)`, `dirty(label)`, `orientation`, `horizontal`, `vertical`,
+`status`); English defaults exist, and a partial `labels` overrides only the keys it names. The strip scrolls
+natively at both orientations and reveals the selected or newly added tab; `parts="strip"` fills a horizontal
+top-bar row and keeps its content height in a column (a vertical strip keeps its rail max height and is meant for
+a side rail).
 
 **Tile grid geometry.** `TileGrid` measures its own width through `onLayout`; `columns` may be explicit or left to
 `minColumnWidth`/`maxColumns`. Cells are packed row-major first-fit with `colSpan`/`rowSpan` and absolutely
@@ -850,6 +861,23 @@ known gap, not a hidden degradation.
 `mode: "fallback"` to `buildRows` (or use `fallbackRows`) explicitly, and `sidebarBlurMode="fallback"` /
 `nativeGlass={false}` to a layout; GPUI draws neither backdrop blur nor `maskImage` and draws circular corners.
 
+### Style lint for consumer apps
+
+`scripts/lint-solid-glass.mjs` is intended to run inside consuming projects as well as this repo:
+
+```sh
+node third_party/nsh-solid-glass/scripts/lint-solid-glass.mjs --root web
+# or from the submodule: node scripts/lint-solid-glass.mjs --root ../web
+node scripts/lint-solid-glass.mjs --self-test
+```
+
+Its `standard-select` rule rejects app UI files importing the raw `nsh/base` `Select` / `Combobox` (which
+need a hand-styled trigger and drift in padding, caret and popup) and points them at the Solid Glass layer
+instead. A file genuinely wrapping the base primitive can opt out with
+`// solid-glass-lint-ignore standard-select`. The repo runs the same script on itself (`--root .`, skipping
+`src/sg`) and in CI; the rule is written against a root path and plain TS/TSX files so consumers can adopt it
+without copying anything.
+
 ## 6. Pins, tags and version policy
 
 - **Public version:** `sg-v1.x` covers `src/sg/**` (including generated `src/sg/assets/icon.ts` and its readable `src/sg/assets/icon.svg` baseline) + `theme/solid-glass.json`;
@@ -862,7 +890,7 @@ known gap, not a hidden degradation.
 - **Migration notes for `sg-v1.5.0`:** `floatingCanvas`/`floatingPanels` and `LiquidButton`/`LiquidMenu` are additive; the classic layout structure, fills and testIDs are unchanged when `floatingCanvas` is absent, but the shared dock/phone edge ramps are tightened in this release (`DOCK_RAMP_HEIGHT` 52→16, three layers with ≤2 px blur) so the last visible row stays readable. `sidebarBlur` defaults to `"auto"`, so existing layouts gain progressive edge ramps only when the sidebar content overflows; pass `sidebarBlur="off"` to keep the prior look. Liquid controls fall back to the existing Solid Glass Button/DropdownMenu on unsupported backends; `webGlass` defaults to `"off"`.
 - **Migration notes for `sg-v1.5.1`:** additive icon-name patch (`filter`, `eye`, `eye-off`); no component, prop, token, layout or runtime change.
 - **Migration notes for `sg-v1.5.2`:** additive contrast patch — brand and running-status text/marks now route through the accessible ink helper (light/dark hue preserved, WCAG AA), and the icon gate checks every asset-import form + CI runs the inline-icon data check; no API or theme change.
-- **Migration notes for `sg-v1.7.0`:** additive AppShell and PanelTabs APIs. `AppShell` `contentMode`, `topBar` and `topBarPlacement` default to the previous padded/absent behavior; `PanelTabs` `parts` defaults to `"all"`, `actions`/`tooltipDelay` are optional, `renderPanel` is now optional only when no panels render, and tab `status`/`tooltip` are optional. No theme token, motion or runtime change; existing `sg-v1.6.0` consumers can bump without code changes.
+- **Migration notes for `sg-v1.7.0`:** additive AppShell and PanelTabs APIs. `AppShell` `contentMode`, `topBar` and `topBarPlacement` default to the previous padded/absent behavior; `PanelTabs` `parts` defaults to `"all"`, `actions`/`tooltipDelay` are optional, `renderPanel` is now optional only when no panels render, and tab `status`/`tooltip` are optional. Visual/bug fixes in the same release: `GlassProgress` clips its indicator inside the pill track (`overflow: "hidden"`); the page transition pairs BlurIn/BlurOut over one 280 ms balanced window (with the shared wrapper pairing documented); `ToastViewport` placement is reactive so placement changes move a visible toast; `Dialog` centers with `margin: "auto"` and uses consistent md footer actions; `Sheet` lets the native sheet slide own its motion (no CSS popup-motion conflict); menu rows use real `MenuSeparator` lines and hover tint rather than button borders; `Select`/`Combobox` use the chevron caret and default md field geometry; `BorderBeam`, `BlurText` and `SpotlightCard` were reworked for smooth beam falloff, stable paragraph layout and distance-eased pointer gliding; the Components Preview page is one fused panel without a body heading/theme toggle/status dock and uses Solid Glass pickers with count labels. `scripts/lint-solid-glass.mjs` is a new consumer-runnable style lint. No theme token, motion or runtime change; existing `sg-v1.6.0` consumers can bump without code changes.
 - **Migration notes for `sg-v1.6.0`:** additive public component `UnifiedShell` (`UnifiedShellProps`) plus the `?shell=unified`/`NSH_SG_SHELL=unified` demo path and preview entry; `AppShell` and `NativeShell` are unchanged. Runtime stays nsh `0.10.1` (`b799cb0`); no theme token or motion change.
 - **Migration notes for `sg-v1.5.3`:** the demo window wrappers pass `floatingCanvas`; the public `floatingCanvas` default remains `false` and the classic/default branch is unchanged. Consumers already passing `floatingCanvas` get the corrected floating grid and divider behavior: inner content padding subtracts the card inset so the padded scroll page column matches the classic layout at every breakpoint (and stops double-applying side safe-area insets), dock/status-bar/phone-nav side insets are no longer applied inside the already-inset card, and the rail/sidebar footer + horizontal nav-strip rules are suppressed in floating mode. No component, prop, token or runtime API change.
 - **Tagging:** each public-surface change gets a new tag (`sg-v1.7.0` for immersive AppShell fullBleed/topBar and PanelTabs parts/actions/status/rich tooltip; `sg-v1.6.0` for `UnifiedShell` (no top bar, floating native controls, binary sidebar); `sg-v1.5.3` for the demo window using the Glass Shell + Floating Canvas; `sg-v1.5.2` for accessible brand/running ink + hardened icon gate/CI data check; `sg-v1.5.1` for the `filter`/`eye`/`eye-off` icon-name patch; `sg-v1.5.0` for Glass Shell floating canvas + LiquidButton/LiquidMenu + sidebar progressive blur; `sg-v1.4.0` for Solid Glass AI parity + PanelTabs/TileGrid + NativeShell workspace options + accessible tone ink + 26 icon names; `sg-v1.3.2` for the inline brand icon; `sg-v1.3.1` for 320px mobile polish; `sg-v1.3.0` for AI Elements + effects + Preview home +
@@ -903,6 +931,8 @@ node scripts/check-version.mjs
 node scripts/check-version.mjs --self-test
 node scripts/check-kit-contracts.mjs
 node scripts/check-kit-contracts.mjs --self-test
+node scripts/lint-solid-glass.mjs --root .
+node scripts/lint-solid-glass.mjs --self-test
 node scripts/check-upstream-pin.mjs --check   # network; --local is the offline sanity check
 ```
 

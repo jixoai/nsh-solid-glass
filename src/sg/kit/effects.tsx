@@ -87,6 +87,17 @@ function seeded(seed: number): () => number {
 /** The overlay layer a Canvas or Shader fills. */
 const fill: ViewStyle = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 };
 
+/** A token colour with an explicit alpha byte (Canvas gradients need CSS
+ * colours; tokens are six-digit hex or already an rgba/colour-mix string). */
+function withAlpha(color: string, alpha: number) {
+  const a = Math.round(clamp(alpha, 0, 1) * 255)
+    .toString(16)
+    .padStart(2, "0");
+  if (/^#[0-9a-fA-F]{6}$/.test(color)) return `${color}${a}`;
+  if (/^#[0-9a-fA-F]{3}$/.test(color)) return `#${color[1]}${color[1]}${color[2]}${color[2]}${color[3]}${color[3]}${a}`;
+  return color;
+}
+
 // ---------------------------------------------------------------------------
 // Aurora
 // ---------------------------------------------------------------------------
@@ -380,8 +391,10 @@ export type BorderBeamProps = {
   testID?: string;
 };
 
-/** A light that runs around a rounded frame. Canvas 2D with a dashed path;
- * reduced motion draws the frame with the light parked, not an empty box. */
+/** A light that runs around a rounded frame: a rotating conic gradient
+ * strokes the rounded rect in one continuous pass, so its falloff has no
+ * dashed seams or stepped tails (Gemini-style edge shimmer). Canvas 2D;
+ * reduced motion parks the light instead of leaving an empty box. */
 export function BorderBeam(props: BorderBeamProps) {
   const phase = signal(0);
   const corner = () => Math.max(0, props.radius ?? R.card);
@@ -394,40 +407,55 @@ export function BorderBeam(props: BorderBeamProps) {
     const boxWidth = Math.max(0, width - stroke);
     const boxHeight = Math.max(0, height - stroke);
     const radius = Math.min(corner(), Math.min(boxWidth, boxHeight) / 2);
-    const perimeter = Math.max(1, 2 * (boxWidth + boxHeight) - 8 * radius + 2 * Math.PI * radius);
     const color = props.color ?? token("brand");
     const light = colorScheme() !== "dark";
-    const trail = Math.max(0, Math.round(props.trail ?? 3));
-    const head = reduceMotion() || props.paused ? 0.25 : phase();
-    const beam = clamp(perimeter * 0.22, 16, 150);
-    const gap = Math.max(1, perimeter - beam);
+    const trail = clamp(props.trail ?? 3, 0, 6);
+    const at = reduceMotion() || props.paused ? 0.25 : phase();
+    // A conic gradient rotates its beam around the frame's centre; both passes
+    // stroke the same rounded rect, so the glow and core are perfectly aligned
+    // and every frame is continuous around corners.
+    const angle = at * Math.PI * 2;
+    const beam = cx.createConicGradient(angle, width / 2, height / 2);
+    const soft = 0.62 + trail * 0.05;
+    beam.addColorStop(0, withAlpha(color, 0));
+    beam.addColorStop(0.24, withAlpha(color, 0.015));
+    beam.addColorStop(0.46, withAlpha(color, 0.10));
+    beam.addColorStop(0.64, withAlpha(color, 0.34));
+    beam.addColorStop(0.77, withAlpha(color, soft));
+    beam.addColorStop(0.84, withAlpha(color, 0.86));
+    beam.addColorStop(0.89, withAlpha(color, 0.42));
+    beam.addColorStop(0.95, withAlpha(color, 0.08));
+    beam.addColorStop(1, withAlpha(color, 0));
 
     cx.save();
     cx.lineWidth = 1;
     cx.strokeStyle = token("glass-edge");
-    cx.setLineDash([]);
     cx.beginPath();
     cx.roundRect(inset, inset, boxWidth, boxHeight, radius);
     cx.stroke();
     cx.restore();
 
+    // Soft halo.
+    cx.save();
+    cx.lineWidth = stroke * 3.4;
+    cx.lineCap = "round";
+    cx.strokeStyle = beam;
+    cx.shadowColor = color;
+    cx.shadowBlur = stroke * (light ? 8 : 7);
+    cx.globalAlpha = light ? 0.5 : 0.56;
+    cx.beginPath();
+    cx.roundRect(inset, inset, boxWidth, boxHeight, radius);
+    cx.stroke();
+    cx.restore();
+
+    // Bright core.
     cx.save();
     cx.lineWidth = stroke;
     cx.lineCap = "round";
-    cx.strokeStyle = color;
+    cx.strokeStyle = beam;
     cx.shadowColor = color;
     cx.shadowBlur = stroke * (light ? 4 : 3);
-    for (let tail = trail; tail >= 1; tail--) {
-      cx.globalAlpha = (0.10 + 0.06 * (trail - tail + 1)) * (light ? 1.35 : 1);
-      cx.setLineDash([beam * (1 - tail * 0.08), gap]);
-      cx.lineDashOffset = -(head * perimeter) + tail * beam * 0.42;
-      cx.beginPath();
-      cx.roundRect(inset, inset, boxWidth, boxHeight, radius);
-      cx.stroke();
-    }
-    cx.globalAlpha = 0.92;
-    cx.setLineDash([beam, gap]);
-    cx.lineDashOffset = -(head * perimeter);
+    cx.globalAlpha = 0.96;
     cx.beginPath();
     cx.roundRect(inset, inset, boxWidth, boxHeight, radius);
     cx.stroke();
@@ -609,33 +637,29 @@ export function CountUp(props: CountUpProps) {
 const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
 
 /**
- * Splits copy into reveal units: Latin words (with their trailing space),
- * each CJK character, and whitespace. Keeping whitespace with the word means
- * a wrapped row still reads with its spaces.
+ * Splits copy into reveal units while preserving the exact characters: Latin
+ * words keep their trailing whitespace (so the paragraph can wrap there), and
+ * each CJK character stands alone.
  */
 function segmentsOf(text: string): string[] {
   const parts: string[] = [];
   let current = "";
-  for (const char of Array.from(text)) {
-    if (/\s/u.test(char)) {
-      // A trailing ASCII space in its own Text measure is trimmed; keep the
-      // word gap as a non-breaking space so the revealed line reads normally.
-      current += "\u00A0";
+  const flush = () => {
+    if (current.length > 0) {
       parts.push(current);
       current = "";
-      continue;
     }
+  };
+  for (const char of Array.from(text)) {
     if (CJK.test(char)) {
-      if (current) {
-        parts.push(current);
-        current = "";
-      }
+      flush();
       parts.push(char);
       continue;
     }
     current += char;
+    if (/\s/u.test(char)) flush();
   }
-  if (current) parts.push(current);
+  flush();
   return parts.filter((part) => part.length > 0);
 }
 
@@ -663,9 +687,15 @@ export type BlurTextProps = {
 };
 
 /** Copy that resolves unit by unit from blur, fade and a little travel.
- * Reduced motion shows every unit at once; a replay hides it again. */
+ * Each unit is an inline View inside one Text paragraph, so the copy wraps,
+ * spaces and baseline stay those of a single paragraph while the View carries
+ * the blur/fade/travel transition (nested Text spans only style glyphs). Each
+ * unit is triggered once by its own timer — no double transition delay — and
+ * replay remounts the units so they restart from blur. Reduced motion shows
+ * every unit at once. */
 export function BlurText(props: BlurTextProps) {
   const visible = signal(0);
+  const animate = signal(false);
 
   effect(() => {
     const text = props.text;
@@ -674,6 +704,9 @@ export function BlurText(props: BlurTextProps) {
     const step = Math.max(0, props.step ?? 40);
     void replay;
     const parts = segmentsOf(text);
+    // Snap every unit to its blurred starting look without animating back,
+    // then enable transitions after the first hidden frame paints.
+    animate.set(false);
     visible.set(0);
     if (parts.length === 0) return;
     if (reduceMotion()) {
@@ -681,29 +714,28 @@ export function BlurText(props: BlurTextProps) {
       return;
     }
     const timers: ReturnType<typeof setTimeout>[] = [];
-    for (let index = 0; index < parts.length; index++) {
-      timers.push(setTimeout(() => visible.set(index + 1), delay + 16 + index * step));
-    }
+    const frame = requestAnimationFrame(() => {
+      animate.set(true);
+      timers.push(setTimeout(() => visible.set(1), delay + 16));
+      for (let index = 1; index < parts.length; index++) {
+        timers.push(setTimeout(() => visible.set(index + 1), delay + 16 + index * step));
+      }
+    });
     return () => {
+      cancelAnimationFrame(frame);
       for (const timer of timers) clearTimeout(timer);
     };
   });
 
-  const justify = (): NonNullable<ViewStyle["justifyContent"]> =>
-    props.align === "center" ? "center" : props.align === "right" ? "flex-end" : "flex-start";
-  const timing = () => motion(props.duration ?? MOTION.slow, MOTION.float, "opacity, filter, transform");
-  const styleOf = (index: number): ViewStyle => {
+  const align = (): "left" | "center" | "right" => (props.align === "center" ? "center" : props.align === "right" ? "right" : "left");
+  const unitStyle = (index: number): ViewStyle => {
     const shown = index < visible();
-    const transition = timing();
+    const timing = animate() ? motion(props.duration ?? MOTION.slow, MOTION.float, "opacity, filter, transform") : {};
     return {
       opacity: shown ? 1 : 0,
       filter: shown ? "blur(0px)" : `blur(${Math.max(0, props.blur ?? 8)}px)`,
       translate: [0, shown ? 0 : Math.max(0, props.distance ?? 10)],
-      transitionDelay:
-        transition.transitionDuration === 0
-          ? 0
-          : Math.max(0, props.delay ?? 0) + index * Math.max(0, props.step ?? 40),
-      ...transition,
+      ...timing,
     };
   };
 
@@ -713,32 +745,31 @@ export function BlurText(props: BlurTextProps) {
       accessible
       accessibilityLabel={props.text}
       style={{
-        flexDirection: "row",
-        flexWrap: "wrap",
-        alignItems: "baseline",
-        justifyContent: justify(),
+        width: "100%",
+        alignItems: align() === "center" ? "center" : align() === "right" ? "flex-end" : "flex-start",
         ...(props.style ?? {}),
       }}
     >
-      <Each of={segmentsOf(props.text)} key="index">
-        {(part, index) => (
-          <View
-            testID={props.testID ? `${props.testID}-${index()}` : undefined}
-            style={styleOf(index())}
-          >
-            <Text
-              style={{
-                fontSize: 15,
-                lineHeight: 22,
-                color: token("foreground"),
-                ...(props.textStyle ?? {}),
-              }}
+      <Text
+        style={{
+          fontSize: 15,
+          lineHeight: 22,
+          color: token("foreground"),
+          textAlign: align(),
+          ...(props.textStyle ?? {}),
+        }}
+      >
+        <Each of={segmentsOf(props.text)} key={(part, index) => `${index}-${part}`}>
+          {(part, index) => (
+            <View
+              testID={props.testID ? `${props.testID}-${index()}` : undefined}
+              style={{ flexDirection: "row", alignItems: "baseline", verticalAlign: "baseline", ...unitStyle(index()) }}
             >
-              {part()}
-            </Text>
-          </View>
-        )}
-      </Each>
+              <Text>{part()}</Text>
+            </View>
+          )}
+        </Each>
+      </Text>
     </View>
   );
 }
@@ -762,24 +793,72 @@ export type SpotlightCardProps = {
   testID?: string;
 };
 
-/** A glass card with a radial light that follows the pointer. With no pointer
- * (a phone, or reduced motion) the light rests at the centre. */
+/** A glass card with a radial light that follows the pointer. The light
+ * eases toward the pointer at a speed that grows with the distance to it and
+ * glides/fades out on release, instead of snapping between positions. With
+ * reduced motion (or a platform with no pointer) it rests at the centre. */
 export function SpotlightCard(props: SpotlightCardProps) {
-  const pointer = signal<{ x: number; y: number } | null>(null);
+  const light = signal({ x: 0.5, y: 0.5, amount: 1 });
   const size = signal({ width: 0, height: 0 });
   const corner = () => Math.max(0, props.cornerRadius ?? R.card);
+  let target = { x: 0.5, y: 0.5 };
+  let hovering = false;
+  let frame = 0;
+  let previous = 0;
 
-  const light = (): ViewStyle => {
+  const stop = () => {
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+  };
+  const tick = (now: number) => {
+    frame = 0;
+    const dt = Math.min(0.05, Math.max(0.001, (previous > 0 ? now - previous : 16.7) / 1000));
+    previous = now;
+    const current = light();
+    let { x, y, amount } = current;
+    const dx = target.x - x;
+    const dy = target.y - y;
+    const distance = Math.hypot(dx, dy);
+    if (hovering) {
+      // The farther the pointer, the faster the light chases it — always an
+      // eased approach, never a single-frame jump.
+      const rate = Math.min(15, 2.5 + distance * 40);
+      const follow = 1 - Math.exp(-rate * dt);
+      x += dx * follow;
+      y += dy * follow;
+      amount += (1 - amount) * (1 - Math.exp(-12 * dt));
+    } else {
+      // Release: finish gliding toward the last pointer spot while fading out.
+      if (distance > 0.0005) {
+        const follow = 1 - Math.exp(-Math.min(26, 6 + distance * 96) * dt);
+        x += dx * follow;
+        y += dy * follow;
+      }
+      amount += (0 - amount) * (1 - Math.exp(-4.6 * dt));
+    }
+    const settling = hovering ? distance > 0.0008 || amount < 0.995 : amount > 0.004 || distance > 0.001;
+    if (settling) {
+      light.set({ x, y, amount });
+      frame = requestAnimationFrame(tick);
+    } else {
+      light.set({ x: hovering ? target.x : x, y: hovering ? target.y : y, amount: hovering ? 1 : 0 });
+    }
+  };
+  const wake = () => {
+    if (frame) return;
+    previous = 0;
+    frame = requestAnimationFrame(tick);
+  };
+  effect(() => {
+    return () => stop();
+  });
+
+  const lightStyle = (): ViewStyle => {
     const color = props.color ?? token("brand");
     const strength = clamp(props.intensity ?? 0.9, 0, 1);
     const radius = Math.max(40, props.radius ?? 220);
-    const at = reduceMotion() ? null : pointer();
-    const box = size();
-    // Paint the light as a gradient in the card's own box: a fixed 2r square
-    // would extend past a narrow card even when clipped.
-    const x = at && box.width > 0 ? (clamp(at.x - 1, 0, box.width) / box.width) * 100 : 50;
-    const y = at && box.height > 0 ? (clamp(at.y - 1, 0, box.height) / box.height) * 100 : 50;
-    const stop = clamp((radius / 220) * 68, 20, 100);
+    const state = reduceMotion() ? { x: 0.5, y: 0.5, amount: 1 } : light();
+    const stopAt = clamp((radius / 220) * 68, 20, 100);
     return {
       position: "absolute",
       top: 0,
@@ -788,16 +867,30 @@ export function SpotlightCard(props: SpotlightCardProps) {
       bottom: 0,
       ...corners(concentric(props.cornerRadius ?? R.card, 1)),
       pointerEvents: "none",
-      opacity: clamp((colorScheme() === "dark" ? 0.36 : 0.5) * strength, 0, 1),
-      backgroundImage: `radial-gradient(circle at ${x.toFixed(1)}% ${y.toFixed(1)}%, ${color}, transparent ${stop.toFixed(0)}%)`,
+      opacity: clamp((colorScheme() === "dark" ? 0.36 : 0.5) * strength * state.amount, 0, 1),
+      backgroundImage: `radial-gradient(circle at ${(state.x * 100).toFixed(1)}% ${(state.y * 100).toFixed(1)}%, ${color}, transparent ${stopAt.toFixed(0)}%)`,
     };
+  };
+
+  const move = (px: number, py: number) => {
+    if (reduceMotion()) return;
+    const box = size();
+    const nx = box.width > 0 ? clamp(px / box.width, 0, 1) : 0.5;
+    const ny = box.height > 0 ? clamp(py / box.height, 0, 1) : 0.5;
+    target = { x: nx, y: ny };
+    hovering = true;
+    wake();
   };
 
   return (
     <View
       testID={props.testID}
-      onMouseMove={(event) => pointer.set({ x: event.position.x, y: event.position.y })}
-      onMouseLeave={() => pointer.set(null)}
+      onMouseMove={(event) => move(event.position.x, event.position.y)}
+      onMouseLeave={() => {
+        if (reduceMotion()) return;
+        hovering = false;
+        wake();
+      }}
       onLayout={({ bounds }) => size.set({ width: bounds.size.width, height: bounds.size.height })}
       style={[
         {
@@ -810,7 +903,7 @@ export function SpotlightCard(props: SpotlightCardProps) {
         props.style ?? {},
       ]}
     >
-      <View style={light()} />
+      <View style={lightStyle()} />
       <View style={{ position: "relative", gap: 8 }}>{props.children}</View>
     </View>
   );

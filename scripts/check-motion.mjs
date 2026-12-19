@@ -142,6 +142,27 @@ export function checkMotionSource(text, file, vocabulary) {
   return problems;
 }
 
+/** Rule (c) — the page transition must pair BlurIn and BlurOut over one
+ * balanced window instead of letting the old page vanish on a fast exit. */
+export function pageTransitionProblems(page) {
+  const problems = [];
+  if (!/export const PAGE_EXIT_MS = PAGE_MOTION_MS;/.test(page)) {
+    problems.push("page transition must pair PAGE_EXIT_MS with PAGE_MOTION_MS");
+  }
+  if (!/duration: PAGE_MOTION_MS, bezier:/.test(page)) {
+    problems.push("page shared transition must run over PAGE_MOTION_MS");
+  }
+  if (/MOTION\.float/.test(page)) {
+    problems.push("page transition must use a balanced curve (MOTION.move), not a fast float-out");
+  }
+  const paired = page.match(/motion\(PAGE_MOTION_MS, MOTION\.move, "opacity, filter, transform"\)/g) ?? [];
+  if (paired.length < 2) problems.push("page enter/rest must both use motion(PAGE_MOTION_MS, MOTION.move, \"opacity, filter, transform\")");
+  if (!/motion\(PAGE_EXIT_MS, MOTION\.move, "opacity, filter, transform"\)/.test(page)) {
+    problems.push("page exit must use motion(PAGE_EXIT_MS, MOTION.move, \"opacity, filter, transform\")");
+  }
+  return problems;
+}
+
 /** Rule (c)+(d) file-level checks. Returns [{file, line, message}] */
 export function checkStructure(files, read) {
   const problems = [];
@@ -163,6 +184,7 @@ export function checkStructure(files, read) {
     ]) {
       if (!needle.test(page)) problems.push({ file: PAGE_FILE, line: 1, message });
     }
+    for (const problem of pageTransitionProblems(page)) problems.push({ file: PAGE_FILE, line: 1, message: problem });
   }
   for (const layout of ["src/sg/layout.tsx", "src/sg/native-shell.tsx"]) {
     if (!exists(layout)) continue;
@@ -222,11 +244,30 @@ function selfTest() {
       failed += 1;
     } else console.log(`ok   ${name}`);
   }
+  const goodPage = [
+    "export const PAGE_MOTION_MS = 280;",
+    "export const PAGE_EXIT_MS = PAGE_MOTION_MS;",
+    "export const PAGE_SHARED = { type: \"bezier\" as const, duration: PAGE_MOTION_MS, bezier: [0, 0, 0, 0] };",
+    "...motion(PAGE_MOTION_MS, MOTION.move, \"opacity, filter, transform\"),",
+    "...motion(PAGE_MOTION_MS, MOTION.move, \"opacity, filter, transform\"),",
+    "...motion(PAGE_EXIT_MS, MOTION.move, \"opacity, filter, transform\"),",
+  ].join("\n");
+  const pageCases = [
+    ["page pair ok", pageTransitionProblems(goodPage).length, 0],
+    ["page exit unpaired", pageTransitionProblems(goodPage.replace("export const PAGE_EXIT_MS = PAGE_MOTION_MS;", "export const PAGE_EXIT_MS = MOTION.medium;")).length > 0, true],
+    ["page fast float", pageTransitionProblems(goodPage.replace("MOTION.move", "MOTION.float")).length > 0, true],
+  ];
+  for (const [name, got, expected] of pageCases) {
+    if (got !== expected) {
+      console.error(`FAIL ${name}: expected ${expected}, got ${got}`);
+      failed += 1;
+    } else console.log(`ok   ${name}`);
+  }
   if (failed > 0) {
     console.error(`motion self-test: ${failed} failure(s)`);
     process.exit(1);
   }
-  console.log(`motion self-test: ${cases.length} checks passed`);
+  console.log(`motion self-test: ${cases.length + pageCases.length} checks passed`);
   process.exit(0);
 }
 

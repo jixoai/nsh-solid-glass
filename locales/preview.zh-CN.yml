@@ -158,8 +158,8 @@ preview:
     search: 搜索组件、标签或说明
     clear: 清除
     component: 组件
-    variant: 变体
-    state: 状态
+    variant: 变体(%{count})
+    state: 状态(%{count})
     noVariants: 没有变体
     unsupported: 不支持
     noMatches: 没有匹配的组件

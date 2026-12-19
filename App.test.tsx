@@ -139,14 +139,14 @@ test("the active page is marked in the rail and names the header", async () => {
 test("the rail collapses to icons and the drawer opens when the window narrows", async () => {
   const app = await open("./App.tsx", { width: 1280, height: 900 });
   expect(app.shows("text:NSH · Theme demo")).toBe(true);
-  expect(app.texts()).toContain("full");
+  // The demo shell drops the low-value status dock, leaving the page full-height.
+  expect(app.shows("id:sg-shell-dock")).toBe(false);
 
   await app.setViewport(900, 800);
 
   // Compact: the rail keeps icons; labels and the rail brand subtitle go.
   expect(app.shows("text:NSH · Theme demo")).toBe(false);
   expect(app.shows("text:COMPONENTS")).toBe(false);
-  expect(app.texts()).toContain("compact");
 
   await app.setViewport(420, 850);
 
@@ -224,13 +224,15 @@ test("a route change swaps the page at once and the old page defocuses over it",
   await app.press("id:sg-shell-rail >> label:Controls");
 
   // The new page is already the live one (title and text) while the clone of
-  // the old page is still on screen for its short BlurOut.
+  // the old page is still on screen for its paired BlurOut.
   expect(app.accessibility("id:sg-shell-title")?.name).toBe("Controls");
+  expect(app.shows("id:sg-page-outgoing")).toBe(true);
   expect(app.texts()).toContain("nsh/base controls are headless: each specimen below is the same behaviour with Solid Glass applied to its parts.");
   expect(app.texts()).toContain("Presses: 0");
 
   await app.clock?.runFor(400);
 
+  expect(app.shows("id:sg-page-outgoing")).toBe(false);
   expect(app.texts()).toContain("nsh/base controls are headless: each specimen below is the same behaviour with Solid Glass applied to its parts.");
   expect(app.texts()).not.toContain("Presses: 0");
 });

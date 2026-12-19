@@ -1,9 +1,8 @@
-import { colorScheme, setColorScheme, Text, token, View } from "nsh";
+import { colorScheme, setColorScheme } from "nsh";
 import { t } from "nsh/i18n";
 import { AppShell as SgAppShell, type ShellItem, type ShellLabels } from "../sg/layout";
 import { Btn, Chip, Kbd } from "../sg/ui";
 import { LanguageSwitcher } from "../sg/language";
-import { corners } from "../sg/materials";
 import { SG_VERSION } from "../sg/version";
 import { nav, pageDetail, pageTitle, pages } from "../pages/registry";
 
@@ -71,13 +70,7 @@ export function AppShell() {
           onPress={() => setColorScheme(colorScheme() === "dark" ? "light" : "dark")}
         />
       }
-      statusLeft={
-        <>
-          <View style={{ width: 6, height: 6, ...corners(999), backgroundColor: token("success") }} />
-          <Text style={{ fontSize: 10.5, color: token("muted-foreground"), numberOfLines: 1 }}>{t("brand.status")}</Text>
-        </>
-      }
-      statusRight={<Text style={{ fontSize: 10.5, color: token("muted-foreground"), numberOfLines: 1 }}>{pageTitle(nav.page())}</Text>}
+      showStatusDock={false}
     >
       {nav.page().render()}
     </SgAppShell>

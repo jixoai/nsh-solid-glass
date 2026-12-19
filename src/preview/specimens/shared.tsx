@@ -43,7 +43,7 @@ export function ErrorLine(props: { text: string }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
       <Icon name="circle-x" size={12} tint={token("destructive")} />
-      <Text style={{ fontSize: 11.5, color: token("destructive") }}>{props.text}</Text>
+      <Text style={{ flex: 1, fontSize: 11.5, color: token("destructive") }}>{props.text}</Text>
     </View>
   );
 }

@@ -143,7 +143,7 @@ function OverlayButton(props: {
       hoverStyle={kind === "ghost" ? hovered() : { opacity: 0.94 }}
       activeStyle={{ opacity: kind === "destructive" ? 0.9 : 0.72 }}
       style={{
-        height: 36,
+        height: 34,
         paddingHorizontal: 14,
         flexDirection: "row",
         alignItems: "center",
@@ -162,7 +162,7 @@ function OverlayButton(props: {
               : control()),
       }}
     >
-      <Text style={{ fontSize: 13.5, fontWeight: "500", color: solid ? token("primary-foreground") : token("foreground") }}>{props.label}</Text>
+      <Text style={{ fontSize: 14, fontWeight: "500", color: solid ? token("primary-foreground") : token("foreground") }}>{props.label}</Text>
     </Button>
   );
 }
@@ -268,7 +268,9 @@ export function Dialog(props: DialogProps) {
       backdropStyle={backdropStyle(props.backdropStyle)}
       testID={props.testID}
       style={[
-        popupSurface({
+        {
+          ...popover(),
+          margin: "auto",
           width: props.width ?? DIALOG_WIDTH[props.size ?? "md"],
           maxWidth: props.maxWidth ?? "92%",
           ...(props.maxHeight !== undefined ? { maxHeight: props.maxHeight } : {}),
@@ -276,7 +278,7 @@ export function Dialog(props: DialogProps) {
           gap: 0,
           overflow: "hidden",
           ...(props.popupStyle ?? {}),
-        }),
+        },
       ]}
     >
       <View
@@ -387,7 +389,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
       animation="fade"
       testID={props.testID}
       footer={
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 8, flex: 1 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 8 }}>
           <OverlayButton
             label={props.cancelLabel ?? "Cancel"}
             kind="secondary"
@@ -425,51 +427,54 @@ function isMenuChecked(item: MenuAction): boolean {
   return Boolean(item.checked);
 }
 
-/** One menu row: an icon or a check, the label, the shortcut. */
+/** One menu row: an icon or a check, the label, the shortcut. The row is a
+ * plain menu item (hover/focus tint only — never button chrome); groups are
+ * divided by a real MenuSeparator above the row, not a border on the item. */
 function MenuActionRow(props: { item: MenuAction }) {
   const item = props.item;
   return (
-    <MenuItem
-      disabled={item.disabled}
-      destructive={item.destructive}
-      checked={item.checked}
-      onSelect={item.onSelect}
-      accessibilityLabel={item.label}
-      hoverStyle={hovered()}
-      activeStyle={pressed}
-      focusStyle={selected()}
-      checkedStyle={selected()}
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 9,
-        height: 32,
-        paddingHorizontal: 9,
-        marginTop: item.separatorBefore ? 5 : 0,
-        borderTopWidth: item.separatorBefore ? 1 : 0,
-        borderTopColor: token("border"),
-        ...corners(concentric(R.card, 5)),
-        opacity: item.disabled ? 0.38 : 1,
-        ...motion(MOTION.base, MOTION.ease, "backgroundColor, opacity, boxShadow"),
-      }}
-    >
-      <View style={{ width: 16, alignItems: "center", justifyContent: "center" }}>
-        <If when={isMenuChecked(item)}>
-          <Icon name="check" size={13} stroke={2.6} tint={token("popover-foreground")} />
-        </If>
-        <If when={!isMenuChecked(item) && Boolean(item.icon)}>
-          <Icon
-            name={item.icon ?? "circle-check"}
-            size={15}
-            tint={item.destructive ? toneInk("destructive") : token("muted-foreground")}
-          />
-        </If>
-      </View>
-      <Text style={{ flex: 1, fontSize: 13, color: item.destructive ? toneInk("destructive") : token("popover-foreground") }}>{item.label}</Text>
-      <If when={Boolean(item.shortcut)}>
-        <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{item.shortcut ?? ""}</Text>
+    <>
+      <If when={item.separatorBefore}>
+        <MenuSeparator style={{ height: 1, marginVertical: 4, marginHorizontal: 4, backgroundColor: token("border") }} />
       </If>
-    </MenuItem>
+      <MenuItem
+        disabled={item.disabled}
+        destructive={item.destructive}
+        checked={item.checked}
+        onSelect={item.onSelect}
+        accessibilityLabel={item.label}
+        hoverStyle={hovered()}
+        activeStyle={pressed}
+        focusStyle={hovered()}
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 9,
+          height: 32,
+          paddingHorizontal: 8,
+          ...corners(concentric(R.card, 5)),
+          opacity: item.disabled ? 0.38 : 1,
+          ...motion(MOTION.base, MOTION.ease, "backgroundColor, opacity"),
+        }}
+      >
+        <View style={{ width: 16, alignItems: "center", justifyContent: "center" }}>
+          <If when={isMenuChecked(item)}>
+            <Icon name="check" size={13} stroke={2.6} tint={token("popover-foreground")} />
+          </If>
+          <If when={!isMenuChecked(item) && Boolean(item.icon)}>
+            <Icon
+              name={item.icon ?? "circle-check"}
+              size={15}
+              tint={item.destructive ? toneInk("destructive") : token("muted-foreground")}
+            />
+          </If>
+        </View>
+        <Text style={{ flex: 1, fontSize: 13, color: item.destructive ? toneInk("destructive") : token("popover-foreground") }}>{item.label}</Text>
+        <If when={Boolean(item.shortcut)}>
+          <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{item.shortcut ?? ""}</Text>
+        </If>
+      </MenuItem>
+    </>
   );
 }
 
@@ -603,7 +608,8 @@ export function Sheet(props: SheetProps) {
       grabberContent={<View style={{ width: 36, height: 4, ...corners(R.pill), backgroundColor: token("border") }} />}
       backdropStyle={backdropStyle(props.backdropStyle)}
       testID={props.testID}
-      popupStyle={popupSurface({
+      popupStyle={{
+        ...popover(),
         padding: 0,
         gap: 0,
         ...(fullscreen()
@@ -612,7 +618,7 @@ export function Sheet(props: SheetProps) {
             ? { width: props.width ?? 360 }
             : {}),
         ...(props.popupStyle ?? {}),
-      })}
+      }}
       footer={
         props.footer ? (
           <View
@@ -1078,8 +1084,8 @@ function placementAlignment(placement: ToastPlacement): { alignItems: "flex-star
 /** A full-window toast layer: nsh's stack, placed at a safe-area edge. */
 export function ToastViewport(props: ToastViewportProps) {
   const insets = safeAreaInsets();
-  const placement = props.placement ?? "bottomRight";
-  const alignment = placementAlignment(placement);
+  const placement = () => props.placement ?? "bottomRight";
+  const alignment = () => placementAlignment(placement());
   return (
     <View
       testID={props.testID}
@@ -1090,16 +1096,16 @@ export function ToastViewport(props: ToastViewportProps) {
         top: 0,
         bottom: 0,
         pointerEvents: "box-none",
-        alignItems: alignment.alignItems,
-        justifyContent: alignment.justifyContent,
-        paddingTop: alignment.top ? 16 + insets().top : 16,
-        paddingBottom: alignment.bottom ? 16 + insets().bottom : 16,
+        alignItems: alignment().alignItems,
+        justifyContent: alignment().justifyContent,
+        paddingTop: alignment().top ? 16 + insets().top : 16,
+        paddingBottom: alignment().bottom ? 16 + insets().bottom : 16,
         paddingLeft: 16 + insets().left,
         paddingRight: 16 + insets().right,
         ...(props.style ?? {}),
       }}
     >
-      <BaseToastStack placement={placement} onCancel={props.onCancel} style={{ width: props.width ?? 340 }}>
+      <BaseToastStack placement={placement()} onCancel={props.onCancel} style={{ width: props.width ?? 340 }}>
         <Each of={props.toasts ?? []} key={(toast) => toast.id}>
           {(toast) => (
             <ToastCard

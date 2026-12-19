@@ -74,3 +74,35 @@ test("the kit specimens are live: select, overlay and dialog", async () => {
   await app.waitUntil(() => !app.shows("text:About the kit"));
   expect(app.shows("text:About the kit")).toBe(false);
 });
+
+test("toast placement buttons move the visible toast", async () => {
+  const app = await open(APP, VIEWPORT);
+  await app.press("id:sg-shell-rail >> label:Component Kit");
+  await app.press("label:Show toast");
+  const bottomRight = app.layout("id:kit-toast");
+  expect(bottomRight).not.toBeNull();
+
+  await app.press("label:Top left");
+  await app.wait(100);
+  const topLeft = app.layout("id:kit-toast");
+  expect(topLeft).not.toBeNull();
+  expect((topLeft?.x ?? 0) < (bottomRight?.x ?? 0)).toBe(true);
+  expect((topLeft?.y ?? 0) < (bottomRight?.y ?? 0)).toBe(true);
+
+  await app.press("label:Top center");
+  await app.wait(100);
+  const topCenter = app.layout("id:kit-toast");
+  expect((topCenter?.x ?? 0) > (topLeft?.x ?? 0)).toBe(true);
+
+  await app.press("label:Left center");
+  await app.wait(100);
+  const leftCenter = app.layout("id:kit-toast");
+  expect((leftCenter?.y ?? 0) > (topLeft?.y ?? 0)).toBe(true);
+  expect((leftCenter?.y ?? 0) < (bottomRight?.y ?? 0)).toBe(true);
+
+  await app.press("label:Bottom right");
+  await app.wait(100);
+  const again = app.layout("id:kit-toast");
+  expect(again?.x).toBe(bottomRight?.x);
+  expect(again?.y).toBe(bottomRight?.y);
+});

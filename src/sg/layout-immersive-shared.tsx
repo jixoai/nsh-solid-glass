@@ -39,7 +39,6 @@ export function ImmersiveHarness(props: { floating?: boolean; placement?: "cente
             onChange={(id) => activeTab.set(id)}
             onAddTab={() => added.set(added() + 1)}
             actions={<Text testID="imm-top-action">tools</Text>}
-            tooltipDelay={30}
             testID="imm-top-tabs"
           />
         </View>

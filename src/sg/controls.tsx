@@ -438,7 +438,7 @@ export function GlassProgress(props: {
       accessibilityLabel={props.label}
       testID={props.testID}
       style={{ height }}
-      trackStyle={{ height, ...corners(R.pill), ...well(), ...(props.trackStyle ?? {}) }}
+      trackStyle={{ height, overflow: "hidden", ...corners(R.pill), ...well(), ...(props.trackStyle ?? {}) }}
       indicatorStyle={{
         height,
         ...corners(R.pill),

@@ -7,7 +7,7 @@
 // selected state, continuous corners — plus the shared motion tokens. Labels
 // and icons are the caller's; this module has no copy and no i18n import.
 
-import { effect, Scroll, signal, Text, token, untracked, View, type JSX, type ScrollRef, type ViewStyle } from "nsh";
+import { effect, platform, Scroll, signal, Text, token, untracked, View, type JSX, type ScrollRef, type ViewStyle } from "nsh";
 import {
   Accordion as BaseAccordion,
   Button as BaseButton,
@@ -297,8 +297,8 @@ export type PanelTabsLabels = {
   status?: Partial<Record<PanelTabStatus, string>>;
 };
 
-/** The English copy `PanelTabs` falls back to; a consumer overrides any field
- * through `labels`. */
+/** Accessible status labels the component falls back to when the caller does
+ * not supply `labels.status`. */
 const DEFAULT_PANEL_TAB_STATUS_LABELS: Record<PanelTabStatus, string> = {
   idle: "Idle",
   ok: "Ready",
@@ -307,6 +307,8 @@ const DEFAULT_PANEL_TAB_STATUS_LABELS: Record<PanelTabStatus, string> = {
   error: "Error",
 };
 
+/** The English copy `PanelTabs` falls back to; a consumer overrides any field
+ * through `labels`. */
 const DEFAULT_PANEL_TABS_LABELS: PanelTabsLabels = {
   list: "Panels",
   add: "New tab",
@@ -418,7 +420,6 @@ function PanelTabButton(props: {
       accessibilityLabel={props.tab.dirty ? props.labels.dirty(props.tab.label) : props.tab.label}
       accessibilityDescription={description()}
       testID={`${props.testID}-tab-${props.tab.id}`}
-      onLayout={(e) => props.onMeasure(props.tab.id, { x: e.bounds.origin.x, y: e.bounds.origin.y, width: e.bounds.size.width, height: e.bounds.size.height })}
       hoverStyle={props.selected || props.tab.disabled ? undefined : hovered()}
       activeStyle={pressed}
       style={{
@@ -495,25 +496,48 @@ function PanelTabButton(props: {
       </If>
     </BaseTab>
   );
-  if (props.tab.tooltip === undefined || props.tab.tooltip === null) return tab;
   const tipLabel = props.tab.tooltipLabel ?? (typeof props.tab.tooltip === "string" ? props.tab.tooltip : props.tab.label);
+  // HoverCard opens on press on touch platforms, where a tab press must only
+  // switch tabs. Rich hover tooltips are a pointer affordance; touch users
+  // still get the status/tooltip label in the tab's accessibility description.
+  const withTooltip =
+    props.tab.tooltip !== undefined && props.tab.tooltip !== null && platform.desktop ? (
+      <HoverCard
+        trigger={tab}
+        placement={vertical ? "right" : "bottom"}
+        align="start"
+        offset={6}
+        openDelay={props.tooltipDelay ?? 350}
+        closeDelay={100}
+        accessibilityLabel={tipLabel}
+        testID={`${props.testID}-tooltip-${props.tab.id}`}
+      >
+        {typeof props.tab.tooltip === "string" ? (
+          <Text style={{ fontSize: 12, lineHeight: 18, color: token("popover-foreground") }}>{props.tab.tooltip}</Text>
+        ) : (
+          props.tab.tooltip
+        )}
+      </HoverCard>
+    ) : (
+      tab
+    );
+  // Every tab mounts one wrapper as the direct child of the tab list so
+  // `onLayout` is in the strip's coordinate space whether or not HoverCard
+  // inserts a trigger host (tooltip tabs would otherwise measure from 0,0).
   return (
-    <HoverCard
-      trigger={tab}
-      placement={vertical ? "right" : "bottom"}
-      align="start"
-      offset={6}
-      openDelay={props.tooltipDelay ?? 350}
-      closeDelay={100}
-      accessibilityLabel={tipLabel}
-      testID={`${props.testID}-tooltip-${props.tab.id}`}
+    <View
+      style={{ flexDirection: "column", alignItems: vertical ? "stretch" : "center" }}
+      onLayout={(e) =>
+        props.onMeasure(props.tab.id, {
+          x: e.bounds.origin.x,
+          y: e.bounds.origin.y,
+          width: e.bounds.size.width,
+          height: e.bounds.size.height,
+        })
+      }
     >
-      {typeof props.tab.tooltip === "string" ? (
-        <Text style={{ fontSize: 12, lineHeight: 18, color: token("popover-foreground") }}>{props.tab.tooltip}</Text>
-      ) : (
-        props.tab.tooltip
-      )}
-    </HoverCard>
+      {withTooltip}
+    </View>
   );
 }
 
@@ -722,7 +746,7 @@ export function PanelTabs(props: PanelTabsProps) {
         flexDirection: horizontal() ? "column" : "row",
         alignItems: "stretch",
         gap: 8,
-        ...(parts() === "strip" && horizontal() ? { flexGrow: 1, flexShrink: 1, minWidth: 0 } : {}),
+        ...(parts() === "strip" && horizontal() ? { width: "100%", flexShrink: 1, minWidth: 0 } : {}),
         ...(parts() === "panels" ? { flexGrow: 1, flexShrink: 1, minWidth: 0, minHeight: 0 } : {}),
         ...(props.style ?? {}),
       }}

@@ -247,7 +247,7 @@ test("the barrel exports the brand mark and the normalized controls", () => {
 test("the barrel exports the page transition", () => {
   expect(typeof sg.PageStack).toBe("function");
   expect(sg.PAGE_MOTION_MS).toBe(280);
-  expect(sg.PAGE_EXIT_MS).toBe(200);
+  expect(sg.PAGE_EXIT_MS).toBe(280);
   expect(sg.PAGE_TRAVEL).toBe(14);
   expect(sg.PAGE_BLUR).toBe(14);
   expect(sg.nextDirection("down")).toBe("up");
@@ -258,6 +258,14 @@ test("the barrel exports the page transition", () => {
   expect(sg.pageMotion("up", "enter").translate).toEqual([0, 14]);
   expect(sg.pageMotion("up", "exit").translate).toEqual([0, -14]);
   expect(sg.pageMotion("down", "enter").filter).toBe("blur(14px)");
+  // BlurIn and BlurOut share one duration, curve and property list.
+  const enter = sg.pageMotion("down", "enter") as any;
+  const exit = sg.pageMotion("down", "exit") as any;
+  expect(enter.transitionDuration).toBe(280);
+  expect(exit.transitionDuration).toBe(280);
+  expect(enter.transitionTimingFunction).toBe(exit.transitionTimingFunction);
+  expect(exit.filter).toBe("blur(14px)");
+  expect(exit.opacity).toBe(0);
 });
 
 test("the barrel exports the language switch and shell labels", () => {
