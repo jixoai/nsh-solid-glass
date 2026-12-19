@@ -9,9 +9,10 @@ Refs #50 #46 #49. Owner: implementer subagent in worktree `.worktrees/nsh-solid-
 - [x] 1.4 Extend `scripts/check-icon.mjs --self-test` red cases covering every bypass form and the missing-export case; ensure existing 33 checks stay green. **54 checks pass.**
 - [x] 1.5 Update docs only where needed (README/AGENTS/INTEGRATION gate descriptions); run `nsh check`, `nsh test`, `nsh build` if production files change (gate-only changes still run full gates), all `scripts/check-*.mjs` + self-tests, `git diff --check`.
 - [x] 1.6 Refresh the stale preview-catalog `GlassMark` copy (en/zh-CN) to name the generated data URI in `src/sg/assets/icon.ts` (issue #50 P2-1).
-- [ ] Commit with identity marker; push branch; open PR `Fixes #50`; do not merge.
+- [x] Commit with identity marker; push branch; open PR `Fixes #50`; do not merge.
 
 ## 审查门禁
 
-- [ ] A 安全红队 / 边界（独立子代理）：gate changes only; no secret/network/new dependency; no bypass remaining; no leftover processes.
-- [ ] B 功能与链路红队（独立 reviewer）：every self-test red path really fails; clean source passes; CI command path correct; docs consistent.
+- [x] A 安全红队 / 边界（独立子代理）：gate changes only; no secret/network/new dependency; no bypass remaining; no leftover processes.
+- [x] B 功能与链路红队（独立 reviewer）：every self-test red path really fails; clean source passes; CI command path correct; docs consistent.
+- [x] Release sg-v1.5.2（tag、macOS/web release assets、Pages），归档 change。

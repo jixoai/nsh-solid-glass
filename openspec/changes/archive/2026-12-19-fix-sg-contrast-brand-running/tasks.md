@@ -12,6 +12,7 @@ Refs #56 #53. Owner: implementer subagent in worktree `.worktrees/nsh-solid-glas
 
 ## 审查门禁
 
-- [ ] A 安全红队 / 边界（独立子代理）：only public-layer/material/gate changes; theme hash unchanged; no new deps; no leftover processes.
-- [ ] B 功能与链路红队（独立 reviewer）：all listed uses routed; contrast math re-computed independently (OKLab/`color(srgb)` aware); raw-token reversion makes gate red; all gates green.
-- [ ] C 视觉与设备：light/dark before/after screenshots + contrast report; no unintended hue/visual regression (independent vision check).
+- [x] A 安全红队 / 边界（独立子代理）：only public-layer/material/gate changes; theme hash unchanged; no new deps; no leftover processes.
+- [x] B 功能与链路红队（独立 reviewer）：all listed uses routed; contrast math re-computed independently (OKLab/`color(srgb)` aware); raw-token reversion makes gate red; all gates green.
+- [x] C 视觉与设备：light/dark before/after screenshots + contrast report; no unintended hue/visual regression (independent vision check).
+- [x] Release sg-v1.5.2（tag、macOS/web release assets、Pages），归档 change。
