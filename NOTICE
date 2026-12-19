@@ -1,6 +1,7 @@
 Solid Glass on nsh — attribution
 
-- Solid Glass theme: deeplethe/solid-glass (MIT), https://github.com/deeplethe/solid-glass
+- Repository license: MIT (see LICENSE). Copyright (c) 2026 jixoai.
+- Solid Glass theme: deeplethe/solid-glass (MIT, Copyright (c) 2026 DeepLethe), https://github.com/deeplethe/solid-glass
   Pinned commit and CSS hash: theme/solid-glass.lock.json
 - AI Elements patterns: inspired by shadcn/ui AI Elements, https://ui.shadcn.com/docs/ai-elements
   All src/sg/kit/ai.tsx components are independent Solid Glass/nsh implementations; no upstream code copied.

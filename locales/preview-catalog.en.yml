@@ -542,7 +542,7 @@ catalog:
       under: Content stays readable under the glass ramp.
       note: The row list is built by buildRows; without a backdrop it becomes an opaque tint.
     glassMark:
-      note: The real product icon, rendered from src/sg/assets/icon.svg through Image.
+      note: The real product icon, rendered from the generated data URI in src/sg/assets/icon.ts through Image.
     languageSwitcher:
       note: Follow system, English or Simplified Chinese; the choice applies at once.
     appShell:

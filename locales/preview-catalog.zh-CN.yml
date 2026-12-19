@@ -542,7 +542,7 @@ catalog:
       under: 内容在玻璃渐变下保持可读。
       note: 行列表由 buildRows 构建；没有背景模糊时变为不透明色调。
     glassMark:
-      note: 真实产品图标，经由 Image 从 src/sg/assets/icon.svg 渲染。
+      note: 真实产品图标，经由 Image 从 src/sg/assets/icon.ts 生成的数据 URI 渲染。
     languageSwitcher:
       note: 跟随系统、英文或简体中文；选择立即生效。
     appShell:
