@@ -176,6 +176,6 @@
       `check-motion`, `check-i18n`, `check-kit-coverage` (+ `--self-test`),
       `check-version` (+ `--self-test`), `check-kit-contracts` (+
       `--self-test`), `check-upstream-pin --local`.
-- [ ] (partial) Captured web 1440×900 light/dark floating canvas + floating panels, LiquidButton clear/destructive, LiquidMenu closed; macOS/narrow/phone/sidebar-state/dark-liquid captures still missing under `.agents/reports/2026-12-19-v1.5.0/`.
-- [ ] Independent review of the public API, fallback honesty, a11y and performance (findings being resolved).
-- [ ] Bump done in `c6a8a70`; tag `sg-v1.5.0` pending review/visual sign-off.
+- [ ] (partial) Captured web 1440×900 floating canvas + floating panels, LiquidButton clear/destructive, LiquidMenu closed; final re-audit captures under `.agents/reports/2026-12-19-v1.5.0-final/`; macOS/narrow/phone/sidebar-state/dark-liquid captures still missing.
+- [x] Independent review of the public API, fallback honesty, a11y and performance: MERGE (P0=0, P1=0) after fixes (`0360d06`, follow-ups in `5265a0a`).
+- [x] Bump done in `c2f564c`; PR #61 merged (`5265a0a`); tag `sg-v1.5.0` cut at this archive commit after review/visual sign-off.
