@@ -62,6 +62,9 @@ export const ALLOWLIST = new Set([
   "backdropBlurAvailable", "nativeMode", "fallbackRows", "buildRows",
   // sidebar edge blur decisions
   "sidebarRampFor", "clampSidebarBlurHeight",
+  // Liquid Glass tier helper, surfaces and tone ink
+  "liquidTier", "liquidNative", "liquidRimmed", "liquidGlassEffect", "liquidTint", "liquidInk",
+  "liquidControl", "liquidPopover", "liquidMenuOrigin",
   // shell helpers and default labels
   "DEFAULT_SHELL_LABELS", "groupItems",
   // locale helpers
