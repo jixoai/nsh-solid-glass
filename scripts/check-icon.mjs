@@ -187,12 +187,14 @@ function stripComments(source) {
     }
     if (ch === "/" && next === "/") {
       while (i < source.length && source[i] !== "\n") i += 1;
+      out += " ";
       continue;
     }
     if (ch === "/" && next === "*") {
       i += 2;
       while (i < source.length && !(source[i] === "*" && source[i + 1] === "/")) i += 1;
       i += 2;
+      out += " ";
       continue;
     }
     out += ch;
@@ -231,35 +233,239 @@ function maskStrings(source) {
   return out;
 }
 
+/** Split TS/TSX source into tokens: comments are dropped, string literal
+ * values are kept (import specifiers), keyword scanning never sees string or
+ * comment contents, and regex literals are skipped whole. Template literals
+ * without substitutions are string tokens; each `${...}` is tokenized
+ * recursively so code inside a template is still scanned. */
+function tokenize(source) {
+  const tokens = [];
+  const push = (type, value, start, end) => tokens.push({ type, value, start, end });
+  const regexAllowedAfter = (prev) => {
+    if (!prev) return true;
+    if (prev.type === "ident") {
+      return ["return", "typeof", "instanceof", "in", "of", "new", "delete", "void", "throw", "case", "yield", "await"].includes(prev.value);
+    }
+    if (prev.type !== "punct") return false;
+    return ![")", "]", "."].includes(prev.value);
+  };
+  let i = 0;
+  while (i < source.length) {
+    const ch = source[i];
+    if (/\s/.test(ch)) {
+      i += 1;
+      continue;
+    }
+    if (ch === "/" && source[i + 1] === "/") {
+      i += 2;
+      while (i < source.length && source[i] !== "\n") i += 1;
+      continue;
+    }
+    if (ch === "/" && source[i + 1] === "*") {
+      i += 2;
+      while (i < source.length && !(source[i] === "*" && source[i + 1] === "/")) i += 1;
+      i += 2;
+      continue;
+    }
+    if (ch === "/" && regexAllowedAfter(tokens[tokens.length - 1])) {
+      let j = i + 1;
+      let inClass = false;
+      let closed = false;
+      while (j < source.length) {
+        const c = source[j];
+        if (c === "\\") {
+          j += 2;
+          continue;
+        }
+        if (c === "\n") break;
+        if (c === "[") inClass = true;
+        else if (c === "]") inClass = false;
+        else if (c === "/" && !inClass) {
+          closed = true;
+          j += 1;
+          break;
+        }
+        j += 1;
+      }
+      if (closed) {
+        push("regex", source.slice(i, j), i, j);
+        i = j;
+        continue;
+      }
+    }
+    if (ch === '"' || ch === "'") {
+      let j = i + 1;
+      let value = "";
+      while (j < source.length) {
+        if (source[j] === "\\") {
+          value += source[j + 1] ?? "";
+          j += 2;
+          continue;
+        }
+        if (source[j] === ch) {
+          j += 1;
+          break;
+        }
+        value += source[j];
+        j += 1;
+      }
+      push("string", value, i, j);
+      i = j;
+      continue;
+    }
+    if (ch === "`") {
+      let j = i + 1;
+      let value = "";
+      let hasSubstitution = false;
+      while (j < source.length) {
+        if (source[j] === "\\") {
+          value += source[j + 1] ?? "";
+          j += 2;
+          continue;
+        }
+        if (source[j] === "`") {
+          j += 1;
+          break;
+        }
+        if (source[j] === "$" && source[j + 1] === "{") {
+          hasSubstitution = true;
+          let depth = 1;
+          let k = j + 2;
+          while (k < source.length && depth > 0) {
+            if (source[k] === "{") depth += 1;
+            else if (source[k] === "}") depth -= 1;
+            k += 1;
+          }
+          const innerEnd = depth === 0 ? k - 1 : k;
+          tokens.push(...tokenize(source.slice(j + 2, innerEnd)));
+          j = k;
+          continue;
+        }
+        value += source[j];
+        j += 1;
+      }
+      push(hasSubstitution ? "template" : "string", value, i, j);
+      i = j;
+      continue;
+    }
+    if (/[A-Za-z_$]/.test(ch)) {
+      let j = i + 1;
+      while (j < source.length && /[\w$]/.test(source[j])) j += 1;
+      push("ident", source.slice(i, j), i, j);
+      i = j;
+      continue;
+    }
+    if (/[0-9]/.test(ch)) {
+      let j = i + 1;
+      while (j < source.length && /[\w.]/.test(source[j])) j += 1;
+      push("number", source.slice(i, j), i, j);
+      i = j;
+      continue;
+    }
+    push("punct", ch, i, i + 1);
+    i += 1;
+  }
+  return tokens;
+}
+
+const ASSET_SPECIFIER = new RegExp(`\\.(?:${ASSET_EXTENSIONS})$`, "i");
+
+/** A specifier names an asset file when its path (before any `?query` or
+ * `#hash`) ends in an asset extension, in any case. */
+function isAssetSpecifier(specifier) {
+  return ASSET_SPECIFIER.test(specifier.split(/[?#]/, 1)[0]);
+}
+
+/** Every module specifier the source imports or re-exports, in any form:
+ * static `import ... from`, side-effect `import "x"`, dynamic `import("x")`,
+ * `export ... from` (including `export * as ns from`) and `require("x")`. */
+function importedSpecifiers(tokens) {
+  const specifiers = [];
+  const stops = new Set([
+    "const",
+    "let",
+    "var",
+    "function",
+    "class",
+    "return",
+    "if",
+    "for",
+    "while",
+    "switch",
+    "case",
+    "import",
+    "export",
+    "=",
+  ]);
+  for (let i = 0; i < tokens.length; i += 1) {
+    const token = tokens[i];
+    if (token.type !== "ident") continue;
+    const prev = tokens[i - 1];
+    if (prev && prev.type === "punct" && prev.value === ".") continue;
+    if (token.value === "import") {
+      const next = tokens[i + 1];
+      if (next && next.type === "punct" && next.value === ".") continue; // import.meta
+      if (next && next.type === "punct" && next.value === "(") {
+        const specifier = tokens[i + 2];
+        if (specifier && (specifier.type === "string" || specifier.type === "template")) {
+          specifiers.push(specifier.value);
+        }
+        continue;
+      }
+      if (next && next.type === "string") {
+        specifiers.push(next.value);
+        continue;
+      }
+      for (let j = i + 1; j < tokens.length && j <= i + 48; j += 1) {
+        const part = tokens[j];
+        if (part.type === "punct" && part.value === ";") break;
+        if (part.type === "ident" && stops.has(part.value)) break;
+        if (part.type === "ident" && part.value === "from") {
+          const specifier = tokens[j + 1];
+          if (specifier && specifier.type === "string") specifiers.push(specifier.value);
+          break;
+        }
+      }
+      continue;
+    }
+    if (token.value === "export") {
+      for (let j = i + 1; j < tokens.length && j <= i + 48; j += 1) {
+        const part = tokens[j];
+        if (part.type === "punct" && part.value === ";") break;
+        if (part.type === "punct" && part.value === "=") break;
+        if (part.type === "ident" && stops.has(part.value)) break;
+        if (part.type === "ident" && part.value === "from") {
+          const specifier = tokens[j + 1];
+          if (specifier && specifier.type === "string") specifiers.push(specifier.value);
+          break;
+        }
+      }
+      continue;
+    }
+    if (token.value === "require" && tokens[i + 1]?.type === "punct" && tokens[i + 1].value === "(") {
+      const specifier = tokens[i + 2];
+      if (specifier && specifier.type === "string") specifiers.push(specifier.value);
+    }
+  }
+  return specifiers;
+}
+
 /** Problems for file-asset imports (`.svg`, `.png`, ...). The public layer
  * must not import asset files: nsh rejects an asset outside the app root, so
- * an out-of-root submodule consumer fails to build. Only import declarations
- * count; a matching literal inside a string or comment is not an import. */
-export function assetImportProblems(source, name = "source") {
+ * an out-of-root submodule consumer fails to build. Any import/export form
+ * counts, wherever it sits on the line; a matching literal inside a string or
+ * comment is not an import. */
+export function assetImportProblems(source, name) {
   const problems = [];
-  const code = stripComments(source);
-  const patterns = [
-    // import ... from "x.svg"; import "x.svg"; including multiline specifiers.
-    new RegExp(
-      `^\\s*import\\s+(?:type\\s+)?(?:\\{[\\s\\S]*?\\}|\\*\\s+as\\s+[A-Za-z_$][\\w$]*|[A-Za-z_$][\\w$]*)?\\s*(?:from\\s*)?["']([^"']+\\.(?:${ASSET_EXTENSIONS}))["']`,
-      "gm",
-    ),
-    // export ... from "x.png"; export * from "x.svg";
-    new RegExp(
-      `^\\s*export\\s+(?:type\\s+)?(?:\\{[\\s\\S]*?\\}|\\*)\\s*from\\s*["']([^"']+\\.(?:${ASSET_EXTENSIONS}))["']`,
-      "gm",
-    ),
-  ];
   const seen = new Set();
-  for (const pattern of patterns) {
-    for (const match of code.matchAll(pattern)) {
-      const asset = match[1];
-      if (seen.has(asset)) continue;
-      seen.add(asset);
-      problems.push(
-        `${name}: imports the file asset "${asset}"; the public layer must inline it as a data URI instead`,
-      );
-    }
+  const label = name ? `${name}: ` : "";
+  for (const specifier of importedSpecifiers(tokenize(source))) {
+    if (!isAssetSpecifier(specifier)) continue;
+    if (seen.has(specifier)) continue;
+    seen.add(specifier);
+    problems.push(
+      `${label}imports the file asset "${specifier}"; the public layer must inline it as a data URI instead`,
+    );
   }
   return problems;
 }
@@ -273,14 +479,14 @@ export function brandSourceProblems(source) {
   const masked = maskStrings(code);
 
   // No asset-file imports anywhere in the brand module.
-  problems.push(...assetImportProblems(source, "src/sg/brand.tsx"));
+  problems.push(...assetImportProblems(source));
 
   // The icon must come from the local TS module, not a file asset.
   const moduleImport = code.match(
     /^\s*import\s+(?:\{([^}]*)\}|([A-Za-z_$][\w$]*))\s+from\s+["'](\.\/assets\/icon(?:\.ts)?)["']\s*;?\s*$/m,
   );
   if (!moduleImport) {
-    problems.push('src/sg/brand.tsx must import the inline icon from "./assets/icon" (the TS data-URI module)');
+    problems.push('must import the inline icon from "./assets/icon" (the TS data-URI module)');
   } else {
     const identifiers = moduleImport[1]
       ? moduleImport[1]
@@ -297,24 +503,35 @@ export function brandSourceProblems(source) {
     );
     if (!usesImported) {
       problems.push(
-        `src/sg/brand.tsx must render the imported data URI through <Image src={${identifiers[0] ?? "BRAND_ICON_SRC"}}>`,
+        `must render the imported data URI through <Image src={${identifiers[0] ?? "BRAND_ICON_SRC"}}>`,
       );
     }
   }
 
   if (/<View\b/.test(masked)) {
-    problems.push("src/sg/brand.tsx must not hand-draw the brand with Views");
+    problems.push("must not hand-draw the brand with Views");
   }
   return problems;
 }
 
-/** Problems for the generated inline icon module: its base64 payload decodes
- * to exactly the canonical `assets/icon.svg` bytes, and the exported digest
- * and length name those bytes. */
+/** Problems for the generated inline icon module: it must export
+ * `BRAND_ICON_SRC` as a data URI whose base64 payload decodes to exactly the
+ * canonical `assets/icon.svg` bytes, and the exported digest and length name
+ * those bytes. */
 export function inlineIconProblems(source, canonicalBytes, name = "src/sg/assets/icon.ts") {
   const problems = [];
-  const uri = source.match(/data:image\/svg\+xml;base64,([A-Za-z0-9+/=]+)/);
-  if (!uri) return [`${name}: must export a data:image/svg+xml;base64 URI`];
+  const code = stripComments(source);
+  const uri = code.match(
+    /\bexport\s+const\s+BRAND_ICON_SRC\s*(?::\s*string\s*)?=\s*["']data:image\/svg\+xml;base64,([A-Za-z0-9+/=]+)["']/,
+  );
+  if (!uri) {
+    const stray = code.match(/data:image\/svg\+xml;base64,([A-Za-z0-9+/=]+)/);
+    problems.push(
+      `${name}: must export BRAND_ICON_SRC as a data:image/svg+xml;base64 URI` +
+        (stray ? " (found a data URI that is not exported as BRAND_ICON_SRC)" : ""),
+    );
+    return problems;
+  }
 
   const decoded = Buffer.from(uri[1], "base64");
   if (!decoded.equals(canonicalBytes)) {
@@ -323,7 +540,7 @@ export function inlineIconProblems(source, canonicalBytes, name = "src/sg/assets
     );
   }
 
-  const sha = source.match(/BRAND_ICON_SHA256\s*=\s*["']([0-9a-f]{64})["']/);
+  const sha = code.match(/\bexport\s+const\s+BRAND_ICON_SHA256\s*(?::\s*string\s*)?=\s*["']([0-9a-f]{64})["']/);
   if (!sha) {
     problems.push(`${name}: must export BRAND_ICON_SHA256`);
   } else {
@@ -331,7 +548,7 @@ export function inlineIconProblems(source, canonicalBytes, name = "src/sg/assets
     if (sha[1] !== actual) problems.push(`${name}: BRAND_ICON_SHA256 is ${sha[1]}, expected ${actual}`);
   }
 
-  const bytes = source.match(/BRAND_ICON_BYTES\s*=\s*(\d+)/);
+  const bytes = code.match(/\bexport\s+const\s+BRAND_ICON_BYTES\s*(?::\s*number\s*)?=\s*(\d+)\b/);
   if (!bytes) problems.push(`${name}: must export BRAND_ICON_BYTES`);
   else if (Number(bytes[1]) !== decoded.length) {
     problems.push(`${name}: BRAND_ICON_BYTES is ${bytes[1]}, expected ${decoded.length}`);
@@ -409,8 +626,24 @@ function selfTest() {
   cases.push(["asset side-effect import rejected", assetImportProblems('import "./a.png";', "x").length > 0, true]);
   cases.push(["asset multiline import rejected", assetImportProblems('import {\n  x,\n} from "./a.svg";', "x").length > 0, true]);
   cases.push(["asset re-export rejected", assetImportProblems('export { x } from "./a.webp";', "x").length > 0, true]);
+  cases.push(["asset dynamic import rejected", assetImportProblems('const x = import("./a.svg");', "x").length > 0, true]);
+  cases.push(["asset dynamic template import rejected", assetImportProblems("const x = import(`./a.svg`);", "x").length > 0, true]);
+  cases.push(["asset export star as ns rejected", assetImportProblems('export * as ns from "./a.svg";', "x").length > 0, true]);
+  cases.push(["asset export type re-export rejected", assetImportProblems('export type { X } from "./a.svg";', "x").length > 0, true]);
+  cases.push(["asset query suffix rejected", assetImportProblems('import x from "./a.svg?raw";', "x").length > 0, true]);
+  cases.push(["asset hash suffix rejected", assetImportProblems('import x from "./a.svg#icon";', "x").length > 0, true]);
+  cases.push(["asset uppercase svg rejected", assetImportProblems('import x from "./A.SVG";', "x").length > 0, true]);
+  cases.push(["asset uppercase png rejected", assetImportProblems('import x from "./A.PNG?raw";', "x").length > 0, true]);
+  cases.push(["asset non-line-start import rejected", assetImportProblems('const ok = 1; import x from "./a.svg";', "x").length > 0, true]);
+  cases.push(["asset comment-separated import rejected", assetImportProblems('import/*icon*/x from "./a.svg";', "x").length > 0, true]);
+  cases.push(["asset dynamic comment import rejected", assetImportProblems('const x = import(/* webpackChunkName: "a" */ "./a.svg");', "x").length > 0, true]);
+  cases.push(["asset type-only import rejected", assetImportProblems('import type { X } from "./a.svg";', "x").length > 0, true]);
+  cases.push(["asset require rejected", assetImportProblems('const x = require("./a.svg");', "x").length > 0, true]);
   cases.push(["asset import in a string ignored", assetImportProblems('const note = "import icon from \'./assets/icon.svg\'";', "x").length, 0]);
   cases.push(["asset import in a comment ignored", assetImportProblems('// import icon from "./a.svg";\nimport { BRAND_ICON_SRC } from "./assets/icon";', "x").length, 0]);
+  cases.push(["asset import in a block comment ignored", assetImportProblems('/* export * as ns from "./a.svg"; */\nconst ok = 1;', "x").length, 0]);
+  cases.push(["asset import in a template text ignored", assetImportProblems('const note = `import x from "./a.svg"`;', "x").length, 0]);
+  cases.push(["asset import in a regex ignored", assetImportProblems('const re = /import\\("x.svg"\\)/;', "x").length, 0]);
   cases.push(["asset free ts module allowed", assetImportProblems('import { BRAND_ICON_SRC } from "./assets/icon";', "x").length, 0]);
   const canonical = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>');
   const inlineGood = [
@@ -421,7 +654,12 @@ function selfTest() {
   cases.push(["inline icon matches canonical", inlineIconProblems(inlineGood, canonical).length, 0]);
   cases.push(["inline icon drift rejected", inlineIconProblems(inlineGood.replace(canonical.toString("base64"), Buffer.from("drift").toString("base64")), canonical).length > 0, true]);
   cases.push(["inline icon missing uri rejected", inlineIconProblems("export const x = 1;", canonical).length > 0, true]);
+  cases.push(["inline icon missing BRAND_ICON_SRC export rejected", inlineIconProblems(inlineGood.replace("export const BRAND_ICON_SRC", "export const ICON_DATA"), canonical).length > 0, true]);
+  cases.push(["inline icon unexported BRAND_ICON_SRC rejected", inlineIconProblems(inlineGood.replace("export const BRAND_ICON_SRC", "const BRAND_ICON_SRC"), canonical).length > 0, true]);
   cases.push(["inline icon stale digest rejected", inlineIconProblems(inlineGood.replace(/BRAND_ICON_SHA256 = "[0-9a-f]+"/, `BRAND_ICON_SHA256 = "${"0".repeat(64)}"`), canonical).length > 0, true]);
+  cases.push(["brand problems carry no file prefix", brandSourceProblems('import icon from "./assets/icon.svg"; return <Image src={icon} />;').every((problem) => !problem.startsWith("src/sg/brand.tsx:")), true]);
+  cases.push(["brand dynamic asset import rejected", brandSourceProblems('import { BRAND_ICON_SRC } from "./assets/icon"; const extra = import("./assets/icon.svg?raw"); return <Image src={BRAND_ICON_SRC} />;').length > 0, true]);
+  cases.push(["brand export star asset rejected", brandSourceProblems('import { BRAND_ICON_SRC } from "./assets/icon"; export * as raw from "./assets/icon.svg"; return <Image src={BRAND_ICON_SRC} />;').length > 0, true]);
   cases.push(["svg ids unique", svgIdProblems('<linearGradient id="tile"/><path id="tileShape"/>').length, 0]);
   cases.push(["svg duplicate ids rejected", svgIdProblems('<linearGradient id="tile"/><path id="tile"/>').length > 0, true]);
   for (const [name, got, expected] of cases) {

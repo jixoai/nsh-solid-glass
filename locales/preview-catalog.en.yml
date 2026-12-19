@@ -239,7 +239,7 @@ catalog:
       renderedBy: ProgressiveBlur over buildRows, with a direction variant.
     GlassMark:
       name: Glass mark
-      summary: The Solid Glass tile, rendered from the product SVG asset.
+      summary: The Solid Glass tile, rendered from the generated data URI in src/sg/assets/icon.ts.
       renderedBy: GlassMark at large size over a pane.
     LanguageSwitcher:
       name: Language switcher
