@@ -31,7 +31,20 @@ catalog:
     top: 顶部
     auto: 自动
     fixed: 固定
+    regular: 常规
+    clear: 清透
+    capsule: 胶囊
+    rounded: 圆角
+    instant: 立即
   entry:
+    LiquidButton:
+      name: 液态玻璃按钮
+      summary: 平台原生玻璃上的胶囊按压目标，不支持时如实降级为 Solid Glass 按钮。
+      renderedBy: 原生层级用 nsh/base Button 加 glassEffect/liquidControl()；其余平台用组件库的 Button。
+    LiquidMenu:
+      name: 液态玻璃菜单
+      summary: 在原生玻璃上从触发器展开的菜单，其余平台使用 Solid Glass 下拉菜单。
+      renderedBy: LiquidMenu 基于 nsh/base Menu，弹层使用 liquidPopover() 与按触发器推导的 transformOrigin；降级层级使用 DropdownMenu。
     IconButton:
       name: 图标按钮
       summary: 只有图标的按压目标，方形或用于紧凑操作的圆形。
@@ -544,6 +557,23 @@ catalog:
       duplicate: 复制
       delete: 删除
       note: "上次操作：%{value}"
+    liquid:
+      buttonSave: 保存更改
+      buttonContinue: 继续
+      buttonDelete: 删除
+      buttonSaving: 正在保存…
+      tier: "层级：%{tier}"
+      notePress: "按压次数：%{count}"
+      noteDisabled: 已禁用 · 降级控件拒绝按压
+      noteBusy: 忙碌 · 操作正在运行
+      menuTrigger: 操作
+      rename: 重命名
+      duplicate: 复制
+      delete: 删除
+      menuOpen: 菜单已打开
+      menuClosed: 菜单已关闭 · 由触发器打开
+      menuNote: "上次操作：%{value}"
+      menuNoteLimit: 展开只是从触发器缩放/位移；nsh 没有颈部或形变。
     contextMenu:
       file: report.txt
       copyPath: 复制路径

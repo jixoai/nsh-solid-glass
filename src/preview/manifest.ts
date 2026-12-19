@@ -263,6 +263,21 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     notesKey: "preview.entry.Button.notes",
   }),
   catalogEntry({
+    id: "LiquidButton",
+    category: "action",
+    covers: ["LiquidButton"],
+    tags: ["glass", "native", "press"],
+    source: "src/sg/kit/liquid.tsx LiquidButton · nsh/base Button + glassEffect, Solid Glass fallback",
+    states: ["default", "disabled", "loading"],
+    variants: [
+      { id: "regular", labelKey: "catalog.variant.regular", props: { material: "regular" } },
+      { id: "clear", labelKey: "catalog.variant.clear", props: { material: "clear" } },
+      { id: "primary", labelKey: "preview.variant.primary", props: { tone: "primary" } },
+      { id: "destructive", labelKey: "preview.variant.destructive", props: { tone: "destructive" } },
+      { id: "rounded", labelKey: "catalog.variant.rounded", props: { shape: "rounded" } },
+    ],
+  }),
+  catalogEntry({
     id: "IconButton",
     category: "action",
     covers: ["IconButton"],
@@ -739,6 +754,19 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     tags: ["menu", "actions", "anchored"],
     source: "src/sg/kit/overlays.tsx DropdownMenu + MenuItem/MenuSeparator",
     states: ["default"],
+  }),
+  catalogEntry({
+    id: "LiquidMenu",
+    category: "overlay",
+    covers: ["LiquidMenu"],
+    tags: ["menu", "glass", "expand"],
+    source: "src/sg/kit/liquid.tsx LiquidMenu · nsh/base Menu + liquidPopover, DropdownMenu fallback",
+    states: ["default"],
+    variants: [
+      { id: "bottom", labelKey: "preview.variant.bottom", props: { placement: "bottom" } },
+      { id: "top", labelKey: "catalog.variant.top", props: { placement: "top" } },
+      { id: "instant", labelKey: "catalog.variant.instant", props: { expand: false } },
+    ],
   }),
   catalogEntry({
     id: "ContextMenu",

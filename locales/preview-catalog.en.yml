@@ -31,7 +31,20 @@ catalog:
     top: Top
     auto: Auto
     fixed: Fixed
+    regular: Regular
+    clear: Clear
+    capsule: Capsule
+    rounded: Rounded
+    instant: Instant
   entry:
+    LiquidButton:
+      name: Liquid button
+      summary: A capsule press target on the platform's native glass, with the Solid Glass button as the truthful fallback.
+      renderedBy: LiquidButton over nsh/base Button with glassEffect/liquidControl() on a native tier, and the kit's Button everywhere else.
+    LiquidMenu:
+      name: Liquid glass menu
+      summary: An expandable menu that grows from its trigger on native glass, and the Solid Glass dropdown elsewhere.
+      renderedBy: LiquidMenu over nsh/base Menu with liquidPopover() and a transformOrigin from the trigger; DropdownMenu on a fallback tier.
     IconButton:
       name: Icon button
       summary: An icon-only press target, square or a circle for a compact action.
@@ -544,6 +557,23 @@ catalog:
       duplicate: Duplicate
       delete: Delete
       note: "Last action: %{value}"
+    liquid:
+      buttonSave: Save changes
+      buttonContinue: Continue
+      buttonDelete: Delete
+      buttonSaving: Saving…
+      tier: "Tier: %{tier}"
+      notePress: "Presses: %{count}"
+      noteDisabled: Disabled · the fallback control refuses presses
+      noteBusy: Busy · the action is running
+      menuTrigger: Actions
+      rename: Rename
+      duplicate: Duplicate
+      delete: Delete
+      menuOpen: Menu open
+      menuClosed: Menu closed · the trigger opens it
+      menuNote: "Last action: %{value}"
+      menuNoteLimit: Expansion is a scale/translate from the trigger; nsh has no neck or morph.
     contextMenu:
       file: report.txt
       copyPath: Copy path

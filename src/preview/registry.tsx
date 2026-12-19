@@ -21,6 +21,7 @@ import { overlayRenderers } from "./specimens/overlays";
 import { motionRenderers } from "./specimens/motion";
 import { aiRenderers } from "./specimens/ai";
 import { effectsRenderers } from "./specimens/effects";
+import { liquidRenderers } from "./specimens/liquid";
 import { shellRenderers } from "./specimens/shell";
 
 export type { PreviewRenderer, PreviewRendererProps } from "./specimens/shared";
@@ -36,6 +37,7 @@ export const previewRenderers: Readonly<Record<string, PreviewRenderer>> = {
   ...overlayRenderers,
   ...motionRenderers,
   ...effectsRenderers,
+  ...liquidRenderers,
   ...aiRenderers,
   ...shellRenderers,
 };

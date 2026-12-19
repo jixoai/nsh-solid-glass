@@ -33,6 +33,7 @@ repository's registry to the public layouts.
 | `src/sg/kit/navigation.tsx` | `Tabs`, `Tab`, `NavIcon`, `Segmented`, `PanelTabs`, `Accordion`, `Collapsible`, `Breadcrumb`, `Pagination`, `pageSlots`, `ScrollArea`, `ResizablePanelGroup`, `ResizablePanel` |
 | `src/sg/kit/grid.tsx` | `TileGrid` |
 | `src/sg/kit/overlays.tsx` | `Popover`, `Dialog`, `ConfirmDialog`, `AlertDialog`, `DropdownMenu`, `ContextMenu`, `Sheet`, `HoverCard`, `Tooltip`, `Command`, `ToastCard`/`Toast`, `ToastViewport`/`ToastStack`, `MenuItem`, `MenuSeparator` |
+| `src/sg/kit/liquid.tsx` | `LiquidButton`, `LiquidMenu`, `liquidTier`, `liquidControl`, `liquidPopover`, `liquidGlassEffect`, `liquidMenuOrigin`, `LiquidMaterial`, `WebLiquidMode`, `LiquidTier`, `LiquidTierOptions`, `LiquidShape`, `LiquidButtonProps`, `LiquidMenuProps` |
 | `src/sg/kit/motion-extras.tsx` | `NumberFlow`, `BlurReveal`, `FluidHighlight`, `MorphSwitch`, `formatFixed` |
 | `src/sg/Icon.tsx` | `Icon`, `IconName` |
 | `src/sg/progressive-blur.tsx` | `ProgressiveBlur`, `buildRows`, `fallbackRows`, `nativeMode`, `backdropBlurAvailable`, `sidebarRampFor`, `clampSidebarBlurHeight`, `PBDirection`, `PBMode`, `PBRow`, `BuildOptions`, `SidebarBlur`, `SidebarRampInput` |
@@ -276,7 +277,8 @@ continuous/concentric corners and motion helpers, and every visible label is a p
 
 - **Actions:** `Button` (primary/secondary/outline/ghost/destructive; sm/md/lg; loading/selected; `leading`/`icon`/
   `label`/`children`/`iconRight`/`trailing` slots; `tooltip`), `IconButton` (`tooltip`), `Link`, `Toggle`,
-  `ToggleGroup`.
+  `ToggleGroup`, `LiquidButton` (native `glassEffect` where nsh has it, the Solid Glass `Button` everywhere
+  else; see below).
 - **Display:** `Badge` (default/secondary/outline/destructive/success/warning), `Card` family, `Separator`, `Kbd`,
   `Avatar`/`AvatarGroup`, `Skeleton`, `Spinner`, `Alert`, `Empty`, `Table` family.
 - **Forms:** `Label`, `FormField`, `Input`, `Textarea` (both controlled `value`/`onChange` or uncontrolled
@@ -295,7 +297,8 @@ continuous/concentric corners and motion helpers, and every visible label is a p
 - **Overlays:** `Popover`, `Dialog` (`size`/`maxHeight`), `ConfirmDialog`/`AlertDialog` (same sizing), `DropdownMenu`,
   `ContextMenu`, `Sheet` (`fullscreen`), `HoverCard`, `Tooltip`, `Command`, `ToastCard`/`Toast`,
   `ToastViewport`/`ToastStack` (`toasts`/`onDismiss`; `ToastItem`) (popups use native
-  `popupStartingStyle`/`popupEndingStyle` with `popupMotion()`).
+  `popupStartingStyle`/`popupEndingStyle` with `popupMotion()`), `LiquidMenu` (native `Menu` where nsh has
+  glass, `DropdownMenu` elsewhere).
 - **Motion extras (SmoothUI-inspired, nsh-native):** `NumberFlow`, `BlurReveal`, `FluidHighlight`, `MorphSwitch`.
 - **AI Elements (Solid Glass's own agent/AI set, traced from upstream solid-glass at the pinned commit):**
   base — `BubbleGroup`, `Bubble`, `BubbleContent`, `BubbleReactions`, `MessageGroup`, `Message`,
@@ -557,6 +560,79 @@ pinned.
 carried for upstream parity but are not exposed by `token()`, which returns colours, numbers and font
 families. A consumer that needs them reads its own theme file.
 
+### Liquid Glass controls (sg-v1.5.0 surface)
+
+`LiquidButton` and `LiquidMenu` are additive exports in `src/sg/kit/liquid.tsx`. They draw nsh 0.10.1's
+native `glassEffect` / `glassTintColor` where the platform has it and return the existing Solid Glass
+controls everywhere else. No theme token, dependency or asset is added; the tint and ink come from
+`token()` and a consumer's brand override keeps working.
+
+```ts
+import {
+  LiquidButton, LiquidMenu,
+  liquidTier, liquidControl, liquidPopover, liquidMenuOrigin,
+  type LiquidMaterial, type WebLiquidMode, type LiquidTier,
+} from "./sg";
+```
+
+**Tiers.** `liquidTier({ os?, version?, webGlass?, shaders?, shaderReady?, terminal?, glass? })` returns:
+
+| Tier | Where | What is drawn |
+| --- | --- | --- |
+| `interactive` | iOS 26+, macOS 27+, Android API 33+ (13+) | The native material plus the platform's press swell/highlight |
+| `material` | macOS 26 | The native material without press interaction |
+| `css` | Web with `webGlass: "css"` (or an unproven `"shader"` request) | `backdropFilter` + a Canvas rim; **no refraction** |
+| `shader` | Reserved for a measured web `ShaderEffect` probe | Not returned by default in 1.5.0; `"shader"` resolves to `css` until `shaderReady` is enabled |
+| `fallback` | Windows, Linux/GTK, GPUI, TUI, older versions, web without opt-in, `glass: "off"` | The existing Solid Glass `Button` / `DropdownMenu` |
+
+**`LiquidButton`.** Props extend `ButtonProps` (`label`, `children`, `leading`, `icon`, `label`,
+`iconRight`, `trailing`, `tooltip`, `size`, `loading`, `disabled`, `selected`, `fullWidth`,
+`accessibilityLabel`, `accessibilityHint`, `onPress`, `style`, `testID`) and add `tone`
+(`glass`/`primary`/`destructive`), `variant` (fallback override), `material` (`regular`/`clear`),
+`shape` (`capsule` = `R.pill`, `rounded` = `R.control`), `tint`, `interactive`, `glass` (`auto`/`off`)
+and `webGlass` (`off`/`css`/`shader`). The native tier sets `glassEffect` (plus ` interactive` on the
+interactive tier) and `glassTintColor`, and keeps `backdropFilter`, a token fill, the rim/hairline/edge/
+contact shadow, `corners()` and an outline focus ring as the real fallback. It does not stack a Canvas
+or shader imitation on the platform material. An icon-only button must pass `accessibilityLabel`.
+
+**`LiquidMenu`.** Props are `trigger`, `items` (`MenuAction[]`), `children`, `open`, `defaultOpen`,
+`onOpenChange`, `placement`, `align`, `offset` (default 12), `material`, `expand` (default true),
+`glass`, `webGlass`, `popupStyle` and `testID`. It is `nsh/base` `Menu` on a native tier, so placement,
+dismissal, focus return, type-ahead, Home/End, Enter and Escape are native. `expand` adds a
+`transformOrigin` derived from `placement`/`align` (`liquidMenuOrigin()`), so the popup scales/translates
+from the trigger's edge; `expand={false}` keeps the ordinary origin. There is **no neck or morph**:
+nsh has no such menu primitive, and this is an expansion, not a claim of one. On a fallback tier it
+returns `DropdownMenu` with the same rows and props.
+
+**Contrast and colour.** The default `regular` material is tinted and readable over arbitrary content.
+`clear` keeps the rim/hairline/focus ring but assumes a controlled backdrop; nsh exposes no adaptive
+luma sampler, so the component does not claim one. Light/dark follow `colorScheme()` and every colour
+is a token: no literal hex, no new theme token. `scripts/check-contrast.mjs` measures the glass,
+primary and destructive liquid inks on the background, card and panel surfaces in both schemes (AA
+4.5:1), which is the condition for exposing `clear`.
+
+**Accessibility and motion.** Both controls keep real `nsh/base` button/menu roles; loading reports
+`busy`, disabled skips presses, and the focus ring is an outline rather than a shadow. Decorative
+Canvas/Shader layers (the web `css` rim) take no presses and are hidden from assistive technology.
+`reduceMotion()` removes press scale/travel and menu expansion; the menu still opens, chooses and
+closes. An embedding host that draws no backdrop (GPUI) passes `glass="off"`, exactly like
+`nativeGlass={false}`.
+
+**Platform matrix for the liquid controls.**
+
+| Target | LiquidButton / LiquidMenu |
+| --- | --- |
+| iOS 26+ | `interactive`: native `glassEffect`, tinted from the theme |
+| macOS 27+ | `interactive`: native material and press swell |
+| macOS 26 | `material`: native material, app press feedback |
+| Android 13+ (API 33+) | `interactive`: native material and press swell |
+| Windows 10/11, Linux/GTK, older Apple/Android, TUI | `fallback`: the existing Solid Glass `Button`/`DropdownMenu`; no shader, no fake glass |
+| Web | `fallback` by default; `webGlass: "css"` draws blur + Canvas rim; `"shader"` currently resolves to `css` until a measured probe |
+| GPUI embed | `fallback`; pass `glass="off"` so the host OS cannot route it to a native tier |
+
+Windows, Linux/GTK, iOS, Android, GPUI and TUI remain documented-only from this host; only macOS and
+web are measured here.
+
 ## 4. Component inventory and what consumers still own
 
 `nsh/base` 0.10.1 is a headless behaviour layer: 85 component exports — 80 const JSX components, 4
@@ -645,6 +721,9 @@ known gap, not a hidden degradation.
   switch and shell labels; `sg-v1.1.1` added the native sidebar material and `sg-v1.1.0` added the two layouts
   (`AppShell`, `NativeShell`). `src/pages/**`, `src/shell/**`, `src/preview/**` and `App.tsx` are demo code and
   are never part of the version.
+- **Next release:** the Liquid Glass controls (`LiquidButton`, `LiquidMenu`) are the additive surface prepared
+  for `sg-v1.5.0`; this repository's current pin stays `sg-v1.4.0` until that tag is cut in the release slice.
+  Consumers that need the controls before then can pin a commit on the `feat/sg-liquid-controls` branch.
 - **Tagging:** each public-surface change gets a new tag (`sg-v1.4.0` for Solid Glass AI parity + PanelTabs/TileGrid + NativeShell workspace options + accessible tone ink + 26 icon names; `sg-v1.3.2` for the inline brand icon; `sg-v1.3.1` for 320px mobile polish; `sg-v1.3.0` for AI Elements + effects + Preview home +
   Motion page + kit polish; `sg-v1.2.2` for transparent native root + behind-window sidebar material; `sg-v1.2.1` for
   the brand/header fix; `sg-v1.2.0` for the kit/motion/i18n pass; `sg-v1.1.1` for native sidebar material;

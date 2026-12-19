@@ -1,0 +1,639 @@
+// Liquid Glass controls on nsh, with an honest Solid Glass fallback.
+//
+// nsh 0.10.1 exposes the platform's own Liquid Glass material through
+// `glassEffect` / `glassTintColor` on iOS 26+, macOS 26+ and Android 13+. It
+// reports no availability accessor, so the only truthful gate is
+// `platform.os` + `platform.version` plus an explicit opt-out for embedding
+// hosts (`glass: "off"`, the same escape hatch as `nativeGlass={false}`).
+//
+// Tiers, in the order `liquidTier()` returns them:
+//
+//   interactive — the native material plus the platform's press swell
+//                 (iOS 26+, macOS 27+, Android API 33+);
+//   material    — the native material without press interaction (macOS 26);
+//   css         — the opt-in web surface: backdrop blur + a Canvas rim,
+//                 with no refraction;
+//   shader      — reserved for a measured web `ShaderEffect` probe; never
+//                 returned until that probe is enabled (see `liquidTier`);
+//   fallback    — Windows, Linux/GTK, GPUI, TUI, older OS versions, web
+//                 without an opt-in, or `glass: "off"`.
+//
+// On a fallback tier the components return the existing Solid Glass controls
+// (`Button`, `DropdownMenu`) unchanged: never a fake glass, never a shader on
+// Windows or Linux. Native material tiers add no Canvas or shader imitation;
+// the platform owns the optics and this module only supplies the theme tint,
+// the blur fallback, the rim and the focus ring.
+//
+// The design vocabulary comes from two public references, studied only (no
+// code, shader or asset copied): Liquid Glass UI
+// (liquidglass.onemorethink.dev) and Glass-HQ (glassapp.dev/liquid-glass).
+// The native menu has no neck/morph; `LiquidMenu` scales/translates from the
+// trigger's edge instead and documents that limit.
+
+import {
+  Canvas,
+  platform,
+  reduceMotion,
+  shadersAvailable,
+  Text,
+  token,
+  View,
+  type CanvasRenderingContext2D,
+  type JSX,
+  type OS,
+  type ViewStyle,
+} from "nsh";
+import { Button as BaseButton, Menu as BaseMenu, MenuItem } from "nsh/base";
+import { Icon } from "../Icon";
+import { glassTooltipBubble } from "../tooltip-bubble";
+import { Button, Spinner, type ButtonProps, type ButtonVariant, type ControlSize } from "./base";
+import { DropdownMenu, type MenuAction, type OverlayAlign, type OverlayPlacement } from "./overlays";
+import { BLUR, corners, R, selected as selectedMaterial, toneInk, toneToken } from "../materials";
+import { MOTION, motion, POPUP_EXIT, POPUP_START, popupMotion } from "../motion";
+
+// ---------------------------------------------------------------------------
+// Tiers and helpers
+// ---------------------------------------------------------------------------
+
+/** The platform's two glass materials. `regular` is tinted and readable over
+ * arbitrary content; `clear` keeps the rim and hairline only and is meant for
+ * a controlled backdrop (nsh exposes no adaptive luma sampler). */
+export type LiquidMaterial = "regular" | "clear";
+
+/** The web opt-in. Off by default; `"shader"` is reserved for a measured
+ * probe and currently resolves to the honest `"css"` surface. */
+export type WebLiquidMode = "off" | "css" | "shader";
+
+/** What this host can truthfully draw. */
+export type LiquidTier = "interactive" | "material" | "shader" | "css" | "fallback";
+
+/** How `liquidTier()` reads a host. Every field is optional: the defaults come
+ * from `platform` and `shadersAvailable()`. `terminal` and `glass` are the
+ * escape hatches a GPUI or terminal host passes. */
+export type LiquidTierOptions = {
+  os?: OS;
+  /** iOS/macOS OS version (`"26.1"`), Android API level (`"33"`), or `"0.0"`. */
+  version?: string;
+  webGlass?: WebLiquidMode;
+  /** `shadersAvailable()`; pass it explicitly in a pure test. */
+  shaders?: boolean;
+  /** A measured web shader probe has passed. Never set by the public
+   * components in v1.5.0: `"shader"` falls back to `"css"` until then. */
+  shaderReady?: boolean;
+  /** A terminal draws character cells, not glass. */
+  terminal?: boolean;
+  /** `"off"` forces the Solid Glass fallback (the GPUI escape hatch). */
+  glass?: "auto" | "off";
+};
+
+/** `shadersAvailable()` outside a mounted app: a host without a renderer says
+ * no rather than throwing. */
+function shadersHere(): boolean {
+  try {
+    return shadersAvailable();
+  } catch {
+    return false;
+  }
+}
+
+/** The user's reduced-motion setting outside a mounted app: keep the authored
+ * motion rather than throwing. */
+function lessMotion(): boolean {
+  try {
+    return reduceMotion();
+  } catch {
+    return false;
+  }
+}
+
+/** The major version of an OS/API version string, or 0 when unreadable. */
+function majorVersion(version: string | undefined): number {
+  const major = Number.parseInt((version ?? "").split(".")[0] ?? "", 10);
+  return Number.isFinite(major) && major > 0 ? major : 0;
+}
+
+/** Whether this OS/version pair draws the native material at all. */
+function nativeMaterialTier(os: OS, version: string): LiquidTier | null {
+  if (os === "ios") {
+    const major = majorVersion(version);
+    if (major >= 26) return "interactive";
+    return null;
+  }
+  if (os === "macos") {
+    const major = majorVersion(version);
+    if (major >= 27) return "interactive";
+    if (major >= 26) return "material";
+    return null;
+  }
+  if (os === "android") {
+    // `platform.version` is the API level on Android; 33 is Android 13.
+    return majorVersion(version) >= 33 ? "interactive" : null;
+  }
+  return null;
+}
+
+/**
+ * The truthful tier for a host. Native material tiers are gated on the OS and
+ * its version; web is Solid Glass unless `webGlass` opts in; `"shader"` stays
+ * on the `"css"` surface until a measured probe sets `shaderReady`; Windows,
+ * Linux, a terminal, `glass: "off"` and older versions are `"fallback"`.
+ */
+export function liquidTier(opts: LiquidTierOptions = {}): LiquidTier {
+  if (opts.glass === "off" || opts.terminal) return "fallback";
+  const os = opts.os ?? platform.os;
+  const version = opts.version ?? platform.version;
+  const shaders = opts.shaders ?? shadersHere();
+  if (os === "web") {
+    const mode = opts.webGlass ?? "off";
+    if (mode === "off") return "fallback";
+    if (mode === "shader") return shaders && opts.shaderReady ? "shader" : "css";
+    return "css";
+  }
+  return nativeMaterialTier(os, version) ?? "fallback";
+}
+
+/** Whether a tier draws the native `glassEffect` material. */
+export function liquidNative(tier: LiquidTier): boolean {
+  return tier === "interactive" || tier === "material";
+}
+
+/** Whether a tier should carry the Canvas rim (the web opt-in only; native
+ * material owns its own optics and gets no imitation layer). */
+export function liquidRimmed(tier: LiquidTier): boolean {
+  return tier === "css" || tier === "shader";
+}
+
+/** The `glassEffect` string for a tier and material, or `undefined` where the
+ * platform has no material. `interactive` is only used on an interactive tier
+ * and when the caller leaves interaction on. */
+export function liquidGlassEffect(
+  tier: LiquidTier,
+  material: LiquidMaterial = "regular",
+  interactive = true,
+): ViewStyle["glassEffect"] | undefined {
+  if (!liquidNative(tier)) return undefined;
+  return tier === "interactive" && interactive ? (`${material} interactive` as const) : material;
+}
+
+/** The theme colour the glass takes on. Never a literal: `tone` selects an
+ * existing token and `tint` overrides it. */
+export function liquidTint(tone: "glass" | "primary" | "destructive" = "glass", tint?: string): string {
+  if (tint) return tint;
+  if (tone === "primary") return `color-mix(in oklab, ${token("primary")} 82%, transparent)`;
+  if (tone === "destructive") return `color-mix(in oklab, ${toneToken("destructive")} 24%, transparent)`;
+  return token("glass-control");
+}
+
+/** The readable ink on a liquid tone. `primary` is an ink surface; a
+ * destructive tint keeps the semantic ink; glass keeps the theme foreground. */
+export function liquidInk(tone: "glass" | "primary" | "destructive" = "glass"): string {
+  if (tone === "primary") return token("primary-foreground");
+  if (tone === "destructive") return toneInk("destructive");
+  return token("foreground");
+}
+
+/** A liquid button's rounded shape: a capsule (the default) or the theme's
+ * control radius. */
+export type LiquidShape = "capsule" | "rounded";
+
+function liquidRadius(shape: LiquidShape): number {
+  return shape === "capsule" ? R.pill : R.control;
+}
+
+/**
+ * The surface of a Liquid Glass control. Native tiers carry `glassEffect` and
+ * `glassTintColor`; every tier keeps the `backdropFilter` and token fill as
+ * the truthful fallback, the Solid Glass rim/hairline/edge/contact shadow and
+ * the continuous corners. No Canvas or shader is stacked on a native tier.
+ */
+export function liquidControl(opts: {
+  tier: LiquidTier;
+  material?: LiquidMaterial;
+  shape?: LiquidShape;
+  tone?: "glass" | "primary" | "destructive";
+  tint?: string;
+  interactive?: boolean;
+  selected?: boolean;
+  style?: ViewStyle;
+}): ViewStyle {
+  const tone = opts.tone ?? "glass";
+  const radius = liquidRadius(opts.shape ?? "capsule");
+  const tint = liquidTint(tone, opts.tint);
+  const effect = liquidGlassEffect(opts.tier, opts.material, opts.interactive);
+  const base: ViewStyle = {
+    backgroundColor: opts.selected ? token("glass-state") : tint,
+    backdropFilter: BLUR.pane,
+    ...corners(radius),
+    boxShadow:
+      tone === "primary"
+        ? `inset 0 1px 0 ${token("primary-rim")}, inset 0 -1px 0 ${token("primary-under")}, inset 0 0 0 1px ${token("primary-inner")}, 0 1px 2px ${token("glass-contact")}, 0 8px 18px -9px ${token("glass-shade")}`
+        : `inset 0 1px 0 ${token("glass-rim")}, inset 0 0 0 1px ${token("glass-inner")}, 0 0 0 1px ${token("glass-edge")}, 0 1px 2px ${token("glass-contact")}, 0 10px 22px -12px ${token("glass-shade")}`,
+    ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow, opacity, transform"),
+    ...(opts.style ?? {}),
+  };
+  if (effect) {
+    base.glassEffect = effect;
+    base.glassTintColor = tint;
+  }
+  return base;
+}
+
+/**
+ * The popup surface of a Liquid Glass menu: the thickest pane, with the
+ * native material on a native tier, the popup motion and continuous corners.
+ * The token fill stays at the popover's high opacity in both materials so a
+ * label remains readable; `clear` changes the rim's company, not the text's.
+ */
+export function liquidPopover(opts: {
+  tier: LiquidTier;
+  material?: LiquidMaterial;
+  tint?: string;
+  style?: ViewStyle;
+}): ViewStyle {
+  const effect = liquidGlassEffect(opts.tier, opts.material, true);
+  const base: ViewStyle = {
+    backgroundColor: token("popover"),
+    backdropFilter: BLUR.pane,
+    ...corners(R.card),
+    boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 -1px 0 ${token("popover-under")}, 0 0 0 1px ${token("popover-edge")}, 0 24px 60px -18px ${token("glass-shade")}, 0 6px 16px -6px ${token("glass-lift")}`,
+    ...popupMotion(),
+    ...(opts.style ?? {}),
+  };
+  if (effect) {
+    base.glassEffect = effect;
+    base.glassTintColor = opts.tint ?? token("glass-control");
+  }
+  return base;
+}
+
+/**
+ * The `transformOrigin` that makes a menu grow from its trigger's edge.
+ * `placement` is the side the popup goes on, so `bottom` starts at the top of
+ * the popup (the trigger's bottom edge). This is an expansion, not a morph:
+ * nsh's native menu has no neck.
+ */
+export function liquidMenuOrigin(placement: OverlayPlacement = "bottom", align: OverlayAlign = "start"): string {
+  const horizontal = align === "start" ? "left" : align === "end" ? "right" : "center";
+  const vertical = align === "start" ? "top" : align === "end" ? "bottom" : "center";
+  if (placement === "bottom") return `top ${horizontal}`;
+  if (placement === "top") return `bottom ${horizontal}`;
+  if (placement === "left") return `${vertical} right`;
+  return `${vertical} left`;
+}
+
+/** The popup's first and last frames: no travel under reduced motion. */
+function liquidPopupFrames(): { start: ViewStyle; end: ViewStyle } {
+  // Reduced motion: no travel and no hidden first frame; the popup lands
+  // visible at once (a zero-duration transition can keep a starting opacity).
+  if (lessMotion()) return { start: { opacity: 1 }, end: { opacity: 0 } };
+  return { start: POPUP_START as ViewStyle, end: POPUP_EXIT as ViewStyle };
+}
+
+// ---------------------------------------------------------------------------
+// The button
+// ---------------------------------------------------------------------------
+
+/** A button size, matching the kit's 28 / 34 / 40 pt heights. */
+const LIQUID_METRICS: Record<ControlSize, { height: number; paddingHorizontal: number; gap: number; fontSize: number; icon: number }> = {
+  sm: { height: 28, paddingHorizontal: 10, gap: 5, fontSize: 12.5, icon: 14 },
+  md: { height: 34, paddingHorizontal: 14, gap: 7, fontSize: 14, icon: 16 },
+  lg: { height: 40, paddingHorizontal: 18, gap: 8, fontSize: 15, icon: 18 },
+};
+
+/** The press a non-interactive tier draws itself; reduced motion keeps the dim
+ * and drops the scale. An interactive native tier lets the platform swell. */
+function liquidPress(): ViewStyle {
+  if (lessMotion()) return { opacity: 0.86, ...motion(MOTION.fast, MOTION.float, "opacity") };
+  return { opacity: 0.82, scale: 0.985, ...motion(MOTION.fast, MOTION.float, "opacity, transform") };
+}
+
+/** The keyboard ring: an outline, so it never replaces the glass shadow. */
+function liquidFocusRing(): ViewStyle {
+  return { outlineWidth: 2, outlineColor: token("focus-line"), outlineOffset: 1 };
+}
+
+/** The decorative Canvas that draws the web rim. It takes no presses and is
+ * hidden from assistive technology; the real content stays a native button. */
+function LiquidRim(props: { radius: number; tone: "glass" | "primary" | "destructive" }) {
+  const draw = (cx: CanvasRenderingContext2D, size: { width: number; height: number }) => {
+    cx.clearRect(0, 0, size.width, size.height);
+    if (size.width <= 1 || size.height <= 1) return;
+    const radius = Math.min(props.radius, size.width / 2, size.height / 2);
+    // The outer hairline sits just inside the edge, the specular rim on the
+    // top edge only: the finish is at the edge, never across the face.
+    cx.lineWidth = 1;
+    cx.strokeStyle = props.tone === "primary" ? token("primary-edge") : token("glass-edge");
+    cx.beginPath();
+    cx.roundRect(0.5, 0.5, size.width - 1, size.height - 1, radius);
+    cx.stroke();
+    cx.strokeStyle = props.tone === "primary" ? token("primary-rim") : token("glass-rim");
+    cx.beginPath();
+    cx.roundRect(0.5, 0.5, size.width - 1, size.height - 1, radius);
+    cx.stroke();
+  };
+  return (
+    <Canvas
+      draw={draw}
+      accessible={false}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, pointerEvents: "none" }}
+    />
+  );
+}
+
+/** The Solid Glass variant a liquid tone falls back to. */
+function fallbackVariant(tone: "glass" | "primary" | "destructive"): ButtonVariant {
+  if (tone === "primary") return "primary";
+  if (tone === "destructive") return "destructive";
+  return "secondary";
+}
+
+export interface LiquidButtonProps extends Omit<ButtonProps, "variant"> {
+  /** The surface's semantic tone. `glass` (default) is the tinted neutral
+   * material; `primary` an ink pane; `destructive` a tint of failure. */
+  tone?: "glass" | "primary" | "destructive";
+  /** Used only on the fallback path; defaults from `tone`. */
+  variant?: ButtonVariant;
+  /** The platform material; `regular` (default) or `clear` (controlled
+   * backdrop only). */
+  material?: LiquidMaterial;
+  /** A capsule (default, `R.pill`) or the theme's control radius. */
+  shape?: LiquidShape;
+  /** Overrides the tone's tint colour; accepts a token value. */
+  tint?: string;
+  /** Lets the native material react to presses (default true). Ignored by a
+   * material tier that has no interactive glass. */
+  interactive?: boolean;
+  /** `"off"` forces the Solid Glass fallback regardless of the host (GPUI and
+   * other embedding hosts pass it). */
+  glass?: "auto" | "off";
+  /** Web only; `"off"` by default. Native material tiers never read it. */
+  webGlass?: WebLiquidMode;
+}
+
+/**
+ * A Liquid Glass button: the platform's native material on iOS 26+ / macOS
+ * 26+ / Android 13+ (with the native press swell on iOS 26, macOS 27 and
+ * Android 13+), and the existing Solid Glass `Button` everywhere else and when
+ * `glass="off"`. Labels, icons, loading, disabled, selected, tooltip,
+ * accessibility and press behaviour match `Button`.
+ *
+ * An icon-only button needs `accessibilityLabel` (or `label`); the icon is
+ * decorative otherwise.
+ *
+ * @example
+ * <LiquidButton label="Share" icon="share-2" onPress={share} />
+ * <LiquidButton icon="ellipsis" accessibilityLabel="More" glass="off" />
+ */
+export function LiquidButton(props: LiquidButtonProps) {
+  const size = props.size ?? "md";
+  const tone = props.tone ?? "glass";
+  const material = props.material ?? "regular";
+  const shape = props.shape ?? "capsule";
+  const tier = liquidTier({
+    webGlass: props.webGlass,
+    glass: props.glass,
+    terminal: platform.idiom === "terminal",
+  });
+  if (tier === "fallback") {
+    return (
+      <Button
+        label={props.label}
+        children={props.children}
+        leading={props.leading}
+        icon={props.icon}
+        iconRight={props.iconRight}
+        trailing={props.trailing}
+        tooltip={props.tooltip}
+        variant={props.variant ?? fallbackVariant(tone)}
+        size={size}
+        loading={props.loading}
+        disabled={props.disabled}
+        selected={props.selected}
+        fullWidth={props.fullWidth}
+        accessibilityLabel={props.accessibilityLabel}
+        accessibilityHint={props.accessibilityHint}
+        onPress={props.onPress}
+        style={props.style}
+        testID={props.testID}
+      />
+    );
+  }
+
+  const metrics = LIQUID_METRICS[size];
+  const ink = () => liquidInk(tone);
+  const isBusy = () => Boolean(props.loading);
+  const isInteractive = tier === "interactive" && props.interactive !== false;
+  const surface = () =>
+    liquidControl({
+      tier,
+      material,
+      shape,
+      tone,
+      tint: props.tint,
+      interactive: props.interactive,
+      selected: props.selected,
+    });
+  const hover = (): ViewStyle | undefined => (isInteractive ? undefined : { opacity: 0.94, ...motion(MOTION.base, MOTION.ease, "opacity") });
+  const active = (): ViewStyle | undefined => (isInteractive ? undefined : liquidPress());
+
+  return (
+    <BaseButton
+      testID={props.testID}
+      disabled={props.disabled}
+      selected={props.selected}
+      busy={props.loading}
+      accessibilityLabel={props.accessibilityLabel ?? props.label}
+      accessibilityHint={props.accessibilityHint}
+      tooltip={props.tooltip ? glassTooltipBubble({ content: props.tooltip, accessibilityLabel: props.tooltip }) : undefined}
+      onPress={() => {
+        if (props.loading) return;
+        props.onPress?.();
+      }}
+      hoverStyle={hover()}
+      activeStyle={active()}
+      disabledStyle={{ opacity: 0.42 }}
+      focusVisibleStyle={liquidFocusRing()}
+      style={[
+        surface(),
+        {
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: metrics.gap,
+          height: metrics.height,
+          paddingHorizontal: metrics.paddingHorizontal,
+          ...(props.fullWidth ? { width: "100%" } : {}),
+        },
+        props.style ?? {},
+      ]}
+    >
+      <If when={liquidRimmed(tier)}>
+        <LiquidRim radius={liquidRadius(shape)} tone={tone} />
+      </If>
+      {props.leading}
+      <If when={isBusy()}>
+        <Spinner size={size} tint={ink()} decorative />
+      </If>
+      <If when={!isBusy() && Boolean(props.icon)}>
+        <Icon name={props.icon ?? "check"} size={metrics.icon} tint={ink()} />
+      </If>
+      <If when={Boolean(props.label)}>
+        <Text style={{ fontSize: metrics.fontSize, fontWeight: "500", color: ink() }}>{props.label ?? ""}</Text>
+      </If>
+      {props.children}
+      <If when={Boolean(props.iconRight)}>
+        <Icon name={props.iconRight ?? "chevron-right"} size={metrics.icon} tint={ink()} />
+      </If>
+      {props.trailing}
+    </BaseButton>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// The menu
+// ---------------------------------------------------------------------------
+
+/** One liquid menu row: the same slots as the dropdown kit's row. */
+function LiquidMenuRow(props: { item: MenuAction }) {
+  const item = props.item;
+  return (
+    <MenuItem
+      disabled={item.disabled}
+      destructive={item.destructive}
+      checked={item.checked}
+      onSelect={item.onSelect}
+      accessibilityLabel={item.label}
+      hoverStyle={{ backgroundColor: token("hover"), ...motion(MOTION.base, MOTION.ease, "backgroundColor") }}
+      activeStyle={{ opacity: 0.72 }}
+      focusStyle={selectedMaterial()}
+      checkedStyle={selectedMaterial()}
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 9,
+        height: 32,
+        paddingHorizontal: 9,
+        marginTop: item.separatorBefore ? 5 : 0,
+        borderTopWidth: item.separatorBefore ? 1 : 0,
+        borderTopColor: token("border"),
+        ...corners(R.control),
+        opacity: item.disabled ? 0.38 : 1,
+        ...motion(MOTION.base, MOTION.ease, "backgroundColor, opacity, boxShadow"),
+      }}
+    >
+      <View style={{ width: 16, alignItems: "center", justifyContent: "center" }}>
+        <If when={Boolean(item.checked)}>
+          <Icon name="check" size={13} stroke={2.6} tint={token("popover-foreground")} />
+        </If>
+        <If when={!item.checked && Boolean(item.icon)}>
+          <Icon name={item.icon ?? "circle-check"} size={15} tint={item.destructive ? toneInk("destructive") : token("muted-foreground")} />
+        </If>
+      </View>
+      <Text style={{ flex: 1, fontSize: 13, color: item.destructive ? toneInk("destructive") : token("popover-foreground") }}>{item.label}</Text>
+      <If when={Boolean(item.shortcut)}>
+        <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{item.shortcut ?? ""}</Text>
+      </If>
+    </MenuItem>
+  );
+}
+
+export interface LiquidMenuProps {
+  /** What opens the menu. It keeps its own role, presses and look. */
+  trigger: JSX.Element;
+  /** The rows; omit and pass `children` to draw custom `MenuItem`s. */
+  items?: MenuAction[];
+  children?: JSX.Element;
+  /** Controlled open, with `onOpenChange`. Omit both to let the menu own it. */
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  placement?: OverlayPlacement;
+  align?: OverlayAlign;
+  /** The gap the popup grows across; 12 by default. */
+  offset?: number;
+  material?: LiquidMaterial;
+  /** Scales/translates the popup from the trigger's edge (default true).
+   * `false` keeps the ordinary popup origin. */
+  expand?: boolean;
+  glass?: "auto" | "off";
+  webGlass?: WebLiquidMode;
+  /** Extra style for the popup surface. */
+  popupStyle?: ViewStyle;
+  testID?: string;
+}
+
+/**
+ * An expandable Liquid Glass menu. It is `nsh/base` `Menu` on a native tier,
+ * so placement, dismissal, focus, type-ahead, Home/End, Enter and Escape stay
+ * native; `expand` adds only a `transformOrigin` derived from the trigger's
+ * edge. It has no neck/morph (nsh has none) and no custom keyboard.
+ *
+ * On a fallback tier it returns the existing Solid Glass `DropdownMenu` with
+ * the same rows. `webGlass` is read on web only; `glass="off"` forces the
+ * fallback everywhere.
+ *
+ * @example
+ * <LiquidMenu
+ *   trigger={<LiquidButton label="Actions" icon="ellipsis" />}
+ *   items={[{ id: "rename", label: "Rename", onSelect: rename }]}
+ * />
+ */
+export function LiquidMenu(props: LiquidMenuProps) {
+  const tier = liquidTier({
+    webGlass: props.webGlass,
+    glass: props.glass,
+    terminal: platform.idiom === "terminal",
+  });
+  if (tier === "fallback") {
+    return (
+      <DropdownMenu
+        trigger={props.trigger}
+        items={props.items}
+        children={props.children}
+        open={props.open}
+        defaultOpen={props.defaultOpen}
+        onOpenChange={props.onOpenChange}
+        placement={props.placement}
+        align={props.align}
+        offset={props.offset ?? 12}
+        popupStyle={props.popupStyle}
+        testID={props.testID}
+      />
+    );
+  }
+
+  const expand = props.expand !== false;
+  const frames = liquidPopupFrames();
+  const popup = liquidPopover({
+    tier,
+    material: props.material,
+    style: {
+      minWidth: 232,
+      padding: 5,
+      ...(expand ? { transformOrigin: liquidMenuOrigin(props.placement, props.align) } : {}),
+      ...(props.popupStyle ?? {}),
+    },
+  });
+  return (
+    <BaseMenu
+      trigger={props.trigger}
+      open={props.open ?? null}
+      defaultOpen={props.defaultOpen}
+      onOpenChange={(event) => props.onOpenChange?.(event.open)}
+      placement={props.placement}
+      align={props.align}
+      offset={props.offset ?? 12}
+      testID={props.testID}
+      popupStyle={popup}
+      popupStartingStyle={frames.start}
+      popupEndingStyle={frames.end}
+    >
+      <If when={Boolean(props.items)}>
+        <Each of={props.items ?? []}>{(item) => <LiquidMenuRow item={item()} />}</Each>
+      </If>
+      {props.children}
+    </BaseMenu>
+  );
+}

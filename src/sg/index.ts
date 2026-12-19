@@ -38,6 +38,9 @@ export * from "./kit/base";
 export * from "./kit/navigation";
 export * from "./kit/grid";
 export * from "./kit/overlays";
+// Liquid Glass controls: the native material where nsh draws it, the Solid
+// Glass controls everywhere else, and an explicit web opt-in.
+export * from "./kit/liquid";
 export * from "./kit/motion-extras";
 export * from "./kit/ai";
 export * from "./kit/solid-ai";

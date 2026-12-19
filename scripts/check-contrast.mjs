@@ -283,6 +283,14 @@ export function measure(theme, share) {
       check(scheme, name, "Toast warning icon", "rest", semanticInk.warning, toastTile);
       check(scheme, name, "Toast error icon", "rest", semanticInk.destructive, toastTile);
 
+      // Liquid Glass: regular and clear keep the glass-control fill; primary
+      // and destructive use the tone inks liquidInk() returns. `clear` is
+      // exposed only because these controlled surfaces clear AA.
+      const liquidGlass = composite(tokenColor(theme, scheme, "glass-control"), bg);
+      check(scheme, name, "Liquid glass", "regular/clear", foreground, liquidGlass);
+      check(scheme, name, "Liquid primary", "rest", primaryInk, composite({ ...primary, a: 0.82 }, bg));
+      check(scheme, name, "Liquid destructive", "rest", semanticInk.destructive, composite(tint(theme, scheme, "destructive", 24), bg));
+
       // Alert icons sit in a 14% tone tile on the alert's pane.
       const alertPane = composite(tokenColor(theme, scheme, "card"), bg);
       check(scheme, name, "Alert success icon", "rest", semanticInk.success, composite(tint(theme, scheme, "success", 14), alertPane));
@@ -317,7 +325,7 @@ function block(text, start, next) {
   return text.slice(at, end > 0 ? end : text.length);
 }
 
-export function sourceProblems({ materials, base, ui, overlays, ai, solid }) {
+export function sourceProblems({ materials, base, ui, overlays, ai, solid, liquid }) {
   const problems = [];
   if (!/const TONE_INK_SHARE = \d+;/.test(materials)) problems.push("src/sg/materials.ts: missing TONE_INK_SHARE");
   if (!/export const toneInk =/.test(materials)) problems.push("src/sg/materials.ts: missing toneInk()");
@@ -376,6 +384,11 @@ export function sourceProblems({ materials, base, ui, overlays, ai, solid }) {
 
   if (!/toneInk\("destructive"\)/.test(block(overlays, "function MenuActionRow", "\n}"))) {
     problems.push("src/sg/kit/overlays.tsx: menu destructive row must use toneInk(\"destructive\")");
+  }
+  if (liquid !== undefined) {
+    if (!/toneInk\("destructive"\)/.test(liquid)) problems.push("src/sg/kit/liquid.tsx: destructive ink must use toneInk(\"destructive\")");
+    if (!/token\("glass-control"\)/.test(liquid)) problems.push("src/sg/kit/liquid.tsx: the glass fill must use token(\"glass-control\")");
+    if (/#[0-9a-f]{3,8}\b/i.test(liquid)) problems.push("src/sg/kit/liquid.tsx: no literal hex colour");
   }
   const toast = block(overlays, "function toastTint", "\n}");
   for (const tone of ["success", "warning", "destructive"]) {
@@ -491,6 +504,7 @@ const FIXTURE_SOURCES = {
   ].join("\n"),
   ai: 'function statusTone() { return toneInk("success") + toneInk("destructive") + toneInk("warning"); }\nfunction fileTone() { return toneInk("success") + toneInk("destructive") + toneInk("warning"); }\ntint={state() === "error" ? toneInk("destructive") : undefined}\ncolor: props.state === "error" ? toneInk("destructive") : token("muted-foreground"),',
   solid: 'color: props.tone === "error" ? toneInk("destructive") : token("foreground")\nfontSize: 11.5, lineHeight: 16, color: toneInk("warning")\nfraction() >= 0.9 ? toneInk("destructive") : fraction() >= 0.7 ? toneInk("warning")\nnotice().status === "completed"\n                    ? toneInk("success")\n                    : notice().status === "failed"\n                      ? toneInk("destructive")\nnumberOfLines: 1, fontSize: 12, lineHeight: 16, color: props.error ? toneInk("destructive")\nfontVariant: ["tabular-nums"], fontSize: 12, lineHeight: 17, color: toneInk("success")\ncolor: toneInk("destructive") }}>{`−${props.removed}`}\ncolor: line().startsWith("+")\n                  ? toneInk("success")\nline().startsWith("-")\n                    ? toneInk("destructive")\nmarginTop: 8, fontSize: 14, lineHeight: 20, color: toneInk("destructive")',
+  liquid: 'export function liquidInk() { return toneInk("destructive"); }\nexport const glass = token("glass-control");',
 };
 
 function selfTest() {
@@ -506,6 +520,8 @@ function selfTest() {
     ["raw solid destructive fails", sourceProblems({ ...FIXTURE_SOURCES, overlays: FIXTURE_SOURCES.overlays.replace('backgroundColor: `color-mix(in oklab, ${token("destructive")} 88%, ${token("foreground")} 12%)`', 'backgroundColor: token("destructive")') }).length > 0, true],
     ["reverted solid-ai eyebrow fails", sourceProblems({ ...FIXTURE_SOURCES, solid: FIXTURE_SOURCES.solid.replace('fontSize: 11.5, lineHeight: 16, color: toneInk("warning")', 'fontSize: 11.5, lineHeight: 16, color: token("status-interrupted")') }).length > 0, true],
     ["reverted attachment error fails", sourceProblems({ ...FIXTURE_SOURCES, ai: FIXTURE_SOURCES.ai.replace('color: props.state === "error" ? toneInk("destructive") : token("muted-foreground"),', 'color: props.state === "error" ? token("destructive") : token("muted-foreground"),') }).length > 0, true],
+    ["reverted liquid ink fails", sourceProblems({ ...FIXTURE_SOURCES, liquid: 'export function liquidInk() { return token("destructive"); }\nexport const glass = token("glass-control");' }).length > 0, true],
+    ["literal hex in liquid fails", sourceProblems({ ...FIXTURE_SOURCES, liquid: 'export function liquidInk() { return toneInk("destructive"); }\nexport const glass = "#ffffff";' }).length > 0, true],
   ];
   for (const [name, got, expected] of cases) {
     if (got !== expected) {
@@ -580,6 +596,7 @@ problems.push(
     overlays: read("src/sg/kit/overlays.tsx"),
     ai: read("src/sg/kit/ai.tsx"),
     solid: read("src/sg/kit/solid-ai.tsx"),
+    liquid: read("src/sg/kit/liquid.tsx"),
   }),
 );
 
