@@ -301,6 +301,12 @@ preview:
       noteUnknown: 没有数值：运行时报告未知范围
       noteValue: "%{value} / 100"
       error: 传输已停止；进度条保留最后一个值
+    toastPlacement:
+      placement: 位置
+      topLeft: 左上
+      topRight: 右上
+      bottomLeft: 左下
+      bottomRight: 右下
     toast:
       installFailedTitle: 安装失败
       installFailedDetail: 签名不匹配 · 没有写入任何内容

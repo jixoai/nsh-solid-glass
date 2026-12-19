@@ -991,7 +991,11 @@ export interface ToastViewportProps {
 function placementAlignment(placement: ToastPlacement): { alignItems: "flex-start" | "center" | "flex-end"; justifyContent: "flex-start" | "center" | "flex-end"; top: boolean; bottom: boolean } {
   const top = placement.startsWith("top");
   const bottom = placement.startsWith("bottom");
-  const align = placement.endsWith("Left") ? "flex-start" : placement.endsWith("Right") ? "flex-end" : "center";
+  // `leftCenter` / `rightCenter` name the horizontal edge in the prefix;
+  // the top/bottom placements name it in the suffix.
+  const isLeft = placement.startsWith("left") || placement.endsWith("Left");
+  const isRight = placement.startsWith("right") || placement.endsWith("Right");
+  const align = isLeft ? "flex-start" : isRight ? "flex-end" : "center";
   return { alignItems: align, justifyContent: top ? "flex-start" : bottom ? "flex-end" : "center", top, bottom };
 }
 

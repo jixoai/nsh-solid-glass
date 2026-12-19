@@ -1,6 +1,6 @@
 kit:
   title: 组件库
-  intro: "一整页公开组件库：操作、展示、表单、导航、浮层与动效，全部运行在 Solid Glass 材质上。"
+  intro: "一整页公开组件库：操作、展示、表单、导航与浮层，全部运行在 Solid Glass 材质上。"
   actions:
     title: 操作
     detail: "按钮与链接共用一套玻璃语言；选中状态在任何地方都是同一块小玻璃。"
@@ -289,6 +289,11 @@ kit:
     tooltipPin: 切换提示气泡
     tooltipTrigger: 悬停徽章
     tooltipBody: "提示不会抢走指针。"
+    toastPlacement: 位置
+    toastTopLeft: 左上
+    toastTopRight: 右上
+    toastBottomLeft: 左下
+    toastBottomRight: 右下
     toastTitle: 通知
     toastTrigger: 显示通知
     toastHeading: 快照已保存

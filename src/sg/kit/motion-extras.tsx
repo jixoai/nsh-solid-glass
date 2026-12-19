@@ -279,9 +279,12 @@ export function FluidHighlight(props: FluidHighlightProps) {
       testID={props.testID}
       style={{
         flexDirection: (props.orientation ?? "horizontal") === "vertical" ? "column" : "row",
-        alignItems: "stretch",
+        alignItems: "center",
         gap: 2,
-        padding: 3,
+        paddingTop: 3,
+        paddingBottom: 3,
+        paddingLeft: 3,
+        paddingRight: 3,
         alignSelf: "flex-start",
         ...corners(12),
         ...well(),

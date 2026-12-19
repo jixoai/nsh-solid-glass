@@ -22,6 +22,9 @@ export {
   Swatch,
 } from "./ui";
 
+// The Solid Glass release version shown beside the runtime version.
+export * from "./version";
+
 // Materials: radii, blur strengths, surface recipes, state styles, text roles.
 export * from "./materials";
 

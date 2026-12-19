@@ -673,7 +673,7 @@ catalog:
       codeTitle: tokens.ts
       codeCopy: Copy code
       codeCopied: Copied
-      codeFooter: Pinned to nsh 0.10.0
+      codeFooter: Pinned to nsh 0.10.1
       codeLineOne: "const card = token(\"card\");"
       codeLineTwo: "const r = corners(14);"
       traceTitle: Trace line

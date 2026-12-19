@@ -21,7 +21,7 @@ test("renders the shell with Components Preview as the home page", async () => {
   expect(texts).toContain("Showcase · Store");
 
   // The header: runtime pin and the preview's own detail line.
-  expect(texts).toContain("NSH 0.10.0");
+  expect(texts).toContain("NSH 0.10.1");
   expect(texts).toContain("Live entries across variants, states and themes");
 
   // The page body: the live catalog, not the prose overview.
@@ -254,7 +254,7 @@ test("every page renders in zh-CN without missing-key fallbacks", async () => {
   const app = await open("./App.tsx", { width: 1280, height: 900, locale: "zh-CN" });
   const labels = [
     "概览", "控件", "组件库", "AI 元素", "特效", "表单", "浮层", "导航", "集合", "编辑器", "布局",
-    "文本与排版", "媒体", "渐进模糊", "平台矩阵", "组件预览", "覆盖",
+    "文本与排版", "媒体", "渐进模糊", "动效", "平台矩阵", "组件预览", "覆盖",
     "示例 · 应用中心", "示例 · 详情", "示例 · 设置", "示例 · 下载",
   ];
   for (const label of labels) {

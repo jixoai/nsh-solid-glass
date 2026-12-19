@@ -658,31 +658,47 @@ export interface AvatarProps {
 /** A person: the picture, or the initials nsh/base derives from the name. */
 export function Avatar(props: AvatarProps) {
   const box = AVATAR_SIZE[props.size ?? "md"];
+  const ring = Boolean(props.ring);
+  const inset = ring ? 2 : 0;
+  const inner = box - inset * 2;
+  // A ring is a surface-coloured frame around the picture (the reference
+  // AvatarGroup idiom), not a border drawn over the clipped picture.
   return (
-    <BaseAvatar
+    <View
       testID={props.testID}
-      name={props.name}
-      src={props.src}
-      accessibilityLabel={props.accessibilityLabel ?? props.name}
-      fallback={props.fallback}
-      style={[
-        {
-          width: box,
-          height: box,
+      style={{
+        width: box,
+        height: box,
+        padding: inset,
+        ...corners(box / 2),
+        ...(ring
+          ? {
+              backgroundColor: token("background"),
+              backgroundImage: `linear-gradient(${token("card")}, ${token("card")})`,
+            }
+          : {}),
+        ...motion(MOTION.slow, MOTION.ease, "backgroundColor, boxShadow"),
+      }}
+    >
+      <BaseAvatar
+        name={props.name}
+        src={props.src}
+        accessibilityLabel={props.accessibilityLabel ?? props.name}
+        fallback={props.fallback}
+        style={{
+          width: "100%",
+          height: "100%",
           overflow: "hidden",
           ...corners(box / 2),
-          boxShadow: props.ring
-            ? `0 0 0 2px ${token("card")}, inset 0 0 0 1px ${token("field-edge")}`
-            : `inset 0 0 0 1px ${token("field-edge")}`,
+          boxShadow: `inset 0 0 0 1px ${token("field-edge")}`,
           backgroundColor: token("glass-control"),
           ...motion(MOTION.slow, MOTION.ease, "boxShadow, backgroundColor"),
-        },
-        props.style ?? {},
-      ]}
-      fallbackStyle={avatarFallback(box)}
-    >
-      {props.children}
-    </BaseAvatar>
+        }}
+        fallbackStyle={avatarFallback(inner)}
+      >
+        {props.children}
+      </BaseAvatar>
+    </View>
   );
 }
 
@@ -716,7 +732,10 @@ export function AvatarGroup(props: AvatarGroupProps) {
   const total = props.total ?? props.people.length;
   const shown = Math.min(props.people.length, max);
   const rest = Math.max(0, total - shown);
-  const overlap = props.overlap ?? Math.round(box * 0.3);
+  const overlap = props.overlap ?? Math.round(box * 0.25);
+  const ring = props.ring ?? true;
+  const inset = ring ? 2 : 0;
+  const inner = box - inset * 2;
   return (
     <BaseAvatarGroup
       testID={props.testID}
@@ -728,19 +747,38 @@ export function AvatarGroup(props: AvatarGroupProps) {
         width: box,
         height: box,
         marginLeft: -overlap,
+        padding: inset,
         alignItems: "center",
         justifyContent: "center",
         ...corners(box / 2),
-        backgroundColor: token("glass-control"),
-        boxShadow: `0 0 0 2px ${token("card")}, inset 0 0 0 1px ${token("field-edge")}`,
+        ...(ring
+          ? {
+              backgroundColor: token("background"),
+              backgroundImage: `linear-gradient(${token("card")}, ${token("card")})`,
+            }
+          : {}),
       }}
-      overflow={<Text style={{ fontSize: Math.round(box * 0.32), fontWeight: "600", color: token("muted-foreground") }}>{`+${rest}`}</Text>}
+      overflow={
+        <View
+          style={{
+            width: inner,
+            height: inner,
+            alignItems: "center",
+            justifyContent: "center",
+            ...corners(inner / 2),
+            backgroundColor: token("glass-control"),
+            boxShadow: `inset 0 0 0 1px ${token("field-edge")}`,
+          }}
+        >
+          <Text style={{ fontSize: Math.round(inner * 0.32), fontWeight: "600", color: token("muted-foreground") }}>{`+${rest}`}</Text>
+        </View>
+      }
       style={[{ flexDirection: "row", alignItems: "center" }, props.style ?? {}]}
     >
       <Each of={props.people}>
         {(person, index) => (
           <View style={{ marginLeft: index() === 0 ? 0 : -overlap }}>
-            <Avatar name={person().name} src={person().src} size={size} ring={props.ring} accessibilityLabel={person().accessibilityLabel ?? person().name} />
+            <Avatar name={person().name} src={person().src} size={size} ring={ring} accessibilityLabel={person().accessibilityLabel ?? person().name} />
           </View>
         )}
       </Each>

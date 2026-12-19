@@ -16,7 +16,7 @@ jobs:
           node-version: 20
       - uses: native-shell/setup-nsh@v1
         with:
-          version: "0.10.0"
+          version: "0.10.1"
       - name: nsh check
         run: nsh check
       - name: nsh test
@@ -33,6 +33,14 @@ jobs:
         run: node scripts/check-motion.mjs
       - name: i18n gate
         run: node scripts/check-i18n.mjs
+      - name: version gate
+        run: node scripts/check-version.mjs
+      - name: version self-test
+        run: node scripts/check-version.mjs --self-test
+      - name: kit contracts gate
+        run: node scripts/check-kit-contracts.mjs
+      - name: kit contracts self-test
+        run: node scripts/check-kit-contracts.mjs --self-test
       - name: kit coverage gate
         run: node scripts/check-kit-coverage.mjs
       - name: kit coverage self-test

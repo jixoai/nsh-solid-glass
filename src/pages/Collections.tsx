@@ -591,13 +591,14 @@ export function CollectionsPage() {
               style={{ height: 236 }}
               styles={{
                 root: { backgroundColor: "transparent" },
-                header: { backgroundColor: token("muted"), borderBottomWidth: 1, borderBottomColor: token("border") },
-                headerCell: { paddingHorizontal: 12, ...motion(MOTION.base, MOTION.ease, "backgroundColor") },
+                header: { backgroundColor: token("hover-faint"), borderBottomWidth: 1, borderBottomColor: token("border") },
+                headerCell: { paddingHorizontal: 12, color: token("muted-foreground"), fontWeight: "600", ...motion(MOTION.base, MOTION.ease, "backgroundColor, color") },
+                headerContent: { color: token("muted-foreground") },
                 row: { borderBottomWidth: 1, borderBottomColor: token("border"), ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow, opacity") },
                 rowHover: hovered(),
                 rowSelected: selected(),
                 cell: { paddingHorizontal: 12 },
-                sortIndicator: { opacity: 0.6, ...motion(MOTION.base, MOTION.ease, "opacity") },
+                sortIndicator: { color: token("muted-foreground"), opacity: 0.6, ...motion(MOTION.base, MOTION.ease, "opacity, color") },
               }}
               renderCell={(cell) => {
                 const row = sortedRows()[cell.row];

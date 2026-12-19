@@ -6,7 +6,6 @@ import {
   Avatar,
   AvatarGroup,
   Badge,
-  BlurReveal,
   Breadcrumb,
   Button,
   Card,
@@ -25,7 +24,6 @@ import {
   Dialog,
   DropdownMenu,
   Empty,
-  FluidHighlight,
   FormField,
   HoverCard,
   IconButton,
@@ -33,8 +31,6 @@ import {
   Kbd,
   Label,
   Link,
-  MorphSwitch,
-  NumberFlow,
   NumberInput,
   OtpInput,
   Pagination,
@@ -71,11 +67,11 @@ import {
   corners,
   type AccordionEntry,
   type CommandAction,
-  type FluidItem,
   type IconName,
   type MenuAction,
   type NavItem,
   type SelectItem,
+  type ToastPlacement,
 } from "../sg";
 
 /** Translate with percent parameters; the keys and their names are checked by nsh. */
@@ -108,12 +104,6 @@ const scrollRows: TranslationKey[] = [
   "kit.navigation.scrollItemSheet",
   "kit.navigation.scrollItemToast",
   "kit.navigation.scrollItemTable",
-];
-
-const fluidItems = (): FluidItem[] => [
-  { id: "daily", label: t("kit.motion.fluidDaily"), icon: "sunrise" },
-  { id: "weekly", label: t("kit.motion.fluidWeekly"), icon: "calendar-days" },
-  { id: "monthly", label: t("kit.motion.fluidMonthly"), icon: "clock" },
 ];
 
 const viewOptions = (): { value: string; label: string; icon: IconName }[] => [
@@ -194,19 +184,7 @@ export function KitPage() {
   const commandResult = signal<TranslationKey | null>(null);
   const toastShown = signal(false);
   const toastResult = signal<TranslationKey | null>(null);
-
-  // Motion.
-  const score = signal(41);
-  const revealed = signal(true);
-  const fluid = signal("weekly");
-  const morph = signal(false);
-  let revealTimer: ReturnType<typeof setTimeout> | undefined;
-
-  const replayReveal = () => {
-    revealed.set(false);
-    if (revealTimer) clearTimeout(revealTimer);
-    revealTimer = setTimeout(() => revealed.set(true), 80);
-  };
+  const toastPlacement = signal<ToastPlacement>("bottomRight");
 
   const tabItems = (): NavItem[] => [
     { id: "overview", label: t("kit.navigation.tabOverview"), icon: "blocks" },
@@ -265,7 +243,6 @@ export function KitPage() {
 
   const selectedTab = () => tabItems().find((item) => item.id === pillTab())?.label ?? "";
   const selectedSegment = () => segItems().find((item) => item.id === segment())?.label ?? "";
-  const selectedFluid = () => fluidItems().find((item) => item.id === fluid())?.label ?? "";
   const selectedRegion = () => regionItems().find((item) => item.value === region())?.title ?? "";
   const selectedTags = () => tagItems().filter((item) => tags().includes(item.value)).map((item) => item.title).join(", ");
   const lastAction = (key: TranslationKey | null) => (key ? t(key) : t("kit.overlays.nothing"));
@@ -796,9 +773,29 @@ export function KitPage() {
           </OverlayCell>
 
           <OverlayCell title={t("kit.overlays.toastTitle")} open={toastShown()}>
+            <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+              <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("kit.overlays.toastPlacement")}</Text>
+              <Each
+                of={[
+                  ["topLeft", "kit.overlays.toastTopLeft"],
+                  ["topRight", "kit.overlays.toastTopRight"],
+                  ["bottomLeft", "kit.overlays.toastBottomLeft"],
+                  ["bottomRight", "kit.overlays.toastBottomRight"],
+                ] as const}
+              >
+                {(option) => (
+                  <Button
+                    size="sm"
+                    variant={toastPlacement() === option()[0] ? "primary" : "ghost"}
+                    label={t(option()[1])}
+                    onPress={() => toastPlacement.set(option()[0])}
+                  />
+                )}
+              </Each>
+            </View>
             <Button size="sm" variant="secondary" icon="bell" label={t("kit.overlays.toastTrigger")} onPress={() => toastShown.set(true)} />
             <View style={{ position: "relative", height: 132, overflow: "hidden", ...corners(10), backgroundColor: token("field") }}>
-              <ToastViewport placement="bottomRight" width={232} style={{ padding: 8 }}>
+              <ToastViewport placement={toastPlacement()} width={232} style={{ padding: 8 }}>
                 <If when={toastShown()}>
                   <ToastCard
                     title={t("kit.overlays.toastHeading")}
@@ -830,46 +827,6 @@ export function KitPage() {
         </Demo>
       </Section>
 
-      {/* ---------------------------------------------------------------- */}
-      <Section title={t("kit.motion.title")} detail={t("kit.motion.detail")}>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14, alignItems: "stretch" }}>
-          <Demo title={t("kit.motion.numberTitle")} detail={t("kit.motion.numberDetail")} style={{ flex: 1, minWidth: 260 }}>
-            <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8 }}>
-              <NumberFlow value={score()} fontSize={34} testID="kit-number-flow" />
-              <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{t("kit.motion.score")}</Text>
-            </View>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <Button size="sm" variant="secondary" icon="minus" accessibilityLabel={t("kit.motion.decrease")} onPress={() => score.set(score() - 1)} />
-              <Button size="sm" variant="secondary" icon="plus" accessibilityLabel={t("kit.motion.increase")} onPress={() => score.set(score() + 1)} />
-            </View>
-            <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("kit.motion.numberNote")}</Text>
-          </Demo>
-
-          <Demo title={t("kit.motion.revealTitle")} detail={t("kit.motion.revealDetail")} style={{ flex: 1, minWidth: 280 }}>
-            <BlurReveal visible={revealed()} testID="kit-blur-reveal">
-              <Pane style={{ padding: 14, gap: 4 }}>
-                <Text style={{ fontSize: 13, fontWeight: "600", color: token("card-foreground") }}>{t("kit.motion.revealHeading")}</Text>
-                <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("kit.motion.revealBody")}</Text>
-              </Pane>
-            </BlurReveal>
-            <Button size="sm" variant="secondary" icon="rotate-ccw" label={t("kit.motion.replay")} onPress={replayReveal} />
-          </Demo>
-
-          <Demo title={t("kit.motion.fluidTitle")} detail={t("kit.motion.fluidDetail")} style={{ flex: 1, minWidth: 280 }}>
-            <FluidHighlight items={fluidItems()} value={fluid()} onChange={fluid.set} accessibilityLabel={t("kit.motion.fluidLabel")} />
-            <Text testID="kit-fluid-readout" style={{ fontSize: 11.5, color: token("muted-foreground") }}>{tr("kit.motion.fluidShown", { range: selectedFluid() })}</Text>
-            <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("kit.motion.fluidNote")}</Text>
-          </Demo>
-
-          <Demo title={t("kit.motion.morphTitle")} detail={t("kit.motion.morphDetail")} style={{ flex: 1, minWidth: 260 }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-              <MorphSwitch checked={morph()} onChange={morph.set} accessibilityLabel={t("kit.motion.morphLabel")} onIcon="sun" offIcon="moon" testID="kit-morph" />
-              <Text testID="kit-morph-readout" style={{ fontSize: 12.5, color: token("foreground") }}>{morph() ? t("kit.motion.morphOn") : t("kit.motion.morphOff")}</Text>
-            </View>
-            <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("kit.motion.morphNote")}</Text>
-          </Demo>
-        </View>
-      </Section>
     </View>
   );
 }

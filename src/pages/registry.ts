@@ -7,6 +7,7 @@ import { ControlsPage } from "./Controls";
 import { KitPage } from "./Kit";
 import { AIPage } from "./AI";
 import { EffectsPage } from "./Effects";
+import { MotionPage } from "./Motion";
 import { FormsPage } from "./Forms";
 import { OverlaysPage } from "./Overlays";
 import { NavigationPage } from "./Navigation";
@@ -55,6 +56,7 @@ export const pages: PageDef[] = [
   { id: "text", titleKey: "pages.text.title", detailKey: "pages.text.detail", groupKey: "groups.primitives", icon: "type", render: TextPage },
   { id: "media", titleKey: "pages.media.title", detailKey: "pages.media.detail", groupKey: "groups.primitives", icon: "image", render: MediaPage },
   { id: "progressive-blur", titleKey: "pages.progressive-blur.title", detailKey: "pages.progressive-blur.detail", groupKey: "groups.primitives", icon: "wind", render: ProgressiveBlurPage },
+  { id: "motion", titleKey: "pages.motion.title", detailKey: "pages.motion.detail", groupKey: "groups.primitives", icon: "activity", render: MotionPage },
   { id: "platform", titleKey: "pages.platform.title", detailKey: "pages.platform.detail", groupKey: "groups.reference", icon: "globe", render: PlatformPage },
   { id: "coverage", titleKey: "pages.coverage.title", detailKey: "pages.coverage.detail", groupKey: "groups.reference", icon: "list-todo", render: CoveragePage },
   { id: "showcase-store", titleKey: "pages.showcase-store.title", detailKey: "pages.showcase-store.detail", groupKey: "groups.showcase", icon: "blocks", render: StorePage },

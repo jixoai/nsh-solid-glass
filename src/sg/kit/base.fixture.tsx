@@ -1,7 +1,7 @@
 // The live gallery `base.test.tsx` drives: every kit component in the base
 // slice, mounted from nsh and nothing else. It is a test fixture, not an export.
 
-import { mount, signal, Text, token, View, type JSX } from "nsh";
+import { colorScheme, mount, setColorScheme, signal, Text, token, View, type JSX } from "nsh";
 import {
   Alert,
   Avatar,
@@ -142,6 +142,9 @@ function Gallery() {
         <Text testID="view-value">View: {view()}</Text>
       </Block>
 
+      <View role="button" accessibilityLabel="Toggle scheme" onPress={() => setColorScheme(colorScheme() === "dark" ? "light" : "dark")} style={{ alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 6, backgroundColor: token("field") }}>
+        <Text>Toggle scheme</Text>
+      </View>
       <Block title="Display">
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
           <Badge label="Draft" dot />
@@ -163,8 +166,8 @@ function Gallery() {
           action={<Button label="New project" size="sm" variant="primary" />}
         />
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-          <Avatar name="Ada Lovelace" size="lg" ring />
-          <AvatarGroup people={people} max={3} total={8} accessibilityLabel="Eight reviewers" />
+          <Avatar name="Ada Lovelace" size="lg" ring testID="avatar-ring" />
+          <AvatarGroup people={people} max={3} total={8} accessibilityLabel="Eight reviewers" testID="avatar-group" />
         </View>
         <Separator label="Advanced" />
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
