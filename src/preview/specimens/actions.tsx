@@ -28,7 +28,7 @@ function ButtonSpecimen(props: PreviewRendererProps): JSX.Element {
     props.state === "focus"
       ? { padding: 2, ...corners(R.control + 2), boxShadow: `0 0 0 1px ${token("focus-line")}` }
       : { padding: 2, ...corners(R.control + 2) };
-  const label = loading ? t("preview.spec.button.installing") : kind === "primary" ? t("preview.spec.button.install") : t("preview.spec.button.checkUpdates");
+  const label = () => (loading ? t("preview.spec.button.installing") : kind === "primary" ? t("preview.spec.button.install") : t("preview.spec.button.checkUpdates"));
   const icon = loading ? "loader-circle" : kind === "primary" ? "download" : "refresh-cw";
 
   return (
@@ -39,7 +39,7 @@ function ButtonSpecimen(props: PreviewRendererProps): JSX.Element {
           busy={loading}
           testID="preview-button"
           onPress={() => presses.set(presses() + 1)}
-          accessibilityLabel={label}
+          accessibilityLabel={label()}
           style={[
             buttonBase(),
             buttonHover(),
@@ -48,7 +48,7 @@ function ButtonSpecimen(props: PreviewRendererProps): JSX.Element {
           ]}
         >
           <Icon name={icon} size={16} tint={kind === "primary" ? token("primary-foreground") : token("foreground")} />
-          <Text style={{ fontSize: 14, fontWeight: "500", color: kind === "primary" ? token("primary-foreground") : token("foreground") }}>{label}</Text>
+          <Text style={{ fontSize: 14, fontWeight: "500", color: kind === "primary" ? token("primary-foreground") : token("foreground") }}>{label()}</Text>
         </BaseButton>
       </View>
       <LiveNote

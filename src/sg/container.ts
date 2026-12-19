@@ -8,8 +8,8 @@
 //
 // Call once per component body (the body runs once in nsh); read `width()`,
 // `narrow()` or `atLeast()` inside JSX style expressions so the values follow
-// a resize. This file is demo-layer plumbing: it is intentionally not exported
-// from `src/sg/index.ts`.
+// a resize. This is an internal helper shared by `Section` in the public kit
+// and the demo pages; it is intentionally not exported from `src/sg/index.ts`.
 
 import { type Accessor, signal } from "nsh";
 

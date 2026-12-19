@@ -618,7 +618,9 @@ function segmentsOf(text: string): string[] {
   let current = "";
   for (const char of Array.from(text)) {
     if (/\s/u.test(char)) {
-      current += char;
+      // A trailing ASCII space in its own Text measure is trimmed; keep the
+      // word gap as a non-breaking space so the revealed line reads normally.
+      current += "\u00A0";
       parts.push(current);
       current = "";
       continue;

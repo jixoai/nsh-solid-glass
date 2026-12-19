@@ -2,6 +2,7 @@ import { Text, token, View } from "nsh";
 import { t, type TranslationKey } from "nsh/i18n";
 import { Chip, Demo, Divider, Pane, Panel, Section } from "../sg/ui";
 import { corners } from "../sg/materials";
+import { containerQuery } from "../sg/container";
 
 type ScaleRow = {
   label: TranslationKey;
@@ -22,8 +23,10 @@ const scale: ScaleRow[] = [
 ];
 
 export function TextPage() {
+  const q = containerQuery();
+  const narrow = () => q.narrow(520);
   return (
-    <View style={{ gap: 26 }}>
+    <View style={{ gap: 26 }} onLayout={q.onLayout}>
       <View style={{ gap: 6 }}>
         <Text style={{ fontSize: 28, fontWeight: "750", letterSpacing: -0.5, color: token("foreground") }}>{t("text.title")}</Text>
         <Text style={{ fontSize: 13.5, color: token("muted-foreground") }}>{t("text.intro")}</Text>
@@ -33,10 +36,10 @@ export function TextPage() {
         <Pane style={{ padding: 20, gap: 14 }}>
           <Each of={scale}>
             {(row) => (
-              <View style={{ flexDirection: "row", alignItems: "baseline", gap: 16 }}>
-                <Text style={{ width: 110, fontSize: 11.5, color: token("muted-foreground") }}>{t(row().label)}</Text>
-                <Text style={{ flex: 1, fontSize: row().size, fontWeight: row().weight, letterSpacing: row().tracking, color: token("foreground") }}>{t(row().sample)}</Text>
-                <Text style={{ width: 130, fontSize: 10.5, color: token("muted-foreground") }}>{row().meta}</Text>
+              <View style={{ flexDirection: narrow() ? "column" : "row", alignItems: narrow() ? "flex-start" : "baseline", gap: narrow() ? 2 : 16 }}>
+                <Text style={{ width: narrow() ? "auto" : 110, fontSize: 11.5, color: token("muted-foreground") }}>{t(row().label)}</Text>
+                <Text style={{ flex: narrow() ? undefined : 1, fontSize: row().size, fontWeight: row().weight, letterSpacing: row().tracking, color: token("foreground") }}>{t(row().sample)}</Text>
+                <Text style={{ width: narrow() ? "auto" : 130, fontSize: 10.5, color: token("muted-foreground") }}>{row().meta}</Text>
               </View>
             )}
           </Each>

@@ -261,7 +261,7 @@ export function ComponentsPreviewPanel(): JSX.Element {
           </Text>
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-          <Chip label={colorScheme()} tone="secondary" />
+          <Chip label={colorScheme() === "dark" ? t("shell.dark") : t("shell.light")} tone="secondary" />
           <Btn
             kind="secondary"
             size="sm"

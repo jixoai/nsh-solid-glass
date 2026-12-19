@@ -77,7 +77,8 @@ test("panel: the theme toggle re-reads tokens for live styles", async () => {
 
   await app.press("Toggle preview theme");
   await app.wait(400);
-  expect(app.texts()).toContain("light");
+  expect(app.texts()).not.toContain("dark");
+  expect(app.texts()).toContain("Light");
   const lightButton = app.viewStyle("id:preview-button");
   expect(Boolean(lightButton)).toBe(true);
   expect(lightButton?.backgroundColor === darkButton?.backgroundColor).toBe(false);
