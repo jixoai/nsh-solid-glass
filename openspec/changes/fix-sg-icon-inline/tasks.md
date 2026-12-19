@@ -9,7 +9,7 @@ independent reviewer before merge. Base `8600bee` (sg-v1.3.0).
 - [x] 1.4 Update `README.md`, `INTEGRATION.md`, `AGENTS.md`: public layer is asset-import-free; out-of-app-root submodule consumption (app root `web/`, submodule at `third_party/nsh-solid-glass`) is supported; document how to regenerate `src/sg/assets/icon.ts` after artwork changes.
 - [x] 1.5 Tests/evidence: add or extend a test asserting `GlassMark` renders (and the inlined URI matches the canonical SVG); reproduce the consumer failure on base `8600bee` and success on head in a temp layout with app root and `third_party/nsh-solid-glass` sibling (outside app root); logs under `.agents/reports/2026-12-19-icon-inline/`.
 - [x] Gates: `nsh check`, `nsh test`, `nsh build`; `node scripts/check-icon.mjs` + `--self-test`; `check-neutrality`, `check-corners`, `check-motion`, `check-i18n`, `check-version` (+self-test), `check-kit-contracts` (+self-test), `check-kit-coverage` (+self-test), `check-upstream-pin --check`; `git diff --check`.
-- [ ] Commit(s) with identity marker; push branch; open PR `Fixes #46`; do not merge.
+- [x] Commit(s) with identity marker; push branch; open PR `Fixes #46`; do not merge. (PR #49)
 
 ## 审查门禁
 
