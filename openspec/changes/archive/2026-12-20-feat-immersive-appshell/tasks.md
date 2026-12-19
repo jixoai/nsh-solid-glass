@@ -9,4 +9,4 @@
 - [x] Run `nsh check`, `nsh test .`, `nsh build`, all lint gates + self-tests, `gen-lucide --check`, upstream pin `--local`, `gen-icon-data --check`.
 - [x] Visual check web (fullBleed+topBar tabs, browser statuses/tooltips if applicable, light/dark, 1440/760/390, classic/floating).
 - [x] Address independent review P0/P2: wrap every PanelTab in measured View so tooltip tab close/reveal bounds match; desktop-only hover tooltips; title stays on wide collapsed rail; strip width without vertical growth; docs/neutral naming; close+overflow regression tests.
-- [ ] Independent re-review (MERGE), merge PR #74, archive OpenSpec changes, tag `sg-v1.7.0`, publish Release + Pages, close #72/#73 and notify consumers.
+- [x] Independent re-review MERGE (P0=0, P1=0) at `eff724c`; PR #74 rebase-merged (`5eb9bea`); archived; tag `sg-v1.7.0` cut at this archive commit; release/Pages/#72/#73/consumer notification completed in the release cut.
