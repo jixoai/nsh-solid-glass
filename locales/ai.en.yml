@@ -170,6 +170,9 @@ ai:
   solidStepSearchDetail: "rg \"corners\" src/sg"
   solidStepEdit: Edited the materials recipe
   solidStepEditDetail: src/sg/materials.ts
+  solidStepInput: Input
+  solidStepOutput: Output
+  solidStepError: Error
   solidAsk: Needs your decision
   solidAskQuestion: Keep the default bubble as clear glass?
   solidAskOne: Keep clear glass
@@ -189,6 +192,7 @@ ai:
   solidContextFree: Free
   solidContextNote: How much of the window this conversation takes up.
   solidQuestionTitle: Which surface should the composer wear?
+  solidQuestionProgress: Question 1 of 2
   solidQuestionBody: Choose the finish that matches the page.
   solidChoiceOne: Clear glass
   solidChoiceOneDetail: The default bubble pane

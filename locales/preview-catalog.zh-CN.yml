@@ -794,6 +794,8 @@ catalog:
       stepPatchLabel: 补丁
       stepRunning: 正在运行门禁
       stepOutput: "82 个 token"
+      stepInput: 输入
+      stepError: 错误
       stepDiffNote: 编辑过的步骤展开后是彩色的统一差异。
       askEyebrow: 需要你决定
       askQuestion: 输入器要按 Enter 直接发送吗？

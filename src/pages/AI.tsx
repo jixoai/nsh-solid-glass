@@ -176,6 +176,7 @@ export function AIPage() {
                   defaultOpen
                   ranLabel={(count) => t("ai.solidSteps", { count })}
                   runningLabel={(count) => t("ai.solidSteps", { count })}
+                  labels={{ detail: t("ai.solidStepInput"), output: t("ai.solidStepOutput"), error: t("ai.solidStepError") }}
                 />
               </View>
             </TurnStatus>
@@ -230,7 +231,7 @@ export function AIPage() {
             </AgentPanel>
             <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("ai.solidPanelChosen", { value: solidRow() })}</Text>
             <Questionnaire>
-              <QuestionnaireProgress>{t("ai.solidQuestionTitle")}</QuestionnaireProgress>
+              <QuestionnaireProgress>{t("ai.solidQuestionProgress")}</QuestionnaireProgress>
               <QuestionnaireItem>
                 <QuestionnaireTitle>{t("ai.solidQuestionTitle")}</QuestionnaireTitle>
                 <QuestionnaireDescription>{t("ai.solidQuestionBody")}</QuestionnaireDescription>

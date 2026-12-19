@@ -247,3 +247,11 @@ test("the raw scroller also reports its anchor and jumps", async () => {
   await app.press("label:Jump to latest");
   await app.waitUntil(() => app.count("label:Jump to latest") === 0);
 });
+
+test("legacy AttachmentMedia numeric size and Marker tone stay usable", async () => {
+  const app = await open("./ai.fixture.tsx", VIEWPORT);
+
+  expect(app.shows("text:Legacy marker")).toBe(true);
+  expect(app.shows("text:Row marker")).toBe(true);
+  expect(app.shows("text:COMPAT (v1.3.x)")).toBe(true);
+});

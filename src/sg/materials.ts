@@ -125,8 +125,8 @@ export const knob = () => ({
 
 /** The one selected state: the same small pane of clear glass everywhere. */
 export const selected = () => ({
-  backgroundColor: token("glass-state"),
-  boxShadow: `inset 0 1px 0 ${token("glass-state-rim")}, inset 0 0 0 1px ${token("glass-state-edge")}`,
+  backgroundColor: `color-mix(in oklab, ${token("glass-state")} 94%, ${token("foreground")} 6%)`,
+  boxShadow: `inset 0 1px 0 ${token("glass-state-rim")}, inset 0 0 0 1px color-mix(in oklab, ${token("foreground")} 16%, transparent), 0 1px 2px ${token("glass-contact")}`,
   ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
 });
 

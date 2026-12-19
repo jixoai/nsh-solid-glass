@@ -29,6 +29,8 @@ jobs:
         run: node scripts/check-corners.mjs
       - name: icon gate
         run: node scripts/check-icon.mjs
+      - name: Lucide table check
+        run: node scripts/gen-lucide.mjs --check
       - name: motion gate
         run: node scripts/check-motion.mjs
       - name: i18n gate

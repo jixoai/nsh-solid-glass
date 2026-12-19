@@ -38,6 +38,7 @@ preview:
     pill: Pill
     determinate: Determinate
     success: Success
+    warning: Warning
     info: Info
   entry:
     Button:
@@ -177,6 +178,7 @@ preview:
       installing: Installing…
       install: Install component
       checkUpdates: Check updates
+      remove: Remove
       noteDisabled: Disabled · the runtime refuses presses
       noteBusy: Busy · the action is running; presses are refused
       noteHover: Hover fill held for inspection · %{count} presses still live
@@ -187,6 +189,8 @@ preview:
       failed: Failed
       preview: Preview
       stable: Stable
+      success: Passed
+      warning: Needs review
       runtimeGap: nsh 0.10 · no Badge primitive
       note: "Composed from View + materials.badge(): a label, not a control; press nothing."
     switch:

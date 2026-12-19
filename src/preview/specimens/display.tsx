@@ -30,7 +30,8 @@ import { corners, R, well } from "../../sg/materials";
 import { LiveNote, type PreviewRenderer, type PreviewRendererProps } from "./shared";
 
 function BadgeSpecimen(props: PreviewRendererProps): JSX.Element {
-  const tone = props.variantId === "default" || props.variantId === "outline" || props.variantId === "destructive" ? props.variantId : "secondary";
+  const tones = ["default", "secondary", "outline", "destructive", "success", "warning"] as const;
+  const tone = tones.find((candidate) => candidate === props.variantId) ?? "secondary";
   const label =
     tone === "default"
       ? t("preview.spec.badge.signed")
@@ -38,7 +39,11 @@ function BadgeSpecimen(props: PreviewRendererProps): JSX.Element {
         ? t("preview.spec.badge.failed")
         : tone === "outline"
           ? t("preview.spec.badge.preview")
-          : t("preview.spec.badge.stable");
+          : tone === "success"
+            ? t("preview.spec.badge.success")
+            : tone === "warning"
+              ? t("preview.spec.badge.warning")
+              : t("preview.spec.badge.stable");
   return (
     <View style={{ gap: 14, alignItems: "flex-start" }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
@@ -244,9 +249,20 @@ function TileGridSpecimen(props: PreviewRendererProps): JSX.Element {
                 style={{
                   position: "absolute",
                   left: Math.min(x1, x2),
-                  top: y1,
+                  top: y1 - 1,
                   width: Math.abs(x2 - x1),
                   height: 2,
+                  backgroundColor: token("brand"),
+                  opacity: 0.5,
+                }}
+              />
+              <View
+                style={{
+                  position: "absolute",
+                  left: x2 - 1,
+                  top: Math.min(y1, y2),
+                  width: 2,
+                  height: Math.abs(y2 - y1),
                   backgroundColor: token("brand"),
                   opacity: 0.5,
                 }}

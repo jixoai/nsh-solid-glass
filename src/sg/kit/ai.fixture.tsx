@@ -426,6 +426,14 @@ function Gallery() {
         <Text testID="file-value" style={{ fontSize: 10.5, color: token("muted-foreground") }}>{`File: ${selectedFile()}`}</Text>
       </Block>
 
+      <Block title="COMPAT (v1.3.x)">
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          <AttachmentMedia size={30} />
+          <Marker label="Legacy marker" tone="outline" />
+          <Marker label="Row marker" variant="default" />
+        </View>
+      </Block>
+
       <Block title="SCROLLER (RAW)">
         <View style={{ height: 180 }}>
           <MessageScroller testID="raw-scroller">

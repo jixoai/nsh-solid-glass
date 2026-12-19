@@ -223,6 +223,27 @@ function validateLock(lock) {
       throw new Error(`theme/solid-glass.lock.json: tokenCounts.${key} must be a number`);
     }
   }
+  if (lock.derived !== undefined) {
+    if (!lock.derived || typeof lock.derived !== "object" || Array.isArray(lock.derived)) {
+      throw new Error('theme/solid-glass.lock.json: "derived" must be an object');
+    }
+    for (const [name, entry] of Object.entries(lock.derived)) {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+        throw new Error(`theme/solid-glass.lock.json: derived.${name} must be an object`);
+      }
+      for (const scheme of ["light", "dark"]) {
+        if (entry[scheme] !== undefined && typeof entry[scheme] !== "string") {
+          throw new Error(`theme/solid-glass.lock.json: derived.${name}.${scheme} must be a string`);
+        }
+      }
+      if (entry.light === undefined && entry.dark === undefined) {
+        throw new Error(`theme/solid-glass.lock.json: derived.${name} needs a light or dark value`);
+      }
+      if (typeof entry.reason !== "string" || !entry.reason.trim()) {
+        throw new Error(`theme/solid-glass.lock.json: derived.${name} needs a "reason"`);
+      }
+    }
+  }
   if (lock.omitted !== undefined) {
     if (!Array.isArray(lock.omitted)) throw new Error('theme/solid-glass.lock.json: "omitted" must be an array');
     for (const entry of lock.omitted) {
@@ -261,20 +282,41 @@ function compareTheme(cssBlocks, theme, lock) {
   const lightExpected = Object.keys(root).filter((name) => name !== "radius" && name !== "radius-control");
   const darkExpected = Object.keys(dark);
   const themeExpected = ["radius", "radius-control"];
+  const derived = lock.derived ?? {};
+  const derivedNames = new Set(Object.keys(derived));
 
   const drift = {
     light: { missing: [], extra: [], changed: [] },
     dark: { missing: [], extra: [], changed: [], inherited: [] },
     theme: { missing: [], extra: [], changed: [] },
+    derived: [],
     omitted: [],
     unmapped: [],
   };
+
+  for (const [name, spec] of Object.entries(derived)) {
+    if (name in root || name in dark || name in themeBlock) {
+      drift.derived.push(`${name} (declared derived but present in the pinned CSS)`);
+    }
+    if (spec.light !== undefined) {
+      if (!(name in vars.light)) drift.light.missing.push(`${name} (derived)`);
+      else if (normalize(vars.light[name]) !== normalize(spec.light)) {
+        drift.light.changed.push(`${name} (json ${normalize(vars.light[name])} != derived lock ${normalize(spec.light)})`);
+      }
+    }
+    if (spec.dark !== undefined) {
+      if (!(name in vars.dark)) drift.dark.missing.push(`${name} (derived)`);
+      else if (normalize(vars.dark[name]) !== normalize(spec.dark)) {
+        drift.dark.changed.push(`${name} (json ${normalize(vars.dark[name])} != derived lock ${normalize(spec.dark)})`);
+      }
+    }
+  }
 
   for (const name of lightExpected) {
     if (!(name in vars.light)) drift.light.missing.push(name);
   }
   for (const name of Object.keys(vars.light)) {
-    if (!lightExpected.includes(name)) drift.light.extra.push(name);
+    if (!lightExpected.includes(name) && !derivedNames.has(name)) drift.light.extra.push(name);
   }
   for (const name of lightExpected) {
     if (!(name in vars.light)) continue;
@@ -287,7 +329,7 @@ function compareTheme(cssBlocks, theme, lock) {
     if (!(name in vars.dark)) drift.dark.inherited.push(name);
   }
   for (const name of Object.keys(vars.dark)) {
-    if (!darkExpected.includes(name)) drift.dark.extra.push(name);
+    if (!darkExpected.includes(name) && !derivedNames.has(name)) drift.dark.extra.push(name);
   }
   for (const name of darkExpected) {
     const expected = resolveValue(dark[name], darkLookup, `.dark --${name}`);
@@ -304,7 +346,7 @@ function compareTheme(cssBlocks, theme, lock) {
     if (!(name in vars.theme)) drift.theme.missing.push(name);
   }
   for (const name of Object.keys(vars.theme)) {
-    if (!themeExpected.includes(name)) drift.theme.extra.push(name);
+    if (!themeExpected.includes(name) && !derivedNames.has(name)) drift.theme.extra.push(name);
   }
   for (const name of themeExpected) {
     if (!(name in vars.theme)) continue;
@@ -338,7 +380,7 @@ function countDrift(drift) {
   return (
     drift.light.missing.length + drift.light.extra.length + drift.light.changed.length +
     drift.dark.missing.length + drift.dark.extra.length + drift.dark.changed.length +
-    drift.theme.missing.length + drift.theme.extra.length + drift.theme.changed.length +
+    drift.theme.missing.length + drift.theme.extra.length + drift.theme.changed.length + drift.derived.length +
     drift.omitted.length + drift.unmapped.length
   );
 }
@@ -359,6 +401,7 @@ function printDrift(drift) {
   section("light", drift.light);
   section("dark", drift.dark);
   section("theme", drift.theme);
+  for (const item of drift.derived) lines.push(`  derived: ${item}`);
   for (const item of drift.omitted) lines.push(`  omitted: ${item}`);
   for (const item of drift.unmapped) lines.push(`  unmapped: ${item}`);
   if (lines.length) {
@@ -369,18 +412,28 @@ function printDrift(drift) {
   }
 }
 
+function derivedCounts(lock) {
+  const entries = Object.values(lock.derived ?? {});
+  return {
+    light: entries.filter((entry) => entry.light !== undefined).length,
+    dark: entries.filter((entry) => entry.dark !== undefined).length,
+    theme: 0,
+  };
+}
+
 function printTokenSummary(cssBlocks, theme, lock) {
   const vars = themeShape(theme);
   const { root, dark } = cssBlocks;
   const lightExpected = Object.keys(root).filter((name) => name !== "radius" && name !== "radius-control");
   const themeExpected = ["radius", "radius-control"];
+  const derived = derivedCounts(lock);
+  const expected = { light: lightExpected.length + derived.light, dark: Object.keys(dark).length + derived.dark, theme: themeExpected.length };
   const inherited = Object.keys(dark).filter((name) => !(name in vars.dark) && name in vars.light);
-  console.log(`tokens: light ${Object.keys(vars.light).length}/${lightExpected.length}, dark ${Object.keys(vars.dark).length}/${Object.keys(dark).length}${inherited.length ? ` (+${inherited.length} inherited: ${inherited.join(", ")})` : ""}, theme ${Object.keys(vars.theme).length}/${themeExpected.length}`);
+  console.log(`tokens: light ${Object.keys(vars.light).length}/${expected.light}${derived.light ? ` (+${derived.light} derived)` : ""}, dark ${Object.keys(vars.dark).length}/${expected.dark}${derived.dark ? ` (+${derived.dark} derived)` : ""}${inherited.length ? ` (+${inherited.length} inherited: ${inherited.join(", ")})` : ""}, theme ${Object.keys(vars.theme).length}/${expected.theme}`);
   if (lock.tokenCounts) {
-    const counts = { light: lightExpected.length, dark: Object.keys(dark).length, theme: themeExpected.length };
     for (const key of ["light", "dark", "theme"]) {
-      if (lock.tokenCounts[key] !== counts[key]) {
-        console.log(`lock tokenCounts.${key} = ${lock.tokenCounts[key]}, pinned CSS has ${counts[key]} (run --update)`);
+      if (lock.tokenCounts[key] !== expected[key]) {
+        console.log(`lock tokenCounts.${key} = ${lock.tokenCounts[key]}, pinned CSS + derived has ${expected[key]} (run --update)`);
       }
     }
   }
@@ -468,6 +521,14 @@ function runLocal() {
     const name = typeof entry === "string" ? entry : entry.token;
     if (name in vars.light || name in vars.dark || name in vars.theme) problems.push(`omitted token "${name}" is present in the theme`);
   }
+  for (const [name, spec] of Object.entries(lock.derived ?? {})) {
+    for (const scheme of ["light", "dark"]) {
+      if (spec[scheme] === undefined) continue;
+      const actual = vars[scheme]?.[name];
+      if (actual === undefined) problems.push(`derived token "${name}" is missing from theme ${scheme}`);
+      else if (normalize(actual) !== normalize(spec[scheme])) problems.push(`derived token "${name}" ${scheme}: theme ${normalize(actual)} != lock ${normalize(spec[scheme])}`);
+    }
+  }
   console.log(`local: ${REPO}@${lock.commit}, theme ${counts.light} light / ${counts.dark} dark / ${counts.theme} theme tokens`);
   if (problems.length) {
     for (const problem of problems) console.error(`  ${problem}`);
@@ -516,9 +577,10 @@ async function runUpdate(ref) {
   const theme = readJson(THEME_PATH);
   const css = bytes.toString("utf8");
   const blocks = upstreamMaps(css);
+  const derived = derivedCounts(lock);
   const counts = {
-    light: Object.keys(blocks.root).filter((name) => name !== "radius" && name !== "radius-control").length,
-    dark: Object.keys(blocks.dark).length,
+    light: Object.keys(blocks.root).filter((name) => name !== "radius" && name !== "radius-control").length + derived.light,
+    dark: Object.keys(blocks.dark).length + derived.dark,
     theme: 2,
   };
 

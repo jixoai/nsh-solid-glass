@@ -38,6 +38,7 @@ preview:
     pill: 胶囊
     determinate: 确定
     success: 成功
+    warning: 警告
     info: 信息
   entry:
     Button:
@@ -177,6 +178,7 @@ preview:
       installing: 正在安装…
       install: 安装组件
       checkUpdates: 检查更新
+      remove: 移除
       noteDisabled: 已禁用 · 运行时拒绝按压
       noteBusy: 忙碌 · 动作进行中，按压被拒绝
       noteHover: 按住 hover 填充以便检查 · 仍可统计 %{count} 次按压
@@ -187,6 +189,8 @@ preview:
       failed: 失败
       preview: 预览
       stable: 稳定
+      success: 已通过
+      warning: 待复核
       runtimeGap: nsh 0.10 · 没有 Badge 原语
       note: 由 View + materials.badge() 组合：它是标签，不是控件；不需要按压。
     switch:
