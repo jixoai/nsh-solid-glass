@@ -6,10 +6,17 @@ brand:
 groups:
   start: 开始
   components: 组件
+  ai: AI 与特效
   primitives: 基础
   reference: 参考
   showcase: 示例
 pages:
+  ai:
+    title: AI 元素
+    detail: 原生实现的对话、推理、工具调用、确认与代理模式
+  effects:
+    title: 特效
+    detail: 极光、粒子、边框光束、数字滚动、模糊文字与聚光卡片
   overview:
     title: 概览
     detail: 迁移了什么、改写了什么、需要决定什么

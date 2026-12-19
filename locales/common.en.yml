@@ -6,10 +6,17 @@ brand:
 groups:
   start: Start
   components: Components
+  ai: AI & Effects
   primitives: Primitives
   reference: Reference
   showcase: Showcase
 pages:
+  ai:
+    title: AI Elements
+    detail: Chat, reasoning, tools, confirmation and agent patterns built natively
+  effects:
+    title: Effects
+    detail: Aurora, particles, border beam, count-up, blur text and spotlight card
   overview:
     title: Overview
     detail: What ports, what changes, what to decide

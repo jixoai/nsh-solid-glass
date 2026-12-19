@@ -11,7 +11,7 @@ The question: can the material survive outside a browser engine, and what does i
 
 Or run it locally (see [Run](#run)).
 
-19 pages (including the live Component Kit), 88 `nsh/base` reference entries, 85 `nsh/base` component exports, one theme — bilingual (English / 简体中文).
+21 pages — **Components Preview is the home page** — including the live Component Kit, **AI Elements**, **Effects**, and four Showcase screens; 88 `nsh/base` reference entries, 85 `nsh/base` component exports, 151 public kit/AI/effects components, one theme — bilingual (English / 简体中文).
 
 ## Verdict
 
@@ -41,13 +41,13 @@ The cost is not the theme. A 4,600-line demo page tree needs roughly 120 lines o
 - `src/sg/materials.ts` — the material recipe as native style functions: panel, card, popover, control, field, primary, ink, well, knob, selected, hover, badge, and `corners(radius)` — the one rounded-corner helper.
 - `src/sg/motion.ts` — the shared `MOTION` timings/curves, `motion()`, `concentric(outer, inset)`, `popupMotion()`, popup start/exit presets and `blurReveal()`.
 - `src/sg/controls.tsx` — normalized Solid Glass controls (Switch, Checkbox, Radio/Group, Field, NumberInput, OtpInput, Progress, Slider) built from `nsh/base`'s headless parts.
-- `src/sg/kit/**` — the styled kit: `Button`/`IconButton`/`Link`/`ToggleGroup`, `Badge`, `Card` family, `Input`/`Textarea`/`Label`/`FormField`/`Select`/`Combobox`, `Avatar`, `Skeleton`, `Spinner`, `Alert`, `Empty`, `Table`, `Tabs`/`Segmented`, `Accordion`/`Collapsible`, `Breadcrumb`, `Pagination`, `ScrollArea`, `Resizable`, `Popover`, `Dialog`/`ConfirmDialog`, `DropdownMenu`, `ContextMenu`, `Sheet`, `HoverCard`, `Tooltip`, `Command`, `Toast`, plus the SmoothUI-inspired `NumberFlow`, `BlurReveal`, `FluidHighlight` and `MorphSwitch`.
+- `src/sg/kit/**` — the styled kit: `Button`/`IconButton`/`Link`/`ToggleGroup`, `Badge`, `Card` family, `Input`/`Textarea`/`Label`/`FormField`/`Select`/`Combobox`, `Avatar`, `Skeleton`, `Spinner`, `Alert`, `Empty`, `Table`, `Tabs`/`Segmented`, `Accordion`/`Collapsible`, `Breadcrumb`, `Pagination`, `ScrollArea`, `Resizable`, `Popover`, `Dialog`/`ConfirmDialog`, `DropdownMenu`, `ContextMenu`, `Sheet`, `HoverCard`, `Tooltip`, `Command`, `Toast`, the SmoothUI-inspired `NumberFlow`, `BlurReveal`, `FluidHighlight` and `MorphSwitch`, the **AI Elements** base + patterns in `ai.tsx` (`Bubble`, `Message`, `MessageScroller`, `Attachment`, `InputGroup`, `CodeBlock`, `Trace`, `Marker`, `Reasoning`, `Tool`, `ChainOfThought`, `Plan`, `Task`, `Queue`, `Sources`, `InlineCitation`, `Context`, `Confirmation`, `ModelSelector`, `Checkpoint`, `Suggestion`, `StackTrace`, `Subagent`, `Terminal`, `TestResults`, `FileTree`, `PromptInput`, `Chat`), and the ReactBits-inspired effects in `effects.tsx` (`Aurora`, `Particles`, `BorderBeam`, `CountUp`, `BlurText`, `SpotlightCard`).
 - Other `src/sg` modules — `ui.tsx` primitives (Pane, Panel, Btn, Chip, Field, Demo, Row, …), `brand.tsx` `GlassMark` (the icon SVG rendered through `Image`), `language.tsx` `LanguageSwitcher`, `page-transition.tsx` `PageStack`, `layout.tsx` `AppShell`, `native-shell.tsx` `NativeShell`.
 - `assets/icon.png` / `assets/icon-macos.png` — the app icon: macOS 824/1024 inset and full-bleed variants, wired through `nsh.json` `icon`; vector sources beside them. `src/sg/assets/icon.svg` is the public-layer copy `GlassMark` renders through `Image`; `check-icon.mjs` keeps the two SVGs identical and id-unique.
 - `locales/` — every visible string in English and Simplified Chinese (`nsh/i18n`), switched at runtime from either shell.
 - `INTEGRATION.md` — the consumption contract: submodule + thin barrel, which layout to use, theme wiring and brand overrides, component inventory, platform/TUI matrix, pins, gates and migration slices.
 - `src/shell/` — the demo wrappers: `AppShell.tsx` feeds the gallery registry to the glass layout, `NativeShellDemo.tsx` shows the native layout for evidence.
-- `src/pages/` — a gallery of live specimens for every `nsh/base` component the installed runtime exports, four Showcase screens, and a **Progressive Blur** page (stacked masked backdrop ramps at their native radius).
+- `src/pages/` — **Components Preview** (`preview`, the default home: 86 catalog entries covering 151 public components with variants, states, search, en/zh-CN and light/dark), the **AI Elements** page (`ai`: scripted assistant turn with reasoning, tools, plans, sources, confirmation, prompt composer, files, tests, terminal, stack trace and checkpoint), the **Effects** page (`effects`: six live cross-platform effects), the Component Kit, the `nsh/base` reference gallery, four Showcase screens, and a **Progressive Blur** page.
 - `research/archive/` — the obsolete fork patches and corner-shape probe, kept for reference; `research/README.md` maps each to the nsh 0.10 feature that supersedes it. No fork patch is required.
 - `openspec/` — proposal, design, tasks and spec for this demo.
 
@@ -145,11 +145,18 @@ Nested radii are concentric: inner radius = outer radius − inset, expressed wi
 
 - **Motion:** one vocabulary in `src/sg/motion.ts` — solid-glass's `150ms ease-out` colours/shadows, `220ms cubic-bezier(0.22, 1, 0.36, 1)` float-in, `240ms ease-out` fade; shadcn/tw-animate-css 200ms `fade/zoom/slide` popups (native `popupStartingStyle`/`popupEndingStyle` + `popupMotion()`); SmoothUI's ease-out quint and 200–300ms range. Page switches use nsh 0.10 shared elements (`sharedBounds`/`sharedTransition`) and a glass-panel BlurIn/BlurOut (14px blur, 14pt travel, 280ms, alternating down/up) in both layouts.
 - **i18n:** `locales/*.en.yml` + `*.zh-CN.yml` via `nsh/i18n`; every visible string/aria label/sample label uses `t()`; both shells carry `LanguageSwitcher` (`跟随系统 / English / 简体中文`), and `?lang=` / `NSH_SG_LOCALE` selects a launch locale.
-- **Gates:** `node scripts/check-icon.mjs` (1024 RGBA icons, macOS 824/1024 inset, nsh.json mapping), `check-motion.mjs` (shared durations, PageStack/sharedBounds wiring, transitions), `check-i18n.mjs` (en/zh-CN key + placeholder parity, no bare copy), `check-corners.mjs` (continuous + concentric), `check-neutrality.mjs`; each has `--self-test` and CI runs them all.
+- **Gates:** `node scripts/check-icon.mjs` (1024 RGBA icons, macOS 824/1024 inset, nsh.json mapping), `check-motion.mjs` (shared durations, PageStack/sharedBounds wiring, transitions), `check-i18n.mjs` (en/zh-CN key + placeholder parity, no bare copy), `check-corners.mjs` (continuous + concentric), `check-kit-coverage.mjs` (every public kit/AI/effects export in the preview catalog, `INTEGRATION.md` and tests), `check-neutrality.mjs`; each has `--self-test` and CI runs them all.
 
 ## Neutrality gate
 
 `node scripts/check-neutrality.mjs` scans every tracked path and text file for prior-product and private-kit identifiers (names, private hosts, app id, legacy page ids) and exits non-zero on a hit; CI runs it. Keep copy, sample data and docs neutral: fictional names, reserved `.test` hosts, no private links.
+
+## Attribution
+
+- **Solid Glass theme:** transcribed from [deeplethe/solid-glass](https://github.com/deeplethe/solid-glass) (MIT); the exact commit and CSS blob hash are in `theme/solid-glass.lock.json`.
+- **AI Elements:** patterns and naming are inspired by [shadcn/ui AI Elements](https://ui.shadcn.com/docs/ai-elements); every component here is an independent Solid Glass/nsh TSX implementation — no upstream code is copied.
+- **Effects:** inspired by [ReactBits](https://www.reactbits.dev/) (MIT + Commons Clause v1.0); reimplemented natively with nsh Canvas, Shader and motion — no copied source, no React/Motion/GSAP/Three dependency. Attribution and the platform fallback matrix live in `research/reactbits.md`.
+- **SmoothUI:** motion timing ideas (ease-out quint, 200–300 ms range, blur focus) referenced in `src/sg/motion.ts`.
 
 ## Runtime pin
 

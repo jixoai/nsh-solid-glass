@@ -9,6 +9,7 @@ import { type JSX, Text, token, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Icon, type IconName } from "../../sg/Icon";
 import { control, corners, hovered, pressed } from "../../sg/materials";
+import { MOTION, motion } from "../../sg/motion";
 import type { PreviewStateId } from "../manifest";
 
 export type PreviewRendererProps = {
@@ -68,6 +69,7 @@ export function Trigger(props: { label: string; icon?: IconName; testID?: string
         alignItems: "center",
         gap: 7,
         opacity: props.disabled ? 0.45 : 1,
+        ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
       }}
     >
       <Icon name={props.icon ?? "settings"} size={15} tint={token("foreground")} />

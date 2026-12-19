@@ -1,0 +1,142 @@
+ai:
+  title: AI 元素
+  intro: "把 AI Elements 完整复刻为原生 Solid Glass 组件：真实对话区、输入区、推理、工具调用、计划、来源、确认、文件、测试与终端输出。没有 WebView，没有 HTML 孤岛。"
+  chips:
+    patterns: 28 个实时模式
+    runtime: nsh 0.10.0
+    bilingual: 中英双语
+    native: "Canvas · Shader · Views"
+  transcript:
+    title: 脚本化助手回合
+    detail: 由真实信号驱动的对话区与输入区；按按钮结束流式输出。
+  side:
+    title: 运行产物
+    detail: 文件、测试、终端、堆栈、检查点、代码与追踪行共用同一套材质。
+  run: 运行回合
+  finish: 结束回合
+  ready: 流式完成
+  streaming: 助手正在流式输出
+  markerEarlier: 更早
+  userMessage: 给我看看玻璃边缘是怎么做的，表面要保持厚重。
+  assistantName: Nova
+  userLabel: 你
+  assistantDetail: 刚刚
+  reply: "质感在边缘：高光边、内细线、外轮廓、接触阴影与底部遮光。表面是一层半透明薄膜——厚重、中性，从不铺满面渐变。"
+  followUp: 表面保持厚重、中性。
+  helpful: 有帮助
+  notQuite: 不太对
+  edited: 刚刚编辑
+  reasoningTitle: 推理
+  reasoningStreaming: 思考中…
+  reasoningDone: 思考了 4 秒
+  reasoningBody: 回答前先读取主题 token，并对照边缘配方。
+  toolTitle: 读取主题 token
+  toolInput: theme/solid-glass.json
+  toolOutput: "浅色 82 / 深色 82 个 token"
+  toolInputLabel: 输入
+  toolOutputLabel: 输出
+  toolRunning: 运行中
+  toolDone: 完成
+  cotTitle: 思维链
+  cotStep1: 读取需求
+  cotStep1Detail: 边缘配方、动效与对比度
+  cotStep2: 映射到组件库
+  cotStep2Detail: 材质、圆角与浮层厚度
+  cotStep3: 撰写回答
+  planTitle: 计划
+  planStep1: 读取 token
+  planStep2: 核对边缘配方
+  planStep3: 撰写回答
+  taskTitle: 任务
+  taskBody: 让回答紧扣主题 token
+  taskItem1: 加载主题文件
+  taskItem2: 检查表面材质
+  taskItem3: 组织回答
+  queueTitle: 队列
+  queueItem1: 读取 token
+  queueItem2: 渲染样本
+  queueItem3: 输出结果
+  queueDetail: 已处理 3 / 9 个文件
+  sourcesTitle: 来源
+  sourceOne: Solid Glass 边缘配方
+  sourceOneSnippet: "质感在边缘：高光边、内细线、外轮廓、接触阴影与底部遮光。"
+  sourceTwo: 已固定的主题 token
+  sourceTwoSnippet: "浅色与深色各 82 个 token，包含玻璃高光边、内线与遮光。"
+  citation: 配方
+  inlineNote: 行内引用
+  contextLabel: 上下文用量
+  contextConversation: 对话
+  contextAttachments: 附件
+  contextSystem: 系统提示
+  confirmTitle: 按这些更改运行构建？
+  confirmBody: 这会把编译后的应用写入 .nsh/out。
+  approve: 批准
+  deny: 拒绝
+  approved: 已批准
+  denied: 已拒绝
+  pending: 待定
+  decision: "决定：%{value}"
+  modelLabel: 模型
+  effortLabel: 推理强度
+  modelPro: Nova Pro
+  modelProDetail: 推理最强
+  modelFast: Nova Fast
+  modelFastDetail: 低延迟
+  modelMini: Nova Mini
+  modelMiniDetail: 成本最低
+  effortHigh: 高
+  effortLow: 低
+  suggestionTitle: 建议
+  suggestionOne: 解释边缘配方
+  suggestionTwo: 展示一个浮层
+  suggestionThree: 检查组件库
+  selectedSuggestion: "已选择：%{value}"
+  promptPlaceholder: 询问 Solid Glass…
+  promptSubmit: 发送
+  promptStop: 停止
+  promptHint: Enter 发送 · Shift+Enter 换行
+  promptSent: "已发送：%{value}"
+  promptEmpty: 输入提示词，或选择一个建议。
+  attachmentName: tokens.json
+  attachmentDetail: 12 KB · JSON
+  attachmentRemove: 移除
+  inputGroupTitle: 快速筛选
+  inputPlaceholder: 筛选模式
+  inputSearch: 搜索
+  terminalTitle: 终端
+  terminalCommand: nsh test
+  terminalOutput: 125 项测试，125 项通过
+  terminalDone: "build: ok"
+  testsTitle: 测试结果
+  testPass: 提示输入发送
+  testFail: 确认框拒绝
+  testSkip: 滚动器跳转
+  testFailure: 期望 Denied
+  stackTitle: 构建错误
+  stackMessage: 找不到模块
+  stackFrameCode: "return <BubbleContent />;"
+  fileTreeTitle: 变更文件
+  fileSelected: "已选文件：%{value}"
+  fileNone: 未选择文件
+  checkpointTitle: 已保存检查点
+  checkpointBody: 修改主题 token 之前
+  checkpointTime: 刚刚
+  restore: 恢复
+  restored: 已恢复
+  checkpointReady: 就绪
+  codeTitle: edge.ts
+  codeCopy: 复制代码
+  codeCopied: 已复制
+  codeFooter: 固定到 nsh 0.10.0
+  codeLineOne: "const card = token(\"card\");"
+  codeLineTwo: "const edge = corners(14);"
+  codeLineThree: "const rim = token(\"glass-rim\");"
+  traceTitle: 追踪行
+  traceDescription: 带折叠内容的状态行
+  traceBody: 质感在边缘，从不铺满整个表面。
+  subagentName: 研究代理
+  subagentBody: 检查主题文件与边缘参考
+  subagentStep1: 读取 token
+  subagentStep2: 对比 CSS 配方
+  subagentStep3: 汇报结果
+  chatLabel: AI 元素对话记录

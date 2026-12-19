@@ -186,8 +186,146 @@ catalog:
       name: Page stack
       summary: The shared-bounds route transition with BlurIn and BlurOut.
       renderedBy: PageStack switching two real pages with a live active id.
+    Bubble:
+      name: Bubble
+      summary: Chat bubbles with start/end alignment, seven glass variants and a reaction row.
+      renderedBy: Bubble, BubbleContent and BubbleReactions over Solid Glass bubble surfaces.
+    Message:
+      name: Message
+      summary: A message row with avatar, header, content and footer in either alignment.
+      renderedBy: Message, MessageAvatar, MessageContent, MessageHeader and MessageFooter.
+    MessageScroller:
+      name: MessageScroller
+      summary: A transcript scroller that follows the end and offers jump-to-latest when the reader scrolls away.
+      renderedBy: The MessageScroller, Viewport, Content, Item and Button family.
+    Attachment:
+      name: Attachment
+      summary: A file attachment with media icon, title, description, upload status and actions.
+      renderedBy: Attachment, AttachmentMedia, AttachmentContent, AttachmentTitle, AttachmentDescription, AttachmentActions and AttachmentAction.
+    InputGroup:
+      name: InputGroup
+      summary: A glass input shell with single-line or multiline input, addons, buttons and text.
+      renderedBy: InputGroup, InputGroupInput, InputGroupTextarea, InputGroupAddon, InputGroupButton and InputGroupText.
+    CodeBlock:
+      name: CodeBlock
+      summary: A monospaced code pane with header, actions, copy button, line numbers, wrap and footer.
+      renderedBy: CodeBlock, CodeBlockHeader, CodeBlockTitle, CodeBlockActions, CodeBlockCopyButton, CodeBlockLine, CodeBlockContent and CodeBlockFooter.
+    Trace:
+      name: Trace
+      summary: An expandable status line with icon, title, description and collapsible content.
+      renderedBy: Trace, TraceLine, TraceIcon, TraceTitle, TraceDescription, TraceCollapsible, TraceCollapsibleTrigger and TraceCollapsibleContent.
+    Marker:
+      name: Marker
+      summary: A labelled divider in a transcript, such as “Earlier”.
+      renderedBy: Marker with a label and optional icon between rules.
+    Reasoning:
+      name: Reasoning
+      summary: Opens while streaming, closes when done, and keeps the reader’s manual toggle.
+      renderedBy: Reasoning built on Trace with status and duration.
+    Tool:
+      name: Tool
+      summary: A tool call status (running, done, error, denied) with input and output code blocks.
+      renderedBy: Tool built on Trace with CodeBlock input/output.
+    ChainOfThought:
+      name: ChainOfThought
+      summary: A set of reasoning steps with statuses behind one disclosure.
+      renderedBy: ChainOfThought renders steps as Trace lines.
+    Plan:
+      name: Plan
+      summary: A plan checklist with a progress bar and per-step status.
+      renderedBy: Plan combines Progress with status rows.
+    Task:
+      name: Task
+      summary: A task card with an overall status and a checklist.
+      renderedBy: Task shows a status icon, title, description and items.
+    Queue:
+      name: Queue
+      summary: Ordered work items with pending, running, done and error states.
+      renderedBy: Queue lists each item with status, title and detail.
+    Sources:
+      name: Sources
+      summary: Source cards a reply cites, expanding to a snippet and opening the URL.
+      renderedBy: Sources builds expandable cards from a source array.
+    InlineCitation:
+      name: InlineCitation
+      summary: A numbered inline citation that opens a source preview.
+      renderedBy: InlineCitation uses a Popover for the source title, host and snippet.
+    Context:
+      name: Context
+      summary: A context usage meter with a breakdown popover.
+      renderedBy: Context meters usage with Progress and lists the breakdown in a Popover.
+    Confirmation:
+      name: Confirmation
+      summary: An approval card before acting, with approve/deny and pending/approved/denied states.
+      renderedBy: Confirmation manages controlled or internal state and reports the choice.
+    ModelSelector:
+      name: ModelSelector
+      summary: Choose a model and reasoning effort from one glass popup.
+      renderedBy: ModelSelector presents models and efforts in a Popover.
+    Checkpoint:
+      name: Checkpoint
+      summary: A saved conversation point with a restore action and status.
+      renderedBy: Checkpoint shows the time, title, description and restore action.
+    Suggestion:
+      name: Suggestion
+      summary: Selectable prompt suggestions as an alternative to typing.
+      renderedBy: Suggestion renders string or icon options as buttons.
+    StackTrace:
+      name: StackTrace
+      summary: An expandable error frame list with the current frame called out.
+      renderedBy: StackTrace uses a Trace header and monospaced frame rows.
+    Subagent:
+      name: Subagent
+      summary: A nested child-agent run with status and steps.
+      renderedBy: Subagent nests its steps or content inside Trace.
+    Terminal:
+      name: Terminal
+      summary: A monospaced terminal pane with command, output, success, error lines and status.
+      renderedBy: Terminal renders typed lines and a title on a quiet pane.
+    TestResults:
+      name: TestResults
+      summary: A test summary (passed, failed, skipped) with expandable case details.
+      renderedBy: TestResults folds the case list with failure messages.
+    FileTree:
+      name: FileTree
+      summary: A changed-file tree built from paths with added/modified/deleted status and selection.
+      renderedBy: FileTree builds folders from paths and reports the selected file.
+    PromptInput:
+      name: PromptInput
+      summary: A full composer with multiline input, attachments, model slot, send/stop and status.
+      renderedBy: PromptInput combines InputGroup, Attachment and the submit action.
+    Chat:
+      name: Chat
+      summary: A chat container combining a scrolling transcript with a bottom composer.
+      renderedBy: Chat provides the region landmark around the transcript and composer.
+    Aurora:
+      name: Aurora
+      summary: A flowing aurora background drawn by a WGSL Shader with a Canvas 2D fallback.
+      renderedBy: Aurora layers a Shader over a Canvas 2D gradient frame.
+    Particles:
+      name: Particles
+      summary: A Canvas 2D particle field with dots, links and optional pointer repulsion.
+      renderedBy: Particles draws seeded dots and links and cleans up its loop.
+    BorderBeam:
+      name: BorderBeam
+      summary: A beam travelling along a continuous rounded border, wrapping children.
+      renderedBy: BorderBeam draws a rounded border and trailing beam on Canvas 2D.
+    CountUp:
+      name: CountUp
+      summary: Numeric text that eases from its previous value, with decimals, affixes and separators.
+      renderedBy: CountUp uses shared motion timing and lands at once under reduced motion.
+    BlurText:
+      name: BlurText
+      summary: Reveals words or CJK characters from blur, travel and opacity, with replay.
+      renderedBy: BlurText staggers segments and cleans up every timer.
+    SpotlightCard:
+      name: SpotlightCard
+      summary: A glass card with a pointer-following radial spotlight and a static fallback without a pointer.
+      renderedBy: SpotlightCard uses the glass card surface with a bounded radial light.
+
   panel:
     covers: Covers
+
   spec:
     common:
       live: Live specimen · real controls and real presses.
@@ -431,3 +569,132 @@ catalog:
       body: The new page resolves from blur and travel while the old one defocuses.
       switch: Switch page
       note: "Active page: %{value} · shared bounds plus BlurIn and BlurOut."
+    ai:
+      userMessage: Show me how the glass edge is built.
+      reply: "The finish lives at the edge: rim, inner hairline, outer edge, contact shadow and shade."
+      followUp: Keep the surface heavy and neutral.
+      helpful: Helpful
+      notQuite: Not quite
+      edited: Edited just now
+      reasoning: Reading the theme tokens before answering.
+      reasoningTitle: Reasoning
+      reasoningDone: Thought for 4 s
+      toolTitle: Read theme tokens
+      toolInput: theme/solid-glass.json
+      toolOutput: "82 light / 82 dark tokens"
+      toolInputLabel: Input
+      toolOutputLabel: Output
+      cotTitle: Chain of thought
+      cotStep1: Read the request
+      cotStep1Detail: Base, patterns and tests
+      cotStep2: Map to the kit
+      cotStep2Detail: Materials and motion
+      cotStep3: Write the fixture
+      planTitle: Plan
+      stepRead: Read the request
+      stepMap: Map the components
+      stepWrite: Write the tests
+      stepBuild: Build the bundle
+      queueTitle: Queue
+      queueIndex: Index the files
+      queueTests: Run the tests
+      queueBuild: Build the app
+      queueDetail: 3 of 9 files
+      sourceOne: Solid Glass on nsh
+      sourceOneSnippet: The finish is at the edge; the face stays heavy and neutral.
+      sourceTwo: Pinned theme tokens
+      sourceTwoSnippet: "82 light and 82 dark tokens, including glass rim and shade."
+      citation: Edge recipe
+      citationLabel: Source
+      contextLabel: Context usage
+      contextConversation: Conversation
+      contextAttachments: Attachments
+      contextSystem: System prompt
+      confirmTitle: Run the build?
+      confirmBody: This writes the compiled app to .nsh/out.
+      approve: Approve
+      deny: Deny
+      approved: Approved
+      denied: Denied
+      pending: Pending
+      decision: "Decision: %{value}"
+      modelLabel: Model
+      effortLabel: Effort
+      modelPro: Nova Pro
+      modelFast: Nova Fast
+      modelMini: Nova Mini
+      modelProDetail: Best reasoning
+      modelFastDetail: Low latency
+      modelMiniDetail: Lowest cost
+      effortHigh: High
+      effortLow: Low
+      checkpointTitle: Checkpoint saved
+      checkpointBody: Before editing the theme
+      checkpointTime: Just now
+      restore: Restore
+      restored: Restored
+      ready: Ready
+      suggestionTitle: Suggestions
+      suggestionOne: Explain the edge recipe
+      suggestionTwo: Show an overlay
+      suggestionThree: Inspect the kit
+      selectedSuggestion: "Selected: %{value}"
+      stackTitle: Build error
+      stackMessage: Cannot find module
+      stackFrameCode: "return <BubbleContent />;"
+      subagentName: Research agent
+      subagentBody: Inspecting the theme files
+      subagentStepOne: Read the tokens
+      subagentStepTwo: Compare the CSS
+      terminalTitle: Terminal
+      terminalCommand: nsh test
+      terminalOutput: 124 tests, 124 passed
+      terminalDone: "build: ok"
+      testsTitle: Test results
+      testPass: prompt input sends
+      testFail: confirmation denies
+      testSkip: scroller jumps
+      testFailure: expected Denied
+      fileTreeTitle: Changed files
+      promptPlaceholder: Ask about Solid Glass…
+      promptSubmit: Send
+      promptStop: Stop
+      promptHint: Enter sends · Shift+Enter adds a line
+      promptAttachment: tokens.json
+      promptAttachmentDetail: 12 KB
+      promptSent: "Sent: %{value}"
+      chatLabel: Chat transcript
+      markerEarlier: Earlier
+      attachmentName: tokens.json
+      attachmentDetail: 12 KB · JSON
+      attachmentRemove: Remove
+      attachmentDownload: Download
+      attachmentDone: Ready
+      codeTitle: tokens.ts
+      codeCopy: Copy code
+      codeCopied: Copied
+      codeFooter: Pinned to nsh 0.10.0
+      codeLineOne: "const card = token(\"card\");"
+      codeLineTwo: "const r = corners(14);"
+      traceTitle: Trace line
+      traceDescription: A status row with a disclosure
+      traceBody: The finish lives at the edge.
+      inputPlaceholder: Search components
+      inputLabel: Component
+      inputSearch: Search
+      inputCounter: "⌘K"
+      messageFooter: Edited just now
+      jumpLatest: Jump to latest
+      fileNone: No file selected
+    effects:
+      auroraNote: Aurora uses a WGSL Shader over a Canvas 2D fallback frame.
+      particlesNote: Seeded dots and links; static under reduced motion.
+      beamFrame: Gradient border
+      beamNote: A beam travels along the continuous border.
+      countLabel: Revenue
+      countButton: Add 137
+      countNote: "Current value: %{value}"
+      blurTextText: Solid Glass, revealed from blur and travel.
+      spotlightTitle: Spotlight card
+      spotlightBody: A pointer-following light over the glass material.
+      spotlightNote: Moves with the pointer; static without one.
