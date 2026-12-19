@@ -9,10 +9,13 @@ import {
   AttachmentActions,
   AttachmentContent,
   AttachmentDescription,
+  AttachmentGroup,
   AttachmentMedia,
   AttachmentTitle,
+  AttachmentTrigger,
   Bubble,
   BubbleContent,
+  BubbleGroup,
   BubbleReactions,
   ChainOfThought,
   Chat,
@@ -34,10 +37,13 @@ import {
   InputGroupText,
   InlineCitation,
   Marker,
+  MarkerContent,
+  MarkerIcon,
   Message,
   MessageAvatar,
   MessageContent,
   MessageFooter,
+  MessageGroup,
   MessageHeader,
   MessageScroller,
   MessageScrollerButton,
@@ -62,7 +68,46 @@ import {
   type PromptAttachment,
   type ToolStatus,
 } from "../../sg/kit/ai";
+import {
+  AgentPanel,
+  AskCard,
+  Composer,
+  ComposerFooter,
+  ComposerFooterEnd,
+  ComposerPick,
+  ContextRing,
+  DiffStats,
+  DiffView,
+  DotLoader,
+  OutputBlock,
+  PanelRow,
+  Questionnaire,
+  QuestionnaireActions,
+  QuestionnaireChoice,
+  QuestionnaireChoiceDescription,
+  QuestionnaireChoices,
+  QuestionnaireDescription,
+  QuestionnaireError,
+  QuestionnaireInput,
+  QuestionnaireItem,
+  QuestionnaireNext,
+  QuestionnairePrevious,
+  QuestionnaireProgress,
+  QuestionnaireSkip,
+  QuestionnaireSubmit,
+  QuestionnaireTitle,
+  RollingNumber,
+  StatusGlyph,
+  StepGroup,
+  StepList,
+  StepRow,
+  Tag,
+  TaskNotice,
+  TurnStatus,
+  type Step,
+} from "../../sg/kit/solid-ai";
 import { Btn } from "../../sg/ui";
+import { Icon } from "../../sg/Icon";
 import { LiveNote, type PreviewRenderer } from "./shared";
 
 const EXAMPLE_URL = "https://docs.example.test/glass-edge";
@@ -73,7 +118,7 @@ function BubbleSpecimen(): JSX.Element {
     <View style={{ gap: 12, alignItems: "flex-start" }}>
       <Bubble align="start">
         <BubbleContent variant="default" align="start">
-          <Text style={{ fontSize: 13, lineHeight: 19, color: token("foreground") }}>{t("catalog.spec.ai.reply")}</Text>
+          <Text style={{ fontSize: 14, lineHeight: 22.75, color: token("foreground") }}>{t("catalog.spec.ai.reply")}</Text>
         </BubbleContent>
         <BubbleReactions
           reactions={[
@@ -85,7 +130,7 @@ function BubbleSpecimen(): JSX.Element {
       </Bubble>
       <Bubble align="end">
         <BubbleContent variant="secondary" align="end">
-          <Text style={{ fontSize: 13, lineHeight: 19, color: token("foreground") }}>{t("catalog.spec.ai.followUp")}</Text>
+          <Text style={{ fontSize: 14, lineHeight: 22.75, color: token("foreground") }}>{t("catalog.spec.ai.followUp")}</Text>
         </BubbleContent>
       </Bubble>
       <LiveNote text={t("catalog.spec.ai.suggestionTitle")} />
@@ -102,7 +147,7 @@ function MessageSpecimen(): JSX.Element {
           <MessageHeader name="Nova" detail={t("catalog.spec.ai.edited")} icon="sparkles" />
           <Bubble align="start">
             <BubbleContent variant="default">
-              <Text style={{ fontSize: 13, lineHeight: 19, color: token("foreground") }}>{t("catalog.spec.ai.reply")}</Text>
+              <Text style={{ fontSize: 14, lineHeight: 22.75, color: token("foreground") }}>{t("catalog.spec.ai.reply")}</Text>
             </BubbleContent>
           </Bubble>
           <MessageFooter>
@@ -116,7 +161,7 @@ function MessageSpecimen(): JSX.Element {
           <MessageHeader name="Ada" detail={t("catalog.spec.ai.edited")} align="end" />
           <Bubble align="end">
             <BubbleContent variant="secondary" align="end">
-              <Text style={{ fontSize: 13, lineHeight: 19, color: token("foreground") }}>{t("catalog.spec.ai.userMessage")}</Text>
+              <Text style={{ fontSize: 14, lineHeight: 22.75, color: token("foreground") }}>{t("catalog.spec.ai.userMessage")}</Text>
             </BubbleContent>
           </Bubble>
         </MessageContent>
@@ -356,7 +401,7 @@ function SourcesSpecimen(): JSX.Element {
 function InlineCitationSpecimen(): JSX.Element {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-      <Text style={{ fontSize: 13, lineHeight: 19, color: token("foreground") }}>{t("catalog.spec.ai.reply")}</Text>
+      <Text style={{ fontSize: 14, lineHeight: 22.75, color: token("foreground") }}>{t("catalog.spec.ai.reply")}</Text>
       <InlineCitation
         index={1}
         source={{ id: "s1", title: t("catalog.spec.ai.sourceOne"), url: EXAMPLE_URL, snippet: t("catalog.spec.ai.sourceOneSnippet") }}
@@ -585,7 +630,7 @@ function ChatSpecimen(): JSX.Element {
             <MessageHeader name="Nova" detail={t("catalog.spec.ai.edited")} icon="sparkles" />
             <Bubble align="start">
               <BubbleContent variant="default">
-                <Text style={{ fontSize: 13, lineHeight: 19, color: token("foreground") }}>{t("catalog.spec.ai.reply")}</Text>
+                <Text style={{ fontSize: 14, lineHeight: 22.75, color: token("foreground") }}>{t("catalog.spec.ai.reply")}</Text>
               </BubbleContent>
             </Bubble>
           </MessageContent>
@@ -594,7 +639,7 @@ function ChatSpecimen(): JSX.Element {
           <MessageContent align="end">
             <Bubble align="end">
               <BubbleContent variant="secondary" align="end">
-                <Text style={{ fontSize: 13, lineHeight: 19, color: token("foreground") }}>{t("catalog.spec.ai.userMessage")}</Text>
+                <Text style={{ fontSize: 14, lineHeight: 22.75, color: token("foreground") }}>{t("catalog.spec.ai.userMessage")}</Text>
               </BubbleContent>
             </Bubble>
           </MessageContent>
@@ -604,11 +649,223 @@ function ChatSpecimen(): JSX.Element {
   );
 }
 
+function ComposerSpecimen(): JSX.Element {
+  const text = signal(t("catalog.spec.ai.followUp"));
+  const sent = signal("");
+  const model = signal("balanced");
+  return (
+    <View style={{ gap: 8, width: "100%" }}>
+      <Composer
+        value={text()}
+        onValueChange={text.set}
+        onSubmit={(value) => {
+          sent.set(value);
+          text.set("");
+        }}
+        placeholder={t("catalog.spec.ai.composerPlaceholder")}
+        sendLabel={t("catalog.spec.ai.composerSend")}
+        stopLabel={t("catalog.spec.ai.composerStop")}
+        tags={<Tag icon="file-text">{t("catalog.spec.ai.composerTag")}</Tag>}
+      />
+      <ComposerFooter>
+        <ComposerPick
+          label={t("catalog.spec.ai.composerMode")}
+          value={model()}
+          options={[
+            { value: "balanced", label: t("catalog.spec.ai.composerBalanced"), hint: t("catalog.spec.ai.composerHint") },
+            { value: "fast", label: t("catalog.spec.ai.composerFast") },
+          ]}
+          onValueChange={(value) => model.set(value)}
+        />
+        <ComposerFooterEnd />
+      </ComposerFooter>
+      <Text style={{ numberOfLines: 1, flexShrink: 1, minWidth: 0, fontSize: 11, lineHeight: 16, color: token("muted-foreground") }}>{sent() || t("catalog.spec.ai.composerHint")}</Text>
+    </View>
+  );
+}
+
+function StatusGlyphSpecimen(): JSX.Element {
+  const tokens = signal(482);
+  return (
+    <View style={{ gap: 14, width: "100%" }}>
+      <TurnStatus activity="thinking" label={t("catalog.spec.ai.statusThinking")} since={Date.now() - 8400} tokens={tokens()} tokensLabel={t("catalog.spec.ai.statusTokens")} />
+      <TurnStatus activity="writing" label={t("catalog.spec.ai.statusWriting")} tokens={tokens()} tokensLabel={t("catalog.spec.ai.statusTokens")}>
+        <OutputBlock label={t("catalog.spec.ai.statusStep")} text={t("catalog.spec.ai.stepOutput")} />
+      </TurnStatus>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        <StatusGlyph activity="searching" />
+        <StatusGlyph activity="running" />
+        <StatusGlyph activity="compacting" />
+        <RollingNumber value={tokens()} style={{ fontSize: 12.5, color: token("muted-foreground") }} />
+      </View>
+      <LiveNote text={t("catalog.spec.ai.statusNote")} />
+    </View>
+  );
+}
+
+const PREVIEW_PATCH = "diff --git a/src/sg/materials.ts b/src/sg/materials.ts\n--- a/src/sg/materials.ts\n+++ b/src/sg/materials.ts\n@@ -14,3 +14,4 @@\n-export const R = { card: 12, control: 9, pill: 999 };\n+export const R = { card: 14, control: 11, pill: 999 };\n+// continuous corners\n";
+
+function ToolStepsSpecimen(): JSX.Element {
+  const stats = { added: 2, removed: 1 };
+  const steps: Step[] = [
+    { id: "s1", label: t("catalog.spec.ai.stepReadFile"), status: "done", detail: t("catalog.spec.ai.stepReadDetail"), output: t("catalog.spec.ai.stepOutput") },
+    { id: "s2", label: t("catalog.spec.ai.stepSearch"), status: "done", detail: t("catalog.spec.ai.stepSearchDetail"), output: t("catalog.spec.ai.stepOutput") },
+    { id: "s3", label: t("catalog.spec.ai.stepPatch"), status: "done", patch: PREVIEW_PATCH },
+    { id: "s4", label: t("catalog.spec.ai.stepRunning"), status: "running", output: t("catalog.spec.ai.stepOutput") },
+  ];
+  return (
+    <View style={{ gap: 12, width: "100%" }}>
+      <StepGroup steps={steps} defaultOpen ranLabel={(count) => t("catalog.spec.ai.stepsRan", { count })} runningLabel={(count) => t("catalog.spec.ai.stepsRunning", { count })} />
+      <StepList steps={steps.slice(0, 2)} />
+      <StepRow step={steps[2]} />
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <DiffStats added={stats.added} removed={stats.removed} />
+        <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("catalog.spec.ai.stepDiffNote")}</Text>
+      </View>
+      <DiffView patch={PREVIEW_PATCH} />
+      <OutputBlock label={t("catalog.spec.ai.stepOutput")} text={t("catalog.spec.ai.reply")} />
+    </View>
+  );
+}
+
+function AskCardSpecimen(): JSX.Element {
+  const answered = signal("");
+  return (
+    <View style={{ gap: 8, width: "100%" }}>
+      <AskCard
+        eyebrow={t("catalog.spec.ai.askEyebrow")}
+        question={t("catalog.spec.ai.askQuestion")}
+        options={[t("catalog.spec.ai.askOptionOne"), t("catalog.spec.ai.askOptionTwo")]}
+        onAnswer={(option) => answered.set(option)}
+      />
+      <LiveNote text={answered() ? t("catalog.spec.ai.askAnswered", { value: answered() }) : t("catalog.spec.ai.askEyebrow")} />
+    </View>
+  );
+}
+
+function ContextRingSpecimen(): JSX.Element {
+  return (
+    <View style={{ gap: 8, flexDirection: "row", alignItems: "center" }}>
+      <ContextRing
+        used={48200}
+        window={128000}
+        title={t("catalog.spec.ai.contextWindow")}
+        freeLabel={t("catalog.spec.ai.contextFree")}
+        note={t("catalog.spec.ai.contextNote")}
+        parts={[
+          { key: "conversation", label: t("catalog.spec.ai.contextConversation"), tokens: 31200, tint: token("brand") },
+          { key: "attachments", label: t("catalog.spec.ai.contextAttachments"), tokens: 12000, tint: token("status-done") },
+          { key: "system", label: t("catalog.spec.ai.contextSystem"), tokens: 5000, tint: token("status-interrupted") },
+        ]}
+      />
+      <Text style={{ fontSize: 12, lineHeight: 18, color: token("muted-foreground") }}>{t("catalog.spec.ai.contextNote")}</Text>
+    </View>
+  );
+}
+
+function TaskNoticeSpecimen(): JSX.Element {
+  return (
+    <View style={{ gap: 10, width: "100%" }}>
+      <TaskNotice
+        notices={[
+          { id: "n1", title: t("catalog.spec.ai.noticesCompleted"), status: "completed", note: t("catalog.spec.ai.noticesNote") },
+          { id: "n2", title: t("catalog.spec.ai.noticesFailed"), status: "failed" },
+          { id: "n3", title: t("catalog.spec.ai.noticesStopped"), status: "stopped" },
+        ]}
+      />
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <DotLoader />
+        <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{t("catalog.spec.ai.dotLoaderLabel")}</Text>
+      </View>
+    </View>
+  );
+}
+
+function TagSpecimen(): JSX.Element {
+  const progress = signal(0.42);
+  return (
+    <View style={{ gap: 10, width: "100%" }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        <Tag icon="file-text" onRemove={() => undefined} removeLabel={t("catalog.spec.ai.tagRemove")}>{t("catalog.spec.ai.tagName")}</Tag>
+        <Tag icon="file-text" progress={progress()} onRemove={() => undefined} removeLabel={t("catalog.spec.ai.tagRemove")}>{t("catalog.spec.ai.tagName")}</Tag>
+        <Tag icon="file-text" armed onRemove={() => undefined} removeLabel={t("catalog.spec.ai.tagRemove")}>{t("catalog.spec.ai.tagName")}</Tag>
+        <Tag icon="file-text" error={t("catalog.spec.ai.tagError")}>{t("catalog.spec.ai.tagError")}</Tag>
+      </View>
+      <Btn label={t("catalog.spec.ai.tagName")} kind="secondary" size="sm" onPress={() => progress.set(progress() >= 0.9 ? 0.1 : progress() + 0.2)} />
+    </View>
+  );
+}
+
+function AgentPanelSpecimen(): JSX.Element {
+  const chosen = signal("row-1");
+  return (
+    <View style={{ gap: 8, width: "100%" }}>
+      <AgentPanel title={t("catalog.spec.ai.panelTitle")} style={{ maxHeight: 180 }}>
+        <View style={{ padding: 4, gap: 2 }}>
+          <PanelRow chosen={chosen() === "row-1"} onPress={() => chosen.set("row-1")}>
+            <Icon name="file-text" tint={token("muted-foreground")} />
+            <Text style={{ fontSize: 12.5, color: token("foreground") }}>{t("catalog.spec.ai.panelRowOne")}</Text>
+          </PanelRow>
+          <PanelRow chosen={chosen() === "row-2"} onPress={() => chosen.set("row-2")}>
+            <Icon name="layers" tint={token("muted-foreground")} />
+            <Text style={{ fontSize: 12.5, color: token("foreground") }}>{t("catalog.spec.ai.panelRowTwo")}</Text>
+          </PanelRow>
+        </View>
+      </AgentPanel>
+      <LiveNote text={t("catalog.spec.ai.panelRowChosen", { value: chosen() })} />
+    </View>
+  );
+}
+
+function QuestionnaireSpecimen(): JSX.Element {
+  const checked = signal("clear");
+  const answered = signal("");
+  return (
+    <View style={{ gap: 10, width: "100%" }}>
+      <Questionnaire>
+        <QuestionnaireProgress>{t("catalog.spec.ai.questionnaireProgress")}</QuestionnaireProgress>
+        <QuestionnaireItem>
+          <QuestionnaireTitle>{t("catalog.spec.ai.questionnaireTitle")}</QuestionnaireTitle>
+          <QuestionnaireDescription>{t("catalog.spec.ai.questionnaireDescription")}</QuestionnaireDescription>
+          <QuestionnaireChoices>
+            <QuestionnaireChoice type="radio" checked={checked() === "clear"} onPress={() => checked.set("clear")}>
+              <Text style={{ fontSize: 14, lineHeight: 18.2, color: token("foreground") }}>{t("catalog.spec.ai.questionnaireChoiceOne")}</Text>
+              <QuestionnaireChoiceDescription>{t("catalog.spec.ai.questionnaireChoiceOneDetail")}</QuestionnaireChoiceDescription>
+            </QuestionnaireChoice>
+            <QuestionnaireChoice type="radio" checked={checked() === "ink"} onPress={() => checked.set("ink")} shortcut="2">
+              <Text style={{ fontSize: 14, lineHeight: 18.2, color: token("foreground") }}>{t("catalog.spec.ai.questionnaireChoiceTwo")}</Text>
+              <QuestionnaireChoiceDescription>{t("catalog.spec.ai.questionnaireChoiceTwoDetail")}</QuestionnaireChoiceDescription>
+            </QuestionnaireChoice>
+          </QuestionnaireChoices>
+          <QuestionnaireInput placeholder={t("catalog.spec.ai.questionnaireInputPlaceholder")} accessibilityLabel={t("catalog.spec.ai.questionnaireInputPlaceholder")} />
+          <QuestionnaireError>{t("catalog.spec.ai.questionnaireError")}</QuestionnaireError>
+          <QuestionnaireActions>
+            <QuestionnairePrevious label={t("catalog.spec.ai.questionnairePrevious")} />
+            <QuestionnaireSkip label={t("catalog.spec.ai.questionnaireSkip")} />
+            <QuestionnaireNext label={t("catalog.spec.ai.questionnaireNext")} onPress={() => answered.set(checked())} />
+            <QuestionnaireSubmit label={t("catalog.spec.ai.questionnaireSubmit")} onPress={() => answered.set(checked())} />
+          </QuestionnaireActions>
+        </QuestionnaireItem>
+      </Questionnaire>
+      <LiveNote text={answered() ? t("catalog.spec.ai.questionnaireAnswer", { value: answered() }) : t("catalog.spec.ai.questionnaireProgress")} />
+    </View>
+  );
+}
+
 export const aiRenderers: Readonly<Record<string, PreviewRenderer>> = {
   Bubble: BubbleSpecimen,
   Message: MessageSpecimen,
   MessageScroller: MessageScrollerSpecimen,
   Attachment: AttachmentSpecimen,
+  Composer: ComposerSpecimen,
+  StatusGlyph: StatusGlyphSpecimen,
+  ToolSteps: ToolStepsSpecimen,
+  AskCard: AskCardSpecimen,
+  ContextRing: ContextRingSpecimen,
+  TaskNotice: TaskNoticeSpecimen,
+  Tag: TagSpecimen,
+  AgentPanel: AgentPanelSpecimen,
+  Questionnaire: QuestionnaireSpecimen,
   InputGroup: InputGroupSpecimen,
   CodeBlock: CodeBlockSpecimen,
   Trace: TraceSpecimen,
