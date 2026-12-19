@@ -211,7 +211,7 @@ sidebars (collapsed, closed drawer, phones) do not measure. `"always"` draws bot
 content, for a demo or a brand that wants the chrome fixed. `"off"` mounts no ramp and attaches no measurement
 handlers; the nav Scroll is remounted when it is turned back on so the first decision uses fresh measurements.
 
-Each ramp is three layers (fewer than the dock's five, because the band is narrow) of the same masked
+Each ramp is three layers (the same restrained stack the dock and phone bars use, drawn over the sidebar band) of the same masked
 `backdropFilter` stack at `sidebarBlurHeight`; there is no app fill, no gradient tint over the material and no
 transition, so it is static under reduced motion. On macOS/iOS the masked blur draws alone over the native
 sidebar material (the drawer keeps `withinWindow`); on web/Windows it is the same CSS stack. `"fallback"` (selected
@@ -718,7 +718,7 @@ known gap, not a hidden degradation.
   switch and shell labels; `sg-v1.1.1` added the native sidebar material and `sg-v1.1.0` added the two layouts
   (`AppShell`, `NativeShell`). `src/pages/**`, `src/shell/**`, `src/preview/**` and `App.tsx` are demo code and
   are never part of the version.
-- **Migration notes for `sg-v1.5.0`:** `floatingCanvas`/`floatingPanels` and `LiquidButton`/`LiquidMenu` are additive; the classic layout is unchanged when `floatingCanvas` is absent. `sidebarBlur` defaults to `"auto"`, so existing layouts gain progressive edge ramps only when the sidebar content overflows; pass `sidebarBlur="off"` to keep the prior look. Liquid controls fall back to the existing Solid Glass Button/DropdownMenu on unsupported backends; `webGlass` defaults to `"off"`.
+- **Migration notes for `sg-v1.5.0`:** `floatingCanvas`/`floatingPanels` and `LiquidButton`/`LiquidMenu` are additive; the classic layout structure, fills and testIDs are unchanged when `floatingCanvas` is absent, but the shared dock/phone edge ramps are tightened in this release (`DOCK_RAMP_HEIGHT` 52→16, three layers with ≤2 px blur) so the last visible row stays readable. `sidebarBlur` defaults to `"auto"`, so existing layouts gain progressive edge ramps only when the sidebar content overflows; pass `sidebarBlur="off"` to keep the prior look. Liquid controls fall back to the existing Solid Glass Button/DropdownMenu on unsupported backends; `webGlass` defaults to `"off"`.
 - **Tagging:** each public-surface change gets a new tag (`sg-v1.5.0` for Glass Shell floating canvas + LiquidButton/LiquidMenu + sidebar progressive blur; `sg-v1.4.0` for Solid Glass AI parity + PanelTabs/TileGrid + NativeShell workspace options + accessible tone ink + 26 icon names; `sg-v1.3.2` for the inline brand icon; `sg-v1.3.1` for 320px mobile polish; `sg-v1.3.0` for AI Elements + effects + Preview home +
   Motion page + kit polish; `sg-v1.2.2` for transparent native root + behind-window sidebar material; `sg-v1.2.1` for
   the brand/header fix; `sg-v1.2.0` for the kit/motion/i18n pass; `sg-v1.1.1` for native sidebar material;

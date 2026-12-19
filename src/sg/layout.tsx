@@ -237,9 +237,9 @@ export function AppShell(props: AppShellProps) {
   const floating = () => props.floatingCanvas === true;
   const floatingInset = () =>
     windowSize().width < RAIL_COMPACT_BREAKPOINT || horizontalSizeClass() === "compact" ? FLOATING_COMPACT_INSET : FLOATING_INSET;
-  // The card clears the chrome by the inset and the safe areas around it; the
-  // dock and scroll already reserve the bottom inset for its own content, so
-  // this only keeps the pane's edge out of the system area.
+  // The card clears the chrome by the inset on top/left/right; the dock and
+  // scroll already reserve `insets().bottom`, so bottom padding stays the
+  // floating inset without double-counting the safe area.
   const floatingPadding = () => ({
     paddingTop: floatingInset(),
     paddingBottom: floatingInset(),
@@ -287,11 +287,14 @@ export function AppShell(props: AppShellProps) {
       contentHeight: sidebarContent(),
       viewportHeight: sidebarViewport(),
     });
-  // Three layers, fewer than the dock's five: the sidebar band is narrow.
-  // The fallback tint is the opaque page background the translucent sidebar
-  // fill sits over, so the ramp matches the readable surface.
+  // Three layers, matching the tightened dock and phone ramps.
+  // The opaque fallback equals the sidebar fill composited over the page
+  // background: the same tint at the edge, without a translucent hole text
+  // could show through where no blur is drawn.
+  const sidebarFallbackTint = () =>
+    `color-mix(in oklab, ${token("foreground")} ${colorScheme() === "dark" ? 6 : 4}%, ${token("background")})`;
   const sidebarRampRows = (dir: "top" | "bottom") => () =>
-    buildRows({ count: 3, maxBlur: Math.min(2, Math.max(1, sidebarBlurHeight() / 9)), dir, mode: sidebarBlurPaint(), tint: token("background") });
+    buildRows({ count: 3, maxBlur: Math.min(2, Math.max(1, sidebarBlurHeight() / 9)), dir, mode: sidebarBlurPaint(), tint: sidebarFallbackTint() });
   // A rail mounted at a new mode or a drawer opening starts at the top of its
   // own scroll; clearing the offset stops a stale one from lighting the top
   // ramp before the new Scroll reports. Content/viewport stay measured for the

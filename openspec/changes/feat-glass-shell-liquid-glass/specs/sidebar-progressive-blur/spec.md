@@ -33,7 +33,7 @@ sidebarBlurMode?: PBMode;                 // 默认 nativeMode()
 
 ramp MUST 复用 `src/sg/progressive-blur.tsx` 的 `buildRows`/`ProgressiveBlur`：
 
-- 默认 3 层（窄面积，低于 dock 的 5 层），`maxBlur` 与 `sidebarBlurHeight` 由布局常量决定；层数、方向和可见性进入 `<Each>` 的 identity，避免切换时残留 style key。
+- 默认 3 层（与收敛后的 dock / 移动端 ramp 一致，3 层），`maxBlur` 与 `sidebarBlurHeight` 由布局常量决定；层数、方向和可见性进入 `<Each>` 的 identity，避免切换时残留 style key。
 - ramp 只绘制 `backdropFilter` + `maskImage`，不得添加 app 背景填充、渐变遮罩色或额外圆角面。
 - 每层 `pointerEvents: "none"`，不得拦截导航点击/滚动/键盘。
 - 滚动状态用 `onScroll` 的 `offset`、`contentSize`、`size` 更新；视口/内容用 `onLayout` 测量；1 pt 滞回避免临界抖动。

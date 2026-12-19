@@ -56,8 +56,9 @@ import { concentric, MOTION, motion, POPUP_EXIT, POPUP_START, popupMotion } from
 // ---------------------------------------------------------------------------
 
 /** The platform's two glass materials. `regular` is tinted and readable over
- * arbitrary content; `clear` keeps the rim and hairline only and is meant for
- * a controlled backdrop (nsh exposes no adaptive luma sampler). */
+ * arbitrary content; `clear` keeps the rim and hairline over its glass tint
+ * and is meant for a controlled backdrop (nsh exposes no adaptive luma
+ * sampler). */
 export type LiquidMaterial = "regular" | "clear";
 
 /** The web opt-in. Off by default; `"shader"` is reserved for a measured
@@ -320,8 +321,8 @@ function LiquidRim(props: { radius: number; tone: "glass" | "primary" | "destruc
     cx.clearRect(0, 0, size.width, size.height);
     if (size.width <= 1 || size.height <= 1) return;
     const radius = Math.min(props.radius, size.width / 2, size.height / 2);
-    // The outer hairline sits just inside the edge, the specular rim on the
-    // top edge only: the finish is at the edge, never across the face.
+    // The outer hairline sits just inside the edge and the specular stroke
+    // follows the rim edge: the finish is at the edge, never across the face.
     cx.lineWidth = 1;
     cx.strokeStyle = props.tone === "primary" ? token("primary-edge") : token("glass-edge");
     cx.beginPath();

@@ -43,7 +43,7 @@ A research demo: can the **Solid Glass** shadcn theme be ported to **nsh** (long
 - **Native material only where nsh draws it.** A native tier sets `glassEffect` (`regular`/`clear`, plus ` interactive` on an interactive tier) and `glassTintColor` from theme tokens, with `backdropFilter`, a token fill, the Solid Glass rim and an outline focus ring as the real fallback. A fallback tier returns the existing `Button`/`DropdownMenu` — never a shader, Canvas imitation or fake glass on Windows/Linux.
 - **Web is opt-in.** `webGlass` defaults to `"off"`. `"css"` is blur + a Canvas rim with no refraction; `"shader"` is reserved and resolves to `"css"` until a measured `ShaderEffect` probe is enabled. `webGlass` is never read on a native tier.
 - **Menu expansion is honest.** `LiquidMenu` builds on `nsh/base` `Menu` (native placement, focus, keyboard, type-ahead, Escape) and only adds a `transformOrigin` from the trigger's edge; there is no neck/morph. `expand={false}` uses the ordinary origin. Reduced motion removes press travel and expansion.
-- **No theme change.** Tint and ink come from existing tokens (`glass-*`, `primary*`, `popover*`, `foreground`, `focus-line`); no literal hex and no new theme token. `clear` assumes a controlled backdrop (nsh exposes no adaptive luma sampler). Released in `sg-v1.5.0`.
+- **No theme change.** Tint and ink come from existing tokens (`glass-*`, `primary*`, `popover*`, `foreground`, `focus-line`); no literal hex and no new theme token. `clear` assumes a controlled backdrop (nsh exposes no adaptive luma sampler). Current in `sg-v1.5.0`.
 
 ## Window shell
 
