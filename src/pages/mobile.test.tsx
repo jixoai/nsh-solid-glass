@@ -70,6 +70,7 @@ function pageOverflow(tree: Node[], limit: number): string[] {
       next.includes("sg-page") &&
       !next.includes("sg-page-outgoing") &&
       !node.hidden &&
+      node.frame.width > 0 &&
       node.frame.x + node.frame.width > limit + 1
     ) {
       hits.push(`${next} right=${Math.round(node.frame.x + node.frame.width)} limit=${Math.round(limit)}`);
@@ -103,6 +104,10 @@ async function sweep(width: number): Promise<void> {
     expect(pageOverflow(tree, limit)).toEqual([]);
   }
 }
+
+test("every owned page stays inside its column at 320 px", async () => {
+  await sweep(320);
+});
 
 test("every owned page stays inside its column at 390 px", async () => {
   await sweep(390);

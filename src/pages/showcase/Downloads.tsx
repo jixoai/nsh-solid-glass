@@ -18,24 +18,26 @@ const stateKeys: Record<DownState, "showcase.downloads.state.downloading" | "sho
   paused: "showcase.downloads.state.paused",
 };
 
-function Row(props: { item: DownloadItem; phase: DownState; progress: number; act: (next: DownState) => void; retry: () => void }) {
+function Row(props: { item: DownloadItem; phase: DownState; progress: number; stacked?: boolean; act: (next: DownState) => void; retry: () => void }) {
   const item = props.item;
   const active = props.phase === "downloading" || props.phase === "verifying" || props.phase === "installing";
   return (
     <View style={{ paddingHorizontal: 14, paddingVertical: 12, gap: 8, borderTopWidth: 1, borderTopColor: token("border") }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-        <View style={{ width: 32, height: 32, ...corners(9), alignItems: "center", justifyContent: "center", ...ink() }}>
-          <Icon name={props.phase === "failed" ? "triangle-alert" : props.phase === "done" ? "check" : "download"} size={15} tint={token("primary-foreground")} />
-        </View>
-        <View style={{ flex: 1, gap: 1 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
-            <Text style={{ fontSize: 13.5, fontWeight: "600", color: token("foreground") }}>{item.name}</Text>
-            <Chip label={`v${item.version}`} tone="outline" />
-            <Chip label={t(stateKeys[props.phase])} tone={props.phase === "failed" ? "destructive" : props.phase === "done" ? "default" : "secondary"} />
+      <View style={{ flexDirection: props.stacked ? "column" : "row", alignItems: props.stacked ? "stretch" : "center", gap: 10 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flex: props.stacked ? undefined : 1, minWidth: 0 }}>
+          <View style={{ width: 32, height: 32, ...corners(9), alignItems: "center", justifyContent: "center", ...ink() }}>
+            <Icon name={props.phase === "failed" ? "triangle-alert" : props.phase === "done" ? "check" : "download"} size={15} tint={token("primary-foreground")} />
           </View>
-          <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{item.size} · {active ? item.speed : props.phase === "failed" ? t("showcase.downloads.breakpointKept") : "—"}</Text>
+          <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
+              <Text style={{ fontSize: 13.5, fontWeight: "600", color: token("foreground") }}>{item.name}</Text>
+              <Chip label={`v${item.version}`} tone="outline" />
+              <Chip label={t(stateKeys[props.phase])} tone={props.phase === "failed" ? "destructive" : props.phase === "done" ? "default" : "secondary"} />
+            </View>
+            <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{item.size} · {active ? item.speed : props.phase === "failed" ? t("showcase.downloads.breakpointKept") : "—"}</Text>
+          </View>
         </View>
-        <View style={{ flexDirection: "row", gap: 6 }}>
+        <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
           <If when={active}>
             <Btn kind="secondary" size="sm" icon="pause" label={t("showcase.downloads.pause")} onPress={() => props.act("paused")} />
           </If>
@@ -104,6 +106,7 @@ export function DownloadsPage() {
           {(item) => (
             <Row
               item={item()}
+              stacked={stacked()}
               phase={phases()[item().id] ?? "done"}
               progress={progress()[item().id] ?? 0}
               act={(next) => {
@@ -121,7 +124,7 @@ export function DownloadsPage() {
           <Text style={{ fontSize: 14, fontWeight: "600", color: token("card-foreground") }}>{t("showcase.downloads.diskTitle")}</Text>
           <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{t("showcase.downloads.diskDetail")}</Text>
           <GlassProgress value={38} label={t("showcase.downloads.diskTitle")} height={8} trackStyle={{ marginTop: 4 }} />
-          <View style={{ flexDirection: "row", gap: 8, marginTop: 4 }}>
+          <View style={{ flexDirection: "row", gap: 8, marginTop: 4, flexWrap: "wrap" }}>
             <Btn kind="secondary" size="sm" label={t("showcase.downloads.clearCompleted")} icon="trash" />
             <Btn kind="ghost" size="sm" label={t("showcase.downloads.openCache")} icon="folder-input" />
           </View>
@@ -141,7 +144,7 @@ export function DownloadsPage() {
       </View>
 
       <If when={toast() !== ""}>
-        <Panel style={{ paddingHorizontal: 14, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start" }}>
+        <Panel style={{ paddingHorizontal: 14, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap", alignSelf: "flex-start" }}>
           <Icon name="circle-check" size={15} tint={token("success")} />
           <Text style={{ fontSize: 12.5, color: token("foreground") }}>{toast()}</Text>
           <View role="button" accessibilityLabel={t("shell.close")} onPress={() => toast.set("")} style={{ padding: 3 }}>
