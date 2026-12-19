@@ -209,8 +209,10 @@ The demo's `window` block is for this demo; a consumer needs the hidden title ba
 Both layouts use the native `nsh/base` `TitleBar` chrome across the top row (`NativeShell` uses two adjacent `TitleBar` panes: sidebar band + toolbar band). Without `titleBar.style: "hidden"` the
 system keeps its own title bar above the app. `NativeShell` reads `titleBar().left` to place the traffic lights
 in the sidebar band; Windows reads `titleBar().right` for the caption buttons. Off the desktops both are 0 and
-the app bar adds `safeAreaInsets().top`. The layer itself needs no capabilities (no network, webview or process
-access).
+the app bar adds `safeAreaInsets().top`. The layer needs no network, webview or process access. `CodeBlockCopyButton`
+uses `Clipboard.writeText`; grant `"capabilities": { "clipboard": true }` in `nsh.json` when you use copy actions (the
+demo sets it). The button marks Copied only when the write resolves `"written"` or `"requested"`, ignores `"failed"`,
+and clears the state after two seconds.
 
 ### Demo and harness switches
 
@@ -299,14 +301,17 @@ DiffView, Tree, Calendar, DatePicker, ColorPicker, Carousel, Pagination, Command
 ResizablePanel, SplitView, Toolbar, NumberInput and Toggle. They draw nothing until the consumer styles
 their parts: a bare `Switch` or `Checkbox` is invisible by design, not a bug.
 
-The public layer adds the Solid Glass recipes and 13 primitives on top of that. What it does **not**
-provide is a styled composite kit. Keep these in the consumer first, rebuilt from the materials and
-`nsh/base` parts:
+The public layer adds the Solid Glass recipes and the complete kit above: actions, display (including
+the `Table` family), forms/controls (normalized `Select`, `Combobox`, `NumberInput`, `OtpInput`),
+navigation (`Tabs`, `Segmented`, `Accordion`, `Collapsible`, `Breadcrumb`, `Pagination`, `ScrollArea`,
+`ResizablePanelGroup`), overlays (`Popover`, `Dialog`, `AlertDialog`, menus, `Command`, toasts),
+motion extras, AI Elements and effects. It is still application-neutral; consumers own app-level
+composition and product-domain widgets built from nsh/base parts:
 
-- DataTable/table layout, collapsing header, diff/editor wrappers;
-- command palette, combobox/select/calendar/date/color pickers built as product widgets;
-- carousel, tree, pagination and `NavStack` navigation shells;
-- resizable/sidebar/workspace shells, conversation/thread components, overlay control.
+- application workspaces, settings flows and domain-specific pages beyond `AppShell` / `NativeShell`;
+- data-heavy product widgets wrapping nsh/base's `DataTable`, `Tree`, `Calendar`, `DatePicker`,
+  `ColorPicker`, `RichEditor` and `DiffView`, styled with this layer's tokens and materials;
+- routing, application state, networking and the consumer's own i18n catalogs.
 
 Those may be contributed back, but a contribution is a new OpenSpec change with an independent review
 and a tag — never a copy from `src/pages/**`.

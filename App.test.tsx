@@ -265,3 +265,29 @@ test("every page renders in zh-CN without missing-key fallbacks", async () => {
     expect(/\b(?:en|zh-CN)\.(?:pages|controls|forms|overlays|navigation|collections|editors|layout|text|media|progressive-blur|platform|preview|coverage|showcase|kit|shell|brand|groups|language|catalog)\./.test(joined)).toBe(false);
   }
 });
+
+test("deep links launch a requested page from the runtime environment", async () => {
+  const app = await open("./App.tsx", {
+    width: 1280,
+    height: 900,
+    modules: { process: { default: { env: { NSH_SG_PAGE: "controls" } } } } as any,
+  });
+  expect(app.accessibility("id:sg-shell-title")?.name).toBe("Controls");
+  expect(app.texts()).toContain("Buttons");
+  expect(app.shows("text:Presses: 0")).toBe(false);
+});
+
+test("deep links apply the launch locale and appearance alongside the requested page", async () => {
+  const app = await open("./App.tsx", {
+    width: 1280,
+    height: 900,
+    modules: {
+      process: { default: { env: { NSH_SG_PAGE: "preview", NSH_SG_LOCALE: "zh-CN", NSH_SG_APPEARANCE: "light" } } },
+    } as any,
+  });
+  expect(app.accessibility("id:sg-shell-title")?.name).toBe("组件预览");
+  const texts = app.texts();
+  expect(texts).toContain("浅色");
+  expect(texts).toContain("开关");
+  expect(texts).toContain("跨变体、状态与主题的实时条目");
+});

@@ -1,2 +1,4 @@
 motion:
   intro: "动效是一等基础能力：src/sg/motion.ts 里的一套时间词汇，被所有组件、页面切换以及这四个实时动效组件共用。"
+  sectionTitle: 四个动效组件
+  sectionDetail: "数字流动、模糊显现、流动高亮与形变开关，全部由同一套时间令牌驱动。"

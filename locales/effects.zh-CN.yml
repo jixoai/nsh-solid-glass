@@ -1,5 +1,6 @@
 effects:
   title: 特效
+  sectionTitle: 实时特效
   intro: "六个受 ReactBits 启发的特效，全部用 nsh 原生重写：Canvas 2D、WGSL Shader 与共享动效。每个特效都可暂停、遵守减少动态效果，并在卸载时清理计时器。"
   chips:
     runtime: nsh 0.10.1
@@ -37,6 +38,7 @@ effects:
     text: Solid Glass，从模糊与位移中显现。
   spotlight:
     title: 聚光卡片
+    cardTitle: 玻璃上的指针光
     detail: 落在玻璃卡片表面、跟随指针的径向灯光。
     body: 在卡片上移动指针；没有指针时光停在中心。
     note: 减少动态效果时灯光保持静止。

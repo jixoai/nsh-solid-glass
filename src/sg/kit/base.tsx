@@ -629,13 +629,13 @@ const AVATAR_SIZE: Record<AvatarSize, number> = { sm: 24, md: 32, lg: 40, xl: 52
 
 /** The fallback part: the initials, sized to the avatar. Built inside the JSX
  * expression so a theme switch re-reads its tokens. */
-function avatarFallback(box: number): TextStyle {
+function avatarFallback(box: number, radius = box / 2): TextStyle {
   return {
     width: box,
     height: box,
     alignItems: "center",
     justifyContent: "center",
-    ...corners(box / 2),
+    ...corners(radius),
     backgroundColor: token("glass-control"),
     color: token("foreground"),
     fontSize: Math.round(box * 0.36),
@@ -678,6 +678,7 @@ export function Avatar(props: AvatarProps) {
             }
           : {}),
         ...motion(MOTION.slow, MOTION.ease, "backgroundColor, boxShadow"),
+        ...(props.style ?? {}),
       }}
     >
       <BaseAvatar
@@ -689,12 +690,12 @@ export function Avatar(props: AvatarProps) {
           width: "100%",
           height: "100%",
           overflow: "hidden",
-          ...corners(box / 2),
+          ...corners(concentric(box / 2, inset)),
           boxShadow: `inset 0 0 0 1px ${token("field-edge")}`,
           backgroundColor: token("glass-control"),
           ...motion(MOTION.slow, MOTION.ease, "boxShadow, backgroundColor"),
         }}
-        fallbackStyle={avatarFallback(inner)}
+        fallbackStyle={avatarFallback(inner, concentric(box / 2, inset))}
       >
         {props.children}
       </BaseAvatar>
@@ -765,7 +766,7 @@ export function AvatarGroup(props: AvatarGroupProps) {
             height: inner,
             alignItems: "center",
             justifyContent: "center",
-            ...corners(inner / 2),
+            ...corners(concentric(box / 2, inset)),
             backgroundColor: token("glass-control"),
             boxShadow: `inset 0 0 0 1px ${token("field-edge")}`,
           }}

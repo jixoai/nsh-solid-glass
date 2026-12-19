@@ -18,6 +18,7 @@
 
 import {
   Canvas,
+  colorScheme,
   effect,
   reduceMotion,
   Shader,
@@ -112,6 +113,7 @@ struct Uniforms {
   base: vec4f,
   speed: f32,
   intensity: f32,
+  night: f32,
 }
 
 fn hash(p: vec2f) -> f32 {
@@ -148,7 +150,13 @@ fn shade(uv: vec2f) -> vec4f {
 
   let grain = (noise(uv * nsh.size * 0.5 + vec2f(t, t * 0.7)) - 0.5) * 0.035;
   let glow = vec3f(1.0) - exp(-light * (0.9 + uniforms.intensity * 0.9));
-  return vec4f(uniforms.base.rgb + glow * 0.9 + vec3f(grain), 1.0);
+  let dark_rgb = uniforms.base.rgb + glow * 0.9;
+  let peak = max(max(glow.r, glow.g), max(glow.b, 0.0001));
+  let tint = glow / peak;
+  let amount = clamp(peak * 0.95, 0.0, 1.0);
+  let light_rgb = mix(uniforms.base.rgb, uniforms.base.rgb * mix(vec3f(1.0), tint, 0.88), amount);
+  let rgb = mix(light_rgb, dark_rgb, uniforms.night);
+  return vec4f(rgb + vec3f(grain), 1.0);
 }`;
 
 /** An animated aurora background. The shader draws it where nsh has one; a
@@ -176,10 +184,11 @@ export function Aurora(props: AuroraProps) {
     const colors = palette();
     const reach = Math.max(width, height) * 0.78;
     const strength = intensity();
+    const light = colorScheme() !== "dark";
     const orbs = [
-      { x: 0.24 + 0.12 * Math.sin(t * Math.PI * 2), y: 0.20 + 0.10 * Math.cos(t * Math.PI * 1.6), r: 0.62, a: 0.40 },
-      { x: 0.78 + 0.10 * Math.cos(t * Math.PI * 1.4), y: 0.62 + 0.12 * Math.sin(t * Math.PI * 1.8), r: 0.68, a: 0.34 },
-      { x: 0.46 + 0.16 * Math.sin(t * Math.PI * 1.2 + 1.7), y: 0.84 + 0.08 * Math.cos(t * Math.PI), r: 0.52, a: 0.24 },
+      { x: 0.24 + 0.12 * Math.sin(t * Math.PI * 2), y: 0.20 + 0.10 * Math.cos(t * Math.PI * 1.6), r: 0.62, a: light ? 0.58 : 0.40 },
+      { x: 0.78 + 0.10 * Math.cos(t * Math.PI * 1.4), y: 0.62 + 0.12 * Math.sin(t * Math.PI * 1.8), r: 0.68, a: light ? 0.50 : 0.34 },
+      { x: 0.46 + 0.16 * Math.sin(t * Math.PI * 1.2 + 1.7), y: 0.84 + 0.08 * Math.cos(t * Math.PI), r: 0.52, a: light ? 0.38 : 0.24 },
     ];
     for (let i = 0; i < orbs.length; i++) {
       const orb = orbs[i];
@@ -213,6 +222,7 @@ export function Aurora(props: AuroraProps) {
             base: token("background"),
             speed: props.speed ?? 1,
             intensity: intensity(),
+            night: colorScheme() === "dark" ? 1 : 0,
           }}
           style={{ ...fill, pointerEvents: "none" }}
           onError={() => shaderFailed.set(true)}
@@ -279,11 +289,12 @@ export function Particles(props: ParticlesProps) {
   const live = () => !Boolean(props.paused) && !reduceMotion();
   drivePhase(phase, live, 12 / Math.max(0.05, props.speed ?? 1));
 
-  const interactive = () => props.interactive !== false;
+  const interactive = () => props.interactive !== false && live();
 
   const draw = (cx: CanvasRenderingContext2D, { width, height }: { width: number; height: number }) => {
     cx.clearRect(0, 0, width, height);
     const t = phase();
+    const light = colorScheme() !== "dark";
     const color = props.color ?? token("brand");
     const link = Math.max(0, props.linkDistance ?? 96);
     const hand = interactive() ? pointer() : null;
@@ -312,7 +323,7 @@ export function Particles(props: ParticlesProps) {
           const dy = dots[i].y - dots[j].y;
           const distance = Math.sqrt(dx * dx + dy * dy);
           if (distance >= link) continue;
-          cx.globalAlpha = (1 - distance / link) * 0.26;
+          cx.globalAlpha = (1 - distance / link) * (light ? 0.48 : 0.26);
           cx.beginPath();
           cx.moveTo(dots[i].x, dots[i].y);
           cx.lineTo(dots[j].x, dots[j].y);
@@ -324,7 +335,7 @@ export function Particles(props: ParticlesProps) {
     cx.fillStyle = color;
     for (const dot of dots) {
       const twinkle = 0.55 + 0.45 * Math.sin(t * Math.PI * 4 + dot.twinkle);
-      cx.globalAlpha = clamp(twinkle, 0.2, 1);
+      cx.globalAlpha = clamp(twinkle, light ? 0.38 : 0.2, 1);
       cx.beginPath();
       cx.arc(dot.x, dot.y, dot.size, 0, Math.PI * 2);
       cx.fill();
@@ -385,6 +396,7 @@ export function BorderBeam(props: BorderBeamProps) {
     const radius = Math.min(corner(), Math.min(boxWidth, boxHeight) / 2);
     const perimeter = Math.max(1, 2 * (boxWidth + boxHeight) - 8 * radius + 2 * Math.PI * radius);
     const color = props.color ?? token("brand");
+    const light = colorScheme() !== "dark";
     const trail = Math.max(0, Math.round(props.trail ?? 3));
     const head = reduceMotion() || props.paused ? 0.25 : phase();
     const beam = clamp(perimeter * 0.22, 16, 150);
@@ -404,9 +416,9 @@ export function BorderBeam(props: BorderBeamProps) {
     cx.lineCap = "round";
     cx.strokeStyle = color;
     cx.shadowColor = color;
-    cx.shadowBlur = stroke * 3;
+    cx.shadowBlur = stroke * (light ? 4 : 3);
     for (let tail = trail; tail >= 1; tail--) {
-      cx.globalAlpha = 0.10 + 0.06 * (trail - tail + 1);
+      cx.globalAlpha = (0.10 + 0.06 * (trail - tail + 1)) * (light ? 1.35 : 1);
       cx.setLineDash([beam * (1 - tail * 0.08), gap]);
       cx.lineDashOffset = -(head * perimeter) + tail * beam * 0.42;
       cx.beginPath();
@@ -492,16 +504,18 @@ export function CountUp(props: CountUpProps) {
   let current = initial;
   let target = initial;
   let frame: number | undefined;
-  let animating = false;
+  let midTween = false;
+  let run = 0;
 
-  const stop = () => {
+  const cancelFrame = () => {
     if (frame !== undefined) cancelAnimationFrame(frame);
     frame = undefined;
-    animating = false;
   };
 
   const animate = (to: number) => {
-    stop();
+    cancelFrame();
+    const id = ++run;
+    midTween = false;
     const duration = reduceMotion() ? 0 : Math.max(0, props.duration ?? MOTION.flow);
     const from = current;
     if (duration === 0 || from === to) {
@@ -519,8 +533,9 @@ export function CountUp(props: CountUpProps) {
             ? (progress: number) => (progress < 0.5 ? 2 * progress * progress : 1 - Math.pow(-2 * progress + 2, 2) / 2)
             : (progress: number) => 1 - Math.pow(1 - progress, 3);
     let started: number | undefined;
-    animating = true;
+    midTween = true;
     const tick = (now: number) => {
+      if (id !== run) return;
       if (started === undefined) started = now;
       const progress = duration === 0 ? 1 : Math.min(1, (now - started) / duration);
       const next = from + (to - from) * ease(progress);
@@ -530,7 +545,7 @@ export function CountUp(props: CountUpProps) {
         frame = requestAnimationFrame(tick);
       } else {
         frame = undefined;
-        animating = false;
+        midTween = false;
         current = to;
         shown.set(to);
         props.onComplete?.();
@@ -543,20 +558,26 @@ export function CountUp(props: CountUpProps) {
     const next = props.value;
     const duration = props.duration;
     const easing = props.easing;
+    const reduced = reduceMotion();
     void duration;
     void easing;
+    void reduced;
     if (next !== target) {
       target = next;
       animate(next);
-    } else if (animating) {
+    } else if (midTween) {
       // A dependency changed mid-tween (reduced motion, duration, easing):
       // restart from the current value so the tween still lands.
       animate(target);
-    } else if (reduceMotion() && current !== target) {
+    } else if (reduced && current !== target) {
       current = target;
       shown.set(target);
     }
-    return stop;
+    return () => {
+      // Invalidate callbacks but keep `midTween` so the re-run can resume.
+      run += 1;
+      cancelFrame();
+    };
   });
 
   const display = () =>
@@ -743,6 +764,7 @@ export type SpotlightCardProps = {
  * (a phone, or reduced motion) the light rests at the centre. */
 export function SpotlightCard(props: SpotlightCardProps) {
   const pointer = signal<{ x: number; y: number } | null>(null);
+  const size = signal({ width: 0, height: 0 });
   const corner = () => Math.max(0, props.cornerRadius ?? R.card);
 
   const light = (): ViewStyle => {
@@ -750,24 +772,23 @@ export function SpotlightCard(props: SpotlightCardProps) {
     const strength = clamp(props.intensity ?? 0.9, 0, 1);
     const radius = Math.max(40, props.radius ?? 220);
     const at = reduceMotion() ? null : pointer();
-    const style: ViewStyle = {
+    const box = size();
+    // Paint the light as a gradient in the card's own box: a fixed 2r square
+    // would extend past a narrow card even when clipped.
+    const x = at && box.width > 0 ? (clamp(at.x - 1, 0, box.width) / box.width) * 100 : 50;
+    const y = at && box.height > 0 ? (clamp(at.y - 1, 0, box.height) / box.height) * 100 : 50;
+    const stop = clamp((radius / 220) * 68, 20, 100);
+    return {
       position: "absolute",
-      width: radius * 2,
-      height: radius * 2,
-      ...corners(radius),
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      ...corners(concentric(props.cornerRadius ?? R.card, 1)),
       pointerEvents: "none",
-      opacity: clamp(0.36 * strength, 0, 1),
-      backgroundImage: `radial-gradient(circle closest-side, ${color}, transparent)`,
+      opacity: clamp((colorScheme() === "dark" ? 0.36 : 0.5) * strength, 0, 1),
+      backgroundImage: `radial-gradient(circle at ${x.toFixed(1)}% ${y.toFixed(1)}%, ${color}, transparent ${stop.toFixed(0)}%)`,
     };
-    if (at) {
-      style.left = at.x - 1 - radius;
-      style.top = at.y - 1 - radius;
-    } else {
-      style.left = "50%";
-      style.top = "50%";
-      style.translate = [-radius, -radius];
-    }
-    return style;
   };
 
   return (
@@ -775,6 +796,7 @@ export function SpotlightCard(props: SpotlightCardProps) {
       testID={props.testID}
       onMouseMove={(event) => pointer.set({ x: event.position.x, y: event.position.y })}
       onMouseLeave={() => pointer.set(null)}
+      onLayout={({ bounds }) => size.set({ width: bounds.size.width, height: bounds.size.height })}
       style={[
         {
           ...pane(),
@@ -786,20 +808,7 @@ export function SpotlightCard(props: SpotlightCardProps) {
         props.style ?? {},
       ]}
     >
-      <View
-        style={{
-          position: "absolute",
-          top: 1,
-          left: 1,
-          right: 1,
-          bottom: 1,
-          ...corners(concentric(corner(), 1)),
-          overflow: "hidden",
-          pointerEvents: "none",
-        }}
-      >
-        <View style={light()} />
-      </View>
+      <View style={light()} />
       <View style={{ position: "relative", gap: 8 }}>{props.children}</View>
     </View>
   );

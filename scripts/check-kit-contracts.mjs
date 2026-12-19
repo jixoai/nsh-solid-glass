@@ -34,12 +34,17 @@ function block(text, start, next) {
 
 export function contractProblems({ controls, overlays, motionExtras, collections }) {
   const problems = [];
+  const step = block(controls, "export function progressIndicatorStyle", "\nexport function ");
+  if (!step) problems.push("src/sg/controls.tsx: progressIndicatorStyle is missing");
+  else {
+    if (!/width:\s*"100%"/.test(step)) problems.push("GlassProgress indicator must be full width (width: \"100%\")");
+    if (!/transformOrigin:\s*"left center"/.test(step)) problems.push("GlassProgress indicator must scale from the left");
+    if (!/scale:\s*\[/.test(step)) problems.push("GlassProgress indicator must drive the step with scale: [ratio, 1]");
+  }
   const progress = block(controls, "export function GlassProgress", "\nexport function ");
   if (!progress) problems.push("src/sg/controls.tsx: GlassProgress is missing");
   else {
-    if (!/width:\s*"100%"/.test(progress)) problems.push("GlassProgress indicator must be full width (width: \"100%\")");
-    if (!/transformOrigin:\s*"left center"/.test(progress)) problems.push("GlassProgress indicator must scale from the left");
-    if (!/scale:\s*\[/.test(progress)) problems.push("GlassProgress indicator must drive the step with scale: [ratio, 1]");
+    if (!/progressIndicatorStyle\(/.test(progress)) problems.push("GlassProgress must consume progressIndicatorStyle()");
     if (!/motion\([^)]*["'][^"']*transform/.test(progress)) problems.push("GlassProgress indicator must transition transform with motion()");
   }
 
@@ -76,14 +81,15 @@ export function contractProblems({ controls, overlays, motionExtras, collections
 
 function selfTest() {
   const good = {
-    controls: 'export function GlassProgress() { return (width: "100%", transformOrigin: "left center", scale: [ratio(), 1], ...motion(MOTION.medium, MOTION.float, "transform, backgroundColor")); }\nexport function Other() {}',
+    controls: 'export function progressIndicatorStyle() { return { width: "100%", transformOrigin: "left center", scale: [ratio(), 1] }; }\nexport function GlassProgress() { const step = progressIndicatorStyle(); return { ...step, ...motion(MOTION.medium, MOTION.float, "transform, backgroundColor") }; }\nexport function Other() {}',
     overlays: 'function placementAlignment() { const isLeft = placement.startsWith("left") || placement.endsWith("Left"); const isRight = placement.startsWith("right") || placement.endsWith("Right"); }\nconst x = 1;',
     motionExtras: 'export function FluidHighlight() { const s = { paddingTop: 3, paddingBottom: 3, paddingLeft: 3, paddingRight: 3 }; }\nconst x = 1;',
     collections: 'styles={{ headerCell: { paddingHorizontal: 12, color: token("muted-foreground") } }}',
   };
   const cases = [
     ["valid contract fixture", contractProblems(good).length, 0],
-    ["progress scale missing", contractProblems({ ...good, controls: good.controls.replace("scale: [ratio(), 1],", "") }).length > 0, true],
+    ["progress scale missing", contractProblems({ ...good, controls: good.controls.replace("scale: [ratio(), 1]", "") }).length > 0, true],
+    ["progress helper unwired", contractProblems({ ...good, controls: good.controls.replace("progressIndicatorStyle();", "{};") }).length > 0, true],
     ["toast leftCenter bug", contractProblems({ ...good, overlays: 'function placementAlignment() { const align = placement.endsWith("Left"); }\nconst x = 1;' }).length > 0, true],
     ["fluid asymmetric padding", contractProblems({ ...good, motionExtras: good.motionExtras.replace("paddingBottom: 3", "paddingBottom: 5") }).length > 0, true],
     ["datatable header missing colour", contractProblems({ ...good, collections: 'styles={{ headerCell: { paddingHorizontal: 12 } }}' }).length > 0, true],

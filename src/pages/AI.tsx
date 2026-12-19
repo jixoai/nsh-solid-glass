@@ -1,5 +1,6 @@
-import { signal, Text, token, View, type JSX } from "nsh";
+import { signal, Text, token, View } from "nsh";
 import { t } from "nsh/i18n";
+import { containerQuery } from "../sg/container";
 import {
   Attachment,
   AttachmentAction,
@@ -58,6 +59,8 @@ import {
 const DOC_URL = "https://docs.example.test/glass-edge";
 
 export function AIPage() {
+  const q = containerQuery();
+  const narrow = () => q.narrow(900);
   const streaming = signal(true);
   const prompt = signal("");
   const submitted = signal("");
@@ -82,7 +85,7 @@ export function AIPage() {
   ];
 
   return (
-    <View style={{ gap: 22 }}>
+    <View style={{ gap: 22 }} onLayout={q.onLayout}>
       <View style={{ gap: 10 }}>
         <Text style={{ fontSize: 34, fontWeight: "800", letterSpacing: -0.8, color: token("foreground") }}>{t("ai.title")}</Text>
         <Text style={{ fontSize: 15, lineHeight: 23, color: token("muted-foreground"), maxWidth: 860 }}>{t("ai.intro")}</Text>
@@ -111,9 +114,9 @@ export function AIPage() {
           </View>
         }
       >
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14, alignItems: "flex-start" }}>
-          <Pane style={{ flexBasis: 620, flexGrow: 2, minWidth: 340, padding: 14, gap: 12 }}>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+        <View style={{ flexDirection: narrow() ? "column" : "row", flexWrap: "wrap", gap: 14, alignItems: narrow() ? "stretch" : "flex-start" }}>
+          <Pane style={{ flexBasis: narrow() ? "auto" : 620, flexGrow: narrow() ? 0 : 2, minWidth: narrow() ? 0 : 340, width: narrow() ? "100%" : undefined, padding: 14, gap: 12 }}>
+            <View style={{ flexDirection: narrow() ? "column" : "row", flexWrap: "wrap", alignItems: narrow() ? "stretch" : "center", gap: 8 }}>
               <ModelSelector
                 compact
                 models={models()}
@@ -125,12 +128,14 @@ export function AIPage() {
                 label={t("ai.modelLabel")}
                 modelLabel={t("ai.modelLabel")}
                 effortLabel={t("ai.effortLabel")}
+                effortLabels={{ high: t("ai.effortHigh"), low: t("ai.effortLow") }}
               />
               <View style={{ flex: 1 }} />
               <Context
                 used={streaming() ? 4600 : 5120}
                 total={8192}
                 label={t("ai.contextLabel")}
+                usageLabel={(used, total) => t("ai.contextTokens", { used, total })}
                 breakdown={[
                   { label: t("ai.contextConversation"), value: 3800 },
                   { label: t("ai.contextAttachments"), value: 700 },
@@ -139,10 +144,12 @@ export function AIPage() {
               />
             </View>
 
-            <View testID="ai-chat-wrap" style={{ height: 460 }}>
+            <View testID="ai-chat-wrap" style={{ height: narrow() ? 560 : 540 }}>
               <Chat
                 testID="ai-chat"
                 accessibilityLabel={t("ai.chatLabel")}
+                conversationLabel={t("ai.conversation")}
+                jumpLabel={t("ai.jumpToLatest")}
                 composer={
                   <PromptInput
                     testID="ai-prompt"
@@ -159,6 +166,7 @@ export function AIPage() {
                     placeholder={t("ai.promptPlaceholder")}
                     submitLabel={t("ai.promptSubmit")}
                     stopLabel={t("ai.promptStop")}
+                    removeAttachmentLabel={(name) => t("ai.removeAttachment", { name })}
                     hint={t("ai.promptHint")}
                     accessibilityLabel={t("ai.promptPlaceholder")}
                     footer={
@@ -193,7 +201,9 @@ export function AIPage() {
                       duration={4200}
                       title={t("ai.reasoningTitle")}
                       streamingLabel={t("ai.reasoningStreaming")}
-                      durationLabel={t("ai.reasoningDone")}
+                      streamingDescription={t("ai.reasoningStreamingDescription")}
+                      streamingStatusLabel={t("ai.reasoningStatusStreaming")}
+                      durationLabel={streaming() ? undefined : t("ai.reasoningDone")}
                     >
                       <View style={{ paddingHorizontal: 10, paddingBottom: 9 }}>
                         <Text style={{ fontSize: 12, lineHeight: 18, color: token("muted-foreground") }}>{t("ai.reasoningBody")}</Text>
@@ -201,6 +211,7 @@ export function AIPage() {
                     </Reasoning>
                     <Plan
                       title={t("ai.planTitle")}
+                      progressLabel={(done, total) => t("ai.stepsCount", { done, total })}
                       steps={[
                         { id: "p1", title: t("ai.planStep1"), status: step(1) },
                         { id: "p2", title: t("ai.planStep2"), status: step(2) },
@@ -214,10 +225,14 @@ export function AIPage() {
                       output={t("ai.toolOutput")}
                       inputLabel={t("ai.toolInputLabel")}
                       outputLabel={t("ai.toolOutputLabel")}
+                      copyLabel={t("ai.codeCopy")}
+                      copiedLabel={t("ai.codeCopied")}
+                      statusLabels={{ running: t("ai.toolRunning"), done: t("ai.toolDone"), error: t("ai.statusError"), denied: t("ai.statusDenied") }}
                       defaultOpen
                     />
                     <ChainOfThought
                       title={t("ai.cotTitle")}
+                      progressLabel={(done, total) => t("ai.stepsCount", { done, total })}
                       defaultOpen
                       steps={[
                         { id: "c1", title: t("ai.cotStep1"), detail: t("ai.cotStep1Detail"), status: "success" },
@@ -237,6 +252,7 @@ export function AIPage() {
                     />
                     <Queue
                       title={t("ai.queueTitle")}
+                      progressLabel={(done, total) => t("ai.queueProgress", { done, total })}
                       items={[
                         { id: "q1", title: t("ai.queueItem1"), status: "done" },
                         { id: "q2", title: t("ai.queueItem2"), status: step(2), detail: t("ai.queueDetail") },
@@ -288,6 +304,7 @@ export function AIPage() {
                       name={t("ai.subagentName")}
                       description={t("ai.subagentBody")}
                       status={streaming() ? "running" : "done"}
+                      statusLabels={{ running: t("ai.toolRunning"), done: t("ai.toolDone"), error: t("ai.statusError"), denied: t("ai.statusDenied") }}
                       defaultOpen
                       steps={[
                         { id: "sa1", title: t("ai.subagentStep1"), status: "success" },
@@ -307,7 +324,7 @@ export function AIPage() {
             </Text>
           </Pane>
 
-          <View style={{ flexBasis: 330, flexGrow: 1, minWidth: 280, gap: 14 }}>
+          <View style={{ flexBasis: narrow() ? "auto" : 330, flexGrow: narrow() ? 0 : 1, minWidth: narrow() ? 0 : 280, width: narrow() ? "100%" : undefined, gap: 14 }}>
             <Pane style={{ padding: 14, gap: 10 }}>
               <Text style={{ fontSize: 14, fontWeight: "600", color: token("card-foreground") }}>{t("ai.side.title")}</Text>
               <Text style={{ fontSize: 11.5, lineHeight: 17, color: token("muted-foreground") }}>{t("ai.side.detail")}</Text>
@@ -335,7 +352,6 @@ export function AIPage() {
             </Pane>
 
             <Pane style={{ padding: 14, gap: 10 }}>
-              <Text style={{ fontSize: 14, fontWeight: "600", color: token("card-foreground") }}>{t("ai.fileTreeTitle")}</Text>
               <FileTree
                 title={t("ai.fileTreeTitle")}
                 selected={selectedFile()}
@@ -352,6 +368,9 @@ export function AIPage() {
               </Text>
               <TestResults
                 title={t("ai.testsTitle")}
+                summaryLabel={(passed, failed, skipped) => t("ai.testsSummary", { passed, failed, skipped })}
+                passedLabel={t("ai.testsPassed")}
+                failedLabel={t("ai.testsFailed")}
                 defaultOpen
                 results={[
                   { id: "r1", name: t("ai.testPass"), status: "passed", duration: 12 },
@@ -362,6 +381,7 @@ export function AIPage() {
               <Terminal
                 title={t("ai.terminalTitle")}
                 status={streaming() ? "running" : "done"}
+                statusLabels={{ running: t("ai.toolRunning"), done: t("ai.toolDone"), error: t("ai.terminalFailed"), idle: t("ai.terminalIdle") }}
                 lines={[
                   { id: "l1", kind: "command", text: t("ai.terminalCommand") },
                   { id: "l2", kind: "output", text: t("ai.terminalOutput") },
@@ -370,6 +390,7 @@ export function AIPage() {
               />
               <StackTrace
                 title={t("ai.stackTitle")}
+                framesLabel={(count) => t("ai.stackFrames", { count })}
                 defaultOpen
                 frames={[
                   { file: "src/sg/kit/ai.tsx", line: 410, column: 9, functionName: "PromptInput", code: t("ai.stackFrameCode"), current: true },

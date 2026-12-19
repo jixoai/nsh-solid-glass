@@ -47,4 +47,30 @@ test("the AI Elements page follows zh-CN", async () => {
     expect(texts).toContain(heading);
   }
   expect(texts).toContain("助手正在流式输出");
+  expect(texts).toContain("正在梳理回答");
+  expect(texts).toContain("流式输出");
+  expect(texts).toContain("运行中");
+  expect(texts).toContain("1 / 3 步");
+  expect(texts).toContain("1 / 3 已完成");
+  expect(texts).toContain("1 通过，1 失败，1 跳过");
+  expect(texts).toContain("2 帧");
+  expect(texts).toContain("高");
+  expect(texts).not.toContain("Running");
+  expect(texts).not.toContain("Done");
+  expect(texts).not.toContain("Idle");
+  expect(texts).not.toContain("Passed");
+  expect(texts).not.toContain("Failed");
+  expect(texts).not.toContain("1 of 3 steps");
+  expect(texts).not.toContain("tokens used");
+  expect(texts).not.toContain("frames");
+  expect(texts).not.toContain("Open source");
+  expect(texts).not.toContain("Jump to latest");
+  expect(texts).not.toContain("Conversation");
+  expect(texts).not.toContain("Remove tokens.json");
+  expect(texts).not.toContain("Copy");
+  expect(app.shows("label:移除 tokens.json")).toBe(true);
+
+  await app.press("id:ai-turn-button");
+  expect(app.texts()).toContain("思考了 4 秒");
+  expect(app.texts()).toContain("完成");
 });
