@@ -56,13 +56,20 @@ test("the barrel exports Icon and the IconName union", () => {
 });
 
 test("the barrel exports the progressive-blur helpers", () => {
-  for (const helper of [sg.ProgressiveBlur, sg.buildRows, sg.fallbackRows, sg.nativeMode, sg.backdropBlurAvailable]) {
+  for (const helper of [sg.ProgressiveBlur, sg.buildRows, sg.fallbackRows, sg.nativeMode, sg.backdropBlurAvailable, sg.sidebarRampFor, sg.clampSidebarBlurHeight]) {
     expect(typeof helper).toBe("function");
   }
   const rows = sg.buildRows({ count: 3, maxBlur: 8, dir: "top", mode: "blur", onMask: -1 });
   expect(rows.length).toBe(3);
   expect(rows.map((row) => row.meta.blur)).toEqual([2, 4, 8]);
   expect(rows.map((row) => row.id)).toEqual(["top:blur:3:0", "top:blur:3:1", "top:blur:3:2"]);
+
+  // The sidebar decision is public: an overflowed nav at the top shows only
+  // the bottom ramp, and the height is clamped to the documented range.
+  const blur: sg.SidebarBlur = "auto";
+  expect(sg.sidebarRampFor({ mode: blur, offsetY: 0, contentHeight: 1000, viewportHeight: 500 })).toEqual({ top: false, bottom: true });
+  expect(sg.clampSidebarBlurHeight(undefined)).toBe(18);
+  expect(sg.clampSidebarBlurHeight(200)).toBe(48);
 });
 
 test("the barrel exports the public layout", () => {
@@ -72,7 +79,7 @@ test("the barrel exports the public layout", () => {
   // The layout contract is typed through the barrel: items, brand and props.
   const item: ShellItem = { id: "start", title: "Start", icon: "sparkles", group: "Start" };
   const brand: ShellBrand = { name: "Solid Glass", subtitle: "Demo", glyph: "S" };
-  const props: AppShellProps = { items: [item], activeId: item.id, onNavigate: () => {}, brand, onAppearanceChange: () => {} };
+  const props: AppShellProps = { items: [item], activeId: item.id, onNavigate: () => {}, brand, onAppearanceChange: () => {}, sidebarBlur: "auto", sidebarBlurHeight: 18, sidebarBlurMode: "blur" };
   expect(props.items.length).toBe(1);
   expect(sg.groupItems(props.items).map((group) => group.group)).toEqual(["Start"]);
 });
@@ -96,6 +103,9 @@ test("the barrel exports the native-app layout", () => {
     contentMode: "fill",
     secondaryNav: secondary,
     onAppearanceChange: () => {},
+    sidebarBlur: "always",
+    sidebarBlurHeight: 24,
+    sidebarBlurMode: "fallback",
   };
   expect(props.items[0].count).toBe(12);
   expect(props.contentMode).toBe("fill");
