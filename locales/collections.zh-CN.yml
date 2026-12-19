@@ -1,6 +1,15 @@
 collections:
   title: 集合
-  intro: "表格与页面像同一块表面：弱化的表头、行与行之间的细线、等宽对齐的数字。DataTable 负责排序与选择；下面的队列是实时的。"
+  intro: "表格与页面像同一块表面：弱化的表头、行与行之间的细线、等宽对齐的数字。DataTable 负责筛选、排序与选择；下面的队列是实时的。"
+  summary:
+    components: 组件
+    componentsDetail: "分布在 %{channels} 个渠道"
+    signed: 已签名
+    signedDetail: "%{total} 个中 %{signed} 个已验证"
+    downloads: 下载量
+    downloadsDetail: "%{releases} 个版本，覆盖全部渠道"
+    size: 清单大小
+    sizeDetail: "安装包与已签名索引"
   channels:
     stable: 稳定
     beta: 测试
@@ -16,9 +25,11 @@ collections:
     catalogIndex: Catalog Index
     webBridge: Web Bridge
     codecPack: Media Codec Pack
+    docsBundle: Docs Bundle
+    themePack: Theme Pack
   table:
     sectionTitle: 表格
-    sectionDetail: "一份发布清单：五个组件，以及它们的渠道、版本、大小与签名状态。"
+    sectionDetail: "一份发布清单：%{count} 个组件，以及它们的渠道、版本、大小与签名状态。"
     title: 发布清单
     detail: "悬停任意一行。表头是弱化色带；行与行之间只有一条细线。"
     chip: Table
@@ -28,9 +39,9 @@ collections:
       version: 版本
       size: 大小
       status: 状态
-    footerComponents: "5 个组件 · 3 个渠道"
+    footerComponents: "%{components} 个组件 · %{channels} 个渠道"
     footerChannels: "稳定、测试、每日"
-    footerSigned: "5 个中 2 个已签名"
+    footerSigned: "%{total} 个中 %{signed} 个已签名"
     caption: "清单读取自 catalog.example.test · 已用发布密钥验证。"
     accessibility: 发布清单
   dataTable:
@@ -47,6 +58,18 @@ collections:
       downloads: 下载量
       status: 状态
     accessibility: 组件发布数据表
+    searchPlaceholder: "筛选组件…"
+    searchAccessibility: 按名称筛选组件
+    channelFilter: 按渠道筛选
+    channelAll: 全部
+    filterChannel: "筛选：%{channel}"
+    results: "%{total} 个中显示 %{shown} 个组件"
+    noResults: 没有匹配的组件
+    noResultsBody: "换个渠道试试，或清除名称筛选。"
+    clearFilters: 清除筛选
+    addToQueue: 加入队列
+    inQueue: 已在队列
+    deselect: 取消选择
     sortedBy: "按 %{column} 排序 · %{direction}"
     unsorted: 未排序
     ascending: 升序
@@ -84,14 +107,14 @@ collections:
     emptyBody: 清单中没有内容符合你选择的渠道与状态筛选。
     clearFilters: 清除筛选
     clearedTitle: 筛选已清除
-    clearedBody: 五个组件都已回到清单中。
+    clearedBody: "%{count} 个组件都已回到清单中。"
     showEmpty: 再次显示空态
     emptyChip: 空态
     loadingChip: 加载态
     loadingTitle: 正在加载清单
     loadedTitle: 清单已加载
     loadingDetail: "catalog.example.test · 已签名索引"
-    loadedDetail: "5 个组件 · 456.7 MB"
+    loadedDetail: "%{count} 个组件 · %{size}"
     syncing: 同步中
     fresh: 最新
     loadingAccessibility: 正在加载发布清单

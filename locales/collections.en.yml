@@ -1,6 +1,15 @@
 collections:
   title: Collections
-  intro: "Tables that read as one surface with the page: a muted header, hairlines between rows, numbers aligned in mono. The DataTable sorts and selects; the queue below is live."
+  intro: "Tables that read as one surface with the page: a muted header, hairlines between rows, numbers aligned in mono. The DataTable filters, sorts and selects; the queue below is live."
+  summary:
+    components: Components
+    componentsDetail: "across %{channels} channels"
+    signed: Signed
+    signedDetail: "%{signed} of %{total} verified"
+    downloads: Downloads
+    downloadsDetail: "across %{releases} releases"
+    size: Manifest size
+    sizeDetail: "packages and signed index"
   channels:
     stable: stable
     beta: beta
@@ -16,9 +25,11 @@ collections:
     catalogIndex: Catalog Index
     webBridge: Web Bridge
     codecPack: Media Codec Pack
+    docsBundle: Docs Bundle
+    themePack: Theme Pack
   table:
     sectionTitle: Table
-    sectionDetail: "A release manifest: five components, their channel, version, size and signing status."
+    sectionDetail: "A release manifest: %{count} components, their channel, version, size and signing status."
     title: Release manifest
     detail: "Hover any row. The header is a muted band; rows are held apart by a single hairline."
     chip: Table
@@ -28,9 +39,9 @@ collections:
       version: Version
       size: Size
       status: Status
-    footerComponents: "5 components · 3 channels"
+    footerComponents: "%{components} components · %{channels} channels"
     footerChannels: "stable, beta, nightly"
-    footerSigned: 2 of 5 signed
+    footerSigned: "%{signed} of %{total} signed"
     caption: "Manifest read from catalog.example.test · verified with the release key."
     accessibility: Release manifest
   dataTable:
@@ -47,6 +58,18 @@ collections:
       downloads: Downloads
       status: Status
     accessibility: Component release data table
+    searchPlaceholder: "Filter components…"
+    searchAccessibility: Filter components by name
+    channelFilter: Filter by channel
+    channelAll: All
+    filterChannel: "Filter: %{channel}"
+    results: "%{shown} of %{total} components"
+    noResults: No components match
+    noResultsBody: "Try another channel or clear the name filter."
+    clearFilters: Clear filters
+    addToQueue: Add to queue
+    inQueue: In queue
+    deselect: Deselect
     sortedBy: "sorted by %{column} · %{direction}"
     unsorted: unsorted
     ascending: ascending
@@ -84,14 +107,14 @@ collections:
     emptyBody: Nothing in the manifest matches the channel and status filters you picked.
     clearFilters: Clear filters
     clearedTitle: Filters cleared
-    clearedBody: All five components are back in the manifest.
+    clearedBody: "All %{count} components are back in the manifest."
     showEmpty: Show the empty state again
     emptyChip: empty state
     loadingChip: loading state
     loadingTitle: Loading manifest
     loadedTitle: Manifest loaded
     loadingDetail: "catalog.example.test · signed index"
-    loadedDetail: "5 components · 456.7 MB"
+    loadedDetail: "%{count} components · %{size}"
     syncing: syncing
     fresh: fresh
     loadingAccessibility: Loading the release manifest
