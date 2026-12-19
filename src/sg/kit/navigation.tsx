@@ -1169,8 +1169,13 @@ export function Pagination(props: PaginationProps) {
 /** What `ScrollArea` takes. */
 export type ScrollAreaProps = {
   children?: JSX.Element;
-  /** A fixed height; without one the scroll view fills its parent. */
+  /** A fixed height in points. Without `height` or `maxHeight` the view
+   * fills its parent, so the parent must give it a height (a fixed height or
+   * a flex track); otherwise nothing scrolls. */
   height?: number;
+  /** The tallest the view grows before its content scrolls; ignored when
+   * `height` is set. */
+  maxHeight?: number;
   /** Padding and layout of the scrolling content. */
   contentStyle?: ViewStyle;
   accessibilityLabel?: string;
@@ -1180,18 +1185,31 @@ export type ScrollAreaProps = {
 
 /**
  * A scroll view with the Solid Glass bar: the native indicator is off and a
- * rounded thumb of the kit's own follows the same scroll handle.
+ * rounded thumb of the kit's own follows the same scroll handle. `height`
+ * fixes the viewport; `maxHeight` caps it while its content sizes it; with
+ * neither the view fills the parent's height (a flex track or a fixed-height
+ * parent), which is what makes it scroll.
  */
 export function ScrollArea(props: ScrollAreaProps) {
   let handle: ScrollRef | undefined;
+  const capped = () => props.height === undefined && props.maxHeight !== undefined;
+  const fills = () => props.height === undefined && props.maxHeight === undefined;
   return (
-    <View testID={props.testID} style={{ position: "relative", ...(props.height !== undefined ? { height: props.height } : {}), ...(props.style ?? {}) }}>
+    <View
+      testID={props.testID}
+      style={{
+        position: "relative",
+        ...(props.height !== undefined ? { height: props.height } : fills() ? { height: "100%" } : {}),
+        ...(capped() ? { maxHeight: props.maxHeight } : {}),
+        ...(props.style ?? {}),
+      }}
+    >
       <Scroll
         ref={(view) => (handle = view)}
         scrollbar={false}
         accessibilityLabel={props.accessibilityLabel}
         contentStyle={props.contentStyle}
-        style={{ width: "100%", height: "100%" }}
+        style={{ width: "100%", height: "100%", ...(capped() ? { maxHeight: props.maxHeight } : {}) }}
       >
         {props.children}
       </Scroll>

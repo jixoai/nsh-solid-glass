@@ -51,6 +51,8 @@ const digest = signal("weekly");
 const view = signal("list");
 const selectedRow = signal("none");
 const retries = signal(0);
+const focusState = signal("blurred");
+const blurCount = signal(0);
 
 const regionItems = [
   { value: "us", title: "United States", detail: "us-east-1" },
@@ -85,11 +87,18 @@ function Gallery() {
     <View style={{ width: 940, padding: 20, gap: 16, flexDirection: "column" }}>
       <Block title="Actions">
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-          <Button label="Save" variant="primary" onPress={() => presses.set(presses() + 1)} />
+          <Button label="Save" variant="primary" tooltip="Save the project" onPress={() => presses.set(presses() + 1)} />
           <Button label={building() ? "Building" : "Start build"} loading={building()} onPress={() => building.set(true)} />
           <Button label="Delete" variant="destructive" onPress={() => presses.set(presses() + 1)} />
           <Button label="Outline" variant="outline" onPress={() => presses.set(presses() + 1)} />
-          <IconButton icon="refresh-cw" accessibilityLabel="Refresh" onPress={() => presses.set(presses() + 1)} />
+          <Button
+            label="Deploy"
+            icon="check"
+            leading={<View testID="leading-slot" style={{ width: 6, height: 6, backgroundColor: token("brand") }} />}
+            trailing={<Text testID="trailing-slot" style={{ fontSize: 11, color: token("muted-foreground") }}>⌘D</Text>}
+            onPress={() => presses.set(presses() + 1)}
+          />
+          <IconButton icon="refresh-cw" accessibilityLabel="Refresh" tooltip="Refresh the list" onPress={() => presses.set(presses() + 1)} />
           <Link label="Docs" href="https://example.test/docs" tone="brand" />
         </View>
         <Text testID="press-count">Pressed {presses()}</Text>
@@ -113,6 +122,37 @@ function Gallery() {
         </View>
         <Text testID="name-value">Name: {project() || "none"}</Text>
         <Text testID="region-value">Region: {region() ?? "none"}</Text>
+        <View style={{ flexDirection: "row", gap: 12 }}>
+          <FormField label="Uncontrolled" hint="defaultValue" style={{ flex: 1 }}>
+            <Input
+              testID="uncontrolled-input"
+              defaultValue="Draft"
+              onFocus={() => focusState.set("focused")}
+              onBlur={() => {
+                focusState.set("blurred");
+                blurCount.set(blurCount() + 1);
+              }}
+              placeholder="Untitled"
+              accessibilityLabel="Uncontrolled name"
+            />
+          </FormField>
+          <FormField label="Invalid" error="Required" style={{ flex: 1 }}>
+            <Textarea
+              testID="invalid-input"
+              defaultValue="Needs a review"
+              invalid
+              rows={2}
+              onFocus={() => focusState.set("invalid focused")}
+              onBlur={() => {
+                focusState.set("blurred");
+                blurCount.set(blurCount() + 1);
+              }}
+              accessibilityLabel="Invalid note"
+            />
+          </FormField>
+        </View>
+        <Text testID="focus-value">Focus: {focusState()}</Text>
+        <Text testID="blur-count">Blurs: {blurCount()}</Text>
         <FormField label="Notes" hint="Markdown is welcome">
           <Textarea testID="notes-input" value={notes()} onChange={notes.set} placeholder="Write a note" accessibilityLabel="Notes" rows={3} />
         </FormField>

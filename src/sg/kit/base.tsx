@@ -38,6 +38,7 @@ import { GlassCheckbox, GlassNumberInput, GlassOtpInput, GlassProgress, GlassRad
 import { Icon, type IconName } from "../Icon";
 import { badge, control, corners, field, hovered, pane, panel, popover, primary, R, selected, toneInk, toneToken } from "../materials";
 import { concentric, MOTION, motion, POPUP_EXIT, POPUP_START, popupMotion } from "../motion";
+import { glassTooltipBubble } from "../tooltip-bubble";
 
 // ---------------------------------------------------------------------------
 // Shared pieces
@@ -142,8 +143,14 @@ function buttonHover(variant: ButtonVariant, isSelected: boolean): ViewStyle {
 export interface ButtonProps {
   label?: string;
   children?: JSX.Element;
+  /** An arbitrary node before the icon slot (an avatar, a glyph, a counter). */
+  leading?: JSX.Element;
   icon?: IconName;
   iconRight?: IconName;
+  /** An arbitrary node after the trailing icon slot (a shortcut, a badge). */
+  trailing?: JSX.Element;
+  /** A hint shown by the glass tooltip when the pointer rests on the button. */
+  tooltip?: string;
   variant?: ButtonVariant;
   size?: ControlSize;
   loading?: boolean;
@@ -162,6 +169,10 @@ export interface ButtonProps {
  * small pane of clear glass (secondary), a frame (outline), a hover fill
  * (ghost) or a tint of failure (destructive). Loading swaps the leading icon
  * for a spinner and reports `busy` to screen readers.
+ *
+ * Slots render in this order: `leading`, `icon`, `label`, `children`,
+ * `iconRight`, `trailing`. While `loading`, the spinner takes the `icon` slot;
+ * the other slots keep rendering.
  */
 export function Button(props: ButtonProps) {
   const variant = props.variant ?? "secondary";
@@ -178,6 +189,7 @@ export function Button(props: ButtonProps) {
       busy={props.loading}
       accessibilityLabel={props.accessibilityLabel ?? props.label}
       accessibilityHint={props.accessibilityHint}
+      tooltip={props.tooltip ? glassTooltipBubble({ content: props.tooltip, accessibilityLabel: props.tooltip }) : undefined}
       onPress={() => {
         if (props.loading) return;
         props.onPress?.();
@@ -200,6 +212,7 @@ export function Button(props: ButtonProps) {
         props.style ?? {},
       ]}
     >
+      {props.leading}
       <If when={isBusy()}>
         <Spinner size={size} tint={ink()} decorative />
       </If>
@@ -213,6 +226,7 @@ export function Button(props: ButtonProps) {
       <If when={Boolean(props.iconRight)}>
         <Icon name={props.iconRight ?? "chevron-right"} size={metrics.icon} tint={ink()} />
       </If>
+      {props.trailing}
     </BaseButton>
   );
 }
@@ -220,6 +234,8 @@ export function Button(props: ButtonProps) {
 export interface IconButtonProps {
   icon: IconName;
   accessibilityLabel: string;
+  /** A hint shown by the glass tooltip when the pointer rests on the button. */
+  tooltip?: string;
   variant?: ButtonVariant;
   size?: ControlSize;
   shape?: "square" | "circle";
@@ -247,6 +263,7 @@ export function IconButton(props: IconButtonProps) {
       selected={props.selected}
       busy={props.loading}
       accessibilityLabel={props.accessibilityLabel}
+      tooltip={props.tooltip ? glassTooltipBubble({ content: props.tooltip, accessibilityLabel: props.tooltip }) : undefined}
       onPress={() => {
         if (props.loading) return;
         props.onPress?.();
@@ -1245,12 +1262,20 @@ export function FormField(props: FormFieldProps) {
 }
 
 export interface InputProps {
-  value: string;
-  onChange: (value: string) => void;
+  /** The text (controlled). Omit it and use `defaultValue` for an uncontrolled field. */
+  value?: string;
+  /** The text at first while `value` is not set. */
+  defaultValue?: string;
+  onChange?: (value: string) => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
   placeholder?: string;
   icon?: IconName;
   trailing?: JSX.Element;
+  /** A failure message; also paints the destructive edge. */
   error?: string;
+  /** The field is invalid, whether or not there is a message; merged with `error`. */
+  invalid?: boolean;
   disabled?: boolean;
   size?: "sm" | "md";
   masked?: boolean;
@@ -1265,12 +1290,12 @@ export interface InputProps {
 export function Input(props: InputProps) {
   const height = props.size === "sm" ? 30 : 36;
   const font = props.size === "sm" ? 13 : 14;
-  const edge = () =>
-    props.error
-      ? { boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("destructive")}, 0 1px 2px ${token("glass-contact")}` }
-      : { boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("focus-line")}, 0 1px 2px ${token("glass-contact")}` };
+  const isInvalid = () => Boolean(props.invalid) || Boolean(props.error);
+  const invalidEdge = { boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("destructive")}, 0 1px 2px ${token("glass-contact")}` };
+  const edge = () => (isInvalid() ? invalidEdge : { boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("focus-line")}, 0 1px 2px ${token("glass-contact")}` });
   return (
     <View
+      testID={props.testID ? `${props.testID}-field` : undefined}
       style={[
         field(),
         {
@@ -1280,6 +1305,7 @@ export function Input(props: InputProps) {
           height,
           paddingHorizontal: 11,
           opacity: props.disabled ? 0.55 : 1,
+          ...(isInvalid() ? invalidEdge : {}),
           ...motion(MOTION.base, MOTION.ease, "boxShadow, opacity, backgroundColor"),
         },
         props.style ?? {},
@@ -1292,14 +1318,17 @@ export function Input(props: InputProps) {
       <BaseInput
         testID={props.testID}
         value={props.value}
-        onChange={({ value }) => props.onChange(value)}
+        defaultValue={props.defaultValue}
+        onChange={({ value }) => props.onChange?.(value)}
+        onFocus={() => props.onFocus?.()}
+        onBlur={() => props.onBlur?.()}
         onSubmit={({ text }) => props.onSubmit?.(text)}
         placeholder={props.placeholder}
         disabled={props.disabled}
         masked={props.masked}
         maxLength={props.maxLength}
         accessibilityLabel={props.accessibilityLabel}
-        accessibilityState={props.error ? { invalid: true } : undefined}
+        accessibilityState={isInvalid() ? { invalid: true } : undefined}
         style={{
           flex: 1,
           height: height - 2,
@@ -1316,14 +1345,22 @@ export function Input(props: InputProps) {
 }
 
 export interface TextareaProps {
-  value: string;
-  onChange: (value: string) => void;
+  /** The text (controlled). Omit it and use `defaultValue` for an uncontrolled field. */
+  value?: string;
+  /** The text at first while `value` is not set. */
+  defaultValue?: string;
+  onChange?: (value: string) => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
   placeholder?: string;
   rows?: number;
   height?: number;
   autoGrow?: boolean;
   maxHeight?: number;
+  /** A failure message; also paints the destructive edge. */
   error?: string;
+  /** The field is invalid, whether or not there is a message; merged with `error`. */
+  invalid?: boolean;
   disabled?: boolean;
   maxLength?: number;
   accessibilityLabel?: string;
@@ -1340,12 +1377,12 @@ export function Textarea(props: TextareaProps) {
   const line = 20;
   const grow = signal(props.height ?? (props.rows ?? 4) * line + 16);
   const height = () => (props.autoGrow ? grow() : props.height ?? (props.rows ?? 4) * line + 16);
-  const edge = () =>
-    props.error
-      ? { boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("destructive")}, 0 1px 2px ${token("glass-contact")}` }
-      : { boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("focus-line")}, 0 1px 2px ${token("glass-contact")}` };
+  const isInvalid = () => Boolean(props.invalid) || Boolean(props.error);
+  const invalidEdge = { boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("destructive")}, 0 1px 2px ${token("glass-contact")}` };
+  const edge = () => (isInvalid() ? invalidEdge : { boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("focus-line")}, 0 1px 2px ${token("glass-contact")}` });
   return (
     <View
+      testID={props.testID ? `${props.testID}-field` : undefined}
       style={[
         field(),
         {
@@ -1354,6 +1391,7 @@ export function Textarea(props: TextareaProps) {
           paddingHorizontal: 11,
           paddingVertical: 9,
           opacity: props.disabled ? 0.55 : 1,
+          ...(isInvalid() ? invalidEdge : {}),
           ...motion(MOTION.base, MOTION.ease, "boxShadow, opacity, backgroundColor"),
         },
         props.style ?? {},
@@ -1364,7 +1402,10 @@ export function Textarea(props: TextareaProps) {
         testID={props.testID}
         multiline
         value={props.value}
-        onChange={({ value }) => props.onChange(value)}
+        defaultValue={props.defaultValue}
+        onChange={({ value }) => props.onChange?.(value)}
+        onFocus={() => props.onFocus?.()}
+        onBlur={() => props.onBlur?.()}
         onContentSizeChange={({ size }) => {
           if (props.autoGrow) grow.set(Math.max(line + 18, Math.min(props.maxHeight ?? 320, size.height + 18)));
         }}
@@ -1372,7 +1413,7 @@ export function Textarea(props: TextareaProps) {
         disabled={props.disabled}
         maxLength={props.maxLength}
         accessibilityLabel={props.accessibilityLabel}
-        accessibilityState={props.error ? { invalid: true } : undefined}
+        accessibilityState={isInvalid() ? { invalid: true } : undefined}
         style={{
           flex: 1,
           minHeight: 0,

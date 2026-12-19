@@ -20,19 +20,37 @@ import {
   Tooltip,
   type CommandAction,
   type MenuAction,
+  type ToastItem,
 } from "./overlays";
 
 const last = signal("nothing yet");
 
 const popoverOpen = signal(false);
 const dialogOpen = signal(false);
+const largeDialogOpen = signal(false);
 const confirmOpen = signal(false);
 const menuOpen = signal(false);
 const contextOpen = signal(false);
 const sheetOpen = signal(false);
+const fullscreenOpen = signal(false);
 const hoverOpen = signal(false);
 const tooltipOpen = signal(false);
 const toastShown = signal(true);
+const declarativeShown = signal(true);
+const dataDismiss = signal("none");
+const dataClose = signal("none");
+const dataToasts = signal<ToastItem[]>([
+  {
+    id: "sync",
+    title: "Sync finished",
+    description: "12 files updated",
+    tone: "warning",
+    icon: "bell",
+    closeLabel: "Dismiss sync",
+    action: { label: "Review", onPress: () => last.set("review sync") },
+    onClose: () => dataClose.set("sync"),
+  },
+]);
 
 /** A secondary-button look for a plain View trigger (a popup attaches its press). */
 function Trigger(props: { label: string; testID: string; icon?: IconName; onPress?: () => void }) {
@@ -137,6 +155,27 @@ function Harness() {
           </Text>
         </Cell>
 
+        <Cell title="DIALOG SIZE">
+          <Trigger label="Open large dialog" testID="overlay-dialog-large-open" icon="info" onPress={() => largeDialogOpen.set(true)} />
+          <Dialog
+            open={largeDialogOpen()}
+            onOpenChange={(open) => largeDialogOpen.set(open)}
+            title="Large dialog"
+            description="A capped panel with a scrolling body."
+            icon="info"
+            size="lg"
+            maxHeight={260}
+            testID="overlay-dialog-large"
+            footer={<Trigger label="Close large" testID="overlay-dialog-large-close" icon="check" onPress={() => largeDialogOpen.set(false)} />}
+          >
+            <View style={{ height: 900, gap: 10 }}>
+              <Text style={{ fontSize: 12.5, color: token("muted-foreground") }}>Dialog body start</Text>
+              <Text style={{ fontSize: 12.5, color: token("muted-foreground") }}>Dialog body end</Text>
+            </View>
+          </Dialog>
+          <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{largeDialogOpen() ? "large open" : "large closed"}</Text>
+        </Cell>
+
         <Cell title="CONFIRM">
           <Trigger label="Delete note" testID="overlay-confirm-open" icon="trash" onPress={() => confirmOpen.set(true)} />
           <AlertDialog
@@ -212,6 +251,25 @@ function Harness() {
           </Text>
         </Cell>
 
+        <Cell title="FULLSCREEN SHEET">
+          <Trigger label="Open fullscreen sheet" testID="overlay-fullsheet-open" icon="panel-left" onPress={() => fullscreenOpen.set(true)} />
+          <Sheet
+            open={fullscreenOpen()}
+            onOpenChange={(open) => fullscreenOpen.set(open)}
+            side="right"
+            width={280}
+            fullscreen
+            title="Fullscreen"
+            description="The panel fills the window."
+            icon="panel-left"
+            closeLabel="Close fullscreen"
+            testID="overlay-fullsheet"
+          >
+            <Text style={{ fontSize: 12.5, color: token("popover-foreground") }}>Fullscreen body</Text>
+          </Sheet>
+          <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{fullscreenOpen() ? "fullscreen open" : "fullscreen closed"}</Text>
+        </Cell>
+
         <Cell title="HOVER CARD">
           <Trigger label="Toggle hover card" testID="overlay-hover-toggle" icon="info" onPress={() => hoverOpen.set(!hoverOpen())} />
           <HoverCard
@@ -272,6 +330,39 @@ function Harness() {
           </View>
           <Text testID="overlay-toast-state" style={{ fontSize: 11.5, color: token("muted-foreground") }}>
             {toastShown() ? "toast shown" : "toast gone"}
+          </Text>
+        </Cell>
+
+        <Cell title="DATA TOASTS">
+          <View style={{ position: "relative", width: 280, height: 160, overflow: "hidden", ...corners(10), backgroundColor: token("field") }}>
+            <ToastViewport
+              placement="topLeft"
+              width={264}
+              toasts={dataToasts()}
+              onDismiss={(id) => {
+                dataDismiss.set(id);
+                dataToasts.set(dataToasts().filter((item) => item.id !== id));
+              }}
+              style={{ padding: 8 }}
+            >
+              <If when={declarativeShown()}>
+                <ToastCard
+                  title="Declarative toast"
+                  description="children still render"
+                  closeLabel="Dismiss declarative"
+                  onClose={() => {
+                    declarativeShown.set(false);
+                    last.set("declarative closed");
+                  }}
+                />
+              </If>
+            </ToastViewport>
+          </View>
+          <Text testID="data-dismiss" style={{ fontSize: 11.5, color: token("muted-foreground") }}>
+            Dismissed: {dataDismiss()}
+          </Text>
+          <Text testID="data-close" style={{ fontSize: 11.5, color: token("muted-foreground") }}>
+            Item closed: {dataClose()}
           </Text>
         </Cell>
       </View>

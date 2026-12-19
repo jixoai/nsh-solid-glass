@@ -195,23 +195,27 @@ The kit is the generic layer for consumer apps; only business-semantic composite
 workspace/settings shells) belong in a consumer. Every component is styled with the same materials, tokens,
 continuous/concentric corners and motion helpers, and every visible label is a prop.
 
-- **Actions:** `Button` (primary/secondary/outline/ghost/destructive; sm/md/lg; loading/selected), `IconButton`,
-  `Link`, `Toggle`, `ToggleGroup`.
+- **Actions:** `Button` (primary/secondary/outline/ghost/destructive; sm/md/lg; loading/selected; `leading`/`icon`/
+  `label`/`children`/`iconRight`/`trailing` slots; `tooltip`), `IconButton` (`tooltip`), `Link`, `Toggle`,
+  `ToggleGroup`.
 - **Display:** `Badge` (default/secondary/outline/destructive/success/warning), `Card` family, `Separator`, `Kbd`,
   `Avatar`/`AvatarGroup`, `Skeleton`, `Spinner`, `Alert`, `Empty`, `Table` family.
-- **Forms:** `Label`, `FormField`, `Input`, `Textarea`, `Select`, `Combobox`, plus the normalized
+- **Forms:** `Label`, `FormField`, `Input`, `Textarea` (both controlled `value`/`onChange` or uncontrolled
+  `defaultValue`; `invalid` merges with `error`; `onFocus`/`onBlur`), `Select`, `Combobox`, plus the normalized
   `Switch`/`Checkbox`/`Radio`/`RadioGroup`/`NumberInput`/`OtpInput`/`Slider`/`Progress` aliases (the `Glass*`
   names remain exported from `src/sg/controls.tsx`).
 - **Navigation:** `Tabs` (pill/underline, horizontal or vertical, native spring indicator, optional `scrollable`
   strip with hidden scrollbars and fading edges), `Tab`, `Segmented`, `PanelTabs` (add/close, dirty markers,
   orientation toggle, overflow scrolling and independently mounted panels), `Accordion`, `Collapsible`,
-  `Breadcrumb`, `Pagination`, `ScrollArea`, `ResizablePanelGroup`/`ResizablePanel`.
+  `Breadcrumb`, `Pagination`, `ScrollArea` (`height` fixed, `maxHeight` capped, otherwise fills the parent),
+  `ResizablePanelGroup`/`ResizablePanel`.
 - **Layout:** `TileGrid` — a responsive row-major grid with explicit or auto-derived columns, `colSpan`/`rowSpan`,
   deterministic `TileGridMetrics.rects`, a coordinate-matched non-interactive-by-default overlay, and an inner
   scroll when `height`/`maxHeight` constrains it. It mounts every cell (no virtualization); the caller renders the
   cells and owns their lifecycle.
-- **Overlays:** `Popover`, `Dialog`, `ConfirmDialog`/`AlertDialog`, `DropdownMenu`, `ContextMenu`, `Sheet`,
-  `HoverCard`, `Tooltip`, `Command`, `ToastCard`/`Toast`, `ToastViewport`/`ToastStack` (popups use native
+- **Overlays:** `Popover`, `Dialog` (`size`/`maxHeight`), `ConfirmDialog`/`AlertDialog` (same sizing), `DropdownMenu`,
+  `ContextMenu`, `Sheet` (`fullscreen`), `HoverCard`, `Tooltip`, `Command`, `ToastCard`/`Toast`,
+  `ToastViewport`/`ToastStack` (`toasts`/`onDismiss`; `ToastItem`) (popups use native
   `popupStartingStyle`/`popupEndingStyle` with `popupMotion()`).
 - **Motion extras (SmoothUI-inspired, nsh-native):** `NumberFlow`, `BlurReveal`, `FluidHighlight`, `MorphSwitch`.
 - **AI Elements (Solid Glass's own agent/AI set, traced from upstream solid-glass at the pinned commit):**
@@ -262,6 +266,44 @@ positioned, so `onMetricsChange` and `renderCell(item, { index, rect, selected }
 and is `pointerEvents: "none"` unless `overlayInteractive` is set. With no `height`/`maxHeight` the grid takes its
 intrinsic content height; otherwise it scrolls inside itself and the overlay scrolls with the content. Every cell
 is mounted (no virtualization), so the caller decides how expensive views live.
+
+### Consumer API details (sg-v1.4.0)
+
+- **Action slots and tooltips.** `Button` renders, in order, `leading`, `icon`, `label`, `children`, `iconRight`,
+  `trailing`; `leading`/`trailing` take any node (an avatar, a glyph, a shortcut), keep the button's press and
+  disabled/selected states, and add no wrapper. While `loading`, the spinner takes the `icon` slot only; every
+  other slot keeps rendering. `Button` and `IconButton` accept `tooltip?: string`: the glass bubble is attached to
+  the control's own host (`glassTooltipBubble`), so there is no extra layout View, and the string is both the
+  visible hint and its accessible label. The standalone `Tooltip` component remains for wrapping non-controls.
+- **Controlled and uncontrolled fields.** `Input` and `Textarea` take either `value` + `onChange` (controlled) or
+  `defaultValue` alone (uncontrolled; the native input keeps its own text). Both accept `onFocus`/`onBlur` and
+  `invalid?: boolean`; `invalid` merges with `error?: string`, either one paints the destructive edge at rest and
+  while focused and sets `accessibilityState.invalid`. `Textarea` keeps its `rows`, `height`, `autoGrow` and
+  `maxHeight` behaviour in both modes.
+- **Dialog sizing.** `Dialog` takes `size?: "sm" | "md" | "lg"` → 360 / 420 / 640 pt (`md` is the default) and an
+  explicit `width` still wins over it. `maxHeight?: number` caps the panel; a longer body scrolls inside the panel
+  while the header and footer stay fixed (`popupStyle` still overrides the surface). `ConfirmDialog`/`AlertDialog`
+  expose the same `size`/`maxHeight`; without `size` their default width stays 400 pt.
+- **Fullscreen sheets.** `Sheet` `fullscreen?: boolean` makes the panel fill the window on every side and overrides
+  `width` and the side's own sizing; `side` still chooses the edge it slides from. Safe-area insets pad the header,
+  body and footer, and the native sheet motion, grabber, header, close control and footer structure are unchanged.
+  Controlled (`open`/`onOpenChange`) and uncontrolled (`defaultOpen`) opening both work.
+- **ScrollArea height.** `height` fixes the viewport in points; `maxHeight` caps a content-sized viewport and
+  scrolls inside it; with neither the view fills its parent's height (`height: "100%"`), so the parent must be a
+  fixed-height container or a flex track. `contentStyle` pads the scrolling content; the kit's own rounded thumb
+  replaces the native indicator.
+- **Data-driven toasts.** `ToastViewport` takes `toasts?: readonly ToastItem[]` and
+  `onDismiss?: (id: string) => void`; `ToastItem` is
+  `{ id, title, description?, tone?, icon?, action?, closeLabel?, onClose? }`. Data cards render oldest first and
+  before `children`, so both forms coexist in one stack. Closing (the close control or a native swipe) calls
+  `onDismiss(id)` first, then `item.onClose()`; the caller removes the item. There is no auto-dismiss timer:
+  nsh's toast stack lays toasts out and reports dismissal requests but owns no clock, so a consumer timer removes
+  the item through `onDismiss`.
+- **Tabs compound decision.** The public path is items-driven: `Tabs` takes `items` + `value` + `onChange` and owns
+  no content, while `PanelTabs` adds `renderPanel(tab)` with independent panels and close/add controls. There is
+  deliberately no shadcn-style `TabsList`/`TabsContent` children API. The low-level `Tab` export exists for a list
+  that needs a tab the items do not describe; keep it inside `nsh/base`'s `Tabs` so keyboard and screen-reader
+  semantics stay native.
 
 ### Motion, page transition, language and labels
 

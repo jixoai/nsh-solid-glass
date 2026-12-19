@@ -3,7 +3,7 @@
 // disclosures, the breadcrumb and the pager through their real controls.
 
 import { mount, signal, Text, token, View } from "nsh";
-import { Accordion, Breadcrumb, Collapsible, Pagination, Segmented, Tabs, type AccordionEntry, type NavItem } from "./navigation";
+import { Accordion, Breadcrumb, Collapsible, Pagination, ScrollArea, Segmented, Tabs, type AccordionEntry, type NavItem } from "./navigation";
 
 const tab = signal("overview");
 const pill = signal("notes");
@@ -82,6 +82,28 @@ function Harness() {
         <Text>Collapsible body</Text>
       </Collapsible>
       <Text testID="details-readout">Details: {details() ? "open" : "closed"}</Text>
+
+      <View style={{ height: 120, flexDirection: "column" }}>
+        <ScrollArea testID="scroll-flex" accessibilityLabel="Flex scroll rows" contentStyle={{ gap: 4 }}>
+          <Each of={Array.from({ length: 10 }, (_, index) => index)}>
+            {(index) => (
+              <View style={{ height: 28 }}>
+                <Text testID={`scroll-flex-row-${index()}`}>Flex row {index() + 1}</Text>
+              </View>
+            )}
+          </Each>
+        </ScrollArea>
+      </View>
+
+      <ScrollArea testID="scroll-max" maxHeight={90} accessibilityLabel="Capped scroll rows" contentStyle={{ gap: 4 }}>
+        <Each of={Array.from({ length: 10 }, (_, index) => index)}>
+          {(index) => (
+            <View style={{ height: 28 }}>
+              <Text testID={`scroll-max-row-${index()}`}>Capped row {index() + 1}</Text>
+            </View>
+          )}
+        </Each>
+      </ScrollArea>
     </View>
   );
 }

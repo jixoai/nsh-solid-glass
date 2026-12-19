@@ -32,14 +32,14 @@ import {
   Sheet as BaseSheet,
   Toast as BaseToast,
   ToastStack as BaseToastStack,
-  Tooltip as BaseTooltip,
   type CommandEntry,
   type CommandItem,
 } from "nsh/base";
-import { safeAreaInsets, Text, token, View, type JSX, type ViewStyle } from "nsh";
+import { safeAreaInsets, Scroll, Text, token, View, type JSX, type ViewStyle } from "nsh";
 import { Icon, type IconName } from "../Icon";
 import { concentric, MOTION, motion, POPUP_EXIT, POPUP_START, popupMotion } from "../motion";
 import { control, corners, hovered, popover, pressed, primary, R, selected, toneInk } from "../materials";
+import { glassTooltipBubble } from "../tooltip-bubble";
 
 /** The four sides an anchored overlay may take. */
 export type OverlayPlacement = "top" | "bottom" | "left" | "right";
@@ -222,6 +222,11 @@ export function Popover(props: PopoverProps) {
 // Dialog, ConfirmDialog and AlertDialog
 // ---------------------------------------------------------------------------
 
+export type DialogSize = "sm" | "md" | "lg";
+
+/** The panel widths of `Dialog`'s size names, in points. */
+const DIALOG_WIDTH: Record<DialogSize, number> = { sm: 360, md: 420, lg: 640 };
+
 export interface DialogProps {
   open: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -230,10 +235,14 @@ export interface DialogProps {
   icon?: IconName;
   children?: JSX.Element;
   footer?: JSX.Element;
-  /** The panel's width; 420 by default. */
+  /** A common panel width: `sm` 360, `md` 420 (the default) or `lg` 640. `width` wins. */
+  size?: DialogSize;
+  /** The panel's width; `size` decides it by default. */
   width?: number;
   /** The share of the window the panel may take; `"92%"` by default. */
   maxWidth?: ViewStyle["maxWidth"];
+  /** The tallest the panel grows; a longer body scrolls inside the panel. */
+  maxHeight?: number;
   /** What the close control is called; "Close" by default. */
   closeLabel?: string;
   /** How nsh brings the dialog in; a fade by default. */
@@ -247,6 +256,7 @@ export interface DialogProps {
 
 /** A glass modal dialog: a popover pane, a titled header and one close control. */
 export function Dialog(props: DialogProps) {
+  const bodyStyle: ViewStyle = { paddingHorizontal: 18, paddingBottom: 18, gap: 12 };
   return (
     <BaseDialog
       open={props.open}
@@ -259,8 +269,9 @@ export function Dialog(props: DialogProps) {
       testID={props.testID}
       style={[
         popupSurface({
-          width: props.width ?? 420,
+          width: props.width ?? DIALOG_WIDTH[props.size ?? "md"],
           maxWidth: props.maxWidth ?? "92%",
+          ...(props.maxHeight !== undefined ? { maxHeight: props.maxHeight } : {}),
           padding: 0,
           gap: 0,
           overflow: "hidden",
@@ -268,8 +279,14 @@ export function Dialog(props: DialogProps) {
         }),
       ]}
     >
-      <View testID={props.testID ? `${props.testID}-panel` : undefined} style={{ gap: 0 }}>
-        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, padding: 18 }}>
+      <View
+        testID={props.testID ? `${props.testID}-panel` : undefined}
+        style={{
+          flexDirection: "column",
+          ...(props.maxHeight !== undefined ? { maxHeight: props.maxHeight } : {}),
+        }}
+      >
+        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, padding: 18, flexShrink: 0 }}>
           <If when={Boolean(props.icon)}>
             <View style={{ ...control(), width: 34, height: 34, ...corners(concentric(R.card, 4)), alignItems: "center", justifyContent: "center" }}>
               <Icon name={props.icon ?? "info"} size={17} tint={token("foreground")} />
@@ -284,7 +301,19 @@ export function Dialog(props: DialogProps) {
           <CloseButton label={props.closeLabel ?? "Close"} onPress={() => props.onOpenChange?.(false)} />
         </View>
         <If when={Boolean(props.children)}>
-          <View style={{ paddingHorizontal: 18, paddingBottom: 18, gap: 12 }}>{props.children}</View>
+          <If when={props.maxHeight !== undefined}>
+            <Scroll
+              testID={props.testID ? `${props.testID}-body` : undefined}
+              scrollbar={false}
+              style={{ flexShrink: 1, minHeight: 0 }}
+              contentStyle={bodyStyle}
+            >
+              {props.children}
+            </Scroll>
+          </If>
+          <If when={props.maxHeight === undefined}>
+            <View style={bodyStyle}>{props.children}</View>
+          </If>
         </If>
         <If when={Boolean(props.footer)}>
           <View
@@ -294,6 +323,7 @@ export function Dialog(props: DialogProps) {
               justifyContent: "flex-end",
               gap: 8,
               padding: 16,
+              flexShrink: 0,
               borderTopWidth: 1,
               borderTopColor: token("border"),
             }}
@@ -320,8 +350,12 @@ export interface ConfirmDialogProps {
   onConfirm: () => void;
   onCancel?: () => void;
   children?: JSX.Element;
+  /** A common panel width; `md` (420) by default unless `width` is set. */
+  size?: DialogSize;
   width?: number;
   maxWidth?: ViewStyle["maxWidth"];
+  /** The tallest the panel grows; a longer body scrolls inside it. */
+  maxHeight?: number;
   testID?: string;
 }
 
@@ -344,8 +378,10 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
       title={props.title}
       description={props.description}
       icon={props.icon}
-      width={props.width ?? 400}
+      size={props.size}
+      width={props.width ?? (props.size ? undefined : 400)}
       maxWidth={props.maxWidth}
+      maxHeight={props.maxHeight}
       closeLabel={props.closeLabel}
       role="alertdialog"
       animation="fade"
@@ -535,6 +571,10 @@ export interface SheetProps {
   footer?: JSX.Element;
   /** Show the drag handle above the content. */
   grabber?: boolean;
+  /** Fill the window: the panel takes the whole window on every side and
+   * keeps safe-area insets around its content. Overrides `width` and the
+   * side's own sizing; `side` still picks the edge it slides from. */
+  fullscreen?: boolean;
   /** The panel's width on a left or right edge; 360 by default. */
   width?: number;
   /** What the close control is called; "Close" by default. */
@@ -549,6 +589,8 @@ export interface SheetProps {
 /** A glass panel at an edge: nsh's native sheet slide, in the popover pane. */
 export function Sheet(props: SheetProps) {
   const horizontal = props.side === "left" || props.side === "right";
+  const fullscreen = () => Boolean(props.fullscreen);
+  const insets = safeAreaInsets();
   return (
     <BaseSheet
       open={props.open ?? null}
@@ -564,7 +606,11 @@ export function Sheet(props: SheetProps) {
       popupStyle={popupSurface({
         padding: 0,
         gap: 0,
-        ...(horizontal ? { width: props.width ?? 360 } : {}),
+        ...(fullscreen()
+          ? { width: "100%", height: "100%", maxWidth: "100%", maxHeight: "100%" }
+          : horizontal
+            ? { width: props.width ?? 360 }
+            : {}),
         ...(props.popupStyle ?? {}),
       })}
       footer={
@@ -576,6 +622,13 @@ export function Sheet(props: SheetProps) {
               justifyContent: "flex-end",
               gap: 8,
               padding: 16,
+              ...(fullscreen()
+                ? {
+                    paddingBottom: 16 + insets().bottom,
+                    paddingLeft: 16 + insets().left,
+                    paddingRight: 16 + insets().right,
+                  }
+                : {}),
               borderTopWidth: 1,
               borderTopColor: token("border"),
             }}
@@ -585,7 +638,22 @@ export function Sheet(props: SheetProps) {
         ) : undefined
       }
     >
-      <View style={{ ...(horizontal ? { flex: 1 } : {}), padding: 20, gap: 14 }}>
+      <View
+        testID={props.testID ? `${props.testID}-body` : undefined}
+        style={{
+          ...(horizontal || fullscreen() ? { flex: 1 } : {}),
+          padding: 20,
+          ...(fullscreen()
+            ? {
+                paddingTop: 20 + insets().top,
+                paddingBottom: 20 + insets().bottom,
+                paddingLeft: 20 + insets().left,
+                paddingRight: 20 + insets().right,
+              }
+            : {}),
+          gap: 14,
+        }}
+      >
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
           <If when={Boolean(props.icon)}>
             <View style={{ ...control(), width: 30, height: 30, ...corners(concentric(R.card, 4)), alignItems: "center", justifyContent: "center" }}>
@@ -683,37 +751,18 @@ export function Tooltip(props: TooltipProps) {
   return (
     <View testID={props.testID}>
       <View
-        tooltip={
-          <BaseTooltip
-            open={props.open ?? null}
-            onOpenChange={(event) => props.onOpenChange?.(event.open)}
-            placement={props.placement ?? "top"}
-            align={props.align}
-            offset={props.offset ?? 8}
-            delay={props.delay}
-            disabled={props.disabled}
-            style={[
-              {
-                ...popover(),
-                ...corners(8),
-                paddingHorizontal: 10,
-                paddingVertical: 6,
-                maxWidth: 280,
-                ...popupMotion(),
-                ...(props.style ?? {}),
-              },
-            ]}
-            startingStyle={POPUP_START}
-            endingStyle={POPUP_EXIT}
-          >
-            <View accessible accessibilityLabel={props.accessibilityLabel}>
-              <If when={typeof props.content === "string"}>
-                <Text style={{ fontSize: 12, color: token("popover-foreground") }}>{props.content as string}</Text>
-              </If>
-              <If when={typeof props.content !== "string"}>{props.content as JSX.Element}</If>
-            </View>
-          </BaseTooltip>
-        }
+        tooltip={glassTooltipBubble({
+          content: props.content,
+          accessibilityLabel: props.accessibilityLabel,
+          open: props.open,
+          onOpenChange: props.onOpenChange,
+          placement: props.placement,
+          align: props.align,
+          offset: props.offset,
+          delay: props.delay,
+          disabled: props.disabled,
+          style: props.style,
+        })}
       >
         {props.children}
       </View>
@@ -977,12 +1026,39 @@ export function ToastCard(props: ToastCardProps) {
 /** The toast alias an app expects (`ToastCard` with the terse name). */
 export const Toast = ToastCard;
 
+/**
+ * One toast for the data-driven viewport. There is no auto-dismiss timer:
+ * `nsh/base`'s toast stack lays toasts out and reports dismissal requests but
+ * owns no clock, so the caller removes an item in `onDismiss` (a timer in the
+ * caller can do so).
+ */
+export interface ToastItem {
+  /** What identifies it in `onDismiss` and in the list. */
+  id: string;
+  title: string;
+  description?: string;
+  tone?: ToastTone;
+  icon?: IconName;
+  /** A small action button, or any element. */
+  action?: ToastAction;
+  /** What the close control is called; "Dismiss" by default. */
+  closeLabel?: string;
+  /** This toast's own close callback, after `ToastViewport.onDismiss`. */
+  onClose?: () => void;
+}
+
 export interface ToastViewportProps {
   placement?: ToastPlacement;
   /** Escape while the stack holds toasts, as nsh's stack reports it. */
   onCancel?: () => void;
   /** The stack's width; 340 by default. */
   width?: number;
+  /** Toasts rendered from data, oldest first. They render before `children`;
+   * both forms may coexist. */
+  toasts?: readonly ToastItem[];
+  /** A toast asked to close: remove `id` from the caller's `toasts`. */
+  onDismiss?: (id: string) => void;
+  /** Hand-drawn `ToastCard`s, after the data `toasts`. */
   children?: JSX.Element;
   testID?: string;
   style?: ViewStyle;
@@ -1024,6 +1100,22 @@ export function ToastViewport(props: ToastViewportProps) {
       }}
     >
       <BaseToastStack placement={placement} onCancel={props.onCancel} style={{ width: props.width ?? 340 }}>
+        <Each of={props.toasts ?? []} key={(toast) => toast.id}>
+          {(toast) => (
+            <ToastCard
+              title={toast().title}
+              description={toast().description}
+              tone={toast().tone}
+              icon={toast().icon}
+              action={toast().action}
+              closeLabel={toast().closeLabel}
+              onClose={() => {
+                props.onDismiss?.(toast().id);
+                toast().onClose?.();
+              }}
+            />
+          )}
+        </Each>
         {props.children}
       </BaseToastStack>
     </View>
