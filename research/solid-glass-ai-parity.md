@@ -177,7 +177,7 @@ native (the nsh input grows with its content); no `ResizeObserver` is needed.
 | `ContextPart.tint` (a background class) | `ContextPart.tint` (a colour value/token) | nsh has no class runtime; pages pass `token(...)`. |
 | `BubbleVariant` had `accent` in the earlier kit | `tinted` is upstream's name; `accent` remains an alias | Additive, no page breaks. |
 | `Attachment.status` | `state` is preferred; `status` remains | Additive. |
-| `AttachmentMedia.size` was a number | `size` accepts `number` (legacy box in points) or `default/sm/xs`; `boxSize` keeps the override | Backward-compatible. |
+| `AttachmentMedia.size` was a number | `size` accepts `number` (legacy box in points) or `default/sm/xs`; `boxSize` keeps the override. Omitting `size` now follows the upstream 40 pt default (v1.3.x drew 30 pt): pass `size={30}` to preserve the old box. | Backward-compatible API; documented default-size change. |
 | `Marker.label` / `tone` | With no `variant` the earlier divider/pill marker renders (`label`, `tone` kept); `variant` opts into the upstream row/separator/border | Backward-compatible. |
 
 The earlier public AI vocabulary (`Trace`, `Tool`, `ChainOfThought`, `Plan`, `Task`, `Queue`,

@@ -116,7 +116,7 @@ A complete `NativeShell` workspace wiring (no demo code): three independently sc
 settings column, a status row and an appearance preference. `Scroll`, `View` and `signal` come from `nsh`.
 
 ```tsx
-import { Scroll, signal, View } from "nsh";
+import { Scroll, setColorScheme, signal, View } from "nsh";
 import {
   NativeShell,
   type NativeShellSecondaryNav,
@@ -139,7 +139,7 @@ const sections: SecondaryNavItem[] = [
 // section + appearance inside the current page.
 const section = signal("general");
 const appearance = signal(loadAppearancePreference()); // "light" | "dark"
-setColorScheme(appearance());              // apply the persisted scheme at launch (`setColorScheme` from "nsh")
+setColorScheme(appearance());              // apply the persisted scheme at launch
 
 const secondary: NativeShellSecondaryNav = {
   items: sections,

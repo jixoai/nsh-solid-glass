@@ -239,7 +239,8 @@ export function measure(theme, share) {
       // Button variant destructive.
       const restBg = composite(tint(theme, scheme, "destructive", 12), bg);
       const hoverBg = composite(tint(theme, scheme, "destructive", 18), bg);
-      const selectedBg = composite(glassState, bg);
+      const selectedColor = mixOklab(glassState, 0.94, foreground, 0.06);
+      const selectedBg = composite(selectedColor, bg);
       check(scheme, name, "Button destructive", "rest", semanticInk.destructive, restBg);
       check(scheme, name, "Button destructive", "hover", semanticInk.destructive, hoverBg);
       check(scheme, name, "Button destructive", "selected", foreground, selectedBg);
@@ -249,7 +250,7 @@ export function measure(theme, share) {
         check(scheme, name, "Button destructive", `pressed ${percent}%`, pressedInk, pressedBg);
       }
       const selectedPressedInk = composite({ ...foreground, a: 0.92 }, bg);
-      const selectedPressedBg = composite({ ...glassState, a: glassState.a * 0.92 }, bg);
+      const selectedPressedBg = composite({ ...selectedColor, a: selectedColor.a * 0.92 }, bg);
       check(scheme, name, "Button destructive", "selected pressed", selectedPressedInk, selectedPressedBg);
 
       // Chip destructive shares the badge recipe; Dot, form errors and AI

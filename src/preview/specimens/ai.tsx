@@ -275,7 +275,7 @@ function TraceSpecimen(): JSX.Element {
 }
 
 function MarkerSpecimen(): JSX.Element {
-  return <Marker label={t("catalog.spec.ai.markerEarlier")} icon="clock" />;
+  return <Marker label={t("catalog.spec.ai.markerEarlier")} icon="clock" variant="default" />;
 }
 
 function ReasoningSpecimen(): JSX.Element {
@@ -833,7 +833,7 @@ function QuestionnaireSpecimen(): JSX.Element {
         <QuestionnaireItem>
           <QuestionnaireTitle>{t("catalog.spec.ai.questionnaireTitle")}</QuestionnaireTitle>
           <QuestionnaireDescription>{t("catalog.spec.ai.questionnaireDescription")}</QuestionnaireDescription>
-          <QuestionnaireChoices>
+          <QuestionnaireChoices role="radiogroup" accessibilityLabel={t("catalog.spec.ai.questionGroup")}>
             <QuestionnaireChoice type="radio" checked={checked() === "clear"} onPress={() => checked.set("clear")}>
               <Text style={{ fontSize: 14, lineHeight: 18.2, color: token("foreground") }}>{t("catalog.spec.ai.questionnaireChoiceOne")}</Text>
               <QuestionnaireChoiceDescription>{t("catalog.spec.ai.questionnaireChoiceOneDetail")}</QuestionnaireChoiceDescription>

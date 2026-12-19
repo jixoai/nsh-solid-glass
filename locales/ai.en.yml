@@ -193,6 +193,7 @@ ai:
   solidContextNote: How much of the window this conversation takes up.
   solidQuestionTitle: Which surface should the composer wear?
   solidQuestionProgress: Question 1 of 2
+  solidQuestionGroup: Answer choices
   solidQuestionBody: Choose the finish that matches the page.
   solidChoiceOne: Clear glass
   solidChoiceOneDetail: The default bubble pane

@@ -193,6 +193,7 @@ ai:
   solidContextNote: 这段对话占用了多少窗口，较早的回合会被压缩。
   solidQuestionTitle: 输入器应该穿哪种表面？
   solidQuestionProgress: 第 1 题，共 2 题
+  solidQuestionGroup: 选项
   solidQuestionBody: 选择与页面相符的质感。
   solidChoiceOne: 清玻璃
   solidChoiceOneDetail: 默认气泡的面

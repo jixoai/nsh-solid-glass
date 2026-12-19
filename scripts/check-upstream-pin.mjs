@@ -422,6 +422,7 @@ function derivedCounts(lock) {
 }
 
 function printTokenSummary(cssBlocks, theme, lock) {
+  let mismatch = false;
   const vars = themeShape(theme);
   const { root, dark } = cssBlocks;
   const lightExpected = Object.keys(root).filter((name) => name !== "radius" && name !== "radius-control");
@@ -434,9 +435,11 @@ function printTokenSummary(cssBlocks, theme, lock) {
     for (const key of ["light", "dark", "theme"]) {
       if (lock.tokenCounts[key] !== expected[key]) {
         console.log(`lock tokenCounts.${key} = ${lock.tokenCounts[key]}, pinned CSS + derived has ${expected[key]} (run --update)`);
+        mismatch = true;
       }
     }
   }
+  return mismatch;
 }
 
 function checkMetadata(lock, bytes) {
@@ -491,11 +494,11 @@ async function runCheck() {
   const css = bytes.toString("utf8");
   const blocks = upstreamMaps(css);
   const drift = compareTheme(blocks, theme, lock);
-  printTokenSummary(blocks, theme, lock);
+  const countsOk = !printTokenSummary(blocks, theme, lock);
   printDrift(drift);
   await checkLatest(lock);
 
-  if (!metadataOk || countDrift(drift) > 0) {
+  if (!metadataOk || !countsOk || countDrift(drift) > 0) {
     console.error("FAIL: pinned upstream or theme has drifted.");
     process.exit(1);
   }
