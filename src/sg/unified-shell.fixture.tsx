@@ -3,7 +3,7 @@
 // sidebar collapses. `unified-shell.test.tsx` opens this entry to prove the
 // geometry, binary sidebar states, control placement and slots.
 
-import { mount, signal, Text, token } from "nsh";
+import { colorScheme, mount, signal, Text, token } from "nsh";
 import type { ShellItem } from "./layout";
 import { UnifiedShell } from "./unified-shell";
 
@@ -16,6 +16,7 @@ const items: ShellItem[] = [
 
 const route = signal("inbox");
 const collapses = signal(0);
+const reportedScheme = signal(colorScheme());
 
 function Harness() {
   return (
@@ -29,12 +30,14 @@ function Harness() {
         <>
           <Text testID="unified-meta">meta</Text>
           <Text testID="unified-collapse-count">{String(collapses())}</Text>
+          <Text testID="unified-reported-scheme">{reportedScheme()}</Text>
         </>
       }
       headerActions={<Text testID="unified-action">action</Text>}
       sidebarHeader={<Text testID="unified-sidebar-slot">slot</Text>}
       toolbarLeading={<Text testID="unified-leading">leading</Text>}
       onCollapsedChange={() => collapses.set(collapses() + 1)}
+      onAppearanceChange={(scheme) => reportedScheme.set(scheme)}
       renderPage={(id) => (
         <Text testID="unified-page" style={{ color: token("foreground") }}>
           Page of {id}

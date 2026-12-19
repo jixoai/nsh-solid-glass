@@ -22,7 +22,7 @@
 
 ## Requirement: native material and fallbacks
 - **WHEN** on macOS/Windows/iOS the sidebar uses the system material (macOS `sidebar` + `behindWindow`, Windows blur, iOS `backdropMaterial`); the root stays transparent on native glass and the main content surface is opaque.
-- **WHEN** on web/Linux/Android/terminal or with `nativeGlass={false}` the sidebar paints the theme's sidebar tint plus `BLUR.pane`; GPUI hosts pass `nativeGlass={false}`.
+- **WHEN** on web/Windows/Android where the backend paints backdrop blur the sidebar paints the translucent theme tint plus `BLUR.pane`; **WHEN** the backend cannot blur (Linux/GTK, terminal, GPUI, `nativeGlass={false}`) it paints an opaque composite tint (`color-mix` over `background`) with no `backdropFilter`, so the overlay sidebar stays readable.
 - **WHEN** in a terminal or non-desktop host the control overlay is an inert `View`/`TitleBar` with `APP_BAR_HEIGHT` + safe-area top; no fake traffic lights or caption buttons are drawn.
 
 ## Requirement: public slots and naming
