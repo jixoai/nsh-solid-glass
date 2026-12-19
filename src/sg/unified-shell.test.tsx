@@ -2,6 +2,15 @@ import { expect, open, test } from "nsh/test";
 
 const FIXTURE = "./unified-shell.fixture.tsx";
 
+function alphaOf(color: string | null | undefined): number {
+  if (!color) return Number.NaN;
+  const hex8 = /^#([0-9a-f]{6})([0-9a-f]{2})$/i.exec(color);
+  if (hex8) return parseInt(hex8[2], 16) / 255;
+  if (/^#[0-9a-f]{6}$/i.test(color)) return 1;
+  const rgba = /^rgba?\([^)]*,\s*([0-9.]+)\)$/i.exec(color);
+  return rgba ? Number(rgba[1]) : Number.NaN;
+}
+
 test("UnifiedShell renders a full-height sidebar + main with floating controls", async () => {
   const app = await open(FIXTURE, { width: 1280, height: 900, platform: "macos" });
 
@@ -133,12 +142,35 @@ test("web fallback paints the sidebar and main surfaces", async () => {
   const app = await open(FIXTURE, { width: 1280, height: 900, platform: "web" });
   expect(app.viewStyle("id:unified-shell")?.backgroundColor).toBeDefined();
   expect(app.viewStyle("id:unified-main")?.backgroundColor).toBeDefined();
-  expect(app.viewStyle("id:unified-sidebar")?.backgroundColor).toBeDefined();
+  const sidebar = app.viewStyle("id:unified-sidebar");
+  expect(sidebar?.backgroundColor).toBeDefined();
+  // Web can draw backdrop blur, so the sidebar uses the translucent tint.
+  expect(alphaOf(sidebar?.backgroundColor)).toBeLessThan(1);
+  expect(alphaOf(sidebar?.backgroundColor)).toBeGreaterThan(0);
+});
+
+test("Linux/no-blur fallback paints an opaque sidebar even as an overlay", async () => {
+  const app = await open(FIXTURE, { width: 1280, height: 900, platform: "linux" });
+  const sidebar = app.viewStyle("id:unified-sidebar");
+  expect(sidebar?.backgroundColor).toBeDefined();
+  expect(alphaOf(sidebar?.backgroundColor)).toBe(1);
+
+  // The narrow overlay sidebar sits over main: its fill must stay opaque so
+  // page text never shows through without a backdrop blur.
+  const narrow = await open(FIXTURE, { width: 700, height: 800, platform: "linux" });
+  expect(narrow.shows("id:unified-sidebar")).toBe(false);
+  await narrow.press("label:Expand sidebar");
+  const overlaySidebar = narrow.viewStyle("id:unified-sidebar");
+  expect(overlaySidebar?.backgroundColor).toBeDefined();
+  expect(alphaOf(overlaySidebar?.backgroundColor)).toBe(1);
 });
 
 test("labels and the appearance callback follow the shell contract", async () => {
   const app = await open(FIXTURE, { width: 1280, height: 900, platform: "macos" });
-  // The built-in appearance toggle switches the scheme and stays live.
+  // The built-in appearance toggle switches the scheme and hands the new
+  // value to the consumer callback.
+  expect(app.accessibility("id:unified-reported-scheme")?.name).toBe("dark");
   await app.press("label:Switch to light appearance");
-  expect(app.texts()).toContain("meta");
+  expect(app.accessibility("id:unified-reported-scheme")?.name).toBe("light");
+  expect(app.accessibility("label:Switch to dark appearance")).toBeDefined();
 });

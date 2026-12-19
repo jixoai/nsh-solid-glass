@@ -22,6 +22,7 @@ import { Icon } from "./Icon";
 import { PageStack } from "./page-transition";
 import { Btn, Chip } from "./ui";
 import { BLUR, corners } from "./materials";
+import { backdropBlurAvailable } from "./progressive-blur";
 import { DEFAULT_SHELL_LABELS, groupItems, type ShellBrand, type ShellItem, type ShellLabels } from "./layout";
 import { APP_BAR_HEIGHT, systemGlassAvailable, windowBarHeight } from "./window";
 
@@ -116,10 +117,16 @@ export function UnifiedShell(props: UnifiedShellProps) {
   const barHeight = () =>
     platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);
 
-  const sidebarFill = () =>
+  // The sidebar's fallback is translucent + blurred only where the backend can
+  // actually draw the backdrop; on Linux/GTK, a terminal, a GPUI embed
+  // (`nativeGlass={false}`) and any host without backdrop blur it becomes an
+  // opaque composite tint, so the overlay sidebar never lets the page show
+  // through its text.
+  const sidebarCanBlur = () => platform.idiom !== "terminal" && backdropBlurAvailable() && props.nativeGlass !== false;
+  const sidebarFill = (opaque: boolean) =>
     colorScheme() === "dark"
-      ? `color-mix(in oklab, ${token("foreground")} 6%, transparent)`
-      : `color-mix(in oklab, ${token("foreground")} 4%, transparent)`;
+      ? `color-mix(in oklab, ${token("foreground")} 6%, ${opaque ? token("background") : "transparent"})`
+      : `color-mix(in oklab, ${token("foreground")} 4%, ${opaque ? token("background") : "transparent"})`;
   const contentFill = () =>
     colorScheme() === "dark" ? token("background") : `color-mix(in oklab, ${token("background")} 65%, ${token("glass-rim")})`;
   // On native glass the root is transparent; paint the opaque background under
@@ -299,17 +306,22 @@ export function UnifiedShell(props: UnifiedShellProps) {
           : { width: sidebarWidth(), flexShrink: 0 }),
         paddingTop: barHeight(),
         paddingLeft: 8 + insets().left,
+        paddingRight: 8,
         paddingBottom: insets().bottom,
         gap: 0,
         flexDirection: "column",
-        // Native materials draw the sidebar; elsewhere the token fill + blur
-        // keep it readable. iOS needs the positive blur radius beside the
-        // backdrop material.
+        // Native materials draw the sidebar; on a backend that really paints
+        // backdrop blur the token tint + blur keep it readable. Without blur
+        // (Linux/GTK, terminal, GPUI embed, `nativeGlass={false}`) the sidebar
+        // gets an opaque fill and no backdropFilter. iOS needs the positive
+        // blur radius beside the backdrop material.
         ...(nativeGlass
           ? platform.os === "ios"
             ? { backdropFilter: BLUR.pane }
             : {}
-          : { backgroundColor: sidebarFill(), backdropFilter: BLUR.pane }),
+          : sidebarCanBlur()
+            ? { backgroundColor: sidebarFill(false), backdropFilter: BLUR.pane }
+            : { backgroundColor: sidebarFill(true) }),
         boxShadow: overlay()
           ? `inset -1px 0 0 ${token("sidebar-border")}, 8px 0 30px -16px ${token("glass-shade")}`
           : `inset -1px 0 0 ${token("sidebar-border")}`,
