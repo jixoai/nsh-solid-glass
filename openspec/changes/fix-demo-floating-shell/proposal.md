@@ -26,4 +26,4 @@ inside one floating card separated from top and left by layering/elevation alone
 ## Impact
 
 - Demo-window default plus a floating-branch grid/divider correction and docs; additive release tag `sg-v1.5.3`
-  on top of `sg-v1.5.1`. Runtime stays nsh `0.10.1` (`b799cb0`); theme, tokens and public API are unchanged.
+  on top of `sg-v1.5.2`. Runtime stays nsh `0.10.1` (`b799cb0`); theme, tokens and public API are unchanged.
