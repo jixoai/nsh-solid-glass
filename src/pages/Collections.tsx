@@ -859,7 +859,7 @@ export function CollectionsPage() {
               rowHeight={38}
               headerHeight={36}
               fontSize={12.5}
-              style={{ height: phone() ? 286 : 312 }}
+              style={{ height: 312 }}
               styles={{
                 root: { backgroundColor: "transparent" },
                 header: { ...band(), borderBottomWidth: 1, borderBottomColor: token("border") },
