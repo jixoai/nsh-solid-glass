@@ -186,8 +186,146 @@ catalog:
       name: 页面栈
       summary: 共享边界的路由过渡，包含 BlurIn 与 BlurOut。
       renderedBy: PageStack 在两个真实页面间切换，活动 id 实时变化。
+    Bubble:
+      name: 气泡
+      summary: 对话气泡：起止对齐、七种玻璃变体与表态行。
+      renderedBy: Bubble、BubbleContent、BubbleReactions 使用 Solid Glass 气泡表面。
+    Message:
+      name: 消息
+      summary: 消息行：头像、头部、正文与脚注，可左右对齐。
+      renderedBy: Message 系列组件组合头像、头部、气泡内容与脚注。
+    MessageScroller:
+      name: 消息滚动器
+      summary: 跟随末尾的对话滚动区，在读者上翻后给出跳回最新消息的按钮。
+      renderedBy: MessageScroller、Viewport、Content、Item 与 Button 共享滚动锚点状态。
+    Attachment:
+      name: 附件
+      summary: 文件附件：类型图标、标题、说明、上传状态与操作。
+      renderedBy: Attachment 系列：Media、Content、Title、Description、Actions 与 Action。
+    InputGroup:
+      name: 输入组
+      summary: 玻璃输入壳：单行/多行输入、前置与后置插件、图标按钮和文字。
+      renderedBy: InputGroup 系列：Input、Textarea、Addon、Button 与 Text 围绕同一聚焦环。
+    CodeBlock:
+      name: 代码块
+      summary: 等宽代码面板：标题、操作、复制按钮、行号、折行与脚注。
+      renderedBy: CodeBlock 系列组件组合标题、复制与逐行内容。
+    Trace:
+      name: 追踪行
+      summary: 可展开的状态行：图标、标题、说明与折叠内容。
+      renderedBy: Trace 系列：Line、Icon、Title、Description、Collapsible、Trigger 与 Content。
+    Marker:
+      name: 分隔标记
+      summary: 对话流中的带标签分隔线，例如“更早”。
+      renderedBy: Marker 在两侧细线之间显示标签与可选图标。
+    Reasoning:
+      name: 推理
+      summary: 流式时自动展开、结束后收起；读者手动切换后保持选择。
+      renderedBy: Reasoning 组合 Trace 与状态图标，显示耗时。
+    Tool:
+      name: 工具调用
+      summary: 工具执行状态（运行、完成、错误、拒绝）与输入输出代码块。
+      renderedBy: Tool 使用 Trace 折叠并与 CodeBlock 呈现参数与结果。
+    ChainOfThought:
+      name: 思维链
+      summary: 一组带状态的推理步骤，折叠在一个展开标题下。
+      renderedBy: ChainOfThought 以 Trace 列表渲染每一步标题与细节。
+    Plan:
+      name: 计划
+      summary: 带进度条的计划清单与步骤状态。
+      renderedBy: Plan 结合 Progress 与步骤状态行。
+    Task:
+      name: 任务
+      summary: 任务卡：总体状态与子项清单。
+      renderedBy: Task 呈现状态图标、标题、说明与子项。
+    Queue:
+      name: 队列
+      summary: 按顺序展示等待、运行、完成与失败的工作项。
+      renderedBy: Queue 逐项显示状态图标、标题与细节。
+    Sources:
+      name: 来源
+      summary: 回复引用的来源卡片，可展开摘要并打开原始链接。
+      renderedBy: Sources 从来源数组生成可展开的卡片列表。
+    InlineCitation:
+      name: 行内引用
+      summary: 句中的编号引用，弹出引用来源的摘要卡。
+      renderedBy: InlineCitation 用 Popover 展示来源标题、域名与摘要。
+    Context:
+      name: 上下文
+      summary: 上下文用量条，弹出明细拆分。
+      renderedBy: Context 使用 Progress 计量，并在 Popover 中列出拆分。
+    Confirmation:
+      name: 确认
+      summary: 执行前确认卡：批准/拒绝按钮及待定、批准、拒绝状态。
+      renderedBy: Confirmation 管理受控或内部状态并回报选择。
+    ModelSelector:
+      name: 模型选择
+      summary: 在一个玻璃弹层中选择模型与推理强度。
+      renderedBy: ModelSelector 使用 Popover 与列表行呈现模型和强度。
+    Checkpoint:
+      name: 检查点
+      summary: 保存的对话节点，带恢复操作与状态。
+      renderedBy: Checkpoint 显示时间、标题、说明与恢复按钮。
+    Suggestion:
+      name: 建议
+      summary: 可点击的建议提示列表，替代手动输入。
+      renderedBy: Suggestion 将字符串或带图标的选项渲染为按钮。
+    StackTrace:
+      name: 堆栈追踪
+      summary: 可展开的错误帧列表，当前帧高亮。
+      renderedBy: StackTrace 使用 Trace 标题与等宽帧代码行。
+    Subagent:
+      name: 子代理
+      summary: 嵌套的子代理工作记录，包含状态与步骤。
+      renderedBy: Subagent 在 Trace 中嵌套步骤列表或子内容。
+    Terminal:
+      name: 终端
+      summary: 等宽终端面板：命令、输出、成功与错误行及运行状态。
+      renderedBy: Terminal 在安静面板上渲染行类型与标题。
+    TestResults:
+      name: 测试结果
+      summary: 测试结果汇总（通过/失败/跳过）与可展开的用例明细。
+      renderedBy: TestResults 折叠用例列表并高亮失败原因。
+    FileTree:
+      name: 文件树
+      summary: 按路径生成的变更文件树，带新增/修改/删除状态与选择。
+      renderedBy: FileTree 从路径构建文件夹层级并回报选中文件。
+    PromptInput:
+      name: 提示输入
+      summary: 完整输入区：多行输入、附件、模型槽、发送/停止与状态。
+      renderedBy: PromptInput 组合 InputGroup、Attachment 与提交按钮。
+    Chat:
+      name: 对话
+      summary: 对话容器：滚动记录与底部输入区的组合。
+      renderedBy: Chat 提供区域语义并承载消息区与输入槽。
+    Aurora:
+      name: 极光
+      summary: 流动极光背景：WGSL Shader 绘制，Canvas 2D 作为跨平台回退。
+      renderedBy: Aurora 在支持的平台叠加 Shader，在不支持处保留 Canvas 渐变帧。
+    Particles:
+      name: 粒子
+      summary: Canvas 2D 粒子场：圆点、连线与可选指针排斥。
+      renderedBy: Particles 以确定性种子绘制点与连线，并清理动画循环。
+    BorderBeam:
+      name: 边框光束
+      summary: 沿连续圆角边框移动的光束，可包裹任意子内容。
+      renderedBy: BorderBeam 用 Canvas 2D 绘制圆角边框与拖尾光束。
+    CountUp:
+      name: 数字滚动
+      summary: 从旧值缓动到新值的数字文本，支持小数、前后缀与分隔符。
+      renderedBy: CountUp 使用共享动效时长并在 reduced motion 下直接落位。
+    BlurText:
+      name: 模糊文字
+      summary: 按词或中文字符逐段从模糊、位移与透明中显现，可重播。
+      renderedBy: BlurText 分段错峰显示并清理全部计时器。
+    SpotlightCard:
+      name: 聚光卡片
+      summary: 带指针跟随径向聚光灯的玻璃卡片，无指针时静态显示。
+      renderedBy: SpotlightCard 用玻璃卡片表面与位置限定的径向光层。
+
   panel:
     covers: 覆盖
+
   spec:
     common:
       live: 实时样品 · 真实控件与真实按压。
@@ -431,3 +569,132 @@ catalog:
       body: 新页面从模糊与位移中显现，旧页面同时失焦。
       switch: 切换页面
       note: "活动页面：%{value} · 共享边界加上 BlurIn 与 BlurOut。"
+    ai:
+      userMessage: 给我看看玻璃边缘是怎么做的。
+      reply: "质感在边缘：高光边、内细线、外轮廓、接触阴影与底部遮光。"
+      followUp: 表面保持厚重、中性。
+      helpful: 有帮助
+      notQuite: 不太对
+      edited: 刚刚编辑
+      reasoning: 回答前先读取主题 token。
+      reasoningTitle: 推理
+      reasoningDone: 思考了 4 秒
+      toolTitle: 读取主题 token
+      toolInput: theme/solid-glass.json
+      toolOutput: "82 个浅色 / 82 个深色 token"
+      toolInputLabel: 输入
+      toolOutputLabel: 输出
+      cotTitle: 思维链
+      cotStep1: 读需求
+      cotStep1Detail: 基础、模式与测试
+      cotStep2: 映射到组件库
+      cotStep2Detail: 材质与动效
+      cotStep3: 写测试夹具
+      planTitle: 计划
+      stepRead: 读取需求
+      stepMap: 映射组件
+      stepWrite: 编写测试
+      stepBuild: 构建产物
+      queueTitle: 队列
+      queueIndex: 索引文件
+      queueTests: 运行测试
+      queueBuild: 构建应用
+      queueDetail: 已处理 3 / 9 个文件
+      sourceOne: Solid Glass on nsh
+      sourceOneSnippet: 质感在边缘；表面保持厚重、中性。
+      sourceTwo: 已固定的主题 token
+      sourceTwoSnippet: "浅色与深色各 82 个 token，包含玻璃高光边与遮光。"
+      citation: 边缘配方
+      citationLabel: 来源
+      contextLabel: 上下文用量
+      contextConversation: 对话
+      contextAttachments: 附件
+      contextSystem: 系统提示
+      confirmTitle: 运行构建？
+      confirmBody: 这会把编译后的应用写入 .nsh/out。
+      approve: 批准
+      deny: 拒绝
+      approved: 已批准
+      denied: 已拒绝
+      pending: 待定
+      decision: "决定：%{value}"
+      modelLabel: 模型
+      effortLabel: 推理强度
+      modelPro: Nova Pro
+      modelFast: Nova Fast
+      modelMini: Nova Mini
+      modelProDetail: 推理最强
+      modelFastDetail: 低延迟
+      modelMiniDetail: 成本最低
+      effortHigh: 高
+      effortLow: 低
+      checkpointTitle: 已保存检查点
+      checkpointBody: 修改主题之前
+      checkpointTime: 刚刚
+      restore: 恢复
+      restored: 已恢复
+      ready: 就绪
+      suggestionTitle: 建议
+      suggestionOne: 解释边缘配方
+      suggestionTwo: 展示一个浮层
+      suggestionThree: 检查组件库
+      selectedSuggestion: "已选择：%{value}"
+      stackTitle: 构建错误
+      stackMessage: 找不到模块
+      stackFrameCode: "return <BubbleContent />;"
+      subagentName: 研究代理
+      subagentBody: 正在检查主题文件
+      subagentStepOne: 读取 token
+      subagentStepTwo: 对比 CSS
+      terminalTitle: 终端
+      terminalCommand: nsh test
+      terminalOutput: 124 项测试，124 项通过
+      terminalDone: "build: ok"
+      testsTitle: 测试结果
+      testPass: 提示输入发送
+      testFail: 确认框拒绝
+      testSkip: 滚动器跳转
+      testFailure: 期望 Denied
+      fileTreeTitle: 变更文件
+      promptPlaceholder: 询问 Solid Glass…
+      promptSubmit: 发送
+      promptStop: 停止
+      promptHint: Enter 发送 · Shift+Enter 换行
+      promptAttachment: tokens.json
+      promptAttachmentDetail: 12 KB
+      promptSent: "已发送：%{value}"
+      chatLabel: 对话记录
+      markerEarlier: 更早
+      attachmentName: tokens.json
+      attachmentDetail: 12 KB · JSON
+      attachmentRemove: 移除
+      attachmentDownload: 下载
+      attachmentDone: 就绪
+      codeTitle: tokens.ts
+      codeCopy: 复制代码
+      codeCopied: 已复制
+      codeFooter: 固定到 nsh 0.10.0
+      codeLineOne: "const card = token(\"card\");"
+      codeLineTwo: "const r = corners(14);"
+      traceTitle: 追踪行
+      traceDescription: 带折叠内容的状态行
+      traceBody: 质感在边缘。
+      inputPlaceholder: 搜索组件
+      inputLabel: 组件
+      inputSearch: 搜索
+      inputCounter: "⌘K"
+      messageFooter: 刚刚编辑
+      jumpLatest: 跳到最新
+      fileNone: 未选择文件
+    effects:
+      auroraNote: Aurora 以 WGSL Shader 叠加在 Canvas 2D 回退帧上。
+      particlesNote: 固定种子的圆点与连线；减少动态效果时静止。
+      beamFrame: 渐变边框
+      beamNote: 光束沿连续圆角边框移动。
+      countLabel: 收入
+      countButton: 加 137
+      countNote: "当前值：%{value}"
+      blurTextText: Solid Glass，从模糊与位移中显现。
+      spotlightTitle: 聚光卡片
+      spotlightBody: 跟随指针的灯光落在玻璃材质上。
+      spotlightNote: 跟随指针移动；无指针时静态显示。

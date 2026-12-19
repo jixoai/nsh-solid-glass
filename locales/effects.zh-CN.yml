@@ -1,0 +1,43 @@
+effects:
+  title: 特效
+  intro: "六个受 ReactBits 启发的特效，全部用 nsh 原生重写：Canvas 2D、WGSL Shader 与共享动效。每个特效都可暂停、遵守减少动态效果，并在卸载时清理计时器。"
+  chips:
+    runtime: nsh 0.10.0
+    canvas: Canvas 2D
+    shader: WGSL Shader
+    fallback: 不透明回退
+  attribution: 灵感来自 ReactBits，使用 nsh Canvas、Shader 与动效原生重写——不含 React 或外部动画库。
+  pause: 暂停
+  resume: 继续
+  replay: 重播
+  aurora:
+    title: 极光
+    detail: 在主题背景上流动的极光——WGSL Shader 叠加 Canvas 2D 回退帧。
+    note: 可随时暂停；减少动态效果时只绘制一帧静止画面。
+  particles:
+    title: 粒子
+    detail: 带连线与指针排斥的确定性 Canvas 2D 粒子场。
+    note: 相同种子始终绘制相同的粒子场。
+    fewer: 减少
+    more: 增加
+  beam:
+    title: 边框光束
+    detail: 沿连续圆角边框移动的光束，可包裹真实内容。
+    frame: Solid Glass 表面
+  count:
+    title: 数字滚动
+    detail: 使用共享动效时长、缓动到新值的实时数字。
+    label: 收入
+    add: 加 137
+    reset: 重置
+    note: "当前值：%{value}"
+  blur:
+    title: 模糊文字
+    detail: 词与中文字符逐段从模糊、位移与透明中显现。
+    text: Solid Glass，从模糊与位移中显现。
+  spotlight:
+    title: 聚光卡片
+    detail: 落在玻璃卡片表面、跟随指针的径向灯光。
+    body: 在卡片上移动指针；没有指针时光停在中心。
+    note: 减少动态效果时灯光保持静止。
+  footer: 归属说明与平台回退矩阵见 research/reactbits.md。

@@ -8,12 +8,14 @@ repository.
 ## What it covers
 
 Every public component in `src/sg`: the kit (`base`, `navigation`, `overlays`,
-`motion-extras`), the normalized controls (`Glass*` and their plain aliases),
-the UI primitives, `Icon`, the progressive ramp, the brand mark, the language
-switcher, both public layouts (`AppShell`, `NativeShell`) and `PageStack`.
-Entries are grouped as actions, selection, forms, display, feedback,
-navigation, overlays, motion, effects, AI elements, primitives, and shell &
-brand. Two empty groups (`effects`, `ai`) are ready for the next kit modules.
+`motion-extras`, `ai`, `effects`), the normalized controls (`Glass*` and their
+plain aliases), the UI primitives, `Icon`, the progressive ramp, the brand mark,
+the language switcher, both public layouts (`AppShell`, `NativeShell`) and
+`PageStack`. The catalog has 52 entries covering 151 exports: actions,
+selection, forms, display, feedback, navigation, overlays, motion, effects,
+AI elements, primitives, and shell & brand. The **effects** and **ai** groups
+render the ReactBits-inspired effects and the shadcn AI Elements patterns from
+`specimens/effects.tsx` and `specimens/ai.tsx`.
 
 Each entry renders one real specimen, not a screenshot. Family entries list
 their parts in `covers` (Card covers CardHeader…Footers; Table covers
@@ -29,7 +31,7 @@ narrow layout make a reviewed scenario reproducible.
 | `manifest.ts` | Typed inventory: id, name, category, tags, `covers`, variants, declared states, per-state support, source and rendering notes. Data only. |
 | `helpers.ts` | Pure search, grouping, selection resolution and safe fallbacks. No nsh imports. |
 | `registry.tsx` | Assembles one live renderer per entry from `specimens/*`. |
-| `specimens/` | The renderers: actions, selection, forms, display, feedback, navigation, overlays, motion, primitives/shell. Every colour is a `token()`, every surface a material, every radius `corners()`. |
+| `specimens/` | The renderers: actions, selection, forms, display, feedback, navigation, overlays, motion, effects, ai, primitives/shell. Every colour is a `token()`, every surface a material, every radius `corners()`. |
 | `ComponentsPreviewPanel.tsx` | The embeddable panel: searchable grouped rail, variant/state pickers, light/dark toggle, live bay, coverage/source readout. Responsive by its own measured width. |
 | `App.tsx` | Standalone mount. It is also why `nsh test src/preview` treats the directory as an app root (the CLI requires an `App.tsx` there). |
 | `*.test.ts(x)` | Manifest contract, helper logic, live panel interactions and a headless mount of every entry. |

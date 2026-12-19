@@ -1,0 +1,142 @@
+ai:
+  title: AI Elements
+  intro: "AI Elements rebuilt as native Solid Glass components: a real transcript, composer, reasoning, tool calls, plans, sources, confirmations, files, tests and terminal lines. No web view, no HTML island."
+  chips:
+    patterns: 28 live patterns
+    runtime: nsh 0.10.0
+    bilingual: en + zh-CN
+    native: "Canvas · Shader · Views"
+  transcript:
+    title: Scripted assistant turn
+    detail: A live transcript and composer driven by real signals; press the button to finish the stream.
+  side:
+    title: Run artifacts
+    detail: Files, tests, terminal, stack trace, checkpoint, code and trace share the same materials.
+  run: Run turn
+  finish: Finish turn
+  ready: Stream complete
+  streaming: Assistant is streaming
+  markerEarlier: Earlier
+  userMessage: Show me how the glass edge is built, and keep the surface heavy.
+  assistantName: Nova
+  userLabel: You
+  assistantDetail: Just now
+  reply: "The finish lives at the edge: rim, inner hairline, outer edge, contact shadow and shade. The face stays a translucent film — heavy, neutral, never a gradient."
+  followUp: Keep the surface heavy and neutral.
+  helpful: Helpful
+  notQuite: Not quite
+  edited: Edited just now
+  reasoningTitle: Reasoning
+  reasoningStreaming: Thinking…
+  reasoningDone: Thought for 4 s
+  reasoningBody: Reading the theme tokens and matching the edge recipe before answering.
+  toolTitle: Read theme tokens
+  toolInput: theme/solid-glass.json
+  toolOutput: "82 light / 82 dark tokens"
+  toolInputLabel: Input
+  toolOutputLabel: Output
+  toolRunning: Running
+  toolDone: Done
+  cotTitle: Chain of thought
+  cotStep1: Read the request
+  cotStep1Detail: Edge recipe, motion and contrast
+  cotStep2: Map to the kit
+  cotStep2Detail: Materials, corners and popover depth
+  cotStep3: Write the reply
+  planTitle: Plan
+  planStep1: Read the tokens
+  planStep2: Verify the edge recipe
+  planStep3: Write the answer
+  taskTitle: Task
+  taskBody: Keep the reply grounded in the theme tokens
+  taskItem1: Load the theme file
+  taskItem2: Check the surface materials
+  taskItem3: Compose the answer
+  queueTitle: Queue
+  queueItem1: Read tokens
+  queueItem2: Render specimens
+  queueItem3: Write the result
+  queueDetail: 3 of 9 files
+  sourcesTitle: Sources
+  sourceOne: Solid Glass edge recipe
+  sourceOneSnippet: "The finish is at the edge: rim, inner hairline, outer edge, contact shadow and shade."
+  sourceTwo: Pinned theme tokens
+  sourceTwoSnippet: "82 light and 82 dark tokens, including glass rim, inner line and shade."
+  citation: Recipe
+  inlineNote: Inline citation
+  contextLabel: Context usage
+  contextConversation: Conversation
+  contextAttachments: Attachments
+  contextSystem: System prompt
+  confirmTitle: Run the build with these changes?
+  confirmBody: This writes the compiled app to .nsh/out.
+  approve: Approve
+  deny: Deny
+  approved: Approved
+  denied: Denied
+  pending: Pending
+  decision: "Decision: %{value}"
+  modelLabel: Model
+  effortLabel: Effort
+  modelPro: Nova Pro
+  modelProDetail: Best reasoning
+  modelFast: Nova Fast
+  modelFastDetail: Low latency
+  modelMini: Nova Mini
+  modelMiniDetail: Lowest cost
+  effortHigh: High
+  effortLow: Low
+  suggestionTitle: Suggestions
+  suggestionOne: Explain the edge recipe
+  suggestionTwo: Show an overlay
+  suggestionThree: Inspect the kit
+  selectedSuggestion: "Selected: %{value}"
+  promptPlaceholder: Ask about Solid Glass…
+  promptSubmit: Send
+  promptStop: Stop
+  promptHint: Enter sends · Shift+Enter adds a line
+  promptSent: "Sent: %{value}"
+  promptEmpty: Type a prompt or pick a suggestion.
+  attachmentName: tokens.json
+  attachmentDetail: 12 KB · JSON
+  attachmentRemove: Remove
+  inputGroupTitle: Quick filter
+  inputPlaceholder: Filter patterns
+  inputSearch: Search
+  terminalTitle: Terminal
+  terminalCommand: nsh test
+  terminalOutput: 125 tests, 125 passed
+  terminalDone: "build: ok"
+  testsTitle: Test results
+  testPass: prompt input sends
+  testFail: confirmation denies
+  testSkip: scroller jumps
+  testFailure: expected Denied
+  stackTitle: Build error
+  stackMessage: Cannot find module
+  stackFrameCode: "return <BubbleContent />;"
+  fileTreeTitle: Changed files
+  fileSelected: "Selected file: %{value}"
+  fileNone: No file selected
+  checkpointTitle: Checkpoint saved
+  checkpointBody: Before changing the theme tokens
+  checkpointTime: Just now
+  restore: Restore
+  restored: Restored
+  checkpointReady: Ready
+  codeTitle: edge.ts
+  codeCopy: Copy code
+  codeCopied: Copied
+  codeFooter: Pinned to nsh 0.10.0
+  codeLineOne: "const card = token(\"card\");"
+  codeLineTwo: "const edge = corners(14);"
+  codeLineThree: "const rim = token(\"glass-rim\");"
+  traceTitle: Trace line
+  traceDescription: A status row with a disclosure
+  traceBody: The finish lives at the edge, never across the face.
+  subagentName: Research agent
+  subagentBody: Inspecting the theme files and edge references
+  subagentStep1: Read the tokens
+  subagentStep2: Compare the CSS recipe
+  subagentStep3: Report back
+  chatLabel: AI Elements transcript

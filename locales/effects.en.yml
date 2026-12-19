@@ -1,0 +1,43 @@
+effects:
+  title: Effects
+  intro: "Six ReactBits-inspired effects reimplemented natively with nsh: Canvas 2D, WGSL Shader and shared motion. Every effect pauses on demand, honors reduced motion and cleans up its timers."
+  chips:
+    runtime: nsh 0.10.0
+    canvas: Canvas 2D
+    shader: WGSL Shader
+    fallback: Opaque fallback
+  attribution: ReactBits-inspired ideas, rewritten natively with nsh Canvas, Shader and motion — no React or external animation libraries.
+  pause: Pause
+  resume: Resume
+  replay: Replay
+  aurora:
+    title: Aurora
+    detail: A flowing aurora over the theme background — WGSL Shader with a Canvas 2D fallback frame.
+    note: Pauses on demand; reduced motion draws one still frame.
+  particles:
+    title: Particles
+    detail: A seeded particle field with links and pointer repel on Canvas 2D.
+    note: The same seed always draws the same field.
+    fewer: Fewer
+    more: More
+  beam:
+    title: Border beam
+    detail: A light travelling around a continuous rounded border, wrapping real content.
+    frame: Solid Glass surface
+  count:
+    title: Count up
+    detail: A live number tweening to its next value with shared motion timing.
+    label: Revenue
+    add: Add 137
+    reset: Reset
+    note: "Current value: %{value}"
+  blur:
+    title: Blur text
+    detail: Words and CJK characters resolve one by one from blur, travel and opacity.
+    text: Solid Glass, revealed from blur and travel.
+  spotlight:
+    title: Spotlight card
+    detail: A pointer-following radial light over the glass card surface.
+    body: Move the pointer across the card; without a pointer the light rests at the centre.
+    note: Reduced motion keeps the light still.
+  footer: Attributed in research/reactbits.md with the platform fallback matrix.

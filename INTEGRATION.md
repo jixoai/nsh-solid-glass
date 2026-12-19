@@ -109,6 +109,22 @@ continuous/concentric corners and motion helpers, and every visible label is a p
   `HoverCard`, `Tooltip`, `Command`, `ToastCard`/`Toast`, `ToastViewport`/`ToastStack` (popups use native
   `popupStartingStyle`/`popupEndingStyle` with `popupMotion()`).
 - **Motion extras (SmoothUI-inspired, nsh-native):** `NumberFlow`, `BlurReveal`, `FluidHighlight`, `MorphSwitch`.
+- **AI Elements (shadcn/ui AI Elements replicated natively):** base — `Bubble`, `BubbleContent`,
+  `BubbleReactions`, `Message`, `MessageAvatar`, `MessageContent`, `MessageHeader`, `MessageFooter`,
+  `MessageScroller`, `MessageScrollerViewport`, `MessageScrollerContent`, `MessageScrollerItem`,
+  `MessageScrollerButton`, `Attachment`, `AttachmentMedia`, `AttachmentContent`, `AttachmentTitle`,
+  `AttachmentDescription`, `AttachmentActions`, `AttachmentAction`, `InputGroup`, `InputGroupInput`,
+  `InputGroupTextarea`, `InputGroupAddon`, `InputGroupButton`, `InputGroupText`, `CodeBlock`,
+  `CodeBlockHeader`, `CodeBlockTitle`, `CodeBlockActions`, `CodeBlockCopyButton`, `CodeBlockLine`,
+  `CodeBlockContent`, `CodeBlockFooter`, `Trace`, `TraceLine`, `TraceIcon`, `TraceTitle`, `TraceDescription`,
+  `TraceCollapsible`, `TraceCollapsibleTrigger`, `TraceCollapsibleContent`, `Marker`; patterns — `Reasoning`,
+  `Tool`, `ChainOfThought`, `Plan`, `Task`, `Queue`, `Sources`, `InlineCitation`, `Context`, `Confirmation`,
+  `ModelSelector`, `Checkpoint`, `Suggestion`, `StackTrace`, `Subagent`, `Terminal`, `TestResults`, `FileTree`,
+  `PromptInput`, `Chat`. All copy is prop-driven for localization.
+- **Effects (ReactBits-inspired, nsh Canvas/Shader/native motion):** `Aurora` (WGSL Shader + Canvas 2D/opaque
+  fallback), `Particles` (Canvas 2D), `BorderBeam` (Canvas 2D), `CountUp` (finite native tween), `BlurText`
+  (staggered blur/travel reveal), `SpotlightCard` (pointer radial light with static fallback); all honor
+  reduced motion and clean up timers/loops. Attribution and platform fallback matrix: `research/reactbits.md`.
 - **Shell/branding/utility:** `GlassMark`, `AppShell`, `NativeShell`, `PageStack`, `LanguageSwitcher`,
   `ProgressiveBlur`, materials, motion helpers, window helpers, Lucide `Icon`.
 

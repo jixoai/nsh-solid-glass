@@ -29,6 +29,12 @@ A research demo: can the **Solid Glass** shadcn theme be ported to **nsh** (long
 - The public layer is `src/sg/**` + `theme/solid-glass.json` + `INTEGRATION.md`; `src/sg/index.ts` is the only entry. It exports two layouts on one nav contract: `AppShell` (`src/sg/layout.tsx`, glass rail + full-width TitleBar + status dock) and `NativeShell` (`src/sg/native-shell.tsx`, unified vibrancy chrome, grouped sidebar, collapsing sidebar, phone bottom nav). `src/pages/**`, `src/shell/**`, `src/preview/**`, `App.tsx` and tests are demo-only: never import them as a kit, never lift implementations out of them. `src/shell/AppShell.tsx` and `src/shell/NativeShellDemo.tsx` are demo wrappers only.
 - Consumers pin the current tag (`sg-v1.2.2`, transparent native root + `behindWindow` sidebar material; `sg-v1.2.1` made the brand mark a real SVG through `Image` with one brand per screen; `sg-v1.2.0` added the complete component kit + motion/i18n/icon; `sg-v1.1.1` added native sidebar material; `sg-v1.1.0` introduced the two layouts) as a git submodule and import the barrel through one thin local file; `INTEGRATION.md` is the executable contract for choosing and wiring a layout, theme/brand overrides, the component inventory, the platform/TUI matrix, pins and migration slices. Changing the public surface goes through an OpenSpec change, a PR, an independent review and a new tag.
 
+## AI Elements, effects and Components Preview
+
+- **Components Preview is the home page** (`preview`, first Start item; Overview stays deep-linkable). It is a live catalog: searchable grouped rail, variant/state pickers, light/dark toggle, en/zh-CN copy, `?entry`/`?variant`/`?state`/`?theme` deep links, and one real specimen per entry. Do not replace it with static mocks. The catalog lives in `src/preview/manifest.ts` (`covers: [...]`), renderers in `src/preview/specimens/*.tsx`, assembled in `src/preview/registry.tsx`; new public components must be added there and to `INTEGRATION.md` and named in a test (`check-kit-coverage.mjs` enforces all three).
+- **AI Elements (`src/sg/kit/ai.tsx`)** are native Solid Glass implementations of shadcn/ui AI Elements — base: `Bubble`/`Message`/`MessageScroller`/`Attachment`/`InputGroup`/`CodeBlock`/`Trace`/`Marker`; patterns: `Reasoning`, `Tool`, `ChainOfThought`, `Plan`, `Task`, `Queue`, `Sources`, `InlineCitation`, `Context`, `Confirmation`, `ModelSelector`, `Checkpoint`, `Suggestion`, `StackTrace`, `Subagent`, `Terminal`, `TestResults`, `FileTree`, `PromptInput`, `Chat`. Copy is prop-driven (pages pass `t()`); no i18n import in the kit. Live demo: `?page=ai` (`src/pages/AI.tsx`).
+- **Effects (`src/sg/kit/effects.tsx`)** — `Aurora` (WGSL Shader over Canvas 2D/opaque fallback), `Particles`, `BorderBeam` (Canvas 2D), `CountUp`, `BlurText`, `SpotlightCard` (native), inspired by ReactBits (MIT + Commons Clause, native rewrite, no copied source). Reduced motion honors static frames; timers/rAF cleanup on unmount. Live demo: `?page=effects`. Attribution + fallback matrix in `research/reactbits.md`.
+
 ## Window shell
 
 - `nsh.json` `"window"` is the launch size/constraints, the hidden title bar and the transparent window: `title`, `defaultSize` 1440×900, `minSize` 760×560, `titleBar: { style: "hidden", height: 44 }`, `transparent: true`. The transparent window is what lets Windows 11 draw the system blur (`windows={{ backdrop }}`) and the macOS sidebar material show the desktop (`behindWindow`). Layout roots are transparent on native glass; the content column carries `background`, so pages stay readable. The app host is invisible; the app's own windows carry this. Unknown keys fail `nsh build` — test every change.
@@ -66,6 +72,7 @@ A research demo: can the **Solid Glass** shadcn theme be ported to **nsh** (long
 - `scripts/check-icon.mjs`: `assets/icon-macos.png` and `assets/icon.png` are 1024×1024 8-bit RGBA PNGs; the macOS opaque artwork bbox is 824×824 at 100±2 pt inset; `nsh.json` `icon` maps every platform to an existing PNG.
 - `scripts/check-motion.mjs`: raw transition literals only in `motion.ts`/`page-transition.tsx`; `motion(N)` uses shared durations; both layouts render `PageStack` + `renderPage`; page transition keeps `sharedBounds`, `sharedTransition`, 14pt blur/travel, 280ms, `nextDirection`; controls/kit/pages carry motion where states change and popup surfaces pair starting/ending styles.
 - `scripts/check-i18n.mjs`: en/zh-CN key + placeholder parity; no bare JSX text or visible-prop strings in pages/preview/shell/App; literal `t("key")` keys exist in both locales.
+- `scripts/check-kit-coverage.mjs`: every public component export from `src/sg/kit/*.tsx` + `src/sg/controls.tsx` must appear in `src/preview/manifest.ts` `covers: [...]`, `INTEGRATION.md` and at least one test file; non-component helpers need the explicit allowlist; self-test proves missing catalog/docs/test cases fail.
 - Each supports `--self-test`; CI runs all of them with neutrality, corners, upstream pin.
 
 ## Build gate
@@ -79,6 +86,7 @@ node scripts/check-corners.mjs
 node scripts/check-icon.mjs
 node scripts/check-motion.mjs
 node scripts/check-i18n.mjs
+node scripts/check-kit-coverage.mjs
 ```
 
 ## Ownership
