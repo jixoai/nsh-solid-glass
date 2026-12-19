@@ -1,0 +1,409 @@
+#!/usr/bin/env node
+/**
+ * Regenerate src/sg/lucide.ts from lucide-static 1.61.0.
+ *
+ *   node scripts/gen-lucide.mjs --write          # rewrite the table
+ *   node scripts/gen-lucide.mjs --check          # fail when the table is stale
+ *   node scripts/gen-lucide.mjs --stdout         # print the table
+ *   node scripts/gen-lucide.mjs --package <dir>  # use an extracted package
+ *
+ * Without --package the script downloads the pinned tarball, verifies its
+ * SHA-256 and extracts it to a temporary directory. The current entries were
+ * taken from lucide-static 1.61.0; the version and digest below pin that
+ * source. Lucide is ISC licensed, Copyright (c) Lucide Contributors.
+ *
+ * The six table row/column glyphs are drawn here on Lucide's 24 × 24 grid
+ * (DRAWN): lucide-static has no icon for them. Everything else is read from
+ * the package's SVG files, so no path data is hand-written. Short consumer
+ * names that Lucide spells differently are materialized as copies of their
+ * source icon (ALIASES); they are not invented drawings.
+ */
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const VERSION = "1.61.0";
+const TARBALL = `https://registry.npmjs.org/lucide-static/-/lucide-static-${VERSION}.tgz`;
+const TARBALL_SHA256 = "62773cd2ee411ad2e37c1973d1e4c4b49f9a6c57da6b5d5d0abca08756ba75f1";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const output = resolve(here, "../src/sg/lucide.ts");
+
+// Icons read from lucide-static 1.61.0. Keep this list alphabetical.
+const ICONS = [
+  "activity",
+  "alarm-clock",
+  "archive",
+  "arrow-down",
+  "arrow-up",
+  "at-sign",
+  "atom",
+  "bell",
+  "bell-ring",
+  "between-horizontal-end",
+  "between-horizontal-start",
+  "between-vertical-end",
+  "between-vertical-start",
+  "blocks",
+  "bold",
+  "bot",
+  "brain",
+  "calendar-days",
+  "chart-candlestick",
+  "check",
+  "chevron-down",
+  "chevron-left",
+  "chevron-right",
+  "chevron-up",
+  "circle-check",
+  "circle-play",
+  "circle-x",
+  "clipboard-paste",
+  "clock",
+  "code",
+  "coffee",
+  "command",
+  "copy",
+  "database",
+  "download",
+  "ellipsis",
+  "external-link",
+  "file",
+  "file-plus",
+  "file-text",
+  "folder-input",
+  "globe",
+  "grip-horizontal",
+  "grip-vertical",
+  "hand",
+  "heading-1",
+  "heading-2",
+  "heading-3",
+  "image",
+  "images",
+  "inbox",
+  "info",
+  "italic",
+  "key",
+  "keyboard",
+  "layers",
+  "link",
+  "list",
+  "list-filter",
+  "list-indent-decrease",
+  "list-indent-increase",
+  "list-ordered",
+  "list-todo",
+  "loader-circle",
+  "lock",
+  "mail",
+  "map-pin",
+  "maximize-2",
+  "message-circle",
+  "minimize-2",
+  "minus",
+  "moon",
+  "palette",
+  "panel-bottom",
+  "panel-left",
+  "panel-top",
+  "paperclip",
+  "pause",
+  "pencil",
+  "pilcrow",
+  "play",
+  "plus",
+  "redo-2",
+  "refresh-cw",
+  "replace",
+  "replace-all",
+  "rotate-ccw",
+  "scissors",
+  "scroll-text",
+  "search",
+  "send",
+  "send-horizontal",
+  "settings",
+  "share-2",
+  "shield",
+  "sliders-horizontal",
+  "smartphone",
+  "sparkles",
+  "square",
+  "square-code",
+  "star",
+  "strikethrough",
+  "sun",
+  "sunrise",
+  "table",
+  "table-cells-merge",
+  "table-cells-split",
+  "terminal",
+  "text-cursor-input",
+  "text-quote",
+  "toggle-right",
+  "trash",
+  "triangle-alert",
+  "type",
+  "underline",
+  "undo-2",
+  "unlink",
+  "upload",
+  "user-plus",
+  "users",
+  "volume",
+  "volume-off",
+  "wifi",
+  "wifi-off",
+  "wind",
+  "x",
+];
+
+// Short names used by consumers where Lucide has a different spelling. Each
+// alias is emitted with the exact element list of its source icon.
+const ALIASES = {
+  alert: "circle-alert",
+  dots: "ellipsis",
+  external: "external-link",
+  message: "message-square",
+  panel: "panel-left",
+  refresh: "rotate-cw",
+  spark: "sparkles",
+  stop: "square",
+  tool: "wrench",
+};
+
+// The table's row and column glyphs, drawn on the same 24 × 24 grid because
+// lucide-static 1.61.0 carries no icon for them.
+const DRAWN = {
+  "column-delete": [
+    { tag: "rect", x: 4, y: 3, width: 7, height: 18, rx: 1.5 },
+    { tag: "path", d: "m15.5 9.5 5 5" },
+    { tag: "path", d: "m20.5 9.5-5 5" },
+  ],
+  "column-insert-left": [
+    { tag: "rect", x: 13, y: 3, width: 7, height: 18, rx: 1.5 },
+    { tag: "path", d: "M3 12h6" },
+    { tag: "path", d: "M6 9v6" },
+  ],
+  "column-insert-right": [
+    { tag: "rect", x: 4, y: 3, width: 7, height: 18, rx: 1.5 },
+    { tag: "path", d: "M15 12h6" },
+    { tag: "path", d: "M18 9v6" },
+  ],
+  "row-delete": [
+    { tag: "rect", x: 3, y: 4, width: 18, height: 7, rx: 1.5 },
+    { tag: "path", d: "m9.5 15.5 5 5" },
+    { tag: "path", d: "m14.5 15.5-5 5" },
+  ],
+  "row-insert-above": [
+    { tag: "rect", x: 3, y: 13, width: 18, height: 7, rx: 1.5 },
+    { tag: "path", d: "M12 3v6" },
+    { tag: "path", d: "M9 6h6" },
+  ],
+  "row-insert-below": [
+    { tag: "rect", x: 3, y: 4, width: 18, height: 7, rx: 1.5 },
+    { tag: "path", d: "M12 15v6" },
+    { tag: "path", d: "M9 18h6" },
+  ],
+};
+
+function fail(message) {
+  console.error(`gen-lucide: ${message}`);
+  process.exit(1);
+}
+
+function number(value, where) {
+  if (value === undefined) fail(`missing coordinate in ${where}`);
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) fail(`bad coordinate "${value}" in ${where}`);
+  return parsed;
+}
+
+function formatNumber(value) {
+  return Number.isInteger(value) ? value.toFixed(1) : String(value);
+}
+
+function parseIcon(name, dir) {
+  const file = join(dir, "icons", `${name}.svg`);
+  if (!existsSync(file)) fail(`lucide-static ${VERSION} has no icons/${name}.svg`);
+  const svg = readFileSync(file, "utf8");
+  const elements = [];
+  const elementRe = /<(path|circle|ellipse|rect|line|polyline|polygon)\b([^>]*?)\/?>/g;
+  let match;
+  while ((match = elementRe.exec(svg))) {
+    const tag = match[1];
+    const attributes = {};
+    const attributeRe = /([a-zA-Z0-9:-]+)="([^"]*)"/g;
+    let attribute;
+    while ((attribute = attributeRe.exec(match[2]))) attributes[attribute[1]] = attribute[2];
+    if (tag === "path") {
+      elements.push({ tag, d: attributes.d });
+    } else if (tag === "circle") {
+      elements.push({ tag, cx: number(attributes.cx, name), cy: number(attributes.cy, name), r: number(attributes.r, name) });
+    } else if (tag === "ellipse") {
+      elements.push({
+        tag,
+        cx: number(attributes.cx, name),
+        cy: number(attributes.cy, name),
+        rx: number(attributes.rx, name),
+        ry: number(attributes.ry, name),
+      });
+    } else if (tag === "rect") {
+      const element = {
+        tag,
+        x: number(attributes.x, name),
+        y: number(attributes.y, name),
+        width: number(attributes.width, name),
+        height: number(attributes.height, name),
+      };
+      if (attributes.rx !== undefined) element.rx = number(attributes.rx, name);
+      elements.push(element);
+    } else if (tag === "line") {
+      elements.push({
+        tag,
+        x1: number(attributes.x1, name),
+        y1: number(attributes.y1, name),
+        x2: number(attributes.x2, name),
+        y2: number(attributes.y2, name),
+      });
+    } else {
+      if (attributes.points === undefined) fail(`missing points in ${name}`);
+      elements.push({ tag, points: attributes.points });
+    }
+  }
+  if (elements.length === 0) fail(`icons/${name}.svg has no drawable elements`);
+  return elements;
+}
+
+function formatElement(element) {
+  const parts = [`"tag": ${JSON.stringify(element.tag)}`];
+  for (const key of Object.keys(element)) {
+    if (key === "tag") continue;
+    const value = element[key];
+    parts.push(`"${key}": ${typeof value === "number" ? formatNumber(value) : JSON.stringify(value)}`);
+  }
+  return `{${parts.join(", ")}}`;
+}
+
+function formatIcon(elements) {
+  return `[${elements.map(formatElement).join(", ")}]`;
+}
+
+function buildTable(dir) {
+  const table = new Map();
+  for (const name of ICONS) table.set(name, parseIcon(name, dir));
+  for (const [name, elements] of Object.entries(DRAWN)) table.set(name, elements);
+  for (const [alias, source] of Object.entries(ALIASES)) {
+    if (table.has(alias)) fail(`alias ${alias} collides with a table entry`);
+    table.set(alias, parseIcon(source, dir));
+  }
+  return [...table.keys()]
+    .sort()
+    .map((name) => `  ${JSON.stringify(name)}: ${formatIcon(table.get(name))},`)
+    .join("\n");
+}
+
+function buildFile(dir) {
+  const header = [
+    `// Generated by scripts/gen-lucide.mjs from lucide-static ${VERSION}: do not edit.`,
+    "// Lucide (https://lucide.dev), ISC License, Copyright (c) Lucide Contributors;",
+    "// the table's row and column icons are drawn on its grid (scripts/gen-lucide.mjs DRAWN).",
+    "//",
+    "// Short names materialized from their Lucide source:",
+    ...Object.entries(ALIASES).map(([alias, source]) => `//   ${alias} -> ${source}`),
+    "",
+    "/** One element of a Lucide icon, on its 24 × 24 grid. */",
+    "export type LucideElement =",
+    '  | { tag: "path"; d: string }',
+    '  | { tag: "circle"; cx: number; cy: number; r: number }',
+    '  | { tag: "ellipse"; cx: number; cy: number; rx: number; ry: number }',
+    '  | { tag: "rect"; x: number; y: number; width: number; height: number; rx?: number }',
+    '  | { tag: "line"; x1: number; y1: number; x2: number; y2: number }',
+    '  | { tag: "polyline" | "polygon"; points: string };',
+    "",
+    "export const lucide = {",
+  ];
+  const footer = [
+    "} satisfies Record<string, LucideElement[]>;",
+    "",
+    "/** The name of an icon the gallery draws. */",
+    "export type LucideName = keyof typeof lucide;",
+    "",
+  ];
+  return `${header.join("\n")}\n${buildTable(dir)}\n${footer.join("\n")}`;
+}
+
+function verifyPackage(dir) {
+  const manifest = join(dir, "package.json");
+  if (!existsSync(manifest)) fail(`--package ${dir} has no package.json`);
+  const pkg = JSON.parse(readFileSync(manifest, "utf8"));
+  if (pkg.name !== "lucide-static" || pkg.version !== VERSION) {
+    fail(`expected lucide-static ${VERSION}, found ${pkg.name}@${pkg.version}`);
+  }
+}
+
+async function downloadPackage() {
+  const dir = mkdtempSync(join(tmpdir(), "lucide-static-"));
+  try {
+    console.error(`gen-lucide: downloading lucide-static ${VERSION}`);
+    const response = await fetch(TARBALL);
+    if (!response.ok) fail(`download ${TARBALL} failed with ${response.status}`);
+    const bytes = Buffer.from(await response.arrayBuffer());
+    const digest = createHash("sha256").update(bytes).digest("hex");
+    if (digest !== TARBALL_SHA256) fail(`tarball SHA-256 ${digest} does not match ${TARBALL_SHA256}`);
+    const tarball = join(dir, "lucide-static.tgz");
+    writeFileSync(tarball, bytes);
+    execFileSync("tar", ["-xzf", tarball, "-C", dir]);
+    return { dir: join(dir, "package"), cleanup: () => rmSync(dir, { recursive: true, force: true }) };
+  } catch (error) {
+    rmSync(dir, { recursive: true, force: true });
+    throw error;
+  }
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  const packageFlag = args.indexOf("--package");
+  let source = null;
+  let cleanup = () => {};
+  if (packageFlag !== -1) {
+    const value = args[packageFlag + 1];
+    if (!value) fail("--package needs a directory");
+    source = resolve(value);
+  } else {
+    const downloaded = await downloadPackage();
+    source = downloaded.dir;
+    cleanup = downloaded.cleanup;
+  }
+  try {
+    verifyPackage(source);
+    const generated = buildFile(source);
+    if (args.includes("--stdout")) {
+      process.stdout.write(generated);
+      return;
+    }
+    if (args.includes("--check")) {
+      const current = existsSync(output) ? readFileSync(output, "utf8") : "";
+      if (current !== generated) fail("src/sg/lucide.ts is stale; run node scripts/gen-lucide.mjs --write");
+      console.log(`gen-lucide: src/sg/lucide.ts matches lucide-static ${VERSION}`);
+      return;
+    }
+    if (args.includes("--write")) {
+      writeFileSync(output, generated);
+      console.log(`gen-lucide: wrote src/sg/lucide.ts from lucide-static ${VERSION}`);
+      return;
+    }
+    fail("choose --write, --check or --stdout");
+  } finally {
+    cleanup();
+  }
+}
+
+main().catch((error) => {
+  console.error(error instanceof Error ? error.message : error);
+  process.exit(1);
+});
