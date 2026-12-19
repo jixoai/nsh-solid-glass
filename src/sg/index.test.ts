@@ -68,6 +68,15 @@ test("the barrel exports the material recipes and constants", () => {
   }
 });
 
+test("the accessible ink helper covers brand and the running status", () => {
+  // Brand and running text/marks resolve through the shared OKLab mix instead
+  // of the raw token; the contrast gate proves the resulting ratios.
+  expect(sg.toneToken("brand")).not.toBe(sg.toneToken("running"));
+  expect(sg.toneInk("brand")).toContain("color-mix(in oklab");
+  expect(sg.toneInk("running")).toContain("color-mix(in oklab");
+  expect(sg.text.accent()).toContain("color-mix(in oklab");
+});
+
 test("the barrel exports Icon and the IconName union", () => {
   expect(typeof sg.Icon).toBe("function");
   expect(iconName).toBe("check");

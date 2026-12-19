@@ -77,6 +77,7 @@ import {
   Trace,
   TurnStatus,
   corners,
+  toneInk,
   type ConfirmationStatus,
   type PromptAttachment,
   type Step,
@@ -198,7 +199,7 @@ export function AIPage() {
                 freeLabel={t("ai.solidContextFree")}
                 note={t("ai.solidContextNote")}
                 parts={[
-                  { key: "conversation", label: t("ai.contextConversation"), tokens: 31200, tint: token("brand") },
+                  { key: "conversation", label: t("ai.contextConversation"), tokens: 31200, tint: toneInk("brand") },
                   { key: "attachments", label: t("ai.contextAttachments"), tokens: 12000, tint: token("status-done") },
                   { key: "system", label: t("ai.contextSystem"), tokens: 5000, tint: token("status-interrupted") },
                 ]}

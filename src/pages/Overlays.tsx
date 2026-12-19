@@ -19,7 +19,7 @@ import {
 } from "nsh/base";
 import { Icon, type IconName } from "../sg/Icon";
 import { Btn, Chip, Demo, Divider, Field, Kbd, Section } from "../sg/ui";
-import { control, corners, hovered, popover, pressed, R, selected, well } from "../sg/materials";
+import { control, corners, hovered, popover, pressed, R, selected, toneInk, well } from "../sg/materials";
 import { concentric, MOTION, motion, POPUP_EXIT, POPUP_START, popupMotion } from "../sg/motion";
 import { containerQuery } from "../sg/container";
 
@@ -547,7 +547,7 @@ export function OverlaysPage() {
                     popupEndingStyle={POPUP_EXIT}
                     trigger={
                       <View hoverStyle={hovered()} style={{ flexDirection: "row", alignItems: "center", gap: 9, height: 34, paddingHorizontal: 9, ...corners(8), ...motion(MOTION.base, MOTION.ease, "backgroundColor") }}>
-                        <Icon name={starOf(name()) ? "star" : "file-text"} size={15} tint={starOf(name()) ? token("brand") : token("muted-foreground")} />
+                        <Icon name={starOf(name()) ? "star" : "file-text"} size={15} tint={starOf(name()) ? toneInk("brand") : token("muted-foreground")} />
                         <Text style={{ flex: 1, fontSize: 13, color: token("foreground") }}>{name()}</Text>
                         <Text style={{ fontSize: 11, color: token("muted-foreground") }}>{name().split(".").pop() ?? "file"}</Text>
                       </View>
@@ -645,7 +645,7 @@ export function OverlaysPage() {
                         <Icon
                           name={toast().tone === "ok" ? "circle-check" : toast().tone === "warn" ? "triangle-alert" : "info"}
                           size={18}
-                          tint={toast().tone === "ok" ? token("success") : toast().tone === "warn" ? token("status-interrupted") : token("brand")}
+                          tint={toast().tone === "ok" ? token("success") : toast().tone === "warn" ? token("status-interrupted") : toneInk("brand")}
                         />
                         <View style={{ flex: 1, gap: 1 }}>
                           <Text style={{ fontSize: 13, fontWeight: "600", color: token("popover-foreground") }}>{title}</Text>

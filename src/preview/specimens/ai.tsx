@@ -107,6 +107,7 @@ import {
   type Step,
 } from "../../sg/kit/solid-ai";
 import { Btn } from "../../sg/ui";
+import { toneInk } from "../../sg/materials";
 import { Icon } from "../../sg/Icon";
 import { LiveNote, type PreviewRenderer } from "./shared";
 
@@ -759,7 +760,7 @@ function ContextRingSpecimen(): JSX.Element {
         freeLabel={t("catalog.spec.ai.contextFree")}
         note={t("catalog.spec.ai.contextNote")}
         parts={[
-          { key: "conversation", label: t("catalog.spec.ai.contextConversation"), tokens: 31200, tint: token("brand") },
+          { key: "conversation", label: t("catalog.spec.ai.contextConversation"), tokens: 31200, tint: toneInk("brand") },
           { key: "attachments", label: t("catalog.spec.ai.contextAttachments"), tokens: 12000, tint: token("status-done") },
           { key: "system", label: t("catalog.spec.ai.contextSystem"), tokens: 5000, tint: token("status-interrupted") },
         ]}

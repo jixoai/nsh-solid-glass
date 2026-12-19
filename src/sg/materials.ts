@@ -183,8 +183,14 @@ export const hovered = () => ({ backgroundColor: token("hover"), ...motion(MOTIO
 export const pressed = { opacity: 0.72 };
 
 /** The semantic tones whose raw token is an ink on a same-hue tint: success,
- * warning (`status-interrupted`) and failure. */
-const TONE_TOKEN = { success: "success", warning: "status-interrupted", destructive: "destructive" } as const;
+ * warning (`status-interrupted`), failure, brand and the running status. */
+const TONE_TOKEN = {
+  success: "success",
+  warning: "status-interrupted",
+  destructive: "destructive",
+  brand: "brand",
+  running: "status-running",
+} as const;
 
 export type SemanticTone = keyof typeof TONE_TOKEN;
 
@@ -197,7 +203,8 @@ export const toneToken = (tone: SemanticTone) => token(TONE_TOKEN[tone]);
 const TONE_INK_SHARE = 40;
 
 /** Readable ink for a tone on its tint: 60% foreground pulls the tone toward
- * the theme's text colour, so light/dark follow the theme automatically. */
+ * the theme's text colour, so light/dark follow the theme automatically. The
+ * same recipe gives brand and running marks their hue while clearing WCAG AA. */
 export const toneInk = (tone: SemanticTone) =>
   `color-mix(in oklab, ${toneToken(tone)} ${TONE_INK_SHARE}%, ${token("foreground")} ${100 - TONE_INK_SHARE}%)`;
 
@@ -221,5 +228,5 @@ export const text = {
   body: () => token("foreground"),
   muted: () => token("muted-foreground"),
   faint: () => token("muted-foreground"),
-  accent: () => token("brand"),
+  accent: () => toneInk("brand"),
 };

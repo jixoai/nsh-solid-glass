@@ -1124,7 +1124,7 @@ export function DotLoader(props: { dotClassName?: string; tint?: string; style?:
               width: 3,
               height: 3,
               ...corners(1.5),
-              backgroundColor: props.tint ?? token("status-running"),
+              backgroundColor: props.tint ?? toneInk("running"),
               opacity: opacity(index()),
             }}
           />

@@ -4,7 +4,7 @@ import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTri
 import { Icon, type IconName } from "../sg/Icon";
 import { Btn, Chip, Demo, Divider, Panel, Pane, Section } from "../sg/ui";
 import { GlassField } from "../sg/controls";
-import { control, corners, hovered, panel, pressed, R, selected, well } from "../sg/materials";
+import { control, corners, hovered, panel, pressed, R, selected, toneInk, well } from "../sg/materials";
 import { concentric, MOTION, motion } from "../sg/motion";
 import { containerQuery } from "../sg/container";
 
@@ -275,7 +275,7 @@ export function NavigationPage() {
         >
           <View>
             <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 1, backgroundColor: token("border") }} />
-            <Tabs style={{ flexDirection: "row", gap: 6 }} indicatorStyle={{ bottom: 0, height: 2, ...corners(999), backgroundColor: token("brand") }}>
+            <Tabs style={{ flexDirection: "row", gap: 6 }} indicatorStyle={{ bottom: 0, height: 2, ...corners(999), backgroundColor: toneInk("brand") }}>
               <Each of={detailTabs}>
                 {(item) => (
                   <Tab
@@ -471,7 +471,7 @@ export function NavigationPage() {
                           }}
                         >
                           <View style={{ ...control(), width: 28, height: 28, ...corners(concentric(R.card, 6)), alignItems: "center", justifyContent: "center" }}>
-                            <Icon name={item().icon} size={15} tint={settingsOpen(item().value) ? token("brand") : token("muted-foreground")} />
+                            <Icon name={item().icon} size={15} tint={settingsOpen(item().value) ? toneInk("brand") : token("muted-foreground")} />
                           </View>
                           <View style={{ flex: 1, gap: 1 }}>
                             <Text

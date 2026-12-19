@@ -15,7 +15,7 @@ import { Select } from "nsh/base";
 import { Icon, type IconName } from "../sg/Icon";
 import { GlassField } from "../sg/controls";
 import { Btn, Chip, Divider, Panel, Pane } from "../sg/ui";
-import { control, corners, field, hovered, panel, popover, pressed, selected, well } from "../sg/materials";
+import { control, corners, field, hovered, panel, popover, pressed, selected, toneInk, well } from "../sg/materials";
 import { MOTION, motion, POPUP_EXIT, POPUP_START, popupMotion } from "../sg/motion";
 import {
   PREVIEW_CATEGORY_KEYS,
@@ -423,7 +423,7 @@ export function ComponentsPreviewPanel(): JSX.Element {
               </If>
               <If when={entry().runtimeNoteKey}>
                 <View style={{ ...well(), ...corners(9), padding: 10, flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
-                  <Icon name="info" size={13} tint={token("brand")} />
+                  <Icon name="info" size={13} tint={toneInk("brand")} />
                   <View style={{ flex: 1, gap: 1 }}>
                     <Text style={{ fontSize: 11.5, fontWeight: "600", color: token("foreground") }}>{t("preview.panel.runtimeNote")}</Text>
                     <Text style={{ fontSize: 11.5, lineHeight: 17, color: token("muted-foreground") }}>{entry().runtimeNoteKey ? t(entry().runtimeNoteKey as TranslationKey) : ""}</Text>

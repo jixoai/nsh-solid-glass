@@ -1,7 +1,7 @@
 import { Text, token, View } from "nsh";
 import { t, type TranslationKey } from "nsh/i18n";
 import { Chip, Demo, Divider, Pane, Panel, Section } from "../sg/ui";
-import { corners } from "../sg/materials";
+import { corners, toneInk } from "../sg/materials";
 import { containerQuery } from "../sg/container";
 
 type ScaleRow = {
@@ -59,9 +59,9 @@ export function TextPage() {
             <Text style={{ fontSize: 13, color: token("destructive") }}>{t("text.colours.destructive")}</Text>
           </Demo>
           <Demo title={t("text.colours.brand")} detail={t("text.colours.brandDetail")} style={{ flexBasis: narrow() ? "100%" : "30%", flexGrow: 1 }}>
-            <Text style={{ fontSize: 13, color: token("brand") }}>{t("text.colours.brandLabel")}</Text>
+            <Text style={{ fontSize: 13, color: toneInk("brand") }}>{t("text.colours.brandLabel")}</Text>
             <View style={{ backgroundColor: token("brand-muted"), ...corners(6), paddingHorizontal: 8, paddingVertical: 4, alignSelf: "flex-start" }}>
-              <Text style={{ fontSize: 12, color: token("brand") }}>{t("text.colours.brandChip")}</Text>
+              <Text style={{ fontSize: 12, color: toneInk("brand") }}>{t("text.colours.brandChip")}</Text>
             </View>
           </Demo>
         </View>

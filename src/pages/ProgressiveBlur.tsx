@@ -2,7 +2,7 @@ import { platform, Scroll, signal, Text, token, View } from "nsh";
 import { t, type TranslationKey } from "nsh/i18n";
 import { Icon, type IconName } from "../sg/Icon";
 import { Btn, Chip, Demo, Divider, Pane, Section } from "../sg/ui";
-import { control, corners, field, panel, primary, R, selected } from "../sg/materials";
+import { control, corners, field, panel, primary, R, selected, toneInk } from "../sg/materials";
 import { MOTION, motion } from "../sg/motion";
 import { buildRows, nativeMode, ProgressiveBlur, type PBDirection, type PBMode } from "../sg/progressive-blur";
 import { containerQuery } from "../sg/container";
@@ -258,7 +258,7 @@ export function ProgressiveBlurPage() {
               <ProgressiveBlur rows={dockRows} style={{ bottom: 0, left: 0, right: 0, height: DOCK_DEPTH }} />
               {/* Header: a title over the blurred top edge. */}
               <View style={{ position: "absolute", top: 0, left: 0, right: 0, height: 54, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16 }}>
-                <Icon name="wind" size={15} tint={token("brand")} />
+                <Icon name="wind" size={15} tint={toneInk("brand")} />
                 <Text style={{ flex: 1, fontSize: 14, fontWeight: "600", color: token("foreground") }}>{t("progressiveBlur.edges.headerTitle")}</Text>
                 <Chip label="48" tone="secondary" />
                 <Icon name="search" size={15} tint={token("muted-foreground")} />

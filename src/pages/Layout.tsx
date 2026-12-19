@@ -4,7 +4,7 @@ import { DockArea, type DockAreaLayout, type DockAreaRef, ResizablePanel, Resiza
 import { titleBar } from "nsh/desktop";
 import { Icon, type IconName } from "../sg/Icon";
 import { Btn, Chip, Demo, Divider, Dot, Pane, Section } from "../sg/ui";
-import { barSurface, control, corners, field, panel, pane, R, selected } from "../sg/materials";
+import { barSurface, control, corners, field, panel, pane, R, selected, toneInk } from "../sg/materials";
 import { concentric, MOTION, motion } from "../sg/motion";
 import { containerQuery } from "../sg/container";
 import { buildRows, ProgressiveBlur } from "../sg/progressive-blur";
@@ -154,7 +154,7 @@ function FileTree() {
                   <Icon name={row().kind === "folder" ? "folder-input" : "file-text"} size={12.5} tint={on() ? token("foreground") : token("muted-foreground")} />
                   <Text style={{ fontSize: 12.5, color: on() ? token("foreground") : token("muted-foreground"), fontWeight: on() ? "500" : "400" }}>{row().name}</Text>
                   <If when={on()}>
-                    <View style={{ marginLeft: "auto", width: 5, height: 5, ...corners(999), backgroundColor: token("brand") }} />
+                    <View style={{ marginLeft: "auto", width: 5, height: 5, ...corners(999), backgroundColor: toneInk("brand") }} />
                   </If>
                 </View>
               );
@@ -199,7 +199,7 @@ function Editor() {
                   ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
                 }}
               >
-                <Icon name="square-code" size={12} tint={on() ? token("brand") : token("muted-foreground")} />
+                <Icon name="square-code" size={12} tint={on() ? toneInk("brand") : token("muted-foreground")} />
                 <Text style={{ fontSize: 11.5, color: on() ? token("foreground") : token("muted-foreground"), fontWeight: on() ? "600" : "400" }}>{name()}</Text>
               </View>
             );
@@ -224,7 +224,7 @@ function Editor() {
               {(line, i) => (
                 <View style={{ flexDirection: "row", gap: 12 }}>
                   <Text style={{ width: 22, textAlign: "right", fontSize: 11, lineHeight: 18, color: token("muted-foreground"), fontFamily: mono, opacity: 0.6 }}>{String(i() + 1)}</Text>
-                  <Text style={{ width: "82%", minWidth: 0, fontSize: 11.5, lineHeight: 18, color: i() === 4 ? token("brand") : token("foreground"), fontFamily: mono, opacity: i() === 4 ? 1 : 0.86 }}>{line()}</Text>
+                  <Text style={{ width: "82%", minWidth: 0, fontSize: 11.5, lineHeight: 18, color: i() === 4 ? toneInk("brand") : token("foreground"), fontFamily: mono, opacity: i() === 4 ? 1 : 0.86 }}>{line()}</Text>
                 </View>
               )}
             </Each>
@@ -401,7 +401,7 @@ function DockPreview() {
   return (
     <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 12, padding: 16 }}>
       <View style={{ width: 132, height: 76, ...pane(), ...corners(12), alignItems: "center", justifyContent: "center" }}>
-        <Icon name="sparkles" size={22} tint={token("brand")} />
+        <Icon name="sparkles" size={22} tint={toneInk("brand")} />
       </View>
       <View style={{ alignItems: "center", gap: 3 }}>
         <Text style={{ fontSize: 12.5, fontWeight: "600", color: token("foreground") }}>{t("layout.dock.previewTitle")}</Text>
@@ -418,7 +418,7 @@ function DockTerminal() {
       <View style={{ paddingHorizontal: 12, paddingVertical: 8, gap: 2 }}>
         <Each of={TERMINAL}>
           {(line) => (
-            <Text style={{ fontSize: 10.5, lineHeight: 16, fontFamily: mono, color: line().tone === "ok" ? token("success") : line().tone === "brand" ? token("brand") : token("muted-foreground") }}>{line().text}</Text>
+            <Text style={{ fontSize: 10.5, lineHeight: 16, fontFamily: mono, color: line().tone === "ok" ? token("success") : line().tone === "brand" ? toneInk("brand") : token("muted-foreground") }}>{line().text}</Text>
           )}
         </Each>
       </View>
@@ -446,7 +446,7 @@ function DockTabView(props: { tab: { panel: string; active: boolean; closable: b
       <Icon name={DOCK_ICONS[props.tab.panel] ?? "file-text"} size={12} tint={active ? token("foreground") : token("muted-foreground")} />
       <Text style={{ fontSize: 11.5, fontWeight: active ? "600" : "400", color: active ? token("foreground") : token("muted-foreground") }}>{titleOf(props.tab.panel)}</Text>
       <If when={active}>
-        <View style={{ width: 4, height: 4, ...corners(999), backgroundColor: token("brand") }} />
+        <View style={{ width: 4, height: 4, ...corners(999), backgroundColor: toneInk("brand") }} />
       </If>
       <If when={active && props.tab.closable}>
         <View
@@ -689,7 +689,7 @@ export function LayoutPage() {
               handleThumbStyle={{ width: 4, height: 40, ...corners(999), backgroundColor: token("muted-foreground"), opacity: 0.28 }}
               handleAccessibilityLabel={t("layout.dock.handle")}
               dockStyle={{ backgroundColor: token("sidebar") }}
-              dropIndicatorStyle={{ backgroundColor: token("brand-muted"), ...corners(10), borderWidth: 1, borderColor: token("brand") }}
+              dropIndicatorStyle={{ backgroundColor: token("brand-muted"), ...corners(10), borderWidth: 1, borderColor: toneInk("brand") }}
               renderTab={(tab) => <DockTabView tab={tab} onClose={() => area.closePanel(tab.panel)} />}
               renderDock={(info) => (
                 <View style={{ height: 28, flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: 10, paddingRight: 4, borderBottomWidth: 1, borderBottomColor: token("border") }}>
