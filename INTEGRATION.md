@@ -393,6 +393,15 @@ nsh build
 node scripts/check-neutrality.mjs
 node scripts/check-corners.mjs
 node scripts/check-corners.mjs --self-test
+node scripts/check-icon.mjs
+node scripts/check-motion.mjs
+node scripts/check-i18n.mjs
+node scripts/check-kit-coverage.mjs
+node scripts/check-kit-coverage.mjs --self-test
+node scripts/check-version.mjs
+node scripts/check-version.mjs --self-test
+node scripts/check-kit-contracts.mjs
+node scripts/check-kit-contracts.mjs --self-test
 node scripts/check-upstream-pin.mjs --check   # network; --local is the offline sanity check
 ```
 
