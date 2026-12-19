@@ -76,7 +76,7 @@ export * from "./progressive-blur";
 
 // The window shell: a native TitleBar, responsive rail/drawer, content region
 // and status dock built from caller slots.
-export { AppShell, DEFAULT_SHELL_LABELS, groupItems, type AppShellProps, type ShellBrand, type ShellGroup, type ShellItem, type ShellLabels, type ShellStatus } from "./layout";
+export { AppShell, DEFAULT_SHELL_LABELS, groupItems, type AppShellProps, type FloatingPanels, type ShellBrand, type ShellGroup, type ShellItem, type ShellLabels, type ShellStatus } from "./layout";
 
 // The native-app shell: unified vibrancy chrome, grouped sidebar with counts,
 // a collapsing icon rail, an optional second nav column and a phone bottom bar

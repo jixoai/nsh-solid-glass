@@ -119,3 +119,117 @@ test("the built-in appearance toggle reports the new scheme", async () => {
   expect(app.shows("text:Appearance: light")).toBe(true);
   expect(app.shows("label:Switch to dark appearance")).toBe(true);
 });
+
+test("floatingCanvas draws one chrome layer and one inset card", async () => {
+  const mac = await open("./layout-floating.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
+
+  // The opt-in replaces the classic content column with one chrome layer and
+  // one floating card, and the classic testIDs stay absent.
+  expect(mac.shows("id:sg-shell-chrome")).toBe(true);
+  expect(mac.shows("id:sg-shell-canvas")).toBe(true);
+  expect(mac.shows("id:sg-shell-content")).toBe(false);
+  expect(mac.shows("id:sg-shell-scroll")).toBe(true);
+
+  // The card is the R.floating pane, clipped, and the rail draws no fill of
+  // its own over the chrome material.
+  const card = mac.viewStyle("id:sg-shell-canvas");
+  expect(card).not.toBeNull();
+  expect(card?.cornerRadii).toEqual([18, 18, 18, 18]);
+  expect(card?.backgroundColor).toBeDefined();
+  expect(card?.boxShadow).toBeDefined();
+  const rail = mac.viewStyle("id:sg-shell-rail");
+  expect(rail?.backgroundColor).toBeUndefined();
+
+  // Desktop inset 12: the card starts past the 232 pt rail with one gap.
+  expect(mac.layout("id:sg-shell-canvas")?.x).toBe(244);
+  // The page is still live and navigable inside the card.
+  expect(mac.shows("text:Content of alpha")).toBe(true);
+  await mac.press("id:sg-shell-rail >> label:Beta");
+  expect(mac.shows("text:Content of beta")).toBe(true);
+
+  // The default layout is unchanged: no chrome/card, one content column.
+  const classic = await open("./layout.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
+  expect(classic.shows("id:sg-shell-chrome")).toBe(false);
+  expect(classic.shows("id:sg-shell-canvas")).toBe(false);
+  expect(classic.shows("id:sg-shell-content")).toBe(true);
+});
+
+test("floating panels are absent by default and unmount below the threshold", async () => {
+  // Only floatingCanvas: no slots, no separators and no reserved space.
+  const plain = await open("./layout-floating.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
+  expect(plain.shows("id:sg-shell-panel-bottom")).toBe(false);
+  expect(plain.shows("id:sg-shell-panel-right")).toBe(false);
+
+  // Wide desktop: both app-drawn panes mount inside the card.
+  const wide = await open("./layout-floating-panels.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
+  expect(wide.shows("id:sg-shell-panel-bottom")).toBe(true);
+  expect(wide.shows("id:sg-shell-panel-right")).toBe(true);
+  expect(wide.shows("text:Bottom panel")).toBe(true);
+  expect(wide.shows("text:Right panel")).toBe(true);
+  // The card still owns the page, which keeps its own scroll.
+  expect(wide.shows("id:sg-shell-scroll")).toBe(true);
+
+  // Narrower than collapseBelow (1100): both unmount, the card takes the space.
+  const narrow = await open("./layout-floating-panels.fixture.tsx", { width: 1000, height: 800, platform: "macos" });
+  expect(narrow.shows("id:sg-shell-panel-bottom")).toBe(false);
+  expect(narrow.shows("id:sg-shell-panel-right")).toBe(false);
+
+  // Panels are desktop-only: an iOS host is not a desktop, so they stay out.
+  const ios = await open("./layout-floating-panels.fixture.tsx", { width: 1280, height: 900, platform: "ios" });
+  expect(ios.shows("id:sg-shell-panel-bottom")).toBe(false);
+  expect(ios.shows("id:sg-shell-panel-right")).toBe(false);
+});
+
+test("the floating card keeps the drawer and the compact 8 pt inset", async () => {
+  const phone = await open("./layout-floating-panels.fixture.tsx", { width: 420, height: 850 });
+
+  expect(phone.shows("id:sg-shell-canvas")).toBe(true);
+  expect(phone.layout("id:sg-shell-canvas")?.x).toBe(8);
+  expect(phone.layout("id:sg-shell-canvas")?.width).toBe(404);
+  expect(phone.shows("id:sg-shell-panel-bottom")).toBe(false);
+  expect(phone.shows("id:sg-shell-panel-right")).toBe(false);
+
+  // The drawer floats over the card; navigation still works.
+  await phone.press("label:Open menu");
+  expect(phone.shows("id:sg-shell-drawer")).toBe(true);
+  await phone.press("id:sg-shell-drawer >> label:Beta");
+  expect(phone.shows("id:sg-shell-canvas")).toBe(true);
+  expect(phone.shows("text:Content of beta")).toBe(true);
+});
+
+test("nativeGlass={false} paints an opaque floating chrome", async () => {
+  const fallback = await open("./layout-floating-fallback.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
+  const chrome = fallback.viewStyle("id:sg-shell-chrome");
+  expect(chrome).not.toBeNull();
+  expect(chrome?.backgroundColor).toBeDefined();
+  const card = fallback.viewStyle("id:sg-shell-canvas");
+  expect(card?.cornerRadii).toEqual([18, 18, 18, 18]);
+  expect(card?.backgroundColor).toBeDefined();
+});
+
+test("the floating card clears the safe areas inside the chrome", async () => {
+  const app = await open("./layout-floating.fixture.tsx", {
+    width: 520,
+    height: 390,
+    platform: "ios",
+    safeArea: { top: 0, left: 47, right: 47, bottom: 21 },
+  });
+  // Drawer mode, 8 pt compact inset, plus the landscape notch on both sides.
+  expect(app.layout("id:sg-shell-canvas")?.x).toBe(8 + 47);
+  expect(app.layout("id:sg-shell-canvas")?.width).toBe(520 - (8 + 47) * 2);
+  expect(app.shows("id:sg-shell-canvas")).toBe(true);
+});
+
+test("the floating canvas follows light and dark", async () => {
+  const app = await open("./layout-floating.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
+  const darkCard = app.viewStyle("id:sg-shell-canvas");
+  expect(darkCard?.cornerRadii).toEqual([18, 18, 18, 18]);
+
+  await app.press("label:Switch to light appearance");
+  await app.wait(400);
+
+  const lightCard = app.viewStyle("id:sg-shell-canvas");
+  expect(lightCard?.backgroundColor).toBeDefined();
+  expect(lightCard?.backgroundColor).not.toBe(darkCard?.backgroundColor);
+  expect(app.shows("id:sg-shell-canvas")).toBe(true);
+});

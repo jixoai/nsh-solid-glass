@@ -9,10 +9,19 @@
 // a light/dark switch.
 
 import { token } from "nsh";
-import { MOTION, motion } from "./motion";
+import { MOTION, concentric, motion } from "./motion";
 
-/** Corner radii, matching the theme's `radius` and `radius-control`. */
-export const R = { card: 14, control: 11, pill: 999 };
+/** Corner radii, matching the theme's `radius` and `radius-control`. The
+ * floating canvas is the shell's own outer pane: slightly larger than a card,
+ * still continuous, and concentric with the panels nested inside it. */
+export const R = { card: 14, control: 11, pill: 999, floating: 18 };
+
+/** The gap between the full-window chrome and the floating content card, and
+ * between the card and its optional panels: 12 pt on a desktop, 8 pt when the
+ * window is compact. */
+export const FLOATING_INSET = 12;
+export const FLOATING_COMPACT_INSET = 8;
+export const FLOATING_PANEL_GAP = 10;
 
 /** The corner curve every Solid Glass radius uses: a superellipse whose
  * curvature eases into the edges (nsh draws it on iOS, Android, macOS, Linux
@@ -54,6 +63,43 @@ export const popover = () => ({
   ...corners(R.card),
   boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 -1px 0 ${token("popover-under")}, 0 0 0 1px ${token("popover-edge")}, 0 24px 60px -18px ${token("glass-shade")}, 0 6px 16px -6px ${token("glass-lift")}`,
   ...motion(MOTION.slow, MOTION.ease, "backgroundColor, boxShadow"),
+});
+
+/** The floating content face: one large card inset from the chrome. It is
+ * deliberately heavier than a `pane` — the opaque theme background sits under
+ * the card tint, so a page stays readable while the corners, edge light and
+ * soft shade read as a thick pane of glass lifted off the window. */
+export const floatingSurface = () => ({
+  backgroundColor: token("background"),
+  backgroundImage: `linear-gradient(${token("card")}, ${token("card")})`,
+  backdropFilter: BLUR.pane,
+  ...corners(R.floating),
+  boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 0 0 1px ${token("glass-inner")}, 0 0 0 1px ${token("glass-edge")}, 0 2px 4px ${token("glass-contact")}, 0 24px 60px -18px ${token("glass-shade")}, 0 8px 24px -10px ${token("glass-lift")}`,
+  ...motion(MOTION.slow, MOTION.ease, "backgroundColor, boxShadow"),
+});
+
+/** The full-window chrome behind the floating card. On a backend with no
+ * system material this is a token tint (about 78% background) plus the pane
+ * blur; `opaque` paints the background solid instead, for Linux/GTK, GPUI and
+ * a terminal, where a transparent window or backdrop blur would be a lie. */
+export const floatingChrome = (opaque = false) =>
+  opaque
+    ? {
+        backgroundColor: token("background"),
+        ...motion(MOTION.slow, MOTION.ease, "backgroundColor"),
+      }
+    : {
+        backgroundColor: `color-mix(in oklab, ${token("background")} 78%, transparent)`,
+        backdropFilter: BLUR.pane,
+        ...motion(MOTION.slow, MOTION.ease, "backgroundColor"),
+      };
+
+/** An optional panel inside the floating card: the panel fill, a border
+ * hairline and a radius concentric with the card it sits in. */
+export const floatingPanel = () => ({
+  ...panel(),
+  ...corners(concentric(R.floating, FLOATING_PANEL_GAP)),
+  boxShadow: `inset 0 1px 0 ${token("glass-rim")}, 0 0 0 1px ${token("border")}`,
 });
 
 /** A small thing made of clear glass: a glass button, a message bubble. */

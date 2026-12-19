@@ -45,6 +45,8 @@ export const ALLOWLIST = new Set([
   "R", "BLUR", "cornerCurve", "corners", "pane", "panel", "popover", "control", "barSurface",
   "field", "primary", "primaryDown", "ink", "well", "knob", "selected", "hovered", "pressed", "badge", "text",
   "toneToken", "toneInk",
+  // floating canvas surfaces, insets and panel gap
+  "FLOATING_INSET", "FLOATING_COMPACT_INSET", "FLOATING_PANEL_GAP", "floatingSurface", "floatingChrome", "floatingPanel",
   // motion vocabulary
   "MOTION", "POPUP_START", "POPUP_END", "POPUP_EXIT", "motion", "concentric", "popupMotion", "blurReveal",
   // release metadata

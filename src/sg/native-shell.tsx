@@ -19,10 +19,10 @@ import { Icon, type IconName } from "./Icon";
 import { GlassMark } from "./brand";
 import { PageStack } from "./page-transition";
 import { Btn, Chip } from "./ui";
-import { BLUR, corners } from "./materials";
-import { buildRows, clampSidebarBlurHeight, nativeMode, ProgressiveBlur, sidebarRampFor, type PBMode, type SidebarBlur } from "./progressive-blur";
-import { DEFAULT_SHELL_LABELS, groupItems, type ShellBrand, type ShellItem, type ShellLabels } from "./layout";
-import { APP_BAR_HEIGHT, nativeToolbarBrandShown, systemGlassAvailable, toolbarControlInset, windowBarHeight } from "./window";
+import { BLUR, corners, FLOATING_COMPACT_INSET, FLOATING_INSET, FLOATING_PANEL_GAP, floatingChrome, floatingPanel, floatingSurface } from "./materials";
+import { backdropBlurAvailable, buildRows, clampSidebarBlurHeight, nativeMode, ProgressiveBlur, sidebarRampFor, type PBMode, type SidebarBlur } from "./progressive-blur";
+import { DEFAULT_SHELL_LABELS, groupItems, type FloatingPanels, type ShellBrand, type ShellItem, type ShellLabels } from "./layout";
+import { APP_BAR_HEIGHT, RAIL_COMPACT_BREAKPOINT, nativeToolbarBrandShown, systemGlassAvailable, toolbarControlInset, windowBarHeight } from "./window";
 
 /** The expanded sidebar (fig2), the drawer, and the phone bottom bar. */
 const RAIL_FULL = 192;
@@ -68,6 +68,13 @@ export type NativeShellProps = {
    * but draws no material). Default: platform.idiom !== "terminal" &&
    * systemGlassAvailable(platform.os). */
   nativeGlass?: boolean;
+  /** Draw the one-chrome + one-floating-card language instead of the classic
+   * toolbar/sidebar/content regions. Default false: the classic structure,
+   * fills and testIDs stay exactly as they were. */
+  floatingCanvas?: boolean;
+  /** Optional right column and bottom row inside the floating card. They only
+   * mount on a desktop at or above their `collapseBelow`; absent by default. */
+  floatingPanels?: FloatingPanels;
   /** Nav items; groups are derived in first-seen order, counts shown when full. */
   items: readonly ShellItem[];
   /** The active item id. Pass a getter (`activeId={route()}`) to follow routes. */
@@ -203,6 +210,33 @@ export function NativeShell(props: NativeShellProps) {
     );
   const barHeight = () =>
     platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);
+
+  // The floating canvas: one chrome layer owns the window material, the bar
+  // panes and sidebar draw no fill over it, and one card carries the page.
+  // The classic branch below stays untouched when the prop is absent/false.
+  const floating = () => props.floatingCanvas === true;
+  const floatingInset = () =>
+    windowSize().width < RAIL_COMPACT_BREAKPOINT || horizontalSizeClass() === "compact" ? FLOATING_COMPACT_INSET : FLOATING_INSET;
+  // The card clears the chrome by the inset and the safe areas around it; the
+  // content/status/phone bar already reserve the bottom inset for their own
+  // content, so this only keeps the pane's edge out of the system area.
+  const floatingPadding = () => ({
+    paddingTop: floatingInset(),
+    paddingBottom: floatingInset() + insets().bottom,
+    paddingLeft: floatingInset() + (railShown() ? 0 : insets().left),
+    paddingRight: floatingInset() + insets().right,
+  });
+  const panels = () => props.floatingPanels;
+  const panelsShown = () => floating() && platform.desktop && windowSize().width >= (panels()?.collapseBelow ?? 1100);
+  const bottomPanel = () => (panelsShown() ? panels()?.bottom : undefined);
+  const rightPanel = () => (panelsShown() ? panels()?.right : undefined);
+  const bottomHeight = () => panels()?.bottomHeight ?? 200;
+  const rightWidth = () => panels()?.rightWidth ?? 300;
+  const chromeStyle = () => {
+    if (nativeGlass) return platform.os === "ios" ? { backdropFilter: BLUR.pane } : {};
+    if (props.nativeGlass === false || platform.idiom === "terminal" || !backdropBlurAvailable()) return floatingChrome(true);
+    return floatingChrome();
+  };
 
   // The three native surfaces. Dark: toolbar lighter than sidebar, both above
   // the content; light: content brightest, sidebar deepest. All are derived
@@ -492,13 +526,16 @@ export function NativeShell(props: NativeShellProps) {
         style={{
           width: secondaryWidth(),
           flexShrink: 0,
-          ...contentSurface(),
+          // Inside the floating card the secondary column is an internal pane
+          // of the one card, so it drops its own fill and keeps a hairline.
+          ...(floating() ? {} : contentSurface()),
           // The column separates from the sidebar (when one is docked) and
           // from the content; the content drops its own left rule so the
           // boundary is one hairline, not two.
-          boxShadow: railShown()
-            ? `inset 1px 0 0 ${token("border")}, inset -1px 0 0 ${token("border")}`
-            : `inset -1px 0 0 ${token("border")}`,
+          boxShadow:
+            floating() || !railShown()
+              ? `inset -1px 0 0 ${token("border")}`
+              : `inset 1px 0 0 ${token("border")}, inset -1px 0 0 ${token("border")}`,
         }}
       >
         <If when={Boolean(nav.header)}>
@@ -617,9 +654,9 @@ export function NativeShell(props: NativeShellProps) {
   const sidebarPanel = (full: () => boolean, inDrawer = false) => (
     <View
       testID={inDrawer ? "native-drawer-sidebar" : "native-sidebar"}
-      macos={{ backdrop: { material: "sidebar", blending: inDrawer ? "withinWindow" : "behindWindow" } }}
-      windows={{ backdrop: { material: "blur" } }}
-      ios={{ backdropMaterial: "regular" }}
+      macos={floating() && !inDrawer ? undefined : { backdrop: { material: "sidebar", blending: inDrawer ? "withinWindow" : "behindWindow" } }}
+      windows={floating() && !inDrawer ? undefined : { backdrop: { material: "blur" } }}
+      ios={floating() && !inDrawer ? undefined : { backdropMaterial: "regular" }}
       style={{
         width: inDrawer ? RAIL_DRAWER : railWidth() + insets().left,
         ...(inDrawer ? { flex: 1 } : {}),
@@ -628,9 +665,18 @@ export function NativeShell(props: NativeShellProps) {
         gap: 4,
         // Native glass platforms show the system material alone; on fallback
         // platforms the token-derived tint and blur carry the sidebar. iOS
-        // pairs `backdropMaterial` with a positive blur radius to draw.
-        ...(nativeGlass ? (platform.os === "ios" ? { backdropFilter: BLUR.pane } : {}) : { backgroundColor: sidebarFill(), backdropFilter: BLUR.pane }),
-        boxShadow: `inset -1px 0 0 ${token("sidebar-border")}, inset 0 1px 0 ${token("glass-inner")}`,
+        // pairs `backdropMaterial` with a positive blur radius to draw. On
+        // the floating canvas the chrome owns the material, so a docked
+        // sidebar adds no fill; a drawer keeps its material because it floats
+        // over the card.
+        ...(floating() && !inDrawer
+          ? {}
+          : nativeGlass
+            ? platform.os === "ios"
+              ? { backdropFilter: BLUR.pane }
+              : {}
+            : { backgroundColor: sidebarFill(), backdropFilter: BLUR.pane }),
+        boxShadow: floating() && !inDrawer ? undefined : `inset -1px 0 0 ${token("sidebar-border")}, inset 0 1px 0 ${token("glass-inner")}`,
       }}
     >
       {brandRow(full)}
@@ -760,9 +806,9 @@ export function NativeShell(props: NativeShellProps) {
     ) : (
       <TitleBar
         style={style}
-        macos={{ backdrop: { material: sidebar ? "sidebar" : "titlebar", blending: "behindWindow" } }}
-        windows={{ backdrop: { material: "blur" } }}
-        ios={{ backdropMaterial: sidebar ? "regular" : "thick" }}
+        macos={floating() ? undefined : { backdrop: { material: sidebar ? "sidebar" : "titlebar", blending: "behindWindow" } }}
+        windows={floating() ? undefined : { backdrop: { material: "blur" } }}
+        ios={floating() ? undefined : { backdropMaterial: sidebar ? "regular" : "thick" }}
       >
         {content}
       </TitleBar>
@@ -773,16 +819,27 @@ export function NativeShell(props: NativeShellProps) {
     height: barHeight(),
     // Same rule as the sidebar panel: the system material owns this band on
     // native platforms; the token tint and blur are the readable fallback.
-    ...(nativeGlass ? (platform.os === "ios" ? { backdropFilter: BLUR.pane } : {}) : { backgroundColor: sidebarFill(), backdropFilter: BLUR.pane }),
-    boxShadow: `inset -1px 0 0 ${token("sidebar-border")}`,
+    // On the floating canvas the full-window chrome layer owns it instead.
+    ...(floating()
+      ? {}
+      : nativeGlass
+        ? platform.os === "ios"
+          ? { backdropFilter: BLUR.pane }
+          : {}
+        : { backgroundColor: sidebarFill(), backdropFilter: BLUR.pane }),
+    boxShadow: floating() ? undefined : `inset -1px 0 0 ${token("sidebar-border")}`,
   });
 
   const toolbarBarStyle = () => ({
     flex: 1,
     height: barHeight(),
-    backgroundColor: toolbarFill(),
-    backdropFilter: BLUR.pane,
-    boxShadow: `inset 0 -1px 0 ${token("border")}`,
+    ...(floating()
+      ? {}
+      : {
+          backgroundColor: toolbarFill(),
+          backdropFilter: BLUR.pane,
+          boxShadow: `inset 0 -1px 0 ${token("border")}`,
+        }),
   });
 
   const topRow = (
@@ -818,7 +875,8 @@ export function NativeShell(props: NativeShellProps) {
         alignItems: "center",
         paddingLeft: 10 + insets().left,
         paddingRight: 10 + controlsInset().right + insets().right,
-        backgroundColor: toolbarFill(),
+        // The floating chrome owns the fill; the strip keeps only its rule.
+        ...(floating() ? {} : { backgroundColor: toolbarFill() }),
         borderBottomWidth: 1,
         borderBottomColor: token("border"),
       }}
@@ -866,9 +924,116 @@ export function NativeShell(props: NativeShellProps) {
   const statusBarShown = () => mode() !== "mobile" && Boolean(props.statusBar);
   const contentBottom = () => (mode() === "mobile" ? MOBILE_NAV_HEIGHT + insets().bottom + 14 : 24 + (statusBarShown() ? 0 : insets().bottom));
 
+  // The page area shared by both branches: ambient light, the scroll or fill
+  // body, the status bar and the phone nav. The classic branch wraps it in the
+  // opaque content column; the floating branch puts it inside the card.
+  const contentBody = (
+    <>
+      {/* The page column gets the theme's light pools over its own fill. */}
+      <If when={ambientOn()}>
+        <>
+          <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `radial-gradient(circle at 8% 0%, ${token("light-1")}, transparent 62%)` }} />
+          <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `radial-gradient(circle at 96% 2%, ${token("light-2")}, transparent 60%)` }} />
+          <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `radial-gradient(circle at 52% 100%, ${token("light-3")}, transparent 62%)` }} />
+        </>
+      </If>
+      {/* Scroll mode: the layout owns one padded, width-capped page area.
+          Fill mode: the page fills the column and owns its own scrolling,
+          with the safe-area sides/bottom and the phone nav kept clear. */}
+      <If when={fillContent()}>
+        <View
+          testID="native-shell-fill"
+          style={{
+            flex: 1,
+            minHeight: 0,
+            paddingLeft: railShown() ? 0 : insets().left,
+            paddingRight: insets().right,
+            paddingBottom: mode() === "mobile" ? MOBILE_NAV_HEIGHT + insets().bottom : statusBarShown() ? 0 : insets().bottom,
+          }}
+        >
+          <PageStack fill activeId={props.activeId} renderPage={props.renderPage}>{props.children}</PageStack>
+        </View>
+      </If>
+      <If when={!fillContent()}>
+        <Scroll testID="native-shell-scroll" ref={(node) => { contentScroll = node as unknown as ScrollHandle; }} style={{ flex: 1 }}>
+          <View
+            style={{
+              paddingLeft: contentPadding() + (railShown() ? 0 : insets().left),
+              paddingRight: contentPadding() + insets().right,
+              paddingTop: 24,
+              paddingBottom: contentBottom(),
+              alignItems: "center",
+            }}
+          >
+            <View style={{ width: "100%", maxWidth: maxWidth() }}>
+              <PageStack activeId={props.activeId} renderPage={props.renderPage}>{props.children}</PageStack>
+            </View>
+          </View>
+        </Scroll>
+      </If>
+
+      <If when={statusBarShown()}>
+        <View
+          testID="native-status-bar"
+          style={{
+            paddingLeft: 18 + (railShown() ? 0 : insets().left),
+            paddingRight: 18 + insets().right,
+            paddingTop: 6,
+            paddingBottom: 6 + insets().bottom,
+            borderTopWidth: 1,
+            borderTopColor: token("border"),
+            ...(floating() ? {} : { backgroundColor: contentFill() }),
+          }}
+        >
+          {props.statusBar}
+        </View>
+      </If>
+
+      <If when={mode() === "mobile"}>
+        <>
+          <ProgressiveBlur
+            rows={() => buildRows({ count: 5, maxBlur: 18, dir: "bottom" })}
+            style={{ position: "absolute", left: 0, right: 0, bottom: MOBILE_NAV_HEIGHT + insets().bottom, height: MOBILE_RAMP_HEIGHT }}
+          />
+          <View
+            testID="native-mobile-nav"
+            style={{
+              position: "absolute",
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: MOBILE_NAV_HEIGHT + insets().bottom,
+              paddingBottom: insets().bottom,
+              paddingLeft: 8 + insets().left,
+              paddingRight: 8 + insets().right,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 4,
+              backgroundColor: toolbarFill(),
+              backdropFilter: BLUR.pane,
+              boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 -1px 0 ${token("border")}`,
+            }}
+          >
+            <Each of={mobileTabs()} key={(item) => item.id}>{(item) => mobileTab(item)}</Each>
+            <If when={showMore()}>{moreTab()}</If>
+          </View>
+        </>
+      </If>
+    </>
+  );
+
   return (
     <View testID="native-shell" style={{ flex: 1, backgroundColor: nativeGlass ? undefined : token("background") }}>
       <View style={{ flex: 1, flexDirection: "column" }}>
+        <If when={floating()}>
+          <View
+            testID="native-chrome"
+            style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, pointerEvents: "none", ...chromeStyle() }}
+            macos={nativeGlass ? { backdrop: { material: "sidebar", blending: "behindWindow" } } : undefined}
+            windows={nativeGlass ? { backdrop: { material: "blur" } } : undefined}
+            ios={nativeGlass ? { backdropMaterial: "regular" } : undefined}
+          />
+        </If>
         {topRow}
 
         <If when={mode() === "horizontal"}>{navStrip}</If>
@@ -876,97 +1041,57 @@ export function NativeShell(props: NativeShellProps) {
         <View style={{ flex: 1, flexDirection: "row", minHeight: 0 }}>
           <If when={railShown()}>{sidebarPanel(() => true)}</If>
 
-          <If when={secondaryShown()}>{secondaryPanel()}</If>
-
-          <View
-            testID="native-content"
-            style={{
-              flex: 1,
-              minWidth: 0,
-              ...contentSurface(),
-              boxShadow: railShown() && !secondaryShown() ? `inset 1px 0 0 ${token("border")}` : undefined,
-            }}
-          >
-            {/* The page column gets the theme's light pools over its own fill. */}
-            <If when={ambientOn()}>
-              <>
-                <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `radial-gradient(circle at 8% 0%, ${token("light-1")}, transparent 62%)` }} />
-                <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `radial-gradient(circle at 96% 2%, ${token("light-2")}, transparent 60%)` }} />
-                <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `radial-gradient(circle at 52% 100%, ${token("light-3")}, transparent 62%)` }} />
-              </>
-            </If>
-            {/* Scroll mode: the layout owns one padded, width-capped page area.
-                Fill mode: the page fills the column and owns its own scrolling,
-                with the safe-area sides/bottom and the phone nav kept clear. */}
-            <If when={fillContent()}>
+          <If when={floating()}>
+            <View style={{ flex: 1, minWidth: 0, ...floatingPadding() }}>
               <View
-                testID="native-shell-fill"
-                style={{
-                  flex: 1,
-                  minHeight: 0,
-                  paddingLeft: railShown() ? 0 : insets().left,
-                  paddingRight: insets().right,
-                  paddingBottom: mode() === "mobile" ? MOBILE_NAV_HEIGHT + insets().bottom : statusBarShown() ? 0 : insets().bottom,
-                }}
+                testID="native-canvas"
+                style={{ flex: 1, minHeight: 0, flexDirection: "row", overflow: "hidden", ...floatingSurface() }}
               >
-                <PageStack fill activeId={props.activeId} renderPage={props.renderPage}>{props.children}</PageStack>
-              </View>
-            </If>
-            <If when={!fillContent()}>
-              <Scroll testID="native-shell-scroll" ref={(node) => { contentScroll = node as unknown as ScrollHandle; }} style={{ flex: 1 }}>
-                <View
-                  style={{
-                    paddingLeft: contentPadding() + (railShown() ? 0 : insets().left),
-                    paddingRight: contentPadding() + insets().right,
-                    paddingTop: 24,
-                    paddingBottom: contentBottom(),
-                    alignItems: "center",
-                  }}
-                >
-                  <View style={{ width: "100%", maxWidth: maxWidth() }}>
-                    <PageStack activeId={props.activeId} renderPage={props.renderPage}>{props.children}</PageStack>
+                <If when={secondaryShown()}>{secondaryPanel()}</If>
+
+                <View testID="native-content" style={{ flex: 1, minWidth: 0, flexDirection: "column" }}>
+                  <View style={{ flex: 1, minHeight: 0 }}>{contentBody}</View>
+                  <If when={Boolean(bottomPanel())}>
+                    <View
+                      testID="native-panel-bottom"
+                      style={{ height: bottomHeight(), flexShrink: 0, margin: FLOATING_PANEL_GAP, overflow: "hidden", ...floatingPanel() }}
+                    >
+                      <Scroll style={{ flex: 1 }}>
+                        <View style={{ padding: 12 }}>{bottomPanel()}</View>
+                      </Scroll>
+                    </View>
+                  </If>
+                </View>
+
+                <If when={Boolean(rightPanel())}>
+                  <View
+                    testID="native-panel-right"
+                    style={{ width: rightWidth(), flexShrink: 0, margin: FLOATING_PANEL_GAP, overflow: "hidden", ...floatingPanel() }}
+                  >
+                    <Scroll style={{ flex: 1 }}>
+                      <View style={{ padding: 12 }}>{rightPanel()}</View>
+                    </Scroll>
                   </View>
-                </View>
-              </Scroll>
-            </If>
-
-            <If when={statusBarShown()}>
-              <View testID="native-status-bar" style={{ paddingLeft: 18 + (railShown() ? 0 : insets().left), paddingRight: 18 + insets().right, paddingTop: 6, paddingBottom: 6 + insets().bottom, borderTopWidth: 1, borderTopColor: token("border"), backgroundColor: contentFill() }}>
-                {props.statusBar}
+                </If>
               </View>
-            </If>
+            </View>
+          </If>
 
-            <If when={mode() === "mobile"}>
-              <>
-                <ProgressiveBlur
-                  rows={() => buildRows({ count: 5, maxBlur: 18, dir: "bottom" })}
-                  style={{ position: "absolute", left: 0, right: 0, bottom: MOBILE_NAV_HEIGHT + insets().bottom, height: MOBILE_RAMP_HEIGHT }}
-                />
-                <View
-                  testID="native-mobile-nav"
-                  style={{
-                    position: "absolute",
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    height: MOBILE_NAV_HEIGHT + insets().bottom,
-                    paddingBottom: insets().bottom,
-                    paddingLeft: 8 + insets().left,
-                    paddingRight: 8 + insets().right,
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 4,
-                    backgroundColor: toolbarFill(),
-                    backdropFilter: BLUR.pane,
-                    boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 -1px 0 ${token("border")}`,
-                  }}
-                >
-                  <Each of={mobileTabs()} key={(item) => item.id}>{(item) => mobileTab(item)}</Each>
-                  <If when={showMore()}>{moreTab()}</If>
-                </View>
-              </>
-            </If>
-          </View>
+          <If when={!floating()}>
+            <If when={secondaryShown()}>{secondaryPanel()}</If>
+
+            <View
+              testID="native-content"
+              style={{
+                flex: 1,
+                minWidth: 0,
+                ...contentSurface(),
+                boxShadow: railShown() && !secondaryShown() ? `inset 1px 0 0 ${token("border")}` : undefined,
+              }}
+            >
+              {contentBody}
+            </View>
+          </If>
         </View>
 
         {/* The drawer: the sidebar over the content on a narrow desktop. */}

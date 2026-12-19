@@ -23,7 +23,7 @@ repository's registry to the public layouts.
 | Module | Public symbols |
 | --- | --- |
 | `src/sg/ui.tsx` | `Pane`, `Panel`, `PopoverPane`, `Btn`, `Chip`, `Field`, `Section`, `Demo`, `Divider`, `Dot`, `Row`, `Swatch` (`Kbd` is exported from the kit) |
-| `src/sg/materials.ts` | `R`, `BLUR`, `cornerCurve`, `corners`, `pane`, `panel`, `popover`, `control`, `barSurface`, `field`, `primary`, `primaryDown`, `ink`, `well`, `knob`, `selected`, `hovered`, `pressed`, `badge`, `text`, `toneToken`, `toneInk`, `SemanticTone` |
+| `src/sg/materials.ts` | `R` (including `R.floating = 18`), `BLUR`, `cornerCurve`, `corners`, `pane`, `panel`, `popover`, `control`, `barSurface`, `field`, `primary`, `primaryDown`, `ink`, `well`, `knob`, `selected`, `hovered`, `pressed`, `badge`, `text`, `toneToken`, `toneInk`, `SemanticTone`, and the floating canvas: `FLOATING_INSET` 12, `FLOATING_COMPACT_INSET` 8, `FLOATING_PANEL_GAP` 10, `floatingSurface()`, `floatingChrome()`, `floatingPanel()` |
 | `src/sg/motion.ts` | `MOTION` (fast 120 / base 150 / medium 200 / slow 240 / flow 300 / page 240 ms; ease-out, ease-in-out, move, float, spring), `motion()`, `concentric()`, `blurReveal()`, `popupMotion()`, `POPUP_START`, `POPUP_END`, `POPUP_EXIT` |
 | `src/sg/brand.tsx` + `src/sg/assets/icon.ts` | `GlassMark` (the Solid Glass icon rendered through `<Image>` from the generated inline data URI; the default layout brand mark; `src/sg/**` imports no file assets and `src/sg/assets/icon.svg` is the readable baseline) |
 | `src/sg/language.tsx` | `LanguageSwitcher`, `applyLocalePreference`, `localePreference`, `LocalePreference` (follow system / English / 简体中文 via `nsh/i18n`) |
@@ -37,7 +37,7 @@ repository's registry to the public layouts.
 | `src/sg/Icon.tsx` | `Icon`, `IconName` |
 | `src/sg/progressive-blur.tsx` | `ProgressiveBlur`, `buildRows`, `fallbackRows`, `nativeMode`, `backdropBlurAvailable`, `sidebarRampFor`, `clampSidebarBlurHeight`, `PBDirection`, `PBMode`, `PBRow`, `BuildOptions`, `SidebarBlur`, `SidebarRampInput` |
 | `src/sg/version.ts` | `SG_VERSION`, `SG_RELEASE`, `SG_RELEASES_URL` (shown in both shells' header alongside the nsh runtime version) |
-| `src/sg/layout.tsx` | `AppShell`, `groupItems`, `AppShellProps`, `ShellBrand`, `ShellGroup`, `ShellItem`, `ShellStatus` |
+| `src/sg/layout.tsx` | `AppShell`, `groupItems`, `AppShellProps`, `FloatingPanels`, `ShellBrand`, `ShellGroup`, `ShellItem`, `ShellStatus` |
 | `src/sg/native-shell.tsx` | `NativeShell`, `NativeShellProps`, `NativeShellSecondaryNav`, `SecondaryNavItem` |
 | `src/sg/window.ts` | `APP_BAR_HEIGHT`, `RAIL_FULL_WIDTH`, `RAIL_ICON_WIDTH`, `RAIL_DRAWER_WIDTH`, `RAIL_COMPACT_BREAKPOINT`, `RAIL_DRAWER_BREAKPOINT`, `DOCK_HEIGHT`, `DOCK_RAMP_HEIGHT`, `systemGlassAvailable`, `railModeFor`, `railWidthFor`, `windowBarHeight`, `titleBarRoom`, `toolbarControlInset`, `insetsLabel`, `contentPaddingFor`, `SizeClass`, `RailMode` |
 
@@ -218,6 +218,13 @@ by `nativeMode()` on Linux/GTK and in a terminal, passed explicitly by a GPUI ho
 `fallbackRows` tint in the sidebar's own fill colour. The pure `sidebarRampFor` decision and the height clamp are
 exported for tests and custom chrome.
 
+#### Floating canvas (opt-in, target `sg-v1.5.0`)
+
+`floatingCanvas?: boolean` (default `false`) swaps the classic top bar / rail / content split for one full-window
+chrome layer plus one large floating content card. The classic layout — structure, testIDs, fills, drawer, phone
+bar, safe areas and `nativeGlass` — is unchanged when the prop is absent or false, so existing pins need no
+migration.
+
 ```tsx
 <AppShell
   items={items}
@@ -226,6 +233,40 @@ exported for tests and custom chrome.
   sidebarBlur="auto"          // add sidebarBlurMode="fallback" on a GPUI embed
 />
 ```
+
+  floatingCanvas
+  floatingPanels={{
+    right: <Inspector />,          // optional
+    bottom: <Timeline />,          // optional
+    rightWidth: 300,               // default 300
+    bottomHeight: 200,             // default 200
+    collapseBelow: 1100,           // default 1100
+  }}
+>
+  <Page />
+</AppShell>
+```
+
+- **One chrome, one card.** The chrome layer (`sg-shell-chrome` / `native-chrome`) spans the whole window and
+  carries the material: macOS `sidebar` + `behindWindow`, Windows blur, iOS `backdropMaterial` + a positive
+  `backdropFilter`. The top bar, docked rail/sidebar and Windows nav strip paint no app fill over it. The card
+  (`sg-shell-canvas` / `native-canvas`) uses `floatingSurface()` (18 pt continuous corners, high-opacity `card`
+  fill over the opaque background, rim, inner hairline, edge, contact, shade) and is inset 12 pt (8 pt when the
+  window is compact); it is clipped, carries ambient light, the page scroll and the status dock/status bar.
+- **Optional panels.** `floatingPanels` is absent by default. `right` and `bottom` mount only on a desktop at or
+  above `collapseBelow`; below it they are not mounted at all (no fake pane, no separator, no reserved space) and
+  the page takes the space back. Panes use `floatingPanel()` (concentric corners, `border` hairline) and scroll
+  independently. On a phone the card keeps the 8 pt inset, NativeShell's bottom bar floats over the card, and no
+  panel renders.
+- **Fallbacks are honest.** No system material but a backdrop blur (web, Android, Windows fallback):
+  `floatingChrome()` paints a 78% `background` tint + `BLUR.pane`. Linux/GTK, a terminal and any host passing
+  `nativeGlass={false}` (a GPUI embed) get `floatingChrome(true)`, an opaque background tint with no blur; the
+  card stays a readable high-opacity pane. No transparent-window or system-material claim is made there.
+- **Theme and motion.** No new theme token and no hex: the surfaces derive from `card`, `background`, `panel`,
+  `border` and `glass-*`. Corners go through `corners()`, nested panes through `concentric()`, transitions through
+  `motion()`. Page transitions still run through `PageStack` inside the card.
+- **Demo-only switches.** The preview's AppShell/NativeShell `floating` and `floating-with-panels` variants mount
+  the real layouts; there is no public URL flag for the canvas.
 
 ### Component catalog
 

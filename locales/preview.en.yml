@@ -40,6 +40,8 @@ preview:
     success: Success
     warning: Warning
     info: Info
+    floating: Floating canvas
+    floatingPanels: Floating with panels
   entry:
     Button:
       name: Button
