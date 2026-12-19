@@ -47,6 +47,38 @@ test("the glass dialog opens, closes from its close control and from its footer"
   expect(app.shows("text:dialog closed")).toBe(true);
 });
 
+test("a dialog takes a size and caps its height with an inner scroll", async () => {
+  const app = await open("./overlays.fixture.tsx", VIEWPORT);
+
+  await app.press("label:Open large dialog");
+
+  expect(app.shows("text:Large dialog")).toBe(true);
+  const panel = app.layout("id:overlay-dialog-large-panel");
+  expect(panel).not.toBeNull();
+  expect((panel?.width ?? 0) > 600).toBe(true);
+  expect((panel?.width ?? 0) < 700).toBe(true);
+  expect((panel?.height ?? Infinity) <= 260).toBe(true);
+  expect(app.layout("id:overlay-dialog-large-body")).not.toBeNull();
+
+  await app.press("label:Close large");
+  expect(app.shows("text:Large dialog")).toBe(false);
+});
+
+test("a fullscreen sheet fills the window and keeps its close control", async () => {
+  const app = await open("./overlays.fixture.tsx", VIEWPORT);
+
+  await app.press("label:Open fullscreen sheet");
+
+  expect(app.shows("text:Fullscreen body")).toBe(true);
+  const body = app.layout("id:overlay-fullsheet-body");
+  expect(body).not.toBeNull();
+  expect((body?.width ?? 0) > 1000).toBe(true);
+  expect((body?.height ?? 0) > 700).toBe(true);
+
+  await app.press("label:Close fullscreen");
+  expect(app.shows("text:Fullscreen body")).toBe(false);
+});
+
 test("the confirm dialog reports confirm and cancel apart", async () => {
   const app = await open("./overlays.fixture.tsx", VIEWPORT);
 
@@ -180,4 +212,24 @@ test("a toast shows its action and dismisses", async () => {
 
   expect(app.shows("text:Snapshot saved")).toBe(false);
   expect(app.shows("text:toast gone")).toBe(true);
+});
+
+test("data toasts render beside children, run an action and report dismissal", async () => {
+  const app = await open("./overlays.fixture.tsx", VIEWPORT);
+
+  expect(app.shows("text:Sync finished")).toBe(true);
+  expect(app.shows("text:Declarative toast")).toBe(true);
+
+  await app.press("label:Review");
+  expect(app.texts()).toContain("review sync");
+
+  // The declarative child is the newest toast, so it sits above the data one.
+  await app.press("label:Dismiss declarative");
+  expect(app.shows("text:Declarative toast")).toBe(false);
+  expect(app.shows("text:Sync finished")).toBe(true);
+
+  await app.press("label:Dismiss sync");
+  expect(app.shows("text:Sync finished")).toBe(false);
+  expect(app.shows("text:Dismissed: sync")).toBe(true);
+  expect(app.shows("text:Item closed: sync")).toBe(true);
 });

@@ -105,3 +105,15 @@ test("a scrollable tab list scrolls when it overflows its width", async () => {
   const lastAfter = app.layout("label:Section 10");
   expect(lastAfter?.clipped).toBe(false);
 });
+
+test("ScrollArea caps its height with maxHeight and fills a fixed-height parent", async () => {
+  const app = await open("./nav.fixture.tsx", { width: 1000, height: 1400 });
+
+  expect(app.layout("id:scroll-max-row-9")?.clipped).toBe(true);
+  await app.scroll("id:scroll-max", 300);
+  expect(app.layout("id:scroll-max-row-9")?.clipped).toBe(false);
+
+  expect(app.layout("id:scroll-flex-row-9")?.clipped).toBe(true);
+  await app.scroll("id:scroll-flex", 300);
+  expect(app.layout("id:scroll-flex-row-9")?.clipped).toBe(false);
+});

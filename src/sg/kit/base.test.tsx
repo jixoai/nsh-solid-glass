@@ -4,7 +4,7 @@
 import { expect, open, test } from "nsh/test";
 
 test("actions press, count and report a running build", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 1700 });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 2000 });
 
   expect(app.shows("label:Save")).toBe(true);
   expect(app.shows("label:Refresh")).toBe(true);
@@ -23,7 +23,7 @@ test("actions press, count and report a running build", async () => {
 });
 
 test("fields type, open a select and filter a combobox", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 1700 });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 2000 });
 
   await app.type("id:project-input", "Solid Glass");
   expect(app.value("id:project-input")).toBe("Solid Glass");
@@ -44,7 +44,7 @@ test("fields type, open a select and filter a combobox", async () => {
 });
 
 test("selection controls toggle and keep one chosen view", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 1700 });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 2000 });
 
   expect(app.accessibility("label:Notifications")?.checked).toBe("true");
   await app.press("label:Notifications");
@@ -65,7 +65,7 @@ test("selection controls toggle and keep one chosen view", async () => {
 });
 
 test("display pieces show their copy, initials and count", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 1700 });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 2000 });
 
   expect(app.shows("text:Draft")).toBe(true);
   expect(app.shows("text:Healthy")).toBe(true);
@@ -81,8 +81,54 @@ test("display pieces show their copy, initials and count", async () => {
   expect(app.shows("text:Retries: 1")).toBe(true);
 });
 
+test("buttons carry arbitrary leading and trailing slots and glass tooltips", async () => {
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 2000, platform: "macos" });
+
+  expect(app.shows("id:leading-slot")).toBe(true);
+  expect(app.shows("id:trailing-slot")).toBe(true);
+  const leading = app.layout("id:leading-slot");
+  const trailing = app.layout("id:trailing-slot");
+  expect(Boolean(leading && trailing)).toBe(true);
+  expect((trailing?.x ?? 0) > (leading?.x ?? 0)).toBe(true);
+
+  await app.press("label:Deploy");
+  expect(app.shows("text:Pressed 1")).toBe(true);
+
+  await app.hover("label:Save");
+  await app.waitFor("text:Save the project", { timeout: 2000 });
+  expect(app.shows("text:Save the project")).toBe(true);
+
+  await app.hover("label:Refresh");
+  await app.waitFor("text:Refresh the list", { timeout: 2000 });
+  expect(app.shows("text:Refresh the list")).toBe(true);
+});
+
+test("uncontrolled fields keep their own value and report focus, blur and invalid", async () => {
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 2000 });
+
+  expect(app.value("id:uncontrolled-input")).toBe("Draft");
+  expect(app.value("id:invalid-input")).toBe("Needs a review");
+  expect(app.shows("text:Focus: blurred")).toBe(true);
+
+  await app.type("id:uncontrolled-input", " 2");
+  expect(app.value("id:uncontrolled-input")).toBe("Draft 2");
+  expect(app.shows("text:Focus: focused")).toBe(true);
+
+  await app.type("id:invalid-input", "!");
+  expect(app.value("id:invalid-input")).toBe("Needs a review!");
+  expect(app.shows("text:Focus: invalid focused")).toBe(true);
+
+  const normalField = app.viewStyle("id:uncontrolled-input-field");
+  const invalidField = app.viewStyle("id:invalid-input-field");
+  expect(normalField?.boxShadow).not.toEqual(invalidField?.boxShadow);
+
+  await app.type("id:notes-input", "note");
+  expect(app.shows("text:Focus: blurred")).toBe(true);
+  expect(app.shows("text:Blurs: 2")).toBe(true);
+});
+
 test("a table row presses and marks itself selected", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 1700 });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 2000 });
 
   expect(app.shows("text:Row: none")).toBe(true);
   await app.press("label:Alpha row");
@@ -92,7 +138,7 @@ test("a table row presses and marks itself selected", async () => {
 });
 
 test("a button and a card wear a material with continuous-corner radii", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 1700 });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 2000 });
 
   const button = app.viewStyle("label:Save");
   expect(button?.backgroundColor).toBeDefined();
@@ -105,7 +151,7 @@ test("a button and a card wear a material with continuous-corner radii", async (
 });
 
 test("AvatarGroup draws unclipped rings and overlaps at a quarter", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 1700 });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 2000 });
 
   // The ring is a transparent-surface frame around the clipped picture.
   const ring = app.viewStyle("id:avatar-ring");
@@ -133,7 +179,7 @@ test("AvatarGroup draws unclipped rings and overlaps at a quarter", async () => 
 });
 
 test("table headers follow the light and dark theme tokens", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 1700 });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 2000 });
   const first = app.spanStyle("text:Status").color;
   expect(first).toBeDefined();
   await app.press("label:Toggle scheme");
