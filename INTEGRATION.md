@@ -408,24 +408,26 @@ This repo is not published to npm. Pin it as a git submodule at a tag:
 
 ```sh
 git submodule add https://github.com/jixoai/nsh-solid-glass.git vendor/nsh-solid-glass
-git -C vendor/nsh-solid-glass checkout sg-v1.5.0
+git -C vendor/nsh-solid-glass checkout sg-v1.5.1
 git add .gitmodules vendor/nsh-solid-glass
-git commit -m "vendor nsh-solid-glass at sg-v1.5.0"
+git commit -m "vendor nsh-solid-glass at sg-v1.5.1"
 ```
 
-`sg-v1.5.0` is the current pin (Glass Shell: opt-in floating canvas + `floatingPanels`, `LiquidButton`/`LiquidMenu` with native `glassEffect` tiers/fallback/web opt-in, sidebar `sidebarBlur` auto progressive edges; on top of `sg-v1.4.0`: Solid Glass AI parity: upstream's own composer, tool steps, ask card, context ring,
-status glyph, turn status, notices, tag, diff view, panel and questionnaire, plus a quantified parity gate; public
-`PanelTabs` and `TileGrid`; NativeShell `contentMode`, `secondaryNav` and `onAppearanceChange`; accessible semantic
-tone ink; 26 additional Lucide icon names; on top of `sg-v1.3.2`: inline brand icon data URI for out-of-app-root
-submodules and MIT LICENSE; `sg-v1.3.1`: 320px mobile polish + container-query refinements; `sg-v1.3.0`: AI Elements + ReactBits-inspired effects + Preview home + Motion page + kit polish;
-progress step animation, themed table headers, AvatarGroup ring/overlap, all toast placements, version export;
-transparent native root + `behindWindow` sidebar material, iOS blur pairing, sidebar-band material and opaque light
-content); `sg-v1.2.2` added the transparent native root + `behindWindow` sidebar material; `sg-v1.2.1` made the
-brand mark a real SVG asset through `Image` with one brand per screen; `sg-v1.2.0` added the complete component
-kit, motion/concentric helpers, `PageStack` BlurIn/BlurOut transition, `GlassMark`,
-`LanguageSwitcher`/`ShellLabels`; `sg-v1.1.1` added the native sidebar material,
-`sg-v1.1.0` added the two layouts and `sg-v1.0.0` is the earlier primitives-only pin. Pin a tag or an explicit
-commit — never a floating branch.
+`sg-v1.5.1` is the current pin: a patch on `sg-v1.5.0` adding `filter`, `eye` and `eye-off` to `IconName`.
+`sg-v1.5.0` added the Glass Shell opt-in floating canvas + `floatingPanels`, `LiquidButton`/`LiquidMenu` with
+native `glassEffect` tiers/fallback/web opt-in, and sidebar `sidebarBlur` auto progressive edges; on top of
+`sg-v1.4.0`, Solid Glass AI parity traced from upstream's own agent components, public `PanelTabs` and `TileGrid`,
+NativeShell `contentMode`/`secondaryNav`/`onAppearanceChange`, accessible semantic tone ink and 26 additional
+Lucide icon names. `sg-v1.3.2` inlined the brand icon as a data URI for out-of-app-root submodules and added MIT
+LICENSE; `sg-v1.3.1` added 320px mobile polish and container-query refinements; `sg-v1.3.0` added AI Elements +
+ReactBits-inspired effects + Preview home + Motion page + kit polish (progress animation, themed table headers,
+AvatarGroup ring/overlap, all toast placements, version export); `sg-v1.2.2` added the transparent native root +
+`behindWindow` sidebar material (iOS blur pairing, sidebar-band material, opaque light content); `sg-v1.2.1` made
+the brand mark a real SVG asset through `Image` with one brand per screen; `sg-v1.2.0` added the complete
+component kit, motion/concentric helpers, `PageStack` BlurIn/BlurOut transition, `GlassMark`,
+`LanguageSwitcher`/`ShellLabels`; `sg-v1.1.1` added the native sidebar material; `sg-v1.1.0` added the two
+layouts; `sg-v1.0.0` is the earlier primitives-only pin. Pin a tag or an explicit commit — never a floating
+branch.
 
 Create one thin barrel in the consumer and import only through it:
 
@@ -712,14 +714,15 @@ known gap, not a hidden degradation.
 ## 6. Pins, tags and version policy
 
 - **Public version:** `sg-v1.x` covers `src/sg/**` (including generated `src/sg/assets/icon.ts` and its readable `src/sg/assets/icon.svg` baseline) + `theme/solid-glass.json`;
-  `sg-v1.5.0` is current (Glass Shell opt-in `floatingCanvas` + `floatingPanels`; `LiquidButton`/`LiquidMenu` native glass tiers with Solid Glass fallback and web opt-in; sidebar `sidebarBlur`; on top of `sg-v1.4.0`, Solid Glass AI parity: upstream's own composer, tool steps, ask card, context ring, status glyph, turn status, notices, tag, diff view, panel and questionnaire, with a quantified parity gate; `PanelTabs`/`TileGrid`; NativeShell `contentMode`/`secondaryNav`/`onAppearanceChange`; accessible semantic tone ink; 26 additional Lucide icon names); `sg-v1.3.2` inlined the brand icon as a data URI for out-of-app-root submodules and added MIT LICENSE; `sg-v1.3.1` added 320px mobile polish and container-query responsive refinements; `sg-v1.3.0` added AI Elements, effects, Preview home, Motion page and kit polish; `sg-v1.2.2` added the
+  `sg-v1.5.1` is current (patch on `sg-v1.5.0`: adds `filter`, `eye` and `eye-off` Lucide icon names; `sg-v1.5.0` — Glass Shell opt-in `floatingCanvas` + `floatingPanels`; `LiquidButton`/`LiquidMenu` native glass tiers with Solid Glass fallback and web opt-in; sidebar `sidebarBlur`; on top of `sg-v1.4.0`, Solid Glass AI parity: upstream's own composer, tool steps, ask card, context ring, status glyph, turn status, notices, tag, diff view, panel and questionnaire, with a quantified parity gate; `PanelTabs`/`TileGrid`; NativeShell `contentMode`/`secondaryNav`/`onAppearanceChange`; accessible semantic tone ink; 26 additional Lucide icon names plus the `sg-v1.5.1` patch); `sg-v1.3.2` inlined the brand icon as a data URI for out-of-app-root submodules and added MIT LICENSE; `sg-v1.3.1` added 320px mobile polish and container-query responsive refinements; `sg-v1.3.0` added AI Elements, effects, Preview home, Motion page and kit polish; `sg-v1.2.2` added the
   transparent native root + `behindWindow` sidebar material; `sg-v1.2.1` added the real SVG brand mark through
   `Image` and one brand per screen; `sg-v1.2.0` added the complete kit, motion/concentric helpers, page transition, icon/brand mark, language
   switch and shell labels; `sg-v1.1.1` added the native sidebar material and `sg-v1.1.0` added the two layouts
   (`AppShell`, `NativeShell`). `src/pages/**`, `src/shell/**`, `src/preview/**` and `App.tsx` are demo code and
   are never part of the version.
 - **Migration notes for `sg-v1.5.0`:** `floatingCanvas`/`floatingPanels` and `LiquidButton`/`LiquidMenu` are additive; the classic layout structure, fills and testIDs are unchanged when `floatingCanvas` is absent, but the shared dock/phone edge ramps are tightened in this release (`DOCK_RAMP_HEIGHT` 52→16, three layers with ≤2 px blur) so the last visible row stays readable. `sidebarBlur` defaults to `"auto"`, so existing layouts gain progressive edge ramps only when the sidebar content overflows; pass `sidebarBlur="off"` to keep the prior look. Liquid controls fall back to the existing Solid Glass Button/DropdownMenu on unsupported backends; `webGlass` defaults to `"off"`.
-- **Tagging:** each public-surface change gets a new tag (`sg-v1.5.0` for Glass Shell floating canvas + LiquidButton/LiquidMenu + sidebar progressive blur; `sg-v1.4.0` for Solid Glass AI parity + PanelTabs/TileGrid + NativeShell workspace options + accessible tone ink + 26 icon names; `sg-v1.3.2` for the inline brand icon; `sg-v1.3.1` for 320px mobile polish; `sg-v1.3.0` for AI Elements + effects + Preview home +
+- **Migration notes for `sg-v1.5.1`:** additive icon-name patch (`filter`, `eye`, `eye-off`); no component, prop, token, layout or runtime change.
+- **Tagging:** each public-surface change gets a new tag (`sg-v1.5.1` for the `filter`/`eye`/`eye-off` icon-name patch; `sg-v1.5.0` for Glass Shell floating canvas + LiquidButton/LiquidMenu + sidebar progressive blur; `sg-v1.4.0` for Solid Glass AI parity + PanelTabs/TileGrid + NativeShell workspace options + accessible tone ink + 26 icon names; `sg-v1.3.2` for the inline brand icon; `sg-v1.3.1` for 320px mobile polish; `sg-v1.3.0` for AI Elements + effects + Preview home +
   Motion page + kit polish; `sg-v1.2.2` for transparent native root + behind-window sidebar material; `sg-v1.2.1` for
   the brand/header fix; `sg-v1.2.0` for the kit/motion/i18n pass; `sg-v1.1.1` for native sidebar material;
   `sg-v1.1.0` for the two-layout contract);
