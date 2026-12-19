@@ -759,9 +759,9 @@ export function StepRow(props: { step: Step; labels?: Partial<StepLabels>; testI
         onPress={() => open.set(!open())}
         hoverStyle={{ opacity: 0.86 }}
         focusVisibleStyle={focusRing()}
-        style={[stepLineStyle, { opacity: props.step.status === "running" ? 0.7 : 1 }]}
+        style={[stepLineStyle]}
       >
-        <Text style={{ numberOfLines: 1, flexShrink: 1, minWidth: 0, fontSize: 12.5, lineHeight: 18, color: token("muted-foreground") }}>{props.step.label}</Text>
+        <Text style={{ numberOfLines: 1, flexShrink: 1, minWidth: 0, fontSize: 12.5, lineHeight: 18, color: props.step.status === "running" ? token("foreground") : token("muted-foreground") }}>{props.step.label}</Text>
         <If when={Boolean(stats())}>
           <DiffStats added={stats()?.added ?? 0} removed={stats()?.removed ?? 0} />
         </If>

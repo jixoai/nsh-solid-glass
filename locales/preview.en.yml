@@ -43,8 +43,8 @@ preview:
   entry:
     Button:
       name: Button
-      summary: Primary, secondary, outline and ghost actions on one press target.
-      renderedBy: BaseButton with primary()/control()/outline material; a live signal counts presses.
+      summary: Primary, secondary, outline, ghost and destructive actions on one press target.
+      renderedBy: BaseButton with primary()/control()/outline/ghost or the destructive tint material; a live signal counts presses.
       notes: The same recipe as sg/ui.tsx Btn, with the hover and focus materials held so the state picker can inspect them.
       unsupported:
         empty: A button has no empty state; empty content belongs to the page, and the button is still an action.
@@ -52,7 +52,7 @@ preview:
     Badge:
       name: Badge
       summary: A small non-interactive label for status, counts and tags.
-      renderedBy: Chip over badge() — ink, clear glass, hairline frame or a destructive tint.
+      renderedBy: Chip over badge() — ink, clear glass, hairline frame, or semantic success/warning/destructive ink on a tint.
       runtimeNote: nsh 0.10 has no Badge primitive. This entry is the production composition (View + badge material), not a missing control.
       unsupported:
         hover: A badge is a static label with no hover state; use a Button when it must respond.
