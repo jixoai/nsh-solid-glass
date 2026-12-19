@@ -29,6 +29,8 @@ catalog:
     horizontal: Horizontal
     vertical: Vertical
     top: Top
+    auto: Auto
+    fixed: Fixed
   entry:
     IconButton:
       name: Icon button
@@ -90,6 +92,26 @@ catalog:
       name: Empty
       summary: A first-run block with an icon, intent and one action.
       renderedBy: Empty with a live action button.
+    PanelTabs:
+      name: Panel tabs
+      summary: Multi-instance tabs with add, close, dirty markers, an orientation switch and a scrolling strip.
+      renderedBy: PanelTabs over nsh/base Tabs; visited panels stay mounted and hidden, and every label comes from the caller.
+      unsupported:
+        hover: Panel tabs have no hover state as a whole; the tabs and buttons carry their own hover glass.
+        focus: Panel tabs have no focus state as a whole; the focused tab or button shows its own ring.
+        loading: Panel tabs have no loading state; show Progress inside a panel.
+        empty: Panel tabs need at least one tab; an empty tab set is the caller's empty page.
+        error: Panel tabs have no error state; error content belongs in a panel.
+    TileGrid:
+      name: Tile grid
+      summary: A responsive row-major grid with spans, exact cell rects and a coordinate-matched overlay.
+      renderedBy: TileGrid measures itself, packs every cell, positions it absolutely and draws the overlay above the same coordinates.
+      unsupported:
+        hover: The grid is a layout layer with no hover state; the cells own their hover styling.
+        focus: The grid takes no focus; the cells and overlay controls are the focus stops.
+        disabled: The grid has no disabled state; mark an item disabled for the cell renderer.
+        loading: The grid has no loading state; render skeleton cells instead.
+        error: The grid has no error state; error content belongs inside a cell.
     Segmented:
       name: Segmented
       summary: Three adjacent views in one well with a traveling glass pane.
@@ -449,6 +471,32 @@ catalog:
       body: Create a project to get started.
       action: New project
       note: The action is live; the block keeps a page first-run at a readable size.
+    panelTabs:
+      listName: Workspace panels
+      add: New panel
+      close: "Close %{name}"
+      dirty: "%{name}, modified"
+      orientation: Panel orientation
+      horizontal: Horizontal
+      vertical: Vertical
+      overview: Overview
+      overviewBody: The active panel keeps its own view state.
+      notes: Notes
+      notesBody: A dirty tab shows a dot and names itself as modified.
+      chat: Chat
+      chatBody: Hidden panels stay mounted but leave the accessibility tree.
+      terminal: Terminal
+      terminalBody: Close a tab without selecting it first.
+      logs: Logs
+      logsBody: The strip scrolls when the tabs outgrow it.
+      newLabel: "Panel %{count}"
+      newBody: A new panel with its own independent state.
+      note: "Active: %{name} · %{orientation} · %{count} tabs"
+      disabledNote: Locked is disabled · the other tabs still switch and close
+    tileGrid:
+      cell: "Cell %{index}"
+      note: "Columns: %{columns} · Rows: %{rows} · Cells: %{cells}"
+      emptyNote: No cells · the grid reports zero rows and zero height
     segmented:
       day: Day
       week: Week

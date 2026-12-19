@@ -224,6 +224,7 @@ const DIALOG_VARIANTS: readonly PreviewVariant[] = [
 const TABS_VARIANTS: readonly PreviewVariant[] = [
   { id: "underline", labelKey: "preview.variant.underline", props: { indicator: "underline" } },
   { id: "pill", labelKey: "preview.variant.pill", props: { indicator: "pill" } },
+  { id: "vertical", labelKey: "catalog.variant.vertical", props: { orientation: "vertical" } },
 ];
 
 const PROGRESS_VARIANTS: readonly PreviewVariant[] = [
@@ -588,6 +589,28 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
       error: "preview.entry.Tabs.unsupported.error",
     },
   }),
+  defineEntry({
+    id: "PanelTabs",
+    nameKey: "catalog.entry.PanelTabs.name",
+    category: "navigation",
+    tags: ["navigation", "tabs", "panels", "overflow"],
+    summaryKey: "catalog.entry.PanelTabs.summary",
+    source: "src/sg/kit/navigation.tsx PanelTabs · nsh/base Tabs + Tab",
+    renderedByKey: "catalog.entry.PanelTabs.renderedBy",
+    covers: ["PanelTabs"],
+    variants: [
+      { id: "horizontal", labelKey: "catalog.variant.horizontal", props: { orientation: "horizontal" } },
+      { id: "vertical", labelKey: "catalog.variant.vertical", props: { orientation: "vertical" } },
+    ],
+    states: ["default", "disabled"],
+    unsupported: {
+      hover: "catalog.entry.PanelTabs.unsupported.hover",
+      focus: "catalog.entry.PanelTabs.unsupported.focus",
+      loading: "catalog.entry.PanelTabs.unsupported.loading",
+      empty: "catalog.entry.PanelTabs.unsupported.empty",
+      error: "catalog.entry.PanelTabs.unsupported.error",
+    },
+  }),
   catalogEntry({
     id: "Segmented",
     category: "navigation",
@@ -639,6 +662,28 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     tags: ["scroll", "viewport", "list"],
     source: "src/sg/kit/navigation.tsx ScrollArea",
     states: ["default"],
+  }),
+  defineEntry({
+    id: "TileGrid",
+    nameKey: "catalog.entry.TileGrid.name",
+    category: "display",
+    tags: ["layout", "grid", "overlay", "geometry"],
+    summaryKey: "catalog.entry.TileGrid.summary",
+    source: "src/sg/kit/grid.tsx TileGrid",
+    renderedByKey: "catalog.entry.TileGrid.renderedBy",
+    covers: ["TileGrid"],
+    variants: [
+      { id: "auto", labelKey: "catalog.variant.auto", props: { columns: "auto" } },
+      { id: "fixed", labelKey: "catalog.variant.fixed", props: { columns: "fixed" } },
+    ],
+    states: ["default", "empty"],
+    unsupported: {
+      hover: "catalog.entry.TileGrid.unsupported.hover",
+      focus: "catalog.entry.TileGrid.unsupported.focus",
+      disabled: "catalog.entry.TileGrid.unsupported.disabled",
+      loading: "catalog.entry.TileGrid.unsupported.loading",
+      error: "catalog.entry.TileGrid.unsupported.error",
+    },
   }),
   catalogEntry({
     id: "Resizable",

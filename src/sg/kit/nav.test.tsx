@@ -80,3 +80,28 @@ test("the pager moves by a page and keeps the current page announced", async () 
   await app.press("label:Page 10");
   expect(app.shows("text:Page now: 10")).toBe(true);
 });
+
+
+test("the tab list lays out vertically and reports the same selection", async () => {
+  const app = await open("./tabs-extended.fixture.tsx", { width: 1000, height: 900 });
+
+  const top = app.layout("label:Top");
+  const bottom = app.layout("label:Bottom");
+  expect(Boolean(top && bottom)).toBe(true);
+  expect((bottom?.y ?? 0) > (top?.y ?? 0)).toBe(true);
+  expect(app.shows("text:Vertical: top")).toBe(true);
+  await app.press("label:Bottom");
+  expect(app.shows("text:Vertical: bottom")).toBe(true);
+});
+
+test("a scrollable tab list scrolls when it overflows its width", async () => {
+  const app = await open("./tabs-extended.fixture.tsx", { width: 1000, height: 900 });
+
+  expect(app.shows("text:Long: s1")).toBe(true);
+  const lastBefore = app.layout("label:Section 10");
+  expect(lastBefore?.clipped).toBe(true);
+
+  await app.scroll("id:tabs-scroll", 900);
+  const lastAfter = app.layout("label:Section 10");
+  expect(lastAfter?.clipped).toBe(false);
+});

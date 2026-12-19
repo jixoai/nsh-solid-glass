@@ -7,9 +7,10 @@
 // selected state, continuous corners — plus the shared motion tokens. Labels
 // and icons are the caller's; this module has no copy and no i18n import.
 
-import { Scroll, Text, token, View, type JSX, type ScrollRef, type ViewStyle } from "nsh";
+import { effect, Scroll, signal, Text, token, untracked, View, type JSX, type ScrollRef, type ViewStyle } from "nsh";
 import {
   Accordion as BaseAccordion,
+  Button as BaseButton,
   AccordionHeader as BaseAccordionHeader,
   AccordionItem as BaseAccordionItem,
   AccordionPanel as BaseAccordionPanel,
@@ -56,16 +57,20 @@ export function NavIcon(props: { name: IconName; size?: number; active: boolean 
   );
 }
 
+/** The direction a tab list runs. */
+export type TabOrientation = "horizontal" | "vertical";
+
 /** The style of one tab of an underline or pill list. */
-function tabStyle(variant: "underline" | "pill", disabled?: boolean): ViewStyle {
+function tabStyle(variant: "underline" | "pill", disabled?: boolean, orientation: TabOrientation = "horizontal"): ViewStyle {
   return {
     height: 30,
     paddingHorizontal: variant === "underline" ? 10 : 12,
-    marginBottom: variant === "underline" ? 6 : 0,
+    marginBottom: variant === "underline" && orientation === "horizontal" ? 6 : 0,
     ...corners(variant === "underline" ? 7 : 9),
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
+    justifyContent: orientation === "vertical" ? "flex-start" : "center",
+    ...(orientation === "vertical" ? { width: "100%" } : {}),
     gap: 6,
     opacity: disabled ? 0.45 : 1,
     ...motion(MOTION.base, MOTION.ease, "opacity, backgroundColor"),
@@ -84,6 +89,8 @@ export function Tab(props: {
   count?: number;
   disabled?: boolean;
   variant?: "underline" | "pill";
+  /** The direction of the list it sits in; a vertical tab fills the rail. */
+  orientation?: TabOrientation;
   accessibilityLabel?: string;
   testID?: string;
   onPress?: () => void;
@@ -97,7 +104,7 @@ export function Tab(props: {
       testID={props.testID}
       hoverStyle={props.selected || props.disabled ? undefined : hovered()}
       activeStyle={pressed}
-      style={tabStyle(props.variant ?? "pill", props.disabled)}
+      style={tabStyle(props.variant ?? "pill", props.disabled, props.orientation)}
     >
       <If when={Boolean(props.icon)}>
         <NavIcon name={props.icon ?? "circle-check"} size={14} active={Boolean(props.selected)} />
@@ -137,53 +144,576 @@ export type TabsProps = {
   /** `"pill"` (the default) is a clear-glass pane on a well; `"underline"`
    * draws the line the core springs from tab to tab. */
   variant?: "underline" | "pill";
+  /** The direction of the list. Default `"horizontal"`: a vertical list is a
+   * rail, its tabs full width and its indicator inset left and right. */
+  orientation?: TabOrientation;
+  /** Put the list in a native scroll view with hidden scrollbars and fading
+   * edges when it is wider (or taller) than `style` allows. Off by default so
+   * a short list keeps its exact intrinsic size. */
+  scrollable?: boolean;
   /** What screen readers call the tab list. */
   accessibilityLabel?: string;
   testID?: string;
   style?: ViewStyle;
 };
 
+/** The edge fade of a scrolling tab strip, in points. */
+const TAB_FADE = 18;
+
 /**
  * A tab list with the Solid Glass finish. It owns no content: the caller keeps
  * the selected id and renders the matching panel beside it. The indicator is
  * placed by the core (a native spring), so no JS runs while it travels.
+ *
+ * A list laid out horizontally runs as a row with the underline below or the
+ * pill well around it; vertically it becomes a rail with the same well, its
+ * indicator inset on the left and right. With `scrollable`, the native scroll
+ * view around the list keeps the scrollbar out and fades the content at the
+ * edges that still have tabs beyond them.
  */
 export function Tabs(props: TabsProps) {
   const variant = () => props.variant ?? "pill";
+  const orientation = (): TabOrientation => props.orientation ?? "horizontal";
+  const horizontal = () => orientation() === "horizontal";
+
+  const list = () => (
+    <BaseTabs
+      orientation={orientation()}
+      accessibilityLabel={props.accessibilityLabel}
+      style={{
+        flexDirection: horizontal() ? "row" : "column",
+        gap: variant() === "underline" ? 6 : 2,
+        padding: variant() === "pill" ? 3 : 0,
+        ...(variant() === "pill" ? { ...corners(12), ...well() } : {}),
+        ...(horizontal() ? {} : { alignSelf: "stretch" }),
+      }}
+      indicatorStyle={
+        variant() === "underline"
+          ? horizontal()
+            ? { bottom: 0, height: 2, ...corners(1), backgroundColor: token("brand"), ...motion(MOTION.base, MOTION.ease, "backgroundColor") }
+            : { left: 0, width: 2, ...corners(1), backgroundColor: token("brand"), ...motion(MOTION.base, MOTION.ease, "backgroundColor") }
+          : horizontal()
+            ? { top: 3, bottom: 3, ...corners(concentric(12, 3)), ...selected() }
+            : { left: 3, right: 3, ...corners(concentric(12, 3)), ...selected() }
+      }
+    >
+      <Each of={props.items} key={(item) => item.id}>
+        {(item) => (
+          <Tab
+            label={item().label}
+            icon={item().icon}
+            count={item().count}
+            disabled={item().disabled}
+            selected={props.value === item().id}
+            variant={variant()}
+            orientation={orientation()}
+            onPress={() => props.onChange(item().id)}
+          />
+        )}
+      </Each>
+    </BaseTabs>
+  );
+
   return (
-    <View testID={props.testID} style={{ position: "relative", alignSelf: "flex-start", ...(props.style ?? {}) }}>
-      <If when={variant() === "underline"}>
+    <View testID={props.testID} style={{ position: "relative", alignSelf: "flex-start", ...(props.scrollable ? { maxWidth: "100%" } : {}), ...(props.style ?? {}) }}>
+      <If when={variant() === "underline" && horizontal()}>
         <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 1, backgroundColor: token("border"), ...motion(MOTION.slow, MOTION.ease, "backgroundColor") }} />
       </If>
-      <BaseTabs
-        orientation="horizontal"
-        accessibilityLabel={props.accessibilityLabel}
+      <If when={variant() === "underline" && !horizontal()}>
+        <View style={{ position: "absolute", top: 0, bottom: 0, left: 0, width: 1, backgroundColor: token("border"), ...motion(MOTION.slow, MOTION.ease, "backgroundColor") }} />
+      </If>
+      <If when={Boolean(props.scrollable)}>
+        <Scroll
+          horizontal={horizontal()}
+          scrollbar={false}
+          fadingEdgeLength={TAB_FADE}
+          style={{ maxWidth: "100%", maxHeight: "100%" }}
+        >
+          {list()}
+        </Scroll>
+      </If>
+      <If when={!props.scrollable}>{list()}</If>
+    </View>
+  );
+}
+
+/** One tab of `PanelTabs`: a document or a view that keeps its own state. */
+export type PanelTab = {
+  /** What identifies it in `value`, `onChange`, `onCloseTab` and the rects. */
+  id: string;
+  /** The visible label and the accessible name. */
+  label: string;
+  /** A leading Lucide icon. */
+  icon?: IconName;
+  /** A trailing count, drawn muted. */
+  count?: number;
+  /** The tab has unsaved changes: a small dot joins the label and screen
+   * readers name the tab as modified. */
+  dirty?: boolean;
+  /** The tab shows a close button. Defaults to true when `onCloseTab` is
+   * supplied. */
+  closable?: boolean;
+  /** The tab takes no presses. */
+  disabled?: boolean;
+};
+
+/** The copy `PanelTabs` needs. Every string is the caller's; the English
+ * defaults below keep it usable without a locale catalog. */
+export type PanelTabsLabels = {
+  /** The accessible name of the tab list. */
+  list: string;
+  /** The accessible name of the add-tab button. */
+  add: string;
+  /** The accessible name of a tab's close button. */
+  close: (label: string) => string;
+  /** The accessible name of a tab with unsaved changes. */
+  dirty: (label: string) => string;
+  /** The accessible name and value of the orientation toggle. */
+  orientation: string;
+  /** The name of the horizontal orientation. */
+  horizontal: string;
+  /** The name of the vertical orientation. */
+  vertical: string;
+};
+
+/** The English copy `PanelTabs` falls back to; a consumer overrides any field
+ * through `labels`. */
+const DEFAULT_PANEL_TABS_LABELS: PanelTabsLabels = {
+  list: "Panels",
+  add: "New tab",
+  close: (label) => `Close ${label}`,
+  dirty: (label) => `${label}, modified`,
+  orientation: "Tab orientation",
+  horizontal: "Horizontal",
+  vertical: "Vertical",
+};
+
+/** What `PanelTabs` takes. */
+export type PanelTabsProps = {
+  tabs: readonly PanelTab[];
+  /** The selected tab id; the caller owns it. */
+  value: string;
+  onChange: (id: string) => void;
+  /** The direction of the tab strip. Default `"horizontal"`. */
+  orientation?: TabOrientation;
+  /** Show a built-in orientation toggle. Defaults to true when this callback
+   * is supplied. */
+  onOrientationChange?: (next: TabOrientation) => void;
+  /** Force the toggle on or off (when `onOrientationChange` exists). */
+  showOrientationToggle?: boolean;
+  /** Show an add-tab button; the caller appends the new tab. */
+  onAddTab?: () => void;
+  /** Show close buttons and close a tab. */
+  onCloseTab?: (id: string) => void;
+  /** Visited panels stay mounted, hidden and inert, so their views, editors
+   * and web views keep their state. Default true; false unmounts a panel when
+   * it leaves. */
+  keepMounted?: boolean;
+  /** The active tab's content; called for every mounted panel. */
+  renderPanel: (tab: PanelTab) => JSX.Element;
+  /** Every user-visible string, in the caller's language. A partial object
+   * overrides only the keys it names. */
+  labels?: Partial<PanelTabsLabels>;
+  /** Overrides `labels.list` as the accessible name of the tab list. */
+  accessibilityLabel?: string;
+  testID?: string;
+  style?: ViewStyle;
+  /** Padding and layout of the panel region each panel mounts in. */
+  panelStyle?: ViewStyle;
+};
+
+/** The width of the vertical tab rail. */
+const PANEL_RAIL_WIDTH = 168;
+/** How tall the vertical tab rail grows before it scrolls. */
+const PANEL_RAIL_MAX_HEIGHT = 280;
+/** How far an auto-scrolled tab keeps from the edge, in points. */
+const PANEL_SCROLL_PAD = 6;
+
+/** One tab of a `PanelTabs` strip: icon, label, dirty dot and count. The
+ * close button is drawn by the strip, outside the tab list but over the tab's
+ * trailing edge, so it stays an independent focusable control without
+ * disturbing the tab list's own roving focus. */
+function PanelTabButton(props: {
+  tab: PanelTab;
+  selected: boolean;
+  orientation: TabOrientation;
+  labels: PanelTabsLabels;
+  testID: string;
+  closable: boolean;
+  onSelect: () => void;
+  onMeasure: (id: string, bounds: { x: number; y: number; width: number; height: number }) => void;
+}) {
+  const vertical = props.orientation === "vertical";
+  return (
+    <BaseTab
+      selected={props.selected}
+      disabled={props.tab.disabled}
+      onPress={props.onSelect}
+      accessibilityLabel={props.tab.dirty ? props.labels.dirty(props.tab.label) : props.tab.label}
+      accessibilityDescription={props.closable ? props.labels.close(props.tab.label) : undefined}
+      testID={`${props.testID}-tab-${props.tab.id}`}
+      onLayout={(e) => props.onMeasure(props.tab.id, { x: e.bounds.origin.x, y: e.bounds.origin.y, width: e.bounds.size.width, height: e.bounds.size.height })}
+      hoverStyle={props.selected || props.tab.disabled ? undefined : hovered()}
+      activeStyle={pressed}
+      style={{
+        height: 30,
+        paddingHorizontal: 10,
+        paddingEnd: props.closable ? 28 : 10,
+        ...corners(9),
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: vertical ? "flex-start" : "center",
+        ...(vertical ? { width: "100%" } : {}),
+        gap: 5,
+        opacity: props.tab.disabled ? 0.45 : 1,
+        ...motion(MOTION.base, MOTION.ease, "opacity, backgroundColor"),
+      }}
+    >
+      <If when={Boolean(props.tab.icon)}>
+        <NavIcon name={props.tab.icon ?? "circle-check"} size={14} active={props.selected} />
+      </If>
+      <Text
         style={{
-          flexDirection: "row",
-          gap: variant() === "underline" ? 6 : 2,
-          padding: variant() === "pill" ? 3 : 0,
-          ...(variant() === "pill" ? { ...corners(12), ...well() } : {}),
+          fontSize: 13,
+          fontWeight: props.selected ? "600" : "450",
+          color: props.selected ? token("foreground") : token("muted-foreground"),
+          flexShrink: 1,
+          numberOfLines: 1,
+          textOverflow: "ellipsis",
+          ...motion(MOTION.base, MOTION.ease, "color"),
         }}
-        indicatorStyle={
-          variant() === "underline"
-            ? { bottom: 0, height: 2, ...corners(1), backgroundColor: token("brand"), ...motion(MOTION.base, MOTION.ease, "backgroundColor") }
-            : { top: 3, bottom: 3, ...corners(concentric(12, 3)), ...selected() }
-        }
       >
-        <Each of={props.items} key={(item) => item.id}>
-          {(item) => (
-            <Tab
-              label={item().label}
-              icon={item().icon}
-              count={item().count}
-              disabled={item().disabled}
-              selected={props.value === item().id}
-              variant={variant()}
-              onPress={() => props.onChange(item().id)}
-            />
-          )}
+        {props.tab.label}
+      </Text>
+      <If when={Boolean(props.tab.dirty)}>
+        <View
+          testID={`${props.testID}-dirty-${props.tab.id}`}
+          style={{
+            width: 6,
+            height: 6,
+            ...corners(R.pill),
+            backgroundColor: token("brand"),
+            opacity: props.tab.disabled ? 0.6 : 1,
+            ...motion(MOTION.base, MOTION.ease, "opacity, backgroundColor"),
+          }}
+        />
+      </If>
+      <If when={props.tab.count !== undefined}>
+        <Text
+          style={{
+            fontSize: 11,
+            fontWeight: "500",
+            color: token("muted-foreground"),
+            opacity: props.selected ? 0.85 : 0.7,
+            ...motion(MOTION.base, MOTION.ease, "color, opacity"),
+          }}
+        >
+          {props.tab.count ?? 0}
+        </Text>
+      </If>
+    </BaseTab>
+  );
+}
+
+/** A 24 pt clear-glass square for the strip's add and orientation buttons. */
+function stripButtonStyle(): ViewStyle {
+  return {
+    width: 24,
+    height: 24,
+    alignItems: "center",
+    justifyContent: "center",
+    ...corners(7),
+    ...motion(MOTION.base, MOTION.ease, "backgroundColor"),
+  };
+}
+
+/**
+ * Multi-instance tabs for a panel workspace: a scrollable strip of tabs with
+ * close and dirty markers, an optional add button and orientation toggle, and
+ * one independent panel per visited tab.
+ *
+ * The strip scrolls natively when it overflows (no scrollbar, fading edges)
+ * and keeps the selected or newly added tab in view. The tabs themselves are
+ * the runtime's `Tabs`/`Tab` parts, so arrows, Home/End, Space and Return keep
+ * their native tab-list behaviour; the close, add and orientation controls are
+ * separate focusable buttons. With `keepMounted` (the default) a visited
+ * panel stays mounted while another is shown: hidden panels are inert and out
+ * of the accessibility tree, so editors and web views keep their state.
+ */
+export function PanelTabs(props: PanelTabsProps) {
+  const rootTestID = props.testID ?? "panel-tabs";
+  const orientation = (): TabOrientation => props.orientation ?? "horizontal";
+  const horizontal = () => orientation() === "horizontal";
+  const labels = (): PanelTabsLabels => ({ ...DEFAULT_PANEL_TABS_LABELS, ...(props.labels ?? {}) });
+  const showOrientation = () => Boolean(props.onOrientationChange) && (props.showOrientationToggle ?? true);
+
+  const positions = signal<Record<string, { x: number; y: number; width: number; height: number }>>({});
+  const viewport = signal({ width: 0, height: 0 });
+  const offset = signal({ x: 0, y: 0 });
+  const visited = signal<string[]>([props.value]);
+  const pendingReveal = signal<string | null>(null);
+
+  let horizontalScroll: ScrollRef | undefined;
+  let verticalScroll: ScrollRef | undefined;
+  const scroll = () => (horizontal() ? horizontalScroll : verticalScroll);
+
+  const measureTab = (id: string, bounds: { x: number; y: number; width: number; height: number }) => {
+    const prior = positions()[id];
+    if (prior && prior.x === bounds.x && prior.y === bounds.y && prior.width === bounds.width && prior.height === bounds.height) return;
+    positions.set({ ...positions(), [id]: { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height } });
+  };
+
+  /** Bring `id` inside the strip: no-op until its tab and the scroll view have
+   * measured, and only when the tab lies outside the current viewport. */
+  const revealTab = (id: string, animated: boolean) => {
+    const bounds = positions()[id];
+    const view = viewport();
+    if (!bounds || (horizontal() ? view.width <= 0 : view.height <= 0)) return;
+    const current = untracked(offset);
+    if (horizontal()) {
+      if (bounds.x < current.x) scroll()?.scrollTo({ x: Math.max(0, bounds.x - PANEL_SCROLL_PAD), animated });
+      else if (bounds.x + bounds.width > current.x + view.width) {
+        scroll()?.scrollTo({ x: Math.max(0, bounds.x + bounds.width - view.width + PANEL_SCROLL_PAD), animated });
+      }
+    } else {
+      if (bounds.y < current.y) scroll()?.scrollTo({ y: Math.max(0, bounds.y - PANEL_SCROLL_PAD), animated });
+      else if (bounds.y + bounds.height > current.y + view.height) {
+        scroll()?.scrollTo({ y: Math.max(0, bounds.y + bounds.height - view.height + PANEL_SCROLL_PAD), animated });
+      }
+    }
+  };
+
+  let firstReveal = true;
+  effect(() => {
+    const id = props.value;
+    positions();
+    viewport();
+    const animated = !firstReveal;
+    firstReveal = false;
+    untracked(() => revealTab(id, animated));
+  });
+
+  let knownTabs: string[] | null = null;
+  effect(() => {
+    const ids = props.tabs.map((tab) => tab.id);
+    if (knownTabs) {
+      const added = ids.find((id) => !knownTabs?.includes(id));
+      if (added) pendingReveal.set(added);
+    }
+    knownTabs = ids;
+  });
+  effect(() => {
+    const id = pendingReveal();
+    if (!id) return;
+    const measured = positions();
+    viewport();
+    if (measured[id]) {
+      untracked(() => revealTab(id, true));
+      pendingReveal.set(null);
+    }
+  });
+
+  effect(() => {
+    const active = props.value;
+    const ids = props.tabs.map((tab) => tab.id);
+    visited.update((prior) => {
+      const kept = prior.filter((id) => ids.includes(id));
+      if (!ids.includes(active) || kept.includes(active)) return kept;
+      return [...kept, active];
+    });
+  });
+
+  const visibleTabs = (): readonly PanelTab[] => {
+    if (props.keepMounted === false) return props.tabs.filter((tab) => tab.id === props.value);
+    const seen = visited();
+    return props.tabs.filter((tab) => seen.includes(tab.id));
+  };
+
+  const closeLayer = () => (
+    <View style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, pointerEvents: "box-none", zIndex: 1 }}>
+      <Each of={props.tabs} key={(tab) => tab.id}>
+        {(tab) => (
+          <If when={Boolean(props.onCloseTab) && (tab().closable ?? true)}>
+            <BaseButton
+              accessibilityLabel={labels().close(tab().label)}
+              testID={`${rootTestID}-close-${tab().id}`}
+              onPress={() => props.onCloseTab?.(tab().id)}
+              hoverStyle={hovered()}
+              activeStyle={pressed}
+              focusVisibleStyle={{ outlineWidth: 2, outlineColor: token("focus-line"), outlineOffset: 1 }}
+              style={{
+                position: "absolute",
+                left: (positions()[tab().id]?.x ?? 0) + (positions()[tab().id]?.width ?? 0) - 22,
+                top: (positions()[tab().id]?.y ?? 0) + 7,
+                width: 16,
+                height: 16,
+                alignItems: "center",
+                justifyContent: "center",
+                ...corners(5),
+                opacity: positions()[tab().id] ? 1 : 0,
+                ...motion(MOTION.base, MOTION.ease, "backgroundColor, opacity"),
+              }}
+            >
+              <Icon name="x" size={11} tint={token("muted-foreground")} />
+            </BaseButton>
+          </If>
+        )}
+      </Each>
+    </View>
+  );
+
+  const tabsContent = () => (
+    <View style={{ position: "relative", width: "100%" }}>
+      {tabsList()}
+      {closeLayer()}
+    </View>
+  );
+
+  const tabsList = () => (
+    <BaseTabs
+      orientation={orientation()}
+      accessibilityLabel={props.accessibilityLabel ?? labels().list}
+      style={{
+        flexDirection: horizontal() ? "row" : "column",
+        gap: 2,
+        padding: 3,
+        ...corners(12),
+        ...well(),
+        ...(horizontal() ? {} : { alignSelf: "stretch" }),
+      }}
+      indicatorStyle={
+        horizontal()
+          ? { top: 3, bottom: 3, ...corners(concentric(12, 3)), ...selected() }
+          : { left: 3, right: 3, ...corners(concentric(12, 3)), ...selected() }
+      }
+    >
+      <Each of={props.tabs} key={(tab) => tab.id}>
+        {(tab) => (
+          <PanelTabButton
+            tab={tab()}
+            selected={props.value === tab().id}
+            orientation={orientation()}
+            labels={labels()}
+            testID={rootTestID}
+            closable={Boolean(props.onCloseTab) && (tab().closable ?? true)}
+            onSelect={() => props.onChange(tab().id)}
+            onMeasure={measureTab}
+          />
+        )}
+      </Each>
+    </BaseTabs>
+  );
+
+  return (
+    <View
+      testID={rootTestID}
+      style={{
+        flexDirection: horizontal() ? "column" : "row",
+        alignItems: "stretch",
+        gap: 8,
+        ...(props.style ?? {}),
+      }}
+    >
+      <View
+        style={{
+          flexDirection: horizontal() ? "row" : "column",
+          alignItems: horizontal() ? "center" : "stretch",
+          gap: 4,
+          ...(horizontal() ? { minWidth: 0 } : { width: PANEL_RAIL_WIDTH, flexShrink: 0 }),
+        }}
+      >
+        <If when={horizontal()}>
+          <Scroll
+            ref={(view) => (horizontalScroll = view)}
+            horizontal
+            scrollbar={false}
+            fadingEdgeLength={TAB_FADE}
+            onLayout={(e) => {
+              const width = e.bounds.size.width;
+              const height = e.bounds.size.height;
+              if (width !== viewport().width || height !== viewport().height) viewport.set({ width, height });
+            }}
+            onScroll={(e) => offset.set({ x: e.offset.x, y: e.offset.y })}
+            testID={`${rootTestID}-strip`}
+            style={{ flexGrow: 1, flexShrink: 1, minWidth: 0 }}
+          >
+            {tabsContent()}
+          </Scroll>
+        </If>
+        <If when={!horizontal()}>
+          <Scroll
+            ref={(view) => (verticalScroll = view)}
+            scrollbar={false}
+            fadingEdgeLength={TAB_FADE}
+            onLayout={(e) => {
+              const width = e.bounds.size.width;
+              const height = e.bounds.size.height;
+              if (width !== viewport().width || height !== viewport().height) viewport.set({ width, height });
+            }}
+            onScroll={(e) => offset.set({ x: e.offset.x, y: e.offset.y })}
+            testID={`${rootTestID}-strip`}
+            style={{ width: "100%", maxHeight: PANEL_RAIL_MAX_HEIGHT }}
+          >
+            {tabsContent()}
+          </Scroll>
+        </If>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 0 }}>
+          <If when={Boolean(props.onAddTab)}>
+            <BaseButton
+              accessibilityLabel={labels().add}
+              testID={`${rootTestID}-add`}
+              onPress={props.onAddTab}
+              hoverStyle={hovered()}
+              activeStyle={pressed}
+              focusVisibleStyle={{ outlineWidth: 2, outlineColor: token("focus-line"), outlineOffset: 1 }}
+              style={stripButtonStyle()}
+            >
+              <Icon name="plus" size={13} tint={token("muted-foreground")} />
+            </BaseButton>
+          </If>
+          <If when={showOrientation()}>
+            <BaseButton
+              accessibilityLabel={labels().orientation}
+              accessibilityValue={{ text: horizontal() ? labels().horizontal : labels().vertical }}
+              testID={`${rootTestID}-orientation`}
+              onPress={() => props.onOrientationChange?.(horizontal() ? "vertical" : "horizontal")}
+              hoverStyle={hovered()}
+              activeStyle={pressed}
+              focusVisibleStyle={{ outlineWidth: 2, outlineColor: token("focus-line"), outlineOffset: 1 }}
+              style={stripButtonStyle()}
+            >
+              <Icon name={horizontal() ? "panel-left" : "panel-top"} size={13} tint={token("muted-foreground")} />
+            </BaseButton>
+          </If>
+        </View>
+      </View>
+      <View style={{ flexGrow: 1, flexShrink: 1, minWidth: 0, minHeight: 0 }}>
+        <Each of={visibleTabs()} key={(tab) => tab.id}>
+          {(tab) => {
+            const active = () => props.value === tab().id;
+            return (
+              <View
+                testID={`${rootTestID}-panel-${tab().id}`}
+                role={active() ? "tabpanel" : undefined}
+                accessibilityLabel={active() ? (tab().dirty ? labels().dirty(tab().label) : tab().label) : undefined}
+                accessibilityElementsHidden={!active()}
+                importantForAccessibility={active() ? "yes" : "no-hide-descendants"}
+                style={{
+                  display: active() ? "flex" : "none",
+                  flexDirection: "column",
+                  flexGrow: 1,
+                  minWidth: 0,
+                  minHeight: 0,
+                  pointerEvents: active() ? "auto" : "none",
+                  ...(props.panelStyle ?? {}),
+                }}
+              >
+                {props.renderPanel(tab())}
+              </View>
+            );
+          }}
         </Each>
-      </BaseTabs>
+      </View>
     </View>
   );
 }
