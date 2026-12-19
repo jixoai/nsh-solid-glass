@@ -20,7 +20,8 @@
  * Exit codes: 0 clean, 1 hits, 2 not a git repository.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inflateSync } from "node:zlib";
@@ -30,6 +31,7 @@ const REQUIRED_KEYS = ["macos", "web", "windows", "linux", "ios", "android"];
 const SIZE = 1024;
 const ARTWORK_INSET = 100;
 const INSET_TOLERANCE = 2;
+const ASSET_EXTENSIONS = "svg|png|jpe?g|gif|webp|avif|ico|bmp";
 
 /** Read the IHDR of a PNG and validate the properties the gate requires. */
 export function readPng(buffer, name = "icon") {
@@ -229,34 +231,123 @@ function maskStrings(source) {
   return out;
 }
 
-/** Problems for the rendered brand mark. The site/shell logo must be the
- * real vector/raster asset imported from inside the public layer and drawn
- * through `<Image src={imported}>`, not hand-drawn Views. */
+/** Problems for file-asset imports (`.svg`, `.png`, ...). The public layer
+ * must not import asset files: nsh rejects an asset outside the app root, so
+ * an out-of-root submodule consumer fails to build. Only import declarations
+ * count; a matching literal inside a string or comment is not an import. */
+export function assetImportProblems(source, name = "source") {
+  const problems = [];
+  const code = stripComments(source);
+  const patterns = [
+    // import ... from "x.svg"; import "x.svg"; including multiline specifiers.
+    new RegExp(
+      `^\\s*import\\s+(?:type\\s+)?(?:\\{[\\s\\S]*?\\}|\\*\\s+as\\s+[A-Za-z_$][\\w$]*|[A-Za-z_$][\\w$]*)?\\s*(?:from\\s*)?["']([^"']+\\.(?:${ASSET_EXTENSIONS}))["']`,
+      "gm",
+    ),
+    // export ... from "x.png"; export * from "x.svg";
+    new RegExp(
+      `^\\s*export\\s+(?:type\\s+)?(?:\\{[\\s\\S]*?\\}|\\*)\\s*from\\s*["']([^"']+\\.(?:${ASSET_EXTENSIONS}))["']`,
+      "gm",
+    ),
+  ];
+  const seen = new Set();
+  for (const pattern of patterns) {
+    for (const match of code.matchAll(pattern)) {
+      const asset = match[1];
+      if (seen.has(asset)) continue;
+      seen.add(asset);
+      problems.push(
+        `${name}: imports the file asset "${asset}"; the public layer must inline it as a data URI instead`,
+      );
+    }
+  }
+  return problems;
+}
+
+/** Problems for the rendered brand mark. The mark must be the inline data URI
+ * imported from the local TS module (`./assets/icon`) and drawn through
+ * `<Image src={imported}>`, not a file asset and not hand-drawn Views. */
 export function brandSourceProblems(source) {
   const problems = [];
   const code = stripComments(source);
   const masked = maskStrings(code);
-  // Only a top-level import line counts: a matching literal inside a string
-  // or expression is not an import. Require a relative path that cannot climb
-  // out of src/sg (no `..` segment).
-  const importMatch = code.match(/^\s*import\s+([A-Za-z_$][\w$]*)\s+from\s+["']([^"']+\.(?:svg|png))["']\s*;?\s*$/m);
-  if (!importMatch) {
-    problems.push("src/sg/brand.tsx must import an SVG or PNG brand asset");
+
+  // No asset-file imports anywhere in the brand module.
+  problems.push(...assetImportProblems(source, "src/sg/brand.tsx"));
+
+  // The icon must come from the local TS module, not a file asset.
+  const moduleImport = code.match(
+    /^\s*import\s+(?:\{([^}]*)\}|([A-Za-z_$][\w$]*))\s+from\s+["'](\.\/assets\/icon(?:\.ts)?)["']\s*;?\s*$/m,
+  );
+  if (!moduleImport) {
+    problems.push('src/sg/brand.tsx must import the inline icon from "./assets/icon" (the TS data-URI module)');
   } else {
-    const [, identifier, assetPath] = importMatch;
-    if (!assetPath.startsWith("./") || assetPath.split("/").includes("..")) {
-      problems.push("src/sg/brand.tsx must import the brand asset from inside the public layer (src/sg/**)");
-    }
+    const identifiers = moduleImport[1]
+      ? moduleImport[1]
+          .split(",")
+          .map((spec) => spec.trim())
+          .filter(Boolean)
+          .map((spec) => spec.split(/\s+as\s+/).pop().replace(/^type\s+/, "").trim())
+      : [moduleImport[2]];
     const imageTags = masked.match(/<Image\b[^>]*>/g) ?? [];
-    const usesImported = imageTags.some((tag) => new RegExp(`\\bsrc=\\{\\s*${identifier}\\s*\\}`).test(tag));
+    const usesImported = imageTags.some((tag) =>
+      identifiers.some((identifier) =>
+        new RegExp(`\\bsrc=\\{\\s*${identifier.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\}`).test(tag),
+      ),
+    );
     if (!usesImported) {
-      problems.push(`src/sg/brand.tsx must render the imported asset through <Image src={${identifier}}>`);
+      problems.push(
+        `src/sg/brand.tsx must render the imported data URI through <Image src={${identifiers[0] ?? "BRAND_ICON_SRC"}}>`,
+      );
     }
   }
+
   if (/<View\b/.test(masked)) {
     problems.push("src/sg/brand.tsx must not hand-draw the brand with Views");
   }
   return problems;
+}
+
+/** Problems for the generated inline icon module: its base64 payload decodes
+ * to exactly the canonical `assets/icon.svg` bytes, and the exported digest
+ * and length name those bytes. */
+export function inlineIconProblems(source, canonicalBytes, name = "src/sg/assets/icon.ts") {
+  const problems = [];
+  const uri = source.match(/data:image\/svg\+xml;base64,([A-Za-z0-9+/=]+)/);
+  if (!uri) return [`${name}: must export a data:image/svg+xml;base64 URI`];
+
+  const decoded = Buffer.from(uri[1], "base64");
+  if (!decoded.equals(canonicalBytes)) {
+    problems.push(
+      `${name}: inline data URI decodes to ${decoded.length} bytes, expected ${canonicalBytes.length} (assets/icon.svg)`,
+    );
+  }
+
+  const sha = source.match(/BRAND_ICON_SHA256\s*=\s*["']([0-9a-f]{64})["']/);
+  if (!sha) {
+    problems.push(`${name}: must export BRAND_ICON_SHA256`);
+  } else {
+    const actual = createHash("sha256").update(decoded).digest("hex");
+    if (sha[1] !== actual) problems.push(`${name}: BRAND_ICON_SHA256 is ${sha[1]}, expected ${actual}`);
+  }
+
+  const bytes = source.match(/BRAND_ICON_BYTES\s*=\s*(\d+)/);
+  if (!bytes) problems.push(`${name}: must export BRAND_ICON_BYTES`);
+  else if (Number(bytes[1]) !== decoded.length) {
+    problems.push(`${name}: BRAND_ICON_BYTES is ${bytes[1]}, expected ${decoded.length}`);
+  }
+  return problems;
+}
+
+/** Every file under `dir`, recursively. */
+function walkFiles(dir) {
+  const files = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = resolve(dir, entry.name);
+    if (entry.isDirectory()) files.push(...walkFiles(full));
+    else if (entry.isFile()) files.push(full);
+  }
+  return files;
 }
 
 /** Problems for SVG ids: ids must be unique within a file so `url(#id)`
@@ -301,16 +392,36 @@ function selfTest() {
   cases.push(["full bleed inset", fullBleedProblems({ left: 20, top: 20, right: 20, bottom: 20, width: 984, height: 984 }).length > 0, true]);
   cases.push(["missing icon map", iconMapProblems({}, here).length > 0, true]);
   cases.push(["missing icon file", iconMapProblems({ icon: { macos: "nope.png", web: "nope.png", windows: "nope.png", linux: "nope.png", ios: "nope.png", android: "nope.png" } }, here).length, 6]);
-  cases.push(["brand asset good", brandSourceProblems('import icon from "./assets/icon.svg";\nreturn <Image src={icon} />;').length, 0]);
-  cases.push(["brand hand-drawn views rejected", brandSourceProblems('import icon from "./assets/icon.svg"; return <View><Image src={icon} /></View>;').length > 0, true]);
+  cases.push(["brand data uri good", brandSourceProblems('import { BRAND_ICON_SRC } from "./assets/icon";\nreturn <Image src={BRAND_ICON_SRC} />;').length, 0]);
+  cases.push(["brand svg import rejected", brandSourceProblems('import icon from "./assets/icon.svg"; return <Image src={icon} />;').length > 0, true]);
+  cases.push(["brand png import rejected", brandSourceProblems('import icon from "./assets/icon.png"; return <Image src={icon} />;').length > 0, true]);
+  cases.push(["brand hand-drawn views rejected", brandSourceProblems('import { BRAND_ICON_SRC } from "./assets/icon"; return <View><Image src={BRAND_ICON_SRC} /></View>;').length > 0, true]);
   cases.push(["brand missing asset import rejected", brandSourceProblems('const icon = "x"; return <Image src={icon} />;').length > 0, true]);
-  cases.push(["brand without Image rejected", brandSourceProblems('import icon from "./assets/icon.svg"; return icon;').length > 0, true]);
-  cases.push(["brand outside public layer rejected", brandSourceProblems('import icon from "../../assets/icon.svg"; return <Image src={icon} />;').length > 0, true]);
-  cases.push(["brand dot-dot inside relative path rejected", brandSourceProblems('import icon from "./../assets/icon.svg"; return <Image src={icon} />;').length > 0, true]);
+  cases.push(["brand without Image rejected", brandSourceProblems('import { BRAND_ICON_SRC } from "./assets/icon"; return BRAND_ICON_SRC;').length > 0, true]);
+  cases.push(["brand outside public layer rejected", brandSourceProblems('import { BRAND_ICON_SRC } from "../../assets/icon"; return <Image src={BRAND_ICON_SRC} />;').length > 0, true]);
+  cases.push(["brand dot-dot inside relative path rejected", brandSourceProblems('import { BRAND_ICON_SRC } from "./../assets/icon"; return <Image src={BRAND_ICON_SRC} />;').length > 0, true]);
   cases.push(["brand import inside a string rejected", brandSourceProblems('const note = "import icon from \'./assets/icon.svg\'"; return <Image src={icon} />;').length > 0, true]);
-  cases.push(["brand wrong src binding rejected", brandSourceProblems('import icon from "./assets/icon.svg"; const other = "b.png"; return <Image src={other} />;').length > 0, true]);
-  cases.push(["brand comment mentions View without failing", brandSourceProblems('import icon from "./assets/icon.svg";\n// not a <View>\nreturn <Image src={icon} />;').length, 0]);
-  cases.push(["brand string mentions View without failing", brandSourceProblems('import icon from "./assets/icon.svg";\nconst note = "<View>";\nreturn <Image src={icon} />;').length, 0]);
+  cases.push(["brand wrong src binding rejected", brandSourceProblems('import { BRAND_ICON_SRC } from "./assets/icon"; const other = "b.png"; return <Image src={other} />;').length > 0, true]);
+  cases.push(["brand comment mentions View without failing", brandSourceProblems('import { BRAND_ICON_SRC } from "./assets/icon";\n// not a <View>\nreturn <Image src={BRAND_ICON_SRC} />;').length, 0]);
+  cases.push(["brand string mentions View without failing", brandSourceProblems('import { BRAND_ICON_SRC } from "./assets/icon";\nconst note = "<View>";\nreturn <Image src={BRAND_ICON_SRC} />;').length, 0]);
+  cases.push(["asset import svg rejected", assetImportProblems('import x from "./a.svg";', "x").length > 0, true]);
+  cases.push(["asset import png rejected", assetImportProblems('import x from "./a.png";', "x").length > 0, true]);
+  cases.push(["asset side-effect import rejected", assetImportProblems('import "./a.png";', "x").length > 0, true]);
+  cases.push(["asset multiline import rejected", assetImportProblems('import {\n  x,\n} from "./a.svg";', "x").length > 0, true]);
+  cases.push(["asset re-export rejected", assetImportProblems('export { x } from "./a.webp";', "x").length > 0, true]);
+  cases.push(["asset import in a string ignored", assetImportProblems('const note = "import icon from \'./assets/icon.svg\'";', "x").length, 0]);
+  cases.push(["asset import in a comment ignored", assetImportProblems('// import icon from "./a.svg";\nimport { BRAND_ICON_SRC } from "./assets/icon";', "x").length, 0]);
+  cases.push(["asset free ts module allowed", assetImportProblems('import { BRAND_ICON_SRC } from "./assets/icon";', "x").length, 0]);
+  const canonical = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>');
+  const inlineGood = [
+    `export const BRAND_ICON_SHA256 = "${createHash("sha256").update(canonical).digest("hex")}";`,
+    `export const BRAND_ICON_BYTES = ${canonical.length};`,
+    `export const BRAND_ICON_SRC = "data:image/svg+xml;base64,${canonical.toString("base64")}";`,
+  ].join("\n");
+  cases.push(["inline icon matches canonical", inlineIconProblems(inlineGood, canonical).length, 0]);
+  cases.push(["inline icon drift rejected", inlineIconProblems(inlineGood.replace(canonical.toString("base64"), Buffer.from("drift").toString("base64")), canonical).length > 0, true]);
+  cases.push(["inline icon missing uri rejected", inlineIconProblems("export const x = 1;", canonical).length > 0, true]);
+  cases.push(["inline icon stale digest rejected", inlineIconProblems(inlineGood.replace(/BRAND_ICON_SHA256 = "[0-9a-f]+"/, `BRAND_ICON_SHA256 = "${"0".repeat(64)}"`), canonical).length > 0, true]);
   cases.push(["svg ids unique", svgIdProblems('<linearGradient id="tile"/><path id="tileShape"/>').length, 0]);
   cases.push(["svg duplicate ids rejected", svgIdProblems('<linearGradient id="tile"/><path id="tile"/>').length > 0, true]);
   for (const [name, got, expected] of cases) {
@@ -353,9 +464,10 @@ const brandPath = resolve(repo, "src/sg/brand.tsx");
 if (!existsSync(brandPath)) problems.push("src/sg/brand.tsx: missing");
 else problems.push(...brandSourceProblems(readFileSync(brandPath, "utf8")).map((p) => `src/sg/brand.tsx: ${p}`));
 
-// The public layer must be self-contained: the mark's SVG sits inside src/sg
-// and stays byte-identical to the root app-icon source. Both SVGs must have
-// unique ids so fill references resolve deterministically.
+// The public layer must be self-contained: the mark is an inline data URI
+// generated from assets/icon.svg, and no src/sg TS/TSX file may import a file
+// asset (an out-of-root submodule consumer would fail to build). Keep the
+// public SVG copy byte-identical to the root source as the readable baseline.
 const rootIconSvg = resolve(repo, "assets/icon.svg");
 const publicIconSvg = resolve(repo, "src/sg/assets/icon.svg");
 for (const svgPath of [rootIconSvg, resolve(repo, "assets/icon-macos.svg"), publicIconSvg]) {
@@ -366,6 +478,25 @@ for (const svgPath of [rootIconSvg, resolve(repo, "assets/icon-macos.svg"), publ
 if (existsSync(rootIconSvg) && existsSync(publicIconSvg)) {
   if (!readFileSync(rootIconSvg).equals(readFileSync(publicIconSvg))) {
     problems.push("src/sg/assets/icon.svg: must match assets/icon.svg byte for byte");
+  }
+}
+
+const iconModulePath = resolve(repo, "src/sg/assets/icon.ts");
+if (!existsSync(iconModulePath)) {
+  problems.push("src/sg/assets/icon.ts: missing (run node scripts/gen-icon-data.mjs)");
+} else if (existsSync(rootIconSvg)) {
+  problems.push(
+    ...inlineIconProblems(readFileSync(iconModulePath, "utf8"), readFileSync(rootIconSvg), "src/sg/assets/icon.ts"),
+  );
+}
+
+// No asset-file imports anywhere in the public layer's TypeScript.
+const publicDir = resolve(repo, "src/sg");
+if (existsSync(publicDir)) {
+  for (const file of walkFiles(publicDir)) {
+    if (!/\.(?:ts|tsx)$/.test(file)) continue;
+    const rel = relative(repo, file).split(sep).join("/");
+    problems.push(...assetImportProblems(readFileSync(file, "utf8"), rel));
   }
 }
 
@@ -397,5 +528,5 @@ if (problems.length > 0) {
   for (const problem of problems) console.error(`icon: ${problem}`);
   process.exit(1);
 }
-console.log("icon: clean — 1024 RGBA icons, macOS artwork 824/1024 inset, all platform mappings present, brand mark is a real image asset");
+console.log("icon: clean — 1024 RGBA icons, macOS artwork 824/1024 inset, all platform mappings present, brand mark is an inline data URI matching assets/icon.svg");
 process.exit(0);

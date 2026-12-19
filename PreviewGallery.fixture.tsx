@@ -1,8 +1,7 @@
 // The whole catalog on one page: `src/preview/gallery.test.tsx` opens this to
 // prove every manifest entry resolves to a live renderer that mounts without
-// throwing. It lives at the repository root so the brand SVG under
-// `src/sg/assets` is inside the app's directory; it is a test fixture, not part
-// of the public layer.
+// throwing. It lives at the repository root so one fixture can import the whole
+// catalog; it is a test fixture, not part of the public layer.
 
 import { mount, Text, token, View } from "nsh";
 import { PREVIEW_ENTRIES } from "./src/preview/manifest";

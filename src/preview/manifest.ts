@@ -1107,7 +1107,7 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     category: "shell",
     covers: ["GlassMark"],
     tags: ["brand", "mark", "icon"],
-    source: "src/sg/brand.tsx GlassMark · src/sg/assets/icon.svg",
+    source: "src/sg/brand.tsx GlassMark · src/sg/assets/icon.ts",
     states: ["default"],
   }),
   catalogEntry({
