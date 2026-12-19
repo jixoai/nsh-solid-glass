@@ -20,7 +20,7 @@ import { GlassMark } from "./brand";
 import { PageStack } from "./page-transition";
 import { Btn, Chip, Dot } from "./ui";
 import { BLUR, barSurface, corners, popover } from "./materials";
-import { buildRows, ProgressiveBlur } from "./progressive-blur";
+import { buildRows, clampSidebarBlurHeight, nativeMode, ProgressiveBlur, sidebarRampFor, type PBMode, type SidebarBlur } from "./progressive-blur";
 import { POPUP_EXIT, POPUP_START, popupMotion } from "./motion";
 import { APP_BAR_HEIGHT, DOCK_HEIGHT, DOCK_RAMP_HEIGHT, RAIL_DRAWER_WIDTH, contentPaddingFor, railModeFor, railWidthFor, systemGlassAvailable, windowBarHeight } from "./window";
 
@@ -143,6 +143,16 @@ export type AppShellProps = {
    * but draws no material). Default: platform.idiom !== "terminal" &&
    * systemGlassAvailable(platform.os). */
   nativeGlass?: boolean;
+  /** The sidebar/rail edge blur. `"auto"` (default) mounts a ramp only while
+   * the nav overflows: bottom at the top, both mid-scroll, top at the end.
+   * `"always"` draws both ramps whenever the sidebar has content; `"off"`
+   * removes the ramps and the measurement. */
+  sidebarBlur?: SidebarBlur;
+  /** Ramp depth in points, clamped to 8–48. Default 18. */
+  sidebarBlurHeight?: number;
+  /** Native masked blur or the opaque fallback. Default `nativeMode()`; a GPUI
+   * embed passes `"fallback"` because it reports its host OS. */
+  sidebarBlurMode?: PBMode;
 };
 
 /** Group items in first-seen order; a group's items keep their input order. */
@@ -168,6 +178,12 @@ const DEFAULT_BRAND: ShellBrand = { name: "Solid Glass" };
 export function AppShell(props: AppShellProps) {
   const pinned = signal(true);
   const drawer = signal(false);
+  // Sidebar nav measurements: the Scroll viewport, the nav content and the
+  // current offset. They exist even when blur is off; `off` short-circuits the
+  // handlers so no work happens.
+  const sidebarViewport = signal(0);
+  const sidebarContent = signal(0);
+  const sidebarOffset = signal(0);
   type ScrollHandle = { scrollTo(options: { x?: number; y?: number; animated?: boolean }): void };
   let contentScroll: ScrollHandle | null = null;
 
@@ -203,6 +219,36 @@ export function AppShell(props: AppShellProps) {
   const appearanceOn = () => props.appearanceToggle ?? true;
   const ambientOn = () => props.ambientLight ?? true;
   const maxWidth = () => props.contentMaxWidth ?? 1120;
+
+  // Sidebar edge blur. `auto` follows the measured nav; `always` needs no
+  // measurement but shares the same path; `off` returns no ramps.
+  const sidebarBlurSetting = () => props.sidebarBlur ?? "auto";
+  const sidebarBlurHeight = () => clampSidebarBlurHeight(props.sidebarBlurHeight);
+  const sidebarBlurPaint = (): PBMode =>
+    props.sidebarBlurMode === "fallback" ? "fallback" : props.sidebarBlurMode === "blur" ? "blur" : nativeMode();
+  const sidebarRamps = () =>
+    sidebarRampFor({
+      mode: sidebarBlurSetting(),
+      offsetY: sidebarOffset(),
+      contentHeight: sidebarContent(),
+      viewportHeight: sidebarViewport(),
+    });
+  // Three layers, fewer than the dock's five: the sidebar band is narrow.
+  // The fallback tint is the opaque page background the translucent sidebar
+  // fill sits over, so the ramp matches the readable surface.
+  const sidebarRampRows = (dir: "top" | "bottom") => () =>
+    buildRows({ count: 3, maxBlur: Math.min(18, sidebarBlurHeight()), dir, mode: sidebarBlurPaint(), tint: token("background") });
+  // A rail mounted at a new mode or a drawer opening starts at the top of its
+  // own scroll; clearing the offset stops a stale one from lighting the top
+  // ramp before the new Scroll reports. Content/viewport stay measured for the
+  // shared nav; onLayout replaces them for the new sidebar.
+  let sidebarKey = "";
+  effect(() => {
+    const next = `${mode()}:${drawer()}`;
+    if (next === sidebarKey) return;
+    sidebarKey = next;
+    sidebarOffset.set(0);
+  });
 
   const go = (id: string) => {
     props.onNavigate(id);
@@ -292,6 +338,47 @@ export function AppShell(props: AppShellProps) {
         )}
       </Each>
     </View>
+  );
+
+  // The nav scroll has two identities: with blur off it mounts no measurement
+  // handlers at all, so toggling the mode back on remounts it and measures the
+  // current content instead of trusting a stale height.
+  const sidebarNavScroll = (full: () => boolean, inDrawer: boolean, measure: boolean) => (
+    <Scroll
+      testID={inDrawer ? "sg-shell-drawer-nav" : "sg-shell-rail-nav"}
+      onLayout={
+        measure
+          ? (event) => {
+              const height = event.bounds.size.height;
+              if (height !== sidebarViewport()) sidebarViewport.set(height);
+            }
+          : undefined
+      }
+      onScroll={
+        measure
+          ? (event) => {
+              if (event.size.height !== sidebarViewport()) sidebarViewport.set(event.size.height);
+              if (event.contentSize.height !== sidebarContent()) sidebarContent.set(event.contentSize.height);
+              const offset = Math.max(0, event.offset.y);
+              if (offset !== sidebarOffset()) sidebarOffset.set(offset);
+            }
+          : undefined
+      }
+      style={{ flex: 1 }}
+    >
+      <View
+        onLayout={
+          measure
+            ? (event) => {
+                const height = event.bounds.size.height;
+                if (height !== sidebarContent()) sidebarContent.set(height);
+              }
+            : undefined
+        }
+      >
+        {navList(full)}
+      </View>
+    </Scroll>
   );
 
   const brandRow = (full: () => boolean) => (
@@ -399,7 +486,24 @@ export function AppShell(props: AppShellProps) {
       }}
     >
       {brandRow(full)}
-      <Scroll style={{ flex: 1 }}>{navList(full)}</Scroll>
+      <View style={{ flex: 1, minHeight: 0, position: "relative" }}>
+        <If when={sidebarBlurSetting() === "off"}>{sidebarNavScroll(full, inDrawer, false)}</If>
+        <If when={sidebarBlurSetting() !== "off"}>{sidebarNavScroll(full, inDrawer, true)}</If>
+        <If when={sidebarRamps().top}>
+          <ProgressiveBlur
+            testID="sg-sidebar-blur-top"
+            rows={sidebarRampRows("top")}
+            style={{ top: 0, left: 0, right: 0, height: sidebarBlurHeight() }}
+          />
+        </If>
+        <If when={sidebarRamps().bottom}>
+          <ProgressiveBlur
+            testID="sg-sidebar-blur-bottom"
+            rows={sidebarRampRows("bottom")}
+            style={{ bottom: 0, left: 0, right: 0, height: sidebarBlurHeight() }}
+          />
+        </If>
+      </View>
       {railFooter(full, inDrawer)}
     </View>
   );

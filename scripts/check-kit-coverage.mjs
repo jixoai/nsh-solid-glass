@@ -58,6 +58,8 @@ export const ALLOWLIST = new Set([
   "PAGE_MOTION_MS", "PAGE_EXIT_MS", "PAGE_TRAVEL", "PAGE_BLUR", "PAGE_SHARED", "nextDirection", "pageMotion",
   // progressive blur ramps
   "backdropBlurAvailable", "nativeMode", "fallbackRows", "buildRows",
+  // sidebar edge blur decisions
+  "sidebarRampFor", "clampSidebarBlurHeight",
   // shell helpers and default labels
   "DEFAULT_SHELL_LABELS", "groupItems",
   // locale helpers

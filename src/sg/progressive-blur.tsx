@@ -34,6 +34,63 @@ export type PBDirection = "top" | "bottom" | "left" | "right";
 /** Native masked backdrop blur, or the opaque tint for platforms without one. */
 export type PBMode = "blur" | "fallback";
 
+/** How a layout's sidebar edge blur behaves: automatically only while the nav
+ * overflows, always on, or not at all. */
+export type SidebarBlur = "auto" | "always" | "off";
+
+/** The measured state a sidebar edge decision reads. */
+export type SidebarRampInput = {
+  /** `auto` follows the overflow and scroll position; `always` shows both
+   * ramps while there is content; `off` shows none. */
+  mode: SidebarBlur;
+  /** Whether the nav content overflows its viewport. Omitted: derived from
+   * `contentHeight > viewportHeight + 1`, the 1 pt hysteresis. */
+  overflow?: boolean;
+  /** The nav's vertical scroll offset in points, clamped at zero. */
+  offsetY: number;
+  /** The measured height of the nav content. */
+  contentHeight: number;
+  /** The measured height of the nav viewport. */
+  viewportHeight: number;
+};
+
+/** Which sidebar edge ramps are visible. Pure, so the decision is testable
+ * without a renderer. */
+export function sidebarRampFor(input: SidebarRampInput): { top: boolean; bottom: boolean } {
+  if (input.mode === "off") return { top: false, bottom: false };
+  // `always` is the consumer's explicit "draw the chrome" choice: no overflow
+  // or scroll position required, only content to sit over.
+  if (input.mode === "always") {
+    const on = input.contentHeight > 0;
+    return { top: on, bottom: on };
+  }
+  // Until both sides of the scroll are measured, the nav is treated as fitting
+  // so no ramp flashes on the first frame.
+  if (input.contentHeight <= 0 || input.viewportHeight <= 0) return { top: false, bottom: false };
+  // 1 pt of slack: a nav exactly one point taller than its viewport fits.
+  const overflow = input.overflow ?? input.contentHeight > input.viewportHeight + 1;
+  if (!overflow) return { top: false, bottom: false };
+  const offset = Math.max(0, input.offsetY);
+  // The top ramp appears only after the content has left the top edge; the
+  // bottom ramp stays until the content reaches the bottom edge. Both use the
+  // same 1 pt slack so a critical scroll cannot flicker.
+  const atTop = offset <= 1;
+  const atEnd = offset + input.viewportHeight >= input.contentHeight - 1;
+  return { top: !atTop, bottom: !atEnd };
+}
+
+/** The default sidebar ramp depth, and the range a consumer may ask for. */
+const SIDEBAR_BLUR_HEIGHT = 18;
+const SIDEBAR_BLUR_MIN = 8;
+const SIDEBAR_BLUR_MAX = 48;
+
+/** A usable sidebar ramp height: whole points from 8 to 48, defaulting to 18
+ * for an absent, non-finite or out-of-range value. */
+export function clampSidebarBlurHeight(value?: number): number {
+  if (value === undefined || !Number.isFinite(value)) return SIDEBAR_BLUR_HEIGHT;
+  return Math.min(SIDEBAR_BLUR_MAX, Math.max(SIDEBAR_BLUR_MIN, Math.round(value)));
+}
+
 /** One layer of the stack, ready to drop on a View as its style. */
 export type PBRow = {
   /** Identity: `<Each>` rebuilds a row when this changes. */
@@ -174,9 +231,9 @@ export function buildRows(opts: BuildOptions): PBRow[] {
  * function over its own signals and the stack follows them. The box the
  * component is given is the ramp's extent: size it to the edge depth.
  */
-export function ProgressiveBlur(props: { rows: () => PBRow[]; style?: object }) {
+export function ProgressiveBlur(props: { rows: () => PBRow[]; style?: object; testID?: string }) {
   return (
-    <View style={{ position: "absolute", overflow: "hidden", pointerEvents: "none", ...(props.style ?? {}) }}>
+    <View testID={props.testID} style={{ position: "absolute", overflow: "hidden", pointerEvents: "none", ...(props.style ?? {}) }}>
       <Each of={props.rows()} key={(row) => (row as PBRow).id}>
         {(row) => <View style={row().style} />}
       </Each>

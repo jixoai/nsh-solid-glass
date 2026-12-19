@@ -35,7 +35,7 @@ repository's registry to the public layouts.
 | `src/sg/kit/overlays.tsx` | `Popover`, `Dialog`, `ConfirmDialog`, `AlertDialog`, `DropdownMenu`, `ContextMenu`, `Sheet`, `HoverCard`, `Tooltip`, `Command`, `ToastCard`/`Toast`, `ToastViewport`/`ToastStack`, `MenuItem`, `MenuSeparator` |
 | `src/sg/kit/motion-extras.tsx` | `NumberFlow`, `BlurReveal`, `FluidHighlight`, `MorphSwitch`, `formatFixed` |
 | `src/sg/Icon.tsx` | `Icon`, `IconName` |
-| `src/sg/progressive-blur.tsx` | `ProgressiveBlur`, `buildRows`, `fallbackRows`, `nativeMode`, `backdropBlurAvailable`, `PBDirection`, `PBMode`, `PBRow`, `BuildOptions` |
+| `src/sg/progressive-blur.tsx` | `ProgressiveBlur`, `buildRows`, `fallbackRows`, `nativeMode`, `backdropBlurAvailable`, `sidebarRampFor`, `clampSidebarBlurHeight`, `PBDirection`, `PBMode`, `PBRow`, `BuildOptions`, `SidebarBlur`, `SidebarRampInput` |
 | `src/sg/version.ts` | `SG_VERSION`, `SG_RELEASE`, `SG_RELEASES_URL` (shown in both shells' header alongside the nsh runtime version) |
 | `src/sg/layout.tsx` | `AppShell`, `groupItems`, `AppShellProps`, `ShellBrand`, `ShellGroup`, `ShellItem`, `ShellStatus` |
 | `src/sg/native-shell.tsx` | `NativeShell`, `NativeShellProps`, `NativeShellSecondaryNav`, `SecondaryNavItem` |
@@ -55,7 +55,8 @@ Both layouts take the same nav contract: `items` (`id`, `title`, `icon`, `group`
 - **`AppShell` — the glass gallery/dev-tool shell.** A full-width native `TitleBar`, a glass rail with full,
   compact and drawer modes, one scrolling content region, a status dock and its progressive ramp. Extra slots:
   `statusLeft`, `statusRight`, `showStatusDock`, `railFooter`, `appearanceToggle`, `ambientLight`,
-  `contentMaxWidth`, `languageControl`, `renderPage`, `labels`, `nativeGlass`. Use it for a gallery, a tool with a persistent rail,
+  `contentMaxWidth`, `languageControl`, `renderPage`, `labels`, `nativeGlass`, `sidebarBlur`,
+  `sidebarBlurHeight`, `sidebarBlurMode`. Use it for a gallery, a tool with a persistent rail,
   or an app that wants the glass rail and bottom status readout.
 - **`NativeShell` — the macOS/Windows native-app shell.** The Mail/App Store pattern: two adjacent `TitleBar` panes (sidebar-vibrancy band + content toolbar band)
   with a sidebar-vibrancy band and a toolbar band (separate fills), traffic lights in the sidebar's top band, a
@@ -64,7 +65,8 @@ Both layouts take the same nav contract: `items` (`id`, `title`, `icon`, `group`
   clusters, circular standalone actions and a 31 pt search pill. Extra slots: `sidebarHeader`, `sidebarSearch`,
   `toolbarLeading`, `toolbarActions`, `toolbarSearch`, `railFooter`, `statusBar`, `appearanceToggle`,
   `ambientLight`, `contentMaxWidth`, `mobileNav`, `mobileNavMax`, `forceMobile`, `defaultCollapsed`,
-  `languageControl`, `renderPage`, `labels`, `nativeGlass`, plus the workspace options `contentMode`,
+  `languageControl`, `renderPage`, `labels`, `nativeGlass`, `sidebarBlur`, `sidebarBlurHeight`,
+  `sidebarBlurMode`, plus the workspace options `contentMode`,
   `secondaryNav` and `onAppearanceChange` below. On Windows
   first-level nav becomes a horizontal strip; on a narrow desktop the sidebar becomes a drawer with a compact
   toolbar whose secondary actions and search fold into an ellipsis popover; on phones the first four items move to
@@ -189,6 +191,41 @@ bar and inside the safe-area insets.
 Read `props.activeId`, `props.title` and the other changing props where they are used (the layout does); do not
 destructure a consumer component's props. Pass `activeId={route()}` and `onNavigate={route.set}`; the layout
 follows the signal.
+
+#### Sidebar edge blur
+
+Both layouts give the sidebar/rail the same progressive edge blur as the dock and phone bar, on by default only
+when it does something:
+
+```ts
+sidebarBlur?: "auto" | "always" | "off";  // default "auto"
+sidebarBlurHeight?: number;               // default 18 pt, clamped to 8–48
+sidebarBlurMode?: PBMode;                 // default nativeMode(); GPUI passes "fallback"
+```
+
+`"auto"` measures the nav scroll viewport and content through `onLayout`/`onScroll` (`offset`, `contentSize`,
+`size`) and mounts a ramp only while the content overflows: bottom at the top, both mid-scroll, top at the end,
+with 1 pt hysteresis at both edges and the overflow threshold. Short navs mount no ramp and no mask; hidden
+sidebars (collapsed, closed drawer, phones) do not measure. `"always"` draws both ramps whenever the sidebar has
+content, for a demo or a brand that wants the chrome fixed. `"off"` mounts no ramp and attaches no measurement
+handlers; the nav Scroll is remounted when it is turned back on so the first decision uses fresh measurements.
+
+Each ramp is three layers (fewer than the dock's five, because the band is narrow) of the same masked
+`backdropFilter` stack at `sidebarBlurHeight`; there is no app fill, no gradient tint over the material and no
+transition, so it is static under reduced motion. On macOS/iOS the masked blur draws alone over the native
+sidebar material (the drawer keeps `withinWindow`); on web/Windows it is the same CSS stack. `"fallback"` (selected
+by `nativeMode()` on Linux/GTK and in a terminal, passed explicitly by a GPUI host) paints the opaque
+`fallbackRows` tint in the sidebar's own fill colour. The pure `sidebarRampFor` decision and the height clamp are
+exported for tests and custom chrome.
+
+```tsx
+<AppShell
+  items={items}
+  activeId={route()}
+  onNavigate={route.set}
+  sidebarBlur="auto"          // add sidebarBlurMode="fallback" on a GPUI embed
+/>
+```
 
 ### Component catalog
 
@@ -520,6 +557,12 @@ Windows, Linux/GTK, iOS, Android, GPUI, TUI. Do not mark a platform verified wit
 | GPUI embed | none; `maskImage` is dropped too | circular of the same radius | host app owns the window; safe areas 0 | pass `mode: "fallback"` / `fallbackRows` |
 | TUI | none (cells) | none | no window chrome; safe areas 0 | flat token colours; `ProgressiveBlur` opaque tint |
 
+**Sidebar edge blur.** The `sidebarBlur` ramps follow the same backend row as any other masked
+`backdropFilter`: native blur on macOS/iOS, CSS on web/Windows/Android, and the opaque `fallbackRows` tint on
+Linux/GTK and a terminal. A GPUI embed reports its host OS but draws neither backdrop nor `maskImage`, so it
+passes `sidebarBlurMode="fallback"` (as it passes `mode: "fallback"` to a bare `ProgressiveBlur`). The ramps add
+no fill, so a native sidebar material stays visible; `"off"` is the low-end escape hatch.
+
 **Web fit rule.** nsh 0.10 web draws a continuous corner only when
 `radius × 1.528 <= min(width, height) / 2`. A pill (`R.pill`, 999), or any view constrained by that
 rule, falls back to a circular corner; a clip over `backdrop-filter`ed children can also keep the
@@ -549,8 +592,8 @@ must use text labels or character-level icons and call `ProgressiveBlur` in fall
 known gap, not a hidden degradation.
 
 **GPUI caveat.** GPUI reports its host OS, so `nativeMode()` cannot detect it. Pass
-`mode: "fallback"` to `buildRows` (or use `fallbackRows`) explicitly; GPUI draws neither backdrop blur
-nor `maskImage` and draws circular corners.
+`mode: "fallback"` to `buildRows` (or use `fallbackRows`) explicitly, and `sidebarBlurMode="fallback"` /
+`nativeGlass={false}` to a layout; GPUI draws neither backdrop blur nor `maskImage` and draws circular corners.
 
 ## 6. Pins, tags and version policy
 
