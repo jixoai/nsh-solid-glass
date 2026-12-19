@@ -136,6 +136,25 @@ export const hovered = () => ({ backgroundColor: token("hover"), ...motion(MOTIO
 /** A press that only dims, for text and icon buttons. */
 export const pressed = { opacity: 0.72 };
 
+/** The semantic tones whose raw token is an ink on a same-hue tint: success,
+ * warning (`status-interrupted`) and failure. */
+const TONE_TOKEN = { success: "success", warning: "status-interrupted", destructive: "destructive" } as const;
+
+export type SemanticTone = keyof typeof TONE_TOKEN;
+
+/** The theme token behind a semantic tone. */
+export const toneToken = (tone: SemanticTone) => token(TONE_TOKEN[tone]);
+
+/** How much of a tone survives in readable ink; the rest is foreground. The
+ * 40/60 mix keeps the hue recognisable while clearing WCAG AA in both colour
+ * schemes (verified by scripts/check-contrast.mjs). */
+const TONE_INK_SHARE = 40;
+
+/** Readable ink for a tone on its tint: 60% foreground pulls the tone toward
+ * the theme's text colour, so light/dark follow the theme automatically. */
+export const toneInk = (tone: SemanticTone) =>
+  `color-mix(in oklab, ${toneToken(tone)} ${TONE_INK_SHARE}%, ${token("foreground")} ${100 - TONE_INK_SHARE}%)`;
+
 /** A badge: ink (default), clear glass (secondary) or an empty frame (outline). */
 export const badge = (tone: "default" | "secondary" | "outline" | "destructive" = "secondary") => {
   const base = { ...corners(R.pill), paddingHorizontal: 10, paddingVertical: 3, ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow") };

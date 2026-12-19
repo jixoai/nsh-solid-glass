@@ -41,9 +41,10 @@ export const ALLOWLIST = new Set([
   "formatFixed", "pageSlots", "glassFieldStyle",
   // Solid Glass AI parity data and pure helpers (not components)
   "STATUS_FIGURES", "formatDuration", "useElapsed", "compactTokens", "patchStats",
-  // materials: tokens, radii, surfaces and state recipes
+  // materials: tokens, radii, surfaces, state recipes and semantic ink
   "R", "BLUR", "cornerCurve", "corners", "pane", "panel", "popover", "control", "barSurface",
   "field", "primary", "primaryDown", "ink", "well", "knob", "selected", "hovered", "pressed", "badge", "text",
+  "toneToken", "toneInk",
   // motion vocabulary
   "MOTION", "POPUP_START", "POPUP_END", "POPUP_EXIT", "motion", "concentric", "popupMotion", "blurReveal",
   // release metadata

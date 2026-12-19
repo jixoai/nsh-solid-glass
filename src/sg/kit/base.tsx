@@ -36,7 +36,7 @@ import {
 } from "nsh/base";
 import { GlassCheckbox, GlassNumberInput, GlassOtpInput, GlassProgress, GlassRadio, GlassRadioGroup, GlassSlider, GlassSwitch } from "../controls";
 import { Icon, type IconName } from "../Icon";
-import { badge, control, corners, field, hovered, pane, panel, popover, primary, R, selected } from "../materials";
+import { badge, control, corners, field, hovered, pane, panel, popover, primary, R, selected, toneInk, toneToken } from "../materials";
 import { concentric, MOTION, motion, POPUP_EXIT, POPUP_START, popupMotion } from "../motion";
 
 // ---------------------------------------------------------------------------
@@ -61,6 +61,11 @@ const disabledFade: ViewStyle = { opacity: 0.42 };
 /** The press of a small control: it sits down a hair and dims. */
 const pressDown = () => ({ opacity: 0.82, scale: 0.985, ...motion(MOTION.fast, MOTION.float, "opacity, transform") });
 
+/** A destructive press dims less: its tinted ink has less contrast headroom. */
+const destructiveDown = () => ({ opacity: 0.92, scale: 0.985, ...motion(MOTION.fast, MOTION.float, "opacity, transform") });
+
+const buttonActive = (variant: ButtonVariant): ViewStyle => (variant === "destructive" ? destructiveDown() : pressDown());
+
 const BUTTON_METRICS: Record<ControlSize, { height: number; paddingHorizontal: number; gap: number; fontSize: number; icon: number }> = {
   sm: { height: 28, paddingHorizontal: 10, gap: 5, fontSize: 12.5, icon: 14 },
   md: { height: 34, paddingHorizontal: 14, gap: 7, fontSize: 14, icon: 16 },
@@ -72,6 +77,19 @@ const ICON_BUTTON_METRICS: Record<ControlSize, { box: number; icon: number }> = 
   md: { box: 32, icon: 16 },
   lg: { box: 38, icon: 18 },
 };
+
+/** A tint of failure: 12% at rest, 18% under the pointer. The hue stays; the
+ * heavier tint carries `toneInk("destructive")` through every state. */
+function destructiveTint(percent: 12 | 18): ViewStyle {
+  const rim = percent === 18 ? 32 : 26;
+  const edge = percent === 18 ? 22 : 18;
+  return {
+    backgroundColor: `color-mix(in oklab, ${toneToken("destructive")} ${percent}%, transparent)`,
+    boxShadow: `inset 0 1px 0 color-mix(in oklab, ${toneToken("destructive")} ${rim}%, transparent), inset 0 0 0 1px color-mix(in oklab, ${toneToken("destructive")} ${edge}%, transparent)`,
+    ...corners(R.control),
+    ...interactive(),
+  };
+}
 
 /** The surface of a button variant, before layout. */
 function buttonSurface(variant: ButtonVariant, isSelected: boolean): ViewStyle {
@@ -93,12 +111,7 @@ function buttonSurface(variant: ButtonVariant, isSelected: boolean): ViewStyle {
     };
   }
   if (variant === "destructive") {
-    return {
-      backgroundColor: isSelected ? token("glass-state") : `color-mix(in oklab, ${token("destructive")} 12%, transparent)`,
-      boxShadow: `inset 0 1px 0 color-mix(in oklab, ${token("destructive")} 26%, transparent), inset 0 0 0 1px color-mix(in oklab, ${token("destructive")} 18%, transparent)`,
-      ...corners(R.control),
-      ...interactive(),
-    };
+    return isSelected ? { ...selected(), ...corners(R.control), ...interactive() } : destructiveTint(12);
   }
   return {
     backgroundColor: isSelected ? token("glass-state") : "transparent",
@@ -108,11 +121,18 @@ function buttonSurface(variant: ButtonVariant, isSelected: boolean): ViewStyle {
   };
 }
 
-/** The ink of a button variant, through a token. */
+/** The ink of a button variant, through a token (semantic tones through `toneInk`). */
 function buttonInk(variant: ButtonVariant, isSelected: boolean): string {
   if (variant === "primary" && !isSelected) return token("primary-foreground");
-  if (variant === "destructive" && !isSelected) return token("destructive");
+  if (variant === "destructive" && !isSelected) return toneInk("destructive");
   return token("foreground");
+}
+
+/** The fill under the pointer: neutral glass, or a heavier tint of failure. */
+function buttonHover(variant: ButtonVariant, isSelected: boolean): ViewStyle {
+  if (variant === "primary") return { opacity: 0.94 };
+  if (variant === "destructive") return isSelected ? selected() : destructiveTint(18);
+  return selected();
 }
 
 // ---------------------------------------------------------------------------
@@ -162,8 +182,8 @@ export function Button(props: ButtonProps) {
         if (props.loading) return;
         props.onPress?.();
       }}
-      hoverStyle={variant === "primary" ? { opacity: 0.94 } : selected()}
-      activeStyle={pressDown()}
+      hoverStyle={buttonHover(variant, isSelected())}
+      activeStyle={buttonActive(variant)}
       disabledStyle={disabledFade}
       focusVisibleStyle={focusRing()}
       style={[
@@ -231,8 +251,8 @@ export function IconButton(props: IconButtonProps) {
         if (props.loading) return;
         props.onPress?.();
       }}
-      hoverStyle={variant === "primary" ? { opacity: 0.94 } : selected()}
-      activeStyle={pressDown()}
+      hoverStyle={buttonHover(variant, isSelected())}
+      activeStyle={buttonActive(variant)}
       disabledStyle={disabledFade}
       focusVisibleStyle={focusRing()}
       style={[
@@ -446,12 +466,10 @@ export interface BadgeProps {
   testID?: string;
 }
 
-/** The tone's tint, through a token; only the failure, success and warning tones need one. */
+/** The tone's ink: semantic tones use the readable mix on their tint. */
 function badgeInk(tone: BadgeTone): string {
   if (tone === "default") return token("primary-foreground");
-  if (tone === "destructive") return token("destructive");
-  if (tone === "success") return token("success");
-  if (tone === "warning") return token("status-interrupted");
+  if (tone === "destructive" || tone === "success" || tone === "warning") return toneInk(tone);
   if (tone === "outline") return token("foreground");
   return token("secondary-foreground");
 }
@@ -461,7 +479,7 @@ function badgeSurface(tone: BadgeTone, size: "sm" | "md"): ViewStyle {
   const pad = size === "sm" ? { paddingHorizontal: 8, paddingVertical: 2 } : { paddingHorizontal: 9, paddingVertical: 2.5 };
   const layout = { flexDirection: "row" as const, alignItems: "center" as const, gap: 4, ...corners(R.pill) };
   if (tone === "success" || tone === "warning") {
-    const tint = tone === "success" ? token("success") : token("status-interrupted");
+    const tint = toneToken(tone);
     return {
       ...layout,
       ...pad,
@@ -873,13 +891,13 @@ export interface AlertProps {
   testID?: string;
 }
 
-/** The tint, icon and surface of an alert tone. */
-function alertTone(tone: AlertTone): { tint: string; icon: IconName } {
-  if (tone === "success") return { tint: token("success"), icon: "circle-check" };
-  if (tone === "warning") return { tint: token("status-interrupted"), icon: "triangle-alert" };
-  if (tone === "destructive") return { tint: token("destructive"), icon: "triangle-alert" };
-  if (tone === "info") return { tint: token("brand"), icon: "info" };
-  return { tint: token("muted-foreground"), icon: "info" };
+/** The tint, readable ink, icon and surface of an alert tone. */
+function alertTone(tone: AlertTone): { tint: string; ink: string; icon: IconName } {
+  if (tone === "success") return { tint: token("success"), ink: toneInk("success"), icon: "circle-check" };
+  if (tone === "warning") return { tint: token("status-interrupted"), ink: toneInk("warning"), icon: "triangle-alert" };
+  if (tone === "destructive") return { tint: token("destructive"), ink: toneInk("destructive"), icon: "triangle-alert" };
+  if (tone === "info") return { tint: token("brand"), ink: token("brand"), icon: "info" };
+  return { tint: token("muted-foreground"), ink: token("muted-foreground"), icon: "info" };
 }
 
 /**
@@ -920,7 +938,7 @@ export function Alert(props: AlertProps) {
           ...motion(MOTION.slow, MOTION.ease, "backgroundColor, boxShadow"),
         }}
       >
-        <Icon name={props.icon ?? look().icon} size={14} tint={look().tint} />
+        <Icon name={props.icon ?? look().icon} size={14} tint={look().ink} />
       </View>
       <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
         <Text style={{ fontSize: 13.5, fontWeight: "600", color: token("foreground") }}>{props.title}</Text>
@@ -1181,14 +1199,14 @@ export interface LabelProps {
 
 /** A field's name, with the marks that change its meaning. */
 export function Label(props: LabelProps) {
-  const ink = () => (props.error ? token("destructive") : props.disabled ? token("muted-foreground") : token("foreground"));
+  const ink = () => (props.error ? toneInk("destructive") : props.disabled ? token("muted-foreground") : token("foreground"));
   return (
     <View style={[{ flexDirection: "row", alignItems: "center", gap: 3 }, props.style ?? {}]}>
       <Text style={{ fontSize: 12.5, fontWeight: "500", color: ink(), ...motion(MOTION.base, MOTION.ease, "color") }}>
         {props.children ?? props.text ?? ""}
       </Text>
       <If when={Boolean(props.required)}>
-        <Text style={{ fontSize: 12.5, color: token("destructive") }}>*</Text>
+        <Text style={{ fontSize: 12.5, color: toneInk("destructive") }}>*</Text>
       </If>
     </View>
   );
@@ -1215,8 +1233,8 @@ export function FormField(props: FormFieldProps) {
       {props.children}
       <If when={Boolean(props.error)}>
         <View accessibilityLiveRegion="polite" style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-          <Icon name="triangle-alert" size={12} tint={token("destructive")} />
-          <Text style={{ flex: 1, fontSize: 11.5, lineHeight: 16, color: token("destructive") }}>{props.error ?? ""}</Text>
+          <Icon name="triangle-alert" size={12} tint={toneInk("destructive")} />
+          <Text style={{ flex: 1, fontSize: 11.5, lineHeight: 16, color: toneInk("destructive") }}>{props.error ?? ""}</Text>
         </View>
       </If>
       <If when={!props.error && Boolean(props.hint)}>

@@ -1,0 +1,558 @@
+#!/usr/bin/env node
+/**
+ * Contrast gate: semantic tone ink and destructive actions must clear WCAG AA
+ * (4.5:1) in both colour schemes, on the background, card and panel surfaces.
+ *
+ * The theme tokens are read from `theme/solid-glass.json`; nothing here is a
+ * hard-coded colour. The tests mirror the recipes in the public layer:
+ *
+ *   (a) Badge default/secondary/outline/success/warning/destructive ink over
+ *       its own surface, in light and dark.
+ *   (b) Button variant "destructive" rest (12% tint), hover (18% tint),
+ *       selected (glass-state + foreground) and pressed (group opacity 0.92).
+ *   (c) The audited tone marks: Chip/Dot, menu destructive rows, toast icons,
+ *       alert icons, form errors and AI status text/icons.
+ *   (d) OverlayButton's solid destructive action at rest/hover/active.
+ *
+ * It also proves the source still uses `toneInk()`: if anyone reverts a Badge,
+ * a destructive Button or one of the audited marks to the raw tone token, the
+ * gate fails even though the colour maths would no longer see the recipe.
+ *
+ *   node scripts/check-contrast.mjs              # scan this repo
+ *   node scripts/check-contrast.mjs --self-test  # prove the probes fire
+ *   node scripts/check-contrast.mjs --report     # print every measured ratio
+ *
+ * Exit codes: 0 clean, 1 hits, 2 not a git repository.
+ */
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const D2R = Math.PI / 180;
+const MIN_CONTRAST = 4.5;
+const TONE_TOKENS = { success: "success", warning: "status-interrupted", destructive: "destructive" };
+
+// ---------------------------------------------------------------------------
+// Colour maths: sRGB <-> OKLab, CSS color-mix(in oklab), alpha compositing.
+// ---------------------------------------------------------------------------
+
+const clamp01 = (value) => Math.min(1, Math.max(0, value));
+
+/** Parse one theme token: oklch(), #rrggbb[aa] or transparent. */
+export function parseColor(raw) {
+  const text = String(raw).trim();
+  if (text === "transparent") return { r: 0, g: 0, b: 0, a: 0 };
+  const oklch = /^oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)\s*(?:\/\s*([\d.]+)(%?))?\s*\)$/i.exec(text);
+  if (oklch) {
+    const L = Number(oklch[1]) / (oklch[2] === "%" ? 100 : 1);
+    const C = Number(oklch[3]);
+    const h = Number(oklch[4]);
+    let a = oklch[5] === undefined ? 1 : Number(oklch[5]);
+    if (oklch[6] === "%") a /= 100;
+    return oklchToSrgb(L, C, h, a);
+  }
+  const hex = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(text);
+  if (hex) {
+    const n = Number.parseInt(hex[1], 16);
+    return {
+      r: ((n >> 16) & 255) / 255,
+      g: ((n >> 8) & 255) / 255,
+      b: (n & 255) / 255,
+      a: hex[2] === undefined ? 1 : Number.parseInt(hex[2], 16) / 255,
+    };
+  }
+  throw new Error(`unsupported colour: ${text}`);
+}
+
+/** OKLCH -> gamma-encoded sRGB (clamped to the gamut, as nsh's token() does). */
+export function oklchToSrgb(L, C, h, alpha) {
+  const a = C * Math.cos(h * D2R);
+  const b = C * Math.sin(h * D2R);
+  const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
+  const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
+  const s_ = L - 0.0894841775 * a - 1.291485548 * b;
+  const l = l_ ** 3;
+  const m = m_ ** 3;
+  const s = s_ ** 3;
+  const linear = [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ];
+  const [r, g, blue] = linear.map((value) => {
+    const x = clamp01(value);
+    return x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055;
+  });
+  return { r, g, b: blue, a: alpha };
+}
+
+export function srgbToOklab({ r, g, b }) {
+  const lr = clamp01(r) <= 0.04045 ? clamp01(r) / 12.92 : ((clamp01(r) + 0.055) / 1.055) ** 2.4;
+  const lg = clamp01(g) <= 0.04045 ? clamp01(g) / 12.92 : ((clamp01(g) + 0.055) / 1.055) ** 2.4;
+  const lb = clamp01(b) <= 0.04045 ? clamp01(b) / 12.92 : ((clamp01(b) + 0.055) / 1.055) ** 2.4;
+  const l = 0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb;
+  const m = 0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb;
+  const s = 0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb;
+  const l_ = Math.cbrt(l);
+  const m_ = Math.cbrt(m);
+  const s_ = Math.cbrt(s);
+  return {
+    L: 0.2104542553 * l_ + 0.793617785 * m_ - 0.0040720468 * s_,
+    a: 1.9779984951 * l_ - 2.428592205 * m_ + 0.4505937099 * s_,
+    b: 0.0259040371 * l_ + 0.7827717662 * m_ - 0.808675766 * s_,
+  };
+}
+
+export function oklabToSrgb({ L, a, b, alpha }) {
+  const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
+  const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
+  const s_ = L - 0.0894841775 * a - 1.291485548 * b;
+  const l = l_ ** 3;
+  const m = m_ ** 3;
+  const s = s_ ** 3;
+  const linear = [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ];
+  const [r, g, blue] = linear.map((value) => {
+    const x = clamp01(value);
+    return x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055;
+  });
+  return { r, g, b: blue, a: alpha };
+}
+
+/** `color-mix(in oklab, c1 w1, c2 w2)` with premultiplied alpha. */
+export function mixOklab(c1, w1, c2, w2) {
+  const x1 = srgbToOklab(c1);
+  const x2 = srgbToOklab(c2);
+  const alpha = c1.a * w1 + c2.a * w2;
+  if (alpha <= 0) return { r: 0, g: 0, b: 0, a: 0 };
+  const L = (x1.L * c1.a * w1 + x2.L * c2.a * w2) / alpha;
+  const a = (x1.a * c1.a * w1 + x2.a * c2.a * w2) / alpha;
+  const b = (x1.b * c1.a * w1 + x2.b * c2.a * w2) / alpha;
+  return oklabToSrgb({ L, a, b, alpha });
+}
+
+/** CSS alpha compositing over a backing colour. */
+export function composite(fg, bg) {
+  const alpha = fg.a + bg.a * (1 - fg.a);
+  if (alpha <= 0) return { r: 0, g: 0, b: 0, a: 0 };
+  return {
+    r: (fg.r * fg.a + bg.r * bg.a * (1 - fg.a)) / alpha,
+    g: (fg.g * fg.a + bg.g * bg.a * (1 - fg.a)) / alpha,
+    b: (fg.b * fg.a + bg.b * bg.a * (1 - fg.a)) / alpha,
+    a: alpha,
+  };
+}
+
+/** WCAG 2.x relative luminance and contrast ratio. */
+export function relativeLuminance({ r, g, b }) {
+  const linear = (x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+}
+
+export function contrast(c1, c2) {
+  const a = relativeLuminance(c1);
+  const b = relativeLuminance(c2);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+// ---------------------------------------------------------------------------
+// Recipes from the public layer.
+// ---------------------------------------------------------------------------
+
+function tokenColor(theme, scheme, name) {
+  const raw = theme?.cssVars?.[scheme]?.[name];
+  if (raw === undefined) throw new Error(`theme token ${scheme}.${name} is missing`);
+  return parseColor(raw);
+}
+
+function tint(theme, scheme, name, percent) {
+  const color = tokenColor(theme, scheme, name);
+  return { ...color, a: color.a * (percent / 100) };
+}
+
+export function toneInk(theme, scheme, tone, share) {
+  return mixOklab(
+    tokenColor(theme, scheme, TONE_TOKENS[tone]),
+    share / 100,
+    tokenColor(theme, scheme, "foreground"),
+    1 - share / 100,
+  );
+}
+
+function surfaces(theme, scheme) {
+  const background = tokenColor(theme, scheme, "background");
+  return {
+    background,
+    card: composite(tokenColor(theme, scheme, "card"), background),
+    panel: composite(tokenColor(theme, scheme, "panel"), background),
+  };
+}
+
+function flatten(ink, background) {
+  return composite(ink, background);
+}
+
+/** Measure every recipe and return rows plus any AA failures. */
+export function measure(theme, share) {
+  const rows = [];
+  const problems = [];
+
+  const check = (scheme, surface, subject, state, ink, background) => {
+    const ratio = contrast(flatten(ink, background), background);
+    rows.push({ scheme, surface, subject, state, ratio });
+    if (!(ratio >= MIN_CONTRAST)) {
+      problems.push(`${scheme}/${surface}: ${subject} ${state} = ${ratio.toFixed(2)}:1 (< ${MIN_CONTRAST}:1)`);
+    }
+  };
+
+  for (const scheme of ["light", "dark"]) {
+    const s = surfaces(theme, scheme);
+    const foreground = tokenColor(theme, scheme, "foreground");
+    const primary = tokenColor(theme, scheme, "primary");
+    const primaryInk = tokenColor(theme, scheme, "primary-foreground");
+    const secondary = tokenColor(theme, scheme, "secondary");
+    const secondaryInk = tokenColor(theme, scheme, "secondary-foreground");
+    const glassState = tokenColor(theme, scheme, "glass-state");
+    const destructive = tokenColor(theme, scheme, "destructive");
+    const semanticInk = {
+      success: toneInk(theme, scheme, "success", share),
+      warning: toneInk(theme, scheme, "warning", share),
+      destructive: toneInk(theme, scheme, "destructive", share),
+    };
+
+    for (const name of ["background", "card", "panel"]) {
+      const bg = s[name];
+
+      // Badge: default, secondary and outline keep their existing recipes.
+      check(scheme, name, "Badge default", "rest", primaryInk, composite({ ...primary, a: 0xe0 / 255 }, bg));
+      check(scheme, name, "Badge secondary", "rest", secondaryInk, composite(secondary, bg));
+      check(scheme, name, "Badge outline", "rest", foreground, bg);
+      check(scheme, name, "Badge success", "rest", semanticInk.success, composite(tint(theme, scheme, "success", 13), bg));
+      check(scheme, name, "Badge warning", "rest", semanticInk.warning, composite(tint(theme, scheme, "status-interrupted", 13), bg));
+      check(scheme, name, "Badge destructive", "rest", semanticInk.destructive, composite(tint(theme, scheme, "destructive", 12), bg));
+
+      // Button variant destructive.
+      const restBg = composite(tint(theme, scheme, "destructive", 12), bg);
+      const hoverBg = composite(tint(theme, scheme, "destructive", 18), bg);
+      const selectedBg = composite(glassState, bg);
+      check(scheme, name, "Button destructive", "rest", semanticInk.destructive, restBg);
+      check(scheme, name, "Button destructive", "hover", semanticInk.destructive, hoverBg);
+      check(scheme, name, "Button destructive", "selected", foreground, selectedBg);
+      for (const percent of [12, 18]) {
+        const pressedInk = composite({ ...semanticInk.destructive, a: 0.92 }, bg);
+        const pressedBg = composite(tint(theme, scheme, "destructive", percent * 0.92), bg);
+        check(scheme, name, "Button destructive", `pressed ${percent}%`, pressedInk, pressedBg);
+      }
+      const selectedPressedInk = composite({ ...foreground, a: 0.92 }, bg);
+      const selectedPressedBg = composite({ ...glassState, a: glassState.a * 0.92 }, bg);
+      check(scheme, name, "Button destructive", "selected pressed", selectedPressedInk, selectedPressedBg);
+
+      // Chip destructive shares the badge recipe; Dot, form errors and AI
+      // status text sit directly on the surface.
+      check(scheme, name, "Chip destructive", "rest", semanticInk.destructive, restBg);
+      check(scheme, name, "Dot success", "rest", semanticInk.success, bg);
+      check(scheme, name, "Dot warning", "rest", semanticInk.warning, bg);
+      check(scheme, name, "Dot destructive", "rest", semanticInk.destructive, bg);
+      check(scheme, name, "Form error", "rest", semanticInk.destructive, bg);
+      check(scheme, name, "AI status success", "rest", semanticInk.success, bg);
+      check(scheme, name, "AI status warning", "rest", semanticInk.warning, bg);
+      check(scheme, name, "AI status error", "rest", semanticInk.destructive, bg);
+
+      // Menu destructive rows live on the popover pane.
+      const popover = composite(tokenColor(theme, scheme, "popover"), bg);
+      check(scheme, name, "Menu destructive", "rest", semanticInk.destructive, popover);
+
+      // Toast icons sit in a glass-control tile on the popover pane.
+      const toastTile = composite(tokenColor(theme, scheme, "glass-control"), popover);
+      check(scheme, name, "Toast success icon", "rest", semanticInk.success, toastTile);
+      check(scheme, name, "Toast warning icon", "rest", semanticInk.warning, toastTile);
+      check(scheme, name, "Toast error icon", "rest", semanticInk.destructive, toastTile);
+
+      // Alert icons sit in a 14% tone tile on the alert's pane.
+      const alertPane = composite(tokenColor(theme, scheme, "card"), bg);
+      check(scheme, name, "Alert success icon", "rest", semanticInk.success, composite(tint(theme, scheme, "success", 14), alertPane));
+      check(scheme, name, "Alert warning icon", "rest", semanticInk.warning, composite(tint(theme, scheme, "status-interrupted", 14), alertPane));
+      check(scheme, name, "Alert destructive icon", "rest", semanticInk.destructive, composite(tint(theme, scheme, "destructive", 14), alertPane));
+
+      // The solid destructive footer action: a 12% foreground mix carries the
+      // primary foreground at rest, hover and active.
+      const solid = mixOklab(destructive, 0.88, foreground, 0.12);
+      for (const [state, opacity] of [
+        ["rest", 1],
+        ["hover", 0.94],
+        ["active", 0.9],
+      ]) {
+        const solidInk = opacity === 1 ? primaryInk : composite({ ...primaryInk, a: opacity }, bg);
+        const solidBg = opacity === 1 ? composite(solid, bg) : composite({ ...solid, a: opacity }, bg);
+        check(scheme, name, "OverlayButton destructive", state, solidInk, solidBg);
+      }
+    }
+  }
+  return { rows, problems };
+}
+
+// ---------------------------------------------------------------------------
+// Source recipes: prove the components still call toneInk().
+// ---------------------------------------------------------------------------
+
+function block(text, start, next) {
+  const at = text.indexOf(start);
+  if (at < 0) return "";
+  const end = text.indexOf(next, at + start.length);
+  return text.slice(at, end > 0 ? end : text.length);
+}
+
+export function sourceProblems({ materials, base, ui, overlays, ai }) {
+  const problems = [];
+  if (!/const TONE_INK_SHARE = \d+;/.test(materials)) problems.push("src/sg/materials.ts: missing TONE_INK_SHARE");
+  if (!/export const toneInk =/.test(materials)) problems.push("src/sg/materials.ts: missing toneInk()");
+  if (!/color-mix\(in oklab/.test(materials) || !/token\("foreground"\)/.test(materials)) {
+    problems.push("src/sg/materials.ts: toneInk() must mix the tone with token(\"foreground\") in oklab");
+  }
+  if (!/\$\{TONE_INK_SHARE\}%/.test(materials) || !/\$\{100 - TONE_INK_SHARE\}%/.test(materials)) {
+    problems.push("src/sg/materials.ts: toneInk() must use TONE_INK_SHARE for both sides of the mix");
+  }
+  if (!/export const badge =/.test(materials) || !/color-mix\(in oklch, \$\{token\("destructive"\)\} 12%/.test(materials)) {
+    problems.push("src/sg/materials.ts: destructive badge tint must stay at 12%");
+  }
+
+  const badgeInk = block(base, "function badgeInk", "\n}");
+  if (!/toneInk\(/.test(badgeInk)) problems.push("src/sg/kit/base.tsx: Badge ink must use toneInk()");
+  if (/token\("(destructive|success|status-interrupted)"\)/.test(badgeInk)) problems.push("src/sg/kit/base.tsx: Badge ink falls back to a raw tone token");
+  if (!/13%/.test(block(base, "function badgeSurface", "\n}"))) problems.push("src/sg/kit/base.tsx: success/warning badge tint must stay at 13%");
+
+  const buttonInk = block(base, "function buttonInk", "\n}");
+  if (!/toneInk\("destructive"\)/.test(buttonInk)) problems.push("src/sg/kit/base.tsx: destructive Button ink must use toneInk(\"destructive\")");
+  if (/token\("destructive"\)/.test(buttonInk)) problems.push("src/sg/kit/base.tsx: destructive Button ink falls back to token(\"destructive\")");
+
+  if (!/destructiveTint\(18\)/.test(block(base, "function buttonHover", "\n}"))) {
+    problems.push("src/sg/kit/base.tsx: destructive Button hover must use the 18% tint");
+  }
+  if (!/12 \| 18/.test(block(base, "function destructiveTint", "\n}"))) {
+    problems.push("src/sg/kit/base.tsx: destructiveTint() must keep the 12%/18% recipe");
+  }
+  if (!/destructiveTint\(12\)/.test(block(base, "function buttonSurface", "\n}"))) {
+    problems.push("src/sg/kit/base.tsx: destructive Button rest must use the 12% tint");
+  }
+  if (!/destructiveDown/.test(block(base, "const buttonActive", ";"))) {
+    problems.push("src/sg/kit/base.tsx: destructive Button must use destructiveDown()");
+  }
+  if (!/opacity: 0\.92/.test(block(base, "const destructiveDown", ";"))) {
+    problems.push("src/sg/kit/base.tsx: destructiveDown() must keep opacity 0.92");
+  }
+  for (const tone of ["success", "warning", "destructive"]) {
+    if (!new RegExp(`toneInk\\("${tone}"\\)`).test(block(base, "function alertTone", "\n}"))) {
+      problems.push(`src/sg/kit/base.tsx: Alert ${tone} icon must use toneInk("${tone}")`);
+    }
+  }
+  if (!/props\.error \? toneInk\("destructive"\)/.test(block(base, "export function Label", "\n}"))) {
+    problems.push("src/sg/kit/base.tsx: Label error ink must use toneInk(\"destructive\")");
+  }
+  if (!/toneInk\("destructive"\)/.test(block(base, "export function FormField", "\n}"))) {
+    problems.push("src/sg/kit/base.tsx: FormField error icon/text must use toneInk(\"destructive\")");
+  }
+
+  if (!/toneInk\("destructive"\)/.test(block(ui, "export function Chip", "\n}"))) {
+    problems.push("src/sg/ui.tsx: Chip destructive ink must use toneInk(\"destructive\")");
+  }
+  if (!/toneInk\("success"\)/.test(block(ui, "export function Dot", "\n}"))) {
+    problems.push("src/sg/ui.tsx: Dot semantic tones must use toneInk()");
+  }
+
+  if (!/toneInk\("destructive"\)/.test(block(overlays, "function MenuActionRow", "\n}"))) {
+    problems.push("src/sg/kit/overlays.tsx: menu destructive row must use toneInk(\"destructive\")");
+  }
+  const toast = block(overlays, "function toastTint", "\n}");
+  for (const tone of ["success", "warning", "destructive"]) {
+    if (!new RegExp(`toneInk\\("${tone}"\\)`).test(toast)) {
+      problems.push(`src/sg/kit/overlays.tsx: toast ${tone} icon must use toneInk("${tone}")`);
+    }
+  }
+  const overlayButton = block(overlays, "function OverlayButton", "\n}\n");
+  if (!/backgroundColor: `color-mix\(in oklab, \$\{token\("destructive"\)\} 88%, \$\{token\("foreground"\)\} 12%\)`/.test(overlayButton)) {
+    problems.push("src/sg/kit/overlays.tsx: destructive OverlayButton must mix 12% foreground into the fill");
+  }
+  if (!/kind === "destructive" \? 0\.9 : 0\.72/.test(overlayButton)) {
+    problems.push("src/sg/kit/overlays.tsx: destructive OverlayButton active opacity must stay at 0.9");
+  }
+
+  for (const [name, tone] of [
+    ["statusTone", "success"],
+    ["statusTone", "destructive"],
+    ["statusTone", "warning"],
+    ["fileTone", "success"],
+    ["fileTone", "destructive"],
+    ["fileTone", "warning"],
+  ]) {
+    if (!new RegExp(`toneInk\\("${tone}"\\)`).test(block(ai, `function ${name}`, "\n}"))) {
+      problems.push(`src/sg/kit/ai.tsx: ${name} must use toneInk("${tone}")`);
+    }
+  }
+  return problems;
+}
+
+// ---------------------------------------------------------------------------
+// Self-test.
+// ---------------------------------------------------------------------------
+
+const FIXTURE_THEME = {
+  cssVars: {
+    light: {
+      background: "oklch(0.925 0.007 265)",
+      foreground: "oklch(0.16 0 0)",
+      card: "oklch(0.98 0.004 265 / 60%)",
+      panel: "oklch(0.975 0.004 265 / 44%)",
+      popover: "oklch(0.985 0.003 265 / 96%)",
+      primary: "oklch(0.2 0 0)",
+      "primary-foreground": "oklch(0.985 0 0)",
+      secondary: "oklch(0.3 0.02 265 / 9%)",
+      "secondary-foreground": "oklch(0.2 0 0)",
+      destructive: "oklch(0.577 0.245 27.325)",
+      success: "oklch(0.58 0.15 152)",
+      "status-interrupted": "oklch(0.66 0.16 58)",
+      "glass-state": "oklch(0.3 0.02 265 / 9%)",
+      "glass-control": "oklch(1 0 0 / 55%)",
+    },
+    dark: {
+      background: "oklch(0.16 0 0)",
+      foreground: "oklch(0.985 0 0)",
+      card: "oklch(0.31 0 0 / 46%)",
+      panel: "oklch(1 0 0 / 4.5%)",
+      popover: "oklch(0.22 0 0 / 96%)",
+      primary: "oklch(0.94 0 0)",
+      "primary-foreground": "oklch(0.18 0 0)",
+      secondary: "oklch(1 0 0 / 10%)",
+      "secondary-foreground": "oklch(0.985 0 0)",
+      destructive: "oklch(0.704 0.191 22.216)",
+      success: "oklch(0.74 0.16 152)",
+      "status-interrupted": "oklch(0.77 0.15 62)",
+      "glass-state": "oklch(1 0 0 / 7%)",
+      "glass-control": "oklch(1 0 0 / 7%)",
+    },
+  },
+};
+
+const FIXTURE_SOURCES = {
+  materials: 'const TONE_INK_SHARE = 40;\nexport const toneInk = (tone: SemanticTone) =>\n  `color-mix(in oklab, ${toneToken(tone)} ${TONE_INK_SHARE}%, ${token("foreground")} ${100 - TONE_INK_SHARE}%)`;\nexport const badge = (tone) => ({ backgroundColor: `color-mix(in oklch, ${token("destructive")} 12%, transparent)` });',
+  base: [
+    'function badgeInk(tone: BadgeTone): string { return toneInk(tone); }',
+    'function badgeSurface(tone: BadgeTone, size: "sm" | "md"): ViewStyle { return { backgroundColor: `color-mix(in oklab, ${toneToken(tone)} 13%, transparent)` }; }',
+    'function buttonInk(variant: ButtonVariant, isSelected: boolean): string { return toneInk("destructive"); }',
+    'function destructiveTint(percent: 12 | 18): ViewStyle { return {}; }',
+    'function buttonSurface(variant: ButtonVariant, isSelected: boolean): ViewStyle { return destructiveTint(12); }',
+    'function buttonHover(variant: ButtonVariant, isSelected: boolean): ViewStyle { return destructiveTint(18); }',
+    'const destructiveDown = () => ({ opacity: 0.92 });',
+    'const buttonActive = (variant: ButtonVariant): ViewStyle => (variant === "destructive" ? destructiveDown() : pressDown());',
+    'function alertTone(tone: AlertTone) { return { ink: toneInk("success") + toneInk("warning") + toneInk("destructive") }; }',
+    'export function Label(props: LabelProps) { const ink = () => (props.error ? toneInk("destructive") : token("foreground")); }',
+    'export function FormField(props: FormFieldProps) { <Icon tint={toneInk("destructive")} /> <Text style={{ color: toneInk("destructive") }} /> }',
+  ].join("\n"),
+  ui: 'export function Chip() { toneInk("destructive"); }\nexport function Dot() { toneInk("success"); }',
+  overlays: [
+    'function MenuActionRow(props: { item: MenuAction }) { item.destructive ? toneInk("destructive") : token("muted-foreground"); }',
+    'function toastTint(tone: ToastTone): string { if (tone === "success") return toneInk("success"); if (tone === "warning") return toneInk("warning"); if (tone === "error") return toneInk("destructive"); return token("brand"); }',
+    'function OverlayButton() { activeStyle={{ opacity: kind === "destructive" ? 0.9 : 0.72 }}; backgroundColor: `color-mix(in oklab, ${token("destructive")} 88%, ${token("foreground")} 12%)`; }',
+  ].join("\n"),
+  ai: 'function statusTone() { return toneInk("success") + toneInk("destructive") + toneInk("warning"); }\nfunction fileTone() { return toneInk("success") + toneInk("destructive") + toneInk("warning"); }',
+};
+
+function selfTest() {
+  const cases = [
+    ["valid theme at 40%", measure(FIXTURE_THEME, 40).problems.length, 0],
+    ["raw tone ink at 100% fails", measure(FIXTURE_THEME, 100).problems.length > 0, true],
+    ["ink mixed toward the surface fails", measure({ cssVars: { ...FIXTURE_THEME.cssVars, light: { ...FIXTURE_THEME.cssVars.light, foreground: "oklch(0.925 0.007 265)" } } }, 40).problems.length > 0, true],
+    ["valid source recipes", sourceProblems(FIXTURE_SOURCES).length, 0],
+    ["reverted Badge ink fails", sourceProblems({ ...FIXTURE_SOURCES, base: FIXTURE_SOURCES.base.replace("function badgeInk(tone: BadgeTone): string { return toneInk(tone); }", 'function badgeInk(tone: BadgeTone): string { return token("destructive"); }') }).length > 0, true],
+    ["12% hover fails", sourceProblems({ ...FIXTURE_SOURCES, base: FIXTURE_SOURCES.base.replace("destructiveTint(18)", "destructiveTint(12)") }).length > 0, true],
+    ["0.82 press fails", sourceProblems({ ...FIXTURE_SOURCES, base: FIXTURE_SOURCES.base.replace("opacity: 0.92", "opacity: 0.82") }).length > 0, true],
+    ["reverted toast ink fails", sourceProblems({ ...FIXTURE_SOURCES, overlays: FIXTURE_SOURCES.overlays.replace('return toneInk("success")', 'return token("success")') }).length > 0, true],
+    ["raw solid destructive fails", sourceProblems({ ...FIXTURE_SOURCES, overlays: FIXTURE_SOURCES.overlays.replace('backgroundColor: `color-mix(in oklab, ${token("destructive")} 88%, ${token("foreground")} 12%)`', 'backgroundColor: token("destructive")') }).length > 0, true],
+  ];
+  for (const [name, got, expected] of cases) {
+    if (got !== expected) {
+      console.error(`FAIL ${name}: expected ${expected}, got ${got}`);
+      process.exit(1);
+    }
+    console.log(`ok   ${name}`);
+  }
+  console.log(`contrast self-test: ${cases.length} checks passed`);
+  process.exit(0);
+}
+
+// ---------------------------------------------------------------------------
+// Main.
+// ---------------------------------------------------------------------------
+
+if (process.argv.includes("--self-test")) selfTest();
+if (process.argv.includes("--help")) {
+  console.log("usage: node scripts/check-contrast.mjs [--self-test] [--report]");
+  process.exit(0);
+}
+
+let repo;
+try {
+  repo = execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: here, encoding: "utf8" }).trim();
+} catch {
+  console.error("contrast: not a git repository");
+  process.exit(2);
+}
+
+const read = (rel) => {
+  const path = resolve(repo, rel);
+  if (!existsSync(path)) {
+    console.error(`contrast: missing ${rel}`);
+    process.exit(1);
+  }
+  return readFileSync(path, "utf8");
+};
+
+const themePath = resolve(repo, "theme/solid-glass.json");
+let theme;
+try {
+  theme = JSON.parse(readFileSync(themePath, "utf8"));
+} catch (error) {
+  console.error(`contrast: theme/solid-glass.json: ${error.message}`);
+  process.exit(1);
+}
+
+const materials = read("src/sg/materials.ts");
+const shareMatch = /const TONE_INK_SHARE = (\d+);/.exec(materials);
+const share = shareMatch ? Number(shareMatch[1]) : Number.NaN;
+const problems = [];
+if (!Number.isFinite(share) || share <= 0 || share >= 100) {
+  problems.push("src/sg/materials.ts: TONE_INK_SHARE must be a percentage between 1 and 99");
+}
+
+if (Number.isFinite(share)) {
+  const measured = measure(theme, share);
+  problems.push(...measured.problems);
+  if (process.argv.includes("--report")) {
+    for (const row of measured.rows) {
+      console.log(`${row.scheme.padEnd(5)} ${row.surface.padEnd(10)} ${row.subject.padEnd(24)} ${row.state.padEnd(15)} ${row.ratio.toFixed(2)}:1`);
+    }
+  }
+}
+
+problems.push(
+  ...sourceProblems({
+    materials,
+    base: read("src/sg/kit/base.tsx"),
+    ui: read("src/sg/ui.tsx"),
+    overlays: read("src/sg/kit/overlays.tsx"),
+    ai: read("src/sg/kit/ai.tsx"),
+  }),
+);
+
+if (problems.length > 0) {
+  for (const problem of problems) console.error(`contrast: ${problem}`);
+  process.exit(1);
+}
+console.log(
+  `contrast: clean — semantic ink and destructive actions clear ${MIN_CONTRAST}:1 in light/dark on background, card and panel (${theme.cssVars ? "theme" : "?"} tokens)`,
+);
+process.exit(0);
