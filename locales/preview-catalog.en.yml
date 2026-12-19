@@ -154,6 +154,42 @@ catalog:
       name: Morph switch
       summary: A switch whose thumb stretches and morphs its icon under a press.
       renderedBy: MorphSwitch with a live checked signal.
+    Composer:
+      name: Composer
+      summary: A one-line glass composer with leading controls, tags, send and stop.
+      renderedBy: Composer, ComposerFooter, ComposerFooterEnd and ComposerPick.
+    StatusGlyph:
+      name: Status glyph & turn status
+      summary: Three points of light that make a figure for each kind of work.
+      renderedBy: StatusGlyph, RollingNumber and TurnStatus with a live clock.
+    ToolSteps:
+      name: Tool steps & diff
+      summary: A run of agent calls folded into one line, opening to output and patches.
+      renderedBy: StepGroup, StepList, StepRow, OutputBlock, DiffView and DiffStats.
+    AskCard:
+      name: Ask card
+      summary: A decision the agent puts to the user, with its choices as buttons.
+      renderedBy: AskCard with live answers.
+    ContextRing:
+      name: Context ring
+      summary: How full the context window is, opened for its parts and numbers.
+      renderedBy: ContextRing with a segmented context breakdown.
+    TaskNotice:
+      name: Task notice & dot loader
+      summary: News of work ending behind the conversation, and three flashing dots.
+      renderedBy: TaskNotice with completed, failed and stopped notices, plus DotLoader.
+    Tag:
+      name: Tag
+      summary: A tag that doubles as its own upload bar and sharpens for Backspace.
+      renderedBy: Tag with progress, error and armed states.
+    AgentPanel:
+      name: Agent panel
+      summary: The thinnest page pane, with a title or bar, actions and rows.
+      renderedBy: AgentPanel and PanelRow with a live chosen row.
+    Questionnaire:
+      name: Questionnaire
+      summary: A multi-step question with choices, shortcuts, free text and actions.
+      renderedBy: The Questionnaire family with live step state.
     Primitives:
       name: Primitives
       summary: The layout and text primitives every page composes from.
@@ -686,6 +722,65 @@ catalog:
       messageFooter: Edited just now
       jumpLatest: Jump to latest
       fileNone: No file selected
+      composerPlaceholder: Ask about the glass edge…
+      composerSend: Send
+      composerStop: Stop
+      composerModel: Model
+      composerMode: Mode
+      composerBalanced: Balanced
+      composerFast: Fast
+      composerHint: Enter sends · Shift+Enter adds a line
+      composerTag: theme.json
+      statusThinking: Thinking through the edge recipe
+      statusWriting: Writing the answer
+      statusTokens: tokens
+      statusStep: Read the token file
+      statusNote: "A live turn line: glyph, words, time and tokens."
+      stepsRunning: Running %{count} steps
+      stepsRan: Ran %{count} steps
+      stepReadFile: Read theme/solid-glass.json
+      stepReadDetail: "cat theme/solid-glass.json"
+      stepSearch: Searched the kit for corner recipes
+      stepSearchDetail: "rg \"corners\\(\" src/sg"
+      stepPatch: Edited src/sg/materials.ts
+      stepPatchLabel: Patch
+      stepRunning: Running the gates
+      stepOutput: "82 tokens"
+      stepDiffNote: The edited step opens to a coloured unified diff.
+      askEyebrow: Needs your decision
+      askQuestion: Should the composer send on Enter?
+      askOptionOne: Send on Enter
+      askOptionTwo: Keep a button only
+      askAnswered: "Answered: %{value}"
+      contextWindow: Context window
+      contextFree: Free
+      contextNote: How much of the window this conversation takes up.
+      noticesCompleted: Tests finished
+      noticesFailed: Build failed
+      noticesStopped: Subagent stopped
+      noticesNote: 12 tests · 4.2 s
+      dotLoaderLabel: Still running
+      tagName: tokens.json
+      tagError: Upload failed
+      tagRemove: Remove
+      panelTitle: Agent activity
+      panelRowOne: Read the request
+      panelRowTwo: Map the components
+      panelRowChosen: "Chosen: %{value}"
+      questionnaireProgress: Question 1 of 2
+      questionnaireTitle: Which surface should the composer wear?
+      questionnaireDescription: Choose the finish that matches the page.
+      questionnaireChoiceOne: Clear glass
+      questionnaireChoiceOneDetail: The default bubble pane
+      questionnaireChoiceTwo: Solid ink
+      questionnaireChoiceTwoDetail: The primary button pane
+      questionnaireInputPlaceholder: Add a note
+      questionnaireError: Choose one to continue
+      questionnairePrevious: Previous
+      questionnaireSkip: Skip
+      questionnaireNext: Next
+      questionnaireSubmit: Submit
+      questionnaireAnswer: "Answer: %{value}"
     effects:
       auroraNote: Aurora uses a WGSL Shader over a Canvas 2D fallback frame.
       particlesNote: Seeded dots and links; static under reduced motion.

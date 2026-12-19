@@ -154,6 +154,42 @@ catalog:
       name: 形变开关
       summary: 按压时拇指拉伸并变换图标的开关。
       renderedBy: MorphSwitch，带实时选中信号。
+    Composer:
+      name: 输入器
+      summary: 一行玻璃输入器，含前置控件、标签、发送与停止。
+      renderedBy: Composer、ComposerFooter、ComposerFooterEnd 与 ComposerPick。
+    StatusGlyph:
+      name: 状态图形与回合状态
+      summary: 三个光点按工作类型组成不同图形。
+      renderedBy: StatusGlyph、RollingNumber 与 TurnStatus，带实时计时。
+    ToolSteps:
+      name: 工具步骤与差异
+      summary: 一串代理调用折叠成一行，展开后是输出与补丁。
+      renderedBy: StepGroup、StepList、StepRow、OutputBlock、DiffView 与 DiffStats。
+    AskCard:
+      name: 询问卡
+      summary: 代理向用户提出的决定，选项就是按钮。
+      renderedBy: AskCard，带实时回答。
+    ContextRing:
+      name: 上下文环
+      summary: 上下文窗口的占用，展开后是各部分与数字。
+      renderedBy: ContextRing，带分段的上下文构成。
+    TaskNotice:
+      name: 任务通知与点加载
+      summary: 对话背后工作结束的消息，以及三个闪烁的点。
+      renderedBy: TaskNotice 的完成、失败与停止通知，加上 DotLoader。
+    Tag:
+      name: 标签
+      summary: 标签本身就是上传进度条，并为退格键点亮。
+      renderedBy: Tag 的进度、错误与待删状态。
+    AgentPanel:
+      name: 代理面板
+      summary: 页面里最薄的一层面板，含标题或工具条、操作与行。
+      renderedBy: AgentPanel 与 PanelRow，带实时选中行。
+    Questionnaire:
+      name: 问卷
+      summary: 分步问题，含选项、快捷键、自由输入与操作。
+      renderedBy: Questionnaire 家族，带实时步骤状态。
     Primitives:
       name: 基础件
       summary: 每个页面都在组合的布局与文本基础件。
@@ -686,6 +722,65 @@ catalog:
       messageFooter: 刚刚编辑
       jumpLatest: 跳到最新
       fileNone: 未选择文件
+      composerPlaceholder: 询问玻璃边缘…
+      composerSend: 发送
+      composerStop: 停止
+      composerModel: 模型
+      composerMode: 模式
+      composerBalanced: 均衡
+      composerFast: 快速
+      composerHint: Enter 发送 · Shift+Enter 换行
+      composerTag: theme.json
+      statusThinking: 正在思考边缘配方
+      statusWriting: 正在书写答案
+      statusTokens: tokens
+      statusStep: 读取 token 文件
+      statusNote: 实时回合行：图形、文字、时间与 token。
+      stepsRunning: 正在运行 %{count} 步
+      stepsRan: 运行了 %{count} 步
+      stepReadFile: 读取 theme/solid-glass.json
+      stepReadDetail: "cat theme/solid-glass.json"
+      stepSearch: 在组件库中搜索圆角配方
+      stepSearchDetail: "rg \"corners\\(\" src/sg"
+      stepPatch: 编辑 src/sg/materials.ts
+      stepPatchLabel: 补丁
+      stepRunning: 正在运行门禁
+      stepOutput: "82 个 token"
+      stepDiffNote: 编辑过的步骤展开后是彩色的统一差异。
+      askEyebrow: 需要你决定
+      askQuestion: 输入器要按 Enter 直接发送吗？
+      askOptionOne: 按 Enter 发送
+      askOptionTwo: 只用按钮发送
+      askAnswered: "已回答：%{value}"
+      contextWindow: 上下文窗口
+      contextFree: 空闲
+      contextNote: 这段对话占用了多少窗口，较早的回合会被压缩。
+      noticesCompleted: 测试完成
+      noticesFailed: 构建失败
+      noticesStopped: 子代理已停止
+      noticesNote: 12 项测试 · 4.2 秒
+      dotLoaderLabel: 仍在运行
+      tagName: tokens.json
+      tagError: 上传失败
+      tagRemove: 移除
+      panelTitle: 代理活动
+      panelRowOne: 读取需求
+      panelRowTwo: 映射组件
+      panelRowChosen: "已选择：%{value}"
+      questionnaireProgress: 第 1 题，共 2 题
+      questionnaireTitle: 输入器应该穿哪种表面？
+      questionnaireDescription: 选择与页面相符的质感。
+      questionnaireChoiceOne: 清玻璃
+      questionnaireChoiceOneDetail: 默认气泡的面
+      questionnaireChoiceTwo: 实心墨色
+      questionnaireChoiceTwoDetail: 主按钮的面
+      questionnaireInputPlaceholder: 添加备注
+      questionnaireError: 请选择一项以继续
+      questionnairePrevious: 上一步
+      questionnaireSkip: 跳过
+      questionnaireNext: 下一步
+      questionnaireSubmit: 提交
+      questionnaireAnswer: "答案：%{value}"
     effects:
       auroraNote: Aurora 以 WGSL Shader 叠加在 Canvas 2D 回退帧上。
       particlesNote: 固定种子的圆点与连线；减少动态效果时静止。
