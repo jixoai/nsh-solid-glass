@@ -5,6 +5,11 @@ Solid Glass on nsh — attribution
   Pinned commit and CSS hash: theme/solid-glass.lock.json
 - AI Elements patterns: inspired by shadcn/ui AI Elements, https://ui.shadcn.com/docs/ai-elements
   All src/sg/kit/ai.tsx components are independent Solid Glass/nsh implementations; no upstream code copied.
+- Solid Glass agent/AI components: deeplethe/solid-glass (MIT) at the commit in theme/solid-glass.lock.json,
+  src/components/ui/{bubble,message,message-scroller,attachment,composer,reasoning,tool-steps,input-group,marker,
+  panel,ask-card,context-ring,status-glyph,turn-status,task-notice,dot-loader,tag,diff-view,questionnaire}.tsx
+  and src/solid-glass.css. Rebuilt as original nsh TSX in src/sg/kit/ai.tsx and src/sg/kit/solid-ai.tsx;
+  no React, Tailwind or upstream source copied. Parity matrix: research/solid-glass-ai-parity.md.
 - Effects: inspired by ReactBits, https://www.reactbits.dev/ (MIT + Commons Clause v1.0), https://github.com/DavidHDev/react-bits/blob/main/LICENSE.md
   Reimplemented natively with nsh Canvas, Shader and motion; no source copied and no React/Motion/GSAP/Three dependency.
   Attribution and platform fallback matrix: research/reactbits.md

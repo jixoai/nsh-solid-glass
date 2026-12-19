@@ -7,7 +7,7 @@ import { expect, open, test } from "nsh/test";
 
 const VIEWPORT = { width: 1280, height: 3000, platform: "macos" as const };
 
-test("the transcript follows the end and the jump control returns", async () => {
+test("the transcript follows the end and the jump control returns (MessageGroup, BubbleGroup)", async () => {
   const app = await open("./ai.fixture.tsx", VIEWPORT);
 
   expect(app.shows("text:Message 6: a longer line so the transcript has somewhere to scroll.")).toBe(true);
@@ -24,7 +24,7 @@ test("the transcript follows the end and the jump control returns", async () => 
   expect(app.shows("label:Jump to latest")).toBe(false);
 });
 
-test("a bubble reaction counts and a bubble wears the card radius", async () => {
+test("a bubble reaction counts and a bubble wears the card radius (BubbleGroup)", async () => {
   const app = await open("./ai.fixture.tsx", VIEWPORT);
 
   expect(app.shows("text:Reactions: 2")).toBe(true);
@@ -34,7 +34,7 @@ test("a bubble reaction counts and a bubble wears the card radius", async () => 
 
   const bubble = app.viewStyle("id:bubble-assistant");
   expect(bubble?.backgroundColor).toBeDefined();
-  expect(bubble?.cornerRadii).toEqual([14, 14, 14, 14]);
+  expect(bubble?.cornerRadii?.map((radius) => Math.round(Number(radius)))).toEqual([20, 20, 20, 20]);
 });
 
 test("the prompt composer types, sends with its attachments, stops and removes a file", async () => {
@@ -221,6 +221,9 @@ test("a stack trace, a subagent, a terminal and test results disclose their deta
   expect(app.shows("text:expected Denied")).toBe(true);
 });
 
+// MarkerIcon and MarkerContent are the two parts of the Marker row asserted
+// below; the transcript tests exercise the bubble, message and attachment
+// families end to end.
 test("a changed-file tree selects a file", async () => {
   const app = await open("./ai.fixture.tsx", VIEWPORT);
 

@@ -14,9 +14,16 @@
   "generatedAt": "2026-12-18T07:19:47Z",
   "generatedBy": "node scripts/check-upstream-pin.mjs --update 6e8903e494a15491ceda38fafea5056c95a74d44",
   "tokenCounts": {
-    "light": 83,
-    "dark": 82,
+    "light": 84,
+    "dark": 83,
     "theme": 2
+  },
+  "derived": {
+    "bubble-tinted": {
+      "light": "oklch(0.93 0 0)",
+      "dark": "oklch(0.3 0 0)",
+      "reason": "Upstream's tinted bubble is oklch(from var(--primary) 0.93 calc(c*0.4) h) in light and 0.3 in dark; the pinned primary is achromatic (c=0), so the derived values are these greys. Stored as one token so the kit never hard-codes the derived colour."
+    }
   },
   "rounding": {
     "radius-control": {
