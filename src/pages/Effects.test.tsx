@@ -31,7 +31,9 @@ test("the Effects page mounts all six live effects and its controls work", async
   await app.wait(420);
   expect(app.texts()).toContain("Current value: 1377");
 
-  // Blur text replays from the start and still resolves its copy.
+  // Blur text replays from the start and still resolves its copy. Scroll it
+  // above the floating card's status dock before pressing.
+  await app.scroll("id:sg-shell-scroll", 360);
   await app.press("label:Replay");
   await app.wait(520);
   expect(app.texts().some((text) => text.includes("Solid Glass"))).toBe(true);

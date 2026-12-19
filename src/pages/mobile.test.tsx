@@ -299,13 +299,18 @@ test("side safe areas inset the rail, content and dock", async () => {
     platform: "ios",
     safeArea: { top: 0, left: 47, right: 47, bottom: 21 },
   });
-  const content = landscape.layout("id:sg-shell-content");
+  const canvas = landscape.layout("id:sg-shell-canvas");
   const page = landscape.layout("id:sg-page");
-  expect(content).not.toBeNull();
+  const dock = landscape.layout("id:sg-shell-dock");
+  expect(canvas).not.toBeNull();
   expect(page).not.toBeNull();
+  expect(dock).not.toBeNull();
   // The compact rail (64 pt) widens by the left inset instead of hiding under it.
-  expect(content!.x).toBeGreaterThanOrEqual(111);
+  expect(canvas!.x).toBeGreaterThanOrEqual(111);
   expect(page!.x + page!.width).toBeLessThanOrEqual(844 - 47);
+  // The dock sits inside the inset card rather than adding a second side inset.
+  expect(dock!.x).toBeGreaterThanOrEqual(canvas!.x);
+  expect(dock!.x + dock!.width).toBeLessThanOrEqual(canvas!.x + canvas!.width);
   expect(pageOverflow(landscape.layoutTree(), pageLimit(landscape.layoutTree()))).toEqual([]);
 });
 
@@ -316,7 +321,7 @@ test("the portrait safe area moves the bar and page down by the top inset", asyn
     platform: "ios",
     safeArea: { top: 47, bottom: 34 },
   });
-  expect(app.layout("id:sg-shell-content")!.y).toBe(44 + 47);
-  expect(app.layout("id:sg-page")!.y).toBe(44 + 47 + 22);
+  expect(app.layout("id:sg-shell-canvas")!.y).toBe(44 + 47 + 8);
+  expect(app.layout("id:sg-page")!.y).toBe(44 + 47 + 8 + 22);
   expect(pageOverflow(app.layoutTree(), pageLimit(app.layoutTree()))).toEqual([]);
 });

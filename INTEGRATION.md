@@ -251,6 +251,10 @@ migration.
   (`sg-shell-canvas` / `native-canvas`) uses `floatingSurface()` (18 pt continuous corners, high-opacity `card`
   fill over the opaque background, rim, inner hairline, edge, contact, shade) and is inset 12 pt (8 pt when the
   window is compact); it is clipped, carries ambient light, the page scroll and the status dock/status bar.
+- **Grid parity.** Inside the card the content padding subtracts the outer inset (and the card owns the side safe
+  areas), so the page column keeps the classic layout's width at every breakpoint; the dock/status bar/phone nav
+  inside the card drop their own side safe-area padding. The chrome carries no divider lines between the top bar
+  and the left column or between the sidebar and the card — elevation and the card rim are the separation.
 - **Optional panels.** `floatingPanels` is absent by default. `right` and `bottom` mount only on a desktop at or
   above `collapseBelow`; below it they are not mounted at all (no fake pane, no separator, no reserved space) and
   the page takes the space back. Panes use `floatingPanel()` (concentric corners, `border` hairline) and scroll
@@ -263,8 +267,10 @@ migration.
 - **Theme and motion.** No new theme token and no hex: the surfaces derive from `card`, `background`, `panel`,
   `border` and `glass-*`. Corners go through `corners()`, nested panes through `concentric()`, transitions through
   `motion()`. Page transitions still run through `PageStack` inside the card.
-- **Demo-only switches.** The preview's AppShell/NativeShell `floating` and `floating-with-panels` variants mount
-  the real layouts; there is no public URL flag for the canvas.
+- **Demo-only switches.** The demo's own wrappers (`src/shell/AppShell.tsx`, `NativeShellDemo.tsx`) pass
+  `floatingCanvas` so the app window uses the design; the public prop stays opt-in and the preview's
+  AppShell/NativeShell `floating` and `floating-with-panels` variants mount both real layouts. There is no public
+  URL flag for the canvas.
 
 ### Component catalog
 
@@ -408,14 +414,14 @@ This repo is not published to npm. Pin it as a git submodule at a tag:
 
 ```sh
 git submodule add https://github.com/jixoai/nsh-solid-glass.git vendor/nsh-solid-glass
-git -C vendor/nsh-solid-glass checkout sg-v1.5.2
+git -C vendor/nsh-solid-glass checkout sg-v1.5.3
 git add .gitmodules vendor/nsh-solid-glass
-git commit -m "vendor nsh-solid-glass at sg-v1.5.2"
+git commit -m "vendor nsh-solid-glass at sg-v1.5.3"
 ```
 
-`sg-v1.5.2` is the current pin: a patch on `sg-v1.5.1` with accessible brand/running ink and a hardened icon gate + CI
-data check. `sg-v1.5.1` added `filter`, `eye` and `eye-off` to `IconName`.
-`sg-v1.5.0` added the Glass Shell opt-in floating canvas + `floatingPanels`, `LiquidButton`/`LiquidMenu` with
+`sg-v1.5.3` is the current pin: the demo's own window wrappers use the Glass Shell + Floating Canvas design.
+`sg-v1.5.2` added accessible brand/running ink and a hardened icon gate + CI data check. `sg-v1.5.1` added
+`filter`, `eye` and `eye-off` to `IconName`; `sg-v1.5.0` added the Glass Shell opt-in floating canvas + `floatingPanels`, `LiquidButton`/`LiquidMenu` with
 native `glassEffect` tiers/fallback/web opt-in, and sidebar `sidebarBlur` auto progressive edges; on top of
 `sg-v1.4.0`, Solid Glass AI parity traced from upstream's own agent components, public `PanelTabs` and `TileGrid`,
 NativeShell `contentMode`/`secondaryNav`/`onAppearanceChange`, accessible semantic tone ink and 26 additional
@@ -716,7 +722,7 @@ known gap, not a hidden degradation.
 ## 6. Pins, tags and version policy
 
 - **Public version:** `sg-v1.x` covers `src/sg/**` (including generated `src/sg/assets/icon.ts` and its readable `src/sg/assets/icon.svg` baseline) + `theme/solid-glass.json`;
-  `sg-v1.5.2` is current (patch on `sg-v1.5.1`: accessible brand/running ink and hardened icon gate + CI data check; `sg-v1.5.1` added `filter`, `eye` and `eye-off` Lucide icon names; `sg-v1.5.0` — Glass Shell opt-in `floatingCanvas` + `floatingPanels`; `LiquidButton`/`LiquidMenu` native glass tiers with Solid Glass fallback and web opt-in; sidebar `sidebarBlur`; on top of `sg-v1.4.0`, Solid Glass AI parity: upstream's own composer, tool steps, ask card, context ring, status glyph, turn status, notices, tag, diff view, panel and questionnaire, with a quantified parity gate; `PanelTabs`/`TileGrid`; NativeShell `contentMode`/`secondaryNav`/`onAppearanceChange`; accessible semantic tone ink; 26 additional Lucide icon names plus the `sg-v1.5.1` patch); `sg-v1.3.2` inlined the brand icon as a data URI for out-of-app-root submodules and added MIT LICENSE; `sg-v1.3.1` added 320px mobile polish and container-query responsive refinements; `sg-v1.3.0` added AI Elements, effects, Preview home, Motion page and kit polish; `sg-v1.2.2` added the
+  `sg-v1.5.3` is current (the demo's own window wrappers use the Glass Shell + Floating Canvas; `sg-v1.5.2` added accessible brand/running ink and hardened icon gate + CI data check; `sg-v1.5.1` added `filter`, `eye` and `eye-off` Lucide icon names; `sg-v1.5.0` — Glass Shell opt-in `floatingCanvas` + `floatingPanels`; `LiquidButton`/`LiquidMenu` native glass tiers with Solid Glass fallback and web opt-in; sidebar `sidebarBlur`; on top of `sg-v1.4.0`, Solid Glass AI parity: upstream's own composer, tool steps, ask card, context ring, status glyph, turn status, notices, tag, diff view, panel and questionnaire, with a quantified parity gate; `PanelTabs`/`TileGrid`; NativeShell `contentMode`/`secondaryNav`/`onAppearanceChange`; accessible semantic tone ink; 26 additional Lucide icon names plus the `sg-v1.5.1` patch); `sg-v1.3.2` inlined the brand icon as a data URI for out-of-app-root submodules and added MIT LICENSE; `sg-v1.3.1` added 320px mobile polish and container-query responsive refinements; `sg-v1.3.0` added AI Elements, effects, Preview home, Motion page and kit polish; `sg-v1.2.2` added the
   transparent native root + `behindWindow` sidebar material; `sg-v1.2.1` added the real SVG brand mark through
   `Image` and one brand per screen; `sg-v1.2.0` added the complete kit, motion/concentric helpers, page transition, icon/brand mark, language
   switch and shell labels; `sg-v1.1.1` added the native sidebar material and `sg-v1.1.0` added the two layouts
@@ -725,7 +731,8 @@ known gap, not a hidden degradation.
 - **Migration notes for `sg-v1.5.0`:** `floatingCanvas`/`floatingPanels` and `LiquidButton`/`LiquidMenu` are additive; the classic layout structure, fills and testIDs are unchanged when `floatingCanvas` is absent, but the shared dock/phone edge ramps are tightened in this release (`DOCK_RAMP_HEIGHT` 52→16, three layers with ≤2 px blur) so the last visible row stays readable. `sidebarBlur` defaults to `"auto"`, so existing layouts gain progressive edge ramps only when the sidebar content overflows; pass `sidebarBlur="off"` to keep the prior look. Liquid controls fall back to the existing Solid Glass Button/DropdownMenu on unsupported backends; `webGlass` defaults to `"off"`.
 - **Migration notes for `sg-v1.5.1`:** additive icon-name patch (`filter`, `eye`, `eye-off`); no component, prop, token, layout or runtime change.
 - **Migration notes for `sg-v1.5.2`:** additive contrast patch — brand and running-status text/marks now route through the accessible ink helper (light/dark hue preserved, WCAG AA), and the icon gate checks every asset-import form + CI runs the inline-icon data check; no API or theme change.
-- **Tagging:** each public-surface change gets a new tag (`sg-v1.5.2` for accessible brand/running ink + hardened icon gate/CI data check; `sg-v1.5.1` for the `filter`/`eye`/`eye-off` icon-name patch; `sg-v1.5.0` for Glass Shell floating canvas + LiquidButton/LiquidMenu + sidebar progressive blur; `sg-v1.4.0` for Solid Glass AI parity + PanelTabs/TileGrid + NativeShell workspace options + accessible tone ink + 26 icon names; `sg-v1.3.2` for the inline brand icon; `sg-v1.3.1` for 320px mobile polish; `sg-v1.3.0` for AI Elements + effects + Preview home +
+- **Migration notes for `sg-v1.5.3`:** the demo window wrappers pass `floatingCanvas`; the public `floatingCanvas` default remains `false` and the classic/default branch is unchanged. Consumers already passing `floatingCanvas` get the corrected floating grid and divider behavior: inner content padding subtracts the card inset so the page column matches the classic layout at every breakpoint (and stops double-applying side safe-area insets), dock/status-bar/phone-nav side insets are no longer applied inside the already-inset card, and the rail/sidebar footer + horizontal nav-strip rules are suppressed in floating mode. No component, prop, token or runtime API change.
+- **Tagging:** each public-surface change gets a new tag (`sg-v1.5.3` for the demo window using the Glass Shell + Floating Canvas; `sg-v1.5.2` for accessible brand/running ink + hardened icon gate/CI data check; `sg-v1.5.1` for the `filter`/`eye`/`eye-off` icon-name patch; `sg-v1.5.0` for Glass Shell floating canvas + LiquidButton/LiquidMenu + sidebar progressive blur; `sg-v1.4.0` for Solid Glass AI parity + PanelTabs/TileGrid + NativeShell workspace options + accessible tone ink + 26 icon names; `sg-v1.3.2` for the inline brand icon; `sg-v1.3.1` for 320px mobile polish; `sg-v1.3.0` for AI Elements + effects + Preview home +
   Motion page + kit polish; `sg-v1.2.2` for transparent native root + behind-window sidebar material; `sg-v1.2.1` for
   the brand/header fix; `sg-v1.2.0` for the kit/motion/i18n pass; `sg-v1.1.1` for native sidebar material;
   `sg-v1.1.0` for the two-layout contract);

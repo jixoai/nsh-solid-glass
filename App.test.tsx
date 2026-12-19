@@ -29,6 +29,19 @@ test("renders the shell with Components Preview as the home page", async () => {
   expect(texts).toContain("Install component");
 });
 
+test("the demo window uses the floating Glass Shell canvas", async () => {
+  const app = await open("./App.tsx", { width: 1280, height: 900 });
+
+  // The app's own window opts into the Glass Shell + Floating Canvas: one chrome
+  // layer, one inset card, no classic content column and no rail divider shadow.
+  expect(app.shows("id:sg-shell-chrome")).toBe(true);
+  expect(app.shows("id:sg-shell-canvas")).toBe(true);
+  expect(app.shows("id:sg-shell-content")).toBe(false);
+  expect(app.viewStyle("id:sg-shell-rail")?.boxShadow).toBeUndefined();
+  expect(app.viewStyle("id:sg-shell-bar")?.boxShadow).toBeUndefined();
+  expect(app.viewStyle("id:sg-shell-bar")?.backgroundColor).toBeUndefined();
+});
+
 test("navigates to another page from the rail", async () => {
   const app = await open("./App.tsx", { width: 1280, height: 900 });
   await app.press("label:Controls >> nth=0");

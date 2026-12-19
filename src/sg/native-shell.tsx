@@ -640,7 +640,7 @@ export function NativeShell(props: NativeShellProps) {
     );
 
   const sidebarFooter = (full: () => boolean) => (
-    <View style={{ gap: 6, paddingTop: 10, borderTopWidth: 1, borderTopColor: token("border") }}>
+    <View style={{ gap: 6, paddingTop: 10, borderTopWidth: floating() ? 0 : 1, borderTopColor: token("border") }}>
       {props.railFooter}
       <View style={{ flexDirection: full() ? "row" : "column", alignItems: "center", gap: 6, width: "100%" }}>
         <If when={appearanceOn() && full()}>{appearanceButton(full)}</If>
@@ -881,9 +881,10 @@ export function NativeShell(props: NativeShellProps) {
         alignItems: "center",
         paddingLeft: 10 + insets().left,
         paddingRight: 10 + controlsInset().right + insets().right,
-        // The floating chrome owns the fill; the strip keeps only its rule.
+        // The floating chrome owns the fill and has no divider line; the
+        // classic strip keeps its fill and bottom rule.
         ...(floating() ? {} : { backgroundColor: toolbarFill() }),
-        borderBottomWidth: 1,
+        borderBottomWidth: floating() ? 0 : 1,
         borderBottomColor: token("border"),
       }}
     >
@@ -952,8 +953,8 @@ export function NativeShell(props: NativeShellProps) {
           style={{
             flex: 1,
             minHeight: 0,
-            paddingLeft: railShown() ? 0 : insets().left,
-            paddingRight: insets().right,
+            paddingLeft: floating() || railShown() ? 0 : insets().left,
+            paddingRight: floating() ? 0 : insets().right,
             paddingBottom: mode() === "mobile" ? MOBILE_NAV_HEIGHT + insets().bottom : statusBarShown() ? 0 : insets().bottom,
           }}
         >
@@ -964,8 +965,11 @@ export function NativeShell(props: NativeShellProps) {
         <Scroll testID="native-shell-scroll" ref={(node) => { contentScroll = node as unknown as ScrollHandle; }} style={{ flex: 1 }}>
           <View
             style={{
-              paddingLeft: contentPadding() + (railShown() ? 0 : insets().left),
-              paddingRight: contentPadding() + insets().right,
+              // The floating card's outer inset already respects the safe
+              // areas; reduce the inner padding by it so the page grid and
+              // phone width match the classic layout.
+              paddingLeft: (floating() ? contentPadding() - floatingInset() : contentPadding()) + (!floating() && !railShown() ? insets().left : 0),
+              paddingRight: (floating() ? contentPadding() - floatingInset() : contentPadding()) + (floating() ? 0 : insets().right),
               paddingTop: 24,
               paddingBottom: contentBottom(),
               alignItems: "center",
@@ -982,8 +986,8 @@ export function NativeShell(props: NativeShellProps) {
         <View
           testID="native-status-bar"
           style={{
-            paddingLeft: 18 + (railShown() ? 0 : insets().left),
-            paddingRight: 18 + insets().right,
+            paddingLeft: 18 + (floating() || railShown() ? 0 : insets().left),
+            paddingRight: 18 + (floating() ? 0 : insets().right),
             paddingTop: 6,
             paddingBottom: 6 + insets().bottom,
             borderTopWidth: 1,
@@ -1010,8 +1014,8 @@ export function NativeShell(props: NativeShellProps) {
               bottom: 0,
               height: MOBILE_NAV_HEIGHT + insets().bottom,
               paddingBottom: insets().bottom,
-              paddingLeft: 8 + insets().left,
-              paddingRight: 8 + insets().right,
+              paddingLeft: 8 + (floating() ? 0 : insets().left),
+              paddingRight: 8 + (floating() ? 0 : insets().right),
               flexDirection: "row",
               alignItems: "center",
               gap: 4,
