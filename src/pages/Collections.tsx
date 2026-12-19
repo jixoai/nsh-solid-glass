@@ -490,14 +490,15 @@ export function CollectionsPage() {
 
   const tableColumns = (): DataTableColumn[] => {
     const narrow = phone();
+    const tiny = paneWidth() > 0 && paneWidth() < 360;
     const stacked = compact();
     return [
-      { key: "name", title: t(columnKey.name), width: narrow ? 180 : stacked ? 210 : 232, minWidth: narrow ? 110 : 170, grow: 1, sortable: true },
+      { key: "name", title: t(columnKey.name), width: narrow ? (tiny ? 132 : 180) : stacked ? 210 : 232, minWidth: narrow ? (tiny ? 96 : 110) : 170, grow: 1, sortable: true },
       { key: "version", title: t(columnKey.version), width: 110, hidden: narrow },
       { key: "channel", title: t(columnKey.channel), width: 110, hidden: stacked },
       { key: "size", title: t(columnKey.size), width: 104, align: "end", hidden: stacked },
       { key: "downloads", title: t(columnKey.downloads), width: 120, align: "end", sortable: true, hidden: narrow },
-      { key: "status", title: t(columnKey.status), width: narrow ? 98 : 132 },
+      { key: "status", title: t(columnKey.status), width: narrow ? (tiny ? 82 : 98) : 132 },
     ];
   };
 
@@ -1286,7 +1287,7 @@ export function CollectionsPage() {
                 accessibilityLabel={t("collections.more.pager.accessibility")}
                 previousAccessibilityLabel={t("collections.more.pager.previous")}
                 nextAccessibilityLabel={t("collections.more.pager.next")}
-                style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 4 }}
+                style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 4, flex: 1, minWidth: 0 }}
                 itemClass="min-w-8 h-8 px-2 flex-row items-center justify-center rounded-md text-sm text-foreground transition-colors hover:bg-hover active:opacity-70 selected:bg-brand selected:text-brand-foreground disabled:opacity-35 focus:outline-2 focus:outline-ring corner-squircle"
                 itemStyle={{ ...corners(concentric(10, 8)), ...motion(MOTION.base, MOTION.ease, "color, backgroundColor, opacity") }}
                 renderItem={(item) => {

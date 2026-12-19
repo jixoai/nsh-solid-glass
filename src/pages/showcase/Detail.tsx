@@ -63,11 +63,11 @@ export function DetailPage() {
       <View style={{ flexDirection: stacked() ? "column" : "row", gap: 16, alignItems: stacked() ? "stretch" : "flex-start" }}>
         <View style={{ flex: 1, minWidth: 0, gap: 14 }}>
           <Pane style={{ padding: 20, gap: 14 }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+            <View style={{ flexDirection: stacked() ? "column" : "row", alignItems: stacked() ? "stretch" : "center", gap: 14, flexWrap: "wrap" }}>
               <View style={{ ...control(), width: 62, height: 62, ...corners(16), alignItems: "center", justifyContent: "center" }}>
                 <Icon name={item().icon} size={28} tint={token("foreground")} />
               </View>
-              <View style={{ flex: 1, gap: 4 }}>
+              <View style={{ flex: stacked() ? undefined : 1, minWidth: 0, gap: 4 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                   <Text style={{ fontSize: 24, fontWeight: "750", letterSpacing: -0.4, color: token("card-foreground") }}>{item().name}</Text>
                   <Chip label={kindLabel(item().kind)} tone="outline" />
@@ -87,7 +87,7 @@ export function DetailPage() {
             <Text style={{ fontSize: 13.5, lineHeight: 21, color: token("muted-foreground") }}>{t("showcase.detail.summary")}</Text>
 
             <Tabs indicatorStyle={{ height: 2, ...corners(999), backgroundColor: token("foreground"), ...motion(MOTION.base, MOTION.float, "transform") }}>
-              <View style={{ flexDirection: "row", gap: 18 }}>
+              <View style={{ flexDirection: "row", gap: stacked() ? 12 : 18, flexWrap: "wrap" }}>
                 <Each of={[["overview", "showcase.detail.tabOverview"], ["changelog", "showcase.detail.tabChangelog"], ["permissions", "showcase.detail.tabPermissions"]] as [string, TranslationKey][]}>
                   {(row) => (
                     <Tab

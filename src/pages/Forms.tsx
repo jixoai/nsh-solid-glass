@@ -1034,7 +1034,7 @@ export function FormsPage() {
 
         <Demo title={t("forms.more.avatarTitle")} detail={t("forms.more.avatarDetail")} right={<Chip label={t("forms.more.avatarLabel")} tone="outline" />}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 18, flexWrap: "wrap" }}>
-            <View style={{ flexDirection: "row", gap: 12, flexWrap: "wrap" }}>
+            <View style={{ flexDirection: "row", gap: 12, flexWrap: "wrap", width: compactFaces() ? "100%" : undefined, minWidth: 0 }}>
               <Each of={team}>
                 {(person, index) => (
                   <View style={{ alignItems: "center", gap: 6, width: compactFaces() ? 60 : 72 }}>
@@ -1073,8 +1073,10 @@ export function FormsPage() {
                 )}
               </Each>
             </View>
-            <View style={{ width: 1, height: 54, backgroundColor: token("border") }} />
-            <View style={{ flexBasis: 260, flexGrow: 1, gap: 8 }}>
+            <If when={!compactFaces()}>
+              <View style={{ width: 1, height: 54, backgroundColor: token("border") }} />
+            </If>
+            <View style={{ flexBasis: compactFaces() ? "100%" : 260, flexGrow: 1, minWidth: 0, gap: 8 }}>
               <AvatarGroup
                 limit={3}
                 total={9}

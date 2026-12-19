@@ -303,7 +303,7 @@ export function FluidHighlight(props: FluidHighlightProps) {
             style={{
               position: "relative",
               height: 32,
-              paddingHorizontal: 12,
+              paddingHorizontal: 8,
               flexDirection: "row",
               alignItems: "center",
               justifyContent: "center",

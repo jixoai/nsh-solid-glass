@@ -503,6 +503,8 @@ const TOKENS: [string, TranslationKey][] = [
 // The page.
 
 export function LayoutPage() {
+  const q = containerQuery();
+  const stacked = () => q.narrow(620);
   const sidebar = signal(238);
   const inspector = signal(252);
   const inspectorShown = signal(true);
@@ -558,7 +560,7 @@ export function LayoutPage() {
   const lastLabel = () => (last() === "—" ? t("layout.resizable.notResized") : last() === "reset" ? t("layout.resizable.lastReset") : last());
 
   return (
-    <View style={{ gap: 26 }}>
+    <View style={{ gap: 26 }} onLayout={q.onLayout}>
       <View style={{ gap: 6 }}>
         <Text style={{ fontSize: 28, fontWeight: "750", letterSpacing: -0.5, color: token("foreground") }}>{t("layout.title")}</Text>
         <Text style={{ fontSize: 13.5, color: token("muted-foreground") }}>{t("layout.intro")}</Text>
@@ -581,8 +583,8 @@ export function LayoutPage() {
             <Readout label={t("layout.windowFit.readouts.platform")} value={`${platform.os} · ${platform.idiom}`} />
           </View>
           <Divider />
-          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10, flexWrap: "wrap" }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1, minWidth: 260 }}>
+          <View style={{ flexDirection: stacked() ? "column" : "row", alignItems: stacked() ? "stretch" : "flex-start", gap: 10, flexWrap: "wrap" }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1, minWidth: stacked() ? 0 : 260 }}>
               <Icon name="panel-left" size={15} tint={token("muted-foreground")} />
               <Text style={{ flex: 1, fontSize: 12, lineHeight: 18, color: token("muted-foreground") }}>
                 {t("layout.windowFit.note", { room: t("layout.windowFit.room", { left: Math.round(room().left), right: Math.round(room().right) }) })}
@@ -601,7 +603,7 @@ export function LayoutPage() {
         <Demo
           title={t("layout.resizable.demoTitle")}
           detail={t("layout.resizable.demoDetail")}
-          right={<View style={{ flexDirection: "row", gap: 6 }}><Chip label={narrow() ? t("layout.resizable.vertical") : t("layout.resizable.horizontal")} tone="secondary" /><Chip label={lastLabel()} tone="secondary" /></View>}
+          right={<View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}><Chip label={narrow() ? t("layout.resizable.vertical") : t("layout.resizable.horizontal")} tone="secondary" /><Chip label={lastLabel()} tone="secondary" /></View>}
         >
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 7, flex: 1, minWidth: 180 }}>
@@ -657,7 +659,7 @@ export function LayoutPage() {
       <Section title={t("layout.dock.title")} detail={t("layout.dock.detail")}>
         <Pane style={{ padding: 14, gap: 10 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 7, flex: 1, minWidth: 200 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 7, flex: 1, minWidth: stacked() ? 0 : 200 }}>
               <Icon name="layers" size={14} tint={token("muted-foreground")} />
               <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{narrow() ? t("layout.dock.summaryNarrow") : t("layout.dock.summaryWide")}</Text>
             </View>
@@ -749,7 +751,7 @@ export function LayoutPage() {
 
       <Section title={t("layout.glass.title")} detail={t("layout.glass.detail")}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14, alignItems: "flex-start" }}>
-          <Demo title={t("layout.glass.headerTitle")} detail={t("layout.glass.headerDetail")} right={<Chip label={t("layout.glass.offset", { offset: Math.round(offset()) })} tone="outline" />} style={{ flex: 1.2, minWidth: 320 }}>
+          <Demo title={t("layout.glass.headerTitle")} detail={t("layout.glass.headerDetail")} right={<Chip label={t("layout.glass.offset", { offset: Math.round(offset()) })} tone="outline" />} style={{ flex: stacked() ? undefined : 1.2, flexBasis: stacked() ? "100%" : undefined, minWidth: stacked() ? 0 : 320 }}>
             <View style={{ height: 300, ...panel(), ...corners(R.control), overflow: "hidden" }}>
               <Scroll style={{ flex: 1 }} scrollEventThrottle={60} onScroll={(e) => offset.set(e.offset.y)}>
                 <View style={{ paddingTop: 56, paddingHorizontal: 12, paddingBottom: 10 }}>
@@ -775,7 +777,7 @@ export function LayoutPage() {
             <Text style={{ fontSize: 11.5, lineHeight: 17, color: token("muted-foreground") }}>{t("layout.glass.headerNote")}</Text>
           </Demo>
 
-          <Demo title={t("layout.glass.dockTitle")} detail={t("layout.glass.dockDetail")} right={<Chip label={t("layout.glass.tokens", { count: TOKENS.length })} tone="outline" />} style={{ flex: 1, minWidth: 300 }}>
+          <Demo title={t("layout.glass.dockTitle")} detail={t("layout.glass.dockDetail")} right={<Chip label={t("layout.glass.tokens", { count: TOKENS.length })} tone="outline" />} style={{ flex: stacked() ? undefined : 1, flexBasis: stacked() ? "100%" : undefined, minWidth: stacked() ? 0 : 300 }}>
             <View style={{ height: 300, ...panel(), ...corners(R.control), overflow: "hidden" }}>
               <Scroll style={{ flex: 1 }}>
                 <View style={{ padding: 12, paddingBottom: 60, gap: 1 }}>
@@ -806,7 +808,7 @@ export function LayoutPage() {
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
           <Each of={platformFacts()}>
             {(fact) => (
-              <View style={{ ...panel(), flexBasis: "48%", flexGrow: 1, minWidth: 300, padding: 14, gap: 7 }}>
+              <View style={{ ...panel(), flexBasis: stacked() ? "100%" : "48%", flexGrow: 1, minWidth: stacked() ? 0 : 300, padding: 14, gap: 7 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
                   <Text style={{ fontSize: 13.5, fontWeight: "600", color: token("foreground") }}>{fact().name}</Text>
                   <View style={{ flex: 1 }} />

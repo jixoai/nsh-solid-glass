@@ -141,10 +141,14 @@ export function Section(props: { title: string; detail?: string; right?: JSX.Ele
 
 /** A demo card: title, one-line intent, and the specimen. */
 export function Demo(props: { title: string; detail?: string; right?: JSX.Element; children?: JSX.Element; style?: object }) {
+  const q = containerQuery();
   return (
     <Pane style={{ padding: 18, gap: 12, ...(props.style ?? {}) }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+      <View
+        onLayout={q.onLayout}
+        style={{ flexDirection: q.narrow(360) ? "column" : "row", alignItems: q.narrow(360) ? "stretch" : "center", gap: 10, flexWrap: q.narrow(360) ? "nowrap" : "wrap" }}
+      >
+        <View style={{ flex: q.narrow(360) ? undefined : 1, minWidth: 0, gap: 2 }}>
           <Text style={{ fontSize: 15, fontWeight: "600", color: token("card-foreground") }}>{props.title}</Text>
           {props.detail ? <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{props.detail}</Text> : null}
         </View>
@@ -182,18 +186,22 @@ export function Dot(props: { tone?: "ok" | "warn" | "bad" | "muted" | "busy" }) 
 
 /** A row of a settings block: label, description, trailing control. */
 export function Row(props: { label: string; detail?: string; first?: boolean; children?: JSX.Element }) {
+  const q = containerQuery();
+  const narrow = () => q.narrow(340);
   return (
     <View
+      onLayout={q.onLayout}
       style={{
-        flexDirection: "row",
-        alignItems: "center",
+        flexDirection: narrow() ? "column" : "row",
+        alignItems: narrow() ? "stretch" : "center",
         gap: 12,
+        flexWrap: narrow() ? "nowrap" : "wrap",
         paddingVertical: 11,
         borderTopWidth: props.first ? 0 : 1,
         borderTopColor: token("border"),
       }}
     >
-      <View style={{ flex: 1, gap: 1 }}>
+      <View style={{ width: narrow() ? undefined : 0, flexGrow: narrow() ? undefined : 1, flexShrink: 1, minWidth: 0, gap: 1 }}>
         <Text style={{ fontSize: 14, fontWeight: "500", color: token("foreground") }}>{props.label}</Text>
         {props.detail ? <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{props.detail}</Text> : null}
       </View>

@@ -35,7 +35,7 @@ export function SettingsPage() {
               <Icon name="sun" size={16} tint={token("foreground")} />
               <Text style={{ fontSize: 15, fontWeight: "600", color: token("card-foreground") }}>{t("showcase.settings.appearance")}</Text>
               <View style={{ flex: 1 }} />
-              <Chip label={colorScheme()} tone="outline" />
+              <Chip label={colorScheme() === "dark" ? t("shell.dark") : t("shell.light")} tone="outline" />
             </View>
             <Row first label={t("showcase.settings.followSystem")} detail={t("showcase.settings.followSystemDetail")}>
               <Btn
@@ -92,7 +92,7 @@ export function SettingsPage() {
             <Text style={{ fontSize: 15, fontWeight: "600", color: token("foreground") }}>{t("showcase.settings.dataRoot")}</Text>
             <Text style={{ fontSize: 11.5, lineHeight: 17, color: token("muted-foreground") }}>{t("showcase.settings.dataRootDetail")}</Text>
             <GlassField value={root()} onChange={(v) => root.set(v)} placeholder={t("showcase.settings.dataRootPlaceholder")} icon="folder-input" accessibilityLabel={t("showcase.settings.dataRoot")} />
-            <View style={{ flexDirection: "row", gap: 8 }}>
+            <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
               <Btn kind="secondary" size="sm" label={t("showcase.settings.chooseFolder")} icon="folder-input" />
               <Btn kind="ghost" size="sm" label={t("showcase.settings.revealInFinder")} icon="external-link" />
             </View>
