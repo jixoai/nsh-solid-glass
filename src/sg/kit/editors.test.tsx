@@ -7,7 +7,7 @@
 import { expect, open, test } from "nsh/test";
 import { Editor, RichEditor, TextView } from "./editors";
 
-const VIEWPORT = { width: 900, height: 900, platform: "macos" as const, reducedMotion: true };
+const VIEWPORT = { width: 900, height: 1500, platform: "macos" as const, reducedMotion: true };
 
 const find = (texts: string[], prefix: string) =>
   texts.find((line) => line.startsWith(prefix))?.slice(prefix.length) ?? "";
@@ -63,7 +63,7 @@ test("text view: markdown renders natively, render hooks run, and static parsers
   const surface = app.viewStyle("id:text-view");
   expect(surface?.backgroundColor).toBeDefined();
   expect(surface?.cornerRadii).toEqual([14, 14, 14, 14]);
-  expect(find(app.texts(), "parsed=")).toBe("2");
+  expect(find(app.texts(), "parsed=")).toBe("3");
 
   // Static helpers stay on the wrapper.
   expect(typeof TextView.parse).toBe("function");
@@ -73,7 +73,15 @@ test("text view: markdown renders natively, render hooks run, and static parsers
   expect(TextView.plainText(parsed)).toContain("Heading");
   expect(TextView.plainText(parsed)).toContain("Body text.");
 
-  // A render hook replaces the default code block.
+  // A render hook replaces the default code block in the live view.
+  expect(app.shows("text:code:const x = 1;")).toBe(true);
+
+  // A link press reaches the app's handler instead of opening anything.
+  await app.press("text:link");
+  await app.waitUntil(() => find(app.texts(), "query=").startsWith("link:https://example.test"));
+  expect(find(app.texts(), "query=")).toContain("https://example.test");
+
+  // The static parser keeps the same block count off the live view.
   const codeParsed = TextView.parse("```ts\nconst x = 1;\n```\n");
   expect(codeParsed.blocks.length).toBe(1);
 
