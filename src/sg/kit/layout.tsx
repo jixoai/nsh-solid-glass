@@ -72,7 +72,6 @@ function splitViewStyle(): ViewStyle {
     minHeight: 0,
     ...panel(),
     overflow: "hidden",
-    ...corners(R.card),
   };
 }
 
@@ -183,10 +182,7 @@ function dockDrawerStyle(): ViewStyle {
 }
 
 function dockSheetStyle(): ViewStyle {
-  return {
-    ...popover(),
-    ...corners(concentric(R.card, 2)),
-  };
+  return { ...popover() };
 }
 
 function dockBackdropStyle(): ViewStyle {
