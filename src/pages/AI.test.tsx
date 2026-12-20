@@ -34,6 +34,10 @@ test("the AI Elements page runs a scripted turn, confirms, prompts and restores"
   // File tree selection and checkpoint restore update their readouts.
   await app.press("label:src/sg/index.ts");
   expect(app.texts()).toContain("Selected file: src/sg/index.ts");
+  // The changed-file sample includes a renamed row: it shows its path and the
+  // "R" status mark the kit draws with the brand ink.
+  expect(app.shows("text:settings.tsx")).toBe(true);
+  expect(app.shows("text:R")).toBe(true);
   await app.press("label:Restore");
   expect(app.texts()).toContain("Restored");
 });

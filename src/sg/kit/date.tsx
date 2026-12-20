@@ -144,8 +144,8 @@ function defaultCalendarItem(item: CalendarEntry, labels: CalendarLabels | undef
     return (
       <Text
         testID={id(kind)}
-        class="text-foreground group-aria-selected:text-brand"
-        style={{ paddingHorizontal: 4, fontSize: 12.5, fontWeight: "600", ...motion(MOTION.base, MOTION.ease, "color") }}
+        class="rounded-[6px] corner-squircle text-foreground group-hover:bg-hover group-aria-selected:bg-glass-state group-aria-selected:text-foreground"
+        style={{ paddingHorizontal: 4, fontSize: 12.5, fontWeight: "600", ...motion(MOTION.base, MOTION.ease, "color, backgroundColor") }}
       >
         {title}
       </Text>
@@ -199,7 +199,7 @@ function defaultCalendarItem(item: CalendarEntry, labels: CalendarLabels | undef
         class={
           "items-center justify-center border border-transparent group-hover:bg-glass-state group-data-today:bg-glass-state " +
           "group-aria-selected:bg-glass-state group-aria-selected:border-glass-state-edge group-data-range-middle:bg-transparent " +
-          "group-disabled:opacity-40 group-focus:border-brand"
+          "group-disabled:opacity-40 group-focus:border-focus-line"
         }
         style={{
           width: 28,

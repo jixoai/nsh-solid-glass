@@ -54,9 +54,9 @@ export function TextPage() {
             <Text style={{ fontSize: 12, color: token("link") }}>{t("text.colours.links")}</Text>
           </Demo>
           <Demo title={t("text.colours.semantic")} detail={t("text.colours.semanticDetail")} style={{ flexBasis: narrow() ? "100%" : "30%", flexGrow: 1 }}>
-            <Text style={{ fontSize: 13, color: token("success") }}>{t("text.colours.success")}</Text>
-            <Text style={{ fontSize: 13, color: token("status-interrupted") }}>{t("text.colours.warning")}</Text>
-            <Text style={{ fontSize: 13, color: token("destructive") }}>{t("text.colours.destructive")}</Text>
+            <Text style={{ fontSize: 13, color: toneInk("success") }}>{t("text.colours.success")}</Text>
+            <Text style={{ fontSize: 13, color: toneInk("warning") }}>{t("text.colours.warning")}</Text>
+            <Text style={{ fontSize: 13, color: toneInk("destructive") }}>{t("text.colours.destructive")}</Text>
           </Demo>
           <Demo title={t("text.colours.brand")} detail={t("text.colours.brandDetail")} style={{ flexBasis: narrow() ? "100%" : "30%", flexGrow: 1 }}>
             <Text style={{ fontSize: 13, color: toneInk("brand") }}>{t("text.colours.brandLabel")}</Text>

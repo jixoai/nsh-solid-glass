@@ -399,7 +399,7 @@ export function GlassOtpInput(props: {
       onComplete={({ value }) => props.onComplete?.(value)}
       accessibilityLabel={props.label}
       style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 16 }}
-      cellClass="rounded-[10px] border border-field-edge bg-field text-foreground transition-colors duration-150 focus:border-focus-line focus:ring-2 focus:ring-focus-line/60 data-filled:border-glass-inner data-filled:bg-card corner-squircle"
+      cellClass="rounded-[10px] border border-field-edge bg-field text-foreground transition-colors duration-150 focus:border-focus-line focus:ring-2 focus:ring-focus-line data-filled:border-glass-inner data-filled:bg-card corner-squircle"
       cellStyle={{ width: 36, height: 42, alignItems: "center", justifyContent: "center", fontSize: 18, fontWeight: "600" }}
       groupStyle={{ flexDirection: "row", gap: 6 }}
       caretStyle={{ width: 2, height: 20, ...corners(1), backgroundColor: token("foreground") }}

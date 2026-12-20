@@ -582,6 +582,7 @@ function FileTreeSpecimen(): JSX.Element {
           { path: "src/sg/kit/ai.test.tsx", status: "added" },
           { path: "src/sg/index.ts", status: "modified" },
           { path: "src/pages/old.tsx", status: "deleted" },
+          { path: "src/pages/settings.tsx", status: "renamed" },
         ]}
       />
       <LiveNote text={selected() ?? t("catalog.spec.ai.fileNone")} />
