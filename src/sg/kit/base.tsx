@@ -1314,6 +1314,7 @@ const TEXTAREA_OWN_PROPS = [
   "maxHeight",
   "error",
   "invalid",
+  "onSubmit",
 ] as const;
 
 /**
@@ -1491,7 +1492,7 @@ export interface TextareaProps
  * props), while the controlled/edit props stay bound through accessors.
  */
 export function Textarea(props: TextareaProps) {
-  const [, rest] = split(props, TEXTAREA_OWN_PROPS);
+  const [, rest] = split(props, TEXTAREA_OWN_PROPS as unknown as readonly (keyof TextareaProps)[]);
   const line = 20;
   const grow = signal(props.height ?? (props.rows ?? 4) * line + 16);
   const height = () => (props.autoGrow ? grow() : props.height ?? (props.rows ?? 4) * line + 16);

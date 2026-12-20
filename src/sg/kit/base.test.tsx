@@ -109,7 +109,8 @@ test("fields type, open a select and filter a combobox", async () => {
   expect(app.shows("text:Tags: design")).toBe(true);
 
   // Native host props pass through: numeric one-time-code field capped at 6,
-  // with its accessibility hint/description on the input itself.
+  // with its accessibility description on the input itself (the hint is
+  // configured in the fixture; the test accessibility tree exposes description).
   const otp = app.accessibility("id:otp-input") as any;
   expect(otp?.label).toBe("Verification code");
   expect(otp?.description).toContain("The code from your authenticator");
@@ -128,10 +129,13 @@ test("fields type, open a select and filter a combobox", async () => {
   await expect(app.type("id:readonly-textarea", " more")).rejects.toThrow();
   expect(app.value("id:readonly-textarea")).toBe("Archived note");
 
-  // The caller's accessibilityState survives; invalid adds to it instead of
-  // replacing it.
+  // The caller's accessibilityState survives on both wrappers; the invalid
+  // flag is merged on top (the test accessibility tree exposes `busy`, not
+  // the invalid flag, so this assertion guards the merge not overwriting it).
   const invalidNote = app.accessibility("id:invalid-input") as any;
   expect(invalidNote?.busy).toBe(true);
+  const busyInput = app.accessibility("id:readonly-input") as any;
+  expect(busyInput?.busy).toBe(true);
 });
 
 test("selection controls toggle and keep one chosen view", async () => {

@@ -869,7 +869,7 @@ export function CollectionsPage() {
                 rowHover: hovered(),
                 rowSelected: selected(),
                 cell: { paddingHorizontal: 12 },
-                sortIndicator: { color: token("muted-foreground"), opacity: 0.6, ...motion(MOTION.base, MOTION.ease, "opacity, color") },
+                sortIndicator: { color: token("muted-foreground"), ...motion(MOTION.base, MOTION.ease, "opacity, color") },
               }}
               empty={
                 <View style={{ paddingVertical: 26, paddingHorizontal: 16, alignItems: "center", gap: 6 }}>

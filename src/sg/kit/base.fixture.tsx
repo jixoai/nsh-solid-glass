@@ -164,7 +164,7 @@ function Gallery() {
             />
           </FormField>
           <FormField label="Locked reference" hint="Read-only" style={{ flex: 1 }}>
-            <Input testID="readonly-input" defaultValue="Locked value" readonly accessibilityLabel="Locked reference" />
+            <Input testID="readonly-input" defaultValue="Locked value" readonly accessibilityState={{ busy: true }} accessibilityLabel="Locked reference" />
           </FormField>
           <FormField label="Archived note" hint="Read-only" style={{ flex: 1 }}>
             <Textarea testID="readonly-textarea" defaultValue="Archived note" readonly accessibilityLabel="Archived note" rows={2} />
