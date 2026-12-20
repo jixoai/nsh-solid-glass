@@ -104,6 +104,47 @@ test("the Layout page reads the live window and shows the platform truth", async
   expect(texts).toContain("Measured: macOS, Web.");
 });
 
+test("the Layout Shell rail readout follows the shell's collapse toggle", async () => {
+  const app = await open("./App.tsx", { width: 1280, height: 900 });
+  await app.press("label:Layout >> nth=0");
+
+  // Wide window, rail pinned: the readout is the full rail.
+  expect(app.shows("id:sg-readout-shell-rail >> text:full")).toBe(true);
+
+  // Collapse the demo rail: the readout follows to the compact icon rail.
+  await app.press("id:sg-shell-rail-footer >> label:Collapse sidebar");
+  expect(app.shows("id:sg-readout-shell-rail >> text:compact")).toBe(true);
+  expect(app.shows("id:sg-readout-shell-rail >> text:full")).toBe(false);
+
+  // Expand again: back to full.
+  await app.press("id:sg-shell-bar >> label:Expand sidebar");
+  expect(app.shows("id:sg-readout-shell-rail >> text:full")).toBe(true);
+});
+
+test("the Layout window-fit readout is honest about native vs app chrome", async () => {
+  // Off the desktops `titleBar()` is all zeros: the readout names the app bar
+  // its own height plus the top safe area, never native chrome.
+  const web = await open("./App.tsx", { width: 1280, height: 900, platform: "web", modules: { process: { default: { env: { NSH_SG_PAGE: "layout" } } } } as any });
+  expect(web.shows("id:sg-readout-title-bar >> text:app 44 + safe 0 = 44 pt")).toBe(true);
+  expect(web.shows("id:sg-readout-title-bar >> text:native")).toBe(false);
+
+  // A desktop window with a non-zero native title bar (stubbed to 52 pt with
+  // 78 pt traffic-light room) shows the native height and both control insets.
+  const mac = await open("./App.tsx", {
+    width: 1280,
+    height: 900,
+    platform: "macos",
+    modules: {
+      process: { default: { env: { NSH_SG_PAGE: "layout" } } },
+      "nsh/desktop": { titleBar: { height: 52, left: 78, right: 0 } },
+    } as any,
+  });
+  expect(mac.shows("id:sg-readout-title-bar >> text:native 52 pt · L 78 · R 0")).toBe(true);
+  expect(mac.shows("id:sg-readout-title-bar >> text:app 44")).toBe(false);
+  // The Layout page's own title bar height follows the stub too.
+  expect(mac.layout("id:sg-shell-bar")?.height).toBe(52);
+});
+
 test("the Platform page states every target and the verification boundary", async () => {
   const app = await open("./App.tsx", { width: 1280, height: 900 });
   await app.press("label:Platform Matrix >> nth=0");
@@ -113,11 +154,22 @@ test("the Platform page states every target and the verification boundary", asyn
   expect(texts).toContain("Windows 10 1809+ / 11");
   expect(texts).toContain("Linux GTK 4.14+");
   expect(texts).toContain("iOS 15+ (UIKit)");
-  expect(texts).toContain("Android 12+ (API 31+)");
+  expect(texts).toContain("Android 8+ (blur from API 31)");
   expect(texts).toContain("GPUI embed");
   expect(texts).toContain("TUI (terminal)");
   expect(texts).toContain("Verification boundary");
   expect(texts.join(" ")).toContain("documented, not verified");
+});
+
+test("the Layout page stacks its panes at the 760 pt minimum window", async () => {
+  const app = await open("./App.tsx", { width: 760, height: 560, modules: { process: { default: { env: { NSH_SG_PAGE: "layout" } } } } as any });
+
+  // 760 is the shell's minimum window width: the Layout page reads it as
+  // narrow, so the dock summary is the stacked one and the inspector hides.
+  expect(app.shows("text:One tab group · terminal below")).toBe(true);
+  expect(app.shows("text:Middle row(editor, readme | preview) · two docks")).toBe(false);
+  expect(app.shows("label:Hide inspector")).toBe(false);
+  expect(app.texts()).toContain("vertical");
 });
 
 test("the active page is marked in the rail and names the header", async () => {

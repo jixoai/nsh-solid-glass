@@ -317,3 +317,37 @@ test("NativeShell drawer keeps the overlaid header and full-height scroll", asyn
   expect(app.layout("id:native-sidebar-blur-top")?.y).toBe(panel?.y);
   expect(app.layout("label:Item 1")?.y).toBeLessThan((header?.y ?? 0) + (header?.height ?? 0));
 });
+
+type RampNode = { testID?: string | null; children?: RampNode[] };
+function findRampNode(nodes: RampNode[], id: string): RampNode | null {
+  for (const node of nodes) {
+    if (node.testID === id) return node;
+    const hit = node.children ? findRampNode(node.children, id) : null;
+    if (hit) return hit;
+  }
+  return null;
+}
+
+test("the dock ramp and the phone ramp follow sidebarBlurMode and the backend", async () => {
+  // Web draws backdrop blur: the dock ramp is the three-layer masked stack.
+  const web = await open(APP, { width: 1280, height: 900, platform: "web" });
+  expect(findRampNode(web.layoutTree() as RampNode[], "sg-shell-dock-ramp")?.children?.length).toBe(3);
+
+  // An explicit fallback (GPUI host) swaps it for the one opaque fallback row.
+  await web.press("label:Ramp fallback");
+  expect(findRampNode(web.layoutTree() as RampNode[], "sg-shell-dock-ramp")?.children?.length).toBe(1);
+
+  // Linux/GTK picks the fallback automatically, also for the dock ramp.
+  const linux = await open(APP, { width: 1280, height: 900, platform: "linux" });
+  expect(findRampNode(linux.layoutTree() as RampNode[], "sg-shell-dock-ramp")?.children?.length).toBe(1);
+
+  // NativeShell's phone bottom-bar ramp follows the same mode.
+  const phone = await open(NATIVE, { width: 420, height: 850, platform: "ios" });
+  expect(findRampNode(phone.layoutTree() as RampNode[], "native-mobile-ramp")?.children?.length).toBe(3);
+  await phone.press("label:Ramp fallback");
+  expect(findRampNode(phone.layoutTree() as RampNode[], "native-mobile-ramp")?.children?.length).toBe(1);
+  // A blur-less backend (Linux) gets the fallback ramp without asking.
+  const phoneLinux = await open(NATIVE, { width: 420, height: 850, platform: "linux" });
+  await phoneLinux.press("label:Mobile shell");
+  expect(findRampNode(phoneLinux.layoutTree() as RampNode[], "native-mobile-ramp")?.children?.length).toBe(1);
+});

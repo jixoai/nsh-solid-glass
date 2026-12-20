@@ -100,14 +100,14 @@ platform:
       verdict: "Ship; documented only here."
       evidence: "nsh 0.10 types (BackdropMaterial) + styling.md/ios.md; not runnable on this host."
     android:
-      name: Android 12+ (API 31+)
+      name: Android 8+ (blur from API 31)
       blur: System material
-      blurDetail: "backdropFilter from API 31 is a system blur material (the radius is approximated, full strength at 30 pt); colour filters only below 31."
+      blurDetail: "backdropFilter from API 31 (Android 12+) is a system blur material (the radius is approximated); colour filters only below 31."
       corners: Continuous
       chrome: "No system title bar in the app: the app bar adds the status-bar inset; system bars are edge-to-edge from API 35."
       safe: "Status bar, navigation bar, display cutout and keyboard via safeAreaInsets(); hosts may add more."
       fallback: "Opaque Solid Glass surface below API 31."
-      verdict: "Ship from API 31; documented only here."
+      verdict: "Runs on Android 8+; blur from API 31. Documented only here."
       evidence: "nsh 0.10 website/docs/android.md + styling.md; not runnable on this host."
     web:
       name: Web (WASM in a browser)

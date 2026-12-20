@@ -177,8 +177,9 @@ export type NativeShellProps = {
   sidebarBlur?: SidebarBlur;
   /** Ramp depth in points, clamped to 8–48. Default 18. */
   sidebarBlurHeight?: number;
-  /** Native masked blur or the opaque fallback. Default `nativeMode()`; a GPUI
-   * embed passes `"fallback"` because it reports its host OS. */
+  /** Native masked blur or the opaque fallback, shared by the sidebar ramps
+   * and the phone bottom-bar edge ramp. Default `nativeMode()`; a GPUI embed
+   * passes `"fallback"` because it reports its host OS. */
   sidebarBlurMode?: PBMode;
 };
 
@@ -310,7 +311,10 @@ export function NativeShell(props: NativeShellProps) {
   // Sidebar edge blur, shared by the docked sidebar and the drawer.
   const sidebarBlurSetting = () => props.sidebarBlur ?? "auto";
   const sidebarBlurHeight = () => clampSidebarBlurHeight(props.sidebarBlurHeight);
-  const sidebarBlurPaint = (): PBMode =>
+  // The effective ramp mode is shared by the sidebar ramps and the phone
+  // bottom-bar edge ramp: an explicit `sidebarBlurMode` wins, otherwise the
+  // backend decides.
+  const rampMode = (): PBMode =>
     props.sidebarBlurMode === "fallback" ? "fallback" : props.sidebarBlurMode === "blur" ? "blur" : nativeMode();
   const sidebarRamps = () =>
     sidebarRampFor({
@@ -325,7 +329,7 @@ export function NativeShell(props: NativeShellProps) {
   const sidebarFallbackTint = () =>
     `color-mix(in oklab, ${token("foreground")} ${colorScheme() === "dark" ? 6 : 4}%, ${token("background")})`;
   const sidebarRampRows = (dir: "top" | "bottom") => () =>
-    buildRows({ count: 3, maxBlur: Math.min(2, Math.max(1, sidebarBlurHeight() / 9)), dir, mode: sidebarBlurPaint(), tint: sidebarFallbackTint() });
+    buildRows({ count: 3, maxBlur: Math.min(2, Math.max(1, sidebarBlurHeight() / 9)), dir, mode: rampMode(), tint: sidebarFallbackTint() });
   // A new mode or a drawer opening starts at the top of its own scroll; clear
   // the stale offset so the new sidebar cannot light a top ramp before its
   // Scroll reports. The measured heights are replaced by the new onLayout.
@@ -1070,7 +1074,8 @@ export function NativeShell(props: NativeShellProps) {
       <If when={mode() === "mobile"}>
         <>
           <ProgressiveBlur
-            rows={() => buildRows({ count: 3, maxBlur: 2, dir: "bottom" })}
+            testID="native-mobile-ramp"
+            rows={() => buildRows({ count: 3, maxBlur: 2, dir: "bottom", mode: rampMode() })}
             style={{ position: "absolute", left: 0, right: 0, bottom: MOBILE_NAV_HEIGHT + insets().bottom, height: MOBILE_RAMP_HEIGHT }}
           />
           <View
@@ -1178,7 +1183,10 @@ export function NativeShell(props: NativeShellProps) {
             <View
               testID="native-drawer"
               style={{
-                width: RAIL_DRAWER,
+                // A landscape notch sits over the drawer's edge: widen the
+                // band and pad the content clear of it.
+                width: RAIL_DRAWER + insets().left,
+                paddingLeft: insets().left,
                 paddingBottom: insets().bottom,
                 // The panel inside carries the material; on native platforms
                 // this wrapper stays clear so no app tint covers it.
@@ -1210,7 +1218,15 @@ export function NativeShell(props: NativeShellProps) {
           >
             <View
               testID="native-more-panel"
-              style={{ width: "100%", height: sheetHeight(), paddingHorizontal: 18, paddingTop: 14, paddingBottom: insets().bottom + 14, gap: 10 }}
+              style={{
+                width: "100%",
+                height: sheetHeight(),
+                paddingLeft: 18 + insets().left,
+                paddingRight: 18 + insets().right,
+                paddingTop: 14,
+                paddingBottom: insets().bottom + 14,
+                gap: 10,
+              }}
             >
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                 <Text style={{ flex: 1, fontSize: 17, fontWeight: "600", color: token("foreground") }}>{label("allPages")}</Text>

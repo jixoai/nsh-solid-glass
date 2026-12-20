@@ -111,7 +111,7 @@ test("the barrel exports the public layout", () => {
   // The layout contract is typed through the barrel: items, brand and props.
   const item: ShellItem = { id: "start", title: "Start", icon: "sparkles", group: "Start" };
   const brand: ShellBrand = { name: "Solid Glass", subtitle: "Demo", glyph: "S" };
-  const props: AppShellProps = { items: [item], activeId: item.id, onNavigate: () => {}, brand, onAppearanceChange: () => {}, sidebarBlur: "auto", sidebarBlurHeight: 18, sidebarBlurMode: "blur" };
+  const props: AppShellProps = { items: [item], activeId: item.id, onNavigate: () => {}, brand, onAppearanceChange: () => {}, sidebarBlur: "auto", sidebarBlurHeight: 18, sidebarBlurMode: "blur", defaultCollapsed: false, onCollapsedChange: () => {} };
   const panels: FloatingPanels = { bottomHeight: 200, rightWidth: 300, collapseBelow: 1100 };
   props.floatingCanvas = true;
   props.floatingPanels = panels;

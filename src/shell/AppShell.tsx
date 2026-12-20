@@ -5,6 +5,7 @@ import { Btn, Chip, Kbd } from "../sg/ui";
 import { LanguageSwitcher } from "../sg/language";
 import { SG_VERSION } from "../sg/version";
 import { nav, pageDetail, pageTitle, pages } from "../pages/registry";
+import { shellCollapsed } from "./state";
 
 // The demo's gallery, projected onto the public layout's nav contract. Groups
 // and active state are the layout's job; this file only says what the demo has.
@@ -71,6 +72,8 @@ export function AppShell() {
         />
       }
       showStatusDock={false}
+      defaultCollapsed={shellCollapsed()}
+      onCollapsedChange={(collapsed) => shellCollapsed.set(collapsed)}
     >
       {nav.page().render()}
     </SgAppShell>

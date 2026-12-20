@@ -45,7 +45,7 @@ overview:
     blur:
       label: Backdrop blur
       value: Platform-bound
-      detail: "Real CSS on web and Windows; a masked stack draws the blur alone at its exact radius on macOS and iOS; Android 12+ uses a system material. Linux/GTK and GPUI have no backdrop and use the opaque fallback."
+      detail: "Real CSS on web and Windows; a masked stack draws the blur alone at its exact radius on macOS and iOS; Android 8+ is supported, with backdrop blur as a system material from API 31. Linux/GTK and GPUI have no backdrop and use the opaque fallback."
     shell:
       label: Shell APIs
       value: Separate track
@@ -82,8 +82,8 @@ overview:
       label: iOS 15+
       body: "Masked blur at its exact radius; ios={{ backdropMaterial }} picks the system material; Liquid Glass available on iOS 26; continuous corners. App bar + safe-area top."
     android:
-      label: Android 12+
-      body: "Backdrop blur from API 31 as a system material (radius approximated); continuous corners. App bar + system-bar/cutout insets."
+      label: Android 8+
+      body: "Android 8+ supported; backdrop blur from API 31 as a system material (radius approximated), opaque Solid Glass below 31; continuous corners. App bar + system-bar/cutout insets."
     linux:
       label: Linux / GTK 4.14+
       body: "No backdrop blur; maskImage and continuous corners are drawn. The progressive ramp uses its opaque tint; GTK places the window buttons by its decoration layout."

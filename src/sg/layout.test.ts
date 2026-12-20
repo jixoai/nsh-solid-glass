@@ -237,3 +237,46 @@ test("the floating canvas follows light and dark", async () => {
   expect(lightCard?.backgroundColor).not.toBe(darkCard?.backgroundColor);
   expect(app.shows("id:sg-shell-canvas")).toBe(true);
 });
+
+test("defaultCollapsed starts the rail collapsed and onCollapsedChange reports toggles", async () => {
+  const app = await open("./layout-collapsed.fixture.tsx", { width: 1280, height: 900 });
+
+  // Starts collapsed: the rail is the compact icon rail and the dock readout
+  // says so; the header toggle reads "Expand sidebar".
+  expect(app.layout("id:sg-shell-rail")?.width).toBe(64);
+  expect(app.texts()).toContain("compact");
+  expect(app.shows("label:Expand sidebar")).toBe(true);
+  expect(app.shows("text:Collapsed: none")).toBe(true);
+
+  // Expanding reports collapsed=false.
+  await app.press("id:sg-shell-bar >> label:Expand sidebar");
+  expect(app.layout("id:sg-shell-rail")?.width).toBe(232);
+  expect(app.texts()).toContain("full");
+  expect(app.shows("text:Collapsed: false")).toBe(true);
+
+  // Collapsing again reports collapsed=true.
+  await app.press("id:sg-shell-rail-footer >> label:Collapse sidebar");
+  expect(app.layout("id:sg-shell-rail")?.width).toBe(64);
+  expect(app.shows("text:Collapsed: true")).toBe(true);
+});
+
+test("the AppShell drawer keeps the landscape side safe area clear", async () => {
+  const app = await open("./layout-sidebar-blur.fixture.tsx", {
+    width: 520,
+    height: 390,
+    platform: "ios",
+    safeArea: { top: 0, left: 47, right: 47, bottom: 21 },
+  });
+  await app.press("label:Open menu");
+  // The drawer wrapper widens by the left inset and pads its panel clear of the
+  // notch: the panel starts at the inset and its nav rows sit past it.
+  const drawer = app.layout("id:sg-shell-drawer");
+  const row = app.layout("id:sg-shell-drawer >> label:Item 1");
+  expect(drawer).not.toBeNull();
+  expect(row).not.toBeNull();
+  // The panel starts at the inset and keeps its 264 pt width inside the
+  // widened band; its first row sits past the notch.
+  expect(drawer?.x).toBe(47);
+  expect(drawer?.width).toBe(264);
+  expect((row?.x ?? 0)).toBeGreaterThanOrEqual(47);
+});
