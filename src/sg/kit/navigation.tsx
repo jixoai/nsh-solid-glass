@@ -1082,16 +1082,17 @@ export type AccordionTriggerProps = BaseAccordionTriggerProps;
  * What expands and collapses its `AccordionItem`, dressed in the Solid Glass
  * clear-glass row: hover wash, press dim, the shared selected pane while
  * expanded, the disabled fade, an inset focus ring, continuous 9 pt corners
- * and the shared motion. nsh/base keeps the button role, the expanded state
- * and the press/keyboard activation; every state style prop and `style` may
- * be overridden by the caller.
+ * and the shared motion. `hoverStyle` is left to the caller (the expanded,
+ * disabled rules can then suppress it as the composed `Accordion` does, so an
+ * open section keeps its clear-glass pane under the pointer). nsh/base keeps
+ * the button role, the expanded state and the press/keyboard activation;
+ * every state style prop and `style` may be overridden by the caller.
  */
 export function AccordionTrigger(props: AccordionTriggerProps) {
   return (
     <BaseAccordionTrigger
       {...props}
       accessibilityLabel={props.accessibilityLabel}
-      hoverStyle={props.hoverStyle ?? hovered()}
       activeStyle={props.activeStyle ?? pressed}
       focusStyle={props.focusStyle}
       focusVisibleStyle={props.focusVisibleStyle ?? { outlineWidth: 2, outlineColor: token("focus-line"), outlineOffset: -2 }}
