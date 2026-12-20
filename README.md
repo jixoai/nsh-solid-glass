@@ -76,7 +76,7 @@ fallback on web/Linux/Android and in a terminal (a GPUI embed reports its host O
 In both layouts the nav `Scroll` starts at the sidebar's top edge and the brand/search header overlays it (scroll content uses top padding so the first row clears the header), with the top edge ramp covering the header area so scrolled rows soften instead of showing through the logo — matching Apple liquid-glass scroll-edge practice; `sidebarBlur="auto"` (the default) mounts a
 three-layer masked ramp only while the nav overflows — bottom at the top, both mid-scroll, top at the end —
 with 1 pt hysteresis; `"always"` keeps both on and `"off"` removes the ramps and their measurement. The ramps add
-no app fill over the native sidebar material, use `sidebarBlurHeight` (18 pt, clamped to 8–48) and
+no app fill over the native sidebar material, use `sidebarBlurHeight` (bottom ramp 18 pt, clamped 8–48; top ramp is at least the overlaid header height) and
 `sidebarBlurMode`, and fall back to the existing opaque tint on Linux/GTK, GPUI and TUI. The pure
 `sidebarRampFor()` decision is exported for custom chrome.
 

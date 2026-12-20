@@ -177,7 +177,8 @@ export type AppShellProps = {
    * but draws no material). Default: platform.idiom !== "terminal" &&
    * systemGlassAvailable(platform.os). */
   nativeGlass?: boolean;
-  /** The sidebar/rail edge blur. `"auto"` (default) mounts a ramp only while
+  /** The sidebar/rail edge blur: bottom ramp depth and top ramp minimum in
+   * points, clamped 8-48; the top ramp is at least the overlaid header height. `"auto"` (default) mounts a ramp only while
    * the nav overflows: bottom at the top, both mid-scroll, top at the end.
    * `"always"` draws both ramps whenever the sidebar has content; `"off"`
    * removes the ramps and the measurement. */
