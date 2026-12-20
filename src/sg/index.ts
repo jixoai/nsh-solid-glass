@@ -46,6 +46,23 @@ export * from "./kit/ai";
 export * from "./kit/solid-ai";
 export * from "./kit/effects";
 
+// Batch 1 families: date/time, color, emoji, carousel, data collections,
+// toolbars/menus and small layout companions.
+export { Calendar, DatePicker, TimeField } from "./kit/date";
+export type { CalendarEntry, CalendarLabels, CalendarProps, CalendarValue, DateMatcher, DatePickerProps, DatePickerValue, DateRangePreset, HourCycle, OpenChangeReason, TimeFieldProps, TimeFieldSegmentEntry, TimePrecision } from "./kit/date";
+export { ColorArea, ColorEyeDropper, ColorField, ColorPicker, ColorSlider, ColorSwatch } from "./kit/color";
+export type { ColorAreaProps, ColorEyeDropperProps, ColorFieldProps, ColorPickerProps, ColorSliderProps, ColorSwatchProps } from "./kit/color";
+export { EmojiPicker } from "./kit/pickers";
+export type { EmojiAnnotation, EmojiEntry, EmojiGroup, EmojiGroupId, EmojiGroupLabels, EmojiPickerProps, EmojiPickerRef, EmojiSkinTone } from "./kit/pickers";
+export { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPagination, CarouselPaginationItem, CarouselPrevious } from "./kit/carousel";
+export type { CarouselContentProps, CarouselItemProps, CarouselNextProps, CarouselPaginationItemProps, CarouselPaginationProps, CarouselPreviousProps, CarouselProps } from "./kit/carousel";
+export { DataTable, Tree } from "./kit/data";
+export type { DataTableCell, DataTableCellClass, DataTableCellPosition, DataTableCellRange, DataTableClasses, DataTableColumn, DataTableColumnGroup, DataTableColumnMove, DataTableColumnPress, DataTableContextMenu, DataTableDump, DataTableHeaderCell, DataTablePress, DataTableProps, DataTableRange, DataTableRef, DataTableSelection, DataTableSort, DataTableSortDirection, DataTableStyles, DataTableTarget, TreeEntry, TreeItem, TreeProps, TreeRef } from "./kit/data";
+export { MenuBar, MenuButton, Submenu, Toolbar, ToolbarGroup, ToolbarSeparator } from "./kit/toolbar";
+export type { MenuBarProps, MenuButtonItem, MenuButtonProps, SubmenuProps, ToolbarAxis, ToolbarGroupProps, ToolbarProps, ToolbarSeparatorProps } from "./kit/toolbar";
+export { AspectRatio, Drawer, Scrollbar } from "./kit/layout-parts";
+export type { AspectRatioProps, DrawerProps, ScrollbarProps } from "./kit/layout-parts";
+
 // The brand mark: the Solid Glass icon SVG rendered through Image.
 export { GlassMark } from "./brand";
 

@@ -36,6 +36,9 @@ catalog:
     capsule: 胶囊
     rounded: 圆角
     instant: 立即
+    range: 范围
+    minute: 分钟
+    second: 秒
   entry:
     LiquidButton:
       name: 液态玻璃按钮
@@ -397,6 +400,59 @@ catalog:
       name: 聚光卡片
       summary: 带指针跟随径向聚光灯的玻璃卡片，无指针时静态显示。
       renderedBy: SpotlightCard 用玻璃卡片表面与位置限定的径向光层。
+
+    Calendar:
+      name: 日历
+      summary: 支持单选或范围选择、键盘导航与禁用日期的月历网格。
+      renderedBy: Calendar 封装 nsh/base Calendar，提供玻璃表头、日期格以及选中/范围材质。
+    DatePicker:
+      name: 日期选择器
+      summary: 玻璃触发器，点击后打开日历浮层或手机底部面板，并可继续编辑时间。
+      renderedBy: DatePicker 封装 nsh/base DatePicker，复用 SG Calendar 与 TimeField 样式。
+    TimeField:
+      name: 时间输入
+      summary: 分段编辑小时、分钟和可选秒数的时间字段，支持 12/24 小时制。
+      renderedBy: TimeField 封装 nsh/base TimeField，提供玻璃输入框与焦点描边。
+    ColorPicker:
+      name: 颜色选择器
+      summary: 完整的颜色编辑器：取色上下文、色域面板、通道滑块、输入框、色块与吸管。
+      renderedBy: ColorPicker 系列封装 nsh/base 颜色组件，使用 SG 滑块、轨道、输入框与色块配方。
+    EmojiPicker:
+      name: 表情选择器
+      summary: 可搜索的虚拟化表情列表，带分组与肤色控制。
+      renderedBy: EmojiPicker 封装 nsh/base EmojiPicker，提供玻璃搜索栏、列表、行与分组样式。
+    Carousel:
+      name: 轮播
+      summary: 可横向或纵向滑动、支持循环、上一张/下一张与分页的轮播。
+      renderedBy: Carousel 系列封装 nsh/base 轮播部件；按钮与分页使用 SG 按钮和选中状态。
+    DataTable:
+      name: 数据表格
+      summary: 虚拟化、可缩放、可选择、可排序的表格，带主题化表头、行与空态。
+      renderedBy: DataTable 封装 nsh/base DataTable，以 SG 样式表配置表头、行、选择、排序与空态。
+    Tree:
+      name: 树
+      summary: 可展开、可选择、支持键盘导航的层级列表。
+      renderedBy: Tree 封装 nsh/base Tree，提供玻璃行材质、文件夹与选中状态。
+    Scrollbar:
+      name: 滚动条
+      summary: 独立玻璃滚动条，跟随并控制原生滚动视图或列表。
+      renderedBy: Scrollbar 封装 nsh/base Scrollbar，使用 SG 胶囊滑块与 token 轨道。
+    Toolbar:
+      name: 工具栏
+      summary: 使用游走焦点的工具栏，支持分组动作与细线分隔。
+      renderedBy: Toolbar、ToolbarGroup 与 ToolbarSeparator 封装 nsh/base 工具栏部件。
+    MenuBar:
+      name: 菜单栏与菜单
+      summary: 原生应用菜单栏、菜单按钮模式与级联子菜单。
+      renderedBy: MenuBar、MenuButton 与 Submenu 封装 nsh/base 菜单，使用 SG 标题、菜单项与分隔样式。
+    AspectRatio:
+      name: 宽高比
+      summary: 由宽度推导高度的固定宽高比容器。
+      renderedBy: AspectRatio 是基于原生 aspectRatio 样式的 SG View 组合。
+    Drawer:
+      name: 抽屉
+      summary: 右侧、左侧或底部边缘面板预设，用于次级内容。
+      renderedBy: Drawer 复用 SG Sheet 并默认从右侧打开。
 
   panel:
     covers: 覆盖
@@ -894,3 +950,104 @@ catalog:
       spotlightTitle: 聚光卡片
       spotlightBody: 跟随指针的灯光落在玻璃材质上。
       spotlightNote: 平滑跟随指针，离开时缓动收束。
+
+    calendar:
+      label: 项目日期
+      monthTitle: 日程
+      note: "已选：%{value}"
+      rangeNote: "范围：%{start} 至 %{end}"
+      previousMonth: 上个月
+      nextMonth: 下个月
+    datePicker:
+      label: 发布日期
+      placeholder: 选择日期
+      note: "值：%{value}"
+    timeField:
+      label: 提醒时间
+      note: "值：%{value}"
+    colorPicker:
+      label: 强调色
+      note: "颜色：%{value}"
+      areaLabel: 饱和度与亮度
+      hueLabel: 色相
+      alphaLabel: 透明度
+      swatchGreen: 选择绿色
+      swatchBlue: 选择蓝色
+      swatchCurrent: 当前颜色
+      fieldLabel: 颜色值
+      fieldPlaceholder: "#000000"
+      eyedropperLabel: 吸取颜色
+    emojiPicker:
+      label: 表情
+      placeholder: 搜索表情
+      groupSmileys: 表情符号
+      groupPeople: 人物
+      note: "已选：%{value}"
+    carousel:
+      slideOne: 玻璃面板
+      slideTwo: 浮动画布
+      slideThree: 原生外壳
+      label: 轮播
+      previous: 上一张
+      next: 下一张
+      pagination: 轮播分页
+      slideLabel: "第 %{index} 张"
+      note: "第 %{index} 张，共 %{total} 张"
+    dataTable:
+      label: 软件包
+      name: 名称
+      status: 状态
+      owner: 负责人
+      ready: 就绪
+      queued: 排队中
+      blocked: 已阻塞
+      ownerAda: Ada
+      ownerGrace: Grace
+      alpha: Alpha
+      beta: Beta
+      charlie: Charlie
+      note: "已选：%{value}"
+      empty: 当前视图没有匹配的软件包。
+      loading: 正在加载软件包…
+    tree:
+      label: 工作区文件
+      note: "已选：%{value}"
+      src: src
+      kit: kit
+      controls: controls.tsx
+      base: base.tsx
+      motion: motion.ts
+      docs: docs
+      readme: README.md
+    scrollbar:
+      label: 可滚动笔记
+      row: "第 %{index} 行"
+    toolbar:
+      label: 格式
+      groupHistory: 历史
+      bold: 加粗
+      italic: 斜体
+      undo: 撤销
+      note: "当前：%{value}"
+    menuBar:
+      label: 应用菜单
+      note: 原生菜单由平台宿主决定。
+      export: 导出
+      pdf: PDF
+      png: PNG
+      openActions: 打开操作
+      rename: 重命名
+      share: 分享
+      copyLink: 复制链接
+      email: 邮件
+      choice: "已选：%{value}"
+    aspectRatio:
+      label: 宽高比预览
+      caption: 16:9 预览
+      note: "比例：%{ratio}"
+    drawer:
+      open: 打开抽屉
+      title: 详情
+      body: 次级内容停留在边缘，直到关闭。
+      footer: 完成
+      note: "抽屉：%{state}"

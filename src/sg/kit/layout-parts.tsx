@@ -1,0 +1,76 @@
+// Small layout companions over nsh primitives: a ratio box, a drawer preset
+// over the kit's Sheet, and the standalone Solid Glass scrollbar.
+
+import { token, View, type JSX, type ViewStyle } from "nsh";
+import { Scrollbar as BaseScrollbar, type ScrollbarProps as BaseScrollbarProps } from "nsh/base";
+import { corners, R } from "../materials";
+import { MOTION, motion } from "../motion";
+import { Sheet, type SheetProps } from "./overlays";
+
+/** A width-constrained box with a fixed aspect ratio; the ratio is width / height. */
+export interface AspectRatioProps {
+  /** Width divided by height. Defaults to 1 (a square). Invalid values fall back to 1. */
+  ratio?: number;
+  accessibilityLabel?: string;
+  testID?: string;
+  style?: ViewStyle;
+  children?: JSX.Element;
+}
+
+export function AspectRatio(props: AspectRatioProps) {
+  const ratio = () => {
+    const value = props.ratio ?? 1;
+    return Number.isFinite(value) && value > 0 ? value : 1;
+  };
+  return (
+    <View
+      testID={props.testID}
+      accessibilityLabel={props.accessibilityLabel}
+      style={[{ width: "100%", aspectRatio: ratio(), overflow: "hidden" }, props.style ?? {}]}
+    >
+      {props.children}
+    </View>
+  );
+}
+
+/** A Sheet preset anchored to a side edge; defaults to the right edge. */
+export interface DrawerProps extends Omit<SheetProps, "side"> {
+  side?: "left" | "right" | "bottom";
+}
+
+export function Drawer(props: DrawerProps) {
+  return <Sheet {...props} side={props.side ?? "right"} />;
+}
+
+export type ScrollbarProps = BaseScrollbarProps;
+
+/**
+ * A Solid Glass scrollbar for a native Scroll/List you place it beside. It
+ * follows the SG thumb recipe (a pill of muted ink that fades in) while the
+ * native `Scrollbar` owns thumb geometry, drag, press-to-scroll and visibility;
+ * placement defaults to the trailing edge of its axis and can be overridden
+ * with `style`.
+ */
+export function Scrollbar(props: ScrollbarProps) {
+  const horizontal = () => props.axis === "horizontal";
+  return (
+    <BaseScrollbar
+      {...props}
+      style={[
+        horizontal()
+          ? { position: "absolute", left: 2, right: 2, bottom: 2, height: 10, padding: 1 }
+          : { position: "absolute", top: 2, right: 2, bottom: 2, width: 10, padding: 1 },
+        props.style ?? {},
+      ]}
+      thumbStyle={[
+        {
+          ...corners(R.pill),
+          backgroundColor: token("muted-foreground"),
+          opacity: 0.35,
+          ...motion(MOTION.base, MOTION.ease, "backgroundColor, opacity"),
+        },
+        props.thumbStyle ?? {},
+      ]}
+    />
+  );
+}

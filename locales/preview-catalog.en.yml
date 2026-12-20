@@ -36,6 +36,9 @@ catalog:
     capsule: Capsule
     rounded: Rounded
     instant: Instant
+    range: Range
+    minute: Minute
+    second: Second
   entry:
     LiquidButton:
       name: Liquid button
@@ -397,6 +400,59 @@ catalog:
       name: SpotlightCard
       summary: A glass card with a pointer-following radial spotlight and a static fallback without a pointer.
       renderedBy: SpotlightCard uses the glass card surface with a bounded radial light.
+
+    Calendar:
+      name: Calendar
+      summary: A month grid with single or range selection, keyboard navigation and disabled dates.
+      renderedBy: Calendar over nsh/base Calendar with glass header, day cells and selected/range materials.
+    DatePicker:
+      name: Date picker
+      summary: A glass trigger that opens a calendar popup or phone sheet and continues an optional time row.
+      renderedBy: DatePicker over nsh/base DatePicker, composing the SG Calendar and SG TimeField styles.
+    TimeField:
+      name: Time field
+      summary: A segmented clock field for hour, minute and optional seconds on the hour cycle.
+      renderedBy: TimeField over nsh/base TimeField with glass field parts and focus rings.
+    ColorPicker:
+      name: Color picker
+      summary: A complete color editor with picker context, area, channel sliders, fields, swatches and eyedropper.
+      renderedBy: ColorPicker family over nsh/base color parts, with SG thumb, track, field and swatch recipes.
+    EmojiPicker:
+      name: Emoji picker
+      summary: A searchable, virtualized emoji list with grouped sections and skin-tone controls.
+      renderedBy: EmojiPicker over nsh/base EmojiPicker with glass search bar, list, row and group styles.
+    Carousel:
+      name: Carousel
+      summary: Swipeable horizontal or vertical slides with looping, previous/next controls and pagination.
+      renderedBy: Carousel family over nsh/base carousel parts; controls and pagination wear SG button and selected states.
+    DataTable:
+      name: Data table
+      summary: A virtualized, resizable, selectable and sortable grid with themed headers, rows and empty state.
+      renderedBy: DataTable over nsh/base DataTable with SG classes/styles for header, row, selection, sort and empty slots.
+    Tree:
+      name: Tree
+      summary: Expandable, selectable and keyboard-navigable hierarchical rows.
+      renderedBy: Tree over nsh/base Tree with SG row materials, folder and selected states.
+    Scrollbar:
+      name: Scrollbar
+      summary: A standalone glass scrollbar that follows and drives a native scroll view or list.
+      renderedBy: Scrollbar over nsh/base Scrollbar with an SG pill thumb and token track.
+    Toolbar:
+      name: Toolbar
+      summary: A roving-focus toolbar with grouped actions and hairline separators.
+      renderedBy: Toolbar, ToolbarGroup and ToolbarSeparator over nsh/base toolbar parts.
+    MenuBar:
+      name: Menu bar and menus
+      summary: Native application-menu bar and menu-button patterns plus a cascading submenu.
+      renderedBy: MenuBar, MenuButton and Submenu over nsh/base menus with SG classes for titles, items and separators.
+    AspectRatio:
+      name: Aspect ratio
+      summary: A width-driven box that derives height from a width-over-height ratio.
+      renderedBy: AspectRatio is an SG View composition using the native aspectRatio style.
+    Drawer:
+      name: Drawer
+      summary: A right, left or bottom edge sheet preset for secondary content.
+      renderedBy: Drawer composes the SG Sheet with right-edge defaults.
 
   panel:
     covers: Covers
@@ -894,3 +950,104 @@ catalog:
       spotlightTitle: Spotlight card
       spotlightBody: A pointer-following light over the glass material.
       spotlightNote: Glides toward the pointer and eases out on release.
+
+    calendar:
+      label: Project date
+      monthTitle: Schedule
+      note: "Selected: %{value}"
+      rangeNote: "Range: %{start} to %{end}"
+      previousMonth: Previous month
+      nextMonth: Next month
+    datePicker:
+      label: Release date
+      placeholder: Pick a date
+      note: "Value: %{value}"
+    timeField:
+      label: Reminder time
+      note: "Value: %{value}"
+    colorPicker:
+      label: Accent color
+      note: "Color: %{value}"
+      areaLabel: Saturation and brightness
+      hueLabel: Hue
+      alphaLabel: Alpha
+      swatchGreen: Pick green
+      swatchBlue: Pick blue
+      swatchCurrent: Current color
+      fieldLabel: Color value
+      fieldPlaceholder: "#000000"
+      eyedropperLabel: Sample color
+    emojiPicker:
+      label: Emoji
+      placeholder: Search emoji
+      groupSmileys: Smileys
+      groupPeople: People
+      note: "Selected: %{value}"
+    carousel:
+      slideOne: Glass pane
+      slideTwo: Floating canvas
+      slideThree: Native shell
+      label: Slides
+      previous: Previous slide
+      next: Next slide
+      pagination: Slides
+      slideLabel: "Slide %{index}"
+      note: "Slide %{index} of %{total}"
+    dataTable:
+      label: Packages
+      name: Name
+      status: Status
+      owner: Owner
+      ready: Ready
+      queued: Queued
+      blocked: Blocked
+      ownerAda: Ada
+      ownerGrace: Grace
+      alpha: Alpha
+      beta: Beta
+      charlie: Charlie
+      note: "Selected: %{value}"
+      empty: No packages match this view.
+      loading: Loading packages…
+    tree:
+      label: Workspace files
+      note: "Selected: %{value}"
+      src: src
+      kit: kit
+      controls: controls.tsx
+      base: base.tsx
+      motion: motion.ts
+      docs: docs
+      readme: README.md
+    scrollbar:
+      label: Scrollable notes
+      row: "Row %{index}"
+    toolbar:
+      label: Formatting
+      groupHistory: History
+      bold: Bold
+      italic: Italic
+      undo: Undo
+      note: "Active: %{value}"
+    menuBar:
+      label: Application menu
+      note: Native menus follow the platform host.
+      export: Export
+      pdf: PDF
+      png: PNG
+      openActions: Open actions
+      rename: Rename
+      share: Share
+      copyLink: Copy link
+      email: Email
+      choice: "Choice: %{value}"
+    aspectRatio:
+      label: Aspect ratio preview
+      caption: 16:9 preview
+      note: "Ratio: %{ratio}"
+    drawer:
+      open: Open drawer
+      title: Details
+      body: Secondary content stays on the edge until dismissed.
+      footer: Done
+      note: "Drawer: %{state}"
