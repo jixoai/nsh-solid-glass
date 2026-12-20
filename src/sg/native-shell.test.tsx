@@ -61,6 +61,33 @@ test("the sidebar keeps its own fill only where no system material exists", asyn
   expect(webRoot?.backgroundColor).toBeDefined();
 });
 
+test("the sidebar brand and search overlay a full-height nav scroll", async () => {
+  const app = await open("./native-shell.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
+  const sidebar = app.layout("id:native-sidebar");
+  const scroll = app.layout("id:native-sidebar-nav");
+  const header = app.layout("id:native-sidebar-overlay-header");
+  const search = app.layout("id:native-sidebar-search");
+  const firstRow = app.layout("label:Inbox");
+  expect(sidebar).not.toBeNull();
+  expect(scroll).not.toBeNull();
+  expect(header).not.toBeNull();
+  expect(search).not.toBeNull();
+  expect(firstRow).not.toBeNull();
+  // The nav Scroll starts at the panel top, and the brand/search overlay sits
+  // on the same top edge over it.
+  expect(scroll?.y).toBe(sidebar?.y);
+  expect(header?.y).toBe(sidebar?.y);
+  expect((search?.y ?? 0)).toBeGreaterThanOrEqual(header?.y ?? 0);
+  expect((search?.y ?? 0) + (search?.height ?? 0)).toBeLessThanOrEqual((header?.y ?? 0) + (header?.height ?? 0));
+  expect(firstRow?.y).toBeGreaterThanOrEqual((header?.y ?? 0) + (header?.height ?? 0));
+
+  // Collapsing removes the whole sidebar, including the overlay header/search.
+  await app.press("label:Collapse sidebar");
+  expect(app.shows("id:native-sidebar-overlay-header")).toBe(false);
+  expect(app.shows("id:native-sidebar-search")).toBe(false);
+  expect(app.shows("id:native-sidebar-nav")).toBe(false);
+});
+
 test("collapses the sidebar away and moves its toggle into the toolbar", async () => {
   const app = await open("./native-shell.fixture.tsx", { width: 1280, height: 900 });
 

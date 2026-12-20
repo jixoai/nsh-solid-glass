@@ -209,6 +209,20 @@ export function groupItems(items: readonly ShellItem[]): ShellGroup[] {
 
 const DEFAULT_BRAND: ShellBrand = { name: "Solid Glass" };
 
+// The rail's brand header floats over the scrolling nav. Every height is fixed
+// so the overlay and the scroll content's top clearance cannot drift apart:
+// the panel padding is part of the header because the overlay starts at the
+// panel's top edge (the root carries no top padding), then the brand row, then
+// the gap the panel used to put before the nav.
+const RAIL_BRAND_PAD_TOP = 6;
+const RAIL_BRAND_PAD_BOTTOM = 12;
+const RAIL_BRAND_FULL_CONTENT = 28;
+const RAIL_BRAND_COMPACT_CONTENT = 26;
+const RAIL_HEADER_GAP = 4;
+const railPanelPadding = (full: boolean) => (full ? 12 : 8);
+const railBrandHeight = (full: boolean) => RAIL_BRAND_PAD_TOP + (full ? RAIL_BRAND_FULL_CONTENT : RAIL_BRAND_COMPACT_CONTENT) + RAIL_BRAND_PAD_BOTTOM;
+const railHeaderHeight = (full: boolean) => railPanelPadding(full) + railBrandHeight(full) + RAIL_HEADER_GAP;
+
 /**
  * The native window: a hidden system title bar (`nsh.json`), the app's top row
  * drawn with `nsh/base` `TitleBar`, a rail that collapses to icons or a drawer,
@@ -442,6 +456,7 @@ export function AppShell(props: AppShellProps) {
       style={{ flex: 1 }}
     >
       <View
+        style={{ paddingTop: railHeaderHeight(full()) }}
         onLayout={
           measure
             ? (event) => {
@@ -459,13 +474,15 @@ export function AppShell(props: AppShellProps) {
   const brandRow = (full: () => boolean) => (
     <View
       style={{
+        height: railBrandHeight(full()),
+        boxSizing: "border-box",
         flexDirection: "row",
         alignItems: "center",
         justifyContent: full() ? "flex-start" : "center",
         gap: 9,
         paddingHorizontal: full() ? 7 : 0,
-        paddingTop: 6,
-        paddingBottom: 12,
+        paddingTop: RAIL_BRAND_PAD_TOP,
+        paddingBottom: RAIL_BRAND_PAD_BOTTOM,
       }}
     >
       {brandMark(26)}
@@ -508,7 +525,10 @@ export function AppShell(props: AppShellProps) {
   );
 
   const railFooter = (full: () => boolean, inDrawer: boolean) => (
-    <View style={{ gap: 6, paddingTop: 10, borderTopWidth: floating() ? 0 : 1, borderTopColor: token("border") }}>
+    <View
+      testID={inDrawer ? "sg-shell-drawer-footer" : "sg-shell-rail-footer"}
+      style={{ gap: 6, paddingTop: 10, borderTopWidth: floating() ? 0 : 1, borderTopColor: token("border") }}
+    >
       {props.railFooter}
       <If when={(inDrawer || !full()) && Boolean(props.headerMeta)}>
         <View style={{ width: "100%", alignItems: full() ? "flex-start" : "center" }}>{metaPopover()}</View>
@@ -537,6 +557,27 @@ export function AppShell(props: AppShellProps) {
     </View>
   );
 
+  // The brand header is an absolute overlay above the scroll, anchored at the
+  // panel's top edge so scrolled rows pass beneath it and the top edge ramp.
+  const railHeader = (full: () => boolean, inDrawer: boolean) => (
+    <View
+      testID={inDrawer ? "sg-shell-drawer-header" : "sg-shell-rail-header"}
+      style={{
+        position: "absolute",
+        top: 0,
+        left: 0,
+        right: 0,
+        zIndex: 1,
+        height: railHeaderHeight(full()),
+        boxSizing: "border-box",
+        paddingTop: railPanelPadding(full()),
+        paddingBottom: RAIL_HEADER_GAP,
+      }}
+    >
+      {brandRow(full)}
+    </View>
+  );
+
   const railPanel = (full: () => boolean, inDrawer = false) => (
     <View
       testID={inDrawer ? "sg-shell-drawer" : "sg-shell-rail"}
@@ -547,6 +588,9 @@ export function AppShell(props: AppShellProps) {
         width: inDrawer ? RAIL_DRAWER_WIDTH : railWidthFor(mode()) + insets().left,
         ...(inDrawer ? { flex: 1 } : {}),
         padding: full() ? 12 : 8,
+        // The scroll reaches the panel's top edge; the overlay header carries
+        // the top inset instead.
+        paddingTop: 0,
         // A landscape notch sits over the rail's edge: widen the band so the
         // material still reaches the edge while the icons move clear of it.
         ...(inDrawer ? {} : { paddingLeft: (full() ? 12 : 8) + insets().left }),
@@ -569,7 +613,6 @@ export function AppShell(props: AppShellProps) {
         boxShadow: floating() && !inDrawer ? undefined : `inset -1px 0 0 ${token("sidebar-border")}, inset 0 1px 0 ${token("glass-inner")}`,
       }}
     >
-      {brandRow(full)}
       <View style={{ flex: 1, minHeight: 0, position: "relative" }}>
         <If when={sidebarBlurSetting() === "off"}>{sidebarNavScroll(full, inDrawer, false)}</If>
         <If when={sidebarBlurSetting() !== "off"}>{sidebarNavScroll(full, inDrawer, true)}</If>
@@ -587,6 +630,7 @@ export function AppShell(props: AppShellProps) {
             style={{ bottom: 0, left: 0, right: 0, height: sidebarBlurHeight() }}
           />
         </If>
+        {railHeader(full, inDrawer)}
       </View>
       {railFooter(full, inDrawer)}
     </View>

@@ -85,6 +85,7 @@ test("AppShell mounts the ramps in the drawer and removes them when it closes", 
 
   // Drawer closed: no rail exists, so nothing is measured or mounted.
   expect(app.shows("id:sg-shell-rail")).toBe(false);
+  expect(app.shows("id:sg-shell-drawer-header")).toBe(false);
   expect(app.shows("id:sg-sidebar-blur-bottom")).toBe(false);
 
   await app.press("label:Long nav");
@@ -122,6 +123,7 @@ test("NativeShell auto follows the sidebar nav and stops when it is collapsed", 
   // A collapsed sidebar is not in the layout: no ramp and no measurement.
   await app.press("label:Collapse sidebar");
   expect(app.shows("id:native-sidebar")).toBe(false);
+  expect(app.shows("id:native-sidebar-overlay-header")).toBe(false);
   expect(app.shows("id:native-sidebar-blur-top")).toBe(false);
   expect(app.shows("id:native-sidebar-blur-bottom")).toBe(false);
 
@@ -146,6 +148,7 @@ test("NativeShell off/always and the drawer/mobile modes", async () => {
   const drawer = await open(NATIVE, { width: 700, height: 800, platform: "macos" });
   expect(drawer.shows("id:native-sidebar")).toBe(false);
   expect(drawer.shows("id:native-sidebar-blur-bottom")).toBe(false);
+  expect(drawer.shows("id:native-sidebar-overlay-header")).toBe(false);
 
   await drawer.press("label:Long nav");
   await drawer.press("label:Open menu");
@@ -157,6 +160,156 @@ test("NativeShell off/always and the drawer/mobile modes", async () => {
   const phone = await open(NATIVE, { width: 420, height: 850 });
   await phone.press("label:Long nav");
   expect(phone.shows("id:native-sidebar")).toBe(false);
+  expect(phone.shows("id:native-sidebar-overlay-header")).toBe(false);
   expect(phone.shows("id:native-sidebar-blur-top")).toBe(false);
   expect(phone.shows("id:native-sidebar-blur-bottom")).toBe(false);
+});
+
+test("AppShell rail: the nav scroll spans from the panel top under the overlaid header", async () => {
+  const app = await open(APP, { width: 1280, height: 900, platform: "macos" });
+  await app.press("label:Long nav");
+
+  const rail = app.layout("id:sg-shell-rail");
+  const scroll = app.layout("id:sg-shell-rail-nav");
+  const header = app.layout("id:sg-shell-rail-header");
+  const footer = app.layout("id:sg-shell-rail-footer");
+  const firstRow = app.layout("label:Item 1");
+  expect(rail).not.toBeNull();
+  expect(scroll).not.toBeNull();
+  expect(header).not.toBeNull();
+  expect(footer).not.toBeNull();
+  expect(firstRow).not.toBeNull();
+
+  // The Scroll viewport starts at the panel's top edge; the brand header
+  // overlays the scroll from that same top edge.
+  expect(scroll?.y).toBe(rail?.y);
+  expect(header?.y).toBe(rail?.y);
+  // At offset 0 the first nav row rests below the overlay header.
+  expect(firstRow?.y).toBeGreaterThanOrEqual((header?.y ?? 0) + (header?.height ?? 0));
+
+  // At the top only the bottom ramp shows; it ends above the footer.
+  expect(app.shows("id:sg-sidebar-blur-top")).toBe(false);
+  const bottomRamp = app.layout("id:sg-sidebar-blur-bottom");
+  expect(bottomRamp).not.toBeNull();
+  expect((bottomRamp?.y ?? 0) + (bottomRamp?.height ?? 0)).toBeLessThanOrEqual(footer?.y ?? 0);
+
+  // Scrolled rows move under the overlay header; the top ramp anchors at the
+  // panel's top edge instead of below the brand row.
+  const offsetZero = firstRow?.y ?? 0;
+  await app.scroll("id:sg-shell-rail-nav", 120);
+  expect(app.shows("id:sg-sidebar-blur-top")).toBe(true);
+  const topRamp = app.layout("id:sg-sidebar-blur-top");
+  expect(topRamp?.y).toBe(rail?.y);
+  expect(topRamp?.y).toBe(scroll?.y);
+  const scrolledRow = app.layout("label:Item 1");
+  expect(scrolledRow?.y).toBeLessThan(offsetZero);
+  expect(scrolledRow?.y).toBeLessThan((header?.y ?? 0) + (header?.height ?? 0));
+  expect((bottomRamp?.y ?? 0) + (bottomRamp?.height ?? 0)).toBeLessThanOrEqual(footer?.y ?? 0);
+});
+
+test("AppShell compact rail keeps the scroll top and clearance with a safe area", async () => {
+  const compact = await open(APP, { width: 800, height: 900, platform: "macos" });
+  await compact.press("label:Long nav");
+  const rail = compact.layout("id:sg-shell-rail");
+  const scroll = compact.layout("id:sg-shell-rail-nav");
+  const header = compact.layout("id:sg-shell-rail-header");
+  const firstRow = compact.layout("label:Item 1");
+  expect(rail?.width).toBe(64);
+  expect(scroll?.y).toBe(rail?.y);
+  expect(header?.y).toBe(rail?.y);
+  expect(firstRow?.y).toBeGreaterThanOrEqual((header?.y ?? 0) + (header?.height ?? 0));
+
+  // A landscape notch widens the compact rail; the scroll still starts at the
+  // panel top and the icon rows clear the overlaid header.
+  const notch = await open(APP, {
+    width: 800,
+    height: 390,
+    platform: "ios",
+    safeArea: { top: 0, left: 47, right: 47, bottom: 21 },
+  });
+  await notch.press("label:Long nav");
+  const notchRail = notch.layout("id:sg-shell-rail");
+  const notchScroll = notch.layout("id:sg-shell-rail-nav");
+  const notchHeader = notch.layout("id:sg-shell-rail-header");
+  const notchRow = notch.layout("label:Item 1");
+  expect(notchRail?.width).toBe(64 + 47);
+  expect(notchScroll?.y).toBe(notchRail?.y);
+  expect(notchHeader?.y).toBe(notchRail?.y);
+  expect(notchRow?.y).toBeGreaterThanOrEqual((notchHeader?.y ?? 0) + (notchHeader?.height ?? 0));
+});
+
+test("AppShell drawer uses the same overlaid header and full-height scroll", async () => {
+  const app = await open(APP, { width: 520, height: 800, platform: "macos" });
+  await app.press("label:Long nav");
+  expect(app.shows("id:sg-shell-drawer-header")).toBe(false);
+
+  await app.press("label:Open menu");
+  const panel = app.layout("id:sg-shell-drawer");
+  const scroll = app.layout("id:sg-shell-drawer-nav");
+  const header = app.layout("id:sg-shell-drawer-header");
+  const firstRow = app.layout("label:Item 1");
+  expect(panel).not.toBeNull();
+  expect(scroll?.y).toBe(panel?.y);
+  expect(header?.y).toBe(panel?.y);
+  expect(firstRow?.y).toBeGreaterThanOrEqual((header?.y ?? 0) + (header?.height ?? 0));
+
+  await app.scroll("id:sg-shell-drawer-nav", 120);
+  expect(app.shows("id:sg-sidebar-blur-top")).toBe(true);
+  expect(app.layout("id:sg-sidebar-blur-top")?.y).toBe(panel?.y);
+  expect(app.layout("label:Item 1")?.y).toBeLessThan((header?.y ?? 0) + (header?.height ?? 0));
+
+  await app.press("label:Close menu");
+  expect(app.shows("id:sg-shell-drawer-header")).toBe(false);
+});
+
+test("NativeShell rail: the nav scroll spans from the panel top under the overlaid header", async () => {
+  const app = await open(NATIVE, { width: 1280, height: 900, platform: "macos" });
+  await app.press("label:Long nav");
+
+  const panel = app.layout("id:native-sidebar");
+  const scroll = app.layout("id:native-sidebar-nav");
+  const header = app.layout("id:native-sidebar-overlay-header");
+  const footer = app.layout("id:native-sidebar-footer");
+  const firstRow = app.layout("label:Item 1");
+  expect(panel).not.toBeNull();
+  expect(scroll).not.toBeNull();
+  expect(header).not.toBeNull();
+  expect(footer).not.toBeNull();
+  expect(firstRow).not.toBeNull();
+  expect(scroll?.y).toBe(panel?.y);
+  expect(header?.y).toBe(panel?.y);
+  expect(firstRow?.y).toBeGreaterThanOrEqual((header?.y ?? 0) + (header?.height ?? 0));
+
+  const bottomRamp = app.layout("id:native-sidebar-blur-bottom");
+  expect((bottomRamp?.y ?? 0) + (bottomRamp?.height ?? 0)).toBeLessThanOrEqual(footer?.y ?? 0);
+
+  await app.scroll("id:native-sidebar-nav", 120);
+  expect(app.shows("id:native-sidebar-blur-top")).toBe(true);
+  expect(app.layout("id:native-sidebar-blur-top")?.y).toBe(panel?.y);
+  expect(app.layout("label:Item 1")?.y).toBeLessThan((header?.y ?? 0) + (header?.height ?? 0));
+
+  // Collapsing removes the overlay header with the sidebar.
+  await app.press("label:Collapse sidebar");
+  expect(app.shows("id:native-sidebar-overlay-header")).toBe(false);
+});
+
+test("NativeShell drawer keeps the overlaid header and full-height scroll", async () => {
+  const app = await open(NATIVE, { width: 700, height: 800, platform: "macos" });
+  await app.press("label:Long nav");
+  expect(app.shows("id:native-drawer-sidebar-header")).toBe(false);
+  await app.press("label:Open menu");
+
+  const panel = app.layout("id:native-drawer-sidebar");
+  const scroll = app.layout("id:native-drawer-sidebar-nav");
+  const header = app.layout("id:native-drawer-sidebar-header");
+  const firstRow = app.layout("label:Item 1");
+  expect(panel).not.toBeNull();
+  expect(scroll?.y).toBe(panel?.y);
+  expect(header?.y).toBe(panel?.y);
+  expect(firstRow?.y).toBeGreaterThanOrEqual((header?.y ?? 0) + (header?.height ?? 0));
+
+  await app.scroll("id:native-drawer-sidebar-nav", 120);
+  expect(app.shows("id:native-sidebar-blur-top")).toBe(true);
+  expect(app.layout("id:native-sidebar-blur-top")?.y).toBe(panel?.y);
+  expect(app.layout("label:Item 1")?.y).toBeLessThan((header?.y ?? 0) + (header?.height ?? 0));
 });

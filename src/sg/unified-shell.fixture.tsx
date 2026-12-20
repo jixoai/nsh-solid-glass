@@ -35,6 +35,7 @@ function Harness() {
       }
       headerActions={<Text testID="unified-action">action</Text>}
       sidebarHeader={<Text testID="unified-sidebar-slot">slot</Text>}
+      sidebarSearch={<Text testID="unified-sidebar-search-slot">Find</Text>}
       toolbarLeading={<Text testID="unified-leading">leading</Text>}
       onCollapsedChange={() => collapses.set(collapses() + 1)}
       onAppearanceChange={(scheme) => reportedScheme.set(scheme)}
