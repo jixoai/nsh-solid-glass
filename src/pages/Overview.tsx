@@ -67,6 +67,19 @@ export function Overview() {
   effect(() => shown.set(true));
   const q = containerQuery();
   const compact = () => q.narrow(720);
+  // The desktop rig is a fixed scene: its right-most pane ends at 806 + 176 =
+  // 982 pt. Below that the column of panes takes over, otherwise the popover
+  // and field would be clipped off the hero's right edge (720–982 pt band).
+  const heroCompact = () => q.narrow(990);
+  // The rig label sits on a bright gradient (orange/pink/purple/blue). A bare
+  // white caption fails contrast (~2.1:1 on the orange stop); a neutral glass
+  // pill in the theme's own background/foreground tokens clears 4.5:1 in both
+  // schemes (worst case ~11:1 light, ~13:1 dark over the gradient stops).
+  const rigLabel = () => (
+    <View testID="overview-hero-rig" style={{ alignSelf: "flex-start", maxWidth: "100%", paddingHorizontal: 8, paddingVertical: 3, ...corners(999), backgroundColor: `color-mix(in oklab, ${token("background")} 78%, transparent)` }}>
+      <Text style={{ fontSize: 10.5, color: token("foreground") }}>{t("overview.material.rig")}</Text>
+    </View>
+  );
 
   return (
     <View style={{ gap: 26 }} onLayout={q.onLayout}>
@@ -82,17 +95,17 @@ export function Overview() {
       </View>
 
       <Section title={t("overview.material.title")} detail={t("overview.material.detail")}>
-        <View style={{ height: compact() ? undefined : 250, ...corners(16), overflow: "hidden", backgroundImage: "linear-gradient(120deg, #ff8a00 0%, #e52e71 32%, #7b2ff7 64%, #1fa2ff 100%)", ...blurReveal(shown(), 0) }}>
-          <If when={compact()}>
+        <View style={{ height: heroCompact() ? undefined : 250, ...corners(16), overflow: "hidden", backgroundImage: "linear-gradient(120deg, #ff8a00 0%, #e52e71 32%, #7b2ff7 64%, #1fa2ff 100%)", ...blurReveal(shown(), 0) }}>
+          <If when={heroCompact()}>
             {/* The rig's fixed scene becomes one column of the same panes, so
                 the hero reads at phone widths instead of clipping the card,
                 popover and field off the right edge. */}
             <View style={{ padding: 12, gap: 8 }}>
-              <View style={{ padding: 12, ...panel() }}>
+              <View testID="overview-hero-panel" style={{ padding: 12, ...panel() }}>
                 <Text style={{ fontSize: 12, fontWeight: "600", color: token("foreground") }}>panel</Text>
                 <Text style={{ fontSize: 11, color: token("muted-foreground"), marginTop: 3 }}>{t("overview.material.panelDetail")}</Text>
               </View>
-              <View style={{ padding: 12, ...pane() }}>
+              <View testID="overview-hero-card" style={{ padding: 12, ...pane() }}>
                 <Text style={{ fontSize: 12, fontWeight: "600", color: token("card-foreground") }}>card</Text>
                 <Text style={{ fontSize: 11, color: token("muted-foreground"), marginTop: 3 }}>{t("overview.material.cardDetail")}</Text>
                 <View style={{ flexDirection: "row", gap: 7, marginTop: 8, flexWrap: "wrap" }}>
@@ -104,7 +117,7 @@ export function Overview() {
                   </View>
                 </View>
               </View>
-              <View style={{ padding: 12, ...popover() }}>
+              <View testID="overview-hero-popover" style={{ padding: 12, ...popover() }}>
                 <Text style={{ fontSize: 12, fontWeight: "600", color: token("popover-foreground") }}>popover</Text>
                 <Text style={{ fontSize: 11, color: token("muted-foreground"), marginTop: 3 }}>{t("overview.material.popoverDetail")}</Text>
                 <View style={{ flexDirection: "row", gap: 6, marginTop: 8, flexWrap: "wrap" }}>
@@ -116,16 +129,16 @@ export function Overview() {
                   </View>
                 </View>
               </View>
-              <View style={{ padding: 12, ...field() }}>
+              <View testID="overview-hero-field" style={{ padding: 12, ...field() }}>
                 <Text style={{ fontSize: 11, fontWeight: "600", color: token("foreground") }}>field / well</Text>
                 <View style={{ height: 7, ...corners(999), ...well(), marginTop: 8 }}>
                   <View style={{ width: "62%", height: 7, ...corners(999), ...ink() }} />
                 </View>
               </View>
-              <Text style={{ fontSize: 10.5, color: "rgba(255,255,255,0.85)", paddingHorizontal: 2 }}>{t("overview.material.rig")}</Text>
+              <View style={{ flexDirection: "row", justifyContent: "flex-start", paddingHorizontal: 2 }}>{rigLabel()}</View>
             </View>
           </If>
-          <If when={!compact()}>
+          <If when={!heroCompact()}>
             <View style={{ position: "absolute", left: 26, top: 34, width: 240, height: 150, padding: 14, ...panel() }}>
               <Text style={{ fontSize: 12, fontWeight: "600", color: token("foreground") }}>panel</Text>
               <Text style={{ fontSize: 11, color: token("muted-foreground"), marginTop: 3 }}>{t("overview.material.panelDetail")}</Text>
@@ -160,9 +173,7 @@ export function Overview() {
                 <View style={{ width: "62%", height: 7, ...corners(999), ...ink() }} />
               </View>
             </View>
-            <View style={{ position: "absolute", right: 20, bottom: 14 }}>
-              <Text style={{ fontSize: 10.5, color: "rgba(255,255,255,0.85)" }}>{t("overview.material.rig")}</Text>
-            </View>
+            <View style={{ position: "absolute", right: 20, bottom: 14, flexDirection: "row" }}>{rigLabel()}</View>
           </If>
         </View>
       </Section>
@@ -213,23 +224,23 @@ export function Overview() {
 
       <Section title={t("overview.changes.title")} detail={t("overview.changes.detail")}>
         <View style={{ flexDirection: "row", gap: 14, flexWrap: "wrap" }}>
-          <Demo title={t("overview.changes.tokensTitle")} detail={t("overview.changes.tokensDetail")} style={{ flexBasis: "48%", flexGrow: 1 }}>
+          <Demo title={t("overview.changes.tokensTitle")} detail={t("overview.changes.tokensDetail")} style={{ flexBasis: compact() ? "100%" : "48%", flexGrow: 1 }}>
             <Text style={{ fontFamily: "monospace", fontSize: 11.5, lineHeight: 18, color: token("muted-foreground") }}>
               {"\"dark\": {\n  \"card\": \"oklch(0.31 0 0 / 46%)\",\n  \"glass-rim\": \"oklch(1 0 0 / 16%)\"\n}"}
             </Text>
           </Demo>
-          <Demo title={t("overview.changes.materialTitle")} detail={t("overview.changes.materialDetail")} style={{ flexBasis: "48%", flexGrow: 1 }}>
+          <Demo title={t("overview.changes.materialTitle")} detail={t("overview.changes.materialDetail")} style={{ flexBasis: compact() ? "100%" : "48%", flexGrow: 1 }}>
             <Text style={{ fontFamily: "monospace", fontSize: 11.5, lineHeight: 18, color: token("muted-foreground") }}>
               {"backgroundColor: token(\"card\"),\nbackdropFilter: \"blur(26px) saturate(180%)\",\nboxShadow: `inset 0 1px 0 ...`"}
             </Text>
           </Demo>
-          <Demo title={t("overview.changes.selectorsTitle")} detail={t("overview.changes.selectorsDetail")} style={{ flexBasis: "48%", flexGrow: 1 }}>
+          <Demo title={t("overview.changes.selectorsTitle")} detail={t("overview.changes.selectorsDetail")} style={{ flexBasis: compact() ? "100%" : "48%", flexGrow: 1 }}>
             <Text style={{ fontSize: 12, lineHeight: 19, color: token("muted-foreground") }}>
               {t("overview.changes.selectorsPre")} <Text style={monoInline}>[data-slot=…]</Text> {t("overview.changes.selectorsMid")}{" "}
               <Text style={monoInline}>trackStyle</Text>, <Text style={monoInline}>indicatorStyle</Text> {t("overview.changes.selectorsPost")}
             </Text>
           </Demo>
-          <Demo title={t("overview.changes.pseudoTitle")} detail={t("overview.changes.pseudoDetail")} style={{ flexBasis: "48%", flexGrow: 1 }}>
+          <Demo title={t("overview.changes.pseudoTitle")} detail={t("overview.changes.pseudoDetail")} style={{ flexBasis: compact() ? "100%" : "48%", flexGrow: 1 }}>
             <Text style={{ fontSize: 12, lineHeight: 19, color: token("muted-foreground") }}>
               <Text style={monoInline}>::before</Text> {t("overview.changes.pseudoAnd")} <Text style={monoInline}>::after</Text> {t("overview.changes.pseudoPost")}
             </Text>

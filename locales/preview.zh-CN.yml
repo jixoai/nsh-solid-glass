@@ -84,8 +84,8 @@ preview:
         empty: 复选框没有空态，只有未选。
     Radio:
       name: 单选
-      summary: 从一组中选一个；被选行穿戴共享的选中态。
-      renderedBy: RadioGroup 里两个真实 Radio；选中项穿戴 ink() 并带内点。
+      summary: 从一组中选一个；被选的项沿用共享的选中态。
+      renderedBy: RadioGroup 里两个真实 Radio；选中项用 ink() 着色，并带内点。
       unsupported:
         loading: 单选没有加载态；选项加载时禁用整组并显示进度。
         empty: 单选组至少要有选项；空组不是可交互的 radio 状态。
@@ -107,7 +107,7 @@ preview:
     Select:
       name: 选择
       summary: 从列表里选一个值，玻璃触发器加浮层列表。
-      renderedBy: 带条目的真实 Select；触发器是 field()，浮层是 popover()，选中行穿戴 selected()。
+      renderedBy: 带条目的真实 Select；触发器是 field()，浮层是 popover()，选中行使用 selected()。
       notes: 打开变体以真实浮层打开起始；它仍像普通 Select 一样关闭。
       unsupported:
         loading: 选择没有加载态；选项未就绪时应禁用，并在列表里放一行 Progress。
@@ -159,8 +159,8 @@ preview:
     searchShort: 搜索
     clear: 清除
     component: 组件
-    variant: 变体(%{count})
-    state: 状态(%{count})
+    variant: "变体（%{count}）"
+    state: "状态（%{count}）"
     noVariants: 没有变体
     unsupported: 不支持
     noMatches: 没有匹配的组件

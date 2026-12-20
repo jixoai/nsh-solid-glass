@@ -106,3 +106,45 @@ test("toast placement buttons move the visible toast", async () => {
   expect(again?.x).toBe(bottomRight?.x);
   expect(again?.y).toBe(bottomRight?.y);
 });
+
+test("the Actions and Display rows stretch to one card height with no dead column", async () => {
+  const app = await open(APP, VIEWPORT);
+  await app.press("id:sg-shell-rail >> label:Component Kit");
+
+  // The Actions row: the Button card shares its row height with the
+  // three-pane stack beside it (it used to stop 148 pt short).
+  const tree = () => app.layoutTree() as unknown as { testID?: string | null; type: string; frame: { x: number; y: number; width: number; height: number }; children: any[] }[];
+  const page = (nodes: any[]): any => {
+    for (const n of nodes) {
+      if (n.testID === "sg-page") return n;
+      const hit = page(n.children);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  const pg = page(tree());
+  expect(pg).not.toBeNull();
+  const column = pg.children[0].children[0];
+  const sections = column.children;
+  for (const sectionIndex of [1, 2]) {
+    const section = sections[sectionIndex];
+    for (const block of section.children.slice(1)) {
+      const cells = block.children.filter((c: any) => c.frame.width > 80 && c.frame.height > 40);
+      const lines = new Map<number, any[]>();
+      for (const cell of cells) {
+        const y = Math.round(cell.frame.y);
+        if (!lines.has(y)) lines.set(y, []);
+        lines.get(y)!.push(cell);
+      }
+      for (const row of lines.values()) {
+        if (row.length < 2) continue;
+        // No line wraps: every cell in one row fills the block width and shares a height.
+        const sum = row.reduce((total, cell) => total + cell.frame.width, 0) + (row.length - 1) * 14;
+        expect(Math.abs(sum - block.frame.width)).toBeLessThan(2);
+        for (const cell of row) {
+          expect(Math.abs(cell.frame.height - row[0].frame.height)).toBeLessThan(1);
+        }
+      }
+    }
+  }
+});

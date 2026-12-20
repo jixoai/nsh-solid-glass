@@ -74,6 +74,7 @@ import {
   type ToastPlacement,
 } from "../sg";
 import { containerQuery } from "../sg/container";
+import { toneInk } from "../sg/materials";
 
 /** Translate with percent parameters; the keys and their names are checked by nsh. */
 const tr = (key: TranslationKey, params?: Record<string, string | number>) => t(key, (params ?? {}) as never);
@@ -263,7 +264,9 @@ export function KitPage() {
 
       {/* ---------------------------------------------------------------- */}
       <Section title={t("kit.actions.title")} detail={t("kit.actions.detail")}>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14, alignItems: "flex-start" }}>
+        {/* Stretch, not flex-start: the button card and the three-pane stack
+            share one row height so no dead column hangs below the shorter card. */}
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14, alignItems: "stretch" }}>
           <Demo title={t("kit.actions.buttonsTitle")} detail={t("kit.actions.buttonsDetail")} style={gridStyle(2, 420)} right={<Badge label={pressesLabel()} />}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 9, flexWrap: "wrap" }}>
               <Button variant="primary" label={t("kit.actions.save")} icon="download" onPress={() => saves.set(saves() + 1)} />
@@ -320,7 +323,9 @@ export function KitPage() {
 
       {/* ---------------------------------------------------------------- */}
       <Section title={t("kit.display.title")} detail={t("kit.display.detail")}>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14, alignItems: "flex-start" }}>
+        {/* Stretch the three status cards to one row height: Badge was 126 pt
+            beside a 193 pt Avatar, leaving a dead column under the shorter card. */}
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14, alignItems: "stretch" }}>
           <Demo title={t("kit.display.badgeTitle")} detail={t("kit.display.badgeDetail")} style={gridStyle(1, 300)}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
               <Badge label={t("kit.display.badgeNew")} tone="default" />
@@ -359,7 +364,7 @@ export function KitPage() {
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
               <Spinner size="sm" decorative />
               <Spinner accessibilityLabel={t("kit.display.loadingLabel")} />
-              <Spinner size="lg" tint={token("brand")} decorative />
+              <Spinner size="lg" tint={toneInk("brand")} decorative />
               <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{t("kit.display.syncing")}</Text>
             </View>
           </Demo>

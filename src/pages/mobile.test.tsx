@@ -322,3 +322,40 @@ test("the portrait safe area moves the bar and page down by the top inset", asyn
   expect(app.layout("id:sg-page")!.y).toBe(44 + 47 + 8 + 22);
   expect(pageOverflow(app.layoutTree(), pageLimit(app.layoutTree()))).toEqual([]);
 });
+
+test("the Overview page fits 420 and the desktop-stack band without clipped hero panes", async () => {
+  // 420 was reported broken (#24): the page column is 388 pt and the hero
+  // must stack its panes in one column. 1020/1120 are the wider band where the
+  // hero's fixed 982 pt desktop scene used to clip the popover and field.
+  for (const width of [420, 768, 1020, 1120]) {
+    const app = await open("../../App.tsx", { width, height: width === 420 ? 850 : 900 });
+    await go(app, width, "Overview");
+    const tree = app.layoutTree();
+    const limit = pageLimit(tree);
+    expect(limit).toBeGreaterThan(0);
+    expect(pageOverflow(tree, limit)).toEqual([]);
+
+    const page = app.layout("id:sg-page")!;
+    for (const id of ["overview-hero-panel", "overview-hero-card", "overview-hero-popover", "overview-hero-field"]) {
+      const pane = app.layout(`id:${id}`);
+      expect(pane).not.toBeNull();
+      expect(pane!.width).toBeGreaterThan(200);
+      expect(pane!.x).toBeGreaterThanOrEqual(page.x);
+      expect(pane!.x + pane!.width).toBeLessThanOrEqual(page.x + page.width + 0.5);
+    }
+    // The panes stack: each starts below the previous one in the same column.
+    const panel = app.layout("id:overview-hero-panel")!;
+    const card = app.layout("id:overview-hero-card")!;
+    const popover = app.layout("id:overview-hero-popover")!;
+    const field = app.layout("id:overview-hero-field")!;
+    expect(card.y).toBeGreaterThan(panel.y + panel.height);
+    expect(popover.y).toBeGreaterThan(card.y);
+    expect(field.y).toBeGreaterThan(popover.y);
+    expect(Math.abs(card.x - panel.x)).toBeLessThan(1);
+
+    // The rig label sits inside the hero pill rather than running past the column.
+    const rig = app.layout("id:overview-hero-rig");
+    expect(rig).not.toBeNull();
+    expect(rig!.x + rig!.width).toBeLessThanOrEqual(page.x + page.width + 0.5);
+  }
+});
