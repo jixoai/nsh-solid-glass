@@ -38,8 +38,14 @@ import {
 } from "./helpers";
 import { rendererFor } from "./registry";
 import { containerQuery } from "../sg/container";
+import { buildRows, nativeMode, ProgressiveBlur, sidebarRampFor } from "../sg/progressive-blur";
 
 const NARROW_WIDTH = 820;
+const RAIL_WIDTH = 250;
+const RAIL_MAX_HEIGHT = 540;
+const RAIL_SEARCH_HEIGHT = 44;
+const RAIL_BLUR_HEIGHT = 18;
+const RAIL_BLUR_MAX = 2;
 
 const CATEGORY_ICONS: Record<PreviewCategory, IconName> = {
   action: "circle-play",
@@ -163,6 +169,9 @@ export function ComponentsPreviewPanel(): JSX.Element {
   if (initial?.scheme) setColorScheme(initial.scheme);
 
   const search = signal("");
+  const railOffset = signal(0);
+  const railContent = signal(0);
+  const railViewport = signal(0);
   const q = containerQuery();
   const entryId = signal(initial?.entryId ?? PREVIEW_ENTRIES[0].id);
   const variantId = signal(initial?.variantId ?? PREVIEW_ENTRIES[0].variants[0]?.id ?? "");
@@ -194,6 +203,38 @@ export function ComponentsPreviewPanel(): JSX.Element {
   const narrow = () => q.narrow(NARROW_WIDTH);
   const compact = () => q.narrow(520);
   const currentVariant = () => resolveVariant(entry(), variantId());
+  // The rail's search is an overlay on its scroll list; the progressive edge
+  // ramps follow the measured overflow and offset, like a sidebar.
+  const railRamps = () =>
+    sidebarRampFor({
+      mode: "auto",
+      offsetY: railOffset(),
+      contentHeight: railContent(),
+      viewportHeight: railViewport(),
+    });
+  const railRampRows = (dir: "top" | "bottom") => () =>
+    buildRows({ count: 3, maxBlur: RAIL_BLUR_MAX, dir, mode: nativeMode(), tint: token("panel") });
+  const setSearch = (value: string) => {
+    if (value !== search()) railOffset.set(0);
+    search.set(value);
+  };
+  const searchField = () => (
+    <GlassField
+      value={search()}
+      onChange={setSearch}
+      placeholder={t("preview.panel.searchShort")}
+      icon="search"
+      accessibilityLabel={t("preview.panel.search")}
+      trailing={
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+          <Text testID="preview-search-count" style={{ fontSize: 10.5, fontVariant: ["tabular-nums"], color: token("muted-foreground") }}>{t("preview.panel.count", { shown: String(filtered().length), total: String(PREVIEW_ENTRIES.length) })}</Text>
+          <If when={search().trim().length > 0}>
+            <Btn kind="ghost" size="sm" icon="x" accessibilityLabel={t("preview.panel.clear")} onPress={() => setSearch("")} style={{ paddingHorizontal: 5, paddingVertical: 2 }} />
+          </If>
+        </View>
+      }
+    />
+  );
   const variantLabel = () => {
     const current = currentVariant();
     return current ? t(current.labelKey) : t("preview.panel.noVariants");
@@ -235,19 +276,10 @@ export function ComponentsPreviewPanel(): JSX.Element {
 
   return (
     <View style={{ gap: 14, width: "100%" }} onLayout={q.onLayout}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-          <View style={{ flexGrow: 1, flexBasis: compact() ? 0 : 260, minWidth: compact() ? 0 : 200 }}>
-            <GlassField value={search()} onChange={(value) => search.set(value)} placeholder={t("preview.panel.search")} icon="search" accessibilityLabel={t("preview.panel.search")} />
-          </View>
-          <Chip label={t("preview.panel.count", { shown: String(filtered().length), total: String(PREVIEW_ENTRIES.length) })} tone={filtered().length === 0 ? "destructive" : "secondary"} />
-          <If when={search().trim().length > 0}>
-            <Btn kind="ghost" size="sm" icon="x" label={t("preview.panel.clear")} onPress={() => search.set("")} />
-          </If>
-        </View>
-
         <View style={{ flexDirection: narrow() ? "column" : "row", alignItems: "flex-start", gap: 14 }}>
           {narrow() ? (
-            <View style={{ width: "100%" }}>
+            <View style={{ width: "100%", gap: 8 }}>
+              {searchField()}
               <Picker
                 vertical
                 testID="preview-component-picker"
@@ -260,31 +292,83 @@ export function ComponentsPreviewPanel(): JSX.Element {
               />
             </View>
           ) : (
-            <Panel style={{ width: 250, padding: 8, gap: 2 }}>
-              <Scroll style={{ maxHeight: 540 }}>
-                <View style={{ gap: 2, paddingBottom: 2 }}>
-                  <Each of={groupEntries(filtered())}>
-                    {(group) => (
-                      <View style={{ gap: 2, paddingTop: 6 }}>
-                        <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 8, paddingBottom: 3 }}>
-                          <Text style={{ flex: 1, fontSize: 10, fontWeight: "600", letterSpacing: 0.6, color: token("muted-foreground") }}>{t(group().labelKey).toUpperCase()}</Text>
-                          <Text style={{ fontSize: 10, color: token("muted-foreground") }}>{group().entries.length}</Text>
+            <Panel style={{ width: RAIL_WIDTH, padding: 8, gap: 0 }}>
+              <View testID="preview-rail" style={{ position: "relative", maxHeight: RAIL_MAX_HEIGHT, minHeight: 0 }}>
+                <Scroll
+                  testID="preview-rail-scroll"
+                  onLayout={(event) => {
+                    const height = event.bounds.size.height;
+                    if (height !== railViewport()) railViewport.set(height);
+                  }}
+                  onScroll={(event) => {
+                    if (event.size.height !== railViewport()) railViewport.set(event.size.height);
+                    if (event.contentSize.height !== railContent()) railContent.set(event.contentSize.height);
+                    const offset = Math.max(0, event.offset.y);
+                    if (offset !== railOffset()) railOffset.set(offset);
+                  }}
+                  style={{ maxHeight: RAIL_MAX_HEIGHT }}
+                >
+                  <View
+                    testID="preview-rail-content"
+                    onLayout={(event) => {
+                      const height = event.bounds.size.height;
+                      if (height !== railContent()) railContent.set(height);
+                    }}
+                    style={{ gap: 2, paddingTop: RAIL_SEARCH_HEIGHT, paddingBottom: RAIL_BLUR_HEIGHT }}
+                  >
+                    <Each of={groupEntries(filtered())}>
+                      {(group) => (
+                        <View style={{ gap: 2, paddingTop: 6 }}>
+                          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 8, paddingBottom: 3 }}>
+                            <Text style={{ flex: 1, fontSize: 10, fontWeight: "600", letterSpacing: 0.6, color: token("muted-foreground") }}>{t(group().labelKey).toUpperCase()}</Text>
+                            <Text style={{ fontSize: 10, color: token("muted-foreground") }}>{group().entries.length}</Text>
+                          </View>
+                          <Each of={group().entries}>
+                            {(item) => <EntryRow entry={item()} active={entry().id === item().id} onPress={() => selectEntry(item().id)} />}
+                          </Each>
                         </View>
-                        <Each of={group().entries}>
-                          {(item) => <EntryRow entry={item()} active={entry().id === item().id} onPress={() => selectEntry(item().id)} />}
-                        </Each>
+                      )}
+                    </Each>
+                    <If when={filtered().length === 0}>
+                      <View style={{ gap: 6, alignItems: "center", paddingVertical: 24 }}>
+                        <Icon name="search" size={16} tint={token("muted-foreground")} />
+                        <Text style={{ fontSize: 12.5, color: token("muted-foreground") }}>{t("preview.panel.noMatchesFor", { query: search().trim() })}</Text>
+                        <Btn kind="ghost" size="sm" label={t("preview.panel.clearSearch")} onPress={() => setSearch("")} />
                       </View>
-                    )}
-                  </Each>
-                  <If when={filtered().length === 0}>
-                    <View style={{ gap: 6, alignItems: "center", paddingVertical: 24 }}>
-                      <Icon name="search" size={16} tint={token("muted-foreground")} />
-                      <Text style={{ fontSize: 12.5, color: token("muted-foreground") }}>{t("preview.panel.noMatchesFor", { query: search().trim() })}</Text>
-                      <Btn kind="ghost" size="sm" label={t("preview.panel.clearSearch")} onPress={() => search.set("")} />
-                    </View>
-                  </If>
+                    </If>
+                  </View>
+                </Scroll>
+                <View
+                  testID="preview-rail-search"
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    zIndex: 1,
+                    height: RAIL_SEARCH_HEIGHT,
+                    paddingBottom: 8,
+                    boxSizing: "border-box",
+                    pointerEvents: "box-none",
+                  }}
+                >
+                  {searchField()}
                 </View>
-              </Scroll>
+                <If when={railRamps().top}>
+                  <ProgressiveBlur
+                    testID="preview-rail-blur-top"
+                    rows={railRampRows("top")}
+                    style={{ top: 0, left: 0, right: 0, height: RAIL_SEARCH_HEIGHT }}
+                  />
+                </If>
+                <If when={railRamps().bottom}>
+                  <ProgressiveBlur
+                    testID="preview-rail-blur-bottom"
+                    rows={railRampRows("bottom")}
+                    style={{ bottom: 0, left: 0, right: 0, height: RAIL_BLUR_HEIGHT }}
+                  />
+                </If>
+              </View>
             </Panel>
           )}
 
