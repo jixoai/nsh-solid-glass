@@ -226,9 +226,9 @@ const TECHNICAL = [
   // Design/material token names and code identifiers shown as labels in specs.
   /^(?:panel|card|popover|primary|control|selected|ink|field \/ well|default|secondary|outline|destructive|trackStyle|indicatorStyle|renderPanel|onMessage|postMessage|message|\[data-slot=…\]|::before|::after|Ln \d+, Col \d+)$/,
   /^≥\s*\d+\s*pt$/, 
-  // Icon names, variant/tone identifiers and short sample names used as data
-  // keys (Icon name="chevron-right", AccordionItem value="appearance").
-  /^(?:chevron-right|chevron-left|chevron-down|chevron-up|circle-check|circle-x|sparkles|blocks|bell|search|settings|download|appearance|notifications|legacy)$/,
+  // Icon names used as data keys (Icon name="chevron-right"); plain words
+  // such as "settings" stay out so bare JSX text is caught.
+  /^(?:chevron-right|chevron-left|chevron-down|chevron-up|circle-check|circle-x|sparkles)$/,
   // Component / API names used as labels in specimens.
   /^(?:Button|Badge|Card|Input|Textarea|Select|Combobox|Switch|Checkbox|Radio|RadioGroup|NumberInput|OtpInput|Slider|Progress|Tabs|Tab|Segmented|Accordion|Collapsible|Breadcrumb|Pagination|Dialog|AlertDialog|ConfirmDialog|Popover|Tooltip|HoverCard|Menu|DropdownMenu|ContextMenu|Sheet|Command|Toast|ToastStack|Table|DataTable|Tree|Carousel|ResizablePanelGroup|DockArea|RichEditor|DiffView|Editor|TextView|Image|Canvas|Shader|Video|WebView|Icon|Field|Chip|Btn|Kbd|Pane|Panel|Toolbar|ToolbarGroup|ToolbarSeparator|Toggle|ToggleGroup|Link|Avatar|AvatarGroup|List|Overlay|NumberFlow|BlurReveal|FluidHighlight|MorphSwitch|DatePicker|TimeField|Calendar|ColorPicker|ColorArea|ColorSlider|ColorField|ColorSwatch|ColorEyeDropper|AvatarGroup|NavStack|NavPage|TitleBar)$/,
   /^\d+(?:\.\d+)?\s*(?:MB|KB|GB|B|pt|px|ms|%|s)$/,
@@ -343,6 +343,13 @@ function scrubTranslationCalls(expression) {
   return out;
 }
 
+/** True when an expression contains a real JSX element — not a `<`/`>` comparison
+ * and not an `=>` arrow (`count > 0 ? "Buy" : "Sold out"` must still be scanned). */
+function containsJsx(expression) {
+  const masked = maskStrings(expression).replace(/=>/g, "  ");
+  return /(?<![\w)\]])(?:<>|<\/?[A-Z][\w.]*(?:\s[^<>]*)?\/?>)/.test(masked);
+}
+
 /** Literal strings inside an expression, excluding those inside `t(...)`. */
 function literalsInExpression(expression) {
   const scrubbed = scrubTranslationCalls(expression);
@@ -435,7 +442,23 @@ function expressionEnd(code, start) {
       if (depth === 0) return i;
       depth -= 1;
     } else if ((ch === "," || ch === ";") && depth === 0) return i;
-    else if (ch === "\n" && depth === 0) return i;
+    else if (ch === "\n" && depth === 0) {
+      // A newline ends the value unless the expression continues: the next
+      // line starts with a ternary/operator/closer, or the value ends with an
+      // operator (`title: ready\n  ? "Ready"\n  : "Idle"`).
+      let j = i + 1;
+      while (j < code.length && /\s/.test(code[j])) j += 1;
+      const before = code.slice(start, i).trimEnd();
+      const next = code[j];
+      const continues =
+        /[?:+\-*/%&|^!<>=.]$/.test(before) ||
+        (next !== undefined && /[?:+\-*/%&|^.)\]]/.test(next));
+      if (continues) {
+        i += 1;
+        continue;
+      }
+      return i;
+    }
     i += 1;
   }
   return i;
@@ -472,9 +495,11 @@ export function checkAppSource(text, file) {
     if (/^(?:as|extends|keyof)\b/.test(trimmed)) continue;
       if (/^[\s,.;:!?，。；：！？、·—–-]+$/.test(trimmed)) continue;
       if (/[="]/.test(trimmed)) continue; // attributes, not JSX text
-      // Code after a brace (`} catch`, `},\n defineEntry(`) is not mixed copy:
-      // newlines, ternary question marks, closing punctuation and calls.
-      if (/[\n?]/.test(trimmed) || /^[,.\]:)]/.test(trimmed) || /\w+\s*\($/.test(trimmed)) continue;
+      // Code after a comparison or brace (`x > 0 ? t(…)`, `} catch`,
+      // `},\n defineEntry(`) is not mixed copy: newlines, a ternary operator
+      // (leading or spaced), closing punctuation and calls are skipped; a
+      // trailing copy question mark (`ready?`) is kept in the scan.
+      if (trimmed.includes("\n") || /^\s*[?:]/.test(trimmed) || /\s[?:]\s/.test(trimmed) || /^[,.\]:)]/.test(trimmed) || /\w+\s*\($/.test(trimmed)) continue;
       if (allowedLiteral(trimmed)) continue;
       problems.push({
         line: lineAt(jsxCode, match.index),
@@ -483,25 +508,26 @@ export function checkAppSource(text, file) {
     }
   }
   // JSX expression children: `<Text>{"Install now"}</Text>`, template literals
-  // and ternaries inside `{…}` directly under a tag.
+  // and ternaries inside `{…}` directly under a tag, plus consecutive
+  // expression children (`{count}{" files"}`).
   for (const match of code.matchAll(/(?<![=-])>\s*\{/g)) {
-    const open = code.indexOf("{", match.index);
-    const braces = balancedBraces(code, open);
-    if (!braces) continue;
-    let after = braces.end + 1;
-    while (after < code.length && /\s/.test(code[after])) after += 1;
-    // An expression child sits directly between a tag and its closer or a
-    // sibling element; a block or object literal is followed by JS.
-    if (code[after] !== "<" && code[after] !== "{") continue;
-    const expression = code.slice(braces.start + 1, braces.end);
-    if (/[<>]/.test(expression)) continue; // contains JSX
-    if (/^\s*$/.test(expression)) continue;
-    for (const entry of literalsInExpression(expression)) {
-      if (allowedLiteral(entry.value)) continue;
-      problems.push({
-        line: lineAt(code, braces.start),
-        message: `bare JSX expression "${entry.value.slice(0, 60)}"; use t()`,
-      });
+    let open = code.indexOf("{", match.index);
+    while (open !== -1) {
+      const braces = balancedBraces(code, open);
+      if (!braces) break;
+      const expression = code.slice(braces.start + 1, braces.end);
+      if (!/^\s*$/.test(expression) && !containsJsx(expression)) {
+        for (const entry of literalsInExpression(expression)) {
+          if (allowedLiteral(entry.value)) continue;
+          problems.push({
+            line: lineAt(code, braces.start),
+            message: `bare JSX expression "${entry.value.slice(0, 60)}"; use t()`,
+          });
+        }
+      }
+      let next = braces.end + 1;
+      while (next < code.length && /\s/.test(code[next])) next += 1;
+      open = code[next] === "{" ? next : -1;
     }
   }
   // Copy carried in object literals: `{ title: "Desktop", description: … }`,
@@ -539,7 +565,7 @@ export function checkAppSource(text, file) {
     const end = expressionEnd(code, start);
     const expression = code.slice(start, end);
     if (!/[?:`'"\n]/.test(expression)) continue;
-    if (/[<>]/.test(expression)) continue; // a JSX value
+    if (containsJsx(expression)) continue; // a JSX value
     // A TypeScript union of string literal types (`"ok" | "warn"`) is a type
     // annotation, not copy.
     if (/^[\s|&,.]*$/.test(expression.replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`/g, ""))) continue;
@@ -580,7 +606,7 @@ export function checkAppSource(text, file) {
     const braces = balancedBraces(code, cursor);
     if (!braces) continue;
     const expression = code.slice(braces.start + 1, braces.end);
-    if (/[<>]/.test(expression)) continue; // a JSX slot, not a copied label
+    if (containsJsx(expression)) continue; // a JSX slot, not a copied label
     for (const entry of literalsInExpression(expression)) {
       if ((IDENTIFIER_PROPS.has(prop) && isCodeIdentifier(entry.value)) || allowedLiteral(entry.value)) continue;
       problems.push({
@@ -644,13 +670,26 @@ function selfTest() {
   check("object name/content copy flagged", checkAppSource('const row = { name: "Desktop", content: "Runs natively" };', "src/pages/A.tsx").length === 2);
   check("object ternary value flagged", checkAppSource('const row = { title: ready ? "Ready" : "Idle" };', "src/pages/A.tsx").length === 2);
   check("object template value flagged", checkAppSource("const row = { title: `Ready` };", "src/pages/A.tsx").length === 1);
-  check("object technical name allowed", checkAppSource('const row = { name: "macOS", label: "Popover", content: "forms.anatomy.fill" };', "src/pages/A.tsx").length === 0);
+  check("object technical name allowed", checkAppSource('const row = { name: "macOS", label: "Popover", content: "desktop" };', "src/pages/A.tsx").length === 0);
+  check("object locale key content allowed", checkAppSource('const row = { content: "forms.anatomy.fill" };', "src/pages/A.tsx").length === 0);
   check("object type union allowed", checkAppSource('type T = { title: "ok" | "bad" };', "src/pages/A.tsx").length === 0);
   check("value/name/alt props flagged", checkAppSource('<Text value="Ready" name="Desktop" />', "src/pages/A.tsx").length === 2);
   check("alt prop flagged", checkAppSource('<Image alt="Dashboard preview" />', "src/pages/A.tsx").length === 1);
   check("children prop flagged", checkAppSource('<Card children="Runs natively" />', "src/pages/A.tsx").length === 1);
   check("children expression flagged", checkAppSource('<Card>{"Runs natively"}</Card>', "src/pages/A.tsx").length === 1);
-  check("identifier name/value props allowed", checkAppSource('<Icon name="chevron-right" /><AccordionItem value="appearance">{t("a.b")}</AccordionItem>', "src/pages/A.tsx").length === 0);
+  check("identifier name/value props allowed", checkAppSource('<Icon name="folder" /><AccordionItem value="inbox">{t("a.b")}</AccordionItem>', "src/pages/A.tsx").length === 0);
+  check("icon name prop allowed", checkAppSource('<Icon name="chevron-right" />', "src/pages/A.tsx").length === 0);
+  check("bare UI word JSX text flagged", checkAppSource('const x = <Text>settings</Text>;', "src/pages/A.tsx").length === 1);
+  check("comparison ternary expression flagged", checkAppSource('<Text>{count > 0 ? "Install now" : "Install later"}</Text>', "src/pages/A.tsx").length === 2);
+  check("comparison ternary object value flagged", checkAppSource('const row = { title: count > 0 ? "Ready" : "Idle" };', "src/pages/A.tsx").length === 2);
+  check("comparison ternary prop flagged", checkAppSource('<Btn label={count > 0 ? "Buy" : "Sold out"} />', "src/pages/A.tsx").length === 2);
+  check("arrow map object value flagged", checkAppSource('const row = { name: items.map((i) => "Row") };', "src/pages/A.tsx").length === 1);
+  check("multiline ternary object value flagged", checkAppSource('const row = { title: ready\n  ? "Ready"\n  : "Idle" };', "src/pages/A.tsx").length === 2);
+  check("consecutive expression children flagged", checkAppSource('<Text>{count}{" files"}</Text>', "src/pages/A.tsx").length === 1);
+  check("consecutive translated and bare children flagged", checkAppSource('<Text>{t("a.b")}{" Install now"}</Text>', "src/pages/A.tsx").length === 1);
+  check("expression child before punctuation flagged", checkAppSource('<Text>{"Install now"}.</Text>', "src/pages/A.tsx").length === 1);
+  check("mixed JSX text ending in question flagged", checkAppSource('<Text>{count} ready?</Text>', "src/pages/A.tsx").length === 1);
+  check("JSX slot prop expression allowed", checkAppSource('<Btn label={ready ? <Icon name="folder" /> : t("a.b")} />', "src/pages/A.tsx").length === 0);
   check("camelCase prop flagged", checkAppSource('<Dialog closeTitle="Dismiss" />', "src/pages/A.tsx").length === 1);
   check("unlisted copy prop flagged", checkAppSource('<Card text="Runs natively" actionLabel="Open" />', "src/pages/A.tsx").length === 2);
   check("object literal copy flagged", checkAppSource('const row = { title: "Desktop", description: "Runs natively" };', "src/pages/A.tsx").length === 2);

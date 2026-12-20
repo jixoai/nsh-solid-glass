@@ -1,7 +1,7 @@
 # i18n scanner and page transition spec
 
 ## Requirement: i18n scanner covers expression children and mixed text
-- **WHEN** app-facing source renders bare copy in `<Text>{"Install now"}</Text>`, a ternary/template object value, `name`/`content`, or `<Text>Release {version} (beta)</Text>`
+- **WHEN** app-facing source renders bare copy in `<Text>{"Install now"}</Text>`, consecutive expression children (`{count}{" files"}`), a ternary/template object value (including comparison conditions, arrow callbacks and multiline ternaries), `name`/`content`, or mixed JSX text including parentheses and trailing `?`
 - **THEN** `check-i18n.mjs` reports it with file:line, and `--self-test` proves each shape fails while the translated/allowlisted form passes.
 
 ## Requirement: Outgoing page clone contract

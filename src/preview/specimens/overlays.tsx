@@ -77,7 +77,7 @@ function PopoverSpecimen(props: PreviewRendererProps): JSX.Element {
 function DialogSpecimen(props: PreviewRendererProps): JSX.Element {
   const startsOpen = props.state === "empty" || props.state === "error";
   const open = signal(startsOpen);
-  const displayName = signal("Ada Lovelace");
+  const displayName = signal(t("preview.spec.dialog.sampleName"));
   const disabled = props.state === "disabled";
   const form = props.variantId === "form";
   const error = props.state === "error";

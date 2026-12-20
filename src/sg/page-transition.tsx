@@ -35,7 +35,7 @@
 // `reduceMotion()`, so switching it on mid-transition clears the timers and
 // settles entering/outgoing at once. (nsh 0.10.1's test API exposes
 // `reducedMotion` only at `open()`, so the settle rules live in the pure
-// `pageSettle()` helper for unit tests.)
+// `settleSelection()` helper for unit tests.)
 
 import { effect, reduceMotion, signal, untracked, View, type JSX } from "nsh";
 import { MOTION, motion } from "./motion";

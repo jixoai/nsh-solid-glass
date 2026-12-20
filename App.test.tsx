@@ -298,7 +298,7 @@ test("the outgoing clone stays anchored at the leaving page's scroll offset", as
   const scrolledY = app.layout("id:sg-shell-scroll >> text:Solid Glass on NSH")?.y ?? -1;
   expect(scrolledY).toBeLessThan(topY - 60);
 
-  // The outer Scroll resets to its top in the same tick; the clone keeps the
+  // The outer Scroll resets to its top on the next tick; the clone keeps the
   // leaving page's scroll offset so it does not snap while it defocuses out.
   await app.press("id:sg-shell-rail >> label:Controls");
   const clone = app.layout("id:sg-page-outgoing");
