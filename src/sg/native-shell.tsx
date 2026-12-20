@@ -1212,7 +1212,7 @@ export function NativeShell(props: NativeShellProps) {
             closeOnSwipe
             grabber
             grabberStyle={{ width: "100%", height: 18, alignItems: "center", justifyContent: "center" }}
-            grabberContent={<View style={{ width: 36, height: 5, ...corners(999), backgroundColor: token("muted-foreground"), opacity: 0.45 }} />}
+            grabberContent={<View testID="native-more-grabber" style={{ width: 36, height: 5, ...corners(999), backgroundColor: token("muted-foreground"), opacity: 0.45 }} />}
             popupStyle={{ ...popoverSurface(), padding: 0 }}
             backdropStyle={{ backgroundColor: `color-mix(in oklab, ${token("background")} 62%, transparent)` }}
           >

@@ -484,4 +484,16 @@ test("the NativeShell drawer and More sheet keep side safe areas clear", async (
   expect(heading).not.toBeNull();
   // The sheet spans the window; its padded content starts past the left notch.
   expect(heading!.x).toBeGreaterThanOrEqual(18 + 47);
+
+  // The grabber is centred in the sheet, not shifted by the side safe-area
+  // padding. Read the layout tree: the sheet is still sliding in, so the
+  // grabber's frame sits above the window and layout() skips it.
+  const tree = phone.layoutTree() as unknown as TreeNode[];
+  const grabber = findNode(tree, "native-more-grabber");
+  const sheet = findNode(tree, "native-more-panel");
+  expect(grabber).not.toBeNull();
+  expect(sheet).not.toBeNull();
+  const grabberCenter = grabber!.frame.x + grabber!.frame.width / 2;
+  const sheetCenter = sheet!.frame.x + sheet!.frame.width / 2;
+  expect(Math.abs(grabberCenter - sheetCenter)).toBeLessThanOrEqual(1);
 });

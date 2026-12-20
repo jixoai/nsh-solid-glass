@@ -104,7 +104,7 @@ kit:
     statusStable: 稳定
     statusReview: 评审中
     statusDraft: 草稿
-    rowLabel: "%{name}行"
+    rowLabel: "%{name} 行"
     selectedRow: "已选行：%{name}"
     noRow: 无
   forms:
@@ -166,10 +166,10 @@ kit:
     steppersTitle: 数字、验证码、滑块与进度
     steppersDetail: "输入、步进、填写或拖动的值，都落在同一个框架里。"
     quantity: 数量
-    quantityRange: 1–10
+    quantityRange: "1–10"
     codeLabel: 一次性验证码
     codeComplete: 已完成
-    codeProgress: "已填 %{count} / 6"
+    codeProgress: "已填 %{count}/6"
     clearCode: 清空验证码
     volume: 音量
     progressLabel: 发布就绪度

@@ -156,8 +156,8 @@ showcase:
   downloads:
     title: 下载与安装
     subtitle: 单任务队列，断点续传；失败批次保留分片，重试不重下。
-    activeCount: 1 进行中
-    failedCount: 1 失败
+    activeCount: "1 项进行中"
+    failedCount: "1 项失败"
     pauseAll: 全部暂停
     queue: 队列
     queueSummary: "%{count} 项 · 总计 %{size} MB"
