@@ -20,10 +20,24 @@
 // arbitrary pages correspond, so the wrapper pairing above is the shell's own
 // shared element.
 //
+// The outgoing clone is a fresh `renderPage(previous)` instance: nsh 0.10.1
+// has no live-tree snapshot, so the clone's component state starts fresh and
+// its mount effects run once more for the ~280 ms exit; the live page is
+// authoritative as soon as the swap commits. In classic scroll mode the
+// layout passes its outer content scroll offset as `scrollY`; PageStack latches
+// it at the start of the navigation and offsets the clone from the top by that
+// amount so the leaving page stays visually where it was while the outer Scroll
+// jumps to its top. A page that owns its own scroll (fill mode) starts the
+// clone at that page's top.
+//
 // Reduced motion skips the clone and the timers entirely: the new page is
-// placed, and the caller resets the scroll, at once.
+// placed, and the caller resets the scroll, at once. The effect tracks
+// `reduceMotion()`, so switching it on mid-transition clears the timers and
+// settles entering/outgoing at once. (nsh 0.10.1's test API exposes
+// `reducedMotion` only at `open()`, so the settle rules live in the pure
+// `pageSettle()` helper for unit tests.)
 
-import { effect, reduceMotion, signal, View, type JSX } from "nsh";
+import { effect, reduceMotion, signal, untracked, View, type JSX } from "nsh";
 import { MOTION, motion } from "./motion";
 
 /** How long the entering panel takes to resolve, in ms. */
@@ -82,12 +96,31 @@ export function pageMotion(direction: PageDirection, phase: "rest" | "enter" | "
   };
 }
 
+/** The outgoing clone's top offset: the leaving page's outer scroll offset,
+ * negated so the clone stays anchored where the page sat while the layout
+ * resets the outer scroll to its top (the Scroll clips what is above the
+ * viewport, as it did before the swap). */
+export function cloneTop(scrollY: number) {
+  const offset = Number.isFinite(scrollY) ? Math.max(0, scrollY) : 0;
+  return offset === 0 ? 0 : -offset;
+}
+
+/** Where the reduced-motion settle puts the page selection: the id shown, the
+ * next alternating direction and whether the route changed. Used by
+ * `PageStack`'s `reduceMotion()` branch and unit-tested outside an app. */
+export function settleSelection(id: string, last: string, direction: PageDirection) {
+  if (id === last) return { last, direction, changed: false };
+  return { last: id, direction: nextDirection(direction), changed: true };
+}
+
 /** What `PageStack` takes. */
 export type PageStackProps = {
   /** The route id the caller is on. */
   activeId: string;
   /** Renders a page by id. With it, the leaving page is cloned for the BlurOut;
-   * without it, the new content simply resolves in. */
+   * without it, the new content simply resolves in. The clone is a fresh
+   * instance: nsh has no live-tree snapshot, so its state starts fresh and its
+   * mount effects run once more for the ~280 ms exit. */
   renderPage?: (id: string) => JSX.Element;
   /** The page fallback for callers that pass only one rendered page. */
   children?: JSX.Element;
@@ -98,16 +131,25 @@ export type PageStackProps = {
    * can own its scrolling columns (a layout's fill content mode, e.g. `contentMode: "fill"` or `"fullBleed"`). Default
    * false: the stack stays as tall as its page, inside the layout's `Scroll`. */
   fill?: boolean;
+  /** The outer content `Scroll`'s vertical offset in points, read when a
+   * navigation starts (classic scroll mode). The layout resets that scroll to
+   * its top; the outgoing clone is offset back by the latched amount so the
+   * leaving page stays visually where it was for the exit. Omit it (or pass 0)
+   * in fill mode, where pages own their scroll and the clone starts at its
+   * top. Changes after the navigation starts are ignored. */
+  scrollY?: number;
 };
 
 /**
  * The page body of a layout, with the shared-element pairing and the
  * BlurIn/BlurOut around it. Put it inside the layout's scrolling content
- * column; the layout owns the scroll reset.
+ * column; the layout owns the scroll reset and passes its offset as `scrollY`
+ * so the outgoing clone keeps its visual anchor.
  */
 export function PageStack(props: PageStackProps) {
   const shown = signal(props.activeId);
   const outgoing = signal<string | null>(null);
+  const outgoingY = signal(0);
   const leaving = signal(false);
   const entering = signal(false);
   const animating = signal(false);
@@ -136,9 +178,10 @@ export function PageStack(props: PageStackProps) {
     // settle the page at once instead of leaving entering/outgoing set.
     if (reduceMotion()) {
       clearTimers();
-      if (id !== last) {
-        last = id;
-        currentDirection = nextDirection(currentDirection);
+      const settled = settleSelection(id, last, currentDirection);
+      last = settled.last;
+      if (settled.changed) {
+        currentDirection = settled.direction;
         direction.set(currentDirection);
         shown.set(id);
       }
@@ -146,6 +189,7 @@ export function PageStack(props: PageStackProps) {
       animating.set(false);
       leaving.set(false);
       outgoing.set(null);
+      outgoingY.set(0);
       return clearTimers;
     }
     if (id === last) return;
@@ -154,6 +198,11 @@ export function PageStack(props: PageStackProps) {
     currentDirection = nextDirection(currentDirection);
     direction.set(currentDirection);
     shown.set(id);
+    // Latch the outer scroll offset without subscribing this effect to it:
+    // the layout's reset to 0 right after the swap must not restart the
+    // transition (and would otherwise re-run the effect).
+    const offset = untracked(() => props.scrollY ?? 0);
+    outgoingY.set(offset);
     clearTimers();
 
     // The entering wrapper mounts in its blurred look; after the first paint
@@ -174,6 +223,7 @@ export function PageStack(props: PageStackProps) {
         setTimeout(() => {
           outgoing.set(null);
           leaving.set(false);
+          outgoingY.set(0);
         }, PAGE_EXIT_MS),
       );
     });
@@ -219,7 +269,11 @@ export function PageStack(props: PageStackProps) {
           importantForAccessibility="no-hide-descendants"
           style={{
             position: "absolute",
-            top: 0,
+            // Anchored to the leaving page's outer scroll offset: the layout
+            // resets the outer Scroll to its top in the same tick, and the
+            // clone stays visually where the page was (the Scroll clips above
+            // the viewport) while the entering page starts at the top.
+            top: cloneTop(outgoingY()),
             left: 0,
             right: 0,
             // In fill mode the leaving clone covers the same column height as

@@ -616,7 +616,18 @@ is mounted (no virtualization), so the caller decides how expensive views live.
 - **Page transition:** pass `renderPage={(id) => renderYourPage(id)}` alongside `activeId`; the layout renders the
   page through `PageStack`, pairing leaving/entering views with `sharedBounds="sg-page"` + `sharedTransition` and a
   280ms BlurIn/BlurOut (14px blur, 14pt travel, alternating down/up). Without `renderPage` the content still
-  resolves in, but there is no outgoing clone.
+  resolves in, but there is no outgoing clone. The outgoing clone is a **fresh `renderPage(previous)` instance**:
+  nsh 0.10.1 has no live-tree snapshot, so its state starts fresh, its own scroll starts at 0, and its mount effects
+  run once more for the ~280 ms exit; the live page is authoritative as soon as the swap commits. In classic
+  scroll mode the layouts feed the content `Scroll`'s offset to `PageStack` as the additive `scrollY` prop and
+  `PageStack` latches it at the navigation start, offsetting the clone from the top by that amount so the leaving
+  page stays visually anchored while the outer scroll resets to 0; a page that owns its own scroll (fill mode)
+  starts the clone at its top. Reduced motion skips the clone and the timers: the new page is placed and the
+  scroll reset at once; the effect tracks `reduceMotion()`, so switching it on mid-transition settles entering/
+  outgoing immediately (`settleSelection()` is the pure unit-tested rule — nsh 0.10.1's test API exposes
+  `reducedMotion` only at `open()`, has no runtime setter, and `modules` stubs do not override the runtime's `nsh`
+  accessor). Custom chrome can spread `pageMotion(direction, phase)` or use
+  `cloneTop(scrollY)`; `nextDirection()` supplies the alternating direction.
 - **Language:** `LanguageSwitcher` is self-contained (labels follow the resolved locale; it calls `setLocale`).
   Pass it as `languageControl={<LanguageSwitcher />}` from your own translated app; the layouts themselves carry
   no locale files. Localize the shell's own controls with `labels={{ ... }}` (`ShellLabels`: collapse/expand, menus,

@@ -289,6 +289,31 @@ test("a route change swaps the page at once and the old page defocuses over it",
   expect(app.texts()).not.toContain("Presses: 0");
 });
 
+test("the outgoing clone stays anchored at the leaving page's scroll offset", async () => {
+  const app = await open("./App.tsx", { width: 1280, height: 900, clock: {} });
+  await app.press("id:sg-shell-rail >> label:Overview");
+  await app.clock?.pause();
+  const topY = app.layout("id:sg-shell-scroll >> text:Solid Glass on NSH")?.y ?? -1;
+  await app.scroll("id:sg-shell-scroll", 120);
+  const scrolledY = app.layout("id:sg-shell-scroll >> text:Solid Glass on NSH")?.y ?? -1;
+  expect(scrolledY).toBeLessThan(topY - 60);
+
+  // The outer Scroll resets to its top in the same tick; the clone keeps the
+  // leaving page's scroll offset so it does not snap while it defocuses out.
+  await app.press("id:sg-shell-rail >> label:Controls");
+  const clone = app.layout("id:sg-page-outgoing");
+  expect(clone).not.toBeNull();
+  expect(Math.abs((clone?.y ?? 0) - scrolledY)).toBeLessThanOrEqual(2);
+
+  // The live page is authoritative (the shell title and the Controls copy are
+  // already there); the scroll reset runs on the next tick, so the new page
+  // starts at its own top.
+  expect(app.accessibility("id:sg-shell-title")?.name).toBe("Controls");
+  expect(app.texts()).toContain("nsh/base controls are headless: each specimen below is the same behaviour with Solid Glass applied to its parts.");
+  await app.clock?.runFor(400);
+  expect(app.shows("id:sg-page-outgoing")).toBe(false);
+});
+
 test("reduced motion places the new page without a BlurIn or a clone", async () => {
   const app = await open("./App.tsx", { width: 1280, height: 900, reducedMotion: true });
   await app.press("id:sg-shell-rail >> label:Controls");

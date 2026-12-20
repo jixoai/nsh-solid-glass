@@ -100,6 +100,9 @@ export function UnifiedShell(props: UnifiedShellProps) {
   const collapsedAtMount = () =>
     windowSize().width < UNIFIED_NARROW_BREAKPOINT || horizontalSizeClass() === "compact";
   const pinned = signal(!(props.defaultCollapsed ?? collapsedAtMount()));
+  // The main Scroll's vertical offset, read by PageStack when a navigation
+  // starts so the outgoing clone stays anchored where the page sat.
+  const contentOffsetY = signal(0);
   type ScrollHandle = { scrollTo(options: { x?: number; y?: number; animated?: boolean }): void };
   let contentScroll: ScrollHandle | null = null;
 
@@ -371,7 +374,12 @@ export function UnifiedShell(props: UnifiedShellProps) {
           <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `radial-gradient(circle at 52% 100%, ${token("light-3")}, transparent 62%)` }} />
         </>
       </If>
-      <Scroll testID="unified-main-scroll" ref={(node) => { contentScroll = node as unknown as ScrollHandle; }} style={{ flex: 1 }}>
+      <Scroll
+        testID="unified-main-scroll"
+        ref={(node) => { contentScroll = node as unknown as ScrollHandle; }}
+        onScroll={(event) => contentOffsetY.set(Math.max(0, event.offset.y))}
+        style={{ flex: 1 }}
+      >
         <View
           style={{
             paddingLeft: narrow() ? 16 : 24,
@@ -382,7 +390,7 @@ export function UnifiedShell(props: UnifiedShellProps) {
           }}
         >
           <View style={{ width: "100%", maxWidth: maxWidth() }}>
-            <PageStack activeId={props.activeId} renderPage={props.renderPage}>{props.children}</PageStack>
+            <PageStack activeId={props.activeId} renderPage={props.renderPage} scrollY={contentOffsetY()}>{props.children}</PageStack>
           </View>
         </View>
       </Scroll>
