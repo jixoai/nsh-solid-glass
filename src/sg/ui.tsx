@@ -37,8 +37,8 @@ export function Btn(props: {
   style?: object;
   children?: JSX.Element;
 }) {
-  const kind = props.kind ?? "secondary";
-  const pad = props.size === "sm" ? { paddingHorizontal: 10, paddingVertical: 5 } : { paddingHorizontal: 14, paddingVertical: 8 };
+  const kind = () => props.kind ?? "secondary";
+  const pad = () => (props.size === "sm" ? { paddingHorizontal: 10, paddingVertical: 5 } : { paddingHorizontal: 14, paddingVertical: 8 });
   // Read tokens inside the JSX expressions: a component body runs once, so a
   // token read here would keep the appearance it mounted with.
   return (
@@ -47,33 +47,33 @@ export function Btn(props: {
       selected={props.selected}
       onPress={props.onPress}
       accessibilityLabel={props.accessibilityLabel ?? props.label}
-      class={kind === "ghost" ? "hover:bg-hover active:opacity-60 disabled:opacity-40" : "active:opacity-75 disabled:opacity-40"}
+      class={kind() === "ghost" ? "hover:bg-hover active:opacity-60 disabled:opacity-40" : "active:opacity-75 disabled:opacity-40"}
       style={[
-        kind === "primary"
+        kind() === "primary"
           ? primary()
-          : kind === "secondary"
+          : kind() === "secondary"
             ? control()
-            : kind === "outline"
+            : kind() === "outline"
               ? { ...corners(R.control), boxShadow: `inset 0 0 0 1px ${token("border")}`, ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow") }
               : { ...corners(R.control), ...motion(MOTION.base, MOTION.ease, "opacity, backgroundColor") },
         ...(props.selected ? [selected()] : []),
-        pad,
+        pad(),
         { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
         props.style ?? {},
       ]}
     >
-      {props.icon ? <Icon name={props.icon} size={props.size === "sm" ? 14 : 16} tint={kind === "primary" ? token("primary-foreground") : token("foreground")} /> : null}
-      {props.children ?? (props.label ? <Text style={{ fontSize: props.size === "sm" ? 12 : 14, fontWeight: "500", color: kind === "primary" ? token("primary-foreground") : token("foreground") }}>{props.label}</Text> : null)}
+      {props.icon ? <Icon name={props.icon} size={props.size === "sm" ? 14 : 16} tint={kind() === "primary" ? token("primary-foreground") : token("foreground")} /> : null}
+      {props.children ?? (props.label ? <Text style={{ fontSize: props.size === "sm" ? 12 : 14, fontWeight: "500", color: kind() === "primary" ? token("primary-foreground") : token("foreground") }}>{props.label}</Text> : null)}
     </BaseButton>
   );
 }
 
 /** A badge: ink, clear glass, an empty frame, or a tint of failure. */
-export function Chip(props: { label: string; tone?: "default" | "secondary" | "outline" | "destructive" }) {
-  const tone = props.tone ?? "secondary";
+export function Chip(props: { label: string; tone?: "default" | "secondary" | "outline" | "destructive"; testID?: string }) {
+  const tone = () => props.tone ?? "secondary";
   return (
-    <View style={{ ...badge(tone), maxWidth: "100%" }}>
-      <Text style={{ flexShrink: 1, fontSize: 11, fontWeight: "500", color: tone === "default" ? token("primary-foreground") : tone === "destructive" ? toneInk("destructive") : token("secondary-foreground") }}>{props.label}</Text>
+    <View testID={props.testID} style={{ ...badge(tone()), maxWidth: "100%" }}>
+      <Text style={{ flexShrink: 1, fontSize: 11, fontWeight: "500", color: tone() === "default" ? token("primary-foreground") : tone() === "destructive" ? toneInk("destructive") : token("secondary-foreground") }}>{props.label}</Text>
     </View>
   );
 }
@@ -169,16 +169,17 @@ export function Divider(props: { style?: object }) {
 export { Kbd } from "./kit/base";
 
 /** A status dot, in the theme's semantic colours. */
-export function Dot(props: { tone?: "ok" | "warn" | "bad" | "muted" | "busy" }) {
-  const tone = props.tone ?? "muted";
+export function Dot(props: { tone?: "ok" | "warn" | "bad" | "muted" | "busy"; testID?: string }) {
+  const tone = () => props.tone ?? "muted";
   return (
     <View
+      testID={props.testID}
       style={{
         width: 7,
         height: 7,
         ...corners(999),
         ...motion(MOTION.base, MOTION.ease, "backgroundColor"),
-        backgroundColor: tone === "ok" ? toneInk("success") : tone === "warn" ? toneInk("warning") : tone === "bad" ? toneInk("destructive") : tone === "busy" ? toneInk("running") : token("muted-foreground"),
+        backgroundColor: tone() === "ok" ? toneInk("success") : tone() === "warn" ? toneInk("warning") : tone() === "bad" ? toneInk("destructive") : tone() === "busy" ? toneInk("running") : token("muted-foreground"),
       }}
     />
   );

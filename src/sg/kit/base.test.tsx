@@ -3,6 +3,43 @@
 
 import { expect, open, test } from "nsh/test";
 
+test("appearance props follow signals without remounting", async () => {
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 2400 });
+
+  expect(app.shows("text:Step: 0")).toBe(true);
+  const badge0 = app.viewStyle("id:dynamic-badge");
+  const dot0 = app.viewStyle("id:dynamic-dot");
+  const button0 = app.viewStyle("id:dynamic-button");
+  expect(badge0).not.toBeNull();
+  expect(dot0).not.toBeNull();
+  expect(button0).not.toBeNull();
+
+  await app.press("label:Cycle dynamic");
+  expect(app.shows("text:Step: 1")).toBe(true);
+  const badge1 = app.viewStyle("id:dynamic-badge");
+  const dot1 = app.viewStyle("id:dynamic-dot");
+  const button1 = app.viewStyle("id:dynamic-button");
+  expect(badge1?.backgroundColor).not.toBe(badge0?.backgroundColor);
+  expect(dot1?.backgroundColor).not.toBe(dot0?.backgroundColor);
+  expect(button1?.backgroundColor).not.toBe(button0?.backgroundColor);
+
+  await app.press("label:Cycle dynamic");
+  expect(app.shows("text:Step: 2")).toBe(true);
+  const badge2 = app.viewStyle("id:dynamic-badge");
+  const dot2 = app.viewStyle("id:dynamic-dot");
+  const button2 = app.viewStyle("id:dynamic-button");
+  expect(badge2?.backgroundColor).not.toBe(badge1?.backgroundColor);
+  expect(dot2?.backgroundColor).not.toBe(dot1?.backgroundColor);
+  expect(button2?.backgroundColor).not.toBe(button1?.backgroundColor);
+});
+
+test("info Badge, Card testIDs and icons expose the new surface", async () => {
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 2400 });
+  expect(app.shows("id:dynamic-badge")).toBe(true);
+  expect(app.shows("id:card-title")).toBe(true);
+  expect(app.shows("id:card-description")).toBe(true);
+});
+
 test("actions press, count and report a running build", async () => {
   const app = await open("./base.fixture.tsx", { width: 1000, height: 2000 });
 

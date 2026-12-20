@@ -6,6 +6,7 @@ import { Icon, type IconName } from "./Icon";
 
 const names: IconName[] = [
   "alert",
+  "arrow-up-right",
   "bot",
   "brain",
   "chevron-down",
@@ -19,7 +20,9 @@ const names: IconName[] = [
   "filter",
   "key",
   "keyboard",
+  "log-out",
   "message",
+  "monitor",
   "panel",
   "paperclip",
   "refresh",

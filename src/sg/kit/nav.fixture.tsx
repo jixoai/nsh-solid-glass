@@ -14,7 +14,7 @@ const sections = signal<string[]>(["general"]);
 const details = signal(false);
 
 const tabItems: NavItem[] = [
-  { id: "overview", label: "Overview", icon: "circle-check" },
+  { id: "overview", label: "Overview", icon: "circle-check", testID: "tab-overview" },
   { id: "activity", label: "Activity", icon: "activity", count: 3 },
 ];
 

@@ -394,3 +394,9 @@ test("the native floating canvas follows light and dark", async () => {
   expect(lightCard?.backgroundColor).not.toBe(darkCard?.backgroundColor);
   expect(app.shows("id:native-canvas")).toBe(true);
 });
+
+test("the sidebar collapse control reads labels.collapseSidebar", async () => {
+  const app = await open("./native-shell-labels.fixture.tsx", { width: 1280, height: 900 });
+  expect(app.shows("label:收起侧边栏")).toBe(true);
+  expect(app.shows("label:Collapse sidebar")).toBe(false);
+});

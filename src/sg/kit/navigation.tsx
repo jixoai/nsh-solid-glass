@@ -39,6 +39,8 @@ export type NavItem = {
   count?: number;
   /** It takes no presses. */
   disabled?: boolean;
+  /** Forwarded to the tab element for consumer tests. */
+  testID?: string;
 };
 
 /** An icon that crossfades between the muted and the active tint, so a tab's
@@ -208,6 +210,7 @@ export function Tabs(props: TabsProps) {
             selected={props.value === item().id}
             variant={variant()}
             orientation={orientation()}
+            testID={item().testID}
             onPress={() => props.onChange(item().id)}
           />
         )}

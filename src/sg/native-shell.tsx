@@ -796,7 +796,7 @@ export function NativeShell(props: NativeShellProps) {
       }}
     >
       {props.sidebarHeader}
-      {circleButton("panel-left", "Collapse sidebar", toggleSidebar)}
+      {circleButton("panel-left", label("collapseSidebar"), toggleSidebar)}
     </View>
   );
 

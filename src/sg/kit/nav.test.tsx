@@ -8,6 +8,7 @@ test("the tab lists and segmented control report the new selection", async () =>
   const app = await open("./nav.fixture.tsx", { width: 1000, height: 900 });
 
   expect(app.shows("text:Tab: overview")).toBe(true);
+  expect(app.shows("id:tab-overview")).toBe(true);
   expect(app.accessibility("role:tab[Overview]")?.selected).toBe(true);
 
   await app.press("label:Activity");
