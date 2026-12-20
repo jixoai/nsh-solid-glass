@@ -100,14 +100,14 @@ platform:
       verdict: "可发布；此处仅为文档记录。"
       evidence: "nsh 0.10 类型（BackdropMaterial）+ styling.md/ios.md；无法在本机运行。"
     android:
-      name: Android 12+ (API 31+)
+      name: Android 8+（API 31 起提供模糊）
       blur: 系统材质
-      blurDetail: "API 31 起的 backdropFilter 是系统模糊材质（半径近似，30 pt 时达到全强度）；31 以下只有颜色滤镜。"
+      blurDetail: "API 31（Android 12+）起的 backdropFilter 是系统模糊材质（半径近似）；31 以下只有颜色滤镜。"
       corners: 连续
       chrome: "应用内没有系统标题栏：应用栏加入状态栏 inset；API 35 起系统栏边到边。"
       safe: "通过 safeAreaInsets() 处理状态栏、导航栏、显示挖孔与键盘；宿主可追加更多。"
       fallback: "API 31 以下使用不透明 Solid Glass 表面。"
-      verdict: "API 31 起可发布；此处仅为文档记录。"
+      verdict: "Android 8+ 可运行；API 31 起提供模糊。此处仅为文档记录。"
       evidence: "nsh 0.10 website/docs/android.md + styling.md；无法在本机运行。"
     web:
       name: Web（浏览器中的 WASM）

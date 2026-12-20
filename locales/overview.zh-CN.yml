@@ -45,7 +45,7 @@ overview:
     blur:
       label: 背景模糊
       value: 受平台限制
-      detail: "Web 与 Windows 上是真正的 CSS；遮罩堆栈在 macOS 与 iOS 上以精确半径只画模糊；Android 12+ 使用系统材质。Linux/GTK 与 GPUI 没有背景，使用不透明回退。"
+      detail: "Web 与 Windows 上是真正的 CSS；遮罩堆栈在 macOS 与 iOS 上以精确半径只画模糊；Android 8+ 受支持，API 31 起以系统材质实现背景模糊。Linux/GTK 与 GPUI 没有背景，使用不透明回退。"
     shell:
       label: 外壳 API
       value: 独立轨道
@@ -82,8 +82,8 @@ overview:
       label: iOS 15+
       body: "精确半径的遮罩模糊；ios={{ backdropMaterial }} 选择系统材质；iOS 26 可用 Liquid Glass；连续圆角。应用栏 + 顶部安全区。"
     android:
-      label: Android 12+
-      body: "API 31 起以系统材质实现背景模糊（半径近似）；连续圆角。应用栏 + 系统栏/挖孔 inset。"
+      label: Android 8+
+      body: "支持 Android 8+；API 31 起以系统材质实现背景模糊（半径近似），31 以下使用不透明 Solid Glass；连续圆角。应用栏 + 系统栏/挖孔 inset。"
     linux:
       label: Linux / GTK 4.14+
       body: "没有背景模糊；maskImage 与连续圆角仍会绘制。渐进过渡使用不透明色；GTK 按装饰布局放置窗口按钮。"

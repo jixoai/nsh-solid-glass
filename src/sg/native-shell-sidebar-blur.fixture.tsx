@@ -6,7 +6,7 @@
 import { mount, signal, Text, View } from "nsh";
 import type { ShellItem } from "./layout";
 import { NativeShell } from "./native-shell";
-import type { SidebarBlur } from "./progressive-blur";
+import type { PBMode, SidebarBlur } from "./progressive-blur";
 import { Btn } from "./ui";
 
 const SHORT: ShellItem[] = [
@@ -24,6 +24,8 @@ const LONG: ShellItem[] = Array.from({ length: 40 }, (_, index) => ({
 
 const long = signal(false);
 const blur = signal<SidebarBlur>("auto");
+const mode = signal<PBMode | undefined>(undefined);
+const mobile = signal(false);
 
 function Harness() {
   return (
@@ -34,15 +36,21 @@ function Harness() {
       brand={{ name: "Northwind", subtitle: "Mail", glyph: "N" }}
       sidebarBlur={blur()}
       sidebarBlurHeight={18}
+      sidebarBlurMode={mode()}
+      forceMobile={mobile() ? true : undefined}
     >
       <View style={{ gap: 8 }}>
-        <Text testID="native-sidebar-state">{`${long() ? "long" : "short"}:${blur()}`}</Text>
+        <Text testID="native-sidebar-state">{`${long() ? "long" : "short"}:${blur()}:${mode() ?? "auto"}`}</Text>
         <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
           <Btn label="Short nav" size="sm" kind="secondary" onPress={() => long.set(false)} />
           <Btn label="Long nav" size="sm" kind="secondary" onPress={() => long.set(true)} />
           <Btn label="Auto blur" size="sm" kind="secondary" onPress={() => blur.set("auto")} />
           <Btn label="Always blur" size="sm" kind="secondary" onPress={() => blur.set("always")} />
           <Btn label="Off blur" size="sm" kind="secondary" onPress={() => blur.set("off")} />
+          <Btn label="Ramp blur" size="sm" kind="secondary" onPress={() => mode.set("blur")} />
+          <Btn label="Ramp fallback" size="sm" kind="secondary" onPress={() => mode.set("fallback")} />
+          <Btn label="Ramp auto" size="sm" kind="secondary" onPress={() => mode.set(undefined)} />
+          <Btn label="Mobile shell" size="sm" kind="secondary" onPress={() => mobile.set(true)} />
         </View>
       </View>
     </NativeShell>

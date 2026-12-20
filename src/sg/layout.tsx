@@ -185,9 +185,16 @@ export type AppShellProps = {
   sidebarBlur?: SidebarBlur;
   /** Ramp depth in points, clamped to 8–48. Default 18. */
   sidebarBlurHeight?: number;
-  /** Native masked blur or the opaque fallback. Default `nativeMode()`; a GPUI
-   * embed passes `"fallback"` because it reports its host OS. */
+  /** Native masked blur or the opaque fallback, shared by the sidebar ramps
+   * and the dock/status edge ramp. Default `nativeMode()`; a GPUI embed passes
+   * `"fallback"` because it reports its host OS. */
   sidebarBlurMode?: PBMode;
+  /** Start with the rail collapsed to icons. Default false: the rail starts
+   * pinned in full mode (and still follows the width/drawer breakpoints). */
+  defaultCollapsed?: boolean;
+  /** Called when the rail's pinned state toggles (collapse or expand), with
+   * the new collapsed state. Drawer open/close toggles are not reported. */
+  onCollapsedChange?: (collapsed: boolean) => void;
   /** Draw the one-chrome + one-floating-card language instead of the classic
    * full-width bar, rail and content regions. Default false: the classic
    * structure, fills and testIDs stay exactly as they were. */
@@ -232,7 +239,7 @@ const railHeaderHeight = (full: boolean) => railPanelPadding(full) + railBrandHe
  * Glass surfaces stay opaque and readable.
  */
 export function AppShell(props: AppShellProps) {
-  const pinned = signal(true);
+  const pinned = signal(!(props.defaultCollapsed ?? false));
   const drawer = signal(false);
   // Sidebar nav measurements: the Scroll viewport, the nav content and the
   // current offset. They exist even when blur is off; `off` short-circuits the
@@ -311,7 +318,9 @@ export function AppShell(props: AppShellProps) {
   // measurement but shares the same path; `off` returns no ramps.
   const sidebarBlurSetting = () => props.sidebarBlur ?? "auto";
   const sidebarBlurHeight = () => clampSidebarBlurHeight(props.sidebarBlurHeight);
-  const sidebarBlurPaint = (): PBMode =>
+  // The effective ramp mode is shared by the sidebar ramps and the dock edge
+  // ramp: an explicit `sidebarBlurMode` wins, otherwise the backend decides.
+  const rampMode = (): PBMode =>
     props.sidebarBlurMode === "fallback" ? "fallback" : props.sidebarBlurMode === "blur" ? "blur" : nativeMode();
   const sidebarRamps = () =>
     sidebarRampFor({
@@ -327,7 +336,7 @@ export function AppShell(props: AppShellProps) {
   const sidebarFallbackTint = () =>
     `color-mix(in oklab, ${token("foreground")} ${colorScheme() === "dark" ? 6 : 4}%, ${token("background")})`;
   const sidebarRampRows = (dir: "top" | "bottom") => () =>
-    buildRows({ count: 3, maxBlur: Math.min(2, Math.max(1, sidebarBlurHeight() / 9)), dir, mode: sidebarBlurPaint(), tint: sidebarFallbackTint() });
+    buildRows({ count: 3, maxBlur: Math.min(2, Math.max(1, sidebarBlurHeight() / 9)), dir, mode: rampMode(), tint: sidebarFallbackTint() });
   // A rail mounted at a new mode or a drawer opening starts at the top of its
   // own scroll; clearing the offset stops a stale one from lighting the top
   // ramp before the new Scroll reports. Content/viewport stay measured for the
@@ -345,8 +354,13 @@ export function AppShell(props: AppShellProps) {
     drawer.set(false);
   };
   const toggleRail = () => {
-    if (isDrawer()) drawer.set(!drawer());
-    else pinned.set(!pinned());
+    if (isDrawer()) {
+      drawer.set(!drawer());
+    } else {
+      const next = !pinned();
+      pinned.set(next);
+      props.onCollapsedChange?.(!next);
+    }
   };
   // The built-in toggle switches the scheme as before, then reports the new
   // value so the consumer can persist it.
@@ -787,7 +801,8 @@ export function AppShell(props: AppShellProps) {
       <If when={showDock()}>
         <>
           <ProgressiveBlur
-            rows={() => buildRows({ count: 3, maxBlur: 2, dir: "bottom" })}
+            testID="sg-shell-dock-ramp"
+            rows={() => buildRows({ count: 3, maxBlur: 2, dir: "bottom", mode: rampMode() })}
             style={{ position: "absolute", left: 0, right: 0, bottom: DOCK_HEIGHT + insets().bottom, height: DOCK_RAMP_HEIGHT }}
           />
           <View
@@ -902,7 +917,10 @@ export function AppShell(props: AppShellProps) {
           <View style={{ position: "absolute", top: barHeight(), left: 0, right: 0, bottom: 0, flexDirection: "row" }}>
             <View
               style={{
-                width: RAIL_DRAWER_WIDTH,
+                // A landscape notch sits over the drawer's edge: widen the
+                // band and pad the content clear of it.
+                width: RAIL_DRAWER_WIDTH + insets().left,
+                paddingLeft: insets().left,
                 paddingBottom: insets().bottom,
                 // The drawer's own pane is transparent on native glass: the
                 // rail inside carries the material. The fallback keeps the

@@ -459,3 +459,29 @@ test("the sidebar collapse control reads labels.collapseSidebar", async () => {
   expect(app.shows("label:收起侧边栏")).toBe(true);
   expect(app.shows("label:Collapse sidebar")).toBe(false);
 });
+
+test("the NativeShell drawer and More sheet keep side safe areas clear", async () => {
+  const drawer = await open("./native-shell.fixture.tsx", {
+    width: 700,
+    height: 390,
+    platform: "ios",
+    safeArea: { top: 0, left: 47, right: 47, bottom: 21 },
+  });
+  await drawer.press("label:Open menu");
+  expect(drawer.layout("id:native-drawer")?.width).toBe(280 + 47);
+  expect((drawer.layout("id:native-drawer-sidebar")?.x ?? 0)).toBeGreaterThanOrEqual(47);
+
+  const phone = await open("./native-shell.fixture.tsx", {
+    width: 420,
+    height: 390,
+    platform: "ios",
+    safeArea: { top: 0, left: 47, right: 47, bottom: 21 },
+  });
+  await phone.press("label:More");
+  const panel = phone.layout("id:native-more-panel");
+  const heading = phone.layout("id:native-more-panel >> text:All pages");
+  expect(panel).not.toBeNull();
+  expect(heading).not.toBeNull();
+  // The sheet spans the window; its padded content starts past the left notch.
+  expect(heading!.x).toBeGreaterThanOrEqual(18 + 47);
+});

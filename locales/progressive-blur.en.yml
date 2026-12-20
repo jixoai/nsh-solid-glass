@@ -37,7 +37,7 @@ progressiveBlur:
     rendering:
       native: native
       fallback: fallback
-    nativeNote: "nsh 0.10 draws the masked stack natively on macOS and iOS — the blur alone, at its exact radius; web and Windows draw it as CSS. Android 12+ approximates the radius with a system material."
+    nativeNote: "nsh 0.10 draws the masked stack natively on macOS and iOS — the blur alone, at its exact radius; web and Windows draw it as CSS. Android 8+ runs the app, with a system-material blur from API 31 (radius approximated)."
     fallbackNote: "Linux/GTK and terminals pick the opaque fallback automatically; a GPUI host passes it explicitly. Layers and max blur do not apply without a backdrop."
     slice: "Slice %{index}"
     none: None

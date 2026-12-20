@@ -37,7 +37,7 @@ progressiveBlur:
     rendering:
       native: 原生
       fallback: 回退
-    nativeNote: "nsh 0.10 在 macOS 与 iOS 上原生绘制遮罩栈——只画模糊，半径精确；Web 与 Windows 以 CSS 绘制。Android 12+ 用系统材质近似半径。"
+    nativeNote: "nsh 0.10 在 macOS 与 iOS 上原生绘制遮罩栈——只画模糊，半径精确；Web 与 Windows 以 CSS 绘制。Android 8+ 可运行，API 31 起以系统材质实现模糊（半径近似）。"
     fallbackNote: "Linux/GTK 与终端会自动选择不透明回退；GPUI 宿主则显式传入。没有背景时层数与最大模糊都不适用。"
     slice: "切片 %{index}"
     none: 无

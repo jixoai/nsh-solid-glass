@@ -17,9 +17,15 @@ import {
   titleBarRoom,
 } from "../sg/window";
 import { platformFacts, documentedPlatforms, measuredPlatforms } from "./platform-facts";
+import { shellCollapsed } from "../shell/state";
 
 /** Monospace, for the editor and the readouts. */
 const mono = "monospace";
+
+/** Below this window width the Layout page stacks its three-pane demos: the
+ * shell's minimum window (760 pt) must already read as narrow, so the
+ * threshold sits above it and below the shell's 960 pt compact-rail step. */
+const LAYOUT_NARROW_BREAKPOINT = 840;
 
 /** A hairline frame for a surface inside a demo card. */
 const inset = () => ({
@@ -30,9 +36,9 @@ const inset = () => ({
 // ---------------------------------------------------------------------------
 // A live readout tile: a label and the value the host reports.
 
-function Readout(props: { label: string; value: string }) {
+function Readout(props: { label: string; value: string; testID?: string }) {
   return (
-    <View style={{ ...field(), paddingHorizontal: 12, paddingVertical: 9, gap: 2, minWidth: 158, flexGrow: 1 }}>
+    <View testID={props.testID} style={{ ...field(), paddingHorizontal: 12, paddingVertical: 9, gap: 2, minWidth: 158, flexGrow: 1 }}>
       <Text style={{ fontSize: 9.5, fontWeight: "600", letterSpacing: 0.6, color: token("muted-foreground") }}>{props.label.toUpperCase()}</Text>
       <Text style={{ fontSize: 12.5, fontWeight: "600", color: token("foreground"), fontFamily: mono, numberOfLines: 1 }}>
         {props.value}
@@ -522,8 +528,10 @@ export function LayoutPage() {
 
   const width = () => windowSize().width;
   const height = () => windowSize().height;
-  const narrow = () => width() < 760;
-  const rail = () => railModeFor(width(), horizontalSizeClass(), true);
+  const narrow = () => width() < LAYOUT_NARROW_BREAKPOINT;
+  // The readout follows the demo shell's live pinned state, not a constant:
+  // collapsing the rail (pinned off) reports compact at a wide width.
+  const rail = () => railModeFor(width(), horizontalSizeClass(), !shellCollapsed());
   const room = () => titleBarRoom(platform.desktop, titleBar(), insets().top);
   const barLine = () => {
     // titleBar() is all zeros off the desktops and on the web, where the app
@@ -578,8 +586,8 @@ export function LayoutPage() {
             <Readout label={t("layout.windowFit.readouts.window")} value={`${Math.round(width())} × ${Math.round(height())} pt`} />
             <Readout label={t("layout.windowFit.readouts.sizeClass")} value={horizontalSizeClass()} />
             <Readout label={t("layout.windowFit.readouts.safeArea")} value={insetsLabel(insets())} />
-            <Readout label={t("layout.windowFit.readouts.titleBar")} value={barLine()} />
-            <Readout label={t("layout.windowFit.readouts.shellRail")} value={rail()} />
+            <Readout testID="sg-readout-title-bar" label={t("layout.windowFit.readouts.titleBar")} value={barLine()} />
+            <Readout testID="sg-readout-shell-rail" label={t("layout.windowFit.readouts.shellRail")} value={rail()} />
             <Readout label={t("layout.windowFit.readouts.platform")} value={`${platform.os} · ${platform.idiom}`} />
           </View>
           <Divider />

@@ -74,7 +74,7 @@ Vibrancy `NativeShell`.
   `statusLeft`, `statusRight`, `showStatusDock`, `railFooter`, `appearanceToggle`, `ambientLight`,
   `contentMaxWidth`, `contentMode` (`"padded"` default or `"fullBleed"`), `topBar`,
   `topBarPlacement`, `languageControl`, `renderPage`, `labels`, `nativeGlass`, `sidebarBlur`,
-  `sidebarBlurHeight`, `sidebarBlurMode`. Use it for a gallery, a tool with a persistent rail,
+  `sidebarBlurHeight`, `sidebarBlurMode`, `defaultCollapsed`, `onCollapsedChange`. Use it for a gallery, a tool with a persistent rail,
   or an app that wants the glass rail and bottom status readout; see the immersive full-bleed
   workspace and top-bar slot below.
 - **`NativeShell` — the macOS/Windows native-app shell.** The Mail/App Store pattern: two adjacent `TitleBar` panes (sidebar-vibrancy band + content toolbar band)
@@ -142,6 +142,16 @@ import { AppShell, type ShellItem } from "./ui/solid-glass";
 
 <AppShell items={items} activeId={route()} onNavigate={route.set}>{content}</AppShell>
 ```
+
+#### Rail collapse state (`defaultCollapsed` / `onCollapsedChange`)
+
+Both `AppShell` and `UnifiedShell` accept `defaultCollapsed?: boolean` (start with the sidebar/rail
+collapsed) and `onCollapsedChange?: (collapsed: boolean) => void` (called when the user toggles the
+collapse control, with the new collapsed state). `AppShell`'s `collapsed` means the rail is pinned off:
+it reports compact at a wide width (and remains drawer below 600 pt or with a compact size class);
+drawer open/close toggles are not reported. `UnifiedShell` reports its binary sidebar state (and also
+when a navigation closes an overlay sidebar on a narrow window). Persist the value where the app keeps
+its preference and pass it back as `defaultCollapsed`.
 
 #### Immersive AppShell: full-bleed content and top-bar slot
 
@@ -337,6 +347,10 @@ sidebarBlur?: "auto" | "always" | "off";  // default "auto"
 sidebarBlurHeight?: number;               // default 18 pt, clamped 8–48: bottom ramp depth / top ramp minimum
 sidebarBlurMode?: PBMode;                 // default nativeMode(); GPUI passes "fallback"
 ```
+
+`sidebarBlurMode` is shared by every progressive ramp in that layout: the sidebar edge ramps and the
+AppShell dock ramp / NativeShell phone bottom-bar ramp. A GPUI embed that passes `"fallback"` gets the
+opaque tint on all of them instead of masked blur layers.
 
 `"auto"` measures the nav scroll viewport and content through `onLayout`/`onScroll` (`offset`, `contentSize`,
 `size`) and mounts a ramp only while the content overflows: bottom at the top, both mid-scroll, top at the end,
@@ -612,6 +626,13 @@ is mounted (no virtualization), so the caller decides how expensive views live.
 ## 2. Consume it: git submodule + one local barrel
 
 This repo is not published to npm. Pin it as a git submodule at a tag:
+
+**Solid Glass is NSH-only.** The public layer (`src/sg/**`) is nsh TSX compiled and run by `nsh`; there is
+no npm package, React component library or DOM adapter, and non-NSH React/Vite/DOM applications are not a
+supported consumption path. An existing React/Vite app should migrate to the nsh `web` target
+(`nsh package --target web`) and consume Solid Glass through the submodule + barrel below like any other
+nsh app. The primitives build on nsh's native style model, `nsh/base` headless components and the
+runtime's platform backends, so no React shim can preserve them.
 
 ```sh
 git submodule add https://github.com/jixoai/nsh-solid-glass.git vendor/nsh-solid-glass
@@ -916,7 +937,7 @@ Windows, Linux/GTK, iOS, Android, GPUI, TUI. Do not mark a platform verified wit
 | Windows 10 1809+ / 11 | filters including backdrop; `windows={{ backdrop }}` shows the system blur only through a transparent window (the demo sets `window.transparent: true`); an opaque `"backdrop": "window"` window shows Windows 11 Mica, washed by `floatingWindowChrome()` with `NativeShell windowBackdrop="window"` | circular of the same radius | hidden title bar + native `TitleBar`; caption buttons right; safe areas 0 | circular corners; an opaque window without `backdrop` draws no blur |
 | Linux GTK 4.14+ | none | continuous | hidden title bar; GTK places window buttons; safe areas 0 | opaque tint (`nativeMode()` selects it) |
 | iOS 15+ | masked blur at its exact radius; `ios={{ backdropMaterial }}` picks the system material | continuous native | no window chrome; app bar + `safeAreaInsets().top`; notch/home insets | none needed |
-| Android 12+ | system material from API 31; radius approximated | continuous native | no window chrome; app bar + system-bar/cutout insets | system material |
+| Android 8+ (blur from API 31) | supported from Android 8+ (API 26+); blur is a system material from API 31 (Android 12+) with the radius approximated | continuous native | no window chrome; app bar + system-bar/cutout insets | opaque Solid Glass below API 31; system material from API 31 |
 | GPUI embed | none; `maskImage` is dropped too | circular of the same radius | host app owns the window; safe areas 0 | pass `mode: "fallback"` / `fallbackRows` |
 | TUI | none (cells) | none | no window chrome; safe areas 0 | flat token colours; `ProgressiveBlur` opaque tint |
 
