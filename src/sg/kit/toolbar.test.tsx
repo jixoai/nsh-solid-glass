@@ -111,3 +111,24 @@ test("menu bar and native menu follow the platform: macOS draws no bar, the web 
   expect(web.menu()).toBeNull();
   expect(web.shows("text:Presses: 0")).toBe(true);
 });
+
+test("menu button items/label and toolbar children follow signal changes", async () => {
+  const app = await open("./toolbar.fixture.tsx", VIEWPORT);
+  expect(app.shows("text:Export")).toBe(true);
+
+  await app.press("label:Swap export menu");
+  expect(app.shows("text:Share")).toBe(true);
+  expect(app.shows("text:Export")).toBe(false);
+  await app.press("label:Share");
+  const menu = app.menu();
+  expect(menu?.some((entry) => entry.label === "Share")).toBe(true);
+  expect(menu?.find((entry) => entry.label === "ZIP")?.disabled).toBe(true);
+  await app.chooseMenuItem("Share");
+  expect(app.shows("text:Choice: share")).toBe(true);
+
+  expect(app.shows("label:Strike")).toBe(false);
+  await app.press("label:Add toolbar item");
+  expect(app.shows("label:Strike")).toBe(true);
+  await app.press("label:Strike");
+  expect(app.shows("text:Presses: 1")).toBe(true);
+});

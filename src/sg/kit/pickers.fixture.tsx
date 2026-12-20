@@ -111,8 +111,6 @@ function Gallery() {
           }}
           testID="emoji-picker"
           style={{ flex: 1 }}
-          accessibilityLabel="Emoji picker"
-          searchAccessibilityLabel="Search emoji"
           placeholder="Search emoji"
           query={query()}
           onQueryChange={(event) => query.set(event.query)}

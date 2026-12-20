@@ -10,6 +10,7 @@ const day = signal<string | null>("2026-12-10");
 const picked = signal<DatePickerValue>("2031-06-10");
 const pickerOpen = signal(false);
 const time = signal("09:30");
+const blocked = signal(false);
 
 /** A date picker value as the fixture's readout spells it. */
 function valueText(value: DatePickerValue): string {
@@ -43,6 +44,7 @@ function Harness() {
             defaultMonth="2026-12-01"
             numberOfMonths={1}
             firstDayOfWeek={0}
+            disabledMatcher={blocked() ? { before: "2026-12-13" } : undefined}
             previousAccessibilityLabel="Previous month"
             nextAccessibilityLabel="Next month"
           />
@@ -80,6 +82,9 @@ function Harness() {
             />
           </Block>
         </View>
+      </View>
+      <View role="button" accessibilityLabel="Toggle blocked date" onPress={() => blocked.set(!blocked())} style={{ alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 6, backgroundColor: token("field") }}>
+        <Text>Toggle blocked date</Text>
       </View>
     </View>
   );

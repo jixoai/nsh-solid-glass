@@ -64,19 +64,18 @@ export interface ToolbarProps extends Omit<BaseToolbarProps, "style"> {
  * and the toolbar role; the kit adds the surface, the radius and the padding.
  */
 export function Toolbar(props: ToolbarProps) {
-  const { axis, children, style, ...rest } = props;
-  const direction = (): ToolbarAxis => axis ?? "horizontal";
   return (
     <BaseToolbar
-      {...rest}
-      axis={axis}
+      axis={props.axis}
       disabled={props.disabled}
       accessibilityLabel={props.accessibilityLabel}
       testID={props.testID}
+      class={props.class}
+      classList={props.classList}
       style={[
         control(),
         {
-          flexDirection: direction() === "vertical" ? "column" : "row",
+          flexDirection: (props.axis ?? "horizontal") === "vertical" ? "column" : "row",
           alignItems: "center",
           gap: 3,
           padding: 4,
@@ -85,10 +84,10 @@ export function Toolbar(props: ToolbarProps) {
           ...corners(R.control),
           ...interactive(),
         },
-        style ?? {},
+        props.style ?? {},
       ]}
     >
-      {children}
+      {props.children}
     </BaseToolbar>
   );
 }
@@ -108,28 +107,27 @@ export interface ToolbarGroupProps extends Omit<BaseToolbarGroupProps, "style"> 
  * focus, so the bar stays a single focus stop.
  */
 export function ToolbarGroup(props: ToolbarGroupProps) {
-  const { axis, children, style, ...rest } = props;
-  const direction = (): ToolbarAxis => axis ?? "horizontal";
   return (
     <BaseToolbarGroup
-      {...rest}
       disabled={props.disabled}
       accessibilityLabel={props.accessibilityLabel}
       testID={props.testID}
+      class={props.class}
+      classList={props.classList}
       style={[
         control(),
         {
-          flexDirection: direction() === "vertical" ? "column" : "row",
+          flexDirection: (props.axis ?? "horizontal") === "vertical" ? "column" : "row",
           alignItems: "center",
           gap: 2,
           padding: 2,
           ...corners(concentric(R.control, 2)),
           ...interactive(),
         },
-        style ?? {},
+        props.style ?? {},
       ]}
     >
-      {children}
+      {props.children}
     </BaseToolbarGroup>
   );
 }
@@ -143,23 +141,22 @@ export interface ToolbarSeparatorProps extends Omit<BaseToolbarSeparatorProps, "
 
 /** A hairline between runs: it never takes focus or a press. */
 export function ToolbarSeparator(props: ToolbarSeparatorProps) {
-  const { orientation, style, ...rest } = props;
-  const vertical = (): boolean => (orientation ?? "vertical") === "vertical";
   return (
     <BaseToolbarSeparator
-      {...rest}
       testID={props.testID}
+      class={props.class}
+      classList={props.classList}
       style={[
         {
-          width: vertical() ? 1 : "100%",
-          height: vertical() ? 20 : 1,
+          width: (props.orientation ?? "vertical") === "vertical" ? 1 : "100%",
+          height: (props.orientation ?? "vertical") === "vertical" ? 20 : 1,
           flexShrink: 0,
-          marginHorizontal: vertical() ? 3 : 0,
-          marginVertical: vertical() ? 0 : 3,
+          marginHorizontal: (props.orientation ?? "vertical") === "vertical" ? 3 : 0,
+          marginVertical: (props.orientation ?? "vertical") === "vertical" ? 0 : 3,
           backgroundColor: token("border"),
           ...motion(MOTION.slow, MOTION.ease, "backgroundColor"),
         },
-        style ?? {},
+        props.style ?? {},
       ]}
     />
   );
@@ -238,21 +235,21 @@ export interface MenuButtonProps extends Omit<BaseMenuButtonProps, "items"> {
  * there.
  */
 export function MenuButton(props: MenuButtonProps) {
-  const { items, label, icon, children, style, hoverStyle, activeStyle, disabledStyle, focusVisibleStyle, ...rest } = props;
   return (
     <BaseMenuButton
-      {...rest}
-      items={items}
+      items={props.items}
       title={props.title}
       disabled={props.disabled}
-      accessibilityLabel={props.accessibilityLabel ?? label}
+      accessibilityLabel={props.accessibilityLabel ?? props.label}
       accessibilityHint={props.accessibilityHint}
       onSelect={props.onSelect}
       testID={props.testID}
-      hoverStyle={hoverStyle ?? hovered()}
-      activeStyle={activeStyle ?? { opacity: 0.78 }}
-      disabledStyle={disabledStyle ?? { opacity: 0.42 }}
-      focusVisibleStyle={focusVisibleStyle ?? focusRing()}
+      class={props.class}
+      classList={props.classList}
+      hoverStyle={props.hoverStyle ?? hovered()}
+      activeStyle={props.activeStyle ?? { opacity: 0.78 }}
+      disabledStyle={props.disabledStyle ?? { opacity: 0.42 }}
+      focusVisibleStyle={props.focusVisibleStyle ?? focusRing()}
       style={[
         control(),
         {
@@ -266,16 +263,16 @@ export function MenuButton(props: MenuButtonProps) {
           ...corners(R.control),
           ...interactive(),
         },
-        style ?? {},
+        props.style ?? {},
       ]}
     >
-      {children ?? (
+      {props.children ?? (
         <>
-          <If when={Boolean(icon)}>
-            <Icon name={icon ?? "chevron-down"} size={14} tint={token("muted-foreground")} />
+          <If when={Boolean(props.icon)}>
+            <Icon name={props.icon ?? "chevron-down"} size={14} tint={token("muted-foreground")} />
           </If>
-          <If when={Boolean(label)}>
-            <Text style={{ fontSize: 12.5, fontWeight: "500", color: token("foreground") }}>{label ?? ""}</Text>
+          <If when={Boolean(props.label)}>
+            <Text style={{ fontSize: 12.5, fontWeight: "500", color: token("foreground") }}>{props.label ?? ""}</Text>
           </If>
         </>
       )}

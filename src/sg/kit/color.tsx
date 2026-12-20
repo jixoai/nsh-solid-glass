@@ -118,11 +118,6 @@ export type ColorAreaProps = BaseColorAreaProps;
  * thumb, keep reporting through the picker exactly as nsh/base defines.
  */
 export function ColorArea(props: ColorAreaProps) {
-  const panel: StyleProp<ViewStyle> = [
-    { ...corners(R.control), boxShadow: colourRim(), ...motion(MOTION.base, MOTION.ease, "boxShadow") },
-    props.panelStyle ?? {},
-  ];
-  const thumb: StyleProp<ViewStyle> = [thumbSurface(Boolean(props.fillThumb)), props.thumbStyle ?? {}];
   return (
     <BaseColorArea
       testID={props.testID}
@@ -139,9 +134,9 @@ export function ColorArea(props: ColorAreaProps) {
       accessibilityDescription={props.accessibilityDescription}
       accessibilityDescribedBy={props.accessibilityDescribedBy}
       panelClass={props.panelClass}
-      panelStyle={panel}
+      panelStyle={[{ ...corners(R.control), boxShadow: colourRim(), ...motion(MOTION.base, MOTION.ease, "boxShadow") }, props.panelStyle ?? {}]}
       thumbClass={props.thumbClass}
-      thumbStyle={thumb}
+      thumbStyle={[thumbSurface(Boolean(props.fillThumb)), props.thumbStyle ?? {}]}
       fillThumb={props.fillThumb}
     />
   );
@@ -164,22 +159,17 @@ export type ColorSliderProps = BaseColorSliderProps;
  * drag/keyboard/WAI-ARIA slider behaviour.
  */
 export function ColorSlider(props: ColorSliderProps) {
-  const track: StyleProp<ViewStyle> = [
-    {
-      height: 6,
-      ...corners(R.pill),
-      boxShadow: colourRim(),
-      ...motion(MOTION.base, MOTION.ease, "boxShadow"),
-    },
-    props.trackStyle ?? {},
-  ];
-  const thumb: StyleProp<ViewStyle> = [thumbSurface(Boolean(props.fillThumb)), props.thumbStyle ?? {}];
   return (
     <BaseColorSlider
       testID={props.testID}
       class={props.class}
       classList={props.classList}
-      style={[{ height: 24, paddingHorizontal: 8, justifyContent: "center" }, props.style ?? {}]}
+      style={[
+        props.axis === "vertical"
+          ? { width: 24, paddingVertical: 8, alignItems: "center", justifyContent: "center" }
+          : { height: 24, paddingHorizontal: 8, justifyContent: "center" },
+        props.style ?? {},
+      ]}
       hoverStyle={props.hoverStyle}
       activeStyle={props.activeStyle}
       disabledStyle={[disabledFade, props.disabledStyle ?? {}]}
@@ -193,9 +183,17 @@ export function ColorSlider(props: ColorSliderProps) {
       accessibilityDescription={props.accessibilityDescription}
       accessibilityDescribedBy={props.accessibilityDescribedBy}
       trackClass={props.trackClass}
-      trackStyle={track}
+      trackStyle={[
+        {
+          ...(props.axis === "vertical" ? { width: 6 } : { height: 6 }),
+          ...corners(R.pill),
+          boxShadow: colourRim(),
+          ...motion(MOTION.base, MOTION.ease, "boxShadow"),
+        },
+        props.trackStyle ?? {},
+      ]}
       thumbClass={props.thumbClass}
-      thumbStyle={thumb}
+      thumbStyle={[thumbSurface(Boolean(props.fillThumb)), props.thumbStyle ?? {}]}
       fillThumb={props.fillThumb}
       checkerboardColor={props.checkerboardColor ?? (props.channel === "alpha" ? token("border") : undefined)}
       checkerboardSize={props.checkerboardSize}

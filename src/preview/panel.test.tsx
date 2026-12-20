@@ -117,3 +117,16 @@ test("panel: Badge exposes the info tone variant live", async () => {
   expect(app.texts()).toContain("Running");
   expect(app.shows("id:preview-badge")).toBe(true);
 });
+
+test("panel: Batch 1 specimens follow a live language switch", async () => {
+  const app = await open("../../App.tsx", { width: 1280, height: 900 });
+  await filter(app, "Calendar");
+  await app.press("Calendar");
+  expect(app.texts()).toContain("December");
+
+  await app.press("label:Language");
+  await app.press("id:sg-lang-zh-CN");
+  await app.waitUntil(() => app.texts().includes("十二月"));
+  expect(app.texts()).toContain("十二月");
+  expect(app.shows("label:上个月")).toBe(true);
+});

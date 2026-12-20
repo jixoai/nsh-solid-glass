@@ -16,10 +16,12 @@ const choice = signal("none");
 const menuOpen = signal(false);
 const submenuOpen = signal(false);
 
-const exportItems: MenuButtonItem[] = [
+const exportLabel = signal("Export");
+const exportItems = signal<MenuButtonItem[]>([
   { id: "pdf", label: "PDF" },
   { id: "png", label: "PNG", disabled: true },
-];
+]);
+const extraToolbar = signal(false);
 
 /** A plain trigger with the kit's control surface; a Menu attaches its press. */
 function Trigger(props: { label: string; testID: string }) {
@@ -84,6 +86,9 @@ function Harness(): JSX.Element {
         </ToolbarGroup>
         <ToolbarSeparator testID="toolbar-separator" />
         <Button label="Bold" icon="bold" size="sm" variant="ghost" onPress={() => presses.set(presses() + 1)} />
+        <If when={extraToolbar()}>
+          <Button label="Strike" icon="strikethrough" size="sm" variant="ghost" onPress={() => presses.set(presses() + 1)} />
+        </If>
       </Toolbar>
 
       <Toolbar axis="vertical" accessibilityLabel="Tools" testID="toolbar-vertical">
@@ -116,12 +121,17 @@ function Harness(): JSX.Element {
         </DropdownMenu>
 
         <MenuButton
-          label="Export"
+          label={exportLabel()}
           icon="download"
           testID="toolbar-menubutton"
-          items={exportItems}
+          items={exportItems()}
           onSelect={({ id }) => choice.set(id)}
         />
+        <Button label="Swap export menu" size="sm" variant="outline" onPress={() => {
+          exportLabel.set("Share");
+          exportItems.set([{ id: "share", label: "Share" }, { id: "zip", label: "ZIP", disabled: true }]);
+        }} />
+        <Button label="Add toolbar item" size="sm" variant="outline" onPress={() => extraToolbar.set(!extraToolbar())} />
       </View>
 
       <MenuBar testID="toolbar-menubar" />

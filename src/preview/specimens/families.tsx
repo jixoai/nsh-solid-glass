@@ -50,7 +50,7 @@ function dateText(value: CalendarValue | DatePickerValue): string {
 function CalendarSpecimen(props: PreviewRendererProps): JSX.Element {
   const range = props.variantId === "range";
   const value = signal<CalendarValue>(range ? ["2026-12-08", "2026-12-12"] : "2026-12-10");
-  const labels = calendarLabels();
+  const labels = () => calendarLabels();
   const disabled = props.state === "disabled";
   const noteText = () => {
     const current = value();
@@ -73,10 +73,10 @@ function CalendarSpecimen(props: PreviewRendererProps): JSX.Element {
         numberOfMonths={1}
         firstDayOfWeek={1}
         disabledMatcher={disabled ? { before: "2026-12-15" } : undefined}
-        labels={labels}
+        labels={labels()}
         accessibilityLabel={t("catalog.spec.calendar.label")}
-        previousAccessibilityLabel={labels.previousMonth}
-        nextAccessibilityLabel={labels.nextMonth}
+        previousAccessibilityLabel={labels().previousMonth}
+        nextAccessibilityLabel={labels().nextMonth}
       />
       <LiveNote text={noteText()} />
     </View>
@@ -87,7 +87,7 @@ function DatePickerSpecimen(props: PreviewRendererProps): JSX.Element {
   const range = props.variantId === "range";
   const open = signal(false);
   const value = signal<DatePickerValue>(range ? ["2026-12-08", "2026-12-12"] : "2026-12-10");
-  const labels = calendarLabels();
+  const labels = () => calendarLabels();
   return (
     <View style={{ gap: 10, alignItems: "flex-start", width: 300 }}>
       <DatePicker
@@ -103,9 +103,9 @@ function DatePickerSpecimen(props: PreviewRendererProps): JSX.Element {
         firstDayOfWeek={1}
         placeholder={t("catalog.spec.datePicker.placeholder")}
         accessibilityLabel={t("catalog.spec.datePicker.label")}
-        labels={labels}
-        previousAccessibilityLabel={labels.previousMonth}
-        nextAccessibilityLabel={labels.nextMonth}
+        labels={labels()}
+        previousAccessibilityLabel={labels().previousMonth}
+        nextAccessibilityLabel={labels().nextMonth}
       />
       <LiveNote text={t("catalog.spec.datePicker.note", { value: dateText(value()) })} />
     </View>
@@ -197,7 +197,7 @@ function EmojiPickerSpecimen(): JSX.Element {
 
 function CarouselSpecimen(): JSX.Element {
   const index = signal(0);
-  const slides = [t("catalog.spec.carousel.slideOne"), t("catalog.spec.carousel.slideTwo"), t("catalog.spec.carousel.slideThree")];
+  const slides = () => [t("catalog.spec.carousel.slideOne"), t("catalog.spec.carousel.slideTwo"), t("catalog.spec.carousel.slideThree")];
   return (
     <View style={{ gap: 10, width: 380 }}>
       <Carousel
@@ -208,7 +208,7 @@ function CarouselSpecimen(): JSX.Element {
         style={{ width: 380 }}
       >
         <CarouselContent style={{ height: 140 }}>
-          <Each of={slides}>
+          <Each of={slides()}>
             {(slide, position) => (
               <CarouselItem
                 accessibilityLabel={t("catalog.spec.carousel.slideLabel", { index: String(position() + 1) })}
@@ -224,7 +224,7 @@ function CarouselSpecimen(): JSX.Element {
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }}>
           <CarouselPrevious accessibilityLabel={t("catalog.spec.carousel.previous")} />
           <CarouselPagination accessibilityLabel={t("catalog.spec.carousel.pagination")}>
-            <Each of={slides}>
+            <Each of={slides()}>
               {(_, position) => (
                 <CarouselPaginationItem index={position()} accessibilityLabel={t("catalog.spec.carousel.slideLabel", { index: String(position() + 1) })} />
               )}
@@ -241,16 +241,27 @@ function CarouselSpecimen(): JSX.Element {
 function DataTableSpecimen(props: PreviewRendererProps): JSX.Element {
   const sort = signal<DataTableSort | null>(null);
   const selection = signal<DataTableSelection | null>(null);
-  const columns: DataTableColumn[] = [
+  const columns = (): DataTableColumn[] => [
     { key: "name", title: t("catalog.spec.dataTable.name"), width: 150, sortable: true },
     { key: "status", title: t("catalog.spec.dataTable.status"), width: 120 },
     { key: "owner", title: t("catalog.spec.dataTable.owner"), width: 120 },
   ];
-  const rows = [
+  const rows = () => [
     { name: t("catalog.spec.dataTable.alpha"), status: t("catalog.spec.dataTable.ready"), owner: t("catalog.spec.dataTable.ownerAda") },
     { name: t("catalog.spec.dataTable.beta"), status: t("catalog.spec.dataTable.queued"), owner: t("catalog.spec.dataTable.ownerGrace") },
     { name: t("catalog.spec.dataTable.charlie"), status: t("catalog.spec.dataTable.blocked"), owner: t("catalog.spec.dataTable.ownerAda") },
   ];
+  const emptySlot = () => (
+    <View style={{ padding: 18, alignItems: "center" }}>
+      <Text style={{ fontSize: 12.5, color: token("muted-foreground") }}>{t("catalog.spec.dataTable.empty")}</Text>
+    </View>
+  );
+  const loadingSlot = () => (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 8, padding: 18 }}>
+      <Spinner decorative />
+      <Text style={{ fontSize: 12.5, color: token("muted-foreground") }}>{t("catalog.spec.dataTable.loading")}</Text>
+    </View>
+  );
   const empty = props.state === "empty";
   const loading = props.state === "loading";
   return (
@@ -258,20 +269,11 @@ function DataTableSpecimen(props: PreviewRendererProps): JSX.Element {
       <DataTable
         testID="preview-data-table"
         accessibilityLabel={t("catalog.spec.dataTable.label")}
-        columns={columns}
-        data={empty || loading ? [] : rows}
+        columns={columns()}
+        data={empty || loading ? [] : rows()}
         loading={loading}
-        loadingView={
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, padding: 18 }}>
-            <Spinner decorative />
-            <Text style={{ fontSize: 12.5, color: token("muted-foreground") }}>{t("catalog.spec.dataTable.loading")}</Text>
-          </View>
-        }
-        empty={
-          <View style={{ padding: 18, alignItems: "center" }}>
-            <Text style={{ fontSize: 12.5, color: token("muted-foreground") }}>{t("catalog.spec.dataTable.empty")}</Text>
-          </View>
-        }
+        loadingView={loadingSlot()}
+        empty={emptySlot()}
         sort={sort()}
         selection={selection()}
         onSortChange={({ sort: next }) => {
@@ -291,7 +293,7 @@ function DataTableSpecimen(props: PreviewRendererProps): JSX.Element {
 function TreeSpecimen(props: PreviewRendererProps): JSX.Element {
   const expanded = signal(["src"]);
   const selected = signal<string | null>(null);
-  const items: TreeItem[] = [
+  const items = (): TreeItem[] => [
     {
       id: "src",
       label: t("catalog.spec.tree.src"),
@@ -307,7 +309,7 @@ function TreeSpecimen(props: PreviewRendererProps): JSX.Element {
       <Tree
         testID="preview-tree"
         accessibilityLabel={t("catalog.spec.tree.label")}
-        items={items}
+        items={items()}
         expanded={expanded()}
         onExpandedChange={({ expanded: next }) => expanded.set(next)}
         selected={selected()}
@@ -343,16 +345,16 @@ function ScrollbarSpecimen(): JSX.Element {
 
 function ToolbarSpecimen(props: PreviewRendererProps): JSX.Element {
   const pressed = signal("");
-  const mark = (label: string) => () => pressed.set(label);
+  const mark = (key: "catalog.spec.toolbar.undo" | "catalog.spec.toolbar.bold" | "catalog.spec.toolbar.italic") => () => pressed.set(t(key));
   return (
     <View style={{ gap: 10, alignItems: "flex-start" }}>
       <Toolbar accessibilityLabel={t("catalog.spec.toolbar.label")} disabled={props.state === "disabled"} testID="preview-toolbar">
         <ToolbarGroup accessibilityLabel={t("catalog.spec.toolbar.groupHistory")}>
-          <Button label={t("catalog.spec.toolbar.undo")} icon="undo-2" size="sm" variant="ghost" onPress={mark(t("catalog.spec.toolbar.undo"))} />
-          <Button label={t("catalog.spec.toolbar.bold")} icon="bold" size="sm" variant="ghost" onPress={mark(t("catalog.spec.toolbar.bold"))} />
+          <Button label={t("catalog.spec.toolbar.undo")} icon="undo-2" size="sm" variant="ghost" onPress={mark("catalog.spec.toolbar.undo")} />
+          <Button label={t("catalog.spec.toolbar.bold")} icon="bold" size="sm" variant="ghost" onPress={mark("catalog.spec.toolbar.bold")} />
         </ToolbarGroup>
         <ToolbarSeparator />
-        <Button label={t("catalog.spec.toolbar.italic")} icon="italic" size="sm" variant="ghost" onPress={mark(t("catalog.spec.toolbar.italic"))} />
+        <Button label={t("catalog.spec.toolbar.italic")} icon="italic" size="sm" variant="ghost" onPress={mark("catalog.spec.toolbar.italic")} />
       </Toolbar>
       <LiveNote text={t("catalog.spec.toolbar.note", { value: pressed() || t("catalog.spec.common.empty") })} />
     </View>

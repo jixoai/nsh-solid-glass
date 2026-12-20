@@ -12,6 +12,11 @@ export interface AspectRatioProps {
   /** Width divided by height. Defaults to 1 (a square). Invalid values fall back to 1. */
   ratio?: number;
   accessibilityLabel?: string;
+  accessibilityHint?: string;
+  /** Optional utility classes, merged with the ratio box's own layout. */
+  class?: string;
+  className?: string;
+  classList?: Record<string, boolean>;
   testID?: string;
   style?: ViewStyle;
   children?: JSX.Element;
@@ -26,6 +31,9 @@ export function AspectRatio(props: AspectRatioProps) {
     <View
       testID={props.testID}
       accessibilityLabel={props.accessibilityLabel}
+      accessibilityHint={props.accessibilityHint}
+      class={[props.class, props.className].filter(Boolean).join(" ") || undefined}
+      classList={props.classList}
       style={[{ width: "100%", aspectRatio: ratio(), overflow: "hidden" }, props.style ?? {}]}
     >
       {props.children}
@@ -44,33 +52,38 @@ export function Drawer(props: DrawerProps) {
 
 export type ScrollbarProps = BaseScrollbarProps;
 
+const SG_SCROLLBAR_THUMB_CLASS = "opacity-35 hover:opacity-60 active:opacity-85";
+
 /**
  * A Solid Glass scrollbar for a native Scroll/List you place it beside. It
  * follows the SG thumb recipe (a pill of muted ink that fades in) while the
  * native `Scrollbar` owns thumb geometry, drag, press-to-scroll and visibility;
  * placement defaults to the trailing edge of its axis and can be overridden
- * with `style`.
+ * with `style`. Static `Scrollbar.setTheme(...)` stays available from the
+ * native component.
  */
-export function Scrollbar(props: ScrollbarProps) {
-  const horizontal = () => props.axis === "horizontal";
-  return (
-    <BaseScrollbar
-      {...props}
-      style={[
-        horizontal()
-          ? { position: "absolute", left: 2, right: 2, bottom: 2, height: 10, padding: 1 }
-          : { position: "absolute", top: 2, right: 2, bottom: 2, width: 10, padding: 1 },
-        props.style ?? {},
-      ]}
-      thumbStyle={[
-        {
-          ...corners(R.pill),
-          backgroundColor: token("muted-foreground"),
-          opacity: 0.35,
-          ...motion(MOTION.base, MOTION.ease, "backgroundColor, opacity"),
-        },
-        props.thumbStyle ?? {},
-      ]}
-    />
-  );
-}
+export const Scrollbar = Object.assign(
+  function Scrollbar(props: ScrollbarProps) {
+    return (
+      <BaseScrollbar
+        {...props}
+        style={[
+          props.axis === "horizontal"
+            ? { position: "absolute", left: 2, right: 2, bottom: 2, height: 10, padding: 1 }
+            : { position: "absolute", top: 2, right: 2, bottom: 2, width: 10, padding: 1 },
+          props.style ?? {},
+        ]}
+        thumbClass={props.thumbClass ?? SG_SCROLLBAR_THUMB_CLASS}
+        thumbStyle={[
+          {
+            ...corners(R.pill),
+            backgroundColor: token("muted-foreground"),
+            ...motion(MOTION.base, MOTION.ease, "backgroundColor, opacity"),
+          },
+          props.thumbStyle ?? {},
+        ]}
+      />
+    );
+  },
+  { setTheme: BaseScrollbar.setTheme },
+);

@@ -26,8 +26,14 @@ import { corners, pane, R } from "../materials";
 import { concentric, MOTION, motion } from "../motion";
 import { Spinner } from "./base";
 
-/** What the wrapper accepts: every EmojiPicker prop, host props included. */
-export type EmojiPickerProps = BaseEmojiPickerProps;
+/** What the wrapper accepts: every EmojiPicker prop, host props included, plus
+ * the overridable default copy of the built-in empty/loading slots. */
+export interface EmojiPickerProps extends BaseEmojiPickerProps {
+  /** The built-in empty slot's copy; defaults to English. */
+  emptyLabel?: string;
+  /** The built-in loading slot's copy; defaults to English. */
+  loadingLabel?: string;
+}
 
 /** The emoji types consumers need when driving the picker. */
 export type {
@@ -116,20 +122,20 @@ const groupHeaderSurface = (): TextStyle => ({
   paddingBottom: 4,
 });
 
-function PickerEmpty() {
+function PickerEmpty(props: { label: string }) {
   return (
     <View style={{ alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 30, paddingHorizontal: 16 }}>
       <Icon name="search" size={18} tint={token("muted-foreground")} />
-      <Text style={{ fontSize: 12.5, color: token("muted-foreground") }}>No matching emoji</Text>
+      <Text style={{ fontSize: 12.5, color: token("muted-foreground") }}>{props.label}</Text>
     </View>
   );
 }
 
-function PickerLoading() {
+function PickerLoading(props: { label: string }) {
   return (
     <View style={{ alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 30, paddingHorizontal: 16 }}>
       <Spinner tint={token("muted-foreground")} decorative />
-      <Text style={{ fontSize: 12.5, color: token("muted-foreground") }}>Loading emoji…</Text>
+      <Text style={{ fontSize: 12.5, color: token("muted-foreground") }}>{props.label}</Text>
     </View>
   );
 }
@@ -142,14 +148,18 @@ function PickerLoading() {
  * cancel) stays native; slots and labels are forwarded so pages own the copy.
  */
 export function EmojiPicker(props: EmojiPickerProps) {
-  const searchPrefix: JSX.Element =
+  const searchPrefix = () =>
     props.searchPrefix !== undefined ? props.searchPrefix : <Icon name="search" size={15} tint={token("muted-foreground")} />;
-  const empty: JSX.Element = props.empty !== undefined ? props.empty : <PickerEmpty />;
-  const loading: JSX.Element = props.loading !== undefined ? props.loading : <PickerLoading />;
+  const empty = () =>
+    props.empty !== undefined ? props.empty : <PickerEmpty label={props.emptyLabel ?? "No matching emoji"} />;
+  const loading = () =>
+    props.loading !== undefined ? props.loading : <PickerLoading label={props.loadingLabel ?? "Loading emoji…"} />;
   return (
     <BaseEmojiPicker
       {...props}
       ref={props.ref}
+      accessibilityLabel={props.accessibilityLabel ?? "Emoji picker"}
+      searchAccessibilityLabel={props.searchAccessibilityLabel ?? props.accessibilityLabel ?? "Search emoji"}
       style={[pickerSurface(), props.style ?? {}]}
       searchBarStyle={[searchBarSurface(), props.searchBarStyle ?? {}]}
       searchStyle={[searchInputSurface(), props.searchStyle ?? {}]}
@@ -158,9 +168,9 @@ export function EmojiPicker(props: EmojiPickerProps) {
       itemClass={props.itemClass ?? ITEM_CLASS}
       itemStyle={[itemSurface(), props.itemStyle ?? {}]}
       groupStyle={[groupHeaderSurface(), props.groupStyle ?? {}]}
-      searchPrefix={searchPrefix}
-      empty={empty}
-      loading={loading}
+      searchPrefix={searchPrefix()}
+      empty={empty()}
+      loading={loading()}
     />
   );
 }

@@ -81,3 +81,12 @@ test("a TimeField edits the hour and the minute with the arrow keys", async () =
   await app.waitUntil(() => app.texts().includes("Time: 10:31"));
   expect(app.texts()).toContain("Time: 10:31");
 });
+
+test("Calendar disabledMatcher follows its signal after mount", async () => {
+  const app = await open("./date.fixture.tsx", VIEWPORT);
+  expect(app.accessibility("role:button[2026-12-12]")?.disabled).not.toBe(true);
+  await app.press("label:Toggle blocked date");
+  expect(app.accessibility("role:button[2026-12-12]")?.disabled).toBe(true);
+  await app.press("label:Toggle blocked date");
+  expect(app.accessibility("role:button[2026-12-12]")?.disabled).not.toBe(true);
+});

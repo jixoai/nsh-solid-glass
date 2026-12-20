@@ -3,7 +3,7 @@
 // component actually reported, so tests drive the real controls and read the
 // result back rather than inspecting styles behind the runtime's back.
 
-import { mount, signal, Text, token, View } from "nsh";
+import { colorScheme, mount, setColorScheme, signal, Text, token, View } from "nsh";
 import type { DataTableColumn, DataTableSelection, DataTableSort, TreeItem } from "nsh/base";
 import { DataTable, Tree } from "./data";
 
@@ -125,6 +125,9 @@ function ProjectTree() {
 function Harness() {
   return (
     <View style={{ padding: 16, gap: 18, backgroundColor: token("background") }}>
+      <View role="button" accessibilityLabel="Toggle scheme" onPress={() => setColorScheme(colorScheme() === "dark" ? "light" : "dark")} style={{ alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 6, backgroundColor: token("field") }}>
+        <Text>Toggle scheme</Text>
+      </View>
       <ReleaseTable />
       <ProjectTree />
     </View>
