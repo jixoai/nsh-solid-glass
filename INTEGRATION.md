@@ -30,9 +30,9 @@ that pass this repository's registry to the public layouts.
 | `src/sg/controls.tsx` | `GlassSwitch`, `GlassCheckbox`, `GlassRadio`, `GlassRadioGroup`, `GlassField`, `glassFieldStyle`, `GlassNumberInput`, `GlassOtpInput`, `GlassProgress`, `GlassSlider` |
 | `src/sg/page-transition.tsx` | `PageStack`, `pageMotion`, `nextDirection`, `PAGE_MOTION_MS` 280, `PAGE_EXIT_MS` 200, `PAGE_TRAVEL` 14, `PAGE_BLUR` 14, `PAGE_SHARED` (200ms float bezier), `PageDirection`, `PageStackProps` |
 | `src/sg/kit/base.tsx` | `Button`, `IconButton`, `Link`, `Toggle`, `ToggleGroup`, `Badge`, `Card` + `CardHeader`/`CardTitle`/`CardDescription`/`CardContent`/`CardFooter`, `Separator`, `Kbd`, `Avatar`, `AvatarGroup`, `Skeleton`, `Spinner`, `Alert`, `Empty`, `Table` + `TableHeader`/`TableBody`/`TableFooter`/`TableRow`/`TableHead`/`TableCell`/`TableCaption`, `Label`, `FormField`, `Input`, `Textarea`, `Select`, `Combobox`, and the normalized aliases `Switch`, `Checkbox`, `Radio`, `RadioGroup`, `NumberInput`, `OtpInput`, `Slider`, `Progress` |
-| `src/sg/kit/navigation.tsx` | `Tabs`, `Tab`, `NavIcon`, `Segmented`, `PanelTabs`, `Accordion`, `Collapsible`, `Breadcrumb`, `Pagination`, `pageSlots`, `ScrollArea`, `ResizablePanelGroup`, `ResizablePanel` |
+| `src/sg/kit/navigation.tsx` | `Tabs`, `Tab`, `NavIcon`, `Segmented`, `PanelTabs`, `Accordion`, `AccordionHeader`, `AccordionItem`, `AccordionTrigger`, `AccordionPanel`, `Collapsible`, `Breadcrumb`, `Pagination`, `pageSlots`, `ScrollArea`, `ResizablePanelGroup`, `ResizablePanel` |
 | `src/sg/kit/grid.tsx` | `TileGrid` |
-| `src/sg/kit/overlays.tsx` | `Popover`, `Dialog`, `ConfirmDialog`, `AlertDialog`, `DropdownMenu`, `ContextMenu`, `Sheet`, `HoverCard`, `Tooltip`, `Command`, `ToastCard`/`Toast`, `ToastViewport`/`ToastStack`, `MenuItem`, `MenuSeparator` |
+| `src/sg/kit/overlays.tsx` | `Popover`, `Dialog`, `ConfirmDialog`, `AlertDialog`, `DropdownMenu`, `ContextMenu`, `Menu`, `Sheet`, `HoverCard`, `Tooltip`, `Command`, `ToastCard`/`Toast`, `ToastViewport`/`ToastStack`, `MenuItem`, `MenuSeparator` |
 | `src/sg/kit/liquid.tsx` | `LiquidButton`, `LiquidMenu`, `liquidTier`, `liquidNative`, `liquidRimmed`, `liquidControl`, `liquidPopover`, `liquidGlassEffect`, `liquidMenuOrigin`, `liquidTint`, `liquidInk`, `LiquidMaterial`, `WebLiquidMode`, `LiquidTier`, `LiquidTierOptions`, `LiquidShape`, `LiquidButtonProps`, `LiquidMenuProps` |
 | `src/sg/kit/date.tsx` | `Calendar`, `DatePicker`, `TimeField`, `CalendarLabels` and the nsh date/time prop/value types |
 | `src/sg/kit/color.tsx` | `ColorPicker`, `ColorArea`, `ColorSlider`, `ColorField`, `ColorSwatch`, `ColorEyeDropper` |
@@ -40,6 +40,7 @@ that pass this repository's registry to the public layouts.
 | `src/sg/kit/carousel.tsx` | `Carousel`, `CarouselContent`, `CarouselItem`, `CarouselPrevious`, `CarouselNext`, `CarouselPagination`, `CarouselPaginationItem` |
 | `src/sg/kit/data.tsx` | `DataTable`, `Tree`, and the table/tree column, sort, selection and ref types |
 | `src/sg/kit/toolbar.tsx` | `Toolbar`, `ToolbarGroup`, `ToolbarSeparator`, `MenuBar`, `MenuButton`, `Submenu` |
+| `src/sg/kit/layout.tsx` | `SplitView`, `DockArea`, `NavStack`, `NavPage`, `createNavStack` (native re-export), `TitleBar` and the nsh split/dock/nav/title-bar prop and ref types |
 | `src/sg/kit/layout-parts.tsx` | `AspectRatio`, `Drawer`, `Scrollbar` (SG compositions over View / Sheet / native Scrollbar) |
 | `src/sg/kit/editors.tsx` | `Editor`, `RichEditor`, `TextView` and their nsh editor/document prop, ref, part-style and value types |
 | `src/sg/kit/motion-extras.tsx` | `NumberFlow`, `BlurReveal`, `FluidHighlight`, `MorphSwitch`, `formatFixed` |
@@ -453,7 +454,13 @@ continuous/concentric corners and motion helpers, and every visible label is a p
   and rich `tooltip`), `Accordion`, `Collapsible`,
   `Breadcrumb`, `Pagination`, `ScrollArea` (`height` fixed, `maxHeight` capped, otherwise fills the parent),
   `ResizablePanelGroup`/`ResizablePanel`, `Carousel` family (slides, previous/next, pagination), `Toolbar`/
-  `ToolbarGroup`/`ToolbarSeparator`, `MenuBar`/`MenuButton`/`Submenu`.
+  `ToolbarGroup`/`ToolbarSeparator`, `MenuBar`/`MenuButton`/`Submenu`, `SplitView` (native two/three-column
+  split with controlled `columnVisibility`, `sidebarWidth`/`contentWidth` and `sidebar`/`content`/`detail`),
+  `DockArea` (native dockable workspace with controlled `layout`, part callbacks and ref; SG part styles merged
+  under caller `*Style` overrides), `NavStack`/`NavPage` with `createNavStack` (native routes/push/pop and
+  system header props; SG page surface and token default header colours), `AccordionHeader`/`AccordionItem`/
+  `AccordionTrigger`/`AccordionPanel` (the styled accordion parts for custom sections), and `TitleBar` (standalone
+  SG title bar over the native `TitleBar` with the shell `barSurface` fill and native title-bar material).
 - **Data collections:** `DataTable` (virtualized rows/columns, sort/selection/column resize-move, themed
   classes/styles maps, loading/empty slots, ref/callbacks; `scrollbar` defaults to `false` in this wrapper
   vs base's `true`; the inline `styles` map carries SG token colours and applies over `classes`, so consumers
@@ -475,7 +482,8 @@ continuous/concentric corners and motion helpers, and every visible label is a p
   scroll when `height`/`maxHeight` constrains it. It mounts every cell (no virtualization); the caller renders the
   cells and owns their lifecycle.
 - **Overlays:** `Popover`, `Dialog` (`size`/`maxHeight`), `ConfirmDialog`/`AlertDialog` (same sizing), `DropdownMenu`,
-  `ContextMenu`, `Sheet` (`fullscreen`), `HoverCard`, `Tooltip`, `Command`, `ToastCard`/`Toast`,
+  `ContextMenu`, `Menu` (the native `nsh/base` `Menu` in the SG popover pane with `popupMotion()` and the shared
+  start/end styles; items are `MenuItem`/`MenuSeparator`/`Submenu`), `Sheet` (`fullscreen`), `HoverCard`, `Tooltip`, `Command`, `ToastCard`/`Toast`,
   `ToastViewport`/`ToastStack` (`toasts`/`onDismiss`; `ToastItem`) (popups use native
   `popupStartingStyle`/`popupEndingStyle` with `popupMotion()`), `LiquidMenu` (native `Menu` where nsh has
   glass, `DropdownMenu` elsewhere).

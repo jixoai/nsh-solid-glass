@@ -42,6 +42,8 @@ catalog:
     editable: Editable
     readOnly: Read-only
     markdown: Markdown
+    two: Two columns
+    three: Three columns
   entry:
     LiquidButton:
       name: Liquid button
@@ -468,6 +470,30 @@ catalog:
       name: Text view
       summary: A read-only Markdown, HTML or block document with headings, lists, tables, code blocks, alerts and render hooks.
       renderedBy: TextView over nsh/base TextView with a glass panel surface and token reading styles; parse/parseHtml/plainText stay attached.
+    SplitView:
+      name: Split view
+      summary: Two or three native columns side by side, with compact collapse on narrow windows.
+      renderedBy: SplitView over nsh/base SplitView on the SG panel surface with continuous corners.
+    DockArea:
+      name: Dock area
+      summary: A dockable workspace with splits, tabs, edge docks and a compact drawer/sheet presentation.
+      renderedBy: DockArea over nsh/base DockArea with SG part styles for the frame, tabs, handles, drop indicator and docks.
+    NavStack:
+      name: Navigation stack
+      summary: A native navigation stack with pages, headers and push/pop routes.
+      renderedBy: NavStack and NavPage over nsh/base NavStack/NavPage with SG page surfaces; createNavStack stays native.
+    TitleBar:
+      name: Title bar
+      summary: A standalone Solid Glass window title bar over the native TitleBar.
+      renderedBy: TitleBar over nsh/base TitleBar with the shell's barSurface fill and native title-bar material.
+    AccordionParts:
+      name: Accordion parts
+      summary: The styled Accordion header, item, trigger and panel parts for custom stacked sections.
+      renderedBy: AccordionHeader, AccordionItem, AccordionTrigger and AccordionPanel over the native accordion parts with SG row and panel styles.
+    Menu:
+      name: Menu
+      summary: The native menu in the Solid Glass popup pane with the shared popup motion.
+      renderedBy: Menu over nsh/base Menu with popover(), popupMotion() and the kit's backdrop tint.
 
   panel:
     covers: Covers
@@ -1093,3 +1119,57 @@ catalog:
         ```
       codeAction: Copy
       note: "Parsed blocks: %{count}"
+    splitView:
+      label: Workspace columns
+      sidebar: Sidebar
+      content: Content
+      detail: Detail
+      row: Sidebar item
+      note: "Visibility: %{value}"
+    dockArea:
+      label: Workspace dock
+      files: Files
+      editor: Editor
+      preview: Preview
+      terminal: Terminal
+      tabFiles: Files
+      tabEditor: Editor
+      tabPreview: Preview
+      tabTerminal: Terminal
+      bodyFiles: Project files stay in their dock.
+      bodyEditor: The editor panel is a live drop target.
+      bodyPreview: Preview content follows its panel.
+      bodyTerminal: Build output stays in the bottom dock.
+      handle: Resize dock
+      note: "Panels: %{value}"
+    navStack:
+      label: Navigation
+      root: Library
+      detail: Details
+      next: Open details
+      back: Back
+      rootBody: The stack's root page is mounted and keeps its state.
+      detailBody: Pushed pages keep their own state while in the stack.
+      note: "Routes: %{value}"
+    titleBar:
+      title: Solid Glass workspace
+      subtitle: Window bar specimen
+      note: Drag the bar to move the window; controls stay pressable.
+    accordionParts:
+      sectionTitle: Appearance
+      sectionDetail: Section parts composed directly
+      body: Composed from AccordionHeader, AccordionItem, AccordionTrigger and AccordionPanel.
+      secondTitle: Notifications
+      secondDetail: A second section
+      secondBody: The same glass row and clear-glass open state.
+      disabledTitle: Legacy section
+      disabledDetail: Unavailable
+      disabledBody: Disabled items refuse presses while open sections stay readable.
+      note: "Open: %{value}"
+    menu:
+      label: Menu
+      trigger: Open menu
+      rename: Rename
+      duplicate: Duplicate
+      delete: Delete
+      note: "Last action: %{value}"

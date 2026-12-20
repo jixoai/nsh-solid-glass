@@ -141,6 +141,11 @@ export type {
   TextViewTable,
   TextViewTaskPressEvent,
 } from "./kit/editors";
+// Batch 2 layout and navigation wrappers: the native split view, dock area,
+// navigation stack/pages, standalone title bar, accordion parts and menu.
+export { DockArea, NavPage, NavStack, SplitView, TitleBar, createNavStack } from "./kit/layout";
+export type { ColumnVisibility, DockAreaLayout, DockAreaProps, DockAreaRef, DockDropIndicator, DockInfo, DockNode, DockPanel, DockPanelOptions, DockPlacement, DockRegion, DockTab, DockTarget, HeaderStyle, NavPageProps, NavStackChangeEvent, NavStackProps, NavStackState, SplitColumnWidth, SplitViewProps, StatusBar, StatusBarForeground, TitleBarProps } from "./kit/layout";
+export type { MenuProps } from "./kit/overlays";
 
 // The brand mark: the Solid Glass icon SVG rendered through Image.
 export { GlassMark } from "./brand";

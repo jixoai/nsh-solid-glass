@@ -34,8 +34,9 @@ import {
   ToastStack as BaseToastStack,
   type CommandEntry,
   type CommandItem,
+  type MenuProps as BaseMenuProps,
 } from "nsh/base";
-import { safeAreaInsets, Scroll, Text, token, View, type JSX, type ViewStyle } from "nsh";
+import { safeAreaInsets, Scroll, Text, token, View, type JSX, type StyleProp, type ViewStyle } from "nsh";
 import { Icon, type IconName } from "../Icon";
 import { concentric, MOTION, motion, POPUP_EXIT, POPUP_START, popupMotion } from "../motion";
 import { control, corners, hovered, popover, pressed, primary, R, selected, toneInk } from "../materials";
@@ -481,6 +482,41 @@ function MenuActionRow(props: { item: MenuAction }) {
 /** The glass popup every menu shares. */
 function menuPopupStyle(style?: ViewStyle): ViewStyle {
   return popupSurface({ minWidth: 232, padding: 5, ...(style ?? {}) });
+}
+
+/** What `Menu` takes: every `nsh/base` `Menu` prop (`open`/`defaultOpen`,
+ * `presentation`, `placement`/`align`/`offset`/`margin`, `trigger`,
+ * `children` items, the popup/sheet part props and callbacks) with the kit's
+ * Solid Glass popup surface and popup motion underneath the caller's
+ * `popupStyle`. `popupStartingStyle`/`popupEndingStyle` default to the shared
+ * `POPUP_START`/`POPUP_EXIT` and `backdropStyle` to the kit's backdrop tint. */
+export interface MenuProps extends BaseMenuProps {}
+
+/**
+ * The native `nsh/base` `Menu` in its Solid Glass popup: the popover pane
+ * (`popover()`), the shared popup motion (`popupMotion()` with
+ * `POPUP_START`/`POPUP_EXIT`), the `popover` foreground ink and a sheet
+ * backdrop tint when the menu presents as a sheet on phones. Placement,
+ * focus, keyboard, type-ahead, submenus, sheet presentation and dismissal are
+ * all the runtime's; `children` are the runtime's `MenuItem`/`MenuSeparator`/
+ * `Submenu` (or the kit's `MenuItem` and `MenuSeparator`, which are the same
+ * native parts). `popupStyle` merges over the kit's pane.
+ */
+export function Menu(props: MenuProps) {
+  const popup = (): StyleProp<ViewStyle> => [
+    { minWidth: 232, padding: 5 },
+    popupSurface(),
+    props.popupStyle,
+  ];
+  return (
+    <BaseMenu
+      {...props}
+      popupStyle={popup()}
+      popupStartingStyle={props.popupStartingStyle ?? POPUP_START}
+      popupEndingStyle={props.popupEndingStyle ?? POPUP_EXIT}
+      backdropStyle={props.backdropStyle ?? backdropStyle()}
+    />
+  );
 }
 
 export interface DropdownMenuProps {

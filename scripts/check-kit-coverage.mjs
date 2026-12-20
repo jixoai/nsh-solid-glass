@@ -39,6 +39,8 @@ const repo = resolve(here, "..");
 export const ALLOWLIST = new Set([
   // helpers and recipes inside component modules
   "formatFixed", "pageSlots", "glassFieldStyle",
+  // native navigation helper re-exported beside NavStack (not a component)
+  "createNavStack",
   // Solid Glass AI parity data and pure helpers (not components)
   "STATUS_FIGURES", "formatDuration", "useElapsed", "compactTokens", "patchStats",
   // materials: tokens, radii, surfaces, state recipes and semantic ink

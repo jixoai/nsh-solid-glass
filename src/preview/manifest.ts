@@ -1466,6 +1466,58 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     source: "src/sg/kit/editors.tsx TextView · nsh/base TextView",
     states: ["default"],
   }),
+  catalogEntry({
+    id: "SplitView",
+    category: "navigation",
+    covers: ["SplitView"],
+    tags: ["split", "columns", "navigation"],
+    source: "src/sg/kit/layout.tsx SplitView · nsh/base SplitView",
+    states: ["default"],
+    variants: [
+      { id: "two", labelKey: "catalog.variant.two", props: { columns: 2 } },
+      { id: "three", labelKey: "catalog.variant.three", props: { columns: 3 } },
+    ],
+  }),
+  catalogEntry({
+    id: "DockArea",
+    category: "navigation",
+    covers: ["DockArea"],
+    tags: ["dock", "workspace", "tabs"],
+    source: "src/sg/kit/layout.tsx DockArea · nsh/base DockArea",
+    states: ["default"],
+  }),
+  catalogEntry({
+    id: "NavStack",
+    category: "navigation",
+    covers: ["NavStack", "NavPage"],
+    tags: ["stack", "routes", "pages"],
+    source: "src/sg/kit/layout.tsx NavStack/NavPage · nsh/base NavStack/NavPage",
+    states: ["default"],
+  }),
+  catalogEntry({
+    id: "TitleBar",
+    category: "shell",
+    covers: ["TitleBar"],
+    tags: ["window", "chrome", "bar"],
+    source: "src/sg/kit/layout.tsx TitleBar · nsh/base TitleBar",
+    states: ["default"],
+  }),
+  catalogEntry({
+    id: "AccordionParts",
+    category: "navigation",
+    covers: ["AccordionHeader", "AccordionItem", "AccordionTrigger", "AccordionPanel"],
+    tags: ["accordion", "disclosure", "parts"],
+    source: "src/sg/kit/navigation.tsx AccordionHeader/AccordionItem/AccordionTrigger/AccordionPanel · nsh/base Accordion parts",
+    states: ["default", "disabled"],
+  }),
+  catalogEntry({
+    id: "Menu",
+    category: "overlay",
+    covers: ["Menu"],
+    tags: ["menu", "popup", "items"],
+    source: "src/sg/kit/overlays.tsx Menu · nsh/base Menu",
+    states: ["default"],
+  }),
 ];
 
 /** The entries as a map, for direct id lookup in a renderer. */

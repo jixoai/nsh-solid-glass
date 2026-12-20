@@ -9,13 +9,15 @@ repository.
 
 Every public component in `src/sg`: the kit (`base`, `navigation`, `overlays`,
 `motion-extras`, `ai`, `solid-ai`, `effects`, `grid`, `liquid`, `date`, `color`, `pickers`,
-`carousel`, `data`, `toolbar`, `layout-parts` — including the Batch 1 families
-Calendar/DatePicker/TimeField, the color picker family, EmojiPicker, Carousel,
-DataTable, Tree, Scrollbar, Toolbar/MenuBar/MenuButton/Submenu, AspectRatio and
-Drawer — the normalized controls (`Glass*` and their plain aliases), the UI
+`carousel`, `data`, `toolbar`, `layout-parts`, `layout`, `editors` — including the
+Batch 1 families Calendar/DatePicker/TimeField, the color picker family, EmojiPicker,
+Carousel, DataTable, Tree, Scrollbar, Toolbar/MenuBar/MenuButton/Submenu, AspectRatio
+and Drawer, and the Batch 2 editors (`Editor`, `RichEditor`, `TextView`) and layout
+wrappers (`SplitView`, `DockArea`, `NavStack`/`NavPage`, `TitleBar`, the accordion
+parts, `Menu`) — the normalized controls (`Glass*` and their plain aliases), the UI
 primitives, `Icon`, the progressive ramp, the brand mark, the language switcher,
 the three public layouts (`AppShell`, `NativeShell`, `UnifiedShell`) and
-`PageStack`. The catalog has 113 entries covering 244 public component exports:
+`PageStack`. The catalog has 122 entries covering 257 public component exports:
 actions, selection, forms, display, feedback, navigation, overlays, motion,
 effects, AI elements, primitives, and shell & brand. The **effects** and **ai**
 groups render the ReactBits-inspired effects and the shadcn AI Elements patterns

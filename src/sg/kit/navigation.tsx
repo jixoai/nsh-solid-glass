@@ -16,6 +16,10 @@ import {
   AccordionPanel as BaseAccordionPanel,
   AccordionTrigger as BaseAccordionTrigger,
   Collapsible as BaseCollapsible,
+  type AccordionHeaderProps as BaseAccordionHeaderProps,
+  type AccordionItemProps as BaseAccordionItemProps,
+  type AccordionPanelProps as BaseAccordionPanelProps,
+  type AccordionTriggerProps as BaseAccordionTriggerProps,
   ResizablePanel as BaseResizablePanel,
   ResizablePanelGroup as BaseResizablePanelGroup,
   Scrollbar as BaseScrollbar,
@@ -904,6 +908,23 @@ export type AccordionEntry = {
   content: JSX.Element;
 };
 
+/** The trigger glass row: the kit's clear-glass hover, press and open
+ * states, continuous 9 pt corners (concentric with the 6 pt-inset section
+ * content), and the shared colour/shadow motion. */
+function accordionTriggerBaseStyle(): ViewStyle {
+  return {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    minHeight: 46,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    marginVertical: 1,
+    ...corners(9),
+    ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow, opacity"),
+  };
+}
+
 /** What `Accordion` takes. */
 export type AccordionProps = {
   items: readonly AccordionEntry[];
@@ -950,17 +971,7 @@ export function Accordion(props: AccordionProps) {
                   activeStyle={pressed}
                   expandedStyle={selected()}
                   disabledStyle={{ opacity: 0.4 }}
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 10,
-                    minHeight: 46,
-                    paddingHorizontal: 10,
-                    paddingVertical: 7,
-                    marginVertical: 1,
-                    ...corners(9),
-                    ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow, opacity"),
-                  }}
+                  style={accordionTriggerBaseStyle()}
                 >
                   <If when={Boolean(item().icon)}>
                     <View style={{ ...control(), width: 28, height: 28, ...corners(concentric(9, 1)), alignItems: "center", justifyContent: "center" }}>
@@ -997,6 +1008,131 @@ export function Accordion(props: AccordionProps) {
         )}
       </Each>
     </BaseAccordion>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Accordion parts
+// ---------------------------------------------------------------------------
+
+/** The trigger's glass row: the kit's clear-glass hover, press and open
+ * states, continuous 9 pt corners (concentric with the 6 pt-inset section
+ * content), and the shared colour/shadow motion. */
+const accordionTriggerStyle = (): ViewStyle => accordionTriggerBaseStyle();
+
+const accordionPanelStyle = (): ViewStyle => ({
+  ...motion(MOTION.base, MOTION.ease, "opacity"),
+});
+
+/** What `AccordionHeader` takes: the native heading props (`level`, children)
+ * with the kit's optional `style`. */
+export type AccordionHeaderProps = BaseAccordionHeaderProps;
+
+/**
+ * The heading of an `AccordionItem`, around its `AccordionTrigger`. The
+ * runtime keeps the heading level and screen-reader semantics; the kit leaves
+ * the layout to the caller's `style`.
+ */
+export function AccordionHeader(props: AccordionHeaderProps) {
+  return (
+    <BaseAccordionHeader
+      {...props}
+      level={props.level}
+      testID={props.testID}
+      class={props.class}
+      classList={props.classList}
+      style={props.style}
+    >
+      {props.children}
+    </BaseAccordionHeader>
+  );
+}
+
+/** What `AccordionItem` takes: the native item props (`value`, `disabled`,
+ * children) with the kit's optional `style`. */
+export type AccordionItemProps = BaseAccordionItemProps;
+
+/**
+ * One section of an `Accordion`: a header with its trigger and the panel
+ * shown while open. `nsh/base` owns the open state, the disabled cascade and
+ * the trigger/panel wiring; the kit adds the item's own transition token and
+ * forwards `style` over it.
+ */
+export function AccordionItem(props: AccordionItemProps) {
+  return (
+    <BaseAccordionItem
+      {...props}
+      value={props.value}
+      disabled={props.disabled}
+      testID={props.testID}
+      class={props.class}
+      classList={props.classList}
+      style={[{ ...motion(MOTION.base, MOTION.ease, "opacity") }, props.style]}
+    >
+      {props.children}
+    </BaseAccordionItem>
+  );
+}
+
+/** What `AccordionTrigger` takes: the native trigger props (expanded/hover/
+ * active/focus/disabled styles, `accessibilityLabel`, children). */
+export type AccordionTriggerProps = BaseAccordionTriggerProps;
+
+/**
+ * What expands and collapses its `AccordionItem`, dressed in the Solid Glass
+ * clear-glass row: hover wash, press dim, the shared selected pane while
+ * expanded, the disabled fade, an inset focus ring, continuous 9 pt corners
+ * and the shared motion. nsh/base keeps the button role, the expanded state
+ * and the press/keyboard activation; every state style prop and `style` may
+ * be overridden by the caller.
+ */
+export function AccordionTrigger(props: AccordionTriggerProps) {
+  return (
+    <BaseAccordionTrigger
+      {...props}
+      accessibilityLabel={props.accessibilityLabel}
+      hoverStyle={props.hoverStyle ?? hovered()}
+      activeStyle={props.activeStyle ?? pressed}
+      focusStyle={props.focusStyle}
+      focusVisibleStyle={props.focusVisibleStyle ?? { outlineWidth: 2, outlineColor: token("focus-line"), outlineOffset: -2 }}
+      expandedStyle={props.expandedStyle ?? selected()}
+      disabledStyle={props.disabledStyle ?? { opacity: 0.4 }}
+      testID={props.testID}
+      class={props.class}
+      classList={props.classList}
+      style={[accordionTriggerStyle(), props.style]}
+    >
+      {props.children}
+    </BaseAccordionTrigger>
+  );
+}
+
+/** What `AccordionPanel` takes: the native panel props (`reveal`,
+ * `revealSpring`, `keepMounted`, `accessibilityLabel`, children). */
+export type AccordionPanelProps = BaseAccordionPanelProps;
+
+/**
+ * The content of an `AccordionItem`, shown while the item is open. The
+ * runtime owns the region semantics, the hidden-from-assistive-tech state
+ * and the native spring reveal; the kit adds the panel's shared opacity
+ * motion over the caller's `style`. Its padding belongs on its content (the
+ * panel is in the layout while closed, zero high), as the runtime documents.
+ */
+export function AccordionPanel(props: AccordionPanelProps) {
+  return (
+    <BaseAccordionPanel
+      {...props}
+      reveal={props.reveal}
+      revealSpring={props.revealSpring}
+      keepMounted={props.keepMounted}
+      accessibilityLabel={props.accessibilityLabel}
+      testID={props.testID}
+      class={props.class}
+      classList={props.classList}
+      style={[accordionPanelStyle(), props.style]}
+    >
+      {props.children}
+    </BaseAccordionPanel>
   );
 }
 
