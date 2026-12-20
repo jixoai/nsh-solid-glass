@@ -280,6 +280,7 @@ preview:
       errorBody: 包签名不匹配。没有安装任何内容；目录刷新后重试。
       emptyBody: 当前没有待处理的工作区操作。这段内容用于展示对话框的空态。
       deleteBody: 工作区及其本地历史都会删除。此操作无法撤销。
+      sampleName: Ada Lovelace
       displayName: 显示名称
       close: 关闭
       cancel: 取消

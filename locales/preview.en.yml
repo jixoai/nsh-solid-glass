@@ -280,6 +280,7 @@ preview:
       errorBody: The package signature did not match. Nothing was installed; retry after the catalog refreshes.
       emptyBody: There is no pending workspace action. This body exercises the dialog's empty content.
       deleteBody: The workspace and its local history are removed. This cannot be undone.
+      sampleName: Ada Lovelace
       displayName: Display name
       close: Close
       cancel: Cancel
