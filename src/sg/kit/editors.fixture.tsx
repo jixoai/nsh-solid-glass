@@ -10,7 +10,7 @@ import { Editor, RichEditor, TextView } from "./editors";
 const CODE_SAMPLE = "const answer = 42;\n";
 const LOCKED_SAMPLE = "const locked = true;\n";
 const RICH_DOC = "Plain\n";
-const MARKDOWN_SAMPLE = "## Heading\n\nA paragraph with **bold** text and a [link](https://example.test).\n";
+const MARKDOWN_SAMPLE = "## Heading\n\nA paragraph with **bold** text and a [link](https://example.test).\n\n```ts\nconst x = 1;\n```\n";
 
 function Harness(): JSX.Element {
   const code = signal(CODE_SAMPLE);

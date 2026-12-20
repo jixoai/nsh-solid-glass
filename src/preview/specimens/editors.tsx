@@ -9,7 +9,7 @@ import { LiveNote, type PreviewRenderer, type PreviewRendererProps } from "./sha
 
 function EditorSpecimen(props: PreviewRendererProps): JSX.Element {
   const editable = props.variantId !== "readonly";
-  const value = signal(props.variantId === "readonly" ? "" : "");
+  const value = signal("");
   const source = () => t("catalog.spec.editor.sample");
   const shown = () => (editable ? value() : source());
   return (
