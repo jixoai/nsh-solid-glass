@@ -107,6 +107,10 @@ test("fields type, open a select and filter a combobox", async () => {
   await app.type("id:tags-input", "des");
   await app.press("text:Design");
   expect(app.shows("text:Tags: design")).toBe(true);
+
+  // Native host props pass through: numeric one-time-code field capped at 6.
+  await app.type("id:otp-input", "1234567");
+  expect(app.value("id:otp-input")).toBe("123456");
 });
 
 test("selection controls toggle and keep one chosen view", async () => {

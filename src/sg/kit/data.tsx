@@ -113,7 +113,6 @@ function dataTableStyles(): DataTableStyles {
   headerCellSelected: { ...selected(), color: token("foreground") },
   sortIndicator: {
     color: token("muted-foreground"),
-    opacity: 0.82,
     ...corners(R.control),
     ...motion(MOTION.base, MOTION.ease, "color, opacity"),
   },

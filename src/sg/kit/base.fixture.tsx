@@ -165,6 +165,16 @@ function Gallery() {
         </View>
         <Text testID="focus-value">Focus: {focusState()}</Text>
         <Text testID="blur-count">Blurs: {blurCount()}</Text>
+        <FormField label="Verification code" hint="One-time code" style={{ maxWidth: 220 }}>
+          <Input
+            testID="otp-input"
+            autoComplete="one-time-code"
+            keyboardType="numeric"
+            maxLength={6}
+            placeholder="000000"
+            accessibilityLabel="Verification code"
+          />
+        </FormField>
         <FormField label="Notes" hint="Markdown is welcome">
           <Textarea testID="notes-input" value={notes()} onChange={notes.set} placeholder="Write a note" accessibilityLabel="Notes" rows={3} />
         </FormField>

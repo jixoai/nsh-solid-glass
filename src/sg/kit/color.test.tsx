@@ -74,9 +74,14 @@ test("every part carries an accessible label", async () => {
 });
 
 test("a vertical ColorSlider lays out vertically and still reports drag", async () => {
-  const app = await open("./color.fixture.tsx", { width: 640, height: 760 });
+  const app = await open("./color.fixture.tsx", { width: 640, height: 900 });
   const vertical = app.layout("id:vertical-slider");
   expect(vertical).not.toBeNull();
   expect(vertical?.width).toBeLessThanOrEqual(24);
   expect((vertical?.height ?? 0) >= 120).toBe(true);
+
+  expect(app.shows("text:Value: #ff0000")).toBe(true);
+  await app.drag("label:Hue vertical", { x: 0, y: -40 });
+  expect(app.shows("text:Value: #ff0000")).toBe(false);
+  expect(app.shows("text:Events: 0")).toBe(false);
 });

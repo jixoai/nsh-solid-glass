@@ -233,7 +233,7 @@ function CarouselSpecimen(): JSX.Element {
           <CarouselNext accessibilityLabel={t("catalog.spec.carousel.next")} />
         </View>
       </Carousel>
-      <LiveNote text={t("catalog.spec.carousel.note", { index: String(index() + 1), total: String(slides.length) })} />
+      <LiveNote text={t("catalog.spec.carousel.note", { index: String(index() + 1), total: String(slides().length) })} />
     </View>
   );
 }
