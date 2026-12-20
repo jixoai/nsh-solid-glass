@@ -24,6 +24,7 @@ import { effectsRenderers } from "./specimens/effects";
 import { liquidRenderers } from "./specimens/liquid";
 import { shellRenderers } from "./specimens/shell";
 import { familyRenderers } from "./specimens/families";
+import { editorRenderers } from "./specimens/editors";
 
 export type { PreviewRenderer, PreviewRendererProps } from "./specimens/shared";
 
@@ -42,6 +43,7 @@ export const previewRenderers: Readonly<Record<string, PreviewRenderer>> = {
   ...aiRenderers,
   ...shellRenderers,
   ...familyRenderers,
+  ...editorRenderers,
 };
 
 /** The renderer for a manifest entry, or undefined when the two inventories disagree. */

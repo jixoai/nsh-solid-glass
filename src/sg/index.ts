@@ -63,6 +63,85 @@ export type { MenuBarProps, MenuButtonItem, MenuButtonProps, SubmenuProps, Toolb
 export { AspectRatio, Drawer, Scrollbar } from "./kit/layout-parts";
 export type { AspectRatioProps, DrawerProps, ScrollbarProps } from "./kit/layout-parts";
 
+// Batch 2 editors: the code editor, the rich document editor and the
+// read-only text view, dressed in Solid Glass materials and motion.
+export { Editor, RichEditor, TextView } from "./kit/editors";
+export type { EditorProps, RichEditorProps, TextViewProps } from "./kit/editors";
+export type {
+  EditorBlock,
+  EditorBounds,
+  EditorClasses,
+  EditorCodeActionRequest,
+  EditorCommand,
+  EditorCompletionAcceptEvent,
+  EditorCompletionItem,
+  EditorCompletionKind,
+  EditorCompletionRequest,
+  EditorCompletionTrigger,
+  EditorContextMenuEvent,
+  EditorDecoration,
+  EditorDefinitionRequest,
+  EditorDefinitionTrigger,
+  EditorDiagnostic,
+  EditorEdit,
+  EditorFoldRange,
+  EditorGutterMark,
+  EditorHoverEvent,
+  EditorInlineCompletionRequest,
+  EditorLocation,
+  EditorOverviewRulerLane,
+  EditorOverviewRulerMark,
+  EditorPosition,
+  EditorRange,
+  EditorRect,
+  EditorRef,
+  EditorReplaceAll,
+  EditorSearch,
+  EditorSearchResult,
+  EditorSelection,
+  EditorStyles,
+  EditorTextPressEvent,
+  EditorToken,
+} from "./kit/editors";
+export type {
+  RichEditorChange,
+  RichEditorClasses,
+  RichEditorFile,
+  RichEditorOptions,
+  RichEditorPastedFiles,
+  RichEditorRef,
+  RichEditorScrollOptions,
+  RichEditorSelection,
+  RichEditorStateJSON,
+  RichEditorStyles,
+  RichEditorTableMenu,
+  RichEditorUnreadFile,
+} from "./kit/editors";
+export type {
+  TextViewBlock,
+  TextViewClasses,
+  TextViewCodeAction,
+  TextViewCodeActionEvent,
+  TextViewCodeBlock,
+  TextViewContextMenuSelectEvent,
+  TextViewCustomNode,
+  TextViewDocument,
+  TextViewFootnote,
+  TextViewImage,
+  TextViewImageContext,
+  TextViewInline,
+  TextViewLinks,
+  TextViewListItem,
+  TextViewMath,
+  TextViewMenuItem,
+  TextViewRange,
+  TextViewRef,
+  TextViewSelectionEvent,
+  TextViewStyles,
+  TextViewTable,
+  TextViewTaskPressEvent,
+} from "./kit/editors";
+
 // The brand mark: the Solid Glass icon SVG rendered through Image.
 export { GlassMark } from "./brand";
 
