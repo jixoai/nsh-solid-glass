@@ -103,3 +103,18 @@ test("tree: keyboard selection and disclosure still belong to nsh/base", async (
   await app.waitUntil(() => has(app, "expanded:none"));
   expect(app.texts()).toContain("expanded:none selected:src actions:none");
 });
+
+test("data table token colors follow the light/dark theme", async () => {
+  const app = await open(fixture, viewport);
+  const root0 = app.viewStyle("id:data-table");
+  const header0 = app.spanStyle("text:Size >> nth=0").color;
+  expect(root0).not.toBeNull();
+  expect(header0).toBeDefined();
+
+  await app.press("label:Toggle scheme");
+  await app.wait(120);
+  const root1 = app.viewStyle("id:data-table");
+  const header1 = app.spanStyle("text:Size >> nth=0").color;
+  expect(root1?.backgroundColor).not.toBe(root0?.backgroundColor);
+  expect(header1).not.toBe(header0);
+});

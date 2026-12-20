@@ -953,7 +953,6 @@ catalog:
 
     calendar:
       label: 项目日期
-      monthTitle: 日程
       note: "已选：%{value}"
       rangeNote: "范围：%{start} 至 %{end}"
       previousMonth: 上个月
@@ -981,7 +980,6 @@ catalog:
       label: 表情
       placeholder: 搜索表情
       groupSmileys: 表情符号
-      groupPeople: 人物
       note: "已选：%{value}"
     carousel:
       slideOne: 玻璃面板
@@ -1030,7 +1028,6 @@ catalog:
       undo: 撤销
       note: "当前：%{value}"
     menuBar:
-      label: 应用菜单
       note: 原生菜单由平台宿主决定。
       export: 导出
       pdf: PDF

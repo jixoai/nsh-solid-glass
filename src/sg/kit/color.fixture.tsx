@@ -34,6 +34,7 @@ function Gallery() {
 
         <ColorSlider testID="hue-slider" channel="hue" accessibilityLabel="Hue" />
         <ColorSlider testID="alpha-slider" channel="alpha" accessibilityLabel="Alpha" />
+        <ColorSlider testID="vertical-slider" channel="hue" axis="vertical" accessibilityLabel="Hue vertical" style={{ height: 120 }} />
 
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <ColorSwatch testID="swatch-green" color="#00ff00" accessibilityLabel="Pick green" />

@@ -237,26 +237,36 @@ export interface CalendarProps extends BaseCalendarProps {
  * renderer draws the Solid Glass cells, and `renderItem` replaces it whole.
  */
 export function Calendar(props: CalendarProps) {
-  const { className, class: classProp, labels, ...rest } = props;
   return (
     <BaseCalendar
-      {...rest}
       value={props.value}
       defaultValue={props.defaultValue}
+      defaultMonth={props.defaultMonth}
       range={props.range}
+      numberOfMonths={props.numberOfMonths}
+      firstDayOfWeek={props.firstDayOfWeek}
+      disabledMatcher={props.disabledMatcher}
+      yearRange={props.yearRange}
+      onChange={props.onChange}
+      onChangeStart={props.onChangeStart}
       testID={props.testID}
       accessibilityLabel={props.accessibilityLabel ?? "Calendar"}
-      previousAccessibilityLabel={props.previousAccessibilityLabel ?? labels?.previousMonth ?? "Previous month"}
-      nextAccessibilityLabel={props.nextAccessibilityLabel ?? labels?.nextMonth ?? "Next month"}
-      numberOfMonths={props.numberOfMonths}
-      class={joinClass(classProp, className)}
+      accessibilityHint={props.accessibilityHint}
+      previousAccessibilityLabel={props.previousAccessibilityLabel ?? props.labels?.previousMonth ?? "Previous month"}
+      nextAccessibilityLabel={props.nextAccessibilityLabel ?? props.labels?.nextMonth ?? "Next month"}
+      class={joinClass(props.class, props.className)}
       style={[calendarSurface(), props.style ?? {}]}
+      headerClass={props.headerClass}
       headerStyle={[calendarHeaderStyle(), props.headerStyle ?? {}]}
+      bodyClass={props.bodyClass}
       bodyStyle={[calendarBodyStyle(), props.bodyStyle ?? {}]}
+      monthClass={props.monthClass}
       monthStyle={[calendarMonthStyle(), props.monthStyle ?? {}]}
+      rowClass={props.rowClass}
       rowStyle={[calendarRowStyle(), props.rowStyle ?? {}]}
       itemClass={joinClass(CALENDAR_ITEM_CLASS, props.itemClass)}
-      renderItem={props.renderItem ?? ((item) => defaultCalendarItem(item, labels, props.numberOfMonths ?? 1, props.testID))}
+      itemStyle={props.itemStyle}
+      renderItem={props.renderItem ?? ((item) => defaultCalendarItem(item, props.labels, props.numberOfMonths ?? 1, props.testID))}
     />
   );
 }
@@ -285,7 +295,7 @@ export interface DatePickerProps extends BaseDatePickerProps {
 
 /** A date as the default trigger shows it: an ISO date, a date and time as
  * two words, or a range's two ends. */
-export function formatDateValue(value: DatePickerValue): string {
+function formatDateValue(value: DatePickerValue): string {
   if (typeof value === "string") return value.replace("T", " ");
   if (Array.isArray(value)) return `${value[0] ?? "…"} – ${value[1] ?? "…"}`;
   return "";
@@ -437,10 +447,6 @@ export function DatePicker(props: DatePickerProps) {
   // prop stays on `props` and is read where the base component takes it, so a
   // signal-backed `open`, `value` or `disabled` follows the app: nsh binds the
   // prop the app passes, and destructuring it here would freeze that binding.
-  const onChange = props.onChange;
-  const onChangeStart = props.onChangeStart;
-  const onOpenChange = props.onOpenChange;
-  const onClose = props.onClose;
   const internalOpen = signal(Boolean(props.defaultOpen));
   const internalValue = signal<DatePickerValue>(props.defaultValue ?? null);
   const committed = signal<DatePickerValue>(props.defaultValue ?? null);
@@ -451,9 +457,7 @@ export function DatePicker(props: DatePickerProps) {
   const label = () => props.accessibilityLabel ?? title();
   const format = (next: DatePickerValue) => (props.formatValue ? props.formatValue(next) : formatDateValue(next));
   const months = () => props.numberOfMonths ?? 1;
-  const itemID = props.testID ? `${props.testID}-entry` : undefined;
-
-  const triggerNode =
+  const triggerNode = () =>
     props.trigger ?? (
       <DefaultDateTrigger
         value={value}
@@ -478,7 +482,7 @@ export function DatePicker(props: DatePickerProps) {
       defaultOpen={props.defaultOpen}
       disabled={props.disabled}
       // The trigger and the callbacks are the kit's; the rest passes through.
-      trigger={triggerNode}
+      trigger={triggerNode()}
       class={joinClass(props.class, props.className)}
       accessibilityLabel={label()}
       placement={props.placement ?? "bottom"}
@@ -494,7 +498,7 @@ export function DatePicker(props: DatePickerProps) {
       monthStyle={[calendarMonthStyle(), props.monthStyle ?? {}]}
       rowStyle={[calendarRowStyle(), props.rowStyle ?? {}]}
       itemClass={joinClass(CALENDAR_ITEM_CLASS, props.itemClass)}
-      renderItem={props.renderItem ?? ((item) => defaultCalendarItem(item, props.labels, months(), itemID))}
+      renderItem={props.renderItem ?? ((item) => defaultCalendarItem(item, props.labels, months(), props.testID ? `${props.testID}-entry` : undefined))}
       previousAccessibilityLabel={props.previousAccessibilityLabel ?? props.labels?.previousMonth ?? "Previous month"}
       nextAccessibilityLabel={props.nextAccessibilityLabel ?? props.labels?.nextMonth ?? "Next month"}
       timeStyle={[datePickerTimeStyle(), props.timeStyle ?? {}]}
@@ -514,20 +518,20 @@ export function DatePicker(props: DatePickerProps) {
       onChange={(event) => {
         committed.set(event.value);
         internalValue.set(event.value);
-        onChange?.(event);
+        props.onChange?.(event);
       }}
       onChangeStart={(event) => {
         internalValue.set(event.value);
-        onChangeStart?.(event);
+        props.onChangeStart?.(event);
       }}
       onOpenChange={(event) => {
         if (!controlledOpen()) internalOpen.set(event.open);
         if (!event.open && !completeValue(internalValue())) internalValue.set(committed());
-        onOpenChange?.(event);
+        props.onOpenChange?.(event);
       }}
       onClose={() => {
         if (!completeValue(internalValue())) internalValue.set(committed());
-        onClose?.();
+        props.onClose?.();
       }}
     />
   );
@@ -571,25 +575,27 @@ function timeFieldFocus(): ViewStyle {
  * and motion.
  */
 export function TimeField(props: TimeFieldProps) {
-  const { className, class: classProp, ...rest } = props;
   return (
     <BaseTimeField
-      {...rest}
       value={props.value}
       defaultValue={props.defaultValue}
       min={props.min}
       max={props.max}
-      disabled={props.disabled}
       precision={props.precision}
       hourCycle={props.hourCycle}
+      disabled={props.disabled}
+      onChange={props.onChange}
+      renderSegment={props.renderSegment}
       testID={props.testID}
       accessibilityLabel={props.accessibilityLabel ?? "Time"}
-      class={joinClass(classProp, className)}
+      accessibilityDescribedBy={props.accessibilityDescribedBy}
+      class={joinClass(props.class, props.className)}
       style={[timeFieldSurface(), props.style ?? {}]}
       focusWithinStyle={[timeFieldFocus(), props.focusWithinStyle ?? {}]}
       disabledStyle={[props.disabledStyle ?? { opacity: 0.55 }]}
       segmentClass={props.segmentClass ?? "focus:bg-brand-muted"}
       segmentStyle={[segmentStyle(), props.segmentStyle ?? {}]}
+      separatorClass={props.separatorClass}
       separatorStyle={[separatorStyle(), props.separatorStyle ?? {}]}
     />
   );

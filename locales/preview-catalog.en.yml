@@ -953,7 +953,6 @@ catalog:
 
     calendar:
       label: Project date
-      monthTitle: Schedule
       note: "Selected: %{value}"
       rangeNote: "Range: %{start} to %{end}"
       previousMonth: Previous month
@@ -981,7 +980,6 @@ catalog:
       label: Emoji
       placeholder: Search emoji
       groupSmileys: Smileys
-      groupPeople: People
       note: "Selected: %{value}"
     carousel:
       slideOne: Glass pane
@@ -1030,7 +1028,6 @@ catalog:
       undo: Undo
       note: "Active: %{value}"
     menuBar:
-      label: Application menu
       note: Native menus follow the platform host.
       export: Export
       pdf: PDF

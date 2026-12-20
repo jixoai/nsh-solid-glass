@@ -328,7 +328,7 @@ export function ComponentsPreviewPanel(): JSX.Element {
               <View style={{ padding: 18, minHeight: 220, alignItems: "center", justifyContent: "center" }}>
                 <View style={{ ...well(), width: "100%", minHeight: 170, ...corners(10), padding: 24, alignItems: "center", justifyContent: "center" }} testID="preview-bay">
                   {isSupported(entry(), state()) ? (
-                    <Each of={[`${entry().id}:${currentVariant()?.id ?? ""}:${state()}`]}>{(scenario) => <Specimen />}</Each>
+                    <Each of={[`${entry().id}:${currentVariant()?.id ?? ""}:${state()}:${t("preview.panel.metadata")}`]}>{(scenario) => <Specimen />}</Each>
                   ) : (
                     <View style={{ gap: 8, maxWidth: 520, alignItems: "center" }}>
                       <Icon name="circle-x" size={20} tint={token("status-interrupted")} />

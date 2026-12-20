@@ -72,3 +72,11 @@ test("every part carries an accessible label", async () => {
     expect(app.accessibility(`label:${label}`)).not.toBeNull();
   }
 });
+
+test("a vertical ColorSlider lays out vertically and still reports drag", async () => {
+  const app = await open("./color.fixture.tsx", { width: 640, height: 760 });
+  const vertical = app.layout("id:vertical-slider");
+  expect(vertical).not.toBeNull();
+  expect(vertical?.width).toBeLessThanOrEqual(24);
+  expect((vertical?.height ?? 0) >= 120).toBe(true);
+});

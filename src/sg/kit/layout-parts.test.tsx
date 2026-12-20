@@ -1,4 +1,5 @@
 import { expect, open, test } from "nsh/test";
+import { Scrollbar } from "./layout-parts";
 
 // SG layout companions: AspectRatio geometry, the Sheet-backed Drawer and
 // the standalone Scrollbar over vertical and horizontal Scroll views.
@@ -41,4 +42,9 @@ test("Scrollbar mounts for both axes with the SG track and thumb", async () => {
   expect((vertical?.height ?? 0) > 50).toBe(true);
   expect(horizontal?.height).toBe(10);
   expect((horizontal?.width ?? 0) > 100).toBe(true);
+});
+
+test("Scrollbar preserves the native static setTheme API", () => {
+  expect(typeof Scrollbar.setTheme).toBe("function");
+  Scrollbar.setTheme(null);
 });

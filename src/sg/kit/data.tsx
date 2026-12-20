@@ -40,8 +40,10 @@ function joinClass(...parts: Array<string | null | undefined>): string {
 // DataTable
 // ---------------------------------------------------------------------------
 
-/** The class map every `DataTable` part starts with. Consumer classes follow,
- * so an app can still override one part without losing the rest. */
+/** The class map every `DataTable` part starts with: structural utilities and
+ * state selectors (`selected:`, `hover:`). Consumer classes follow, but the
+ * token-coloured inline `styles` map below applies over classes; consumers
+ * overriding colours should pass `styles` (layout/state classes can merge). */
 const DATATABLE_CLASSES: DataTableClasses = {
   root: "overflow-hidden",
   header: "bg-hover-faint border-b border-border",
@@ -74,9 +76,11 @@ const DATATABLE_CLASSES: DataTableClasses = {
   empty: "text-muted-foreground",
 };
 
-/** The inline styles every `DataTable` part starts with. These win over the
- * class map and leave the consumer's `styles` last. */
-const DATATABLE_STYLES: DataTableStyles = {
+/** The inline styles every `DataTable` part starts with. Called per binding
+ * read (never at module scope) so theme tokens follow light/dark; these win
+ * over the class map and leave the consumer's `styles` last. */
+function dataTableStyles(): DataTableStyles {
+  return {
   root: { ...panel(), overflow: "hidden" },
   header: {
     backgroundColor: token("hover-faint"),
@@ -113,8 +117,6 @@ const DATATABLE_STYLES: DataTableStyles = {
     ...corners(R.control),
     ...motion(MOTION.base, MOTION.ease, "color, opacity"),
   },
-  sortAscending: { color: token("foreground") },
-  sortDescending: { color: token("foreground") },
   resizeHandle: { backgroundColor: token("border") },
   moveIndicator: { backgroundColor: token("brand") },
   row: {
@@ -157,7 +159,8 @@ const DATATABLE_STYLES: DataTableStyles = {
     color: token("muted-foreground"),
     ...corners(concentric(R.card, 1)),
   },
-};
+  };
+}
 
 function mergeDataTableClasses(extra?: DataTableClasses): DataTableClasses {
   const merged: DataTableClasses = {};
@@ -168,9 +171,10 @@ function mergeDataTableClasses(extra?: DataTableClasses): DataTableClasses {
 }
 
 function mergeDataTableStyles(extra?: DataTableStyles): DataTableStyles {
+  const base = dataTableStyles();
   const merged: DataTableStyles = {};
-  for (const part of Object.keys(DATATABLE_STYLES) as Array<keyof DataTableStyles>) {
-    merged[part] = [DATATABLE_STYLES[part], extra?.[part]];
+  for (const part of Object.keys(base) as Array<keyof DataTableStyles>) {
+    merged[part] = [base[part], extra?.[part]];
   }
   return merged;
 }
@@ -193,6 +197,7 @@ export function DataTable<T = unknown>(props: DataTableProps<T>) {
   return (
     <BaseDataTable
       {...props}
+      accessibilityLabel={props.accessibilityLabel ?? "Data table"}
       classes={mergeDataTableClasses(props.classes)}
       styles={mergeDataTableStyles(props.styles)}
       scrollbar={props.scrollbar ?? false}
@@ -217,7 +222,7 @@ const TREE_LIST_PADDING = 6;
 
 /** What `TreeRow` takes: the entry the tree gives it, plus an optional
  * testID for layout/style assertions. */
-export interface TreeRowProps {
+interface TreeRowProps {
   entry: TreeEntry;
   testID?: string;
 }
@@ -228,7 +233,7 @@ export interface TreeRowProps {
  * the entry's depth. It never draws state itself; the row's `itemClass`
  * carries selection, focus and disabled recipes.
  */
-export function TreeRow(props: TreeRowProps) {
+function TreeRow(props: TreeRowProps) {
   return (
     <View
       testID={props.testID}
@@ -284,6 +289,7 @@ export function Tree(props: TreeProps) {
   return (
     <BaseTree
       {...props}
+      accessibilityLabel={props.accessibilityLabel ?? "Tree"}
       reveal={props.reveal ?? true}
       listStyle={[
         {
