@@ -10,7 +10,7 @@
 // `?state` and `?theme` make a reviewed scenario reproducible in a browser.
 // Every visible line is a `preview.*` or `shell.*` key read with `t()`.
 
-import { batch, locale, type JSX, Scroll, setColorScheme, signal, Text, token, UrlScheme, View } from "nsh";
+import { batch, colorScheme, effect, locale, type JSX, Scroll, type ScrollRef, setColorScheme, signal, Text, token, UrlScheme, View } from "nsh";
 import { t, type TranslationKey } from "nsh/i18n";
 import { Select } from "../sg/kit/base";
 import { Icon, type IconName } from "../sg/Icon";
@@ -172,6 +172,7 @@ export function ComponentsPreviewPanel(): JSX.Element {
   const railOffset = signal(0);
   const railContent = signal(0);
   const railViewport = signal(0);
+  let railScroll: ScrollRef | undefined;
   const q = containerQuery();
   const entryId = signal(initial?.entryId ?? PREVIEW_ENTRIES[0].id);
   const variantId = signal(initial?.variantId ?? PREVIEW_ENTRIES[0].variants[0]?.id ?? "");
@@ -204,7 +205,10 @@ export function ComponentsPreviewPanel(): JSX.Element {
   const compact = () => q.narrow(520);
   const currentVariant = () => resolveVariant(entry(), variantId());
   // The rail's search is an overlay on its scroll list; the progressive edge
-  // ramps follow the measured overflow and offset, like a sidebar.
+  // ramps follow the measured overflow and offset, like a sidebar. The
+  // fallback tint must be opaque (a translucent panel token would let rows
+  // show through where no blur is drawn), so it composes the panel-like fill
+  // over the page background like the shell sidebars do.
   const railRamps = () =>
     sidebarRampFor({
       mode: "auto",
@@ -212,10 +216,34 @@ export function ComponentsPreviewPanel(): JSX.Element {
       contentHeight: railContent(),
       viewportHeight: railViewport(),
     });
+  const railFallbackTint = () =>
+    `color-mix(in oklab, ${token("foreground")} ${colorScheme() === "dark" ? 6 : 4}%, ${token("background")})`;
   const railRampRows = (dir: "top" | "bottom") => () =>
-    buildRows({ count: 3, maxBlur: RAIL_BLUR_MAX, dir, mode: nativeMode(), tint: token("panel") });
+    buildRows({ count: 3, maxBlur: RAIL_BLUR_MAX, dir, mode: nativeMode(), tint: railFallbackTint() });
+  // A narrow/wide switch unmounts or remounts the rail; clear the old
+  // measurements and offset so the new Scroll cannot light a stale ramp.
+  let railModeKey = "";
+  effect(() => {
+    const next = narrow() ? "narrow" : "wide";
+    if (next === railModeKey) return;
+    railModeKey = next;
+    batch(() => {
+      railOffset.set(0);
+      railContent.set(0);
+      railViewport.set(0);
+    });
+  });
   const setSearch = (value: string) => {
-    if (value !== search()) railOffset.set(0);
+    if (value !== search()) {
+      railOffset.set(0);
+      // The filtered list is shorter: bring the real Scroll back to the top
+      // after layout so its offset agrees with the signal.
+      try {
+        setTimeout(() => railScroll?.scrollTo({ y: 0, animated: false }), 0);
+      } catch {
+        // no timers in this realm
+      }
+    }
     search.set(value);
   };
   const searchField = () => (
@@ -227,7 +255,7 @@ export function ComponentsPreviewPanel(): JSX.Element {
       accessibilityLabel={t("preview.panel.search")}
       trailing={
         <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-          <Text testID="preview-search-count" style={{ fontSize: 10.5, fontVariant: ["tabular-nums"], color: token("muted-foreground") }}>{t("preview.panel.count", { shown: String(filtered().length), total: String(PREVIEW_ENTRIES.length) })}</Text>
+          <Text testID="preview-search-count" style={{ fontSize: 10.5, fontVariant: ["tabular-nums"], color: filtered().length === 0 ? toneInk("destructive") : token("muted-foreground") }}>{t("preview.panel.count", { shown: String(filtered().length), total: String(PREVIEW_ENTRIES.length) })}</Text>
           <If when={search().trim().length > 0}>
             <Btn kind="ghost" size="sm" icon="x" accessibilityLabel={t("preview.panel.clear")} onPress={() => setSearch("")} style={{ paddingHorizontal: 5, paddingVertical: 2 }} />
           </If>
@@ -295,6 +323,9 @@ export function ComponentsPreviewPanel(): JSX.Element {
             <Panel style={{ width: RAIL_WIDTH, padding: 8, gap: 0 }}>
               <View testID="preview-rail" style={{ position: "relative", maxHeight: RAIL_MAX_HEIGHT, minHeight: 0 }}>
                 <Scroll
+                  ref={(view) => {
+                    railScroll = view;
+                  }}
                   testID="preview-rail-scroll"
                   onLayout={(event) => {
                     const height = event.bounds.size.height;
@@ -349,7 +380,7 @@ export function ComponentsPreviewPanel(): JSX.Element {
                     height: RAIL_SEARCH_HEIGHT,
                     paddingBottom: 8,
                     boxSizing: "border-box",
-                    pointerEvents: "box-none",
+                    pointerEvents: "auto",
                   }}
                 >
                   {searchField()}
