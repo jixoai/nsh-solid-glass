@@ -198,8 +198,24 @@ forms:
     away: away
     offline: offline
   person:
+    ada: Ada Lovelace
+    adaShort: Ada
     adaRole: Design systems
+    grace: Grace Hopper
+    graceShort: Grace
     graceRole: Compilers
+    alan: Alan Turing
+    alanShort: Alan
     alanRole: Research
+    katherine: Katherine Johnson
+    katherineShort: Katherine
     katherineRole: Trajectories
+    reviewerEdsger: Edsger Dijkstra
+    reviewerBarbara: Barbara Liskov
+    reviewerDonald: Donald Knuth
+    reviewerFrances: Frances Allen
+    reviewerMargaret: Margaret Hamilton
+    reviewerClaude: Claude Shannon
+    reviewerRadia: Radia Perlman
+    reviewerKen: Ken Thompson
     status: "%{name}, %{status}"

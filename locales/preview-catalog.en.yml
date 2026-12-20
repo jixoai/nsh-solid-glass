@@ -801,6 +801,8 @@ catalog:
       switch: Switch page
       note: "Active page: %{value} · shared bounds plus BlurIn and BlurOut."
     ai:
+      assistantName: Nova
+      userName: Ada
       userMessage: Show me how the glass edge is built.
       reply: "The finish lives at the edge: rim, inner hairline, outer edge, contact shadow and shade."
       followUp: Keep the surface heavy and neutral.

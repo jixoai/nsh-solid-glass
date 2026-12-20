@@ -198,8 +198,24 @@ forms:
     away: 离开
     offline: 离线
   person:
+    ada: Ada Lovelace
+    adaShort: Ada
     adaRole: 设计系统
+    grace: Grace Hopper
+    graceShort: Grace
     graceRole: 编译器
+    alan: Alan Turing
+    alanShort: Alan
     alanRole: 研究
+    katherine: Katherine Johnson
+    katherineShort: Katherine
     katherineRole: 轨道计算
+    reviewerEdsger: Edsger Dijkstra
+    reviewerBarbara: Barbara Liskov
+    reviewerDonald: Donald Knuth
+    reviewerFrances: Frances Allen
+    reviewerMargaret: Margaret Hamilton
+    reviewerClaude: Claude Shannon
+    reviewerRadia: Radia Perlman
+    reviewerKen: Ken Thompson
     status: "%{name}，%{status}"

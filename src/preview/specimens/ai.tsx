@@ -143,9 +143,9 @@ function MessageSpecimen(): JSX.Element {
   return (
     <View style={{ gap: 12, width: "100%" }}>
       <Message align="start">
-        <MessageAvatar name="Nova" icon="sparkles" />
+        <MessageAvatar name={t("catalog.spec.ai.assistantName")} icon="sparkles" />
         <MessageContent align="start">
-          <MessageHeader name="Nova" detail={t("catalog.spec.ai.edited")} icon="sparkles" />
+          <MessageHeader name={t("catalog.spec.ai.assistantName")} detail={t("catalog.spec.ai.edited")} icon="sparkles" />
           <Bubble align="start">
             <BubbleContent variant="default">
               <Text style={{ fontSize: 14, lineHeight: 22.75, color: token("foreground") }}>{t("catalog.spec.ai.reply")}</Text>
@@ -157,9 +157,9 @@ function MessageSpecimen(): JSX.Element {
         </MessageContent>
       </Message>
       <Message align="end">
-        <MessageAvatar name="Ada" />
+        <MessageAvatar name={t("catalog.spec.ai.userName")} />
         <MessageContent align="end">
-          <MessageHeader name="Ada" detail={t("catalog.spec.ai.edited")} align="end" />
+          <MessageHeader name={t("catalog.spec.ai.userName")} detail={t("catalog.spec.ai.edited")} align="end" />
           <Bubble align="end">
             <BubbleContent variant="secondary" align="end">
               <Text style={{ fontSize: 14, lineHeight: 22.75, color: token("foreground") }}>{t("catalog.spec.ai.userMessage")}</Text>
@@ -627,9 +627,9 @@ function ChatSpecimen(): JSX.Element {
         composer={<PromptInput placeholder={t("catalog.spec.ai.promptPlaceholder")} submitLabel={t("catalog.spec.ai.promptSubmit")} accessibilityLabel={t("catalog.spec.ai.promptPlaceholder")} />}
       >
         <Message align="start">
-          <MessageAvatar name="Nova" icon="sparkles" />
+          <MessageAvatar name={t("catalog.spec.ai.assistantName")} icon="sparkles" />
           <MessageContent align="start">
-            <MessageHeader name="Nova" detail={t("catalog.spec.ai.edited")} icon="sparkles" />
+            <MessageHeader name={t("catalog.spec.ai.assistantName")} detail={t("catalog.spec.ai.edited")} icon="sparkles" />
             <Bubble align="start">
               <BubbleContent variant="default">
                 <Text style={{ fontSize: 14, lineHeight: 22.75, color: token("foreground") }}>{t("catalog.spec.ai.reply")}</Text>

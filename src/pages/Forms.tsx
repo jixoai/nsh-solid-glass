@@ -302,14 +302,23 @@ const presenceLabel = (value: Presence) => t(presenceKey(value));
 const presenceColor = (value: Presence) =>
   value === "online" ? token("success") : value === "busy" ? token("destructive") : value === "away" ? token("status-interrupted") : token("muted-foreground");
 
-const team: { name: string; short: string; role: TranslationKey }[] = [
-  { name: "Ada Lovelace", short: "Ada", role: "forms.person.adaRole" },
-  { name: "Grace Hopper", short: "Grace", role: "forms.person.graceRole" },
-  { name: "Alan Turing", short: "Alan", role: "forms.person.alanRole" },
-  { name: "Katherine Johnson", short: "Katherine", role: "forms.person.katherineRole" },
+const team: { nameKey: TranslationKey; shortKey: TranslationKey; role: TranslationKey }[] = [
+  { nameKey: "forms.person.ada", shortKey: "forms.person.adaShort", role: "forms.person.adaRole" },
+  { nameKey: "forms.person.grace", shortKey: "forms.person.graceShort", role: "forms.person.graceRole" },
+  { nameKey: "forms.person.alan", shortKey: "forms.person.alanShort", role: "forms.person.alanRole" },
+  { nameKey: "forms.person.katherine", shortKey: "forms.person.katherineShort", role: "forms.person.katherineRole" },
 ];
 
-const reviewers = ["Edsger Dijkstra", "Barbara Liskov", "Donald Knuth", "Frances Allen", "Margaret Hamilton", "Claude Shannon", "Radia Perlman", "Ken Thompson"];
+const reviewers: TranslationKey[] = [
+  "forms.person.reviewerEdsger",
+  "forms.person.reviewerBarbara",
+  "forms.person.reviewerDonald",
+  "forms.person.reviewerFrances",
+  "forms.person.reviewerMargaret",
+  "forms.person.reviewerClaude",
+  "forms.person.reviewerRadia",
+  "forms.person.reviewerKen",
+];
 
 /** The categories a Combobox offers: one value, its title, its detail and its glyph. */
 const categories: [string, TranslationKey, TranslationKey, IconName][] = [
@@ -1051,14 +1060,14 @@ export function FormsPage() {
                   <View testID={`forms-team-${index()}`} style={{ alignItems: "center", gap: 6, width: twoByTwo() ? "47%" : compactFaces() ? 60 : 72 }}>
                     <View
                       role="button"
-                      accessibilityLabel={tr("forms.person.status", { name: person().name, status: presenceLabel(presence()[index()]) })}
+                      accessibilityLabel={tr("forms.person.status", { name: t(person().nameKey), status: presenceLabel(presence()[index()]) })}
                       hoverStyle={{ opacity: 0.86 }}
                       activeStyle={{ opacity: 0.7 }}
                       onPress={() => cyclePresence(index())}
                       style={{ ...motion(MOTION.fast, MOTION.ease, "opacity") }}
                     >
                       <Avatar
-                        name={person().name}
+                        name={t(person().nameKey)}
                         style={{ width: 44, height: 44, ...corners(22) }}
                         fallbackClass="rounded-full overflow-hidden items-center justify-center font-semibold text-[15px] text-foreground corner-squircle"
                         fallbackStyle={{ backgroundColor: token("glass-control"), borderWidth: 1, borderColor: token("field-edge") }}
@@ -1079,7 +1088,7 @@ export function FormsPage() {
                         />
                       </Avatar>
                     </View>
-                    <Text style={{ numberOfLines: 1, fontSize: 11, color: token("muted-foreground") }}>{person().short}</Text>
+                    <Text style={{ numberOfLines: 1, fontSize: 11, color: token("muted-foreground") }}>{t(person().shortKey)}</Text>
                   </View>
                 )}
               </Each>
@@ -1099,10 +1108,10 @@ export function FormsPage() {
                 overflow={<Text style={{ fontSize: 10, fontWeight: "600", color: token("muted-foreground") }}>+6</Text>}
               >
                 <Each of={reviewers}>
-                  {(name, index) => (
+                  {(key, index) => (
                     <View style={{ marginLeft: index() === 0 ? 0 : -8 }}>
                       <Avatar
-                        name={name()}
+                        name={t(key())}
                         style={{ width: 30, height: 30, ...corners(15) }}
                         fallbackClass="rounded-full overflow-hidden items-center justify-center font-semibold text-[11px] text-foreground corner-squircle"
                         fallbackStyle={{ backgroundColor: token("glass-control"), borderWidth: 1, borderColor: token("field-edge") }}
