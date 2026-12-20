@@ -77,8 +77,8 @@ test("panel: search overlays the component rail with progressive blur while scro
 
   // A query with no match shows the zero count and the empty state.
   await app.type(SEARCH, "zzzz-no-such-entry");
-  await app.waitUntil(() => app.shows("text:0 of 116"));
-  expect(app.shows("text:0 of 116")).toBe(true);
+  await app.waitUntil(() => app.shows("text:0 of 122"));
+  expect(app.shows("text:0 of 122")).toBe(true);
   expect(app.shows("role:button[Clear search]")).toBe(true);
   await app.press("label:Clear");
   await app.waitUntil(() => app.shows("text:122 of 122"));
