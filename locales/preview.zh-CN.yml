@@ -156,6 +156,7 @@ preview:
     count: "%{shown} / %{total}"
     toggleTheme: 切换预览主题
     search: 搜索组件、标签或说明
+    searchShort: 搜索
     clear: 清除
     component: 组件
     variant: 变体(%{count})

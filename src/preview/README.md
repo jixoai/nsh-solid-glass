@@ -32,7 +32,7 @@ narrow layout make a reviewed scenario reproducible.
 | `helpers.ts` | Pure search, grouping, selection resolution and safe fallbacks. No nsh imports. |
 | `registry.tsx` | Assembles one live renderer per entry from `specimens/*`. |
 | `specimens/` | The renderers: actions, selection, forms, display, feedback, navigation, overlays, motion, effects, ai, primitives/shell. Every colour is a `token()`, every surface a material, every radius `corners()`. |
-| `ComponentsPreviewPanel.tsx` | The embeddable panel: searchable grouped rail, variant/state pickers, light/dark toggle, live bay, coverage/source readout. Responsive by its own measured width. |
+| `ComponentsPreviewPanel.tsx` | The embeddable panel: grouped rail with the search overlaid on its scroll list (progressive edge blur while scrolling), variant/state pickers, light/dark toggle, live bay, coverage/source readout. Responsive by its own measured width. |
 | `App.tsx` | Standalone mount. It is also why `nsh test src/preview` treats the directory as an app root (the CLI requires an `App.tsx` there). |
 | `*.test.ts(x)` | Manifest contract, helper logic, live panel interactions and a headless mount of every entry. |
 | `../../PreviewGallery.fixture.tsx` | Root-level test entry that mounts every entry; it lives at the root so the brand SVG under `src/sg/assets` is inside the app directory. |

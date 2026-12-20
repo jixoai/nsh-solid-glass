@@ -30,6 +30,49 @@ test("panel: the app opens on the preview and the Button counts presses", async 
   expect(app.texts()).toContain("Presses: 2");
 });
 
+test("panel: search overlays the component rail with progressive blur while scrolling", async () => {
+  const app = await open("../../App.tsx", { width: 1280, height: 900 });
+  await app.waitUntil(() => app.shows("id:preview-rail-blur-bottom"));
+  expect(app.shows("id:preview-rail-blur-top")).toBe(false);
+  expect(app.shows("id:preview-rail-blur-bottom")).toBe(true);
+
+  const rail = app.layout("id:preview-rail");
+  const scroll = app.layout("id:preview-rail-scroll");
+  const search = app.layout(SEARCH);
+  const first = app.layout("label:Button");
+  expect(rail && scroll && search && first).toBeTruthy();
+  // Search sits inside the rail, the scroll starts at the rail's top edge
+  // beneath it, and the first row clears the overlaid field.
+  expect(search!.x >= rail!.x && search!.x + search!.width <= rail!.x + rail!.width).toBe(true);
+  expect(scroll!.y).toBe(rail!.y);
+  expect(search!.y >= rail!.y).toBe(true);
+  expect(first!.y >= search!.y + search!.height).toBe(true);
+
+  const bottom = app.layout("id:preview-rail-blur-bottom");
+  expect(bottom && rail).toBeTruthy();
+  expect((bottom?.y ?? 0) + (bottom?.height ?? 0)).toBe((rail?.y ?? 0) + (rail?.height ?? 0));
+
+  await app.scroll("id:preview-rail-scroll", 120);
+  expect(app.shows("id:preview-rail-blur-top")).toBe(true);
+  expect(app.shows("id:preview-rail-blur-bottom")).toBe(true);
+  const top = app.layout("id:preview-rail-blur-top");
+  expect(top?.y).toBe(rail?.y);
+  expect((top?.height ?? 0) >= (app.layout("id:preview-rail-search")?.height ?? 0)).toBe(true);
+
+  await app.scroll("id:preview-rail-scroll", 5000);
+  expect(app.shows("id:preview-rail-blur-top")).toBe(true);
+  expect(app.shows("id:preview-rail-blur-bottom")).toBe(false);
+});
+
+test("panel: narrow layout keeps the search above the component picker", async () => {
+  const app = await open("../../App.tsx", { width: 700, height: 900 });
+  const search = app.layout(SEARCH);
+  const picker = app.layout("id:preview-component-picker-select");
+  expect(search && picker).toBeTruthy();
+  expect(app.shows("id:preview-rail")).toBe(false);
+  expect(picker!.y > search!.y + search!.height).toBe(true);
+});
+
 test("panel: switch and checkbox own their values", async () => {
   const app = await open("../../App.tsx", { width: 1280, height: 900 });
   await filter(app, "Switch");

@@ -156,6 +156,7 @@ preview:
     count: "%{shown} of %{total}"
     toggleTheme: Toggle preview theme
     search: Search components, tags or notes
+    searchShort: Search
     clear: Clear
     component: Component
     variant: Variants (%{count})
