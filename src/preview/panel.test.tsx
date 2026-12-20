@@ -56,9 +56,45 @@ test("panel: search overlays the component rail with progressive blur while scro
   expect(app.shows("id:preview-rail-blur-top")).toBe(true);
   expect(app.shows("id:preview-rail-blur-bottom")).toBe(true);
   const top = app.layout("id:preview-rail-blur-top");
+  const overlay = app.layout("id:preview-rail-search");
   expect(top?.y).toBe(rail?.y);
-  expect((top?.height ?? 0) >= (app.layout("id:preview-rail-search")?.height ?? 0)).toBe(true);
+  expect((top?.height ?? 0) >= (overlay?.height ?? 0)).toBe(true);
+  expect(overlay?.height).toBe(44);
 
+  // Filtering after scrolling scrolls the real list back to the top: the
+  // matching rows start below the overlay and the ramps agree with the offset.
+  await app.type(SEARCH, "Button");
+  await app.waitUntil(() => !app.shows("text:113 of 113"));
+  expect(app.value(SEARCH)).toBe("Button");
+  const firstFiltered = app.layout("label:Button");
+  expect(firstFiltered && firstFiltered.y >= (overlay?.y ?? 0) + (overlay?.height ?? 0)).toBe(true);
+  expect(app.shows("id:preview-rail-blur-top")).toBe(false);
+
+  await app.press("label:Clear");
+  await app.waitUntil(() => app.shows("text:113 of 113"));
+  expect(app.shows("id:preview-rail-blur-top")).toBe(false);
+  expect(app.shows("id:preview-rail-blur-bottom")).toBe(true);
+
+  // A query with no match shows the zero count and the empty state.
+  await app.type(SEARCH, "zzzz-no-such-entry");
+  await app.waitUntil(() => app.shows("text:0 of 113"));
+  expect(app.shows("text:0 of 113")).toBe(true);
+  expect(app.shows("role:button[Clear search]")).toBe(true);
+  await app.press("label:Clear");
+  await app.waitUntil(() => app.shows("text:113 of 113"));
+
+  await app.scroll("id:preview-rail-scroll", 5000);
+  expect(app.shows("id:preview-rail-blur-top")).toBe(true);
+  expect(app.shows("id:preview-rail-blur-bottom")).toBe(false);
+});
+
+test("panel: Linux fallback ramps still follow the rail scroll", async () => {
+  const app = await open("../../App.tsx", { width: 1280, height: 900, platform: "linux" });
+  await app.waitUntil(() => app.shows("id:preview-rail-blur-bottom"));
+  expect(app.shows("id:preview-rail-blur-bottom")).toBe(true);
+  await app.scroll("id:preview-rail-scroll", 120);
+  expect(app.shows("id:preview-rail-blur-top")).toBe(true);
+  expect(app.shows("id:preview-rail-blur-bottom")).toBe(true);
   await app.scroll("id:preview-rail-scroll", 5000);
   expect(app.shows("id:preview-rail-blur-top")).toBe(true);
   expect(app.shows("id:preview-rail-blur-bottom")).toBe(false);
@@ -71,6 +107,14 @@ test("panel: narrow layout keeps the search above the component picker", async (
   expect(search && picker).toBeTruthy();
   expect(app.shows("id:preview-rail")).toBe(false);
   expect(picker!.y > search!.y + search!.height).toBe(true);
+
+  await app.type(SEARCH, "Calendar");
+  await app.waitUntil(() => !app.shows("text:113 of 113"));
+  expect(app.value(SEARCH)).toBe("Calendar");
+  expect(app.shows("id:preview-search-count")).toBe(true);
+  await app.press("label:Clear");
+  await app.waitUntil(() => app.shows("text:113 of 113"));
+  expect(app.shows("text:113 of 113")).toBe(true);
 });
 
 test("panel: switch and checkbox own their values", async () => {
