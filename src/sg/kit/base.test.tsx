@@ -108,9 +108,30 @@ test("fields type, open a select and filter a combobox", async () => {
   await app.press("text:Design");
   expect(app.shows("text:Tags: design")).toBe(true);
 
-  // Native host props pass through: numeric one-time-code field capped at 6.
+  // Native host props pass through: numeric one-time-code field capped at 6,
+  // with its accessibility hint/description on the input itself.
+  const otp = app.accessibility("id:otp-input") as any;
+  expect(otp?.label).toBe("Verification code");
+  expect(otp?.description).toContain("The code from your authenticator");
   await app.type("id:otp-input", "1234567");
   expect(app.value("id:otp-input")).toBe("123456");
+
+  // `readonly` reaches the inner input for both Input and Textarea: the
+  // value stays as set and the field refuses typing.
+  expect(app.value("id:readonly-input")).toBe("Locked value");
+  expect(app.enabled("id:readonly-input")).toBe(false);
+  await expect(app.type("id:readonly-input", " more")).rejects.toThrow();
+  expect(app.value("id:readonly-input")).toBe("Locked value");
+
+  expect(app.value("id:readonly-textarea")).toBe("Archived note");
+  expect(app.enabled("id:readonly-textarea")).toBe(false);
+  await expect(app.type("id:readonly-textarea", " more")).rejects.toThrow();
+  expect(app.value("id:readonly-textarea")).toBe("Archived note");
+
+  // The caller's accessibilityState survives; invalid adds to it instead of
+  // replacing it.
+  const invalidNote = app.accessibility("id:invalid-input") as any;
+  expect(invalidNote?.busy).toBe(true);
 });
 
 test("selection controls toggle and keep one chosen view", async () => {

@@ -8,14 +8,18 @@ repository.
 ## What it covers
 
 Every public component in `src/sg`: the kit (`base`, `navigation`, `overlays`,
-`motion-extras`, `ai`, `effects`), the normalized controls (`Glass*` and their
-plain aliases), the UI primitives, `Icon`, the progressive ramp, the brand mark,
-the language switcher, both public layouts (`AppShell`, `NativeShell`) and
-`PageStack`. The catalog has 86 entries covering 170 public component exports: actions,
-selection, forms, display, feedback, navigation, overlays, motion, effects,
-AI elements, primitives, and shell & brand. The **effects** and **ai** groups
-render the ReactBits-inspired effects and the shadcn AI Elements patterns from
-`specimens/effects.tsx` and `specimens/ai.tsx`.
+`motion-extras`, `ai`, `effects`, `grid`, `liquid`, `date`, `color`, `pickers`,
+`carousel`, `data`, `toolbar`, `layout-parts` — including the Batch 1 families
+Calendar/DatePicker/TimeField, the color picker family, EmojiPicker, Carousel,
+DataTable, Tree, Scrollbar, Toolbar/MenuBar/MenuButton/Submenu, AspectRatio and
+Drawer — the normalized controls (`Glass*` and their plain aliases), the UI
+primitives, `Icon`, the progressive ramp, the brand mark, the language switcher,
+the three public layouts (`AppShell`, `NativeShell`, `UnifiedShell`) and
+`PageStack`. The catalog has 113 entries covering 244 public component exports:
+actions, selection, forms, display, feedback, navigation, overlays, motion,
+effects, AI elements, primitives, and shell & brand. The **effects** and **ai**
+groups render the ReactBits-inspired effects and the shadcn AI Elements patterns
+from `specimens/effects.tsx` and `specimens/ai.tsx`.
 
 Each entry renders one real specimen, not a screenshot. Family entries list
 their parts in `covers` (Card covers CardHeader…Footers; Table covers

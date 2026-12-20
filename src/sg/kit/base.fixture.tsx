@@ -153,6 +153,7 @@ function Gallery() {
               testID="invalid-input"
               defaultValue="Needs a review"
               invalid
+              accessibilityState={{ busy: true }}
               rows={2}
               onFocus={() => focusState.set("invalid focused")}
               onBlur={() => {
@@ -161,6 +162,12 @@ function Gallery() {
               }}
               accessibilityLabel="Invalid note"
             />
+          </FormField>
+          <FormField label="Locked reference" hint="Read-only" style={{ flex: 1 }}>
+            <Input testID="readonly-input" defaultValue="Locked value" readonly accessibilityLabel="Locked reference" />
+          </FormField>
+          <FormField label="Archived note" hint="Read-only" style={{ flex: 1 }}>
+            <Textarea testID="readonly-textarea" defaultValue="Archived note" readonly accessibilityLabel="Archived note" rows={2} />
           </FormField>
         </View>
         <Text testID="focus-value">Focus: {focusState()}</Text>
@@ -173,6 +180,8 @@ function Gallery() {
             maxLength={6}
             placeholder="000000"
             accessibilityLabel="Verification code"
+            accessibilityHint="Six digits"
+            accessibilityDescription="The code from your authenticator"
           />
         </FormField>
         <FormField label="Notes" hint="Markdown is welcome">

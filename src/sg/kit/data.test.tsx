@@ -28,13 +28,18 @@ test("data table: cells render, a row press selects and reports, headers and sor
   await app.waitUntil(() => has(app, "columns:1"));
   expect(app.texts()).toContain("sort:none:- selected:none rows:1 columns:1 changes:0");
 
-  // The sort control cycles ascending, descending, then cleared.
+  // The sort control cycles ascending, descending, then cleared. The sort
+  // indicator does not cap its chevrons in a parent opacity: its own opacity
+  // stays at 1 so `selected:opacity-100` can make the active chevron full.
+  expect(app.viewStyle("id:data-table >> id:sort:name")?.effectiveOpacity).toBe(1);
   await app.press("id:data-table >> id:sort:name");
   await app.waitUntil(() => has(app, "sort:name:ascending"));
   expect(app.texts()).toContain("sort:name:ascending selected:none rows:1 columns:1 changes:1");
+  expect(app.viewStyle("id:data-table >> id:sort:name")?.effectiveOpacity).toBe(1);
   await app.press("id:data-table >> id:sort:name");
   await app.waitUntil(() => has(app, "sort:name:descending"));
   expect(app.texts()).toContain("sort:name:descending selected:none rows:1 columns:1 changes:2");
+  expect(app.viewStyle("id:data-table >> id:sort:name")?.effectiveOpacity).toBe(1);
   await app.press("id:data-table >> id:sort:name");
   await app.waitUntil(() => has(app, "sort:none:- selected:none rows:1 columns:1 changes:3"));
   expect(app.texts()).toContain("sort:none:- selected:none rows:1 columns:1 changes:3");

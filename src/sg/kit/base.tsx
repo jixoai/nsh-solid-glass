@@ -14,7 +14,7 @@
 // - copy is technical and overridable: labels arrive as props, never from an
 //   i18n module.
 
-import { Scroll, signal, Text, token, View, type JSX, type TextStyle, type ViewStyle } from "nsh";
+import { Scroll, signal, split, Text, token, View, type JSX, type TextStyle, type ViewStyle } from "nsh";
 import {
   Avatar as BaseAvatar,
   AvatarGroup as BaseAvatarGroup,
@@ -1262,6 +1262,66 @@ export function FormField(props: FormFieldProps) {
   );
 }
 
+/**
+ * The host props each field binds itself: the frame receives `class`,
+ * `classList` and `style`; everything else the wrapper does not read is
+ * forwarded to the inner `nsh/base` Input (accessibility fields, state styles,
+ * touch/host handlers and platform props) through `split`, so the type surface
+ * never promises a prop that is dropped.
+ */
+const INPUT_OWN_PROPS = [
+  "class",
+  "classList",
+  "style",
+  "value",
+  "defaultValue",
+  "onChange",
+  "onFocus",
+  "onBlur",
+  "placeholder",
+  "disabled",
+  "masked",
+  "maxLength",
+  "accessibilityLabel",
+  "accessibilityState",
+  "onSubmit",
+  "testID",
+  "icon",
+  "trailing",
+  "error",
+  "invalid",
+  "size",
+] as const;
+
+const TEXTAREA_OWN_PROPS = [
+  "class",
+  "classList",
+  "style",
+  "value",
+  "defaultValue",
+  "onChange",
+  "onFocus",
+  "onBlur",
+  "placeholder",
+  "disabled",
+  "maxLength",
+  "accessibilityLabel",
+  "accessibilityState",
+  "testID",
+  "rows",
+  "height",
+  "autoGrow",
+  "maxHeight",
+  "error",
+  "invalid",
+] as const;
+
+/**
+ * The `Input` wrapper's props: every `nsh/base` `Input` prop it passes through
+ * (host props, accessibility fields, state styles, platform props) minus the
+ * ones it binds itself and the multiline-only fields (`multiline`,
+ * `onContentSizeChange`), which a single-line field does not promise.
+ */
 export interface InputProps
   extends Omit<
     BaseInputProps,
@@ -1279,6 +1339,8 @@ export interface InputProps
     | "accessibilityLabel"
     | "onSubmit"
     | "testID"
+    | "multiline"
+    | "onContentSizeChange"
   > {
   /** The text (controlled). Omit it and use `defaultValue` for an uncontrolled field. */
   value?: string;
@@ -1311,14 +1373,19 @@ export interface InputProps
  * hints/descriptions and platform host props). The controlled/edit props stay
  * bound through accessors so signal-backed values follow the app. */
 export function Input(props: InputProps) {
+  const [, rest] = split(props, INPUT_OWN_PROPS);
   const height = () => (props.size === "sm" ? 30 : 36);
   const font = () => (props.size === "sm" ? 13 : 14);
   const isInvalid = () => Boolean(props.invalid) || Boolean(props.error);
   const invalidEdge = () => ({ boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("destructive")}, 0 1px 2px ${token("glass-contact")}` });
   const edge = () => (isInvalid() ? invalidEdge() : { boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("focus-line")}, 0 1px 2px ${token("glass-contact")}` });
+  // The caller's state survives; `invalid`/`error` adds the invalid flag on top.
+  const a11yState = () => (isInvalid() ? { ...(props.accessibilityState ?? {}), invalid: true } : props.accessibilityState);
   return (
     <View
       testID={props.testID ? `${props.testID}-field` : undefined}
+      class={props.class}
+      classList={props.classList}
       style={[
         field(),
         {
@@ -1339,6 +1406,7 @@ export function Input(props: InputProps) {
         <Icon name={props.icon ?? "search"} size={15} tint={token("muted-foreground")} />
       </If>
       <BaseInput
+        {...rest}
         testID={props.testID}
         value={props.value}
         defaultValue={props.defaultValue}
@@ -1351,39 +1419,7 @@ export function Input(props: InputProps) {
         masked={props.masked}
         maxLength={props.maxLength}
         accessibilityLabel={props.accessibilityLabel}
-        accessibilityHint={props.accessibilityHint}
-        accessibilityDescription={props.accessibilityDescription}
-        accessibilityDescribedBy={props.accessibilityDescribedBy}
-        accessibilityState={isInvalid() ? { invalid: true } : undefined}
-        autoComplete={props.autoComplete}
-        keyboardType={props.keyboardType}
-        returnKeyType={props.returnKeyType}
-        autoCapitalize={props.autoCapitalize}
-        autoCorrect={props.autoCorrect}
-        autoFocus={props.autoFocus}
-        readonly={props.readonly}
-        selectTextOnFocus={props.selectTextOnFocus}
-        submitBehavior={props.submitBehavior}
-        pasteBehavior={props.pasteBehavior}
-        pasteMaxSize={props.pasteMaxSize}
-        scrollbar={props.scrollbar}
-        caret={props.caret}
-        selectedRange={props.selectedRange}
-        allowFontScaling={props.allowFontScaling}
-        maxFontSizeMultiplier={props.maxFontSizeMultiplier}
-        onSelectionChange={props.onSelectionChange}
-        onPaste={props.onPaste}
-        onCaretMove={props.onCaretMove}
-        onKeyPress={props.onKeyPress}
-        onCompositionChange={props.onCompositionChange}
-        nativeID={props.nativeID}
-        ref={props.ref}
-        ios={props.ios}
-        android={props.android}
-        macos={props.macos}
-        windows={props.windows}
-        desktop={props.desktop}
-        web={props.web}
+        accessibilityState={a11yState()}
         style={{
           flex: 1,
           height: height() - 2,
@@ -1399,6 +1435,12 @@ export function Input(props: InputProps) {
   );
 }
 
+/**
+ * The `Textarea` wrapper's props: every `nsh/base` `Input` prop it passes
+ * through (host props, accessibility fields, state styles, `onContentSizeChange`
+ * and platform props) minus the ones it binds itself and `onSubmit`, which is
+ * single-line behavior this multiline field does not forward.
+ */
 export interface TextareaProps
   extends Omit<
     BaseInputProps,
@@ -1414,6 +1456,7 @@ export interface TextareaProps
     | "disabled"
     | "maxLength"
     | "accessibilityLabel"
+    | "onSubmit"
     | "testID"
   > {
   /** The text (controlled). Omit it and use `defaultValue` for an uncontrolled field. */
@@ -1448,15 +1491,19 @@ export interface TextareaProps
  * props), while the controlled/edit props stay bound through accessors.
  */
 export function Textarea(props: TextareaProps) {
+  const [, rest] = split(props, TEXTAREA_OWN_PROPS);
   const line = 20;
   const grow = signal(props.height ?? (props.rows ?? 4) * line + 16);
   const height = () => (props.autoGrow ? grow() : props.height ?? (props.rows ?? 4) * line + 16);
   const isInvalid = () => Boolean(props.invalid) || Boolean(props.error);
   const invalidEdge = () => ({ boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("destructive")}, 0 1px 2px ${token("glass-contact")}` });
   const edge = () => (isInvalid() ? invalidEdge() : { boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("focus-line")}, 0 1px 2px ${token("glass-contact")}` });
+  const a11yState = () => (isInvalid() ? { ...(props.accessibilityState ?? {}), invalid: true } : props.accessibilityState);
   return (
     <View
       testID={props.testID ? `${props.testID}-field` : undefined}
+      class={props.class}
+      classList={props.classList}
       style={[
         field(),
         {
@@ -1473,6 +1520,7 @@ export function Textarea(props: TextareaProps) {
       focusWithinStyle={edge()}
     >
       <BaseInput
+        {...rest}
         testID={props.testID}
         multiline
         value={props.value}
@@ -1488,39 +1536,7 @@ export function Textarea(props: TextareaProps) {
         disabled={props.disabled}
         maxLength={props.maxLength}
         accessibilityLabel={props.accessibilityLabel}
-        accessibilityHint={props.accessibilityHint}
-        accessibilityDescription={props.accessibilityDescription}
-        accessibilityDescribedBy={props.accessibilityDescribedBy}
-        accessibilityState={isInvalid() ? { invalid: true } : undefined}
-        autoComplete={props.autoComplete}
-        keyboardType={props.keyboardType}
-        returnKeyType={props.returnKeyType}
-        autoCapitalize={props.autoCapitalize}
-        autoCorrect={props.autoCorrect}
-        autoFocus={props.autoFocus}
-        readonly={props.readonly}
-        selectTextOnFocus={props.selectTextOnFocus}
-        submitBehavior={props.submitBehavior}
-        pasteBehavior={props.pasteBehavior}
-        pasteMaxSize={props.pasteMaxSize}
-        scrollbar={props.scrollbar}
-        caret={props.caret}
-        selectedRange={props.selectedRange}
-        allowFontScaling={props.allowFontScaling}
-        maxFontSizeMultiplier={props.maxFontSizeMultiplier}
-        onSelectionChange={props.onSelectionChange}
-        onPaste={props.onPaste}
-        onCaretMove={props.onCaretMove}
-        onKeyPress={props.onKeyPress}
-        onCompositionChange={props.onCompositionChange}
-        nativeID={props.nativeID}
-        ref={props.ref}
-        ios={props.ios}
-        android={props.android}
-        macos={props.macos}
-        windows={props.windows}
-        desktop={props.desktop}
-        web={props.web}
+        accessibilityState={a11yState()}
         style={{
           flex: 1,
           minHeight: 0,

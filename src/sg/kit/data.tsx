@@ -53,9 +53,11 @@ const DATATABLE_CLASSES: DataTableClasses = {
   headerCellDragging: "opacity-80",
   headerCellSorted: "bg-hover text-foreground",
   headerCellSelected: "bg-glass-state text-foreground",
-  sortIndicator: "text-muted-foreground opacity-80",
-  sortAscending: "selected:text-foreground selected:opacity-100",
-  sortDescending: "selected:text-foreground selected:opacity-100",
+  sortIndicator: "text-muted-foreground",
+  // The resting chevron dims itself so a selected one can reach full opacity
+  // (a parent opacity would cap both).
+  sortAscending: "text-muted-foreground opacity-80 selected:text-foreground selected:opacity-100",
+  sortDescending: "text-muted-foreground opacity-80 selected:text-foreground selected:opacity-100",
   resizeHandle: "bg-border",
   moveIndicator: "bg-brand",
   row: "border-b border-border",
