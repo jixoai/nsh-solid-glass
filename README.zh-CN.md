@@ -4,14 +4,14 @@
 
 **Solid Glass —— 一套 shadcn/ui 主题 —— 以原生 NSH 组件库的形式完整重建。**
 
-一套主题、**244 个组件 · 3 种窗口外壳 · 22 个实时页面**，由原生 AppKit / Win32 / GTK / UIKit / Android 视图与 WebAssembly 渲染。没有 webview，没有静态假控件。
+一套主题、**257 个组件 · 3 种窗口外壳 · 22 个实时页面**，由原生 AppKit / Win32 / GTK / UIKit / Android 视图与 WebAssembly 渲染。没有 webview，没有静态假控件。
 
 [在线演示](https://nsh-solid-glass.jixoai.com/) · [下载](https://github.com/jixoai/nsh-solid-glass/releases/latest) · [集成契约](INTEGRATION.md) · [主题 JSON](theme/solid-glass.json)
 
 **语言**  
 [English](README.md) · 简体中文 · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Italiano](README.it.md)
 
-NSH 0.10.1 (`b799cb0`) · 版本 `sg-v1.9.0` · MIT
+NSH 0.10.1 (`b799cb0`) · 版本 `sg-v1.10.0` · MIT
 
 </div>
 
@@ -36,23 +36,23 @@ NSH 0.10.1 (`b799cb0`) · 版本 `sg-v1.9.0` · MIT
 ## 亮点
 
 - **原生材质，一套主题。** 颜色全部经 `token()` 来自 `theme/solid-glass.json`；表面采用 Solid Glass 边缘配方（边缘高光 + 内侧细线 + 外边线 + 接触阴影 + 暗部），不在表面铺渐变。按厚度分层：panel < card < popover。
-- **完整组件库。** 30 个模块、244 个公开组件：操作、展示、表单（日期时间、取色器、Emoji、OTP、数字）、导航、浮层、数据集合、工具栏/菜单、AI Elements、Effects、动效件与 Liquid Glass 控件。
+- **完整组件库。** 32 个模块、257 个公开组件：操作、展示、表单（日期时间、取色器、Emoji、OTP、数字）、导航、浮层、数据集合、工具栏/菜单、AI Elements、Effects、动效件与 Liquid Glass 控件。
 - **三种窗口外壳。** `AppShell`（Glass Shell / Floating Canvas）、`NativeShell`（原生 vibrancy、分组侧栏、手机底栏）与 `UnifiedShell`（统一工具栏、悬浮原生窗口控件）。
 - **连续圆角与统一动效。** 每个圆角携带 `borderCurve: "continuous"`（超椭圆）；嵌套圆角保持同心。所有时长与曲线来自 `MOTION`；页面切换使用共享边界与成对玻璃模糊。
 - **渐进式模糊。** 多层遮罩背景模糊，用于头部、Dock 与侧栏边缘；随滚动自动显隐，无背景模糊的平台使用不透明回退。
 - **平台如实呈现。** macOS、Windows、Linux/GTK、iOS、Android 与 Web；GPUI、TUI 为文档化嵌入目标。macOS 与 Web 在本机实测，其他平台仅文档说明。
 - **双语演示界面。** 所有可见文案位于 `locales/*.en.yml` 与 `*.zh-CN.yml`，运行时经 `nsh/i18n` 切换。
-- **量化门禁。** 44 个测试文件、315 个测试，加上仓库门禁（圆角、动效、i18n、组件覆盖、对比度、AI 一致性、版本、消费方 lint、上游 pin）在 CI 运行。
+- **量化门禁。** 45 个测试文件、326 个测试，加上仓库门禁（圆角、动效、i18n、组件覆盖、对比度、AI 一致性、版本、消费方 lint、上游 pin）在 CI 运行。
 
 ## 速览
 
 | | |
 | --- | --- |
-| **组件** | 30 个模块、244 个公开组件 · 113 个交互式 Preview 条目 |
+| **组件** | 32 个模块、257 个公开组件 · 122 个交互式 Preview 条目 |
 | **页面** | 22 个实时页面 —— 首页为 Components Preview |
 | **外壳** | `AppShell` · `NativeShell` · `UnifiedShell` |
-| **测试** | 44 个文件、315 个测试；CI 运行 `nsh check` · `nsh test` · `nsh build` |
-| **运行时与版本** | nsh 0.10.1 (`b799cb0`) · `sg-v1.9.0` |
+| **测试** | 45 个文件、326 个测试；CI 运行 `nsh check` · `nsh test` · `nsh build` |
+| **运行时与版本** | nsh 0.10.1 (`b799cb0`) · `sg-v1.10.0` |
 
 ## 运行
 
@@ -62,7 +62,7 @@ nsh run --target web --port 8791
 nsh run --target macos --window-size 1440x900
 ```
 
-需要 NSH CLI（`nsh` 0.10.1+）。作为库使用时，把本仓库固定在 `sg-v1.9.0` 的 git submodule，并引入 `src/sg/index.ts`。完整契约（布局、主题与品牌覆盖、组件清单、平台矩阵、门禁与迁移说明）见 [INTEGRATION.md](INTEGRATION.md)。
+需要 NSH CLI（`nsh` 0.10.1+）。作为库使用时，把本仓库固定在 `sg-v1.10.0` 的 git submodule，并引入 `src/sg/index.ts`。完整契约（布局、主题与品牌覆盖、组件清单、平台矩阵、门禁与迁移说明）见 [INTEGRATION.md](INTEGRATION.md)。
 
 ## 链接
 

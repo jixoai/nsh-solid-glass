@@ -4,14 +4,14 @@
 
 **Solid Glass — un tema de shadcn/ui — reconstruido como biblioteca nativa de componentes NSH.**
 
-Un tema, **244 componentes · 3 shells de ventana · 22 páginas en vivo**, renderizados con vistas nativas de AppKit / Win32 / GTK / UIKit / Android y WebAssembly. Sin webview, sin maquetas estáticas.
+Un tema, **257 componentes · 3 shells de ventana · 22 páginas en vivo**, renderizados con vistas nativas de AppKit / Win32 / GTK / UIKit / Android y WebAssembly. Sin webview, sin maquetas estáticas.
 
 [Demo en vivo](https://nsh-solid-glass.jixoai.com/) · [Descargas](https://github.com/jixoai/nsh-solid-glass/releases/latest) · [Integración](INTEGRATION.md) · [Tema JSON](theme/solid-glass.json)
 
 **Idiomas**  
 [English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · Español · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Italiano](README.it.md)
 
-NSH 0.10.1 (`b799cb0`) · versión `sg-v1.9.0` · MIT
+NSH 0.10.1 (`b799cb0`) · versión `sg-v1.10.0` · MIT
 
 </div>
 
@@ -36,23 +36,23 @@ Cada imagen es una compilación en vivo de este repositorio.
 ## Aspectos destacados
 
 - **Materiales nativos, un solo tema.** Los colores provienen de `theme/solid-glass.json` mediante `token()`; las superficies siguen la receta de borde de Solid Glass (borde + línea interior fina + borde exterior + contacto + sombra), nunca un degradado sobre toda la cara. Panel < tarjeta < popover según el grosor.
-- **Kit de componentes completo.** 244 componentes públicos en 30 módulos: acciones, visualización, formularios (fecha/hora, selector de color, emoji, OTP, número), navegación, superposiciones, colecciones de datos, barras de herramientas/menús, elementos de IA, efectos, piezas de movimiento y controles de Liquid Glass.
+- **Kit de componentes completo.** 257 componentes públicos en 32 módulos: acciones, visualización, formularios (fecha/hora, selector de color, emoji, OTP, número), navegación, superposiciones, colecciones de datos, barras de herramientas/menús, elementos de IA, efectos, piezas de movimiento y controles de Liquid Glass.
 - **Tres shells de ventana.** `AppShell` (Glass Shell / Floating Canvas), `NativeShell` (vibrancia nativa, barra lateral agrupada, barra inferior en teléfono) y `UnifiedShell` (barra de herramientas unificada, controles nativos flotantes de ventana).
 - **Esquinas continuas y movimiento compartido.** Cada radio lleva `borderCurve: "continuous"` (superelipse); los radios anidados siguen siendo concéntricos. Todos los tiempos y curvas provienen de `MOTION`; los cambios de página usan límites compartidos con un desenfoque de cristal emparejado.
 - **Desenfoque progresivo.** Desenfoque de fondo enmascarado en varias capas para encabezados, docks y bordes de la barra lateral, con rampas automáticas según el desplazamiento y un respaldo opaco donde no existe desenfoque de fondo.
 - **Honestidad de plataforma.** macOS, Windows, Linux/GTK, iOS, Android y web; GPUI y TUI son objetivos de integración documentados. macOS y web se midieron en este host; las demás plataformas solo están documentadas.
 - **Interfaz de demo bilingüe.** Cada cadena visible vive en `locales/*.en.yml` y `*.zh-CN.yml`, y se cambia en tiempo de ejecución mediante `nsh/i18n`.
-- **Puertas cuantificadas.** 315 pruebas en 44 archivos más las puertas del repositorio (esquinas, movimiento, i18n, cobertura del kit, contraste, paridad de IA, versión, lint para consumidores, pin de upstream) se ejecutan en CI.
+- **Puertas cuantificadas.** 326 pruebas en 45 archivos más las puertas del repositorio (esquinas, movimiento, i18n, cobertura del kit, contraste, paridad de IA, versión, lint para consumidores, pin de upstream) se ejecutan en CI.
 
 ## De un vistazo
 
 | | |
 | --- | --- |
-| **Componentes** | 244 componentes públicos en 30 módulos · 113 entradas interactivas de Preview |
+| **Componentes** | 257 componentes públicos en 32 módulos · 122 entradas interactivas de Preview |
 | **Páginas** | 22 páginas en vivo — Vista previa de componentes es la página de inicio |
 | **Shells** | `AppShell` · `NativeShell` · `UnifiedShell` |
-| **Pruebas** | 315 en 44 archivos; `nsh check` · `nsh test` · `nsh build` en CI |
-| **Entorno y versión** | nsh 0.10.1 (`b799cb0`) · `sg-v1.9.0` |
+| **Pruebas** | 326 en 45 archivos; `nsh check` · `nsh test` · `nsh build` en CI |
+| **Entorno y versión** | nsh 0.10.1 (`b799cb0`) · `sg-v1.10.0` |
 
 ## Ejecutarlo
 
@@ -62,7 +62,7 @@ nsh run --target web --port 8791
 nsh run --target macos --window-size 1440x900
 ```
 
-Requiere la CLI de NSH (`nsh` 0.10.1+). Para consumir el kit, fija este repositorio como submódulo git en `sg-v1.9.0` e importa `src/sg/index.ts`. El contrato completo — diseños, sobrescrituras de tema y marca, inventario de componentes, matriz de plataformas, puertas y notas de migración — está en [INTEGRATION.md](INTEGRATION.md).
+Requiere la CLI de NSH (`nsh` 0.10.1+). Para consumir el kit, fija este repositorio como submódulo git en `sg-v1.10.0` e importa `src/sg/index.ts`. El contrato completo — diseños, sobrescrituras de tema y marca, inventario de componentes, matriz de plataformas, puertas y notas de migración — está en [INTEGRATION.md](INTEGRATION.md).
 
 ## Enlaces
 
