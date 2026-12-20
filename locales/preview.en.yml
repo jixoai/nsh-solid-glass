@@ -195,6 +195,7 @@ preview:
       stable: Stable
       success: Passed
       warning: Needs review
+      info: Running
       runtimeGap: nsh 0.10 · no Badge primitive
       note: "Composed from View + materials.badge(): a label, not a control; press nothing."
     switch:

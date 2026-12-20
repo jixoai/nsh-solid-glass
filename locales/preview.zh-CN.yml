@@ -195,6 +195,7 @@ preview:
       stable: 稳定
       success: 已通过
       warning: 待复核
+      info: 运行中
       runtimeGap: nsh 0.10 · 没有 Badge 原语
       note: 由 View + materials.badge() 组合：它是标签，不是控件；不需要按压。
     switch:

@@ -107,3 +107,13 @@ test("panel: the theme toggle re-reads tokens for live styles", async () => {
   const lightPopoverAgain = app.viewStyle("id:preview-popover-trigger");
   expect(lightPopoverAgain?.backgroundColor).toBe(lightPopover?.backgroundColor);
 });
+
+test("panel: Badge exposes the info tone variant live", async () => {
+  const app = await open("../../App.tsx", { width: 1280, height: 900 });
+  await filter(app, "Badge");
+  await app.press("Badge");
+  await app.press("id:preview-variant-picker-select");
+  await app.press("text:Info");
+  expect(app.texts()).toContain("Running");
+  expect(app.shows("id:preview-badge")).toBe(true);
+});

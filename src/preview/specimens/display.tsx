@@ -30,14 +30,16 @@ import { corners, R, selected, well } from "../../sg/materials";
 import { LiveNote, type PreviewRenderer, type PreviewRendererProps } from "./shared";
 
 function BadgeSpecimen(props: PreviewRendererProps): JSX.Element {
-  const tones = ["default", "secondary", "outline", "destructive", "success", "warning"] as const;
+  const tones = ["default", "secondary", "outline", "destructive", "success", "warning", "info"] as const;
   const tone = tones.find((candidate) => candidate === props.variantId) ?? "secondary";
   const label =
     tone === "default"
       ? t("preview.spec.badge.signed")
       : tone === "destructive"
         ? t("preview.spec.badge.failed")
-        : tone === "outline"
+        : tone === "info"
+          ? t("preview.spec.badge.info")
+          : tone === "outline"
           ? t("preview.spec.badge.preview")
           : tone === "success"
             ? t("preview.spec.badge.success")
@@ -47,7 +49,7 @@ function BadgeSpecimen(props: PreviewRendererProps): JSX.Element {
   return (
     <View style={{ gap: 14, alignItems: "flex-start" }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-        <Badge label={label} tone={tone} />
+        <Badge label={label} tone={tone} testID="preview-badge" />
         <Chip label={t("preview.spec.badge.runtimeGap")} tone="outline" />
       </View>
       <LiveNote text={t("preview.spec.badge.note")} />

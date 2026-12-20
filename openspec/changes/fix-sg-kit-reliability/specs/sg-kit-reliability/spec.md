@@ -1,12 +1,12 @@
 # Kit reliability spec
 
 ## Requirement: signal-driven appearance props stay reactive
-- **WHEN** a consumer passes a signal-backed `variant` to `Button`/`IconButton`/`Btn`, a signal-backed `tone` to `Badge`/`Dot`/`Chip`/`Alert`/`Link`, or signal-backed `size`/`kind`/`shape` to the supporting fields and controls
-- **THEN** changing the signal updates the rendered surface, ink and layout without remounting the component. Static props keep their existing appearance.
+- **WHEN** a consumer passes a signal-backed `variant`/`size` to `Button` or `IconButton`, or a signal-backed `tone` to `Badge` or `Dot`
+- **THEN** changing the signal updates the rendered surface, ink and layout without remounting the component. Static props keep their existing appearance. The same accessor pattern is applied to the supporting kit controls listed in the proposal (`Alert`, `Link`, `Chip`, `Btn`, `Toggle`, `Spinner`, `Input`, `Select`, `Combobox`); their existing static tests keep their look unchanged.
 
 ## Requirement: Badge info tone
-- **WHEN** `Badge` receives `tone="info"`
-- **THEN** it paints the brand tint surface and `toneInk("brand")` ink with readable contrast in light and dark schemes. Existing tones are unchanged.
+- **WHEN** `Badge` receives `tone="info"` (including the Preview `info` variant)
+- **THEN** it paints the brand tint surface and `toneInk("brand")` ink with readable contrast in light and dark schemes; the source recipe gate pins both mappings, and the Preview variant renders the info tone rather than falling back to secondary. Existing tones are unchanged.
 
 ## Requirement: consumer test selectors and shell localization
 - **WHEN** a consumer passes `testID` on a `Tabs` item or `CardTitle`/`CardDescription`
