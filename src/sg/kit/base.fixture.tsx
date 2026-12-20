@@ -37,7 +37,10 @@ import {
   TableRow,
   Textarea,
   ToggleGroup,
+  type BadgeTone,
+  type ButtonVariant,
 } from "./base";
+import { Dot } from "../ui";
 
 const presses = signal(0);
 const building = signal(false);
@@ -53,6 +56,13 @@ const selectedRow = signal("none");
 const retries = signal(0);
 const focusState = signal("blurred");
 const blurCount = signal(0);
+const dynamicStep = signal(0);
+const dynamicTones = ["success", "info", "destructive"] as const satisfies readonly BadgeTone[];
+const dynamicVariants = ["primary", "secondary", "destructive"] as const satisfies readonly ButtonVariant[];
+const dynamicDotTones = ["ok", "warn", "bad"] as const;
+const dynamicTone = () => dynamicTones[dynamicStep() % dynamicTones.length]!;
+const dynamicVariant = () => dynamicVariants[dynamicStep() % dynamicVariants.length]!;
+const dynamicDotTone = () => dynamicDotTones[dynamicStep() % dynamicDotTones.length]!;
 
 const regionItems = [
   { value: "us", title: "United States", detail: "us-east-1" },
@@ -192,6 +202,15 @@ function Gallery() {
           <Badge label="Blocked" tone="destructive" icon="triangle-alert" />
           <Kbd label="K" />
         </View>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <View role="button" accessibilityLabel="Cycle dynamic" onPress={() => dynamicStep.set((dynamicStep() + 1) % 3)} style={{ paddingHorizontal: 10, paddingVertical: 6, backgroundColor: token("field") }}>
+            <Text>Cycle dynamic</Text>
+          </View>
+          <Badge testID="dynamic-badge" label="Dynamic" tone={dynamicTone()} />
+          <Dot testID="dynamic-dot" tone={dynamicDotTone()} />
+          <Button testID="dynamic-button" label="Dynamic button" variant={dynamicVariant()} />
+          <Text testID="dynamic-step">Step: {dynamicStep()}</Text>
+        </View>
         <Alert
           tone="warning"
           title="Deployment failed"
@@ -220,8 +239,8 @@ function Gallery() {
       <Block title="Card">
         <Card testID="card">
           <CardHeader action={<Badge label="Live" tone="success" />}>
-            <CardTitle>Production</CardTitle>
-            <CardDescription>eu-west-1 · two instances</CardDescription>
+            <CardTitle testID="card-title">Production</CardTitle>
+            <CardDescription testID="card-description">eu-west-1 · two instances</CardDescription>
           </CardHeader>
           <CardContent>
             <Text style={{ fontSize: 12.5, lineHeight: 18, color: token("muted-foreground") }}>Rolling deploy, 12% of traffic on the new build.</Text>

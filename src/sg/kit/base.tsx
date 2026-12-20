@@ -175,11 +175,11 @@ export interface ButtonProps {
  * the other slots keep rendering.
  */
 export function Button(props: ButtonProps) {
-  const variant = props.variant ?? "secondary";
-  const size = props.size ?? "md";
-  const metrics = BUTTON_METRICS[size];
+  const variant = () => props.variant ?? "secondary";
+  const size = () => props.size ?? "md";
+  const metrics = () => BUTTON_METRICS[size()];
   const isSelected = () => Boolean(props.selected);
-  const ink = () => buttonInk(variant, isSelected());
+  const ink = () => buttonInk(variant(), isSelected());
   const isBusy = () => Boolean(props.loading);
   return (
     <BaseButton
@@ -194,19 +194,19 @@ export function Button(props: ButtonProps) {
         if (props.loading) return;
         props.onPress?.();
       }}
-      hoverStyle={buttonHover(variant, isSelected())}
-      activeStyle={buttonActive(variant)}
+      hoverStyle={buttonHover(variant(), isSelected())}
+      activeStyle={buttonActive(variant())}
       disabledStyle={disabledFade}
       focusVisibleStyle={focusRing()}
       style={[
-        buttonSurface(variant, isSelected()),
+        buttonSurface(variant(), isSelected()),
         {
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
-          gap: metrics.gap,
-          height: metrics.height,
-          paddingHorizontal: metrics.paddingHorizontal,
+          gap: metrics().gap,
+          height: metrics().height,
+          paddingHorizontal: metrics().paddingHorizontal,
           ...(props.fullWidth ? { width: "100%" } : {}),
         },
         props.style ?? {},
@@ -214,17 +214,17 @@ export function Button(props: ButtonProps) {
     >
       {props.leading}
       <If when={isBusy()}>
-        <Spinner size={size} tint={ink()} decorative />
+        <Spinner size={size()} tint={ink()} decorative />
       </If>
       <If when={!isBusy() && Boolean(props.icon)}>
-        <Icon name={props.icon ?? "check"} size={metrics.icon} tint={ink()} />
+        <Icon name={props.icon ?? "check"} size={metrics().icon} tint={ink()} />
       </If>
       <If when={Boolean(props.label)}>
-        <Text style={{ fontSize: metrics.fontSize, fontWeight: "500", color: ink() }}>{props.label ?? ""}</Text>
+        <Text style={{ fontSize: metrics().fontSize, fontWeight: "500", color: ink() }}>{props.label ?? ""}</Text>
       </If>
       {props.children}
       <If when={Boolean(props.iconRight)}>
-        <Icon name={props.iconRight ?? "chevron-right"} size={metrics.icon} tint={ink()} />
+        <Icon name={props.iconRight ?? "chevron-right"} size={metrics().icon} tint={ink()} />
       </If>
       {props.trailing}
     </BaseButton>
@@ -249,13 +249,13 @@ export interface IconButtonProps {
 
 /** An icon-only button: a square pane, or a circle for a compact action. */
 export function IconButton(props: IconButtonProps) {
-  const variant = props.variant ?? "ghost";
-  const size = props.size ?? "md";
-  const metrics = ICON_BUTTON_METRICS[size];
-  const shape = props.shape ?? "square";
+  const variant = () => props.variant ?? "ghost";
+  const size = () => props.size ?? "md";
+  const metrics = () => ICON_BUTTON_METRICS[size()];
+  const shape = () => props.shape ?? "square";
   const isSelected = () => Boolean(props.selected);
-  const ink = () => buttonInk(variant, isSelected());
-  const radius = shape === "circle" ? R.pill : R.control;
+  const ink = () => buttonInk(variant(), isSelected());
+  const radius = () => (shape() === "circle" ? R.pill : R.control);
   return (
     <BaseButton
       testID={props.testID}
@@ -268,27 +268,27 @@ export function IconButton(props: IconButtonProps) {
         if (props.loading) return;
         props.onPress?.();
       }}
-      hoverStyle={buttonHover(variant, isSelected())}
-      activeStyle={buttonActive(variant)}
+      hoverStyle={buttonHover(variant(), isSelected())}
+      activeStyle={buttonActive(variant())}
       disabledStyle={disabledFade}
       focusVisibleStyle={focusRing()}
       style={[
-        buttonSurface(variant, isSelected()),
+        buttonSurface(variant(), isSelected()),
         {
-          width: metrics.box,
-          height: metrics.box,
+          width: metrics().box,
+          height: metrics().box,
           alignItems: "center",
           justifyContent: "center",
-          ...(shape === "circle" ? corners(radius) : corners(R.control)),
+          ...(shape() === "circle" ? corners(R.pill) : corners(R.control)),
         },
         props.style ?? {},
       ]}
     >
       <If when={Boolean(props.loading)}>
-        <Spinner size={size} tint={ink()} decorative />
+        <Spinner size={size()} tint={ink()} decorative />
       </If>
       <If when={!props.loading}>
-        <Icon name={props.icon} size={metrics.icon} tint={ink()} />
+        <Icon name={props.icon} size={metrics().icon} tint={ink()} />
       </If>
     </BaseButton>
   );
@@ -312,9 +312,9 @@ export interface LinkProps {
 
 /** A link wearing the theme's ink: underlined, tinted by role, quieter while disabled. */
 export function Link(props: LinkProps) {
-  const tone = props.tone ?? "default";
+  const tone = () => props.tone ?? "default";
   const ink = () =>
-    tone === "brand" ? toneInk("brand") : tone === "muted" ? token("muted-foreground") : token("foreground");
+    tone() === "brand" ? toneInk("brand") : tone() === "muted" ? token("muted-foreground") : token("foreground");
   return (
     <BaseLink
       testID={props.testID}
@@ -353,7 +353,7 @@ export interface ToggleProps {
 
 /** One pressed button: the same glass pane while on, the hover pane under the pointer. */
 export function Toggle(props: ToggleProps) {
-  const metrics = BUTTON_METRICS[props.size ?? "md"];
+  const metrics = () => BUTTON_METRICS[props.size ?? "md"];
   return (
     <BaseToggle
       testID={props.testID}
@@ -370,9 +370,9 @@ export function Toggle(props: ToggleProps) {
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
-          gap: metrics.gap,
-          height: metrics.height,
-          paddingHorizontal: metrics.paddingHorizontal,
+          gap: metrics().gap,
+          height: metrics().height,
+          paddingHorizontal: metrics().paddingHorizontal,
           ...control(),
           ...corners(R.control),
           ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow, opacity"),
@@ -381,10 +381,10 @@ export function Toggle(props: ToggleProps) {
       ]}
     >
       <If when={Boolean(props.icon)}>
-        <Icon name={props.icon ?? "check"} size={metrics.icon} tint={props.pressed ? token("foreground") : token("muted-foreground")} />
+        <Icon name={props.icon ?? "check"} size={metrics().icon} tint={props.pressed ? token("foreground") : token("muted-foreground")} />
       </If>
       <If when={Boolean(props.label)}>
-        <Text style={{ fontSize: metrics.fontSize, fontWeight: "500", color: token("foreground") }}>{props.label ?? ""}</Text>
+        <Text style={{ fontSize: metrics().fontSize, fontWeight: "500", color: token("foreground") }}>{props.label ?? ""}</Text>
       </If>
       {props.children}
     </BaseToggle>
@@ -470,7 +470,7 @@ export function ToggleGroup(props: ToggleGroupProps) {
 // Display
 // ---------------------------------------------------------------------------
 
-export type BadgeTone = "default" | "secondary" | "outline" | "destructive" | "success" | "warning";
+export type BadgeTone = "default" | "secondary" | "outline" | "destructive" | "success" | "warning" | "info";
 
 export interface BadgeProps {
   label?: string;
@@ -486,6 +486,7 @@ export interface BadgeProps {
 /** The tone's ink: semantic tones use the readable mix on their tint. */
 function badgeInk(tone: BadgeTone): string {
   if (tone === "default") return token("primary-foreground");
+  if (tone === "info") return toneInk("brand");
   if (tone === "destructive" || tone === "success" || tone === "warning") return toneInk(tone);
   if (tone === "outline") return token("foreground");
   return token("secondary-foreground");
@@ -495,8 +496,8 @@ function badgeInk(tone: BadgeTone): string {
 function badgeSurface(tone: BadgeTone, size: "sm" | "md"): ViewStyle {
   const pad = size === "sm" ? { paddingHorizontal: 8, paddingVertical: 2 } : { paddingHorizontal: 9, paddingVertical: 2.5 };
   const layout = { flexDirection: "row" as const, alignItems: "center" as const, gap: 4, ...corners(R.pill) };
-  if (tone === "success" || tone === "warning") {
-    const tint = toneToken(tone);
+  if (tone === "success" || tone === "warning" || tone === "info") {
+    const tint = toneToken(tone === "info" ? "brand" : tone);
     return {
       ...layout,
       ...pad,
@@ -511,19 +512,19 @@ function badgeSurface(tone: BadgeTone, size: "sm" | "md"): ViewStyle {
 
 /** A small status word: ink, clear glass, an empty frame, or a tint of state. */
 export function Badge(props: BadgeProps) {
-  const tone = props.tone ?? "secondary";
-  const size = props.size ?? "md";
-  const ink = () => badgeInk(tone);
+  const tone = () => props.tone ?? "secondary";
+  const size = () => props.size ?? "md";
+  const ink = () => badgeInk(tone());
   return (
-    <View testID={props.testID} style={[badgeSurface(tone, size), props.style ?? {}]}>
+    <View testID={props.testID} style={[badgeSurface(tone(), size()), props.style ?? {}]}>
       <If when={Boolean(props.dot)}>
         <View style={{ width: 6, height: 6, ...corners(R.pill), backgroundColor: ink(), ...motion(MOTION.base, MOTION.ease, "backgroundColor") }} />
       </If>
       <If when={Boolean(props.icon)}>
-        <Icon name={props.icon ?? "check"} size={size === "sm" ? 11 : 12} tint={ink()} />
+        <Icon name={props.icon ?? "check"} size={size() === "sm" ? 11 : 12} tint={ink()} />
       </If>
       <If when={Boolean(props.label)}>
-        <Text style={{ fontSize: size === "sm" ? 10.5 : 11, fontWeight: "500", color: ink() }}>{props.label ?? ""}</Text>
+        <Text style={{ fontSize: size() === "sm" ? 10.5 : 11, fontWeight: "500", color: ink() }}>{props.label ?? ""}</Text>
       </If>
       {props.children}
     </View>
@@ -577,17 +578,17 @@ export function CardHeader(props: { children?: JSX.Element; action?: JSX.Element
 }
 
 /** A card's title. */
-export function CardTitle(props: { children?: JSX.Element; style?: TextStyle }) {
+export function CardTitle(props: { children?: JSX.Element; style?: TextStyle; testID?: string }) {
   return (
-    <Text style={[{ fontSize: 15, fontWeight: "600", color: token("card-foreground") }, props.style ?? {}]}>
+    <Text testID={props.testID} style={[{ fontSize: 15, fontWeight: "600", color: token("card-foreground") }, props.style ?? {}]}>
       {props.children}
     </Text>
   );
 }
 
 /** A card's one-line intent. */
-export function CardDescription(props: { children?: JSX.Element; style?: TextStyle }) {
-  return <Text style={[{ fontSize: 12.5, lineHeight: 18, color: token("muted-foreground") }, props.style ?? {}]}>{props.children}</Text>;
+export function CardDescription(props: { children?: JSX.Element; style?: TextStyle; testID?: string }) {
+  return <Text testID={props.testID} style={[{ fontSize: 12.5, lineHeight: 18, color: token("muted-foreground") }, props.style ?? {}]}>{props.children}</Text>;
 }
 
 /** A card's body. */
@@ -867,7 +868,7 @@ export interface SpinnerProps {
 
 /** A native spinner: a ring with one lit quadrant, turned by the runtime. */
 export function Spinner(props: SpinnerProps) {
-  const box = props.size === "sm" ? 13 : props.size === "lg" ? 22 : 17;
+  const box = () => (props.size === "sm" ? 13 : props.size === "lg" ? 22 : 17);
   return (
     <View
       testID={props.testID}
@@ -877,9 +878,9 @@ export function Spinner(props: SpinnerProps) {
       accessibilityLabel={props.decorative ? undefined : props.accessibilityLabel ?? "Loading"}
       style={[
         {
-          width: box,
-          height: box,
-          ...corners(box / 2),
+          width: box(),
+          height: box(),
+          ...corners(box() / 2),
           borderWidth: 2,
           borderColor: token("border"),
           borderTopColor: props.tint ?? token("muted-foreground"),
@@ -922,8 +923,8 @@ function alertTone(tone: AlertTone): { tint: string; ink: string; icon: IconName
  * can be done about it. Screen readers hear the role of an alert.
  */
 export function Alert(props: AlertProps) {
-  const tone = props.tone ?? "default";
-  const look = () => alertTone(tone);
+  const tone = () => props.tone ?? "default";
+  const look = () => alertTone(tone());
   return (
     <View
       testID={props.testID}
@@ -1288,8 +1289,8 @@ export interface InputProps {
 
 /** A single-line field: the glass frame, an optional leading mark, the input and a trailing slot. */
 export function Input(props: InputProps) {
-  const height = props.size === "sm" ? 30 : 36;
-  const font = props.size === "sm" ? 13 : 14;
+  const height = () => (props.size === "sm" ? 30 : 36);
+  const font = () => (props.size === "sm" ? 13 : 14);
   const isInvalid = () => Boolean(props.invalid) || Boolean(props.error);
   const invalidEdge = { boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("destructive")}, 0 1px 2px ${token("glass-contact")}` };
   const edge = () => (isInvalid() ? invalidEdge : { boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("focus-line")}, 0 1px 2px ${token("glass-contact")}` });
@@ -1302,7 +1303,7 @@ export function Input(props: InputProps) {
           flexDirection: "row",
           alignItems: "center",
           gap: 8,
-          height,
+          height: height(),
           paddingHorizontal: 11,
           opacity: props.disabled ? 0.55 : 1,
           ...(isInvalid() ? invalidEdge : {}),
@@ -1331,8 +1332,8 @@ export function Input(props: InputProps) {
         accessibilityState={isInvalid() ? { invalid: true } : undefined}
         style={{
           flex: 1,
-          height: height - 2,
-          fontSize: font,
+          height: height() - 2,
+          fontSize: font(),
           color: token("foreground"),
           placeholderColor: token("muted-foreground"),
           caretColor: token("brand"),
@@ -1492,8 +1493,8 @@ function triggerSurface(open: boolean, error: boolean): ViewStyle {
 export function Select(props: SelectProps) {
   const internalOpen = signal(false);
   const open = () => props.open ?? internalOpen();
-  const height = props.size === "sm" ? 30 : 36;
-  const font = props.size === "sm" ? 13 : 14;
+  const height = () => (props.size === "sm" ? 30 : 36);
+  const font = () => (props.size === "sm" ? 13 : 14);
   const chosen = () => props.items.find((item) => item.value === props.value);
   const trigger = (
     <View
@@ -1505,7 +1506,7 @@ export function Select(props: SelectProps) {
           flexDirection: "row",
           alignItems: "center",
           gap: 7,
-          height,
+          height: height(),
           paddingHorizontal: 11,
           minWidth: 150,
           width: props.width ?? "100%",
@@ -1520,7 +1521,7 @@ export function Select(props: SelectProps) {
         style={{
           flex: 1,
           numberOfLines: 1,
-          fontSize: font,
+          fontSize: font(),
           color: chosen() ? token("foreground") : token("muted-foreground"),
         }}
       >
@@ -1581,8 +1582,8 @@ export interface ComboboxProps {
 
 /** One or several values from a searchable list: the input is the field, the list a glass popup. */
 export function Combobox(props: ComboboxProps) {
-  const height = props.size === "sm" ? 30 : 36;
-  const font = props.size === "sm" ? 13 : 14;
+  const height = () => (props.size === "sm" ? 30 : 36);
+  const font = () => (props.size === "sm" ? 13 : 14);
   const edge = () =>
     props.error
       ? { boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("destructive")}, 0 1px 2px ${token("glass-contact")}` }
@@ -1609,7 +1610,7 @@ export function Combobox(props: ComboboxProps) {
           flexDirection: "row",
           alignItems: "center",
           gap: 5,
-          height,
+          height: height(),
           paddingHorizontal: 9,
           width: props.width ?? "100%",
           opacity: props.disabled ? 0.55 : 1,
@@ -1621,8 +1622,8 @@ export function Combobox(props: ComboboxProps) {
       inputStyle={{
         flex: 1,
         minWidth: 0,
-        height: height - 2,
-        fontSize: font,
+        height: height() - 2,
+        fontSize: font(),
         color: token("foreground"),
         placeholderColor: token("muted-foreground"),
         caretColor: token("brand"),

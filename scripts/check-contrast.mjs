@@ -250,6 +250,7 @@ export function measure(theme, share) {
       check(scheme, name, "Badge success", "rest", semanticInk.success, composite(tint(theme, scheme, "success", 13), bg));
       check(scheme, name, "Badge warning", "rest", semanticInk.warning, composite(tint(theme, scheme, "status-interrupted", 13), bg));
       check(scheme, name, "Badge destructive", "rest", semanticInk.destructive, composite(tint(theme, scheme, "destructive", 12), bg));
+      check(scheme, name, "Badge info", "rest", semanticInk.brand, composite(tint(theme, scheme, "brand", 13), bg));
 
       // Button variant destructive.
       const restBg = composite(tint(theme, scheme, "destructive", 12), bg);
@@ -393,7 +394,7 @@ export function sourceProblems({ materials, base, ui, overlays, ai, solid, liqui
   if (!/13%/.test(block(base, "function badgeSurface", "\n}"))) problems.push("src/sg/kit/base.tsx: success/warning badge tint must stay at 13%");
 
   const link = block(base, "export function Link", "\n}");
-  if (!/tone === "brand" \? toneInk\("brand"\)/.test(link)) problems.push("src/sg/kit/base.tsx: Link tone=\"brand\" must use toneInk(\"brand\")");
+  if (!/tone(?:\(\))? === "brand" \? toneInk\("brand"\)/.test(link)) problems.push("src/sg/kit/base.tsx: Link tone=\"brand\" must use toneInk(\"brand\")");
   if (/token\("brand"\)/.test(link)) problems.push("src/sg/kit/base.tsx: Link tone=\"brand\" falls back to token(\"brand\")");
 
   const buttonInk = block(base, "function buttonInk", "\n}");
@@ -438,7 +439,7 @@ export function sourceProblems({ materials, base, ui, overlays, ai, solid, liqui
     problems.push("src/sg/ui.tsx: Dot semantic tones must use toneInk()");
   }
   const dot = block(ui, "export function Dot", "\n}");
-  if (!/tone === "busy" \? toneInk\("running"\)/.test(dot)) problems.push("src/sg/ui.tsx: Dot busy must use toneInk(\"running\")");
+  if (!/tone(?:\(\))? === "busy" \? toneInk\("running"\)/.test(dot)) problems.push("src/sg/ui.tsx: Dot busy must use toneInk(\"running\")");
   if (/token\("status-running"\)/.test(dot)) problems.push("src/sg/ui.tsx: Dot busy falls back to token(\"status-running\")");
 
   if (navigation !== undefined) {

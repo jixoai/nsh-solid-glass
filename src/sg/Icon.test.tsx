@@ -39,6 +39,10 @@ const CONSUMER_ICONS = [
 // Lucide glyphs read from the same pinned package.
 const PATCH_ICONS = ["eye", "eye-off", "filter"] as const satisfies readonly IconName[];
 
+// Names requested for the v1.7.1 reliability patch (issues #76/#79): distinct
+// Lucide 1.61.0 glyphs.
+const NEXT_ICONS = ["monitor", "arrow-up-right", "log-out"] as const satisfies readonly IconName[];
+
 // Short names that Lucide spells differently. Five sources are already in the
 // public table; the rest are materialized from lucide-static 1.61.0 by
 // scripts/gen-lucide.mjs, so this checks their element shapes.
@@ -80,6 +84,18 @@ test("the v1.5.1 icon names exist in the generated table", () => {
   }
 });
 
+test("the v1.7.1 icon names exist in the generated table", () => {
+  expect(NEXT_ICONS.length).toBe(3);
+  for (const name of NEXT_ICONS) {
+    const elements = table[name];
+    expect(elements).toBeDefined();
+    expect(elements!.length).toBeGreaterThan(0);
+    for (const element of elements!) {
+      expect(["path", "circle", "ellipse", "rect", "line", "polyline", "polygon"]).toContain(element.tag);
+    }
+  }
+});
+
 test("short names resolve to their Lucide source drawing", () => {
   for (const [alias, entry] of Object.entries(ALIASES)) {
     expect(table[alias]).toBeDefined();
@@ -94,7 +110,7 @@ test("short names resolve to their Lucide source drawing", () => {
 
 test("Icon renders every listed consumer name", async () => {
   const app = await open("./icon.fixture.tsx", { width: 360, height: 240 });
-  for (const name of [...CONSUMER_ICONS, ...PATCH_ICONS]) {
+  for (const name of [...CONSUMER_ICONS, ...PATCH_ICONS, ...NEXT_ICONS]) {
     expect(app.shows(`id:icon-${name}`)).toBe(true);
     const box = app.layout(`id:icon-${name}`);
     expect(box?.width).toBe(20);
