@@ -72,11 +72,11 @@ platform:
     windows:
       name: "Windows 10 1809+ / 11"
       blur: CSS + Win11 模糊
-      blurDetail: "包含 backdropFilter 在内的全部滤镜；windows={{ backdrop: { material: \"blur\" } }} 会在透明窗口后方绘制 Windows 11 系统模糊（不透明窗口没有）。"
+      blurDetail: "包含 backdropFilter 在内的全部滤镜；windows={{ backdrop: { material: \"blur\" } }} 会在透明窗口后方绘制 Windows 11 系统模糊（不透明窗口没有）。不透明窗口设置 backdrop \"window\" 会显示 Windows 11 Mica；NativeShell floatingCanvas windowBackdrop=\"window\" 以 floatingWindowChrome() 在 Mica 上着色且不挂每视图模糊。"
       corners: 圆形
       chrome: "隐藏标题栏；窗口按钮位于右侧；titleBar().right 为其预留空间；desktop={{ windowControl }} 提供 Windows 11 贴靠布局。"
       safe: "普通窗口为 0。"
-      fallback: "在应用自身背景上使用 CSS backdropFilter；降低透明度时使用不透明色。"
+      fallback: "在应用自身背景上使用 CSS backdropFilter；降低透明度时使用不透明色；不透明 backdrop=\"window\" 窗口上使用 Mica 着色（floatingWindowChrome）。"
       verdict: "可发布；此处仅为文档记录。"
       evidence: "nsh 0.10 website/docs/windows.md + styling.md；无法在本机运行。"
     linux:

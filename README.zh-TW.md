@@ -11,7 +11,7 @@
 **語言**  
 [English](README.md) · [简体中文](README.zh-CN.md) · 繁體中文 · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Italiano](README.it.md)
 
-NSH 0.10.1 (`b799cb0`) · 版本 `sg-v1.8.1` · MIT
+NSH 0.10.1 (`b799cb0`) · 版本 `sg-v1.9.0` · MIT
 
 </div>
 
@@ -52,7 +52,7 @@ NSH 0.10.1 (`b799cb0`) · 版本 `sg-v1.8.1` · MIT
 | **頁面** | 22 個即時頁面 —— 首頁為 Components Preview |
 | **外殼** | `AppShell` · `NativeShell` · `UnifiedShell` |
 | **測試** | 44 個檔案、315 個測試；CI 執行 `nsh check` · `nsh test` · `nsh build` |
-| **執行時與版本** | nsh 0.10.1 (`b799cb0`) · `sg-v1.8.1` |
+| **執行時與版本** | nsh 0.10.1 (`b799cb0`) · `sg-v1.9.0` |
 
 ## 執行
 
@@ -62,7 +62,7 @@ nsh run --target web --port 8791
 nsh run --target macos --window-size 1440x900
 ```
 
-需要 NSH CLI（`nsh` 0.10.1+）。作為庫使用時，把本倉庫固定在 `sg-v1.8.1` 的 git submodule，並引入 `src/sg/index.ts`。完整契約（版面、主題與品牌覆蓋、元件清單、平台矩陣、門禁與遷移說明）見 [INTEGRATION.md](INTEGRATION.md)。
+需要 NSH CLI（`nsh` 0.10.1+）。作為庫使用時，把本倉庫固定在 `sg-v1.9.0` 的 git submodule，並引入 `src/sg/index.ts`。完整契約（版面、主題與品牌覆蓋、元件清單、平台矩陣、門禁與遷移說明）見 [INTEGRATION.md](INTEGRATION.md)。
 
 ## 連結
 

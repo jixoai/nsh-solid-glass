@@ -49,6 +49,11 @@ test("the barrel exports the material recipes and constants", () => {
   const opaqueChrome = sg.floatingChrome(true);
   expect(opaqueChrome.backgroundColor).not.toContain("transparent");
   expect("backdropFilter" in opaqueChrome).toBe(false);
+  const windowChrome = sg.floatingWindowChrome();
+  expect(windowChrome.backgroundColor).toContain("color-mix");
+  expect(windowChrome.backgroundColor).toContain("transparent");
+  expect(windowChrome.backgroundColor).toContain("40%");
+  expect("backdropFilter" in windowChrome).toBe(false);
   const nested = sg.floatingPanel();
   expect(nested.borderRadius).toBe(8);
   expect(nested.borderCurve).toBe("continuous");
@@ -142,6 +147,10 @@ test("the barrel exports the native-app layout", () => {
   expect(props.items[0].count).toBe(12);
   expect(props.contentMode).toBe("fill");
   expect(props.secondaryNav?.items[0].id).toBe("general");
+  expect(props.windowBackdrop).toBeUndefined();
+  props.floatingCanvas = true;
+  props.windowBackdrop = "window";
+  expect(props.windowBackdrop).toBe("window");
   expect(sg.groupItems(props.items).map((group) => group.group)).toEqual(["Mailbox"]);
 });
 

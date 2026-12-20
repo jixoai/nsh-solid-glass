@@ -72,11 +72,11 @@ platform:
     windows:
       name: "Windows 10 1809+ / 11"
       blur: CSS + Win11 blur
-      blurDetail: "Every filter including backdropFilter; windows={{ backdrop: { material: \"blur\" } }} draws Windows 11's system blur behind a transparent window (nothing in an opaque one)."
+      blurDetail: "Every filter including backdropFilter; windows={{ backdrop: { material: \"blur\" } }} draws Windows 11's system blur behind a transparent window (nothing in an opaque one). An opaque window with backdrop \"window\" shows Windows 11 Mica; NativeShell floatingCanvas windowBackdrop=\"window\" washes it with floatingWindowChrome() and no per-view blur."
       corners: Circular
       chrome: "Hidden title bar; caption buttons at the right; titleBar().right reserves them; desktop={{ windowControl }} gives Windows 11 snap layouts."
       safe: "0 on a normal window."
-      fallback: "CSS backdropFilter over the app's own background; opaque tint under reduced transparency."
+      fallback: "CSS backdropFilter over the app's own background; opaque tint under reduced transparency; Mica wash (floatingWindowChrome) over an opaque backdrop=\"window\" window."
       verdict: "Ship; documented only here."
       evidence: "nsh 0.10 website/docs/windows.md + styling.md; not runnable on this host."
     linux:
