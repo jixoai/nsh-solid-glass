@@ -30,17 +30,6 @@ import { APP_BAR_HEIGHT, systemGlassAvailable, windowBarHeight } from "./window"
 const UNIFIED_SIDEBAR_WIDTH = 240;
 const UNIFIED_NARROW_BREAKPOINT = 760;
 
-// The sidebar's brand (and optional search) floats over the full-height nav
-// Scroll. The brand row and search are fixed heights so the overlay and the
-// scroll content's top clearance match: the floating window controls' bar
-// inset, the brand row, then the search row when present.
-const UNIFIED_BRAND_PAD_TOP = 8;
-const UNIFIED_BRAND_PAD_BOTTOM = 10;
-const UNIFIED_BRAND_CONTENT = 28;
-const UNIFIED_BRAND_HEIGHT = UNIFIED_BRAND_PAD_TOP + UNIFIED_BRAND_CONTENT + UNIFIED_BRAND_PAD_BOTTOM;
-const UNIFIED_SEARCH_HEIGHT = 25;
-const UNIFIED_SEARCH_MARGIN_BOTTOM = 6;
-
 /** What `UnifiedShell` takes: the nav contract plus the unified-toolbar slots. */
 export type UnifiedShellProps = {
   /** Override system material detection (e.g. a GPUI embed reports its host OS
@@ -234,18 +223,7 @@ export function UnifiedShell(props: UnifiedShellProps) {
   );
 
   const brandRow = () => (
-    <View
-      style={{
-        height: UNIFIED_BRAND_HEIGHT,
-        boxSizing: "border-box",
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 9,
-        paddingHorizontal: 10,
-        paddingTop: UNIFIED_BRAND_PAD_TOP,
-        paddingBottom: UNIFIED_BRAND_PAD_BOTTOM,
-      }}
-    >
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 10, paddingTop: 8, paddingBottom: 10 }}>
       {brandMark(24)}
       <View style={{ flex: 1, gap: 0, minWidth: 0 }}>
         <Text style={{ fontSize: 13, fontWeight: "700", color: token("foreground"), numberOfLines: 1 }}>{brand().name}</Text>
@@ -308,48 +286,11 @@ export function UnifiedShell(props: UnifiedShellProps) {
   );
 
   const sidebarFooter = () => (
-    <View testID="unified-sidebar-footer" style={{ gap: 6, paddingTop: 10, borderTopWidth: 1, borderTopColor: token("border"), paddingHorizontal: 8, paddingBottom: 4 }}>
+    <View style={{ gap: 6, paddingTop: 10, borderTopWidth: 1, borderTopColor: token("border"), paddingHorizontal: 8, paddingBottom: 4 }}>
       {props.railFooter}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6, width: "100%" }}>
         <If when={appearanceOn()}>{appearanceButton()}</If>
       </View>
-    </View>
-  );
-
-  const sidebarHeaderHeight = () =>
-    barHeight() + UNIFIED_BRAND_HEIGHT + (props.sidebarSearch ? UNIFIED_SEARCH_HEIGHT + UNIFIED_SEARCH_MARGIN_BOTTOM : 0);
-
-  // The brand and search float over the full-height nav Scroll, anchored at
-  // the panel's top edge (the floating controls sit above them).
-  const sidebarHeaderOverlay = () => (
-    <View
-      testID="unified-sidebar-header"
-      style={{
-        position: "absolute",
-        top: 0,
-        left: 0,
-        right: 0,
-        zIndex: 1,
-        paddingTop: barHeight(),
-      }}
-    >
-      {brandRow()}
-      <If when={Boolean(props.sidebarSearch)}>
-        <View
-          testID="unified-sidebar-search"
-          style={{
-            height: UNIFIED_SEARCH_HEIGHT,
-            justifyContent: "center",
-            ...corners(7),
-            backgroundColor: token("glass-control"),
-            boxShadow: `inset 0 0 0 1px ${token("glass-edge")}`,
-            paddingHorizontal: 7,
-            marginBottom: UNIFIED_SEARCH_MARGIN_BOTTOM,
-          }}
-        >
-          {props.sidebarSearch}
-        </View>
-      </If>
     </View>
   );
 
@@ -363,6 +304,7 @@ export function UnifiedShell(props: UnifiedShellProps) {
         ...(overlay()
           ? { position: "absolute", top: 0, bottom: 0, left: 0, width: sidebarWidth() }
           : { width: sidebarWidth(), flexShrink: 0 }),
+        paddingTop: barHeight(),
         paddingLeft: 8 + insets().left,
         paddingRight: 8,
         paddingBottom: insets().bottom,
@@ -385,12 +327,25 @@ export function UnifiedShell(props: UnifiedShellProps) {
           : `inset -1px 0 0 ${token("sidebar-border")}`,
       }}
     >
-      <View style={{ flex: 1, minHeight: 0, position: "relative" }}>
-        <Scroll testID="unified-sidebar-scroll" style={{ flex: 1 }}>
-          <View style={{ paddingTop: sidebarHeaderHeight() }}>{navList()}</View>
-        </Scroll>
-        {sidebarHeaderOverlay()}
-      </View>
+      {brandRow()}
+      <If when={Boolean(props.sidebarSearch)}>
+        <View
+          style={{
+            height: 25,
+            justifyContent: "center",
+            ...corners(7),
+            backgroundColor: token("glass-control"),
+            boxShadow: `inset 0 0 0 1px ${token("glass-edge")}`,
+            paddingHorizontal: 7,
+            marginBottom: 6,
+          }}
+        >
+          {props.sidebarSearch}
+        </View>
+      </If>
+      <Scroll testID="unified-sidebar-scroll" style={{ flex: 1 }}>
+        {navList()}
+      </Scroll>
       {sidebarFooter()}
     </View>
   );

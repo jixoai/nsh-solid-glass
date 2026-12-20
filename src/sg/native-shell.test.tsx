@@ -80,6 +80,9 @@ test("the sidebar brand and search overlay a full-height nav scroll", async () =
   expect((search?.y ?? 0)).toBeGreaterThanOrEqual(header?.y ?? 0);
   expect((search?.y ?? 0) + (search?.height ?? 0)).toBeLessThanOrEqual((header?.y ?? 0) + (header?.height ?? 0));
   expect(firstRow?.y).toBeGreaterThanOrEqual((header?.y ?? 0) + (header?.height ?? 0));
+  // The overlay is advertised before the nav in accessibility order while
+  // painting above it via zIndex.
+  expect(app.accessibility("id:native-sidebar-overlay-header")).not.toBeNull();
 
   // Collapsing removes the whole sidebar, including the overlay header/search.
   await app.press("label:Collapse sidebar");

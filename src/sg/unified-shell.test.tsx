@@ -42,43 +42,9 @@ test("UnifiedShell renders a full-height sidebar + main with floating controls",
   expect(app.accessibility("id:unified-title")?.name).toBe("Inbox");
   expect(app.texts()).toContain("Page of inbox");
 
-  // The sidebar's nav Scroll fills the panel from the window top; the brand
-  // header overlays it and content clears it at offset 0. Main still starts
-  // below the floating controls.
-  const sidebar = app.layout("id:unified-sidebar");
-  const sideScroll = app.layout("id:unified-sidebar-scroll");
-  const sideHeader = app.layout("id:unified-sidebar-header");
-  const search = app.layout("id:unified-sidebar-search");
-  const firstRow = app.layout("label:Inbox");
-  expect(sidebar).not.toBeNull();
-  expect(sideScroll).not.toBeNull();
-  expect(sideHeader).not.toBeNull();
-  expect(search).not.toBeNull();
-  expect(firstRow).not.toBeNull();
-  expect(sideScroll?.y).toBe(sidebar?.y);
-  expect(sideHeader?.y).toBe(sidebar?.y);
-  expect((search?.y ?? 0)).toBeGreaterThanOrEqual(sideHeader?.y ?? 0);
-  expect((search?.y ?? 0) + (search?.height ?? 0)).toBeLessThanOrEqual((sideHeader?.y ?? 0) + (sideHeader?.height ?? 0));
-  expect(firstRow?.y).toBeGreaterThanOrEqual((sideHeader?.y ?? 0) + (sideHeader?.height ?? 0));
+  // The page column starts below the floating controls, not inside a top bar.
+  expect((app.layout("id:unified-sidebar-scroll")?.y ?? 0)).toBeGreaterThanOrEqual(44);
   expect((app.layout("id:unified-main-scroll")?.y ?? 0)).toBeGreaterThanOrEqual(44);
-});
-
-test("the overlay sidebar header stays over a full-height scroll and scrolling passes under it", async () => {
-  // Short height makes the four-item nav overflow the sidebar viewport.
-  const app = await open(FIXTURE, { width: 1280, height: 260, platform: "macos" });
-  const sidebar = app.layout("id:unified-sidebar");
-  const scroll = app.layout("id:unified-sidebar-scroll");
-  const header = app.layout("id:unified-sidebar-header");
-  const firstRow = app.layout("label:Inbox");
-  expect(scroll?.y).toBe(sidebar?.y);
-  expect(header?.y).toBe(sidebar?.y);
-  const startY = firstRow?.y ?? 0;
-  expect(startY).toBeGreaterThanOrEqual((header?.y ?? 0) + (header?.height ?? 0));
-
-  await app.scroll("id:unified-sidebar-scroll", 80);
-  const movedRow = app.layout("label:Inbox");
-  expect(movedRow?.y).toBeLessThan(startY);
-  expect(movedRow?.y).toBeLessThan((header?.y ?? 0) + (header?.height ?? 0));
 });
 
 test("collapsing the sidebar moves the toggle into the main pane", async () => {
@@ -87,7 +53,6 @@ test("collapsing the sidebar moves the toggle into the main pane", async () => {
 
   await app.press("label:Collapse sidebar");
   expect(app.shows("id:unified-sidebar")).toBe(false);
-  expect(app.shows("id:unified-sidebar-header")).toBe(false);
   expect(app.shows("id:unified-sidebar-bar")).toBe(false);
   expect(app.shows("id:unified-sidebar-toggle")).toBe(false);
   expect(app.shows("id:unified-main-toggle")).toBe(true);
@@ -100,7 +65,6 @@ test("collapsing the sidebar moves the toggle into the main pane", async () => {
 
   await app.press("label:Expand sidebar");
   expect(app.shows("id:unified-sidebar")).toBe(true);
-  expect(app.shows("id:unified-sidebar-header")).toBe(true);
   expect(app.shows("id:unified-sidebar-bar")).toBe(true);
   expect(app.shows("id:unified-sidebar-toggle")).toBe(true);
   expect(app.shows("id:unified-main-toggle")).toBe(false);
@@ -136,7 +100,6 @@ test("a narrow window starts collapsed and expands the sidebar as an overlay", a
 
   await app.press("label:Expand sidebar");
   expect(app.shows("id:unified-sidebar")).toBe(true);
-  expect(app.shows("id:unified-sidebar-header")).toBe(true);
   expect(app.layout("id:unified-sidebar")?.x).toBe(0);
   expect(app.layout("id:unified-sidebar")?.width).toBe(240);
   // The overlay does not squeeze main; the sidebar fills its own column.
