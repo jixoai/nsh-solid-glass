@@ -19,17 +19,17 @@ NSH 0.10.1 (`b799cb0`) · Release `sg-v1.8.1` · MIT
 
 | Komponenten-Vorschau — hell | Steuerelemente — hell |
 | --- | --- |
-| ![Komponenten-Vorschau, helles Theme](docs/screenshots/preview-light.png) | ![Steuerelemente, helles Theme](docs/screenshots/controls-light.png) |
+| ![Komponenten-Vorschau, helles Theme](docs/screenshots/preview-light.webp) | ![Steuerelemente, helles Theme](docs/screenshots/controls-light.webp) |
 | **Formulare — hell** | **Navigation — hell** |
-| ![Formulare, helles Theme](docs/screenshots/forms-light.png) | ![Navigation, helles Theme](docs/screenshots/navigation-light.png) |
+| ![Formulare, helles Theme](docs/screenshots/forms-light.webp) | ![Navigation, helles Theme](docs/screenshots/navigation-light.webp) |
 | **Progressiver Weichzeichner — hell** | **NativeShell — hell** |
-| ![Progressiver Weichzeichner, helles Theme](docs/screenshots/progressive-blur-light.png) | ![NativeShell, helles Theme](docs/screenshots/native-shell-light.png) |
+| ![Progressiver Weichzeichner, helles Theme](docs/screenshots/progressive-blur-light.webp) | ![NativeShell, helles Theme](docs/screenshots/native-shell-light.webp) |
 | **Overlays — dunkel** | **Komponenten-Vorschau — dunkel** |
-| ![Overlays, dunkles Theme](docs/screenshots/overlays-dark.png) | ![Komponenten-Vorschau, dunkles Theme](docs/screenshots/preview-dark.png) |
+| ![Overlays, dunkles Theme](docs/screenshots/overlays-dark.webp) | ![Komponenten-Vorschau, dunkles Theme](docs/screenshots/preview-dark.webp) |
 | **Sammlungen — dunkel** | **UnifiedShell — dunkel** |
-| ![Sammlungen, dunkles Theme](docs/screenshots/collections-dark.png) | ![UnifiedShell, dunkles Theme](docs/screenshots/unified-shell-dark.png) |
+| ![Sammlungen, dunkles Theme](docs/screenshots/collections-dark.webp) | ![UnifiedShell, dunkles Theme](docs/screenshots/unified-shell-dark.webp) |
 | **KI-Elemente — dunkel** | **Effekte — dunkel** |
-| ![KI-Elemente, dunkles Theme](docs/screenshots/ai-dark.png) | ![Effekte, dunkles Theme](docs/screenshots/effects-dark.png) |
+| ![KI-Elemente, dunkles Theme](docs/screenshots/ai-dark.webp) | ![Effekte, dunkles Theme](docs/screenshots/effects-dark.webp) |
 
 Jedes Bild ist ein Live-Build dieses Repositorys.
 

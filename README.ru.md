@@ -19,17 +19,17 @@ NSH 0.10.1 (`b799cb0`) · релиз `sg-v1.8.1` · MIT
 
 | Превью компонентов — светлая | Элементы управления — светлая |
 | --- | --- |
-| ![Превью компонентов, светлая тема](docs/screenshots/preview-light.png) | ![Элементы управления, светлая тема](docs/screenshots/controls-light.png) |
+| ![Превью компонентов, светлая тема](docs/screenshots/preview-light.webp) | ![Элементы управления, светлая тема](docs/screenshots/controls-light.webp) |
 | **Формы — светлая** | **Навигация — светлая** |
-| ![Формы, светлая тема](docs/screenshots/forms-light.png) | ![Навигация, светлая тема](docs/screenshots/navigation-light.png) |
+| ![Формы, светлая тема](docs/screenshots/forms-light.webp) | ![Навигация, светлая тема](docs/screenshots/navigation-light.webp) |
 | **Прогрессивное размытие — светлая** | **NativeShell — светлая** |
-| ![Прогрессивное размытие, светлая тема](docs/screenshots/progressive-blur-light.png) | ![NativeShell, светлая тема](docs/screenshots/native-shell-light.png) |
+| ![Прогрессивное размытие, светлая тема](docs/screenshots/progressive-blur-light.webp) | ![NativeShell, светлая тема](docs/screenshots/native-shell-light.webp) |
 | **Оверлеи — тёмная** | **Превью компонентов — тёмная** |
-| ![Оверлеи, тёмная тема](docs/screenshots/overlays-dark.png) | ![Превью компонентов, тёмная тема](docs/screenshots/preview-dark.png) |
+| ![Оверлеи, тёмная тема](docs/screenshots/overlays-dark.webp) | ![Превью компонентов, тёмная тема](docs/screenshots/preview-dark.webp) |
 | **Коллекции — тёмная** | **UnifiedShell — тёмная** |
-| ![Коллекции, тёмная тема](docs/screenshots/collections-dark.png) | ![UnifiedShell, тёмная тема](docs/screenshots/unified-shell-dark.png) |
+| ![Коллекции, тёмная тема](docs/screenshots/collections-dark.webp) | ![UnifiedShell, тёмная тема](docs/screenshots/unified-shell-dark.webp) |
 | **AI-элементы — тёмная** | **Эффекты — тёмная** |
-| ![AI-элементы, тёмная тема](docs/screenshots/ai-dark.png) | ![Эффекты, тёмная тема](docs/screenshots/effects-dark.png) |
+| ![AI-элементы, тёмная тема](docs/screenshots/ai-dark.webp) | ![Эффекты, тёмная тема](docs/screenshots/effects-dark.webp) |
 
 Каждое изображение — живая сборка этого репозитория.
 

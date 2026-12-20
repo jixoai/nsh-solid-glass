@@ -19,17 +19,17 @@ NSH 0.10.1 (`b799cb0`) · 版本 `sg-v1.8.1` · MIT
 
 | Components Preview — 浅色 | Controls — 浅色 |
 | --- | --- |
-| ![Components Preview 浅色](docs/screenshots/preview-light.png) | ![Controls 浅色](docs/screenshots/controls-light.png) |
+| ![Components Preview 浅色](docs/screenshots/preview-light.webp) | ![Controls 浅色](docs/screenshots/controls-light.webp) |
 | **Forms — 浅色** | **Navigation — 浅色** |
-| ![Forms 浅色](docs/screenshots/forms-light.png) | ![Navigation 浅色](docs/screenshots/navigation-light.png) |
+| ![Forms 浅色](docs/screenshots/forms-light.webp) | ![Navigation 浅色](docs/screenshots/navigation-light.webp) |
 | **Progressive Blur — 浅色** | **NativeShell — 浅色** |
-| ![Progressive Blur 浅色](docs/screenshots/progressive-blur-light.png) | ![NativeShell 浅色](docs/screenshots/native-shell-light.png) |
+| ![Progressive Blur 浅色](docs/screenshots/progressive-blur-light.webp) | ![NativeShell 浅色](docs/screenshots/native-shell-light.webp) |
 | **Overlays — 深色** | **Components Preview — 深色** |
-| ![Overlays 深色](docs/screenshots/overlays-dark.png) | ![Components Preview 深色](docs/screenshots/preview-dark.png) |
+| ![Overlays 深色](docs/screenshots/overlays-dark.webp) | ![Components Preview 深色](docs/screenshots/preview-dark.webp) |
 | **Collections — 深色** | **UnifiedShell — 深色** |
-| ![Collections 深色](docs/screenshots/collections-dark.png) | ![UnifiedShell 深色](docs/screenshots/unified-shell-dark.png) |
+| ![Collections 深色](docs/screenshots/collections-dark.webp) | ![UnifiedShell 深色](docs/screenshots/unified-shell-dark.webp) |
 | **AI Elements — 深色** | **Effects — 深色** |
-| ![AI Elements 深色](docs/screenshots/ai-dark.png) | ![Effects 深色](docs/screenshots/effects-dark.png) |
+| ![AI Elements 深色](docs/screenshots/ai-dark.webp) | ![Effects 深色](docs/screenshots/effects-dark.webp) |
 
 每张图都来自本仓库的实时构建。
 

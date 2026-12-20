@@ -19,17 +19,17 @@ NSH 0.10.1 (`b799cb0`) · release `sg-v1.8.1` · MIT
 
 | Components Preview — light | Controls — light |
 | --- | --- |
-| ![Components Preview, light theme](docs/screenshots/preview-light.png) | ![Controls, light theme](docs/screenshots/controls-light.png) |
+| ![Components Preview, light theme](docs/screenshots/preview-light.webp) | ![Controls, light theme](docs/screenshots/controls-light.webp) |
 | **Forms — light** | **Navigation — light** |
-| ![Forms, light theme](docs/screenshots/forms-light.png) | ![Navigation, light theme](docs/screenshots/navigation-light.png) |
+| ![Forms, light theme](docs/screenshots/forms-light.webp) | ![Navigation, light theme](docs/screenshots/navigation-light.webp) |
 | **Progressive Blur — light** | **NativeShell — light** |
-| ![Progressive Blur, light theme](docs/screenshots/progressive-blur-light.png) | ![NativeShell, light theme](docs/screenshots/native-shell-light.png) |
+| ![Progressive Blur, light theme](docs/screenshots/progressive-blur-light.webp) | ![NativeShell, light theme](docs/screenshots/native-shell-light.webp) |
 | **Overlays — dark** | **Components Preview — dark** |
-| ![Overlays, dark theme](docs/screenshots/overlays-dark.png) | ![Components Preview, dark theme](docs/screenshots/preview-dark.png) |
+| ![Overlays, dark theme](docs/screenshots/overlays-dark.webp) | ![Components Preview, dark theme](docs/screenshots/preview-dark.webp) |
 | **Collections — dark** | **UnifiedShell — dark** |
-| ![Collections, dark theme](docs/screenshots/collections-dark.png) | ![UnifiedShell, dark theme](docs/screenshots/unified-shell-dark.png) |
+| ![Collections, dark theme](docs/screenshots/collections-dark.webp) | ![UnifiedShell, dark theme](docs/screenshots/unified-shell-dark.webp) |
 | **AI Elements — dark** | **Effects — dark** |
-| ![AI Elements, dark theme](docs/screenshots/ai-dark.png) | ![Effects, dark theme](docs/screenshots/effects-dark.png) |
+| ![AI Elements, dark theme](docs/screenshots/ai-dark.webp) | ![Effects, dark theme](docs/screenshots/effects-dark.webp) |
 
 Every image is a live build of this repository.
 

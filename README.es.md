@@ -19,17 +19,17 @@ NSH 0.10.1 (`b799cb0`) · versión `sg-v1.8.1` · MIT
 
 | Vista previa de componentes — claro | Controles — claro |
 | --- | --- |
-| ![Vista previa de componentes, tema claro](docs/screenshots/preview-light.png) | ![Controles, tema claro](docs/screenshots/controls-light.png) |
+| ![Vista previa de componentes, tema claro](docs/screenshots/preview-light.webp) | ![Controles, tema claro](docs/screenshots/controls-light.webp) |
 | **Formularios — claro** | **Navegación — claro** |
-| ![Formularios, tema claro](docs/screenshots/forms-light.png) | ![Navegación, tema claro](docs/screenshots/navigation-light.png) |
+| ![Formularios, tema claro](docs/screenshots/forms-light.webp) | ![Navegación, tema claro](docs/screenshots/navigation-light.webp) |
 | **Desenfoque progresivo — claro** | **NativeShell — claro** |
-| ![Desenfoque progresivo, tema claro](docs/screenshots/progressive-blur-light.png) | ![NativeShell, tema claro](docs/screenshots/native-shell-light.png) |
+| ![Desenfoque progresivo, tema claro](docs/screenshots/progressive-blur-light.webp) | ![NativeShell, tema claro](docs/screenshots/native-shell-light.webp) |
 | **Superposiciones — oscuro** | **Vista previa de componentes — oscuro** |
-| ![Superposiciones, tema oscuro](docs/screenshots/overlays-dark.png) | ![Vista previa de componentes, tema oscuro](docs/screenshots/preview-dark.png) |
+| ![Superposiciones, tema oscuro](docs/screenshots/overlays-dark.webp) | ![Vista previa de componentes, tema oscuro](docs/screenshots/preview-dark.webp) |
 | **Colecciones — oscuro** | **UnifiedShell — oscuro** |
-| ![Colecciones, tema oscuro](docs/screenshots/collections-dark.png) | ![UnifiedShell, tema oscuro](docs/screenshots/unified-shell-dark.png) |
+| ![Colecciones, tema oscuro](docs/screenshots/collections-dark.webp) | ![UnifiedShell, tema oscuro](docs/screenshots/unified-shell-dark.webp) |
 | **Elementos de IA — oscuro** | **Efectos — oscuro** |
-| ![Elementos de IA, tema oscuro](docs/screenshots/ai-dark.png) | ![Efectos, tema oscuro](docs/screenshots/effects-dark.png) |
+| ![Elementos de IA, tema oscuro](docs/screenshots/ai-dark.webp) | ![Efectos, tema oscuro](docs/screenshots/effects-dark.webp) |
 
 Cada imagen es una compilación en vivo de este repositorio.
 

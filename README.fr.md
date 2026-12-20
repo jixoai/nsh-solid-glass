@@ -19,17 +19,17 @@ NSH 0.10.1 (`b799cb0`) · version `sg-v1.8.1` · MIT
 
 | Components Preview — clair | Controls — clair |
 | --- | --- |
-| ![Components Preview, thème clair](docs/screenshots/preview-light.png) | ![Controls, thème clair](docs/screenshots/controls-light.png) |
+| ![Components Preview, thème clair](docs/screenshots/preview-light.webp) | ![Controls, thème clair](docs/screenshots/controls-light.webp) |
 | **Forms — clair** | **Navigation — clair** |
-| ![Forms, thème clair](docs/screenshots/forms-light.png) | ![Navigation, thème clair](docs/screenshots/navigation-light.png) |
+| ![Forms, thème clair](docs/screenshots/forms-light.webp) | ![Navigation, thème clair](docs/screenshots/navigation-light.webp) |
 | **Progressive Blur — clair** | **NativeShell — clair** |
-| ![Progressive Blur, thème clair](docs/screenshots/progressive-blur-light.png) | ![NativeShell, thème clair](docs/screenshots/native-shell-light.png) |
+| ![Progressive Blur, thème clair](docs/screenshots/progressive-blur-light.webp) | ![NativeShell, thème clair](docs/screenshots/native-shell-light.webp) |
 | **Overlays — sombre** | **Components Preview — sombre** |
-| ![Overlays, thème sombre](docs/screenshots/overlays-dark.png) | ![Components Preview, thème sombre](docs/screenshots/preview-dark.png) |
+| ![Overlays, thème sombre](docs/screenshots/overlays-dark.webp) | ![Components Preview, thème sombre](docs/screenshots/preview-dark.webp) |
 | **Collections — sombre** | **UnifiedShell — sombre** |
-| ![Collections, thème sombre](docs/screenshots/collections-dark.png) | ![UnifiedShell, thème sombre](docs/screenshots/unified-shell-dark.png) |
+| ![Collections, thème sombre](docs/screenshots/collections-dark.webp) | ![UnifiedShell, thème sombre](docs/screenshots/unified-shell-dark.webp) |
 | **AI Elements — sombre** | **Effects — sombre** |
-| ![AI Elements, thème sombre](docs/screenshots/ai-dark.png) | ![Effects, thème sombre](docs/screenshots/effects-dark.png) |
+| ![AI Elements, thème sombre](docs/screenshots/ai-dark.webp) | ![Effects, thème sombre](docs/screenshots/effects-dark.webp) |
 
 Chaque image provient d'une compilation live de ce dépôt.
 
