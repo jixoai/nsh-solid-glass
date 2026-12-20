@@ -31,6 +31,23 @@ const MOBILE_NAV_HEIGHT = 54;
 const MOBILE_NAV_MAX = 4;
 const MOBILE_RAMP_HEIGHT = 16;
 
+// The sidebar's brand (and optional search) floats over the nav Scroll, which
+// starts at the panel's top edge. Fixed heights keep the overlay and the scroll
+// content's top clearance equal: panel top padding, the brand row, the gap the
+// panel used to put before the nav, and the search row when shown.
+const NATIVE_BRAND_PAD_TOP = 4;
+const NATIVE_BRAND_PAD_BOTTOM = 8;
+const NATIVE_BRAND_FULL_CONTENT = 28;
+const NATIVE_BRAND_COMPACT_CONTENT = 24;
+const NATIVE_HEADER_GAP = 4;
+const NATIVE_SEARCH_HEIGHT = 25;
+const NATIVE_SEARCH_GAP = 4;
+const NATIVE_SEARCH_MARGIN_BOTTOM = 4;
+const nativePanelPadding = (full: boolean) => (full ? 8 : 6);
+const nativeBrandHeight = (full: boolean) => NATIVE_BRAND_PAD_TOP + (full ? NATIVE_BRAND_FULL_CONTENT : NATIVE_BRAND_COMPACT_CONTENT) + NATIVE_BRAND_PAD_BOTTOM;
+const nativeHeaderHeight = (full: boolean, withSearch: boolean) =>
+  nativePanelPadding(full) + nativeBrandHeight(full) + (withSearch ? NATIVE_SEARCH_GAP + NATIVE_SEARCH_HEIGHT + NATIVE_SEARCH_MARGIN_BOTTOM : 0) + NATIVE_HEADER_GAP;
+
 /** How the shell is arranged at this width and platform. */
 type ShellMode = "full" | "collapsed" | "drawer" | "mobile" | "horizontal";
 
@@ -583,6 +600,7 @@ export function NativeShell(props: NativeShellProps) {
       style={{ flex: 1 }}
     >
       <View
+        style={{ paddingTop: nativeHeaderHeight(full(), full() && Boolean(props.sidebarSearch)) }}
         onLayout={
           measure
             ? (event) => {
@@ -600,13 +618,15 @@ export function NativeShell(props: NativeShellProps) {
   const brandRow = (full: () => boolean) => (
     <View
       style={{
+        height: nativeBrandHeight(full()),
+        boxSizing: "border-box",
         flexDirection: "row",
         alignItems: "center",
         justifyContent: full() ? "flex-start" : "center",
         gap: 9,
         paddingHorizontal: full() ? 8 : 0,
-        paddingTop: 4,
-        paddingBottom: 8,
+        paddingTop: NATIVE_BRAND_PAD_TOP,
+        paddingBottom: NATIVE_BRAND_PAD_BOTTOM,
       }}
     >
       {brandMark(24)}
@@ -639,8 +659,11 @@ export function NativeShell(props: NativeShellProps) {
       toggleAppearance,
     );
 
-  const sidebarFooter = (full: () => boolean) => (
-    <View style={{ gap: 6, paddingTop: 10, borderTopWidth: floating() ? 0 : 1, borderTopColor: token("border") }}>
+  const sidebarFooter = (full: () => boolean, inDrawer: boolean) => (
+    <View
+      testID={inDrawer ? "native-drawer-footer" : "native-sidebar-footer"}
+      style={{ gap: 6, paddingTop: 10, borderTopWidth: floating() ? 0 : 1, borderTopColor: token("border") }}
+    >
       {props.railFooter}
       <View style={{ flexDirection: full() ? "row" : "column", alignItems: "center", gap: 6, width: "100%" }}>
         <If when={appearanceOn() && full()}>{appearanceButton(full)}</If>
@@ -648,6 +671,44 @@ export function NativeShell(props: NativeShellProps) {
           <View style={{ width: "100%", alignItems: "center" }}>{appearanceButton(full)}</View>
         </If>
       </View>
+    </View>
+  );
+
+  // The brand and search float over the full-height nav Scroll, anchored at
+  // the panel's top edge so scrolled rows pass beneath them and the top ramp.
+  const sidebarHeaderOverlay = (full: () => boolean, inDrawer: boolean) => (
+    <View
+      testID={inDrawer ? "native-drawer-sidebar-header" : "native-sidebar-overlay-header"}
+      style={{
+        position: "absolute",
+        top: 0,
+        left: 0,
+        right: 0,
+        zIndex: 1,
+        height: nativeHeaderHeight(full(), full() && Boolean(props.sidebarSearch)),
+        boxSizing: "border-box",
+        paddingTop: nativePanelPadding(full()),
+        paddingBottom: NATIVE_HEADER_GAP,
+        gap: NATIVE_SEARCH_GAP,
+      }}
+    >
+      {brandRow(full)}
+      <If when={full() && Boolean(props.sidebarSearch)}>
+        <View
+          testID={inDrawer ? "native-drawer-sidebar-search" : "native-sidebar-search"}
+          style={{
+            height: NATIVE_SEARCH_HEIGHT,
+            justifyContent: "center",
+            ...corners(7),
+            backgroundColor: token("glass-control"),
+            boxShadow: `inset 0 0 0 1px ${token("glass-edge")}`,
+            paddingHorizontal: 7,
+            marginBottom: NATIVE_SEARCH_MARGIN_BOTTOM,
+          }}
+        >
+          {props.sidebarSearch}
+        </View>
+      </If>
     </View>
   );
 
@@ -661,6 +722,9 @@ export function NativeShell(props: NativeShellProps) {
         width: inDrawer ? RAIL_DRAWER : railWidth() + insets().left,
         ...(inDrawer ? { flex: 1 } : {}),
         padding: full() ? 8 : 6,
+        // The nav Scroll reaches the panel's top edge; the overlay header owns
+        // the top inset instead.
+        paddingTop: 0,
         ...(inDrawer ? {} : { paddingLeft: (full() ? 8 : 6) + insets().left }),
         gap: 4,
         // Native glass platforms show the system material alone; on fallback
@@ -679,22 +743,6 @@ export function NativeShell(props: NativeShellProps) {
         boxShadow: floating() && !inDrawer ? undefined : `inset -1px 0 0 ${token("sidebar-border")}, inset 0 1px 0 ${token("glass-inner")}`,
       }}
     >
-      {brandRow(full)}
-      <If when={full() && Boolean(props.sidebarSearch)}>
-        <View
-          style={{
-            height: 25,
-            justifyContent: "center",
-            ...corners(7),
-            backgroundColor: token("glass-control"),
-            boxShadow: `inset 0 0 0 1px ${token("glass-edge")}`,
-            paddingHorizontal: 7,
-            marginBottom: 4,
-          }}
-        >
-          {props.sidebarSearch}
-        </View>
-      </If>
       <View style={{ flex: 1, minHeight: 0, position: "relative" }}>
         <If when={sidebarBlurSetting() === "off"}>{sidebarNavScroll(full, inDrawer, false)}</If>
         <If when={sidebarBlurSetting() !== "off"}>{sidebarNavScroll(full, inDrawer, true)}</If>
@@ -712,8 +760,9 @@ export function NativeShell(props: NativeShellProps) {
             style={{ bottom: 0, left: 0, right: 0, height: sidebarBlurHeight() }}
           />
         </If>
+        {sidebarHeaderOverlay(full, inDrawer)}
       </View>
-      {sidebarFooter(full)}
+      {sidebarFooter(full, inDrawer)}
     </View>
   );
 
