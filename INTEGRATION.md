@@ -683,6 +683,23 @@ on them.
 Keep `tsconfig.json` as generated (`extends: "./.nsh/tsconfig.json"`, `include: ["**/*.ts", "**/*.tsx"]`);
 the submodule's files are covered by `nsh check` through that include.
 
+### Run and publish the demo
+
+This demo needs the NSH CLI (`nsh` 0.10.1+) and Xcode for native macOS builds:
+
+```sh
+nsh build
+nsh run --target web --port 8791
+nsh run --target macos --window-size 1440x900
+nsh package --target web -o .nsh/out              # static site at .nsh/out/NSH Solid Glass/
+nsh package --target macos --sign - -o .nsh/out   # ad-hoc signed app; Gatekeeper may need right-click > Open
+```
+
+The web package is a self-contained static site; the macOS package is ad-hoc signed (not notarized). Windows
+and Linux packages must be built on those hosts — this macOS host cannot cross-build them. Maintainers publish
+the demo to GitHub Pages with `scripts/publish-pages.sh` (`--dry-run`, `--no-push`, or plain to build, commit and
+push `gh-pages` in a temporary worktree); GitHub Releases carry the web zip, macOS app zip and `SHA256SUMS.txt`.
+
 ## 3. Theme and brand overrides
 
 `theme/solid-glass.json` carries the shadcn light/dark `cssVars`, the Solid Glass `glass-*` material

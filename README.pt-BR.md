@@ -9,7 +9,7 @@ Um tema, **244 componentes · 3 shells de janela · 22 páginas ao vivo**, rende
 [Demo ao vivo](https://nsh-solid-glass.jixoai.com/) · [Downloads](https://github.com/jixoai/nsh-solid-glass/releases/latest) · [Integração](INTEGRATION.md) · [Tema em JSON](theme/solid-glass.json)
 
 **Idiomas**  
-[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Español](README.es.md) · [العربية](README.ar.md) · **Português (Brasil)** · [Italiano](README.it.md)
+[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Español](README.es.md) · [العربية](README.ar.md) · Português (Brasil) · [Italiano](README.it.md)
 
 NSH 0.10.1 (`b799cb0`) · versão `sg-v1.8.1` · MIT
 
