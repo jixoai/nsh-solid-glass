@@ -16,7 +16,7 @@
 // - state changes carry `motion()`;
 // - copy stays with the app: no i18n import and no visible labels.
 
-import { platform, safeAreaInsets, token, type JSX, type ViewStyle } from "nsh";
+import { platform, safeAreaInsets, split, token, type JSX, type ViewStyle } from "nsh";
 import { titleBar } from "nsh/desktop";
 import {
   DockArea as BaseDockArea,
@@ -330,32 +330,18 @@ function titleBarStyle(): ViewStyle {
  * laid out in the bar's row as the runtime lays them out. `style` overrides
  * the bar's own style.
  */
+const TITLEBAR_OWN_PROPS = ["children", "nativeGlass", "style", "macos", "windows", "ios"] as const;
+
 export function TitleBar(props: TitleBarProps) {
   const native = () => props.nativeGlass ?? (platform.idiom !== "terminal" && systemGlassAvailable(platform.os));
+  const [, rest] = split(props, TITLEBAR_OWN_PROPS);
   return (
     <BaseTitleBar
-      testID={props.testID}
-      class={props.class}
-      classList={props.classList}
+      {...rest}
       style={[titleBarStyle(), props.style ?? {}]}
-      accessibilityLabel={props.accessibilityLabel}
-      accessibilityHint={props.accessibilityHint}
-      accessibilityDescription={props.accessibilityDescription}
-      role={props.role}
-      focusable={props.focusable}
-      onLayout={props.onLayout}
-      hoverStyle={props.hoverStyle}
-      activeStyle={props.activeStyle}
-      focusStyle={props.focusStyle}
-      focusVisibleStyle={props.focusVisibleStyle}
-      disabledStyle={props.disabledStyle}
-      ref={props.ref}
       macos={props.macos ?? (native() ? { backdrop: { material: "titlebar", blending: "withinWindow" } } : undefined)}
       windows={props.windows ?? (native() ? { backdrop: { material: "blur" } } : undefined)}
       ios={props.ios ?? (native() ? { backdropMaterial: "thick" } : undefined)}
-      android={props.android}
-      desktop={props.desktop}
-      web={props.web}
     >
       {props.children}
     </BaseTitleBar>
