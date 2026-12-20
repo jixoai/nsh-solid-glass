@@ -483,14 +483,15 @@ export function AppShell(props: AppShellProps) {
         paddingHorizontal: full() ? 7 : 0,
         paddingTop: RAIL_BRAND_PAD_TOP,
         paddingBottom: RAIL_BRAND_PAD_BOTTOM,
+        pointerEvents: "none",
       }}
     >
       {brandMark(26)}
       <If when={full()}>
         <View style={{ gap: 0 }}>
-          <Text style={{ fontSize: 13, fontWeight: "700", color: token("foreground") }}>{brand().name}</Text>
+          <Text style={{ fontSize: 13, fontWeight: "700", color: token("foreground"), numberOfLines: 1 }}>{brand().name}</Text>
           <If when={Boolean(brand().subtitle)}>
-            <Text style={{ fontSize: 10, color: token("muted-foreground") }}>{brand().subtitle ?? ""}</Text>
+            <Text style={{ fontSize: 10, color: token("muted-foreground"), numberOfLines: 1 }}>{brand().subtitle ?? ""}</Text>
           </If>
         </View>
       </If>
@@ -568,6 +569,7 @@ export function AppShell(props: AppShellProps) {
         left: 0,
         right: 0,
         zIndex: 1,
+        pointerEvents: "box-none",
         height: railHeaderHeight(full()),
         boxSizing: "border-box",
         paddingTop: railPanelPadding(full()),
@@ -614,13 +616,14 @@ export function AppShell(props: AppShellProps) {
       }}
     >
       <View style={{ flex: 1, minHeight: 0, position: "relative" }}>
+        {railHeader(full, inDrawer)}
         <If when={sidebarBlurSetting() === "off"}>{sidebarNavScroll(full, inDrawer, false)}</If>
         <If when={sidebarBlurSetting() !== "off"}>{sidebarNavScroll(full, inDrawer, true)}</If>
         <If when={sidebarRamps().top}>
           <ProgressiveBlur
             testID="sg-sidebar-blur-top"
             rows={sidebarRampRows("top")}
-            style={{ top: 0, left: 0, right: 0, height: sidebarBlurHeight() }}
+            style={{ top: 0, left: 0, right: 0, height: Math.max(sidebarBlurHeight(), railHeaderHeight(full())) }}
           />
         </If>
         <If when={sidebarRamps().bottom}>
@@ -630,7 +633,6 @@ export function AppShell(props: AppShellProps) {
             style={{ bottom: 0, left: 0, right: 0, height: sidebarBlurHeight() }}
           />
         </If>
-        {railHeader(full, inDrawer)}
       </View>
       {railFooter(full, inDrawer)}
     </View>

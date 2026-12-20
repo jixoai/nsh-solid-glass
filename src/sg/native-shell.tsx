@@ -627,14 +627,15 @@ export function NativeShell(props: NativeShellProps) {
         paddingHorizontal: full() ? 8 : 0,
         paddingTop: NATIVE_BRAND_PAD_TOP,
         paddingBottom: NATIVE_BRAND_PAD_BOTTOM,
+        pointerEvents: "none",
       }}
     >
       {brandMark(24)}
       <If when={full()}>
         <View style={{ flex: 1, gap: 0, minWidth: 0 }}>
-          <Text style={{ fontSize: 13, fontWeight: "700", color: token("foreground") }}>{brand().name}</Text>
+          <Text style={{ fontSize: 13, fontWeight: "700", color: token("foreground"), numberOfLines: 1 }}>{brand().name}</Text>
           <If when={Boolean(brand().subtitle)}>
-            <Text style={{ fontSize: 10, color: token("muted-foreground") }}>{brand().subtitle ?? ""}</Text>
+            <Text style={{ fontSize: 10, color: token("muted-foreground"), numberOfLines: 1 }}>{brand().subtitle ?? ""}</Text>
           </If>
         </View>
       </If>
@@ -685,6 +686,7 @@ export function NativeShell(props: NativeShellProps) {
         left: 0,
         right: 0,
         zIndex: 1,
+        pointerEvents: "box-none",
         height: nativeHeaderHeight(full(), full() && Boolean(props.sidebarSearch)),
         boxSizing: "border-box",
         paddingTop: nativePanelPadding(full()),
@@ -744,13 +746,14 @@ export function NativeShell(props: NativeShellProps) {
       }}
     >
       <View style={{ flex: 1, minHeight: 0, position: "relative" }}>
+        {sidebarHeaderOverlay(full, inDrawer)}
         <If when={sidebarBlurSetting() === "off"}>{sidebarNavScroll(full, inDrawer, false)}</If>
         <If when={sidebarBlurSetting() !== "off"}>{sidebarNavScroll(full, inDrawer, true)}</If>
         <If when={sidebarRamps().top}>
           <ProgressiveBlur
             testID="native-sidebar-blur-top"
             rows={sidebarRampRows("top")}
-            style={{ top: 0, left: 0, right: 0, height: sidebarBlurHeight() }}
+            style={{ top: 0, left: 0, right: 0, height: Math.max(sidebarBlurHeight(), nativeHeaderHeight(full(), full() && Boolean(props.sidebarSearch))) }}
           />
         </If>
         <If when={sidebarRamps().bottom}>
@@ -760,7 +763,6 @@ export function NativeShell(props: NativeShellProps) {
             style={{ bottom: 0, left: 0, right: 0, height: sidebarBlurHeight() }}
           />
         </If>
-        {sidebarHeaderOverlay(full, inDrawer)}
       </View>
       {sidebarFooter(full, inDrawer)}
     </View>

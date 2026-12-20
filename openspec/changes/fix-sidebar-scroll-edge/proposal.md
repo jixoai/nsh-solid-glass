@@ -19,11 +19,10 @@ the existing `sidebarBlur` contract.
 - Give the scroll content top padding equal to the overlaid header height so the
   first nav row rests below the brand/search at offset 0, while scrolled content
   passes beneath the header and the top `sidebarBlur` ramp.
-- Keep the top ramp anchored to the panel's top edge (over the header area) and the
-  bottom ramp above the footer; preserving `sidebarBlur` auto/always/off, height,
+- Keep the top ramp anchored to the panel's top edge and at least as tall as the overlaid
+  brand/search header so scrolled content softens behind it; bottom ramp above the footer; preserving `sidebarBlur` auto/always/off, height,
   mode, reduced-motion, fallback tint, measured overflow and drawer behaviour.
-- Align UnifiedShell's sidebar header/scroll composition with the same overlay +
-  top padding pattern where applicable without adding a new ramp contract.
+- Keep UnifiedShell's previous sidebar layout (scroll below floating controls/header); do not extend it without a ramp contract.
 - Update INTEGRATION/AGENTS/README notes, OpenSpec tasks, tests (scroll top geometry,
   first-row clearance, ramp overlay/anchoring, drawer and collapsed modes).
 

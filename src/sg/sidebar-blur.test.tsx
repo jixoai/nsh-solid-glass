@@ -201,6 +201,9 @@ test("AppShell rail: the nav scroll spans from the panel top under the overlaid 
   const topRamp = app.layout("id:sg-sidebar-blur-top");
   expect(topRamp?.y).toBe(rail?.y);
   expect(topRamp?.y).toBe(scroll?.y);
+  // The top ramp covers the overlaid header height so rows scroll behind the
+  // brand/search as softened content instead of raw text through the logo.
+  expect((topRamp?.height ?? 0) >= (header?.height ?? 0)).toBe(true);
   const scrolledRow = app.layout("label:Item 1");
   expect(scrolledRow?.y).toBeLessThan(offsetZero);
   expect(scrolledRow?.y).toBeLessThan((header?.y ?? 0) + (header?.height ?? 0));
@@ -286,6 +289,7 @@ test("NativeShell rail: the nav scroll spans from the panel top under the overla
   await app.scroll("id:native-sidebar-nav", 120);
   expect(app.shows("id:native-sidebar-blur-top")).toBe(true);
   expect(app.layout("id:native-sidebar-blur-top")?.y).toBe(panel?.y);
+  expect((app.layout("id:native-sidebar-blur-top")?.height ?? 0) >= (header?.height ?? 0)).toBe(true);
   expect(app.layout("label:Item 1")?.y).toBeLessThan((header?.y ?? 0) + (header?.height ?? 0));
 
   // Collapsing removes the overlay header with the sidebar.
