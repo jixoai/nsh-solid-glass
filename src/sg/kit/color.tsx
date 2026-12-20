@@ -83,6 +83,7 @@ export type ColorPickerProps = BaseColorPickerProps;
 export function ColorPicker(props: ColorPickerProps) {
   return (
     <BaseColorPicker
+      {...props}
       testID={props.testID}
       class={props.class}
       classList={props.classList}
@@ -120,6 +121,7 @@ export type ColorAreaProps = BaseColorAreaProps;
 export function ColorArea(props: ColorAreaProps) {
   return (
     <BaseColorArea
+      {...props}
       testID={props.testID}
       class={props.class}
       classList={props.classList}
@@ -161,12 +163,13 @@ export type ColorSliderProps = BaseColorSliderProps;
 export function ColorSlider(props: ColorSliderProps) {
   return (
     <BaseColorSlider
+      {...props}
       testID={props.testID}
       class={props.class}
       classList={props.classList}
       style={[
         props.axis === "vertical"
-          ? { width: 24, paddingVertical: 8, alignItems: "center", justifyContent: "center" }
+          ? { width: 24, paddingVertical: 8, flexDirection: "column", alignItems: "center", justifyContent: "center" }
           : { height: 24, paddingHorizontal: 8, justifyContent: "center" },
         props.style ?? {},
       ]}
@@ -185,7 +188,7 @@ export function ColorSlider(props: ColorSliderProps) {
       trackClass={props.trackClass}
       trackStyle={[
         {
-          ...(props.axis === "vertical" ? { width: 6 } : { height: 6 }),
+          ...(props.axis === "vertical" ? { width: 6, flex: 1 } : { height: 6 }),
           ...corners(R.pill),
           boxShadow: colourRim(),
           ...motion(MOTION.base, MOTION.ease, "boxShadow"),
@@ -217,6 +220,7 @@ export type ColorFieldProps = BaseColorFieldProps;
 export function ColorField(props: ColorFieldProps) {
   return (
     <BaseColorField
+      {...props}
       testID={props.testID}
       class={props.class}
       classList={props.classList}
@@ -267,6 +271,7 @@ const SWATCH_SIZE = 24;
 export function ColorSwatch(props: ColorSwatchProps) {
   return (
     <BaseColorSwatch
+      {...props}
       testID={props.testID}
       class={props.class}
       classList={props.classList}
@@ -327,6 +332,7 @@ export type ColorEyeDropperProps = BaseColorEyeDropperProps;
 export function ColorEyeDropper(props: ColorEyeDropperProps) {
   return (
     <BaseColorEyeDropper
+      {...props}
       testID={props.testID}
       class={props.class}
       classList={props.classList}

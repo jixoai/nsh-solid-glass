@@ -426,7 +426,9 @@ continuous/concentric corners and motion helpers, and every visible label is a p
 - **Display:** `Badge` (default/secondary/outline/destructive/success/warning/info), `Card` family, `Separator`, `Kbd`,
   `Avatar`/`AvatarGroup`, `Skeleton`, `Spinner`, `Alert`, `Empty`, `Table` family.
 - **Forms:** `Label`, `FormField`, `Input`, `Textarea` (both controlled `value`/`onChange` or uncontrolled
-  `defaultValue`; `invalid` merges with `error`; `onFocus`/`onBlur`), `Select` (optional localized `empty` node for
+  `defaultValue`; `invalid` merges with `error`; `onFocus`/`onBlur`; native `Input` host props pass through —
+  `autoComplete` including `"one-time-code"`, `keyboardType` including `"numeric"`, `returnKeyType`,
+  `autoCapitalize`, `autoCorrect`, `autoFocus`, `readonly` and accessibility/platform host fields), `Select` (optional localized `empty` node for
   the no-matches state), `Combobox`, `Calendar` (single/range, keyboard, disabled matcher, localized `CalendarLabels`),
   `DatePicker` (glass trigger, popup/sheet, ranges, presets, optional time row), `TimeField` (segment editing,
   12/24-hour cycle), the color family (`ColorPicker`, `ColorArea`, `ColorSlider`, `ColorField`, `ColorSwatch`,

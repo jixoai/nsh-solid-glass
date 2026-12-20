@@ -239,6 +239,7 @@ export interface CalendarProps extends BaseCalendarProps {
 export function Calendar(props: CalendarProps) {
   return (
     <BaseCalendar
+      {...props}
       value={props.value}
       defaultValue={props.defaultValue}
       defaultMonth={props.defaultMonth}
@@ -577,6 +578,7 @@ function timeFieldFocus(): ViewStyle {
 export function TimeField(props: TimeFieldProps) {
   return (
     <BaseTimeField
+      {...props}
       value={props.value}
       defaultValue={props.defaultValue}
       min={props.min}

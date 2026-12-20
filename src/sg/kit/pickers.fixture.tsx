@@ -16,6 +16,7 @@ import {
 const query = signal("");
 const skinTone = signal<EmojiSkinTone>("none");
 const onlySmileys = signal(false);
+const customLabels = signal(false);
 const selectedEmoji = signal("none");
 const selectedBase = signal("none");
 const selectedLabel = signal("none");
@@ -73,7 +74,7 @@ function Readout(props: { label: string; value: string; testID: string }) {
 
 function Gallery() {
   const header = (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 10, paddingTop: 8, paddingBottom: 2 }}>
+    <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 7, paddingHorizontal: 10, paddingTop: 8, paddingBottom: 2 }}>
       <ChipButton
         label={`Skin: ${skinTone()}`}
         accessibilityLabel="Cycle skin tone"
@@ -86,6 +87,11 @@ function Gallery() {
         label={onlySmileys() ? "Groups: Smileys" : "Groups: both"}
         accessibilityLabel="Toggle groups"
         onPress={() => onlySmileys.set(!onlySmileys())}
+      />
+      <ChipButton
+        label={customLabels() ? "Labels: custom" : "Labels: default"}
+        accessibilityLabel="Toggle labels"
+        onPress={() => customLabels.set(!customLabels())}
       />
       <ChipButton
         label="Focus search"
@@ -112,6 +118,8 @@ function Gallery() {
           testID="emoji-picker"
           style={{ flex: 1 }}
           placeholder="Search emoji"
+          emptyLabel={customLabels() ? "Nothing here" : undefined}
+          loadingLabel={customLabels() ? "Loading now…" : undefined}
           query={query()}
           onQueryChange={(event) => query.set(event.query)}
           skinTone={skinTone()}

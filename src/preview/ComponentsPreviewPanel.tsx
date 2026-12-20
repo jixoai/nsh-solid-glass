@@ -10,7 +10,7 @@
 // `?state` and `?theme` make a reviewed scenario reproducible in a browser.
 // Every visible line is a `preview.*` or `shell.*` key read with `t()`.
 
-import { batch, type JSX, Scroll, setColorScheme, signal, Text, token, UrlScheme, View } from "nsh";
+import { batch, locale, type JSX, Scroll, setColorScheme, signal, Text, token, UrlScheme, View } from "nsh";
 import { t, type TranslationKey } from "nsh/i18n";
 import { Select } from "../sg/kit/base";
 import { Icon, type IconName } from "../sg/Icon";
@@ -328,7 +328,7 @@ export function ComponentsPreviewPanel(): JSX.Element {
               <View style={{ padding: 18, minHeight: 220, alignItems: "center", justifyContent: "center" }}>
                 <View style={{ ...well(), width: "100%", minHeight: 170, ...corners(10), padding: 24, alignItems: "center", justifyContent: "center" }} testID="preview-bay">
                   {isSupported(entry(), state()) ? (
-                    <Each of={[`${entry().id}:${currentVariant()?.id ?? ""}:${state()}:${t("preview.panel.metadata")}`]}>{(scenario) => <Specimen />}</Each>
+                    <Each of={[`${entry().id}:${currentVariant()?.id ?? ""}:${state()}:${locale()}`]}>{(scenario) => <Specimen />}</Each>
                   ) : (
                     <View style={{ gap: 8, maxWidth: 520, alignItems: "center" }}>
                       <Icon name="circle-x" size={20} tint={token("status-interrupted")} />

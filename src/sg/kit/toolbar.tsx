@@ -66,6 +66,7 @@ export interface ToolbarProps extends Omit<BaseToolbarProps, "style"> {
 export function Toolbar(props: ToolbarProps) {
   return (
     <BaseToolbar
+      {...props}
       axis={props.axis}
       disabled={props.disabled}
       accessibilityLabel={props.accessibilityLabel}
@@ -109,6 +110,7 @@ export interface ToolbarGroupProps extends Omit<BaseToolbarGroupProps, "style"> 
 export function ToolbarGroup(props: ToolbarGroupProps) {
   return (
     <BaseToolbarGroup
+      {...props}
       disabled={props.disabled}
       accessibilityLabel={props.accessibilityLabel}
       testID={props.testID}
@@ -143,6 +145,7 @@ export interface ToolbarSeparatorProps extends Omit<BaseToolbarSeparatorProps, "
 export function ToolbarSeparator(props: ToolbarSeparatorProps) {
   return (
     <BaseToolbarSeparator
+      {...props}
       testID={props.testID}
       class={props.class}
       classList={props.classList}
@@ -237,6 +240,7 @@ export interface MenuButtonProps extends Omit<BaseMenuButtonProps, "items"> {
 export function MenuButton(props: MenuButtonProps) {
   return (
     <BaseMenuButton
+      {...props}
       items={props.items}
       title={props.title}
       disabled={props.disabled}

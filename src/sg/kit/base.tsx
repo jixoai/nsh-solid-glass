@@ -21,6 +21,7 @@ import {
   Button as BaseButton,
   Combobox as BaseCombobox,
   Input as BaseInput,
+  type InputProps as BaseInputProps,
   Link as BaseLink,
   Select as BaseSelect,
   Table as BaseTable,
@@ -1261,7 +1262,24 @@ export function FormField(props: FormFieldProps) {
   );
 }
 
-export interface InputProps {
+export interface InputProps
+  extends Omit<
+    BaseInputProps,
+    | "children"
+    | "style"
+    | "value"
+    | "defaultValue"
+    | "onChange"
+    | "onFocus"
+    | "onBlur"
+    | "placeholder"
+    | "disabled"
+    | "masked"
+    | "maxLength"
+    | "accessibilityLabel"
+    | "onSubmit"
+    | "testID"
+  > {
   /** The text (controlled). Omit it and use `defaultValue` for an uncontrolled field. */
   value?: string;
   /** The text at first while `value` is not set. */
@@ -1286,7 +1304,12 @@ export interface InputProps {
   style?: ViewStyle;
 }
 
-/** A single-line field: the glass frame, an optional leading mark, the input and a trailing slot. */
+/** A single-line field: the glass frame, an optional leading mark, the input and a trailing slot.
+ * Every other `nsh/base` Input host prop passes through (for example
+ * `autoComplete="one-time-code"`, `keyboardType="numeric"`, `returnKeyType`,
+ * `autoCapitalize`, `autoCorrect`, `autoFocus`, `readonly`, accessibility
+ * hints/descriptions and platform host props). The controlled/edit props stay
+ * bound through accessors so signal-backed values follow the app. */
 export function Input(props: InputProps) {
   const height = () => (props.size === "sm" ? 30 : 36);
   const font = () => (props.size === "sm" ? 13 : 14);
@@ -1328,7 +1351,39 @@ export function Input(props: InputProps) {
         masked={props.masked}
         maxLength={props.maxLength}
         accessibilityLabel={props.accessibilityLabel}
+        accessibilityHint={props.accessibilityHint}
+        accessibilityDescription={props.accessibilityDescription}
+        accessibilityDescribedBy={props.accessibilityDescribedBy}
         accessibilityState={isInvalid() ? { invalid: true } : undefined}
+        autoComplete={props.autoComplete}
+        keyboardType={props.keyboardType}
+        returnKeyType={props.returnKeyType}
+        autoCapitalize={props.autoCapitalize}
+        autoCorrect={props.autoCorrect}
+        autoFocus={props.autoFocus}
+        readonly={props.readonly}
+        selectTextOnFocus={props.selectTextOnFocus}
+        submitBehavior={props.submitBehavior}
+        pasteBehavior={props.pasteBehavior}
+        pasteMaxSize={props.pasteMaxSize}
+        scrollbar={props.scrollbar}
+        caret={props.caret}
+        selectedRange={props.selectedRange}
+        allowFontScaling={props.allowFontScaling}
+        maxFontSizeMultiplier={props.maxFontSizeMultiplier}
+        onSelectionChange={props.onSelectionChange}
+        onPaste={props.onPaste}
+        onCaretMove={props.onCaretMove}
+        onKeyPress={props.onKeyPress}
+        onCompositionChange={props.onCompositionChange}
+        nativeID={props.nativeID}
+        ref={props.ref}
+        ios={props.ios}
+        android={props.android}
+        macos={props.macos}
+        windows={props.windows}
+        desktop={props.desktop}
+        web={props.web}
         style={{
           flex: 1,
           height: height() - 2,
@@ -1344,7 +1399,23 @@ export function Input(props: InputProps) {
   );
 }
 
-export interface TextareaProps {
+export interface TextareaProps
+  extends Omit<
+    BaseInputProps,
+    | "children"
+    | "style"
+    | "multiline"
+    | "value"
+    | "defaultValue"
+    | "onChange"
+    | "onFocus"
+    | "onBlur"
+    | "placeholder"
+    | "disabled"
+    | "maxLength"
+    | "accessibilityLabel"
+    | "testID"
+  > {
   /** The text (controlled). Omit it and use `defaultValue` for an uncontrolled field. */
   value?: string;
   /** The text at first while `value` is not set. */
@@ -1371,7 +1442,10 @@ export interface TextareaProps {
 /**
  * A multiline field. nsh/base's `Input` owns multiline text natively
  * (`multiline` and `onContentSizeChange`), so this is that input in the glass
- * field frame — no editor, no fake text view.
+ * field frame — no editor, no fake text view. Every other `nsh/base` Input host
+ * prop passes through (`autoComplete`, `keyboardType`, `autoCapitalize`,
+ * `autoCorrect`, return keys, accessibility hints/descriptions, platform host
+ * props), while the controlled/edit props stay bound through accessors.
  */
 export function Textarea(props: TextareaProps) {
   const line = 20;
@@ -1408,12 +1482,45 @@ export function Textarea(props: TextareaProps) {
         onBlur={() => props.onBlur?.()}
         onContentSizeChange={({ size }) => {
           if (props.autoGrow) grow.set(Math.max(line + 18, Math.min(props.maxHeight ?? 320, size.height + 18)));
+          props.onContentSizeChange?.({ size });
         }}
         placeholder={props.placeholder}
         disabled={props.disabled}
         maxLength={props.maxLength}
         accessibilityLabel={props.accessibilityLabel}
+        accessibilityHint={props.accessibilityHint}
+        accessibilityDescription={props.accessibilityDescription}
+        accessibilityDescribedBy={props.accessibilityDescribedBy}
         accessibilityState={isInvalid() ? { invalid: true } : undefined}
+        autoComplete={props.autoComplete}
+        keyboardType={props.keyboardType}
+        returnKeyType={props.returnKeyType}
+        autoCapitalize={props.autoCapitalize}
+        autoCorrect={props.autoCorrect}
+        autoFocus={props.autoFocus}
+        readonly={props.readonly}
+        selectTextOnFocus={props.selectTextOnFocus}
+        submitBehavior={props.submitBehavior}
+        pasteBehavior={props.pasteBehavior}
+        pasteMaxSize={props.pasteMaxSize}
+        scrollbar={props.scrollbar}
+        caret={props.caret}
+        selectedRange={props.selectedRange}
+        allowFontScaling={props.allowFontScaling}
+        maxFontSizeMultiplier={props.maxFontSizeMultiplier}
+        onSelectionChange={props.onSelectionChange}
+        onPaste={props.onPaste}
+        onCaretMove={props.onCaretMove}
+        onKeyPress={props.onKeyPress}
+        onCompositionChange={props.onCompositionChange}
+        nativeID={props.nativeID}
+        ref={props.ref}
+        ios={props.ios}
+        android={props.android}
+        macos={props.macos}
+        windows={props.windows}
+        desktop={props.desktop}
+        web={props.web}
         style={{
           flex: 1,
           minHeight: 0,

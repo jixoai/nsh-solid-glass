@@ -78,6 +78,14 @@ test("skin tone, groups, empty slot and cancel stay native and overridable", asy
   await app.waitUntil(() => app.shows("text:No matching emoji"));
   expect(app.shows("label:Wave hand")).toBe(false);
 
+  // Custom empty copy is reactive; the default returns when cleared.
+  await app.press("label:Toggle labels");
+  await app.waitUntil(() => app.shows("text:Nothing here"));
+  expect(app.shows("text:No matching emoji")).toBe(false);
+  await app.press("label:Toggle labels");
+  await app.waitUntil(() => app.shows("text:No matching emoji"));
+  expect(app.shows("text:Nothing here")).toBe(false);
+
   await app.press("label:Toggle groups");
   await app.waitUntil(() => app.shows("label:Wave hand"));
   expect(app.shows("label:Wave hand")).toBe(true);
