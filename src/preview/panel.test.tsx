@@ -64,14 +64,14 @@ test("panel: search overlays the component rail with progressive blur while scro
   // Filtering after scrolling scrolls the real list back to the top: the
   // matching rows start below the overlay and the ramps agree with the offset.
   await app.type(SEARCH, "Button");
-  await app.waitUntil(() => !app.shows("text:116 of 116"));
+  await app.waitUntil(() => !app.shows("text:122 of 122"));
   expect(app.value(SEARCH)).toBe("Button");
   const firstFiltered = app.layout("label:Button");
   expect(firstFiltered && firstFiltered.y >= (overlay?.y ?? 0) + (overlay?.height ?? 0)).toBe(true);
   expect(app.shows("id:preview-rail-blur-top")).toBe(false);
 
   await app.press("label:Clear");
-  await app.waitUntil(() => app.shows("text:116 of 116"));
+  await app.waitUntil(() => app.shows("text:122 of 122"));
   expect(app.shows("id:preview-rail-blur-top")).toBe(false);
   expect(app.shows("id:preview-rail-blur-bottom")).toBe(true);
 
@@ -81,7 +81,7 @@ test("panel: search overlays the component rail with progressive blur while scro
   expect(app.shows("text:0 of 116")).toBe(true);
   expect(app.shows("role:button[Clear search]")).toBe(true);
   await app.press("label:Clear");
-  await app.waitUntil(() => app.shows("text:116 of 116"));
+  await app.waitUntil(() => app.shows("text:122 of 122"));
 
   await app.scroll("id:preview-rail-scroll", 5000);
   expect(app.shows("id:preview-rail-blur-top")).toBe(true);
@@ -109,12 +109,12 @@ test("panel: narrow layout keeps the search above the component picker", async (
   expect(picker!.y > search!.y + search!.height).toBe(true);
 
   await app.type(SEARCH, "Calendar");
-  await app.waitUntil(() => !app.shows("text:116 of 116"));
+  await app.waitUntil(() => !app.shows("text:122 of 122"));
   expect(app.value(SEARCH)).toBe("Calendar");
   expect(app.shows("id:preview-search-count")).toBe(true);
   await app.press("label:Clear");
-  await app.waitUntil(() => app.shows("text:116 of 116"));
-  expect(app.shows("text:116 of 116")).toBe(true);
+  await app.waitUntil(() => app.shows("text:122 of 122"));
+  expect(app.shows("text:122 of 122")).toBe(true);
 });
 
 test("panel: switch and checkbox own their values", async () => {

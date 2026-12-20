@@ -42,6 +42,8 @@ catalog:
     editable: 可编辑
     readOnly: 只读
     markdown: Markdown
+    two: 两列
+    three: 三列
   entry:
     LiquidButton:
       name: 液态玻璃按钮
@@ -468,6 +470,30 @@ catalog:
       name: 文本视图
       summary: 只读的 Markdown、HTML 或块文档，支持标题、列表、表格、代码块、提示块与渲染钩子。
       renderedBy: TextView 封装 nsh/base TextView，提供玻璃面板表面与 token 阅读样式；parse/parseHtml/plainText 保持挂载。
+    SplitView:
+      name: 分栏视图
+      summary: 并排的两列或三列原生分栏，窄窗口自动折叠为单列。
+      renderedBy: SplitView 封装 nsh/base SplitView，使用 SG 面板表面与连续圆角。
+    DockArea:
+      name: 停靠区
+      summary: 可停靠工作区，包含分栏、标签、边缘停靠与紧凑抽屉/面板呈现。
+      renderedBy: DockArea 封装 nsh/base DockArea，提供框架、标签、手柄、拖放指示与停靠区的 SG 部件样式。
+    NavStack:
+      name: 导航栈
+      summary: 原生导航栈，包含页面、页头与推入/弹出路由。
+      renderedBy: NavStack 与 NavPage 封装 nsh/base NavStack/NavPage，使用 SG 页面表面；createNavStack 保持原生。
+    TitleBar:
+      name: 标题栏
+      summary: 基于原生 TitleBar 的独立 Solid Glass 窗口标题栏。
+      renderedBy: TitleBar 封装 nsh/base TitleBar，使用外壳的 barSurface 填充与原生标题栏材质。
+    AccordionParts:
+      name: 手风琴部件
+      summary: 带样式的 Accordion 标题、条目、触发器和面板部件，用于自定义堆叠分区。
+      renderedBy: AccordionHeader、AccordionItem、AccordionTrigger 与 AccordionPanel 封装原生手风琴部件，应用 SG 行与面板样式。
+    Menu:
+      name: 菜单
+      summary: 使用 Solid Glass 弹层与共享弹出动效的原生菜单。
+      renderedBy: Menu 封装 nsh/base Menu，使用 popover()、popupMotion() 与组件库背景遮罩色调。
 
   panel:
     covers: 覆盖
@@ -1093,3 +1119,57 @@ catalog:
         ```
       codeAction: 复制
       note: "已解析块数：%{count}"
+    splitView:
+      label: 工作区列
+      sidebar: 侧边栏
+      content: 内容
+      detail: 详情
+      row: 侧边栏项
+      note: "可见列：%{value}"
+    dockArea:
+      label: 工作区停靠区
+      files: 文件
+      editor: 编辑器
+      preview: 预览
+      terminal: 终端
+      tabFiles: 文件
+      tabEditor: 编辑器
+      tabPreview: 预览
+      tabTerminal: 终端
+      bodyFiles: 项目文件停留在其停靠区内。
+      bodyEditor: 编辑器面板是实时拖放目标。
+      bodyPreview: 预览内容跟随其面板。
+      bodyTerminal: 构建输出停留在底部停靠区。
+      handle: 调整停靠区
+      note: "面板：%{value}"
+    navStack:
+      label: 导航
+      root: 资料库
+      detail: 详情
+      next: 打开详情
+      back: 返回
+      rootBody: 栈的根页面保持挂载并保留状态。
+      detailBody: 推入的页面在栈中保留各自状态。
+      note: "路由：%{value}"
+    titleBar:
+      title: Solid Glass 工作区
+      subtitle: 窗口栏样品
+      note: 拖动栏可移动窗口；控件仍可按压。
+    accordionParts:
+      sectionTitle: 外观
+      sectionDetail: 直接组合的分区部件
+      body: 由 AccordionHeader、AccordionItem、AccordionTrigger 与 AccordionPanel 组合。
+      secondTitle: 通知
+      secondDetail: 第二个分区
+      secondBody: 相同的玻璃行与清玻璃展开状态。
+      disabledTitle: 旧版分区
+      disabledDetail: 不可用
+      disabledBody: 禁用的条目拒绝按压，展开的分区保持可读。
+      note: "展开：%{value}"
+    menu:
+      label: 菜单
+      trigger: 打开菜单
+      rename: 重命名
+      duplicate: 复制
+      delete: 删除
+      note: "上次操作：%{value}"
