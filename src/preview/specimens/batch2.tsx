@@ -10,7 +10,7 @@ import { DockArea, NavPage, NavStack, SplitView, TitleBar, createNavStack, type 
 import { AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger } from "../../sg/kit/navigation";
 import { Icon } from "../../sg/Icon";
 import { Menu, MenuItem } from "../../sg/kit/overlays";
-import { corners, panel, R } from "../../sg/materials";
+import { corners, panel, R, toneInk } from "../../sg/materials";
 import { LiveNote, Trigger, type PreviewRenderer, type PreviewRendererProps } from "./shared";
 
 function cellStyle(tone: "base" | "alt" = "base") {
@@ -282,7 +282,7 @@ function MenuSpecimen(): JSX.Element {
           <Text style={{ fontSize: 13, color: token("popover-foreground") }}>{t("catalog.spec.menu.duplicate")}</Text>
         </MenuItem>
         <MenuItem destructive onSelect={() => last.set(t("catalog.spec.menu.delete"))}>
-          <Text style={{ fontSize: 13, color: token("popover-foreground") }}>{t("catalog.spec.menu.delete")}</Text>
+          <Text style={{ fontSize: 13, color: toneInk("destructive") }}>{t("catalog.spec.menu.delete")}</Text>
         </MenuItem>
       </Menu>
       <LiveNote text={t("catalog.spec.menu.note", { value: last() || t("catalog.spec.common.empty") })} />
