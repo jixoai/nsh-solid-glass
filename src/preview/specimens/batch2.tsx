@@ -8,6 +8,7 @@ import { t } from "nsh/i18n";
 import { Button } from "../../sg/kit/base";
 import { DockArea, NavPage, NavStack, SplitView, TitleBar, createNavStack, type DockAreaLayout } from "../../sg/kit/layout";
 import { AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger } from "../../sg/kit/navigation";
+import { Icon } from "../../sg/Icon";
 import { Menu, MenuItem } from "../../sg/kit/overlays";
 import { corners, panel, R } from "../../sg/materials";
 import { LiveNote, Trigger, type PreviewRenderer, type PreviewRendererProps } from "./shared";
@@ -215,7 +216,7 @@ function AccordionPartsSpecimen(props: PreviewRendererProps): JSX.Element {
                 <Label>{t("catalog.spec.accordionParts.sectionTitle")}</Label>
                 <Label muted>{t("catalog.spec.accordionParts.sectionDetail")}</Label>
               </View>
-              <Text style={{ fontSize: 11, color: token("muted-foreground") }}>{open().includes("appearance") ? "−" : "+"}</Text>
+              <Icon name={open().includes("appearance") ? "minus" : "plus"} size={13} tint={token("muted-foreground")} />
             </AccordionTrigger>
           </AccordionHeader>
           <AccordionPanel reveal accessibilityLabel={t("catalog.spec.accordionParts.sectionTitle")}>
@@ -231,7 +232,7 @@ function AccordionPartsSpecimen(props: PreviewRendererProps): JSX.Element {
                 <Label>{t("catalog.spec.accordionParts.secondTitle")}</Label>
                 <Label muted>{t("catalog.spec.accordionParts.secondDetail")}</Label>
               </View>
-              <Text style={{ fontSize: 11, color: token("muted-foreground") }}>{open().includes("notifications") ? "−" : "+"}</Text>
+              <Icon name={open().includes("notifications") ? "minus" : "plus"} size={13} tint={token("muted-foreground")} />
             </AccordionTrigger>
           </AccordionHeader>
           <AccordionPanel reveal accessibilityLabel={t("catalog.spec.accordionParts.secondTitle")}>
