@@ -94,6 +94,18 @@ export const floatingChrome = (opaque = false) =>
         ...motion(MOTION.slow, MOTION.ease, "backgroundColor"),
       };
 
+/** The full-window chrome over a window's own system backdrop — Windows 11
+ * Mica, where `nsh.json.window` sets `"backdrop": "window"` with
+ * `"transparent": false` and the system paints the material behind the whole
+ * client area. A 40% `background` wash keeps text readable while the material
+ * still tints the chrome; no per-view host-backdrop blur is added, so the
+ * window material is not replaced by a see-through blur. The floating card
+ * keeps its opaque `floatingSurface()` fill for the page. */
+export const floatingWindowChrome = () => ({
+  backgroundColor: `color-mix(in oklab, ${token("background")} 40%, transparent)`,
+  ...motion(MOTION.slow, MOTION.ease, "backgroundColor"),
+});
+
 /** An optional panel inside the floating card: the panel fill, a border
  * hairline and a radius concentric with the card it sits in. */
 export const floatingPanel = () => ({

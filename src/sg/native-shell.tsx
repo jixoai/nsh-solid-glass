@@ -19,7 +19,7 @@ import { Icon, type IconName } from "./Icon";
 import { GlassMark } from "./brand";
 import { PageStack } from "./page-transition";
 import { Btn, Chip } from "./ui";
-import { BLUR, corners, FLOATING_COMPACT_INSET, FLOATING_INSET, FLOATING_PANEL_GAP, floatingChrome, floatingPanel, floatingSurface } from "./materials";
+import { BLUR, corners, FLOATING_COMPACT_INSET, FLOATING_INSET, FLOATING_PANEL_GAP, floatingChrome, floatingPanel, floatingSurface, floatingWindowChrome } from "./materials";
 import { backdropBlurAvailable, buildRows, clampSidebarBlurHeight, nativeMode, ProgressiveBlur, sidebarRampFor, type PBMode, type SidebarBlur } from "./progressive-blur";
 import { DEFAULT_SHELL_LABELS, groupItems, type FloatingPanels, type ShellBrand, type ShellItem, type ShellLabels } from "./layout";
 import { APP_BAR_HEIGHT, RAIL_COMPACT_BREAKPOINT, nativeToolbarBrandShown, systemGlassAvailable, toolbarControlInset, windowBarHeight } from "./window";
@@ -89,6 +89,16 @@ export type NativeShellProps = {
    * toolbar/sidebar/content regions. Default false: the classic structure,
    * fills and testIDs stay exactly as they were. */
   floatingCanvas?: boolean;
+  /** How the floating canvas's chrome gets its window material. `"blur"`
+   * (default) draws the per-view `windows={{ backdrop: { material: "blur" } }}`
+   * host-blur behind the chrome, as before. `"window"` uses the window's own
+   * system backdrop instead (Windows 11 Mica: `nsh.json.window` with
+   * `"backdrop": "window"`, `"transparent": false`, hidden title bar): the
+   * chrome paints `floatingWindowChrome()` over the material and no per-view
+   * blur is mounted, while the floating card keeps its opaque readable fill.
+   * Windows only; other platforms keep their existing material. Requires
+   * `floatingCanvas`. */
+  windowBackdrop?: "blur" | "window";
   /** Optional right column and bottom row inside the floating card. They only
    * mount on a desktop at or above their `collapseBelow`; absent by default. */
   floatingPanels?: FloatingPanels;
@@ -249,7 +259,14 @@ export function NativeShell(props: NativeShellProps) {
   const rightPanel = () => (panelsShown() ? panels()?.right : undefined);
   const bottomHeight = () => panels()?.bottomHeight ?? 200;
   const rightWidth = () => panels()?.rightWidth ?? 300;
+  // Over a window-level system backdrop (Windows 11 Mica) the client area
+  // already shows the material; a theme wash keeps text readable and no
+  // per-view host blur is mounted (see `windowBackdrop`). Only the floating
+  // canvas has a chrome layer to paint.
+  const windowBackdrop = () => props.windowBackdrop ?? "blur";
+  const micaChrome = () => floating() && nativeGlass && platform.os === "windows" && windowBackdrop() === "window";
   const chromeStyle = () => {
+    if (micaChrome()) return floatingWindowChrome();
     if (nativeGlass) return platform.os === "ios" ? { backdropFilter: BLUR.pane } : {};
     if (props.nativeGlass === false || platform.idiom === "terminal" || !backdropBlurAvailable()) return floatingChrome(true);
     return floatingChrome();
@@ -1091,7 +1108,7 @@ export function NativeShell(props: NativeShellProps) {
             testID="native-chrome"
             style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, pointerEvents: "none", ...chromeStyle() }}
             macos={nativeGlass ? { backdrop: { material: "sidebar", blending: "behindWindow" } } : undefined}
-            windows={nativeGlass ? { backdrop: { material: "blur" } } : undefined}
+            windows={nativeGlass && !micaChrome() ? { backdrop: { material: "blur" } } : undefined}
             ios={nativeGlass ? { backdropMaterial: "regular" } : undefined}
           />
         </If>

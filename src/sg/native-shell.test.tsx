@@ -412,6 +412,35 @@ test("nativeGlass={false} paints the native floating chrome opaquely", async () 
   expect(sidebar?.backgroundColor).toBeUndefined();
 });
 
+test("windowBackdrop='window' lets Windows Mica show through the chrome wash", async () => {
+  // Windows 11 Mica is the window's own system backdrop; the floating chrome
+  // paints the token wash (`floatingWindowChrome`) over it instead of mounting
+  // a per-view host blur, and the card keeps its opaque readable fill.
+  const mica = await open("./native-shell-floating-mica.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
+  const chrome = mica.viewStyle("id:native-chrome");
+  expect(chrome).not.toBeNull();
+  expect(chrome?.backgroundColor).toBeDefined();
+  const card = mica.viewStyle("id:native-canvas");
+  expect(card?.backgroundColor).toBeDefined();
+  expect(card?.cornerRadii).toEqual([18, 18, 18, 18]);
+  expect(mica.viewStyle("id:native-toolbar")?.backgroundColor).toBeUndefined();
+  expect(mica.shows("id:native-nav-strip")).toBe(true);
+  expect(mica.shows("id:mica-page")).toBe(true);
+
+  // The default remains the per-view blur path: on Windows without the prop
+  // the chrome sets no app background (the host blur sits behind it).
+  const blur = await open("./native-shell-floating.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
+  expect(blur.viewStyle("id:native-chrome")?.backgroundColor).toBeUndefined();
+
+  // macOS keeps its existing sidebar material and paints no Windows wash.
+  const mac = await open("./native-shell-floating-mica.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
+  expect(mac.viewStyle("id:native-chrome")?.backgroundColor).toBeUndefined();
+
+  // A fallback host (`nativeGlass={false}`) is unaffected even on Windows.
+  const fallback = await open("./native-shell-floating-fallback.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
+  expect(fallback.viewStyle("id:native-chrome")?.backgroundColor).toBeDefined();
+});
+
 test("the native floating canvas follows light and dark", async () => {
   const app = await open("./native-shell-floating.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
   const darkCard = app.viewStyle("id:native-canvas");
