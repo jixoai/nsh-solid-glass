@@ -2,7 +2,7 @@
 
 # nsh-solid-glass
 
-**Solid Glass — shadcn/ui 테마 — 를 네이티브 NSH 컴포넌트 라이브러리로 재구축했습니다.**
+**Solid Glass(shadcn/ui 테마)를 네이티브 NSH 컴포넌트 라이브러리로 재구축했습니다.**
 
 하나의 테마, **244개 컴포넌트 · 3개 창 셸 · 22개 라이브 페이지** — 네이티브 AppKit / Win32 / GTK / UIKit / Android 뷰와 WebAssembly로 렌더링합니다. webview 없음, 정적 목업 없음.
 
@@ -62,7 +62,7 @@ nsh run --target web --port 8791
 nsh run --target macos --window-size 1440x900
 ```
 
-NSH CLI(`nsh` 0.10.1+)가 필요합니다. 키트를 사용하려면 이 저장소를 `sg-v1.8.1`에서 git 서브모듈로 고정하고 `src/sg/index.ts`를 임포트하세요. 전체 계약 — 레이아웃, 테마 및 브랜드 오버라이드, 컴포넌트 인벤토리, 플랫폼 매트릭스, 게이트 및 마이그레이션 노트 — 은 [INTEGRATION.md](INTEGRATION.md)에 있습니다.
+NSH CLI (`nsh` 0.10.1+)가 필요합니다. 키트를 사용하려면 이 저장소를 `sg-v1.8.1`에서 git 서브모듈로 고정하고 `src/sg/index.ts`를 임포트하세요. 전체 계약 — 레이아웃, 테마 및 브랜드 오버라이드, 컴포넌트 인벤토리, 플랫폼 매트릭스, 게이트 및 마이그레이션 노트 — 은 [INTEGRATION.md](INTEGRATION.md)에 있습니다.
 
 ## 링크
 

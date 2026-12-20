@@ -9,7 +9,7 @@
 [عرض حيّ](https://nsh-solid-glass.jixoai.com/) · [التنزيلات](https://github.com/jixoai/nsh-solid-glass/releases/latest) · [التكامل](INTEGRATION.md) · [ملف JSON للسمة](theme/solid-glass.json)
 
 **اللغات**  
-[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Español](README.es.md) · **العربية** · [Português (Brasil)](README.pt-BR.md) · [Italiano](README.it.md)
+[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Español](README.es.md) · العربية · [Português (Brasil)](README.pt-BR.md) · [Italiano](README.it.md)
 
 NSH 0.10.1 (`b799cb0`) · الإصدار `sg-v1.8.1` · MIT
 
