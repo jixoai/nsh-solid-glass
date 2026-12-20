@@ -236,6 +236,11 @@ export function ComponentsPreviewPanel(): JSX.Element {
       railViewport.set(0);
     });
   });
+  // Drop the handle when the panel itself unmounts, so a pending timer cannot
+  // reach the old Scroll.
+  effect(() => () => {
+    railScroll = undefined;
+  });
   const setSearch = (value: string) => {
     if (value !== search()) {
       railOffset.set(0);
