@@ -222,11 +222,14 @@ export function ComponentsPreviewPanel(): JSX.Element {
     buildRows({ count: 3, maxBlur: RAIL_BLUR_MAX, dir, mode: nativeMode(), tint: railFallbackTint() });
   // A narrow/wide switch unmounts or remounts the rail; clear the old
   // measurements and offset so the new Scroll cannot light a stale ramp.
+  // nsh does not call a callback ref with `null` on unmount, so the mode
+  // effect also drops the old Scroll handle when the rail leaves.
   let railModeKey = "";
   effect(() => {
     const next = narrow() ? "narrow" : "wide";
     if (next === railModeKey) return;
     railModeKey = next;
+    if (next === "narrow") railScroll = undefined;
     batch(() => {
       railOffset.set(0);
       railContent.set(0);
@@ -239,7 +242,9 @@ export function ComponentsPreviewPanel(): JSX.Element {
       // The filtered list is shorter: bring the real Scroll back to the top
       // after layout so its offset agrees with the signal.
       try {
-        setTimeout(() => railScroll?.scrollTo({ y: 0, animated: false }), 0);
+        setTimeout(() => {
+          if (!narrow()) railScroll?.scrollTo({ y: 0, animated: false });
+        }, 0);
       } catch {
         // no timers in this realm
       }
@@ -324,6 +329,8 @@ export function ComponentsPreviewPanel(): JSX.Element {
               <View testID="preview-rail" style={{ position: "relative", maxHeight: RAIL_MAX_HEIGHT, minHeight: 0 }}>
                 <Scroll
                   ref={(view) => {
+                    // The rail's Scroll mounts only in the wide branch; the
+                    // narrow switch clears it in the effect above.
                     railScroll = view;
                   }}
                   testID="preview-rail-scroll"
