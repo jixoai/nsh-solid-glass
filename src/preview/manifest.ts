@@ -180,6 +180,7 @@ const BADGE_VARIANTS: readonly PreviewVariant[] = [
   { id: "destructive", labelKey: "preview.variant.destructive", props: { tone: "destructive" } },
   { id: "success", labelKey: "preview.variant.success", props: { tone: "success" } },
   { id: "warning", labelKey: "preview.variant.warning", props: { tone: "warning" } },
+  { id: "info", labelKey: "preview.variant.info", props: { tone: "info" } },
 ];
 
 const SWITCH_VARIANTS: readonly PreviewVariant[] = [

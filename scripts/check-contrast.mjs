@@ -391,7 +391,14 @@ export function sourceProblems({ materials, base, ui, overlays, ai, solid, liqui
   const badgeInk = block(base, "function badgeInk", "\n}");
   if (!/toneInk\(/.test(badgeInk)) problems.push("src/sg/kit/base.tsx: Badge ink must use toneInk()");
   if (/token\("(destructive|success|status-interrupted)"\)/.test(badgeInk)) problems.push("src/sg/kit/base.tsx: Badge ink falls back to a raw tone token");
-  if (!/13%/.test(block(base, "function badgeSurface", "\n}"))) problems.push("src/sg/kit/base.tsx: success/warning badge tint must stay at 13%");
+  const badgeSurface = block(base, "function badgeSurface", "\n}");
+  if (!/13%/.test(badgeSurface)) problems.push("src/sg/kit/base.tsx: success/warning badge tint must stay at 13%");
+  if (!/tone === "info"\) return toneInk\("brand"\)/.test(badgeInk)) {
+    problems.push('src/sg/kit/base.tsx: Badge info ink must use toneInk("brand")');
+  }
+  if (!/tone === "info" \? "brand" : tone/.test(badgeSurface)) {
+    problems.push('src/sg/kit/base.tsx: Badge info surface must map to the brand tint');
+  }
 
   const link = block(base, "export function Link", "\n}");
   if (!/tone(?:\(\))? === "brand" \? toneInk\("brand"\)/.test(link)) problems.push("src/sg/kit/base.tsx: Link tone=\"brand\" must use toneInk(\"brand\")");
@@ -617,8 +624,8 @@ const FIXTURE_SOURCES = {
     'export const text = { accent: () => toneInk("brand") };',
   ].join("\n"),
   base: [
-    'function badgeInk(tone: BadgeTone): string { return toneInk(tone); }',
-    'function badgeSurface(tone: BadgeTone, size: "sm" | "md"): ViewStyle { return { backgroundColor: `color-mix(in oklab, ${toneToken(tone)} 13%, transparent)` }; }',
+    'function badgeInk(tone: BadgeTone): string { if (tone === "info") return toneInk("brand"); return toneInk(tone); }',
+    'function badgeSurface(tone: BadgeTone, size: "sm" | "md"): ViewStyle { const tint = toneToken(tone === "info" ? "brand" : tone); return { backgroundColor: `color-mix(in oklab, ${tint} 13%, transparent)` }; }',
     'function buttonInk(variant: ButtonVariant, isSelected: boolean): string { return toneInk("destructive"); }',
     'function destructiveTint(percent: 12 | 18): ViewStyle { return {}; }',
     'function buttonSurface(variant: ButtonVariant, isSelected: boolean): ViewStyle { return destructiveTint(12); }',
@@ -663,7 +670,9 @@ function selfTest() {
     ["ink mixed toward the surface fails", measure({ cssVars: { ...FIXTURE_THEME.cssVars, light: { ...FIXTURE_THEME.cssVars.light, foreground: "oklch(0.925 0.007 265)" } } }, 40).problems.length > 0, true],
     ["valid source recipes", sourceProblems(FIXTURE_SOURCES).length, 0],
     ["valid demo recipes", demoSourceProblems(FIXTURE_DEMO).length, 0],
-    ["reverted Badge ink fails", sourceProblems({ ...FIXTURE_SOURCES, base: FIXTURE_SOURCES.base.replace("function badgeInk(tone: BadgeTone): string { return toneInk(tone); }", 'function badgeInk(tone: BadgeTone): string { return token("destructive"); }') }).length > 0, true],
+    ["reverted Badge ink fails", sourceProblems({ ...FIXTURE_SOURCES, base: FIXTURE_SOURCES.base.replace('if (tone === "info") return toneInk("brand"); return toneInk(tone);', 'return token("destructive");') }).length > 0, true],
+    ["Badge info raw brand fails", sourceProblems({ ...FIXTURE_SOURCES, base: FIXTURE_SOURCES.base.replace('if (tone === "info") return toneInk("brand");', 'if (tone === "info") return token("brand");') }).length > 0, true],
+    ["Badge info surface fallback fails", sourceProblems({ ...FIXTURE_SOURCES, base: FIXTURE_SOURCES.base.replace('tone === "info" ? "brand" : tone', 'tone') }).length > 0, true],
     ["reverted Link brand ink fails", sourceProblems({ ...FIXTURE_SOURCES, base: FIXTURE_SOURCES.base.replace('tone === "brand" ? toneInk("brand")', 'tone === "brand" ? token("brand")') }).length > 0, true],
     ["reverted Alert info ink fails", sourceProblems({ ...FIXTURE_SOURCES, base: FIXTURE_SOURCES.base.replace('ink: toneInk("brand")', 'ink: token("brand")') }).length > 0, true],
     ["reverted Dot busy ink fails", sourceProblems({ ...FIXTURE_SOURCES, ui: FIXTURE_SOURCES.ui.replace('tone === "busy" ? toneInk("running")', 'tone === "busy" ? token("status-running")') }).length > 0, true],

@@ -8,36 +8,65 @@ test("appearance props follow signals without remounting", async () => {
 
   expect(app.shows("text:Step: 0")).toBe(true);
   const badge0 = app.viewStyle("id:dynamic-badge");
+  const badgeInk0 = app.spanStyle("text:Badge tone").color;
   const dot0 = app.viewStyle("id:dynamic-dot");
   const button0 = app.viewStyle("id:dynamic-button");
+  const buttonHeight0 = app.layout("id:dynamic-button")?.height;
+  const iconButton0 = app.viewStyle("id:dynamic-icon-button");
   expect(badge0).not.toBeNull();
+  expect(badgeInk0).toBeDefined();
   expect(dot0).not.toBeNull();
   expect(button0).not.toBeNull();
+  expect(iconButton0).not.toBeNull();
+  await app.wait(120);
+  const before = app.workCounts();
 
   await app.press("label:Cycle dynamic");
+  await app.wait(80);
   expect(app.shows("text:Step: 1")).toBe(true);
   const badge1 = app.viewStyle("id:dynamic-badge");
+  const badgeInk1 = app.spanStyle("text:Badge tone").color;
   const dot1 = app.viewStyle("id:dynamic-dot");
   const button1 = app.viewStyle("id:dynamic-button");
+  const buttonHeight1 = app.layout("id:dynamic-button")?.height;
+  const iconButton1 = app.viewStyle("id:dynamic-icon-button");
+  const after = app.workCounts();
   expect(badge1?.backgroundColor).not.toBe(badge0?.backgroundColor);
+  expect(badgeInk1).not.toBe(badgeInk0);
   expect(dot1?.backgroundColor).not.toBe(dot0?.backgroundColor);
   expect(button1?.backgroundColor).not.toBe(button0?.backgroundColor);
+  expect(buttonHeight1).not.toBe(buttonHeight0);
+  expect(iconButton1?.backgroundColor).not.toBe(iconButton0?.backgroundColor);
+  // A full tree remount would add over a thousand mount items; a reactive
+  // prop update stays far below that (the runtime mounts changed text/style
+  // bindings, as a plain button press already adds one item).
+  expect(after.mountItems - before.mountItems).toBeLessThan(64);
 
   await app.press("label:Cycle dynamic");
   expect(app.shows("text:Step: 2")).toBe(true);
   const badge2 = app.viewStyle("id:dynamic-badge");
   const dot2 = app.viewStyle("id:dynamic-dot");
   const button2 = app.viewStyle("id:dynamic-button");
+  const buttonHeight2 = app.layout("id:dynamic-button")?.height;
   expect(badge2?.backgroundColor).not.toBe(badge1?.backgroundColor);
   expect(dot2?.backgroundColor).not.toBe(dot1?.backgroundColor);
   expect(button2?.backgroundColor).not.toBe(button1?.backgroundColor);
+  expect(buttonHeight2).not.toBe(buttonHeight1);
 });
 
-test("info Badge, Card testIDs and icons expose the new surface", async () => {
+test("info Badge uses brand tint and brand-mixed ink, and exposes new testIDs", async () => {
   const app = await open("./base.fixture.tsx", { width: 1000, height: 2400 });
-  expect(app.shows("id:dynamic-badge")).toBe(true);
+  const info = app.viewStyle("id:info-badge");
+  expect(info).not.toBeNull();
+  expect(app.spanStyle("text:Info").color).toBeDefined();
   expect(app.shows("id:card-title")).toBe(true);
   expect(app.shows("id:card-description")).toBe(true);
+
+  await app.press("label:Cycle dynamic");
+  // Step 1 is the info-tone dynamic badge: its resolved surface and label ink
+  // must match the static Info badge instead of falling back to secondary.
+  expect(app.viewStyle("id:dynamic-badge")?.backgroundColor).toBe(info?.backgroundColor);
+  expect(app.spanStyle("text:Badge tone").color).toBe(app.spanStyle("text:Info").color);
 });
 
 test("actions press, count and report a running build", async () => {

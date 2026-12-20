@@ -60,9 +60,11 @@ const dynamicStep = signal(0);
 const dynamicTones = ["success", "info", "destructive"] as const satisfies readonly BadgeTone[];
 const dynamicVariants = ["primary", "secondary", "destructive"] as const satisfies readonly ButtonVariant[];
 const dynamicDotTones = ["ok", "warn", "bad"] as const;
+const dynamicSizes = ["md", "lg", "sm"] as const;
 const dynamicTone = () => dynamicTones[dynamicStep() % dynamicTones.length]!;
 const dynamicVariant = () => dynamicVariants[dynamicStep() % dynamicVariants.length]!;
 const dynamicDotTone = () => dynamicDotTones[dynamicStep() % dynamicDotTones.length]!;
+const dynamicSize = () => dynamicSizes[dynamicStep() % dynamicSizes.length]!;
 
 const regionItems = [
   { value: "us", title: "United States", detail: "us-east-1" },
@@ -206,9 +208,11 @@ function Gallery() {
           <View role="button" accessibilityLabel="Cycle dynamic" onPress={() => dynamicStep.set((dynamicStep() + 1) % 3)} style={{ paddingHorizontal: 10, paddingVertical: 6, backgroundColor: token("field") }}>
             <Text>Cycle dynamic</Text>
           </View>
-          <Badge testID="dynamic-badge" label="Dynamic" tone={dynamicTone()} />
+          <Badge testID="dynamic-badge" label="Badge tone" tone={dynamicTone()} />
+          <Badge testID="info-badge" label="Info" tone="info" icon="info" />
           <Dot testID="dynamic-dot" tone={dynamicDotTone()} />
-          <Button testID="dynamic-button" label="Dynamic button" variant={dynamicVariant()} />
+          <Button testID="dynamic-button" label="Dynamic button" variant={dynamicVariant()} size={dynamicSize()} />
+          <IconButton testID="dynamic-icon-button" icon="circle-check" accessibilityLabel="Dynamic icon button" variant={dynamicVariant() === "destructive" ? "ghost" : dynamicVariant()} />
           <Text testID="dynamic-step">Step: {dynamicStep()}</Text>
         </View>
         <Alert

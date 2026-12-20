@@ -255,7 +255,6 @@ export function IconButton(props: IconButtonProps) {
   const shape = () => props.shape ?? "square";
   const isSelected = () => Boolean(props.selected);
   const ink = () => buttonInk(variant(), isSelected());
-  const radius = () => (shape() === "circle" ? R.pill : R.control);
   return (
     <BaseButton
       testID={props.testID}
@@ -1292,8 +1291,8 @@ export function Input(props: InputProps) {
   const height = () => (props.size === "sm" ? 30 : 36);
   const font = () => (props.size === "sm" ? 13 : 14);
   const isInvalid = () => Boolean(props.invalid) || Boolean(props.error);
-  const invalidEdge = { boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("destructive")}, 0 1px 2px ${token("glass-contact")}` };
-  const edge = () => (isInvalid() ? invalidEdge : { boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("focus-line")}, 0 1px 2px ${token("glass-contact")}` });
+  const invalidEdge = () => ({ boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("destructive")}, 0 1px 2px ${token("glass-contact")}` });
+  const edge = () => (isInvalid() ? invalidEdge() : { boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("focus-line")}, 0 1px 2px ${token("glass-contact")}` });
   return (
     <View
       testID={props.testID ? `${props.testID}-field` : undefined}
@@ -1306,7 +1305,7 @@ export function Input(props: InputProps) {
           height: height(),
           paddingHorizontal: 11,
           opacity: props.disabled ? 0.55 : 1,
-          ...(isInvalid() ? invalidEdge : {}),
+          ...(isInvalid() ? invalidEdge() : {}),
           ...motion(MOTION.base, MOTION.ease, "boxShadow, opacity, backgroundColor"),
         },
         props.style ?? {},
@@ -1379,8 +1378,8 @@ export function Textarea(props: TextareaProps) {
   const grow = signal(props.height ?? (props.rows ?? 4) * line + 16);
   const height = () => (props.autoGrow ? grow() : props.height ?? (props.rows ?? 4) * line + 16);
   const isInvalid = () => Boolean(props.invalid) || Boolean(props.error);
-  const invalidEdge = { boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("destructive")}, 0 1px 2px ${token("glass-contact")}` };
-  const edge = () => (isInvalid() ? invalidEdge : { boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("focus-line")}, 0 1px 2px ${token("glass-contact")}` });
+  const invalidEdge = () => ({ boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("destructive")}, 0 1px 2px ${token("glass-contact")}` });
+  const edge = () => (isInvalid() ? invalidEdge() : { boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("focus-line")}, 0 1px 2px ${token("glass-contact")}` });
   return (
     <View
       testID={props.testID ? `${props.testID}-field` : undefined}
@@ -1392,7 +1391,7 @@ export function Textarea(props: TextareaProps) {
           paddingHorizontal: 11,
           paddingVertical: 9,
           opacity: props.disabled ? 0.55 : 1,
-          ...(isInvalid() ? invalidEdge : {}),
+          ...(isInvalid() ? invalidEdge() : {}),
           ...motion(MOTION.base, MOTION.ease, "boxShadow, opacity, backgroundColor"),
         },
         props.style ?? {},

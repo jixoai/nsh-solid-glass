@@ -20,12 +20,12 @@ The README's component counts also drifted from the enforced coverage gate.
 
 - Make public appearance props reactive in the affected kit components:
   `Button`/`IconButton` (`variant`, `size`, `shape`), `Badge` (`tone`, `size`),
-  `Alert` (`tone`), `Link` (`tone`), `Input`/`Textarea`/`Select`/`Combobox`
-  (`size`), `Dot` (`tone`), `Btn` (`kind`, `size`) and `Chip` (`tone`). Read
+  `Alert` (`tone`), `Link` (`tone`), `Input`/`Select`/`Combobox` (`size`),
+  `Toggle`/`Spinner` (`size`), `Dot` (`tone`), `Btn` (`kind`, `size`) and `Chip` (`tone`). Read
   them through accessors inside JSX bindings so signal-driven prop changes
   update the rendered style without remounting.
 - Add `"info"` to `BadgeTone`, using the brand tint and `toneInk("brand")` in
-  both colour schemes (contrast gate must stay clean).
+  both colour schemes (contrast gate and Preview variant/specimen must cover it).
 - Fix `NativeShell`'s sidebar collapse button to call `label("collapseSidebar")`.
 - Add optional `testID` to `Tabs` items and `CardTitle`/`CardDescription`.
 - Add Lucide icons `monitor`, `arrow-up-right`, `log-out` to the pinned
