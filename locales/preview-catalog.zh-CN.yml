@@ -801,6 +801,8 @@ catalog:
       switch: 切换页面
       note: "活动页面：%{value} · 共享边界加上 BlurIn 与 BlurOut。"
     ai:
+      assistantName: Nova
+      userName: 林知夏
       userMessage: 给我看看玻璃边缘是怎么做的。
       reply: "质感在边缘：高光边、内细线、外轮廓、接触阴影与底部遮光。"
       followUp: 表面保持厚重、中性。

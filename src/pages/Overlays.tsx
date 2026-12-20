@@ -549,7 +549,7 @@ export function OverlaysPage() {
                       <View hoverStyle={hovered()} style={{ flexDirection: "row", alignItems: "center", gap: 9, height: 34, paddingHorizontal: 9, ...corners(8), ...motion(MOTION.base, MOTION.ease, "backgroundColor") }}>
                         <Icon name={starOf(name()) ? "star" : "file-text"} size={15} tint={starOf(name()) ? toneInk("brand") : token("muted-foreground")} />
                         <Text style={{ flex: 1, fontSize: 13, color: token("foreground") }}>{name()}</Text>
-                        <Text style={{ fontSize: 11, color: token("muted-foreground") }}>{name().split(".").pop() ?? "file"}</Text>
+                        <Text style={{ fontSize: 11, color: token("muted-foreground") }}>{name().split(".").pop() ?? t("overlays.menus.fileType")}</Text>
                       </View>
                     }
                   >

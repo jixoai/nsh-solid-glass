@@ -86,6 +86,7 @@ overlays:
     starred: "starred %{name}"
     duplicated: "Duplicated %{name}"
     deleted: "Deleted %{name}"
+    fileType: file
   sheets:
     title: Sheets and alerts
     detail: "A sheet is a full-height glass panel at an edge; an alert is the platform's own dialog."

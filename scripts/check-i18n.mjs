@@ -6,10 +6,15 @@
  *   (a) Every `locales/**\/*.en.yml` key exists in the matching zh-CN files and
  *       vice versa; `%{name}` placeholders match per key; no value is empty.
  *   (b) `src/pages/**`, `src/preview/**` and `src/shell/**` (+ `App.tsx`) do
- *       not render bare user-visible strings: JSX text nodes and visible props
- *       (`label`, `title`, `detail`, `description`, `placeholder`,
- *       `accessibilityLabel`, etc.) must go through `t(...)`. Code snippets,
- *       token names, brand/version/technical names and pure symbols are
+ *       not render bare user-visible strings: JSX text nodes, mixed JSX text
+ *       beside expressions (including parenthesized copy such as `(beta)`),
+ *       JSX expression children (`<Text>{"Install now"}</Text>`, template
+ *       literals, ternaries), visible object-literal keys (`title`, `label`,
+ *       `name`, `content`, … with string, template or ternary values) and
+ *       visible props (`label`, `title`, `detail`, `description`,
+ *       `placeholder`, `accessibilityLabel`, `value`, `name`, `alt`,
+ *       `children`, etc.) must go through `t(...)`. Code snippets, token
+ *       names, brand/version/technical names and pure symbols are
  *       allowlisted.
  *   (c) Every literal `t("key")` in app code exists in both locale maps.
  *
@@ -221,11 +226,14 @@ const TECHNICAL = [
   // Design/material token names and code identifiers shown as labels in specs.
   /^(?:panel|card|popover|primary|control|selected|ink|field \/ well|default|secondary|outline|destructive|trackStyle|indicatorStyle|renderPanel|onMessage|postMessage|message|\[data-slot=…\]|::before|::after|Ln \d+, Col \d+)$/,
   /^≥\s*\d+\s*pt$/, 
+  // Icon names, variant/tone identifiers and short sample names used as data
+  // keys (Icon name="chevron-right", AccordionItem value="appearance").
+  /^(?:chevron-right|chevron-left|chevron-down|chevron-up|circle-check|circle-x|sparkles|blocks|bell|search|settings|download|appearance|notifications|legacy)$/,
   // Component / API names used as labels in specimens.
   /^(?:Button|Badge|Card|Input|Textarea|Select|Combobox|Switch|Checkbox|Radio|RadioGroup|NumberInput|OtpInput|Slider|Progress|Tabs|Tab|Segmented|Accordion|Collapsible|Breadcrumb|Pagination|Dialog|AlertDialog|ConfirmDialog|Popover|Tooltip|HoverCard|Menu|DropdownMenu|ContextMenu|Sheet|Command|Toast|ToastStack|Table|DataTable|Tree|Carousel|ResizablePanelGroup|DockArea|RichEditor|DiffView|Editor|TextView|Image|Canvas|Shader|Video|WebView|Icon|Field|Chip|Btn|Kbd|Pane|Panel|Toolbar|ToolbarGroup|ToolbarSeparator|Toggle|ToggleGroup|Link|Avatar|AvatarGroup|List|Overlay|NumberFlow|BlurReveal|FluidHighlight|MorphSwitch|DatePicker|TimeField|Calendar|ColorPicker|ColorArea|ColorSlider|ColorField|ColorSwatch|ColorEyeDropper|AvatarGroup|NavStack|NavPage|TitleBar)$/,
   /^\d+(?:\.\d+)?\s*(?:MB|KB|GB|B|pt|px|ms|%|s)$/,
   // Technical/code-ish snippets (samples in code blocks, token names, URLs).
-  /(?:=>|<\/|`\{|\bvar\(--|\bcolor-mix\(|\boklch\(|\brgba?\(|\bblur\(|\binset\s|\bradial-gradient|\blinear-gradient|\btoken\(|\bhttps?:\/\/|\.svg\b|\.png\b|\.json\b|\.tsx?\b|\bpx\b|\bms\b)/,
+  /(?:=>|->|<\/|`\{|\bvar\(--|\bcolor-mix\(|\boklch\(|\brgba?\(|\bblur\(|\binset\s|\bradial-gradient|\blinear-gradient|\btoken\(|\bhttps?:\/\/|\.svg\b|\.png\b|\.json\b|\.tsx?\b|\bpx\b|\bms\b|\.\w+\(|\{\s*["']?[A-Za-z_]\w*["']?\s*[:,])/,
   /^[a-z0-9_./:-]+(?:\/|_)[a-z0-9_./:-]+$/i,
   // File/dir names, version prefixes, code snippets and CSS anatomy values.
   /^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)+$/,
@@ -236,7 +244,8 @@ const TECHNICAL = [
 ];
 
 function allowedLiteral(value) {
-  const trimmed = value.trim();
+  // Literal escapes (`\n`, `\"`) are not letters of the copy itself.
+  const trimmed = value.replace(/\\([nrt])/g, " ").replace(/\\/g, "").trim();
   if (!/[A-Za-z\u4e00-\u9fff]/.test(trimmed)) return true;
   return TECHNICAL.some((pattern) => pattern.test(trimmed));
 }
@@ -268,7 +277,20 @@ const VISIBLE_PROPS = [
   "heading",
   "text",
   "actionLabel",
+  "value",
+  "name",
+  "alt",
+  "children",
 ];
+
+/** Props whose bare lowercase-identifier value is a state/icon key, not copy
+ * (`<Icon name="chevron-right" />`, `<AccordionItem value="appearance">`). */
+const IDENTIFIER_PROPS = new Set(["name", "value"]);
+
+/** A single lowercase identifier/kebab token: a key or icon name, not copy. */
+function isCodeIdentifier(value) {
+  return /^[a-z][A-Za-z0-9_-]*$/.test(value.trim());
+}
 
 /** Visible-looking prop names: the explicit list plus camelCase names ending
  * in a copy word (`closeTitle`, `loadingText`, `emptyMessage`…). */
@@ -325,7 +347,7 @@ function scrubTranslationCalls(expression) {
 function literalsInExpression(expression) {
   const scrubbed = scrubTranslationCalls(expression);
   const found = [];
-  const regex = /"([^"\n]*)"|'([^'\n]*)'|`([^`]*)`/g;
+  const regex = /"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`/g;
   for (const match of scrubbed.matchAll(regex)) {
     let value = match[1] ?? match[2] ?? match[3] ?? "";
     if (!value) continue;
@@ -370,6 +392,55 @@ function balancedBraces(code, open) {
   return null;
 }
 
+/** Visible object-literal keys whose string/template/ternary value is copy. */
+const OBJECT_COPY_KEYS = [
+  "title",
+  "label",
+  "detail",
+  "description",
+  "subtitle",
+  "text",
+  "message",
+  "summary",
+  "hint",
+  "caption",
+  "placeholder",
+  "note",
+  "heading",
+  "actionLabel",
+  "closeTitle",
+  "name",
+  "content",
+];
+
+/** The end of an object-literal value starting at `start`: the next top-level
+ * `,` or `}` (or newline outside brackets), respecting strings and nesting. */
+function expressionEnd(code, start) {
+  let depth = 0;
+  let i = start;
+  while (i < code.length) {
+    const ch = code[i];
+    if (ch === '"' || ch === "'" || ch === "`") {
+      const quote = ch;
+      i += 1;
+      while (i < code.length && code[i] !== quote) {
+        if (code[i] === "\\") i += 1;
+        i += 1;
+      }
+      i += 1;
+      continue;
+    }
+    if (ch === "(" || ch === "[" || ch === "{") depth += 1;
+    else if (ch === ")" || ch === "]" || ch === "}") {
+      if (depth === 0) return i;
+      depth -= 1;
+    } else if ((ch === "," || ch === ";") && depth === 0) return i;
+    else if (ch === "\n" && depth === 0) return i;
+    i += 1;
+  }
+  return i;
+}
+
 /** Rule (b): bare user-visible strings in one app source file. */
 export function checkAppSource(text, file) {
   const problems = [];
@@ -389,7 +460,8 @@ export function checkAppSource(text, file) {
       message: `bare JSX text "${trimmed.slice(0, 60)}"; use t()`,
     });
   }
-  // JSX text that touches an expression: `Release {version} now`.
+  // JSX text that touches an expression: `Release {version} now`, including a
+  // trailing parenthesized note such as `(beta)`.
   for (const pattern of [/(?<![=-])>([^<>{}]+)(?=\{)/g, /\}([^<>{}]+)(?=[<{])/g]) {
     for (const match of jsxCode.matchAll(pattern)) {
       const trimmed = match[1].trim();
@@ -400,8 +472,9 @@ export function checkAppSource(text, file) {
     if (/^(?:as|extends|keyof)\b/.test(trimmed)) continue;
       if (/^[\s,.;:!?，。；：！？、·—–-]+$/.test(trimmed)) continue;
       if (/[="]/.test(trimmed)) continue; // attributes, not JSX text
-      // Code after a brace (`} catch`, `},\n defineEntry(`) is not mixed copy.
-      if (/[\n()?]/.test(trimmed) || /^[,.\]:]/.test(trimmed) || /\w+\s*\($/.test(trimmed)) continue;
+      // Code after a brace (`} catch`, `},\n defineEntry(`) is not mixed copy:
+      // newlines, ternary question marks, closing punctuation and calls.
+      if (/[\n?]/.test(trimmed) || /^[,.\]:)]/.test(trimmed) || /\w+\s*\($/.test(trimmed)) continue;
       if (allowedLiteral(trimmed)) continue;
       problems.push({
         line: lineAt(jsxCode, match.index),
@@ -409,17 +482,76 @@ export function checkAppSource(text, file) {
       });
     }
   }
-  // Copy carried in object literals: `{ title: "Desktop", description: … }`.
-  for (const match of code.matchAll(/\b(title|label|detail|description|subtitle|text|message|summary|hint|caption|placeholder|note|heading|actionLabel|closeTitle)\s*:\s*("([^"\n]*)"|'([^'\n]*)')/g)) {
-    const literal = match[3] ?? match[4] ?? "";
-    if (!literal || allowedLiteral(literal)) continue;
-    // A locale key stored in data (`label: "forms.anatomy.fill"`) is not copy;
-    // it is translated by the renderer.
-    if (/^[a-z][A-Za-z0-9-]*(?:\.[A-Za-z0-9-]+)+$/.test(literal)) continue;
-    problems.push({
-      line: lineAt(code, match.index),
-      message: `bare ${match[1]} literal "${literal.slice(0, 60)}"; use t()`,
-    });
+  // JSX expression children: `<Text>{"Install now"}</Text>`, template literals
+  // and ternaries inside `{…}` directly under a tag.
+  for (const match of code.matchAll(/(?<![=-])>\s*\{/g)) {
+    const open = code.indexOf("{", match.index);
+    const braces = balancedBraces(code, open);
+    if (!braces) continue;
+    let after = braces.end + 1;
+    while (after < code.length && /\s/.test(code[after])) after += 1;
+    // An expression child sits directly between a tag and its closer or a
+    // sibling element; a block or object literal is followed by JS.
+    if (code[after] !== "<" && code[after] !== "{") continue;
+    const expression = code.slice(braces.start + 1, braces.end);
+    if (/[<>]/.test(expression)) continue; // contains JSX
+    if (/^\s*$/.test(expression)) continue;
+    for (const entry of literalsInExpression(expression)) {
+      if (allowedLiteral(entry.value)) continue;
+      problems.push({
+        line: lineAt(code, braces.start),
+        message: `bare JSX expression "${entry.value.slice(0, 60)}"; use t()`,
+      });
+    }
+  }
+  // Copy carried in object literals: `{ title: "Desktop", description: … }`,
+  // including `name`/`content` keys and template or ternary values.
+  const objectRe = new RegExp(`\\b(${OBJECT_COPY_KEYS.join("|")})\\s*:\\s*`, "g");
+  for (const match of code.matchAll(objectRe)) {
+    const key = match[1];
+    const start = match.index + match[0].length;
+    const ch = code[start];
+    if (ch === '"' || ch === "'" || ch === "`") {
+      const quote = ch;
+      let end = start + 1;
+      while (end < code.length && code[end] !== quote && code[end] !== "\n") {
+        if (code[end] === "\\") end += 1;
+        end += 1;
+      }
+      if (code[end] !== quote) continue;
+      // A TypeScript string-literal union (`"ok" | "warn"`) is a type, not copy.
+      let nextChar = end + 1;
+      while (nextChar < code.length && /\s/.test(code[nextChar])) nextChar += 1;
+      if (code[nextChar] === "|" || code[nextChar] === "&") continue;
+      const literal = code.slice(start + 1, end);
+      if (!literal || allowedLiteral(literal)) continue;
+      // A locale key stored in data (`label: "forms.anatomy.fill"`) is not copy;
+      // it is translated by the renderer.
+      if (/^[a-z][A-Za-z0-9-]*(?:\.[A-Za-z0-9-]+)+$/.test(literal)) continue;
+      if ((key === "name" || key === "content") && isCodeIdentifier(literal)) continue;
+      problems.push({
+        line: lineAt(code, match.index),
+        message: `bare ${key} literal "${literal.slice(0, 60)}"; use t()`,
+      });
+      continue;
+    }
+    // Ternary or template expression value: `title: ready ? "Ready" : "Idle"`.
+    const end = expressionEnd(code, start);
+    const expression = code.slice(start, end);
+    if (!/[?:`'"\n]/.test(expression)) continue;
+    if (/[<>]/.test(expression)) continue; // a JSX value
+    // A TypeScript union of string literal types (`"ok" | "warn"`) is a type
+    // annotation, not copy.
+    if (/^[\s|&,.]*$/.test(expression.replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`/g, ""))) continue;
+    for (const entry of literalsInExpression(expression)) {
+      if (allowedLiteral(entry.value)) continue;
+      if ((key === "name" || key === "content") && isCodeIdentifier(entry.value)) continue;
+      if (/^[a-z][A-Za-z0-9-]*(?:\.[A-Za-z0-9-]+)+$/.test(entry.value)) continue;
+      problems.push({
+        line: lineAt(code, match.index),
+        message: `bare ${key} literal "${entry.value.slice(0, 60)}"; use t()`,
+      });
+    }
   }
   // Visible prop literals and expressions. Expressions are scanned with a
   // balanced brace walk so nested JSX and object styles do not leak in.
@@ -437,12 +569,11 @@ export function checkAppSource(text, file) {
         end += 1;
       }
       const literal = code.slice(cursor + 1, end);
-      if (!allowedLiteral(literal)) {
-        problems.push({
-          line: lineAt(code, match.index),
-          message: `bare ${prop}="${literal.slice(0, 60)}"; use t()`,
-        });
-      }
+      if ((IDENTIFIER_PROPS.has(prop) && isCodeIdentifier(literal)) || allowedLiteral(literal)) continue;
+      problems.push({
+        line: lineAt(code, match.index),
+        message: `bare ${prop}="${literal.slice(0, 60)}"; use t()`,
+      });
       continue;
     }
     if (ch !== "{") continue;
@@ -451,12 +582,11 @@ export function checkAppSource(text, file) {
     const expression = code.slice(braces.start + 1, braces.end);
     if (/[<>]/.test(expression)) continue; // a JSX slot, not a copied label
     for (const entry of literalsInExpression(expression)) {
-      if (!allowedLiteral(entry.value)) {
-        problems.push({
-          line: lineAt(code, match.index),
-          message: `bare ${prop} string "${entry.value.slice(0, 60)}"; use t()`,
-        });
-      }
+      if ((IDENTIFIER_PROPS.has(prop) && isCodeIdentifier(entry.value)) || allowedLiteral(entry.value)) continue;
+      problems.push({
+        line: lineAt(code, match.index),
+        message: `bare ${prop} string "${entry.value.slice(0, 60)}"; use t()`,
+      });
     }
   }
   return problems;
@@ -501,6 +631,26 @@ function selfTest() {
   check("technical literal allowed", checkAppSource('<Chip label="NSH 0.10.1" /><Text>nsh/base</Text>', "src/pages/A.tsx").length === 0);
   check("component name label allowed", checkAppSource('<Chip label="Popover" />', "src/pages/A.tsx").length === 0);
   check("mixed JSX text flagged", checkAppSource('<Text>Release {version} now</Text>', "src/pages/A.tsx").length === 2);
+  check("mixed JSX text with parentheses flagged", checkAppSource('<Text>Release {version} (beta)</Text>', "src/pages/A.tsx").length === 2);
+  check("trailing mixed JSX text flagged", checkAppSource('<Text>{t("a.b")} (beta)</Text>', "src/pages/A.tsx").length === 1);
+  check("JSX expression child string flagged", checkAppSource('<Text>{"Install now"}</Text>', "src/pages/A.tsx").length === 1);
+  check("JSX expression child with spaces flagged", checkAppSource('<Text>{ "Install now" }</Text>', "src/pages/A.tsx").length === 1);
+  check("JSX expression child template flagged", checkAppSource("<Text>{`Install now`}</Text>", "src/pages/A.tsx").length === 1);
+  check("JSX expression child ternary flagged", checkAppSource('<Text>{ready ? "Yes" : "No"}</Text>', "src/pages/A.tsx").length === 2);
+  check("translated expression child allowed", checkAppSource('<Text>{t("a.b")}</Text>', "src/pages/A.tsx").length === 0);
+  check("code expression child allowed", checkAppSource('<Text>{String(x)}</Text>', "src/pages/A.tsx").length === 0);
+  check("translated ternary child allowed", checkAppSource('<Text>{ready ? t("a.b") : t("a.c")}</Text>', "src/pages/A.tsx").length === 0);
+  check("code sample expression allowed", checkAppSource('<Text>{"\\"dark\\": {\\n  \\"card\\": \\"oklch(0.31 0 0 / 46%)\\"\\n}"}</Text>', "src/pages/A.tsx").length === 0);
+  check("object name/content copy flagged", checkAppSource('const row = { name: "Desktop", content: "Runs natively" };', "src/pages/A.tsx").length === 2);
+  check("object ternary value flagged", checkAppSource('const row = { title: ready ? "Ready" : "Idle" };', "src/pages/A.tsx").length === 2);
+  check("object template value flagged", checkAppSource("const row = { title: `Ready` };", "src/pages/A.tsx").length === 1);
+  check("object technical name allowed", checkAppSource('const row = { name: "macOS", label: "Popover", content: "forms.anatomy.fill" };', "src/pages/A.tsx").length === 0);
+  check("object type union allowed", checkAppSource('type T = { title: "ok" | "bad" };', "src/pages/A.tsx").length === 0);
+  check("value/name/alt props flagged", checkAppSource('<Text value="Ready" name="Desktop" />', "src/pages/A.tsx").length === 2);
+  check("alt prop flagged", checkAppSource('<Image alt="Dashboard preview" />', "src/pages/A.tsx").length === 1);
+  check("children prop flagged", checkAppSource('<Card children="Runs natively" />', "src/pages/A.tsx").length === 1);
+  check("children expression flagged", checkAppSource('<Card>{"Runs natively"}</Card>', "src/pages/A.tsx").length === 1);
+  check("identifier name/value props allowed", checkAppSource('<Icon name="chevron-right" /><AccordionItem value="appearance">{t("a.b")}</AccordionItem>', "src/pages/A.tsx").length === 0);
   check("camelCase prop flagged", checkAppSource('<Dialog closeTitle="Dismiss" />', "src/pages/A.tsx").length === 1);
   check("unlisted copy prop flagged", checkAppSource('<Card text="Runs natively" actionLabel="Open" />', "src/pages/A.tsx").length === 2);
   check("object literal copy flagged", checkAppSource('const row = { title: "Desktop", description: "Runs natively" };', "src/pages/A.tsx").length === 2);
