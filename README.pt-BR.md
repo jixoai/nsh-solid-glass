@@ -19,17 +19,17 @@ NSH 0.10.1 (`b799cb0`) · versão `sg-v1.8.1` · MIT
 
 | Components Preview — claro | Controls — claro |
 | --- | --- |
-| ![Components Preview, tema claro](docs/screenshots/preview-light.png) | ![Controls, tema claro](docs/screenshots/controls-light.png) |
+| ![Components Preview, tema claro](docs/screenshots/preview-light.webp) | ![Controls, tema claro](docs/screenshots/controls-light.webp) |
 | **Forms — claro** | **Navigation — claro** |
-| ![Forms, tema claro](docs/screenshots/forms-light.png) | ![Navigation, tema claro](docs/screenshots/navigation-light.png) |
+| ![Forms, tema claro](docs/screenshots/forms-light.webp) | ![Navigation, tema claro](docs/screenshots/navigation-light.webp) |
 | **Progressive Blur — claro** | **NativeShell — claro** |
-| ![Progressive Blur, tema claro](docs/screenshots/progressive-blur-light.png) | ![NativeShell, tema claro](docs/screenshots/native-shell-light.png) |
+| ![Progressive Blur, tema claro](docs/screenshots/progressive-blur-light.webp) | ![NativeShell, tema claro](docs/screenshots/native-shell-light.webp) |
 | **Overlays — escuro** | **Components Preview — escuro** |
-| ![Overlays, tema escuro](docs/screenshots/overlays-dark.png) | ![Components Preview, tema escuro](docs/screenshots/preview-dark.png) |
+| ![Overlays, tema escuro](docs/screenshots/overlays-dark.webp) | ![Components Preview, tema escuro](docs/screenshots/preview-dark.webp) |
 | **Collections — escuro** | **UnifiedShell — escuro** |
-| ![Collections, tema escuro](docs/screenshots/collections-dark.png) | ![UnifiedShell, tema escuro](docs/screenshots/unified-shell-dark.png) |
+| ![Collections, tema escuro](docs/screenshots/collections-dark.webp) | ![UnifiedShell, tema escuro](docs/screenshots/unified-shell-dark.webp) |
 | **AI Elements — escuro** | **Effects — escuro** |
-| ![AI Elements, tema escuro](docs/screenshots/ai-dark.png) | ![Effects, tema escuro](docs/screenshots/effects-dark.png) |
+| ![AI Elements, tema escuro](docs/screenshots/ai-dark.webp) | ![Effects, tema escuro](docs/screenshots/effects-dark.webp) |
 
 Cada imagem é um build ao vivo deste repositório.
 

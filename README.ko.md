@@ -19,17 +19,17 @@ NSH 0.10.1 (`b799cb0`) · 릴리스 `sg-v1.8.1` · MIT
 
 | Components Preview — 라이트 | Controls — 라이트 |
 | --- | --- |
-| ![Components Preview, 라이트 테마](docs/screenshots/preview-light.png) | ![Controls, 라이트 테마](docs/screenshots/controls-light.png) |
+| ![Components Preview, 라이트 테마](docs/screenshots/preview-light.webp) | ![Controls, 라이트 테마](docs/screenshots/controls-light.webp) |
 | **Forms — 라이트** | **Navigation — 라이트** |
-| ![Forms, 라이트 테마](docs/screenshots/forms-light.png) | ![Navigation, 라이트 테마](docs/screenshots/navigation-light.png) |
+| ![Forms, 라이트 테마](docs/screenshots/forms-light.webp) | ![Navigation, 라이트 테마](docs/screenshots/navigation-light.webp) |
 | **Progressive Blur — 라이트** | **NativeShell — 라이트** |
-| ![Progressive Blur, 라이트 테마](docs/screenshots/progressive-blur-light.png) | ![NativeShell, 라이트 테마](docs/screenshots/native-shell-light.png) |
+| ![Progressive Blur, 라이트 테마](docs/screenshots/progressive-blur-light.webp) | ![NativeShell, 라이트 테마](docs/screenshots/native-shell-light.webp) |
 | **Overlays — 다크** | **Components Preview — 다크** |
-| ![Overlays, 다크 테마](docs/screenshots/overlays-dark.png) | ![Components Preview, 다크 테마](docs/screenshots/preview-dark.png) |
+| ![Overlays, 다크 테마](docs/screenshots/overlays-dark.webp) | ![Components Preview, 다크 테마](docs/screenshots/preview-dark.webp) |
 | **Collections — 다크** | **UnifiedShell — 다크** |
-| ![Collections, 다크 테마](docs/screenshots/collections-dark.png) | ![UnifiedShell, 다크 테마](docs/screenshots/unified-shell-dark.png) |
+| ![Collections, 다크 테마](docs/screenshots/collections-dark.webp) | ![UnifiedShell, 다크 테마](docs/screenshots/unified-shell-dark.webp) |
 | **AI Elements — 다크** | **Effects — 다크** |
-| ![AI Elements, 다크 테마](docs/screenshots/ai-dark.png) | ![Effects, 다크 테마](docs/screenshots/effects-dark.png) |
+| ![AI Elements, 다크 테마](docs/screenshots/ai-dark.webp) | ![Effects, 다크 테마](docs/screenshots/effects-dark.webp) |
 
 모든 이미지는 이 저장소의 라이브 빌드입니다.
 

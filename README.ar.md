@@ -19,17 +19,17 @@ NSH 0.10.1 (`b799cb0`) · الإصدار `sg-v1.8.1` · MIT
 
 | Components Preview — فاتح | Controls — فاتح |
 | --- | --- |
-| ![Components Preview، السمة الفاتحة](docs/screenshots/preview-light.png) | ![Controls، السمة الفاتحة](docs/screenshots/controls-light.png) |
+| ![Components Preview، السمة الفاتحة](docs/screenshots/preview-light.webp) | ![Controls، السمة الفاتحة](docs/screenshots/controls-light.webp) |
 | **Forms — فاتح** | **Navigation — فاتح** |
-| ![Forms، السمة الفاتحة](docs/screenshots/forms-light.png) | ![Navigation، السمة الفاتحة](docs/screenshots/navigation-light.png) |
+| ![Forms، السمة الفاتحة](docs/screenshots/forms-light.webp) | ![Navigation، السمة الفاتحة](docs/screenshots/navigation-light.webp) |
 | **Progressive Blur — فاتح** | **NativeShell — فاتح** |
-| ![Progressive Blur، السمة الفاتحة](docs/screenshots/progressive-blur-light.png) | ![NativeShell، السمة الفاتحة](docs/screenshots/native-shell-light.png) |
+| ![Progressive Blur، السمة الفاتحة](docs/screenshots/progressive-blur-light.webp) | ![NativeShell، السمة الفاتحة](docs/screenshots/native-shell-light.webp) |
 | **Overlays — داكن** | **Components Preview — داكن** |
-| ![Overlays، السمة الداكنة](docs/screenshots/overlays-dark.png) | ![Components Preview، السمة الداكنة](docs/screenshots/preview-dark.png) |
+| ![Overlays، السمة الداكنة](docs/screenshots/overlays-dark.webp) | ![Components Preview، السمة الداكنة](docs/screenshots/preview-dark.webp) |
 | **Collections — داكن** | **UnifiedShell — داكن** |
-| ![Collections، السمة الداكنة](docs/screenshots/collections-dark.png) | ![UnifiedShell، السمة الداكنة](docs/screenshots/unified-shell-dark.png) |
+| ![Collections، السمة الداكنة](docs/screenshots/collections-dark.webp) | ![UnifiedShell، السمة الداكنة](docs/screenshots/unified-shell-dark.webp) |
 | **AI Elements — داكن** | **Effects — داكن** |
-| ![AI Elements، السمة الداكنة](docs/screenshots/ai-dark.png) | ![Effects، السمة الداكنة](docs/screenshots/effects-dark.png) |
+| ![AI Elements، السمة الداكنة](docs/screenshots/ai-dark.webp) | ![Effects، السمة الداكنة](docs/screenshots/effects-dark.webp) |
 
 كل صورة مأخوذة من بناء حيّ لهذا المستودع.
 

@@ -19,17 +19,17 @@ NSH 0.10.1 (`b799cb0`) · リリース `sg-v1.8.1` · MIT
 
 | Components Preview — ライト | Controls — ライト |
 | --- | --- |
-| ![Components Preview、ライトテーマ](docs/screenshots/preview-light.png) | ![Controls、ライトテーマ](docs/screenshots/controls-light.png) |
+| ![Components Preview、ライトテーマ](docs/screenshots/preview-light.webp) | ![Controls、ライトテーマ](docs/screenshots/controls-light.webp) |
 | **Forms — ライト** | **Navigation — ライト** |
-| ![Forms、ライトテーマ](docs/screenshots/forms-light.png) | ![Navigation、ライトテーマ](docs/screenshots/navigation-light.png) |
+| ![Forms、ライトテーマ](docs/screenshots/forms-light.webp) | ![Navigation、ライトテーマ](docs/screenshots/navigation-light.webp) |
 | **Progressive Blur — ライト** | **NativeShell — ライト** |
-| ![Progressive Blur、ライトテーマ](docs/screenshots/progressive-blur-light.png) | ![NativeShell、ライトテーマ](docs/screenshots/native-shell-light.png) |
+| ![Progressive Blur、ライトテーマ](docs/screenshots/progressive-blur-light.webp) | ![NativeShell、ライトテーマ](docs/screenshots/native-shell-light.webp) |
 | **Overlays — ダーク** | **Components Preview — ダーク** |
-| ![Overlays、ダークテーマ](docs/screenshots/overlays-dark.png) | ![Components Preview、ダークテーマ](docs/screenshots/preview-dark.png) |
+| ![Overlays、ダークテーマ](docs/screenshots/overlays-dark.webp) | ![Components Preview、ダークテーマ](docs/screenshots/preview-dark.webp) |
 | **Collections — ダーク** | **UnifiedShell — ダーク** |
-| ![Collections、ダークテーマ](docs/screenshots/collections-dark.png) | ![UnifiedShell、ダークテーマ](docs/screenshots/unified-shell-dark.png) |
+| ![Collections、ダークテーマ](docs/screenshots/collections-dark.webp) | ![UnifiedShell、ダークテーマ](docs/screenshots/unified-shell-dark.webp) |
 | **AI Elements — ダーク** | **Effects — ダーク** |
-| ![AI Elements、ダークテーマ](docs/screenshots/ai-dark.png) | ![Effects、ダークテーマ](docs/screenshots/effects-dark.png) |
+| ![AI Elements、ダークテーマ](docs/screenshots/ai-dark.webp) | ![Effects、ダークテーマ](docs/screenshots/effects-dark.webp) |
 
 画像はすべて本リポジトリのライブビルドによるものです。
 
