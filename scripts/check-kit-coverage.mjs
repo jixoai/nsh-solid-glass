@@ -59,7 +59,7 @@ export const ALLOWLIST = new Set([
   "railWidthFor", "windowBarHeight", "titleBarRoom", "toolbarControlInset", "nativeToolbarBrandShown",
   "insetsLabel", "contentPaddingFor",
   // page transition timings and helpers
-  "PAGE_MOTION_MS", "PAGE_EXIT_MS", "PAGE_TRAVEL", "PAGE_BLUR", "PAGE_SHARED", "nextDirection", "pageMotion",
+  "PAGE_MOTION_MS", "PAGE_EXIT_MS", "PAGE_TRAVEL", "PAGE_BLUR", "PAGE_SHARED", "nextDirection", "pageMotion", "cloneTop", "settleSelection",
   // progressive blur ramps
   "backdropBlurAvailable", "nativeMode", "fallbackRows", "buildRows",
   // sidebar edge blur decisions

@@ -275,6 +275,14 @@ test("the barrel exports the page transition", () => {
   expect(enter.transitionTimingFunction).toBe(exit.transitionTimingFunction);
   expect(exit.filter).toBe("blur(14px)");
   expect(exit.opacity).toBe(0);
+  // The outgoing clone offset anchors to the leaving outer scroll offset, and
+  // the reduced-motion settle rule alternates direction once per route change.
+  expect(sg.cloneTop(0)).toBe(0);
+  expect(sg.cloneTop(320)).toBe(-320);
+  expect(sg.cloneTop(-40)).toBe(0);
+  expect(sg.settleSelection("b", "a", "up")).toEqual({ last: "b", direction: "down", changed: true });
+  expect(sg.settleSelection("a", "a", "up")).toEqual({ last: "a", direction: "up", changed: false });
+  expect(Object.keys(sg.pageMotion("down", "rest"))).toEqual(["opacity", "filter", "translate", "scale", "transitionProperty", "transitionDuration", "transitionTimingFunction"]);
 });
 
 test("the barrel exports the language switch and shell labels", () => {

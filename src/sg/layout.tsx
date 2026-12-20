@@ -247,6 +247,9 @@ export function AppShell(props: AppShellProps) {
   const sidebarViewport = signal(0);
   const sidebarContent = signal(0);
   const sidebarOffset = signal(0);
+  // The content Scroll's vertical offset, read by PageStack when a navigation
+  // starts so the outgoing clone stays anchored where the page sat.
+  const contentOffsetY = signal(0);
   type ScrollHandle = { scrollTo(options: { x?: number; y?: number; animated?: boolean }): void };
   let contentScroll: ScrollHandle | null = null;
 
@@ -775,7 +778,12 @@ export function AppShell(props: AppShellProps) {
         </View>
       </If>
       <If when={!fullBleed()}>
-        <Scroll testID="sg-shell-scroll" ref={(node) => { contentScroll = node as unknown as ScrollHandle; }} style={{ flex: 1 }}>
+        <Scroll
+          testID="sg-shell-scroll"
+          ref={(node) => { contentScroll = node as unknown as ScrollHandle; }}
+          onScroll={(event) => contentOffsetY.set(Math.max(0, event.offset.y))}
+          style={{ flex: 1 }}
+        >
           <View
             style={{
               // The docked rail already carries the left inset; the content
@@ -791,7 +799,7 @@ export function AppShell(props: AppShellProps) {
             }}
           >
             <View style={{ width: "100%", maxWidth: maxWidth() }}>
-              <PageStack activeId={props.activeId} renderPage={props.renderPage}>{props.children}</PageStack>
+              <PageStack activeId={props.activeId} renderPage={props.renderPage} scrollY={contentOffsetY()}>{props.children}</PageStack>
             </View>
           </View>
         </Scroll>
