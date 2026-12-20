@@ -1432,6 +1432,40 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     source: "src/sg/kit/layout-parts.tsx Drawer · src/sg/kit/overlays.tsx Sheet",
     states: ["default"],
   }),
+  // Batch 2 editors: the code editor, the rich document editor and the
+  // read-only text view.
+  catalogEntry({
+    id: "Editor",
+    category: "form",
+    covers: ["Editor"],
+    tags: ["code", "syntax", "gutter"],
+    source: "src/sg/kit/editors.tsx Editor · nsh/base Editor",
+    states: ["default"],
+    variants: [
+      { id: "editable", labelKey: "catalog.variant.editable" },
+      { id: "readonly", labelKey: "catalog.variant.readOnly" },
+    ],
+  }),
+  catalogEntry({
+    id: "RichEditor",
+    category: "form",
+    covers: ["RichEditor"],
+    tags: ["rich-text", "document", "session"],
+    source: "src/sg/kit/editors.tsx RichEditor · nsh/base RichEditor",
+    states: ["default"],
+    variants: [
+      { id: "editable", labelKey: "catalog.variant.editable" },
+      { id: "readonly", labelKey: "catalog.variant.readOnly" },
+    ],
+  }),
+  catalogEntry({
+    id: "TextView",
+    category: "display",
+    covers: ["TextView"],
+    tags: ["markdown", "document", "read-only"],
+    source: "src/sg/kit/editors.tsx TextView · nsh/base TextView",
+    states: ["default"],
+  }),
 ];
 
 /** The entries as a map, for direct id lookup in a renderer. */

@@ -39,6 +39,9 @@ catalog:
     range: 范围
     minute: 分钟
     second: 秒
+    editable: 可编辑
+    readOnly: 只读
+    markdown: Markdown
   entry:
     LiquidButton:
       name: 液态玻璃按钮
@@ -453,6 +456,18 @@ catalog:
       name: 抽屉
       summary: 右侧、左侧或底部边缘面板预设，用于次级内容。
       renderedBy: Drawer 复用 SG Sheet 并默认从右侧打开。
+    Editor:
+      name: 代码编辑器
+      summary: 原生代码编辑器，支持语法高亮、行号、折叠、搜索、诊断与补全。
+      renderedBy: Editor 封装 nsh/base Editor，提供玻璃输入框表面、连续圆角、焦点描边与 token 部件样式。
+    RichEditor:
+      name: 富文本文档编辑器
+      summary: 基于共享会话的富文本文档，支持占位符、气泡菜单与内容层。
+      renderedBy: RichEditor 封装 nsh/base RichEditor，提供玻璃输入框表面与 token 文档排版、节点与标记样式。
+    TextView:
+      name: 文本视图
+      summary: 只读的 Markdown、HTML 或块文档，支持标题、列表、表格、代码块、提示块与渲染钩子。
+      renderedBy: TextView 封装 nsh/base TextView，提供玻璃面板表面与 token 阅读样式；parse/parseHtml/plainText 保持挂载。
 
   panel:
     covers: 覆盖
@@ -1048,3 +1063,33 @@ catalog:
       body: 次级内容停留在边缘，直到关闭。
       footer: 完成
       note: "抽屉：%{state}"
+    editor:
+      label: TypeScript 示例
+      placeholder: 在此输入代码
+      sample: |
+        type Channel = "stable" | "beta";
+
+        export function isStable(channel: Channel): boolean {
+          return channel === "stable";
+        }
+      note: "值：%{value}"
+    richEditor:
+      label: 发布说明
+      placeholder: 写一条笔记
+      document: "## 草稿\n\n由读者编辑的 [[文档]]。"
+      note: "已编辑：%{value} · 字符数：%{count}"
+    textView:
+      label: 发布说明
+      document: |
+        ## 发布说明
+
+        **core-runtime 1.8.2** 已为所有支持的目标签名。请参阅[迁移指南](https://example.test/docs/migrate)。
+
+        - 目录同步是增量式的
+        - [x] 已签名安装包
+
+        ```sh
+        nsh install core-runtime@1.8.2
+        ```
+      codeAction: 复制
+      note: "已解析块数：%{count}"

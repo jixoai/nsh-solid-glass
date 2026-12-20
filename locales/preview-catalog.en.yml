@@ -39,6 +39,9 @@ catalog:
     range: Range
     minute: Minute
     second: Second
+    editable: Editable
+    readOnly: Read-only
+    markdown: Markdown
   entry:
     LiquidButton:
       name: Liquid button
@@ -453,6 +456,18 @@ catalog:
       name: Drawer
       summary: A right, left or bottom edge sheet preset for secondary content.
       renderedBy: Drawer composes the SG Sheet with right-edge defaults.
+    Editor:
+      name: Code editor
+      summary: A native code editor with syntax highlighting, line numbers, folding, search, diagnostics and completions.
+      renderedBy: Editor over nsh/base Editor with a glass field surface, continuous corners, focus edge and token part styles.
+    RichEditor:
+      name: Rich document editor
+      summary: A rich text document on a shared session, with placeholders, bubble menu and content layer support.
+      renderedBy: RichEditor over nsh/base RichEditor with a glass field surface and token document typography, node and mark styles.
+    TextView:
+      name: Text view
+      summary: A read-only Markdown, HTML or block document with headings, lists, tables, code blocks, alerts and render hooks.
+      renderedBy: TextView over nsh/base TextView with a glass panel surface and token reading styles; parse/parseHtml/plainText stay attached.
 
   panel:
     covers: Covers
@@ -1048,3 +1063,33 @@ catalog:
       body: Secondary content stays on the edge until dismissed.
       footer: Done
       note: "Drawer: %{state}"
+    editor:
+      label: TypeScript sample
+      placeholder: Type code here
+      sample: |
+        type Channel = "stable" | "beta";
+
+        export function isStable(channel: Channel): boolean {
+          return channel === "stable";
+        }
+      note: "Value: %{value}"
+    richEditor:
+      label: Release notes
+      placeholder: Write a note
+      document: "## Draft\n\nA [[document]] edited by the reader."
+      note: "Edited: %{value} · characters: %{count}"
+    textView:
+      label: Release notes
+      document: |
+        ## Release notes
+
+        **core-runtime 1.8.2** is signed for every supported target. See the [migration guide](https://example.test/docs/migrate).
+
+        - Catalog sync is incremental
+        - [x] Signed installers
+
+        ```sh
+        nsh install core-runtime@1.8.2
+        ```
+      codeAction: Copy
+      note: "Parsed blocks: %{count}"

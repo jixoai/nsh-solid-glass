@@ -41,6 +41,7 @@ that pass this repository's registry to the public layouts.
 | `src/sg/kit/data.tsx` | `DataTable`, `Tree`, and the table/tree column, sort, selection and ref types |
 | `src/sg/kit/toolbar.tsx` | `Toolbar`, `ToolbarGroup`, `ToolbarSeparator`, `MenuBar`, `MenuButton`, `Submenu` |
 | `src/sg/kit/layout-parts.tsx` | `AspectRatio`, `Drawer`, `Scrollbar` (SG compositions over View / Sheet / native Scrollbar) |
+| `src/sg/kit/editors.tsx` | `Editor`, `RichEditor`, `TextView` and their nsh editor/document prop, ref, part-style and value types |
 | `src/sg/kit/motion-extras.tsx` | `NumberFlow`, `BlurReveal`, `FluidHighlight`, `MorphSwitch`, `formatFixed` |
 | `src/sg/Icon.tsx` | `Icon`, `IconName` |
 | `src/sg/progressive-blur.tsx` | `ProgressiveBlur`, `buildRows`, `fallbackRows`, `nativeMode`, `backdropBlurAvailable`, `sidebarRampFor`, `clampSidebarBlurHeight`, `PBDirection`, `PBMode`, `PBRow`, `BuildOptions`, `SidebarBlur`, `SidebarRampInput` |
@@ -460,6 +461,15 @@ continuous/concentric corners and motion helpers, and every visible label is a p
   keyboard, typeahead, ref, default row renderer; `reveal` defaults to `true` in this wrapper vs base's off),
   `Scrollbar` (standalone glass bar over a native `Scroll`/list ref; static `Scrollbar.setTheme(...)` stays
   available, and the default thumb uses hover/active opacity classes).
+- **Editors:** `Editor` (Glass field surface, continuous corners, focus edge and token gutter/line/selection/
+  diagnostics/completion styles; every `nsh/base` Editor prop, `EditorRef`, value/onChange, selections, folds,
+  search, scroll and commands forwarded; default accessible label `"Code editor"`), `RichEditor` (Glass field
+  surface plus token document typography, node/mark styles and task checkbox; session, ref, placeholder(s),
+  bubble menu, content layer and callbacks forwarded; default accessible label `accessibilityLabel ?? placeholder ??
+  "Rich text editor"`), `TextView` (Glass panel surface and token reading styles; markdown/html/document, render
+  hooks, callbacks and `TextViewRef` forwarded; static `TextView.parse`/`parseHtml`/`plainText` remain attached;
+  default accessible label `"Document"`). Kit `styles` maps apply before the consumer's (part by part; `nodes`/
+  `marks` merge name by name).
 - **Layout:** `TileGrid` — a responsive row-major grid with explicit or auto-derived columns, `colSpan`/`rowSpan`,
   deterministic `TileGridMetrics.rects`, a coordinate-matched non-interactive-by-default overlay, and an inner
   scroll when `height`/`maxHeight` constrains it. It mounts every cell (no virtualization); the caller renders the
