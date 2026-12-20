@@ -11,7 +11,7 @@ Ein Theme, **257 Komponenten · 3 Fenster-Shells · 22 Live-Seiten**, gerendert 
 **Sprachen**  
 [English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · Deutsch · [Русский](README.ru.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Italiano](README.it.md)
 
-NSH 0.10.1 (`b799cb0`) · Release `sg-v1.10.0` · MIT
+NSH 0.10.1 (`b799cb0`) · Release `sg-v1.10.1` · MIT
 
 </div>
 
@@ -42,7 +42,7 @@ Jedes Bild ist ein Live-Build dieses Repositorys.
 - **Progressiver Weichzeichner.** Mehrschichtiger maskierter Backdrop-Weichzeichner für Header, Docks und Sidebar-Ränder, mit scrollbewussten Auto-Ramps und einem opaken Fallback, wo es keinen Backdrop-Weichzeichner gibt.
 - **Plattform-ehrlich.** macOS, Windows, Linux/GTK, iOS, Android und Web; GPUI und TUI sind dokumentierte Embed-Ziele. macOS und Web werden auf diesem Host gemessen; andere Plattformen sind nur dokumentiert.
 - **Zweisprachige Demo-UI.** Jede sichtbare Zeichenkette liegt in `locales/*.en.yml` und `*.zh-CN.yml` und wird zur Laufzeit über `nsh/i18n` umgeschaltet.
-- **Quantifizierte Gates.** 326 Tests in 45 Dateien plus Repository-Gates (Ecken, Motion, i18n, Kit-Abdeckung, Kontrast, KI-Parität, Version, Consumer-Lint, Upstream-Pin) laufen in der CI.
+- **Quantifizierte Gates.** 333 Tests in 46 Dateien plus Repository-Gates (Ecken, Motion, i18n, Kit-Abdeckung, Kontrast, KI-Parität, Version, Consumer-Lint, Upstream-Pin) laufen in der CI.
 
 ## Auf einen Blick
 
@@ -51,8 +51,8 @@ Jedes Bild ist ein Live-Build dieses Repositorys.
 | **Komponenten** | 257 öffentliche Komponenten in 32 Modulen · 122 interaktive Preview-Einträge |
 | **Seiten** | 22 Live-Seiten — die Komponenten-Vorschau ist die Startseite |
 | **Shells** | `AppShell` · `NativeShell` · `UnifiedShell` |
-| **Tests** | 326 in 45 Dateien; `nsh check` · `nsh test` · `nsh build` in der CI |
-| **Runtime & Release** | nsh 0.10.1 (`b799cb0`) · `sg-v1.10.0` |
+| **Tests** | 333 in 46 Dateien; `nsh check` · `nsh test` · `nsh build` in der CI |
+| **Runtime & Release** | nsh 0.10.1 (`b799cb0`) · `sg-v1.10.1` |
 
 ## Ausführen
 
@@ -62,7 +62,7 @@ nsh run --target web --port 8791
 nsh run --target macos --window-size 1440x900
 ```
 
-Erfordert die NSH-CLI (`nsh` 0.10.1+). Um das Kit zu nutzen, pinnen Sie dieses Repository als Git-Submodul auf `sg-v1.10.0` und importieren Sie `src/sg/index.ts`. Der vollständige Vertrag — Layouts, Theme- und Brand-Overrides, Komponenteninventar, Plattformmatrix, Gates und Migrationshinweise — steht in [INTEGRATION.md](INTEGRATION.md).
+Erfordert die NSH-CLI (`nsh` 0.10.1+). Um das Kit zu nutzen, pinnen Sie dieses Repository als Git-Submodul auf `sg-v1.10.1` und importieren Sie `src/sg/index.ts`. Der vollständige Vertrag — Layouts, Theme- und Brand-Overrides, Komponenteninventar, Plattformmatrix, Gates und Migrationshinweise — steht in [INTEGRATION.md](INTEGRATION.md).
 
 ## Links
 

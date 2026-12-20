@@ -11,7 +11,7 @@
 **語言**  
 [English](README.md) · [简体中文](README.zh-CN.md) · 繁體中文 · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Italiano](README.it.md)
 
-NSH 0.10.1 (`b799cb0`) · 版本 `sg-v1.10.0` · MIT
+NSH 0.10.1 (`b799cb0`) · 版本 `sg-v1.10.1` · MIT
 
 </div>
 
@@ -42,7 +42,7 @@ NSH 0.10.1 (`b799cb0`) · 版本 `sg-v1.10.0` · MIT
 - **漸進式模糊。** 多層遮罩背景模糊，用於標頭、Dock 與側欄邊緣；隨捲動自動顯隱，沒有背景模糊的平台使用不透明回退。
 - **平台如實呈現。** macOS、Windows、Linux/GTK、iOS、Android 與 Web；GPUI、TUI 為文件化的嵌入目標。macOS 與 Web 在本機實測，其他平台僅有文件說明。
 - **雙語示範介面。** 所有可見文案位於 `locales/*.en.yml` 與 `*.zh-CN.yml`，執行時經 `nsh/i18n` 切換。
-- **量化門禁。** 45 個測試檔案、326 個測試，加上倉庫門禁（圓角、動效、i18n、元件覆蓋、對比度、AI 一致性、版本、消費方 lint、上游 pin）在 CI 執行。
+- **量化門禁。** 46 個測試檔案、333 個測試，加上倉庫門禁（圓角、動效、i18n、元件覆蓋、對比度、AI 一致性、版本、消費方 lint、上游 pin）在 CI 執行。
 
 ## 速覽
 
@@ -51,8 +51,8 @@ NSH 0.10.1 (`b799cb0`) · 版本 `sg-v1.10.0` · MIT
 | **元件** | 32 個模組、257 個公開元件 · 122 個互動式 Preview 條目 |
 | **頁面** | 22 個即時頁面 —— 首頁為 Components Preview |
 | **外殼** | `AppShell` · `NativeShell` · `UnifiedShell` |
-| **測試** | 45 個檔案、326 個測試；CI 執行 `nsh check` · `nsh test` · `nsh build` |
-| **執行時與版本** | nsh 0.10.1 (`b799cb0`) · `sg-v1.10.0` |
+| **測試** | 46 個檔案、333 個測試；CI 執行 `nsh check` · `nsh test` · `nsh build` |
+| **執行時與版本** | nsh 0.10.1 (`b799cb0`) · `sg-v1.10.1` |
 
 ## 執行
 
@@ -62,7 +62,7 @@ nsh run --target web --port 8791
 nsh run --target macos --window-size 1440x900
 ```
 
-需要 NSH CLI（`nsh` 0.10.1+）。作為庫使用時，把本倉庫固定在 `sg-v1.10.0` 的 git submodule，並引入 `src/sg/index.ts`。完整契約（版面、主題與品牌覆蓋、元件清單、平台矩陣、門禁與遷移說明）見 [INTEGRATION.md](INTEGRATION.md)。
+需要 NSH CLI（`nsh` 0.10.1+）。作為庫使用時，把本倉庫固定在 `sg-v1.10.1` 的 git submodule，並引入 `src/sg/index.ts`。完整契約（版面、主題與品牌覆蓋、元件清單、平台矩陣、門禁與遷移說明）見 [INTEGRATION.md](INTEGRATION.md)。
 
 ## 連結
 
