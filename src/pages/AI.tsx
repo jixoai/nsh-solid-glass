@@ -522,6 +522,7 @@ export function AIPage() {
                   { path: "src/sg/kit/ai.test.tsx", status: "added" },
                   { path: "src/sg/index.ts", status: "modified" },
                   { path: "src/pages/old.tsx", status: "deleted" },
+                  { path: "src/pages/settings.tsx", status: "renamed" },
                 ]}
               />
               <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>

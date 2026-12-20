@@ -249,7 +249,7 @@ function CalendarCell(props: { item: CalendarEntry }) {
   if (kind === "monthToggle" || kind === "yearToggle") {
     return (
       <Text
-        class="text-foreground transition-colors group-selected:text-brand"
+        class="rounded-[6px] corner-squircle text-foreground transition-colors group-selected:bg-glass-state group-selected:text-foreground"
         style={{ width: kind === "monthToggle" ? 84 : 52, paddingHorizontal: 3, textAlign: kind === "monthToggle" ? "right" : "left", fontSize: 12.5, fontWeight: "600" }}
       >
         {kind === "monthToggle" ? monthLabel(props.item.value) : String(props.item.value)}
@@ -261,8 +261,8 @@ function CalendarCell(props: { item: CalendarEntry }) {
   }
   if (kind === "month" || kind === "year") {
     return (
-      <View class="items-center justify-center rounded-[7px] transition-colors group-selected:bg-primary corner-squircle" style={{ width: kind === "month" ? 66 : 48, height: 30 }}>
-        <Text class="text-foreground group-selected:text-primary-foreground" style={{ fontSize: 12 }}>
+      <View class="items-center justify-center rounded-[7px] transition-colors group-selected:bg-glass-state corner-squircle" style={{ width: kind === "month" ? 66 : 48, height: 30 }}>
+        <Text class="text-foreground group-selected:text-foreground" style={{ fontSize: 12 }}>
           {kind === "month" ? monthLabel(props.item.value) : String(props.item.value)}
         </Text>
       </View>
@@ -280,12 +280,12 @@ function CalendarCell(props: { item: CalendarEntry }) {
       />
       <View
         class={
-          "items-center justify-center border-[1.5px] border-transparent transition-colors group-data-today:bg-glass-state group-selected:bg-primary " +
-          "group-data-range-middle:bg-transparent group-focus:border-brand"
+          "items-center justify-center border-[1.5px] border-transparent transition-colors group-data-today:bg-glass-state group-selected:bg-glass-state " +
+          "group-data-range-middle:bg-transparent group-focus:border-focus-line"
         }
         style={{ width: 26, height: 26, ...corners(13) }}
       >
-        <Text class="text-foreground group-selected:text-primary-foreground group-data-range-middle:text-foreground" style={{ fontSize: 12 }}>
+        <Text class="text-foreground group-selected:text-foreground group-data-range-middle:text-foreground" style={{ fontSize: 12 }}>
           {String(props.item.value)}
         </Text>
       </View>

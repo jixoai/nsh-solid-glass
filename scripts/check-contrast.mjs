@@ -15,14 +15,20 @@
  *   (c) The audited tone marks: Chip/Dot, menu destructive rows, toast icons,
  *       alert icons, form errors and AI status text/icons.
  *   (d) OverlayButton's solid destructive action at rest/hover/active.
- *   (e) Brand ink: Link, navigation active icons/indicator, alert/toast info
+ *   (e) Brand ink: Link (rest/hover/active per tone), navigation active icons/
+ *       indicator (plain and selected-tile composition), alert/toast info
  *       icons, AI source/prompt accents, file "renamed" and text.accent.
  *   (f) Running ink: Dot busy, AI running text/spinner and DotLoader marks.
+ *   (g) Focus edge: the focus-line token clears 3:1 on every surface.
+ *   (h) Class scan: demo/kit/preview class strings reject raw brand utilities
+ *       (`text-brand`, `bg-brand`, `border-brand`) and low-contrast focus
+ *       utilities (`outline-ring`, `ring-ring`, alpha-modified focus-line).
  *
- * It also proves the source still uses `toneInk()`: if anyone reverts a Badge,
- * a destructive Button, a brand or running mark, or one of the audited uses to
- * the raw tone token, the gate fails even though the colour maths would no
- * longer see the recipe.
+ * It also proves the source still uses `toneInk()` and the measured state
+ * recipes: if anyone reverts a Badge, a destructive Button, a Link state
+ * opacity, a brand or running mark, a task checkbox fill, or one of the
+ * audited uses to the raw tone token, the gate fails even though the colour
+ * maths would no longer see the recipe.
  *
  *   node scripts/check-contrast.mjs              # scan this repo
  *   node scripts/check-contrast.mjs --self-test  # prove the probes fire
@@ -31,14 +37,17 @@
  * Exit codes: 0 clean, 1 hits, 2 not a git repository.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const D2R = Math.PI / 180;
 const MIN_CONTRAST = 4.5;
 const MIN_MARK_CONTRAST = 3;
+/** Link state dims: 0.94 hover, 0.92 active keep all three tones above AA. */
+const LINK_HOVER_OPACITY = 0.94;
+const LINK_ACTIVE_OPACITY = 0.92;
 const TONE_TOKENS = {
   success: "success",
   warning: "status-interrupted",
@@ -211,7 +220,7 @@ function flatten(ink, background) {
 }
 
 /** Measure every recipe and return rows plus any AA failures. */
-export function measure(theme, share) {
+export function measure(theme, share, linkOpacity = { hover: LINK_HOVER_OPACITY, active: LINK_ACTIVE_OPACITY }) {
   const rows = [];
   const problems = [];
 
@@ -232,6 +241,8 @@ export function measure(theme, share) {
     const secondaryInk = tokenColor(theme, scheme, "secondary-foreground");
     const glassState = tokenColor(theme, scheme, "glass-state");
     const destructive = tokenColor(theme, scheme, "destructive");
+    const mutedForeground = tokenColor(theme, scheme, "muted-foreground");
+    const focusLine = tokenColor(theme, scheme, "focus-line");
     const semanticInk = {
       success: toneInk(theme, scheme, "success", share),
       warning: toneInk(theme, scheme, "warning", share),
@@ -317,20 +328,42 @@ export function measure(theme, share) {
       check(scheme, name, "Alert warning icon", "rest", semanticInk.warning, composite(tint(theme, scheme, "status-interrupted", 14), alertPane));
       check(scheme, name, "Alert destructive icon", "rest", semanticInk.destructive, composite(tint(theme, scheme, "destructive", 14), alertPane));
 
+      // Link: all three tones stay AA at rest, hover and active.
+      for (const [label, ink] of [
+        ["Link foreground", foreground],
+        ["Link brand", semanticInk.brand],
+        ["Link muted", mutedForeground],
+      ]) {
+        for (const [state, opacity] of [
+          ["rest", 1],
+          ["hover", linkOpacity.hover],
+          ["active", linkOpacity.active],
+        ]) {
+          const inkState = opacity === 1 ? ink : composite({ ...ink, a: opacity }, bg);
+          check(scheme, name, label, state, inkState, bg);
+        }
+      }
+      // The navigation's active icon sits in a glass-control tile inside the
+      // selected accordion row. Measure that real composition, not a plain
+      // tile over the page.
+      const navSelected = composite(selectedColor, bg);
+      const navSelectedTile = composite(tokenColor(theme, scheme, "glass-control"), navSelected);
+      check(scheme, name, "Nav active icon", "selected tile", semanticInk.brand, navSelectedTile, MIN_MARK_CONTRAST);
+      check(scheme, name, "Nav active icon", "selected tile foreground", foreground, navSelectedTile, MIN_MARK_CONTRAST);
+      check(scheme, name, "Focus edge", "rest", focusLine, bg, MIN_MARK_CONTRAST);
+
       // Brand ink: text and meaningful marks keep the brand hue while clearing
       // AA. Text sits on the page, the popover or the toast action row; marks
       // sit in control tiles, alert tiles, nav rails and the context ring.
       const navTile = composite(tokenColor(theme, scheme, "glass-control"), bg);
       const secondaryTrack = composite(secondary, popover);
       check(scheme, name, "Text accent brand", "rest", semanticInk.brand, bg);
-      check(scheme, name, "Link brand", "rest", semanticInk.brand, bg);
       check(scheme, name, "AI source brand", "rest", semanticInk.brand, popover);
       check(scheme, name, "AI prompt brand", "rest", semanticInk.brand, bg);
       check(scheme, name, "Toast action brand", "rest", semanticInk.brand, popover);
       check(scheme, name, "File renamed", "rest", semanticInk.brand, bg);
       check(scheme, name, "File renamed", "selected", semanticInk.brand, selectedBg);
-      check(scheme, name, "Nav active icon", "rest", semanticInk.brand, navTile, MIN_MARK_CONTRAST);
-      check(scheme, name, "Nav indicator", "rest", semanticInk.brand, bg, MIN_MARK_CONTRAST);
+      check(scheme, name, "Nav active icon", "rest", semanticInk.brand, navTile, MIN_MARK_CONTRAST);      check(scheme, name, "Nav indicator", "rest", semanticInk.brand, bg, MIN_MARK_CONTRAST);
       check(scheme, name, "Toast info icon", "rest", semanticInk.brand, toastTile, MIN_MARK_CONTRAST);
       check(scheme, name, "Alert info icon", "rest", semanticInk.brand, composite(tint(theme, scheme, "brand", 14), alertPane), MIN_MARK_CONTRAST);
       check(scheme, name, "AI source icon", "rest", semanticInk.brand, popover, MIN_MARK_CONTRAST);
@@ -370,7 +403,7 @@ function block(text, start, next) {
   return text.slice(at, end > 0 ? end : text.length);
 }
 
-export function sourceProblems({ materials, base, ui, overlays, ai, solid, liquid, navigation }) {
+export function sourceProblems({ materials, base, ui, overlays, ai, solid, liquid, navigation, editors, data }) {
   const problems = [];
   if (!/const TONE_INK_SHARE = \d+;/.test(materials)) problems.push("src/sg/materials.ts: missing TONE_INK_SHARE");
   if (!/export const toneInk =/.test(materials)) problems.push("src/sg/materials.ts: missing toneInk()");
@@ -403,6 +436,10 @@ export function sourceProblems({ materials, base, ui, overlays, ai, solid, liqui
   const link = block(base, "export function Link", "\n}");
   if (!/tone(?:\(\))? === "brand" \? toneInk\("brand"\)/.test(link)) problems.push("src/sg/kit/base.tsx: Link tone=\"brand\" must use toneInk(\"brand\")");
   if (/token\("brand"\)/.test(link)) problems.push("src/sg/kit/base.tsx: Link tone=\"brand\" falls back to token(\"brand\")");
+  if (!/hoverStyle=\{\{\s*opacity:\s*0\.94\s*\}\}/.test(link) || !/activeStyle=\{\{\s*opacity:\s*0\.92\s*\}\}/.test(link)) {
+    problems.push("src/sg/kit/base.tsx: Link hover/active must keep opacity 0.94 / 0.92 (AA for all tones)");
+  }
+  if (/opacity:\s*0\.(?:72|55)\b/.test(link)) problems.push("src/sg/kit/base.tsx: Link falls back to the low-contrast 0.72/0.55 opacity recipe");
 
   const buttonInk = block(base, "function buttonInk", "\n}");
   if (!/toneInk\("destructive"\)/.test(buttonInk)) problems.push("src/sg/kit/base.tsx: destructive Button ink must use toneInk(\"destructive\")");
@@ -452,6 +489,26 @@ export function sourceProblems({ materials, base, ui, overlays, ai, solid, liqui
   if (navigation !== undefined) {
     if (!/toneInk\("brand"\)/.test(navigation)) problems.push("src/sg/kit/navigation.tsx: navigation active marks must use toneInk(\"brand\")");
     if (/token\("brand"\)/.test(navigation)) problems.push("src/sg/kit/navigation.tsx: navigation marks fall back to token(\"brand\")");
+  }
+
+  if (editors !== undefined) {
+    if (!/checked:bg-primary checked:border-primary/.test(editors)) {
+      problems.push("src/sg/kit/editors.tsx: RichEditor task checkbox must fill with primary when checked");
+    }
+    if (!/taskCheckmark:\s*\{\s*color:\s*token\("primary-foreground"\)/.test(editors)) {
+      problems.push("src/sg/kit/editors.tsx: taskCheckmark must use primary-foreground (AA mark ink)");
+    }
+    if (/checked:bg-brand|checked:border-brand|brand-foreground/.test(editors)) {
+      problems.push("src/sg/kit/editors.tsx: task checkbox falls back to the low-contrast brand fill/ink");
+    }
+    if (/#[0-9a-f]{3,8}\b/i.test(block(editors, "function editorStyles", "\n}"))) {
+      problems.push("src/sg/kit/editors.tsx: no literal hex colour in editor styles");
+    }
+  }
+  if (data !== undefined) {
+    if (!/moveIndicator:\s*\{\s*backgroundColor:\s*toneInk\("brand"\)/.test(data)) {
+      problems.push("src/sg/kit/data.tsx: DataTable moveIndicator mark must use toneInk(\"brand\")");
+    }
   }
 
   if (!/toneInk\("destructive"\)/.test(block(overlays, "function MenuActionRow", "\n}"))) {
@@ -543,7 +600,13 @@ export function sourceProblems({ materials, base, ui, overlays, ai, solid, liqui
 // ---------------------------------------------------------------------------
 
 const DEMO_RULES = [
-  { path: "src/pages/Text.tsx", count: 2, require: /color: toneInk\("brand"\)/, forbid: /color: token\("brand"\)/ },
+  {
+    path: "src/pages/Text.tsx",
+    count: 2,
+    require: /color: toneInk\("brand"\)/,
+    forbid: /color: token\("(?:brand|success|status-interrupted|destructive)"\)/,
+    requires: [/color: toneInk\("success"\)/, /color: toneInk\("warning"\)/, /color: toneInk\("destructive"\)/],
+  },
   { path: "src/pages/Layout.tsx", count: 7, require: /toneInk\("brand"\)/, forbid: /token\("brand"\)/ },
   { path: "src/pages/Overlays.tsx", count: 2, require: /toneInk\("brand"\)/, forbid: /(?:color|tint)[^\n]*token\("brand"\)/ },
   { path: "src/pages/Editors.tsx", count: 1, require: /toneInk\("brand"\)/, forbid: /token\("brand"\)/ },
@@ -566,8 +629,142 @@ export function demoSourceProblems(files) {
     const hits = (text.match(new RegExp(rule.require.source, "g")) ?? []).length;
     if (hits < (rule.count ?? 1)) problems.push(`${rule.path}: expected at least ${rule.count ?? 1} toneInk("brand") route(s)`);
     if (rule.forbid && rule.forbid.test(text)) problems.push(`${rule.path}: raw brand token fallback remains (${rule.forbid})`);
+    for (const needle of rule.requires ?? []) {
+      if (!needle.test(text)) problems.push(`${rule.path}: missing required route ${needle}`);
+    }
   }
   return problems;
+}
+
+// ---------------------------------------------------------------------------
+// Class-string scan: demo, kit and preview class lists must not reintroduce
+// raw brand utilities (text-brand, bg-brand, border-brand), state-selected
+// primary fills, low-contrast ring tokens (outline-ring/ring-ring) or an
+// alpha-diluted focus-line. Tints (brand-muted) and the primary-on-checked
+// recipe (checked:bg-primary + primary-foreground mark) stay allowed.
+// ---------------------------------------------------------------------------
+
+const STATE_BRAND_CLASS = /^(?:text|bg|border|outline|ring|fill|stroke|decoration|divide|from|via|to)-brand$/;
+const STATE_PRIMARY_CLASS = /^(?:group-)?(?:selected|aria-selected|focus|focus-visible):(?:text|bg|border|outline|ring)-(?:primary|primary-foreground)$/;
+const WEAK_RING_CLASS = /^(?:outline-ring|ring-ring|outline-focus-line\/[\d.[\]%]+|ring-focus-line\/[\d.[\]%]+)$/;
+
+/** Whether one whitespace class token is a forbidden contrast shape. */
+export function classTokenProblem(token) {
+  const t = token.replace(/^!/, "");
+  const base = t.slice(t.lastIndexOf(":") + 1);
+  if (STATE_BRAND_CLASS.test(base)) return "raw brand utility";
+  if (base === "outline-ring" || base === "ring-ring") return "low-contrast ring token";
+  if (STATE_PRIMARY_CLASS.test(t)) return "selected/focus primary fill";
+  if (WEAK_RING_CLASS.test(base)) return "diluted focus-line";
+  return null;
+}
+
+/** String-literal bodies with their 1-based line, comments skipped. */
+function classLiterals(text) {
+  const literals = [];
+  let line = 1;
+  let i = 0;
+  const push = (body, startLine) => literals.push({ body, line: startLine });
+  while (i < text.length) {
+    const c = text[i];
+    const next = text[i + 1];
+    if (c === "\n") {
+      line += 1;
+      i += 1;
+      continue;
+    }
+    if (c === "/" && next === "/") {
+      while (i < text.length && text[i] !== "\n") i += 1;
+      continue;
+    }
+    if (c === "/" && next === "*") {
+      i += 2;
+      while (i < text.length && !(text[i] === "*" && text[i + 1] === "/")) {
+        if (text[i] === "\n") line += 1;
+        i += 1;
+      }
+      i += 2;
+      continue;
+    }
+    if (c === '"' || c === "'") {
+      const startLine = line;
+      let j = i + 1;
+      let body = "";
+      while (j < text.length && text[j] !== c) {
+        if (text[j] === "\\") {
+          body += text[j + 1] ?? "";
+          j += 2;
+        } else {
+          if (text[j] === "\n") line += 1;
+          body += text[j];
+          j += 1;
+        }
+      }
+      push(body, startLine);
+      i = j + 1;
+      continue;
+    }
+    if (c === "`") {
+      const startLine = line;
+      let j = i + 1;
+      let body = "";
+      while (j < text.length && text[j] !== "`") {
+        if (text[j] === "\\") {
+          body += text[j + 1] ?? "";
+          j += 2;
+        } else {
+          if (text[j] === "\n") line += 1;
+          body += text[j];
+          j += 1;
+        }
+      }
+      push(body, startLine);
+      i = j + 1;
+      continue;
+    }
+    i += 1;
+  }
+  return literals;
+}
+
+/**
+ * Scan class-ish string literals for raw brand/primary and weak-ring shapes.
+ * `files` maps repo-relative path to file text.
+ * @returns {string[]}
+ */
+export function classProblems(files) {
+  const problems = [];
+  const seen = new Set();
+  for (const [path, text] of Object.entries(files)) {
+    for (const literal of classLiterals(text)) {
+      for (const token of literal.body.split(/\s+/)) {
+        if (!token) continue;
+        const kind = classTokenProblem(token);
+        if (!kind) continue;
+        const key = `${path}:${literal.line}:${token}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        problems.push(`${path}:${literal.line}: ${kind} \`${token}\``);
+      }
+    }
+  }
+  return problems;
+}
+
+/** Read every TS/TSX file under the demo, kit and preview trees. */
+export function classScanFiles(repo) {
+  const files = {};
+  const walk = (rel) => {
+    const dir = resolve(repo, rel);
+    if (!existsSync(dir)) return;
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const child = `${rel}/${entry.name}`;
+      if (entry.isDirectory()) walk(child);
+      else if (/\.tsx?$/.test(entry.name)) files[child] = readFileSync(resolve(repo, child), "utf8");
+    }
+  };
+  for (const root of ["src/pages", "src/preview", "src/sg"]) walk(root);
+  return files;
 }
 
 // ---------------------------------------------------------------------------
@@ -579,6 +776,7 @@ const FIXTURE_THEME = {
     light: {
       background: "oklch(0.925 0.007 265)",
       foreground: "oklch(0.16 0 0)",
+      "muted-foreground": "oklch(0.47 0 0)",
       card: "oklch(0.98 0.004 265 / 60%)",
       panel: "oklch(0.975 0.004 265 / 44%)",
       popover: "oklch(0.985 0.003 265 / 96%)",
@@ -593,10 +791,12 @@ const FIXTURE_THEME = {
       "status-running": "oklch(0.52 0 0)",
       "glass-state": "oklch(0.3 0.02 265 / 9%)",
       "glass-control": "oklch(1 0 0 / 55%)",
+      "focus-line": "oklch(0.2 0 0 / 50%)",
     },
     dark: {
       background: "oklch(0.16 0 0)",
       foreground: "oklch(0.985 0 0)",
+      "muted-foreground": "oklch(0.72 0 0)",
       card: "oklch(0.31 0 0 / 46%)",
       panel: "oklch(1 0 0 / 4.5%)",
       popover: "oklch(0.22 0 0 / 96%)",
@@ -611,6 +811,7 @@ const FIXTURE_THEME = {
       "status-running": "oklch(0.72 0 0)",
       "glass-state": "oklch(1 0 0 / 7%)",
       "glass-control": "oklch(1 0 0 / 7%)",
+      "focus-line": "oklch(1 0 0 / 40%)",
     },
   },
 };
@@ -633,7 +834,7 @@ const FIXTURE_SOURCES = {
     'const destructiveDown = () => ({ opacity: 0.92 });',
     'const buttonActive = (variant: ButtonVariant): ViewStyle => (variant === "destructive" ? destructiveDown() : pressDown());',
     'function alertTone(tone: AlertTone) { if (tone === "success") return { ink: toneInk("success") }; if (tone === "warning") return { ink: toneInk("warning") }; if (tone === "destructive") return { ink: toneInk("destructive") }; if (tone === "info") return { tint: token("brand"), ink: toneInk("brand") }; }',
-    'export function Link(props: LinkProps) { const ink = () => (tone === "brand" ? toneInk("brand") : token("foreground")); }',
+    'export function Link(props: LinkProps) { const ink = () => (tone === "brand" ? toneInk("brand") : token("foreground")); <Text hoverStyle={{ opacity: 0.94 }} activeStyle={{ opacity: 0.92 }} /> }',
     'export function Label(props: LabelProps) { const ink = () => (props.error ? toneInk("destructive") : token("foreground")); }',
     'export function FormField(props: FormFieldProps) { <Icon tint={toneInk("destructive")} /> <Text style={{ color: toneInk("destructive") }} /> }',
   ].join("\n"),
@@ -648,10 +849,12 @@ const FIXTURE_SOURCES = {
   ai: 'function statusTone() { if (status === "running") return toneInk("running"); return toneInk("success") + toneInk("destructive") + toneInk("warning"); }\nfunction fileTone() { if (status === "renamed") return toneInk("brand"); return toneInk("success") + toneInk("destructive") + toneInk("warning"); }\nexport function InlineCitation() { <Icon tint={toneInk("brand")} /> <Text style={{ color: toneInk("brand") }} /> }\nexport function Terminal() { <Text style={{ color: toneInk("brand") }} /> }\ntint={state() === "error" ? toneInk("destructive") : undefined}\ncolor: props.state === "error" ? toneInk("destructive") : token("muted-foreground"),',
   solid: 'color: props.tone === "error" ? toneInk("destructive") : token("foreground")\nfontSize: 11.5, lineHeight: 16, color: toneInk("warning")\nfraction() >= 0.9 ? toneInk("destructive") : fraction() >= 0.7 ? toneInk("warning")\nnotice().status === "completed"\n                    ? toneInk("success")\n                    : notice().status === "failed"\n                      ? toneInk("destructive")\nnumberOfLines: 1, fontSize: 12, lineHeight: 16, color: props.error ? toneInk("destructive")\nfontVariant: ["tabular-nums"], fontSize: 12, lineHeight: 17, color: toneInk("success")\ncolor: toneInk("destructive") }}>{`−${props.removed}`}\ncolor: line().startsWith("+")\n                  ? toneInk("success")\nline().startsWith("-")\n                    ? toneInk("destructive")\nmarginTop: 8, fontSize: 14, lineHeight: 20, color: toneInk("destructive")\nexport function DotLoader() { backgroundColor: props.tint ?? toneInk("running"); }',
   liquid: 'export function liquidInk() { return toneInk("destructive"); }\nexport const glass = token("glass-control");\nconst ink = () => (props.selected ? token("foreground") : liquidInk(tone));\nconst tint = opts.selected ? token("glass-state") : liquidTint(tone, opts.tint);',
+  editors: 'const RICH_TASK_CHECKBOX_CLASS = "border border-border checked:bg-primary checked:border-primary hover:border-focus-line";\nfunction editorStyles() { return { taskCheckmark: { color: token("primary-foreground"), fontSize: 12 } }; }',
+  data: 'const DATATABLE_CLASSES = { resizeHandle: "bg-border", selectionOutline: "outline-1 outline-focus-line" };\nfunction dataTableStyles() { return { moveIndicator: { backgroundColor: toneInk("brand") } }; }',
 };
 
 const FIXTURE_DEMO = {
-  "src/pages/Text.tsx": 'color: toneInk("brand"); color: toneInk("brand");',
+  "src/pages/Text.tsx": 'color: toneInk("brand"); color: toneInk("brand"); color: toneInk("success"); color: toneInk("warning"); color: toneInk("destructive");',
   "src/pages/Layout.tsx": Array.from({ length: 7 }, () => 'toneInk("brand")').join(" "),
   "src/pages/Overlays.tsx": 'toneInk("brand") toneInk("brand")',
   "src/pages/Editors.tsx": 'toneInk("brand")',
@@ -670,6 +873,23 @@ function selfTest() {
     ["ink mixed toward the surface fails", measure({ cssVars: { ...FIXTURE_THEME.cssVars, light: { ...FIXTURE_THEME.cssVars.light, foreground: "oklch(0.925 0.007 265)" } } }, 40).problems.length > 0, true],
     ["valid source recipes", sourceProblems(FIXTURE_SOURCES).length, 0],
     ["valid demo recipes", demoSourceProblems(FIXTURE_DEMO).length, 0],
+    ["Link old 0.72/0.55 opacity fails in light", measure(FIXTURE_THEME, 40, { hover: 0.72, active: 0.55 }).problems.some((p) => p.includes("Link")), true],
+    ["Link old 0.9 muted opacity fails in light", measure(FIXTURE_THEME, 40, { hover: 0.9, active: 0.9 }).problems.some((p) => p.includes("Link muted")), true],
+    ["Link state source reverted to 0.72/0.55 fails", sourceProblems({ ...FIXTURE_SOURCES, base: FIXTURE_SOURCES.base.replace('hoverStyle={{ opacity: 0.94 }} activeStyle={{ opacity: 0.92 }}', 'hoverStyle={{ opacity: 0.72 }} activeStyle={{ opacity: 0.55 }}') }).length > 0, true],
+    ["reverted task checkbox brand fill fails", sourceProblems({ ...FIXTURE_SOURCES, editors: FIXTURE_SOURCES.editors.replace("checked:bg-primary checked:border-primary", "checked:bg-brand checked:border-brand") }).length > 0, true],
+    ["reverted task mark brand-foreground fails", sourceProblems({ ...FIXTURE_SOURCES, editors: FIXTURE_SOURCES.editors.replace('token("primary-foreground")', 'token("brand-foreground")') }).length > 0, true],
+    ["reverted moveIndicator raw brand fails", sourceProblems({ ...FIXTURE_SOURCES, data: FIXTURE_SOURCES.data.replace('moveIndicator: { backgroundColor: toneInk("brand") }', 'moveIndicator: { backgroundColor: token("brand") }') }).length > 0, true],
+    ["old Pagination selected:bg-brand class fails", classProblems({ "src/pages/Collections.tsx": 'itemClass="selected:bg-brand selected:text-brand-foreground focus:outline-2 focus:outline-ring"' }).length > 0, true],
+    ["old Tree selected:text-brand class fails", classProblems({ "src/pages/Collections.tsx": 'itemClass="selected:bg-brand-muted selected:text-brand"' }).length > 0, true],
+    ["old Forms group-selected:text-brand fails", classProblems({ "src/pages/Forms.tsx": 'class="text-foreground transition-colors group-selected:text-brand"' }).length > 0, true],
+    ["old Forms group-focus:border-brand fails", classProblems({ "src/pages/Forms.tsx": 'class="group-data-range-middle:bg-transparent group-focus:border-brand"' }).length > 0, true],
+    ["old kit date group-aria-selected:text-brand fails", classProblems({ "src/sg/kit/date.tsx": 'class="text-foreground group-aria-selected:text-brand"' }).length > 0, true],
+    ["old RichEditor checked:bg-brand fails", classProblems({ "src/sg/kit/editors.tsx": 'const RICH_TASK_CHECKBOX_CLASS = "border border-border checked:bg-brand checked:border-brand";' }).length > 0, true],
+    ["old DataTable moveIndicator bg-brand fails", classProblems({ "src/sg/kit/data.tsx": 'const c = { moveIndicator: "bg-brand" };' }).length > 0, true],
+    ["old outline-ring focus class fails", classProblems({ "src/pages/Collections.tsx": 'const itemClass = "focus:outline-2 focus:outline-ring";' }).length > 0, true],
+    ["diluted focus-line ring fails", classProblems({ "src/sg/controls.tsx": 'const cellClass = "focus:ring-focus-line/60";' }).length > 0, true],
+    ["fixed class recipes pass", classProblems({ "src/pages/Forms.tsx": 'const c = "text-foreground group-selected:bg-glass-state group-selected:text-foreground group-focus:border-focus-line focus:bg-brand-muted hover:border-focus-line focus-visible:outline-2 focus-visible:outline-focus-line selected:text-foreground";' }).length, 0],
+    ["brand tint and checked primary pass", classProblems({ "src/sg/kit/editors.tsx": 'const c = "checked:bg-primary checked:border-primary hover:border-focus-line";', "src/sg/kit/date.tsx": 'class="focus:bg-brand-muted group-aria-selected:bg-glass-state group-aria-selected:text-foreground"' }).length, 0],
     ["reverted Badge ink fails", sourceProblems({ ...FIXTURE_SOURCES, base: FIXTURE_SOURCES.base.replace('if (tone === "info") return toneInk("brand"); return toneInk(tone);', 'return token("destructive");') }).length > 0, true],
     ["Badge info raw brand fails", sourceProblems({ ...FIXTURE_SOURCES, base: FIXTURE_SOURCES.base.replace('if (tone === "info") return toneInk("brand");', 'if (tone === "info") return token("brand");') }).length > 0, true],
     ["Badge info surface fallback fails", sourceProblems({ ...FIXTURE_SOURCES, base: FIXTURE_SOURCES.base.replace('tone === "info" ? "brand" : tone', 'tone') }).length > 0, true],
@@ -680,6 +900,7 @@ function selfTest() {
     ["reverted toast info ink fails", sourceProblems({ ...FIXTURE_SOURCES, overlays: FIXTURE_SOURCES.overlays.replace('return toneInk("brand")', 'return token("brand")') }).length > 0, true],
     ["reverted raw brand navigation fails", sourceProblems({ ...FIXTURE_SOURCES, navigation: 'const indicator = () => token("brand");' }).length > 0, true],
     ["reverted raw brand page text fails", demoSourceProblems({ ...FIXTURE_DEMO, "src/pages/Text.tsx": 'color: token("brand"); color: token("brand");' }).length > 0, true],
+    ["reverted Text semantic token ink fails", demoSourceProblems({ ...FIXTURE_DEMO, "src/pages/Text.tsx": 'color: toneInk("brand"); color: toneInk("brand"); color: token("success"); color: token("status-interrupted"); color: token("destructive");' }).length > 0, true],
     ["reverted raw brand page icon fails", demoSourceProblems({ ...FIXTURE_DEMO, "src/pages/Navigation.tsx": 'toneInk("brand") token("brand")' }).length > 0, true],
     ["12% hover fails", sourceProblems({ ...FIXTURE_SOURCES, base: FIXTURE_SOURCES.base.replace("destructiveTint(18)", "destructiveTint(12)") }).length > 0, true],
     ["0.82 press fails", sourceProblems({ ...FIXTURE_SOURCES, base: FIXTURE_SOURCES.base.replace("opacity: 0.92", "opacity: 0.82") }).length > 0, true],
@@ -765,12 +986,15 @@ problems.push(
     solid: read("src/sg/kit/solid-ai.tsx"),
     liquid: read("src/sg/kit/liquid.tsx"),
     navigation: read("src/sg/kit/navigation.tsx"),
+    editors: read("src/sg/kit/editors.tsx"),
+    data: read("src/sg/kit/data.tsx"),
   }),
 );
 
 const demoFiles = {};
 for (const rule of DEMO_RULES) demoFiles[rule.path] = read(rule.path);
 problems.push(...demoSourceProblems(demoFiles));
+problems.push(...classProblems(classScanFiles(repo)));
 
 if (problems.length > 0) {
   for (const problem of problems) console.error(`contrast: ${problem}`);

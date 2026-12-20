@@ -485,7 +485,8 @@ continuous/concentric corners and motion helpers, and every visible label is a p
 - **Editors:** `Editor` (Glass field surface, continuous corners, focus edge and token gutter/line/selection/
   diagnostics/completion styles; every `nsh/base` Editor prop, `EditorRef`, value/onChange, selections, folds,
   search, scroll and commands forwarded; default accessible label `"Code editor"`), `RichEditor` (Glass field
-  surface plus token document typography, node/mark styles and task checkbox; session, ref, placeholder(s),
+  surface plus token document typography, node/mark styles and task checkbox — checked boxes fill with
+  `primary` and mark with `primary-foreground`, AA in both schemes; session, ref, placeholder(s),
   bubble menu, content layer and callbacks forwarded; default accessible label `accessibilityLabel ?? placeholder ??
   "Rich text editor"`), `TextView` (Glass panel surface and token reading styles; markdown/html/document, render
   hooks, callbacks and `TextViewRef` forwarded; static `TextView.parse`/`parseHtml`/`plainText` remain attached;

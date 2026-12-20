@@ -1288,7 +1288,7 @@ export function CollectionsPage() {
                 previousAccessibilityLabel={t("collections.more.pager.previous")}
                 nextAccessibilityLabel={t("collections.more.pager.next")}
                 style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 4, flex: 1, minWidth: 0 }}
-                itemClass="min-w-8 h-8 px-2 flex-row items-center justify-center rounded-md text-sm text-foreground transition-colors hover:bg-hover active:opacity-70 selected:bg-brand selected:text-brand-foreground disabled:opacity-35 focus:outline-2 focus:outline-ring corner-squircle"
+                itemClass="min-w-8 h-8 px-2 flex-row items-center justify-center rounded-md text-sm text-foreground transition-colors hover:bg-hover active:opacity-70 selected:bg-glass-state selected:text-foreground disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-focus-line corner-squircle"
                 itemStyle={{ ...corners(concentric(10, 8)), ...motion(MOTION.base, MOTION.ease, "color, backgroundColor, opacity") }}
                 renderItem={(item) => {
                   if (item.kind === "previous") return <Icon name="chevron-left" size={13} tint={token("muted-foreground")} />;
@@ -1339,7 +1339,7 @@ export function CollectionsPage() {
                 accessibilityLabel={t("collections.more.tree.accessibility")}
                 style={{ height: 244 }}
                 listStyle={{ padding: 6 }}
-                itemClass="group h-8 rounded-md text-foreground hover:bg-hover selected:bg-brand-muted selected:text-brand focus:outline-2 focus:outline-ring corner-squircle"
+                itemClass="group h-8 rounded-md text-foreground hover:bg-hover selected:bg-glass-state selected:text-foreground focus-visible:outline-2 focus-visible:outline-focus-line corner-squircle"
                 itemStyle={{ ...corners(concentric(10, 6)), ...motion(MOTION.base, MOTION.ease, "color, backgroundColor, opacity") }}
                 onExpandedChange={({ expanded }) => treeOpen.set(expanded)}
                 onSelectedChange={({ selected: next }) => treeSelected.set(next)}

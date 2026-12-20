@@ -310,7 +310,9 @@ export interface LinkProps {
   testID?: string;
 }
 
-/** A link wearing the theme's ink: underlined, tinted by role, quieter while disabled. */
+/** A link wearing the theme's ink: underlined, tinted by role, quieter while
+ * disabled. Hover and press dip only slightly (0.94 / 0.92): the dimmed ink
+ * stays within AA contrast headroom for all three tones in both schemes. */
 export function Link(props: LinkProps) {
   const tone = () => props.tone ?? "default";
   const ink = () =>
@@ -329,8 +331,8 @@ export function Link(props: LinkProps) {
     >
       <Text
         style={{ fontSize: 13.5, fontWeight: "500", color: ink(), textDecorationLine: "underline", textDecorationColor: ink(), ...motion(MOTION.fast, MOTION.ease, "opacity, color") }}
-        hoverStyle={{ opacity: 0.72 }}
-        activeStyle={{ opacity: 0.55 }}
+        hoverStyle={{ opacity: 0.94 }}
+        activeStyle={{ opacity: 0.92 }}
       >
         {props.children ?? props.label ?? ""}
       </Text>

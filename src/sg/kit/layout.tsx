@@ -112,7 +112,7 @@ function joinClass(...parts: Array<string | null | undefined>): string | undefin
 /** The default tab classes: a glass row whose displayed state uses the one
  * clear-glass selected pane (`selected:` on the group's displayed tab). */
 const DOCK_TAB_CLASS =
-  "px-2.5 py-1 text-[12.5px] text-muted-foreground hover:bg-hover selected:bg-glass-state selected:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-40 rounded-[8px] corner-squircle";
+  "px-2.5 py-1 text-[12.5px] text-muted-foreground hover:bg-hover selected:bg-glass-state selected:text-foreground focus-visible:outline-2 focus-visible:outline-focus-line disabled:opacity-40 rounded-[8px] corner-squircle";
 
 function dockRootStyle(): ViewStyle {
   return { flex: 1, minHeight: 0, ...panel(), overflow: "hidden" };

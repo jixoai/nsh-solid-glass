@@ -228,7 +228,7 @@ function editorStyles(): EditorStyles {
       color: token("popover-foreground"),
     },
     inlineCompletion: { color: muted },
-    definitionLink: { backgroundColor: token("brand") },
+    definitionLink: { backgroundColor: toneInk("brand") },
   };
 }
 
@@ -268,10 +268,11 @@ export function Editor(props: EditorProps) {
  * content layer, callbacks and host props), unchanged. */
 export interface RichEditorProps extends BaseRichEditorProps {}
 
-/** The task checkbox wears the field/glass rim and the brand fill once
- * checked; its radius and motion live in `richEditorStyles` (the class list
- * carries no `rounded` utility, so the curve comes from the style). */
-const RICH_TASK_CHECKBOX_CLASS = "border border-border checked:bg-brand checked:border-brand hover:border-focus-line";
+/** The task checkbox wears the field/glass rim and the primary fill once
+ * checked, with `primary-foreground` as its mark ink (AA in both schemes);
+ * its radius and motion live in `richEditorStyles` (the class list carries no
+ * `rounded` utility, so the curve comes from the style). */
+const RICH_TASK_CHECKBOX_CLASS = "border border-border checked:bg-primary checked:border-primary hover:border-focus-line";
 
 /** The rich document's parts and node/mark styles in SG tokens: relaxed
  * paragraphs, sized headings, quiet quotes and markers, token-coded code,
@@ -290,22 +291,22 @@ function richEditorStyles(): RichEditorStyles {
     selection: { backgroundColor: token("brand-muted") },
     placeholder: { color: muted },
     gapCursor: { backgroundColor: fg },
-    dropCursor: { backgroundColor: token("brand") },
+    dropCursor: { backgroundColor: toneInk("brand") },
     taskCheckbox: {
       borderWidth: 1,
       borderColor: token("border"),
       backgroundColor: token("field"),
       ...corners(concentric(R.control, 5)),
     },
-    taskCheckmark: { color: token("brand-foreground"), fontSize: 12, fontWeight: "700" },
+    taskCheckmark: { color: token("primary-foreground"), fontSize: 12, fontWeight: "700" },
     composition: { color: fg },
     selectedNode: { ...selected(), color: fg },
     bulletMarker: { color: muted },
     orderedMarker: { color: muted },
     selectedCell: { backgroundColor: token("brand-muted") },
     tableGrip: { backgroundColor: muted, ...corners(R.pill) },
-    tableResizeHandle: { backgroundColor: token("brand") },
-    tableDropIndicator: { backgroundColor: token("brand") },
+    tableResizeHandle: { backgroundColor: toneInk("brand") },
+    tableDropIndicator: { backgroundColor: toneInk("brand") },
     selectionHandle: handle(),
     selectionHandleStart: handle(),
     selectionHandleEnd: handle(),
@@ -471,7 +472,7 @@ function textViewStyles(): TextViewStyles {
     listItem: { fontSize: 14, lineHeight: 23, color: fg },
     listMarker: { color: muted },
     taskMarker: { borderColor: token("border"), ...corners(concentric(R.card, 10)) },
-    taskMarkerChecked: { backgroundColor: token("brand"), borderColor: token("brand") },
+    taskMarkerChecked: { backgroundColor: token("primary"), borderColor: token("primary") },
     codeBlock: { ...box(), paddingHorizontal: 12, paddingVertical: 10 },
     codeBlockCode: { fontFamily: "monospace", fontSize: 12.5, lineHeight: 20, color: fg },
     code: { fontFamily: "monospace", fontSize: 12.5, color: token("code-inline") },

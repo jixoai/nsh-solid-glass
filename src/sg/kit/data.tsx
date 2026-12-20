@@ -24,7 +24,7 @@ import {
   type TreeProps as BaseTreeProps,
 } from "nsh/base";
 import { Icon } from "../Icon";
-import { corners, hovered, panel, R, selected } from "../materials";
+import { corners, hovered, panel, R, selected, toneInk } from "../materials";
 import { concentric, MOTION, motion } from "../motion";
 
 // ---------------------------------------------------------------------------
@@ -59,7 +59,6 @@ const DATATABLE_CLASSES: DataTableClasses = {
   sortAscending: "text-muted-foreground opacity-80 selected:text-foreground selected:opacity-100",
   sortDescending: "text-muted-foreground opacity-80 selected:text-foreground selected:opacity-100",
   resizeHandle: "bg-border",
-  moveIndicator: "bg-brand",
   row: "border-b border-border",
   rowOdd: "bg-hover-faint",
   rowHover: "bg-hover",
@@ -74,7 +73,7 @@ const DATATABLE_CLASSES: DataTableClasses = {
   rowHeaderCorner: "bg-hover-faint",
   fixedEdge: "bg-border",
   selectionFill: "bg-glass-state opacity-70",
-  selectionOutline: "outline-1 outline-ring",
+  selectionOutline: "outline-1 outline-focus-line",
   empty: "text-muted-foreground",
 };
 
@@ -119,7 +118,7 @@ function dataTableStyles(): DataTableStyles {
     ...motion(MOTION.base, MOTION.ease, "color, opacity"),
   },
   resizeHandle: { backgroundColor: token("border") },
-  moveIndicator: { backgroundColor: token("brand") },
+  moveIndicator: { backgroundColor: toneInk("brand") },
   row: {
     borderBottomWidth: 1,
     borderBottomColor: token("border"),
@@ -214,7 +213,7 @@ export function DataTable<T = unknown>(props: DataTableProps<T>) {
  * the keyboard's inset ring and the disabled fade. The radius is in the
  * style, concentric with the tree's card. */
 const TREE_ITEM_CLASS =
-  "group text-foreground hover:bg-hover selected:bg-glass-state selected:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-40";
+  "group text-foreground hover:bg-hover selected:bg-glass-state selected:text-foreground focus-visible:outline-2 focus-visible:outline-focus-line disabled:opacity-40";
 
 /** How far each level indents, in points. */
 const TREE_INDENT = 14;
