@@ -19,6 +19,10 @@
 - **THEN** the whole-window material carries the content; default mapping is
   login → top or whole, dialog → bottom.
 
+## Requirement: SmallWindow is the native dialog window
+- **WHEN** an app needs a native dialog window (independent OS window with native window controls and system material)
+- **THEN** it uses `SmallWindow`; `sg` `Dialog` / `ConfirmDialog` / `AlertDialog` remain in-window modals over `nsh/base Dialog` and do not open a native window.
+
 ## Requirement: platform material tiers (Nex alignment)
 - **WHEN** the platform is macOS 26+
 - **THEN** Liquid Glass (`glassEffect: "regular"` + `glassTintColor`) over a
