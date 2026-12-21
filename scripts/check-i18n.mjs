@@ -249,26 +249,46 @@ function skipStringLiteral(code, i) {
 /** Skip a JS regex literal starting at `i`, returning the index after its
  * flags, or -1 when `/` is division or a comment rather than a regex. A regex
  * may start where a value can begin (after an operator, delimiter or keyword)
- * but not after an identifier/number, `)`, `]` or `.`. Callers keep the regex
- * verbatim so `<Tag>` inside it is never read as JSX. */
+ * but not after an operand end: identifier/number (unless a keyword), `)`,
+ * `]`, `}`, a closing quote, a postfix `++`/`--` or a TypeScript non-null `!`
+ * (`total! / 2`). Callers keep the regex verbatim so `<Tag>` inside it is
+ * never read as JSX. */
 function skipRegexLiteral(code, i) {
   if (code[i] !== "/") return -1;
   const next = code[i + 1];
   if (next === "/" || next === "*") return -1;
-  // JSX closing (`</Tag>`) and self-closing (`/>`) slashes are not regexes.
+  // JSX closing (`</Tag>`) slash: a self-closing `/>` is consumed by the tag
+  // parser, so a regex can legitimately start `/>/`.
   if (i > 0 && code[i - 1] === "<") return -1;
-  if (next === ">") return -1;
+  const operandEnd = (pos) => {
+    if (pos < 0) return false;
+    const c = code[pos];
+    if (/[\w$)\]}"'`]/.test(c)) return true;
+    if (c === "}" || c === "!") return true;
+    // Postfix `++`/`--` (`i++ / 2`): same sign, preceded by an operand end.
+    if ((c === "+" || c === "-") && code[pos - 1] === c && operandEnd(pos - 2)) return true;
+    return false;
+  };
   let q = i - 1;
   while (q >= 0 && /\s/.test(code[q])) q -= 1;
   if (q >= 0) {
     const prev = code[q];
-    if (/[\w$)\]"'`]/.test(prev)) {
+    // A TypeScript non-null `!` (`total! / 2`) is postfix when an operand
+    // ends before it; a unary `!` (`!/re/`) starts an expression.
+    if (prev === "!") {
+      let p = q - 1;
+      while (p >= 0 && /\s/.test(code[p])) p -= 1;
+      if (operandEnd(p)) return -1;
+    } else if (/[\w$]/.test(prev)) {
       const word = /([A-Za-z_$][\w$]*)$/.exec(code.slice(Math.max(0, q - 20), q + 1))?.[1] ?? "";
       const beforeWord = q - word.length;
-      const keyword =
-        /^(?:return|yield|await|case|throw|typeof|void|in|of|instanceof|new|delete)$/.test(word) &&
-        !(beforeWord >= 0 && /[.$\w]/.test(code[beforeWord]));
-      if (!keyword) return -1;
+      const isMember = beforeWord >= 0 && /[.$\w]/.test(code[beforeWord]);
+      const keyword = /^(?:return|yield|await|case|throw|typeof|void|in|of|instanceof|new|delete|else|do|default)$/.test(word);
+      if (!keyword || isMember) return -1;
+    } else if (/[)\]"'`}]/.test(prev)) {
+      return -1;
+    } else if ((prev === "+" || prev === "-") && code[q - 1] === prev && operandEnd(q - 2)) {
+      return -1;
     }
   }
   let k = i + 1;
@@ -1026,6 +1046,15 @@ function selfTest() {
   check("top-level regex literal keeps later JSX scanned", checkAppSource('const re = /<Tag>/;\nconst x = <Text>Install now</Text>;', "src/pages/A.tsx").length === 1);
   check("return regex literal not parsed as JSX", checkAppSource('function f() { return /<Tag>/; }\nconst style = { flexDirection: "row" };', "src/pages/A.tsx").length === 0);
   check("quote in regex literal keeps later JSX scanned", checkAppSource('const hello = raw.replace(/\'/g, "\\\\\'");\nconst x = <Text>Install now</Text>;', "src/pages/A.tsx").length === 1);
+  // Review P1 follow-up: `/` after an operand end is division, not a regex.
+  check("non-null assertion division keeps later JSX scanned", checkAppSource('const ratio = total! / 2; // don\'t ship\nconst a = <Text>Install now</Text>;', "src/pages/A.tsx").length === 1);
+  check("postfix division keeps later JSX scanned", checkAppSource('let i = 0; const half = i++ / 2; const y = <Text>Install now</Text>;', "src/pages/A.tsx").length === 1);
+  check("object division keeps later JSX scanned", checkAppSource('const half = {} / 2; const y = <Text>Install now</Text>;', "src/pages/A.tsx").length === 1);
+  check("unary not regex allowed", checkAppSource('const x = !/re/.test(s);', "src/pages/A.tsx").length === 0);
+  check("regex starting with greater-than kept intact", checkAppSource('<View onPress={() => value.replace(/>/g, "")}><Text>Install now</Text></View>', "src/pages/A.tsx").length === 1);
+  check("regex starting with greater-than in prop expression", checkAppSource('<Btn label={value.replace(/>/g, "") ? "Install now" : t("a.b")} />', "src/pages/A.tsx").length === 1);
+  check("top-level greater-than regex keeps later JSX scanned", checkAppSource('const r = />/g; // don\'t\nconst y = <Text>Install now</Text>;', "src/pages/A.tsx").length === 1);
+  check("regex after else keyword not parsed as JSX", checkAppSource('if (x) f(); else /<Tag>/.test(s);', "src/pages/A.tsx").length === 0);
   check("less-than comparison string operand allowed", checkAppSource('<Text>{kind < "m" ? t("a.b") : t("a.c")}</Text>', "src/pages/A.tsx").length === 0);
   check("less-than spaced comparison keeps bare branches flagged", checkAppSource('<Text>{a <Limit > "x" ? "Within" : "Over"}</Text>', "src/pages/A.tsx").length === 2);
   check("angle string in array still reported", checkAppSource('<Text>{["<Tag>"]}</Text>', "src/pages/A.tsx").length === 1);
