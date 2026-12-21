@@ -60,6 +60,18 @@ decisions into the implementation scope.
    (`header?` / `children` / `footer`) and **no baked-in OTP/confirm/progress
    presets**; those are Preview demo specimens/patterns only.
 
+## Scope boundary: SmallWindow is the native Dialog (Owner 2026-12-22)
+
+Owner clarification: `SmallWindow` is the native-material compact window the
+native Dialog use case means — an independent OS window with real window
+controls (traffic lights / system-hit-tested captions / sheet grabber) and
+system material. `sg`'s `Dialog` / `ConfirmDialog` / `AlertDialog` stay
+**in-window** modals over `nsh/base Dialog` (desktop/web transparent layer over
+the window, iOS system modal, Android dialog window) and are not turned into a
+native window. Native-window dialogs (login, confirm, OTP, AI Live, etc.) are
+built with `SmallWindow`; no separate `feat-sg-dialog-native-window` change is
+planned.
+
 ## What changes (implementation follow-up)
 
 - New public layout module `SmallWindow` (`src/sg/small-window.tsx`) exported
