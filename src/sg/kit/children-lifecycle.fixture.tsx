@@ -4,6 +4,7 @@
 // re-run hidden effects. `children-lifecycle.test.tsx` drives this entry.
 
 import { cleanup, effect, mount, signal, Text, token, View, type JSX, type Signal } from "nsh";
+import { corners } from "../materials";
 import { Dialog, Sheet } from "./overlays";
 import { CodeBlockLine, Marker, Reasoning } from "./ai";
 import { QuestionnaireChoice, Tag, TurnStatus } from "./solid-ai";
@@ -39,7 +40,7 @@ function Trigger(props: { label: string; onPress: () => void }) {
       testID={props.label}
       accessibilityLabel={props.label}
       onPress={props.onPress}
-      style={{ alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 5, backgroundColor: token("glass-state"), borderRadius: 8 }}
+      style={{ alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 5, backgroundColor: token("glass-state"), ...corners(8) }}
     >
       <Text style={{ fontSize: 11.5, color: token("foreground") }}>{props.label}</Text>
     </View>
