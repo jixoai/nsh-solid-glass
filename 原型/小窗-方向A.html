@@ -83,10 +83,12 @@
   --sg-success-ink: #1a3d25;          /* toneInk("success") */
   --sg-link-on-glass: #12427c;        /* color-mix(in oklab, link 65%, fg 35%) — link ink on the light glass */
   --sg-focus: rgba(13, 13, 13, 0.62);
-  /* Material fills per platform (Nex glassAlpha). Effective single-layer composites:
-     mac26 light = 0.56 wash of #f3f4f6 (mix(bg, #fff, .55)) over 0.28 tint of bg #e4e6eb
-     → rgba(237, 238, 241, 0.683); mac26 dark = 0.66 wash + 0.65 tint of #0d0d0d
-     → rgba(13, 13, 13, 0.881); pre-26 / iOS / web 0.80 wash; Windows 11 Acrylic 0.84 wash. */
+  /* Material fills. Nex-sourced: mac26's 0.56/0.66 wash + 0.28/0.65 tint recipe
+     (mix(bg, #fff, .55) on light) and the pre-26 / Windows 0.80 / 0.84 ground
+     washes. Prototype design choices (not Nex values; Nex has no iOS, Mica or
+     web-blur branch): the iOS 0.80/0.78, Mica 0.86 and web 0.80 fills and all
+     four blur radii below. Effective single-layer composites:
+     mac26 light → rgba(237, 238, 241, 0.683); mac26 dark → rgba(13, 13, 13, 0.881). */
   --sg-glass-fill-mac26: rgba(237, 238, 241, 0.683);
   --sg-glass-fill-macpre: rgba(228, 230, 235, 0.80);
   --sg-glass-fill-win: rgba(228, 230, 235, 0.84);
@@ -101,8 +103,8 @@
   --sg-blur-ios: blur(26px) saturate(180%);
   --sg-blur-web: blur(26px) saturate(180%);
   --sg-link-whole-mac26: #0c2f60;     /* AA link ink on mac26 0.683 whole-glass */
-  --sg-dest-ink-whole-mac26: #4e1913; /* AA destructive ink on mac26 0.683 (12/18% tint) */
-  --sg-ok-ink-whole-mac26: #15341e;   /* AA success ink on mac26 0.683 (12% tint) */
+  --sg-dest-ink-whole-mac26: #481611; /* AA destructive ink on mac26 0.683 (12/18% tint), incl. black/white */
+  --sg-ok-ink-whole-mac26: #13301b;   /* AA success ink on mac26 0.683 (12% tint), incl. black/white */
   --sg-bench: #f9fafc;
   --sg-bench-sub: #5b5b5b;
 
@@ -182,20 +184,36 @@
   --ease-out: ease-out;
   --ease-float: cubic-bezier(0.22, 1, 0.36, 1);
 
+  /* --- Spacing scale (4 pt base; SmallWindow layout uses these tokens) --- */
+  --space-1: 4px;
+  --space-2: 6px;
+  --space-3: 8px;
+  --space-4: 10px;
+  --space-5: 12px;
+  --space-6: 14px;
+  --space-7: 16px;
+  --space-8: 22px;
+  --space-9: 24px;
+
   --win-w: 420px;
-  /* --- SmallWindow geometry (native window controls, band heights) --- */
+  /* --- SmallWindow geometry (simulated prototype values; see DS "Geometry") ---
+     Band heights and traffic-light sizes are the prototype's simulated geometry.
+     On device, consume the runtime titleBar() insets for macOS and Windows Mica;
+     the Windows Acrylic frameless path reports 0 insets and reserves room for
+     app-drawn windowControl views itself. */
   --win-band-top: 44px;      /* hidden title bar / top glass band (macOS / Windows / web) */
-  --win-band-bottom: 64px;   /* bottom glass action band (no native controls) */
-  --win-inset: 16px;         /* band horizontal inset */
-  --tl-size: 12px;           /* macOS traffic-light dot */
+  --win-band-bottom: 64px;   /* bottom glass action band (minimum; AI content may grow it) */
+  --win-inset: var(--space-7); /* band horizontal inset */
+  --tl-size: 12px;           /* macOS traffic-light dot (prototype simulation; AppKit keeps 14 pt dots) */
   --tl-gap: 8px;             /* visible gap between dots (20 pt centre spacing) */
   --tl-hit: calc(var(--tl-size) + var(--tl-gap)); /* traffic-light hit cell = 20 pt */
-  --tl-inset: 16px;          /* traffic lights inset from the left edge */
-  --tl-reserve: 80px;        /* content clears the traffic lights */
-  --cap-w: 46px;             /* Windows 11 caption button width */
-  --cap-reserve: 138px;      /* content clears 3 × 46 caption buttons */
-  --ios-safe: 16px;          /* iOS sheet top safe-area inset */
-  --ios-bar: calc(var(--ios-safe) + 14px); /* safe area + grabber row above the header = 30 pt */
+  --tl-inset: var(--space-7); /* traffic lights inset from the left edge */
+  --tl-cell-inset: calc(var(--tl-inset) - (var(--tl-hit) - var(--tl-size)) / 2);
+  --tl-reserve: calc(var(--tl-cell-inset) + 3 * var(--tl-hit) + var(--space-3)); /* 80 pt desktop */
+  --cap-w: 46px;             /* Windows 11 caption button width (simulated) */
+  --cap-reserve: 138px;      /* room for 3 × 46 app-drawn windowControl views (frameless path) */
+  --ios-safe: var(--space-7); /* iOS app-drawn sheet top inset (reserve safeAreaInsets().top) */
+  --ios-bar: calc(var(--ios-safe) + 14px); /* safe area + app-drawn grabber row above the header = 30 pt */
   --grabber-w: 36px;
   --grabber-h: 5px;
 }
@@ -334,12 +352,15 @@
 }
 
 /* Whole-glass on macOS 26: the 0.683 effective wash (0.56 wash + 0.28 tint) is
-   the thinnest root; over the extreme wallpaper stops the stock link (#12427c,
-   4.24) and the 18% destructive ink (#5d1c16, 4.23) dip just under AA, while the
-   top band only carries fg/ink2 (8.23 / 6.49). Whole-glass on mac26 light swaps
-   just those inks; every other platform/theme uses the stock tokens. */
+   the thinnest root; the stock link (#12427c, 4.24) and the stock destructive
+   ink (#5d1c16, 4.23 at 18% tint) would dip under AA at the extreme wallpaper
+   stops (and further under pure black/white). Whole-glass on mac26
+   light swaps just those inks; every other platform/theme keeps the stock
+   tokens. The footer band needs its own selector: `.win-band` declares
+   `--link` on the band element itself, so it would beat the inherited value. */
 :root[data-theme="light"][data-platform="mac26"]:not([data-fallback="true"]) .win[data-variant="whole"],
-:root[data-theme="light"][data-platform="mac26"]:not([data-fallback="true"]) .win[data-variant="whole"] .win-top {
+:root[data-theme="light"][data-platform="mac26"]:not([data-fallback="true"]) .win[data-variant="whole"] .win-top,
+:root[data-theme="light"][data-platform="mac26"]:not([data-fallback="true"]) .win[data-variant="whole"] .win-band {
   --link: var(--sg-link-whole-mac26);
   --sg-destructive-ink: var(--sg-dest-ink-whole-mac26);
   --sg-success-ink: var(--sg-ok-ink-whole-mac26);
@@ -532,13 +553,13 @@ svg.ic {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
-  padding: 8px 10px 8px 12px;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-5);
 }
 .bench-title {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
   margin: 0;
   font-size: 14px;
   line-height: 1.5;
@@ -559,7 +580,7 @@ svg.ic {
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 6px 10px;
+  gap: var(--space-2) var(--space-4);
 }
 .readout {
   margin: 0;
@@ -603,8 +624,8 @@ svg.ic {
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 10px 18px;
-  padding: 8px 12px;
+  gap: var(--space-4) 18px;
+  padding: var(--space-3) var(--space-5);
   max-width: calc(100vw - 48px);
 }
 .dock-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
@@ -637,7 +658,7 @@ svg.ic {
   corner-shape: squircle;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   font-family: var(--font-ui);
   font-size: 12.5px;
   line-height: 1.2;
@@ -650,8 +671,9 @@ svg.ic {
 .swatches { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
 .swatch {
   height: 30px;
-  padding: 0 9px 0 6px;
+  padding: 0 9px 0 var(--space-2);
   border-radius: var(--r-pill);
+  corner-shape: squircle;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -669,6 +691,7 @@ svg.ic {
   height: 18px;
   flex: none;
   border-radius: var(--r-pill);
+  corner-shape: squircle;
   box-shadow: 0 0 0 1px var(--sg-glass-edge), inset 0 1px 0 var(--sg-glass-control-rim);
 }
 .swatch[data-backdrop-option="sunset"] .swatch-dot { background-image: linear-gradient(135deg, var(--wp-sunset-5), var(--wp-sunset-1) 40%, var(--wp-sunset-3) 66%, var(--wp-sunset-4)); }
@@ -705,8 +728,8 @@ svg.ic {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  padding: 84px 24px 132px;
+  gap: var(--space-5);
+  padding: 84px var(--space-9) 132px;
 }
 
 /* ==========================================================================
@@ -779,7 +802,7 @@ svg.ic {
 .win-bottom-band {
   position: relative;
   z-index: 1;
-  height: var(--win-band-bottom);
+  min-height: var(--win-band-bottom);
   display: flex;
   align-items: center;
   padding: 0 var(--win-inset);
@@ -787,13 +810,17 @@ svg.ic {
 .win-bottom-band .win-band { width: 100%; height: auto; padding: 0; }
 
 /* Title row: on the material in top/whole, on the face in bottom. The top and
-   whole variants carry the native platform controls, so the row reserves their
-   room: macOS traffic lights left (80 pt), Windows captions right (138 pt),
-   iOS has a safe-area + grabber row above it, web a simulated close at right. */
+   whole variants carry the platform controls, so the row reserves their room:
+   macOS traffic lights left (runtime titleBar().left, ~77 pt; this simulation
+   derives 80 pt from its own cell layout), Windows Acrylic app-drawn captions
+   right (the app reserves 138 pt itself; titleBar().right is 0 on that path),
+   Windows Mica/native captions right (titleBar().right = 138),
+   iOS has an app-drawn safe-area + grabber row above it (nsh has no sheet kind),
+   web a simulated close at right. */
 .win-top {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
   height: var(--win-band-top);
   padding: 0 var(--win-inset);
   position: relative;
@@ -825,11 +852,6 @@ svg.ic {
 }
 .win[data-variant="top"][data-platform="ios"] .win-mid,
 .win[data-variant="whole"][data-platform="ios"] .win-mid { margin-top: 0; }
-.win[data-variant="bottom"] .win-top {
-  height: 48px;
-  padding-top: 2px;
-  padding-right: var(--win-inset);
-}
 .win-app {
   font-size: 13px;
   line-height: 1.5;
@@ -856,8 +878,11 @@ svg.ic {
 /* --- Native window controls (top / whole only) --- */
 
 /* macOS: 3 × 12 pt traffic lights at the left, 8 pt gaps (20 pt centres),
-   16 pt from the left edge, centred in the 44 pt band. The runtime draws them
-   over the band (titleBar hidden); the header reserves 80 pt. */
+   16 pt from the left edge, centred in the 44 pt band. This is the prototype's
+   simulated geometry: AppKit keeps its own 14 pt dots and ~9/32/55 pt origins,
+   so the app must consume titleBar().left (≈77 pt on macOS 27.2), never a
+   hard-coded 80. The header reserve here is derived from the hit-cell layout
+   (12 + 3 × 20 + 8 = 80 pt; 90 pt with touch-sized 24 pt cells). */
 .win-controls {
   position: absolute;
   z-index: 7;
@@ -865,7 +890,7 @@ svg.ic {
   align-items: center;
 }
 .win-controls[data-controls="macos"] {
-  left: calc(var(--tl-inset) - (var(--tl-hit) - var(--tl-size)) / 2);
+  left: var(--tl-cell-inset);
   top: calc(var(--win-band-top) / 2 - var(--tl-hit) / 2);
   gap: 0;
   z-index: 7;
@@ -878,6 +903,7 @@ svg.ic {
   place-items: center;
   padding: 0;
   border-radius: var(--r-pill);
+  corner-shape: squircle;
   background-color: transparent;
   transition: filter var(--dur-fast) var(--ease-out);
 }
@@ -887,6 +913,7 @@ svg.ic {
   display: grid;
   place-items: center;
   border-radius: var(--r-pill);
+  corner-shape: squircle;
   box-shadow: inset 0 0 0 0.5px var(--sg-tl-rim);
   transition: box-shadow var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
 }
@@ -901,8 +928,11 @@ svg.ic {
 .tl:active .tl-dot { box-shadow: inset 0 0 0 99px var(--sg-tl-press); }
 .tl:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 0; }
 
-/* Windows 11: frameless window, 3 caption buttons at the right, 46 pt wide and
-   the full band height; the system hit-tests them (desktop.windowControl).
+/* Windows 11: frameless Acrylic window, 3 app-drawn caption buttons at the
+   right, 46 pt wide and the full band height; `desktop.windowControl` provides
+   the system hit test. This path reports titleBar().right = 0, so the layout
+   reserves 138 pt itself for these app-drawn views. On the Mica hidden-title-bar
+   path the runtime draws the captions and titleBar().right = 138.
    Hover: subtle fill; Close hover: red #c42b1c with a white glyph. */
 .win-controls[data-controls="windows"] {
   right: 0;
@@ -930,8 +960,11 @@ svg.ic {
 .cap-close:active { background-color: var(--sg-caption-close-press); color: var(--sg-caption-close-fg); }
 .cap:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: -3px; }
 
-/* iOS: modal sheet — top safe-area inset, a 36 × 5 grabber pill centred, no
-   window buttons. Header content starts below the safe-area + grabber row. */
+/* iOS: app-drawn sheet chrome — top safe-area inset, a 36 × 5 grabber pill
+   centred, no window buttons. nsh 0.10.1 has Normal/Dialog/Panel/Popup/Overlay
+   window kinds and no system sheet/grabber API, so the product implementation
+   draws this row itself and pads by safeAreaInsets().top. Header content starts
+   below the safe-area + grabber row. */
 .win-ios-bar {
   position: absolute;
   z-index: 4;
@@ -949,6 +982,7 @@ svg.ic {
   width: var(--grabber-w);
   height: var(--grabber-h);
   border-radius: var(--r-pill);
+  corner-shape: squircle;
   background-color: var(--sg-grabber);
 }
 /* Web fallback: simulated close at the top right (explicitly fallback only). */
@@ -962,6 +996,7 @@ svg.ic {
   display: grid;
   place-items: center;
   border-radius: var(--r-pill);
+  corner-shape: squircle;
   color: var(--sg-fg);
   background-color: var(--sg-glass-control);
   box-shadow:
@@ -986,6 +1021,7 @@ svg.ic {
   height: 2px;
   transform: translateX(-50%);
   border-radius: var(--r-pill);
+  corner-shape: squircle;
   background-color: var(--sg-grip);
   pointer-events: none;
   opacity: 0.55;
@@ -995,8 +1031,8 @@ svg.ic {
 
 /* --- Optional Windows 11 Mica path (bench toggle on Windows only) ---
    With Mica the nsh runtime itself draws the native captions at the top right
-   over the opaque window (same 3 × 46 pt, 138 pt reserve). The app-drawn
-   windowControl views are hidden and the captions are non-interactive marks. */
+   over the opaque window (same 3 × 46 pt, titleBar().right = 138). The app-drawn
+   windowControl views are hidden and the simulated captions are non-interactive. */
 .win[data-window-mode="mica"] .win-controls[data-controls="windows"] { pointer-events: none; }
 .win[data-window-mode="mica"] .cap:not(.cap-close) { opacity: 0.9; }
 .win[data-window-mode="mica"] .cap:hover { background-color: transparent; }
@@ -1006,7 +1042,7 @@ svg.ic {
 .win-mid {
   position: relative;
   z-index: 1;
-  margin: 0 4px 4px;
+  margin: 0 var(--space-1) var(--space-1);
   border-radius: var(--r-card);
   corner-shape: squircle;
   background-color: var(--sg-face);
@@ -1020,8 +1056,8 @@ svg.ic {
 .win-body {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 20px 22px 16px;
+  gap: var(--space-7);
+  padding: 20px var(--space-8) var(--space-7);
 }
 .win-body.is-center { align-items: center; text-align: center; padding-top: 24px; }
 
@@ -1040,17 +1076,17 @@ svg.ic {
   z-index: 1;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
   height: var(--win-band-bottom);
-  padding: 0 16px;
+  padding: 0 var(--space-7);
 }
 .push { margin-left: auto; }
 
 /* --- AI Live specimen: non-form scene (text/images/ambient effects), the
    recommended use of whole-glass. No inputs; decorative stage has no text. --- */
 .win-body.is-ai {
-  padding: 6px 18px 8px;
-  gap: 12px;
+  padding: var(--space-2) 18px var(--space-3);
+  gap: var(--space-5);
   align-items: stretch;
   text-align: left;
 }
@@ -1071,6 +1107,7 @@ svg.ic {
 .ai-glow {
   position: absolute;
   border-radius: var(--r-pill);
+  corner-shape: squircle;
   filter: blur(26px);
   opacity: 0.9;
   pointer-events: none;
@@ -1104,14 +1141,15 @@ svg.ic {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  padding: 0 22px;
+  gap: var(--space-1);
+  padding: 0 var(--space-8);
 }
 .ai-bar {
   flex: 1;
   max-width: 7px;
   height: 74px;
   border-radius: var(--r-pill);
+  corner-shape: squircle;
   background-color: var(--sg-ai-wave);
   transform-origin: center;
   transform: scaleY(0.4);
@@ -1120,7 +1158,7 @@ svg.ic {
 .ai-status {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   font-size: 12.5px;
   line-height: 1.5;
   font-weight: 500;
@@ -1131,6 +1169,7 @@ svg.ic {
   height: 8px;
   flex: none;
   border-radius: var(--r-pill);
+  corner-shape: squircle;
   background-color: var(--sg-ai-live);
   box-shadow: 0 0 0 3px var(--sg-ai-live-halo);
 }
@@ -1138,7 +1177,7 @@ svg.ic {
 .ai-transcript {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
   margin: 0;
 }
 .ai-line { margin: 0; font-size: 13px; line-height: 1.6; color: var(--sub); text-wrap: pretty; }
@@ -1151,13 +1190,15 @@ svg.ic {
   margin-left: 2px;
   vertical-align: -2px;
   border-radius: var(--r-pill);
+  corner-shape: squircle;
   background-color: var(--sg-fg);
 }
 .ai-actions { display: flex; align-items: center; gap: 8px; }
 .ai-suggest {
   height: 30px;
-  padding: 0 10px;
+  padding: 0 var(--space-4);
   border-radius: var(--r-pill);
+  corner-shape: squircle;
   display: inline-flex;
   align-items: center;
   font-size: 12.5px;
@@ -1216,9 +1257,9 @@ svg.ic {
 .field {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
   height: 38px;
-  padding: 0 10px 0 12px;
+  padding: 0 var(--space-4) 0 var(--space-5);
   border-radius: var(--r-ctrl);
   corner-shape: squircle;
   background-color: var(--sg-field);
@@ -1287,12 +1328,12 @@ svg.ic {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 6px 14px;
+  gap: var(--space-2) var(--space-6);
 }
 .switch-row {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
   min-height: 28px;
   cursor: pointer;
 }
@@ -1319,6 +1360,7 @@ svg.ic {
   inset: 0;
   pointer-events: none;
   border-radius: var(--r-pill);
+  corner-shape: squircle;
   background-color: var(--sg-field);
   box-shadow:
     inset 0 1px 2px var(--sg-well-shade),
@@ -1354,10 +1396,11 @@ svg.ic {
 .linkbtn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   min-height: 28px;
   padding: 0 2px;
   border-radius: var(--r-ctrl-inner);
+  corner-shape: squircle;
   font-family: var(--font-ui);
   font-size: 12.5px;
   line-height: 1.5;
@@ -1376,9 +1419,9 @@ svg.ic {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--space-2);
   height: 38px;
-  padding: 0 14px;
+  padding: 0 var(--space-6);
   border-radius: var(--r-ctrl);
   corner-shape: squircle;
   font-family: var(--font-ui);
@@ -1442,7 +1485,7 @@ svg.ic {
 .or {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-4);
   font-size: 12px;
   line-height: 1.5;
   letter-spacing: 0.06em;
@@ -1455,7 +1498,7 @@ svg.ic {
 .notice {
   display: flex;
   align-items: flex-start;
-  gap: 6px;
+  gap: var(--space-2);
   margin: 0;
   font-size: 12.5px;
   line-height: 1.55;
@@ -1515,7 +1558,7 @@ svg.ic {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 6px 14px;
+  gap: var(--space-2) var(--space-6);
 }
 .otp-timer {
   display: inline-flex;
@@ -1532,7 +1575,7 @@ svg.ic {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-5);
   width: 100%;
   text-align: center;
 }
@@ -1544,6 +1587,7 @@ svg.ic {
   display: grid;
   place-items: center;
   border-radius: var(--r-pill);
+  corner-shape: squircle;
   background-color: var(--sg-field);
   color: var(--sg-fg);
   box-shadow:
@@ -1570,6 +1614,7 @@ svg.ic {
 .bar {
   height: 8px;
   border-radius: var(--r-pill);
+  corner-shape: squircle;
   overflow: hidden;
   background-color: var(--sg-field);
   box-shadow:
@@ -1581,6 +1626,7 @@ svg.ic {
   height: 8px;
   width: 100%;
   border-radius: var(--r-pill);
+  corner-shape: squircle;
   background-color: var(--sg-primary);
   box-shadow: inset 0 1px 0 var(--sg-primary-rim), inset 0 -1px 0 var(--sg-primary-under);
   transform-origin: left center;
@@ -1593,12 +1639,12 @@ svg.ic {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-3);
 }
 .step {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
   font-size: 13px;
   line-height: 1.5;
   color: var(--sub);
@@ -1614,9 +1660,9 @@ svg.ic {
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 12px 16px;
+  gap: var(--space-5) var(--space-7);
   max-width: min(100%, var(--win-w));
-  padding: 16px 18px;
+  padding: var(--space-7) 18px;
   border-radius: var(--r-card);
   corner-shape: squircle;
   background-color: var(--sg-glass-fill);
@@ -1645,13 +1691,10 @@ svg.ic {
    ========================================================================== */
 
 @media (max-width: 767px) {
-  /* Phone widths: keep the 24 × 24 minimum touch target while dots stay 12 pt
-     and the reserve (80 pt) still clears the third dot (16 + 2 × 24 + 12 = 76). */
-  .win-controls[data-controls="macos"] {
-    left: calc(var(--tl-inset) - 6px);
-    top: calc(var(--win-band-top) / 2 - 12px);
-  }
-  .tl { width: 24px; height: 24px; }
+  /* Phone widths: touch-sized 24 pt traffic-light hit cells while dots stay
+     12 pt. The header reserve is derived from the cell layout at :root, so it
+     grows 80 → 90 pt (10 + 3 × 24 + 8) and never overlaps the brand. */
+  :root { --tl-hit: 24px; }
 }
 
 @media (max-width: 719px) {
@@ -1660,8 +1703,8 @@ svg.ic {
     top: auto;
     left: auto;
     right: auto;
-    margin: 12px 16px 0;
-    padding: 8px 10px 8px 12px;
+    margin: var(--space-5) var(--space-7) 0;
+    padding: var(--space-3) var(--space-4) var(--space-3) var(--space-5);
   }
   .bench-right { gap: 6px 8px; }
   .readout { order: 3; flex-basis: 100%; }
@@ -1671,10 +1714,10 @@ svg.ic {
     bottom: auto;
     left: auto;
     transform: none;
-    margin: 4px 16px 16px;
+    margin: var(--space-1) var(--space-7) var(--space-7);
     max-width: none;
     justify-content: flex-start;
-    gap: 8px 12px;
+    gap: var(--space-3) var(--space-5);
   }
   .dock-group { width: 100%; }
 }
@@ -2483,7 +2526,7 @@ svg.ic {
     if (S.variant === "top") {
       geo = "顶部玻璃带 44 pt" + (S.platform === "ios" && !S.fallback ? " + 安全区 30 pt" : "");
     } else if (S.variant === "bottom") {
-      geo = "底部玻璃带 64 pt · 无原生窗口按钮（顶部无关闭）";
+      geo = "底部玻璃带 ≥64 pt · 无原生窗口按钮（顶部无关闭）";
     } else {
       geo = "整窗玻璃 " + effectivePct() + "% 着色";
     }

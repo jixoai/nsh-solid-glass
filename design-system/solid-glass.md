@@ -4,7 +4,7 @@ name: Solid Glass — SmallWindow
 
 # Solid Glass — SmallWindow
 
-The Solid Glass design system, read from this repo's own `theme/solid-glass.json` (oklch → sRGB, 8-bit rounding) and `src/sg/materials.ts`. Light rows are the theme's `light` scheme; `-dark` rows are the `dark` scheme. Pipeline/rinse values such as `--sg-face`, `--sg-ink-2` and the `-ink` tones are the ones `materials.ts` derives in code (color-mix / toneInk) and are pre-computed here so the prototype can stay `color-mix`-free. The per-platform material fills, native-control tokens, geometry tokens and `--sg-ai-*` tokens follow the Nex project's `glassAlpha` / `glassGround` / `window-controls` facts (noted on each row). `--wp-*` rows are the prototype's desktop test rig (not theme tokens).
+The Solid Glass design system, read from this repo's own `theme/solid-glass.json` (oklch → sRGB, 8-bit rounding) and `src/sg/materials.ts`. Light rows are the theme's `light` scheme; `-dark` rows are the `dark` scheme. Pipeline/rinse values such as `--sg-face`, `--sg-ink-2` and the `-ink` tones are the ones `materials.ts` derives in code (color-mix / toneInk) and are pre-computed here so the prototype can stay `color-mix`-free. Provenance is per row: the macOS 26 wash/tint recipe, pre-26 ground, Windows Acrylic ground and control facts (`windowControl` 46 pt, close hover `#c42b1c`) come from Nex/nsh; the iOS/Mica/web fills, blur radii/saturations, band heights, traffic-light simulation, AI Live tokens and `--space-*` scale are prototype design choices, not Nex values. `--wp-*` rows are the prototype's desktop test rig (not theme tokens).
 
 ## Colors
 
@@ -77,19 +77,19 @@ The Solid Glass design system, read from this repo's own `theme/solid-glass.json
 | `--sg-glass-fill-mac26` | `rgba(237, 238, 241, 0.683)` | macOS 26 Liquid Glass effective wash: Nex 0.56 wash of `mix(bg, #fff, .55)` over a 0.28 tint of bg |
 | `--sg-glass-fill-macpre` | `rgba(228, 230, 235, 0.80)` | macOS < 26 `underWindowBackground` behindWindow + 0.80 wash (Nex ground) |
 | `--sg-glass-fill-win` | `rgba(228, 230, 235, 0.84)` | Windows 11 Acrylic `backdrop: "popover"` + 0.84 wash (Nex ground, non-mac) |
-| `--sg-glass-fill-win-mica` | `rgba(228, 230, 235, 0.86)` | Windows 11 optional Mica window backdrop + 0.86 wash |
-| `--sg-glass-fill-ios` | `rgba(228, 230, 235, 0.80)` | iOS regular material + 0.80 wash |
-| `--sg-glass-fill-web` | `rgba(228, 230, 235, 0.80)` | Web CSS blur fallback + 0.80 wash |
+| `--sg-glass-fill-win-mica` | `rgba(228, 230, 235, 0.86)` | Windows 11 optional Mica path + 0.86 wash (prototype choice; Nex has no Mica branch) |
+| `--sg-glass-fill-ios` | `rgba(228, 230, 235, 0.80)` | iOS regular material + 0.80 wash (prototype choice; Nex has no iOS branch) |
+| `--sg-glass-fill-web` | `rgba(228, 230, 235, 0.80)` | Web CSS blur fallback + 0.80 wash (prototype choice; Nex has no web-blur branch) |
 | `--sg-glass-fill` | `var(--sg-glass-fill-mac26)` | active platform fill (set by `data-platform`) |
-| `--sg-blur-mac26` | `blur(30px) saturate(180%)` | macOS 26 fallback blur (backdrop simulated in preview) |
-| `--sg-blur-macpre` | `blur(28px)` | macOS < 26 underWindowBackground blur |
-| `--sg-blur-win` | `blur(30px) saturate(180%)` | Windows 11 Acrylic blur |
-| `--sg-blur-win-mica` | `blur(80px) saturate(130%)` | Windows 11 Mica blur |
-| `--sg-blur-ios` | `blur(26px) saturate(180%)` | iOS material blur |
-| `--sg-blur-web` | `blur(26px) saturate(180%)` | web CSS blur (dark: `blur(26px)`) |
-| `--sg-link-whole-mac26` | `#0c2f60` | AA link ink on mac26 0.683 whole-glass / bottom band |
-| `--sg-dest-ink-whole-mac26` | `#4e1913` | AA destructive ink on mac26 0.683 (12/18% tint) |
-| `--sg-ok-ink-whole-mac26` | `#15341e` | AA success ink on mac26 0.683 (12% tint) |
+| `--sg-blur-mac26` | `blur(30px) saturate(180%)` | macOS 26 fallback blur (prototype CSS value) |
+| `--sg-blur-macpre` | `blur(28px)` | macOS < 26 underWindowBackground blur (prototype CSS value) |
+| `--sg-blur-win` | `blur(30px) saturate(180%)` | Windows 11 Acrylic blur (prototype CSS value; Acrylic itself is the Win32 material) |
+| `--sg-blur-win-mica` | `blur(80px) saturate(130%)` | Windows 11 Mica blur (prototype CSS value) |
+| `--sg-blur-ios` | `blur(26px) saturate(180%)` | iOS material blur (prototype CSS value) |
+| `--sg-blur-web` | `blur(26px) saturate(180%)` | web CSS blur (dark: `blur(26px)`) (prototype CSS value) |
+| `--sg-link-whole-mac26` | `#0c2f60` | AA link ink on mac26 0.683 whole-glass / bottom band (5.20:1 incl. black/white stress) |
+| `--sg-dest-ink-whole-mac26` | `#481611` | AA destructive ink on mac26 0.683, 12/18% tint (4.68:1 incl. black/white stress) |
+| `--sg-ok-ink-whole-mac26` | `#13301b` | AA success ink on mac26 0.683, 12% tint (5.26:1 incl. black/white stress) |
 | `--sg-tl-close` | `#ff5f57` | macOS traffic light · close |
 | `--sg-tl-min` | `#febc2e` | macOS traffic light · minimize |
 | `--sg-tl-zoom` | `#28c840` | macOS traffic light · zoom |
@@ -100,7 +100,7 @@ The Solid Glass design system, read from this repo's own `theme/solid-glass.json
 | `--sg-caption-close-hover` | `#c42b1c` | Windows 11 Close hover red |
 | `--sg-caption-close-press` | `#b3261a` | Windows 11 Close pressed red |
 | `--sg-caption-close-fg` | `#ffffff` | Windows 11 Close hover white glyph |
-| `--sg-grabber` | `rgba(41, 46, 56, 0.24)` | iOS sheet grabber pill |
+| `--sg-grabber` | `rgba(41, 46, 56, 0.24)` | iOS app-drawn grabber pill |
 | `--sg-grip` | `rgba(41, 46, 56, 0.36)` | drag-region grip indicator |
 | `--sg-ai-stage` | `rgba(41, 46, 56, 0.06)` | AI Live stage fill |
 | `--sg-ai-glow-a` | `rgba(46, 177, 132, 0.34)` | AI Live aurora glow A |
@@ -233,7 +233,7 @@ The Solid Glass design system, read from this repo's own `theme/solid-glass.json
 | `--sg-blur-ios-dark` | `blur(26px)` | dark scheme · iOS material blur |
 | `--sg-blur-web-dark` | `blur(26px)` | dark scheme · web CSS blur |
 | `--sg-caption-press-dark` | `rgba(255, 255, 255, 0.14)` | dark scheme · Windows caption pressed fill |
-| `--sg-grabber-dark` | `rgba(255, 255, 255, 0.30)` | dark scheme · iOS sheet grabber pill |
+| `--sg-grabber-dark` | `rgba(255, 255, 255, 0.30)` | dark scheme · iOS app-drawn grabber pill |
 | `--sg-grip-dark` | `rgba(255, 255, 255, 0.40)` | dark scheme · drag-region grip indicator |
 | `--sg-ai-stage-dark` | `rgba(255, 255, 255, 0.05)` | dark scheme · AI Live stage fill |
 | `--sg-ai-glow-a-dark` | `rgba(84, 210, 164, 0.30)` | dark scheme · AI Live aurora glow A |
@@ -260,25 +260,26 @@ The Solid Glass design system, read from this repo's own `theme/solid-glass.json
 | `--space-2` | `6px` | field stack gap, OTP cell gap |
 | `--space-3` | `8px` | control gap, row gap |
 | `--space-4` | `10px` | dialog button gap, field padding |
-| `--space-5` | `12px` | in-card gap, title-bar padding |
-| `--space-6` | `14px` | OTP group gap |
+| `--space-5` | `12px` | in-card gap, stage and AI body gap |
+| `--space-6` | `14px` | button horizontal padding, inline row gap |
 | `--space-7` | `16px` | body gap, window inner padding |
-| `--space-8` | `22px` | face horizontal padding, band inset |
-| `--space-9` | `24px` | window outer frame inset (18 pt radius + 4 pt wire = 22) |
-| `--win-band-top` | `44px` | top glass band / hidden title-bar height (traffic lights / captions) |
-| `--win-band-bottom` | `64px` | bottom glass action band (no native controls) |
-| `--win-inset` | `16px` | band horizontal inset |
-| `--tl-size` | `12px` | macOS traffic-light dot |
-| `--tl-hit` | `calc(var(--tl-size) + var(--tl-gap))` | traffic-light hit cell = 20 pt (12 dot + 8 gap) |
+| `--space-8` | `22px` | face horizontal padding, AI stage horizontal padding |
+| `--space-9` | `24px` | stage padding, centered body top padding |
+| `--win-band-top` | `44px` | top glass band / hidden title-bar height (traffic lights / captions), prototype value |
+| `--win-band-bottom` | `64px` | bottom glass action band minimum height (AI content may grow it), no native controls |
+| `--win-inset` | `16px` | band horizontal inset (alias of `--space-7`) |
+| `--tl-size` | `12px` | macOS traffic-light dot (simulated; AppKit keeps 14 pt dots) |
+| `--tl-hit` | `calc(var(--tl-size) + var(--tl-gap))` | traffic-light hit cell = 20 pt desktop; 24 pt below 768 px for touch |
 | `--tl-gap` | `8px` | visible gap between traffic-light dots |
 | `--tl-inset` | `16px` | traffic lights inset from the window's left edge |
-| `--tl-reserve` | `80px` | header content clears the traffic lights |
-| `--cap-w` | `46px` | Windows 11 caption button width |
-| `--cap-reserve` | `138px` | header content clears 3 × 46 caption buttons |
-| `--ios-safe` | `16px` | iOS sheet top safe-area inset |
-| `--ios-bar` | `calc(var(--ios-safe) + 14px)` | iOS safe area + grabber row above the header = 30 pt |
-| `--grabber-w` | `36px` | iOS sheet grabber pill width |
-| `--grabber-h` | `5px` | iOS sheet grabber pill height |
+| `--tl-cell-inset` | `calc(var(--tl-inset) - (var(--tl-hit) - var(--tl-size)) / 2)` | left edge of the first hit cell (12 pt desktop / 10 pt touch) |
+| `--tl-reserve` | `calc(var(--tl-cell-inset) + 3 * var(--tl-hit) + var(--space-3))` | header content clears the hit cells = 80 pt desktop / 90 pt touch; on device use runtime `titleBar().left` instead |
+| `--cap-w` | `46px` | Windows 11 app-drawn caption button width (simulated; `windowControl` is 46 px) |
+| `--cap-reserve` | `138px` | room for 3 × 46 app-drawn `windowControl` views on the frameless Acrylic path, where `titleBar().right` is 0; on the Mica hidden-title-bar path use `titleBar().right` (138) |
+| `--ios-safe` | `16px` | iOS app-drawn sheet top inset (implementation reserves `safeAreaInsets().top`) |
+| `--ios-bar` | `calc(var(--ios-safe) + 14px)` | iOS safe area + app-drawn grabber row above the header = 30 pt |
+| `--grabber-w` | `36px` | iOS app-drawn grabber pill width |
+| `--grabber-h` | `5px` | iOS app-drawn grabber pill height |
 
 ## Radii
 
@@ -295,11 +296,11 @@ The Solid Glass design system, read from this repo's own `theme/solid-glass.json
 
 ## Usage
 
-- **Four Solid Glass rules.** (1) The finish is at the edge: rim + inner hairline + outer edge + contact + shade on every pane; never a gradient across a face. (2) Heavy, not airy: neutral grey tint, the blur softens what is behind without boosting its colour; the ground wash follows Nex `glassAlpha` per platform — macOS 26 Liquid Glass 0.56/0.66 wash + 0.28/0.65 tint (effective 0.683/0.881), macOS < 26 `underWindowBackground` 0.80, Windows 11 Acrylic `backdrop: "popover"` 0.84 (never unwash-transparent), iOS 0.80/0.78, web CSS blur 0.80; the opaque fallback is the theme background. (3) Depth is thickness: material band < face card < popover; thicker is more opaque. (4) One state: hovered, selected and held-open wear the same small pane of clear glass (`--sg-glass-state`).
+- **Four Solid Glass rules.** (1) The finish is at the edge: rim + inner hairline + outer edge + contact + shade on every pane; never a gradient across a face. (2) Heavy, not airy: neutral grey tint, the blur softens what is behind without boosting its colour; the ground wash follows Nex (`glassAlpha`) where Nex defines it — macOS 26 Liquid Glass 0.56/0.66 wash + 0.28/0.65 tint (effective 0.683/0.881), macOS < 26 `underWindowBackground` 0.80, Windows 11 Acrylic `backdrop: "popover"` 0.84 (never unwash-transparent). The iOS 0.80/0.78, Mica 0.86 and web 0.80 fills and every blur/saturation value are prototype design choices (Nex has no iOS/Mica/web-blur branch). The opaque fallback is the theme background. (3) Depth is thickness: material band < face card < popover; thicker is more opaque. (4) One state: hovered, selected and held-open wear the same small pane of clear glass (`--sg-glass-state`).
 - **Light/dark** switch the tokens on `:root[data-theme]`; `deg` values are pre-computed so the prototype holds no raw colour outside `:root`.
 - **Platform material** is selected by `data-platform` on `:root` (`mac26`, `mac15`, `windows`, `ios`, `web`) and never read by the bench: only `.win` and `.closed-card` use `--sg-glass-fill` / `--sg-win-blur`. `data-fallback="true"` always wins (opaque background, no `backdrop-filter`). Windows' optional Mica path (`data-mica="true"`) uses `--sg-glass-fill-win-mica` / `--sg-blur-win-mica` and hides the app-drawn controls behind the nsh-drawn native captions.
-- **Native window controls** belong to the window, not the header: top/whole variants draw them at the platform's real geometry and reserve the header (`--tl-reserve` 80 pt left on macOS, `--cap-reserve` 138 pt right on Windows); the `bottom` variant draws none in every platform mode (no close button at the top). Traffic lights stay 12 pt dots with 20 pt centres (hover reveals glyphs); Windows caption buttons are 3 × 46 pt at full band height with `#c42b1c` close hover; iOS is a sheet with a 36 × 5 grabber; only the web fallback simulates a close button.
+- **Native window controls** belong to the window, not the header: top/whole variants draw the platform's controls and reserve the header. On macOS the runtime owns the traffic lights — its `titleBar().left` is the zoom button's right edge + 8 (≈77 pt on macOS 27.2 with 14 pt dots), not a fixed 80; the prototype's 12 pt dots / 20 pt cells / 80 pt reserve are simulated geometry. On Windows Acrylic the frameless path reports `titleBar().right = 0`, so the app reserves 138 pt for its own `windowControl` views; on the Mica hidden-title-bar path the runtime draws the captions and `titleBar().right = 138`. The `bottom` variant draws none in every platform mode (no close button at the top). Windows caption buttons are 3 × 46 pt at full band height with `#c42b1c` close hover; iOS has no nsh sheet kind or system grabber, so the 36 × 5 grabber row is app-drawn over `safeAreaInsets().top`; only the web fallback simulates a close button.
 - **AI Live** (`--sg-ai-*`) is the recommended whole-glass specimen: a non-form live presence (drifting aurora glow, waveform bars, transcript, status) with a pause control; no text sits on the glow or wave, so the whole-glass ink stays the stock AA ink on the wash.
-- **Radii are continuous**: every rounded box carries `corner-shape: squircle` and a radius from the table; nested radii are concentric, never inline subtraction.
+- **Radii are continuous**: every non-zero rounded box carries `corner-shape: squircle` and a radius from the table (a `border-radius: 0` box has no curve); nested radii are concentric, never inline subtraction.
 - **The accents** are the destructive tone (only for destructive intent) and the success tone (only for success status); everything else is neutral grey + ink. Brand green marks the product tile only.
 - **The test rig** (`--wp-*`) is a four-wallpaper, multi-colour desktop behind the translucent window; it is not part of Solid Glass and must never be shipped as a page background.
