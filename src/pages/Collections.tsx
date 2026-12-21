@@ -36,7 +36,7 @@ import {
 import { GlassField, GlassProgress } from "../sg/controls";
 import { Icon, type IconName } from "../sg/Icon";
 import { Btn, Chip, Demo, Dot, Pane } from "../sg/ui";
-import { control, corners, hovered, ink, selected, toneInk, well } from "../sg/materials";
+import { control, corners, hovered, ink, SCROLLBAR_GUTTER, selected, toneInk, well } from "../sg/materials";
 import { concentric, MOTION, motion } from "../sg/motion";
 
 // The releases the manifest lists: one row per component, as the app reads
@@ -1369,17 +1369,18 @@ export function CollectionsPage() {
             style={{ flexBasis: paired() ? "47%" : "100%", flexGrow: 1, minWidth: 0 }}
           >
             <View style={{ position: "relative", ...corners(10), overflow: "hidden", boxShadow: `inset 0 0 0 1px ${token("border")}` }}>
-              <Scroll ref={(r) => (scrollPane = r)} scrollbar={false} style={{ height: 232 }}>
+              <Scroll testID="collections-scroll-pane" ref={(r) => (scrollPane = r)} scrollbar={false} style={{ height: 232 }}>
                 <View style={{ paddingVertical: 4 }}>
                   <Each of={assetRows}>
                     {(row, i) => (
                       <View
+                        testID={`collections-scroll-row-${i()}`}
                         style={{
                           flexDirection: "row",
                           alignItems: "center",
                           gap: 10,
                           paddingLeft: 14,
-                          paddingRight: 24,
+                          paddingRight: SCROLLBAR_GUTTER + 12,
                           paddingVertical: 8,
                           borderTopWidth: i() === 0 ? 0 : 1,
                           borderTopColor: token("border"),
@@ -1388,7 +1389,7 @@ export function CollectionsPage() {
                       >
                         <Icon name={row().icon} size={13} tint={token("muted-foreground")} />
                         <Text style={{ numberOfLines: 1, flex: 1, minWidth: 0, fontSize: 12, fontFamily: "monospace", color: token("foreground") }}>{row().name}</Text>
-                        <Text style={{ fontSize: 10.5, fontFamily: "monospace", color: token("muted-foreground") }}>{row().size}</Text>
+                        <Text testID={`collections-scroll-size-${i()}`} style={{ fontSize: 10.5, fontFamily: "monospace", color: token("muted-foreground") }}>{row().size}</Text>
                       </View>
                     )}
                   </Each>
@@ -1398,6 +1399,7 @@ export function CollectionsPage() {
                 scroll={scrollPane}
                 mode={barMode()}
                 accessibilityLabel={t("collections.more.scroll.accessibility")}
+                testID="collections-scroll-bar"
                 style={{ position: "absolute", top: 4, bottom: 4, right: 0, width: 14, paddingHorizontal: 4, alignItems: "flex-end" }}
                 thumbStyle={{ width: 6, ...corners(999), backgroundColor: token("muted-foreground"), opacity: 0.55 }}
               />

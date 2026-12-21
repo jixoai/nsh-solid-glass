@@ -4,6 +4,7 @@
 import { mount, Scroll, signal, Text, token, View, type ScrollRef } from "nsh";
 import { AspectRatio, Drawer, Scrollbar } from "./layout-parts";
 import { Button } from "./base";
+import { SCROLLBAR_GUTTER } from "../materials";
 
 const drawerOpen = signal(false);
 let scrollRef: ScrollRef | undefined;
@@ -39,14 +40,17 @@ function Harness() {
         <Scroll
           ref={(view) => (scrollRef = view)}
           scrollbar={false}
+          testID="vscroll"
           style={{ width: "100%", height: "100%" }}
         >
-          <View style={{ gap: 6, padding: 8 }}>
+          <View testID="vscroll-content" style={{ gap: 6, padding: 8, paddingRight: 8 + SCROLLBAR_GUTTER }}>
             <Each of={Array.from({ length: 8 })}>
               {(_, index) => (
-                <Text testID={`vscroll-row-${index}`} style={{ fontSize: 13, color: token("foreground") }}>
-                  Vertical row {index}
-                </Text>
+                <View testID={`vscroll-row-${index()}`} style={{ height: 18 }}>
+                  <Text style={{ fontSize: 13, color: token("foreground") }}>
+                    Vertical row {index}
+                  </Text>
+                </View>
               )}
             </Each>
           </View>
@@ -59,14 +63,17 @@ function Harness() {
           ref={(view) => (horizontalRef = view)}
           horizontal
           scrollbar={false}
+          testID="hscroll"
           style={{ width: "100%", height: "100%" }}
         >
-          <View style={{ flexDirection: "row", gap: 10, padding: 8 }}>
+          <View testID="hscroll-content" style={{ flexDirection: "row", gap: 10, padding: 8, paddingBottom: 8 + SCROLLBAR_GUTTER }}>
             <Each of={Array.from({ length: 10 })}>
               {(_, index) => (
-                <Text testID={`hscroll-cell-${index}`} style={{ fontSize: 13, color: token("foreground") }}>
-                  Cell {index}
-                </Text>
+                <View testID={`hscroll-cell-${index()}`} style={{ height: 18 }}>
+                  <Text style={{ fontSize: 13, color: token("foreground") }}>
+                    Cell {index}
+                  </Text>
+                </View>
               )}
             </Each>
           </View>

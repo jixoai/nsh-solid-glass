@@ -46,7 +46,7 @@ export const ALLOWLIST = new Set([
   // materials: tokens, radii, surfaces, state recipes and semantic ink
   "R", "BLUR", "cornerCurve", "corners", "pane", "panel", "popover", "control", "barSurface",
   "field", "primary", "primaryDown", "ink", "well", "knob", "selected", "hovered", "pressed", "badge", "text",
-  "toneToken", "toneInk",
+  "toneToken", "toneInk", "SCROLLBAR_GUTTER",
   // floating canvas surfaces, insets and panel gap
   "FLOATING_INSET", "FLOATING_COMPACT_INSET", "FLOATING_PANEL_GAP", "floatingSurface", "floatingChrome", "floatingWindowChrome", "floatingPanel",
   // motion vocabulary

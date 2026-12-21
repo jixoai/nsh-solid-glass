@@ -13,7 +13,7 @@ import { AspectRatio, Drawer, Scrollbar } from "../../sg/kit/layout-parts";
 import { DropdownMenu, MenuItem } from "../../sg/kit/overlays";
 import { EmojiPicker } from "../../sg/kit/pickers";
 import { MenuBar, MenuButton, Submenu, Toolbar, ToolbarGroup, ToolbarSeparator } from "../../sg/kit/toolbar";
-import { corners, field, pane } from "../../sg/materials";
+import { corners, field, pane, SCROLLBAR_GUTTER } from "../../sg/materials";
 import { LiveNote, Trigger, type PreviewRenderer, type PreviewRendererProps } from "./shared";
 
 function currentLocale(): string {
@@ -329,10 +329,12 @@ function ScrollbarSpecimen(): JSX.Element {
     <View style={{ gap: 10, width: 300 }}>
       <View testID="preview-scrollbar-box" accessibilityLabel={t("catalog.spec.scrollbar.label")} style={{ ...field(), position: "relative", height: 140, padding: 0, overflow: "hidden" }}>
         <Scroll ref={(view) => (handle = view)} scrollbar={false} style={{ width: "100%", height: "100%" }}>
-          <View style={{ gap: 4, padding: 10 }}>
+          <View style={{ gap: 4, padding: 10, paddingRight: 10 + SCROLLBAR_GUTTER }}>
             <Each of={rows}>
               {(row) => (
-                <Text style={{ fontSize: 12.5, lineHeight: 22, color: token("foreground") }}>{t("catalog.spec.scrollbar.row", { index: String(row()) })}</Text>
+                <View testID={`preview-scrollbar-row-${row()}`} style={{ height: 22 }}>
+                  <Text style={{ fontSize: 12.5, lineHeight: 22, color: token("foreground") }}>{t("catalog.spec.scrollbar.row", { index: String(row()) })}</Text>
+                </View>
               )}
             </Each>
           </View>

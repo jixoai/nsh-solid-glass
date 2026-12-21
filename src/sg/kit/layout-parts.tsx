@@ -3,7 +3,7 @@
 
 import { token, View, type JSX, type ViewStyle } from "nsh";
 import { Scrollbar as BaseScrollbar, type ScrollbarProps as BaseScrollbarProps } from "nsh/base";
-import { corners, R } from "../materials";
+import { corners, R, SCROLLBAR_GUTTER } from "../materials";
 import { MOTION, motion } from "../motion";
 import { Sheet, type SheetProps } from "./overlays";
 
@@ -59,8 +59,14 @@ const SG_SCROLLBAR_THUMB_CLASS = "opacity-35 hover:opacity-60 active:opacity-85"
  * follows the SG thumb recipe (a pill of muted ink that fades in) while the
  * native `Scrollbar` owns thumb geometry, drag, press-to-scroll and visibility;
  * placement defaults to the trailing edge of its axis and can be overridden
- * with `style`. Static `Scrollbar.setTheme(...)` stays available from the
- * native component.
+ * with `style`.
+ *
+ * The bar is an overlay: it must sit in a reserved gutter, not over content.
+ * Give the target's scrolling content a trailing `SCROLLBAR_GUTTER` (12 pt) —
+ * `paddingRight`/`paddingEnd` — or lay the Scroll and the bar out side by side
+ * as `ScrollArea` does. A track that narrows the gutter with `style` must keep
+ * the content's trailing padding at least as wide. Static
+ * `Scrollbar.setTheme(...)` stays available from the native component.
  */
 export const Scrollbar = Object.assign(
   function Scrollbar(props: ScrollbarProps) {
@@ -69,8 +75,8 @@ export const Scrollbar = Object.assign(
         {...props}
         style={[
           props.axis === "horizontal"
-            ? { position: "absolute", left: 2, right: 2, bottom: 2, height: 10, padding: 1 }
-            : { position: "absolute", top: 2, right: 2, bottom: 2, width: 10, padding: 1 },
+            ? { position: "absolute", left: 2, right: 2, bottom: 2, height: SCROLLBAR_GUTTER - 2, padding: 1 }
+            : { position: "absolute", top: 2, right: 2, bottom: 2, width: SCROLLBAR_GUTTER - 2, padding: 1 },
           props.style ?? {},
         ]}
         thumbClass={props.thumbClass ?? SG_SCROLLBAR_THUMB_CLASS}

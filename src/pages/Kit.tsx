@@ -591,14 +591,14 @@ export function KitPage() {
       <Section title={t("kit.navigation.title")} detail={t("kit.navigation.detail")}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14, alignItems: "flex-start" }}>
           <Demo title={t("kit.navigation.tabsTitle")} detail={t("kit.navigation.tabsDetail")} style={gridStyle(1, 360)}>
-            <Scroll horizontal style={{ width: "100%" }}>
+            <Scroll horizontal style={{ width: "100%" }} contentStyle={{ paddingBottom: 8 }}>
               <Tabs items={tabItems()} value={pillTab()} onChange={pillTab.set} accessibilityLabel={t("kit.navigation.pillLabel")} />
             </Scroll>
             <Text testID="kit-tab-readout" style={{ fontSize: 11.5, color: token("muted-foreground") }}>{tr("kit.navigation.shown", { tab: selectedTab() })}</Text>
-            <Scroll horizontal style={{ width: "100%" }}>
+            <Scroll horizontal style={{ width: "100%" }} contentStyle={{ paddingBottom: 8 }}>
               <Tabs variant="underline" items={tabItems()} value={underlineTab()} onChange={underlineTab.set} accessibilityLabel={t("kit.navigation.underlineLabel")} />
             </Scroll>
-            <Scroll horizontal style={{ width: "100%" }}>
+            <Scroll horizontal style={{ width: "100%" }} contentStyle={{ paddingBottom: 8 }}>
               <Segmented items={segItems()} value={segment()} onChange={segment.set} accessibilityLabel={t("kit.navigation.segmentLabel")} />
             </Scroll>
             <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{tr("kit.navigation.range", { range: selectedSegment() })}</Text>
@@ -640,7 +640,7 @@ export function KitPage() {
           </Demo>
 
           <Demo title={t("kit.navigation.scrollTitle")} detail={t("kit.navigation.scrollDetail")} style={gridStyle(1, 280)}>
-            <ScrollArea height={148} accessibilityLabel={t("kit.navigation.scrollLabel")} contentStyle={{ gap: 4, paddingEnd: 12 }}>
+            <ScrollArea height={148} accessibilityLabel={t("kit.navigation.scrollLabel")} contentStyle={{ gap: 4 }}>
               <Each of={scrollRows}>
                 {(row) => (
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 28 }}>

@@ -9,6 +9,7 @@
 // no i18n import.
 
 import { computed, effect, Scroll, signal, View, type JSX, type ViewStyle } from "nsh";
+import { SCROLLBAR_GUTTER } from "../materials";
 import { MOTION, motion } from "../motion";
 
 /** One cell of a `TileGrid`. */
@@ -252,7 +253,7 @@ export function TileGrid<T extends TileGridItem = TileGridItem>(props: TileGridP
       }}
     >
       <If when={constrained()}>
-        <Scroll style={{ width: "100%", height: "100%", position: "relative" }}>{content()}</Scroll>
+        <Scroll contentStyle={{ paddingRight: SCROLLBAR_GUTTER }} style={{ width: "100%", height: "100%", position: "relative" }}>{content()}</Scroll>
       </If>
       <If when={!constrained()}>{content()}</If>
     </View>

@@ -13,6 +13,19 @@ async function filter(app: Awaited<ReturnType<typeof open>>, term: string, previ
   await app.type(SEARCH, term);
 }
 
+test("panel: the Scrollbar specimen keeps its rows clear of the bar", async () => {
+  const app = await open("../../App.tsx", { width: 1280, height: 900 });
+  await filter(app, "Scrollbar");
+  await app.press("Scrollbar");
+  await app.waitUntil(() => app.shows("id:preview-scrollbar"));
+
+  const row = app.layout("id:preview-scrollbar-row-1");
+  const bar = app.layout("id:preview-scrollbar");
+  expect(row && bar).toBeTruthy();
+  // The row's content box ends where the bar's gutter begins.
+  expect((row?.x ?? 0) + (row?.width ?? 0) <= (bar?.x ?? 0) - 0.5).toBe(true);
+});
+
 test("panel: the app opens on the preview and the Button counts presses", async () => {
   const app = await open("../../App.tsx", { width: 1280, height: 900 });
   expect(app.texts()).toContain("Components Preview");
