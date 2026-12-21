@@ -233,3 +233,78 @@ test("data toasts render beside children, run an action and report dismissal", a
   expect(app.shows("text:Dismissed: sync")).toBe(true);
   expect(app.shows("text:Item closed: sync")).toBe(true);
 });
+
+test("dialog and sheet construct their children once per open", async () => {
+  const app = await open("./overlays.fixture.tsx", VIEWPORT);
+
+  // Children are lazy: nothing is built before the dialog opens.
+  expect(app.texts()).not.toContain("mounts: 1");
+
+  await app.press("label:Open counted dialog");
+
+  expect(app.shows("text:Counted dialog")).toBe(true);
+  expect(app.texts()).toContain("mounts: 1");
+  expect(app.texts()).not.toContain("mounts: 2");
+
+  await app.press("label:Close counted dialog");
+  await app.waitUntil(() => !app.shows("text:Counted dialog"));
+  await app.press("label:Open counted dialog");
+
+  // A second open builds the body once more: 2, not 4.
+  expect(app.texts()).toContain("mounts: 2");
+  expect(app.texts()).not.toContain("mounts: 4");
+
+  await app.press("label:Close counted dialog");
+  await app.waitUntil(() => !app.shows("text:Counted dialog"));
+
+  expect(app.texts()).not.toContain("mounts: 3");
+
+  await app.press("label:Open counted sheet");
+
+  expect(app.shows("text:Counted sheet")).toBe(true);
+  expect(app.texts()).toContain("mounts: 1");
+  expect(app.texts()).not.toContain("mounts: 2");
+
+  await app.press("label:Close counted sheet");
+  await app.waitUntil(() => !app.shows("text:Counted sheet"));
+  await app.press("label:Open counted sheet");
+
+  expect(app.texts()).toContain("mounts: 2");
+  expect(app.texts()).not.toContain("mounts: 4");
+});
+
+test("dialog and sheet keep signal-dependent children reactive", async () => {
+  const app = await open("./overlays.fixture.tsx", VIEWPORT);
+
+  await app.press("label:Open probe dialog");
+  expect(app.shows("text:Probe dialog")).toBe(true);
+  expect(app.texts()).toContain("dialog child A");
+  expect(app.texts()).not.toContain("dialog child B");
+
+  await app.press("label:Flip dialog probe");
+  expect(app.texts()).toContain("dialog child B");
+  expect(app.texts()).not.toContain("dialog child A");
+
+  await app.press("label:Flip dialog probe back");
+  expect(app.texts()).toContain("dialog child A");
+  expect(app.texts()).not.toContain("dialog child B");
+
+  await app.press("label:Close probe dialog");
+  await app.waitUntil(() => !app.shows("text:Probe dialog"));
+
+  await app.press("label:Open probe sheet");
+  expect(app.shows("text:Probe sheet")).toBe(true);
+  expect(app.texts()).toContain("sheet child A");
+  expect(app.texts()).not.toContain("sheet child B");
+
+  await app.press("label:Flip sheet probe");
+  expect(app.texts()).toContain("sheet child B");
+  expect(app.texts()).not.toContain("sheet child A");
+
+  await app.press("label:Flip sheet probe back");
+  expect(app.texts()).toContain("sheet child A");
+  expect(app.texts()).not.toContain("sheet child B");
+
+  await app.press("label:Close probe sheet");
+  await app.waitUntil(() => !app.shows("text:Probe sheet"));
+});

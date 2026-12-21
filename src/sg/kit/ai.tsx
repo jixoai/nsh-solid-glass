@@ -23,6 +23,7 @@ import {
   Scroll,
   Text,
   cleanup,
+  computed,
   context as createContext,
   effect,
   signal,
@@ -1370,6 +1371,7 @@ export interface CodeBlockLineProps {
 
 /** One line of a code block. */
 export function CodeBlockLine(props: CodeBlockLineProps) {
+  const children = computed(() => props.children);
   return (
     <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, ...(props.style ?? {}) }}>
       <If when={props.number !== undefined}>
@@ -1386,7 +1388,7 @@ export function CodeBlockLine(props: CodeBlockLineProps) {
           {String(props.number ?? 0)}
         </Text>
       </If>
-      <If when={props.children === undefined}>
+      <If when={children() === undefined}>
         <Text
           style={{
             numberOfLines: props.wrap === false ? 1 : 0,
@@ -1400,7 +1402,7 @@ export function CodeBlockLine(props: CodeBlockLineProps) {
           {props.text ?? ""}
         </Text>
       </If>
-      {props.children}
+      {children()}
     </View>
   );
 }
@@ -1634,6 +1636,19 @@ export interface MarkerProps {
   testID?: string;
 }
 
+/** The upstream marker's words. `children` is a lazy getter and component
+ * bodies run untracked, so a computed memo constructs it once and keeps
+ * signals inside it live; a plain local would freeze the first read and a
+ * guard plus a render would build the child twice (issue 111). */
+function MarkerRowContent(props: { label?: string; children?: JSX.Element }) {
+  const children = computed(() => props.children);
+  return (
+    <If when={Boolean(children()) || Boolean(props.label)}>
+      <MarkerContent>{children() ?? <Text style={{ fontSize: 14, lineHeight: 20, color: token("muted-foreground") }}>{props.label ?? ""}</Text>}</MarkerContent>
+    </If>
+  );
+}
+
 /** One line that marks a point in the transcript. With no `variant` it keeps
  * the earlier divider/pill marker for existing consumers; `variant` selects
  * upstream's row (`default`), ruled separator or underlined heading. */
@@ -1687,9 +1702,7 @@ export function Marker(props: MarkerProps) {
         <If when={Boolean(props.icon)}>
           <MarkerIcon icon={props.icon ?? "clock"} />
         </If>
-        <If when={Boolean(props.children) || Boolean(props.label)}>
-          <MarkerContent>{props.children ?? <Text style={{ fontSize: 14, lineHeight: 20, color: token("muted-foreground") }}>{props.label ?? ""}</Text>}</MarkerContent>
-        </If>
+        <MarkerRowContent label={props.label}>{props.children}</MarkerRowContent>
         <If when={variant() === "separator"}>
           <View style={{ flex: 1, height: 1, minWidth: 0, marginLeft: 4, backgroundColor: token("border") }} />
         </If>
@@ -1709,12 +1722,13 @@ export function MarkerIcon(props: { icon: IconName; tint?: string; style?: ViewS
 
 /** The marker's words: `min-w-0 wrap-break-word`, centred when ruled. */
 export function MarkerContent(props: { children?: JSX.Element; centered?: boolean; style?: ViewStyle }) {
+  const children = computed(() => props.children);
   return (
     <View style={{ minWidth: 0, flexShrink: props.centered ? 0 : 1, ...(props.style ?? {}) }}>
-      <If when={typeof props.children === "string"}>
-        <Text style={{ fontSize: 14, lineHeight: 20, color: token("muted-foreground"), textAlign: props.centered ? "center" : "start" }}>{props.children}</Text>
+      <If when={typeof children() === "string"}>
+        <Text style={{ fontSize: 14, lineHeight: 20, color: token("muted-foreground"), textAlign: props.centered ? "center" : "start" }}>{children()}</Text>
       </If>
-      <If when={typeof props.children !== "string"}>{props.children}</If>
+      <If when={typeof children() !== "string"}>{children()}</If>
     </View>
   );
 }
@@ -1761,6 +1775,7 @@ export function Reasoning(props: ReasoningProps) {
     props.onOpenChange?.(next);
   };
   const streaming = () => Boolean(props.streaming);
+  const children = computed(() => props.children);
   const summary = () => (streaming() ? props.title ?? props.streamingLabel ?? "Thinking…" : props.title ?? "Thought process");
   const detail = () => {
     if (streaming()) return props.streamingDescription;
@@ -1809,10 +1824,10 @@ export function Reasoning(props: ReasoningProps) {
             borderLeftColor: token("border"),
           }}
         >
-          <If when={typeof props.children === "string"}>
-            <Text style={{ fontSize: 13, lineHeight: 21.125, color: token("muted-foreground") }}>{props.children}</Text>
+          <If when={typeof children() === "string"}>
+            <Text style={{ fontSize: 13, lineHeight: 21.125, color: token("muted-foreground") }}>{children()}</Text>
           </If>
-          <If when={typeof props.children !== "string"}>{props.children}</If>
+          <If when={typeof children() !== "string"}>{children()}</If>
         </View>
       </If>
     </View>

@@ -36,7 +36,7 @@ import {
   type CommandItem,
   type MenuProps as BaseMenuProps,
 } from "nsh/base";
-import { safeAreaInsets, Scroll, Text, token, View, type JSX, type StyleProp, type ViewStyle } from "nsh";
+import { computed, safeAreaInsets, Scroll, Text, token, View, type JSX, type StyleProp, type ViewStyle } from "nsh";
 import { Icon, type IconName } from "../Icon";
 import { concentric, MOTION, motion, POPUP_EXIT, POPUP_START, popupMotion } from "../motion";
 import { control, corners, hovered, popover, pressed, primary, R, selected, toneInk } from "../materials";
@@ -255,9 +255,35 @@ export interface DialogProps {
   testID?: string;
 }
 
+/** The dialog's body. nsh builds a lazy `children` prop on every access (the
+ * getter constructs the subtree and tracks the signals it reads), and runs
+ * component bodies untracked. A plain local freezes the first read, while a
+ * guard plus a render builds the child twice; a computed memo constructs it
+ * once per open and reruns when a signal inside it changes (issue 111). */
+function DialogBody(props: { children?: JSX.Element; maxHeight?: number; testID?: string }) {
+  const bodyStyle: ViewStyle = { paddingHorizontal: 18, paddingBottom: 18, gap: 12 };
+  const children = computed(() => props.children);
+  return (
+    <If when={Boolean(children())}>
+      <If when={props.maxHeight !== undefined}>
+        <Scroll
+          testID={props.testID ? `${props.testID}-body` : undefined}
+          scrollbar={false}
+          style={{ flexShrink: 1, minHeight: 0 }}
+          contentStyle={bodyStyle}
+        >
+          {children()}
+        </Scroll>
+      </If>
+      <If when={props.maxHeight === undefined}>
+        <View style={bodyStyle}>{children()}</View>
+      </If>
+    </If>
+  );
+}
+
 /** A glass modal dialog: a popover pane, a titled header and one close control. */
 export function Dialog(props: DialogProps) {
-  const bodyStyle: ViewStyle = { paddingHorizontal: 18, paddingBottom: 18, gap: 12 };
   return (
     <BaseDialog
       open={props.open}
@@ -303,21 +329,7 @@ export function Dialog(props: DialogProps) {
           </View>
           <CloseButton label={props.closeLabel ?? "Close"} onPress={() => props.onOpenChange?.(false)} />
         </View>
-        <If when={Boolean(props.children)}>
-          <If when={props.maxHeight !== undefined}>
-            <Scroll
-              testID={props.testID ? `${props.testID}-body` : undefined}
-              scrollbar={false}
-              style={{ flexShrink: 1, minHeight: 0 }}
-              contentStyle={bodyStyle}
-            >
-              {props.children}
-            </Scroll>
-          </If>
-          <If when={props.maxHeight === undefined}>
-            <View style={bodyStyle}>{props.children}</View>
-          </If>
-        </If>
+        <DialogBody maxHeight={props.maxHeight} testID={props.testID}>{props.children}</DialogBody>
         <If when={Boolean(props.footer)}>
           <View
             style={{
@@ -627,6 +639,16 @@ export interface SheetProps {
   testID?: string;
 }
 
+/** The sheet's body, a reactive memo once per open for the same reason as `DialogBody`. */
+function SheetBody(props: { children?: JSX.Element }) {
+  const children = computed(() => props.children);
+  return (
+    <If when={Boolean(children())}>
+      <View style={{ gap: 12 }}>{children()}</View>
+    </If>
+  );
+}
+
 /** A glass panel at an edge: nsh's native sheet slide, in the popover pane. */
 export function Sheet(props: SheetProps) {
   const horizontal = props.side === "left" || props.side === "right";
@@ -712,9 +734,7 @@ export function Sheet(props: SheetProps) {
           </View>
           <CloseButton label={props.closeLabel ?? "Close"} onPress={() => props.onOpenChange?.(false)} />
         </View>
-        <If when={Boolean(props.children)}>
-          <View style={{ gap: 12 }}>{props.children}</View>
-        </If>
+        <SheetBody>{props.children}</SheetBody>
       </View>
     </BaseSheet>
   );

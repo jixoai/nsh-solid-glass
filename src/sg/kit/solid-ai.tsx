@@ -22,6 +22,7 @@
 import {
   Canvas,
   Scroll,
+  computed,
   effect,
   reduceMotion,
   signal,
@@ -629,7 +630,12 @@ export interface TurnStatusProps {
 export function TurnStatus(props: TurnStatusProps) {
   const open = signal(Boolean(props.defaultOpen));
   const elapsed = useElapsed(props.since);
-  const opens = () => Boolean(props.children);
+  // nsh builds a lazy children prop on every access (its getter constructs
+  // the subtree and tracks the signals it reads), and component bodies run
+  // untracked. A computed memo constructs it once and stays reactive to
+  // signals inside it; a plain local would freeze the first read (issue 111).
+  const children = computed(() => props.children);
+  const opens = () => Boolean(children());
   const line = (
     <>
       <StatusGlyph activity={props.activity ?? "thinking"} figure={props.figure} tint={token("foreground")} style={{ opacity: 0.85 }} />
@@ -676,7 +682,7 @@ export function TurnStatus(props: TurnStatusProps) {
         </If>
         {props.trailing}
       </View>
-      <If when={open()}>{props.children}</If>
+      <If when={open()}>{children()}</If>
     </View>
   );
 }
@@ -1154,6 +1160,7 @@ export interface TagProps {
 export function Tag(props: TagProps) {
   const going = () => props.progress !== undefined && !props.error;
   const percent = () => Math.round((props.progress ?? 0) * 100);
+  const children = computed(() => props.children);
   return (
     <View
       testID={props.testID}
@@ -1190,10 +1197,10 @@ export function Tag(props: TagProps) {
         </If>
       </View>
       <View style={{ position: "relative", minWidth: 0, flexShrink: 1 }}>
-        <If when={typeof props.children === "string"}>
-          <Text style={{ numberOfLines: 1, fontSize: 12, lineHeight: 16, color: props.error ? toneInk("destructive") : token("foreground") }}>{props.children}</Text>
+        <If when={typeof children() === "string"}>
+          <Text style={{ numberOfLines: 1, fontSize: 12, lineHeight: 16, color: props.error ? toneInk("destructive") : token("foreground") }}>{children()}</Text>
         </If>
-        <If when={typeof props.children !== "string"}>{props.children}</If>
+        <If when={typeof children() !== "string"}>{children()}</If>
       </View>
       <If when={going()}>
         <Text style={{ position: "relative", minWidth: 28, flexShrink: 0, textAlign: "right", fontVariant: ["tabular-nums"], fontSize: 10, lineHeight: 14, color: token("muted-foreground") }}>{percent()}%</Text>
@@ -1483,11 +1490,12 @@ export interface QuestionnaireChoiceProps {
 export function QuestionnaireChoice(props: QuestionnaireChoiceProps) {
   const checked = () => Boolean(props.checked);
   const radio = () => (props.type ?? "radio") === "radio";
+  const children = computed(() => props.children);
   return (
     <View
       testID={props.testID}
       role={radio() ? "radio" : "checkbox"}
-      accessibilityLabel={typeof props.children === "string" ? props.children : undefined}
+      accessibilityLabel={typeof children() === "string" ? (children() as string) : undefined}
       accessibilityState={{ checked: checked(), disabled: Boolean(props.disabled) }}
       disabled={props.disabled}
       onPress={props.onPress}
@@ -1533,10 +1541,10 @@ export function QuestionnaireChoice(props: QuestionnaireChoiceProps) {
         </If>
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <If when={typeof props.children === "string"}>
-          <Text style={{ fontSize: 14, lineHeight: 18.2, color: token("foreground") }}>{props.children}</Text>
+        <If when={typeof children() === "string"}>
+          <Text style={{ fontSize: 14, lineHeight: 18.2, color: token("foreground") }}>{children()}</Text>
         </If>
-        <If when={typeof props.children !== "string"}>{props.children}</If>
+        <If when={typeof children() !== "string"}>{children()}</If>
       </View>
       <If when={Boolean(props.shortcut)}>
         <View style={{ width: 20, height: 20, flexShrink: 0, marginTop: 3, alignItems: "center", justifyContent: "center", ...corners(8), borderWidth: 1, borderColor: token("input"), backgroundColor: token("background") }}>
