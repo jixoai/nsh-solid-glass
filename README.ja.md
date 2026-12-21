@@ -11,7 +11,7 @@
 **言語**  
 [English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · 日本語 · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Italiano](README.it.md)
 
-NSH 0.10.1 (`b799cb0`) · リリース `sg-v1.10.1` · MIT
+NSH 0.10.1 (`b799cb0`) · リリース `sg-v1.11.0` · MIT
 
 </div>
 
@@ -42,7 +42,7 @@ NSH 0.10.1 (`b799cb0`) · リリース `sg-v1.10.1` · MIT
 - **プログレッシブブラー。** ヘッダー、ドック、サイドバー端のための多層マスク付き背景ブラー。スクロールに応じた自動ランプと、背景ブラーが存在しない環境での不透明フォールバックを備える。
 - **プラットフォームに誠実。** macOS、Windows、Linux/GTK、iOS、Android、web。GPUI と TUI はドキュメント化された埋め込みターゲット。macOS と web はこのホストで実測、その他のプラットフォームはドキュメントのみ。
 - **バイリンガルデモ UI。** 表示されるすべての文字列は `locales/*.en.yml` と `*.zh-CN.yml` に存在し、`nsh/i18n` で実行時に切り替え。
-- **定量化されたゲート。** 46 ファイルに 333 テスト、加えてリポジトリゲート（角丸、モーション、i18n、キットカバレッジ、コントラスト、AI パリティ、バージョン、コンシューマー lint、上流 pin）が CI で実行。
+- **定量化されたゲート。** 47 ファイルに 341 テスト、加えてリポジトリゲート（角丸、モーション、i18n、キットカバレッジ、コントラスト、AI パリティ、バージョン、コンシューマー lint、上流 pin）が CI で実行。
 
 ## 概要
 
@@ -51,8 +51,8 @@ NSH 0.10.1 (`b799cb0`) · リリース `sg-v1.10.1` · MIT
 | **コンポーネント** | 32 モジュールに 257 の公開コンポーネント · 122 のインタラクティブな Preview エントリー |
 | **ページ** | 22 のライブページ — ホームは Components Preview |
 | **シェル** | `AppShell` · `NativeShell` · `UnifiedShell` |
-| **テスト** | 46 ファイルに 333 テスト；CI で `nsh check` · `nsh test` · `nsh build` |
-| **ランタイムとリリース** | nsh 0.10.1 (`b799cb0`) · `sg-v1.10.1` |
+| **テスト** | 47 ファイルに 341 テスト；CI で `nsh check` · `nsh test` · `nsh build` |
+| **ランタイムとリリース** | nsh 0.10.1 (`b799cb0`) · `sg-v1.11.0` |
 
 ## 実行
 
@@ -62,7 +62,7 @@ nsh run --target web --port 8791
 nsh run --target macos --window-size 1440x900
 ```
 
-NSH CLI（`nsh` 0.10.1+）が必要。キットを利用するには、このリポジトリを `sg-v1.10.1` の git submodule として固定し、`src/sg/index.ts` をインポートする。完全な契約——レイアウト、テーマとブランドの上書き、コンポーネント一覧、プラットフォームマトリクス、ゲート、移行ノート——は [INTEGRATION.md](INTEGRATION.md) にある。
+NSH CLI（`nsh` 0.10.1+）が必要。キットを利用するには、このリポジトリを `sg-v1.11.0` の git submodule として固定し、`src/sg/index.ts` をインポートする。完全な契約——レイアウト、テーマとブランドの上書き、コンポーネント一覧、プラットフォームマトリクス、ゲート、移行ノート——は [INTEGRATION.md](INTEGRATION.md) にある。
 
 ## リンク
 
