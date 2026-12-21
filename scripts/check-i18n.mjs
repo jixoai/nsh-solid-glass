@@ -160,6 +160,16 @@ export function stripComments(text) {
       i += 2;
       continue;
     }
+    if (c === "/") {
+      // A regex literal may contain quotes (`/'/g`, `/"/g`); keep it intact so
+      // it does not open a phantom string that swallows the rest of the file.
+      const k = skipRegexLiteral(text, i);
+      if (k > i) {
+        out += text.slice(i, k);
+        i = k;
+        continue;
+      }
+    }
     if (c === '"' || c === "'" || c === "`") {
       const quote = c;
       out += c;
@@ -234,6 +244,51 @@ function skipStringLiteral(code, i) {
     j += 1;
   }
   return j;
+}
+
+/** Skip a JS regex literal starting at `i`, returning the index after its
+ * flags, or -1 when `/` is division or a comment rather than a regex. A regex
+ * may start where a value can begin (after an operator, delimiter or keyword)
+ * but not after an identifier/number, `)`, `]` or `.`. Callers keep the regex
+ * verbatim so `<Tag>` inside it is never read as JSX. */
+function skipRegexLiteral(code, i) {
+  if (code[i] !== "/") return -1;
+  const next = code[i + 1];
+  if (next === "/" || next === "*") return -1;
+  // JSX closing (`</Tag>`) and self-closing (`/>`) slashes are not regexes.
+  if (i > 0 && code[i - 1] === "<") return -1;
+  if (next === ">") return -1;
+  let q = i - 1;
+  while (q >= 0 && /\s/.test(code[q])) q -= 1;
+  if (q >= 0) {
+    const prev = code[q];
+    if (/[\w$)\]"'`]/.test(prev)) {
+      const word = /([A-Za-z_$][\w$]*)$/.exec(code.slice(Math.max(0, q - 20), q + 1))?.[1] ?? "";
+      const beforeWord = q - word.length;
+      const keyword =
+        /^(?:return|yield|await|case|throw|typeof|void|in|of|instanceof|new|delete)$/.test(word) &&
+        !(beforeWord >= 0 && /[.$\w]/.test(code[beforeWord]));
+      if (!keyword) return -1;
+    }
+  }
+  let k = i + 1;
+  let inClass = false;
+  while (k < code.length) {
+    const c = code[k];
+    if (c === "\\") {
+      k += 2;
+      continue;
+    }
+    if (c === "[") inClass = true;
+    else if (c === "]") inClass = false;
+    else if (c === "/" && !inClass) {
+      k += 1;
+      while (k < code.length && /[a-z]/i.test(code[k])) k += 1;
+      return k;
+    } else if (c === "\n") return -1;
+    k += 1;
+  }
+  return -1;
 }
 
 const TECHNICAL = [
@@ -347,7 +402,9 @@ function scrubTranslationCalls(expression) {
         j += 1;
       }
       // Keep any inner mapped text out of the scan; the call translates it.
-      out += " ";
+      // Blank with the same length so reported offsets stay aligned with the
+      // source expression (dedupe keys use them).
+      out += expression.slice(i, j).replace(/[^\n]/g, " ");
       i = j;
       continue;
     }
@@ -508,29 +565,9 @@ function scanJsBrace(code, open, events) {
       continue;
     }
     if (ch === "/") {
-      let q = i - 1;
-      while (q >= 0 && /\s/.test(code[q])) q -= 1;
-      const prev = q >= 0 ? code[q] : "";
-      const next = code[i + 1];
-      if (next !== "/" && next !== "*" && !/[\w$)\]]/.test(prev)) {
-        // Regex literal: keep it intact so `<Tag>` inside it is not JSX.
-        let k = i + 1;
-        let inClass = false;
-        while (k < code.length) {
-          const c = code[k];
-          if (c === "\\") {
-            k += 2;
-            continue;
-          }
-          if (c === "[") inClass = true;
-          else if (c === "]") inClass = false;
-          else if (c === "/" && !inClass) {
-            k += 1;
-            while (k < code.length && /[a-z]/i.test(code[k])) k += 1;
-            break;
-          } else if (c === "\n") break;
-          k += 1;
-        }
+      // Regex literal: keep it intact so `<Tag>` inside it is not JSX.
+      const k = skipRegexLiteral(code, i);
+      if (k > i) {
         out += code.slice(i, k);
         i = k;
         continue;
@@ -578,6 +615,16 @@ function scanRangeForEvents(code, start, end, events) {
       i = stop;
       continue;
     }
+    if (ch === "/") {
+      // Regex literal: keep it intact so `<Tag>` inside it is not JSX and does
+      // not swallow the code after it (`const re = /<Tag>/;`).
+      const stop = Math.min(skipRegexLiteral(code, i), end);
+      if (stop > i) {
+        out += code.slice(i, stop);
+        i = stop;
+        continue;
+      }
+    }
     if (ch === "<") {
       const open = readJsxOpenTag(code, i, false, events);
       if (open) {
@@ -608,8 +655,11 @@ function literalsInExpression(expression) {
     let value = match[1] ?? match[2] ?? match[3] ?? "";
     if (!value) continue;
     const before = scrubbed.slice(Math.max(0, match.index - 24), match.index).trimEnd();
-    // State/type comparisons, token references and style literals are code.
-    if (/(?:===|!==|==|!=|token\(|icon=|name=|kind=|tone=|placement=|align=|type=)$/.test(before)) continue;
+    // Comparison operands (`kind < "m"`, `a <Limit > "x"`), state/type
+    // comparisons, token references and style literals are code, not copy.
+    // `=>` (arrow bodies) ends with `>` and is not a comparison.
+    if (/(?:===|!==|<=|>=|==|!=|<|>)$/.test(before) && !/=>$/.test(before)) continue;
+    if (/(?:token\(|icon=|name=|kind=|tone=|placement=|align=|type=)$/.test(before)) continue;
     // A state setter token (`videoState.set("ready")`): only a short lowercase
     // identifier is state; a sentence set by the app is still copy.
     if (/\.set\($/.test(before) && /^[a-z][A-Za-z0-9_-]*$/.test(value)) continue;
@@ -724,6 +774,17 @@ function expressionEnd(code, start) {
 export function checkAppSource(text, file) {
   const problems = [];
   const code = stripComments(text);
+  // Report each copy once per source location: the file-level element walk
+  // and the prop/object expression scans both reach JSX nested in an attribute
+  // or object value, while two identical siblings on one line are distinct
+  // occurrences with distinct offsets.
+  const seen = new Set();
+  const pushProblem = (offset, problem) => {
+    const key = `${offset}\u0000${problem.message}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    problems.push(problem);
+  };
   const reportText = (node) => {
     const trimmed = node.text.trim();
     if (!trimmed) return;
@@ -738,7 +799,7 @@ export function checkAppSource(text, file) {
       if (trimmed.includes("\n") || /^\s*[?:]/.test(trimmed) || /\s[?:]\s/.test(trimmed) || /^[,.\]:)]/.test(trimmed) || /\w+\s*\($/.test(trimmed)) return;
     }
     if (allowedLiteral(trimmed)) return;
-    problems.push({
+    pushProblem(node.index, {
       line: lineAt(code, node.index),
       message: `bare JSX text "${trimmed.slice(0, 60)}"; use t()`,
     });
@@ -749,7 +810,7 @@ export function checkAppSource(text, file) {
       if (/^\s*$/.test(child.remainder)) continue;
       for (const entry of literalsInExpression(child.remainder)) {
         if (allowedLiteral(entry.value)) continue;
-        problems.push({
+        pushProblem(child.start + entry.index, {
           line: lineAt(code, child.start),
           message: `bare JSX expression "${entry.value.slice(0, 60)}"; use t()`,
         });
@@ -787,7 +848,7 @@ export function checkAppSource(text, file) {
       // it is translated by the renderer.
       if (/^[a-z][A-Za-z0-9-]*(?:\.[A-Za-z0-9-]+)+$/.test(literal)) continue;
       if ((key === "name" || key === "content") && isCodeIdentifier(literal)) continue;
-      problems.push({
+      pushProblem(start, {
         line: lineAt(code, match.index),
         message: `bare ${key} literal "${literal.slice(0, 60)}"; use t()`,
       });
@@ -807,7 +868,7 @@ export function checkAppSource(text, file) {
       if (allowedLiteral(entry.value)) continue;
       if ((key === "name" || key === "content") && isCodeIdentifier(entry.value)) continue;
       if (/^[a-z][A-Za-z0-9-]*(?:\.[A-Za-z0-9-]+)+$/.test(entry.value)) continue;
-      problems.push({
+      pushProblem(start + entry.index, {
         line: lineAt(code, match.index),
         message: `bare ${key} literal "${entry.value.slice(0, 60)}"; use t()`,
       });
@@ -830,7 +891,7 @@ export function checkAppSource(text, file) {
       }
       const literal = code.slice(cursor + 1, end);
       if ((IDENTIFIER_PROPS.has(prop) && isCodeIdentifier(literal)) || allowedLiteral(literal)) continue;
-      problems.push({
+      pushProblem(cursor, {
         line: lineAt(code, match.index),
         message: `bare ${prop}="${literal.slice(0, 60)}"; use t()`,
       });
@@ -844,21 +905,13 @@ export function checkAppSource(text, file) {
     reportEventLiterals(events);
     for (const entry of literalsInExpression(remainder)) {
       if ((IDENTIFIER_PROPS.has(prop) && isCodeIdentifier(entry.value)) || allowedLiteral(entry.value)) continue;
-      problems.push({
+      pushProblem(cursor + entry.index, {
         line: lineAt(code, match.index),
         message: `bare ${prop} string "${entry.value.slice(0, 60)}"; use t()`,
       });
     }
   }
-  // The file-level element walk and the prop/object expression scans can
-  // both reach JSX nested inside an attribute; report each copy once.
-  const seen = new Set();
-  return problems.filter((p) => {
-    const key = `${p.line}\u0000${p.message}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
+  return problems;
 }
 
 /** Rule (c): literal t("key") keys exist in both maps. */
@@ -969,6 +1022,17 @@ function selfTest() {
   check("spaced close tag JSX flagged", checkAppSource('<Text >Hi</Text>', "src/pages/A.tsx").length === 1);
   check("multiline close tag JSX flagged", checkAppSource('<Text\n>Hi</Text>', "src/pages/A.tsx").length === 1);
   check("regex with angle tag allowed", checkAppSource('<Btn label={t("a.b")} onPress={() => value.replace(/<Tag>/g, "")} />', "src/pages/A.tsx").length === 0);
+  check("top-level regex literal not parsed as JSX", checkAppSource('const re = /<Tag>/;\nconst style = { objectFit: "cover", flexDirection: "row" };', "src/pages/A.tsx").length === 0);
+  check("top-level regex literal keeps later JSX scanned", checkAppSource('const re = /<Tag>/;\nconst x = <Text>Install now</Text>;', "src/pages/A.tsx").length === 1);
+  check("return regex literal not parsed as JSX", checkAppSource('function f() { return /<Tag>/; }\nconst style = { flexDirection: "row" };', "src/pages/A.tsx").length === 0);
+  check("quote in regex literal keeps later JSX scanned", checkAppSource('const hello = raw.replace(/\'/g, "\\\\\'");\nconst x = <Text>Install now</Text>;', "src/pages/A.tsx").length === 1);
+  check("less-than comparison string operand allowed", checkAppSource('<Text>{kind < "m" ? t("a.b") : t("a.c")}</Text>', "src/pages/A.tsx").length === 0);
+  check("less-than spaced comparison keeps bare branches flagged", checkAppSource('<Text>{a <Limit > "x" ? "Within" : "Over"}</Text>', "src/pages/A.tsx").length === 2);
+  check("angle string in array still reported", checkAppSource('<Text>{["<Tag>"]}</Text>', "src/pages/A.tsx").length === 1);
+  check("angle string in call still reported", checkAppSource('<Text>{foo("<Tag>")}</Text>', "src/pages/A.tsx").length === 1);
+  check("same-line identical JSX text siblings both flagged", checkAppSource('<Text>Install now</Text><Text>Install now</Text>', "src/pages/A.tsx").length === 2);
+  check("same-line identical JSX expression siblings both flagged", checkAppSource('<Text>{"Install now"}</Text><Text>{"Install now"}</Text>', "src/pages/A.tsx").length === 2);
+  check("nested prop JSX text deduped once", checkAppSource("<Btn label={ready ? <Text>Don't close</Text> : \"Cancel\"} />", "src/pages/A.tsx").filter((p) => p.message.includes("Don't close")).length === 1);
   check("style values allowed in expression", checkAppSource('<View style={{ flexDirection: "row", objectFit: "cover" }}><Text>{t("a.b")}</Text></View>', "src/pages/A.tsx").length === 0);
   check("setter state literal allowed", checkAppSource('<Video onLoad={() => { videoState.set("ready"); }}><Text>{t("a.b")}</Text></Video>', "src/pages/A.tsx").length === 0);
   check("camelCase prop flagged", checkAppSource('<Dialog closeTitle="Dismiss" />', "src/pages/A.tsx").length === 1);
