@@ -21,7 +21,7 @@
   NativeShell keeps its slim row (desktop only, hidden on phones); UnifiedShell gains the same
   slim row inside main (inside the floating card when `floatingCanvas` is on).
 - **Parity added:** `NativeShell.onCollapsedChange`; AppShell renders `ShellItem.count` in its
-  rail; `AppShell.sidebarSearch` (under the brand in the rail/drawer, `sg-sidebar-search` /
+  rail; `AppShell.sidebarSearch` (under the brand in the rail/drawer, `sg-shell-sidebar-search` /
   `sg-shell-drawer-search`), `AppShell.toolbarLeading` (before the title in the bar),
   `AppShell.windowBackdrop`; `UnifiedShell.contentMode`, `sidebarBlur`/`sidebarBlurHeight`/
   `sidebarBlurMode` (measures its own scroll; no overlaid header, so the top ramp is

@@ -774,12 +774,12 @@ on Windows and drops both the backdrop and the caption buttons) — declare the 
 }
 ```
 
-Both layouts use the native `nsh/base` `TitleBar` chrome across the top row (`NativeShell` uses two adjacent `TitleBar` panes: sidebar band + toolbar band). Without `titleBar.style: "hidden"` the
+All three layouts use the native `nsh/base` `TitleBar` chrome across the top row (`NativeShell` uses two adjacent `TitleBar` panes: sidebar band + toolbar band; `UnifiedShell` uses an absolute row of `TitleBar` panes; `AppShell` draws one full-width `TitleBar`). Without `titleBar.style: "hidden"` the
 system keeps its own title bar above the app. `NativeShell` reads `titleBar().left` to place the traffic lights
 in the sidebar band; Windows reads `titleBar().right` for the caption buttons. Off the desktops both are 0 and
 the app bar adds `safeAreaInsets().top`.
 
-**Do not set `titleBar.controlsOffset` when using either layout.** The layouts measure the runtime's
+**Do not set `titleBar.controlsOffset` when using any of the three layouts.** The layouts measure the runtime's
 `titleBar().left` / `titleBar().right` themselves (and reserve those insets from the pane that owns each edge:
 `NativeShell`'s sidebar band owns the traffic lights, its toolbar band ends at the caption buttons). Adding
 `controlsOffset` on top would reserve the room twice. Only custom window chrome — a consumer drawing its own
