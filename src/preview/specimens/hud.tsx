@@ -15,7 +15,6 @@ function WaveformSpecimen(props: PreviewRendererProps): JSX.Element {
       ? variant
       : "listening";
   const bars = state === "idle" || state === "permission" ? 9 : 20;
-  const disabled = props.state === "disabled";
   const loading = props.state === "loading";
   const error = props.state === "error";
   const width = state === "idle" || state === "permission" ? 44 : 94;
@@ -31,7 +30,6 @@ function WaveformSpecimen(props: PreviewRendererProps): JSX.Element {
           paddingVertical: 10,
           backgroundColor: token("hud-fill"),
           ...corners(12),
-          opacity: disabled ? 0.48 : 1,
         }}
       >
         <Waveform
@@ -47,7 +45,7 @@ function WaveformSpecimen(props: PreviewRendererProps): JSX.Element {
         />
         <Text style={{ fontSize: 12, color: token("muted-foreground"), letterSpacing: 0.18 }}>{error ? t("catalog.spec.hud.waveform.error") : t(`catalog.spec.hud.waveform.${state}`)}</Text>
       </View>
-      <LiveNote text={loading ? t("catalog.spec.common.live") : disabled ? t("catalog.spec.common.disabled") : t("catalog.spec.hud.waveformNote")} />
+      <LiveNote text={loading ? t("catalog.spec.common.live") : t("catalog.spec.hud.waveformNote")} />
     </View>
   );
 }
@@ -56,7 +54,6 @@ function LiveTranscriptSpecimen(props: PreviewRendererProps): JSX.Element {
   const partial = props.variantId !== "final";
   const empty = props.state === "empty";
   const loading = props.state === "loading";
-  const disabled = props.state === "disabled";
   const text = () =>
     empty
       ? ""
@@ -72,7 +69,6 @@ function LiveTranscriptSpecimen(props: PreviewRendererProps): JSX.Element {
           paddingVertical: 12,
           backgroundColor: token("hud-fill"),
           ...corners(14),
-          opacity: disabled ? 0.48 : 1,
         }}
       >
         <If when={!empty}>
@@ -93,13 +89,7 @@ function LiveTranscriptSpecimen(props: PreviewRendererProps): JSX.Element {
         </If>
       </View>
       <LiveNote
-        text={
-          empty
-            ? t("catalog.spec.hud.transcriptEmptyNote")
-            : disabled
-              ? t("catalog.spec.common.disabled")
-              : t("catalog.spec.hud.transcriptNote")
-        }
+        text={empty ? t("catalog.spec.hud.transcriptEmptyNote") : t("catalog.spec.hud.transcriptNote")}
       />
     </View>
   );
@@ -110,7 +100,6 @@ function InlineConfirmSpecimen(props: PreviewRendererProps): JSX.Element {
   // One countdown for every declared state; the panel remounts the specimen
   // when the variant or state changes so a resolved card can be re-run.
   const countdown = 10;
-  const disabled = props.state === "disabled";
   const focused = props.state === "focus";
   return (
     <View style={{ gap: 10, width: "100%", maxWidth: 520, alignItems: "flex-start" }}>
@@ -124,10 +113,8 @@ function InlineConfirmSpecimen(props: PreviewRendererProps): JSX.Element {
         denyLabel={t("catalog.spec.hud.deny")}
         denyKeyHint="esc"
         initialFocus={focused ? "confirm" : "deny"}
-        surfaceOptions={disabled ? { opaque: true } : undefined}
         onConfirm={() => outcomes.set(t("catalog.spec.hud.outcomeAllow"))}
         onDeny={(reason) => outcomes.set(t("catalog.spec.hud.outcomeDeny", { reason: reason ?? "deny" }))}
-        style={{ opacity: disabled ? 0.6 : 1 }}
       />
       <LiveNote
         tone={outcomes().includes(t("catalog.spec.hud.allow")) ? "ok" : outcomes() ? "bad" : "muted"}

@@ -259,7 +259,7 @@ export function hudTokenProblems(theme) {
 }
 
 /** Measure every recipe and return rows plus any AA failures. */
-export function measure(theme, share, linkOpacity = { hover: LINK_HOVER_OPACITY, active: LINK_ACTIVE_OPACITY }, waveformAlpha = 1) {
+export function measure(theme, share, linkOpacity = { hover: LINK_HOVER_OPACITY, active: LINK_ACTIVE_OPACITY }, waveformAlpha = 1, confirmBarAlpha = 1) {
   const rows = [];
   const problems = [];
 
@@ -449,6 +449,16 @@ export function measure(theme, share, linkOpacity = { hover: LINK_HOVER_OPACITY,
         if (signalBar) check(scheme, name, "HUD signal bar", "rest", signalBar, hud, MIN_MARK_CONTRAST);
         if (warnRaw) check(scheme, name, "HUD warning waveform", "rest", warnRaw, hud, MIN_MARK_CONTRAST);
         if (warnBar) check(scheme, name, "HUD warning bar", "rest", warnBar, hud, MIN_MARK_CONTRAST);
+        // InlineConfirm countdown: a 2 px warning-ink fill (toneInk("warning"))
+        // at CONFIRM_BAR_ALPHA over its 15% warning-ink track. The fill must
+        // clear 3:1 against the track at its effective alpha; the raw
+        // status-interrupted token over its own 15% track is only 2.6:1 in
+        // light, so the bar uses the readable ink recipe and the gate measures
+        // that effective fill/track pair.
+        const confirmTrack = composite({ ...semanticInk.warning, a: 0.15 }, hud);
+        const confirmFill = { ...semanticInk.warning, a: clamp01(confirmBarAlpha) };
+        check(scheme, name, "HUD confirm bar on track", "rest", confirmFill, confirmTrack, MIN_MARK_CONTRAST);
+        check(scheme, name, "HUD confirm bar on hud", "rest", confirmFill, hud, MIN_MARK_CONTRAST);
       }
     }
   }
@@ -685,6 +695,21 @@ export function sourceProblems({ materials, base, ui, overlays, ai, solid, liqui
     }
     if (/globalAlpha = clamp\(0\.5 \+ value/.test(hud)) {
       problems.push("src/sg/kit/hud.tsx: Waveform must not scale bar alpha by value (drops below 3:1)");
+    }
+    if (!/const CONFIRM_BAR_ALPHA = 1;/.test(hud)) {
+      problems.push("src/sg/kit/hud.tsx: InlineConfirm countdown bar must set CONFIRM_BAR_ALPHA = 1 (effective 3:1 over its track)");
+    }
+    if (!/const barInk = \(\) => toneInk\("warning"\);/.test(hud)) {
+      problems.push('src/sg/kit/hud.tsx: InlineConfirm countdown track/fill must use toneInk("warning")');
+    }
+    if (!/color-mix\(in oklab, \$\{barInk\(\)\} 15%, transparent\)/.test(hud)) {
+      problems.push("src/sg/kit/hud.tsx: InlineConfirm countdown track must be 15% warning ink");
+    }
+    if (!/backgroundColor: barInk\(\),\s*\n\s*opacity: CONFIRM_BAR_ALPHA,/.test(hud)) {
+      problems.push("src/sg/kit/hud.tsx: InlineConfirm countdown fill must use barInk() at CONFIRM_BAR_ALPHA");
+    }
+    if (/backgroundColor: barColor\(\),\s*\n\s*opacity: 0\.9,/.test(hud)) {
+      problems.push("src/sg/kit/hud.tsx: InlineConfirm countdown fill must not stay raw status-interrupted at opacity 0.9");
     }
   }
   return problems;
@@ -965,6 +990,10 @@ const FIXTURE_SOURCES = {
     'function waveColor(tone) { if (tone === "warning") return token("status-interrupted"); return token("signal"); }',
     'export const WAVEFORM_BAR_ALPHA = 1;',
     'const draw = () => { cx.globalAlpha = WAVEFORM_BAR_ALPHA; };',
+    'const CONFIRM_BAR_ALPHA = 1;',
+    'const barInk = () => toneInk("warning");',
+    'const track = () => ({ backgroundColor: `color-mix(in oklab, ${barInk()} 15%, transparent)` });',
+    'const fill = () => ({ backgroundColor: barInk(),\n    opacity: CONFIRM_BAR_ALPHA, });',
   ].join("\n"),
 };
 
@@ -1038,6 +1067,11 @@ function selfTest() {
     ["HUD effective bar alpha 0.53 fails light warning", measure(FIXTURE_THEME, 40, { hover: LINK_HOVER_OPACITY, active: LINK_ACTIVE_OPACITY }, 0.53).problems.some((p) => p.includes("HUD signal bar") || p.includes("HUD warning bar")), true],
     ["HUD source without WAVEFORM_BAR_ALPHA fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud.replace("export const WAVEFORM_BAR_ALPHA = 1;", "") }).length > 0, true],
     ["HUD source value-scaled bar alpha fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud + '\ncx.globalAlpha = clamp(0.5 + value * 0.46, 0, 1);' }).length > 0, true],
+    ["HUD confirm bar alpha 1 passes", measure(FIXTURE_THEME, 40, { hover: LINK_HOVER_OPACITY, active: LINK_ACTIVE_OPACITY }, 1, 1).problems.some((p) => p.includes("HUD confirm bar")), false],
+    ["HUD confirm bar alpha 0.53 fails light", measure(FIXTURE_THEME, 40, { hover: LINK_HOVER_OPACITY, active: LINK_ACTIVE_OPACITY }, 1, 0.53).problems.some((p) => p.includes("HUD confirm bar")), true],
+    ["HUD source without CONFIRM_BAR_ALPHA fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud.replace("const CONFIRM_BAR_ALPHA = 1;", "") }).length > 0, true],
+    ["HUD source raw countdown bar ink fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud.replace('const barInk = () => toneInk("warning");', 'const barInk = () => token("status-interrupted");') }).length > 0, true],
+    ["HUD source countdown bar opacity 0.9 fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud.replace("opacity: CONFIRM_BAR_ALPHA,", "opacity: 0.9,") }).length > 0, true],
   ];
   for (const [name, got, expected] of cases) {
     if (got !== expected) {
@@ -1101,8 +1135,19 @@ const waveformAlpha = waveformAlphaMatch ? Number(waveformAlphaMatch[1]) : Numbe
 if (!(Number.isFinite(waveformAlpha) && waveformAlpha >= 0.9 && waveformAlpha <= 1)) {
   problems.push("src/sg/kit/hud.tsx: WAVEFORM_BAR_ALPHA must be 0.9..1 so effective bar contrast stays ≥ 3:1");
 }
+const confirmBarAlphaMatch = /const CONFIRM_BAR_ALPHA = ([0-9.]+);/.exec(hudSource);
+const confirmBarAlpha = confirmBarAlphaMatch ? Number(confirmBarAlphaMatch[1]) : Number.NaN;
+if (confirmBarAlpha !== 1) {
+  problems.push("src/sg/kit/hud.tsx: CONFIRM_BAR_ALPHA must be 1 so the countdown bar stays ≥ 3:1 over its 15% track");
+}
 if (Number.isFinite(share)) {
-  const measured = measure(theme, share, { hover: LINK_HOVER_OPACITY, active: LINK_ACTIVE_OPACITY }, Number.isFinite(waveformAlpha) ? waveformAlpha : 0.5);
+  const measured = measure(
+    theme,
+    share,
+    { hover: LINK_HOVER_OPACITY, active: LINK_ACTIVE_OPACITY },
+    Number.isFinite(waveformAlpha) ? waveformAlpha : 0.5,
+    Number.isFinite(confirmBarAlpha) ? confirmBarAlpha : 0.5,
+  );
   problems.push(...measured.problems);
   if (process.argv.includes("--report")) {
     for (const row of measured.rows) {

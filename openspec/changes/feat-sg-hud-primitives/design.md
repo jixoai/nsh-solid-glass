@@ -15,8 +15,10 @@
   `smooth`, `envelope`, `staticLevel` and `bars`. It carries no state and is unit-testable without a
   renderer.
 - `hudSurface(options?)` returns a `ViewStyle` like every other material recipe (`...hudSurface()`), with
-  `radius` default 26 (the listening/transcribing/acting/speaking HUD radius), `os`/`terminal`/
-  `nativeGlass`/`opaque` overrides for pure tests and embedders. `hudBackdrop(options?)` returns the host
+  `radius` default 26 (the listening/transcribing/acting/speaking HUD radius), `os`/`version`/`terminal`/
+  `nativeGlass`/`opaque` overrides for pure tests and embedders. Android takes the opaque fallback below
+  API 31 (its `platform.version` is the API level); Windows 10/11 both report `"10.0"`, so Windows 10,
+  a host with unavailable system blur, and GPUI pass `opaque: true` / `nativeGlass: false`. `hudBackdrop(options?)` returns the host
   props to spread beside it (`macos`, `windows`, `ios`) so the macOS `hudWindow` vibrancy and the Windows
   transparent-window per-view blur are explicit; it never returns a window-level Mica backdrop. `hudWindow`
   lives in `window.ts` next to the other pure geometry helpers.
@@ -24,10 +26,12 @@
   `Bounds` = `{ origin, size }`, or a flat rect), `anchor`, `inset` (default 24) and `shadowMargin`
   (default 12). It returns the outer window `bounds` (surface + 2 × margin, clamped inside `visibleBounds`),
   the screen-space `surface` frame, the local `surfaceFrame` (x/y = `shadowMargin`) and a `clamped` flag.
-  `hudSurface()` sizes its outer shadow layers (`HUD_SHADOW_LAYERS`) so their painted reach
-  (`blur/2 - spread + |offset|`, `HUD_SHADOW_EXTENT` ≤ 8 pt) stays inside the 12 pt `HUD_SHADOW_MARGIN`;
-  `overflow: "hidden"` also clips the shadow to the face's rounded box, so it never escapes the window
-  bounds.
+  `hudSurface()` sizes its outer shadow layers (`HUD_SHADOW_LAYERS`) so their nominal painted-core reach
+  (`blur/2 + spread + |offset|`, signed spread; `HUD_SHADOW_EXTENT` ≤ 8 pt) fits the 12 pt
+  `HUD_SHADOW_MARGIN`. CSS blur fades as a Gaussian tail beyond that nominal box extent, so the bound is
+  approximate — not absolute — and the host clips at the window bounds. `hudSurface()` does not set
+  `overflow: "hidden"` (an element's own box-shadow is not clipped by its own overflow in any case; only
+  InlineConfirm's outer card clips content).
 - `LiveTranscript` uses `ariaLive` (default `"polite"`) mapped to nsh `accessibilityLiveRegion`; the issue
   draft's `aria-live` spelling is not a native nsh prop. `maxLines` defaults to 2. Overflow is detected by a
   hidden, zero-height, accessibility-hidden clone with the same width/typography; when it exceeds
@@ -69,9 +73,17 @@
   per-platform theme tokens.
 - The HUD edge is a 1 px `box-shadow` ring (`0 0 0 1px hud-edge`) so the continuous corner shape is kept
   without layout-affecting borders.
+- The HUD outer shadow layers (`HUD_SHADOW_LAYERS`: `0 1px 2px`, `0 4px 16px -4px`, `0 2px 6px -2px`) are
+  tighter than the prototype's `0 20px 52px -20px` `glass-shade` + `0 5px 16px -9px` `glass-lift`: the
+  prototype recipe has a nominal reach of 26 pt (`52/2 - 20 + 20`), which would exceed the 12 pt transparent
+  `HUD_SHADOW_MARGIN` and be clipped by the HUD window. The kit's three-layer stack has nominal reach
+  `HUD_SHADOW_EXTENT` 8 pt ≤ 12 pt; its reach helper models an approximate painted core (`blur/2 + spread +
+  |offset|`), while CSS's real Gaussian tail beyond is faint and clipped at the window bounds.
 - `InlineConfirm` countdown and title use `toneInk("warning")` (AA on `hud-fill`), the countdown in
   `fontFamily: "monospace"` + `tabular-nums`, and the 6 pt warning dot carries a 3 pt 16% halo ring like the
-  prototype; the 2 px bar stays raw `status-interrupted` (graphic, measured at ≥3:1).
+  prototype. The 2 px countdown bar fill is `toneInk("warning")` at `CONFIRM_BAR_ALPHA` 1 over a 15%
+  warning-ink track (8.1–8.8:1 fill/track in light/dark); the raw `status-interrupted` token over its own
+  15% track measured only 2.6–2.7:1 in light, below the 3:1 mark threshold.
 
 ## Safety notes
 

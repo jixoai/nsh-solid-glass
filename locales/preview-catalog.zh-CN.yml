@@ -65,14 +65,20 @@ catalog:
       name: 语音波形
       summary: 基于 signal 令牌的实时 Canvas 语音波形，附带纯函数 AudioLevel 辅助。
       renderedBy: Waveform 使用 Canvas 2D（静默默认呼吸、聆听/回答/确认包络）与 AudioLevel.bars；减少动态时绘制静态帧。
+      unsupported:
+        disabled: 波形没有禁用态；需要隐藏时请改显式暂停或离线状态。
     LiveTranscript:
       name: 实时转写
       summary: 最多两行的流式转写，顶部稳定、CJK 与长词正确断行，并在 polite 实时区域播报变化。
       renderedBy: LiveTranscript 使用隐藏测量副本检测溢出、提供展开开关与流式忙碌状态。
+      unsupported:
+        disabled: 转写没有禁用态；空转写不渲染视图。
     InlineConfirm:
       name: 内联确认
       summary: 内联 alertdialog 同意条：默认拒绝、数字与进度条共用同一倒计时、焦点在取消、不绑定回车允许。
       renderedBy: InlineConfirm 使用 hudSurface()/hudBackdrop() 面、套件 Button 与 keymap 焦点陷阱；倒计时与进度条读取同一时钟。
+      unsupported:
+        disabled: 内联确认没有禁用态；出结果后它自己会禁用两个按钮。
     IconButton:
       name: 图标按钮
       summary: 只有图标的按压目标，方形或用于紧凑操作的圆形。

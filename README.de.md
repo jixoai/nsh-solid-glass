@@ -36,13 +36,13 @@ Jedes Bild ist ein Live-Build dieses Repositorys.
 ## Highlights
 
 - **Native Materialien, ein Theme.** Farben kommen über `token()` aus `theme/solid-glass.json`; Flächen folgen dem Solid-Glass-Kantenrezept (Rand + innere Haarlinie + Außenkante + Kontakt + Schatten), niemals einem Verlauf über eine Fläche. Panel < Karte < Popover nach Dicke.
-- **Vollständiges Komponenten-Kit.** 260 öffentliche Komponenten in 33 Modulen: Aktionen, Anzeige, Formulare (Datum/Uhrzeit, Farbwähler, Emoji, OTP, Zahl), Navigation, Overlays, Datensammlungen, Toolbars/Menüs, KI-Elemente, Effekte, Motion-Bausteine und Liquid-Glass-Steuerelemente.
+- **Vollständiges Komponenten-Kit.** 260 öffentliche Komponenten in 33 Modulen: Aktionen, Anzeige, Formulare (Datum/Uhrzeit, Farbwähler, Emoji, OTP, Zahl), Navigation, Overlays, Datensammlungen, Toolbars/Menüs, KI-Elemente, Effekte, HUD-Bausteine, Motion-Bausteine und Liquid-Glass-Steuerelemente.
 - **Drei Fenster-Shells.** `AppShell` (Glass Shell / Floating Canvas), `NativeShell` (native Vibrancy, gruppierte Sidebar, Bottom-Bar auf dem Telefon) und `UnifiedShell` (einheitliche Toolbar, schwebende native Fenstersteuerelemente).
 - **Kontinuierliche Ecken & gemeinsame Motion.** Jeder Radius trägt `borderCurve: "continuous"` (Superellipse); verschachtelte Radien bleiben konzentrisch. Alle Timings und Kurven stammen aus `MOTION`; Seitenwechsel nutzen Shared Bounds mit einem gepaarten Glas-Weichzeichner.
 - **Progressiver Weichzeichner.** Mehrschichtiger maskierter Backdrop-Weichzeichner für Header, Docks und Sidebar-Ränder, mit scrollbewussten Auto-Ramps und einem opaken Fallback, wo es keinen Backdrop-Weichzeichner gibt.
 - **Plattform-ehrlich.** macOS, Windows, Linux/GTK, iOS, Android und Web; GPUI und TUI sind dokumentierte Embed-Ziele. macOS und Web werden auf diesem Host gemessen; andere Plattformen sind nur dokumentiert.
 - **Zweisprachige Demo-UI.** Jede sichtbare Zeichenkette liegt in `locales/*.en.yml` und `*.zh-CN.yml` und wird zur Laufzeit über `nsh/i18n` umgeschaltet.
-- **Quantifizierte Gates.** 379 Tests in 51 Dateien plus Repository-Gates (Ecken, Motion, i18n, Kit-Abdeckung, Kontrast, KI-Parität, Version, Consumer-Lint, Upstream-Pin) laufen in der CI.
+- **Quantifizierte Gates.** 380 Tests in 51 Dateien plus Repository-Gates (Ecken, Motion, i18n, Kit-Abdeckung, Kontrast, KI-Parität, Version, Consumer-Lint, Upstream-Pin) laufen in der CI.
 
 ## Auf einen Blick
 
@@ -51,7 +51,7 @@ Jedes Bild ist ein Live-Build dieses Repositorys.
 | **Komponenten** | 260 öffentliche Komponenten in 33 Modulen · 125 interaktive Preview-Einträge |
 | **Seiten** | 22 Live-Seiten — die Komponenten-Vorschau ist die Startseite |
 | **Shells** | `AppShell` · `NativeShell` · `UnifiedShell` |
-| **Tests** | 379 in 51 Dateien; `nsh check` · `nsh test` · `nsh build` in der CI |
+| **Tests** | 380 in 51 Dateien; `nsh check` · `nsh test` · `nsh build` in der CI |
 | **Runtime & Release** | nsh 0.10.1 (`b799cb0`) · `sg-v2.0.0` |
 
 ## Ausführen

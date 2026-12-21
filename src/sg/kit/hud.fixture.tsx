@@ -2,7 +2,7 @@
 // default InlineConfirm card with readouts. It imports only nsh, the kit and
 // its own components — a test fixture, not an export.
 
-import { mount, signal, Text, token, View, type ViewRef } from "nsh";
+import { effect, keymap, mount, signal, Text, token, View, type ViewRef } from "nsh";
 import { Button } from "nsh/base";
 import { corners } from "../materials";
 import { InlineConfirm, LiveTranscript, Waveform, type WaveformState } from "./hud";
@@ -15,9 +15,11 @@ const expandedCount = signal(0);
 const outcomes = signal("");
 const outsideFocus = signal("none");
 let outsideRef: ViewRef | null = null;
-// A plain parent signal the tests bump to force a re-render without moving
-// keyboard focus (the initial-focus effect must not steal it back).
+// Parent signals the tests bump (mod+u / mod+i) to force a real parent
+// re-render without moving keyboard focus; the initial-focus effect must not
+// steal focus back from a button the user moved to.
 const rerenders = signal(0);
+const focusMode = signal<"deny" | "confirm">("deny");
 
 const states: WaveformState[] = ["idle", "wake", "listening", "transcribing", "speaking", "permission", "done", "error", "offline"];
 const cjkText =
@@ -32,6 +34,8 @@ function FixtureButton(props: { label: string; onPress: () => void; testID?: str
 }
 
 function HudGallery() {
+  effect(() => keymap.bind("mod+u", () => rerenders.update((value) => value + 1)));
+  effect(() => keymap.bind("mod+i", () => focusMode.set(focusMode() === "deny" ? "confirm" : "deny")));
   return (
     <View style={{ width: 720, padding: 20, gap: 18, backgroundColor: token("background") }}>
       <FixtureButton label="Toggle waveform" testID="toggle-waveform" onPress={() => showWave.set(!showWave())} />
@@ -90,6 +94,7 @@ function HudGallery() {
           confirmLabel="Allow"
           denyLabel="Cancel"
           denyKeyHint="esc"
+          initialFocus={focusMode()}
           showWaveform={showWave()}
           onConfirm={() => outcomes.update((value) => `${value}<allow>`)}
           onDeny={(reason) => outcomes.update((value) => `${value}<deny:${reason ?? "deny"}>`)}
@@ -112,6 +117,7 @@ function HudGallery() {
       <Text testID="confirm-outcomes">{`outcomes=${outcomes()}`}</Text>
       <Text testID="outside-focus-readout">{`outside focus=${outsideFocus()}`}</Text>
       <Text testID="rerender-readout">{`rerenders=${rerenders()}`}</Text>
+      <Text testID="focus-mode-readout">{`initial focus mode=${focusMode()}`}</Text>
     </View>
   );
 }

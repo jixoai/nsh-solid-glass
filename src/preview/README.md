@@ -20,7 +20,7 @@ the three public layouts (`AppShell` = Glass Shell, `NativeShell` = Native Vibra
 `UnifiedShell` = Unified Toolbar; one shared contract over `src/sg/shell-core.tsx`) and
 `PageStack`. The catalog has 125 entries covering 260 public component exports:
 shell & brand first in the rail, then actions, selection, forms, display,
-feedback, navigation, overlays, motion, effects, AI elements, HUD and primitives. The **effects** and **ai**
+feedback, navigation, overlays, motion, effects, AI elements, primitives and HUD. The **effects** and **ai**
 groups render the ReactBits-inspired effects and the shadcn AI Elements patterns
 from `specimens/effects.tsx` and `specimens/ai.tsx`; the **hud** group renders the
 voice waveform, live transcript and default-deny inline confirm from

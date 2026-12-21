@@ -36,13 +36,13 @@ Cada imagen es una compilación en vivo de este repositorio.
 ## Aspectos destacados
 
 - **Materiales nativos, un solo tema.** Los colores provienen de `theme/solid-glass.json` mediante `token()`; las superficies siguen la receta de borde de Solid Glass (borde + línea interior fina + borde exterior + contacto + sombra), nunca un degradado sobre toda la cara. Panel < tarjeta < popover según el grosor.
-- **Kit de componentes completo.** 260 componentes públicos en 33 módulos: acciones, visualización, formularios (fecha/hora, selector de color, emoji, OTP, número), navegación, superposiciones, colecciones de datos, barras de herramientas/menús, elementos de IA, efectos, piezas de movimiento y controles de Liquid Glass.
+- **Kit de componentes completo.** 260 componentes públicos en 33 módulos: acciones, visualización, formularios (fecha/hora, selector de color, emoji, OTP, número), navegación, superposiciones, colecciones de datos, barras de herramientas/menús, elementos de IA, efectos, primitivas HUD, piezas de movimiento y controles de Liquid Glass.
 - **Tres shells de ventana.** `AppShell` (Glass Shell / Floating Canvas), `NativeShell` (vibrancia nativa, barra lateral agrupada, barra inferior en teléfono) y `UnifiedShell` (barra de herramientas unificada, controles nativos flotantes de ventana).
 - **Esquinas continuas y movimiento compartido.** Cada radio lleva `borderCurve: "continuous"` (superelipse); los radios anidados siguen siendo concéntricos. Todos los tiempos y curvas provienen de `MOTION`; los cambios de página usan límites compartidos con un desenfoque de cristal emparejado.
 - **Desenfoque progresivo.** Desenfoque de fondo enmascarado en varias capas para encabezados, docks y bordes de la barra lateral, con rampas automáticas según el desplazamiento y un respaldo opaco donde no existe desenfoque de fondo.
 - **Honestidad de plataforma.** macOS, Windows, Linux/GTK, iOS, Android y web; GPUI y TUI son objetivos de integración documentados. macOS y web se midieron en este host; las demás plataformas solo están documentadas.
 - **Interfaz de demo bilingüe.** Cada cadena visible vive en `locales/*.en.yml` y `*.zh-CN.yml`, y se cambia en tiempo de ejecución mediante `nsh/i18n`.
-- **Puertas cuantificadas.** 379 pruebas en 51 archivos más las puertas del repositorio (esquinas, movimiento, i18n, cobertura del kit, contraste, paridad de IA, versión, lint para consumidores, pin de upstream) se ejecutan en CI.
+- **Puertas cuantificadas.** 380 pruebas en 51 archivos más las puertas del repositorio (esquinas, movimiento, i18n, cobertura del kit, contraste, paridad de IA, versión, lint para consumidores, pin de upstream) se ejecutan en CI.
 
 ## De un vistazo
 
@@ -51,7 +51,7 @@ Cada imagen es una compilación en vivo de este repositorio.
 | **Componentes** | 260 componentes públicos en 33 módulos · 125 entradas interactivas de Preview |
 | **Páginas** | 22 páginas en vivo — Vista previa de componentes es la página de inicio |
 | **Shells** | `AppShell` · `NativeShell` · `UnifiedShell` |
-| **Pruebas** | 379 en 51 archivos; `nsh check` · `nsh test` · `nsh build` en CI |
+| **Pruebas** | 380 en 51 archivos; `nsh check` · `nsh test` · `nsh build` en CI |
 | **Entorno y versión** | nsh 0.10.1 (`b799cb0`) · `sg-v2.0.0` |
 
 ## Ejecutarlo

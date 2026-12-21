@@ -36,13 +36,13 @@ Chaque image provient d'une compilation live de ce dépôt.
 ## Points forts
 
 - **Des matériaux natifs, un seul thème.** Les couleurs viennent de `theme/solid-glass.json` via `token()` ; les surfaces suivent la recette de bord Solid Glass (liseré + filet intérieur + bord extérieur + contact + ombre), jamais un dégradé sur toute une face. Panneau < carte < popover par épaisseur.
-- **Une bibliothèque de composants complète.** 260 composants publics répartis en 33 modules : actions, affichage, formulaires (date/heure, sélecteur de couleur, emoji, OTP, nombre), navigation, overlays, collections de données, barres d'outils/menus, AI Elements, effets, pièces de mouvement et contrôles Liquid Glass.
+- **Une bibliothèque de composants complète.** 260 composants publics répartis en 33 modules : actions, affichage, formulaires (date/heure, sélecteur de couleur, emoji, OTP, nombre), navigation, overlays, collections de données, barres d'outils/menus, AI Elements, effets, primitives HUD, pièces de mouvement et contrôles Liquid Glass.
 - **Trois coques de fenêtre.** `AppShell` (Glass Shell / Floating Canvas), `NativeShell` (vibrancy native, barre latérale groupée, barre inférieure mobile) et `UnifiedShell` (barre d'outils unifiée, contrôles de fenêtre natifs flottants).
 - **Coins continus et mouvement partagé.** Chaque rayon porte `borderCurve: "continuous"` (superellipse) ; les rayons imbriqués restent concentriques. Toutes les durées et courbes proviennent de `MOTION` ; les changements de page utilisent des limites partagées avec un flou de verre apparié.
 - **Flou progressif.** Flou d'arrière-plan masqué multicouche pour les en-têtes, les docks et les bords de barre latérale, avec rampes automatiques conscientes du défilement et un repli opaque là où aucun flou d'arrière-plan n'existe.
 - **Honnête sur les plateformes.** macOS, Windows, Linux/GTK, iOS, Android et web ; GPUI et TUI sont des cibles d'intégration documentées. macOS et le web sont mesurés sur cet hôte ; les autres plateformes ne sont que documentées.
 - **Interface de démo bilingue.** Chaque chaîne visible vit dans `locales/*.en.yml` et `*.zh-CN.yml`, changée à l'exécution via `nsh/i18n`.
-- **Portes quantifiées.** 379 tests dans 51 fichiers plus les portes du dépôt (coins, mouvement, i18n, couverture de la bibliothèque, contraste, parité IA, version, lint consommateur, épinglage upstream) exécutées en CI.
+- **Portes quantifiées.** 380 tests dans 51 fichiers plus les portes du dépôt (coins, mouvement, i18n, couverture de la bibliothèque, contraste, parité IA, version, lint consommateur, épinglage upstream) exécutées en CI.
 
 ## En un coup d'œil
 
@@ -51,7 +51,7 @@ Chaque image provient d'une compilation live de ce dépôt.
 | **Composants** | 260 composants publics en 33 modules · 125 entrées Preview interactives |
 | **Pages** | 22 pages en direct — Components Preview est la page d'accueil |
 | **Coques** | `AppShell` · `NativeShell` · `UnifiedShell` |
-| **Tests** | 379 dans 51 fichiers ; `nsh check` · `nsh test` · `nsh build` en CI |
+| **Tests** | 380 dans 51 fichiers ; `nsh check` · `nsh test` · `nsh build` en CI |
 | **Exécution et version** | nsh 0.10.1 (`b799cb0`) · `sg-v2.0.0` |
 
 ## Lancer

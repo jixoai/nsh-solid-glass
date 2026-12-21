@@ -239,13 +239,38 @@ test("the barrel exports the HUD primitives and surface helpers", () => {
 
   // Linux, terminal, nativeGlass:false and opaque:true take the opaque
   // fallback: no backdropFilter, a background fill plus the hud-fill face.
-  for (const opts of [{ os: "linux" as const }, { os: "macos" as const, terminal: true }, { os: "windows" as const, nativeGlass: false }, { os: "macos" as const, opaque: true }]) {
+  for (const opts of [
+    { os: "linux" as const },
+    { os: "macos" as const, terminal: true },
+    { os: "windows" as const, nativeGlass: false },
+    { os: "macos" as const, opaque: true },
+    { os: "android" as const, version: "30" },
+    { os: "android" as const, version: "26" },
+    { os: "windows" as const, version: "10.0", opaque: true },
+  ]) {
     const face = sg.hudSurface(opts);
     expect("backdropFilter" in face && face.backdropFilter !== undefined).toBe(false);
     expect(face.backgroundColor).toBeDefined();
     expect(String(face.backgroundImage)).toContain("linear-gradient");
     expect(sg.hudBackdrop(opts)).toEqual({});
   }
+
+  // Android from API 31 (Android 12+) draws the system blur material; the
+  // version check is the platform.version API level; no host material band.
+  for (const version of ["31", "33", "35"]) {
+    const face = sg.hudSurface({ os: "android", version });
+    expect(face.backdropFilter).toBe(sg.HUD_BLUR);
+    expect(sg.hudBackdrop({ os: "android", version })).toEqual({});
+  }
+  // Windows 10/11 both report platform.version "10.0": the Windows 10 no-blur
+  // host is an explicit opt-out (opaque / nativeGlass:false); a GPUI embed
+  // passes nativeGlass:false. Passing both leaves the HUD face readable.
+  const win10 = sg.hudSurface({ os: "windows", version: "10.0", opaque: true });
+  expect("backdropFilter" in win10 && win10.backdropFilter !== undefined).toBe(false);
+  expect(sg.hudBackdrop({ os: "windows", version: "10.0", opaque: true })).toEqual({});
+  const gpui = sg.hudSurface({ os: "macos", version: "15.0", nativeGlass: false });
+  expect("backdropFilter" in gpui && gpui.backdropFilter !== undefined).toBe(false);
+  expect(sg.hudBackdrop({ os: "macos", version: "15.0", nativeGlass: false })).toEqual({});
 
   // A custom radius stays continuous; concentric helpers still work.
   expect(sg.hudSurface({ os: "macos", radius: sg.concentric(26, 4) }).borderRadius).toBe(22);
@@ -271,6 +296,21 @@ test("the barrel exports the HUD primitives and surface helpers", () => {
   expect(Number.isFinite(nshWin.bounds.x)).toBe(true);
   expect(nshWin.bounds).toEqual(win.bounds);
   expect(nshWin.surface).toEqual(win.surface);
+});
+
+test("hudSurface shadow reach is a nominal core inside the margin; prototype recipe is noted as a deviation", () => {
+  const margin = sg.HUD_SHADOW_MARGIN;
+  const extent = sg.hudShadowExtent();
+  expect(extent).toBe(sg.HUD_SHADOW_EXTENT);
+  expect(extent <= margin).toBe(true);
+  // The prototype's 0 20px 52px -20px recipe has nominal reach 26 pt, which
+  // would exceed the 12 pt transparent margin; the kit's recorded deviation
+  // is a tighter three-layer stack. The teaching helper still measures it.
+  expect(sg.shadowLayerReach({ x: 0, y: 20, blur: 52, spread: -20 })).toBe(26);
+  // The helper's formula is signed-spread additive (negative spread pulls in).
+  expect(sg.shadowLayerReach({ x: 0, y: 1, blur: 2, spread: 0 })).toBe(2);
+  expect(sg.shadowLayerReach({ x: 0, y: 4, blur: 16, spread: -4 })).toBe(8);
+  expect(sg.shadowLayerReach({ x: 0, y: 2, blur: 6, spread: -2 })).toBe(3);
 });
 
 test("the barrel exports the window helpers", () => {

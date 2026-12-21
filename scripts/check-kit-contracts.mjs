@@ -224,6 +224,21 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       if (/reduceMotion\(|lessMotion\(/.test(confirm)) {
         problems.push("InlineConfirm must keep its safety countdown running under reduced motion");
       }
+      if (!/const CONFIRM_BAR_ALPHA = 1;/.test(hud)) {
+        problems.push("InlineConfirm countdown bar must set CONFIRM_BAR_ALPHA = 1");
+      }
+      if (!/const barInk = \(\) => toneInk\("warning"\);/.test(hud)) {
+        problems.push('InlineConfirm countdown track/fill must use toneInk("warning")');
+      }
+      if (!/color-mix\(in oklab, \$\{barInk\(\)\} 15%, transparent\)/.test(hud)) {
+        problems.push("InlineConfirm countdown track must be 15% warning ink");
+      }
+      if (!/backgroundColor: barInk\(\),\s*\n\s*opacity: CONFIRM_BAR_ALPHA,/.test(hud)) {
+        problems.push("InlineConfirm countdown fill must use barInk() at CONFIRM_BAR_ALPHA");
+      }
+      if (/backgroundColor: barColor\(\),\s*\n\s*opacity: 0\.9,/.test(hud)) {
+        problems.push("InlineConfirm countdown fill must not stay raw status-interrupted at opacity 0.9");
+      }
     }
   }
   if (materials) {
@@ -302,8 +317,12 @@ function selfTest() {
       'export function LiveTranscript() { return { accessibilityLiveRegion={props.ariaLive ?? "polite"} numberOfLines={isExpanded() ? 0 : maxLines()} onLayout={(event) => fullHeight.set(event.bounds.size.height)} }; }',
       '// ---------------------------------------------------------------------------',
       '// InlineConfirm',
+      'const CONFIRM_BAR_ALPHA = 1;',
+      'const barInk = () => toneInk("warning");',
       'const FORBIDDEN_CONFIRM_KEYS = new Set(["enter", "return", "numpadenter", "space", "spacebar", "escape", "esc", "tab"]);',
       'export function InlineConfirm() {',
+      '  const track = () => ({ backgroundColor: `color-mix(in oklab, ${barInk()} 15%, transparent)` });',
+      '  const fill = () => ({ backgroundColor: barInk(),\n    opacity: CONFIRM_BAR_ALPHA, });',
       '  let initialFocusApplied = false;',
       '  let cardFocused = false;',
       '  const focus = () => (props.initialFocus === "confirm" ? "confirm" : "deny");',
@@ -357,6 +376,9 @@ function selfTest() {
     ["HUD shadow wider than margin fails", contractProblems({ ...good, materials: good.materials.replace("{ x: 0, y: 4, blur: 16, spread: -4 }", "{ x: 0, y: 20, blur: 52, spread: -20 }") }).length > 0, true],
     ["HUD shadow extent above margin fails", contractProblems({ ...good, materials: good.materials.replace("HUD_SHADOW_EXTENT = 8", "HUD_SHADOW_EXTENT = 14") }).length > 0, true],
     ["HUD shadow reach formula wrong fails", contractProblems({ ...good, materials: good.materials.replace("blur / 2 + layer.spread + Math.abs(layer.x)", "blur / 2 - layer.spread + Math.abs(layer.x)").replace("blur / 2 + layer.spread + Math.abs(layer.y)", "blur / 2 - layer.spread + Math.abs(layer.y)") }).length > 0, true],
+    ["hud confirm bar raw status ink fails", contractProblems({ ...good, hud: good.hud.replace('const barInk = () => toneInk("warning");', 'const barInk = () => token("status-interrupted");') }).length > 0, true],
+    ["hud confirm bar opacity 0.9 fails", contractProblems({ ...good, hud: good.hud.replace("opacity: CONFIRM_BAR_ALPHA,", "opacity: 0.9,") }).length > 0, true],
+    ["hud confirm bar missing alpha fails", contractProblems({ ...good, hud: good.hud.replace("const CONFIRM_BAR_ALPHA = 1;", "") }).length > 0, true],
   ];
   for (const [name, got, expected] of cases) {
     if (got !== expected) {

@@ -65,14 +65,20 @@ catalog:
       name: Waveform
       summary: A live Canvas voice waveform on the signal token, with the pure AudioLevel helpers beside it.
       renderedBy: Waveform over Canvas 2D (idle breath, listening/speaking/permission envelopes) with AudioLevel.bars; reduced motion draws one static frame.
+      unsupported:
+        disabled: Waveform has no disabled state; hide it or show an explicit paused/offline status instead.
     LiveTranscript:
       name: Live transcript
       summary: A two-line streaming transcript that keeps a stable top, wraps CJK and long words, and announces changes in a polite live region.
       renderedBy: LiveTranscript with a hidden measure copy for overflow, an expand toggle, and a partial busy state.
+      unsupported:
+        disabled: LiveTranscript has no disabled state; an empty transcript renders no view instead.
     InlineConfirm:
       name: Inline confirm
       summary: An inline alertdialog consent bar with default deny, a shared countdown digit and bar, focus on Cancel and no Enter approval.
       renderedBy: InlineConfirm on the hudSurface() face with hudBackdrop(), kit Buttons and keymap focus trap; the countdown and bar read one clock.
+      unsupported:
+        disabled: InlineConfirm has no disabled state; it disables both buttons itself once it resolves.
     IconButton:
       name: Icon button
       summary: An icon-only press target, square or a circle for a compact action.

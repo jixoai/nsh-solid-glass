@@ -227,27 +227,47 @@ test("InlineConfirm: focus outside the card returns to deny on Tab, and a parent
   // Move focus out of the card (a pointer elsewhere in a real app).
   await app.press("id:focus-outside");
   expect(app.texts()).toContain("outside focus=outside");
-  // Tab from outside returns to the default-deny button: Enter denies, never
-  // allows, even though the last tracked button was confirm.
+  // Tab from outside returns to the default-deny button: Tab alone emits no
+  // outcome, and Enter then denies, never allows, even though the last tracked
+  // button was confirm.
   await app.keyboard.press("tab");
+  await app.wait(100);
   expect(app.texts()).toContain("outside focus=none");
+  expect(outcomesOf(app)).toBe("");
   await app.keyboard.press("enter");
   await app.waitUntil(() => app.texts().includes("outcomes=<deny:deny>"));
   expect(outcomesOf(app)).toBe("<deny:deny>");
   expect(app.texts().includes("<allow>")).toBe(false);
 
   // Focus on confirm survives the countdown's own re-renders (a tick every
-  // 100 ms): the initial-focus effect runs once per mount, so it cannot steal
-  // focus back to deny.
+  // 100 ms) AND a real parent signal re-render (mod+u bumps a parent signal
+  // read by the fixture; no clock-only fake rerender).
   const stable = await open("./hud.fixture.tsx", { width: 900, height: 1200, platform: "macos", clock: {} });
+  expect(stable.texts()).toContain("initial focus mode=deny");
   await stable.keyboard.press("tab");
   const before = stable.texts().find((text) => text.includes("until cancel")) ?? "";
+  await stable.keyboard.press("mod+u");
+  await stable.waitUntil(() => stable.texts().includes("rerenders=1"));
   await stable.clock!.runFor(300);
   const after = stable.texts().find((text) => text.includes("until cancel")) ?? "";
   expect(after !== before).toBe(true);
   await stable.keyboard.press("enter");
   await stable.waitUntil(() => outcomesOf(stable) !== "");
   expect(outcomesOf(stable)).toBe("<allow>");
+
+  // Guard sensitivity: a parent signal flips the initialFocus prop from
+  // confirm to deny while focus is on confirm. With the once-per-mount guard
+  // focus stays on confirm (Enter allows); without it the refreshed effect
+  // would refocus deny and Enter would deny.
+  const guarded = await open("./hud.fixture.tsx", { width: 900, height: 1200, platform: "macos", clock: {} });
+  await guarded.keyboard.press("tab");
+  await guarded.keyboard.press("mod+i");
+  await guarded.waitUntil(() => guarded.texts().includes("initial focus mode=confirm"));
+  await guarded.keyboard.press("mod+i");
+  await guarded.waitUntil(() => guarded.texts().includes("initial focus mode=deny"));
+  await guarded.keyboard.press("enter");
+  await guarded.waitUntil(() => outcomesOf(guarded) !== "");
+  expect(outcomesOf(guarded)).toBe("<allow>");
 });
 
 test("InlineConfirm: the countdown times out as deny (also under reduced motion) once and disables both buttons", async () => {
@@ -296,6 +316,17 @@ test("InlineConfirm: options — initial confirm focus, countdown 0, allowed key
   expect(outcomesOf(focusedConfirm)).toBe("<allow>");
   expect(focusedConfirm.texts().includes("<deny")).toBe(false);
 
+  // initialFocus="confirm" + Tab: focus wraps to deny, Tab alone emits no
+  // outcome, and Enter then denies (never approves).
+  const wrapFromConfirm = await open("./hud-options.fixture.tsx", { width: 900, height: 900, platform: "macos", clock: {} });
+  await wrapFromConfirm.keyboard.press("tab");
+  await wrapFromConfirm.wait(100);
+  expect(outcomesOf(wrapFromConfirm)).toBe("");
+  await wrapFromConfirm.keyboard.press("enter");
+  await wrapFromConfirm.waitUntil(() => outcomesOf(wrapFromConfirm) !== "");
+  expect(outcomesOf(wrapFromConfirm)).toBe("<deny:deny>");
+  expect(wrapFromConfirm.texts().includes("<allow>")).toBe(false);
+
   // countdown={0}: no countdown copy, no countdown bar, and the card never
   // times out (Escape still denies).
   const noCountdown = await open("./hud-options.fixture.tsx", { width: 900, height: 900, platform: "macos", clock: {} });
@@ -322,6 +353,10 @@ test("InlineConfirm: options — initial confirm focus, countdown 0, allowed key
   await forbiddenTab.press("id:option-forbidden-tab");
   await forbiddenTab.waitUntil(() => forbiddenTab.shows("id:option-confirm-confirm"));
   await forbiddenTab.keyboard.press("tab");
+  await forbiddenTab.wait(100);
+  // Tab alone emits nothing: a refused confirmKey="tab" cannot approve on the
+  // Tab press itself.
+  expect(outcomesOf(forbiddenTab)).toBe("");
   await forbiddenTab.keyboard.press("enter");
   await forbiddenTab.waitUntil(() => outcomesOf(forbiddenTab) !== "");
   // Tab from deny still moves to confirm (the trap is intact), Enter approves
@@ -354,6 +389,7 @@ test("InlineConfirm: the surface uses the hudSurface face and a 2px countdown ba
   }
   const bar = app.layout("id:confirm-bar");
   expect(bar?.height).toBe(2);
+  expect(app.layout("id:confirm-bar-track")?.height).toBe(2);
   expect(app.layout("id:confirm-wave")?.height).toBe(16);
   // The countdown uses monospace tabular warning ink; the title warning ink.
   const countdown = app.texts().find((text) => text.includes("until cancel")) ?? "";
@@ -363,4 +399,18 @@ test("InlineConfirm: the surface uses the hudSurface face and a 2px countdown ba
   expect(countdownStyle.fontFamily).toBe("monospace");
   expect(titleStyle.color).toBe(countdownStyle.color);
   expect(app.layout("id:confirm-countdown")?.height).toBe(16);
+  // P2-1: the 2 px countdown bar is full-opacity warning ink (not raw
+  // status-interrupted at 0.9) over a 15% warning-ink track. The resolved
+  // style proves the effective fill/track contrast the gate measures.
+  const barStyle = app.viewStyle("id:confirm-bar");
+  const trackStyle = app.viewStyle("id:confirm-bar-track");
+  expect(barStyle?.opacity).toBe(1);
+  expect(barStyle?.effectiveOpacity).toBe(1);
+  expect(barStyle?.backgroundColor).toBe(countdownStyle.color);
+  const trackRgb = (trackStyle?.backgroundColor ?? "").slice(0, 7);
+  expect(trackRgb.length).toBe(7);
+  expect((trackStyle?.backgroundColor ?? "").length).toBe(9);
+  expect(trackStyle?.backgroundColor).not.toBe(barStyle?.backgroundColor);
+  expect(trackStyle?.opacity).toBe(1);
+  expect(barStyle?.cornerRadii).toEqual([999, 999, 999, 999]);
 });

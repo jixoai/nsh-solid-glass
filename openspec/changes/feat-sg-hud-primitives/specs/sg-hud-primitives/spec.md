@@ -36,9 +36,10 @@ the pure `hudWindow(input)` geometry helper.
 - **GIVEN** a platform or an embedder option
 - **WHEN** a consumer calls `hudSurface()` and spreads `hudBackdrop()`
 - **THEN** macOS gets `macos.backdrop.material === "hudWindow"` with `behindWindow`, Windows gets
-  `windows.backdrop.material === "blur"`, iOS gets `ios.backdropMaterial`, and Linux/terminal/`nativeGlass:
-  false`/`opaque: true` get no backdrop host props and a surface style with no `backdropFilter` and an
-  opaque token fill
+  `windows.backdrop.material === "blur"`, iOS gets `ios.backdropMaterial`, and Linux/terminal/Android below
+  API 31 (or an unreadable Android version)/`nativeGlass: false`/`opaque: true` get no backdrop host props
+  and a surface style with no `backdropFilter` and an opaque token fill; Android API 31+ keeps the surface
+  `backdropFilter` blur and gets no host material band
 - **AND** no branch returns a window-level `"window"`/Mica backdrop
 
 #### Scenario: Window bounds contain the surface and shadow margin
@@ -51,8 +52,10 @@ the pure `hudWindow(input)` geometry helper.
   `surface` frame is inset by `shadowMargin` inside `bounds`, `surfaceFrame` starts at
   `(shadowMargin, shadowMargin)`, the window frame stays inside the display's visible bounds, and
   `clamped` reports any fit adjustment; the bottom-center/bottom-right anchors respect `inset`
-- **AND** `hudSurface()`'s outer shadow layers have a painted reach (`blur/2 + spread + |offset|`,
-  `HUD_SHADOW_EXTENT`) ≤ `HUD_SHADOW_MARGIN` (12 pt), so the shadow stays inside the transparent margin
+- **AND** `hudSurface()`'s outer shadow layers have a nominal painted-core reach
+  (`blur/2 + spread + |offset|`, signed spread; `HUD_SHADOW_EXTENT`) ≤ `HUD_SHADOW_MARGIN` (12 pt); the
+  bound is approximate because CSS blur has a Gaussian tail beyond the nominal box extent (the host clips
+  at the window bounds)
 
 ### Requirement: Waveform and AudioLevel
 
@@ -111,7 +114,9 @@ trapped between the two buttons, and no global Return/Enter approval (`confirmKe
 - **GIVEN** a mounted `InlineConfirm` with the default props
 - **WHEN** the countdown elapses, Escape is pressed, or the deny button is activated
 - **THEN** `onDeny` is called once with the matching reason (`timeout`, `escape` or `deny`), `onConfirm` is
-  never called, and both buttons are disabled; the countdown digit and bar track the same remaining value
+  never called, and both buttons are disabled; the countdown digit and bar track the same remaining value,
+  and the 2 px bar fill is `toneInk("warning")` at `CONFIRM_BAR_ALPHA` 1 over a 15% warning-ink track
+  (effective fill/track contrast ≥3:1 in both schemes)
 - **AND** reduced motion still advances the countdown and timeout
 - **AND** `confirmKey` refuses Enter/Return/Space/Escape/Tab (bare or as the key of a chord) so a shortcut
   cannot override Escape-deny or the focus trap

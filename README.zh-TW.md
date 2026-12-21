@@ -36,13 +36,13 @@ NSH 0.10.1 (`b799cb0`) · 版本 `sg-v2.0.0` · MIT
 ## 亮點
 
 - **原生材質，一套主題。** 顏色全部經 `token()` 來自 `theme/solid-glass.json`；表面遵循 Solid Glass 邊緣配方（邊緣高光 + 內側細線 + 外緣 + 接觸陰影 + 暗部），絕不在表面上鋪漸層。依厚度分層：panel < card < popover。
-- **完整元件庫。** 33 個模組、260 個公開元件：操作、展示、表單（日期時間、取色器、Emoji、OTP、數值）、導覽、覆蓋層、資料集合、工具列/選單、AI Elements、Effects、動效件與 Liquid Glass 控制項。
+- **完整元件庫。** 33 個模組、260 個公開元件：操作、展示、表單（日期時間、取色器、Emoji、OTP、數值）、導覽、覆蓋層、資料集合、工具列/選單、AI Elements、Effects、語音 HUD、動效件與 Liquid Glass 控制項。
 - **三種視窗外殼。** `AppShell`（Glass Shell / Floating Canvas）、`NativeShell`（原生 vibrancy、分組側欄、手機底欄）與 `UnifiedShell`（統一工具列、懸浮原生視窗控制項）。
 - **連續圓角與統一動效。** 每個圓角都帶有 `borderCurve: "continuous"`（超橢圓）；巢狀圓角保持同心。所有時長與曲線來自 `MOTION`；頁面切換使用共享邊界與成對玻璃模糊。
 - **漸進式模糊。** 多層遮罩背景模糊，用於標頭、Dock 與側欄邊緣；隨捲動自動顯隱，沒有背景模糊的平台使用不透明回退。
 - **平台如實呈現。** macOS、Windows、Linux/GTK、iOS、Android 與 Web；GPUI、TUI 為文件化的嵌入目標。macOS 與 Web 在本機實測，其他平台僅有文件說明。
 - **雙語示範介面。** 所有可見文案位於 `locales/*.en.yml` 與 `*.zh-CN.yml`，執行時經 `nsh/i18n` 切換。
-- **量化門禁。** 51 個測試檔案、379 個測試，加上倉庫門禁（圓角、動效、i18n、元件覆蓋、對比度、AI 一致性、版本、消費方 lint、上游 pin）在 CI 執行。
+- **量化門禁。** 51 個測試檔案、380 個測試，加上倉庫門禁（圓角、動效、i18n、元件覆蓋、對比度、AI 一致性、版本、消費方 lint、上游 pin）在 CI 執行。
 
 ## 速覽
 
@@ -51,7 +51,7 @@ NSH 0.10.1 (`b799cb0`) · 版本 `sg-v2.0.0` · MIT
 | **元件** | 33 個模組、260 個公開元件 · 125 個互動式 Preview 條目 |
 | **頁面** | 22 個即時頁面 —— 首頁為 Components Preview |
 | **外殼** | `AppShell` · `NativeShell` · `UnifiedShell` |
-| **測試** | 51 個檔案、379 個測試；CI 執行 `nsh check` · `nsh test` · `nsh build` |
+| **測試** | 51 個檔案、380 個測試；CI 執行 `nsh check` · `nsh test` · `nsh build` |
 | **執行時與版本** | nsh 0.10.1 (`b799cb0`) · `sg-v2.0.0` |
 
 ## 執行

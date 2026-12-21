@@ -147,8 +147,10 @@ export type HudWindowInput = {
    * (a product may pass 44 on macOS / 52 on Windows). */
   inset?: number;
   /** Transparent margin around the surface reserved for its drop shadow, 12
-   * by default. The painted shadow is sized to stay inside this margin (see
-   * `hudSurface()`); the window frame includes it on all sides. */
+   * by default. `hudSurface()` sizes its nominal shadow reach (`HUD_SHADOW_EXTENT`)
+   * to fit inside this margin; CSS's faint Gaussian tail beyond the nominal
+   * core is clipped only by the window bounds. The window frame includes the
+   * margin on all sides. */
   shadowMargin?: number;
 };
 
@@ -188,9 +190,9 @@ const HUD_WINDOW_INSET = 24;
  * The floating HUD window geometry, as a pure function: `visibleBounds` is
  * nsh's `Display.visibleBounds` (`Bounds` = `{ origin, size }`) or a flat
  * `HudWindowRect`. The window frame is the surface plus the transparent
- * `shadowMargin` on every side; `hudSurface()` sizes its painted shadow so it
- * stays inside this margin (and the whole window is clipped to its bounds), so
- * the shadow never escapes the window frame. The surface's bottom edge sits
+ * `shadowMargin` on every side; `hudSurface()` sizes its nominal shadow core so
+ * it fits this margin, and the host clips anything beyond the window bounds
+ * (the faint Gaussian tail is approximate). The surface's bottom edge sits
  * `inset` above the display's visible bottom (`bottom-center` is horizontally
  * centered, `bottom-right` keeps its right edge `inset` from the visible
  * right). When the window is larger than the visible bounds it shrinks to fit

@@ -566,6 +566,11 @@ export type InlineConfirmProps = {
   testID?: string;
 };
 
+/** Opacity applied to the InlineConfirm countdown bar fill: full opacity
+ * keeps the fill (toneInk("warning")) at 8.0–8.8:1 against its 15% warning-ink
+ * track in light/dark; a lower alpha drops the light scheme below 3:1. */
+const CONFIRM_BAR_ALPHA = 1;
+
 /** Keys that must never be bound as a global approve shortcut: a simulated
  * Enter/Return (or Space) must not approve consent, and Escape/Tab must keep
  * their deny/focus-trap roles. */
@@ -734,6 +739,10 @@ export function InlineConfirm(props: InlineConfirmProps) {
     return label(secondsLeft());
   };
   const barColor = () => token("status-interrupted");
+  // The countdown track/fill use AA warning ink (not the raw status colour):
+  // the raw warning token is only 2.6:1 on its own 15% track in light, while
+  // warning ink clears 8:1 at full opacity (contrast gate measured).
+  const barInk = () => toneInk("warning");
   const surfaceStyle = (): ViewStyle => ({
     position: "relative",
     overflow: "hidden",
@@ -865,6 +874,7 @@ export function InlineConfirm(props: InlineConfirmProps) {
         {/* 2 px countdown bar: same remaining time as the digit. */}
         <If when={totalSeconds() > 0}>
           <View
+            testID={props.testID ? `${props.testID}-bar-track` : undefined}
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
             style={{
@@ -874,7 +884,7 @@ export function InlineConfirm(props: InlineConfirmProps) {
               bottom: 0,
               height: 2,
               overflow: "hidden",
-              backgroundColor: `color-mix(in oklab, ${barColor()} 15%, transparent)`,
+              backgroundColor: `color-mix(in oklab, ${barInk()} 15%, transparent)`,
             }}
           >
             <View
@@ -883,8 +893,8 @@ export function InlineConfirm(props: InlineConfirmProps) {
                 width: "100%",
                 height: 2,
                 ...corners(R.pill),
-                backgroundColor: barColor(),
-                opacity: 0.9,
+                backgroundColor: barInk(),
+                opacity: CONFIRM_BAR_ALPHA,
                 transformOrigin: "left center",
                 scale: [ratio(), 1],
                 ...motion(MOTION.fast, MOTION.ease, "transform"),

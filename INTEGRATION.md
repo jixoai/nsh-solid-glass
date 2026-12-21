@@ -44,7 +44,7 @@ that pass this repository's registry to the public layouts.
 | `src/sg/kit/layout.tsx` | `SplitView`, `DockArea`, `NavStack`, `NavPage`, `createNavStack` (native re-export), `TitleBar` and the nsh split/dock/nav/title-bar prop and ref types |
 | `src/sg/kit/layout-parts.tsx` | `AspectRatio`, `Drawer`, `Scrollbar` (SG compositions over View / Sheet / native Scrollbar) |
 | `src/sg/kit/editors.tsx` | `Editor`, `RichEditor`, `TextView` and their nsh editor/document prop, ref, part-style and value types |
-| `src/sg/kit/hud.tsx` | `Waveform`, `AudioLevel`, `LiveTranscript`, `InlineConfirm`, `isForbiddenConfirmKey` and the HUD prop/state types (`WaveformProps`, `WaveformState`, `WaveformTone`, `AudioLevelBarsOptions`, `LiveTranscriptProps`, `InlineConfirmProps`, `InlineConfirmDenyReason`, `InlineConfirmOutcome`) |
+| `src/sg/kit/hud.tsx` | `Waveform`, `AudioLevel`, `WAVEFORM_BAR_ALPHA`, `LiveTranscript`, `InlineConfirm`, `isForbiddenConfirmKey` and the HUD prop/state types (`WaveformProps`, `WaveformState`, `WaveformTone`, `AudioLevelBarsOptions`, `LiveTranscriptProps`, `InlineConfirmProps`, `InlineConfirmDenyReason`, `InlineConfirmOutcome`) |
 | `src/sg/kit/motion-extras.tsx` | `NumberFlow`, `BlurReveal`, `FluidHighlight`, `MorphSwitch`, `formatFixed` |
 | `src/sg/Icon.tsx` | `Icon`, `IconName` |
 | `src/sg/progressive-blur.tsx` | `ProgressiveBlur`, `buildRows`, `fallbackRows`, `nativeMode`, `backdropBlurAvailable`, `sidebarRampFor`, `clampSidebarBlurHeight`, `PBDirection`, `PBMode`, `PBRow`, `BuildOptions`, `SidebarBlur`, `SidebarRampInput` |
@@ -584,19 +584,26 @@ continuous/concentric corners and motion helpers, and every visible label is a p
   `accessibilityLiveRegion` polite by default, `partial` busy state, expand/collapse toggle with prop-driven
   labels, no view for empty text), `InlineConfirm` (inline `alertdialog` consent bar on the `hudSurface()`
   face: initial focus on deny applied once per mount, one clock for the monospace warning countdown
-  digit and 2 px `scaleX` bar, timeout/Esc/deny → `onDeny(reason)` once, Tab/Shift+Tab trapped between deny
+  digit and 2 px `scaleX` bar (fill `toneInk("warning")` at `CONFIRM_BAR_ALPHA` 1 over a 15%
+  warning-ink track, 8.1–8.8:1 on its track in light/dark), timeout/Esc/deny → `onDeny(reason)` once,
+  Tab/Shift+Tab trapped between deny
   and confirm (and returning to deny when focus was outside the card), both buttons disabled after the
   outcome, `confirmKey` defaults to `null` and Enter/Return/Space/Escape/Tab are refused as global approve
   bindings; reduced motion still runs the countdown), `isForbiddenConfirmKey`, `hudSurface()` and `hudBackdrop()`
   (the platform material band: macOS `hudWindow` vibrancy `behindWindow`, Windows per-view `blur` on a
   transparent window — never the window-level Mica — iOS `regular` material; Linux, terminals,
-  `nativeGlass: false` and `opaque: true` take an opaque `background` + `hud-fill` fallback with no
-  `backdropFilter`), and `hudWindow()` (pure anchor/shadow-margin/clamp helper: `visibleBounds` accepts
-  nsh's `Bounds` (`{ origin, size }`) or a flat rect; window = surface + 12 pt transparent margin per side;
-  `bottom-center` or `bottom-right`, `inset` 24 by default, clamped to the display). `hudSurface()` sizes
-  its outer shadow layers (`HUD_SHADOW_LAYERS`) so their painted reach (`blur/2 + spread + |offset|`,
-  `HUD_SHADOW_EXTENT` ≤ 8 pt) stays inside the 12 pt `HUD_SHADOW_MARGIN`, so the window's transparent inset
-  clips no shadow.
+  Android below API 31, Windows 10 hosts that pass `opaque: true`, and GPUI embeds that pass
+  `nativeGlass: false` take an opaque `background` + `hud-fill` fallback with no `backdropFilter`;
+  Android from API 31 draws the surface blur without a host material band), and `hudWindow()` (pure
+  anchor/shadow-margin/clamp helper: `visibleBounds` accepts nsh's `Bounds` (`{ origin, size }`) or a flat
+  rect; window = surface + 12 pt transparent margin per side; `bottom-center` or `bottom-right`, `inset` 24
+  by default, clamped to the display). `hudSurface()` sizes its outer shadow layers (`HUD_SHADOW_LAYERS`)
+  so their nominal painted-core reach (`blur/2 + spread + |offset|`, `HUD_SHADOW_EXTENT` ≤ 8 pt) fits the
+  12 pt `HUD_SHADOW_MARGIN`; CSS blur has a faint Gaussian tail beyond the nominal core that the host
+  clips at the window bounds. The prototype's `0 20px 52px -20px` shade (nominal reach 26 pt) is a recorded
+  deviation: it exceeds the 12 pt transparent margin. Windows 10/11 both report `platform.version`
+  `"10.0"`, so the Windows 10 no-blur case is an explicit caller opt-out (`opaque: true` /
+  `nativeGlass: false`), not an automatic version branch; GPUI hosts likewise pass `nativeGlass: false`.
   `StepRail` is deliberately not a primitive: compose it from `GlassProgress` or a row of pill `View`s over
   `well()`, completed segments `token("signal")`, the current segment `token("signal-line")` +
   `motion(MOTION.hud)`, waiting segments `well()`. `RingMeter` (direction B only, P1) is deferred.
@@ -874,7 +881,8 @@ mark, light `oklch(0.52 0.14 230)` / dark `oklch(0.78 0.12 215)`), `signal-soft`
 `signal-line` (44%/46% line), `hud-fill` (near-opaque HUD face, 94%/92%) and `hud-edge` (17%/10% 1px edge).
 The contrast gate measures foreground, muted foreground, warning/destructive tone inks on `hud-fill` over
 background/card/panel (≥4.5:1) and `signal`/warning marks on `hud-fill` (≥3:1) at their effective
-composited alpha (`WAVEFORM_BAR_ALPHA`), and checks the tokens' alpha roles; do not override them to
+composited alpha (`WAVEFORM_BAR_ALPHA` for waveform bars, `CONFIRM_BAR_ALPHA` 1 for the InlineConfirm
+countdown fill over its 15% warning-ink track), and checks the tokens' alpha roles; do not override them to
 transparent values or drop them from a consumer theme copy.
 
 Do not edit the theme in place inside the submodule: it is hash-pinned to upstream
@@ -1034,15 +1042,20 @@ Windows, Linux/GTK, iOS, Android, GPUI, TUI. Do not mark a platform verified wit
 **HUD platform material.** `hudSurface()` + `hudBackdrop()` are the only HUD surface source. macOS gets the
 transparent window's `hudWindow` vibrancy (`behindWindow`), Windows the transparent window's per-view `blur`
 (never a window-level Mica `backdrop: "window"`, which is opaque and would black out a floating HUD), iOS the
-`regular` system material paired with a positive blur radius; Linux/GTK, a terminal, a GPUI embed
+`regular` system material paired with a positive blur radius; Linux/GTK, a terminal, Android below API 31
+(`platform.version` API level), a Windows 10 host that opts out (`opaque: true` / `nativeGlass: false` —
+Windows 10/11 both report `"10.0"`, so there is no automatic Windows version gate), a GPUI embed
 (`nativeGlass: false`) and reduce-transparency (`opaque: true`) get the opaque `background` + `hud-fill`
-fallback and no host backdrop props. `hudSurface()` sizes its outer shadow layers so their painted
-reach stays inside the 12 pt transparent margin `hudWindow()` reserves, so the shadow never escapes the
-window bounds; the window uses `"kind": "panel"` semantics at the app level.
+fallback and no host backdrop props. Android from API 31 draws the surface's `backdropFilter` blur with no
+host material band; consumers on reduced-power/failed-blur Windows hosts or Windows 10 pass `opaque: true`.
+`hudSurface()` sizes its outer shadow layers so their nominal painted-core reach stays inside the 12 pt
+transparent margin `hudWindow()` reserves; the faint Gaussian tail beyond the nominal core is clipped only
+at the window bounds. The window uses `"kind": "panel"` semantics at the app level.
 **HUD verification boundary:** HUD visual evidence was captured on a Windows host only (headless style
-tests cover the recipes; Windows draws circular corners and has no host `hudWindow` vibrancy). macOS
-`hudWindow`/`behindWindow`, Windows translucent per-view blur over a real wallpaper, iOS material and
-Linux/terminal fallbacks remain unverified by a native-window run (UNCOVERED).
+tests cover the recipes; Windows draws circular corners and has no host `hudWindow` vibrancy; the host
+reports `platform.version` `"10.0"`). macOS `hudWindow`/`behindWindow`, Windows translucent per-view blur
+over a real wallpaper, iOS material, Android API 31+ blur and Linux/terminal fallbacks remain unverified by
+a native-window run (UNCOVERED).
 
 | Target | Backdrop blur | Corners | Window chrome / safe areas | Fallback |
 | --- | --- | --- | --- | --- |

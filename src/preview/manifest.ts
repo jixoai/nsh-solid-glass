@@ -148,6 +148,7 @@ function catalogEntry(input: {
   readonly source: string;
   readonly states?: readonly PreviewStateId[];
   readonly variants?: readonly PreviewVariant[];
+  readonly unsupported?: Partial<Record<PreviewStateId, TranslationKey>>;
   readonly notesKey?: TranslationKey;
   readonly runtimeNoteKey?: TranslationKey;
 }): PreviewEntry {
@@ -162,7 +163,7 @@ function catalogEntry(input: {
     covers: input.covers,
     variants: input.variants ?? [DEFAULT_VARIANT],
     states: input.states ?? ["default"],
-    unsupported: {},
+    unsupported: input.unsupported ?? {},
     notesKey: input.notesKey,
     runtimeNoteKey: input.runtimeNoteKey,
   });
@@ -1538,7 +1539,10 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     covers: ["Waveform", "AudioLevel"],
     tags: ["hud", "voice", "waveform", "audio", "canvas"],
     source: "src/sg/kit/hud.tsx Waveform · Canvas 2D on the signal token",
-    states: ["default", "loading", "disabled", "error"],
+    states: ["default", "loading", "error"],
+    unsupported: {
+      disabled: "catalog.entry.Waveform.unsupported.disabled",
+    },
     variants: [
       { id: "idle", labelKey: "catalog.variant.idle", props: { state: "idle", bars: 9 } },
       { id: "listening", labelKey: "catalog.variant.listening", props: { state: "listening", bars: 20 } },
@@ -1552,7 +1556,10 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     covers: ["LiveTranscript"],
     tags: ["hud", "voice", "transcript", "streaming", "aria-live"],
     source: "src/sg/kit/hud.tsx LiveTranscript · clamped live region",
-    states: ["default", "loading", "empty", "disabled"],
+    states: ["default", "loading", "empty"],
+    unsupported: {
+      disabled: "catalog.entry.LiveTranscript.unsupported.disabled",
+    },
     variants: [
       { id: "partial", labelKey: "catalog.variant.partial", props: { partial: true } },
       { id: "final", labelKey: "catalog.variant.final", props: { partial: false } },
@@ -1564,7 +1571,10 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     covers: ["InlineConfirm"],
     tags: ["hud", "consent", "confirm", "alertdialog", "safety"],
     source: "src/sg/kit/hud.tsx InlineConfirm + hudSurface()/hudBackdrop() · default deny",
-    states: ["default", "focus", "disabled"],
+    states: ["default", "focus"],
+    unsupported: {
+      disabled: "catalog.entry.InlineConfirm.unsupported.disabled",
+    },
   }),
 ];
 
