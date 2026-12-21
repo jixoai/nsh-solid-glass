@@ -3,7 +3,7 @@
 // open/close, filtering, selection and toast dismissal. It is a test fixture,
 // not an export.
 
-import { mount, signal, Text, token, View, type JSX } from "nsh";
+import { effect, mount, signal, Text, token, View, type JSX, type Signal } from "nsh";
 import { Icon, type IconName } from "../Icon";
 import { control, corners, hovered, panel } from "../materials";
 import {
@@ -35,6 +35,14 @@ const sheetOpen = signal(false);
 const fullscreenOpen = signal(false);
 const hoverOpen = signal(false);
 const tooltipOpen = signal(false);
+const countedDialogOpen = signal(false);
+const countedSheetOpen = signal(false);
+const dialogMounts = signal(0);
+const sheetMounts = signal(0);
+const probeDialogOpen = signal(false);
+const probeSheetOpen = signal(false);
+const probeDialogMode = signal("a");
+const probeSheetMode = signal("a");
 const toastShown = signal(true);
 const declarativeShown = signal(true);
 const dataDismiss = signal("none");
@@ -84,6 +92,33 @@ function Cell(props: { title: string; children?: JSX.Element }) {
     <View style={{ width: 292, gap: 10, padding: 14, ...panel() }}>
       <Text style={{ fontSize: 11, fontWeight: "600", letterSpacing: 0.5, color: token("muted-foreground") }}>{props.title}</Text>
       <View style={{ gap: 8 }}>{props.children}</View>
+    </View>
+  );
+}
+
+/** Counts its own construction: every nsh lazy children read that builds this
+ * subtree runs the mount effect once (issue 111). */
+function MountCounter(props: { counter: Signal<number>; testID: string }) {
+  effect(() => {
+    props.counter.update((n) => n + 1);
+  });
+  return (
+    <Text testID={props.testID} style={{ fontSize: 12.5, color: token("muted-foreground") }}>
+      mounts: {props.counter()}
+    </Text>
+  );
+}
+
+/** A lazy child that does not read the mode signal itself: the ternary lives
+ * in the overlay's own children getter, so only a reactive read of that getter
+ * swaps A for B. `onFlip` is the signal write that must do it. */
+function ProbeChild(props: { label: string; flipLabel: string; testID: string; onFlip: () => void }) {
+  return (
+    <View style={{ gap: 8 }}>
+      <Text testID={props.testID} style={{ fontSize: 12.5, color: token("muted-foreground") }}>
+        {props.label}
+      </Text>
+      <Trigger label={props.flipLabel} testID={`${props.testID}-flip`} icon="settings" onPress={props.onFlip} />
     </View>
   );
 }
@@ -174,6 +209,82 @@ function Harness() {
             </View>
           </Dialog>
           <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{largeDialogOpen() ? "large open" : "large closed"}</Text>
+        </Cell>
+
+        <Cell title="DIALOG CHILDREN ONCE">
+          <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}>
+            <Trigger label="Open counted dialog" testID="overlay-counted-dialog-open" icon="info" onPress={() => countedDialogOpen.set(true)} />
+            <Trigger
+              label="Open probe dialog"
+              testID="overlay-probe-dialog-open"
+              icon="info"
+              onPress={() => {
+                probeDialogMode.set("a");
+                probeDialogOpen.set(true);
+              }}
+            />
+          </View>
+          <Dialog
+            open={countedDialogOpen()}
+            onOpenChange={(open) => countedDialogOpen.set(open)}
+            title="Counted dialog"
+            closeLabel="Close counted dialog"
+            testID="overlay-counted-dialog"
+          >
+            <MountCounter counter={dialogMounts} testID="overlay-counted-dialog-mounts" />
+          </Dialog>
+          <Dialog
+            open={probeDialogOpen()}
+            onOpenChange={(open) => probeDialogOpen.set(open)}
+            title="Probe dialog"
+            closeLabel="Close probe dialog"
+            testID="overlay-probe-dialog"
+          >
+            {probeDialogMode() === "a" ? (
+              <ProbeChild testID="overlay-probe-dialog-child" label="dialog child A" flipLabel="Flip dialog probe" onFlip={() => probeDialogMode.set("b")} />
+            ) : (
+              <ProbeChild testID="overlay-probe-dialog-child" label="dialog child B" flipLabel="Flip dialog probe back" onFlip={() => probeDialogMode.set("a")} />
+            )}
+          </Dialog>
+        </Cell>
+
+        <Cell title="SHEET CHILDREN ONCE">
+          <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}>
+            <Trigger label="Open counted sheet" testID="overlay-counted-sheet-open" icon="panel-bottom" onPress={() => countedSheetOpen.set(true)} />
+            <Trigger
+              label="Open probe sheet"
+              testID="overlay-probe-sheet-open"
+              icon="panel-bottom"
+              onPress={() => {
+                probeSheetMode.set("a");
+                probeSheetOpen.set(true);
+              }}
+            />
+          </View>
+          <Sheet
+            open={countedSheetOpen()}
+            onOpenChange={(open) => countedSheetOpen.set(open)}
+            side="right"
+            title="Counted sheet"
+            closeLabel="Close counted sheet"
+            testID="overlay-counted-sheet"
+          >
+            <MountCounter counter={sheetMounts} testID="overlay-counted-sheet-mounts" />
+          </Sheet>
+          <Sheet
+            open={probeSheetOpen()}
+            onOpenChange={(open) => probeSheetOpen.set(open)}
+            side="right"
+            title="Probe sheet"
+            closeLabel="Close probe sheet"
+            testID="overlay-probe-sheet"
+          >
+            {probeSheetMode() === "a" ? (
+              <ProbeChild testID="overlay-probe-sheet-child" label="sheet child A" flipLabel="Flip sheet probe" onFlip={() => probeSheetMode.set("b")} />
+            ) : (
+              <ProbeChild testID="overlay-probe-sheet-child" label="sheet child B" flipLabel="Flip sheet probe back" onFlip={() => probeSheetMode.set("a")} />
+            )}
+          </Sheet>
         </Cell>
 
         <Cell title="CONFIRM">

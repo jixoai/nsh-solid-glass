@@ -14,7 +14,7 @@
 // - copy is technical and overridable: labels arrive as props, never from an
 //   i18n module.
 
-import { Scroll, signal, split, Text, token, View, type JSX, type TextStyle, type ViewRef, type ViewStyle } from "nsh";
+import { computed, Scroll, signal, split, Text, token, View, type JSX, type TextStyle, type ViewRef, type ViewStyle } from "nsh";
 import {
   Avatar as BaseAvatar,
   AvatarGroup as BaseAvatarGroup,
@@ -1139,6 +1139,7 @@ export interface TableHeadProps {
 
 /** A column's heading cell. */
 export function TableHead(props: TableHeadProps) {
+  const children = computed(() => props.children);
   return (
     <BaseTableHead
       testID={props.testID}
@@ -1154,10 +1155,10 @@ export function TableHead(props: TableHeadProps) {
         props.style ?? {},
       ]}
     >
-      <If when={typeof props.children === "string"}>
-        <Text style={{ fontSize: 11, fontWeight: "600", color: token("muted-foreground") }}>{props.children as string}</Text>
+      <If when={typeof children() === "string"}>
+        <Text style={{ fontSize: 11, fontWeight: "600", color: token("muted-foreground") }}>{children() as string}</Text>
       </If>
-      <If when={typeof props.children !== "string"}>{props.children}</If>
+      <If when={typeof children() !== "string"}>{children()}</If>
     </BaseTableHead>
   );
 }
@@ -1173,6 +1174,7 @@ export interface TableCellProps {
 
 /** A data cell. */
 export function TableCell(props: TableCellProps) {
+  const children = computed(() => props.children);
   return (
     <BaseTableCell
       testID={props.testID}
@@ -1188,22 +1190,23 @@ export function TableCell(props: TableCellProps) {
         props.style ?? {},
       ]}
     >
-      <If when={typeof props.children === "string"}>
-        <Text style={{ fontSize: 13, color: token("foreground") }}>{props.children as string}</Text>
+      <If when={typeof children() === "string"}>
+        <Text style={{ fontSize: 13, color: token("foreground") }}>{children() as string}</Text>
       </If>
-      <If when={typeof props.children !== "string"}>{props.children}</If>
+      <If when={typeof children() !== "string"}>{children()}</If>
     </BaseTableCell>
   );
 }
 
 /** A table's caption, above the rows. */
 export function TableCaption(props: { children?: JSX.Element; style?: ViewStyle }) {
+  const children = computed(() => props.children);
   return (
     <BaseTableCaption style={[{ paddingHorizontal: 12, paddingVertical: 8 }, props.style ?? {}]}>
-      <If when={typeof props.children === "string"}>
-        <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{props.children as string}</Text>
+      <If when={typeof children() === "string"}>
+        <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{children() as string}</Text>
       </If>
-      <If when={typeof props.children !== "string"}>{props.children}</If>
+      <If when={typeof children() !== "string"}>{children()}</If>
     </BaseTableCaption>
   );
 }
