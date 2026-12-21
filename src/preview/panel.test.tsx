@@ -290,7 +290,7 @@ test("panel: the Combobox credential variant commits an unlisted name from its p
   const app = await open("../../App.tsx", { width: 1280, height: 900 });
   await filter(app, "Combobox");
   await app.press("Combobox");
-  await app.waitUntil(() => app.shows("text:1 of 122"));
+  await app.waitUntil(() => app.shows("text:1 of 125"));
   await app.press("id:preview-variant-picker-select");
   await app.waitUntil(() => app.shows("text:Credential"));
   await app.press("text:Credential");
