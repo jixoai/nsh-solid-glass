@@ -16,6 +16,12 @@ import { Icon, type IconName } from "./Icon";
 import { control, corners, field, ink, knob, R, well } from "./materials";
 import { concentric, MOTION, motion } from "./motion";
 
+/** The one disabled face of the normalized controls: the same 55% dim the
+ * kit's Input/Textarea/Select use (`opacity: props.disabled ? 0.55 : 1`),
+ * applied once at the row or frame so parts never compound. Read inside the
+ * JSX style binding so a signal-backed `disabled` follows after mount. */
+const disabledOpacity = (disabled?: boolean) => (disabled ? 0.55 : 1);
+
 /** The label of a control row. */
 function ControlLabel(props: { text: string; size?: number; weight?: "400" | "450" | "500" | "600" }) {
   return <Text style={{ fontSize: props.size ?? 14, fontWeight: props.weight ?? "500", color: token("foreground") }}>{props.text}</Text>;
@@ -29,10 +35,13 @@ function ControlDetail(props: { text: string; size?: number }) {
 /**
  * A switch row: the label and its detail, the control trailing, centered on
  * the row. The track keeps its shape from `concentric()`: a 20 pt track with
- * 3 pt padding holds a 14 pt thumb whose radius is 7.
+ * 3 pt padding holds a 14 pt thumb whose radius is 7. A disabled row dims
+ * label, detail and track together once at 55%; the top divider belongs to
+ * labeled rows only (a bare, label-less switch paints none) and `first`
+ * removes it for the row that opens a group.
  */
 export function GlassSwitch(props: {
-  label: string;
+  label?: string;
   detail?: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
@@ -40,6 +49,9 @@ export function GlassSwitch(props: {
   first?: boolean;
 }) {
   const on = () => props.checked;
+  // A labeled settings row gets the divider; a bare control (no label or
+  // detail) sits inline as a lone toggle and paints none.
+  const hasCopy = () => Boolean(props.label || props.detail);
   return (
     <View
       style={{
@@ -47,23 +59,28 @@ export function GlassSwitch(props: {
         alignItems: "center",
         gap: 12,
         paddingVertical: 10,
-        borderTopWidth: props.first ? 0 : 1,
+        borderTopWidth: props.first || !hasCopy() ? 0 : 1,
         borderTopColor: token("border"),
-        ...motion(MOTION.base, MOTION.ease, "colors"),
+        opacity: disabledOpacity(props.disabled),
+        ...motion(MOTION.base, MOTION.ease, "colors, opacity"),
       }}
     >
-      <View style={{ flex: 1, gap: 1 }}>
-        <ControlLabel text={props.label} />
-        <If when={Boolean(props.detail)}>
-          <ControlDetail text={props.detail ?? ""} />
-        </If>
-      </View>
+      <If when={hasCopy()}>
+        <View style={{ flex: 1, gap: 1 }}>
+          <If when={Boolean(props.label)}>
+            <ControlLabel text={props.label ?? ""} />
+          </If>
+          <If when={Boolean(props.detail)}>
+            <ControlDetail text={props.detail ?? ""} />
+          </If>
+        </View>
+      </If>
       <Switch
         checked={props.checked}
         disabled={props.disabled}
         onChange={({ checked }) => props.onChange(checked)}
         accessibilityLabel={props.label}
-        trackClass="hover:opacity-95 active:opacity-90 disabled:opacity-40"
+        trackClass="hover:opacity-95 active:opacity-90"
         trackStyle={{
           width: 34,
           height: 20,
@@ -90,7 +107,8 @@ export function GlassSwitch(props: {
 }
 
 /** A checkbox row: a 17 pt indicator tile, the check or minus mark, then the
- * label and detail, centered on one line. */
+ * label and detail, centered on one line. A disabled row dims indicator and
+ * text together once at 55%. */
 export function GlassCheckbox(props: {
   label: string;
   detail?: string;
@@ -116,7 +134,8 @@ export function GlassCheckbox(props: {
         minHeight: 34,
         borderTopWidth: props.first ? 0 : 1,
         borderTopColor: token("border"),
-        ...motion(MOTION.base, MOTION.ease, "colors"),
+        opacity: disabledOpacity(props.disabled),
+        ...motion(MOTION.base, MOTION.ease, "colors, opacity"),
       }}
       indicatorClass="hover:opacity-90 active:opacity-80"
       indicatorStyle={{
@@ -159,7 +178,8 @@ export function GlassCheckbox(props: {
 
 /** One radio row: a ring and a centered dot, the label and detail, an optional
  * trailing slot (a "current" chip). The ring and the text sit on one center
- * line — the old row aligned its ring to the top of a two-line label. */
+ * line — the old row aligned its ring to the top of a two-line label. A
+ * disabled radio dims ring, dot, label and detail together once at 55%. */
 export function GlassRadio(props: {
   label: string;
   detail?: string;
@@ -181,7 +201,8 @@ export function GlassRadio(props: {
         gap: 10,
         minHeight: 34,
         paddingVertical: 7,
-        ...motion(MOTION.base, MOTION.ease, "opacity"),
+        opacity: disabledOpacity(props.disabled),
+        ...motion(MOTION.base, MOTION.ease, "opacity, colors"),
       }}
     >
       <If when={showRing}>
@@ -220,7 +241,9 @@ export function GlassRadio(props: {
   );
 }
 
-/** The set around `GlassRadio`s: one name for screen readers, a small gap. */
+/** The set around `GlassRadio`s: one name for screen readers, a small gap.
+ * The group has no disabled frame of its own; each disabled `GlassRadio`
+ * dims its own row through the shared disabled rule. */
 export function GlassRadioGroup(props: { accessibilityLabel?: string; axis?: "horizontal" | "vertical"; children?: JSX.Element }) {
   return (
     <RadioGroup accessibilityLabel={props.accessibilityLabel} axis={props.axis} style={{ gap: 2 }}>
@@ -300,7 +323,9 @@ export function GlassField(props: {
 
 /** A quantity: one framed field with the decrement, the number and the
  * increment inside it. The stepper buttons are 28 pt, concentric with the
- * 11 pt frame (radius 8), and dim when the value cannot go further. */
+ * 11 pt frame (radius 8), and dim when the value cannot go further. Disabled
+ * dims the whole frame and its content once at 55% (matching Input), without
+ * compounding the spent dim. */
 export function GlassNumberInput(props: {
   value: number | null;
   onChange: (value: number | null) => void;
@@ -324,7 +349,8 @@ export function GlassNumberInput(props: {
     justifyContent: "center",
     ...corners(concentric(R.control, 3)),
     ...control(),
-    opacity: spent ? 0.38 : 1,
+    // Disabled is the frame's single 0.55 fade; keep min/max dimming only while enabled.
+    opacity: props.disabled ? 1 : spent ? 0.38 : 1,
     ...motion(MOTION.base, MOTION.ease, "opacity, boxShadow, backgroundColor"),
   });
   return (
@@ -344,6 +370,8 @@ export function GlassNumberInput(props: {
         height: 36,
         padding: 3,
         alignSelf: "flex-start",
+        opacity: disabledOpacity(props.disabled),
+        ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow, opacity"),
         ...(props.style ?? {}),
       }}
       focusWithinStyle={fieldFocus(false)}
