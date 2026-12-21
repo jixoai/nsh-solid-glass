@@ -1,7 +1,7 @@
 // The live gallery `base.test.tsx` drives: every kit component in the base
 // slice, mounted from nsh and nothing else. It is a test fixture, not an export.
 
-import { colorScheme, mount, setColorScheme, signal, Text, token, View, type JSX } from "nsh";
+import { colorScheme, keymap, mount, setColorScheme, signal, Text, token, View, type JSX } from "nsh";
 import {
   Alert,
   Avatar,
@@ -91,6 +91,40 @@ const freeTextOpen = signal(false);
 const freeTextItems = signal(groupedItems);
 const freeTextLoading = signal(false);
 const freeTextResolved = signal("none");
+
+const swapLog = signal("none");
+const swapMode = signal<"a" | "b">("a");
+const swapHandlers = {
+  a: (typed: string) => swapLog.update((log) => `${log}|A:${typed}`),
+  b: (typed: string) => swapLog.update((log) => `${log}|B:${typed}`),
+};
+keymap.bind("f6", () => swapMode.set(swapMode() === "a" ? "b" : "a"), { when: "always", overFocused: true });
+const lateProvided = signal(false);
+const regOpen = signal(false);
+const regValue = signal<string[]>([]);
+const regLog = signal("none");
+const regCommitted = signal("none");
+const regSuffix = signal(false);
+const regPrefix = signal<"env" | "secret">("env");
+const regDefault = signal<"zzz" | "yyy">("zzz");
+const regDefaultLog = signal("none");
+
+const northSouthItems = [
+  { value: "north", title: "North" },
+  { value: "south", title: "South" },
+];
+
+// Stable component elements for the prefix swap: after replacing one with the
+// other, only the new component may remain in the field (no stale sibling).
+function PrefixKind(props: { kind: "env" | "secret" }) {
+  return (
+    <View testID={`reg-kind-${props.kind}`} style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 4 }}>
+      <Text>{props.kind === "env" ? "env-kind" : "secret-kind"}</Text>
+    </View>
+  );
+}
+const prefixEnvKind = <PrefixKind kind="env" />;
+const prefixSecretKind = <PrefixKind kind="secret" />;
 
 const affixItems = [
   { value: "amber", title: "Amber" },
@@ -339,6 +373,117 @@ function Gallery() {
             suffix={<Text testID="affix-suffix">suffix</Text>}
           />
         </FormField>
+        <FormField label="Swappable commit" hint="signal-driven commitQuery and conditional provision">
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            <View role="button" accessibilityLabel="Swap commit handler" onPress={() => swapMode.set(swapMode() === "a" ? "b" : "a")} style={{ paddingHorizontal: 10, paddingVertical: 6, backgroundColor: token("field") }}>
+              <Text>Swap commit handler</Text>
+            </View>
+            <View role="button" accessibilityLabel="Provide late handler" onPress={() => lateProvided.set(true)} style={{ paddingHorizontal: 10, paddingVertical: 6, backgroundColor: token("field") }}>
+              <Text>Provide late handler</Text>
+            </View>
+          </View>
+          <Combobox
+            testID="swap-combobox"
+            inputTestID="swap-input"
+            items={northSouthItems}
+            value={[]}
+            onChange={() => {}}
+            commitQuery={swapHandlers[swapMode()]}
+            placeholder="Swap handler"
+            accessibilityLabel="Swappable commit"
+            emptyLabel="No matching suggestion"
+          />
+          <Combobox
+            testID="late-combobox"
+            inputTestID="late-input"
+            items={northSouthItems}
+            value={[]}
+            onChange={() => {}}
+            commitQuery={lateProvided() ? (typed) => swapLog.update((log) => `${log}|late:${typed}`) : undefined}
+            placeholder="Late handler"
+            accessibilityLabel="Late handler"
+            emptyLabel="No matching suggestion"
+          />
+        </FormField>
+        <Text testID="swap-log">Swap log: {swapLog()}</Text>
+        <FormField label="Controlled open" hint="controlled open with an uncontrolled query">
+          <Combobox
+            testID="reg-open-combobox"
+            inputTestID="reg-open-input"
+            items={northSouthItems}
+            value={regValue()}
+            onChange={(next) => {
+              regValue.set(next);
+              regLog.update((log) => `${log}|change:${next.join(",")}`);
+            }}
+            open={regOpen()}
+            onOpenChange={(next) => {
+              regOpen.set(next);
+              regLog.update((log) => `${log}|open:${next}`);
+            }}
+            commitQuery={(typed) => {
+              regCommitted.set(typed);
+              regLog.update((log) => `${log}|commit:${typed}`);
+            }}
+            placeholder="Controlled open"
+            accessibilityLabel="Controlled open"
+            emptyLabel="No matching suggestion"
+          />
+        </FormField>
+        <Text testID="reg-log">Reg log: {regLog()}</Text>
+        <Text testID="reg-value">Reg value: {regValue().join(",") || "none"}</Text>
+        <Text testID="reg-committed">Reg committed: {regCommitted()}</Text>
+        <FormField label="Slot focus" hint="interactive prefix and suffix beside the input">
+          <Combobox
+            testID="slot-combobox"
+            inputTestID="slot-input"
+            items={northSouthItems}
+            value={[]}
+            onChange={() => {}}
+            commitQuery={(typed) => swapLog.update((log) => `${log}|slot:${typed}`)}
+            placeholder="Slot focus"
+            accessibilityLabel="Slot focus"
+            emptyLabel="No matching suggestion"
+            prefix={<Input testID="reg-prefix-input" accessibilityLabel="Slot prefix" placeholder="prefix" />}
+            suffix={regSuffix() ? <Input testID="reg-suffix-input" accessibilityLabel="Slot suffix" placeholder="suffix" /> : <Text testID="reg-suffix-plain">plain</Text>}
+          />
+          <View role="button" accessibilityLabel="Show suffix input" onPress={() => regSuffix.set(true)} style={{ paddingHorizontal: 10, paddingVertical: 6, backgroundColor: token("field") }}>
+            <Text>Show suffix input</Text>
+          </View>
+        </FormField>
+        <FormField label="Prefix swap" hint="prefix element replaced while truthy">
+          <Combobox
+            testID="prefix-swap-combobox"
+            inputTestID="prefix-swap-input"
+            items={northSouthItems}
+            value={[]}
+            onChange={() => {}}
+            placeholder="Prefix swap"
+            accessibilityLabel="Prefix swap"
+            prefix={regPrefix() === "env" ? prefixEnvKind : prefixSecretKind}
+          />
+          <View role="button" accessibilityLabel="Swap prefix kind" onPress={() => regPrefix.set(regPrefix() === "env" ? "secret" : "env")} style={{ paddingHorizontal: 10, paddingVertical: 6, backgroundColor: token("field") }}>
+            <Text>Swap prefix kind</Text>
+          </View>
+        </FormField>
+        <FormField label="Default query" hint="defaultQuery changes while closed reach the next opening">
+          <Combobox
+            testID="default-combobox"
+            inputTestID="default-input"
+            items={northSouthItems}
+            value={[]}
+            onChange={() => {}}
+            defaultQuery={regDefault()}
+            commitQuery={(typed) => regDefaultLog.update((log) => `${log}|default:${typed}`)}
+            placeholder="Default query"
+            accessibilityLabel="Default query"
+            emptyLabel="No matching suggestion"
+          />
+          <View role="button" accessibilityLabel="Next default query" onPress={() => regDefault.set(regDefault() === "zzz" ? "yyy" : "zzz")} style={{ paddingHorizontal: 10, paddingVertical: 6, backgroundColor: token("field") }}>
+            <Text>Next default query</Text>
+          </View>
+        </FormField>
+        <Text testID="default-log">Default log: {regDefaultLog()}</Text>
       </Block>
 
       <Block title="Selection controls">
