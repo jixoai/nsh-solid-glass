@@ -362,7 +362,7 @@ function scrubTranslationCalls(expression) {
  * `<` must sit in an expression-start context (or after a keyword like
  * `return`) and the tag must look like a tag, so a less-than comparison
  * (`count <Limit > 0`) is not misread as a tag. */
-function readJsxOpenTag(code, i, inJsx = false) {
+function readJsxOpenTag(code, i, inJsx = false, events = null) {
   if (code[i] !== "<") return null;
   if (code[i + 1] === ">") return { name: "", end: i + 2, selfClosing: false };
   const nameMatch = /^<([A-Z][\w.]*)/.exec(code.slice(i));
@@ -378,7 +378,7 @@ function readJsxOpenTag(code, i, inJsx = false) {
         // a tag would need a space after the name (`<Limit > 0` ends with
         // `>` preceded by a space, which the attribute scan below rejects).
         const word = /([A-Za-z_$][\w$]*)$/.exec(code.slice(Math.max(0, p - 20), p + 1))?.[1] ?? "";
-        if (!/^(?:return|yield|await|else|do)$/.test(word)) return null;
+        if (!/^(?:return|yield|await|else|do|default|throw|new|typeof|void|case)$/.test(word)) return null;
       } else if (prev === '"' || prev === "'" || prev === "`") {
         return null;
       } else if (!/[=([{,;:?!&|>+\-*/%]/.test(prev)) {
@@ -397,9 +397,15 @@ function readJsxOpenTag(code, i, inJsx = false) {
     }
     if (ch === "{") {
       sawAttr = true;
-      const b = balancedBraces(code, j);
-      if (!b) return null;
-      j = b.end + 1;
+      if (events) {
+        const b = scanJsBrace(code, j, events);
+        if (!b) return null;
+        j = b.end + 1;
+      } else {
+        const b = balancedBraces(code, j);
+        if (!b) return null;
+        j = b.end + 1;
+      }
       continue;
     }
     if (ch === ">") {
@@ -408,7 +414,8 @@ function readJsxOpenTag(code, i, inJsx = false) {
       // with a value/operator after it is a comparison, not a tag.
       if (!selfClosing && !sawAttr && j > i + 1 + name.length && /\s/.test(code[j - 1])) {
         const rest = code.slice(j + 1);
-        if (/^\s*(?:[0-9=<>!&|?+\-*/%)]|[A-Za-z_$][\w$]*\s*[=<>+\-*/%&|?])/.test(rest)) return null;
+        if (/^\s*(?:[0-9=!&|?+\-*/%)]|<(?:[^/A-Z]|$))/.test(rest)) return null;
+        if (/^\s*(?:[A-Za-z_$][\w$]*\s*(?:[=+\-*/%&|?]|>(?![A-Za-z/])))/.test(rest)) return null;
         if (/^\s*[):,;.]/.test(rest)) return null;
       }
       return { name, end: j + 1, selfClosing };
@@ -470,7 +477,7 @@ function scanJsxElement(code, open, events) {
         flushText(j, false);
         return close.end;
       }
-      const nested = readJsxOpenTag(code, j, true);
+      const nested = readJsxOpenTag(code, j, true, events);
       if (nested) {
         flushText(j, false);
         j = scanJsxElement(code, nested, events);
@@ -500,8 +507,37 @@ function scanJsBrace(code, open, events) {
       i = end;
       continue;
     }
+    if (ch === "/") {
+      let q = i - 1;
+      while (q >= 0 && /\s/.test(code[q])) q -= 1;
+      const prev = q >= 0 ? code[q] : "";
+      const next = code[i + 1];
+      if (next !== "/" && next !== "*" && !/[\w$)\]]/.test(prev)) {
+        // Regex literal: keep it intact so `<Tag>` inside it is not JSX.
+        let k = i + 1;
+        let inClass = false;
+        while (k < code.length) {
+          const c = code[k];
+          if (c === "\\") {
+            k += 2;
+            continue;
+          }
+          if (c === "[") inClass = true;
+          else if (c === "]") inClass = false;
+          else if (c === "/" && !inClass) {
+            k += 1;
+            while (k < code.length && /[a-z]/i.test(code[k])) k += 1;
+            break;
+          } else if (c === "\n") break;
+          k += 1;
+        }
+        out += code.slice(i, k);
+        i = k;
+        continue;
+      }
+    }
     if (ch === "<") {
-      const tag = readJsxOpenTag(code, i, false);
+      const tag = readJsxOpenTag(code, i, false, events);
       if (tag) {
         const end = scanJsxElement(code, tag, events);
         out += blankJsxSpan(code, i, end);
@@ -543,7 +579,7 @@ function scanRangeForEvents(code, start, end, events) {
       continue;
     }
     if (ch === "<") {
-      const open = readJsxOpenTag(code, i, false);
+      const open = readJsxOpenTag(code, i, false, events);
       if (open) {
         const stop = Math.min(scanJsxElement(code, open, events), end);
         out += blankJsxSpan(code, i, stop);
@@ -920,7 +956,19 @@ function selfTest() {
   check("less-than space comparison flagged", checkAppSource('<Text>{count <Limit > 0 ? "Within" : "Over"}</Text>', "src/pages/A.tsx").length === 2);
   check("less-than space gte comparison flagged", checkAppSource('<Text>{count <Limit >= 0 ? "Within" : "Over"}</Text>', "src/pages/A.tsx").length === 2);
   check("sentence setter literal flagged", checkAppSource('<Text>{status.set("Saved successfully")}</Text>', "src/pages/A.tsx").length === 1);
-  check("multiline open tag allowed", checkAppSource('<UnifiedShell\n  a={1}\n  b={<Chip label="x" />}\n>\n  <Text>{t("a.b")}</Text>\n</UnifiedShell>', "src/pages/A.tsx").length === 1);
+  check("multiline open tag allowed", checkAppSource('<UnifiedShell\n  a={1}\n  b={<Chip label={t("a.b")} />}\n>\n  <Text>{t("a.b")}</Text>\n</UnifiedShell>', "src/pages/A.tsx").length === 0);
+  check("non-visible slot JSX text flagged", checkAppSource('<Demo footer={<Text>Install now</Text>} />', "src/pages/A.tsx").length === 1);
+  check("non-visible slot right JSX text flagged", checkAppSource('<Demo right={<Text>Beta</Text>} />', "src/pages/A.tsx").length === 1);
+  check("non-visible icon slot flagged", checkAppSource('<Btn icon={<Text>Install now</Text>} label={t("a.b")} />', "src/pages/A.tsx").length === 1);
+  check("slot ternary JSX text flagged", checkAppSource('<Demo footer={ready ? <Text>Install now</Text> : null} />', "src/pages/A.tsx").length === 1);
+  check("slot mixed JSX text flagged", checkAppSource('<Demo footer={<Text>Release {version} (beta)</Text>} />', "src/pages/A.tsx").length === 2);
+  check("slot expression child flagged", checkAppSource('<Demo footer={<Text>{"Install now"}</Text>} />', "src/pages/A.tsx").length === 1);
+  check("handler body JSX flagged", checkAppSource('<Btn label={t("a.b")} onPress={() => { const x = <Text>Install now</Text>; }} />', "src/pages/A.tsx").length === 1);
+  check("export default JSX flagged", checkAppSource('export default <Text>Install now</Text>;', "src/pages/A.tsx").length === 1);
+  check("throw JSX flagged", checkAppSource('function f() { throw <Text>Install now</Text>; }', "src/pages/A.tsx").length === 1);
+  check("spaced close tag JSX flagged", checkAppSource('<Text >Hi</Text>', "src/pages/A.tsx").length === 1);
+  check("multiline close tag JSX flagged", checkAppSource('<Text\n>Hi</Text>', "src/pages/A.tsx").length === 1);
+  check("regex with angle tag allowed", checkAppSource('<Btn label={t("a.b")} onPress={() => value.replace(/<Tag>/g, "")} />', "src/pages/A.tsx").length === 0);
   check("style values allowed in expression", checkAppSource('<View style={{ flexDirection: "row", objectFit: "cover" }}><Text>{t("a.b")}</Text></View>', "src/pages/A.tsx").length === 0);
   check("setter state literal allowed", checkAppSource('<Video onLoad={() => { videoState.set("ready"); }}><Text>{t("a.b")}</Text></Video>', "src/pages/A.tsx").length === 0);
   check("camelCase prop flagged", checkAppSource('<Dialog closeTitle="Dismiss" />', "src/pages/A.tsx").length === 1);
