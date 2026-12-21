@@ -2,7 +2,7 @@
 
 import { type JSX, signal, Text, token, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Combobox, Input, Select, Textarea } from "../../sg/kit/base";
+import { Combobox, Input, Select, Textarea, ToggleGroup } from "../../sg/kit/base";
 import { GlassField, GlassNumberInput, GlassOtpInput } from "../../sg/controls";
 import { ErrorLine, LiveNote, type PreviewRenderer, type PreviewRendererProps } from "./shared";
 
@@ -139,6 +139,7 @@ const tagOptions: readonly TagOption[] = [
 ];
 
 function ComboboxSpecimen(props: PreviewRendererProps): JSX.Element {
+  if (props.variantId === "credential") return <CredentialComboboxSpecimen state={props.state} />;
   const multiple = props.variantId !== "single";
   const value = signal<string[]>(props.state === "empty" ? [] : multiple ? ["design", "engineering"] : ["design"]);
   const disabled = props.state === "disabled";
@@ -157,6 +158,91 @@ function ComboboxSpecimen(props: PreviewRendererProps): JSX.Element {
         width={300}
       />
       <LiveNote text={disabled ? t("catalog.spec.common.disabled") : t("catalog.spec.combobox.note", { value: value().length === 0 ? t("catalog.spec.common.empty") : value().join(", ") })} />
+    </View>
+  );
+}
+
+/** One stored credential reference: a kind (`env`/`secret`) and its visible name key. */
+type CredentialSuggestion = {
+  readonly value: string;
+  readonly titleKey: "catalog.spec.combobox.credentialEnvName" | "catalog.spec.combobox.credentialSecretName";
+  readonly kind: "env" | "secret";
+};
+
+const credentialSuggestions: readonly CredentialSuggestion[] = [
+  { value: "env:API_TOKEN", titleKey: "catalog.spec.combobox.credentialEnvName", kind: "env" },
+  { value: "secret:signing-key", titleKey: "catalog.spec.combobox.credentialSecretName", kind: "secret" },
+];
+
+function CredentialKindControl(props: { value: "env" | "secret"; onChange: (kind: "env" | "secret") => void; disabled?: boolean }): JSX.Element {
+  const options = (): { value: string; label: string }[] => [
+    { value: "env", label: t("catalog.spec.combobox.credentialEnv") },
+    { value: "secret", label: t("catalog.spec.combobox.credentialSecret") },
+  ];
+  return <ToggleGroup testID="preview-combobox-kind" options={options()} value={props.value} onChange={(next) => props.onChange(next === "secret" ? "secret" : "env")} disabled={props.disabled} accessibilityLabel={t("catalog.spec.combobox.credentialKindLabel")} />;
+}
+
+/**
+ * The credential reader: a kind control in the field prefix, controlled query
+ * with host-answered suggestions (`filterable={false}`) and free-text commit —
+ * an unlisted name typed in the field commits as `env:NAME` or `secret:NAME` on
+ * Enter and the list closes; a suggestion press commits its value through the
+ * ordinary `onChange`.
+ */
+function CredentialComboboxSpecimen(props: { state: PreviewRendererProps["state"] }): JSX.Element {
+  const disabled = props.state === "disabled";
+  const kind = signal<"env" | "secret">("env");
+  const query = signal("");
+  const committed = signal(props.state === "empty" ? "" : "env:API_TOKEN");
+  const loading = signal(false);
+  const items = (): { value: string; title: string; detail: string; icon: "terminal" | "key"; group: string }[] => {
+    const needle = query().trim().toLowerCase();
+    return credentialSuggestions
+      .filter((item) => item.kind === kind() && (needle.length === 0 || t(item.titleKey).toLowerCase().includes(needle)))
+      .map((item) => ({
+        value: item.value,
+        title: t(item.titleKey),
+        detail: t("catalog.spec.combobox.credentialKnownHint"),
+        icon: item.kind === "env" ? ("terminal" as const) : ("key" as const),
+        group: t("catalog.spec.combobox.credentialGroupKnown"),
+      }));
+  };
+  const commit = (typed: string) => {
+    committed.set(`${kind()}:${typed}`);
+    query.set("");
+    loading.set(false);
+  };
+  return (
+    <View style={{ gap: 10 }}>
+      <Combobox
+        testID="preview-credential-combobox"
+        inputTestID="preview-credential-input"
+        items={items()}
+        value={[]}
+        onChange={(next) => {
+          const picked = next[0];
+          if (picked) {
+            committed.set(picked);
+            query.set("");
+            loading.set(false);
+          }
+        }}
+        query={query()}
+        onQueryChange={(next) => {
+          query.set(next);
+          loading.set(next.trim().length > 0 && items().length === 0);
+        }}
+        filterable={false}
+        loading={loading()}
+        commitQuery={(typed) => commit(typed.trim())}
+        prefix={<CredentialKindControl value={kind()} onChange={(next) => { kind.set(next); query.set(""); loading.set(false); }} disabled={disabled} />}
+        placeholder={t("catalog.spec.combobox.credentialPlaceholder")}
+        disabled={disabled}
+        accessibilityLabel={t("catalog.spec.combobox.credentialLabel")}
+        emptyLabel={t("catalog.spec.common.empty")}
+        width={320}
+      />
+      <LiveNote text={disabled ? t("catalog.spec.common.disabled") : t("catalog.spec.combobox.credentialNote", { value: committed() || t("catalog.spec.combobox.credentialEmpty") })} />
     </View>
   );
 }

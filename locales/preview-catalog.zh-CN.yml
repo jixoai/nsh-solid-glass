@@ -22,6 +22,7 @@ catalog:
     group: 组
     single: 单选
     multiple: 多选
+    credential: 凭据
     skeleton: 骨架
     spinner: 转圈
     warning: 警告
@@ -570,6 +571,17 @@ catalog:
       engineering: 工程
       operations: 运营
       note: "值：%{value} · 输入以筛选，按建议项以添加。"
+      credentialLabel: 凭据引用
+      credentialPlaceholder: 搜索或输入名称
+      credentialEnv: 环境变量
+      credentialSecret: 密钥
+      credentialKindLabel: 引用类型
+      credentialGroupKnown: 已知引用
+      credentialKnownHint: 存储在工作区中
+      credentialEnvName: API_TOKEN
+      credentialSecretName: signing-key
+      credentialNote: "已提交：%{value} · 输入未列出的名称并回车，或选择建议。"
+      credentialEmpty: 尚未提交
     numberInput:
       label: 数量
       note: "值：%{value} · 步进器保持在同一个框内。"

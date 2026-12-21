@@ -285,3 +285,40 @@ test("panel: Batch 1 specimens follow a live language switch", async () => {
   expect(app.texts()).toContain("十二月");
   expect(app.shows("label:上个月")).toBe(true);
 });
+
+test("panel: the Combobox credential variant commits an unlisted name from its prefix kind control", async () => {
+  const app = await open("../../App.tsx", { width: 1280, height: 900 });
+  await filter(app, "Combobox");
+  await app.press("Combobox");
+  await app.waitUntil(() => app.shows("text:1 of 122"));
+  await app.press("id:preview-variant-picker-select");
+  await app.waitUntil(() => app.shows("text:Credential"));
+  await app.press("text:Credential");
+  await app.waitUntil(() => app.shows("id:preview-credential-input"));
+
+  // The inline prefix control switches the kind; the host answers the query
+  // with its own suggestion list (filterable={false}).
+  expect(app.shows("id:preview-combobox-kind")).toBe(true);
+  expect(app.texts().some((text) => text.startsWith("Committed: env:API_TOKEN"))).toBe(true);
+  await app.type("id:preview-credential-input", "API");
+  await app.waitUntil(() => app.shows("text:API_TOKEN"));
+  expect(app.shows("text:signing-key")).toBe(false);
+  await app.clear("id:preview-credential-input");
+  await app.wait(80);
+
+  // An unlisted name commits on Enter, through Enter scoped to the focused field.
+  await app.type("id:preview-credential-input", "MISSING_KEY");
+  await app.waitUntil(() => app.value("id:preview-credential-input") === "MISSING_KEY");
+  await app.keyboard.press("enter");
+  await app.waitUntil(() => app.texts().some((text) => text.startsWith("Committed: env:MISSING_KEY")));
+  expect(app.value("id:preview-credential-input")).toBe("");
+
+  // Switching the prefix kind commits the same unlisted name as a secret.
+  await app.press("label:Secret");
+  await app.waitUntil(() => app.accessibility("label:Secret")?.pressed === "true");
+  expect(app.accessibility("label:Env")?.pressed).toBe("false");
+  await app.type("id:preview-credential-input", "NEW_SECRET");
+  await app.keyboard.press("enter");
+  await app.waitUntil(() => app.texts().some((text) => text.startsWith("Committed: secret:NEW_SECRET")));
+  expect(app.texts().some((text) => text.startsWith("Committed: secret:NEW_SECRET"))).toBe(true);
+});

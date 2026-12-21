@@ -4,7 +4,7 @@
 import { expect, open, test } from "nsh/test";
 
 test("appearance props follow signals without remounting", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 2400 });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 3400 });
 
   expect(app.shows("text:Step: 0")).toBe(true);
   const badge0 = app.viewStyle("id:dynamic-badge");
@@ -55,7 +55,7 @@ test("appearance props follow signals without remounting", async () => {
 });
 
 test("info Badge uses brand tint and brand-mixed ink, and exposes new testIDs", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 2400 });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 3400 });
   const info = app.viewStyle("id:info-badge");
   expect(info).not.toBeNull();
   expect(app.spanStyle("text:Info").color).toBeDefined();
@@ -70,7 +70,7 @@ test("info Badge uses brand tint and brand-mixed ink, and exposes new testIDs", 
 });
 
 test("actions press, count and report a running build", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 2000 });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 3200 });
 
   expect(app.shows("label:Save")).toBe(true);
   expect(app.shows("label:Refresh")).toBe(true);
@@ -89,7 +89,7 @@ test("actions press, count and report a running build", async () => {
 });
 
 test("fields type, open a select and filter a combobox", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 2000 });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 3200 });
 
   await app.type("id:project-input", "Solid Glass");
   expect(app.value("id:project-input")).toBe("Solid Glass");
@@ -139,7 +139,7 @@ test("fields type, open a select and filter a combobox", async () => {
 });
 
 test("selection controls toggle and keep one chosen view", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 2000 });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 3200 });
 
   expect(app.accessibility("label:Notifications")?.checked).toBe("true");
   await app.press("label:Notifications");
@@ -160,7 +160,7 @@ test("selection controls toggle and keep one chosen view", async () => {
 });
 
 test("display pieces show their copy, initials and count", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 2000 });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 3200 });
 
   expect(app.shows("text:Draft")).toBe(true);
   expect(app.shows("text:Healthy")).toBe(true);
@@ -177,7 +177,7 @@ test("display pieces show their copy, initials and count", async () => {
 });
 
 test("buttons carry arbitrary leading and trailing slots and glass tooltips", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 2000, platform: "macos" });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 3200, platform: "macos" });
 
   expect(app.shows("id:leading-slot")).toBe(true);
   expect(app.shows("id:trailing-slot")).toBe(true);
@@ -199,7 +199,7 @@ test("buttons carry arbitrary leading and trailing slots and glass tooltips", as
 });
 
 test("uncontrolled fields keep their own value and report focus, blur and invalid", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 2000 });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 3200 });
 
   expect(app.value("id:uncontrolled-input")).toBe("Draft");
   expect(app.value("id:invalid-input")).toBe("Needs a review");
@@ -223,7 +223,7 @@ test("uncontrolled fields keep their own value and report focus, blur and invali
 });
 
 test("a table row presses and marks itself selected", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 2000 });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 3200 });
 
   expect(app.shows("text:Row: none")).toBe(true);
   await app.press("label:Alpha row");
@@ -233,7 +233,7 @@ test("a table row presses and marks itself selected", async () => {
 });
 
 test("a button and a card wear a material with continuous-corner radii", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 2000 });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 3200 });
 
   const button = app.viewStyle("label:Save");
   expect(button?.backgroundColor).toBeDefined();
@@ -246,7 +246,7 @@ test("a button and a card wear a material with continuous-corner radii", async (
 });
 
 test("AvatarGroup draws unclipped rings and overlaps at a quarter", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 2000 });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 3200 });
 
   // The ring is a transparent-surface frame around the clipped picture.
   const ring = app.viewStyle("id:avatar-ring");
@@ -274,7 +274,7 @@ test("AvatarGroup draws unclipped rings and overlaps at a quarter", async () => 
 });
 
 test("table headers follow the light and dark theme tokens", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 2000 });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 3200 });
   const first = app.spanStyle("text:Status").color;
   expect(first).toBeDefined();
   await app.press("label:Toggle scheme");
@@ -282,4 +282,143 @@ test("table headers follow the light and dark theme tokens", async () => {
   const second = app.spanStyle("text:Status").color;
   expect(second).toBeDefined();
   expect(second).not.toBe(first);
+});
+
+test("combobox groups, details and icons forward to the list and renderGroup/renderItem draw custom rows", async () => {
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 3200 });
+
+  // The forwarded group headings render with the caller's groupStyle.
+  await app.press("id:grouped-input");
+  await app.waitUntil(() => app.shows("text:Craft"));
+  expect(app.shows("text:Delivery")).toBe(true);
+  expect(app.shows("text:Interface and motion")).toBe(true);
+  expect(app.shows("text:Runtime and platform")).toBe(true);
+  const heading = app.spanStyle("text:Craft");
+  expect(heading.fontWeight).toBe(700);
+  expect(heading.fontSize).toBe(11);
+  expect(app.accessibility("id:grouped-input")?.expanded).toBe(true);
+  await app.keyboard.press("escape");
+  await app.wait(80);
+
+  // Host renderItem/renderGroup replace the default rows and headings.
+  await app.type("id:custom-input", "eng");
+  await app.waitUntil(() => app.shows("id:custom-row-engineering"));
+  expect(app.shows("id:custom-group-Craft")).toBe(true);
+  expect(app.shows("id:custom-group-Delivery")).toBe(false);
+  expect(app.shows("text:Engineering")).toBe(true);
+  expect(app.shows("text:Interface and motion")).toBe(false);
+  // The default OptionRow chrome is gone when renderItem draws the row.
+  expect(app.shows("text:Runtime and platform")).toBe(false);
+});
+
+test("combobox controlled query updates while typing and filterable off shows host items", async () => {
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 3200 });
+
+  await app.type("id:controlled-input", "Des");
+  await app.waitUntil(() => app.shows("text:Parity query: Des"));
+  expect(app.value("id:controlled-input")).toBe("Des");
+  expect(app.shows("text:Parity log: none|open:true|query:D|query:De|query:Des")).toBe(true);
+  // The host supplies the suggestions for the query and the list shows them.
+  await app.waitUntil(() => app.shows("text:Design"));
+  expect(app.shows("text:Engineering")).toBe(false);
+  expect(app.shows("text:Operations")).toBe(false);
+
+  // filterable={false}: the host answers each query itself. Clearing the query
+  // restores the host's full suggestion list, and a new query narrows it only
+  // by the host's own answer (the base does not filter by title).
+  await app.clear("id:controlled-input");
+  await app.waitUntil(() => app.shows("text:Parity query: none"));
+  await app.waitUntil(() => app.shows("text:Design") && app.shows("text:Engineering") && app.shows("text:Operations"));
+  await app.type("id:controlled-input", "Eng");
+  await app.waitUntil(() => app.shows("text:Engineering"));
+  expect(app.shows("text:Design")).toBe(false);
+  expect(app.shows("text:Operations")).toBe(false);
+});
+
+test("combobox loading hides the empty state and marks a populated list busy", async () => {
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 3400 });
+
+  // Loading with no match: the empty state waits; the idle twin shows it.
+  await app.press("id:idle-input");
+  await app.waitUntil(() => app.shows("text:No matching suggestion"));
+  expect(app.shows("text:No matching suggestion")).toBe(true);
+  await app.keyboard.press("escape");
+  await app.wait(80);
+
+  await app.press("id:loading-input");
+  await app.wait(80);
+  expect(app.shows("text:No matching suggestion")).toBe(false);
+  await app.keyboard.press("escape");
+  await app.wait(80);
+
+  // Loading with matches: the rows show and the listbox reports busy.
+  await app.type("id:busy-input", "x");
+  await app.waitUntil(() => app.shows("text:Design"));
+  expect(app.shows("text:No matching suggestion")).toBe(false);
+  expect(app.accessibility("role:listbox")?.busy).toBe(true);
+});
+
+test("combobox Enter commits an unmatched query and closes; a match still chooses", async () => {
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 3400 });
+
+  await app.type("id:controlled-input", "MISSING_KEY");
+  await app.waitUntil(() => app.shows("text:Parity query: MISSING_KEY"));
+  expect(app.accessibility("id:controlled-input")?.expanded).toBe(true);
+  expect(app.shows("text:Parity open: true")).toBe(true);
+
+  // Enter with an unmatched query invokes commitQuery and closes the list.
+  await app.keyboard.press("enter");
+  await app.waitUntil(() => app.shows("text:Parity committed: env:MISSING_KEY"));
+  expect(app.shows("text:Parity open: false")).toBe(true);
+  expect(app.accessibility("id:controlled-input")?.expanded).toBe(false);
+  expect(app.shows("text:Parity log: none|open:true|query:M|query:MI|query:MIS|query:MISS|query:MISSI|query:MISSIN|query:MISSING|query:MISSING_|query:MISSING_K|query:MISSING_KE|query:MISSING_KEY|commit:MISSING_KEY|open:false")).toBe(true);
+  // The kit writes neither value nor query: the host's commit callback did
+  // (it stores env:MISSING_KEY and clears its query).
+  expect(app.shows("text:Parity value: env:MISSING_KEY")).toBe(true);
+  expect(app.shows("text:Parity query: none")).toBe(true);
+  expect(app.value("id:controlled-input")).toBe("");
+
+  // A matching suggestion still chooses through the base list (not commit).
+  await app.type("id:controlled-input", "Des");
+  await app.waitUntil(() => app.shows("text:Design"));
+  await app.press("text:Design");
+  await app.waitUntil(() => app.shows("text:Parity value: design"));
+  expect(app.shows("text:Parity committed: env:MISSING_KEY")).toBe(true);
+  expect(app.shows("text:Parity open: false")).toBe(true);
+});
+
+test("combobox without commitQuery commits nothing on Enter, and onOpenChange reports", async () => {
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 3200 });
+
+  await app.type("id:grouped-input", "zzz");
+  await app.waitUntil(() => app.shows("text:No matches"));
+  expect(app.accessibility("id:grouped-input")?.expanded).toBe(true);
+  await app.keyboard.press("enter");
+  await app.wait(80);
+  // No free-text commit without a callback: the list stays and nothing is chosen.
+  expect(app.accessibility("id:grouped-input")?.expanded).toBe(true);
+  expect(app.value("id:grouped-input")).toBe("zzz");
+
+  // The controlled instance reports open and close through onOpenChange.
+  await app.type("id:controlled-input", "x");
+  await app.waitUntil(() => app.shows("text:Parity open: true"));
+  await app.keyboard.press("escape");
+  await app.waitUntil(() => app.shows("text:Parity open: false"));
+  expect(app.accessibility("id:controlled-input")?.expanded).toBe(false);
+});
+
+test("combobox prefix joins the multiple chips and suffix follows them in the field", async () => {
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 3200 });
+
+  // Multiple chips stay as the prefix when no caller prefix is passed, and a
+  // caller prefix renders beside them rather than replacing them.
+  const prefix = app.layout("id:affix-prefix");
+  const chip = app.layout("text:Amber");
+  const input = app.layout("id:affix-input");
+  const suffix = app.layout("id:affix-suffix");
+  expect(Boolean(prefix && chip && input && suffix)).toBe(true);
+  expect(prefix!.x).toBeLessThan(chip!.x);
+  expect(chip!.x).toBeLessThan(input!.x);
+  expect(input!.x + input!.width).toBeLessThanOrEqual(suffix!.x);
+  expect(suffix!.x > prefix!.x).toBe(true);
 });

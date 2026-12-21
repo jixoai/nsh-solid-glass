@@ -78,6 +78,25 @@ const tagItems = [
   { value: "operations", title: "Operations", detail: "Release and on-call" },
 ];
 
+const groupedItems = [
+  { value: "design", title: "Design", detail: "Interface and motion", icon: "palette" as const, group: "Craft" },
+  { value: "engineering", title: "Engineering", detail: "Runtime and platform", icon: "code" as const, group: "Craft" },
+  { value: "operations", title: "Operations", detail: "Release and on-call", icon: "shield" as const, group: "Delivery" },
+];
+
+const freeTextLog = signal("none");
+const freeTextValue = signal<string[]>([]);
+const freeTextQuery = signal("");
+const freeTextOpen = signal(false);
+const freeTextItems = signal(groupedItems);
+const freeTextLoading = signal(false);
+const freeTextResolved = signal("none");
+
+const affixItems = [
+  { value: "amber", title: "Amber" },
+  { value: "bronze", title: "Bronze" },
+];
+
 const people = [
   { name: "Ada Lovelace" },
   { name: "Grace Hopper" },
@@ -192,6 +211,134 @@ function Gallery() {
           <Combobox items={tagItems} value={tags()} onChange={tags.set} multiple placeholder="Search tags" accessibilityLabel="Tags" inputTestID="tags-input" />
         </FormField>
         <Text testID="tags-value">Tags: {tags().join(",") || "none"}</Text>
+      </Block>
+
+      <Block title="Combobox parity">
+        <FormField label="Grouped list" hint="Groups, details, icons and a custom group style">
+          <Combobox
+            testID="grouped-combobox"
+            inputTestID="grouped-input"
+            items={groupedItems}
+            value={[]}
+            onChange={() => {}}
+            placeholder="Search groups"
+            accessibilityLabel="Grouped list"
+            groupStyle={{ fontSize: 11, fontWeight: "700", color: token("foreground"), paddingHorizontal: 9, paddingTop: 8, paddingBottom: 3 }}
+          />
+        </FormField>
+        <FormField label="Custom rows" hint="renderItem and renderGroup">
+          <Combobox
+            testID="custom-combobox"
+            inputTestID="custom-input"
+            items={groupedItems}
+            value={[]}
+            onChange={() => {}}
+            placeholder="Search custom rows"
+            accessibilityLabel="Custom rows"
+            renderItem={(item) => (
+              <View testID={`custom-row-${item.value}`} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 9, paddingVertical: 7 }}>
+                <Text style={{ fontSize: 12, color: token("brand") }}>{item.group ?? "row"}</Text>
+                <Text style={{ fontSize: 13, color: token("foreground") }}>{item.title}</Text>
+              </View>
+            )}
+            renderGroup={(group) => <Text testID={`custom-group-${group.title}`} style={{ fontSize: 11, color: token("muted-foreground"), paddingHorizontal: 9 }}>{group.title}</Text>}
+          />
+        </FormField>
+        <FormField label="Controlled query" hint="filterable={false} with host suggestions">
+          <Combobox
+            testID="controlled-combobox"
+            inputTestID="controlled-input"
+            items={freeTextItems()}
+            value={freeTextValue()}
+            onChange={(next) => {
+              freeTextValue.set(next);
+              freeTextLog.update((log) => `${log}|change:${next.join(",")}`);
+            }}
+            query={freeTextQuery()}
+            onQueryChange={(next) => {
+              freeTextQuery.set(next);
+              freeTextLog.update((log) => `${log}|query:${next}`);
+              freeTextLoading.set(next.trim().length > 0 && [...groupedItems].every((item) => !item.title.toLowerCase().includes(next.toLowerCase())));
+              freeTextItems.set([...groupedItems].filter((item) => item.title.toLowerCase().includes(next.toLowerCase())));
+            }}
+            filterable={false}
+            loading={freeTextLoading()}
+            open={freeTextOpen()}
+            onOpenChange={(next) => {
+              freeTextOpen.set(next);
+              freeTextLog.update((log) => `${log}|open:${next}`);
+            }}
+            commitQuery={(typed) => {
+              freeTextResolved.set(`env:${typed}`);
+              freeTextValue.set([`env:${typed}`]);
+              freeTextQuery.set("");
+              freeTextLog.update((log) => `${log}|commit:${typed}`);
+            }}
+            placeholder="Pick or type an env name"
+            accessibilityLabel="Controlled query"
+            emptyLabel="No matching suggestion"
+          />
+        </FormField>
+        <Text testID="free-text-log">Parity log: {freeTextLog()}</Text>
+        <Text testID="free-text-query">Parity query: {freeTextQuery() || "none"}</Text>
+        <Text testID="free-text-committed">Parity committed: {freeTextResolved()}</Text>
+        <Text testID="free-text-value">Parity value: {freeTextValue().join(",") || "none"}</Text>
+        <Text testID="free-text-open">Parity open: {String(freeTextOpen())}</Text>
+        <FormField label="Loading search" hint="loading hides the empty state">
+          <Combobox
+            testID="loading-combobox"
+            inputTestID="loading-input"
+            items={groupedItems}
+            value={[]}
+            onChange={() => {}}
+            query="zzz"
+            loading
+            placeholder="Search while loading"
+            accessibilityLabel="Loading search"
+            emptyLabel="No matching suggestion"
+          />
+        </FormField>
+        <FormField label="Idle search" hint="loading off shows the empty state">
+          <Combobox
+            testID="idle-combobox"
+            inputTestID="idle-input"
+            items={groupedItems}
+            value={[]}
+            onChange={() => {}}
+            query="zzz"
+            placeholder="Search when idle"
+            accessibilityLabel="Idle search"
+            emptyLabel="No matching suggestion"
+          />
+        </FormField>
+        <FormField label="Busy list" hint="loading marks a list with rows busy">
+          <Combobox
+            testID="busy-combobox"
+            inputTestID="busy-input"
+            items={groupedItems}
+            value={[]}
+            onChange={() => {}}
+            query="Des"
+            loading
+            placeholder="Search while busy"
+            accessibilityLabel="Busy list"
+            emptyLabel="No matching suggestion"
+          />
+        </FormField>
+        <FormField label="Affixes" hint="prefix slot beside chips, suffix after the buttons">
+          <Combobox
+            testID="affix-combobox"
+            inputTestID="affix-input"
+            items={affixItems}
+            value={["amber"]}
+            onChange={() => {}}
+            multiple
+            placeholder="Search affix tags"
+            accessibilityLabel="Affixed tags"
+            prefix={<Text testID="affix-prefix">kind</Text>}
+            suffix={<Text testID="affix-suffix">suffix</Text>}
+          />
+        </FormField>
       </Block>
 
       <Block title="Selection controls">

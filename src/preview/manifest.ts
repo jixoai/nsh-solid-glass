@@ -455,6 +455,7 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     variants: [
       { id: "single", labelKey: "catalog.variant.single", props: { multiple: false } },
       { id: "multiple", labelKey: "catalog.variant.multiple", props: { multiple: true } },
+      { id: "credential", labelKey: "catalog.variant.credential", props: { kind: "credential" } },
     ],
   }),
   catalogEntry({
