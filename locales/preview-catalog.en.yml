@@ -44,6 +44,7 @@ catalog:
     markdown: Markdown
     two: Two columns
     three: Three columns
+    dialog: Dialog palette
   entry:
     LiquidButton:
       name: Liquid button
@@ -715,6 +716,15 @@ catalog:
       empty: No matching command
       note: "Last command: %{value}"
       nothing: nothing yet
+      dialog:
+        trigger: Open command palette
+        title: Run a command
+        description: "The dialog wraps the palette; Escape with an empty query closes it."
+        close: Close
+        note: "Dialog: %{value} · Escape on an empty query cancels"
+        closed: closed
+        openState: open
+        cancelled: cancelled
     numberFlow:
       label: Revenue
       increment: Increment

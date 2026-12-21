@@ -498,7 +498,10 @@ continuous/concentric corners and motion helpers, and every visible label is a p
   cells and owns their lifecycle.
 - **Overlays:** `Popover`, `Dialog` (`size`/`maxHeight`), `ConfirmDialog`/`AlertDialog` (same sizing), `DropdownMenu`,
   `ContextMenu`, `Menu` (the native `nsh/base` `Menu` in the SG popover pane with `popupMotion()` and the shared
-  start/end styles; items are `MenuItem`/`MenuSeparator`/`Submenu`), `Sheet` (`fullscreen`), `HoverCard`, `Tooltip`, `Command`, `ToastCard`/`Toast`,
+  start/end styles; items are `MenuItem`/`MenuSeparator`/`Submenu`), `Sheet` (`fullscreen`), `HoverCard`, `Tooltip`,
+  `Command` (`onCancel` fires on Escape with an empty query — pass it to close a host `Dialog`; `autoFocus`
+  focuses the search field, default off; `loading` marks the list busy and hides the empty state;
+  `searchPrefix`/`searchSuffix` replace the search icon / default `esc` pill), `ToastCard`/`Toast`,
   `ToastViewport`/`ToastStack` (`toasts`/`onDismiss`; `ToastItem`) (popups use native
   `popupStartingStyle`/`popupEndingStyle` with `popupMotion()`), `LiquidMenu` (native `Menu` where nsh has
   glass, `DropdownMenu` elsewhere).

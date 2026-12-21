@@ -825,6 +825,16 @@ export interface CommandProps {
   query?: string;
   onQueryChange?: (query: string) => void;
   onSelect?: (item: CommandAction) => void;
+  /** Escape with an empty query (the host closes a Dialog around the palette). */
+  onCancel?: () => void;
+  /** Focus the search field once shown; false by default. */
+  autoFocus?: boolean;
+  /** A search is under way: the list is busy and the empty state is hidden. */
+  loading?: boolean;
+  /** What shows before the search field; a search icon by default. */
+  searchPrefix?: JSX.Element;
+  /** What shows after the search field; the `esc` hint pill by default. */
+  searchSuffix?: JSX.Element;
   /** What screen readers call the list; "Commands" by default. */
   accessibilityLabel?: string;
   /** What screen readers call the search field; the list's name by default. */
@@ -862,7 +872,9 @@ export function Command(props: CommandProps) {
           props.onSelect?.(action);
         }
       }}
-      autoFocus={false}
+      autoFocus={props.autoFocus ?? false}
+      loading={props.loading ?? false}
+      onCancel={() => props.onCancel?.()}
       placeholder={props.placeholder ?? "Search commands…"}
       accessibilityLabel={props.accessibilityLabel ?? "Commands"}
       searchAccessibilityLabel={props.searchAccessibilityLabel}
@@ -895,11 +907,13 @@ export function Command(props: CommandProps) {
         caretColor: token("brand"),
         selectionColor: token("brand-muted"),
       }}
-      searchPrefix={<Icon name="search" size={15} tint={token("muted-foreground")} />}
+      searchPrefix={props.searchPrefix ?? <Icon name="search" size={15} tint={token("muted-foreground")} />}
       searchSuffix={
-        <View style={{ ...control(), paddingHorizontal: 6, paddingVertical: 2, ...corners(5) }}>
-          <Text style={{ fontSize: 11, fontWeight: "500", color: token("muted-foreground") }}>esc</Text>
-        </View>
+        props.searchSuffix ?? (
+          <View style={{ ...control(), paddingHorizontal: 6, paddingVertical: 2, ...corners(5) }}>
+            <Text style={{ fontSize: 11, fontWeight: "500", color: token("muted-foreground") }}>esc</Text>
+          </View>
+        )
       }
       listStyle={{ padding: 6, maxHeight: 320 }}
       itemClass="border border-transparent hover:bg-hover-faint focus:bg-glass-state focus:border-glass-state-edge active:opacity-70 disabled:opacity-40"

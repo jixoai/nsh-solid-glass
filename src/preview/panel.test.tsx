@@ -205,6 +205,26 @@ test("panel: Badge exposes the info tone variant live", async () => {
   expect(app.shows("id:preview-badge")).toBe(true);
 });
 
+test("panel: Command dialog variant opens and closes on Escape with an empty query", async () => {
+  const app = await open("../../App.tsx", { width: 1280, height: 900 });
+  await filter(app, "Command");
+  await app.press("Command palette");
+  await app.press("id:preview-variant-picker-select");
+  await app.press("text:Dialog palette");
+
+  expect(app.shows("id:preview-command-dialog")).toBe(false);
+  await app.press("label:Open command palette");
+  await app.waitUntil(() => app.shows("id:preview-command-dialog"));
+  expect(app.shows("text:Run a command")).toBe(true);
+  expect(app.shows("label:Search commands")).toBe(true);
+
+  // Escape on the empty query fires onCancel and the wrapping Dialog closes.
+  await app.keyboard.press("escape");
+  await app.waitUntil(() => !app.shows("id:preview-command-dialog"));
+  expect(app.shows("id:preview-command-dialog")).toBe(false);
+  expect(app.texts()).toContain("Dialog: cancelled · Escape on an empty query cancels");
+});
+
 test("panel: Batch 1 specimens follow a live language switch", async () => {
   const app = await open("../../App.tsx", { width: 1280, height: 900 });
   await filter(app, "Calendar");

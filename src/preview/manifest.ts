@@ -808,6 +808,10 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     tags: ["palette", "search", "actions"],
     source: "src/sg/kit/overlays.tsx Command",
     states: ["default", "empty"],
+    variants: [
+      { id: "default", labelKey: "preview.variant.default", props: { kind: "inline" } },
+      { id: "dialog", labelKey: "catalog.variant.dialog", props: { kind: "dialog" } },
+    ],
   }),
   defineEntry({
     id: "Toast",
