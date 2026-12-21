@@ -35,6 +35,7 @@ export type PreviewCategory =
   | "effects"
   | "ai"
   | "primitive"
+  | "hud"
   | "shell";
 
 export const PREVIEW_CATEGORY_ORDER: readonly PreviewCategory[] = [
@@ -50,6 +51,7 @@ export const PREVIEW_CATEGORY_ORDER: readonly PreviewCategory[] = [
   "effects",
   "ai",
   "primitive",
+  "hud",
 ];
 
 /** The category labels, as keys; the panel reads them with `t()`. */
@@ -65,6 +67,7 @@ export const PREVIEW_CATEGORY_KEYS: Record<PreviewCategory, TranslationKey> = {
   effects: "catalog.category.effects",
   ai: "catalog.category.ai",
   primitive: "catalog.category.primitive",
+  hud: "catalog.category.hud",
   shell: "catalog.category.shell",
 };
 
@@ -145,6 +148,7 @@ function catalogEntry(input: {
   readonly source: string;
   readonly states?: readonly PreviewStateId[];
   readonly variants?: readonly PreviewVariant[];
+  readonly unsupported?: Partial<Record<PreviewStateId, TranslationKey>>;
   readonly notesKey?: TranslationKey;
   readonly runtimeNoteKey?: TranslationKey;
 }): PreviewEntry {
@@ -159,7 +163,7 @@ function catalogEntry(input: {
     covers: input.covers,
     variants: input.variants ?? [DEFAULT_VARIANT],
     states: input.states ?? ["default"],
-    unsupported: {},
+    unsupported: input.unsupported ?? {},
     notesKey: input.notesKey,
     runtimeNoteKey: input.runtimeNoteKey,
   });
@@ -1526,6 +1530,53 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     tags: ["menu", "popup", "items"],
     source: "src/sg/kit/overlays.tsx Menu · nsh/base Menu",
     states: ["default"],
+  }),
+  // -------------------------------------------------------------------------
+  // HUD primitives (voice waveform, live transcript, inline consent bar).
+  catalogEntry({
+    id: "Waveform",
+    category: "hud",
+    covers: ["Waveform", "AudioLevel"],
+    tags: ["hud", "voice", "waveform", "audio", "canvas"],
+    source: "src/sg/kit/hud.tsx Waveform · Canvas 2D on the signal token",
+    states: ["default", "error"],
+    unsupported: {
+      loading: "catalog.entry.Waveform.unsupported.loading",
+      disabled: "catalog.entry.Waveform.unsupported.disabled",
+    },
+    variants: [
+      { id: "idle", labelKey: "catalog.variant.idle", props: { state: "idle", bars: 9 } },
+      { id: "listening", labelKey: "catalog.variant.listening", props: { state: "listening", bars: 20 } },
+      { id: "speaking", labelKey: "catalog.variant.speaking", props: { state: "speaking", bars: 20 } },
+      { id: "permission", labelKey: "catalog.variant.permission", props: { state: "permission", bars: 9 } },
+    ],
+  }),
+  catalogEntry({
+    id: "LiveTranscript",
+    category: "hud",
+    covers: ["LiveTranscript"],
+    tags: ["hud", "voice", "transcript", "streaming", "aria-live"],
+    source: "src/sg/kit/hud.tsx LiveTranscript · clamped live region",
+    states: ["default", "empty"],
+    unsupported: {
+      loading: "catalog.entry.LiveTranscript.unsupported.loading",
+      disabled: "catalog.entry.LiveTranscript.unsupported.disabled",
+    },
+    variants: [
+      { id: "partial", labelKey: "catalog.variant.partial", props: { partial: true } },
+      { id: "final", labelKey: "catalog.variant.final", props: { partial: false } },
+    ],
+  }),
+  catalogEntry({
+    id: "InlineConfirm",
+    category: "hud",
+    covers: ["InlineConfirm"],
+    tags: ["hud", "consent", "confirm", "alertdialog", "safety"],
+    source: "src/sg/kit/hud.tsx InlineConfirm + hudSurface()/hudBackdrop() · default deny",
+    states: ["default", "focus"],
+    unsupported: {
+      disabled: "catalog.entry.InlineConfirm.unsupported.disabled",
+    },
   }),
 ];
 

@@ -28,6 +28,16 @@ export const MOTION = {
   flow: 300,
   /** A route change's focus-in: 240ms (the page transition adds a little travel). */
   page: 240,
+  /** HUD state entry/content-in: 220ms. */
+  hud: 220,
+  /** HUD geometry morph (capsule ↔ confirm card ↔ error bar): 280ms. */
+  hudMorph: 280,
+  /** HUD secondary panel entrance: 260ms. Exported vocabulary for a consumer's
+   * HUD secondary panel; no P0 HUD primitive mounts such a panel yet. */
+  hudPanel: 260,
+  /** HUD idle presence: one breath cycle in ms (4.8s). Waveform's idle
+   * envelope and bar cadence derive 2π / 4.8 s ≈ 1.309 rad/s from it. */
+  breath: 4800,
   /** CSS's ease-out. */
   ease: "ease-out",
   /** CSS's ease-in-out. */

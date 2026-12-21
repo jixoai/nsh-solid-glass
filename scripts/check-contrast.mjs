@@ -219,8 +219,47 @@ function flatten(ink, background) {
   return composite(ink, background);
 }
 
+/** The HUD tokens that must exist in both schemes and the alpha range that
+ * keeps their roles truthful: `signal` is an opaque mark colour, `signal-soft`
+ * and `signal-line` are translucent layers, `hud-fill` is near-opaque (>= 90%
+ * and < 100% so some desktop shows through the 30 pt blur) and `hud-edge` is a
+ * translucent hairline. */
+export const HUD_TOKENS = ["signal", "signal-soft", "signal-line", "hud-fill", "hud-edge"];
+
+export function hudTokenProblems(theme) {
+  const problems = [];
+  const expected = {
+    signal: (a) => a === 1,
+    "signal-soft": (a) => a > 0 && a < 0.5,
+    "signal-line": (a) => a > 0 && a < 0.7,
+    "hud-fill": (a) => a >= 0.9 && a < 1,
+    "hud-edge": (a) => a > 0 && a < 0.5,
+  };
+  const role = {
+    signal: "opaque signal mark",
+    "signal-soft": "translucent signal tint",
+    "signal-line": "translucent signal line",
+    "hud-fill": "near-opaque HUD face (90-99%)",
+    "hud-edge": "translucent HUD edge",
+  };
+  for (const scheme of ["light", "dark"]) {
+    for (const name of HUD_TOKENS) {
+      const raw = theme?.cssVars?.[scheme]?.[name];
+      if (raw === undefined) {
+        problems.push(`theme/${scheme}: missing HUD token ${name}`);
+        continue;
+      }
+      const color = parseColor(raw);
+      if (!expected[name](color.a)) {
+        problems.push(`theme/${scheme}: ${name} alpha ${color.a.toFixed(3)} does not match its ${role[name]} role`);
+      }
+    }
+  }
+  return problems;
+}
+
 /** Measure every recipe and return rows plus any AA failures. */
-export function measure(theme, share, linkOpacity = { hover: LINK_HOVER_OPACITY, active: LINK_ACTIVE_OPACITY }) {
+export function measure(theme, share, linkOpacity = { hover: LINK_HOVER_OPACITY, active: LINK_ACTIVE_OPACITY }, waveformAlpha = 1, confirmBarAlpha = 1) {
   const rows = [];
   const problems = [];
 
@@ -249,6 +288,43 @@ export function measure(theme, share, linkOpacity = { hover: LINK_HOVER_OPACITY,
       destructive: toneInk(theme, scheme, "destructive", share),
       brand: toneInk(theme, scheme, "brand", share),
       running: toneInk(theme, scheme, "running", share),
+    };
+    const hudFill = tokenColor(theme, scheme, "hud-fill");
+    const signalRaw = tokenColor(theme, scheme, "signal");
+    const warnRaw = tokenColor(theme, scheme, "status-interrupted");
+    const confirmFill = { ...semanticInk.warning, a: clamp01(confirmBarAlpha) };
+
+    // HUD face checks: the near-opaque hud-fill sits over a backdrop (the
+    // page surfaces below, and the black/white desktop endpoints after the
+    // loop). Text (foreground, muted foreground, the warning/destructive tone
+    // inks the consent card uses) must clear 4.5:1; signal and the held
+    // warning waveform are meaningful marks and clear 3:1 at their effective
+    // composited alpha (Waveform draws every bar at WAVEFORM_BAR_ALPHA, so a
+    // lower per-bar opacity that drops the mark below 3:1 fails). The raw
+    // translucent signal-line is not an ink (it stays a progress/breath layer).
+    const checkHud = (surface, backdrop) => {
+      const hud = composite(hudFill, backdrop);
+      const signalBar = signalRaw ? composite({ ...signalRaw, a: signalRaw.a * clamp01(waveformAlpha) }, hud) : null;
+      const warnBar = warnRaw ? composite({ ...warnRaw, a: warnRaw.a * clamp01(waveformAlpha) }, hud) : null;
+      check(scheme, surface, "HUD foreground", "rest", foreground, hud);
+      check(scheme, surface, "HUD muted", "rest", mutedForeground, hud);
+      check(scheme, surface, "HUD warning ink", "rest", semanticInk.warning, hud);
+      check(scheme, surface, "HUD destructive ink", "rest", semanticInk.destructive, hud);
+      if (signalRaw) check(scheme, surface, "HUD signal mark", "rest", signalRaw, hud, MIN_MARK_CONTRAST);
+      if (signalBar) check(scheme, surface, "HUD signal bar", "rest", signalBar, hud, MIN_MARK_CONTRAST);
+      if (warnRaw) check(scheme, surface, "HUD warning waveform", "rest", warnRaw, hud, MIN_MARK_CONTRAST);
+      if (warnBar) check(scheme, surface, "HUD warning bar", "rest", warnBar, hud, MIN_MARK_CONTRAST);
+      // InlineConfirm countdown: a 2 px warning-ink fill (toneInk("warning"))
+      // at CONFIRM_BAR_ALPHA over its 15% warning-ink track. The fill must
+      // clear 3:1 against the track at its effective alpha; the raw
+      // status-interrupted token over its own 15% track is only 2.6:1 in
+      // light, so the bar uses the readable ink recipe and the gate measures
+      // that effective fill/track pair.
+      const confirmTrack = composite({ ...semanticInk.warning, a: 0.15 }, hud);
+      check(scheme, surface, "HUD confirm bar on track", "rest", confirmFill, confirmTrack, MIN_MARK_CONTRAST);
+      check(scheme, surface, "HUD confirm bar on hud", "rest", confirmFill, hud, MIN_MARK_CONTRAST);
+      // LiveTranscript's partial caret is 2 px of signal at opacity 0.9.
+      if (signalRaw) check(scheme, surface, "HUD signal caret", "rest", { ...signalRaw, a: signalRaw.a * 0.9 }, hud, MIN_MARK_CONTRAST);
     };
 
     for (const name of ["background", "card", "panel"]) {
@@ -387,6 +463,19 @@ export function measure(theme, share, linkOpacity = { hover: LINK_HOVER_OPACITY,
         const solidBg = opacity === 1 ? composite(solid, bg) : composite({ ...solid, a: opacity }, bg);
         check(scheme, name, "OverlayButton destructive", state, solidInk, solidBg);
       }
+
+      checkHud(name, bg);
+    }
+
+    // Worst-case desktop backdrops behind the HUD face: an opaque black or
+    // white desktop is the extreme the translucent hud-fill can sit over.
+    // These rows bound the wallpaper claim to the black/white endpoints; no
+    // translucent face can guarantee every arbitrary image.
+    for (const [surface, desktop] of [
+      ["desktop-black", { r: 0, g: 0, b: 0, a: 1 }],
+      ["desktop-white", { r: 1, g: 1, b: 1, a: 1 }],
+    ]) {
+      checkHud(surface, desktop);
     }
   }
   return { rows, problems };
@@ -403,7 +492,7 @@ function block(text, start, next) {
   return text.slice(at, end > 0 ? end : text.length);
 }
 
-export function sourceProblems({ materials, base, ui, overlays, ai, solid, liquid, navigation, editors, data }) {
+export function sourceProblems({ materials, base, ui, overlays, ai, solid, liquid, navigation, editors, data, hud }) {
   const problems = [];
   if (!/const TONE_INK_SHARE = \d+;/.test(materials)) problems.push("src/sg/materials.ts: missing TONE_INK_SHARE");
   if (!/export const toneInk =/.test(materials)) problems.push("src/sg/materials.ts: missing toneInk()");
@@ -590,6 +679,58 @@ export function sourceProblems({ materials, base, ui, overlays, ai, solid, liqui
   const dotLoader = block(solid, "export function DotLoader", "\n}");
   if (!/toneInk\("running"\)/.test(dotLoader)) problems.push('src/sg/kit/solid-ai.tsx: DotLoader must use toneInk("running")');
   if (/token\("status-running"\)/.test(dotLoader)) problems.push("src/sg/kit/solid-ai.tsx: DotLoader falls back to token(\"status-running\")");
+  if (hud !== undefined) {
+    // HUD source contract: the surface reads hud-fill/hud-edge/HUD_BLUR from
+    // the theme; the waveform reads the signal token (and the warning token
+    // for permission); no hex literals anywhere in the HUD module.
+    for (const [needle, label] of [
+      [/token\("hud-fill"\)/, "hudSurface must fill with token(\"hud-fill\")"],
+      [/token\("hud-edge"\)/, "hudSurface must draw its edge with token(\"hud-edge\")"],
+      [/HUD_BLUR/, "hudSurface must use the 30 pt HUD_BLUR recipe"],
+      [/material:\s*"hudWindow"/, "hudBackdrop must use macOS hudWindow vibrancy"],
+      [/material:\s*"blur"/, "hudBackdrop must use the Windows per-view blur"],
+    ]) {
+      if (!needle.test(hud)) problems.push(`src/sg/kit/hud.tsx / materials.ts: ${label}`);
+    }
+    if (/material:\s*"window"/.test(hud)) {
+      problems.push("src/sg/kit/hud.tsx / materials.ts: HUD must not use a window-level Mica backdrop");
+    }
+    const hudCode = hud.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/\/\/[^\n]*/g, " ");
+    if (/#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})\b/i.test(hudCode)) problems.push("src/sg/kit/hud.tsx: no literal hex colour");
+    if (!/return token\("signal"\)/.test(block(hud, "function waveColor", "\n}"))) {
+      problems.push('src/sg/kit/hud.tsx: Waveform default tone must use token("signal")');
+    }
+    if (!/token\("status-interrupted"\)/.test(block(hud, "function waveColor", "\n}"))) {
+      problems.push('src/sg/kit/hud.tsx: permission waveform must use token("status-interrupted")');
+    }
+    if (!/export const WAVEFORM_BAR_ALPHA = 1;/.test(hud)) {
+      problems.push("src/sg/kit/hud.tsx: Waveform must export WAVEFORM_BAR_ALPHA = 1 (effective 3:1 mark contrast)");
+    }
+    if (!/cx\.globalAlpha = WAVEFORM_BAR_ALPHA;/.test(hud)) {
+      problems.push("src/sg/kit/hud.tsx: Waveform must draw bars at WAVEFORM_BAR_ALPHA");
+    }
+    if (/globalAlpha = clamp\(0\.5 \+ value/.test(hud)) {
+      problems.push("src/sg/kit/hud.tsx: Waveform must not scale bar alpha by value (drops below 3:1)");
+    }
+    if (!/const CONFIRM_BAR_ALPHA = 1;/.test(hud)) {
+      problems.push("src/sg/kit/hud.tsx: InlineConfirm countdown bar must set CONFIRM_BAR_ALPHA = 1 (effective 3:1 over its track)");
+    }
+    if (!/const barInk = \(\) => toneInk\("warning"\);/.test(hud)) {
+      problems.push('src/sg/kit/hud.tsx: InlineConfirm countdown track/fill must use toneInk("warning")');
+    }
+    if (!/color-mix\(in oklab, \$\{barInk\(\)\} 15%, transparent\)/.test(hud)) {
+      problems.push("src/sg/kit/hud.tsx: InlineConfirm countdown track must be 15% warning ink");
+    }
+    if (!/backgroundColor: barInk\(\),\s*\n\s*opacity: CONFIRM_BAR_ALPHA,/.test(hud)) {
+      problems.push("src/sg/kit/hud.tsx: InlineConfirm countdown fill must use barInk() at CONFIRM_BAR_ALPHA");
+    }
+    if (/backgroundColor: barColor\(\),\s*\n\s*opacity: 0\.9,/.test(hud)) {
+      problems.push("src/sg/kit/hud.tsx: InlineConfirm countdown fill must not stay raw status-interrupted at opacity 0.9");
+    }
+    if (!/backgroundColor: token\("signal"\),\s*\n\s*opacity: 0\.9,/.test(hud)) {
+      problems.push("src/sg/kit/hud.tsx: LiveTranscript caret must stay signal at opacity 0.9 (measured by the HUD signal caret row)");
+    }
+  }
   return problems;
 }
 
@@ -792,6 +933,11 @@ const FIXTURE_THEME = {
       "glass-state": "oklch(0.3 0.02 265 / 9%)",
       "glass-control": "oklch(1 0 0 / 55%)",
       "focus-line": "oklch(0.2 0 0 / 50%)",
+      signal: "oklch(0.52 0.14 230)",
+      "signal-soft": "oklch(0.52 0.14 230 / 14%)",
+      "signal-line": "oklch(0.52 0.14 230 / 44%)",
+      "hud-fill": "oklch(0.985 0.003 265 / 99%)",
+      "hud-edge": "oklch(0.38 0.03 265 / 17%)",
     },
     dark: {
       background: "oklch(0.16 0 0)",
@@ -812,6 +958,11 @@ const FIXTURE_THEME = {
       "glass-state": "oklch(1 0 0 / 7%)",
       "glass-control": "oklch(1 0 0 / 7%)",
       "focus-line": "oklch(1 0 0 / 40%)",
+      signal: "oklch(0.78 0.12 215)",
+      "signal-soft": "oklch(0.78 0.12 215 / 16%)",
+      "signal-line": "oklch(0.78 0.12 215 / 46%)",
+      "hud-fill": "oklch(0.22 0 0 / 92%)",
+      "hud-edge": "oklch(1 0 0 / 10%)",
     },
   },
 };
@@ -851,6 +1002,19 @@ const FIXTURE_SOURCES = {
   liquid: 'export function liquidInk() { return toneInk("destructive"); }\nexport const glass = token("glass-control");\nconst ink = () => (props.selected ? token("foreground") : liquidInk(tone));\nconst tint = opts.selected ? token("glass-state") : liquidTint(tone, opts.tint);',
   editors: 'const RICH_TASK_CHECKBOX_CLASS = "border border-border checked:bg-primary checked:border-primary hover:border-focus-line";\nfunction editorStyles() { return { taskCheckmark: { color: token("primary-foreground"), fontSize: 12 } }; }',
   data: 'const DATATABLE_CLASSES = { resizeHandle: "bg-border", selectionOutline: "outline-1 outline-focus-line" };\nfunction dataTableStyles() { return { moveIndicator: { backgroundColor: toneInk("brand") } }; }',
+  hud: [
+    'export const HUD_BLUR = "blur(30px) saturate(168%)";',
+    'export const hudSurface = () => ({ backgroundColor: token("hud-fill"), backdropFilter: HUD_BLUR, boxShadow: `0 0 0 1px ${token("hud-edge")}` });',
+    'export const hudBackdrop = (os) => (os === "macos" ? { macos: { backdrop: { material: "hudWindow" } } } : { windows: { backdrop: { material: "blur" } } });',
+    'function waveColor(tone) { if (tone === "warning") return token("status-interrupted"); return token("signal"); }',
+    'export const WAVEFORM_BAR_ALPHA = 1;',
+    'const draw = () => { cx.globalAlpha = WAVEFORM_BAR_ALPHA; };',
+    'const CONFIRM_BAR_ALPHA = 1;',
+    'const barInk = () => toneInk("warning");',
+    'const track = () => ({ backgroundColor: `color-mix(in oklab, ${barInk()} 15%, transparent)` });',
+    'const fill = () => ({ backgroundColor: barInk(),\n    opacity: CONFIRM_BAR_ALPHA, });',
+    'const caret = () => ({ backgroundColor: token("signal"),\n    opacity: 0.9, });',
+  ].join("\n"),
 };
 
 const FIXTURE_DEMO = {
@@ -910,6 +1074,30 @@ function selfTest() {
     ["reverted attachment error fails", sourceProblems({ ...FIXTURE_SOURCES, ai: FIXTURE_SOURCES.ai.replace('color: props.state === "error" ? toneInk("destructive") : token("muted-foreground"),', 'color: props.state === "error" ? token("destructive") : token("muted-foreground"),') }).length > 0, true],
     ["reverted liquid ink fails", sourceProblems({ ...FIXTURE_SOURCES, liquid: 'export function liquidInk() { return token("destructive"); }\nexport const glass = token("glass-control");' }).length > 0, true],
     ["literal hex in liquid fails", sourceProblems({ ...FIXTURE_SOURCES, liquid: 'export function liquidInk() { return toneInk("destructive"); }\nexport const glass = "#ffffff";' }).length > 0, true],
+    ["valid HUD token roles pass", hudTokenProblems(FIXTURE_THEME).length, 0],
+    ["missing HUD tokens fail", hudTokenProblems({ cssVars: { light: {}, dark: {} } }).length > 0, true],
+    ["opaque hud-fill fails", hudTokenProblems({ cssVars: { light: { ...FIXTURE_THEME.cssVars.light, "hud-fill": "oklch(0.985 0.003 265)" }, dark: FIXTURE_THEME.cssVars.dark } }).length > 0, true],
+    ["translucent signal fails", hudTokenProblems({ cssVars: { light: { ...FIXTURE_THEME.cssVars.light, signal: "oklch(0.52 0.14 230 / 40%)" }, dark: FIXTURE_THEME.cssVars.dark } }).length > 0, true],
+    ["missing signal token fails threshold", hudTokenProblems({ cssVars: { light: { ...FIXTURE_THEME.cssVars.light, signal: undefined }, dark: FIXTURE_THEME.cssVars.dark } }).length > 0, true],
+    ["HUD fill too translucent fails contrast", measure({ cssVars: { light: { ...FIXTURE_THEME.cssVars.light, "hud-fill": "oklch(0.985 0.003 265 / 30%)" }, dark: FIXTURE_THEME.cssVars.dark } }, 40).problems.some((p) => p.includes("HUD")), true],
+    ["HUD signal caret measured on both schemes and all HUD surfaces", measure(FIXTURE_THEME, 40).rows.filter((row) => row.subject === "HUD signal caret" && row.ratio >= MIN_MARK_CONTRAST).length, 10],
+    ["HUD black desktop with 94% light fill fails warning mark", measure({ cssVars: { light: { ...FIXTURE_THEME.cssVars.light, "hud-fill": "oklch(0.985 0.003 265 / 94%)" }, dark: FIXTURE_THEME.cssVars.dark } }, 40).problems.some((p) => p.includes("desktop-black") && p.includes("HUD warning")), true],
+    ["HUD black desktop with 98% light fill still fails warning mark", measure({ cssVars: { light: { ...FIXTURE_THEME.cssVars.light, "hud-fill": "oklch(0.985 0.003 265 / 98%)" }, dark: FIXTURE_THEME.cssVars.dark } }, 40).problems.some((p) => p.includes("desktop-black") && p.includes("HUD warning")), true],
+    ["HUD desktop endpoints pass at 99%/92%", measure(FIXTURE_THEME, 40).problems.some((p) => p.includes("desktop-")), false],
+    ["HUD dark fill too low fails desktop-white", measure({ cssVars: { light: FIXTURE_THEME.cssVars.light, dark: { ...FIXTURE_THEME.cssVars.dark, "hud-fill": "oklch(0.22 0 0 / 30%)" } } }, 40).problems.some((p) => p.includes("desktop-white")), true],
+    ["HUD source missing signal token fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud.replace('return token("signal")', 'return token("primary")') }).length > 0, true],
+    ["HUD source hex fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud + '\nconst x = "#ff00ff";' }).length > 0, true],
+    ["HUD source Mica backdrop fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud + '\nmaterial: "window"' }).length > 0, true],
+    ["HUD effective bar alpha 1 passes", measure(FIXTURE_THEME, 40, { hover: LINK_HOVER_OPACITY, active: LINK_ACTIVE_OPACITY }, 1).problems.some((p) => p.includes("HUD signal bar") || p.includes("HUD warning bar")), false],
+    ["HUD effective bar alpha 0.53 fails light warning", measure(FIXTURE_THEME, 40, { hover: LINK_HOVER_OPACITY, active: LINK_ACTIVE_OPACITY }, 0.53).problems.some((p) => p.includes("HUD signal bar") || p.includes("HUD warning bar")), true],
+    ["HUD source without WAVEFORM_BAR_ALPHA fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud.replace("export const WAVEFORM_BAR_ALPHA = 1;", "") }).length > 0, true],
+    ["HUD source value-scaled bar alpha fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud + '\ncx.globalAlpha = clamp(0.5 + value * 0.46, 0, 1);' }).length > 0, true],
+    ["HUD confirm bar alpha 1 passes", measure(FIXTURE_THEME, 40, { hover: LINK_HOVER_OPACITY, active: LINK_ACTIVE_OPACITY }, 1, 1).problems.some((p) => p.includes("HUD confirm bar")), false],
+    ["HUD confirm bar alpha 0.53 fails light", measure(FIXTURE_THEME, 40, { hover: LINK_HOVER_OPACITY, active: LINK_ACTIVE_OPACITY }, 1, 0.53).problems.some((p) => p.includes("HUD confirm bar")), true],
+    ["HUD source without CONFIRM_BAR_ALPHA fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud.replace("const CONFIRM_BAR_ALPHA = 1;", "") }).length > 0, true],
+    ["HUD source raw countdown bar ink fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud.replace('const barInk = () => toneInk("warning");', 'const barInk = () => token("status-interrupted");') }).length > 0, true],
+    ["HUD source countdown bar opacity 0.9 fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud.replace("opacity: CONFIRM_BAR_ALPHA,", "opacity: 0.9,") }).length > 0, true],
+    ["HUD caret opacity change fails source check", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud.replace('backgroundColor: token("signal"),\n    opacity: 0.9,', 'backgroundColor: token("signal"),\n    opacity: 0.5,') }).length > 0, true],
   ];
   for (const [name, got, expected] of cases) {
     if (got !== expected) {
@@ -959,15 +1147,33 @@ try {
 }
 
 const materials = read("src/sg/materials.ts");
+const hudSource = `${materials}\n${read("src/sg/kit/hud.tsx")}`;
 const shareMatch = /const TONE_INK_SHARE = (\d+);/.exec(materials);
 const share = shareMatch ? Number(shareMatch[1]) : Number.NaN;
 const problems = [];
 if (!Number.isFinite(share) || share <= 0 || share >= 100) {
   problems.push("src/sg/materials.ts: TONE_INK_SHARE must be a percentage between 1 and 99");
 }
+problems.push(...hudTokenProblems(theme));
 
+const waveformAlphaMatch = /export const WAVEFORM_BAR_ALPHA = ([0-9.]+);/.exec(hudSource);
+const waveformAlpha = waveformAlphaMatch ? Number(waveformAlphaMatch[1]) : Number.NaN;
+if (!(Number.isFinite(waveformAlpha) && waveformAlpha >= 0.9 && waveformAlpha <= 1)) {
+  problems.push("src/sg/kit/hud.tsx: WAVEFORM_BAR_ALPHA must be 0.9..1 so effective bar contrast stays ≥ 3:1");
+}
+const confirmBarAlphaMatch = /const CONFIRM_BAR_ALPHA = ([0-9.]+);/.exec(hudSource);
+const confirmBarAlpha = confirmBarAlphaMatch ? Number(confirmBarAlphaMatch[1]) : Number.NaN;
+if (confirmBarAlpha !== 1) {
+  problems.push("src/sg/kit/hud.tsx: CONFIRM_BAR_ALPHA must be 1 so the countdown bar stays ≥ 3:1 over its 15% track");
+}
 if (Number.isFinite(share)) {
-  const measured = measure(theme, share);
+  const measured = measure(
+    theme,
+    share,
+    { hover: LINK_HOVER_OPACITY, active: LINK_ACTIVE_OPACITY },
+    Number.isFinite(waveformAlpha) ? waveformAlpha : 0.5,
+    Number.isFinite(confirmBarAlpha) ? confirmBarAlpha : 0.5,
+  );
   problems.push(...measured.problems);
   if (process.argv.includes("--report")) {
     for (const row of measured.rows) {
@@ -988,6 +1194,7 @@ problems.push(
     navigation: read("src/sg/kit/navigation.tsx"),
     editors: read("src/sg/kit/editors.tsx"),
     data: read("src/sg/kit/data.tsx"),
+    hud: hudSource,
   }),
 );
 

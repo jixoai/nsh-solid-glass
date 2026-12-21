@@ -70,6 +70,7 @@ const CATEGORY_ICONS: Record<PreviewCategory, IconName> = {
   effects: "sparkles",
   ai: "message-circle",
   primitive: "layers",
+  hud: "activity",
   shell: "panel-top",
 };
 

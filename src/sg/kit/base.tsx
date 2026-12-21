@@ -14,7 +14,7 @@
 // - copy is technical and overridable: labels arrive as props, never from an
 //   i18n module.
 
-import { Scroll, signal, split, Text, token, View, type JSX, type TextStyle, type ViewStyle } from "nsh";
+import { Scroll, signal, split, Text, token, View, type JSX, type TextStyle, type ViewRef, type ViewStyle } from "nsh";
 import {
   Avatar as BaseAvatar,
   AvatarGroup as BaseAvatarGroup,
@@ -161,6 +161,9 @@ export interface ButtonProps {
   accessibilityLabel?: string;
   accessibilityHint?: string;
   onPress?: () => void;
+  /** The native button handle, for programmatic `focus()`/`blur()` (the HUD
+   * consent bar focuses its default-deny button). */
+  ref?: ViewRef | ((node: ViewRef) => void);
   style?: ViewStyle;
   testID?: string;
 }
@@ -184,6 +187,7 @@ export function Button(props: ButtonProps) {
   const isBusy = () => Boolean(props.loading);
   return (
     <BaseButton
+      ref={props.ref}
       testID={props.testID}
       disabled={props.disabled}
       selected={props.selected}

@@ -11,6 +11,7 @@ catalog:
     effects: Effects
     ai: AI Elements
     primitive: Primitives
+    hud: HUD
     shell: Shell & brand
   variant:
     square: Square
@@ -45,6 +46,12 @@ catalog:
     two: Two columns
     three: Three columns
     dialog: Dialog palette
+    idle: Idle
+    listening: Listening
+    speaking: Speaking
+    permission: Permission
+    partial: Partial
+    final: Final
   entry:
     LiquidButton:
       name: Liquid button
@@ -54,6 +61,26 @@ catalog:
       name: Liquid glass menu
       summary: An expandable menu that grows from its trigger on native glass, and the Solid Glass dropdown elsewhere.
       renderedBy: LiquidMenu over nsh/base Menu with liquidPopover() and a transformOrigin from the trigger; DropdownMenu on a fallback tier.
+    Waveform:
+      name: Waveform
+      summary: A live Canvas voice waveform on the signal token, with the pure AudioLevel helpers beside it.
+      renderedBy: Waveform over Canvas 2D (idle breath, listening/speaking/permission envelopes) with AudioLevel.bars; reduced motion draws one static frame.
+      unsupported:
+        loading: Waveform has no loading state; its states are real voice states (idle, wake, listening, transcribing, speaking, permission, done, error, offline).
+        disabled: Waveform has no disabled state; hide it or show an explicit paused/offline status instead.
+    LiveTranscript:
+      name: Live transcript
+      summary: A two-line streaming transcript that keeps a stable top, wraps CJK and long words, and announces changes in a polite live region.
+      renderedBy: LiveTranscript with a hidden measure copy for overflow, an expand toggle, and a partial busy state.
+      unsupported:
+        loading: LiveTranscript has no separate loading state; streaming is expressed by the partial busy flag, shown in the partial variant.
+        disabled: LiveTranscript has no disabled state; an empty transcript renders no view instead.
+    InlineConfirm:
+      name: Inline confirm
+      summary: An inline alertdialog consent bar with default deny, a shared countdown digit and bar, focus on Cancel and no Enter approval.
+      renderedBy: InlineConfirm on the hudSurface() face with hudBackdrop(), kit Buttons and keymap focus trap; the countdown and bar read one clock.
+      unsupported:
+        disabled: InlineConfirm has no disabled state; it disables both buttons itself once it resolves.
     IconButton:
       name: Icon button
       summary: An icon-only press target, square or a circle for a compact action.
@@ -1191,3 +1218,29 @@ catalog:
       duplicate: Duplicate
       delete: Delete
       note: "Last action: %{value}"
+    hud:
+      waveformLabel: Voice level
+      waveform:
+        idle: Idle · resting breath
+        listening: Listening · gate and syllables
+        speaking: Speaking · slower answer rhythm
+        permission: Permission · held warning press
+        error: Error · interrupted signal
+      waveformNote: Canvas bars from the signal token; static under reduced motion.
+      transcriptLabel: Live transcript
+      transcriptPartial: >-
+        Please send the quarterly report to Alex Rivera before Friday, and attach the signed summary for review.
+      transcriptFinal: Please send the quarterly report to Alex Rivera before Friday.
+      transcriptNote: At most two lines; the full text is one toggle away.
+      transcriptEmptyNote: Empty · no view is rendered, so the HUD reserves no space.
+      expand: Show full transcript
+      collapse: Show less
+      confirmTitle: Waiting for your confirmation
+      confirmSummary: "Send this message to Alex Rivera: Quarterly report ready"
+      countdown: "%{value} s until cancel"
+      allow: Allow
+      deny: Cancel
+      confirmNote: "Default deny · 10 s countdown · initial focus on Cancel · no Enter approval."
+      confirmOutcome: "Outcome: %{value}"
+      outcomeAllow: allowed
+      outcomeDeny: "denied (%{reason})"

@@ -1,10 +1,12 @@
 import { expect, test } from "nsh/test";
+import { HUD_SHADOW_MARGIN } from "./materials";
 import {
   APP_BAR_HEIGHT,
   RAIL_DRAWER_WIDTH,
   RAIL_FULL_WIDTH,
   RAIL_ICON_WIDTH,
   contentPaddingFor,
+  hudWindow,
   insetsLabel,
   nativeToolbarBrandShown,
   railModeFor,
@@ -99,4 +101,99 @@ test("the native toolbar carries the brand only when no sidebar or open drawer d
   // A visible sidebar owns it in full and collapsed modes.
   expect(nativeToolbarBrandShown("full", false, false)).toBe(false);
   expect(nativeToolbarBrandShown("collapsed", false, false)).toBe(false);
+});
+
+test("the HUD window anchors the surface with its shadow margin inside the display", () => {
+  expect(HUD_SHADOW_MARGIN).toBe(12);
+  const screen = { x: 0, y: 0, width: 1440, height: 900 };
+  const layout = hudWindow({ size: { width: 520, height: 154 }, visibleBounds: screen });
+  expect(layout.clamped).toBe(false);
+  // Window = surface + 2 × 12 pt margin; the surface's bottom is 24 pt above
+  // the visible bottom and the window still fits inside the screen.
+  expect(layout.bounds.width).toBe(544);
+  expect(layout.bounds.height).toBe(178);
+  expect(layout.bounds.x).toBe(Math.round((1440 - 544) / 2));
+  // The window ends one margin above the visible bottom (the surface ends
+  // `inset` above it; the margin below the surface stays inside the window).
+  expect(layout.bounds.y + layout.bounds.height).toBe(900 - 24 + 12);
+  expect(layout.surface.x).toBe(layout.bounds.x + 12);
+  expect(layout.surface.y).toBe(layout.bounds.y + 12);
+  expect(layout.surface.y + layout.surface.height).toBe(900 - 24);
+  expect(layout.surfaceFrame).toEqual({ x: 12, y: 12, width: 520, height: 154 });
+  // The shadow margin never escapes the window bounds.
+  expect(layout.surface.x >= layout.bounds.x).toBe(true);
+  expect(layout.surface.y >= layout.bounds.y).toBe(true);
+  expect(layout.surface.x + layout.surface.width <= layout.bounds.x + layout.bounds.width).toBe(true);
+  expect(layout.surface.y + layout.surface.height <= layout.bounds.y + layout.bounds.height).toBe(true);
+
+  // bottom-right keeps the surface's right edge and bottom inset from the
+  // visible edge; a custom inset and zero margin are honoured.
+  const right = hudWindow({ size: { width: 332, height: 54 }, visibleBounds: screen, anchor: "bottom-right", inset: 52, shadowMargin: 12 });
+  expect(right.bounds.width).toBe(356);
+  expect(right.bounds.x + right.bounds.width).toBe(1440 - 52 + 12);
+  expect(right.surface.x + right.surface.width).toBe(1440 - 52);
+  expect(right.surface.y + right.surface.height).toBe(900 - 52);
+  expect(right.clamped).toBe(false);
+  const bare = hudWindow({ size: { width: 100, height: 40 }, visibleBounds: { x: 10, y: 20, width: 300, height: 200 }, shadowMargin: 0, inset: 0, anchor: "bottom-right" });
+  expect(bare.bounds).toEqual({ x: 210, y: 180, width: 100, height: 40 });
+  expect(bare.surfaceFrame).toEqual({ x: 0, y: 0, width: 100, height: 40 });
+
+  // An offset secondary display keeps its screen coordinates.
+  const secondary = hudWindow({ size: { width: 520, height: 154 }, visibleBounds: { x: -1280, y: 40, width: 1280, height: 720 }, anchor: "bottom-center" });
+  expect(secondary.bounds.x + secondary.bounds.width / 2).toBe(-640);
+  expect(secondary.bounds.y + secondary.bounds.height).toBe(760 - 24 + 12);
+  expect(secondary.clamped).toBe(false);
+
+  // A display too small for the surface shrinks the window to the visible
+  // bounds and reports clamped; the shadow margin stays inside the frame.
+  const tiny = hudWindow({ size: { width: 520, height: 154 }, visibleBounds: { x: 0, y: 0, width: 320, height: 120 } });
+  expect(tiny.clamped).toBe(true);
+  expect(tiny.bounds.width).toBe(320);
+  expect(tiny.bounds.height).toBe(120);
+  expect(tiny.bounds.x).toBe(0);
+  expect(tiny.bounds.y).toBe(0);
+  expect(tiny.surface.x).toBe(12);
+  expect(tiny.surface.width).toBe(296);
+  expect(tiny.surface.y + tiny.surface.height <= tiny.bounds.y + tiny.bounds.height).toBe(true);
+  expect(tiny.surfaceFrame.x).toBe(12);
+  expect(tiny.surfaceFrame.width).toBe(296);
+
+  // An anchored frame that would start past the top edge is clamped there.
+  const tall = hudWindow({ size: { width: 200, height: 300 }, visibleBounds: { x: 0, y: 0, width: 400, height: 250 }, inset: 40 });
+  expect(tall.clamped).toBe(true);
+  expect(tall.bounds.y >= 0).toBe(true);
+  expect(tall.bounds.y + tall.bounds.height <= 250).toBe(true);
+  // NaN/invalid numbers fall back to the documented defaults rather than NaN.
+  const safe = hudWindow({ size: { width: 100, height: 40 }, visibleBounds: { x: 0, y: 0, width: 400, height: 300 }, inset: Number.NaN, shadowMargin: Number.NaN });
+  expect(Number.isFinite(safe.bounds.x)).toBe(true);
+  expect(safe.bounds.width).toBe(124);
+  expect(safe.bounds.height).toBe(64);
+
+  // nsh's Display.visibleBounds is a Bounds ({ origin, size }), not a flat
+  // rect: the helper accepts both shapes and gives identical geometry.
+  const bounds = { origin: { x: 0, y: 0 }, size: { width: 1440, height: 900 } };
+  const fromBounds = hudWindow({ size: { width: 520, height: 154 }, visibleBounds: bounds });
+  expect(Number.isFinite(fromBounds.bounds.x)).toBe(true);
+  expect(Number.isFinite(fromBounds.bounds.y)).toBe(true);
+  expect(fromBounds.clamped).toBe(false);
+  expect(fromBounds.bounds).toEqual(layout.bounds);
+  expect(fromBounds.surface).toEqual(layout.surface);
+  expect(fromBounds.surfaceFrame).toEqual(layout.surfaceFrame);
+  // A secondary display's Bounds keeps its offset origin; bottom-right works
+  // with a Bounds screen too.
+  const offBounds = hudWindow({
+    size: { width: 332, height: 54 },
+    visibleBounds: { origin: { x: -1280, y: 40 }, size: { width: 1280, height: 720 } },
+    anchor: "bottom-right",
+    inset: 52,
+  });
+  expect(offBounds.surface.x + offBounds.surface.width).toBe(-52);
+  expect(offBounds.surface.y + offBounds.surface.height).toBe(760 - 52);
+  expect(offBounds.clamped).toBe(false);
+  // Invalid/absent origin or size numbers cannot produce NaN.
+  const broken = hudWindow({ size: { width: 100, height: 40 }, visibleBounds: { origin: { x: Number.NaN, y: 10 }, size: { width: 400, height: Number.NaN } } });
+  expect(Number.isFinite(broken.bounds.x)).toBe(true);
+  expect(Number.isFinite(broken.bounds.y)).toBe(true);
+  expect(Number.isFinite(broken.bounds.width)).toBe(true);
+  expect(Number.isFinite(broken.bounds.height)).toBe(true);
 });
