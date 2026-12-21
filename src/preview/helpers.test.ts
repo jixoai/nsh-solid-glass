@@ -85,7 +85,7 @@ test("helpers: groupEntries keeps category order and drops empty groups", () => 
   const groups = groupEntries(PREVIEW_ENTRIES);
   expect(groups.length > 0).toBe(true);
   const categories = groups.map((group) => group.category);
-  expect(categories.join(",")).toBe("shell,action,selection,form,display,feedback,navigation,overlay,motion,effects,ai,primitive");
+  expect(categories.join(",")).toBe("shell,action,selection,form,display,feedback,navigation,overlay,motion,effects,ai,primitive,hud");
   expect(groups.every((group) => group.entries.length > 0)).toBe(true);
   const total = groups.reduce((count, group) => count + group.entries.length, 0);
   expect(total).toBe(PREVIEW_ENTRIES.length);

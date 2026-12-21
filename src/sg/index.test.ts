@@ -195,6 +195,62 @@ test("the barrel exports the unified-toolbar layout", () => {
   expect(shared).toBe("fill");
 });
 
+test("the barrel exports the HUD primitives and surface helpers", () => {
+  for (const component of [sg.Waveform, sg.LiveTranscript, sg.InlineConfirm]) expect(typeof component).toBe("function");
+  expect(typeof sg.AudioLevel.rms).toBe("function");
+  expect(typeof sg.AudioLevel.level).toBe("function");
+  expect(typeof sg.AudioLevel.bars).toBe("function");
+  expect(sg.isForbiddenConfirmKey("enter")).toBe(true);
+  expect(sg.isForbiddenConfirmKey("mod+y")).toBe(false);
+  expect(typeof sg.hudSurface).toBe("function");
+  expect(typeof sg.hudBackdrop).toBe("function");
+  expect(typeof sg.hudWindow).toBe("function");
+  expect(sg.HUD_SHADOW_MARGIN).toBe(12);
+  expect(sg.HUD_BLUR).toBe("blur(30px) saturate(168%)");
+
+  // macOS: hudWindow vibrancy behind the near-opaque face, 26 pt corners,
+  // hud-fill/hud-edge tokens and the 30 pt HUD blur.
+  const macos = sg.hudSurface({ os: "macos" });
+  expect(macos.borderRadius).toBe(26);
+  expect(macos.borderCurve).toBe("continuous");
+  expect(macos.backdropFilter).toBe(sg.HUD_BLUR);
+  expect(String(macos.boxShadow)).toContain("inset");
+  const macBand = sg.hudBackdrop({ os: "macos" });
+  expect(macBand.macos?.backdrop?.material).toBe("hudWindow");
+  expect(macBand.macos?.backdrop?.blending).toBe("behindWindow");
+  expect(macBand.windows).toBeUndefined();
+  expect(macBand.ios).toBeUndefined();
+
+  // Windows: transparent-window per-view blur, never the window-level Mica.
+  const winBand = sg.hudBackdrop({ os: "windows" });
+  expect(winBand.windows?.backdrop?.material).toBe("blur");
+  expect(winBand.macos).toBeUndefined();
+  expect(JSON.stringify(winBand).includes('"window"')).toBe(false);
+
+  // iOS pairs the material with the positive blur radius already on the face.
+  const iosBand = sg.hudBackdrop({ os: "ios" });
+  expect(iosBand.ios?.backdropMaterial).toBe("regular");
+  expect(sg.hudSurface({ os: "ios" }).backdropFilter).toBe(sg.HUD_BLUR);
+
+  // Linux, terminal, nativeGlass:false and opaque:true take the opaque
+  // fallback: no backdropFilter, a background fill plus the hud-fill face.
+  for (const opts of [{ os: "linux" as const }, { os: "macos" as const, terminal: true }, { os: "windows" as const, nativeGlass: false }, { os: "macos" as const, opaque: true }]) {
+    const face = sg.hudSurface(opts);
+    expect("backdropFilter" in face && face.backdropFilter !== undefined).toBe(false);
+    expect(face.backgroundColor).toBeDefined();
+    expect(String(face.backgroundImage)).toContain("linear-gradient");
+    expect(sg.hudBackdrop(opts)).toEqual({});
+  }
+
+  // A custom radius stays continuous; concentric helpers still work.
+  expect(sg.hudSurface({ os: "macos", radius: sg.concentric(26, 4) }).borderRadius).toBe(22);
+
+  // The pure anchor helper is exported through the barrel too.
+  const win = sg.hudWindow({ size: { width: 520, height: 154 }, visibleBounds: { x: 0, y: 0, width: 1440, height: 900 } });
+  expect(win.bounds.width).toBe(544);
+  expect(win.clamped).toBe(false);
+});
+
 test("the barrel exports the window helpers", () => {
   expect(sg.APP_BAR_HEIGHT).toBe(44);
   expect(sg.RAIL_COMPACT_BREAKPOINT).toBe(960);
@@ -229,6 +285,12 @@ test("the barrel exports the motion tokens and helpers", () => {
   expect(sg.MOTION.easeInOut).toBe("ease-in-out");
   expect(sg.MOTION.float).toBe("cubic-bezier(0.22, 1, 0.36, 1)");
   expect(sg.MOTION.spring).toEqual({ type: "spring", stiffness: 380, damping: 32 });
+  // HUD motion constants (Dive voice HUD §4, issue #108).
+  expect(sg.MOTION.hud).toBe(220);
+  expect(sg.MOTION.hudMorph).toBe(280);
+  expect(sg.MOTION.hudPanel).toBe(260);
+  expect(sg.MOTION.breath).toBe(4800);
+  expect(sg.motion(sg.MOTION.hud).transitionDuration).toBe(220);
 
   // Outside an app the reduced-motion accessor is unavailable: the authored
   // timing stands, so the helper is testable without a mounted runtime.

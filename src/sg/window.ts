@@ -123,3 +123,85 @@ export function insetsLabel(insets: { top: number; right: number; bottom: number
 export function contentPaddingFor(mode: RailMode): number {
   return mode === "drawer" ? 16 : mode === "compact" ? 20 : 26;
 }
+
+/** Where a floating HUD anchors on its display. */
+export type HudWindowAnchor = "bottom-center" | "bottom-right";
+
+/** A rectangle in screen points (matching nsh's `Bounds`). */
+export type HudWindowRect = { x: number; y: number; width: number; height: number };
+
+/** What `hudWindow()` lays out. All lengths are in points. */
+export type HudWindowInput = {
+  /** The surface's content size (e.g. 520 × 154 for the consent card). */
+  size: { width: number; height: number };
+  /** The display's usable area in screen coordinates (nsh `Display.visibleBounds`). */
+  visibleBounds: HudWindowRect;
+  anchor?: HudWindowAnchor;
+  /** Gap from the display's visible bottom edge to the surface, 24 by default
+   * (Dive uses 44 on macOS / 52 on Windows; the caller passes its value). */
+  inset?: number;
+  /** Transparent margin around the surface reserved for its drop shadow, 12
+   * by default. The window frame includes it on all sides. */
+  shadowMargin?: number;
+};
+
+/** The outer HUD window frame, the surface inside it and whether clamping changed the fit. */
+export type HudWindowLayout = {
+  /** The window's bounds (surface + shadow margin, clamped inside `visibleBounds`). */
+  bounds: HudWindowRect;
+  /** The surface's frame in screen coordinates. */
+  surface: HudWindowRect;
+  /** The surface's frame inside the window (shadow margin offset). */
+  surfaceFrame: HudWindowRect;
+  /** Whether the frame had to shrink or shift to stay inside `visibleBounds`. */
+  clamped: boolean;
+};
+
+const HUD_WINDOW_SHADOW_MARGIN = 12;
+const HUD_WINDOW_INSET = 24;
+
+/**
+ * The floating HUD window geometry, as a pure function: the window frame is
+ * the surface plus the transparent `shadowMargin` on every side, so the outer
+ * shadow drawn by `hudSurface()` stays inside the window bounds. The surface's
+ * bottom edge sits `inset` above the display's visible bottom (`bottom-center`
+ * is horizontally centered, `bottom-right` keeps its right edge `inset` from
+ * the visible right). When the window is larger than the visible bounds it
+ * shrinks to fit (surface included); any position or size adjustment sets
+ * `clamped`.
+ */
+export function hudWindow(input: HudWindowInput): HudWindowLayout {
+  const vb = input.visibleBounds;
+  const margin = Math.max(0, Number.isFinite(input.shadowMargin ?? HUD_WINDOW_SHADOW_MARGIN) ? (input.shadowMargin ?? HUD_WINDOW_SHADOW_MARGIN) : HUD_WINDOW_SHADOW_MARGIN);
+  const inset = Math.max(0, Number.isFinite(input.inset ?? HUD_WINDOW_INSET) ? (input.inset ?? HUD_WINDOW_INSET) : HUD_WINDOW_INSET);
+  const rawWidth = Math.max(0, input.size.width);
+  const rawHeight = Math.max(0, input.size.height);
+  const desiredWidth = rawWidth + 2 * margin;
+  const desiredHeight = rawHeight + 2 * margin;
+  const windowWidth = Math.min(desiredWidth, Math.max(0, vb.width));
+  const windowHeight = Math.min(desiredHeight, Math.max(0, vb.height));
+  const surfaceWidth = Math.max(0, windowWidth - 2 * margin);
+  const surfaceHeight = Math.max(0, windowHeight - 2 * margin);
+  let clamped = windowWidth < desiredWidth || windowHeight < desiredHeight;
+  // Anchor: the surface's bottom is `inset` above the visible bottom; the
+  // window extends `margin` below the surface. The right anchor keeps the
+  // surface's right edge `inset` from the visible right.
+  const bottomRight = input.anchor === "bottom-right";
+  let x = bottomRight
+    ? vb.x + vb.width - inset - surfaceWidth - margin
+    : vb.x + (vb.width - windowWidth) / 2;
+  let y = vb.y + vb.height - inset - surfaceHeight - margin;
+  const minX = vb.x;
+  const maxX = vb.x + Math.max(0, vb.width - windowWidth);
+  const minY = vb.y;
+  const maxY = vb.y + Math.max(0, vb.height - windowHeight);
+  const clampedX = Math.min(Math.max(x, minX), maxX);
+  const clampedY = Math.min(Math.max(y, minY), maxY);
+  if (clampedX !== x || clampedY !== y) clamped = true;
+  x = clampedX;
+  y = clampedY;
+  const bounds: HudWindowRect = { x, y, width: windowWidth, height: windowHeight };
+  const surface: HudWindowRect = { x: x + margin, y: y + margin, width: surfaceWidth, height: surfaceHeight };
+  const surfaceFrame: HudWindowRect = { x: margin, y: margin, width: surfaceWidth, height: surfaceHeight };
+  return { bounds, surface, surfaceFrame, clamped };
+}

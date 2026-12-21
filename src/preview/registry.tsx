@@ -26,6 +26,7 @@ import { shellRenderers } from "./specimens/shell";
 import { familyRenderers } from "./specimens/families";
 import { editorRenderers } from "./specimens/editors";
 import { batch2Renderers } from "./specimens/batch2";
+import { hudRenderers } from "./specimens/hud";
 
 export type { PreviewRenderer, PreviewRendererProps } from "./specimens/shared";
 
@@ -46,6 +47,7 @@ export const previewRenderers: Readonly<Record<string, PreviewRenderer>> = {
   ...familyRenderers,
   ...editorRenderers,
   ...batch2Renderers,
+  ...hudRenderers,
 };
 
 /** The renderer for a manifest entry, or undefined when the two inventories disagree. */

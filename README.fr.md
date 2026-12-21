@@ -4,7 +4,7 @@
 
 **Solid Glass — un thème shadcn/ui — reconstruit comme bibliothèque de composants NSH native.**
 
-Un seul thème, **257 composants · 3 coques de fenêtre · 22 pages en direct**, rendus avec des vues natives AppKit / Win32 / GTK / UIKit / Android et WebAssembly. Pas de webview, pas de maquette statique.
+Un seul thème, **260 composants · 3 coques de fenêtre · 22 pages en direct**, rendus avec des vues natives AppKit / Win32 / GTK / UIKit / Android et WebAssembly. Pas de webview, pas de maquette statique.
 
 [Démo en direct](https://nsh-solid-glass.jixoai.com/) · [Téléchargements](https://github.com/jixoai/nsh-solid-glass/releases/latest) · [Intégration](INTEGRATION.md) · [Thème JSON](theme/solid-glass.json)
 
@@ -36,7 +36,7 @@ Chaque image provient d'une compilation live de ce dépôt.
 ## Points forts
 
 - **Des matériaux natifs, un seul thème.** Les couleurs viennent de `theme/solid-glass.json` via `token()` ; les surfaces suivent la recette de bord Solid Glass (liseré + filet intérieur + bord extérieur + contact + ombre), jamais un dégradé sur toute une face. Panneau < carte < popover par épaisseur.
-- **Une bibliothèque de composants complète.** 257 composants publics répartis en 32 modules : actions, affichage, formulaires (date/heure, sélecteur de couleur, emoji, OTP, nombre), navigation, overlays, collections de données, barres d'outils/menus, AI Elements, effets, pièces de mouvement et contrôles Liquid Glass.
+- **Une bibliothèque de composants complète.** 260 composants publics répartis en 33 modules : actions, affichage, formulaires (date/heure, sélecteur de couleur, emoji, OTP, nombre), navigation, overlays, collections de données, barres d'outils/menus, AI Elements, effets, pièces de mouvement et contrôles Liquid Glass.
 - **Trois coques de fenêtre.** `AppShell` (Glass Shell / Floating Canvas), `NativeShell` (vibrancy native, barre latérale groupée, barre inférieure mobile) et `UnifiedShell` (barre d'outils unifiée, contrôles de fenêtre natifs flottants).
 - **Coins continus et mouvement partagé.** Chaque rayon porte `borderCurve: "continuous"` (superellipse) ; les rayons imbriqués restent concentriques. Toutes les durées et courbes proviennent de `MOTION` ; les changements de page utilisent des limites partagées avec un flou de verre apparié.
 - **Flou progressif.** Flou d'arrière-plan masqué multicouche pour les en-têtes, les docks et les bords de barre latérale, avec rampes automatiques conscientes du défilement et un repli opaque là où aucun flou d'arrière-plan n'existe.
@@ -48,7 +48,7 @@ Chaque image provient d'une compilation live de ce dépôt.
 
 | | |
 | --- | --- |
-| **Composants** | 257 composants publics en 32 modules · 122 entrées Preview interactives |
+| **Composants** | 260 composants publics en 33 modules · 125 entrées Preview interactives |
 | **Pages** | 22 pages en direct — Components Preview est la page d'accueil |
 | **Coques** | `AppShell` · `NativeShell` · `UnifiedShell` |
 | **Tests** | 366 dans 50 fichiers ; `nsh check` · `nsh test` · `nsh build` en CI |

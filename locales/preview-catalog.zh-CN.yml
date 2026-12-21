@@ -11,6 +11,7 @@ catalog:
     effects: 特效
     ai: AI 元素
     primitive: 基础
+    hud: 语音 HUD
     shell: 外壳与品牌
   variant:
     square: 方形
@@ -45,6 +46,12 @@ catalog:
     two: 两列
     three: 三列
     dialog: 对话框面板
+    idle: 静默
+    listening: 聆听
+    speaking: 回答
+    permission: 等待确认
+    partial: 流式中
+    final: 最终
   entry:
     LiquidButton:
       name: 液态玻璃按钮
@@ -54,6 +61,18 @@ catalog:
       name: 液态玻璃菜单
       summary: 在原生玻璃上从触发器展开的菜单，其余平台使用 Solid Glass 下拉菜单。
       renderedBy: LiquidMenu 基于 nsh/base Menu，弹层使用 liquidPopover() 与按触发器推导的 transformOrigin；降级层级使用 DropdownMenu。
+    Waveform:
+      name: 语音波形
+      summary: 基于 signal 令牌的实时 Canvas 语音波形，附带纯函数 AudioLevel 辅助。
+      renderedBy: Waveform 使用 Canvas 2D（静默默认呼吸、聆听/回答/确认包络）与 AudioLevel.bars；减少动态时绘制静态帧。
+    LiveTranscript:
+      name: 实时转写
+      summary: 最多两行的流式转写，顶部稳定、CJK 与长词正确断行，并在 polite 实时区域播报变化。
+      renderedBy: LiveTranscript 使用隐藏测量副本检测溢出、提供展开开关与流式忙碌状态。
+    InlineConfirm:
+      name: 内联确认
+      summary: 内联 alertdialog 同意条：默认拒绝、数字与进度条共用同一倒计时、焦点在取消、不绑定回车允许。
+      renderedBy: InlineConfirm 使用 hudSurface()/hudBackdrop() 面、套件 Button 与 keymap 焦点陷阱；倒计时与进度条读取同一时钟。
     IconButton:
       name: 图标按钮
       summary: 只有图标的按压目标，方形或用于紧凑操作的圆形。
@@ -1191,3 +1210,28 @@ catalog:
       duplicate: 复制
       delete: 删除
       note: "上次操作：%{value}"
+    hud:
+      waveformLabel: 语音电平
+      waveform:
+        idle: 静默 · 低幅呼吸
+        listening: 聆听 · 门限与音节
+        speaking: 回答 · 更慢的回答节奏
+        permission: 等待确认 · 按住的警告信号
+      waveformNote: "由 signal 令牌绘制的 Canvas 波形；减少动态时保持静态帧。"
+      transcriptLabel: 实时转写
+      transcriptPartial: >-
+        请在周五前把项目交付说明发给王敏，并附上已签名的摘要供审阅。
+      transcriptFinal: 请在周五前把项目交付说明发给王敏。
+      transcriptNote: 最多显示两行；完整文本只需一次展开。
+      transcriptEmptyNote: 空 · 不渲染视图，HUD 因此不预留空间。
+      expand: 展开完整转写
+      collapse: 收起
+      confirmTitle: 等待你确认
+      confirmSummary: "要发送这条消息吗？收件人：王敏 · 内容：项目周五交付"
+      countdown: "%{value} 秒后自动取消"
+      allow: 允许
+      deny: 取消
+      confirmNote: "默认拒绝 · 10 秒倒计时 · 初始焦点在取消 · 不绑定回车允许。"
+      confirmOutcome: "结果：%{value}"
+      outcomeAllow: 已允许
+      outcomeDeny: "已拒绝（%{reason}）"

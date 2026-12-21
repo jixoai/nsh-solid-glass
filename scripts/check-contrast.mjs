@@ -219,6 +219,45 @@ function flatten(ink, background) {
   return composite(ink, background);
 }
 
+/** The HUD tokens that must exist in both schemes and the alpha range that
+ * keeps their roles truthful: `signal` is an opaque mark colour, `signal-soft`
+ * and `signal-line` are translucent layers, `hud-fill` is near-opaque (>= 90%
+ * and < 100% so some desktop shows through the 30 pt blur) and `hud-edge` is a
+ * translucent hairline. */
+export const HUD_TOKENS = ["signal", "signal-soft", "signal-line", "hud-fill", "hud-edge"];
+
+export function hudTokenProblems(theme) {
+  const problems = [];
+  const expected = {
+    signal: (a) => a === 1,
+    "signal-soft": (a) => a > 0 && a < 0.5,
+    "signal-line": (a) => a > 0 && a < 0.7,
+    "hud-fill": (a) => a >= 0.9 && a < 1,
+    "hud-edge": (a) => a > 0 && a < 0.5,
+  };
+  const role = {
+    signal: "opaque signal mark",
+    "signal-soft": "translucent signal tint",
+    "signal-line": "translucent signal line",
+    "hud-fill": "near-opaque HUD face (90-99%)",
+    "hud-edge": "translucent HUD edge",
+  };
+  for (const scheme of ["light", "dark"]) {
+    for (const name of HUD_TOKENS) {
+      const raw = theme?.cssVars?.[scheme]?.[name];
+      if (raw === undefined) {
+        problems.push(`theme/${scheme}: missing HUD token ${name}`);
+        continue;
+      }
+      const color = parseColor(raw);
+      if (!expected[name](color.a)) {
+        problems.push(`theme/${scheme}: ${name} alpha ${color.a.toFixed(3)} does not match its ${role[name]} role`);
+      }
+    }
+  }
+  return problems;
+}
+
 /** Measure every recipe and return rows plus any AA failures. */
 export function measure(theme, share, linkOpacity = { hover: LINK_HOVER_OPACITY, active: LINK_ACTIVE_OPACITY }) {
   const rows = [];
@@ -387,6 +426,24 @@ export function measure(theme, share, linkOpacity = { hover: LINK_HOVER_OPACITY,
         const solidBg = opacity === 1 ? composite(solid, bg) : composite({ ...solid, a: opacity }, bg);
         check(scheme, name, "OverlayButton destructive", state, solidInk, solidBg);
       }
+
+      // HUD face: the near-opaque hud-fill sits over each page surface. Text
+      // (foreground, muted foreground, the warning/destructive tone inks the
+      // consent card uses) must clear 4.5:1; signal and the held warning
+      // waveform are meaningful marks and clear 3:1. The raw translucent
+      // signal-line is not an ink (it stays a progress/breath layer).
+      const hudFill = tokenColor(theme, scheme, "hud-fill");
+      if (hudFill) {
+        const hud = composite(hudFill, bg);
+        const signalRaw = tokenColor(theme, scheme, "signal");
+        const warnRaw = tokenColor(theme, scheme, "status-interrupted");
+        check(scheme, name, "HUD foreground", "rest", foreground, hud);
+        check(scheme, name, "HUD muted", "rest", mutedForeground, hud);
+        check(scheme, name, "HUD warning ink", "rest", semanticInk.warning, hud);
+        check(scheme, name, "HUD destructive ink", "rest", semanticInk.destructive, hud);
+        if (signalRaw) check(scheme, name, "HUD signal mark", "rest", signalRaw, hud, MIN_MARK_CONTRAST);
+        if (warnRaw) check(scheme, name, "HUD warning waveform", "rest", warnRaw, hud, MIN_MARK_CONTRAST);
+      }
     }
   }
   return { rows, problems };
@@ -403,7 +460,7 @@ function block(text, start, next) {
   return text.slice(at, end > 0 ? end : text.length);
 }
 
-export function sourceProblems({ materials, base, ui, overlays, ai, solid, liquid, navigation, editors, data }) {
+export function sourceProblems({ materials, base, ui, overlays, ai, solid, liquid, navigation, editors, data, hud }) {
   const problems = [];
   if (!/const TONE_INK_SHARE = \d+;/.test(materials)) problems.push("src/sg/materials.ts: missing TONE_INK_SHARE");
   if (!/export const toneInk =/.test(materials)) problems.push("src/sg/materials.ts: missing toneInk()");
@@ -590,6 +647,31 @@ export function sourceProblems({ materials, base, ui, overlays, ai, solid, liqui
   const dotLoader = block(solid, "export function DotLoader", "\n}");
   if (!/toneInk\("running"\)/.test(dotLoader)) problems.push('src/sg/kit/solid-ai.tsx: DotLoader must use toneInk("running")');
   if (/token\("status-running"\)/.test(dotLoader)) problems.push("src/sg/kit/solid-ai.tsx: DotLoader falls back to token(\"status-running\")");
+  if (hud !== undefined) {
+    // HUD source contract: the surface reads hud-fill/hud-edge/HUD_BLUR from
+    // the theme; the waveform reads the signal token (and the warning token
+    // for permission); no hex literals anywhere in the HUD module.
+    for (const [needle, label] of [
+      [/token\("hud-fill"\)/, "hudSurface must fill with token(\"hud-fill\")"],
+      [/token\("hud-edge"\)/, "hudSurface must draw its edge with token(\"hud-edge\")"],
+      [/HUD_BLUR/, "hudSurface must use the 30 pt HUD_BLUR recipe"],
+      [/material:\s*"hudWindow"/, "hudBackdrop must use macOS hudWindow vibrancy"],
+      [/material:\s*"blur"/, "hudBackdrop must use the Windows per-view blur"],
+    ]) {
+      if (!needle.test(hud)) problems.push(`src/sg/kit/hud.tsx / materials.ts: ${label}`);
+    }
+    if (/material:\s*"window"/.test(hud)) {
+      problems.push("src/sg/kit/hud.tsx / materials.ts: HUD must not use a window-level Mica backdrop");
+    }
+    const hudCode = hud.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/\/\/[^\n]*/g, " ");
+    if (/#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})\b/i.test(hudCode)) problems.push("src/sg/kit/hud.tsx: no literal hex colour");
+    if (!/return token\("signal"\)/.test(block(hud, "function waveColor", "\n}"))) {
+      problems.push('src/sg/kit/hud.tsx: Waveform default tone must use token("signal")');
+    }
+    if (!/token\("status-interrupted"\)/.test(block(hud, "function waveColor", "\n}"))) {
+      problems.push('src/sg/kit/hud.tsx: permission waveform must use token("status-interrupted")');
+    }
+  }
   return problems;
 }
 
@@ -792,6 +874,11 @@ const FIXTURE_THEME = {
       "glass-state": "oklch(0.3 0.02 265 / 9%)",
       "glass-control": "oklch(1 0 0 / 55%)",
       "focus-line": "oklch(0.2 0 0 / 50%)",
+      signal: "oklch(0.52 0.14 230)",
+      "signal-soft": "oklch(0.52 0.14 230 / 14%)",
+      "signal-line": "oklch(0.52 0.14 230 / 44%)",
+      "hud-fill": "oklch(0.985 0.003 265 / 94%)",
+      "hud-edge": "oklch(0.38 0.03 265 / 17%)",
     },
     dark: {
       background: "oklch(0.16 0 0)",
@@ -812,6 +899,11 @@ const FIXTURE_THEME = {
       "glass-state": "oklch(1 0 0 / 7%)",
       "glass-control": "oklch(1 0 0 / 7%)",
       "focus-line": "oklch(1 0 0 / 40%)",
+      signal: "oklch(0.78 0.12 215)",
+      "signal-soft": "oklch(0.78 0.12 215 / 16%)",
+      "signal-line": "oklch(0.78 0.12 215 / 46%)",
+      "hud-fill": "oklch(0.22 0 0 / 92%)",
+      "hud-edge": "oklch(1 0 0 / 10%)",
     },
   },
 };
@@ -851,6 +943,12 @@ const FIXTURE_SOURCES = {
   liquid: 'export function liquidInk() { return toneInk("destructive"); }\nexport const glass = token("glass-control");\nconst ink = () => (props.selected ? token("foreground") : liquidInk(tone));\nconst tint = opts.selected ? token("glass-state") : liquidTint(tone, opts.tint);',
   editors: 'const RICH_TASK_CHECKBOX_CLASS = "border border-border checked:bg-primary checked:border-primary hover:border-focus-line";\nfunction editorStyles() { return { taskCheckmark: { color: token("primary-foreground"), fontSize: 12 } }; }',
   data: 'const DATATABLE_CLASSES = { resizeHandle: "bg-border", selectionOutline: "outline-1 outline-focus-line" };\nfunction dataTableStyles() { return { moveIndicator: { backgroundColor: toneInk("brand") } }; }',
+  hud: [
+    'export const HUD_BLUR = "blur(30px) saturate(168%)";',
+    'export const hudSurface = () => ({ backgroundColor: token("hud-fill"), backdropFilter: HUD_BLUR, boxShadow: `0 0 0 1px ${token("hud-edge")}` });',
+    'export const hudBackdrop = (os) => (os === "macos" ? { macos: { backdrop: { material: "hudWindow" } } } : { windows: { backdrop: { material: "blur" } } });',
+    'function waveColor(tone) { if (tone === "warning") return token("status-interrupted"); return token("signal"); }',
+  ].join("\n"),
 };
 
 const FIXTURE_DEMO = {
@@ -910,6 +1008,15 @@ function selfTest() {
     ["reverted attachment error fails", sourceProblems({ ...FIXTURE_SOURCES, ai: FIXTURE_SOURCES.ai.replace('color: props.state === "error" ? toneInk("destructive") : token("muted-foreground"),', 'color: props.state === "error" ? token("destructive") : token("muted-foreground"),') }).length > 0, true],
     ["reverted liquid ink fails", sourceProblems({ ...FIXTURE_SOURCES, liquid: 'export function liquidInk() { return token("destructive"); }\nexport const glass = token("glass-control");' }).length > 0, true],
     ["literal hex in liquid fails", sourceProblems({ ...FIXTURE_SOURCES, liquid: 'export function liquidInk() { return toneInk("destructive"); }\nexport const glass = "#ffffff";' }).length > 0, true],
+    ["valid HUD token roles pass", hudTokenProblems(FIXTURE_THEME).length, 0],
+    ["missing HUD tokens fail", hudTokenProblems({ cssVars: { light: {}, dark: {} } }).length > 0, true],
+    ["opaque hud-fill fails", hudTokenProblems({ cssVars: { light: { ...FIXTURE_THEME.cssVars.light, "hud-fill": "oklch(0.985 0.003 265)" }, dark: FIXTURE_THEME.cssVars.dark } }).length > 0, true],
+    ["translucent signal fails", hudTokenProblems({ cssVars: { light: { ...FIXTURE_THEME.cssVars.light, signal: "oklch(0.52 0.14 230 / 40%)" }, dark: FIXTURE_THEME.cssVars.dark } }).length > 0, true],
+    ["missing signal token fails threshold", hudTokenProblems({ cssVars: { light: { ...FIXTURE_THEME.cssVars.light, signal: undefined }, dark: FIXTURE_THEME.cssVars.dark } }).length > 0, true],
+    ["HUD fill too translucent fails contrast", measure({ cssVars: { light: { ...FIXTURE_THEME.cssVars.light, "hud-fill": "oklch(0.985 0.003 265 / 30%)" }, dark: FIXTURE_THEME.cssVars.dark } }, 40).problems.some((p) => p.includes("HUD")), true],
+    ["HUD source missing signal token fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud.replace('return token("signal")', 'return token("primary")') }).length > 0, true],
+    ["HUD source hex fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud + '\nconst x = "#ff00ff";' }).length > 0, true],
+    ["HUD source Mica backdrop fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud + '\nmaterial: "window"' }).length > 0, true],
   ];
   for (const [name, got, expected] of cases) {
     if (got !== expected) {
@@ -959,12 +1066,14 @@ try {
 }
 
 const materials = read("src/sg/materials.ts");
+const hudSource = `${materials}\n${read("src/sg/kit/hud.tsx")}`;
 const shareMatch = /const TONE_INK_SHARE = (\d+);/.exec(materials);
 const share = shareMatch ? Number(shareMatch[1]) : Number.NaN;
 const problems = [];
 if (!Number.isFinite(share) || share <= 0 || share >= 100) {
   problems.push("src/sg/materials.ts: TONE_INK_SHARE must be a percentage between 1 and 99");
 }
+problems.push(...hudTokenProblems(theme));
 
 if (Number.isFinite(share)) {
   const measured = measure(theme, share);
@@ -988,6 +1097,7 @@ problems.push(
     navigation: read("src/sg/kit/navigation.tsx"),
     editors: read("src/sg/kit/editors.tsx"),
     data: read("src/sg/kit/data.tsx"),
+    hud: hudSource,
   }),
 );
 

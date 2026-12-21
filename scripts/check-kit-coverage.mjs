@@ -49,6 +49,8 @@ export const ALLOWLIST = new Set([
   "toneToken", "toneInk", "SCROLLBAR_GUTTER",
   // floating canvas surfaces, insets and panel gap
   "FLOATING_INSET", "FLOATING_COMPACT_INSET", "FLOATING_PANEL_GAP", "floatingSurface", "floatingChrome", "floatingWindowChrome", "floatingPanel",
+  // HUD surface material, platform band, shadow margin and pure audio helpers
+  "HUD_BLUR", "HUD_SHADOW_MARGIN", "hudSurface", "hudBackdrop", "AudioLevel", "isForbiddenConfirmKey",
   // motion vocabulary
   "MOTION", "POPUP_START", "POPUP_END", "POPUP_EXIT", "motion", "concentric", "popupMotion", "blurReveal",
   // release metadata
@@ -57,7 +59,7 @@ export const ALLOWLIST = new Set([
   "APP_BAR_HEIGHT", "RAIL_FULL_WIDTH", "RAIL_ICON_WIDTH", "RAIL_DRAWER_WIDTH", "RAIL_COMPACT_BREAKPOINT",
   "RAIL_DRAWER_BREAKPOINT", "DOCK_HEIGHT", "DOCK_RAMP_HEIGHT", "systemGlassAvailable", "railModeFor",
   "railWidthFor", "windowBarHeight", "titleBarRoom", "toolbarControlInset", "nativeToolbarBrandShown",
-  "insetsLabel", "contentPaddingFor",
+  "insetsLabel", "contentPaddingFor", "hudWindow",
   // page transition timings and helpers
   "PAGE_MOTION_MS", "PAGE_EXIT_MS", "PAGE_TRAVEL", "PAGE_BLUR", "PAGE_SHARED", "nextDirection", "pageMotion", "cloneTop", "settleSelection",
   // progressive blur ramps

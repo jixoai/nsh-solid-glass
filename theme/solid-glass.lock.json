@@ -14,8 +14,8 @@
   "generatedAt": "2026-12-18T07:19:47Z",
   "generatedBy": "node scripts/check-upstream-pin.mjs --update 6e8903e494a15491ceda38fafea5056c95a74d44",
   "tokenCounts": {
-    "light": 84,
-    "dark": 83,
+    "light": 89,
+    "dark": 88,
     "theme": 2
   },
   "derived": {
@@ -23,6 +23,31 @@
       "light": "oklch(0.93 0 0)",
       "dark": "oklch(0.3 0 0)",
       "reason": "Upstream's tinted bubble is oklch(from var(--primary) 0.93 calc(c*0.4) h) in light and 0.3 in dark; the pinned primary is achromatic (c=0), so the derived values are these greys. Stored as one token so the kit never hard-codes the derived colour."
+    },
+    "signal": {
+      "light": "oklch(0.52 0.14 230)",
+      "dark": "oklch(0.78 0.12 215)",
+      "reason": "HUD voice-signal accent (Dive DESIGN.md 3.1, issue #108): the one brand-cyan semantic used for waveform/focus marks; not in pinned upstream CSS, added as a local derived token."
+    },
+    "signal-soft": {
+      "light": "oklch(0.52 0.14 230 / 14%)",
+      "dark": "oklch(0.78 0.12 215 / 16%)",
+      "reason": "Translucent signal tint for the signal dot halo and selected-state wash (issue #108); same hue as signal."
+    },
+    "signal-line": {
+      "light": "oklch(0.52 0.14 230 / 44%)",
+      "dark": "oklch(0.78 0.12 215 / 46%)",
+      "reason": "Translucent signal line for breathing/progress lines and the current step (issue #108); same hue as signal."
+    },
+    "hud-fill": {
+      "light": "oklch(0.985 0.003 265 / 94%)",
+      "dark": "oklch(0.22 0 0 / 92%)",
+      "reason": "Near-opaque HUD face (Dive DESIGN.md 3.1, issue #108): translucent enough to keep some life over wallpapers, opaque enough for AA text; no-blur hosts substitute opaque background plus hud-fill."
+    },
+    "hud-edge": {
+      "light": "oklch(0.38 0.03 265 / 17%)",
+      "dark": "oklch(1 0 0 / 10%)",
+      "reason": "HUD 1px outer edge hairline, deepened in light mode so the outline stays visible on white-background glass (issue #108)."
     }
   },
   "rounding": {

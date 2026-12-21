@@ -14,6 +14,12 @@
  *   (c) FluidHighlight keeps equal explicit padding on all four sides (3 pt).
  *   (d) The Collections DataTable header sets an explicit token text colour on
  *       its header cells so the header follows light/dark.
+ *   (e) The HUD primitives keep their safety and reduced-motion contracts:
+ *       InlineConfirm is an alertdialog with initial focus on deny, one countdown
+ *       clock, idempotent callbacks, no global Enter/Return/Space binding and
+ *       no reduced-motion gate on the countdown; Waveform cancels its rAF loop
+ *       and honours reduced motion; LiveTranscript exposes a live region and
+ *       measures overflow without timers.
  *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
@@ -34,7 +40,7 @@ function block(text, start, next) {
   return text.slice(at, end > 0 ? end : text.length);
 }
 
-export function contractProblems({ controls, overlays, motionExtras, collections, base, effects }) {
+export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud }) {
   const problems = [];
   const step = block(controls, "export function progressIndicatorStyle", "\nexport function ");
   if (!step) problems.push("src/sg/controls.tsx: progressIndicatorStyle is missing");
@@ -145,6 +151,61 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       }
     }
   }
+  if (hud) {
+    const audio = block(hud, "export const AudioLevel", "\n/** The reduced-motion");
+    if (!audio) problems.push("src/sg/kit/hud.tsx: AudioLevel is missing");
+    else {
+      for (const fn of ["rms", "level", "normalize", "smooth", "envelope", "staticLevel", "bars"]) {
+        if (!new RegExp("\\b" + fn + "\\(").test(audio)) problems.push(`AudioLevel must expose ${fn}()`);
+      }
+    }
+    const wave = block(hud, "export function Waveform", "\n// ---------------------------------------------------------------------------\n// LiveTranscript");
+    if (!wave) problems.push("src/sg/kit/hud.tsx: Waveform is missing");
+    else {
+      if (!/lessMotion\(\)|reduceMotion\(\)/.test(wave)) problems.push("Waveform must honour reduced motion");
+      if (!/requestAnimationFrame\(/.test(wave)) problems.push("Waveform must animate with requestAnimationFrame");
+      if (!/cancelAnimationFrame\(/.test(wave)) problems.push("Waveform must cancel its animation frame on unmount");
+      if (!/const frozen = still\(\)/.test(wave)) problems.push("Waveform must freeze its drawing on the static frame");
+    }
+    const transcript = block(hud, "export function LiveTranscript", "\n// ---------------------------------------------------------------------------\n// InlineConfirm");
+    if (!transcript) problems.push("src/sg/kit/hud.tsx: LiveTranscript is missing");
+    else {
+      if (!/accessibilityLiveRegion=/.test(transcript)) problems.push("LiveTranscript must expose accessibilityLiveRegion");
+      if (!/numberOfLines[:=]/.test(transcript)) problems.push("LiveTranscript must clamp lines with numberOfLines");
+      if (!/onLayout=|onLayout:\s*/.test(transcript)) problems.push("LiveTranscript must measure the hidden overflow copy with onLayout");
+      if (/setInterval\(|requestAnimationFrame\(/.test(transcript)) problems.push("LiveTranscript must not animate; layout stability comes from fixed clamping");
+    }
+    const confirm = block(hud, "const FORBIDDEN_CONFIRM_KEYS", "\n// End of file marker that never appears");
+    if (!confirm || !/export function InlineConfirm/.test(confirm)) problems.push("src/sg/kit/hud.tsx: InlineConfirm is missing");
+    else {
+      if (!/role="alertdialog"/.test(confirm)) problems.push("InlineConfirm must be an alertdialog");
+      if (!/props\.initialFocus === "confirm" \? "confirm" : "deny"/.test(confirm)) {
+        problems.push("InlineConfirm must default its initial focus to deny");
+      }
+      const forbidden = /const FORBIDDEN_CONFIRM_KEYS = [^;]+;/.exec(confirm)?.[0] ?? "";
+      for (const key of ["enter", "return", "space"]) {
+        if (!new RegExp(`["']${key}["']`).test(forbidden)) {
+          problems.push(`InlineConfirm must refuse ${key} as a global approve key`);
+        }
+      }
+      if (!/isForbiddenConfirmKey\(confirmKey\)/.test(confirm)) {
+        problems.push("InlineConfirm must reject confirmKey through isForbiddenConfirmKey()");
+      }
+      if (/keymap\.bind\(\s*["'](?:enter|return|numpadenter|space)["']/.test(confirm)) {
+        problems.push("InlineConfirm must not bind Enter/Return/Space globally");
+      }
+      const intervals = (confirm.match(/setInterval\(/g) ?? []).length;
+      if (intervals !== 1) problems.push(`InlineConfirm must drive the countdown with exactly one clock (got ${intervals})`);
+      if (!/finish\("timeout"\)/.test(confirm)) problems.push("InlineConfirm countdown must resolve as timeout");
+      if (!/if \(finished !== null\) return;/.test(confirm)) problems.push("InlineConfirm callbacks must be idempotent (finished guard)");
+      if ((confirm.match(/disabled=\{resolved\(\) !== null\}/g) ?? []).length < 2) {
+        problems.push("InlineConfirm must disable both buttons after it resolves");
+      }
+      if (/reduceMotion\(|lessMotion\(/.test(confirm)) {
+        problems.push("InlineConfirm must keep its safety countdown running under reduced motion");
+      }
+    }
+  }
   return problems;
 }
 
@@ -174,6 +235,26 @@ function selfTest() {
       '// SpotlightCard',
       'export function SpotlightCard() { const d = Math.hypot(1, 2); return requestAnimationFrame(() => d); }',
     ].join("\n"),
+    hud: [
+      'export const AudioLevel = { rms() {}, level() {}, normalize() {}, smooth() {}, envelope() {}, staticLevel() {}, bars() {} };',
+      '/** The reduced-motion accessor */',
+      'function lessMotion() { return false; }',
+      'export function Waveform() { const live = () => !lessMotion(); const frozen = still(); effect(() => { if (!live()) return; frame = requestAnimationFrame(step); return () => cancelAnimationFrame(frame); }); return frozen; }',
+      '// ---------------------------------------------------------------------------',
+      '// LiveTranscript',
+      'export function LiveTranscript() { return { accessibilityLiveRegion={props.ariaLive ?? "polite"} numberOfLines={isExpanded() ? 0 : maxLines()} onLayout={(event) => fullHeight.set(event.bounds.size.height)} }; }',
+      '// ---------------------------------------------------------------------------',
+      '// InlineConfirm',
+      'const FORBIDDEN_CONFIRM_KEYS = new Set(["enter", "return", "numpadenter", "space", "spacebar"]);',
+      'export function InlineConfirm() {',
+      '  const focus = () => (props.initialFocus === "confirm" ? "confirm" : "deny");',
+      '  function confirmKeystroke(confirmKey) { if (isForbiddenConfirmKey(confirmKey)) return null; return confirmKey; }',
+      '  const finish = (outcome) => { if (finished !== null) return; finished = outcome; };',
+      '  timer = setInterval(() => { if (finished !== null) { stopTimer(); return; } finish("timeout"); }, 100);',
+      '  effect(() => { const key = confirmKeystroke(props.confirmKey); if (key) off.push(keymap.bind(key, () => finish("confirm"))); return () => off.forEach((stop) => stop()); });',
+      '  return <View role="alertdialog" disabled={resolved() !== null} disabled={resolved() !== null} />;',
+      '}',
+    ].join("\n"),
   };
   const cases = [
     ["valid contract fixture", contractProblems(good).length, 0],
@@ -193,6 +274,20 @@ function selfTest() {
     ["border beam alpha ignored", contractProblems({ ...good, effects: good.effects.replace("color.slice(0, 7)", "color") }).length > 0, true],
     ["blur double delay", contractProblems({ ...good, effects: good.effects.replace('verticalAlign: "baseline"', "transitionDelay: 10") }).length > 0, true],
     ["spotlight snaps", contractProblems({ ...good, effects: good.effects.replace("Math.hypot(1, 2)", "Math.abs(1)") }).length > 0, true],
+    ["hud audio helper missing", contractProblems({ ...good, hud: good.hud.replace("bars() {}", "") }).length > 0, true],
+    ["hud waveform no reduced motion", contractProblems({ ...good, hud: good.hud.replace("const live = () => !lessMotion();", "const live = () => true;") }).length > 0, true],
+    ["hud waveform no rAF cleanup", contractProblems({ ...good, hud: good.hud.replace("cancelAnimationFrame(frame)", "0") }).length > 0, true],
+    ["hud transcript no live region", contractProblems({ ...good, hud: good.hud.replace("accessibilityLiveRegion=", "ariaHidden=") }).length > 0, true],
+    ["hud transcript timer", contractProblems({ ...good, hud: good.hud.replace("export function LiveTranscript() {", "export function LiveTranscript() { setInterval(() => {}, 100);") }).length > 0, true],
+    ["hud confirm not alertdialog", contractProblems({ ...good, hud: good.hud.replace('role="alertdialog"', 'role="dialog"') }).length > 0, true],
+    ["hud confirm initial focus confirm", contractProblems({ ...good, hud: good.hud.replace('props.initialFocus === "confirm" ? "confirm" : "deny"', '"confirm"') }).length > 0, true],
+    ["hud confirm allows enter key", contractProblems({ ...good, hud: good.hud.replace('"enter", ', "") }).length > 0, true],
+    ["hud confirm global enter bind", contractProblems({ ...good, hud: good.hud.replace('keymap.bind(key,', 'keymap.bind("enter",') }).length > 0, true],
+    ["hud confirm two clocks", contractProblems({ ...good, hud: good.hud.replace("timer = setInterval(", "timer = setInterval(() => {}, 1); other = setInterval(") }).length > 0, true],
+    ["hud confirm no timeout", contractProblems({ ...good, hud: good.hud.replace('finish("timeout")', 'finish("deny")') }).length > 0, true],
+    ["hud confirm not idempotent", contractProblems({ ...good, hud: good.hud.replace("if (finished !== null) return;", "") }).length > 0, true],
+    ["hud confirm buttons stay enabled", contractProblems({ ...good, hud: good.hud.replace(/disabled=\{resolved\(\) !== null\}/g, "") }).length > 0, true],
+    ["hud confirm gates timer on reduced motion", contractProblems({ ...good, hud: good.hud.replace("  timer = setInterval(", "  if (reduceMotion()) return;\n  timer = setInterval(") }).length > 0, true],
   ];
   for (const [name, got, expected] of cases) {
     if (got !== expected) {
@@ -233,10 +328,11 @@ const problems = contractProblems({
   collections: read("src/pages/Collections.tsx"),
   base: read("src/sg/kit/base.tsx"),
   effects: read("src/sg/kit/effects.tsx"),
+  hud: read("src/sg/kit/hud.tsx"),
 });
 if (problems.length > 0) {
   for (const problem of problems) console.error(`kit contracts: ${problem}`);
   process.exit(1);
 }
-console.log("kit contracts: clean — progress steps, toast placements, symmetric fluid highlight, themed table header");
+console.log("kit contracts: clean — progress steps, toast placements, symmetric fluid highlight, themed table header, HUD safety/reduced-motion");
 process.exit(0);

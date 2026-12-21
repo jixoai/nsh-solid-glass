@@ -24,8 +24,8 @@ that pass this repository's registry to the public layouts.
 | Module | Public symbols |
 | --- | --- |
 | `src/sg/ui.tsx` | `Pane`, `Panel`, `PopoverPane`, `Btn`, `Chip`, `Field`, `Section`, `Demo`, `Divider`, `Dot`, `Row`, `Swatch` (`Kbd` is exported from the kit) |
-| `src/sg/materials.ts` | `R` (including `R.floating = 18`), `BLUR`, `cornerCurve`, `corners`, `pane`, `panel`, `popover`, `control`, `barSurface`, `field`, `primary`, `primaryDown`, `ink`, `well`, `knob`, `selected`, `hovered`, `pressed`, `badge`, `text`, `toneToken`, `toneInk`, `SemanticTone`, and the floating canvas: `FLOATING_INSET` 12, `FLOATING_COMPACT_INSET` 8, `FLOATING_PANEL_GAP` 10, `floatingSurface()`, `floatingChrome()`, `floatingWindowChrome()`, `floatingPanel()` |
-| `src/sg/motion.ts` | `MOTION` (fast 120 / base 150 / medium 200 / slow 240 / flow 300 / page 240 ms; ease-out, ease-in-out, move, float, spring), `motion()`, `concentric()`, `blurReveal()`, `popupMotion()`, `POPUP_START`, `POPUP_END`, `POPUP_EXIT` |
+| `src/sg/materials.ts` | `R` (including `R.floating = 18`), `BLUR`, `HUD_BLUR` (30 pt HUD backdrop blur), `cornerCurve`, `corners`, `pane`, `panel`, `popover`, `control`, `barSurface`, `field`, `primary`, `primaryDown`, `ink`, `well`, `knob`, `selected`, `hovered`, `pressed`, `badge`, `text`, `toneToken`, `toneInk`, `SemanticTone`, the floating canvas: `FLOATING_INSET` 12, `FLOATING_COMPACT_INSET` 8, `FLOATING_PANEL_GAP` 10, `floatingSurface()`, `floatingChrome()`, `floatingWindowChrome()`, `floatingPanel()`, and the HUD material: `HUD_SHADOW_MARGIN` 12, `hudSurface()`, `hudBackdrop()`, `HudSurfaceOptions` |
+| `src/sg/motion.ts` | `MOTION` (fast 120 / base 150 / medium 200 / slow 240 / flow 300 / page 240 / hud 220 / hudMorph 280 / hudPanel 260 / breath 4800 ms; ease-out, ease-in-out, move, float, spring), `motion()`, `concentric()`, `blurReveal()`, `popupMotion()`, `POPUP_START`, `POPUP_END`, `POPUP_EXIT` |
 | `src/sg/brand.tsx` + `src/sg/assets/icon.ts` | `GlassMark` (the Solid Glass icon rendered through `<Image>` from the generated inline data URI; the default layout brand mark; `src/sg/**` imports no file assets and `src/sg/assets/icon.svg` is the readable baseline) |
 | `src/sg/language.tsx` | `LanguageSwitcher`, `applyLocalePreference`, `localePreference`, `LocalePreference` (follow system / English / 简体中文 via `nsh/i18n`) |
 | `src/sg/controls.tsx` | `GlassSwitch`, `GlassCheckbox`, `GlassRadio`, `GlassRadioGroup`, `GlassField`, `glassFieldStyle`, `GlassNumberInput`, `GlassOtpInput`, `GlassProgress`, `GlassSlider` |
@@ -44,6 +44,7 @@ that pass this repository's registry to the public layouts.
 | `src/sg/kit/layout.tsx` | `SplitView`, `DockArea`, `NavStack`, `NavPage`, `createNavStack` (native re-export), `TitleBar` and the nsh split/dock/nav/title-bar prop and ref types |
 | `src/sg/kit/layout-parts.tsx` | `AspectRatio`, `Drawer`, `Scrollbar` (SG compositions over View / Sheet / native Scrollbar) |
 | `src/sg/kit/editors.tsx` | `Editor`, `RichEditor`, `TextView` and their nsh editor/document prop, ref, part-style and value types |
+| `src/sg/kit/hud.tsx` | `Waveform`, `AudioLevel`, `LiveTranscript`, `InlineConfirm`, `isForbiddenConfirmKey` and the HUD prop/state types (`WaveformProps`, `WaveformState`, `WaveformTone`, `AudioLevelBarsOptions`, `LiveTranscriptProps`, `InlineConfirmProps`, `InlineConfirmDenyReason`, `InlineConfirmOutcome`) |
 | `src/sg/kit/motion-extras.tsx` | `NumberFlow`, `BlurReveal`, `FluidHighlight`, `MorphSwitch`, `formatFixed` |
 | `src/sg/Icon.tsx` | `Icon`, `IconName` |
 | `src/sg/progressive-blur.tsx` | `ProgressiveBlur`, `buildRows`, `fallbackRows`, `nativeMode`, `backdropBlurAvailable`, `sidebarRampFor`, `clampSidebarBlurHeight`, `PBDirection`, `PBMode`, `PBRow`, `BuildOptions`, `SidebarBlur`, `SidebarRampInput` |
@@ -52,7 +53,7 @@ that pass this repository's registry to the public layouts.
 | `src/sg/layout.tsx` | `AppShell`, `AppShellProps`; re-exports `DEFAULT_SHELL_LABELS`, `groupItems`, `FloatingPanels`, `ShellBrand`, `ShellContentMode`, `ShellGroup`, `ShellItem`, `ShellLabels`, `ShellStatus` from the shared shell core |
 | `src/sg/native-shell.tsx` | `NativeShell`, `NativeShellProps`, `NativeShellSecondaryNav`, `SecondaryNavItem` (re-exports the shared shell types) |
 | `src/sg/unified-shell.tsx` | `UnifiedShell`, `UnifiedShellProps` (re-exports the shared shell types) |
-| `src/sg/window.ts` | `APP_BAR_HEIGHT`, `RAIL_FULL_WIDTH`, `RAIL_ICON_WIDTH`, `RAIL_DRAWER_WIDTH`, `RAIL_COMPACT_BREAKPOINT`, `RAIL_DRAWER_BREAKPOINT`, `DOCK_HEIGHT`, `DOCK_RAMP_HEIGHT`, `systemGlassAvailable`, `railModeFor`, `railWidthFor`, `windowBarHeight`, `titleBarRoom`, `toolbarControlInset`, `insetsLabel`, `contentPaddingFor`, `SizeClass`, `RailMode` |
+| `src/sg/window.ts` | `APP_BAR_HEIGHT`, `RAIL_FULL_WIDTH`, `RAIL_ICON_WIDTH`, `RAIL_DRAWER_WIDTH`, `RAIL_COMPACT_BREAKPOINT`, `RAIL_DRAWER_BREAKPOINT`, `DOCK_HEIGHT`, `DOCK_RAMP_HEIGHT`, `systemGlassAvailable`, `railModeFor`, `railWidthFor`, `windowBarHeight`, `titleBarRoom`, `toolbarControlInset`, `insetsLabel`, `contentPaddingFor`, `hudWindow`, `HudWindowAnchor`, `HudWindowInput`, `HudWindowLayout`, `HudWindowRect`, `SizeClass`, `RailMode` |
 
 `selected` and `pressed` are materials, not primitives; the barrel exports them once, from
 `./materials`. `src/sg/lucide.ts` is the generated icon table behind `Icon`; it is implementation, not a
@@ -571,6 +572,27 @@ continuous/concentric corners and motion helpers, and every visible label is a p
   `CountUp` (finite native tween), `BlurText` (one paragraph with inline units resolving from blur/travel),
   `SpotlightCard` (pointer radial light with distance-eased follow and fade-out release); all honor reduced
   motion (static frame) and clean up timers/loops. Attribution and platform fallback matrix: `research/reactbits.md`.
+- **HUD primitives (Dive voice HUD, issues #104–#108):** `Waveform` (Canvas 60 fps voice waveform on
+  `token("signal")`; states `idle | wake | listening | transcribing | speaking | permission | done | error |
+  offline`; optional real `level` 0..1 with attack 0.24 / release 0.10 smoothing; `bands` override; `tone`;
+  reduced motion draws one deterministic static frame and releases the rAF loop), `AudioLevel` (pure helpers:
+  `rms`, `level`, `normalize`, `smooth`, `envelope`, `staticLevel`, `bars`), `LiveTranscript` (at most
+  `maxLines` 2 lines with a stable block top, native CJK/long-word wrapping, `ariaLive` →
+  `accessibilityLiveRegion` polite by default, `partial` busy state, expand/collapse toggle with prop-driven
+  labels, no view for empty text), `InlineConfirm` (inline `alertdialog` consent bar on the `hudSurface()`
+  face: initial focus on deny, one clock for the countdown digit and 2 px `scaleX` bar, timeout/Esc/deny →
+  `onDeny(reason)` once, Tab/Shift+Tab trapped between deny and confirm, both buttons disabled after the
+  outcome, `confirmKey` defaults to `null` and Enter/Return/Space are refused as global approve bindings;
+  reduced motion still runs the countdown), `isForbiddenConfirmKey`, `hudSurface()` and `hudBackdrop()`
+  (the platform material band: macOS `hudWindow` vibrancy `behindWindow`, Windows per-view `blur` on a
+  transparent window — never the window-level Mica — iOS `regular` material; Linux, terminals,
+  `nativeGlass: false` and `opaque: true` take an opaque `background` + `hud-fill` fallback with no
+  `backdropFilter`), and `hudWindow()` (pure anchor/shadow-margin/clamp helper: window = surface + 12 pt
+  transparent margin per side, `bottom-center` or `bottom-right`, `inset` 24 by default, clamped to the
+  display's `visibleBounds`).
+  `StepRail` is deliberately not a primitive: compose it from `GlassProgress` or a row of pill `View`s over
+  `well()`, completed segments `token("signal")`, the current segment `token("signal-line")` +
+  `motion(MOTION.hud)`, waiting segments `well()`. `RingMeter` (direction B only, P1) is deferred.
 - **Shell/branding/utility:** `GlassMark`, `AppShell`, `NativeShell`, `UnifiedShell`, `PageStack`,
   `LanguageSwitcher`, `ProgressiveBlur`, materials, motion helpers, window helpers, Lucide `Icon`.
 - **Responsive primitives:** `Demo` and `Row` measure their own container width (the internal
@@ -659,7 +681,8 @@ is mounted (no virtualization), so the caller decides how expensive views live.
 ### Motion, page transition, language and labels
 
 - **Motion tokens:** import `MOTION`, `motion`, `concentric`, `popupMotion`, `POPUP_START`, `POPUP_END`,
-  `POPUP_EXIT`, `blurReveal` from the barrel. Use `motion(MOTION.base)` on stateful styles, `concentric(outer, inset)`
+  `POPUP_EXIT`, `blurReveal` from the barrel (HUD: `MOTION.hud` 220, `MOTION.hudMorph` 280, `MOTION.hudPanel` 260,
+  `MOTION.breath` 4800 ms — the HUD morph transition uses `motion(MOTION.hudMorph)`). Use `motion(MOTION.base)` on stateful styles, `concentric(outer, inset)`
   for nested radii, and pair `popupStyle={{ ...popover(), ...popupMotion() }}` with
   `popupStartingStyle={POPUP_START}` / `popupEndingStyle={POPUP_EXIT}` on popup surfaces. Raw transition durations
   outside `src/sg/motion.ts` are rejected by the motion gate.
@@ -838,6 +861,14 @@ push `gh-pages` in a temporary worktree); GitHub Releases carry the web zip, mac
 tokens, and `brand` / `brand-foreground` / `brand-muted` / `link` / `status-*`. Colours reach components
 through `token()`; materials in `src/sg/materials.ts` are the only surface source.
 
+The theme also carries five derived local HUD tokens (recorded in `theme/solid-glass.lock.json` as derived,
+with values and reasons; upstream `deeplethe/solid-glass` does not have them): `signal` (opaque voice-signal
+mark, light `oklch(0.52 0.14 230)` / dark `oklch(0.78 0.12 215)`), `signal-soft` (14%/16% tint),
+`signal-line` (44%/46% line), `hud-fill` (near-opaque HUD face, 94%/92%) and `hud-edge` (17%/10% 1px edge).
+The contrast gate measures foreground, muted foreground, warning/destructive tone inks on `hud-fill` over
+background/card/panel (≥4.5:1) and `signal`/warning marks on `hud-fill` (≥3:1), and checks the tokens'
+alpha roles; do not override them to transparent values or drop them from a consumer theme copy.
+
 Do not edit the theme in place inside the submodule: it is hash-pinned to upstream
 (`theme/solid-glass.lock.json`). Keep a consumer override instead:
 
@@ -991,6 +1022,15 @@ and a tag — never a copy from `src/pages/**`.
 
 Measured on this host: **macOS and web**. Documented-only from the installed nsh 0.10.1 types and docs:
 Windows, Linux/GTK, iOS, Android, GPUI, TUI. Do not mark a platform verified without a run on that host.
+
+**HUD platform material.** `hudSurface()` + `hudBackdrop()` are the only HUD surface source. macOS gets the
+transparent window's `hudWindow` vibrancy (`behindWindow`), Windows the transparent window's per-view `blur`
+(never a window-level Mica `backdrop: "window"`, which is opaque and would black out a floating HUD), iOS the
+`regular` system material paired with a positive blur radius; Linux/GTK, a terminal, a GPUI embed
+(`nativeGlass: false`) and reduce-transparency (`opaque: true`) get the opaque `background` + `hud-fill`
+fallback and no host backdrop props. The shadow is drawn inside the 12 pt transparent margin `hudWindow()`
+reserves, so it never escapes the window bounds; the window uses `"kind": "panel"` semantics at the app level.
+Only macOS and web are measured in this repo; Windows/Linux/iOS/Android HUD material remains documented-only.
 
 | Target | Backdrop blur | Corners | Window chrome / safe areas | Fallback |
 | --- | --- | --- | --- | --- |

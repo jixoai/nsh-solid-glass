@@ -4,7 +4,7 @@
 
 **Solid Glass — shadcn/ui テーマ — をネイティブ NSH コンポーネントライブラリとして再構築。**
 
-1 つのテーマ、**257 コンポーネント · 3 つのウィンドウシェル · 22 のライブページ**、ネイティブの AppKit / Win32 / GTK / UIKit / Android ビューと WebAssembly でレンダリング。webview なし、静的なモックなし。
+1 つのテーマ、**260 コンポーネント · 3 つのウィンドウシェル · 22 のライブページ**、ネイティブの AppKit / Win32 / GTK / UIKit / Android ビューと WebAssembly でレンダリング。webview なし、静的なモックなし。
 
 [ライブデモ](https://nsh-solid-glass.jixoai.com/) · [ダウンロード](https://github.com/jixoai/nsh-solid-glass/releases/latest) · [統合契約](INTEGRATION.md) · [テーマ JSON](theme/solid-glass.json)
 
@@ -36,7 +36,7 @@ NSH 0.10.1 (`b799cb0`) · リリース `sg-v2.0.0` · MIT
 ## ハイライト
 
 - **ネイティブマテリアル、ひとつのテーマ。** 色はすべて `token()` を通じて `theme/solid-glass.json` から取得。サーフェスは Solid Glass のエッジレシピ（リム + 内側のヘアライン + 外縁 + コンタクト + シェード）に従い、面全体にグラデーションを敷くことはない。厚みで panel < card < popover。
-- **完全なコンポーネントキット。** 32 モジュールに 257 の公開コンポーネント：アクション、表示、フォーム（日付/時刻、カラーピッカー、絵文字、OTP、数値）、ナビゲーション、オーバーレイ、データコレクション、ツールバー/メニュー、AI Elements、Effects、モーションパーツ、Liquid Glass コントロール。
+- **完全なコンポーネントキット。** 33 モジュールに 260 の公開コンポーネント：アクション、表示、フォーム（日付/時刻、カラーピッカー、絵文字、OTP、数値）、ナビゲーション、オーバーレイ、データコレクション、ツールバー/メニュー、AI Elements、Effects、モーションパーツ、Liquid Glass コントロール。
 - **3 つのウィンドウシェル。** `AppShell`（Glass Shell / Floating Canvas）、`NativeShell`（ネイティブ vibrancy、グループ化サイドバー、モバイル用ボトムバー）、`UnifiedShell`（統一ツールバー、フローティングのネイティブウィンドウコントロール）。
 - **連続角丸と共通モーション。** すべての角丸に `borderCurve: "continuous"`（超楕円）を備える。ネストした角丸は同心を保つ。タイミングとカーブはすべて `MOTION` から。ページ切替は共有バウンズと対になるガラスブラーを使用。
 - **プログレッシブブラー。** ヘッダー、ドック、サイドバー端のための多層マスク付き背景ブラー。スクロールに応じた自動ランプと、背景ブラーが存在しない環境での不透明フォールバックを備える。
@@ -48,7 +48,7 @@ NSH 0.10.1 (`b799cb0`) · リリース `sg-v2.0.0` · MIT
 
 | | |
 | --- | --- |
-| **コンポーネント** | 32 モジュールに 257 の公開コンポーネント · 122 のインタラクティブな Preview エントリー |
+| **コンポーネント** | 33 モジュールに 260 の公開コンポーネント · 125 のインタラクティブな Preview エントリー |
 | **ページ** | 22 のライブページ — ホームは Components Preview |
 | **シェル** | `AppShell` · `NativeShell` · `UnifiedShell` |
 | **テスト** | 50 ファイルに 366 テスト；CI で `nsh check` · `nsh test` · `nsh build` |

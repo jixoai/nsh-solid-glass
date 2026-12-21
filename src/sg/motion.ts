@@ -28,6 +28,14 @@ export const MOTION = {
   flow: 300,
   /** A route change's focus-in: 240ms (the page transition adds a little travel). */
   page: 240,
+  /** HUD state entry/content-in: 220ms (Dive voice HUD DESIGN.md §4). */
+  hud: 220,
+  /** HUD geometry morph (capsule ↔ confirm card ↔ error bar): 280ms. */
+  hudMorph: 280,
+  /** HUD secondary panel entrance: 260ms. */
+  hudPanel: 260,
+  /** HUD idle presence: one breath cycle in ms (4.8s, ~1.31 rad/s). */
+  breath: 4800,
   /** CSS's ease-out. */
   ease: "ease-out",
   /** CSS's ease-in-out. */

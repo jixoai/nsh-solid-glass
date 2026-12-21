@@ -4,7 +4,7 @@
 
 **Solid Glass —— 一套 shadcn/ui 主題 —— 以原生 NSH 元件庫的形式完整重建。**
 
-一套主題、**257 個元件 · 3 種視窗外殼 · 22 個即時頁面**，由原生 AppKit / Win32 / GTK / UIKit / Android 檢視與 WebAssembly 渲染。沒有 webview，沒有靜態假控制項。
+一套主題、**260 個元件 · 3 種視窗外殼 · 22 個即時頁面**，由原生 AppKit / Win32 / GTK / UIKit / Android 檢視與 WebAssembly 渲染。沒有 webview，沒有靜態假控制項。
 
 [線上展示](https://nsh-solid-glass.jixoai.com/) · [下載](https://github.com/jixoai/nsh-solid-glass/releases/latest) · [整合契約](INTEGRATION.md) · [主題 JSON](theme/solid-glass.json)
 
@@ -36,7 +36,7 @@ NSH 0.10.1 (`b799cb0`) · 版本 `sg-v2.0.0` · MIT
 ## 亮點
 
 - **原生材質，一套主題。** 顏色全部經 `token()` 來自 `theme/solid-glass.json`；表面遵循 Solid Glass 邊緣配方（邊緣高光 + 內側細線 + 外緣 + 接觸陰影 + 暗部），絕不在表面上鋪漸層。依厚度分層：panel < card < popover。
-- **完整元件庫。** 32 個模組、257 個公開元件：操作、展示、表單（日期時間、取色器、Emoji、OTP、數值）、導覽、覆蓋層、資料集合、工具列/選單、AI Elements、Effects、動效件與 Liquid Glass 控制項。
+- **完整元件庫。** 33 個模組、260 個公開元件：操作、展示、表單（日期時間、取色器、Emoji、OTP、數值）、導覽、覆蓋層、資料集合、工具列/選單、AI Elements、Effects、動效件與 Liquid Glass 控制項。
 - **三種視窗外殼。** `AppShell`（Glass Shell / Floating Canvas）、`NativeShell`（原生 vibrancy、分組側欄、手機底欄）與 `UnifiedShell`（統一工具列、懸浮原生視窗控制項）。
 - **連續圓角與統一動效。** 每個圓角都帶有 `borderCurve: "continuous"`（超橢圓）；巢狀圓角保持同心。所有時長與曲線來自 `MOTION`；頁面切換使用共享邊界與成對玻璃模糊。
 - **漸進式模糊。** 多層遮罩背景模糊，用於標頭、Dock 與側欄邊緣；隨捲動自動顯隱，沒有背景模糊的平台使用不透明回退。
@@ -48,7 +48,7 @@ NSH 0.10.1 (`b799cb0`) · 版本 `sg-v2.0.0` · MIT
 
 | | |
 | --- | --- |
-| **元件** | 32 個模組、257 個公開元件 · 122 個互動式 Preview 條目 |
+| **元件** | 33 個模組、260 個公開元件 · 125 個互動式 Preview 條目 |
 | **頁面** | 22 個即時頁面 —— 首頁為 Components Preview |
 | **外殼** | `AppShell` · `NativeShell` · `UnifiedShell` |
 | **測試** | 50 個檔案、366 個測試；CI 執行 `nsh check` · `nsh test` · `nsh build` |

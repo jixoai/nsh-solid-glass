@@ -8,7 +8,7 @@
 // from a selector. Call these inside render — they read theme tokens and follow
 // a light/dark switch.
 
-import { token } from "nsh";
+import { platform, token, type IOSProps, type MacOSProps, type OS, type ViewStyle, type WindowsProps } from "nsh";
 import { MOTION, concentric, motion } from "./motion";
 
 /** Corner radii, matching the theme's `radius` and `radius-control`. The
@@ -44,6 +44,121 @@ export const corners = (radius: number) => ({ borderRadius: radius, borderCurve:
 
 /** The two blur strengths of the theme. */
 export const BLUR = { pane: "blur(26px) saturate(180%)", control: "blur(14px)" };
+
+/** The HUD face's 30 pt backdrop blur (Dive voice HUD DESIGN.md §3.1): a
+ * near-opaque fill over a soft, slightly saturated blur. No-blur backends
+ * never draw it; they take the opaque fallback instead. */
+export const HUD_BLUR = "blur(30px) saturate(168%)";
+
+/** The HUD surface's default radius: the listening/transcribing/acting/
+ * speaking capsule (26 pt, DESIGN.md §3.3). A HUD may pass its state's radius. */
+const HUD_RADIUS = 26;
+
+/** The shadow margin a HUD window reserves around the surface (12 pt): the
+ * outer shade is painted only inside this transparent inset, never beyond the
+ * window bounds. `hudWindow()` in `window.ts` uses the same default. */
+export const HUD_SHADOW_MARGIN = 12;
+
+/** What `hudSurface()` and `hudBackdrop()` take: overrides for pure tests and
+ * embedders. Omitted fields read the running platform inside render. */
+export type HudSurfaceOptions = {
+  /** The surface's continuous corner radius; 26 by default. */
+  radius?: number;
+  /** The host OS (`platform.os`); a GPUI/TUI host passes its own. */
+  os?: OS;
+  /** A terminal draws cells, not glass: forces the opaque fallback. */
+  terminal?: boolean;
+  /** `false` forces the opaque fallback (the GPUI/embed escape hatch, like
+   * the shells' `nativeGlass={false}`). */
+  nativeGlass?: boolean;
+  /** Render the opaque fallback (reduce-transparency mode and no-blur hosts). */
+  opaque?: boolean;
+};
+
+/** The host OS without failing outside a mounted app (a unit test reading a
+ * material recipe): an unreadable host falls back to `"web"`. */
+function hostOs(given?: OS): OS {
+  if (given) return given;
+  try {
+    return platform.os;
+  } catch {
+    return "web";
+  }
+}
+
+/** Whether the host is a terminal (cells, no glass): an unreadable host
+ * outside a mounted app says no. */
+function hostTerminal(given?: boolean): boolean {
+  if (given !== undefined) return given;
+  try {
+    return platform.idiom === "terminal";
+  } catch {
+    return false;
+  }
+}
+
+/** Whether the HUD face can draw a backdrop blur: Linux/GTK draws none, a
+ * terminal draws cells, and `nativeGlass: false`/`opaque: true` force the
+ * readable fallback. */
+function hudBlurAvailable(opts: HudSurfaceOptions, os: OS): boolean {
+  if (opts.opaque || opts.nativeGlass === false) return false;
+  if (hostTerminal(opts.terminal) || os === "linux") return false;
+  return true;
+}
+
+/** Whether the host has a native HUD material band (macOS `hudWindow`,
+ * Windows transparent-window blur, or the iOS material). */
+function hudNativeMode(opts: HudSurfaceOptions, os: OS): boolean {
+  if (opts.opaque || opts.nativeGlass === false || hostTerminal(opts.terminal)) return false;
+  return os === "macos" || os === "windows" || os === "ios";
+}
+
+/**
+ * The HUD face: a near-opaque `hud-fill` pane with the Solid Glass finish at
+ * the edge (`hud-edge` 1px outline, glass rim/inner/contact/shade/lift), 26 pt
+ * continuous corners by default, and a 30 pt backdrop blur. It is deliberately
+ * heavier than `popover()` so text stays readable over any wallpaper while the
+ * edge and soft shade still read as a thick pane of glass.
+ *
+ * On a backend that draws no blur (Linux/GTK, a terminal, a GPUI embed that
+ * passes `nativeGlass: false`, or `opaque: true` for reduce-transparency) the
+ * face paints the opaque `background` with `hud-fill` layered over it and no
+ * `backdropFilter`; nothing pretends a blur exists there. Spread
+ * `hudBackdrop()` beside this style for the platform material band.
+ */
+export const hudSurface = (opts: HudSurfaceOptions = {}): ViewStyle => {
+  const os = hostOs(opts.os);
+  const blur = hudBlurAvailable(opts, os);
+  const radius = opts.radius ?? HUD_RADIUS;
+  return {
+    backgroundColor: token("hud-fill"),
+    ...(blur
+      ? { backdropFilter: HUD_BLUR }
+      : { backgroundColor: token("background"), backgroundImage: `linear-gradient(${token("hud-fill")}, ${token("hud-fill")})` }),
+    ...corners(radius),
+    boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 0 0 1px ${token("glass-inner")}, 0 0 0 1px ${token("hud-edge")}, 0 1px 2px ${token("glass-contact")}, 0 20px 52px -20px ${token("glass-shade")}, 0 5px 16px -9px ${token("glass-lift")}`,
+    ...motion(MOTION.hudMorph, MOTION.ease, "backgroundColor, boxShadow"),
+  } as ViewStyle;
+};
+
+/**
+ * The platform material band for a HUD surface: spread it onto the same View
+ * as `hudSurface()`. macOS gets `hudWindow` vibrancy with `behindWindow`
+ * blending (the transparent window lets the desktop material show through the
+ * near-opaque face); Windows gets the transparent window's per-view `blur`
+ * (never the window-level Mica backdrop — that is opaque and belongs to full
+ * windows, not a floating HUD); iOS gets the regular system material paired
+ * with the positive blur radius `hudSurface()` sets. Linux, terminals,
+ * `nativeGlass: false` and `opaque: true` get no host props: only the opaque
+ * fallback face is drawn.
+ */
+export const hudBackdrop = (opts: HudSurfaceOptions = {}): { macos?: MacOSProps; windows?: WindowsProps; ios?: IOSProps } => {
+  const os = hostOs(opts.os);
+  if (!hudNativeMode(opts, os)) return {};
+  if (os === "macos") return { macos: { backdrop: { material: "hudWindow", blending: "behindWindow" } } };
+  if (os === "windows") return { windows: { backdrop: { material: "blur" } } };
+  return { ios: { backdropMaterial: "regular" } };
+};
 
 /** A card: the rim on top, the hairline all round, the shadow below. */
 export const pane = () => ({
