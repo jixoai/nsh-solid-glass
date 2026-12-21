@@ -19,10 +19,9 @@ loading indicator.
   (default false), `loading?: boolean`, `searchSuffix?: JSX.Element`,
   `searchPrefix?: JSX.Element` (optional pass-through, default search icon).
 - Forward `onCancel`, `autoFocus`, `loading` to `nsh/base` `Command`; use
-  `props.searchSuffix` when given (keeping the `esc` hint pill as the default
-  and when `loading` is true without a suffix? — implementer decides with
-  evidence from base behavior), and `props.searchPrefix` over the default
-  search icon.
+  `props.searchSuffix` when given (otherwise keep the existing `esc` hint pill,
+  including while `loading` is true unless the host supplies a suffix), and
+  `props.searchPrefix` over the default search icon.
 - Headless test: Escape with empty query invokes `onCancel`; `autoFocus`
   focuses the search field; `loading` hides `empty`; `searchSuffix` renders.
 - Preview specimen: `Command` gets a dialog/palette variant (state or variant
