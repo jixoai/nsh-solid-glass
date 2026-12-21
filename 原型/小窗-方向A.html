@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-zcode-design data-theme="light" data-fallback="false">
+<html lang="zh-CN" data-zcode-design data-theme="light" data-fallback="false" data-platform="mac26" data-mica="false" data-ai-paused="false">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -83,11 +83,51 @@
   --sg-success-ink: #1a3d25;          /* toneInk("success") */
   --sg-link-on-glass: #12427c;        /* color-mix(in oklab, link 65%, fg 35%) — link ink on the light glass */
   --sg-focus: rgba(13, 13, 13, 0.62);
-  --sg-glass-fill: rgba(228, 230, 235, 0.78);
-  --sg-glass-fill-whole: rgba(228, 230, 235, 0.80);
-  --sg-blur: blur(26px) saturate(180%);
+  /* Material fills per platform (Nex glassAlpha). Effective single-layer composites:
+     mac26 light = 0.56 wash of #f3f4f6 (mix(bg, #fff, .55)) over 0.28 tint of bg #e4e6eb
+     → rgba(237, 238, 241, 0.683); mac26 dark = 0.66 wash + 0.65 tint of #0d0d0d
+     → rgba(13, 13, 13, 0.881); pre-26 / iOS / web 0.80 wash; Windows 11 Acrylic 0.84 wash. */
+  --sg-glass-fill-mac26: rgba(237, 238, 241, 0.683);
+  --sg-glass-fill-macpre: rgba(228, 230, 235, 0.80);
+  --sg-glass-fill-win: rgba(228, 230, 235, 0.84);
+  --sg-glass-fill-win-mica: rgba(228, 230, 235, 0.86);
+  --sg-glass-fill-ios: rgba(228, 230, 235, 0.80);
+  --sg-glass-fill-web: rgba(228, 230, 235, 0.80);
+  --sg-glass-fill: var(--sg-glass-fill-mac26);
+  --sg-blur-mac26: blur(30px) saturate(180%);
+  --sg-blur-macpre: blur(28px);
+  --sg-blur-win: blur(30px) saturate(180%);
+  --sg-blur-win-mica: blur(80px) saturate(130%);
+  --sg-blur-ios: blur(26px) saturate(180%);
+  --sg-blur-web: blur(26px) saturate(180%);
+  --sg-link-whole-mac26: #0c2f60;     /* AA link ink on mac26 0.683 whole-glass */
+  --sg-dest-ink-whole-mac26: #4e1913; /* AA destructive ink on mac26 0.683 (12/18% tint) */
+  --sg-ok-ink-whole-mac26: #15341e;   /* AA success ink on mac26 0.683 (12% tint) */
   --sg-bench: #f9fafc;
   --sg-bench-sub: #5b5b5b;
+
+  /* --- Platform window controls (native geometry; simulated on web) --- */
+  --sg-tl-close: #ff5f57;             /* macOS traffic light · close */
+  --sg-tl-min: #febc2e;               /* macOS traffic light · minimize */
+  --sg-tl-zoom: #28c840;              /* macOS traffic light · zoom */
+  --sg-tl-glyph: rgba(0, 0, 0, 0.52); /* glyph revealed on traffic-light hover */
+  --sg-tl-rim: rgba(0, 0, 0, 0.14);   /* dot hairline */
+  --sg-tl-press: rgba(0, 0, 0, 0.26); /* dot pressed shade */
+  --sg-caption-press: rgba(41, 46, 56, 0.16);      /* Windows caption pressed fill */
+  --sg-caption-close-hover: #c42b1c;               /* Windows close hover red */
+  --sg-caption-close-press: #b3261a;               /* Windows close pressed red */
+  --sg-caption-close-fg: #ffffff;                  /* Windows close hover glyph */
+  --sg-grabber: rgba(41, 46, 56, 0.24);            /* iOS sheet grabber pill */
+  --sg-grip: rgba(41, 46, 56, 0.36);               /* drag-region grip indicator */
+
+  /* --- AI Live specimen (decorative glow + wave; no text sits on them) --- */
+  --sg-ai-stage: rgba(41, 46, 56, 0.06);
+  --sg-ai-glow-a: rgba(46, 177, 132, 0.34);
+  --sg-ai-glow-b: rgba(0, 96, 193, 0.26);
+  --sg-ai-glow-c: rgba(216, 116, 0, 0.22);
+  --sg-ai-wave: rgba(13, 13, 13, 0.66);
+  --sg-ai-live: #0a924b;
+  --sg-ai-live-halo: rgba(10, 146, 75, 0.18);
 
   /* --- Prototype backdrop (test rig, not theme tokens) --- */
   --wp-sunset-base: #2b1b6a;
@@ -143,6 +183,21 @@
   --ease-float: cubic-bezier(0.22, 1, 0.36, 1);
 
   --win-w: 420px;
+  /* --- SmallWindow geometry (native window controls, band heights) --- */
+  --win-band-top: 44px;      /* hidden title bar / top glass band (macOS / Windows / web) */
+  --win-band-bottom: 64px;   /* bottom glass action band (no native controls) */
+  --win-inset: 16px;         /* band horizontal inset */
+  --tl-size: 12px;           /* macOS traffic-light dot */
+  --tl-gap: 8px;             /* visible gap between dots (20 pt centre spacing) */
+  --tl-hit: calc(var(--tl-size) + var(--tl-gap)); /* traffic-light hit cell = 20 pt */
+  --tl-inset: 16px;          /* traffic lights inset from the left edge */
+  --tl-reserve: 80px;        /* content clears the traffic lights */
+  --cap-w: 46px;             /* Windows 11 caption button width */
+  --cap-reserve: 138px;      /* content clears 3 × 46 caption buttons */
+  --ios-safe: 16px;          /* iOS sheet top safe-area inset */
+  --ios-bar: calc(var(--ios-safe) + 14px); /* safe area + grabber row above the header = 30 pt */
+  --grabber-w: 36px;
+  --grabber-h: 5px;
 }
 
 :root[data-theme="dark"] {
@@ -216,17 +271,85 @@
   --sg-success-ink: #bbe7c6;
   --sg-link-on-glass: #73b6fa;
   --sg-focus: rgba(250, 250, 250, 0.68);
-  --sg-glass-fill: rgba(13, 13, 13, 0.78);
-  --sg-glass-fill-whole: rgba(13, 13, 13, 0.80);
-  --sg-blur: blur(26px);
+  /* Material fills per platform (Nex glassAlpha, dark): mac26 0.66 wash + 0.65 tint
+     of #0d0d0d → rgba(13, 13, 13, 0.881); pre-26 0.80; iOS 0.78; Windows 11 0.84. */
+  --sg-glass-fill-mac26: rgba(13, 13, 13, 0.881);
+  --sg-glass-fill-macpre: rgba(13, 13, 13, 0.80);
+  --sg-glass-fill-win: rgba(13, 13, 13, 0.84);
+  --sg-glass-fill-win-mica: rgba(13, 13, 13, 0.86);
+  --sg-glass-fill-ios: rgba(13, 13, 13, 0.78);
+  --sg-glass-fill-web: rgba(13, 13, 13, 0.80);
+  --sg-glass-fill: var(--sg-glass-fill-mac26);
+  --sg-blur-mac26: blur(30px);
+  --sg-blur-macpre: blur(28px);
+  --sg-blur-win: blur(30px);
+  --sg-blur-win-mica: blur(80px);
+  --sg-blur-ios: blur(26px);
+  --sg-blur-web: blur(26px);
   --sg-bench: #1b1b1b;
   --sg-bench-sub: #a4a4a4;
+  --sg-caption-press: rgba(255, 255, 255, 0.14);
+  --sg-grabber: rgba(255, 255, 255, 0.30);
+  --sg-grip: rgba(255, 255, 255, 0.40);
+  --sg-ai-stage: rgba(255, 255, 255, 0.05);
+  --sg-ai-glow-a: rgba(84, 210, 164, 0.30);
+  --sg-ai-glow-b: rgba(115, 182, 250, 0.26);
+  --sg-ai-glow-c: rgba(247, 156, 64, 0.20);
+  --sg-ai-wave: rgba(250, 250, 250, 0.70);
+  --sg-ai-live: #4ac777;
+  --sg-ai-live-halo: rgba(74, 199, 119, 0.20);
 }
 
-:root[data-fallback="true"] {
+/* Platform material selection: the active root fill/blur come from
+   data-platform (Nex glassGround / glassBackdrop). Fallback runs last, so it
+   always wins and paints an opaque tint with no backdrop-filter. */
+:root[data-platform="mac26"] {
+  --sg-glass-fill: var(--sg-glass-fill-mac26);
+  --sg-win-blur: var(--sg-blur-mac26);
+}
+:root[data-platform="mac15"] {
+  --sg-glass-fill: var(--sg-glass-fill-macpre);
+  --sg-win-blur: var(--sg-blur-macpre);
+}
+:root[data-platform="windows"] {
+  --sg-glass-fill: var(--sg-glass-fill-win);
+  --sg-win-blur: var(--sg-blur-win);
+}
+:root[data-platform="windows"][data-mica="true"] {
+  --sg-glass-fill: var(--sg-glass-fill-win-mica);
+  --sg-win-blur: var(--sg-blur-win-mica);
+}
+:root[data-platform="ios"] {
+  --sg-glass-fill: var(--sg-glass-fill-ios);
+  --sg-win-blur: var(--sg-blur-ios);
+}
+:root[data-platform="web"] {
+  --sg-glass-fill: var(--sg-glass-fill-web);
+  --sg-win-blur: var(--sg-blur-web);
+}
+:root[data-theme="light"][data-fallback="true"],
+:root[data-theme="dark"][data-fallback="true"] {
   --sg-glass-fill: var(--sg-fallback);
-  --sg-glass-fill-whole: var(--sg-fallback);
-  --sg-blur: none;
+  --sg-win-blur: none;
+}
+
+/* Whole-glass on macOS 26: the 0.683 effective wash (0.56 wash + 0.28 tint) is
+   the thinnest root; over the extreme wallpaper stops the stock link (#12427c,
+   4.24) and the 18% destructive ink (#5d1c16, 4.23) dip just under AA, while the
+   top band only carries fg/ink2 (8.23 / 6.49). Whole-glass on mac26 light swaps
+   just those inks; every other platform/theme uses the stock tokens. */
+:root[data-theme="light"][data-platform="mac26"]:not([data-fallback="true"]) .win[data-variant="whole"],
+:root[data-theme="light"][data-platform="mac26"]:not([data-fallback="true"]) .win[data-variant="whole"] .win-top {
+  --link: var(--sg-link-whole-mac26);
+  --sg-destructive-ink: var(--sg-dest-ink-whole-mac26);
+  --sg-success-ink: var(--sg-ok-ink-whole-mac26);
+}
+/* The bottom variant's action band sits on the same 0.683 material, so the
+   same three inks apply inside .win-bottom-band (the face keeps stock inks). */
+:root[data-theme="light"][data-platform="mac26"]:not([data-fallback="true"]) .win[data-variant="bottom"] .win-bottom-band .win-band {
+  --link: var(--sg-link-whole-mac26);
+  --sg-destructive-ink: var(--sg-dest-ink-whole-mac26);
+  --sg-success-ink: var(--sg-ok-ink-whole-mac26);
 }
 
 /* ==========================================================================
@@ -303,6 +426,25 @@ svg.ic {
 
 @keyframes spin { to { transform: rotate(360deg); } }
 .spin { animation: spin 900ms linear infinite; }
+
+/* AI Live: a slow drifting aurora glow + a looping waveform. Both are
+   decorative; the pause button and prefers-reduced-motion stop them. */
+@keyframes ai-drift {
+  0%, 100% { transform: translate3d(-4%, -2%, 0) scale(1); }
+  50% { transform: translate3d(4%, 3%, 0) scale(1.12); }
+}
+@keyframes ai-drift-b {
+  0%, 100% { transform: translate3d(3%, 2%, 0) scale(1.06); }
+  50% { transform: translate3d(-3%, -3%, 0) scale(1); }
+}
+@keyframes ai-wave {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+.ai-paused .ai-glow-a, .ai-paused .ai-glow-b, .ai-paused .ai-bar { animation-play-state: paused; }
+:root[data-ai-paused="true"] .ai-glow-a,
+:root[data-ai-paused="true"] .ai-glow-b,
+:root[data-ai-paused="true"] .ai-bar { animation-play-state: paused; }
 
 /* ==========================================================================
    Desktop wallpaper (the test rig behind the translucent window)
@@ -422,11 +564,12 @@ svg.ic {
 .readout {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
   color: var(--sg-bench-sub);
+  max-width: 100%;
 }
 .icon-btn {
   width: 34px;
@@ -592,11 +735,11 @@ svg.ic {
 .win[data-variant="bottom"],
 .win[data-variant="whole"] {
   background-color: var(--sg-glass-fill);
-  -webkit-backdrop-filter: var(--sg-blur);
-  backdrop-filter: var(--sg-blur);
+  -webkit-backdrop-filter: var(--sg-win-blur);
+  backdrop-filter: var(--sg-win-blur);
 }
 .win[data-variant="whole"] {
-  background-color: var(--sg-glass-fill-whole);
+  background-color: var(--sg-glass-fill);
   --sub: var(--sg-ink-2);
   --link: var(--sg-link-on-glass);
 }
@@ -626,8 +769,9 @@ svg.ic {
 }
 
 /* bottom variant: the opaque face fills the upper window; the bottom strip is
-   the material band, so the desktop shows through it alone. */
-.win[data-variant="bottom"] { background-color: var(--sg-glass-fill); -webkit-backdrop-filter: var(--sg-blur); backdrop-filter: var(--sg-blur); }
+   the material band, so the desktop shows through it alone. No native window
+   controls: the face card's top row keeps brand/title/kind with no close. */
+.win[data-variant="bottom"] { background-color: var(--sg-glass-fill); -webkit-backdrop-filter: var(--sg-win-blur); backdrop-filter: var(--sg-win-blur); }
 /* bottom variant: the face card is inset 4 pt on the top/sides and the
    exposed root material below it is the 64 pt action band. */
 .win[data-variant="bottom"] .win-mid { margin: 4px 4px 0; }
@@ -635,20 +779,56 @@ svg.ic {
 .win-bottom-band {
   position: relative;
   z-index: 1;
-  height: 64px;
+  height: var(--win-band-bottom);
   display: flex;
   align-items: center;
-  padding: 0 16px;
+  padding: 0 var(--win-inset);
 }
 .win-bottom-band .win-band { width: 100%; height: auto; padding: 0; }
 
-/* Title row: on the material in top/whole, on the face in bottom. */
+/* Title row: on the material in top/whole, on the face in bottom. The top and
+   whole variants carry the native platform controls, so the row reserves their
+   room: macOS traffic lights left (80 pt), Windows captions right (138 pt),
+   iOS has a safe-area + grabber row above it, web a simulated close at right. */
 .win-top {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 44px;
-  padding: 0 16px;
+  height: var(--win-band-top);
+  padding: 0 var(--win-inset);
+  position: relative;
+  z-index: 3;
+}
+.win[data-variant="top"][data-platform="mac26"] .win-top,
+.win[data-variant="whole"][data-platform="mac26"] .win-top,
+.win[data-variant="top"][data-platform="mac15"] .win-top,
+.win[data-variant="whole"][data-platform="mac15"] .win-top {
+  padding-left: var(--tl-reserve);
+}
+.win[data-variant="top"][data-platform="windows"] .win-top,
+.win[data-variant="whole"][data-platform="windows"] .win-top {
+  padding-right: var(--cap-reserve);
+}
+.win[data-variant="top"][data-platform="web"] .win-top,
+.win[data-variant="whole"][data-platform="web"] .win-top {
+  padding-right: 52px;
+}
+.win[data-variant="bottom"] .win-top {
+  height: 48px;
+  padding-top: 2px;
+  padding-right: var(--win-inset);
+}
+.win[data-variant="top"][data-platform="ios"] .win-top,
+.win[data-variant="whole"][data-platform="ios"] .win-top {
+  height: calc(var(--win-band-top) + var(--ios-bar));
+  padding-top: var(--ios-bar);
+}
+.win[data-variant="top"][data-platform="ios"] .win-mid,
+.win[data-variant="whole"][data-platform="ios"] .win-mid { margin-top: 0; }
+.win[data-variant="bottom"] .win-top {
+  height: 48px;
+  padding-top: 2px;
+  padding-right: var(--win-inset);
 }
 .win-app {
   font-size: 13px;
@@ -656,6 +836,10 @@ svg.ic {
   font-weight: 600;
   letter-spacing: 0.01em;
   color: var(--sg-fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
 .win-kind {
   margin-left: auto;
@@ -664,8 +848,159 @@ svg.ic {
   font-weight: 500;
   letter-spacing: 0.02em;
   color: var(--sg-ink-2);
+  white-space: nowrap;
+  flex: none;
 }
 .brand { flex: none; }
+
+/* --- Native window controls (top / whole only) --- */
+
+/* macOS: 3 × 12 pt traffic lights at the left, 8 pt gaps (20 pt centres),
+   16 pt from the left edge, centred in the 44 pt band. The runtime draws them
+   over the band (titleBar hidden); the header reserves 80 pt. */
+.win-controls {
+  position: absolute;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+}
+.win-controls[data-controls="macos"] {
+  left: calc(var(--tl-inset) - (var(--tl-hit) - var(--tl-size)) / 2);
+  top: calc(var(--win-band-top) / 2 - var(--tl-hit) / 2);
+  gap: 0;
+  z-index: 7;
+}
+.tl {
+  width: var(--tl-hit);
+  height: var(--tl-hit);
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: var(--r-pill);
+  background-color: transparent;
+  transition: filter var(--dur-fast) var(--ease-out);
+}
+.tl-dot {
+  width: var(--tl-size);
+  height: var(--tl-size);
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-pill);
+  box-shadow: inset 0 0 0 0.5px var(--sg-tl-rim);
+  transition: box-shadow var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+}
+.tl-dot svg { display: block; opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); }
+.win[data-window-active="false"] .tl-dot { background-color: var(--sg-muted) !important; }
+.win[data-window-active="false"] .tl-dot svg { opacity: 0.6; }
+.tl-close .tl-dot { background-color: var(--sg-tl-close); color: var(--sg-tl-glyph); }
+.tl-min .tl-dot { background-color: var(--sg-tl-min); color: var(--sg-tl-glyph); }
+.tl-zoom .tl-dot { background-color: var(--sg-tl-zoom); color: var(--sg-tl-glyph); }
+.win-controls[data-controls="macos"]:hover .tl-dot svg,
+.tl:focus-visible .tl-dot svg { opacity: 1; }
+.tl:active .tl-dot { box-shadow: inset 0 0 0 99px var(--sg-tl-press); }
+.tl:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 0; }
+
+/* Windows 11: frameless window, 3 caption buttons at the right, 46 pt wide and
+   the full band height; the system hit-tests them (desktop.windowControl).
+   Hover: subtle fill; Close hover: red #c42b1c with a white glyph. */
+.win-controls[data-controls="windows"] {
+  right: 0;
+  top: 0;
+  height: var(--win-band-top);
+  gap: 0;
+  z-index: 7;
+}
+.cap {
+  width: var(--cap-w);
+  height: var(--win-band-top);
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 0;
+  color: var(--sg-fg);
+  background-color: transparent;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
+}
+.cap svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.cap:hover { background-color: var(--sg-glass-state); color: var(--sg-fg); }
+.cap:active { background-color: var(--sg-caption-press); }
+.cap-close:hover { background-color: var(--sg-caption-close-hover); color: var(--sg-caption-close-fg); }
+.cap-close:active { background-color: var(--sg-caption-close-press); color: var(--sg-caption-close-fg); }
+.cap:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: -3px; }
+
+/* iOS: modal sheet — top safe-area inset, a 36 × 5 grabber pill centred, no
+   window buttons. Header content starts below the safe-area + grabber row. */
+.win-ios-bar {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--ios-bar);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 9px;
+  pointer-events: none;
+}
+.win-grabber {
+  width: var(--grabber-w);
+  height: var(--grabber-h);
+  border-radius: var(--r-pill);
+  background-color: var(--sg-grabber);
+}
+/* Web fallback: simulated close at the top right (explicitly fallback only). */
+.win-web-close {
+  position: absolute;
+  z-index: 4;
+  top: calc(var(--win-band-top) / 2 - 15px);
+  right: 14px;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-pill);
+  color: var(--sg-fg);
+  background-color: var(--sg-glass-control);
+  box-shadow:
+    inset 0 1px 0 var(--sg-glass-control-rim),
+    0 0 0 1px var(--sg-glass-edge),
+    0 1px 2px var(--sg-glass-contact);
+  transition: background-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out), transform var(--dur-fast) var(--ease-float);
+}
+.win-web-close:hover {
+  background-color: var(--sg-glass-state);
+  box-shadow: inset 0 1px 0 var(--sg-glass-state-rim), inset 0 0 0 1px var(--sg-glass-state-edge), 0 1px 2px var(--sg-glass-contact);
+}
+.win-web-close:active { transform: scale(0.94); }
+.win-web-close:focus-visible { outline-offset: 2px; }
+/* A quiet drag indicator sits in the middle of the top band (drag region). */
+.win-drag-grip {
+  position: absolute;
+  z-index: 2;
+  top: 3px;
+  left: 50%;
+  width: 28px;
+  height: 2px;
+  transform: translateX(-50%);
+  border-radius: var(--r-pill);
+  background-color: var(--sg-grip);
+  pointer-events: none;
+  opacity: 0.55;
+}
+.win[data-platform="ios"] .win-drag-grip,
+.win[data-variant="bottom"] .win-drag-grip { display: none; }
+
+/* --- Optional Windows 11 Mica path (bench toggle on Windows only) ---
+   With Mica the nsh runtime itself draws the native captions at the top right
+   over the opaque window (same 3 × 46 pt, 138 pt reserve). The app-drawn
+   windowControl views are hidden and the captions are non-interactive marks. */
+.win[data-window-mode="mica"] .win-controls[data-controls="windows"] { pointer-events: none; }
+.win[data-window-mode="mica"] .cap:not(.cap-close) { opacity: 0.9; }
+.win[data-window-mode="mica"] .cap:hover { background-color: transparent; }
+.win[data-window-mode="mica"] .cap-close:hover { background-color: var(--sg-caption-close-hover); }
 
 /* The solid face: a 14 pt card inset 4 pt inside the 18 pt material frame. */
 .win-mid {
@@ -691,19 +1026,161 @@ svg.ic {
 .win-body.is-center { align-items: center; text-align: center; padding-top: 24px; }
 
 .win-foot { padding: 0 22px 20px; }
-.win[data-variant="whole"] .win-body { padding-top: 14px; }
+.win[data-variant="whole"] .win-body:not(.is-ai) { padding-top: 14px; }
 .win[data-variant="whole"] .win-foot { padding: 0 18px 14px; }
 .win[data-variant="whole"] .win-foot .win-band { box-shadow: inset 0 1px 0 var(--sg-glass-inner); height: 58px; padding: 0 4px; }
+.win[data-scene="ai"] .win-foot .win-band { box-shadow: inset 0 1px 0 var(--sg-glass-inner); }
+.win[data-scene="ai"] .win-foot .win-band .ai-hint,
+.win[data-scene="ai"] .win-bottom-band .win-band .ai-hint { font-size: 12.5px; line-height: 1.5; color: var(--sub); }
+.win[data-scene="ai"] .win-foot .win-band,
+.win[data-scene="ai"] .win-bottom-band .win-band { flex-wrap: wrap; height: auto; min-height: 58px; row-gap: 6px; padding-top: 4px; padding-bottom: 4px; }
+.win[data-zoomed="true"] { width: min(560px, 100%); }
 .win-band {
   position: relative;
   z-index: 1;
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 64px;
+  height: var(--win-band-bottom);
   padding: 0 16px;
 }
 .push { margin-left: auto; }
+
+/* --- AI Live specimen: non-form scene (text/images/ambient effects), the
+   recommended use of whole-glass. No inputs; decorative stage has no text. --- */
+.win-body.is-ai {
+  padding: 6px 18px 8px;
+  gap: 12px;
+  align-items: stretch;
+  text-align: left;
+}
+.win[data-variant="whole"] .win-body.is-ai { padding: 6px 18px 8px; }
+.ai-stage {
+  position: relative;
+  overflow: hidden;
+  height: 150px;
+  border-radius: var(--r-ctrl);
+  corner-shape: squircle;
+  background-color: var(--sg-ai-stage);
+  box-shadow:
+    inset 0 1px 0 var(--sg-glass-inner),
+    inset 0 0 0 1px var(--sg-glass-edge),
+    0 1px 2px var(--sg-glass-contact);
+  isolation: isolate;
+}
+.ai-glow {
+  position: absolute;
+  border-radius: var(--r-pill);
+  filter: blur(26px);
+  opacity: 0.9;
+  pointer-events: none;
+}
+.ai-glow-a {
+  width: 62%;
+  height: 120px;
+  left: -6%;
+  top: 12px;
+  background-color: var(--sg-ai-glow-a);
+  animation: ai-drift 5.2s var(--ease-float) infinite;
+}
+.ai-glow-b {
+  width: 58%;
+  height: 110px;
+  right: -4%;
+  bottom: 4px;
+  background-color: var(--sg-ai-glow-b);
+  animation: ai-drift-b 6.4s var(--ease-float) infinite;
+}
+.ai-glow-c {
+  width: 30%;
+  height: 80px;
+  left: 38%;
+  top: 30px;
+  background-color: var(--sg-ai-glow-c);
+}
+.ai-wave {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 22px;
+}
+.ai-bar {
+  flex: 1;
+  max-width: 7px;
+  height: 74px;
+  border-radius: var(--r-pill);
+  background-color: var(--sg-ai-wave);
+  transform-origin: center;
+  transform: scaleY(0.4);
+  animation: ai-wave 1.1s var(--ease-out) infinite;
+}
+.ai-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  font-weight: 500;
+  color: var(--sub);
+}
+.ai-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: var(--r-pill);
+  background-color: var(--sg-ai-live);
+  box-shadow: 0 0 0 3px var(--sg-ai-live-halo);
+}
+.ai-now { color: var(--sg-fg); font-weight: 600; }
+.ai-transcript {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+.ai-line { margin: 0; font-size: 13px; line-height: 1.6; color: var(--sub); text-wrap: pretty; }
+.ai-line strong { color: var(--sg-fg); font-weight: 600; }
+.ai-line.is-live { color: var(--sg-fg); font-weight: 500; }
+.ai-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 13px;
+  margin-left: 2px;
+  vertical-align: -2px;
+  border-radius: var(--r-pill);
+  background-color: var(--sg-fg);
+}
+.ai-actions { display: flex; align-items: center; gap: 8px; }
+.ai-suggest {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--r-pill);
+  display: inline-flex;
+  align-items: center;
+  font-size: 12.5px;
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: var(--sg-fg);
+  background-color: var(--sg-glass-control);
+  box-shadow:
+    inset 0 1px 0 var(--sg-glass-control-rim),
+    0 0 0 1px var(--sg-glass-edge),
+    0 1px 2px var(--sg-glass-contact);
+  transition: background-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out), transform var(--dur-fast) var(--ease-float);
+}
+.ai-suggest:hover {
+  background-color: var(--sg-glass-state);
+  box-shadow: inset 0 1px 0 var(--sg-glass-state-rim), inset 0 0 0 1px var(--sg-glass-state-edge), 0 1px 2px var(--sg-glass-contact);
+}
+.ai-suggest:active { transform: scale(0.97); }
+@media (max-width: 420px) {
+  .ai-actions { flex-wrap: wrap; }
+}
 
 /* --- Typography inside the window --- */
 .win-h {
@@ -872,7 +1349,6 @@ svg.ic {
 .switch input:checked + .switch-track .switch-thumb { transform: translateX(16px); }
 .switch:has(input:focus-visible) .switch-track { outline: 2px solid var(--sg-focus); outline-offset: 2px; }
 
-.top-close { margin-left: 2px; }
 .otp-hint { font-size: 12.5px; line-height: 1.5; color: var(--sub); }
 .otp-hint .mono { color: var(--sg-fg); }
 .linkbtn {
@@ -1144,8 +1620,8 @@ svg.ic {
   border-radius: var(--r-card);
   corner-shape: squircle;
   background-color: var(--sg-glass-fill);
-  -webkit-backdrop-filter: var(--sg-blur);
-  backdrop-filter: var(--sg-blur);
+  -webkit-backdrop-filter: var(--sg-win-blur);
+  backdrop-filter: var(--sg-win-blur);
   color: var(--sg-fg);
   box-shadow:
     0 0 0 1px var(--sg-popover-edge),
@@ -1167,6 +1643,16 @@ svg.ic {
    Responsive: below 720 px the bench joins the normal flow so the window and
    controls never fight for the same fixed bands.
    ========================================================================== */
+
+@media (max-width: 767px) {
+  /* Phone widths: keep the 24 × 24 minimum touch target while dots stay 12 pt
+     and the reserve (80 pt) still clears the third dot (16 + 2 × 24 + 12 = 76). */
+  .win-controls[data-controls="macos"] {
+    left: calc(var(--tl-inset) - 6px);
+    top: calc(var(--win-band-top) / 2 - 12px);
+  }
+  .tl { width: 24px; height: 24px; }
+}
 
 @media (max-width: 719px) {
   .bench-top {
@@ -1214,6 +1700,12 @@ svg.ic {
     <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
     <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-maximize" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1.5"/></symbol>
+    <symbol id="i-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 3v18l15-9z"/></symbol>
+    <symbol id="i-audio-lines" viewBox="0 0 24 24"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></symbol>
   </svg>
 
 
@@ -1223,7 +1715,14 @@ svg.ic {
       <span class="bench-sub">方向 A「材质贴边」</span>
     </div>
     <div class="bench-right">
-      <p class="readout" id="readout">顶部玻璃带 44 pt · 面 14 / 框 18 · CSS blur(26px) saturate(180%) · 浅色</p>
+      <p class="readout" id="readout">顶部玻璃带 44 pt · 平台 macOS 26 Liquid Glass · 0.56 wash · 浅色</p>
+      <label class="switch-row bench-switch" for="micaToggle" id="micaWrap" hidden>
+        <span class="switch">
+          <input id="micaToggle" type="checkbox" role="switch">
+          <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+        </span>
+        <span class="switch-label">Mica 路径</span>
+      </label>
       <label class="switch-row bench-switch" for="fallbackToggle">
         <span class="switch">
           <input id="fallbackToggle" type="checkbox" role="switch">
@@ -1247,6 +1746,7 @@ svg.ic {
         <button class="seg-btn" type="button" data-scene="otp" aria-pressed="false">验证码</button>
         <button class="seg-btn" type="button" data-scene="dialog" aria-pressed="false">对话框</button>
         <button class="seg-btn" type="button" data-scene="progress" aria-pressed="false">正在验证</button>
+        <button class="seg-btn" type="button" data-scene="ai" aria-pressed="false">AI Live</button>
       </div>
     </div>
     <div class="dock-group">
@@ -1255,6 +1755,16 @@ svg.ic {
         <button class="seg-btn" type="button" data-variant-option="top" aria-pressed="true">顶部玻璃</button>
         <button class="seg-btn" type="button" data-variant-option="bottom" aria-pressed="false">底部玻璃</button>
         <button class="seg-btn" type="button" data-variant-option="whole" aria-pressed="false">整窗玻璃</button>
+      </div>
+    </div>
+    <div class="dock-group">
+      <span class="dock-label" id="lbl-platform">平台</span>
+      <div class="seg" role="group" aria-labelledby="lbl-platform" id="platformSeg">
+        <button class="seg-btn" type="button" data-platform-option="mac26" aria-pressed="true">macOS 26</button>
+        <button class="seg-btn" type="button" data-platform-option="mac15" aria-pressed="false">macOS 15</button>
+        <button class="seg-btn" type="button" data-platform-option="windows" aria-pressed="false">Windows 11</button>
+        <button class="seg-btn" type="button" data-platform-option="ios" aria-pressed="false">iOS</button>
+        <button class="seg-btn" type="button" data-platform-option="web" aria-pressed="false">Web</button>
       </div>
     </div>
     <div class="dock-group">
@@ -1279,9 +1789,14 @@ svg.ic {
     backdrop: "sunset",
     scene: "login",
     variant: "top",
+    platform: "mac26",
+    mica: false,
     fallback: false,
     closed: false,
+    minimized: false,
+    zoomed: false,
     closedNote: "小窗已关闭。",
+    ai: { paused: false },
     login: {
       email: "",
       password: "",
@@ -1314,6 +1829,8 @@ svg.ic {
   var $themeBtn = document.getElementById("themeBtn");
   var $themeUse = document.getElementById("themeIconUse");
   var $fallback = document.getElementById("fallbackToggle");
+  var $micaWrap = document.getElementById("micaWrap");
+  var $mica = document.getElementById("micaToggle");
 
   // ------------------------------------------------------------------ utils
   function esc(s) {
@@ -1353,24 +1870,80 @@ svg.ic {
   }
 
   // ------------------------------------------------------------------ window frame
+  // The title row carries brand / app / kind only. Closing is done by the
+  // platform's own window controls (top / whole variants); the bottom variant
+  // deliberately has none, so no close button is drawn anywhere.
   function topBar(kind) {
     return (
       '<div class="win-top">' +
       '<img class="brand" src="' + BRAND_SRC + '" width="18" height="18" alt="">' +
       '<span class="win-app">Solid Glass</span>' +
       '<span class="win-kind">' + esc(kind) + "</span>" +
-      '<button class="icon-btn top-close" type="button" data-action="close" aria-label="关闭窗口">' +
-      ic("x", 15) +
-      "</button>" +
       "</div>"
     );
   }
 
+  function tlGlyph(kind) {
+    // macOS traffic-light hover glyphs (lucide-like, 8 × 8 viewport)
+    if (kind === "close") return '<svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true" focusable="false"><path d="M2 2l4 4M6 2 2 6" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>';
+    if (kind === "min") return '<svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true" focusable="false"><path d="M1.6 4h4.8" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>';
+    return '<svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true" focusable="false"><path d="M1.8 6.2V1.8h4.4M6.2 1.8 1.8 6.2" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+
+  function controlsHtml() {
+    if (S.variant === "bottom" || S.closed || S.minimized) return "";
+    if (S.platform === "mac26" || S.platform === "mac15") {
+      return (
+        '<div class="win-controls" data-controls="macos" role="group" aria-label="macOS 窗口按钮（模拟原生交通灯）">' +
+        '<button class="tl tl-close" type="button" data-action="win-close" aria-label="关闭窗口（关闭小窗）" title="关闭">' + '<span class="tl-dot">' + tlGlyph("close") + "</span></button>" +
+        '<button class="tl tl-min" type="button" data-action="win-min" aria-label="最小化（模拟原生交通灯）" title="最小化">' + '<span class="tl-dot">' + tlGlyph("min") + "</span></button>" +
+        '<button class="tl tl-zoom" type="button" data-action="win-zoom" aria-label="' + (S.zoomed ? "还原小窗" : "放大（模拟原生交通灯）") + '" aria-pressed="' + (S.zoomed ? "true" : "false") + '" title="' + (S.zoomed ? "还原" : "缩放") + '">' + '<span class="tl-dot">' + tlGlyph("zoom") + "</span></button>" +
+        "</div>"
+      );
+    }
+    if (S.platform === "windows") {
+      var mica = S.mica;
+      return (
+        '<div class="win-controls" data-controls="windows" role="group" aria-label="' + (mica ? "Windows 原生标题栏按钮（Mica 路径，由 nsh 绘制）" : "Windows 窗口按钮（desktop.windowControl 系统命中）") + '">' +
+        '<button class="cap cap-min" type="button" data-action="' + (mica ? "noop" : "win-min") + '" aria-label="最小化"' + (mica ? ' tabindex="-1" aria-hidden="true"' : "") + '>' + capGlyph("minus") + "</button>" +
+        '<button class="cap cap-max" type="button" data-action="' + (mica ? "noop" : "win-zoom") + '" aria-label="' + (S.zoomed ? "还原" : "最大化") + '"' + (mica ? ' tabindex="-1" aria-hidden="true"' : "") + ">" + capGlyph(S.zoomed ? "restore" : "maximize") + "</button>" +
+        '<button class="cap cap-close" type="button" data-action="' + (mica ? "win-close" : "win-close") + '" aria-label="关闭"' + (mica ? ' tabindex="-1" aria-hidden="true"' : "") + ">" + capGlyph("close") + "</button>" +
+        "</div>"
+      );
+    }
+    if (S.platform === "ios") {
+      return '<div class="win-ios-bar" aria-hidden="true"><span class="win-grabber"></span></div>';
+    }
+    if (S.platform === "web") {
+      return '<button class="win-web-close" type="button" data-action="win-close" aria-label="关闭窗口（Web 回退模拟按钮）" title="关闭">' + ic("x", 15) + "</button>";
+    }
+    return "";
+  }
+
+  function capGlyph(kind) {
+    // Windows 11 caption glyphs, 10 × 10, thin 1.5 stroke on the 16 pt box
+    if (kind === "minus") return '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M2.5 7h9"/></svg>';
+    if (kind === "maximize") return '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><rect x="2.75" y="2.75" width="8.5" height="8.5" rx="1"/></svg>';
+    if (kind === "restore") return '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><rect x="2.25" y="4.25" width="7.5" height="7.5" rx="1"/><path d="M4.5 4.25V3.5a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-.75"/></svg>';
+    return '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3 3l8 8M11 3l-8 8"/></svg>';
+  }
+
+  function winAttrs() {
+    var attrs = ' data-variant="' + S.variant + '" data-platform="' + S.platform + '" data-scene="' + S.scene + '"';
+    if (S.platform === "windows") attrs += ' data-window-mode="' + (S.mica ? "mica" : "acrylic") + '"';
+    if (S.zoomed) attrs += ' data-zoomed="true"';
+    return attrs;
+  }
+
   function shell(kind, body, footer, centered) {
     var cls = "win-body" + (centered ? " is-center" : "");
+    var grip = (S.variant !== "bottom" && S.platform !== "ios") ? '<span class="win-drag-grip" aria-hidden="true"></span>' : "";
+    if (S.scene === "ai") {
+      cls += " is-ai";
+    }
     if (S.variant === "bottom") {
       return (
-        '<div class="win" data-variant="bottom">' +
+        '<div class="win"' + winAttrs() + ">" +
         '<div class="win-mid">' +
         topBar(kind) +
         '<div class="' + cls + '">' + body + "</div>" +
@@ -1381,8 +1954,39 @@ svg.ic {
     }
     var mid = '<div class="win-mid"><div class="' + cls + '">' + body + "</div>" +
       '<div class="win-foot"><div class="win-band">' + footer + "</div></div></div>";
-    return '<div class="win" data-variant="' + S.variant + '">' + topBar(kind) + mid + "</div>";
+    return '<div class="win"' + winAttrs() + ">" + controlsHtml() + grip + topBar(kind) + mid + "</div>";
   }
+
+  // ------------------------------------------------------------------ AI Live (non-form specimen)
+  var AI_BARS = [0.42, 0.66, 0.92, 0.58, 1, 0.74, 0.48, 0.86, 0.62, 0.38, 0.72, 0.95, 0.56, 0.44];
+  function aiBody() {
+    var bars = "";
+    for (var i = 0; i < AI_BARS.length; i++) {
+      bars += '<span class="ai-bar" style="animation-delay:' + (-(i * 0.09).toFixed(2)) + 's;opacity:' + (0.55 + AI_BARS[i] * 0.4).toFixed(2) + '"></span>';
+    }
+    return (
+      '<div class="ai-stage" aria-hidden="true">' +
+      '<span class="ai-glow ai-glow-a"></span><span class="ai-glow ai-glow-b"></span><span class="ai-glow ai-glow-c"></span>' +
+      '<div class="ai-wave">' + bars + "</div>" +
+      "</div>" +
+      '<div class="ai-status" role="status"><span class="ai-dot" aria-hidden="true"></span><span class="ai-now">正在聆听</span><span>· 实时转写 · 中文</span></div>' +
+      '<div class="ai-transcript">' +
+      '<p class="ai-line"><strong>你</strong>　帮我把今天的会议要点整理成三条行动项。</p>' +
+      '<p class="ai-line is-live">Solid Glass　好的，我在听。第一条：周五前确认设计稿；第二条：补齐对比度报告' + '<span class="ai-cursor" aria-hidden="true"></span></p>' +
+      "</div>"
+    );
+  }
+
+  function aiFooter() {
+    var paused = S.ai.paused;
+    return (
+      '<button class="btn btn-secondary" type="button" data-action="ai-toggle" aria-pressed="' + (paused ? "true" : "false") + '">' + ic(paused ? "play" : "pause", 15) + (paused ? "继续动效" : "暂停动效") + "</button>" +
+      '<span class="ai-hint push">AI Live · 无表单内容</span>' +
+      '<button class="btn btn-secondary" type="button" data-action="ai-restart">' + ic("refresh-cw", 15) + "重新开始</button>"
+    );
+  }
+
+  function aiKind() { return "AI 实时对话"; }
 
   // ------------------------------------------------------------------ login
   function validateField(name) {
@@ -1815,6 +2419,14 @@ svg.ic {
 
   // ------------------------------------------------------------------ render
   function renderStage() {
+    if (S.minimized) {
+      $stage.innerHTML =
+        '<div class="closed-card">' +
+        '<p class="closed-msg">小窗已最小化（模拟原生最小化按钮）。</p>' +
+        '<button class="btn btn-secondary" type="button" data-action="win-restore">' + ic("refresh-cw", 15) + "还原小窗</button>" +
+        "</div>";
+      return;
+    }
     if (S.closed) {
       stopProgress();
       $stage.innerHTML = closedCard();
@@ -1835,6 +2447,9 @@ svg.ic {
       scene = { body: dialogBody(), footer: dialogFooter() };
       kind = "确认";
       centered = true;
+    } else if (S.scene === "ai") {
+      scene = { body: aiBody(), footer: aiFooter() };
+      kind = aiKind();
     } else {
       scene = { body: progressBody(), footer: progressFooter() };
       kind = "正在验证";
@@ -1843,28 +2458,58 @@ svg.ic {
     $stage.innerHTML = shell(kind, scene.body, scene.footer, centered);
   }
 
+  var PLATFORM_LABELS = {
+    mac26: "macOS 26 Liquid Glass · 0.56/0.66 wash",
+    mac15: "macOS 15 underWindowBackground · 0.80 wash",
+    windows: "Windows 11 Acrylic backdrop popover · 0.84 wash",
+    ios: "iOS regular material · 0.80/0.78 wash",
+    web: "Web CSS blur"
+  };
+
+  function effectivePct() {
+    if (S.fallback) return 100;
+    var dark = S.theme === "dark";
+    if (S.platform === "mac26") return dark ? 88 : 68;
+    if (S.platform === "windows") return S.mica ? 86 : 84;
+    if (S.platform === "ios") return dark ? 78 : 80;
+    return 80;
+  }
+
   function updateReadout() {
     var theme = S.theme === "dark" ? "深色" : "浅色";
-    var mode = S.fallback ? "不透明回退 · 无 backdrop-filter" : S.theme === "dark" ? "CSS blur(26px)" : "CSS blur(26px) saturate(180%)";
+    var mat = S.fallback ? "不透明回退" : PLATFORM_LABELS[S.platform];
+    if (S.platform === "windows" && S.mica && !S.fallback) mat = "Windows 11 Mica window backdrop · 0.86 wash";
     var geo;
-    if (S.variant === "top") geo = "顶部玻璃带 44 pt · 面 14 / 框 18";
-    else if (S.variant === "bottom") geo = "底部玻璃带 64 pt · 面 14 / 框 18";
-    else geo = "整窗玻璃 80% 着色 · 面 0 / 框 18";
-    $readout.textContent = geo + " · " + mode + " · " + theme;
+    if (S.variant === "top") {
+      geo = "顶部玻璃带 44 pt" + (S.platform === "ios" && !S.fallback ? " + 安全区 30 pt" : "");
+    } else if (S.variant === "bottom") {
+      geo = "底部玻璃带 64 pt · 无原生窗口按钮（顶部无关闭）";
+    } else {
+      geo = "整窗玻璃 " + effectivePct() + "% 着色";
+    }
+    var line = geo + " · " + mat + " · " + theme;
+    if (S.scene === "ai" && S.variant === "whole") line += " · AI Live";
+    $readout.textContent = line;
   }
 
   function syncToggles() {
     var root = document.documentElement;
     root.dataset.theme = S.theme;
     root.dataset.fallback = S.fallback ? "true" : "false";
+    root.dataset.platform = S.platform;
+    root.dataset.mica = S.platform === "windows" && S.mica ? "true" : "false";
+    root.dataset.aiPaused = S.ai.paused ? "true" : "false";
     $wall.dataset.backdrop = S.backdrop;
     $themeBtn.setAttribute("aria-pressed", S.theme === "dark" ? "true" : "false");
     $themeBtn.setAttribute("aria-label", S.theme === "dark" ? "浅色外观" : "深色外观");
     $themeUse.setAttribute("href", S.theme === "dark" ? "#i-sun" : "#i-moon");
     $fallback.checked = S.fallback;
+    $micaWrap.hidden = S.platform !== "windows";
+    $mica.checked = S.mica;
     var groups = [
       ["#sceneSeg", "scene", S.scene],
       ["#variantSeg", "variant-option", S.variant],
+      ["#platformSeg", "platform-option", S.platform],
       ["#backdropSeg", "backdrop-option", S.backdrop]
     ];
     groups.forEach(function (g) {
@@ -1890,6 +2535,7 @@ svg.ic {
     if (S.scene === "otp") clearTimer("otp");
     S.scene = scene;
     S.closed = false;
+    S.minimized = false;
     S.login.busy = false;
     S.login.notice = null;
     S.login.errors = {};
@@ -1903,6 +2549,15 @@ svg.ic {
   function setVariant(variant) {
     if (S.variant === variant) return;
     S.variant = variant;
+    syncToggles();
+    renderStage();
+    updateReadout();
+  }
+
+  function setPlatform(platform) {
+    if (S.platform === platform) return;
+    S.platform = platform;
+    if (platform !== "windows") S.mica = false;
     syncToggles();
     renderStage();
     updateReadout();
@@ -1926,6 +2581,7 @@ svg.ic {
 
   function reopen() {
     S.closed = false;
+    S.minimized = false;
     S.login.busy = false;
     S.login.attempts = 0;
     S.login.notice = null;
@@ -2015,6 +2671,32 @@ svg.ic {
             renderStage();
           }, 500);
         } else if (action === "progress-cancel") closeWindow("已取消验证。");
+        else if (action === "win-close") closeWindow("小窗已关闭（原生窗口按钮）。");
+        else if (action === "win-min") {
+          S.minimized = true;
+          clearLoginTimer();
+          stopProgress();
+          syncToggles();
+          renderStage();
+        } else if (action === "win-restore") {
+          S.minimized = false;
+          render();
+        } else if (action === "win-zoom") {
+          S.zoomed = !S.zoomed;
+          syncToggles();
+          renderStage();
+          updateReadout();
+        } else if (action === "ai-toggle") {
+          S.ai.paused = !S.ai.paused;
+          syncToggles();
+          renderStage();
+        } else if (action === "ai-restart") {
+          S.ai.paused = false;
+          syncToggles();
+          renderStage();
+        } else if (action === "noop") {
+          /* Mica path: the nsh runtime draws the native captions itself. */
+        }
         return;
       }
       var scene = target.getAttribute("data-scene");
@@ -2025,6 +2707,11 @@ svg.ic {
       var variant = target.getAttribute("data-variant-option");
       if (variant) {
         setVariant(variant);
+        return;
+      }
+      var platform = target.getAttribute("data-platform-option");
+      if (platform) {
+        setPlatform(platform);
         return;
       }
       var backdrop = target.getAttribute("data-backdrop-option");
@@ -2042,6 +2729,14 @@ svg.ic {
   $fallback.addEventListener("change", function () {
     S.fallback = $fallback.checked;
     syncToggles();
+    renderStage();
+    updateReadout();
+  });
+
+  $mica.addEventListener("change", function () {
+    S.mica = $mica.checked;
+    syncToggles();
+    renderStage();
     updateReadout();
   });
 

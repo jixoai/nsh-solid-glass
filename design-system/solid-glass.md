@@ -4,7 +4,7 @@ name: Solid Glass — SmallWindow
 
 # Solid Glass — SmallWindow
 
-The Solid Glass design system, read from this repo's own `theme/solid-glass.json` (oklch → sRGB, 8-bit rounding) and `src/sg/materials.ts`. Light rows are the theme's `light` scheme; `-dark` rows are the `dark` scheme. Pipeline/rinse values such as `--sg-face`, `--sg-ink-2` and the `-ink` tones are the ones `materials.ts` derives in code (color-mix / toneInk) and are pre-computed here so the prototype can stay `color-mix`-free. `--wp-*` rows are the prototype's desktop test rig (not theme tokens).
+The Solid Glass design system, read from this repo's own `theme/solid-glass.json` (oklch → sRGB, 8-bit rounding) and `src/sg/materials.ts`. Light rows are the theme's `light` scheme; `-dark` rows are the `dark` scheme. Pipeline/rinse values such as `--sg-face`, `--sg-ink-2` and the `-ink` tones are the ones `materials.ts` derives in code (color-mix / toneInk) and are pre-computed here so the prototype can stay `color-mix`-free. The per-platform material fills, native-control tokens, geometry tokens and `--sg-ai-*` tokens follow the Nex project's `glassAlpha` / `glassGround` / `window-controls` facts (noted on each row). `--wp-*` rows are the prototype's desktop test rig (not theme tokens).
 
 ## Colors
 
@@ -74,9 +74,41 @@ The Solid Glass design system, read from this repo's own `theme/solid-glass.json
 | `--sg-success-ink` | `#1a3d25` | toneInk(success) |
 | `--sg-link-on-glass` | `#12427c` | link ink on light glass: link 65% + fg 35% |
 | `--sg-focus` | `rgba(13, 13, 13, 0.62)` | focus ring (solid composite, >=3.5:1 on faces and glass) |
-| `--sg-glass-fill` | `rgba(228, 230, 235, 0.78)` | material band: 78% background tint (light) / 78% (dark) |
-| `--sg-glass-fill-whole` | `rgba(228, 230, 235, 0.80)` | whole-window material: 80% background tint |
-| `--sg-blur` | `blur(26px) saturate(180%)` | pane blur recipe |
+| `--sg-glass-fill-mac26` | `rgba(237, 238, 241, 0.683)` | macOS 26 Liquid Glass effective wash: Nex 0.56 wash of `mix(bg, #fff, .55)` over a 0.28 tint of bg |
+| `--sg-glass-fill-macpre` | `rgba(228, 230, 235, 0.80)` | macOS < 26 `underWindowBackground` behindWindow + 0.80 wash (Nex ground) |
+| `--sg-glass-fill-win` | `rgba(228, 230, 235, 0.84)` | Windows 11 Acrylic `backdrop: "popover"` + 0.84 wash (Nex ground, non-mac) |
+| `--sg-glass-fill-win-mica` | `rgba(228, 230, 235, 0.86)` | Windows 11 optional Mica window backdrop + 0.86 wash |
+| `--sg-glass-fill-ios` | `rgba(228, 230, 235, 0.80)` | iOS regular material + 0.80 wash |
+| `--sg-glass-fill-web` | `rgba(228, 230, 235, 0.80)` | Web CSS blur fallback + 0.80 wash |
+| `--sg-glass-fill` | `var(--sg-glass-fill-mac26)` | active platform fill (set by `data-platform`) |
+| `--sg-blur-mac26` | `blur(30px) saturate(180%)` | macOS 26 fallback blur (backdrop simulated in preview) |
+| `--sg-blur-macpre` | `blur(28px)` | macOS < 26 underWindowBackground blur |
+| `--sg-blur-win` | `blur(30px) saturate(180%)` | Windows 11 Acrylic blur |
+| `--sg-blur-win-mica` | `blur(80px) saturate(130%)` | Windows 11 Mica blur |
+| `--sg-blur-ios` | `blur(26px) saturate(180%)` | iOS material blur |
+| `--sg-blur-web` | `blur(26px) saturate(180%)` | web CSS blur (dark: `blur(26px)`) |
+| `--sg-link-whole-mac26` | `#0c2f60` | AA link ink on mac26 0.683 whole-glass / bottom band |
+| `--sg-dest-ink-whole-mac26` | `#4e1913` | AA destructive ink on mac26 0.683 (12/18% tint) |
+| `--sg-ok-ink-whole-mac26` | `#15341e` | AA success ink on mac26 0.683 (12% tint) |
+| `--sg-tl-close` | `#ff5f57` | macOS traffic light · close |
+| `--sg-tl-min` | `#febc2e` | macOS traffic light · minimize |
+| `--sg-tl-zoom` | `#28c840` | macOS traffic light · zoom |
+| `--sg-tl-glyph` | `rgba(0, 0, 0, 0.52)` | traffic-light glyph revealed on hover |
+| `--sg-tl-rim` | `rgba(0, 0, 0, 0.14)` | traffic-light dot hairline |
+| `--sg-tl-press` | `rgba(0, 0, 0, 0.26)` | traffic-light pressed shade |
+| `--sg-caption-press` | `rgba(41, 46, 56, 0.16)` | Windows caption pressed fill |
+| `--sg-caption-close-hover` | `#c42b1c` | Windows 11 Close hover red |
+| `--sg-caption-close-press` | `#b3261a` | Windows 11 Close pressed red |
+| `--sg-caption-close-fg` | `#ffffff` | Windows 11 Close hover white glyph |
+| `--sg-grabber` | `rgba(41, 46, 56, 0.24)` | iOS sheet grabber pill |
+| `--sg-grip` | `rgba(41, 46, 56, 0.36)` | drag-region grip indicator |
+| `--sg-ai-stage` | `rgba(41, 46, 56, 0.06)` | AI Live stage fill |
+| `--sg-ai-glow-a` | `rgba(46, 177, 132, 0.34)` | AI Live aurora glow A |
+| `--sg-ai-glow-b` | `rgba(0, 96, 193, 0.26)` | AI Live aurora glow B |
+| `--sg-ai-glow-c` | `rgba(216, 116, 0, 0.22)` | AI Live aurora glow C |
+| `--sg-ai-wave` | `rgba(13, 13, 13, 0.66)` | AI Live waveform bars |
+| `--sg-ai-live` | `#0a924b` | AI Live status dot |
+| `--sg-ai-live-halo` | `rgba(10, 146, 75, 0.18)` | AI Live status dot halo |
 | `--sg-bench` | `#f9fafc` | bench chrome surface (= popover) |
 | `--sg-bench-sub` | `#5b5b5b` | secondary bench text |
 | `--wp-sunset-base` | `#2b1b6a` | desktop test rig stop |
@@ -188,9 +220,28 @@ The Solid Glass design system, read from this repo's own `theme/solid-glass.json
 | `--sg-success-ink-dark` | `#bbe7c6` | dark scheme · toneInk(success) |
 | `--sg-link-on-glass-dark` | `#73b6fa` | dark scheme · link ink on light glass: link 65% + fg 35% |
 | `--sg-focus-dark` | `rgba(250, 250, 250, 0.68)` | dark scheme · focus ring (solid composite, >=3.5:1 on faces and glass) |
-| `--sg-glass-fill-dark` | `rgba(13, 13, 13, 0.78)` | dark scheme · material band: 78% background tint (light) / 78% (dark) |
-| `--sg-glass-fill-whole-dark` | `rgba(13, 13, 13, 0.80)` | dark scheme · whole-window material: 80% background tint |
-| `--sg-blur-dark` | `blur(26px)` | dark scheme · pane blur recipe |
+| `--sg-glass-fill-mac26-dark` | `rgba(13, 13, 13, 0.881)` | dark scheme · macOS 26 Liquid Glass 0.66 wash + 0.65 tint |
+| `--sg-glass-fill-macpre-dark` | `rgba(13, 13, 13, 0.80)` | dark scheme · macOS < 26 0.80 wash |
+| `--sg-glass-fill-win-dark` | `rgba(13, 13, 13, 0.84)` | dark scheme · Windows 11 Acrylic 0.84 wash |
+| `--sg-glass-fill-win-mica-dark` | `rgba(13, 13, 13, 0.86)` | dark scheme · Windows 11 Mica 0.86 wash |
+| `--sg-glass-fill-ios-dark` | `rgba(13, 13, 13, 0.78)` | dark scheme · iOS material 0.78 wash |
+| `--sg-glass-fill-web-dark` | `rgba(13, 13, 13, 0.80)` | dark scheme · web CSS blur 0.80 wash |
+| `--sg-blur-mac26-dark` | `blur(30px)` | dark scheme · macOS 26 fallback blur |
+| `--sg-blur-macpre-dark` | `blur(28px)` | dark scheme · macOS < 26 blur |
+| `--sg-blur-win-dark` | `blur(30px)` | dark scheme · Windows 11 Acrylic blur |
+| `--sg-blur-win-mica-dark` | `blur(80px)` | dark scheme · Windows 11 Mica blur |
+| `--sg-blur-ios-dark` | `blur(26px)` | dark scheme · iOS material blur |
+| `--sg-blur-web-dark` | `blur(26px)` | dark scheme · web CSS blur |
+| `--sg-caption-press-dark` | `rgba(255, 255, 255, 0.14)` | dark scheme · Windows caption pressed fill |
+| `--sg-grabber-dark` | `rgba(255, 255, 255, 0.30)` | dark scheme · iOS sheet grabber pill |
+| `--sg-grip-dark` | `rgba(255, 255, 255, 0.40)` | dark scheme · drag-region grip indicator |
+| `--sg-ai-stage-dark` | `rgba(255, 255, 255, 0.05)` | dark scheme · AI Live stage fill |
+| `--sg-ai-glow-a-dark` | `rgba(84, 210, 164, 0.30)` | dark scheme · AI Live aurora glow A |
+| `--sg-ai-glow-b-dark` | `rgba(115, 182, 250, 0.26)` | dark scheme · AI Live aurora glow B |
+| `--sg-ai-glow-c-dark` | `rgba(247, 156, 64, 0.20)` | dark scheme · AI Live aurora glow C |
+| `--sg-ai-wave-dark` | `rgba(250, 250, 250, 0.70)` | dark scheme · AI Live waveform bars |
+| `--sg-ai-live-dark` | `#4ac777` | dark scheme · AI Live status dot |
+| `--sg-ai-live-halo-dark` | `rgba(74, 199, 119, 0.20)` | dark scheme · AI Live status dot halo |
 | `--sg-bench-dark` | `#1b1b1b` | dark scheme · bench chrome surface (= popover) |
 | `--sg-bench-sub-dark` | `#a4a4a4` | dark scheme · secondary bench text |
 
@@ -214,6 +265,20 @@ The Solid Glass design system, read from this repo's own `theme/solid-glass.json
 | `--space-7` | `16px` | body gap, window inner padding |
 | `--space-8` | `22px` | face horizontal padding, band inset |
 | `--space-9` | `24px` | window outer frame inset (18 pt radius + 4 pt wire = 22) |
+| `--win-band-top` | `44px` | top glass band / hidden title-bar height (traffic lights / captions) |
+| `--win-band-bottom` | `64px` | bottom glass action band (no native controls) |
+| `--win-inset` | `16px` | band horizontal inset |
+| `--tl-size` | `12px` | macOS traffic-light dot |
+| `--tl-hit` | `calc(var(--tl-size) + var(--tl-gap))` | traffic-light hit cell = 20 pt (12 dot + 8 gap) |
+| `--tl-gap` | `8px` | visible gap between traffic-light dots |
+| `--tl-inset` | `16px` | traffic lights inset from the window's left edge |
+| `--tl-reserve` | `80px` | header content clears the traffic lights |
+| `--cap-w` | `46px` | Windows 11 caption button width |
+| `--cap-reserve` | `138px` | header content clears 3 × 46 caption buttons |
+| `--ios-safe` | `16px` | iOS sheet top safe-area inset |
+| `--ios-bar` | `calc(var(--ios-safe) + 14px)` | iOS safe area + grabber row above the header = 30 pt |
+| `--grabber-w` | `36px` | iOS sheet grabber pill width |
+| `--grabber-h` | `5px` | iOS sheet grabber pill height |
 
 ## Radii
 
@@ -226,12 +291,15 @@ The Solid Glass design system, read from this repo's own `theme/solid-glass.json
 | `--r-thumb` | `9px` | switch thumb (concentric: 12 − 3) |
 | `--r-seg` | `7px` | selected segment pane (concentric: 10 − 3) |
 | `--r-ctrl-inner` | `6px` | eye button in a field (concentric: 11 − 5) |
-| `--r-pill` | `999px` | pills: badges, switches, progress, swatch dots, close button |
+| `--r-pill` | `999px` | pills: badges, switches, progress, swatch dots, traffic lights, grabber |
 
 ## Usage
 
-- **Four Solid Glass rules.** (1) The finish is at the edge: rim + inner hairline + outer edge + contact + shade on every pane; never a gradient across a face. (2) Heavy, not airy: neutral grey tint, the blur softens what is behind without boosting its colour; the light material tint is 78–80% background, dark the same. (3) Depth is thickness: material band < face card < popover; thicker is more opaque. (4) One state: hovered, selected and held-open wear the same small pane of clear glass (`--sg-glass-state`).
+- **Four Solid Glass rules.** (1) The finish is at the edge: rim + inner hairline + outer edge + contact + shade on every pane; never a gradient across a face. (2) Heavy, not airy: neutral grey tint, the blur softens what is behind without boosting its colour; the ground wash follows Nex `glassAlpha` per platform — macOS 26 Liquid Glass 0.56/0.66 wash + 0.28/0.65 tint (effective 0.683/0.881), macOS < 26 `underWindowBackground` 0.80, Windows 11 Acrylic `backdrop: "popover"` 0.84 (never unwash-transparent), iOS 0.80/0.78, web CSS blur 0.80; the opaque fallback is the theme background. (3) Depth is thickness: material band < face card < popover; thicker is more opaque. (4) One state: hovered, selected and held-open wear the same small pane of clear glass (`--sg-glass-state`).
 - **Light/dark** switch the tokens on `:root[data-theme]`; `deg` values are pre-computed so the prototype holds no raw colour outside `:root`.
+- **Platform material** is selected by `data-platform` on `:root` (`mac26`, `mac15`, `windows`, `ios`, `web`) and never read by the bench: only `.win` and `.closed-card` use `--sg-glass-fill` / `--sg-win-blur`. `data-fallback="true"` always wins (opaque background, no `backdrop-filter`). Windows' optional Mica path (`data-mica="true"`) uses `--sg-glass-fill-win-mica` / `--sg-blur-win-mica` and hides the app-drawn controls behind the nsh-drawn native captions.
+- **Native window controls** belong to the window, not the header: top/whole variants draw them at the platform's real geometry and reserve the header (`--tl-reserve` 80 pt left on macOS, `--cap-reserve` 138 pt right on Windows); the `bottom` variant draws none in every platform mode (no close button at the top). Traffic lights stay 12 pt dots with 20 pt centres (hover reveals glyphs); Windows caption buttons are 3 × 46 pt at full band height with `#c42b1c` close hover; iOS is a sheet with a 36 × 5 grabber; only the web fallback simulates a close button.
+- **AI Live** (`--sg-ai-*`) is the recommended whole-glass specimen: a non-form live presence (drifting aurora glow, waveform bars, transcript, status) with a pause control; no text sits on the glow or wave, so the whole-glass ink stays the stock AA ink on the wash.
 - **Radii are continuous**: every rounded box carries `corner-shape: squircle` and a radius from the table; nested radii are concentric, never inline subtraction.
 - **The accents** are the destructive tone (only for destructive intent) and the success tone (only for success status); everything else is neutral grey + ink. Brand green marks the product tile only.
 - **The test rig** (`--wp-*`) is a four-wallpaper, multi-colour desktop behind the translucent window; it is not part of Solid Glass and must never be shipped as a page background.
