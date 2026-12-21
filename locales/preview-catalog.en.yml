@@ -22,6 +22,7 @@ catalog:
     group: Group
     single: Single
     multiple: Multiple
+    credential: Credential
     skeleton: Skeleton
     spinner: Spinner
     warning: Warning
@@ -570,6 +571,17 @@ catalog:
       engineering: Engineering
       operations: Operations
       note: "Values: %{value} · type to filter, press a suggestion to add it."
+      credentialLabel: Credential reference
+      credentialPlaceholder: Search or type a name
+      credentialEnv: Env
+      credentialSecret: Secret
+      credentialKindLabel: Reference kind
+      credentialGroupKnown: Known references
+      credentialKnownHint: Stored in the workspace
+      credentialEnvName: API_TOKEN
+      credentialSecretName: signing-key
+      credentialNote: "Committed: %{value} · type an unlisted name and press Enter, or pick a suggestion."
+      credentialEmpty: Nothing committed yet
     numberInput:
       label: Quantity
       note: "Value: %{value} · the stepper stays inside one frame."

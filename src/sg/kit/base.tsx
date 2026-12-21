@@ -14,7 +14,7 @@
 // - copy is technical and overridable: labels arrive as props, never from an
 //   i18n module.
 
-import { computed, Scroll, signal, split, Text, token, View, type JSX, type TextStyle, type ViewRef, type ViewStyle } from "nsh";
+import { computed, effect, keymap, Scroll, signal, split, Text, token, View, type JSX, type TextStyle, type ViewRef, type ViewStyle } from "nsh";
 import {
   Avatar as BaseAvatar,
   AvatarGroup as BaseAvatarGroup,
@@ -24,6 +24,8 @@ import {
   type InputProps as BaseInputProps,
   Link as BaseLink,
   Select as BaseSelect,
+  type SelectEntry as BaseSelectEntry,
+  type SelectGroup as BaseSelectGroup,
   Table as BaseTable,
   TableBody as BaseTableBody,
   TableCaption as BaseTableCaption,
@@ -1573,7 +1575,12 @@ export interface SelectItem {
   detail?: string;
   icon?: IconName;
   disabled?: boolean;
+  /** Its section: adjacent items of one group show under a heading in `Combobox` (styled by `groupStyle` or drawn by `renderGroup`). */
+  group?: string | null;
 }
+
+/** A section heading as `Combobox`'s `renderGroup` draws it: its group title. */
+export type SelectGroup = BaseSelectGroup;
 
 export interface SelectProps {
   items: SelectItem[];
@@ -1670,7 +1677,7 @@ export function Select(props: SelectProps) {
   );
   return (
     <BaseSelect
-      items={props.items.map(({ value, title, disabled }) => ({ value, title, disabled }))}
+      items={props.items.map(({ value, title, disabled, group }) => ({ value, title, disabled, group }))}
       value={props.value}
       disabled={props.disabled}
       accessibilityLabel={props.accessibilityLabel}
@@ -1688,6 +1695,7 @@ export function Select(props: SelectProps) {
       popupStartingStyle={POPUP_START}
       popupEndingStyle={POPUP_EXIT}
       itemClass={optionClass}
+      groupStyle={comboboxGroupStyle()}
       renderItem={(entry) => {
         const item = props.items.find((candidate) => candidate.value === entry.value);
         return <OptionRow title={entry.title} detail={item?.detail} icon={item?.icon} />;
@@ -1714,9 +1722,68 @@ export interface ComboboxProps {
   testID?: string;
   inputTestID?: string;
   style?: ViewStyle;
+  /** Controlled query (what the input shows; omit for the input's own). */
+  query?: string;
+  /** The query at first / on each opening while `query` is not set. */
+  defaultQuery?: string;
+  /** The user typed in the input: the next query. Set `query` to follow it. */
+  onQueryChange?: (query: string) => void;
+  /** Filter the items by title locally (default true). Off, `items` shows as given (a host answers the query itself). */
+  filterable?: boolean;
+  /** A search is under way: the list is busy and the empty state is hidden. */
+  loading?: boolean;
+  /** Controlled open state (the list shows while true; omit to let the combobox own it). */
+  open?: boolean;
+  /** The list opened or closed (a press on the trigger, a choice, a press outside, Escape, typing…). */
+  onOpenChange?: (open: boolean) => void;
+  /** Focus the input once shown. */
+  autoFocus?: boolean;
+  /** Free-text commit: Enter with a query that matches no enabled item calls this with the typed query and closes the list. Without it Enter commits nothing; an exact match still chooses the item. */
+  commitQuery?: (query: string) => void;
+  /** Alias of `commitQuery` (when both are given, `commitQuery` wins). */
+  onEnter?: (query: string) => void;
+  /** What shows before the input. With `multiple` the chosen chips still render beside it (to the right of this prefix); without them the prefix content is all there is. */
+  prefix?: JSX.Element;
+  /** What shows after the clear and trigger buttons, at the field's end (the `nsh/base` order). */
+  suffix?: JSX.Element;
+  /** Draw each row from the item (`SelectItem` with `group`/`detail`/`icon`); the default `OptionRow` applies when absent. */
+  renderItem?: (item: SelectItem) => JSX.Element;
+  /** Draw each section heading; the muted group heading applies when absent. */
+  renderGroup?: (group: SelectGroup) => JSX.Element;
+  /** The style of each section heading (the kit's muted heading). */
+  groupStyle?: TextStyle;
 }
 
-/** One or several values from a searchable list: the input is the field, the list a glass popup. */
+/** The kit's section heading: muted, small caps and inset like the rows. */
+function comboboxGroupStyle(): TextStyle {
+  return {
+    fontSize: 10.5,
+    fontWeight: "600",
+    letterSpacing: 0.5,
+    color: token("muted-foreground"),
+    paddingHorizontal: 9,
+    paddingTop: 8,
+    paddingBottom: 3,
+  };
+}
+
+/**
+ * One or several values from a searchable list: the input is the field, the
+ * list a glass popup. The kit forwards the list's metadata (`group`, `detail`,
+ * `icon`), the controlled query (`query`/`onQueryChange`/`defaultQuery`), the
+ * list's `filterable`/`loading`/`open`/`onOpenChange`/`autoFocus`, caller
+ * `prefix`/`suffix` slots and `renderItem`/`renderGroup`/`groupStyle`.
+ *
+ * Free-text commit: `commitQuery` (or `onEnter`) runs when Enter is pressed in
+ * the focused input with a non-empty query and no enabled item the list could
+ * choose for it (no local title match, or no host item with
+ * `filterable={false}`); it receives the typed query and the list closes (the
+ * wrapper does not write `value` or the controlled `query`; the host does in
+ * the callback). With a choosable match, Enter keeps the base choice. Without
+ * either callback Enter commits nothing. With `filterable={false}` and
+ * `commitQuery`, pass only the suggestions for the current query: any enabled
+ * item makes Enter choose the highlighted row instead of committing.
+ */
 export function Combobox(props: ComboboxProps) {
   const height = () => (props.size === "sm" ? 30 : 36);
   const font = () => (props.size === "sm" ? 13 : 14);
@@ -1725,11 +1792,51 @@ export function Combobox(props: ComboboxProps) {
       ? { boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("destructive")}, 0 1px 2px ${token("glass-contact")}` }
       : { boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("focus-line")}, 0 1px 2px ${token("glass-contact")}` };
   const chosen = (value: string) => props.items.find((item) => item.value === value);
+  // The kit tracks the list's open state even when the host controls it, so a
+  // free-text commit can close the list itself and report the change once.
+  const internalOpen = signal(false);
+  const internalQuery = signal(props.defaultQuery ?? "");
+  const focused = signal(false);
+  const open = () => props.open ?? internalOpen();
+  const query = () => props.query ?? internalQuery();
+  const closeList = () => {
+    if (props.open === undefined) internalOpen.set(false);
+    props.onOpenChange?.(false);
+  };
+  // Enter commits a free-text query only when the list has no enabled item the
+  // base combobox could choose for the current query: a match (local filtering)
+  // or any host-provided item (`filterable={false}`) keeps the base Enter
+  // choice, so an exact or partial suggestion still chooses through the list.
+  // The binding is scoped to the focused input and runs before the view's own
+  // Enter handler; without a commit hook nothing is bound.
+  const commit = props.commitQuery ?? props.onEnter;
+  effect(() => {
+    if (!focused() || !open()) return;
+    if (!commit || props.disabled) return;
+    const raw = query();
+    if (raw.trim().length === 0) return;
+    const folded = raw.toLowerCase();
+    const choosable = props.items.some((item) => !item.disabled && (props.filterable === false || item.title.toLowerCase().includes(folded)));
+    if (choosable) return;
+    const unbind = keymap.bind(
+      "enter",
+      () => {
+        commit(raw);
+        closeList();
+      },
+      { when: "always", overFocused: true },
+    );
+    return () => unbind();
+  });
+  const itemOf = (entry: BaseSelectEntry): SelectItem => {
+    const item = props.items.find((candidate) => candidate.value === entry.value);
+    return { value: entry.value, title: entry.title, detail: item?.detail, icon: item?.icon, disabled: entry.disabled, group: entry.group };
+  };
   return (
     <BaseCombobox
       testID={props.testID}
       inputTestID={props.inputTestID}
-      items={props.items.map(({ value, title, disabled }) => ({ value, title, disabled }))}
+      items={props.items.map(({ value, title, disabled, group }) => ({ value, title, disabled, group }))}
       value={props.value}
       multiple={props.multiple}
       cleanable={props.cleanable}
@@ -1737,6 +1844,27 @@ export function Combobox(props: ComboboxProps) {
       disabled={props.disabled}
       accessibilityLabel={props.accessibilityLabel}
       onChange={({ value }) => props.onChange(value)}
+      query={props.query}
+      defaultQuery={props.defaultQuery}
+      onQueryChange={({ query: next }) => {
+        if (props.query === undefined) internalQuery.set(next);
+        props.onQueryChange?.(next);
+      }}
+      filterable={props.filterable}
+      loading={props.loading}
+      open={props.open ?? internalOpen()}
+      onOpenChange={({ open: next }) => {
+        if (props.open === undefined) {
+          internalOpen.set(next);
+          // Closing restores the base input's own query to the default, so the
+          // kit's shadow of it follows; a controlled `query` stays the host's.
+          if (!next) internalQuery.set(props.defaultQuery ?? "");
+        }
+        props.onOpenChange?.(next);
+      }}
+      autoFocus={props.autoFocus}
+      onFocusIn={() => focused.set(true)}
+      onFocusOut={() => focused.set(false)}
       placement="bottom"
       align="start"
       offset={6}
@@ -1777,27 +1905,33 @@ export function Combobox(props: ComboboxProps) {
       }
       clearButtonAccessibilityLabel="Clear"
       prefix={
-        <If when={props.multiple && props.value.length > 0}>
+        <If when={Boolean(props.prefix) || Boolean(props.multiple && props.value.length > 0)}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-            <Each of={props.value}>
-              {(value) => (
-                <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 6, paddingVertical: 1.5, ...corners(R.pill), backgroundColor: token("glass-state"), boxShadow: `inset 0 0 0 1px ${token("glass-state-edge")}` }}>
-                  <Text style={{ fontSize: 10.5, fontWeight: "500", color: token("foreground") }}>{chosen(value())?.title ?? value()}</Text>
-                </View>
-              )}
-            </Each>
+            <If when={Boolean(props.prefix)}>{props.prefix}</If>
+            <If when={Boolean(props.multiple && props.value.length > 0)}>
+              <Each of={props.value}>
+                {(value) => (
+                  <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 6, paddingVertical: 1.5, ...corners(R.pill), backgroundColor: token("glass-state"), boxShadow: `inset 0 0 0 1px ${token("glass-state-edge")}` }}>
+                    <Text style={{ fontSize: 10.5, fontWeight: "500", color: token("foreground") }}>{chosen(value())?.title ?? value()}</Text>
+                  </View>
+                )}
+              </Each>
+            </If>
           </View>
         </If>
       }
+      suffix={props.suffix}
       popupStyle={{ ...popover(), padding: 5, minWidth: 240, ...popupMotion() }}
       popupStartingStyle={POPUP_START}
       popupEndingStyle={POPUP_EXIT}
       itemClass={optionClass}
       listStyle={{ gap: 1 }}
+      groupStyle={props.groupStyle ?? comboboxGroupStyle()}
       renderItem={(entry) => {
-        const item = props.items.find((candidate) => candidate.value === entry.value);
-        return <OptionRow title={entry.title} detail={item?.detail} icon={item?.icon} />;
+        const item = itemOf(entry);
+        return props.renderItem ? props.renderItem(item) : <OptionRow title={entry.title} detail={item.detail} icon={item.icon} />;
       }}
+      renderGroup={props.renderGroup ? (group) => props.renderGroup?.(group) : undefined}
       empty={<Text style={{ padding: 10, fontSize: 12.5, color: token("muted-foreground") }}>{props.emptyLabel ?? "No matches"}</Text>}
     />
   );
