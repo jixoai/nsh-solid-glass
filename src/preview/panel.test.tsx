@@ -171,6 +171,21 @@ test("panel: unsupported states explain themselves instead of rendering", async 
   expect(app.texts()).toContain("This state has no preview");
 });
 
+test("panel: HUD Waveform error renders the real error state and loading is refused", async () => {
+  const app = await open("../../App.tsx", { width: 1280, height: 900 });
+  await filter(app, "Waveform");
+  await app.press("Waveform");
+  await app.waitUntil(() => app.shows("id:preview-waveform"));
+  await app.press("id:preview-state-picker-select");
+  await app.press("text:error");
+  await app.waitUntil(() => app.texts().includes("Error · interrupted signal"));
+  expect(app.shows("id:preview-waveform")).toBe(true);
+  expect(app.texts()).toContain("Error · interrupted signal");
+  await app.press("id:preview-state-picker-select");
+  await app.press("text:loading · unsupported");
+  expect(app.texts()).toContain("This state has no preview");
+});
+
 test("panel: dialog, tabs, progress and toast respond", async () => {
   const app = await open("../../App.tsx", { width: 1280, height: 900 });
 

@@ -24,7 +24,7 @@ that pass this repository's registry to the public layouts.
 | Module | Public symbols |
 | --- | --- |
 | `src/sg/ui.tsx` | `Pane`, `Panel`, `PopoverPane`, `Btn`, `Chip`, `Field`, `Section`, `Demo`, `Divider`, `Dot`, `Row`, `Swatch` (`Kbd` is exported from the kit) |
-| `src/sg/materials.ts` | `R` (including `R.floating = 18`), `BLUR`, `HUD_BLUR` (30 pt HUD backdrop blur), `cornerCurve`, `corners`, `pane`, `panel`, `popover`, `control`, `barSurface`, `field`, `primary`, `primaryDown`, `ink`, `well`, `knob`, `selected`, `hovered`, `pressed`, `badge`, `text`, `toneToken`, `toneInk`, `SemanticTone`, the floating canvas: `FLOATING_INSET` 12, `FLOATING_COMPACT_INSET` 8, `FLOATING_PANEL_GAP` 10, `floatingSurface()`, `floatingChrome()`, `floatingWindowChrome()`, `floatingPanel()`, and the HUD material: `HUD_SHADOW_MARGIN` 12, `HUD_SHADOW_EXTENT` 8, `HUD_SHADOW_LAYERS`, `shadowLayerReach()`, `hudShadowExtent()`, `hudSurface()`, `hudBackdrop()`, `HudSurfaceOptions` |
+| `src/sg/materials.ts` | `R` (including `R.floating = 18`), `BLUR`, `HUD_BLUR` (30 pt HUD backdrop blur), `cornerCurve`, `corners`, `pane`, `panel`, `popover`, `control`, `barSurface`, `field`, `primary`, `primaryDown`, `ink`, `well`, `knob`, `selected`, `hovered`, `pressed`, `badge`, `text`, `toneToken`, `toneInk`, `SemanticTone`, the floating canvas: `FLOATING_INSET` 12, `FLOATING_COMPACT_INSET` 8, `FLOATING_PANEL_GAP` 10, `floatingSurface()`, `floatingChrome()`, `floatingWindowChrome()`, `floatingPanel()`, and the HUD material: `HUD_SHADOW_MARGIN` 12, `HUD_SHADOW_EXTENT` 12, `HUD_SHADOW_LAYERS`, `shadowLayerReach()`, `hudShadowExtent()`, `hudSurface()`, `hudBackdrop()`, `HudSurfaceOptions` |
 | `src/sg/motion.ts` | `MOTION` (fast 120 / base 150 / medium 200 / slow 240 / flow 300 / page 240 / hud 220 / hudMorph 280 / hudPanel 260 / breath 4800 ms; ease-out, ease-in-out, move, float, spring), `motion()`, `concentric()`, `blurReveal()`, `popupMotion()`, `POPUP_START`, `POPUP_END`, `POPUP_EXIT` |
 | `src/sg/brand.tsx` + `src/sg/assets/icon.ts` | `GlassMark` (the Solid Glass icon rendered through `<Image>` from the generated inline data URI; the default layout brand mark; `src/sg/**` imports no file assets and `src/sg/assets/icon.svg` is the readable baseline) |
 | `src/sg/language.tsx` | `LanguageSwitcher`, `applyLocalePreference`, `localePreference`, `LocalePreference` (follow system / English / 简体中文 via `nsh/i18n`) |
@@ -585,7 +585,7 @@ continuous/concentric corners and motion helpers, and every visible label is a p
   labels, no view for empty text), `InlineConfirm` (inline `alertdialog` consent bar on the `hudSurface()`
   face: initial focus on deny applied once per mount, one clock for the monospace warning countdown
   digit and 2 px `scaleX` bar (fill `toneInk("warning")` at `CONFIRM_BAR_ALPHA` 1 over a 15%
-  warning-ink track, 8.1–8.8:1 on its track in light/dark), timeout/Esc/deny → `onDeny(reason)` once,
+  warning-ink track, 7.98–8.88:1 on its track in light/dark and worst-case desktop endpoints), timeout/Esc/deny → `onDeny(reason)` once,
   Tab/Shift+Tab trapped between deny
   and confirm (and returning to deny when focus was outside the card), both buttons disabled after the
   outcome, `confirmKey` defaults to `null` and Enter/Return/Space/Escape/Tab are refused as global approve
@@ -597,11 +597,12 @@ continuous/concentric corners and motion helpers, and every visible label is a p
   Android from API 31 draws the surface blur without a host material band), and `hudWindow()` (pure
   anchor/shadow-margin/clamp helper: `visibleBounds` accepts nsh's `Bounds` (`{ origin, size }`) or a flat
   rect; window = surface + 12 pt transparent margin per side; `bottom-center` or `bottom-right`, `inset` 24
-  by default, clamped to the display). `hudSurface()` sizes its outer shadow layers (`HUD_SHADOW_LAYERS`)
-  so their nominal painted-core reach (`blur/2 + spread + |offset|`, `HUD_SHADOW_EXTENT` ≤ 8 pt) fits the
-  12 pt `HUD_SHADOW_MARGIN`; CSS blur has a faint Gaussian tail beyond the nominal core that the host
-  clips at the window bounds. The prototype's `0 20px 52px -20px` shade (nominal reach 26 pt) is a recorded
-  deviation: it exceeds the 12 pt transparent margin. Windows 10/11 both report `platform.version`
+  by default, clamped to the display; `window.ts` imports the shared `HUD_SHADOW_MARGIN`). `hudSurface()`
+  sizes its outer shadow layers (`HUD_SHADOW_LAYERS`) so their conservative 3σ Gaussian reach
+  (`1.5 * blur + spread + |offset|`, signed spread; `HUD_SHADOW_EXTENT` 12 pt) fits the 12 pt
+  `HUD_SHADOW_MARGIN`; ~99.7% of CSS blur mass lies within 3σ and the sub-0.3% residual tail beyond is
+  clipped at the host window bounds. The prototype's `0 20px 52px -20px` shade (nominal reach 26 pt, 3σ
+  reach 78 pt) is a recorded deviation: it exceeds the 12 pt transparent margin. Windows 10/11 both report `platform.version`
   `"10.0"`, so the Windows 10 no-blur case is an explicit caller opt-out (`opaque: true` /
   `nativeGlass: false`), not an automatic version branch; GPUI hosts likewise pass `nativeGlass: false`.
   `StepRail` is deliberately not a primitive: compose it from `GlassProgress` or a row of pill `View`s over
@@ -878,12 +879,13 @@ through `token()`; materials in `src/sg/materials.ts` are the only surface sourc
 The theme also carries five derived local HUD tokens (recorded in `theme/solid-glass.lock.json` as derived,
 with values and reasons; upstream `deeplethe/solid-glass` does not have them): `signal` (opaque voice-signal
 mark, light `oklch(0.52 0.14 230)` / dark `oklch(0.78 0.12 215)`), `signal-soft` (14%/16% tint),
-`signal-line` (44%/46% line), `hud-fill` (near-opaque HUD face, 94%/92%) and `hud-edge` (17%/10% 1px edge).
+`signal-line` (44%/46% line), `hud-fill` (near-opaque HUD face, 99%/92%) and `hud-edge` (17%/10% 1px edge).
 The contrast gate measures foreground, muted foreground, warning/destructive tone inks on `hud-fill` over
-background/card/panel (≥4.5:1) and `signal`/warning marks on `hud-fill` (≥3:1) at their effective
-composited alpha (`WAVEFORM_BAR_ALPHA` for waveform bars, `CONFIRM_BAR_ALPHA` 1 for the InlineConfirm
-countdown fill over its 15% warning-ink track), and checks the tokens' alpha roles; do not override them to
-transparent values or drop them from a consumer theme copy.
+background/card/panel and over the worst-case black/white desktop endpoints (≥4.5:1) and
+`signal`/warning marks on `hud-fill` (≥3:1; light 99% gives 3.06:1 for raw `status-interrupted` over
+black, dark 92% stays ≥6.43:1) at their effective composited alpha (`WAVEFORM_BAR_ALPHA` for waveform
+bars, `CONFIRM_BAR_ALPHA` 1 for the InlineConfirm countdown fill over its 15% warning-ink track), and checks
+the tokens' alpha roles; do not override them to transparent values or drop them from a consumer theme copy.
 
 Do not edit the theme in place inside the submodule: it is hash-pinned to upstream
 (`theme/solid-glass.lock.json`). Keep a consumer override instead:
@@ -1039,7 +1041,7 @@ and a tag — never a copy from `src/pages/**`.
 Measured on this host: **macOS and web**. Documented-only from the installed nsh 0.10.1 types and docs:
 Windows, Linux/GTK, iOS, Android, GPUI, TUI. Do not mark a platform verified without a run on that host.
 
-**HUD platform material.** `hudSurface()` + `hudBackdrop()` are the only HUD surface source. macOS gets the
+**HUD platform material.** `hudSurface()` + `hudBackdrop()` are the only HUD surface source (the live host shares `backdropBlurAvailable()` for the Linux/terminal baseline, with the Android API 31 gate kept as an explicit version check). macOS gets the
 transparent window's `hudWindow` vibrancy (`behindWindow`), Windows the transparent window's per-view `blur`
 (never a window-level Mica `backdrop: "window"`, which is opaque and would black out a floating HUD), iOS the
 `regular` system material paired with a positive blur radius; Linux/GTK, a terminal, Android below API 31
@@ -1048,9 +1050,11 @@ Windows 10/11 both report `"10.0"`, so there is no automatic Windows version gat
 (`nativeGlass: false`) and reduce-transparency (`opaque: true`) get the opaque `background` + `hud-fill`
 fallback and no host backdrop props. Android from API 31 draws the surface's `backdropFilter` blur with no
 host material band; consumers on reduced-power/failed-blur Windows hosts or Windows 10 pass `opaque: true`.
-`hudSurface()` sizes its outer shadow layers so their nominal painted-core reach stays inside the 12 pt
-transparent margin `hudWindow()` reserves; the faint Gaussian tail beyond the nominal core is clipped only
-at the window bounds. The window uses `"kind": "panel"` semantics at the app level.
+`hudSurface()` sizes its outer shadow layers so their conservative 3σ Gaussian reach
+(`1.5 * blur + spread + |offset|`, 12 pt) stays inside the 12 pt transparent margin `hudWindow()`
+reserves; the sub-0.3% residual tail beyond 3σ is clipped at the window bounds. `hudWindow()` returns
+geometry only: when the host app opens the window it may pass nsh's `kind: "panel"` option itself (the kit
+ships no panel-kind helper or fixture, and the platform behavior of that kind is unverified here).
 **HUD verification boundary:** HUD visual evidence was captured on a Windows host only (headless style
 tests cover the recipes; Windows draws circular corners and has no host `hudWindow` vibrancy; the host
 reports `platform.version` `"10.0"`). macOS `hudWindow`/`behindWindow`, Windows translucent per-view blur

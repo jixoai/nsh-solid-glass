@@ -10,13 +10,15 @@ import { LiveNote, type PreviewRenderer, type PreviewRendererProps } from "./sha
 
 function WaveformSpecimen(props: PreviewRendererProps): JSX.Element {
   const variant = props.variantId;
-  const state: WaveformState =
-    variant === "idle" || variant === "speaking" || variant === "permission" || variant === "listening"
+  const error = props.state === "error";
+  // The error state is the real WaveformState "error"; the other states follow
+  // the selected variant. Loading/disabled are refused in the manifest.
+  const state: WaveformState = error
+    ? "error"
+    : variant === "idle" || variant === "speaking" || variant === "permission" || variant === "listening"
       ? variant
       : "listening";
   const bars = state === "idle" || state === "permission" ? 9 : 20;
-  const loading = props.state === "loading";
-  const error = props.state === "error";
   const width = state === "idle" || state === "permission" ? 44 : 94;
   const height = state === "idle" || state === "permission" ? 20 : 28;
   return (
@@ -45,7 +47,7 @@ function WaveformSpecimen(props: PreviewRendererProps): JSX.Element {
         />
         <Text style={{ fontSize: 12, color: token("muted-foreground"), letterSpacing: 0.18 }}>{error ? t("catalog.spec.hud.waveform.error") : t(`catalog.spec.hud.waveform.${state}`)}</Text>
       </View>
-      <LiveNote text={loading ? t("catalog.spec.common.live") : t("catalog.spec.hud.waveformNote")} />
+      <LiveNote text={t("catalog.spec.hud.waveformNote")} />
     </View>
   );
 }
@@ -53,7 +55,6 @@ function WaveformSpecimen(props: PreviewRendererProps): JSX.Element {
 function LiveTranscriptSpecimen(props: PreviewRendererProps): JSX.Element {
   const partial = props.variantId !== "final";
   const empty = props.state === "empty";
-  const loading = props.state === "loading";
   const text = () =>
     empty
       ? ""
@@ -75,7 +76,7 @@ function LiveTranscriptSpecimen(props: PreviewRendererProps): JSX.Element {
           <LiveTranscript
             testID="preview-live-transcript"
             text={text()}
-            partial={partial || loading}
+            partial={partial}
             maxLines={2}
             label={t("catalog.spec.hud.transcriptLabel")}
             expandLabel={t("catalog.spec.hud.expand")}

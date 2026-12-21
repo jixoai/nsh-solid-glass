@@ -24,7 +24,9 @@ feedback, navigation, overlays, motion, effects, AI elements, primitives and HUD
 groups render the ReactBits-inspired effects and the shadcn AI Elements patterns
 from `specimens/effects.tsx` and `specimens/ai.tsx`; the **hud** group renders the
 voice waveform, live transcript and default-deny inline confirm from
-`specimens/hud.tsx`.
+`specimens/hud.tsx`. The Waveform `error` state is the real `state="error"` waveform;
+`loading`/`disabled` are refused with en/zh-CN reasons (LiveTranscript refuses loading too, since its
+`partial` variant shows the busy state).
 
 Each entry renders one real specimen, not a screenshot. Family entries list
 their parts in `covers` (Card covers CardHeader…Footers; Table covers

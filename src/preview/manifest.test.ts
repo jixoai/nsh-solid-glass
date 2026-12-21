@@ -81,6 +81,33 @@ test("manifest: every unsupported state carries an explanation that names it", (
   expect(PREVIEW_ENTRIES.some((entry) => entry.states.length > 1)).toBe(true);
 });
 
+test("manifest: HUD preview states are honest (Waveform error is real; loading/disabled refused)", () => {
+  const reason = (entry: PreviewEntry, state: PreviewStateId) => {
+    const support = supportOf(entry, state);
+    return support.supported ? "" : t(support.explanationKey);
+  };
+  const wave = PREVIEW_ENTRIES.find((entry) => entry.id === "Waveform");
+  const transcript = PREVIEW_ENTRIES.find((entry) => entry.id === "LiveTranscript");
+  const confirm = PREVIEW_ENTRIES.find((entry) => entry.id === "InlineConfirm");
+  expect(Boolean(wave && transcript && confirm)).toBe(true);
+  if (!wave || !transcript || !confirm) return;
+  // Waveform declares the real error state and refuses loading/disabled;
+  // LiveTranscript refuses loading (partial variant carries busy) and disabled;
+  // InlineConfirm refuses disabled.
+  expect(wave.states.join(",")).toBe("default,error");
+  expect(supportOf(wave, "error").supported).toBe(true);
+  expect(supportOf(wave, "loading").supported).toBe(false);
+  expect(supportOf(wave, "disabled").supported).toBe(false);
+  expect(reason(wave, "loading").includes("loading")).toBe(true);
+  expect(reason(wave, "disabled").includes("disabled")).toBe(true);
+  expect(transcript.states.join(",")).toBe("default,empty");
+  expect(supportOf(transcript, "loading").supported).toBe(false);
+  expect(supportOf(transcript, "disabled").supported).toBe(false);
+  expect(reason(transcript, "loading").includes("loading")).toBe(true);
+  expect(confirm.states.join(",")).toBe("default,focus");
+  expect(supportOf(confirm, "disabled").supported).toBe(false);
+});
+
 test("manifest: Badge and Textarea state their 0.10 runtime gap instead of pretending", () => {
   const badge = PREVIEW_ENTRIES.find((entry) => entry.id === "Badge");
   const textarea = PREVIEW_ENTRIES.find((entry) => entry.id === "Textarea");

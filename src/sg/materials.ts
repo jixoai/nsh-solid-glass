@@ -10,6 +10,7 @@
 
 import { platform, token, type IOSProps, type MacOSProps, type OS, type ViewStyle, type WindowsProps } from "nsh";
 import { MOTION, concentric, motion } from "./motion";
+import { backdropBlurAvailable } from "./progressive-blur";
 
 /** Corner radii, matching the theme's `radius` and `radius-control`. The
  * floating canvas is the shell's own outer pane: slightly larger than a card,
@@ -45,29 +46,32 @@ export const corners = (radius: number) => ({ borderRadius: radius, borderCurve:
 /** The two blur strengths of the theme. */
 export const BLUR = { pane: "blur(26px) saturate(180%)", control: "blur(14px)" };
 
-/** The HUD face's 30 pt backdrop blur (voice HUD spec §3.1): a near-opaque
- * fill over a soft, slightly saturated blur. No-blur backends never draw it;
- * they take the opaque fallback instead. */
+/** The HUD face's 30 pt backdrop blur: a near-opaque fill over a soft,
+ * slightly saturated blur (design decisions and deviations:
+ * `openspec/changes/feat-sg-hud-primitives/design.md`). No-blur backends never
+ * draw it; they take the opaque fallback instead. */
 export const HUD_BLUR = "blur(30px) saturate(168%)";
 
-/** The HUD surface's default radius: the active capsule (26 pt, voice HUD
- * spec §3.3). A HUD may pass its state's radius. */
+/** The HUD surface's default radius: the active capsule (26 pt; design in
+ * `openspec/changes/feat-sg-hud-primitives/design.md`). A HUD may pass its
+ * state's radius. */
 const HUD_RADIUS = 26;
 
 /** The shadow margin a HUD window reserves around the surface (12 pt): the
- * nominal outer shade reach `HUD_SHADOW_EXTENT` fits this transparent inset.
- * CSS blur has a soft Gaussian tail beyond the nominal box extent; the tail is
- * a faint falloff, not a hard edge, and the host clips at the window bounds.
- * `hudWindow()` in `window.ts` uses the same default. */
+ * outer shadow layers of `hudSurface()` are sized so their conservative 3σ
+ * Gaussian reach (`HUD_SHADOW_EXTENT`) fits inside this transparent inset.
+ * CSS blur is a Gaussian (σ = blur / 2), so ~99.7% of its mass lies within 3σ;
+ * the sub-percent residual tail beyond is clipped at the host window bounds.
+ * `hudWindow()` in `window.ts` imports the same constant. */
 export const HUD_SHADOW_MARGIN = 12;
 
-/** The nominal furthest reach of a `hudSurface()` outer shadow layer beyond
- * the face, in points: the largest `blur / 2 + spread + |offset|` among the
- * outer layers (see `hudShadowExtent()`). This is an approximate painted-core
- * extent, not a hard clipping boundary: CSS blur fades as a Gaussian tail
- * beyond it. It must stay ≤ `HUD_SHADOW_MARGIN`; the contract gate and unit
- * tests pin that. */
-export const HUD_SHADOW_EXTENT = 8;
+/** The furthest 3σ reach of a `hudSurface()` outer shadow layer beyond the
+ * face, in points: the largest `1.5 * blur + spread + |offset|` among the
+ * outer layers (see `hudShadowExtent()`). This is a conservative Gaussian tail
+ * bound (3σ), not an absolute pixel clip: the faint residual beyond 3σ is
+ * clipped by the host at the window bounds. It must stay ≤
+ * `HUD_SHADOW_MARGIN`; the contract gate and unit tests pin that. */
+export const HUD_SHADOW_EXTENT = 12;
 
 /** What `hudSurface()` and `hudBackdrop()` take: overrides for pure tests and
  * embedders. Omitted fields read the running platform inside render. */
@@ -133,12 +137,27 @@ function majorVersion(version: string | undefined): number {
 /** Whether the HUD face can draw a backdrop blur: Linux/GTK draws none, a
  * terminal draws cells, Android draws a system blur material only from API 31
  * (Android 12+), and `nativeGlass: false`/`opaque: true` force the readable
- * fallback. Windows 10/11 both report `"10.0"`, so the Windows 10 case is an
- * explicit caller opt-out (`opaque`/`nativeGlass: false`); GPUI embeds pass
+ * fallback. The Linux/terminal baseline is shared with
+ * `backdropBlurAvailable()` from `progressive-blur.tsx` when the live host is
+ * read; explicit `os`/`terminal` options stay pure for tests and embedders.
+ * Windows 10/11 both report `"10.0"`, so the Windows 10 case is an explicit
+ * caller opt-out (`opaque`/`nativeGlass: false`); GPUI embeds pass
  * `nativeGlass: false` because they draw no filters either. */
 function hudBlurAvailable(opts: HudSurfaceOptions, os: OS): boolean {
   if (opts.nativeGlass === false || opts.opaque) return false;
-  if (hostTerminal(opts.terminal) || os === "linux") return false;
+  if (opts.os === undefined && opts.terminal === undefined) {
+    // Live host: share the progressive-blur baseline (Linux/GTK and terminals
+    // draw no backdrop filter). Pure option overrides stay deterministic.
+    try {
+      if (!backdropBlurAvailable()) return false;
+    } catch {
+      // Outside a mounted host: keep the authored geometry.
+    }
+  } else if (hostTerminal(opts.terminal) || os === "linux") {
+    return false;
+  }
+  // Android needs API 31+ (Android 12+): backdropBlurAvailable() is OS/idiom
+  // only and has no version input, so the API level check stays explicit here.
   if (os === "android" && majorVersion(hostVersion(opts.version)) < 31) return false;
   return true;
 }
@@ -151,28 +170,31 @@ function hudNativeMode(opts: HudSurfaceOptions, os: OS): boolean {
 }
 
 /** The outer shadow layers of `hudSurface()`, as `{ x, y, blur, spread }`
- * tuples: the nominal reach of a layer is `blur / 2 + spread + |offset|`
- * beyond the face (CSS keeps `spread` signed; negative values pull the shadow
- * in). The union of the nominal reaches stays inside `HUD_SHADOW_MARGIN` for
- * the 12 pt transparent window inset; CSS blur has a faint Gaussian tail
- * beyond the nominal core, so this is an approximate painted-core bound, not
- * an absolute one. The layers are deliberately tighter than
+ * tuples: the conservative reach of a layer is `1.5 * blur + spread + |offset|`
+ * beyond the face (CSS blur radius 2σ, so 1.5 × blur is its 3σ Gaussian tail
+ * bound; `spread` is signed, negative values pull the shadow in). The union of
+ * the 3σ reaches stays inside `HUD_SHADOW_MARGIN` (12 pt) for the 12 pt
+ * transparent window inset; the sub-0.3% Gaussian mass beyond 3σ is clipped at
+ * the host window bounds. The layers are deliberately tighter than
  * `pane()`/`popover()` (and tighter than the prototype's `0 20px 52px -20px`,
- * nominal reach 26 pt) because a floating HUD owns only 12 pt around its face. */
+ * nominal reach 26 pt and 3σ reach 78 pt) because a floating HUD owns only
+ * 12 pt around its face. */
 export const HUD_SHADOW_LAYERS = [
   { x: 0, y: 1, blur: 2, spread: 0 },
-  { x: 0, y: 4, blur: 16, spread: -4 },
-  { x: 0, y: 2, blur: 6, spread: -2 },
+  { x: 0, y: 2, blur: 10, spread: -5 },
+  { x: 0, y: 1, blur: 6, spread: -2 },
 ] as const;
 
-/** Nominal painted-core reach of one outer shadow layer in points
- * (`blur / 2 + spread + |offset|`, CSS keeps `spread` signed): an approximate
- * box extent heuristic, not a hard boundary for CSS's Gaussian blur tail. */
+/** Conservative 3σ reach of one outer shadow layer in points
+ * (`1.5 * blur + spread + |offset|`, CSS keeps `spread` signed; CSS blur's
+ * Gaussian σ is blur / 2): 99.7% of the blur mass lies within this bound and
+ * the faint residual beyond is clipped at the host window bounds, so it is a
+ * conservative containment bound rather than an absolute pixel edge. */
 export function shadowLayerReach(layer: { x: number; y: number; blur: number; spread: number }): number {
-  return Math.max(0, layer.blur / 2 + layer.spread + Math.abs(layer.x), layer.blur / 2 + layer.spread + Math.abs(layer.y));
+  return Math.max(0, 1.5 * layer.blur + layer.spread + Math.abs(layer.x), 1.5 * layer.blur + layer.spread + Math.abs(layer.y));
 }
 
-/** The furthest any `hudSurface()` shadow layer paints beyond the face. */
+/** The furthest 3σ reach any `hudSurface()` shadow layer paints beyond the face. */
 export function hudShadowExtent(layers: readonly { x: number; y: number; blur: number; spread: number }[] = HUD_SHADOW_LAYERS): number {
   return layers.reduce((max, layer) => Math.max(max, shadowLayerReach(layer)), 0);
 }
@@ -190,9 +212,12 @@ function shadowLayerStyle(layer: { x: number; y: number; blur: number; spread: n
 /**
  * The HUD face: a near-opaque `hud-fill` pane with the Solid Glass finish at
  * the edge (`hud-edge` 1px outline, glass rim/inner/contact/shade/lift), 26 pt
- * continuous corners by default, and a 30 pt backdrop blur. It is deliberately
- * heavier than `popover()` so text stays readable over any wallpaper while the
- * edge and soft shade still read as a thick pane of glass.
+ * continuous corners by default, and a 30 pt backdrop blur. The 99% light /
+ * 92% dark fill keeps text ≥ 4.5:1 and marks ≥ 3:1 on the theme surfaces and
+ * over the worst-case black/white desktop endpoints the contrast gate probes;
+ * no translucent face can guarantee every possible wallpaper image, and the
+ * opaque fallback covers no-blur/opaque hosts. The edge and soft shade still
+ * read as a thick pane of glass.
  *
  * On a backend that draws no blur (Linux/GTK, a terminal, Android below API
  * 31, a Windows 10 host or a GPUI embed that passes `nativeGlass: false`, or
@@ -201,15 +226,15 @@ function shadowLayerStyle(layer: { x: number; y: number; blur: number; spread: n
  * nothing pretends a blur exists there. Spread `hudBackdrop()` beside this
  * style for the platform material band.
  *
- * The outer shadow layers are sized so their nominal painted-core reach
- * (`HUD_SHADOW_EXTENT`, ≤ 8 pt) fits the 12 pt transparent margin
- * `hudWindow()` reserves; the Gaussian tail beyond is faint and the host clips
- * at the window bounds.
+ * The outer shadow layers are sized so their conservative 3σ Gaussian reach
+ * (`HUD_SHADOW_EXTENT` 12 pt) fits the 12 pt transparent margin
+ * `hudWindow()` reserves; the faint <0.3% tail beyond 3σ is clipped at the
+ * host window bounds.
  */
 export const hudSurface = (opts: HudSurfaceOptions = {}): ViewStyle => {
   const os = hostOs(opts.os);
   const blur = hudBlurAvailable(opts, os);
-  const radius = opts.radius ?? HUD_RADIUS;
+  const radius = Number.isFinite(opts.radius) ? Math.max(0, opts.radius as number) : HUD_RADIUS;
   const [contact, shade, lift] = HUD_SHADOW_LAYERS;
   return {
     backgroundColor: token("hud-fill"),

@@ -289,6 +289,41 @@ export function measure(theme, share, linkOpacity = { hover: LINK_HOVER_OPACITY,
       brand: toneInk(theme, scheme, "brand", share),
       running: toneInk(theme, scheme, "running", share),
     };
+    const hudFill = tokenColor(theme, scheme, "hud-fill");
+    const signalRaw = tokenColor(theme, scheme, "signal");
+    const warnRaw = tokenColor(theme, scheme, "status-interrupted");
+    const confirmFill = { ...semanticInk.warning, a: clamp01(confirmBarAlpha) };
+
+    // HUD face checks: the near-opaque hud-fill sits over a backdrop (the
+    // page surfaces below, and the black/white desktop endpoints after the
+    // loop). Text (foreground, muted foreground, the warning/destructive tone
+    // inks the consent card uses) must clear 4.5:1; signal and the held
+    // warning waveform are meaningful marks and clear 3:1 at their effective
+    // composited alpha (Waveform draws every bar at WAVEFORM_BAR_ALPHA, so a
+    // lower per-bar opacity that drops the mark below 3:1 fails). The raw
+    // translucent signal-line is not an ink (it stays a progress/breath layer).
+    const checkHud = (surface, backdrop) => {
+      const hud = composite(hudFill, backdrop);
+      const signalBar = signalRaw ? composite({ ...signalRaw, a: signalRaw.a * clamp01(waveformAlpha) }, hud) : null;
+      const warnBar = warnRaw ? composite({ ...warnRaw, a: warnRaw.a * clamp01(waveformAlpha) }, hud) : null;
+      check(scheme, surface, "HUD foreground", "rest", foreground, hud);
+      check(scheme, surface, "HUD muted", "rest", mutedForeground, hud);
+      check(scheme, surface, "HUD warning ink", "rest", semanticInk.warning, hud);
+      check(scheme, surface, "HUD destructive ink", "rest", semanticInk.destructive, hud);
+      if (signalRaw) check(scheme, surface, "HUD signal mark", "rest", signalRaw, hud, MIN_MARK_CONTRAST);
+      if (signalBar) check(scheme, surface, "HUD signal bar", "rest", signalBar, hud, MIN_MARK_CONTRAST);
+      if (warnRaw) check(scheme, surface, "HUD warning waveform", "rest", warnRaw, hud, MIN_MARK_CONTRAST);
+      if (warnBar) check(scheme, surface, "HUD warning bar", "rest", warnBar, hud, MIN_MARK_CONTRAST);
+      // InlineConfirm countdown: a 2 px warning-ink fill (toneInk("warning"))
+      // at CONFIRM_BAR_ALPHA over its 15% warning-ink track. The fill must
+      // clear 3:1 against the track at its effective alpha; the raw
+      // status-interrupted token over its own 15% track is only 2.6:1 in
+      // light, so the bar uses the readable ink recipe and the gate measures
+      // that effective fill/track pair.
+      const confirmTrack = composite({ ...semanticInk.warning, a: 0.15 }, hud);
+      check(scheme, surface, "HUD confirm bar on track", "rest", confirmFill, confirmTrack, MIN_MARK_CONTRAST);
+      check(scheme, surface, "HUD confirm bar on hud", "rest", confirmFill, hud, MIN_MARK_CONTRAST);
+    };
 
     for (const name of ["background", "card", "panel"]) {
       const bg = s[name];
@@ -427,39 +462,18 @@ export function measure(theme, share, linkOpacity = { hover: LINK_HOVER_OPACITY,
         check(scheme, name, "OverlayButton destructive", state, solidInk, solidBg);
       }
 
-      // HUD face: the near-opaque hud-fill sits over each page surface. Text
-      // (foreground, muted foreground, the warning/destructive tone inks the
-      // consent card uses) must clear 4.5:1; signal and the held warning
-      // waveform are meaningful marks and clear 3:1 at their effective
-      // composited alpha (Waveform draws every bar at WAVEFORM_BAR_ALPHA, so a
-      // lower per-bar opacity that drops the mark below 3:1 fails). The raw
-      // translucent signal-line is not an ink (it stays a progress/breath layer).
-      const hudFill = tokenColor(theme, scheme, "hud-fill");
-      if (hudFill) {
-        const hud = composite(hudFill, bg);
-        const signalRaw = tokenColor(theme, scheme, "signal");
-        const warnRaw = tokenColor(theme, scheme, "status-interrupted");
-        const signalBar = signalRaw ? composite({ ...signalRaw, a: signalRaw.a * clamp01(waveformAlpha) }, hud) : null;
-        const warnBar = warnRaw ? composite({ ...warnRaw, a: warnRaw.a * clamp01(waveformAlpha) }, hud) : null;
-        check(scheme, name, "HUD foreground", "rest", foreground, hud);
-        check(scheme, name, "HUD muted", "rest", mutedForeground, hud);
-        check(scheme, name, "HUD warning ink", "rest", semanticInk.warning, hud);
-        check(scheme, name, "HUD destructive ink", "rest", semanticInk.destructive, hud);
-        if (signalRaw) check(scheme, name, "HUD signal mark", "rest", signalRaw, hud, MIN_MARK_CONTRAST);
-        if (signalBar) check(scheme, name, "HUD signal bar", "rest", signalBar, hud, MIN_MARK_CONTRAST);
-        if (warnRaw) check(scheme, name, "HUD warning waveform", "rest", warnRaw, hud, MIN_MARK_CONTRAST);
-        if (warnBar) check(scheme, name, "HUD warning bar", "rest", warnBar, hud, MIN_MARK_CONTRAST);
-        // InlineConfirm countdown: a 2 px warning-ink fill (toneInk("warning"))
-        // at CONFIRM_BAR_ALPHA over its 15% warning-ink track. The fill must
-        // clear 3:1 against the track at its effective alpha; the raw
-        // status-interrupted token over its own 15% track is only 2.6:1 in
-        // light, so the bar uses the readable ink recipe and the gate measures
-        // that effective fill/track pair.
-        const confirmTrack = composite({ ...semanticInk.warning, a: 0.15 }, hud);
-        const confirmFill = { ...semanticInk.warning, a: clamp01(confirmBarAlpha) };
-        check(scheme, name, "HUD confirm bar on track", "rest", confirmFill, confirmTrack, MIN_MARK_CONTRAST);
-        check(scheme, name, "HUD confirm bar on hud", "rest", confirmFill, hud, MIN_MARK_CONTRAST);
-      }
+      checkHud(name, bg);
+    }
+
+    // Worst-case desktop backdrops behind the HUD face: an opaque black or
+    // white desktop is the extreme the translucent hud-fill can sit over.
+    // These rows bound the wallpaper claim to the black/white endpoints; no
+    // translucent face can guarantee every arbitrary image.
+    for (const [surface, desktop] of [
+      ["desktop-black", { r: 0, g: 0, b: 0, a: 1 }],
+      ["desktop-white", { r: 1, g: 1, b: 1, a: 1 }],
+    ]) {
+      checkHud(surface, desktop);
     }
   }
   return { rows, problems };
@@ -917,7 +931,7 @@ const FIXTURE_THEME = {
       signal: "oklch(0.52 0.14 230)",
       "signal-soft": "oklch(0.52 0.14 230 / 14%)",
       "signal-line": "oklch(0.52 0.14 230 / 44%)",
-      "hud-fill": "oklch(0.985 0.003 265 / 94%)",
+      "hud-fill": "oklch(0.985 0.003 265 / 99%)",
       "hud-edge": "oklch(0.38 0.03 265 / 17%)",
     },
     dark: {
@@ -1060,6 +1074,10 @@ function selfTest() {
     ["translucent signal fails", hudTokenProblems({ cssVars: { light: { ...FIXTURE_THEME.cssVars.light, signal: "oklch(0.52 0.14 230 / 40%)" }, dark: FIXTURE_THEME.cssVars.dark } }).length > 0, true],
     ["missing signal token fails threshold", hudTokenProblems({ cssVars: { light: { ...FIXTURE_THEME.cssVars.light, signal: undefined }, dark: FIXTURE_THEME.cssVars.dark } }).length > 0, true],
     ["HUD fill too translucent fails contrast", measure({ cssVars: { light: { ...FIXTURE_THEME.cssVars.light, "hud-fill": "oklch(0.985 0.003 265 / 30%)" }, dark: FIXTURE_THEME.cssVars.dark } }, 40).problems.some((p) => p.includes("HUD")), true],
+    ["HUD black desktop with 94% light fill fails warning mark", measure({ cssVars: { light: { ...FIXTURE_THEME.cssVars.light, "hud-fill": "oklch(0.985 0.003 265 / 94%)" }, dark: FIXTURE_THEME.cssVars.dark } }, 40).problems.some((p) => p.includes("desktop-black") && p.includes("HUD warning")), true],
+    ["HUD black desktop with 98% light fill still fails warning mark", measure({ cssVars: { light: { ...FIXTURE_THEME.cssVars.light, "hud-fill": "oklch(0.985 0.003 265 / 98%)" }, dark: FIXTURE_THEME.cssVars.dark } }, 40).problems.some((p) => p.includes("desktop-black") && p.includes("HUD warning")), true],
+    ["HUD desktop endpoints pass at 99%/92%", measure(FIXTURE_THEME, 40).problems.some((p) => p.includes("desktop-")), false],
+    ["HUD dark fill too low fails desktop-white", measure({ cssVars: { light: FIXTURE_THEME.cssVars.light, dark: { ...FIXTURE_THEME.cssVars.dark, "hud-fill": "oklch(0.22 0 0 / 30%)" } } }, 40).problems.some((p) => p.includes("desktop-white")), true],
     ["HUD source missing signal token fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud.replace('return token("signal")', 'return token("primary")') }).length > 0, true],
     ["HUD source hex fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud + '\nconst x = "#ff00ff";' }).length > 0, true],
     ["HUD source Mica backdrop fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud + '\nmaterial: "window"' }).length > 0, true],

@@ -5,9 +5,8 @@
 import { effect, keymap, mount, signal, Text, token, View, type ViewRef } from "nsh";
 import { Button } from "nsh/base";
 import { corners } from "../materials";
-import { InlineConfirm, LiveTranscript, Waveform, type WaveformState } from "./hud";
+import { InlineConfirm, LiveTranscript, Waveform } from "./hud";
 
-const waveformState = signal<WaveformState>("listening");
 const showWave = signal(true);
 const transcriptText = signal("hello world");
 const transcriptPartial = signal(true);
@@ -21,7 +20,6 @@ let outsideRef: ViewRef | null = null;
 const rerenders = signal(0);
 const focusMode = signal<"deny" | "confirm">("deny");
 
-const states: WaveformState[] = ["idle", "wake", "listening", "transcribing", "speaking", "permission", "done", "error", "offline"];
 const cjkText =
   "这是一段很长的实时转写文本，用来测试两行截断、增量更新与布局稳定性，确保超过两行时可以展开查看完整内容。这是一段很长的实时转写文本，用来测试两行截断与换行。";
 
@@ -42,15 +40,18 @@ function HudGallery() {
       <If when={showWave()}>
         <View style={{ gap: 8 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-            <Waveform testID="wave-primary" state={waveformState()} bars={20} width={160} height={40} accessibilityLabel="Voice level" />
+            <Waveform testID="wave-primary" state="listening" bars={20} width={160} height={40} accessibilityLabel="Voice level" />
             <Waveform testID="wave-warning" state="permission" bars={9} width={32} height={16} barWidth={2} gap={1.5} />
-          </View>
-          <View style={{ flexDirection: "row", gap: 4, flexWrap: "wrap" }}>
-            <Each of={states}>
-              {(entry) => (
-                <FixtureButton label={`State ${entry()}`} testID={`wave-state-${entry()}`} onPress={() => waveformState.set(entry())} />
-              )}
-            </Each>
+            <Waveform
+              testID="wave-nan"
+              state="listening"
+              bars={Number.NaN}
+              width={Number.NaN}
+              height={Number.NaN}
+              barWidth={Number.NaN}
+              gap={Number.NaN}
+              level={Number.NaN}
+            />
           </View>
         </View>
       </If>
@@ -112,7 +113,6 @@ function HudGallery() {
           <Text style={{ fontSize: 10, color: token("foreground") }}>outside</Text>
         </View>
         <FixtureButton label="Focus outside" testID="focus-outside" onPress={() => outsideRef?.focus()} />
-        <FixtureButton label="Parent rerender" testID="rerender" onPress={() => rerenders.set(rerenders() + 1)} />
       </View>
       <Text testID="confirm-outcomes">{`outcomes=${outcomes()}`}</Text>
       <Text testID="outside-focus-readout">{`outside focus=${outsideFocus()}`}</Text>

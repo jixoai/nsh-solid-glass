@@ -42,7 +42,6 @@ function OptionsGallery() {
         )}
       </Each>
       <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
-        <OptionButton label="Initial confirm" value="initial-confirm" />
         <OptionButton label="Countdown zero" value="no-countdown" />
         <OptionButton label="Allowed key" value="allowed-key" />
         <OptionButton label="Forbidden tab" value="forbidden-tab" />

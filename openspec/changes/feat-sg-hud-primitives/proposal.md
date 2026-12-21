@@ -2,7 +2,8 @@
 
 ## Why
 
-A voice HUD redesign (the voice HUD spec §3/§4/§6/§9.2) needs a single shared layer for the P0 HUD surface,
+A voice HUD redesign (design decisions and deviations: `openspec/changes/feat-sg-hud-primitives/design.md`)
+needs a single shared layer for the P0 HUD surface,
 voice waveform, live transcript and inline safety confirmation. The Solid Glass public layer on `sg-v2.0.0` has
 the general `popover()`/`floatingSurface()` recipes, `window.ts` shell helpers and `ConfirmDialog`, but none of
 the HUD primitives; consumers must not hand-roll glass, motion, countdown/default-deny safety or streaming
@@ -18,8 +19,9 @@ this P0 change.
 - **Theme tokens + lock (#108):** add `signal`, `signal-soft`, `signal-line`, `hud-fill` and `hud-edge` to
   both schemes of `theme/solid-glass.json`, record them as derived local tokens with values and reasons in
   `theme/solid-glass.lock.json`, and update the lock token counts. The contrast gate measures HUD text and
-  marks over `hud-fill` on background, card and panel surfaces and checks the token semantics (opaque
-  `signal`, translucent layers, near-opaque `hud-fill`).
+  marks over `hud-fill` on background, card and panel surfaces plus black/white desktop endpoints and checks
+  the token semantics (opaque `signal`, translucent layers, near-opaque `hud-fill`; light 99% / dark 92%
+  so raw `status-interrupted` clears 3:1 even over a black desktop).
 - **Motion constants (#108):** add `MOTION.hud = 220`, `MOTION.hudMorph = 280`, `MOTION.hudPanel = 260` and
   `MOTION.breath = 4800` to `src/sg/motion.ts`; the motion gate reads them into the shared vocabulary.
 - **HUD material and geometry (#105):** `hudSurface(options?)` and `hudBackdrop(options?)` in
@@ -29,7 +31,9 @@ this P0 change.
   false`/`opaque: true` use the opaque `background` + `hud-fill` fallback with no backdrop blur.
   `hudWindow(input)` in `src/sg/window.ts` is a pure anchor helper (`bottom-center`/`bottom-right`) that
   reserves a `shadowMargin` (default 12 pt) around the surface inside the window bounds and clamps the
-  whole frame to the display's visible bounds.
+  whole frame to the display's visible bounds; the outer shadow layers fit that margin under a conservative
+  3σ Gaussian bound (`1.5 * blur + spread + |offset|`; ~99.7% of blur mass; residual tail clipped at the
+  window bounds).
 - **Waveform / AudioLevel (#104):** `src/sg/kit/hud.tsx` adds a Canvas `Waveform` (idle breathing,
   listening/speaking/wake/transcribing/permission/done/error/offline envelopes, optional real `level` with
   attack/release smoothing, optional `bands` override, tone, rAF loop with cleanup, deterministic static

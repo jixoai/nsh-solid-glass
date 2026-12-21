@@ -66,12 +66,14 @@ catalog:
       summary: 基于 signal 令牌的实时 Canvas 语音波形，附带纯函数 AudioLevel 辅助。
       renderedBy: Waveform 使用 Canvas 2D（静默默认呼吸、聆听/回答/确认包络）与 AudioLevel.bars；减少动态时绘制静态帧。
       unsupported:
+        loading: 波形没有加载态；它的状态都是真实的语音状态（静默、唤醒、聆听、转写、回答、等待确认、完成、错误、离线）。
         disabled: 波形没有禁用态；需要隐藏时请改显式暂停或离线状态。
     LiveTranscript:
       name: 实时转写
       summary: 最多两行的流式转写，顶部稳定、CJK 与长词正确断行，并在 polite 实时区域播报变化。
       renderedBy: LiveTranscript 使用隐藏测量副本检测溢出、提供展开开关与流式忙碌状态。
       unsupported:
+        loading: 转写没有单独的加载态；流式过程由 partial 忙碌标记表达，可在“流式中”变体查看。
         disabled: 转写没有禁用态；空转写不渲染视图。
     InlineConfirm:
       name: 内联确认

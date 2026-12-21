@@ -42,7 +42,7 @@ Cada imagem é um build ao vivo deste repositório.
 - **Desfoque progressivo.** Desfoque de fundo mascarado em várias camadas para cabeçalhos, docks e bordas da barra lateral, com rampas automáticas sensíveis à rolagem e fallback opaco onde não há desfoque de fundo.
 - **Honesto quanto às plataformas.** macOS, Windows, Linux/GTK, iOS, Android e web; GPUI e TUI são alvos de incorporação documentados. macOS e web são medidos nesta máquina; as demais plataformas são apenas documentadas.
 - **UI de demonstração bilíngue.** Toda string visível vive em `locales/*.en.yml` e `*.zh-CN.yml`, alternada em tempo de execução via `nsh/i18n`.
-- **Gates quantificados.** 380 testes em 51 arquivos mais gates do repositório (cantos, movimento, i18n, cobertura do kit, contraste, paridade de IA, versão, lint de consumidores, pin do upstream) rodam no CI.
+- **Gates quantificados.** 382 testes em 51 arquivos mais gates do repositório (cantos, movimento, i18n, cobertura do kit, contraste, paridade de IA, versão, lint de consumidores, pin do upstream) rodam no CI.
 
 ## Visão geral
 
@@ -51,7 +51,7 @@ Cada imagem é um build ao vivo deste repositório.
 | **Componentes** | 260 componentes públicos em 33 módulos · 125 entradas interativas do Preview |
 | **Páginas** | 22 páginas ao vivo — o Components Preview é a página inicial |
 | **Shells** | `AppShell` · `NativeShell` · `UnifiedShell` |
-| **Testes** | 380 em 51 arquivos; `nsh check` · `nsh test` · `nsh build` no CI |
+| **Testes** | 382 em 51 arquivos; `nsh check` · `nsh test` · `nsh build` no CI |
 | **Runtime e versão** | nsh 0.10.1 (`b799cb0`) · `sg-v2.0.0` |
 
 ## Executar

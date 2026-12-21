@@ -246,6 +246,8 @@ test("the barrel exports the HUD primitives and surface helpers", () => {
     { os: "macos" as const, opaque: true },
     { os: "android" as const, version: "30" },
     { os: "android" as const, version: "26" },
+    { os: "android" as const, version: "" },
+    { os: "android" as const, version: "not-a-version" },
     { os: "windows" as const, version: "10.0", opaque: true },
   ]) {
     const face = sg.hudSurface(opts);
@@ -275,12 +277,12 @@ test("the barrel exports the HUD primitives and surface helpers", () => {
   // A custom radius stays continuous; concentric helpers still work.
   expect(sg.hudSurface({ os: "macos", radius: sg.concentric(26, 4) }).borderRadius).toBe(22);
 
-  // The outer shadow layers of hudSurface() paint within the reserved margin
-  // (blur/2 + spread + |offset|) so the window's transparent inset clips none.
+  // The outer shadow layers of hudSurface() stay within the reserved margin
+  // by the conservative 3σ Gaussian bound (1.5 * blur + spread + |offset|).
   const face = sg.hudSurface({ os: "macos" });
   const shadow = String(face.boxShadow);
-  expect(shadow).toContain("4px 16px -4px");
-  expect(shadow).toContain("2px 6px -2px");
+  expect(shadow).toContain("2px 10px -5px");
+  expect(shadow).toContain("1px 6px -2px");
   expect(shadow).toContain("0px 1px 2px");
   for (const layer of sg.HUD_SHADOW_LAYERS) {
     expect(sg.shadowLayerReach(layer) <= sg.HUD_SHADOW_MARGIN).toBe(true);
@@ -298,19 +300,19 @@ test("the barrel exports the HUD primitives and surface helpers", () => {
   expect(nshWin.surface).toEqual(win.surface);
 });
 
-test("hudSurface shadow reach is a nominal core inside the margin; prototype recipe is noted as a deviation", () => {
+test("hudSurface shadow 3σ reach fits the margin; prototype recipe is noted as a deviation", () => {
   const margin = sg.HUD_SHADOW_MARGIN;
   const extent = sg.hudShadowExtent();
   expect(extent).toBe(sg.HUD_SHADOW_EXTENT);
+  expect(extent).toBe(12);
   expect(extent <= margin).toBe(true);
-  // The prototype's 0 20px 52px -20px recipe has nominal reach 26 pt, which
-  // would exceed the 12 pt transparent margin; the kit's recorded deviation
-  // is a tighter three-layer stack. The teaching helper still measures it.
-  expect(sg.shadowLayerReach({ x: 0, y: 20, blur: 52, spread: -20 })).toBe(26);
-  // The helper's formula is signed-spread additive (negative spread pulls in).
-  expect(sg.shadowLayerReach({ x: 0, y: 1, blur: 2, spread: 0 })).toBe(2);
-  expect(sg.shadowLayerReach({ x: 0, y: 4, blur: 16, spread: -4 })).toBe(8);
-  expect(sg.shadowLayerReach({ x: 0, y: 2, blur: 6, spread: -2 })).toBe(3);
+  // The helper's 3σ formula is 1.5 * blur + signed spread + |offset|: the old
+  // prototype 0 20px 52px -20px reaches 78 pt at 3σ (26 pt nominal), far past
+  // the 12 pt transparent margin; the kit's shrunk stack fits at 3σ.
+  expect(sg.shadowLayerReach({ x: 0, y: 20, blur: 52, spread: -20 })).toBe(78);
+  expect(sg.shadowLayerReach({ x: 0, y: 1, blur: 2, spread: 0 })).toBe(4);
+  expect(sg.shadowLayerReach({ x: 0, y: 2, blur: 10, spread: -5 })).toBe(12);
+  expect(sg.shadowLayerReach({ x: 0, y: 1, blur: 6, spread: -2 })).toBe(8);
 });
 
 test("the barrel exports the window helpers", () => {
@@ -347,7 +349,8 @@ test("the barrel exports the motion tokens and helpers", () => {
   expect(sg.MOTION.easeInOut).toBe("ease-in-out");
   expect(sg.MOTION.float).toBe("cubic-bezier(0.22, 1, 0.36, 1)");
   expect(sg.MOTION.spring).toEqual({ type: "spring", stiffness: 380, damping: 32 });
-  // HUD motion constants (voice HUD spec §4, issue #108).
+  // HUD motion constants (issue #108; design decisions and deviations:
+  // openspec/changes/feat-sg-hud-primitives/design.md).
   expect(sg.MOTION.hud).toBe(220);
   expect(sg.MOTION.hudMorph).toBe(280);
   expect(sg.MOTION.hudPanel).toBe(260);

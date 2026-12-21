@@ -73,7 +73,7 @@
       "signal": "oklch(0.52 0.14 230)",
       "signal-soft": "oklch(0.52 0.14 230 / 14%)",
       "signal-line": "oklch(0.52 0.14 230 / 44%)",
-      "hud-fill": "oklch(0.985 0.003 265 / 94%)",
+      "hud-fill": "oklch(0.985 0.003 265 / 99%)",
       "hud-edge": "oklch(0.38 0.03 265 / 17%)",
       "link": "oklch(0.5 0.17 255)",
       "code-inline": "oklch(0.53 0.17 22)",

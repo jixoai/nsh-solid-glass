@@ -16,9 +16,12 @@
   renderer.
 - `hudSurface(options?)` returns a `ViewStyle` like every other material recipe (`...hudSurface()`), with
   `radius` default 26 (the listening/transcribing/acting/speaking HUD radius), `os`/`version`/`terminal`/
-  `nativeGlass`/`opaque` overrides for pure tests and embedders. Android takes the opaque fallback below
-  API 31 (its `platform.version` is the API level); Windows 10/11 both report `"10.0"`, so Windows 10,
-  a host with unavailable system blur, and GPUI pass `opaque: true` / `nativeGlass: false`. `hudBackdrop(options?)` returns the host
+  `nativeGlass`/`opaque` overrides for pure tests and embedders. The live host shares
+  `backdropBlurAvailable()` from `progressive-blur.tsx` for the Linux/terminal baseline (explicit
+  `os`/`terminal` options stay pure for tests), while the Android API 31 gate is an explicit version check
+  because `backdropBlurAvailable()` has no version input (API 31+, Android 12+; below or unreadable takes the
+  opaque fallback). Windows 10/11 both report `"10.0"`, so Windows 10, a host with unavailable system blur,
+  and GPUI pass `opaque: true` / `nativeGlass: false`. `hudBackdrop(options?)` returns the host
   props to spread beside it (`macos`, `windows`, `ios`) so the macOS `hudWindow` vibrancy and the Windows
   transparent-window per-view blur are explicit; it never returns a window-level Mica backdrop. `hudWindow`
   lives in `window.ts` next to the other pure geometry helpers.
@@ -26,12 +29,12 @@
   `Bounds` = `{ origin, size }`, or a flat rect), `anchor`, `inset` (default 24) and `shadowMargin`
   (default 12). It returns the outer window `bounds` (surface + 2 × margin, clamped inside `visibleBounds`),
   the screen-space `surface` frame, the local `surfaceFrame` (x/y = `shadowMargin`) and a `clamped` flag.
-  `hudSurface()` sizes its outer shadow layers (`HUD_SHADOW_LAYERS`) so their nominal painted-core reach
-  (`blur/2 + spread + |offset|`, signed spread; `HUD_SHADOW_EXTENT` ≤ 8 pt) fits the 12 pt
-  `HUD_SHADOW_MARGIN`. CSS blur fades as a Gaussian tail beyond that nominal box extent, so the bound is
-  approximate — not absolute — and the host clips at the window bounds. `hudSurface()` does not set
-  `overflow: "hidden"` (an element's own box-shadow is not clipped by its own overflow in any case; only
-  InlineConfirm's outer card clips content).
+  `hudSurface()` sizes its outer shadow layers (`HUD_SHADOW_LAYERS`) so their conservative 3σ Gaussian
+  reach (`1.5 * blur + spread + |offset|`, signed spread; CSS blur's σ is blur / 2; `HUD_SHADOW_EXTENT` 12 pt)
+  fits the 12 pt `HUD_SHADOW_MARGIN`. About 99.7% of a CSS blur's mass lies within 3σ; the sub-0.3% residual
+  tail beyond is clipped at the host window bounds, so the containment claim is a 3σ tail bound, not an
+  absolute pixel edge. `hudSurface()` does not set `overflow: "hidden"` (an element's own box-shadow is not
+  clipped by its own overflow in any case; only InlineConfirm's outer card clips content).
 - `LiveTranscript` uses `ariaLive` (default `"polite"`) mapped to nsh `accessibilityLiveRegion`; the issue
   draft's `aria-live` spelling is not a native nsh prop. `maxLines` defaults to 2. Overflow is detected by a
   hidden, zero-height, accessibility-hidden clone with the same width/typography; when it exceeds
@@ -73,17 +76,37 @@
   per-platform theme tokens.
 - The HUD edge is a 1 px `box-shadow` ring (`0 0 0 1px hud-edge`) so the continuous corner shape is kept
   without layout-affecting borders.
-- The HUD outer shadow layers (`HUD_SHADOW_LAYERS`: `0 1px 2px`, `0 4px 16px -4px`, `0 2px 6px -2px`) are
+- The HUD outer shadow layers (`HUD_SHADOW_LAYERS`: `0 1px 2px`, `0 2px 10px -5px`, `0 1px 6px -2px`) are
   tighter than the prototype's `0 20px 52px -20px` `glass-shade` + `0 5px 16px -9px` `glass-lift`: the
-  prototype recipe has a nominal reach of 26 pt (`52/2 - 20 + 20`), which would exceed the 12 pt transparent
-  `HUD_SHADOW_MARGIN` and be clipped by the HUD window. The kit's three-layer stack has nominal reach
-  `HUD_SHADOW_EXTENT` 8 pt ≤ 12 pt; its reach helper models an approximate painted core (`blur/2 + spread +
-  |offset|`), while CSS's real Gaussian tail beyond is faint and clipped at the window bounds.
+  prototype recipe has a nominal painted-core reach of 26 pt (`52/2 - 20 + 20`) and a 3σ Gaussian reach of
+  78 pt (`1.5 * 52 - 20 + 20`), both far beyond the 12 pt transparent `HUD_SHADOW_MARGIN`. The kit's
+  three-layer stack has 3σ reach `HUD_SHADOW_EXTENT` 12 pt ≤ 12 pt; `shadowLayerReach()` models the
+  conservative 3σ bound (`1.5 * blur + spread + |offset|`) so the gate does not rely on the old half-blur
+  heuristic, and the sub-0.3% Gaussian tail beyond 3σ is clipped at the host window bounds.
+- The light `hud-fill` is 99% (prototype 94%): with a 94% fill over a black desktop the raw
+  `status-interrupted` waveform mark measured 2.74:1 (< 3:1); at 99% it measures 3.06:1 over black and
+  3.12–3.13:1 over theme surfaces/white, and dark 92% clears every mark over black/white (raw warning ≥ 6.43:1).
+  The contrast gate probes background/card/panel plus black and white desktop endpoints; no translucent face
+  can guarantee every arbitrary wallpaper image, so the "readable over any wallpaper" claim is narrowed to
+  those endpoints, and opaque fallback covers no-blur/reduce-transparency hosts.
+- The idle waveform envelope and idle bar cadence derive their angular rate from `MOTION.breath` (4800 ms,
+  2π / 4.8 ≈ 1.309 rad/s) rather than a hard-coded `t * 1.25`. `MOTION.hudPanel` (260 ms) remains exported
+  vocabulary for a consumer's HUD secondary panel; no P0 HUD primitive mounts such a panel yet.
+- Non-finite numeric props fall back to defaults instead of producing a blank canvas: `AudioLevel.bars`
+  count (NaN/∞ → 16, < 1 → 1), `t` (NaN/∞ → 0), `level`/`envelope` time; `Waveform` `bars`, `width`,
+  `height`, `barWidth`, `gap`, `level`; `LiveTranscript` `maxLines`, `fontSize`, `lineHeight`;
+  `hudSurface()`/`InlineConfirm` radius.
+- Preview states are honest: `Waveform`'s `error` state renders the real `state="error"` waveform with the
+  destructive tone and error label; `Waveform` and `LiveTranscript` refuse `loading` and `disabled` with
+  en/zh-CN reasons (the `partial` variant shows the transcript's busy state, and Waveform's real states cover
+  passive/offline/error), and `InlineConfirm` refuses `disabled`. Dead fixture controls were removed
+  (`hud.fixture.tsx` state buttons/parent-rerender button; `hud-options.fixture.tsx` default-mode button).
 - `InlineConfirm` countdown and title use `toneInk("warning")` (AA on `hud-fill`), the countdown in
   `fontFamily: "monospace"` + `tabular-nums`, and the 6 pt warning dot carries a 3 pt 16% halo ring like the
   prototype. The 2 px countdown bar fill is `toneInk("warning")` at `CONFIRM_BAR_ALPHA` 1 over a 15%
-  warning-ink track (8.1–8.8:1 fill/track in light/dark); the raw `status-interrupted` token over its own
-  15% track measured only 2.6–2.7:1 in light, below the 3:1 mark threshold.
+  warning-ink track (7.98–8.88:1 fill/track across light/dark and black/white desktop endpoints); the raw
+  `status-interrupted` token over its own 15% track measured only 2.6–2.7:1 in light, below the 3:1 mark
+  threshold.
 
 ## Safety notes
 

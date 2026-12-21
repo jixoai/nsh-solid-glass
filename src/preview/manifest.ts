@@ -1539,8 +1539,9 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     covers: ["Waveform", "AudioLevel"],
     tags: ["hud", "voice", "waveform", "audio", "canvas"],
     source: "src/sg/kit/hud.tsx Waveform · Canvas 2D on the signal token",
-    states: ["default", "loading", "error"],
+    states: ["default", "error"],
     unsupported: {
+      loading: "catalog.entry.Waveform.unsupported.loading",
       disabled: "catalog.entry.Waveform.unsupported.disabled",
     },
     variants: [
@@ -1556,8 +1557,9 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     covers: ["LiveTranscript"],
     tags: ["hud", "voice", "transcript", "streaming", "aria-live"],
     source: "src/sg/kit/hud.tsx LiveTranscript · clamped live region",
-    states: ["default", "loading", "empty"],
+    states: ["default", "empty"],
     unsupported: {
+      loading: "catalog.entry.LiveTranscript.unsupported.loading",
       disabled: "catalog.entry.LiveTranscript.unsupported.disabled",
     },
     variants: [

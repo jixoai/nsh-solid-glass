@@ -6,6 +6,8 @@
 // accessors rather than a constant read once. Keeping the arithmetic pure
 // makes the breakpoints and bar heights testable without a host.
 
+import { HUD_SHADOW_MARGIN } from "./materials";
+
 /** The app's top row: the bar's own height off the desktops and in the
  * window options on them. */
 export const APP_BAR_HEIGHT = 44;
@@ -147,10 +149,11 @@ export type HudWindowInput = {
    * (a product may pass 44 on macOS / 52 on Windows). */
   inset?: number;
   /** Transparent margin around the surface reserved for its drop shadow, 12
-   * by default. `hudSurface()` sizes its nominal shadow reach (`HUD_SHADOW_EXTENT`)
-   * to fit inside this margin; CSS's faint Gaussian tail beyond the nominal
-   * core is clipped only by the window bounds. The window frame includes the
-   * margin on all sides. */
+   * by default (`HUD_SHADOW_MARGIN` imported from `materials.ts`).
+   * `hudSurface()` sizes its outer shadow layers so their conservative 3σ
+   * Gaussian reach (`HUD_SHADOW_EXTENT`) fits inside this margin; the faint
+   * residual tail beyond 3σ is clipped at the window bounds. The window frame
+   * includes the margin on all sides. */
   shadowMargin?: number;
 };
 
@@ -183,16 +186,16 @@ export type HudWindowLayout = {
   clamped: boolean;
 };
 
-const HUD_WINDOW_SHADOW_MARGIN = 12;
 const HUD_WINDOW_INSET = 24;
 
 /**
  * The floating HUD window geometry, as a pure function: `visibleBounds` is
  * nsh's `Display.visibleBounds` (`Bounds` = `{ origin, size }`) or a flat
  * `HudWindowRect`. The window frame is the surface plus the transparent
- * `shadowMargin` on every side; `hudSurface()` sizes its nominal shadow core so
- * it fits this margin, and the host clips anything beyond the window bounds
- * (the faint Gaussian tail is approximate). The surface's bottom edge sits
+ * `shadowMargin` on every side (`HUD_SHADOW_MARGIN`, 12 pt, imported from
+ * `materials.ts`); `hudSurface()` sizes its outer shadow layers so their
+ * conservative 3σ Gaussian reach fits this margin, and the host clips the faint
+ * residual tail beyond 3σ at the window bounds. The surface's bottom edge sits
  * `inset` above the display's visible bottom (`bottom-center` is horizontally
  * centered, `bottom-right` keeps its right edge `inset` from the visible
  * right). When the window is larger than the visible bounds it shrinks to fit
@@ -200,7 +203,7 @@ const HUD_WINDOW_INSET = 24;
  */
 export function hudWindow(input: HudWindowInput): HudWindowLayout {
   const vb = boundsRect(input.visibleBounds);
-  const margin = Math.max(0, Number.isFinite(input.shadowMargin ?? HUD_WINDOW_SHADOW_MARGIN) ? (input.shadowMargin ?? HUD_WINDOW_SHADOW_MARGIN) : HUD_WINDOW_SHADOW_MARGIN);
+  const margin = Math.max(0, Number.isFinite(input.shadowMargin ?? HUD_SHADOW_MARGIN) ? (input.shadowMargin ?? HUD_SHADOW_MARGIN) : HUD_SHADOW_MARGIN);
   const inset = Math.max(0, Number.isFinite(input.inset ?? HUD_WINDOW_INSET) ? (input.inset ?? HUD_WINDOW_INSET) : HUD_WINDOW_INSET);
   const rawWidth = Math.max(0, Number.isFinite(input.size.width) ? input.size.width : 0);
   const rawHeight = Math.max(0, Number.isFinite(input.size.height) ? input.size.height : 0);

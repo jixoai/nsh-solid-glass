@@ -11,9 +11,10 @@ counts. `MOTION` SHALL export `hud` 220, `hudMorph` 280, `hudPanel` 260 and `bre
 - **GIVEN** the theme JSON and lock
 - **WHEN** `scripts/check-contrast.mjs` measures the HUD recipes in light and dark
 - **THEN** foreground, muted foreground, warning ink and destructive ink on `hud-fill` over background/card/
-  panel clear 4.5:1, `signal` clears 3:1 as a mark on those surfaces and on `hud-fill`, raw
-  `status-interrupted` clears 3:1 as a waveform mark on `hud-fill`, and the gate fails if a token is
-  removed or made unreadable
+  panel and over the worst-case black and white desktop endpoints clear 4.5:1, `signal` clears 3:1 as a
+  mark on those surfaces and on `hud-fill`, raw `status-interrupted` clears 3:1 as a waveform mark on
+  `hud-fill` (light 99% fill: 3.06:1 over black, 3.12:1 over theme surfaces; dark 92%: ≥6.43:1), and the
+  gate fails if a token is removed, made unreadable, or the light fill drops below the 99% worst-case value
 - **AND** `scripts/check-upstream-pin.mjs --local` / `--check` accept the five derived tokens without
   drift from the pinned upstream CSS
 
@@ -22,7 +23,9 @@ counts. `MOTION` SHALL export `hud` 220, `hudMorph` 280, `hudPanel` 260 and `bre
 - **GIVEN** `src/sg/motion.ts`
 - **WHEN** the motion gate reads the `MOTION` block
 - **THEN** `MOTION.hud`, `MOTION.hudMorph`, `MOTION.hudPanel` and `MOTION.breath` exist with the documented
-  values and `motion(MOTION.hud)` is a valid shared duration
+  values, the Waveform idle envelope/cadence derives its rate from `MOTION.breath`, `MOTION.hudPanel` is
+  documented as consumer vocabulary (no P0 primitive mounts a secondary panel), and `motion(MOTION.hud)` is
+  a valid shared duration
 
 ### Requirement: HudSurface material and HudWindow anchor helper
 
@@ -39,7 +42,9 @@ the pure `hudWindow(input)` geometry helper.
   `windows.backdrop.material === "blur"`, iOS gets `ios.backdropMaterial`, and Linux/terminal/Android below
   API 31 (or an unreadable Android version)/`nativeGlass: false`/`opaque: true` get no backdrop host props
   and a surface style with no `backdropFilter` and an opaque token fill; Android API 31+ keeps the surface
-  `backdropFilter` blur and gets no host material band
+  `backdropFilter` blur and gets no host material band. The live host consults `backdropBlurAvailable()`
+  for the Linux/terminal baseline; Android's API 31 version gate stays explicit because that helper has no
+  version input
 - **AND** no branch returns a window-level `"window"`/Mica backdrop
 
 #### Scenario: Window bounds contain the surface and shadow margin
@@ -52,10 +57,10 @@ the pure `hudWindow(input)` geometry helper.
   `surface` frame is inset by `shadowMargin` inside `bounds`, `surfaceFrame` starts at
   `(shadowMargin, shadowMargin)`, the window frame stays inside the display's visible bounds, and
   `clamped` reports any fit adjustment; the bottom-center/bottom-right anchors respect `inset`
-- **AND** `hudSurface()`'s outer shadow layers have a nominal painted-core reach
-  (`blur/2 + spread + |offset|`, signed spread; `HUD_SHADOW_EXTENT`) ≤ `HUD_SHADOW_MARGIN` (12 pt); the
-  bound is approximate because CSS blur has a Gaussian tail beyond the nominal box extent (the host clips
-  at the window bounds)
+- **AND** `hudSurface()`'s outer shadow layers have a conservative 3σ Gaussian reach
+  (`1.5 * blur + spread + |offset|`, signed spread; `HUD_SHADOW_EXTENT` 12 pt) ≤ `HUD_SHADOW_MARGIN`
+  (12 pt); ~99.7% of CSS blur mass lies within 3σ and the sub-0.3% residual tail beyond is clipped at the
+  host window bounds
 
 ### Requirement: Waveform and AudioLevel
 
@@ -72,7 +77,8 @@ deterministic static frame. `AudioLevel` SHALL export the pure normalisation hel
   same state/level/bars always produces the same bar heights through `AudioLevel.bars`; every bar paints
   at `WAVEFORM_BAR_ALPHA` (1) and the contrast gate measures the effective composited bar alpha on
   `hud-fill` (≥3:1 in both schemes)
-- **AND** with motion on, listening and speaking bars move while idle stays at the resting envelope
+- **AND** with motion on, listening and speaking bars move while idle stays at the resting envelope; the
+  idle envelope and bar cadence repeat with period `MOTION.breath` (4800 ms)
 
 #### Scenario: AudioLevel normalisation
 
@@ -80,7 +86,9 @@ deterministic static frame. `AudioLevel` SHALL export the pure normalisation hel
 - **WHEN** `AudioLevel.rms`, `AudioLevel.level`, `AudioLevel.normalize`, `AudioLevel.smooth` and
   `AudioLevel.bars` run
 - **THEN** silence maps to 0, a loud sample maps near 1, normalisation clamps values to 0..1, smoothing
-  rises faster (0.24) than it falls (0.10), and `bands` resampling preserves the requested bar count
+  rises faster (0.24) than it falls (0.10), `bands` resampling preserves the requested bar count, and
+  non-finite `count`/`t`/`level` (or `Waveform` `width`/`height`/`bars`/`barWidth`/`gap`) fall back to
+  documented defaults instead of collapsing to an empty/blank frame
 
 ### Requirement: LiveTranscript streaming line
 
@@ -145,7 +153,9 @@ The barrel SHALL export `Waveform`, `AudioLevel`, `LiveTranscript`, `InlineConfi
 - **WHEN** `check-kit-coverage.mjs`, `check-motion.mjs` and `check-i18n.mjs` run
 - **THEN** every new component appears in the preview covers, `INTEGRATION.md` and at least one test file;
   the HUD helpers are explicitly allowlisted; preview/locale keys are balanced and the motion gate accepts
-  the new constants; the HUD safety contracts are pinned in `check-kit-contracts.mjs`
+  the new constants; the HUD safety contracts are pinned in `check-kit-contracts.mjs`; the preview renders
+  Waveform `error` through the real `state="error"` and refuses `loading`/`disabled` states (and
+  LiveTranscript `loading`/`disabled`) with en/zh-CN reasons rather than look-alikes
 
 ### Requirement: Deferred optional primitives
 

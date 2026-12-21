@@ -43,6 +43,21 @@ test("AudioLevel: RMS, dBFS level, normalisation, smoothing and explicit band ov
   expect(AudioLevel.bars("speaking", { count: 12, t: 0.7 })).not.toEqual(AudioLevel.bars("speaking", { count: 12, t: 0 }));
   expect(AudioLevel.envelope("idle", 0) < 0.25).toBe(true);
   expect(AudioLevel.envelope("listening", 1.3) > AudioLevel.envelope("idle", 1.3)).toBe(true);
+  // The idle fallback breathes at MOTION.breath (4800 ms = 2π / 4.8 rad/s):
+  // one full cycle later the envelope returns to its t = 0 level.
+  const breathSeconds = 4800 / 1000;
+  expect(near(AudioLevel.envelope("idle", breathSeconds), AudioLevel.envelope("idle", 0), 0.00001)).toBe(true);
+  expect(near(AudioLevel.envelope("idle", breathSeconds / 4), AudioLevel.envelope("idle", 0) + 0.055, 0.00001)).toBe(true);
+  expect(near(AudioLevel.envelope("idle", Number.NaN), AudioLevel.envelope("idle", 0), 0.00001)).toBe(true);
+  // NaN / non-finite numeric inputs fall back to safe defaults, never blank:
+  // a NaN count gives 16 bars (not an empty array); NaN t is t = 0; NaN level
+  // falls back to the state envelope rather than a blank canvas.
+  const nanBars = AudioLevel.bars("listening", { count: Number.NaN, still: true });
+  expect(nanBars.length).toBe(16);
+  expect(nanBars.every((value) => value >= 0.02 && value <= 1)).toBe(true);
+  expect(AudioLevel.bars("listening", { count: Number.POSITIVE_INFINITY, still: true }).length).toBe(16);
+  expect(AudioLevel.bars("listening", { count: 0 }).length).toBe(1);
+  expect(AudioLevel.bars("listening", { count: 8, t: Number.NaN })).toEqual(AudioLevel.bars("listening", { count: 8, t: 0 }));
 });
 
 test("isForbiddenConfirmKey refuses Enter, Return, Space, Escape and Tab as global approve keys", () => {
@@ -74,6 +89,12 @@ test("Waveform: the reduced-motion frame is static and the live loop unmounts cl
   expect(after.commits - before.commits).toBe(0);
   expect(still.shows("id:wave-primary")).toBe(true);
   expect(still.shows("id:wave-warning")).toBe(true);
+  // NaN props fall back to the defaults instead of collapsing the canvas: the
+  // frame keeps its default 94 × 28 box and the NaN level maps to a finite
+  // static frame.
+  const nanWave = still.layout("id:wave-nan");
+  expect(Math.round(nanWave?.width ?? 0)).toBe(94);
+  expect(Math.round(nanWave?.height ?? 0)).toBe(28);
   // The waveform is an image only when it has a label.
   expect(still.accessibility("id:wave-primary")?.role).toBe("image");
   expect(still.accessibility("id:wave-primary")?.label).toBe("Voice level");
@@ -380,11 +401,12 @@ test("InlineConfirm: the surface uses the hudSurface face and a 2px countdown ba
   expect(card?.backgroundColor).toBeDefined();
   expect(card?.cornerRadii).toEqual([24, 24, 24, 24]);
   expect((card?.boxShadow ?? []).length >= 4).toBe(true);
-  // Every outer shadow layer's painted reach stays inside the 12 pt shadow
-  // margin the window reserves (resolved layers from the host style).
+  // Every outer shadow layer's conservative 3σ reach (1.5 * blur + spread +
+  // |offset|) stays inside the 12 pt shadow margin the window reserves
+  // (resolved layers from the host style).
   for (const layer of card?.boxShadow ?? []) {
     if (layer.inset) continue;
-    const reach = Math.max(layer.blur / 2 + layer.spread + Math.abs(layer.x), layer.blur / 2 + layer.spread + Math.abs(layer.y));
+    const reach = Math.max(1.5 * layer.blur + layer.spread + Math.abs(layer.x), 1.5 * layer.blur + layer.spread + Math.abs(layer.y));
     expect(reach <= 12).toBe(true);
   }
   const bar = app.layout("id:confirm-bar");

@@ -1,10 +1,11 @@
 // The HUD primitives: voice waveform, live transcript and inline consent.
 //
-// They are the shared P0 layer for the voice HUD (voice HUD spec §3/§4/§9.2,
-// issues #104/#105/#106/#107): a Canvas waveform on the signal token, a
-// clamped streaming transcript that never jumps, and a default-deny consent
-// bar whose countdown and focus rules are enforced in the component rather
-// than left to each consumer.
+// They are the shared P0 layer for the voice HUD (issues #104/#105/#106/#107;
+// design decisions and deviations:
+// openspec/changes/feat-sg-hud-primitives/design.md): a Canvas waveform on the
+// signal token, a clamped streaming transcript that never jumps, and a
+// default-deny consent bar whose countdown and focus rules are enforced in the
+// component rather than left to each consumer.
 //
 // Rules kept here, for every component:
 // - colours come from `token()` (no hex), surfaces from `../materials`;
@@ -84,6 +85,10 @@ const STATIC_LEVEL: Record<WaveformState, number> = {
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, Number.isFinite(value) ? value : min));
 
+/** Idle breath angular rate derived from `MOTION.breath`: one cycle over
+ * 4800 ms, 2π / 4.8 ≈ 1.309 rad/s. */
+const BREATH_RATE = (2 * Math.PI) / (MOTION.breath / 1000);
+
 /**
  * The pure audio-level helpers beside `Waveform` (issue #104). Nothing here
  * touches a renderer, so consumers can feed real microphone samples and unit
@@ -136,21 +141,23 @@ export const AudioLevel = {
 
   /** The demonstration level envelope at time `t` seconds (the voice HUD
    * prototype's `dynamicLevel`). A real `level` prop bypasses this; it exists
-   * so the preview and fixtures animate without claiming a microphone. */
+   * so the preview and fixtures animate without claiming a microphone. The
+   * idle fallback breathes at the shared `MOTION.breath` cadence. */
   envelope(state: WaveformState = "idle", t = 0): number {
+    const at = Number.isFinite(t) ? t : 0;
     if (state === "listening") {
-      const gate = 0.52 + 0.48 * Math.max(0, Math.sin(t * 1.75 + 0.5));
-      const syllable = 0.66 + 0.34 * Math.sin(t * 11.7 + 0.8);
+      const gate = 0.52 + 0.48 * Math.max(0, Math.sin(at * 1.75 + 0.5));
+      const syllable = 0.66 + 0.34 * Math.sin(at * 11.7 + 0.8);
       return clamp(0.12 + gate * syllable * 0.76, 0.08, 0.94);
     }
-    if (state === "transcribing") return 0.24 + 0.11 * Math.abs(Math.sin(t * 2.4));
-    if (state === "speaking") return 0.3 + 0.22 * Math.abs(Math.sin(t * 3.5 + 1.1));
-    if (state === "wake") return 0.18 + 0.1 * Math.max(0, Math.sin(t * 2.1));
-    if (state === "permission") return 0.16 + 0.04 * Math.abs(Math.sin(t * 1.6));
-    if (state === "done") return 0.22 + 0.04 * Math.sin(t * 2);
+    if (state === "transcribing") return 0.24 + 0.11 * Math.abs(Math.sin(at * 2.4));
+    if (state === "speaking") return 0.3 + 0.22 * Math.abs(Math.sin(at * 3.5 + 1.1));
+    if (state === "wake") return 0.18 + 0.1 * Math.max(0, Math.sin(at * 2.1));
+    if (state === "permission") return 0.16 + 0.04 * Math.abs(Math.sin(at * 1.6));
+    if (state === "done") return 0.22 + 0.04 * Math.sin(at * 2);
     if (state === "error") return 0.06;
     if (state === "offline") return 0.035;
-    return clamp(0.15 + 0.055 * Math.sin(t * 1.25), 0.02, 1);
+    return clamp(0.15 + 0.055 * Math.sin(at * BREATH_RATE), 0.02, 1);
   },
 
   /**
@@ -160,7 +167,7 @@ export const AudioLevel = {
    * is simply `t = 0` with `staticLevel`.
    */
   bars(state: WaveformState = "idle", opts: AudioLevelBarsOptions = {}): number[] {
-    const count = Math.max(1, Math.round(opts.count ?? 16));
+    const count = Number.isFinite(opts.count) ? Math.max(1, Math.round(opts.count as number)) : 16;
     const bands = opts.bands;
     if (bands && bands.length > 0) {
       return Array.from({ length: count }, (_, i) => {
@@ -169,7 +176,7 @@ export const AudioLevel = {
       });
     }
     const still = Boolean(opts.still);
-    const t = still ? 0 : opts.t ?? 0;
+    const t = still ? 0 : Number.isFinite(opts.t) ? (opts.t as number) : 0;
     const level =
       opts.level !== undefined
         ? clamp(opts.level, 0, 1)
@@ -203,7 +210,7 @@ export const AudioLevel = {
       } else if (state === "offline") {
         v = 0.04 + level * 0.45 * center;
       } else {
-        const rest = 0.55 + 0.45 * Math.abs(Math.sin(i * 0.74 + t * 0.9 + 0.3));
+        const rest = 0.55 + 0.45 * Math.abs(Math.sin(i * 0.74 + t * BREATH_RATE + 0.3));
         v = 0.06 + level * 0.75 * rest * center;
       }
       out.push(clamp(v, 0.02, 1));
@@ -265,11 +272,12 @@ const canvasFill: ViewStyle = { position: "absolute", top: 0, left: 0, right: 0,
 
 /**
  * Opacity applied to every waveform bar: full opacity keeps the effective
- * composited mark contrast at or above 3:1 in both schemes. The light warning
- * token is only 3.09:1 on `hud-fill`, so any lower alpha drops it below the
- * mark threshold (the design's `0.5 + value × 0.46` falloff measured about
- * 1.9–2.2:1 in light). Bar heights still carry the shape; this is a recorded
- * deviation from the prototype's per-bar alpha.
+ * composited mark contrast at or above 3:1 in both schemes and over the
+ * worst-case desktop endpoints. The light warning token is 3.12:1 on `hud-fill`
+ * over the theme surfaces and 3.06:1 over a black desktop, so any lower alpha
+ * drops it below the mark threshold (the design's `0.5 + value × 0.46` falloff
+ * measured about 1.9–2.2:1 in light). Bar heights still carry the shape; this
+ * is a recorded deviation from the prototype's per-bar alpha.
  */
 export const WAVEFORM_BAR_ALPHA = 1;
 
@@ -283,6 +291,8 @@ export const WAVEFORM_BAR_ALPHA = 1;
  */
 export function Waveform(props: WaveformProps) {
   const phase = signal(0);
+  const frameWidth = Math.max(1, Number.isFinite(props.width) ? (props.width as number) : 94);
+  const frameHeight = Math.max(1, Number.isFinite(props.height) ? (props.height as number) : 28);
   let seconds = 0;
   let smoothed = AudioLevel.normalize(props.level ?? AudioLevel.staticLevel(props.state ?? "idle"), 0, 1);
 
@@ -320,7 +330,7 @@ export function Waveform(props: WaveformProps) {
   const draw = (cx: CanvasRenderingContext2D, { width, height }: { width: number; height: number }) => {
     cx.clearRect(0, 0, width, height);
     const state = props.state ?? "idle";
-    const count = Math.max(1, Math.round(props.bars ?? 16));
+    const count = Number.isFinite(props.bars) ? Math.max(1, Math.round(props.bars as number)) : 16;
     const frozen = still();
     const t = frozen ? 0 : phase();
     const level = frozen
@@ -335,8 +345,8 @@ export function Waveform(props: WaveformProps) {
       t,
       still: frozen,
     });
-    const barWidth = Math.max(0.5, props.barWidth ?? 2.5);
-    const gap = Math.max(0, props.gap ?? 2);
+    const barWidth = Math.max(0.5, Number.isFinite(props.barWidth) ? (props.barWidth as number) : 2.5);
+    const gap = Math.max(0, Number.isFinite(props.gap) ? (props.gap as number) : 2);
     const total = count * barWidth + (count - 1) * gap;
     const originX = Math.max(0, (width - total) / 2);
     cx.fillStyle = waveColor(props.tone ?? (state === "permission" ? "warning" : "signal"));
@@ -359,7 +369,7 @@ export function Waveform(props: WaveformProps) {
       accessible={Boolean(props.accessibilityLabel)}
       accessibilityLabel={props.accessibilityLabel}
       role={props.accessibilityLabel ? "image" : undefined}
-      style={{ width: props.width ?? 94, height: props.height ?? 28, position: "relative", ...(props.style ?? {}) }}
+      style={{ width: frameWidth, height: frameHeight, position: "relative", ...(props.style ?? {}) }}
     >
       <Canvas draw={draw} style={{ ...canvasFill, pointerEvents: "none" }} />
     </View>
@@ -418,9 +428,9 @@ export function LiveTranscript(props: LiveTranscriptProps) {
   const innerExpanded = signal(Boolean(props.defaultExpanded));
   const fullHeight = signal(0);
   const isExpanded = () => (props.expanded !== undefined ? Boolean(props.expanded) : innerExpanded());
-  const fontSize = () => props.fontSize ?? 15;
-  const lineHeight = () => props.lineHeight ?? Math.round(fontSize() * 1.42 * 10) / 10;
-  const maxLines = () => Math.max(1, Math.round(props.maxLines ?? 2));
+  const fontSize = () => Math.max(1, Number.isFinite(props.fontSize) ? (props.fontSize as number) : 15);
+  const lineHeight = () => Math.max(1, Number.isFinite(props.lineHeight) ? (props.lineHeight as number) : Math.round(fontSize() * 1.42 * 10) / 10);
+  const maxLines = () => Math.max(1, Math.round(Number.isFinite(props.maxLines) ? (props.maxLines as number) : 2));
   const text = () => (typeof props.text === "string" ? props.text : props.text == null ? "" : String(props.text));
   const empty = () => text().trim().length === 0;
   const overflowing = () => fullHeight() > maxLines() * lineHeight() + 0.5;
@@ -567,8 +577,9 @@ export type InlineConfirmProps = {
 };
 
 /** Opacity applied to the InlineConfirm countdown bar fill: full opacity
- * keeps the fill (toneInk("warning")) at 8.0–8.8:1 against its 15% warning-ink
- * track in light/dark; a lower alpha drops the light scheme below 3:1. */
+ * keeps the fill (toneInk("warning")) at 7.98–8.88:1 against its 15%
+ * warning-ink track across light/dark and the worst-case black/white desktop
+ * endpoints; a lower alpha drops the light scheme below 3:1. */
 const CONFIRM_BAR_ALPHA = 1;
 
 /** Keys that must never be bound as a global approve shortcut: a simulated
@@ -740,8 +751,9 @@ export function InlineConfirm(props: InlineConfirmProps) {
   };
   const barColor = () => token("status-interrupted");
   // The countdown track/fill use AA warning ink (not the raw status colour):
-  // the raw warning token is only 2.6:1 on its own 15% track in light, while
-  // warning ink clears 8:1 at full opacity (contrast gate measured).
+  // the raw warning token is only ~2.6:1 on its own 15% track in light, while
+  // warning ink clears ~8:1 at full opacity (contrast gate measured, including
+  // the black/white desktop endpoints).
   const barInk = () => toneInk("warning");
   const surfaceStyle = (): ViewStyle => ({
     position: "relative",
@@ -750,7 +762,7 @@ export function InlineConfirm(props: InlineConfirmProps) {
     paddingTop: 14,
     paddingBottom: 16,
     gap: 8,
-    ...hudSurface({ radius: props.radius ?? 24, ...(props.surfaceOptions ?? {}) }),
+    ...hudSurface({ radius: Number.isFinite(props.radius) ? Math.max(0, props.radius as number) : 24, ...(props.surfaceOptions ?? {}) }),
     ...(props.surface ?? {}),
   });
 
@@ -806,7 +818,7 @@ export function InlineConfirm(props: InlineConfirmProps) {
           </If>
         </View>
 
-        {/* Summary: the readable question/subject from the kernel. */}
+        {/* Summary: the readable question/subject from the caller. */}
         <If when={Boolean(props.summary)}>
           <View style={{ paddingLeft: 15, minWidth: 0 }}>
             <Text

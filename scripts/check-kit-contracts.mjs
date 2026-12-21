@@ -259,12 +259,15 @@ export function contractProblems({ controls, overlays, motionExtras, collections
         spread: Number(m[4]),
       }));
       if (layers.length === 0) problems.push("src/sg/materials.ts: HUD_SHADOW_LAYERS has no layers to measure");
-      const reach = layers.reduce((max, l) => Math.max(max, l.blur / 2 + l.spread + Math.abs(l.x), l.blur / 2 + l.spread + Math.abs(l.y)), 0);
+      const reach = layers.reduce((max, l) => Math.max(max, 1.5 * l.blur + l.spread + Math.abs(l.x), 1.5 * l.blur + l.spread + Math.abs(l.y)), 0);
       if (Math.max(reach, extent) > margin) {
-        problems.push(`src/sg/materials.ts: HUD shadow reach ${Math.max(reach, extent)} pt exceeds HUD_SHADOW_MARGIN ${margin} pt`);
+        problems.push(`src/sg/materials.ts: HUD 3σ shadow reach ${Math.max(reach, extent)} pt exceeds HUD_SHADOW_MARGIN ${margin} pt`);
       }
-      if (!/export function shadowLayerReach\(/.test(materials) || !/blur \/ 2 \+ layer\.spread \+ Math\.abs/.test(materials)) {
-        problems.push("src/sg/materials.ts: shadowLayerReach must use blur/2 + spread + |offset|");
+      if (!/export function shadowLayerReach\(/.test(materials) || !/1\.5 \* layer\.blur \+ layer\.spread \+ Math\.abs/.test(materials)) {
+        problems.push("src/sg/materials.ts: shadowLayerReach must use 1.5*blur + spread + |offset| (3σ bound)");
+      }
+      if (!/3σ/.test(materials)) {
+        problems.push("src/sg/materials.ts: HUD shadow docs must name the conservative 3σ Gaussian bound");
       }
     }
   }
@@ -299,13 +302,14 @@ function selfTest() {
     ].join("\n"),
     materials: [
       'export const HUD_SHADOW_MARGIN = 12;',
-      'export const HUD_SHADOW_EXTENT = 8;',
+      'export const HUD_SHADOW_EXTENT = 12;',
       'export const HUD_SHADOW_LAYERS = [',
       '  { x: 0, y: 1, blur: 2, spread: 0 },',
-      '  { x: 0, y: 4, blur: 16, spread: -4 },',
-      '  { x: 0, y: 2, blur: 6, spread: -2 },',
+      '  { x: 0, y: 2, blur: 10, spread: -5 },',
+      '  { x: 0, y: 1, blur: 6, spread: -2 },',
       '] as const;',
-      'export function shadowLayerReach(layer) { return Math.max(0, layer.blur / 2 + layer.spread + Math.abs(layer.x), layer.blur / 2 + layer.spread + Math.abs(layer.y)); }',
+      '// 3σ Gaussian tail bound',
+      'export function shadowLayerReach(layer) { return Math.max(0, 1.5 * layer.blur + layer.spread + Math.abs(layer.x), 1.5 * layer.blur + layer.spread + Math.abs(layer.y)); }',
     ].join("\n"),
     hud: [
       'export const AudioLevel = { rms() {}, level() {}, normalize() {}, smooth() {}, envelope() {}, staticLevel() {}, bars() {} };',
@@ -373,9 +377,11 @@ function selfTest() {
     ["hud confirm no initial focus guard", contractProblems({ ...good, hud: good.hud.replace("let initialFocusApplied = false;", "") }).length > 0, true],
     ["hud waveform value-scaled alpha fails", contractProblems({ ...good, hud: good.hud.replace("cx.globalAlpha = WAVEFORM_BAR_ALPHA;", "cx.globalAlpha = clamp(0.5 + value * 0.46, 0, 1);") }).length > 0, true],
     ["hud waveform no smoothed reset", contractProblems({ ...good, hud: good.hud.replace("smoothed = AudioLevel.normalize(0, 0, 1);", "") }).length > 0, true],
-    ["HUD shadow wider than margin fails", contractProblems({ ...good, materials: good.materials.replace("{ x: 0, y: 4, blur: 16, spread: -4 }", "{ x: 0, y: 20, blur: 52, spread: -20 }") }).length > 0, true],
-    ["HUD shadow extent above margin fails", contractProblems({ ...good, materials: good.materials.replace("HUD_SHADOW_EXTENT = 8", "HUD_SHADOW_EXTENT = 14") }).length > 0, true],
-    ["HUD shadow reach formula wrong fails", contractProblems({ ...good, materials: good.materials.replace("blur / 2 + layer.spread + Math.abs(layer.x)", "blur / 2 - layer.spread + Math.abs(layer.x)").replace("blur / 2 + layer.spread + Math.abs(layer.y)", "blur / 2 - layer.spread + Math.abs(layer.y)") }).length > 0, true],
+    ["HUD shadow wider than margin fails", contractProblems({ ...good, materials: good.materials.replace("{ x: 0, y: 2, blur: 10, spread: -5 }", "{ x: 0, y: 4, blur: 16, spread: -4 }") }).length > 0, true],
+    ["HUD old half-blur shade layer fails 3σ gate", contractProblems({ ...good, materials: good.materials.replace("{ x: 0, y: 2, blur: 10, spread: -5 }", "{ x: 0, y: 4, blur: 16, spread: -4 }") }).length > 0, true],
+    ["HUD shadow extent above margin fails", contractProblems({ ...good, materials: good.materials.replace("HUD_SHADOW_EXTENT = 12", "HUD_SHADOW_EXTENT = 14") }).length > 0, true],
+    ["HUD shadow reach formula wrong fails", contractProblems({ ...good, materials: good.materials.replace("1.5 * layer.blur + layer.spread + Math.abs(layer.x)", "1.5 * layer.blur - layer.spread + Math.abs(layer.x)").replace("1.5 * layer.blur + layer.spread + Math.abs(layer.y)", "1.5 * layer.blur - layer.spread + Math.abs(layer.y)") }).length > 0, true],
+    ["HUD shadow old blur/2 formula fails", contractProblems({ ...good, materials: good.materials.replace(/1\.5 \* layer\.blur/g, "layer.blur / 2") }).length > 0, true],
     ["hud confirm bar raw status ink fails", contractProblems({ ...good, hud: good.hud.replace('const barInk = () => toneInk("warning");', 'const barInk = () => token("status-interrupted");') }).length > 0, true],
     ["hud confirm bar opacity 0.9 fails", contractProblems({ ...good, hud: good.hud.replace("opacity: CONFIRM_BAR_ALPHA,", "opacity: 0.9,") }).length > 0, true],
     ["hud confirm bar missing alpha fails", contractProblems({ ...good, hud: good.hud.replace("const CONFIRM_BAR_ALPHA = 1;", "") }).length > 0, true],

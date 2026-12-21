@@ -1,4 +1,5 @@
 import { expect, test } from "nsh/test";
+import { HUD_SHADOW_MARGIN } from "./materials";
 import {
   APP_BAR_HEIGHT,
   RAIL_DRAWER_WIDTH,
@@ -103,6 +104,7 @@ test("the native toolbar carries the brand only when no sidebar or open drawer d
 });
 
 test("the HUD window anchors the surface with its shadow margin inside the display", () => {
+  expect(HUD_SHADOW_MARGIN).toBe(12);
   const screen = { x: 0, y: 0, width: 1440, height: 900 };
   const layout = hudWindow({ size: { width: 520, height: 154 }, visibleBounds: screen });
   expect(layout.clamped).toBe(false);
