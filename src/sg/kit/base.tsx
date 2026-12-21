@@ -1575,7 +1575,7 @@ export interface SelectItem {
   detail?: string;
   icon?: IconName;
   disabled?: boolean;
-  /** Its section: adjacent items of one group show under a heading in `Combobox` (styled by `groupStyle` or drawn by `renderGroup`). */
+  /** Its section: adjacent items of one group show under a heading in `Select` and `Combobox` (styled by `groupStyle`; `Combobox` also takes `renderGroup`). */
   group?: string | null;
 }
 
@@ -1738,7 +1738,7 @@ export interface ComboboxProps {
   onOpenChange?: (open: boolean) => void;
   /** Focus the input once shown. */
   autoFocus?: boolean;
-  /** Free-text commit: Enter with a query that matches no enabled item calls this with the typed query and closes the list. Without it Enter commits nothing; an exact match still chooses the item. */
+  /** Free-text commit: Enter pressed in the input itself with a query that matches no enabled item calls this with the typed query and closes the list. Focus in a caller `prefix`/`suffix` control keeps that control's own Enter. Without it Enter commits nothing; an exact match still chooses the item. */
   commitQuery?: (query: string) => void;
   /** Alias of `commitQuery` (when both are given, `commitQuery` wins). */
   onEnter?: (query: string) => void;
@@ -1775,8 +1775,9 @@ function comboboxGroupStyle(): TextStyle {
  * `prefix`/`suffix` slots and `renderItem`/`renderGroup`/`groupStyle`.
  *
  * Free-text commit: `commitQuery` (or `onEnter`) runs when Enter is pressed in
- * the focused input with a non-empty query and no enabled item the list could
- * choose for it (no local title match, or no host item with
+ * the combobox input itself (focus in a caller `prefix`/`suffix` control keeps
+ * that control's own Enter) with a non-empty query and no enabled item the list
+ * could choose for it (no local title match, or no host item with
  * `filterable={false}`); it receives the typed query and the list closes (the
  * wrapper does not write `value` or the controlled `query`; the host does in
  * the callback). With a choosable match, Enter keeps the base choice. Without
@@ -1795,38 +1796,61 @@ export function Combobox(props: ComboboxProps) {
   // The kit tracks the list's open state even when the host controls it, so a
   // free-text commit can close the list itself and report the change once.
   const internalOpen = signal(false);
+  // Seeded with the initial `defaultQuery`: a list mounted open starts its own
+  // query there (the base reports no change for it). The effect below keeps the
+  // shadow in step whenever the list is closed, so later changes are followed.
   const internalQuery = signal(props.defaultQuery ?? "");
-  const focused = signal(false);
+  // Host focus-within and focus inside the caller's prefix/suffix controls: the
+  // base input owns Enter only while the host is focused and no slot is.
+  const hostFocused = signal(false);
+  const slotFocus = signal(0);
+  const inputFocused = () => hostFocused() && slotFocus() === 0;
   const open = () => props.open ?? internalOpen();
   const query = () => props.query ?? internalQuery();
   const closeList = () => {
     if (props.open === undefined) internalOpen.set(false);
     props.onOpenChange?.(false);
   };
+  // The base combobox restores its own query to `defaultQuery` whenever the
+  // list closes (without reporting a query change) and starts each opening
+  // from it, whichever side controls `open`; keep the kit's query shadow in
+  // step while no query is controlled so a later Enter does not act on the
+  // previous query. Tracks `defaultQuery` while the list is closed.
+  effect(() => {
+    if (props.query !== undefined) return;
+    if (open()) return;
+    const fallback = props.defaultQuery ?? "";
+    if (internalQuery() !== fallback) internalQuery.set(fallback);
+  });
   // Enter commits a free-text query only when the list has no enabled item the
   // base combobox could choose for the current query: a match (local filtering)
   // or any host-provided item (`filterable={false}`) keeps the base Enter
   // choice, so an exact or partial suggestion still chooses through the list.
-  // The binding is scoped to the focused input and runs before the view's own
-  // Enter handler; without a commit hook nothing is bound.
-  const commit = props.commitQuery ?? props.onEnter;
+  // The binding lives while the input itself has focus and runs before the
+  // view's own Enter handler; it is bound inside the effect, so reading the
+  // callback prop here re-runs it when the host swaps or drops the handler,
+  // and the handler resolves the callback again at press time. Without a
+  // commit hook nothing is bound. keymap removes the binding with the effect
+  // that owns it (no second cleanup).
   effect(() => {
-    if (!focused() || !open()) return;
+    if (!inputFocused() || !open()) return;
+    const commit = props.commitQuery ?? props.onEnter;
     if (!commit || props.disabled) return;
     const raw = query();
     if (raw.trim().length === 0) return;
     const folded = raw.toLowerCase();
     const choosable = props.items.some((item) => !item.disabled && (props.filterable === false || item.title.toLowerCase().includes(folded)));
     if (choosable) return;
-    const unbind = keymap.bind(
+    keymap.bind(
       "enter",
       () => {
-        commit(raw);
+        const run = props.commitQuery ?? props.onEnter;
+        if (!run) return;
+        run(query());
         closeList();
       },
       { when: "always", overFocused: true },
     );
-    return () => unbind();
   });
   const itemOf = (entry: BaseSelectEntry): SelectItem => {
     const item = props.items.find((candidate) => candidate.value === entry.value);
@@ -1854,17 +1878,18 @@ export function Combobox(props: ComboboxProps) {
       loading={props.loading}
       open={props.open ?? internalOpen()}
       onOpenChange={({ open: next }) => {
-        if (props.open === undefined) {
-          internalOpen.set(next);
-          // Closing restores the base input's own query to the default, so the
-          // kit's shadow of it follows; a controlled `query` stays the host's.
-          if (!next) internalQuery.set(props.defaultQuery ?? "");
-        }
+        if (props.open === undefined) internalOpen.set(next);
         props.onOpenChange?.(next);
       }}
       autoFocus={props.autoFocus}
-      onFocusIn={() => focused.set(true)}
-      onFocusOut={() => focused.set(false)}
+      onFocusIn={() => hostFocused.set(true)}
+      onFocusOut={() => {
+        // Focus left the field (or a focused slot element was swapped out, which
+        // fires no focus-out on the slot view itself): the slot count resets so
+        // a later return to the input is not blocked by a stale count.
+        hostFocused.set(false);
+        slotFocus.set(0);
+      }}
       placement="bottom"
       align="start"
       offset={6}
@@ -1906,8 +1931,8 @@ export function Combobox(props: ComboboxProps) {
       clearButtonAccessibilityLabel="Clear"
       prefix={
         <If when={Boolean(props.prefix) || Boolean(props.multiple && props.value.length > 0)}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-            <If when={Boolean(props.prefix)}>{props.prefix}</If>
+          <View onFocusIn={() => slotFocus.update((count) => count + 1)} onFocusOut={() => slotFocus.update((count) => Math.max(0, count - 1))} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+            {props.prefix}
             <If when={Boolean(props.multiple && props.value.length > 0)}>
               <Each of={props.value}>
                 {(value) => (
@@ -1920,7 +1945,13 @@ export function Combobox(props: ComboboxProps) {
           </View>
         </If>
       }
-      suffix={props.suffix}
+      suffix={
+        Boolean(props.suffix) ? (
+          <View onFocusIn={() => slotFocus.update((count) => count + 1)} onFocusOut={() => slotFocus.update((count) => Math.max(0, count - 1))} style={{ flexDirection: "row", alignItems: "center" }}>
+            {props.suffix}
+          </View>
+        ) : undefined
+      }
       popupStyle={{ ...popover(), padding: 5, minWidth: 240, ...popupMotion() }}
       popupStartingStyle={POPUP_START}
       popupEndingStyle={POPUP_EXIT}

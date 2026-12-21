@@ -494,10 +494,12 @@ continuous/concentric corners and motion helpers, and every visible label is a p
   `prefix`/`suffix` slots — the prefix renders beside `multiple` chips, which stay when no prefix is given, and
   `suffix` sits after the clear/trigger buttons as in `nsh/base`; optional `renderItem(item)`/`renderGroup(group)`
   replacing the default `OptionRow`/muted heading, with `groupStyle` on the heading; free-text commit via
-  `commitQuery(query)` or its alias `onEnter(query)` — Enter in the focused input with a non-empty query and no
+  `commitQuery(query)` or its alias `onEnter(query)` — Enter pressed in the combobox input itself (focus inside a
+  caller `prefix`/`suffix` control keeps that control's own Enter) with a non-empty query and no
   enabled item the list could choose (no local title match, or no item with `filterable={false}`) calls the callback
   with the typed query and closes the list, while a matching suggestion still chooses; the wrapper writes neither
-  `value` nor the controlled `query` — the callback owns the commit; without a callback Enter commits nothing; with
+  `value` nor the controlled `query` — the callback owns the commit; an uncontrolled query follows `defaultQuery`
+  again whenever the list closes (even with a controlled `open`); without a callback Enter commits nothing; with
   `filterable={false}` + `commitQuery`, supply only the current query's suggestions because any enabled item makes
   Enter choose the highlighted row), `Calendar` (single/range, keyboard, disabled matcher, localized `CalendarLabels`),
   `DatePicker` (glass trigger, popup/sheet, ranges, presets, optional time row), `TimeField` (segment editing,

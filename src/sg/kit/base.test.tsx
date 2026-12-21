@@ -4,7 +4,7 @@
 import { expect, open, test } from "nsh/test";
 
 test("appearance props follow signals without remounting", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 3400 });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 4200 });
 
   expect(app.shows("text:Step: 0")).toBe(true);
   const badge0 = app.viewStyle("id:dynamic-badge");
@@ -55,7 +55,7 @@ test("appearance props follow signals without remounting", async () => {
 });
 
 test("info Badge uses brand tint and brand-mixed ink, and exposes new testIDs", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 3400 });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 4200 });
   const info = app.viewStyle("id:info-badge");
   expect(info).not.toBeNull();
   expect(app.spanStyle("text:Info").color).toBeDefined();
@@ -70,7 +70,7 @@ test("info Badge uses brand tint and brand-mixed ink, and exposes new testIDs", 
 });
 
 test("actions press, count and report a running build", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 3200 });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 4200 });
 
   expect(app.shows("label:Save")).toBe(true);
   expect(app.shows("label:Refresh")).toBe(true);
@@ -89,7 +89,7 @@ test("actions press, count and report a running build", async () => {
 });
 
 test("fields type, open a select and filter a combobox", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 3200 });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 4200 });
 
   await app.type("id:project-input", "Solid Glass");
   expect(app.value("id:project-input")).toBe("Solid Glass");
@@ -139,7 +139,7 @@ test("fields type, open a select and filter a combobox", async () => {
 });
 
 test("selection controls toggle and keep one chosen view", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 3200 });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 4200 });
 
   expect(app.accessibility("label:Notifications")?.checked).toBe("true");
   await app.press("label:Notifications");
@@ -160,7 +160,7 @@ test("selection controls toggle and keep one chosen view", async () => {
 });
 
 test("display pieces show their copy, initials and count", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 3200 });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 4200 });
 
   expect(app.shows("text:Draft")).toBe(true);
   expect(app.shows("text:Healthy")).toBe(true);
@@ -177,7 +177,7 @@ test("display pieces show their copy, initials and count", async () => {
 });
 
 test("buttons carry arbitrary leading and trailing slots and glass tooltips", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 3200, platform: "macos" });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 4200, platform: "macos" });
 
   expect(app.shows("id:leading-slot")).toBe(true);
   expect(app.shows("id:trailing-slot")).toBe(true);
@@ -199,7 +199,7 @@ test("buttons carry arbitrary leading and trailing slots and glass tooltips", as
 });
 
 test("uncontrolled fields keep their own value and report focus, blur and invalid", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 3200 });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 4200 });
 
   expect(app.value("id:uncontrolled-input")).toBe("Draft");
   expect(app.value("id:invalid-input")).toBe("Needs a review");
@@ -223,7 +223,7 @@ test("uncontrolled fields keep their own value and report focus, blur and invali
 });
 
 test("a table row presses and marks itself selected", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 3200 });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 4200 });
 
   expect(app.shows("text:Row: none")).toBe(true);
   await app.press("label:Alpha row");
@@ -233,7 +233,7 @@ test("a table row presses and marks itself selected", async () => {
 });
 
 test("a button and a card wear a material with continuous-corner radii", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 3200 });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 4200 });
 
   const button = app.viewStyle("label:Save");
   expect(button?.backgroundColor).toBeDefined();
@@ -246,7 +246,7 @@ test("a button and a card wear a material with continuous-corner radii", async (
 });
 
 test("AvatarGroup draws unclipped rings and overlaps at a quarter", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 3200 });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 4200 });
 
   // The ring is a transparent-surface frame around the clipped picture.
   const ring = app.viewStyle("id:avatar-ring");
@@ -274,7 +274,7 @@ test("AvatarGroup draws unclipped rings and overlaps at a quarter", async () => 
 });
 
 test("table headers follow the light and dark theme tokens", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 3200 });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 4200 });
   const first = app.spanStyle("text:Status").color;
   expect(first).toBeDefined();
   await app.press("label:Toggle scheme");
@@ -285,7 +285,7 @@ test("table headers follow the light and dark theme tokens", async () => {
 });
 
 test("combobox groups, details and icons forward to the list and renderGroup/renderItem draw custom rows", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 3200 });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 4200 });
 
   // The forwarded group headings render with the caller's groupStyle.
   await app.press("id:grouped-input");
@@ -312,7 +312,7 @@ test("combobox groups, details and icons forward to the list and renderGroup/ren
 });
 
 test("combobox controlled query updates while typing and filterable off shows host items", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 3200 });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 4200 });
 
   await app.type("id:controlled-input", "Des");
   await app.waitUntil(() => app.shows("text:Parity query: Des"));
@@ -336,7 +336,7 @@ test("combobox controlled query updates while typing and filterable off shows ho
 });
 
 test("combobox loading hides the empty state and marks a populated list busy", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 3400 });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 4200 });
 
   // Loading with no match: the empty state waits; the idle twin shows it.
   await app.press("id:idle-input");
@@ -359,7 +359,7 @@ test("combobox loading hides the empty state and marks a populated list busy", a
 });
 
 test("combobox Enter commits an unmatched query and closes; a match still chooses", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 3400 });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 4200 });
 
   await app.type("id:controlled-input", "MISSING_KEY");
   await app.waitUntil(() => app.shows("text:Parity query: MISSING_KEY"));
@@ -388,7 +388,7 @@ test("combobox Enter commits an unmatched query and closes; a match still choose
 });
 
 test("combobox without commitQuery commits nothing on Enter, and onOpenChange reports", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 3200 });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 4200 });
 
   await app.type("id:grouped-input", "zzz");
   await app.waitUntil(() => app.shows("text:No matches"));
@@ -408,7 +408,7 @@ test("combobox without commitQuery commits nothing on Enter, and onOpenChange re
 });
 
 test("combobox prefix joins the multiple chips and suffix follows them in the field", async () => {
-  const app = await open("./base.fixture.tsx", { width: 1000, height: 3200 });
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 4200 });
 
   // Multiple chips stay as the prefix when no caller prefix is passed, and a
   // caller prefix renders beside them rather than replacing them.
@@ -421,4 +421,120 @@ test("combobox prefix joins the multiple chips and suffix follows them in the fi
   expect(chip!.x).toBeLessThan(input!.x);
   expect(input!.x + input!.width).toBeLessThanOrEqual(suffix!.x);
   expect(suffix!.x > prefix!.x).toBe(true);
+});
+
+test("combobox commitQuery swaps with signals and can arrive after mount", async () => {
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 4200 });
+
+  // handler a -> b while the list is open (f6): the swap re-binds Enter.
+  await app.type("id:swap-input", "zzz");
+  await app.waitUntil(() => app.shows("text:No matching suggestion"));
+  await app.keyboard.press("f6");
+  await app.wait(60);
+  await app.keyboard.press("enter");
+  await app.waitUntil(() => app.shows("text:Swap log: none|B:zzz"));
+  expect(app.shows("text:Swap log: none|B:zzz")).toBe(true);
+
+  // Conditionally provided after mount: no binding before, commits once given.
+  await app.keyboard.press("f6");
+  await app.wait(40);
+  await app.press("label:Provide late handler");
+  await app.wait(60);
+  await app.type("id:late-input", "yyy");
+  await app.keyboard.press("enter");
+  await app.waitUntil(() => app.shows("text:Swap log: none|B:zzz|late:yyy"));
+  expect(app.shows("text:Swap log: none|B:zzz|late:yyy")).toBe(true);
+});
+
+test("combobox controlled open with uncontrolled query resets the shadow on close", async () => {
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 4200 });
+
+  await app.type("id:reg-open-input", "zzz");
+  await app.waitUntil(() => app.shows("text:Reg log: none|open:true"));
+  await app.keyboard.press("escape");
+  await app.waitUntil(() => app.shows("text:Reg log: none|open:true|open:false"));
+  expect(app.value("id:reg-open-input")).toBe("");
+  // Reopen with Down: the base list highlights North; Enter chooses it, it
+  // does not commit the stale zzz.
+  await app.keyboard.press("down");
+  await app.waitUntil(() => app.shows("text:Reg log: none|open:true|open:false|open:true"));
+  await app.keyboard.press("enter");
+  await app.waitUntil(() => app.shows("text:Reg value: north"));
+  expect(app.shows("text:Reg committed: none")).toBe(true);
+  expect(app.shows("text:Reg log: none|open:true|open:false|open:true|change:north|open:false")).toBe(true);
+});
+
+test("combobox Enter commits only from the input, not from prefix or suffix controls", async () => {
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 4200 });
+
+  // Focus in the prefix input while the list is open: Enter stays the field's.
+  await app.type("id:slot-input", "ZZZ");
+  await app.waitUntil(() => app.shows("text:No matching suggestion"));
+  await app.type("id:reg-prefix-input", "p");
+  await app.wait(40);
+  await app.keyboard.press("enter");
+  await app.wait(80);
+  expect(app.shows("text:Swap log: none|slot:ZZZ")).toBe(false);
+  expect(app.accessibility("id:slot-input")?.expanded).toBe(true);
+
+  // Focus in a suffix input: the suffix swap keeps the gate reset.
+  await app.keyboard.press("escape");
+  await app.wait(60);
+  await app.press("label:Show suffix input");
+  await app.wait(60);
+  await app.type("id:slot-input", "YYY");
+  await app.waitUntil(() => app.shows("text:No matching suggestion"));
+  await app.type("id:reg-suffix-input", "s");
+  await app.wait(40);
+  await app.keyboard.press("enter");
+  await app.wait(80);
+  expect(app.shows("text:Swap log: none|slot:ZZZ")).toBe(false);
+  // Back in the input: Enter commits the query the input now shows.
+  await app.type("id:slot-input", "x");
+  await app.wait(40);
+  await app.keyboard.press("enter");
+  await app.waitUntil(() => app.shows("text:Swap log: none|slot:YYYx"));
+  expect(app.shows("text:Swap log: none|slot:YYYx")).toBe(true);
+});
+
+test("combobox prefix element replacement (env to secret) swaps without stale content", async () => {
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 4200 });
+
+  expect(app.shows("id:reg-kind-env")).toBe(true);
+  expect(app.shows("text:env-kind")).toBe(true);
+  expect(app.shows("id:reg-kind-secret")).toBe(false);
+  await app.press("label:Swap prefix kind");
+  await app.wait(60);
+  expect(app.shows("id:reg-kind-secret")).toBe(true);
+  expect(app.shows("text:secret-kind")).toBe(true);
+  expect(app.shows("id:reg-kind-env")).toBe(false);
+  expect(app.texts().filter((text) => text === "env-kind").length).toBe(0);
+  await app.press("label:Swap prefix kind");
+  await app.wait(60);
+  expect(app.shows("id:reg-kind-env")).toBe(true);
+  expect(app.shows("text:env-kind")).toBe(true);
+  expect(app.shows("id:reg-kind-secret")).toBe(false);
+});
+
+test("combobox defaultQuery seeds the query shadow and follows changes while closed", async () => {
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 4200 });
+
+  // The first opening starts at defaultQuery zzz (no item matches); Enter
+  // commits it, and closing restores that default in the base and the shadow.
+  await app.press("id:default-input");
+  await app.waitUntil(() => app.accessibility("id:default-input")?.expanded === true);
+  await app.wait(40);
+  await app.keyboard.press("enter");
+  await app.waitUntil(() => app.shows("text:Default log: none|default:zzz"));
+
+  // A new defaultQuery set while the list is closed applies to the next
+  // opening (the shadow is not frozen at the first value).
+  await app.press("label:Next default query");
+  await app.wait(40);
+  await app.press("id:default-input");
+  await app.waitUntil(() => app.accessibility("id:default-input")?.expanded === true);
+  await app.wait(40);
+  await app.keyboard.press("enter");
+  await app.waitUntil(() => app.shows("text:Default log: none|default:zzz|default:yyy"));
+  expect(app.shows("text:Default log: none|default:zzz|default:yyy")).toBe(true);
 });
