@@ -260,35 +260,50 @@ function skipRegexLiteral(code, i) {
   // JSX closing (`</Tag>`) slash: a self-closing `/>` is consumed by the tag
   // parser, so a regex can legitimately start `/>/`.
   if (i > 0 && code[i - 1] === "<") return -1;
+  const KEYWORDS = /^(?:return|yield|await|case|throw|typeof|void|in|of|instanceof|new|delete|else|do|default)$/;
+  const prevIndex = (pos) => {
+    let p = pos - 1;
+    while (p >= 0 && /\s/.test(code[p])) p -= 1;
+    return p;
+  };
+  const wordAt = (q) => {
+    const w = /([A-Za-z_$][\w$]*)$/.exec(code.slice(Math.max(0, q - 20), q + 1))?.[1] ?? "";
+    const before = q - w.length;
+    return { word: w, member: before >= 0 && /[.$\w]/.test(code[before]) };
+  };
+  /** Does the operand before position `pos` end (so a `/` or unary `!`
+   * there is postfix)? Keywords and opening punctuation do not end one. */
   const operandEnd = (pos) => {
     if (pos < 0) return false;
     const c = code[pos];
-    if (/[\w$)\]}"'`]/.test(c)) return true;
-    if (c === "}" || c === "!") return true;
-    // Postfix `++`/`--` (`i++ / 2`): same sign, preceded by an operand end.
-    if ((c === "+" || c === "-") && code[pos - 1] === c && operandEnd(pos - 2)) return true;
+    if (c === "}" || c === ")" || c === "]" || c === '"' || c === "'" || c === "`") return true;
+    if (c === "!") return true; // `a!! / 2` (postfix chain)
+    if ((c === "+" || c === "-") && code[prevIndex(pos)] === c && operandEnd(prevIndex(prevIndex(pos)))) return true;
+    if (/[\w$]/.test(c)) {
+      const { word, member } = wordAt(pos);
+      if (word && KEYWORDS.test(word) && !member) return false;
+      return true;
+    }
     return false;
   };
-  let q = i - 1;
-  while (q >= 0 && /\s/.test(code[q])) q -= 1;
+  const q = prevIndex(i);
   if (q >= 0) {
     const prev = code[q];
-    // A TypeScript non-null `!` (`total! / 2`) is postfix when an operand
-    // ends before it; a unary `!` (`!/re/`) starts an expression.
     if (prev === "!") {
-      let p = q - 1;
-      while (p >= 0 && /\s/.test(code[p])) p -= 1;
-      if (operandEnd(p)) return -1;
+      // TypeScript non-null `total! / 2` when an operand ends before the `!`
+      // and it is not chained (`a!! / 2`); a unary `!` (`!/re/`, `return !/re/`)
+      // starts an expression.
+      const p = prevIndex(q);
+      if (operandEnd(p) && !(p >= 0 && code[p] === "!" && !operandEnd(prevIndex(p)))) return -1;
+    } else if (prev === ")" || prev === "]" || prev === "}" || prev === '"' || prev === "'" || prev === "`") {
+      return -1;
+    } else if (prev === "+" || prev === "-") {
+      // Postfix `i++ / 2` / `i ++ / 2` is division; `a + /re/` is not.
+      const before = prevIndex(q);
+      if (before >= 0 && code[before] === prev && operandEnd(prevIndex(before))) return -1;
     } else if (/[\w$]/.test(prev)) {
-      const word = /([A-Za-z_$][\w$]*)$/.exec(code.slice(Math.max(0, q - 20), q + 1))?.[1] ?? "";
-      const beforeWord = q - word.length;
-      const isMember = beforeWord >= 0 && /[.$\w]/.test(code[beforeWord]);
-      const keyword = /^(?:return|yield|await|case|throw|typeof|void|in|of|instanceof|new|delete|else|do|default)$/.test(word);
-      if (!keyword || isMember) return -1;
-    } else if (/[)\]"'`}]/.test(prev)) {
-      return -1;
-    } else if ((prev === "+" || prev === "-") && code[q - 1] === prev && operandEnd(q - 2)) {
-      return -1;
+      const { word, member } = wordAt(q);
+      if (!word || !KEYWORDS.test(word) || member) return -1;
     }
   }
   let k = i + 1;
@@ -1051,6 +1066,10 @@ function selfTest() {
   check("postfix division keeps later JSX scanned", checkAppSource('let i = 0; const half = i++ / 2; const y = <Text>Install now</Text>;', "src/pages/A.tsx").length === 1);
   check("object division keeps later JSX scanned", checkAppSource('const half = {} / 2; const y = <Text>Install now</Text>;', "src/pages/A.tsx").length === 1);
   check("unary not regex allowed", checkAppSource('const x = !/re/.test(s);', "src/pages/A.tsx").length === 0);
+  check("unary not regex after keyword keeps later JSX scanned", checkAppSource('function f(s) { return !/don\'t/.test(s); }\nconst y = <Text>Install now</Text>;', "src/pages/A.tsx").length === 1);
+  check("double bang regex after keyword keeps later JSX scanned", checkAppSource('const x = !!/don\'t/.test(s);\nconst y = <Text>Install now</Text>;', "src/pages/A.tsx").length === 1);
+  check("spaced postfix division keeps later JSX scanned", checkAppSource('let i = 0; const half = i ++ / 2; // don\'t\nconst y = <Text>Install now</Text>;', "src/pages/A.tsx").length === 1);
+  check("paren non-null division keeps later JSX scanned", checkAppSource('const half = (a + b)! / 2; const y = <Text>Install now</Text>;', "src/pages/A.tsx").length === 1);
   check("regex starting with greater-than kept intact", checkAppSource('<View onPress={() => value.replace(/>/g, "")}><Text>Install now</Text></View>', "src/pages/A.tsx").length === 1);
   check("regex starting with greater-than in prop expression", checkAppSource('<Btn label={value.replace(/>/g, "") ? "Install now" : t("a.b")} />', "src/pages/A.tsx").length === 1);
   check("top-level greater-than regex keeps later JSX scanned", checkAppSource('const r = />/g; // don\'t\nconst y = <Text>Install now</Text>;', "src/pages/A.tsx").length === 1);
