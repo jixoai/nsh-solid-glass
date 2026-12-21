@@ -88,7 +88,9 @@
   3.12–3.13:1 over theme surfaces/white, and dark 92% clears every mark over black/white (raw warning ≥ 6.43:1).
   The contrast gate probes background/card/panel plus black and white desktop endpoints; no translucent face
   can guarantee every arbitrary wallpaper image, so the "readable over any wallpaper" claim is narrowed to
-  those endpoints, and opaque fallback covers no-blur/reduce-transparency hosts.
+  those endpoints, and opaque fallback covers no-blur/reduce-transparency hosts. LiveTranscript's partial
+  caret (2 px `signal` at opacity 0.9) is measured as `HUD signal caret`: 4.05–4.13:1 in light and
+  6.09–7.63:1 in dark across those surfaces (both pass 3:1; source-gated to stay signal at 0.9).
 - The idle waveform envelope and idle bar cadence derive their angular rate from `MOTION.breath` (4800 ms,
   2π / 4.8 ≈ 1.309 rad/s) rather than a hard-coded `t * 1.25`. `MOTION.hudPanel` (260 ms) remains exported
   vocabulary for a consumer's HUD secondary panel; no P0 HUD primitive mounts such a panel yet.
@@ -101,6 +103,12 @@
   en/zh-CN reasons (the `partial` variant shows the transcript's busy state, and Waveform's real states cover
   passive/offline/error), and `InlineConfirm` refuses `disabled`. Dead fixture controls were removed
   (`hud.fixture.tsx` state buttons/parent-rerender button; `hud-options.fixture.tsx` default-mode button).
+- `confirmKey` safety is verified both behaviourally and structurally: `hud-options.fixture.tsx` has a
+  `forbidden-enter` mode with an outside-focus control, and the test moves focus outside the card before
+  pressing Enter with `confirmKey="enter"`, proving no global shortcut is bound (no outcome). The contract
+  gate requires `const key = confirmKeystroke(props.confirmKey)`, exactly one `props.confirmKey` read,
+  exactly one `keymap.bind(key, () => finish("confirm"))`, and only `key`/`esc`/`"tab"`/`"shift+tab"`
+  bind arguments, rejecting ternary/nullish bypasses, literal approve keys and dynamic expressions.
 - `InlineConfirm` countdown and title use `toneInk("warning")` (AA on `hud-fill`), the countdown in
   `fontFamily: "monospace"` + `tabular-nums`, and the 6 pt warning dot carries a 3 pt 16% halo ring like the
   prototype. The 2 px countdown bar fill is `toneInk("warning")` at `CONFIRM_BAR_ALPHA` 1 over a 15%

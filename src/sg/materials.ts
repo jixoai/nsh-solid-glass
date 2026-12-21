@@ -194,7 +194,7 @@ export function shadowLayerReach(layer: { x: number; y: number; blur: number; sp
   return Math.max(0, 1.5 * layer.blur + layer.spread + Math.abs(layer.x), 1.5 * layer.blur + layer.spread + Math.abs(layer.y));
 }
 
-/** The furthest 3σ reach any `hudSurface()` shadow layer paints beyond the face. */
+/** The furthest 3σ reach any `hudSurface()` shadow layer extends beyond the face. */
 export function hudShadowExtent(layers: readonly { x: number; y: number; blur: number; spread: number }[] = HUD_SHADOW_LAYERS): number {
   return layers.reduce((max, layer) => Math.max(max, shadowLayerReach(layer)), 0);
 }

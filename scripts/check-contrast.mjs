@@ -323,6 +323,8 @@ export function measure(theme, share, linkOpacity = { hover: LINK_HOVER_OPACITY,
       const confirmTrack = composite({ ...semanticInk.warning, a: 0.15 }, hud);
       check(scheme, surface, "HUD confirm bar on track", "rest", confirmFill, confirmTrack, MIN_MARK_CONTRAST);
       check(scheme, surface, "HUD confirm bar on hud", "rest", confirmFill, hud, MIN_MARK_CONTRAST);
+      // LiveTranscript's partial caret is 2 px of signal at opacity 0.9.
+      if (signalRaw) check(scheme, surface, "HUD signal caret", "rest", { ...signalRaw, a: signalRaw.a * 0.9 }, hud, MIN_MARK_CONTRAST);
     };
 
     for (const name of ["background", "card", "panel"]) {
@@ -725,6 +727,9 @@ export function sourceProblems({ materials, base, ui, overlays, ai, solid, liqui
     if (/backgroundColor: barColor\(\),\s*\n\s*opacity: 0\.9,/.test(hud)) {
       problems.push("src/sg/kit/hud.tsx: InlineConfirm countdown fill must not stay raw status-interrupted at opacity 0.9");
     }
+    if (!/backgroundColor: token\("signal"\),\s*\n\s*opacity: 0\.9,/.test(hud)) {
+      problems.push("src/sg/kit/hud.tsx: LiveTranscript caret must stay signal at opacity 0.9 (measured by the HUD signal caret row)");
+    }
   }
   return problems;
 }
@@ -1008,6 +1013,7 @@ const FIXTURE_SOURCES = {
     'const barInk = () => toneInk("warning");',
     'const track = () => ({ backgroundColor: `color-mix(in oklab, ${barInk()} 15%, transparent)` });',
     'const fill = () => ({ backgroundColor: barInk(),\n    opacity: CONFIRM_BAR_ALPHA, });',
+    'const caret = () => ({ backgroundColor: token("signal"),\n    opacity: 0.9, });',
   ].join("\n"),
 };
 
@@ -1074,6 +1080,7 @@ function selfTest() {
     ["translucent signal fails", hudTokenProblems({ cssVars: { light: { ...FIXTURE_THEME.cssVars.light, signal: "oklch(0.52 0.14 230 / 40%)" }, dark: FIXTURE_THEME.cssVars.dark } }).length > 0, true],
     ["missing signal token fails threshold", hudTokenProblems({ cssVars: { light: { ...FIXTURE_THEME.cssVars.light, signal: undefined }, dark: FIXTURE_THEME.cssVars.dark } }).length > 0, true],
     ["HUD fill too translucent fails contrast", measure({ cssVars: { light: { ...FIXTURE_THEME.cssVars.light, "hud-fill": "oklch(0.985 0.003 265 / 30%)" }, dark: FIXTURE_THEME.cssVars.dark } }, 40).problems.some((p) => p.includes("HUD")), true],
+    ["HUD signal caret measured on both schemes and all HUD surfaces", measure(FIXTURE_THEME, 40).rows.filter((row) => row.subject === "HUD signal caret" && row.ratio >= MIN_MARK_CONTRAST).length, 10],
     ["HUD black desktop with 94% light fill fails warning mark", measure({ cssVars: { light: { ...FIXTURE_THEME.cssVars.light, "hud-fill": "oklch(0.985 0.003 265 / 94%)" }, dark: FIXTURE_THEME.cssVars.dark } }, 40).problems.some((p) => p.includes("desktop-black") && p.includes("HUD warning")), true],
     ["HUD black desktop with 98% light fill still fails warning mark", measure({ cssVars: { light: { ...FIXTURE_THEME.cssVars.light, "hud-fill": "oklch(0.985 0.003 265 / 98%)" }, dark: FIXTURE_THEME.cssVars.dark } }, 40).problems.some((p) => p.includes("desktop-black") && p.includes("HUD warning")), true],
     ["HUD desktop endpoints pass at 99%/92%", measure(FIXTURE_THEME, 40).problems.some((p) => p.includes("desktop-")), false],
@@ -1090,6 +1097,7 @@ function selfTest() {
     ["HUD source without CONFIRM_BAR_ALPHA fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud.replace("const CONFIRM_BAR_ALPHA = 1;", "") }).length > 0, true],
     ["HUD source raw countdown bar ink fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud.replace('const barInk = () => toneInk("warning");', 'const barInk = () => token("status-interrupted");') }).length > 0, true],
     ["HUD source countdown bar opacity 0.9 fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud.replace("opacity: CONFIRM_BAR_ALPHA,", "opacity: 0.9,") }).length > 0, true],
+    ["HUD caret opacity change fails source check", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud.replace('backgroundColor: token("signal"),\n    opacity: 0.9,', 'backgroundColor: token("signal"),\n    opacity: 0.5,') }).length > 0, true],
   ];
   for (const [name, got, expected] of cases) {
     if (got !== expected) {

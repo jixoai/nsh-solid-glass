@@ -127,7 +127,9 @@ trapped between the two buttons, and no global Return/Enter approval (`confirmKe
   (effective fill/track contrast ≥3:1 in both schemes)
 - **AND** reduced motion still advances the countdown and timeout
 - **AND** `confirmKey` refuses Enter/Return/Space/Escape/Tab (bare or as the key of a chord) so a shortcut
-  cannot override Escape-deny or the focus trap
+  cannot override Escape-deny or the focus trap; with a refused `confirmKey="enter"` and focus outside the
+  card, pressing Enter emits no outcome, and the contract gate requires the confirm binding to use only the
+  key returned by `confirmKeystroke(props.confirmKey)` (rejecting ternary/nullish/literal/dynamic bypasses)
 
 #### Scenario: Explicit allow and focus trap
 

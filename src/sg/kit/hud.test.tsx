@@ -262,7 +262,9 @@ test("InlineConfirm: focus outside the card returns to deny on Tab, and a parent
 
   // Focus on confirm survives the countdown's own re-renders (a tick every
   // 100 ms) AND a real parent signal re-render (mod+u bumps a parent signal
-  // read by the fixture; no clock-only fake rerender).
+  // read by the fixture; no clock-only fake rerender). mod+u is not the
+  // guard-sensitivity probe: the probe below flips initialFocus with mod+i
+  // while focus is on confirm.
   const stable = await open("./hud.fixture.tsx", { width: 900, height: 1200, platform: "macos", clock: {} });
   expect(stable.texts()).toContain("initial focus mode=deny");
   await stable.keyboard.press("tab");
@@ -276,10 +278,10 @@ test("InlineConfirm: focus outside the card returns to deny on Tab, and a parent
   await stable.waitUntil(() => outcomesOf(stable) !== "");
   expect(outcomesOf(stable)).toBe("<allow>");
 
-  // Guard sensitivity: a parent signal flips the initialFocus prop from
-  // confirm to deny while focus is on confirm. With the once-per-mount guard
-  // focus stays on confirm (Enter allows); without it the refreshed effect
-  // would refocus deny and Enter would deny.
+  // Guard sensitivity (mod+i is the sensitive probe): a parent signal flips
+  // the initialFocus prop from confirm to deny while focus is on confirm. With
+  // the once-per-mount guard focus stays on confirm (Enter allows); without it
+  // the refreshed effect would refocus deny and Enter would deny.
   const guarded = await open("./hud.fixture.tsx", { width: 900, height: 1200, platform: "macos", clock: {} });
   await guarded.keyboard.press("tab");
   await guarded.keyboard.press("mod+i");
@@ -398,8 +400,9 @@ test("InlineConfirm: options — initial confirm focus, countdown 0, allowed key
   expect(outcomesOf(forbiddenTab)).toBe("");
   await forbiddenTab.keyboard.press("enter");
   await forbiddenTab.waitUntil(() => outcomesOf(forbiddenTab) !== "");
-  // Tab from deny still moves to confirm (the trap is intact), Enter approves
-  // exactly once: the refused confirmKey="tab" never bound a second outcome.
+  // Tab from deny moves focus to confirm (the trap is intact), then Enter
+  // approves once. The refused confirmKey="tab" emitted nothing on the Tab
+  // press itself (asserted above), and no duplicate allow was recorded.
   expect(outcomesOf(forbiddenTab)).toBe("<allow>");
   expect(forbiddenTab.texts().some((text) => text.includes("<allow><allow>"))).toBe(false);
 
