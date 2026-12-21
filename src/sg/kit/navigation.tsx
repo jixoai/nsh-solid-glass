@@ -27,7 +27,7 @@ import {
   Tabs as BaseTabs,
 } from "nsh/base";
 import { Icon, type IconName } from "../Icon";
-import { control, corners, hovered, panel, pressed, R, selected, toneInk, well } from "../materials";
+import { control, corners, hovered, panel, pressed, R, SCROLLBAR_GUTTER, selected, toneInk, well } from "../materials";
 import { concentric, MOTION, motion } from "../motion";
 import { HoverCard } from "./overlays";
 
@@ -1466,8 +1466,10 @@ export type ScrollAreaProps = {
 };
 
 /**
- * A scroll view with the Solid Glass bar: the native indicator is off and a
- * rounded thumb of the kit's own follows the same scroll handle. `height`
+ * A scroll view with the Solid Glass bar. The native indicator is off and a
+ * rounded thumb of the kit's own follows the same scroll handle from a
+ * reserved trailing gutter: the viewport and the `SCROLLBAR_GUTTER`-wide track
+ * are laid out side by side, so content never runs under the thumb. `height`
  * fixes the viewport; `maxHeight` caps it while its content sizes it; with
  * neither the view fills the parent's height (a flex track or a fixed-height
  * parent), which is what makes it scroll.
@@ -1480,34 +1482,41 @@ export function ScrollArea(props: ScrollAreaProps) {
     <View
       testID={props.testID}
       style={{
-        position: "relative",
+        flexDirection: "row",
+        alignItems: "stretch",
         ...(props.height !== undefined ? { height: props.height } : fills() ? { height: "100%" } : {}),
         ...(capped() ? { maxHeight: props.maxHeight } : {}),
         ...(props.style ?? {}),
       }}
     >
       <Scroll
+        testID={props.testID ? `${props.testID}-viewport` : undefined}
         ref={(view) => (handle = view)}
         scrollbar={false}
         accessibilityLabel={props.accessibilityLabel}
         contentStyle={props.contentStyle}
-        style={{ width: "100%", height: "100%", ...(capped() ? { maxHeight: props.maxHeight } : {}) }}
+        style={{ flex: 1, minWidth: 0, ...(capped() ? { maxHeight: props.maxHeight } : {}) }}
       >
         {props.children}
       </Scroll>
-      <BaseScrollbar
-        scroll={handle}
-        axis="vertical"
-        mode="scrolling"
-        accessibilityLabel={props.accessibilityLabel}
-        style={{ position: "absolute", top: 2, right: 2, bottom: 2, width: 10, padding: 1 }}
-        thumbStyle={{
-          ...corners(R.pill),
-          backgroundColor: token("muted-foreground"),
-          opacity: 0.35,
-          ...motion(MOTION.base, MOTION.ease, "backgroundColor, opacity"),
-        }}
-      />
+      <View
+        testID={props.testID ? `${props.testID}-bar` : undefined}
+        style={{ width: SCROLLBAR_GUTTER, flexShrink: 0, paddingVertical: 2 }}
+      >
+        <BaseScrollbar
+          scroll={handle}
+          axis="vertical"
+          mode="scrolling"
+          accessibilityLabel={props.accessibilityLabel}
+          style={{ flex: 1, width: "100%", padding: 1 }}
+          thumbStyle={{
+            ...corners(R.pill),
+            backgroundColor: token("muted-foreground"),
+            opacity: 0.35,
+            ...motion(MOTION.base, MOTION.ease, "backgroundColor, opacity"),
+          }}
+        />
+      </View>
     </View>
   );
 }

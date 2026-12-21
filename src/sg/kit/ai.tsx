@@ -991,7 +991,7 @@ export function AttachmentTrigger(props: AttachmentTriggerProps) {
  * card a snap stop. */
 export function AttachmentGroup(props: { children?: JSX.Element; style?: ViewStyle; testID?: string }) {
   return (
-    <Scroll testID={props.testID} horizontal style={{ width: "100%", ...(props.style ?? {}) }} contentStyle={{ flexDirection: "row", gap: 12, paddingVertical: 4, alignItems: "center" }}>
+    <Scroll testID={props.testID} horizontal style={{ width: "100%", ...(props.style ?? {}) }} contentStyle={{ flexDirection: "row", gap: 12, paddingVertical: 4, paddingBottom: 10, alignItems: "center" }}>
       {props.children}
     </Scroll>
   );

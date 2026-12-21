@@ -1,4 +1,5 @@
-import { expect, open, test } from "nsh/test";
+import { expect, open, test, type LayoutTreeNode } from "nsh/test";
+import { SCROLLBAR_GUTTER } from "../materials";
 
 // The navigation kit is exercised through its real controls: the core's tab
 // list, accordion and disclosure, and the kit's own breadcrumb and pager. Each
@@ -117,4 +118,39 @@ test("ScrollArea caps its height with maxHeight and fills a fixed-height parent"
   expect(app.layout("id:scroll-flex-row-9")?.clipped).toBe(true);
   await app.scroll("id:scroll-flex", 300);
   expect(app.layout("id:scroll-flex-row-9")?.clipped).toBe(false);
+});
+
+test("ScrollArea lays its bar in a trailing gutter beside the viewport", async () => {
+  const app = await open("./nav.fixture.tsx", { width: 1000, height: 1400 });
+
+  for (const [id, height] of [["scroll-max", 90], ["scroll-flex", 120]] as const) {
+    const viewport = app.layout(`id:${id}-viewport`);
+    const bar = app.layout(`id:${id}-bar`);
+    expect(viewport && bar).toBeTruthy();
+    expect(viewport?.height).toBe(height);
+    expect(bar?.height).toBe(height);
+    expect(bar?.width).toBe(SCROLLBAR_GUTTER);
+    // The track starts where the viewport ends: it never covers the content.
+    expect((bar?.x ?? 0) >= (viewport?.x ?? 0) + (viewport?.width ?? 0) - 0.5).toBe(true);
+  }
+
+  // The thumb (and its holder) stays inside the track.
+  const find = (nodes: LayoutTreeNode[], testID: string): LayoutTreeNode | undefined => {
+    for (const node of nodes) {
+      if (node.testID === testID) return node;
+      const inside = find(node.children, testID);
+      if (inside) return inside;
+    }
+    return undefined;
+  };
+  const bar = find(app.layoutTree(), "scroll-max-bar");
+  expect(bar).toBeTruthy();
+  const insideTrack = (node: LayoutTreeNode): boolean => {
+    const withinX = node.frame.x >= (bar?.frame.x ?? 0) - 0.5 && node.frame.x + node.frame.width <= (bar?.frame.x ?? 0) + (bar?.frame.width ?? 0) + 0.5;
+    const withinY = node.frame.y >= (bar?.frame.y ?? 0) - 0.5 && node.frame.y + node.frame.height <= (bar?.frame.y ?? 0) + (bar?.frame.height ?? 0) + 0.5;
+    return withinX && withinY && node.children.every(insideTrack);
+  };
+  expect(bar?.children.every(insideTrack)).toBe(true);
+  // A shorter thumb is drawn on the long content, not the whole track.
+  expect(bar?.children.some((child) => child.frame.height > 0 && child.frame.height < (bar?.frame.height ?? 0))).toBe(true);
 });

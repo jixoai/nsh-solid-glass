@@ -49,6 +49,21 @@ test("the Collections page shows the manifest, filters and state specimens", asy
   expect(app.texts()).toContain("7 components · 479.8 MB");
 });
 
+test("the Collections custom scroll bar keeps its rows clear", async () => {
+  const app = await open(APP, VIEWPORT);
+  await app.press("id:sg-shell-rail >> label:Collections");
+
+  const pane = app.layout("id:collections-scroll-pane");
+  const bar = app.layout("id:collections-scroll-bar");
+  const size = app.layout("id:collections-scroll-size-0");
+  expect(pane && bar && size).toBeTruthy();
+  // The 14 pt track sits at the pane's trailing edge, inside its 24 pt reserve.
+  expect((bar?.x ?? 0) >= (pane?.x ?? 0) + (pane?.width ?? 0) - 14 - 0.5).toBe(true);
+  expect((bar?.x ?? 0) + (bar?.width ?? 0) <= (pane?.x ?? 0) + (pane?.width ?? 0) + 0.5).toBe(true);
+  // The row's trailing text ends before the track starts.
+  expect((size?.x ?? 0) + (size?.width ?? 0) <= (bar?.x ?? 0) - 0.5).toBe(true);
+});
+
 test("the Collections page follows zh-CN", async () => {
   const app = await open(APP, { ...VIEWPORT, locale: "zh-CN" });
   await app.press("id:sg-shell-rail >> label:集合");

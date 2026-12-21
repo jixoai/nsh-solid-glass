@@ -51,6 +51,10 @@ jobs:
         run: node scripts/check-kit-contracts.mjs
       - name: kit contracts self-test
         run: node scripts/check-kit-contracts.mjs --self-test
+      - name: scroll gutter gate
+        run: node scripts/check-scroll-gutter.mjs
+      - name: scroll gutter self-test
+        run: node scripts/check-scroll-gutter.mjs --self-test
       - name: kit coverage gate
         run: node scripts/check-kit-coverage.mjs
       - name: kit coverage self-test

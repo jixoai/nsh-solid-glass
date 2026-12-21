@@ -92,6 +92,7 @@ A research demo: can the **Solid Glass** shadcn theme be ported to **nsh** (long
 - `scripts/check-contrast.mjs`: semantic tone ink (`success`/`warning`/`destructive`), brand ink, running-status ink and destructive actions clear WCAG AA in light/dark on background/card/panel surfaces (text 4.5:1, meaningful marks 3:1), and source recipes still call `toneInk()`; `--self-test` probes every red path.
 - `scripts/check-version.mjs`: `src/sg/version.ts` `SG_VERSION` / `SG_RELEASE` / releases URL are consistent, `nsh.json` version equals `SG_VERSION`, the barrel exports `./version` and both shells render `brand.version`; self-test proves each check fires.
 - `scripts/check-kit-contracts.mjs`: GlassProgress steps with a full-width `scaleX` transform, `transform` motion and a clipping pill track (`overflow: "hidden"`); ToastViewport maps left/right in both prefix (`leftCenter`/`rightCenter`) and suffix (`topLeft`/`bottomRight`) forms and keeps placement reactive; Dialog centers with `margin: "auto"` and no CSS popup motion; Sheet uses the plain surface so the native slide owns motion; MenuActionRow uses `MenuSeparator` (no button border); Select uses `chevron-down`; BorderBeam uses `createConicGradient` without `setLineDash`; BlurText uses rAF + inline baseline units without `transitionDelay`; SpotlightCard uses rAF + `Math.hypot`; FluidHighlight keeps equal explicit 3 pt padding on four sides; the Collections DataTable header cell sets `color: token("muted-foreground")`; self-test proves each rule fires.
+- `scripts/check-scroll-gutter.mjs`: `ScrollArea` lays its `Scroll` and bar out in a row with a `SCROLLBAR_GUTTER` column, the native indicator off and no absolute bar; every other overlay `<Scrollbar>`/`<BaseScrollbar>` file names a trailing reserve (`SCROLLBAR_GUTTER`, `paddingRight`/`paddingEnd` or `scrollbarInset`); `--self-test` proves each rule, and the geometry tests in `nav.test.tsx`, `layout-parts.test.tsx`, `Collections.test.tsx` and `panel.test.tsx` measure the real viewport/track rows.
 - `scripts/lint-solid-glass.mjs`: consumer-runnable style lint (`--root <app>`, `--self-test`); `standard-select` forbids app UI files importing raw `nsh/base` `Select`/`Combobox` instead of the Solid Glass layer (explicit `// solid-glass-lint-ignore standard-select` opt-out). CI and the repo (`--root .`, skipping `src/sg`) run it; documented in INTEGRATION.
 - `scripts/check-motion.mjs` additionally pairs `PAGE_EXIT_MS` with `PAGE_MOTION_MS` and requires the balanced `MOTION.move` enter/exit recipes (no fast float-out).
 - Each supports `--self-test`; CI runs all of them with neutrality, corners, upstream pin.
@@ -112,6 +113,7 @@ node scripts/check-ai-parity.mjs
 node scripts/check-contrast.mjs
 node scripts/check-version.mjs
 node scripts/check-kit-contracts.mjs
+node scripts/check-scroll-gutter.mjs
 node scripts/lint-solid-glass.mjs --root .
 ```
 

@@ -466,7 +466,8 @@ continuous/concentric corners and motion helpers, and every visible label is a p
   strip with hidden scrollbars and fading edges), `Tab`, `Segmented`, `PanelTabs` (add/close, dirty markers,
   orientation toggle, overflow scrolling and independently mounted panels; `parts`, `actions`, tab `status`
   and rich `tooltip`), `Accordion`, `Collapsible`,
-  `Breadcrumb`, `Pagination`, `ScrollArea` (`height` fixed, `maxHeight` capped, otherwise fills the parent),
+  `Breadcrumb`, `Pagination`, `ScrollArea` (`height` fixed, `maxHeight` capped, otherwise fills the parent;
+  the glass bar sits in a reserved `SCROLLBAR_GUTTER` column beside the viewport, never over the rows),
   `ResizablePanelGroup`/`ResizablePanel`, `Carousel` family (slides, previous/next, pagination), `Toolbar`/
   `ToolbarGroup`/`ToolbarSeparator`, `MenuBar`/`MenuButton`/`Submenu`, `SplitView` (native two/three-column
   split with controlled `columnVisibility`, `sidebarWidth`/`contentWidth` and `sidebar`/`content`/`detail`),
@@ -480,8 +481,9 @@ continuous/concentric corners and motion helpers, and every visible label is a p
   vs base's `true`; the inline `styles` map carries SG token colours and applies over `classes`, so consumers
   overriding colours pass `styles`, while layout/state classes can merge), `Tree` (virtualized expandable rows,
   keyboard, typeahead, ref, default row renderer; `reveal` defaults to `true` in this wrapper vs base's off),
-  `Scrollbar` (standalone glass bar over a native `Scroll`/list ref; static `Scrollbar.setTheme(...)` stays
-  available, and the default thumb uses hover/active opacity classes).
+  `Scrollbar` (standalone glass bar over a native `Scroll`/list ref; an overlay that must sit in the target's
+  trailing gutter — reserve `paddingRight`/`paddingEnd` of `SCROLLBAR_GUTTER`, or use `ScrollArea`; static
+  `Scrollbar.setTheme(...)` stays available, and the default thumb uses hover/active opacity classes).
 - **Editors:** `Editor` (Glass field surface, continuous corners, focus edge and token gutter/line/selection/
   diagnostics/completion styles; every `nsh/base` Editor prop, `EditorRef`, value/onChange, selections, folds,
   search, scroll and commands forwarded; default accessible label `"Code editor"`), `RichEditor` (Glass field
@@ -592,10 +594,19 @@ is mounted (no virtualization), so the caller decides how expensive views live.
   `width` and the side's own sizing; `side` still chooses the edge it slides from. Safe-area insets pad the header,
   body and footer, and the native sheet motion, grabber, header, close control and footer structure are unchanged.
   Controlled (`open`/`onOpenChange`) and uncontrolled (`defaultOpen`) opening both work.
-- **ScrollArea height.** `height` fixes the viewport in points; `maxHeight` caps a content-sized viewport and
-  scrolls inside it; with neither the view fills its parent's height (`height: "100%"`), so the parent must be a
-  fixed-height container or a flex track. `contentStyle` pads the scrolling content; the kit's own rounded thumb
-  replaces the native indicator.
+- **ScrollArea height and gutter.** `height` fixes the viewport in points; `maxHeight` caps a content-sized
+  viewport and scrolls inside it; with neither the view fills its parent's height (`height: "100%"`), so the
+  parent must be a fixed-height container or a flex track. `contentStyle` pads the scrolling content. The outer
+  row lays the `Scroll` and a `SCROLLBAR_GUTTER` (12 pt) track column side by side, so the kit's own rounded
+  thumb replaces the native indicator without covering the rows; height and `maxHeight` include the gutter.
+- **Scroll gutters (native scroll views).** `SCROLLBAR_GUTTER` (exported from `materials`) is the trailing space
+  a scrollbar occupies. A native `Scroll`/`List` indicator is 3–4 pt at 2 pt from the edge, so content whose
+  trailing controls end flush with the viewport must reserve `paddingRight` (or `paddingEnd`) — 8 pt clears the
+  indicator, 12 pt matches the kit track — or pass `scrollbarInset` when the bar should sit further in. Places
+  that deliberately hide the indicator (`DataTable` default `scrollbar={false}`, `Tabs`/`PanelTabs` strips with
+  fading edges, `Dialog` bodies, the AI transcript and code block) keep scrolling by wheel/trackpad and document
+  the hidden bar; `scripts/check-scroll-gutter.mjs` fails a `ScrollArea` that overlays its bar or an overlay
+  `Scrollbar` without a named trailing reserve.
 - **Data-driven toasts.** `ToastViewport` takes `toasts?: readonly ToastItem[]` and
   `onDismiss?: (id: string) => void`; `ToastItem` is
   `{ id, title, description?, tone?, icon?, action?, closeLabel?, onClose? }`. Data cards render oldest first and

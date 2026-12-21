@@ -23,6 +23,13 @@ export const FLOATING_INSET = 12;
 export const FLOATING_COMPACT_INSET = 8;
 export const FLOATING_PANEL_GAP = 10;
 
+/** The trailing gutter a scrollbar occupies, in points: the kit's 10 pt track
+ * sits inside it (`right: 2`) and a native `Scroll` indicator (3–4 pt at 2 pt
+ * from the edge) stays clear of it. Scroll content reserves this on its
+ * trailing edge (`paddingRight`/`paddingEnd`) instead of running under the bar;
+ * `ScrollArea` lays its own track out in this gutter beside the viewport. */
+export const SCROLLBAR_GUTTER = 12;
+
 /** The corner curve every Solid Glass radius uses: a superellipse whose
  * curvature eases into the edges (nsh draws it on iOS, Android, macOS, Linux
  * and Chromium web; Windows and GPUI fall back to circular corners of the
