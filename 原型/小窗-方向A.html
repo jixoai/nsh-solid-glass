@@ -1,0 +1,2146 @@
+<!doctype html>
+<html lang="zh-CN" data-zcode-design data-theme="light" data-fallback="false">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Solid Glass · 小窗原型 — 方向 A「材质贴边」</title>
+  <style>
+/* ==========================================================================
+   Solid Glass · SmallWindow 原型 — 方向A「材质贴边」
+   Tokens: theme/solid-glass.json（oklch 转 sRGB 近似值），派生 token 见
+   design-system/solid-glass.md。所有可调值都在 :root 上。
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* --- Solid Glass theme · light (theme/solid-glass.json) --- */
+  --sg-bg: #e4e6eb;
+  --sg-fg: #0d0d0d;
+  --sg-card-solid: #f7f8fb;
+  --sg-popover: #f9fafc;
+  --sg-primary: #161616;
+  --sg-primary-fg: #fafafa;
+  --sg-secondary: rgba(41, 46, 56, 0.09);
+  --sg-muted: rgba(41, 46, 56, 0.07);
+  --sg-muted-fg: #5b5b5b;
+  --sg-accent: rgba(41, 46, 56, 0.09);
+  --sg-destructive: #e7000b;
+  --sg-border: rgba(41, 46, 56, 0.13);
+  --sg-ring: #9e9e9e;
+
+  --sg-glass-rim: rgba(255, 255, 255, 0.90);
+  --sg-glass-inner: rgba(255, 255, 255, 0.35);
+  --sg-glass-edge: rgba(59, 66, 83, 0.10);
+  --sg-popover-edge: rgba(59, 66, 83, 0.22);
+  --sg-popover-under: rgba(59, 66, 83, 0.16);
+  --sg-glass-shade: rgba(31, 45, 76, 0.28);
+  --sg-glass-contact: rgba(27, 33, 48, 0.06);
+  --sg-glass-lift: rgba(27, 33, 48, 0.14);
+  --sg-glass-control: rgba(255, 255, 255, 0.55);
+  --sg-glass-control-rim: rgba(255, 255, 255, 0.80);
+  --sg-glass-state: rgba(41, 46, 56, 0.09);
+  --sg-glass-state-rim: rgba(255, 255, 255, 0.85);
+  --sg-glass-state-edge: rgba(41, 46, 56, 0.13);
+  --sg-hover: rgba(41, 46, 56, 0.10);
+  --sg-primary-rim: rgba(255, 255, 255, 0.30);
+  --sg-primary-under: rgba(0, 0, 0, 0.45);
+  --sg-primary-inner: rgba(255, 255, 255, 0.07);
+  --sg-primary-edge: rgba(22, 22, 22, 0.30);
+  --sg-field: rgba(255, 255, 255, 0.60);
+  --sg-field-rim: #ffffff;
+  --sg-field-edge: rgba(41, 46, 56, 0.14);
+  --sg-well-shade: rgba(31, 45, 76, 0.14);
+  --sg-well-rim: rgba(255, 255, 255, 0.85);
+  --sg-knob: #ffffff;
+  --sg-knob-shade: rgba(31, 45, 76, 0.30);
+
+  --sg-brand: #2eb184;
+  --sg-brand-fg: #fcfcfc;
+  --sg-brand-muted: rgba(46, 177, 132, 0.12);
+  --sg-success: #0a924b;
+  --sg-warning: #d87400;
+  --sg-link: #0060c1;
+
+  /* --- SmallWindow derived tokens (computed from the theme tokens; see DS) --- */
+  --sg-face: #edeff2;                 /* color-mix(in oklab, bg 65%, glass-rim 35%) — lifted face */
+  --sg-ink-2: #252526;                /* color-mix(in oklab, fg 86%, bg 14%) — secondary ink on glass */
+  --sg-sub: #5b5b5b;                  /* muted-foreground on a face */
+  --sg-ph: #4a4a4a;                   /* placeholder ink that clears AA on face and glass fields */
+  --sg-destructive-ink: #5d1c16;      /* toneInk("destructive"): 40% destructive + 60% foreground */
+  --sg-dest-tint: rgba(231, 0, 11, 0.12);
+  --sg-dest-tint-hover: rgba(231, 0, 11, 0.18);
+  --sg-dest-rim: rgba(231, 0, 11, 0.26);
+  --sg-dest-rim-hover: rgba(231, 0, 11, 0.32);
+  --sg-dest-edge: rgba(231, 0, 11, 0.18);
+  --sg-dest-edge-hover: rgba(231, 0, 11, 0.22);
+  --sg-ok-tint: rgba(10, 146, 75, 0.12);
+  --sg-ok-rim: rgba(10, 146, 75, 0.26);
+  --sg-ok-edge: rgba(10, 146, 75, 0.18);
+  --sg-primary-fill: rgba(22, 22, 22, 0.88);
+  --sg-fallback: #e4e6eb;
+  --wp-vignette: rgba(0, 0, 0, 0.20);
+  --sg-success-ink: #1a3d25;          /* toneInk("success") */
+  --sg-link-on-glass: #12427c;        /* color-mix(in oklab, link 65%, fg 35%) — link ink on the light glass */
+  --sg-focus: rgba(13, 13, 13, 0.62);
+  --sg-glass-fill: rgba(228, 230, 235, 0.78);
+  --sg-glass-fill-whole: rgba(228, 230, 235, 0.80);
+  --sg-blur: blur(26px) saturate(180%);
+  --sg-bench: #f9fafc;
+  --sg-bench-sub: #5b5b5b;
+
+  /* --- Prototype backdrop (test rig, not theme tokens) --- */
+  --wp-sunset-base: #2b1b6a;
+  --wp-sunset-1: #ff9933;
+  --wp-sunset-2: #ffe787;
+  --wp-sunset-3: #f46cbf;
+  --wp-sunset-4: #3f75dd;
+  --wp-sunset-5: #7c1878;
+  --wp-sunset-6: #ba2e17;
+  --wp-ocean-base: #002f60;
+  --wp-ocean-1: #87f2f8;
+  --wp-ocean-2: #65e0a5;
+  --wp-ocean-3: #2fd8d0;
+  --wp-ocean-4: #0094ce;
+  --wp-ocean-5: #00627f;
+  --wp-ocean-6: #123780;
+  --wp-aurora-base: #0e1135;
+  --wp-aurora-1: #12cb76;
+  --wp-aurora-2: #bd4bd6;
+  --wp-aurora-3: #00bfc0;
+  --wp-aurora-4: #2474cf;
+  --wp-aurora-5: #220b3d;
+  --wp-aurora-6: #002351;
+  --wp-aurora-7: #009e66;
+  --wp-mosaic-base: #fcf9ea;
+  --wp-mosaic-1: #f84c45;
+  --wp-mosaic-2: #ffa500;
+  --wp-mosaic-3: #315dd4;
+  --wp-mosaic-4: #37d59f;
+  --wp-mosaic-5: #c877ea;
+  --wp-mosaic-6: #e8deb9;
+
+  /* --- Type: system stacks (no webfonts; the page opens from file://) --- */
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Noto Sans CJK SC", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* --- Radii: 18 floating window · 14 card · 11 control; nested radii are concentric --- */
+  --r-win: 18px;
+  --r-card: 14px;
+  --r-ctrl: 11px;
+  --r-ctrl-inner: 6px;   /* concentric(11, 5): the 28 pt eye button inside a 38 pt field */
+  --r-well: 10px;        /* concentric(14, 4): the segmented well inside the 14 pt bench bar */
+  --r-seg: 7px;          /* concentric(10, 3): the selected pane inside the well */
+  --r-thumb: 9px;        /* concentric(12, 3): the 18 pt thumb inside the 24 pt switch track */
+  --r-pill: 999px;
+
+  /* --- Motion: Solid Glass MOTION (fast 120, base 150, medium 200, slow 240) --- */
+  --dur-fast: 120ms;
+  --dur-base: 150ms;
+  --dur-med: 200ms;
+  --dur-slow: 240ms;
+  --ease-out: ease-out;
+  --ease-float: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --win-w: 420px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* --- Solid Glass theme · dark (theme/solid-glass.json) --- */
+  --sg-bg: #0d0d0d;
+  --sg-fg: #fafafa;
+  --sg-card-solid: #1d1d1d;
+  --sg-popover: #1b1b1b;
+  --sg-primary: #ebebeb;
+  --sg-primary-fg: #121212;
+  --sg-secondary: rgba(255, 255, 255, 0.10);
+  --sg-muted: rgba(255, 255, 255, 0.07);
+  --sg-muted-fg: #a4a4a4;
+  --sg-accent: rgba(255, 255, 255, 0.08);
+  --sg-destructive: #ff6467;
+  --sg-border: rgba(255, 255, 255, 0.11);
+  --sg-ring: #696969;
+
+  --sg-glass-rim: rgba(255, 255, 255, 0.16);
+  --sg-glass-inner: rgba(255, 255, 255, 0.04);
+  --sg-glass-edge: rgba(255, 255, 255, 0.06);
+  --sg-popover-edge: rgba(255, 255, 255, 0.06);
+  --sg-popover-under: rgba(0, 0, 0, 0);
+  --sg-glass-shade: rgba(0, 0, 0, 0.60);
+  --sg-glass-contact: rgba(0, 0, 0, 0.10);
+  --sg-glass-lift: rgba(0, 0, 0, 0.22);
+  --sg-glass-control: rgba(255, 255, 255, 0.07);
+  --sg-glass-control-rim: rgba(255, 255, 255, 0.11);
+  --sg-glass-state: rgba(255, 255, 255, 0.07);
+  --sg-glass-state-rim: rgba(255, 255, 255, 0.11);
+  --sg-glass-state-edge: rgba(255, 255, 255, 0.06);
+  --sg-hover: rgba(255, 255, 255, 0.08);
+  --sg-primary-rim: #ffffff;
+  --sg-primary-under: rgba(0, 0, 0, 0.22);
+  --sg-primary-inner: rgba(0, 0, 0, 0.07);
+  --sg-primary-edge: rgba(255, 255, 255, 0.26);
+  --sg-field: rgba(255, 255, 255, 0.06);
+  --sg-field-rim: rgba(255, 255, 255, 0.15);
+  --sg-field-edge: rgba(255, 255, 255, 0.08);
+  --sg-well-shade: rgba(0, 0, 0, 0.38);
+  --sg-well-rim: rgba(255, 255, 255, 0.09);
+  --sg-knob: #f5f5f5;
+  --sg-knob-shade: rgba(0, 0, 0, 0.55);
+
+  --sg-brand: #54d2a4;
+  --sg-brand-fg: #071a13;
+  --sg-brand-muted: rgba(84, 210, 164, 0.15);
+  --sg-success: #4ac777;
+  --sg-warning: #f79c40;
+  --sg-link: #73b6fa;
+
+  /* --- derived --- */
+  --sg-face: #1d1d1d;                 /* card 46% over background = thick lifted face */
+  --sg-ink-2: #d4d4d4;
+  --sg-sub: #a4a4a4;
+  --sg-ph: #c4c4c4;
+  --sg-destructive-ink: #ffc2be;
+  --sg-dest-tint: rgba(255, 100, 103, 0.12);
+  --sg-dest-tint-hover: rgba(255, 100, 103, 0.18);
+  --sg-dest-rim: rgba(255, 100, 103, 0.26);
+  --sg-dest-rim-hover: rgba(255, 100, 103, 0.32);
+  --sg-dest-edge: rgba(255, 100, 103, 0.18);
+  --sg-dest-edge-hover: rgba(255, 100, 103, 0.22);
+  --sg-ok-tint: rgba(74, 199, 119, 0.12);
+  --sg-ok-rim: rgba(74, 199, 119, 0.26);
+  --sg-ok-edge: rgba(74, 199, 119, 0.18);
+  --sg-primary-fill: rgba(235, 235, 235, 0.86);
+  --sg-fallback: #0d0d0d;
+  --sg-success-ink: #bbe7c6;
+  --sg-link-on-glass: #73b6fa;
+  --sg-focus: rgba(250, 250, 250, 0.68);
+  --sg-glass-fill: rgba(13, 13, 13, 0.78);
+  --sg-glass-fill-whole: rgba(13, 13, 13, 0.80);
+  --sg-blur: blur(26px);
+  --sg-bench: #1b1b1b;
+  --sg-bench-sub: #a4a4a4;
+}
+
+:root[data-fallback="true"] {
+  --sg-glass-fill: var(--sg-fallback);
+  --sg-glass-fill-whole: var(--sg-fallback);
+  --sg-blur: none;
+}
+
+/* ==========================================================================
+   Reset & primitives
+   ========================================================================== */
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--sg-bg);
+  color: var(--sg-fg);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+h1, h2, p, ol { margin: 0; }
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+}
+input { font: inherit; color: inherit; }
+img { display: block; }
+[hidden] { display: none !important; }
+
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+svg.ic {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+:focus-visible {
+  outline: 2px solid var(--sg-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin { animation: spin 900ms linear infinite; }
+
+/* ==========================================================================
+   Desktop wallpaper (the test rig behind the translucent window)
+   ========================================================================== */
+
+.wallpaper {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-color: var(--wp-sunset-base);
+  background-repeat: no-repeat;
+  background-size: cover;
+  transition: none;
+}
+.wallpaper::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 200px var(--wp-vignette);
+  pointer-events: none;
+}
+.wallpaper[data-backdrop="sunset"] {
+  background-color: var(--wp-sunset-base);
+  background-image:
+    radial-gradient(46rem 32rem at 50% 18%, var(--wp-sunset-1) 0%, var(--wp-sunset-6) 34%, transparent 64%),
+    radial-gradient(48rem 34rem at 52% 82%, var(--wp-sunset-3) 0%, transparent 62%),
+    radial-gradient(40rem 32rem at 8% 18%, var(--wp-sunset-2) 0%, transparent 58%),
+    radial-gradient(46rem 34rem at 92% 70%, var(--wp-sunset-4) 0%, transparent 60%),
+    linear-gradient(160deg, var(--wp-sunset-base) 0%, var(--wp-sunset-5) 28%, var(--wp-sunset-6) 50%, var(--wp-sunset-base) 76%, var(--wp-sunset-4) 100%);
+}
+.wallpaper[data-backdrop="ocean"] {
+  background-color: var(--wp-ocean-base);
+  background-image:
+    radial-gradient(50rem 32rem at 50% 20%, var(--wp-ocean-3) 0%, var(--wp-ocean-2) 26%, transparent 62%),
+    radial-gradient(50rem 38rem at 54% 84%, var(--wp-ocean-2) 0%, var(--wp-ocean-6) 34%, transparent 64%),
+    radial-gradient(42rem 36rem at 6% 56%, var(--wp-ocean-4) 0%, transparent 58%),
+    radial-gradient(46rem 34rem at 94% 12%, var(--wp-ocean-1) 0%, transparent 56%),
+    linear-gradient(150deg, var(--wp-ocean-base) 0%, var(--wp-ocean-5) 36%, var(--wp-ocean-4) 68%, var(--wp-ocean-base) 100%);
+}
+.wallpaper[data-backdrop="aurora"] {
+  background-color: var(--wp-aurora-base);
+  background-image:
+    radial-gradient(44rem 30rem at 24% 24%, var(--wp-aurora-1) 0%, transparent 60%),
+    radial-gradient(46rem 34rem at 72% 18%, var(--wp-aurora-2) 0%, transparent 60%),
+    radial-gradient(50rem 32rem at 52% 74%, var(--wp-aurora-3) 0%, var(--wp-aurora-1) 24%, transparent 62%),
+    radial-gradient(40rem 34rem at 10% 86%, var(--wp-aurora-4) 0%, transparent 60%),
+    radial-gradient(34rem 26rem at 88% 78%, var(--wp-aurora-7) 0%, transparent 62%),
+    linear-gradient(180deg, var(--wp-aurora-base) 0%, var(--wp-aurora-6) 42%, var(--wp-aurora-5) 100%);
+}
+.wallpaper[data-backdrop="mosaic"] {
+  background-color: var(--wp-mosaic-base);
+  background-image:
+    radial-gradient(40rem 34rem at 20% 22%, var(--wp-mosaic-1) 0%, transparent 62%),
+    radial-gradient(38rem 30rem at 80% 18%, var(--wp-mosaic-2) 0%, transparent 60%),
+    radial-gradient(42rem 34rem at 82% 82%, var(--wp-mosaic-5) 0%, transparent 62%),
+    radial-gradient(40rem 32rem at 16% 84%, var(--wp-mosaic-3) 0%, transparent 62%),
+    radial-gradient(34rem 30rem at 50% 50%, var(--wp-mosaic-4) 0%, transparent 62%),
+    linear-gradient(135deg, var(--wp-mosaic-6) 0%, var(--wp-mosaic-base) 62%);
+}
+
+/* ==========================================================================
+   Bench chrome — the studio around the specimen (solid popover surfaces)
+   ========================================================================== */
+
+.bench-top, .bench-dock {
+  background-color: var(--sg-bench);
+  color: var(--sg-fg);
+  border-radius: var(--r-card);
+  corner-shape: squircle;
+  box-shadow:
+    inset 0 1.5px 0 var(--sg-glass-rim),
+    inset 0 0 0 1px var(--sg-glass-inner),
+    0 0 0 1px var(--sg-popover-edge),
+    0 12px 32px -14px var(--sg-glass-shade),
+    0 1px 2px var(--sg-glass-contact);
+}
+
+.bench-top {
+  position: fixed;
+  top: 20px;
+  left: 24px;
+  right: 24px;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 10px 8px 12px;
+}
+.bench-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--sg-fg);
+}
+.bench-sub {
+  font-size: 12px;
+  line-height: 1.5;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--sg-bench-sub);
+}
+.bench-right {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px 10px;
+}
+.readout {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  color: var(--sg-bench-sub);
+}
+.icon-btn {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-pill);
+  corner-shape: squircle;
+  background-color: var(--sg-glass-control);
+  color: var(--sg-fg);
+  box-shadow:
+    inset 0 1px 0 var(--sg-glass-control-rim),
+    0 0 0 1px var(--sg-glass-edge),
+    0 1px 2px var(--sg-glass-contact);
+  transition: background-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out), opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-float);
+}
+.icon-btn:hover {
+  background-color: var(--sg-glass-state);
+  box-shadow: inset 0 1px 0 var(--sg-glass-state-rim), inset 0 0 0 1px var(--sg-glass-state-edge), 0 1px 2px var(--sg-glass-contact);
+}
+.icon-btn:active { transform: scale(0.96); opacity: 0.86; }
+
+.bench-dock {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 18px;
+  padding: 8px 12px;
+  max-width: calc(100vw - 48px);
+}
+.dock-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.dock-label {
+  font-size: 12px;
+  line-height: 1.5;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--sg-bench-sub);
+  white-space: nowrap;
+}
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-well);
+  corner-shape: squircle;
+  background-color: var(--sg-field);
+  box-shadow:
+    inset 0 1px 2px var(--sg-well-shade),
+    0 1px 0 var(--sg-well-rim),
+    0 0 0 1px var(--sg-field-edge);
+}
+.seg-btn {
+  height: 30px;
+  padding: 0 9px;
+  border-radius: var(--r-seg);
+  corner-shape: squircle;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: var(--sg-bench-sub);
+  transition: background-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out);
+}
+.swatches { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+.swatch {
+  height: 30px;
+  padding: 0 9px 0 6px;
+  border-radius: var(--r-pill);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: var(--sg-bench-sub);
+  transition: background-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out);
+}
+.swatch-dot {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: var(--r-pill);
+  box-shadow: 0 0 0 1px var(--sg-glass-edge), inset 0 1px 0 var(--sg-glass-control-rim);
+}
+.swatch[data-backdrop-option="sunset"] .swatch-dot { background-image: linear-gradient(135deg, var(--wp-sunset-5), var(--wp-sunset-1) 40%, var(--wp-sunset-3) 66%, var(--wp-sunset-4)); }
+.swatch[data-backdrop-option="ocean"] .swatch-dot { background-image: linear-gradient(135deg, var(--wp-ocean-6), var(--wp-ocean-3) 40%, var(--wp-ocean-2) 68%, var(--wp-ocean-1)); }
+.swatch[data-backdrop-option="aurora"] .swatch-dot { background-image: linear-gradient(135deg, var(--wp-aurora-base), var(--wp-aurora-1) 35%, var(--wp-aurora-2) 62%, var(--wp-aurora-3)); }
+.swatch[data-backdrop-option="mosaic"] .swatch-dot { background-image: linear-gradient(135deg, var(--wp-mosaic-1), var(--wp-mosaic-2) 34%, var(--wp-mosaic-4) 62%, var(--wp-mosaic-3)); }
+
+.seg-btn:hover:not([aria-pressed="true"]),
+.swatch:hover:not([aria-pressed="true"]) {
+  color: var(--sg-fg);
+  background-color: var(--sg-glass-state);
+  box-shadow: inset 0 1px 0 var(--sg-glass-state-rim), inset 0 0 0 1px var(--sg-glass-state-edge);
+}
+.seg-btn[aria-pressed="true"],
+.swatch[aria-pressed="true"] {
+  color: var(--sg-fg);
+  background-color: var(--sg-glass-state);
+  box-shadow:
+    inset 0 1px 0 var(--sg-glass-state-rim),
+    inset 0 0 0 1px var(--sg-glass-state-edge),
+    0 1px 2px var(--sg-glass-contact);
+}
+
+/* ==========================================================================
+   Stage
+   ========================================================================== */
+
+.stage {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 84px 24px 132px;
+}
+
+/* ==========================================================================
+   SmallWindow — one full-window material layer; top/bottom/whole chooses how
+   much of it is exposed. The solid face is a 14 pt card inset 4 pt inside the
+   18 pt window frame (concentric: 18 − 4 = 14).
+   ========================================================================== */
+
+.win {
+  position: relative;
+  width: min(var(--win-w), 100%);
+  border-radius: var(--r-win);
+  corner-shape: squircle;
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--sg-fg);
+  box-shadow:
+    0 0 0 1px var(--sg-popover-edge),
+    0 1px 2px var(--sg-glass-contact),
+    0 24px 60px -18px var(--sg-glass-shade),
+    0 6px 16px -6px var(--sg-glass-lift);
+  --sub: var(--sg-sub);
+  --link: var(--sg-link);
+}
+.win[data-variant="top"],
+.win[data-variant="bottom"],
+.win[data-variant="whole"] {
+  background-color: var(--sg-glass-fill);
+  -webkit-backdrop-filter: var(--sg-blur);
+  backdrop-filter: var(--sg-blur);
+}
+.win[data-variant="whole"] {
+  background-color: var(--sg-glass-fill-whole);
+  --sub: var(--sg-ink-2);
+  --link: var(--sg-link-on-glass);
+}
+.win::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  corner-shape: inherit;
+  pointer-events: none;
+  z-index: 6;
+  box-shadow:
+    inset 0 1px 0 var(--sg-glass-rim),
+    inset 0 0 0 1px var(--sg-glass-inner),
+    inset 0 -1px 0 var(--sg-popover-under);
+}
+.win[data-variant="whole"] .win-mid {
+  margin: 0;
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
+}
+.win-top,
+.win-band {
+  --sub: var(--sg-ink-2);
+  --link: var(--sg-link-on-glass);
+}
+
+/* bottom variant: the opaque face fills the upper window; the bottom strip is
+   the material band, so the desktop shows through it alone. */
+.win[data-variant="bottom"] { background-color: var(--sg-glass-fill); -webkit-backdrop-filter: var(--sg-blur); backdrop-filter: var(--sg-blur); }
+/* bottom variant: the face card is inset 4 pt on the top/sides and the
+   exposed root material below it is the 64 pt action band. */
+.win[data-variant="bottom"] .win-mid { margin: 4px 4px 0; }
+.win[data-variant="bottom"] .win-body { padding-bottom: 18px; }
+.win-bottom-band {
+  position: relative;
+  z-index: 1;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+}
+.win-bottom-band .win-band { width: 100%; height: auto; padding: 0; }
+
+/* Title row: on the material in top/whole, on the face in bottom. */
+.win-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+}
+.win-app {
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--sg-fg);
+}
+.win-kind {
+  margin-left: auto;
+  font-size: 12px;
+  line-height: 1.5;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--sg-ink-2);
+}
+.brand { flex: none; }
+
+/* The solid face: a 14 pt card inset 4 pt inside the 18 pt material frame. */
+.win-mid {
+  position: relative;
+  z-index: 1;
+  margin: 0 4px 4px;
+  border-radius: var(--r-card);
+  corner-shape: squircle;
+  background-color: var(--sg-face);
+  box-shadow:
+    inset 0 1px 0 var(--sg-glass-rim),
+    inset 0 0 0 1px var(--sg-glass-inner),
+    0 0 0 1px var(--sg-glass-edge),
+    0 1px 2px var(--sg-glass-contact);
+}
+
+.win-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 22px 16px;
+}
+.win-body.is-center { align-items: center; text-align: center; padding-top: 24px; }
+
+.win-foot { padding: 0 22px 20px; }
+.win[data-variant="whole"] .win-body { padding-top: 14px; }
+.win[data-variant="whole"] .win-foot { padding: 0 18px 14px; }
+.win[data-variant="whole"] .win-foot .win-band { box-shadow: inset 0 1px 0 var(--sg-glass-inner); height: 58px; padding: 0 4px; }
+.win-band {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 64px;
+  padding: 0 16px;
+}
+.push { margin-left: auto; }
+
+/* --- Typography inside the window --- */
+.win-h {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--sg-fg);
+  text-wrap: balance;
+}
+.win-p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--sub);
+  text-wrap: pretty;
+}
+.stack { display: flex; flex-direction: column; gap: 6px; }
+.stack-tight { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.win-p .mono { font-size: 12.5px; color: var(--sg-fg); }
+
+/* --- Fields --- */
+.field-group { display: flex; flex-direction: column; gap: 6px; }
+.lbl-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lbl {
+  font-size: 12.5px;
+  line-height: 1.5;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--sub);
+}
+.field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 10px 0 12px;
+  border-radius: var(--r-ctrl);
+  corner-shape: squircle;
+  background-color: var(--sg-field);
+  box-shadow:
+    inset 0 1px 0 var(--sg-field-rim),
+    0 0 0 1px var(--sg-field-edge),
+    0 1px 2px var(--sg-glass-contact);
+  transition: box-shadow var(--dur-base) var(--ease-out), background-color var(--dur-base) var(--ease-out);
+}
+.field > svg.ic { color: var(--sg-ink-2); }
+.field:focus-within {
+  outline: 2px solid var(--sg-focus);
+  outline-offset: 1px;
+}
+.field.is-error {
+  box-shadow:
+    inset 0 1px 0 var(--sg-field-rim),
+    0 0 0 1px var(--sg-destructive),
+    0 1px 2px var(--sg-glass-contact);
+}
+.field.is-error:focus-within {
+  outline-color: var(--sg-destructive-ink);
+}
+.field input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  color: var(--sg-fg);
+  font-size: 14px;
+  line-height: 1.4;
+  outline: none;
+}
+.field input:focus-visible { outline: none; }
+.field input::placeholder { color: var(--sg-ph); opacity: 1; }
+
+.eye-btn {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-ctrl-inner);
+  corner-shape: squircle;
+  color: var(--sg-ink-2);
+  transition: background-color var(--dur-base) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
+}
+.eye-btn:hover { background-color: var(--sg-hover); }
+.eye-btn:focus-visible { outline-offset: 0; }
+
+.err {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  font-weight: 500;
+  color: var(--sg-destructive-ink);
+}
+.err svg.ic { margin-top: 2px; }
+
+.form-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 14px;
+}
+.switch-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  cursor: pointer;
+}
+.switch-label {
+  font-size: 12.5px;
+  line-height: 1.5;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--sub);
+}
+.switch { position: relative; width: 40px; height: 24px; flex: none; }
+.switch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.switch input:disabled { cursor: default; }
+.switch-track {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: var(--r-pill);
+  background-color: var(--sg-field);
+  box-shadow:
+    inset 0 1px 2px var(--sg-well-shade),
+    0 1px 0 var(--sg-well-rim),
+    0 0 0 1px var(--sg-field-edge);
+  transition: background-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
+}
+.switch-thumb {
+  position: absolute;
+  pointer-events: none;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--r-thumb);
+  corner-shape: squircle;
+  background-color: var(--sg-knob);
+  box-shadow: 0 1px 2px var(--sg-knob-shade);
+  transition: transform var(--dur-base) var(--ease-float), box-shadow var(--dur-base) var(--ease-out);
+}
+.switch input:checked + .switch-track {
+  background-color: var(--sg-primary);
+  box-shadow:
+    inset 0 1px 0 var(--sg-primary-rim),
+    inset 0 -1px 0 var(--sg-primary-under),
+    0 0 0 1px var(--sg-primary-edge);
+}
+.switch input:checked + .switch-track .switch-thumb { transform: translateX(16px); }
+.switch:has(input:focus-visible) .switch-track { outline: 2px solid var(--sg-focus); outline-offset: 2px; }
+
+.top-close { margin-left: 2px; }
+.otp-hint { font-size: 12.5px; line-height: 1.5; color: var(--sub); }
+.otp-hint .mono { color: var(--sg-fg); }
+.linkbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 0 2px;
+  border-radius: var(--r-ctrl-inner);
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  line-height: 1.5;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: var(--link);
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.linkbtn:hover { text-decoration: underline; text-underline-offset: 3px; }
+.linkbtn:active { opacity: 0.72; }
+.linkbtn:disabled { opacity: 0.55; cursor: default; text-decoration: none; }
+
+/* --- Buttons --- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: var(--r-ctrl);
+  corner-shape: squircle;
+  font-family: var(--font-ui);
+  font-size: 13.5px;
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  user-select: none;
+  transition: background-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out), opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-float);
+}
+.btn:active:not(:disabled) { transform: scale(0.985); opacity: 0.86; }
+.btn:disabled { opacity: 0.55; cursor: default; }
+.btn-primary {
+  background-color: var(--sg-primary-fill);
+  color: var(--sg-primary-fg);
+  box-shadow:
+    inset 0 1px 0 var(--sg-primary-rim),
+    inset 0 -1px 0 var(--sg-primary-under),
+    inset 0 0 0 1px var(--sg-primary-inner),
+    0 1px 2px var(--sg-glass-contact),
+    0 8px 18px -9px var(--sg-glass-shade);
+}
+.btn-primary:hover:not(:disabled) { opacity: 0.94; }
+.btn-secondary {
+  background-color: var(--sg-glass-control);
+  color: var(--sg-fg);
+  box-shadow:
+    inset 0 1px 0 var(--sg-glass-control-rim),
+    0 0 0 1px var(--sg-glass-edge),
+    0 1px 2px var(--sg-glass-contact);
+}
+.btn-secondary:hover:not(:disabled) {
+  background-color: var(--sg-glass-state);
+  box-shadow:
+    inset 0 1px 0 var(--sg-glass-state-rim),
+    inset 0 0 0 1px var(--sg-glass-state-edge),
+    0 1px 2px var(--sg-glass-contact);
+}
+.btn-destructive {
+  background-color: var(--sg-dest-tint);
+  color: var(--sg-destructive-ink);
+  box-shadow:
+    inset 0 1px 0 var(--sg-dest-rim),
+    inset 0 0 0 1px var(--sg-dest-edge);
+}
+.btn-destructive:hover:not(:disabled) {
+  background-color: var(--sg-dest-tint-hover);
+  box-shadow:
+    inset 0 1px 0 var(--sg-dest-rim-hover),
+    inset 0 0 0 1px var(--sg-dest-edge-hover);
+}
+.btn-lg { height: 40px; font-size: 14px; }
+.btn-block { width: 100%; }
+
+.foot-stack { display: flex; flex-direction: column; gap: 10px; }
+.btn-row { display: flex; gap: 8px; }
+.btn-row > .btn { flex: 1; }
+.foot-row { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.foot-row.push { margin-left: auto; }
+.or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: 0.06em;
+  color: var(--sub);
+}
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background-color: var(--sg-border); }
+
+/* --- Notices --- */
+.notice-slot { display: flex; }
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  font-weight: 500;
+  color: var(--sub);
+}
+.notice svg.ic { margin-top: 2px; }
+.notice.ok { color: var(--sg-success-ink); }
+.notice.info { color: var(--sub); }
+.notice.error { color: var(--sg-destructive-ink); }
+
+/* --- OTP --- */
+.otp { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.otp-group { display: flex; gap: 6px; }
+.otp-cell {
+  width: 42px;
+  height: 50px;
+  padding: 0;
+  text-align: center;
+  font-family: var(--font-ui);
+  font-size: 20px;
+  line-height: 1.2;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--sg-fg);
+  background-color: var(--sg-field);
+  border-radius: var(--r-ctrl);
+  corner-shape: squircle;
+  caret-color: var(--sg-brand);
+  box-shadow:
+    inset 0 1px 0 var(--sg-field-rim),
+    0 0 0 1px var(--sg-field-edge),
+    0 1px 2px var(--sg-glass-contact);
+  transition: background-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
+}
+.otp-cell:focus-visible {
+  outline: 2px solid var(--sg-focus);
+  outline-offset: 1px;
+  background-color: var(--sg-card-solid);
+}
+.otp-cell[data-filled="true"] {
+  background-color: var(--sg-card-solid);
+  box-shadow:
+    inset 0 1px 0 var(--sg-glass-rim),
+    inset 0 0 0 1px var(--sg-glass-inner),
+    0 1px 2px var(--sg-glass-contact);
+}
+.otp-cell:disabled { opacity: 0.55; }
+.otp.is-error .otp-cell {
+  box-shadow:
+    inset 0 1px 0 var(--sg-field-rim),
+    0 0 0 1px var(--sg-destructive),
+    0 1px 2px var(--sg-glass-contact);
+}
+.otp-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 14px;
+}
+.otp-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--sub);
+}
+.otp-timer .mono { font-size: 12.5px; color: var(--sg-fg); }
+
+/* --- State blocks (done / cancelled / dialog confirm) --- */
+.state-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: center;
+}
+.state-block .win-p { max-width: 34ch; }
+.state-icon {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-pill);
+  background-color: var(--sg-field);
+  color: var(--sg-fg);
+  box-shadow:
+    inset 0 1px 0 var(--sg-field-rim),
+    0 0 0 1px var(--sg-field-edge);
+}
+.state-icon.ok {
+  background-color: var(--sg-ok-tint);
+  color: var(--sg-success-ink);
+  box-shadow:
+    inset 0 1px 0 var(--sg-ok-rim),
+    inset 0 0 0 1px var(--sg-ok-edge);
+}
+.state-icon.danger {
+  background-color: var(--sg-dest-tint);
+  color: var(--sg-destructive-ink);
+  box-shadow:
+    inset 0 1px 0 var(--sg-dest-rim),
+    inset 0 0 0 1px var(--sg-dest-edge);
+}
+
+/* --- Progress --- */
+.progress-head { display: flex; align-items: flex-start; gap: 12px; }
+.bar {
+  height: 8px;
+  border-radius: var(--r-pill);
+  overflow: hidden;
+  background-color: var(--sg-field);
+  box-shadow:
+    inset 0 1px 2px var(--sg-well-shade),
+    0 1px 0 var(--sg-well-rim),
+    0 0 0 1px var(--sg-field-edge);
+}
+.bar-fill {
+  height: 8px;
+  width: 100%;
+  border-radius: var(--r-pill);
+  background-color: var(--sg-primary);
+  box-shadow: inset 0 1px 0 var(--sg-primary-rim), inset 0 -1px 0 var(--sg-primary-under);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform var(--dur-slow) var(--ease-float);
+}
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--sub);
+}
+.step[data-state="current"] { color: var(--sg-fg); font-weight: 500; }
+.step-ic { width: 16px; height: 16px; display: grid; place-items: center; }
+.step[data-state="done"] .step-ic { color: var(--sg-success-ink); }
+.step[data-state="current"] .step-ic { color: var(--sg-fg); }
+
+/* --- Closed window placeholder (on the wallpaper) --- */
+.closed-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 16px;
+  max-width: min(100%, var(--win-w));
+  padding: 16px 18px;
+  border-radius: var(--r-card);
+  corner-shape: squircle;
+  background-color: var(--sg-glass-fill);
+  -webkit-backdrop-filter: var(--sg-blur);
+  backdrop-filter: var(--sg-blur);
+  color: var(--sg-fg);
+  box-shadow:
+    0 0 0 1px var(--sg-popover-edge),
+    0 1px 2px var(--sg-glass-contact),
+    0 24px 60px -18px var(--sg-glass-shade),
+    0 6px 16px -6px var(--sg-glass-lift),
+    inset 0 1px 0 var(--sg-glass-rim),
+    inset 0 0 0 1px var(--sg-glass-inner);
+}
+.closed-msg {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  font-weight: 500;
+  color: var(--sg-ink-2);
+}
+
+/* ==========================================================================
+   Responsive: below 720 px the bench joins the normal flow so the window and
+   controls never fight for the same fixed bands.
+   ========================================================================== */
+
+@media (max-width: 719px) {
+  .bench-top {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    margin: 12px 16px 0;
+    padding: 8px 10px 8px 12px;
+  }
+  .bench-right { gap: 6px 8px; }
+  .readout { order: 3; flex-basis: 100%; }
+  .stage { flex: 1 0 auto; min-height: 0; padding: 16px; }
+  .bench-dock {
+    position: relative;
+    bottom: auto;
+    left: auto;
+    transform: none;
+    margin: 4px 16px 16px;
+    max-width: none;
+    justify-content: flex-start;
+    gap: 8px 12px;
+  }
+  .dock-group { width: 100%; }
+}
+  </style>
+</head>
+<body>
+  <div class="wallpaper" id="wallpaper" data-backdrop="sunset" aria-hidden="true"></div>
+  <svg class="sprite" aria-hidden="true" width="0" height="0" focusable="false">
+    <symbol id="i-mail" viewBox="0 0 24 24"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><path d="m2 21 9.6-9.6"/><path d="m7.5 15.5 2.3 2.3a1 1 0 0 1 0 1.4l-2.1 2.1a1 1 0 0 1-1.4 0L4 19"/><circle cx="15.5" cy="7.5" r="5.5"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+    <symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/></symbol>
+    <symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="i-loader-circle" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  </svg>
+
+
+  <header class="bench-top" data-od-id="bench-top">
+    <div class="bench-id">
+      <h1 class="bench-title">Solid Glass · 小窗</h1>
+      <span class="bench-sub">方向 A「材质贴边」</span>
+    </div>
+    <div class="bench-right">
+      <p class="readout" id="readout">顶部玻璃带 44 pt · 面 14 / 框 18 · CSS blur(26px) saturate(180%) · 浅色</p>
+      <label class="switch-row bench-switch" for="fallbackToggle">
+        <span class="switch">
+          <input id="fallbackToggle" type="checkbox" role="switch">
+          <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+        </span>
+        <span class="switch-label">不透明回退</span>
+      </label>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="深色外观" aria-pressed="false">
+        <svg class="ic" width="16" height="16" aria-hidden="true"><use id="themeIconUse" href="#i-moon"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="stage" id="stage" data-od-id="stage"></main>
+
+  <footer class="bench-dock" data-od-id="bench-dock">
+    <div class="dock-group">
+      <span class="dock-label" id="lbl-scene">内容</span>
+      <div class="seg" role="group" aria-labelledby="lbl-scene" id="sceneSeg">
+        <button class="seg-btn" type="button" data-scene="login" aria-pressed="true">登录</button>
+        <button class="seg-btn" type="button" data-scene="otp" aria-pressed="false">验证码</button>
+        <button class="seg-btn" type="button" data-scene="dialog" aria-pressed="false">对话框</button>
+        <button class="seg-btn" type="button" data-scene="progress" aria-pressed="false">正在验证</button>
+      </div>
+    </div>
+    <div class="dock-group">
+      <span class="dock-label" id="lbl-variant">材质</span>
+      <div class="seg" role="group" aria-labelledby="lbl-variant" id="variantSeg">
+        <button class="seg-btn" type="button" data-variant-option="top" aria-pressed="true">顶部玻璃</button>
+        <button class="seg-btn" type="button" data-variant-option="bottom" aria-pressed="false">底部玻璃</button>
+        <button class="seg-btn" type="button" data-variant-option="whole" aria-pressed="false">整窗玻璃</button>
+      </div>
+    </div>
+    <div class="dock-group">
+      <span class="dock-label" id="lbl-backdrop">壁纸</span>
+      <div class="swatches" role="group" aria-labelledby="lbl-backdrop" id="backdropSeg">
+        <button class="swatch" type="button" data-backdrop-option="sunset" aria-pressed="true"><span class="swatch-dot" aria-hidden="true"></span>日落</button>
+        <button class="swatch" type="button" data-backdrop-option="ocean" aria-pressed="false"><span class="swatch-dot" aria-hidden="true"></span>海洋</button>
+        <button class="swatch" type="button" data-backdrop-option="aurora" aria-pressed="false"><span class="swatch-dot" aria-hidden="true"></span>极光</button>
+        <button class="swatch" type="button" data-backdrop-option="mosaic" aria-pressed="false"><span class="swatch-dot" aria-hidden="true"></span>马赛克</button>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+(function () {
+  "use strict";
+
+  var BRAND_SRC = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDI0IiBoZWlnaHQ9IjEwMjQiIHZpZXdCb3g9IjAgMCAxMDI0IDEwMjQiPgogIDxkZWZzPgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJ0aWxlIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzMxMzUzQiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjAuNTUiIHN0b3AtY29sb3I9IiMyNDI3MkMiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMTkxQjFGIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJyaW0iIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmZmZmIiBzdG9wLW9wYWNpdHk9IjAuNzAiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIwLjQyIiBzdG9wLWNvbG9yPSIjZmZmZmZmIiBzdG9wLW9wYWNpdHk9IjAuMTAiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZmZmZmZmIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InNoYWRlIiB4MT0iMCIgeTE9IjAuNDUiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzAwMDAwMCIgc3RvcC1vcGFjaXR5PSIwIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzAwMDAwMCIgc3RvcC1vcGFjaXR5PSIwLjM4Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJwYW5lIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2ZmZmZmZiIgc3RvcC1vcGFjaXR5PSIwLjE3Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMC41NSIgc3RvcC1jb2xvcj0iI2ZmZmZmZiIgc3RvcC1vcGFjaXR5PSIwLjEwIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2ZmZmZmZiIgc3RvcC1vcGFjaXR5PSIwLjA3NSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iaW5uZXIiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmZmZmIiBzdG9wLW9wYWNpdHk9IjAuMjQiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZmZmZmZmIiBzdG9wLW9wYWNpdHk9IjAuMTMiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxnPgogICAgPHBhdGggaWQ9InRpbGVTaGFwZSIgZD0iTSAxMDI0LjAwMCA1MTIuMDAwIEwgMTAyMy45MzAgNjMxLjI0NCBMIDEwMjMuNzE5IDY2OS4zMjIgTCAxMDIzLjM2OCA2OTYuOTgxIEwgMTAyMi44NzYgNzE5LjQ3NCBMIDEwMjIuMjQzIDczOC43NTEgTCAxMDIxLjQ2OSA3NTUuNzgzIEwgMTAyMC41NTMgNzcxLjEzMyBMIDEwMTkuNDk1IDc4NS4xNjMgTCAxMDE4LjI5NCA3OTguMTE3IEwgMTAxNi45NDkgODEwLjE3MyBMIDEwMTUuNDYwIDgyMS40NjIgTCAxMDEzLjgyNSA4MzIuMDgzIEwgMTAxMi4wNDQgODQyLjExNyBMIDEwMTAuMTE2IDg1MS42MjcgTCAxMDA4LjAzOSA4NjAuNjYzIEwgMTAwNS44MTIgODY5LjI2OSBMIDEwMDMuNDM0IDg3Ny40ODAgTCAxMDAwLjkwMyA4ODUuMzI2IEwgOTk4LjIxNiA4OTIuODMzIEwgOTk1LjM3MyA5MDAuMDIzIEwgOTkyLjM3MCA5MDYuOTE1IEwgOTg5LjIwNyA5MTMuNTI2IEwgOTg1Ljg3OSA5MTkuODY5IEwgOTgyLjM4NSA5MjUuOTU5IEwgOTc4LjcyMCA5MzEuODA2IEwgOTc0Ljg4MyA5MzcuNDIxIEwgOTcwLjg2OCA5NDIuODEyIEwgOTY2LjY3MyA5NDcuOTg4IEwgOTYyLjI5MyA5NTIuOTU2IEwgOTU3LjcyMiA5NTcuNzIyIEwgOTUyLjk1NiA5NjIuMjkzIEwgOTQ3Ljk4OCA5NjYuNjczIEwgOTQyLjgxMiA5NzAuODY4IEwgOTM3LjQyMSA5NzQuODgzIEwgOTMxLjgwNiA5NzguNzIwIEwgOTI1Ljk1OSA5ODIuMzg1IEwgOTE5Ljg2OSA5ODUuODc5IEwgOTEzLjUyNiA5ODkuMjA3IEwgOTA2LjkxNSA5OTIuMzcwIEwgOTAwLjAyMyA5OTUuMzczIEwgODkyLjgzMyA5OTguMjE2IEwgODg1LjMyNiAxMDAwLjkwMyBMIDg3Ny40ODAgMTAwMy40MzQgTCA4NjkuMjY5IDEwMDUuODEyIEwgODYwLjY2MyAxMDA4LjAzOSBMIDg1MS42MjcgMTAxMC4xMTYgTCA4NDIuMTE3IDEwMTIuMDQ0IEwgODMyLjA4MyAxMDEzLjgyNSBMIDgyMS40NjIgMTAxNS40NjAgTCA4MTAuMTczIDEwMTYuOTQ5IEwgNzk4LjExNyAxMDE4LjI5NCBMIDc4NS4xNjMgMTAxOS40OTUgTCA3NzEuMTMzIDEwMjAuNTUzIEwgNzU1Ljc4MyAxMDIxLjQ2OSBMIDczOC43NTEgMTAyMi4yNDMgTCA3MTkuNDc0IDEwMjIuODc2IEwgNjk2Ljk4MSAxMDIzLjM2OCBMIDY2OS4zMjIgMTAyMy43MTkgTCA2MzEuMjQ0IDEwMjMuOTMwIEwgNTEyLjAwMCAxMDI0LjAwMCBMIDM5Mi43NTYgMTAyMy45MzAgTCAzNTQuNjc4IDEwMjMuNzE5IEwgMzI3LjAxOSAxMDIzLjM2OCBMIDMwNC41MjYgMTAyMi44NzYgTCAyODUuMjQ5IDEwMjIuMjQzIEwgMjY4LjIxNyAxMDIxLjQ2OSBMIDI1Mi44NjcgMTAyMC41NTMgTCAyMzguODM3IDEwMTkuNDk1IEwgMjI1Ljg4MyAxMDE4LjI5NCBMIDIxMy44MjcgMTAxNi45NDkgTCAyMDIuNTM4IDEwMTUuNDYwIEwgMTkxLjkxNyAxMDEzLjgyNSBMIDE4MS44ODMgMTAxMi4wNDQgTCAxNzIuMzczIDEwMTAuMTE2IEwgMTYzLjMzNyAxMDA4LjAzOSBMIDE1NC43MzEgMTAwNS44MTIgTCAxNDYuNTIwIDEwMDMuNDM0IEwgMTM4LjY3NCAxMDAwLjkwMyBMIDEzMS4xNjcgOTk4LjIxNiBMIDEyMy45NzcgOTk1LjM3MyBMIDExNy4wODUgOTkyLjM3MCBMIDExMC40NzQgOTg5LjIwNyBMIDEwNC4xMzEgOTg1Ljg3OSBMIDk4LjA0MSA5ODIuMzg1IEwgOTIuMTk0IDk3OC43MjAgTCA4Ni41NzkgOTc0Ljg4MyBMIDgxLjE4OCA5NzAuODY4IEwgNzYuMDEyIDk2Ni42NzMgTCA3MS4wNDQgOTYyLjI5MyBMIDY2LjI3OCA5NTcuNzIyIEwgNjEuNzA3IDk1Mi45NTYgTCA1Ny4zMjcgOTQ3Ljk4OCBMIDUzLjEzMiA5NDIuODEyIEwgNDkuMTE3IDkzNy40MjEgTCA0NS4yODAgOTMxLjgwNiBMIDQxLjYxNSA5MjUuOTU5IEwgMzguMTIxIDkxOS44NjkgTCAzNC43OTMgOTEzLjUyNiBMIDMxLjYzMCA5MDYuOTE1IEwgMjguNjI3IDkwMC4wMjMgTCAyNS43ODQgODkyLjgzMyBMIDIzLjA5NyA4ODUuMzI2IEwgMjAuNTY2IDg3Ny40ODAgTCAxOC4xODggODY5LjI2OSBMIDE1Ljk2MSA4NjAuNjYzIEwgMTMuODg0IDg1MS42MjcgTCAxMS45NTYgODQyLjExNyBMIDEwLjE3NSA4MzIuMDgzIEwgOC41NDAgODIxLjQ2MiBMIDcuMDUxIDgxMC4xNzMgTCA1LjcwNiA3OTguMTE3IEwgNC41MDUgNzg1LjE2MyBMIDMuNDQ3IDc3MS4xMzMgTCAyLjUzMSA3NTUuNzgzIEwgMS43NTcgNzM4Ljc1MSBMIDEuMTI0IDcxOS40NzQgTCAwLjYzMiA2OTYuOTgxIEwgMC4yODEgNjY5LjMyMiBMIDAuMDcwIDYzMS4yNDQgTCAwLjAwMCA1MTIuMDAwIEwgMC4wNzAgMzkyLjc1NiBMIDAuMjgxIDM1NC42NzggTCAwLjYzMiAzMjcuMDE5IEwgMS4xMjQgMzA0LjUyNiBMIDEuNzU3IDI4NS4yNDkgTCAyLjUzMSAyNjguMjE3IEwgMy40NDcgMjUyLjg2NyBMIDQuNTA1IDIzOC44MzcgTCA1LjcwNiAyMjUuODgzIEwgNy4wNTEgMjEzLjgyNyBMIDguNTQwIDIwMi41MzggTCAxMC4xNzUgMTkxLjkxNyBMIDExLjk1NiAxODEuODgzIEwgMTMuODg0IDE3Mi4zNzMgTCAxNS45NjEgMTYzLjMzNyBMIDE4LjE4OCAxNTQuNzMxIEwgMjAuNTY2IDE0Ni41MjAgTCAyMy4wOTcgMTM4LjY3NCBMIDI1Ljc4NCAxMzEuMTY3IEwgMjguNjI3IDEyMy45NzcgTCAzMS42MzAgMTE3LjA4NSBMIDM0Ljc5MyAxMTAuNDc0IEwgMzguMTIxIDEwNC4xMzEgTCA0MS42MTUgOTguMDQxIEwgNDUuMjgwIDkyLjE5NCBMIDQ5LjExNyA4Ni41NzkgTCA1My4xMzIgODEuMTg4IEwgNTcuMzI3IDc2LjAxMiBMIDYxLjcwNyA3MS4wNDQgTCA2Ni4yNzggNjYuMjc4IEwgNzEuMDQ0IDYxLjcwNyBMIDc2LjAxMiA1Ny4zMjcgTCA4MS4xODggNTMuMTMyIEwgODYuNTc5IDQ5LjExNyBMIDkyLjE5NCA0NS4yODAgTCA5OC4wNDEgNDEuNjE1IEwgMTA0LjEzMSAzOC4xMjEgTCAxMTAuNDc0IDM0Ljc5MyBMIDExNy4wODUgMzEuNjMwIEwgMTIzLjk3NyAyOC42MjcgTCAxMzEuMTY3IDI1Ljc4NCBMIDEzOC42NzQgMjMuMDk3IEwgMTQ2LjUyMCAyMC41NjYgTCAxNTQuNzMxIDE4LjE4OCBMIDE2My4zMzcgMTUuOTYxIEwgMTcyLjM3MyAxMy44ODQgTCAxODEuODgzIDExLjk1NiBMIDE5MS45MTcgMTAuMTc1IEwgMjAyLjUzOCA4LjU0MCBMIDIxMy44MjcgNy4wNTEgTCAyMjUuODgzIDUuNzA2IEwgMjM4LjgzNyA0LjUwNSBMIDI1Mi44NjcgMy40NDcgTCAyNjguMjE3IDIuNTMxIEwgMjg1LjI0OSAxLjc1NyBMIDMwNC41MjYgMS4xMjQgTCAzMjcuMDE5IDAuNjMyIEwgMzU0LjY3OCAwLjI4MSBMIDM5Mi43NTYgMC4wNzAgTCA1MTIuMDAwIDAuMDAwIEwgNjMxLjI0NCAwLjA3MCBMIDY2OS4zMjIgMC4yODEgTCA2OTYuOTgxIDAuNjMyIEwgNzE5LjQ3NCAxLjEyNCBMIDczOC43NTEgMS43NTcgTCA3NTUuNzgzIDIuNTMxIEwgNzcxLjEzMyAzLjQ0NyBMIDc4NS4xNjMgNC41MDUgTCA3OTguMTE3IDUuNzA2IEwgODEwLjE3MyA3LjA1MSBMIDgyMS40NjIgOC41NDAgTCA4MzIuMDgzIDEwLjE3NSBMIDg0Mi4xMTcgMTEuOTU2IEwgODUxLjYyNyAxMy44ODQgTCA4NjAuNjYzIDE1Ljk2MSBMIDg2OS4yNjkgMTguMTg4IEwgODc3LjQ4MCAyMC41NjYgTCA4ODUuMzI2IDIzLjA5NyBMIDg5Mi44MzMgMjUuNzg0IEwgOTAwLjAyMyAyOC42MjcgTCA5MDYuOTE1IDMxLjYzMCBMIDkxMy41MjYgMzQuNzkzIEwgOTE5Ljg2OSAzOC4xMjEgTCA5MjUuOTU5IDQxLjYxNSBMIDkzMS44MDYgNDUuMjgwIEwgOTM3LjQyMSA0OS4xMTcgTCA5NDIuODEyIDUzLjEzMiBMIDk0Ny45ODggNTcuMzI3IEwgOTUyLjk1NiA2MS43MDcgTCA5NTcuNzIyIDY2LjI3OCBMIDk2Mi4yOTMgNzEuMDQ0IEwgOTY2LjY3MyA3Ni4wMTIgTCA5NzAuODY4IDgxLjE4OCBMIDk3NC44ODMgODYuNTc5IEwgOTc4LjcyMCA5Mi4xOTQgTCA5ODIuMzg1IDk4LjA0MSBMIDk4NS44NzkgMTA0LjEzMSBMIDk4OS4yMDcgMTEwLjQ3NCBMIDk5Mi4zNzAgMTE3LjA4NSBMIDk5NS4zNzMgMTIzLjk3NyBMIDk5OC4yMTYgMTMxLjE2NyBMIDEwMDAuOTAzIDEzOC42NzQgTCAxMDAzLjQzNCAxNDYuNTIwIEwgMTAwNS44MTIgMTU0LjczMSBMIDEwMDguMDM5IDE2My4zMzcgTCAxMDEwLjExNiAxNzIuMzczIEwgMTAxMi4wNDQgMTgxLjg4MyBMIDEwMTMuODI1IDE5MS45MTcgTCAxMDE1LjQ2MCAyMDIuNTM4IEwgMTAxNi45NDkgMjEzLjgyNyBMIDEwMTguMjk0IDIyNS44ODMgTCAxMDE5LjQ5NSAyMzguODM3IEwgMTAyMC41NTMgMjUyLjg2NyBMIDEwMjEuNDY5IDI2OC4yMTcgTCAxMDIyLjI0MyAyODUuMjQ5IEwgMTAyMi44NzYgMzA0LjUyNiBMIDEwMjMuMzY4IDMyNy4wMTkgTCAxMDIzLjcxOSAzNTQuNjc4IEwgMTAyMy45MzAgMzkyLjc1NiBaIiBmaWxsPSJ1cmwoI3RpbGUpIiBzdHJva2U9IiMwMDAwMDAiIHN0cm9rZS1vcGFjaXR5PSIwLjQ1IiBzdHJva2Utd2lkdGg9IjYiLz4KICAgIDxjbGlwUGF0aCBpZD0idGlsZUNsaXAiPjxwYXRoIGQ9Ik0gMTAyNC4wMDAgNTEyLjAwMCBMIDEwMjMuOTMwIDYzMS4yNDQgTCAxMDIzLjcxOSA2NjkuMzIyIEwgMTAyMy4zNjggNjk2Ljk4MSBMIDEwMjIuODc2IDcxOS40NzQgTCAxMDIyLjI0MyA3MzguNzUxIEwgMTAyMS40NjkgNzU1Ljc4MyBMIDEwMjAuNTUzIDc3MS4xMzMgTCAxMDE5LjQ5NSA3ODUuMTYzIEwgMTAxOC4yOTQgNzk4LjExNyBMIDEwMTYuOTQ5IDgxMC4xNzMgTCAxMDE1LjQ2MCA4MjEuNDYyIEwgMTAxMy44MjUgODMyLjA4MyBMIDEwMTIuMDQ0IDg0Mi4xMTcgTCAxMDEwLjExNiA4NTEuNjI3IEwgMTAwOC4wMzkgODYwLjY2MyBMIDEwMDUuODEyIDg2OS4yNjkgTCAxMDAzLjQzNCA4NzcuNDgwIEwgMTAwMC45MDMgODg1LjMyNiBMIDk5OC4yMTYgODkyLjgzMyBMIDk5NS4zNzMgOTAwLjAyMyBMIDk5Mi4zNzAgOTA2LjkxNSBMIDk4OS4yMDcgOTEzLjUyNiBMIDk4NS44NzkgOTE5Ljg2OSBMIDk4Mi4zODUgOTI1Ljk1OSBMIDk3OC43MjAgOTMxLjgwNiBMIDk3NC44ODMgOTM3LjQyMSBMIDk3MC44NjggOTQyLjgxMiBMIDk2Ni42NzMgOTQ3Ljk4OCBMIDk2Mi4yOTMgOTUyLjk1NiBMIDk1Ny43MjIgOTU3LjcyMiBMIDk1Mi45NTYgOTYyLjI5MyBMIDk0Ny45ODggOTY2LjY3MyBMIDk0Mi44MTIgOTcwLjg2OCBMIDkzNy40MjEgOTc0Ljg4MyBMIDkzMS44MDYgOTc4LjcyMCBMIDkyNS45NTkgOTgyLjM4NSBMIDkxOS44NjkgOTg1Ljg3OSBMIDkxMy41MjYgOTg5LjIwNyBMIDkwNi45MTUgOTkyLjM3MCBMIDkwMC4wMjMgOTk1LjM3MyBMIDg5Mi44MzMgOTk4LjIxNiBMIDg4NS4zMjYgMTAwMC45MDMgTCA4NzcuNDgwIDEwMDMuNDM0IEwgODY5LjI2OSAxMDA1LjgxMiBMIDg2MC42NjMgMTAwOC4wMzkgTCA4NTEuNjI3IDEwMTAuMTE2IEwgODQyLjExNyAxMDEyLjA0NCBMIDgzMi4wODMgMTAxMy44MjUgTCA4MjEuNDYyIDEwMTUuNDYwIEwgODEwLjE3MyAxMDE2Ljk0OSBMIDc5OC4xMTcgMTAxOC4yOTQgTCA3ODUuMTYzIDEwMTkuNDk1IEwgNzcxLjEzMyAxMDIwLjU1MyBMIDc1NS43ODMgMTAyMS40NjkgTCA3MzguNzUxIDEwMjIuMjQzIEwgNzE5LjQ3NCAxMDIyLjg3NiBMIDY5Ni45ODEgMTAyMy4zNjggTCA2NjkuMzIyIDEwMjMuNzE5IEwgNjMxLjI0NCAxMDIzLjkzMCBMIDUxMi4wMDAgMTAyNC4wMDAgTCAzOTIuNzU2IDEwMjMuOTMwIEwgMzU0LjY3OCAxMDIzLjcxOSBMIDMyNy4wMTkgMTAyMy4zNjggTCAzMDQuNTI2IDEwMjIuODc2IEwgMjg1LjI0OSAxMDIyLjI0MyBMIDI2OC4yMTcgMTAyMS40NjkgTCAyNTIuODY3IDEwMjAuNTUzIEwgMjM4LjgzNyAxMDE5LjQ5NSBMIDIyNS44ODMgMTAxOC4yOTQgTCAyMTMuODI3IDEwMTYuOTQ5IEwgMjAyLjUzOCAxMDE1LjQ2MCBMIDE5MS45MTcgMTAxMy44MjUgTCAxODEuODgzIDEwMTIuMDQ0IEwgMTcyLjM3MyAxMDEwLjExNiBMIDE2My4zMzcgMTAwOC4wMzkgTCAxNTQuNzMxIDEwMDUuODEyIEwgMTQ2LjUyMCAxMDAzLjQzNCBMIDEzOC42NzQgMTAwMC45MDMgTCAxMzEuMTY3IDk5OC4yMTYgTCAxMjMuOTc3IDk5NS4zNzMgTCAxMTcuMDg1IDk5Mi4zNzAgTCAxMTAuNDc0IDk4OS4yMDcgTCAxMDQuMTMxIDk4NS44NzkgTCA5OC4wNDEgOTgyLjM4NSBMIDkyLjE5NCA5NzguNzIwIEwgODYuNTc5IDk3NC44ODMgTCA4MS4xODggOTcwLjg2OCBMIDc2LjAxMiA5NjYuNjczIEwgNzEuMDQ0IDk2Mi4yOTMgTCA2Ni4yNzggOTU3LjcyMiBMIDYxLjcwNyA5NTIuOTU2IEwgNTcuMzI3IDk0Ny45ODggTCA1My4xMzIgOTQyLjgxMiBMIDQ5LjExNyA5MzcuNDIxIEwgNDUuMjgwIDkzMS44MDYgTCA0MS42MTUgOTI1Ljk1OSBMIDM4LjEyMSA5MTkuODY5IEwgMzQuNzkzIDkxMy41MjYgTCAzMS42MzAgOTA2LjkxNSBMIDI4LjYyNyA5MDAuMDIzIEwgMjUuNzg0IDg5Mi44MzMgTCAyMy4wOTcgODg1LjMyNiBMIDIwLjU2NiA4NzcuNDgwIEwgMTguMTg4IDg2OS4yNjkgTCAxNS45NjEgODYwLjY2MyBMIDEzLjg4NCA4NTEuNjI3IEwgMTEuOTU2IDg0Mi4xMTcgTCAxMC4xNzUgODMyLjA4MyBMIDguNTQwIDgyMS40NjIgTCA3LjA1MSA4MTAuMTczIEwgNS43MDYgNzk4LjExNyBMIDQuNTA1IDc4NS4xNjMgTCAzLjQ0NyA3NzEuMTMzIEwgMi41MzEgNzU1Ljc4MyBMIDEuNzU3IDczOC43NTEgTCAxLjEyNCA3MTkuNDc0IEwgMC42MzIgNjk2Ljk4MSBMIDAuMjgxIDY2OS4zMjIgTCAwLjA3MCA2MzEuMjQ0IEwgMC4wMDAgNTEyLjAwMCBMIDAuMDcwIDM5Mi43NTYgTCAwLjI4MSAzNTQuNjc4IEwgMC42MzIgMzI3LjAxOSBMIDEuMTI0IDMwNC41MjYgTCAxLjc1NyAyODUuMjQ5IEwgMi41MzEgMjY4LjIxNyBMIDMuNDQ3IDI1Mi44NjcgTCA0LjUwNSAyMzguODM3IEwgNS43MDYgMjI1Ljg4MyBMIDcuMDUxIDIxMy44MjcgTCA4LjU0MCAyMDIuNTM4IEwgMTAuMTc1IDE5MS45MTcgTCAxMS45NTYgMTgxLjg4MyBMIDEzLjg4NCAxNzIuMzczIEwgMTUuOTYxIDE2My4zMzcgTCAxOC4xODggMTU0LjczMSBMIDIwLjU2NiAxNDYuNTIwIEwgMjMuMDk3IDEzOC42NzQgTCAyNS43ODQgMTMxLjE2NyBMIDI4LjYyNyAxMjMuOTc3IEwgMzEuNjMwIDExNy4wODUgTCAzNC43OTMgMTEwLjQ3NCBMIDM4LjEyMSAxMDQuMTMxIEwgNDEuNjE1IDk4LjA0MSBMIDQ1LjI4MCA5Mi4xOTQgTCA0OS4xMTcgODYuNTc5IEwgNTMuMTMyIDgxLjE4OCBMIDU3LjMyNyA3Ni4wMTIgTCA2MS43MDcgNzEuMDQ0IEwgNjYuMjc4IDY2LjI3OCBMIDcxLjA0NCA2MS43MDcgTCA3Ni4wMTIgNTcuMzI3IEwgODEuMTg4IDUzLjEzMiBMIDg2LjU3OSA0OS4xMTcgTCA5Mi4xOTQgNDUuMjgwIEwgOTguMDQxIDQxLjYxNSBMIDEwNC4xMzEgMzguMTIxIEwgMTEwLjQ3NCAzNC43OTMgTCAxMTcuMDg1IDMxLjYzMCBMIDEyMy45NzcgMjguNjI3IEwgMTMxLjE2NyAyNS43ODQgTCAxMzguNjc0IDIzLjA5NyBMIDE0Ni41MjAgMjAuNTY2IEwgMTU0LjczMSAxOC4xODggTCAxNjMuMzM3IDE1Ljk2MSBMIDE3Mi4zNzMgMTMuODg0IEwgMTgxLjg4MyAxMS45NTYgTCAxOTEuOTE3IDEwLjE3NSBMIDIwMi41MzggOC41NDAgTCAyMTMuODI3IDcuMDUxIEwgMjI1Ljg4MyA1LjcwNiBMIDIzOC44MzcgNC41MDUgTCAyNTIuODY3IDMuNDQ3IEwgMjY4LjIxNyAyLjUzMSBMIDI4NS4yNDkgMS43NTcgTCAzMDQuNTI2IDEuMTI0IEwgMzI3LjAxOSAwLjYzMiBMIDM1NC42NzggMC4yODEgTCAzOTIuNzU2IDAuMDcwIEwgNTEyLjAwMCAwLjAwMCBMIDYzMS4yNDQgMC4wNzAgTCA2NjkuMzIyIDAuMjgxIEwgNjk2Ljk4MSAwLjYzMiBMIDcxOS40NzQgMS4xMjQgTCA3MzguNzUxIDEuNzU3IEwgNzU1Ljc4MyAyLjUzMSBMIDc3MS4xMzMgMy40NDcgTCA3ODUuMTYzIDQuNTA1IEwgNzk4LjExNyA1LjcwNiBMIDgxMC4xNzMgNy4wNTEgTCA4MjEuNDYyIDguNTQwIEwgODMyLjA4MyAxMC4xNzUgTCA4NDIuMTE3IDExLjk1NiBMIDg1MS42MjcgMTMuODg0IEwgODYwLjY2MyAxNS45NjEgTCA4NjkuMjY5IDE4LjE4OCBMIDg3Ny40ODAgMjAuNTY2IEwgODg1LjMyNiAyMy4wOTcgTCA4OTIuODMzIDI1Ljc4NCBMIDkwMC4wMjMgMjguNjI3IEwgOTA2LjkxNSAzMS42MzAgTCA5MTMuNTI2IDM0Ljc5MyBMIDkxOS44NjkgMzguMTIxIEwgOTI1Ljk1OSA0MS42MTUgTCA5MzEuODA2IDQ1LjI4MCBMIDkzNy40MjEgNDkuMTE3IEwgOTQyLjgxMiA1My4xMzIgTCA5NDcuOTg4IDU3LjMyNyBMIDk1Mi45NTYgNjEuNzA3IEwgOTU3LjcyMiA2Ni4yNzggTCA5NjIuMjkzIDcxLjA0NCBMIDk2Ni42NzMgNzYuMDEyIEwgOTcwLjg2OCA4MS4xODggTCA5NzQuODgzIDg2LjU3OSBMIDk3OC43MjAgOTIuMTk0IEwgOTgyLjM4NSA5OC4wNDEgTCA5ODUuODc5IDEwNC4xMzEgTCA5ODkuMjA3IDExMC40NzQgTCA5OTIuMzcwIDExNy4wODUgTCA5OTUuMzczIDEyMy45NzcgTCA5OTguMjE2IDEzMS4xNjcgTCAxMDAwLjkwMyAxMzguNjc0IEwgMTAwMy40MzQgMTQ2LjUyMCBMIDEwMDUuODEyIDE1NC43MzEgTCAxMDA4LjAzOSAxNjMuMzM3IEwgMTAxMC4xMTYgMTcyLjM3MyBMIDEwMTIuMDQ0IDE4MS44ODMgTCAxMDEzLjgyNSAxOTEuOTE3IEwgMTAxNS40NjAgMjAyLjUzOCBMIDEwMTYuOTQ5IDIxMy44MjcgTCAxMDE4LjI5NCAyMjUuODgzIEwgMTAxOS40OTUgMjM4LjgzNyBMIDEwMjAuNTUzIDI1Mi44NjcgTCAxMDIxLjQ2OSAyNjguMjE3IEwgMTAyMi4yNDMgMjg1LjI0OSBMIDEwMjIuODc2IDMwNC41MjYgTCAxMDIzLjM2OCAzMjcuMDE5IEwgMTAyMy43MTkgMzU0LjY3OCBMIDEwMjMuOTMwIDM5Mi43NTYgWiIvPjwvY2xpcFBhdGg+CiAgICA8ZyBjbGlwLXBhdGg9InVybCgjdGlsZUNsaXApIj4KICAgICAgPHBhdGggZD0iTSAxMDI0LjAwMCA1MTIuMDAwIEwgMTAyMy45MzAgNjMxLjI0NCBMIDEwMjMuNzE5IDY2OS4zMjIgTCAxMDIzLjM2OCA2OTYuOTgxIEwgMTAyMi44NzYgNzE5LjQ3NCBMIDEwMjIuMjQzIDczOC43NTEgTCAxMDIxLjQ2OSA3NTUuNzgzIEwgMTAyMC41NTMgNzcxLjEzMyBMIDEwMTkuNDk1IDc4NS4xNjMgTCAxMDE4LjI5NCA3OTguMTE3IEwgMTAxNi45NDkgODEwLjE3MyBMIDEwMTUuNDYwIDgyMS40NjIgTCAxMDEzLjgyNSA4MzIuMDgzIEwgMTAxMi4wNDQgODQyLjExNyBMIDEwMTAuMTE2IDg1MS42MjcgTCAxMDA4LjAzOSA4NjAuNjYzIEwgMTAwNS44MTIgODY5LjI2OSBMIDEwMDMuNDM0IDg3Ny40ODAgTCAxMDAwLjkwMyA4ODUuMzI2IEwgOTk4LjIxNiA4OTIuODMzIEwgOTk1LjM3MyA5MDAuMDIzIEwgOTkyLjM3MCA5MDYuOTE1IEwgOTg5LjIwNyA5MTMuNTI2IEwgOTg1Ljg3OSA5MTkuODY5IEwgOTgyLjM4NSA5MjUuOTU5IEwgOTc4LjcyMCA5MzEuODA2IEwgOTc0Ljg4MyA5MzcuNDIxIEwgOTcwLjg2OCA5NDIuODEyIEwgOTY2LjY3MyA5NDcuOTg4IEwgOTYyLjI5MyA5NTIuOTU2IEwgOTU3LjcyMiA5NTcuNzIyIEwgOTUyLjk1NiA5NjIuMjkzIEwgOTQ3Ljk4OCA5NjYuNjczIEwgOTQyLjgxMiA5NzAuODY4IEwgOTM3LjQyMSA5NzQuODgzIEwgOTMxLjgwNiA5NzguNzIwIEwgOTI1Ljk1OSA5ODIuMzg1IEwgOTE5Ljg2OSA5ODUuODc5IEwgOTEzLjUyNiA5ODkuMjA3IEwgOTA2LjkxNSA5OTIuMzcwIEwgOTAwLjAyMyA5OTUuMzczIEwgODkyLjgzMyA5OTguMjE2IEwgODg1LjMyNiAxMDAwLjkwMyBMIDg3Ny40ODAgMTAwMy40MzQgTCA4NjkuMjY5IDEwMDUuODEyIEwgODYwLjY2MyAxMDA4LjAzOSBMIDg1MS42MjcgMTAxMC4xMTYgTCA4NDIuMTE3IDEwMTIuMDQ0IEwgODMyLjA4MyAxMDEzLjgyNSBMIDgyMS40NjIgMTAxNS40NjAgTCA4MTAuMTczIDEwMTYuOTQ5IEwgNzk4LjExNyAxMDE4LjI5NCBMIDc4NS4xNjMgMTAxOS40OTUgTCA3NzEuMTMzIDEwMjAuNTUzIEwgNzU1Ljc4MyAxMDIxLjQ2OSBMIDczOC43NTEgMTAyMi4yNDMgTCA3MTkuNDc0IDEwMjIuODc2IEwgNjk2Ljk4MSAxMDIzLjM2OCBMIDY2OS4zMjIgMTAyMy43MTkgTCA2MzEuMjQ0IDEwMjMuOTMwIEwgNTEyLjAwMCAxMDI0LjAwMCBMIDM5Mi43NTYgMTAyMy45MzAgTCAzNTQuNjc4IDEwMjMuNzE5IEwgMzI3LjAxOSAxMDIzLjM2OCBMIDMwNC41MjYgMTAyMi44NzYgTCAyODUuMjQ5IDEwMjIuMjQzIEwgMjY4LjIxNyAxMDIxLjQ2OSBMIDI1Mi44NjcgMTAyMC41NTMgTCAyMzguODM3IDEwMTkuNDk1IEwgMjI1Ljg4MyAxMDE4LjI5NCBMIDIxMy44MjcgMTAxNi45NDkgTCAyMDIuNTM4IDEwMTUuNDYwIEwgMTkxLjkxNyAxMDEzLjgyNSBMIDE4MS44ODMgMTAxMi4wNDQgTCAxNzIuMzczIDEwMTAuMTE2IEwgMTYzLjMzNyAxMDA4LjAzOSBMIDE1NC43MzEgMTAwNS44MTIgTCAxNDYuNTIwIDEwMDMuNDM0IEwgMTM4LjY3NCAxMDAwLjkwMyBMIDEzMS4xNjcgOTk4LjIxNiBMIDEyMy45NzcgOTk1LjM3MyBMIDExNy4wODUgOTkyLjM3MCBMIDExMC40NzQgOTg5LjIwNyBMIDEwNC4xMzEgOTg1Ljg3OSBMIDk4LjA0MSA5ODIuMzg1IEwgOTIuMTk0IDk3OC43MjAgTCA4Ni41NzkgOTc0Ljg4MyBMIDgxLjE4OCA5NzAuODY4IEwgNzYuMDEyIDk2Ni42NzMgTCA3MS4wNDQgOTYyLjI5MyBMIDY2LjI3OCA5NTcuNzIyIEwgNjEuNzA3IDk1Mi45NTYgTCA1Ny4zMjcgOTQ3Ljk4OCBMIDUzLjEzMiA5NDIuODEyIEwgNDkuMTE3IDkzNy40MjEgTCA0NS4yODAgOTMxLjgwNiBMIDQxLjYxNSA5MjUuOTU5IEwgMzguMTIxIDkxOS44NjkgTCAzNC43OTMgOTEzLjUyNiBMIDMxLjYzMCA5MDYuOTE1IEwgMjguNjI3IDkwMC4wMjMgTCAyNS43ODQgODkyLjgzMyBMIDIzLjA5NyA4ODUuMzI2IEwgMjAuNTY2IDg3Ny40ODAgTCAxOC4xODggODY5LjI2OSBMIDE1Ljk2MSA4NjAuNjYzIEwgMTMuODg0IDg1MS42MjcgTCAxMS45NTYgODQyLjExNyBMIDEwLjE3NSA4MzIuMDgzIEwgOC41NDAgODIxLjQ2MiBMIDcuMDUxIDgxMC4xNzMgTCA1LjcwNiA3OTguMTE3IEwgNC41MDUgNzg1LjE2MyBMIDMuNDQ3IDc3MS4xMzMgTCAyLjUzMSA3NTUuNzgzIEwgMS43NTcgNzM4Ljc1MSBMIDEuMTI0IDcxOS40NzQgTCAwLjYzMiA2OTYuOTgxIEwgMC4yODEgNjY5LjMyMiBMIDAuMDcwIDYzMS4yNDQgTCAwLjAwMCA1MTIuMDAwIEwgMC4wNzAgMzkyLjc1NiBMIDAuMjgxIDM1NC42NzggTCAwLjYzMiAzMjcuMDE5IEwgMS4xMjQgMzA0LjUyNiBMIDEuNzU3IDI4NS4yNDkgTCAyLjUzMSAyNjguMjE3IEwgMy40NDcgMjUyLjg2NyBMIDQuNTA1IDIzOC44MzcgTCA1LjcwNiAyMjUuODgzIEwgNy4wNTEgMjEzLjgyNyBMIDguNTQwIDIwMi41MzggTCAxMC4xNzUgMTkxLjkxNyBMIDExLjk1NiAxODEuODgzIEwgMTMuODg0IDE3Mi4zNzMgTCAxNS45NjEgMTYzLjMzNyBMIDE4LjE4OCAxNTQuNzMxIEwgMjAuNTY2IDE0Ni41MjAgTCAyMy4wOTcgMTM4LjY3NCBMIDI1Ljc4NCAxMzEuMTY3IEwgMjguNjI3IDEyMy45NzcgTCAzMS42MzAgMTE3LjA4NSBMIDM0Ljc5MyAxMTAuNDc0IEwgMzguMTIxIDEwNC4xMzEgTCA0MS42MTUgOTguMDQxIEwgNDUuMjgwIDkyLjE5NCBMIDQ5LjExNyA4Ni41NzkgTCA1My4xMzIgODEuMTg4IEwgNTcuMzI3IDc2LjAxMiBMIDYxLjcwNyA3MS4wNDQgTCA2Ni4yNzggNjYuMjc4IEwgNzEuMDQ0IDYxLjcwNyBMIDc2LjAxMiA1Ny4zMjcgTCA4MS4xODggNTMuMTMyIEwgODYuNTc5IDQ5LjExNyBMIDkyLjE5NCA0NS4yODAgTCA5OC4wNDEgNDEuNjE1IEwgMTA0LjEzMSAzOC4xMjEgTCAxMTAuNDc0IDM0Ljc5MyBMIDExNy4wODUgMzEuNjMwIEwgMTIzLjk3NyAyOC42MjcgTCAxMzEuMTY3IDI1Ljc4NCBMIDEzOC42NzQgMjMuMDk3IEwgMTQ2LjUyMCAyMC41NjYgTCAxNTQuNzMxIDE4LjE4OCBMIDE2My4zMzcgMTUuOTYxIEwgMTcyLjM3MyAxMy44ODQgTCAxODEuODgzIDExLjk1NiBMIDE5MS45MTcgMTAuMTc1IEwgMjAyLjUzOCA4LjU0MCBMIDIxMy44MjcgNy4wNTEgTCAyMjUuODgzIDUuNzA2IEwgMjM4LjgzNyA0LjUwNSBMIDI1Mi44NjcgMy40NDcgTCAyNjguMjE3IDIuNTMxIEwgMjg1LjI0OSAxLjc1NyBMIDMwNC41MjYgMS4xMjQgTCAzMjcuMDE5IDAuNjMyIEwgMzU0LjY3OCAwLjI4MSBMIDM5Mi43NTYgMC4wNzAgTCA1MTIuMDAwIDAuMDAwIEwgNjMxLjI0NCAwLjA3MCBMIDY2OS4zMjIgMC4yODEgTCA2OTYuOTgxIDAuNjMyIEwgNzE5LjQ3NCAxLjEyNCBMIDczOC43NTEgMS43NTcgTCA3NTUuNzgzIDIuNTMxIEwgNzcxLjEzMyAzLjQ0NyBMIDc4NS4xNjMgNC41MDUgTCA3OTguMTE3IDUuNzA2IEwgODEwLjE3MyA3LjA1MSBMIDgyMS40NjIgOC41NDAgTCA4MzIuMDgzIDEwLjE3NSBMIDg0Mi4xMTcgMTEuOTU2IEwgODUxLjYyNyAxMy44ODQgTCA4NjAuNjYzIDE1Ljk2MSBMIDg2OS4yNjkgMTguMTg4IEwgODc3LjQ4MCAyMC41NjYgTCA4ODUuMzI2IDIzLjA5NyBMIDg5Mi44MzMgMjUuNzg0IEwgOTAwLjAyMyAyOC42MjcgTCA5MDYuOTE1IDMxLjYzMCBMIDkxMy41MjYgMzQuNzkzIEwgOTE5Ljg2OSAzOC4xMjEgTCA5MjUuOTU5IDQxLjYxNSBMIDkzMS44MDYgNDUuMjgwIEwgOTM3LjQyMSA0OS4xMTcgTCA5NDIuODEyIDUzLjEzMiBMIDk0Ny45ODggNTcuMzI3IEwgOTUyLjk1NiA2MS43MDcgTCA5NTcuNzIyIDY2LjI3OCBMIDk2Mi4yOTMgNzEuMDQ0IEwgOTY2LjY3MyA3Ni4wMTIgTCA5NzAuODY4IDgxLjE4OCBMIDk3NC44ODMgODYuNTc5IEwgOTc4LjcyMCA5Mi4xOTQgTCA5ODIuMzg1IDk4LjA0MSBMIDk4NS44NzkgMTA0LjEzMSBMIDk4OS4yMDcgMTEwLjQ3NCBMIDk5Mi4zNzAgMTE3LjA4NSBMIDk5NS4zNzMgMTIzLjk3NyBMIDk5OC4yMTYgMTMxLjE2NyBMIDEwMDAuOTAzIDEzOC42NzQgTCAxMDAzLjQzNCAxNDYuNTIwIEwgMTAwNS44MTIgMTU0LjczMSBMIDEwMDguMDM5IDE2My4zMzcgTCAxMDEwLjExNiAxNzIuMzczIEwgMTAxMi4wNDQgMTgxLjg4MyBMIDEwMTMuODI1IDE5MS45MTcgTCAxMDE1LjQ2MCAyMDIuNTM4IEwgMTAxNi45NDkgMjEzLjgyNyBMIDEwMTguMjk0IDIyNS44ODMgTCAxMDE5LjQ5NSAyMzguODM3IEwgMTAyMC41NTMgMjUyLjg2NyBMIDEwMjEuNDY5IDI2OC4yMTcgTCAxMDIyLjI0MyAyODUuMjQ5IEwgMTAyMi44NzYgMzA0LjUyNiBMIDEwMjMuMzY4IDMyNy4wMTkgTCAxMDIzLjcxOSAzNTQuNjc4IEwgMTAyMy45MzAgMzkyLjc1NiBaIiBmaWxsPSJ1cmwoI3NoYWRlKSIvPgogICAgICA8cGF0aCBkPSJNIDEwMTguMDAwIDUxMi4wMDAgTCAxMDE3LjkzMSA2MjkuODQ3IEwgMTAxNy43MjMgNjY3LjQ3OSBMIDEwMTcuMzc1IDY5NC44MTMgTCAxMDE2Ljg4OSA3MTcuMDQzIEwgMTAxNi4yNjQgNzM2LjA5NCBMIDEwMTUuNDk5IDc1Mi45MjYgTCAxMDE0LjU5NCA3NjguMDk3IEwgMTAxMy41NDggNzgxLjk2MiBMIDEwMTIuMzYxIDc5NC43NjQgTCAxMDExLjAzMiA4MDYuNjc5IEwgMTAwOS41NjAgODE3LjgzNSBMIDEwMDcuOTQ0IDgyOC4zMzIgTCAxMDA2LjE4NSA4MzguMjQ5IEwgMTAwNC4yNzkgODQ3LjY0NyBMIDEwMDIuMjI2IDg1Ni41NzcgTCAxMDAwLjAyNiA4NjUuMDgyIEwgOTk3LjY3NSA4NzMuMTk3IEwgOTk1LjE3MyA4ODAuOTUxIEwgOTkyLjUxOCA4ODguMzcxIEwgOTg5LjcwOCA4OTUuNDc2IEwgOTg2Ljc0MSA5MDIuMjg3IEwgOTgzLjYxNCA5MDguODIwIEwgOTgwLjMyNiA5MTUuMDkwIEwgOTc2Ljg3MiA5MjEuMTA4IEwgOTczLjI1MSA5MjYuODg3IEwgOTY5LjQ1OCA5MzIuNDM1IEwgOTY1LjQ5MSA5MzcuNzYzIEwgOTYxLjM0NSA5NDIuODc5IEwgOTU3LjAxNiA5NDcuNzg4IEwgOTUyLjQ5OSA5NTIuNDk5IEwgOTQ3Ljc4OCA5NTcuMDE2IEwgOTQyLjg3OSA5NjEuMzQ1IEwgOTM3Ljc2MyA5NjUuNDkxIEwgOTMyLjQzNSA5NjkuNDU4IEwgOTI2Ljg4NyA5NzMuMjUxIEwgOTIxLjEwOCA5NzYuODcyIEwgOTE1LjA5MCA5ODAuMzI2IEwgOTA4LjgyMCA5ODMuNjE0IEwgOTAyLjI4NyA5ODYuNzQxIEwgODk1LjQ3NiA5ODkuNzA4IEwgODg4LjM3MSA5OTIuNTE4IEwgODgwLjk1MSA5OTUuMTczIEwgODczLjE5NyA5OTcuNjc1IEwgODY1LjA4MiAxMDAwLjAyNiBMIDg1Ni41NzcgMTAwMi4yMjYgTCA4NDcuNjQ3IDEwMDQuMjc5IEwgODM4LjI0OSAxMDA2LjE4NSBMIDgyOC4zMzIgMTAwNy45NDQgTCA4MTcuODM1IDEwMDkuNTYwIEwgODA2LjY3OSAxMDExLjAzMiBMIDc5NC43NjQgMTAxMi4zNjEgTCA3ODEuOTYyIDEwMTMuNTQ4IEwgNzY4LjA5NyAxMDE0LjU5NCBMIDc1Mi45MjYgMTAxNS40OTkgTCA3MzYuMDk0IDEwMTYuMjY0IEwgNzE3LjA0MyAxMDE2Ljg4OSBMIDY5NC44MTMgMTAxNy4zNzUgTCA2NjcuNDc5IDEwMTcuNzIzIEwgNjI5Ljg0NyAxMDE3LjkzMSBMIDUxMi4wMDAgMTAxOC4wMDAgTCAzOTQuMTUzIDEwMTcuOTMxIEwgMzU2LjUyMSAxMDE3LjcyMyBMIDMyOS4xODcgMTAxNy4zNzUgTCAzMDYuOTU3IDEwMTYuODg5IEwgMjg3LjkwNiAxMDE2LjI2NCBMIDI3MS4wNzQgMTAxNS40OTkgTCAyNTUuOTAzIDEwMTQuNTk0IEwgMjQyLjAzOCAxMDEzLjU0OCBMIDIyOS4yMzYgMTAxMi4zNjEgTCAyMTcuMzIxIDEwMTEuMDMyIEwgMjA2LjE2NSAxMDA5LjU2MCBMIDE5NS42NjggMTAwNy45NDQgTCAxODUuNzUxIDEwMDYuMTg1IEwgMTc2LjM1MyAxMDA0LjI3OSBMIDE2Ny40MjMgMTAwMi4yMjYgTCAxNTguOTE4IDEwMDAuMDI2IEwgMTUwLjgwMyA5OTcuNjc1IEwgMTQzLjA0OSA5OTUuMTczIEwgMTM1LjYyOSA5OTIuNTE4IEwgMTI4LjUyNCA5ODkuNzA4IEwgMTIxLjcxMyA5ODYuNzQxIEwgMTE1LjE4MCA5ODMuNjE0IEwgMTA4LjkxMCA5ODAuMzI2IEwgMTAyLjg5MiA5NzYuODcyIEwgOTcuMTEzIDk3My4yNTEgTCA5MS41NjUgOTY5LjQ1OCBMIDg2LjIzNyA5NjUuNDkxIEwgODEuMTIxIDk2MS4zNDUgTCA3Ni4yMTIgOTU3LjAxNiBMIDcxLjUwMSA5NTIuNDk5IEwgNjYuOTg0IDk0Ny43ODggTCA2Mi42NTUgOTQyLjg3OSBMIDU4LjUwOSA5MzcuNzYzIEwgNTQuNTQyIDkzMi40MzUgTCA1MC43NDkgOTI2Ljg4NyBMIDQ3LjEyOCA5MjEuMTA4IEwgNDMuNjc0IDkxNS4wOTAgTCA0MC4zODYgOTA4LjgyMCBMIDM3LjI1OSA5MDIuMjg3IEwgMzQuMjkyIDg5NS40NzYgTCAzMS40ODIgODg4LjM3MSBMIDI4LjgyNyA4ODAuOTUxIEwgMjYuMzI1IDg3My4xOTcgTCAyMy45NzQgODY1LjA4MiBMIDIxLjc3NCA4NTYuNTc3IEwgMTkuNzIxIDg0Ny42NDcgTCAxNy44MTUgODM4LjI0OSBMIDE2LjA1NiA4MjguMzMyIEwgMTQuNDQwIDgxNy44MzUgTCAxMi45NjggODA2LjY3OSBMIDExLjYzOSA3OTQuNzY0IEwgMTAuNDUyIDc4MS45NjIgTCA5LjQwNiA3NjguMDk3IEwgOC41MDEgNzUyLjkyNiBMIDcuNzM2IDczNi4wOTQgTCA3LjExMSA3MTcuMDQzIEwgNi42MjUgNjk0LjgxMyBMIDYuMjc3IDY2Ny40NzkgTCA2LjA2OSA2MjkuODQ3IEwgNi4wMDAgNTEyLjAwMCBMIDYuMDY5IDM5NC4xNTMgTCA2LjI3NyAzNTYuNTIxIEwgNi42MjUgMzI5LjE4NyBMIDcuMTExIDMwNi45NTcgTCA3LjczNiAyODcuOTA2IEwgOC41MDEgMjcxLjA3NCBMIDkuNDA2IDI1NS45MDMgTCAxMC40NTIgMjQyLjAzOCBMIDExLjYzOSAyMjkuMjM2IEwgMTIuOTY4IDIxNy4zMjEgTCAxNC40NDAgMjA2LjE2NSBMIDE2LjA1NiAxOTUuNjY4IEwgMTcuODE1IDE4NS43NTEgTCAxOS43MjEgMTc2LjM1MyBMIDIxLjc3NCAxNjcuNDIzIEwgMjMuOTc0IDE1OC45MTggTCAyNi4zMjUgMTUwLjgwMyBMIDI4LjgyNyAxNDMuMDQ5IEwgMzEuNDgyIDEzNS42MjkgTCAzNC4yOTIgMTI4LjUyNCBMIDM3LjI1OSAxMjEuNzEzIEwgNDAuMzg2IDExNS4xODAgTCA0My42NzQgMTA4LjkxMCBMIDQ3LjEyOCAxMDIuODkyIEwgNTAuNzQ5IDk3LjExMyBMIDU0LjU0MiA5MS41NjUgTCA1OC41MDkgODYuMjM3IEwgNjIuNjU1IDgxLjEyMSBMIDY2Ljk4NCA3Ni4yMTIgTCA3MS41MDEgNzEuNTAxIEwgNzYuMjEyIDY2Ljk4NCBMIDgxLjEyMSA2Mi42NTUgTCA4Ni4yMzcgNTguNTA5IEwgOTEuNTY1IDU0LjU0MiBMIDk3LjExMyA1MC43NDkgTCAxMDIuODkyIDQ3LjEyOCBMIDEwOC45MTAgNDMuNjc0IEwgMTE1LjE4MCA0MC4zODYgTCAxMjEuNzEzIDM3LjI1OSBMIDEyOC41MjQgMzQuMjkyIEwgMTM1LjYyOSAzMS40ODIgTCAxNDMuMDQ5IDI4LjgyNyBMIDE1MC44MDMgMjYuMzI1IEwgMTU4LjkxOCAyMy45NzQgTCAxNjcuNDIzIDIxLjc3NCBMIDE3Ni4zNTMgMTkuNzIxIEwgMTg1Ljc1MSAxNy44MTUgTCAxOTUuNjY4IDE2LjA1NiBMIDIwNi4xNjUgMTQuNDQwIEwgMjE3LjMyMSAxMi45NjggTCAyMjkuMjM2IDExLjYzOSBMIDI0Mi4wMzggMTAuNDUyIEwgMjU1LjkwMyA5LjQwNiBMIDI3MS4wNzQgOC41MDEgTCAyODcuOTA2IDcuNzM2IEwgMzA2Ljk1NyA3LjExMSBMIDMyOS4xODcgNi42MjUgTCAzNTYuNTIxIDYuMjc3IEwgMzk0LjE1MyA2LjA2OSBMIDUxMi4wMDAgNi4wMDAgTCA2MjkuODQ3IDYuMDY5IEwgNjY3LjQ3OSA2LjI3NyBMIDY5NC44MTMgNi42MjUgTCA3MTcuMDQzIDcuMTExIEwgNzM2LjA5NCA3LjczNiBMIDc1Mi45MjYgOC41MDEgTCA3NjguMDk3IDkuNDA2IEwgNzgxLjk2MiAxMC40NTIgTCA3OTQuNzY0IDExLjYzOSBMIDgwNi42NzkgMTIuOTY4IEwgODE3LjgzNSAxNC40NDAgTCA4MjguMzMyIDE2LjA1NiBMIDgzOC4yNDkgMTcuODE1IEwgODQ3LjY0NyAxOS43MjEgTCA4NTYuNTc3IDIxLjc3NCBMIDg2NS4wODIgMjMuOTc0IEwgODczLjE5NyAyNi4zMjUgTCA4ODAuOTUxIDI4LjgyNyBMIDg4OC4zNzEgMzEuNDgyIEwgODk1LjQ3NiAzNC4yOTIgTCA5MDIuMjg3IDM3LjI1OSBMIDkwOC44MjAgNDAuMzg2IEwgOTE1LjA5MCA0My42NzQgTCA5MjEuMTA4IDQ3LjEyOCBMIDkyNi44ODcgNTAuNzQ5IEwgOTMyLjQzNSA1NC41NDIgTCA5MzcuNzYzIDU4LjUwOSBMIDk0Mi44NzkgNjIuNjU1IEwgOTQ3Ljc4OCA2Ni45ODQgTCA5NTIuNDk5IDcxLjUwMSBMIDk1Ny4wMTYgNzYuMjEyIEwgOTYxLjM0NSA4MS4xMjEgTCA5NjUuNDkxIDg2LjIzNyBMIDk2OS40NTggOTEuNTY1IEwgOTczLjI1MSA5Ny4xMTMgTCA5NzYuODcyIDEwMi44OTIgTCA5ODAuMzI2IDEwOC45MTAgTCA5ODMuNjE0IDExNS4xODAgTCA5ODYuNzQxIDEyMS43MTMgTCA5ODkuNzA4IDEyOC41MjQgTCA5OTIuNTE4IDEzNS42MjkgTCA5OTUuMTczIDE0My4wNDkgTCA5OTcuNjc1IDE1MC44MDMgTCAxMDAwLjAyNiAxNTguOTE4IEwgMTAwMi4yMjYgMTY3LjQyMyBMIDEwMDQuMjc5IDE3Ni4zNTMgTCAxMDA2LjE4NSAxODUuNzUxIEwgMTAwNy45NDQgMTk1LjY2OCBMIDEwMDkuNTYwIDIwNi4xNjUgTCAxMDExLjAzMiAyMTcuMzIxIEwgMTAxMi4zNjEgMjI5LjIzNiBMIDEwMTMuNTQ4IDI0Mi4wMzggTCAxMDE0LjU5NCAyNTUuOTAzIEwgMTAxNS40OTkgMjcxLjA3NCBMIDEwMTYuMjY0IDI4Ny45MDYgTCAxMDE2Ljg4OSAzMDYuOTU3IEwgMTAxNy4zNzUgMzI5LjE4NyBMIDEwMTcuNzIzIDM1Ni41MjEgTCAxMDE3LjkzMSAzOTQuMTUzIFoiIGZpbGw9Im5vbmUiIHN0cm9rZT0idXJsKCNyaW0pIiBzdHJva2Utd2lkdGg9IjYiLz4KICAgICAgPHBhdGggZD0iTSAxMDEyLjAwMCA1MTIuMDAwIEwgMTAxMS45MzEgNjI4LjQ0OSBMIDEwMTEuNzI2IDY2NS42MzUgTCAxMDExLjM4MyA2OTIuNjQ2IEwgMTAxMC45MDMgNzE0LjYxMSBMIDEwMTAuMjg1IDczMy40MzYgTCAxMDA5LjUyOSA3NTAuMDY5IEwgMTAwOC42MzQgNzY1LjA2MCBMIDEwMDcuNjAxIDc3OC43NjEgTCAxMDA2LjQyNyA3OTEuNDExIEwgMTAwNS4xMTQgODAzLjE4NSBMIDEwMDMuNjYwIDgxNC4yMDkgTCAxMDAyLjA2NCA4MjQuNTgxIEwgMTAwMC4zMjUgODM0LjM4MCBMIDk5OC40NDIgODQzLjY2NyBMIDk5Ni40MTMgODUyLjQ5MSBMIDk5NC4yMzkgODYwLjg5NSBMIDk5MS45MTYgODY4LjkxNCBMIDk4OS40NDQgODc2LjU3NyBMIDk4Ni44MjAgODgzLjkwOCBMIDk4NC4wNDQgODkwLjkyOSBMIDk4MS4xMTIgODk3LjY2MCBMIDk3OC4wMjIgOTA0LjExNSBMIDk3NC43NzIgOTEwLjMxMCBMIDk3MS4zNjAgOTE2LjI1NyBMIDk2Ny43ODEgOTIxLjk2NyBMIDk2NC4wMzQgOTI3LjQ1MCBMIDk2MC4xMTQgOTMyLjcxNSBMIDk1Ni4wMTcgOTM3Ljc2OSBMIDk1MS43MzkgOTQyLjYyMSBMIDk0Ny4yNzUgOTQ3LjI3NSBMIDk0Mi42MjEgOTUxLjczOSBMIDkzNy43NjkgOTU2LjAxNyBMIDkzMi43MTUgOTYwLjExNCBMIDkyNy40NTAgOTY0LjAzNCBMIDkyMS45NjcgOTY3Ljc4MSBMIDkxNi4yNTcgOTcxLjM2MCBMIDkxMC4zMTAgOTc0Ljc3MiBMIDkwNC4xMTUgOTc4LjAyMiBMIDg5Ny42NjAgOTgxLjExMiBMIDg5MC45MjkgOTg0LjA0NCBMIDg4My45MDggOTg2LjgyMCBMIDg3Ni41NzcgOTg5LjQ0NCBMIDg2OC45MTQgOTkxLjkxNiBMIDg2MC44OTUgOTk0LjIzOSBMIDg1Mi40OTEgOTk2LjQxMyBMIDg0My42NjcgOTk4LjQ0MiBMIDgzNC4zODAgMTAwMC4zMjUgTCA4MjQuNTgxIDEwMDIuMDY0IEwgODE0LjIwOSAxMDAzLjY2MCBMIDgwMy4xODUgMTAwNS4xMTQgTCA3OTEuNDExIDEwMDYuNDI3IEwgNzc4Ljc2MSAxMDA3LjYwMSBMIDc2NS4wNjAgMTAwOC42MzQgTCA3NTAuMDY5IDEwMDkuNTI5IEwgNzMzLjQzNiAxMDEwLjI4NSBMIDcxNC42MTEgMTAxMC45MDMgTCA2OTIuNjQ2IDEwMTEuMzgzIEwgNjY1LjYzNSAxMDExLjcyNiBMIDYyOC40NDkgMTAxMS45MzEgTCA1MTIuMDAwIDEwMTIuMDAwIEwgMzk1LjU1MSAxMDExLjkzMSBMIDM1OC4zNjUgMTAxMS43MjYgTCAzMzEuMzU0IDEwMTEuMzgzIEwgMzA5LjM4OSAxMDEwLjkwMyBMIDI5MC41NjQgMTAxMC4yODUgTCAyNzMuOTMxIDEwMDkuNTI5IEwgMjU4Ljk0MCAxMDA4LjYzNCBMIDI0NS4yMzkgMTAwNy42MDEgTCAyMzIuNTg5IDEwMDYuNDI3IEwgMjIwLjgxNSAxMDA1LjExNCBMIDIwOS43OTEgMTAwMy42NjAgTCAxOTkuNDE5IDEwMDIuMDY0IEwgMTg5LjYyMCAxMDAwLjMyNSBMIDE4MC4zMzMgOTk4LjQ0MiBMIDE3MS41MDkgOTk2LjQxMyBMIDE2My4xMDUgOTk0LjIzOSBMIDE1NS4wODYgOTkxLjkxNiBMIDE0Ny40MjMgOTg5LjQ0NCBMIDE0MC4wOTIgOTg2LjgyMCBMIDEzMy4wNzEgOTg0LjA0NCBMIDEyNi4zNDAgOTgxLjExMiBMIDExOS44ODUgOTc4LjAyMiBMIDExMy42OTAgOTc0Ljc3MiBMIDEwNy43NDMgOTcxLjM2MCBMIDEwMi4wMzMgOTY3Ljc4MSBMIDk2LjU1MCA5NjQuMDM0IEwgOTEuMjg1IDk2MC4xMTQgTCA4Ni4yMzEgOTU2LjAxNyBMIDgxLjM3OSA5NTEuNzM5IEwgNzYuNzI1IDk0Ny4yNzUgTCA3Mi4yNjEgOTQyLjYyMSBMIDY3Ljk4MyA5MzcuNzY5IEwgNjMuODg2IDkzMi43MTUgTCA1OS45NjYgOTI3LjQ1MCBMIDU2LjIxOSA5MjEuOTY3IEwgNTIuNjQwIDkxNi4yNTcgTCA0OS4yMjggOTEwLjMxMCBMIDQ1Ljk3OCA5MDQuMTE1IEwgNDIuODg4IDg5Ny42NjAgTCAzOS45NTYgODkwLjkyOSBMIDM3LjE4MCA4ODMuOTA4IEwgMzQuNTU2IDg3Ni41NzcgTCAzMi4wODQgODY4LjkxNCBMIDI5Ljc2MSA4NjAuODk1IEwgMjcuNTg3IDg1Mi40OTEgTCAyNS41NTggODQzLjY2NyBMIDIzLjY3NSA4MzQuMzgwIEwgMjEuOTM2IDgyNC41ODEgTCAyMC4zNDAgODE0LjIwOSBMIDE4Ljg4NiA4MDMuMTg1IEwgMTcuNTczIDc5MS40MTEgTCAxNi4zOTkgNzc4Ljc2MSBMIDE1LjM2NiA3NjUuMDYwIEwgMTQuNDcxIDc1MC4wNjkgTCAxMy43MTUgNzMzLjQzNiBMIDEzLjA5NyA3MTQuNjExIEwgMTIuNjE3IDY5Mi42NDYgTCAxMi4yNzQgNjY1LjYzNSBMIDEyLjA2OSA2MjguNDQ5IEwgMTIuMDAwIDUxMi4wMDAgTCAxMi4wNjkgMzk1LjU1MSBMIDEyLjI3NCAzNTguMzY1IEwgMTIuNjE3IDMzMS4zNTQgTCAxMy4wOTcgMzA5LjM4OSBMIDEzLjcxNSAyOTAuNTY0IEwgMTQuNDcxIDI3My45MzEgTCAxNS4zNjYgMjU4Ljk0MCBMIDE2LjM5OSAyNDUuMjM5IEwgMTcuNTczIDIzMi41ODkgTCAxOC44ODYgMjIwLjgxNSBMIDIwLjM0MCAyMDkuNzkxIEwgMjEuOTM2IDE5OS40MTkgTCAyMy42NzUgMTg5LjYyMCBMIDI1LjU1OCAxODAuMzMzIEwgMjcuNTg3IDE3MS41MDkgTCAyOS43NjEgMTYzLjEwNSBMIDMyLjA4NCAxNTUuMDg2IEwgMzQuNTU2IDE0Ny40MjMgTCAzNy4xODAgMTQwLjA5MiBMIDM5Ljk1NiAxMzMuMDcxIEwgNDIuODg4IDEyNi4zNDAgTCA0NS45NzggMTE5Ljg4NSBMIDQ5LjIyOCAxMTMuNjkwIEwgNTIuNjQwIDEwNy43NDMgTCA1Ni4yMTkgMTAyLjAzMyBMIDU5Ljk2NiA5Ni41NTAgTCA2My44ODYgOTEuMjg1IEwgNjcuOTgzIDg2LjIzMSBMIDcyLjI2MSA4MS4zNzkgTCA3Ni43MjUgNzYuNzI1IEwgODEuMzc5IDcyLjI2MSBMIDg2LjIzMSA2Ny45ODMgTCA5MS4yODUgNjMuODg2IEwgOTYuNTUwIDU5Ljk2NiBMIDEwMi4wMzMgNTYuMjE5IEwgMTA3Ljc0MyA1Mi42NDAgTCAxMTMuNjkwIDQ5LjIyOCBMIDExOS44ODUgNDUuOTc4IEwgMTI2LjM0MCA0Mi44ODggTCAxMzMuMDcxIDM5Ljk1NiBMIDE0MC4wOTIgMzcuMTgwIEwgMTQ3LjQyMyAzNC41NTYgTCAxNTUuMDg2IDMyLjA4NCBMIDE2My4xMDUgMjkuNzYxIEwgMTcxLjUwOSAyNy41ODcgTCAxODAuMzMzIDI1LjU1OCBMIDE4OS42MjAgMjMuNjc1IEwgMTk5LjQxOSAyMS45MzYgTCAyMDkuNzkxIDIwLjM0MCBMIDIyMC44MTUgMTguODg2IEwgMjMyLjU4OSAxNy41NzMgTCAyNDUuMjM5IDE2LjM5OSBMIDI1OC45NDAgMTUuMzY2IEwgMjczLjkzMSAxNC40NzEgTCAyOTAuNTY0IDEzLjcxNSBMIDMwOS4zODkgMTMuMDk3IEwgMzMxLjM1NCAxMi42MTcgTCAzNTguMzY1IDEyLjI3NCBMIDM5NS41NTEgMTIuMDY5IEwgNTEyLjAwMCAxMi4wMDAgTCA2MjguNDQ5IDEyLjA2OSBMIDY2NS42MzUgMTIuMjc0IEwgNjkyLjY0NiAxMi42MTcgTCA3MTQuNjExIDEzLjA5NyBMIDczMy40MzYgMTMuNzE1IEwgNzUwLjA2OSAxNC40NzEgTCA3NjUuMDYwIDE1LjM2NiBMIDc3OC43NjEgMTYuMzk5IEwgNzkxLjQxMSAxNy41NzMgTCA4MDMuMTg1IDE4Ljg4NiBMIDgxNC4yMDkgMjAuMzQwIEwgODI0LjU4MSAyMS45MzYgTCA4MzQuMzgwIDIzLjY3NSBMIDg0My42NjcgMjUuNTU4IEwgODUyLjQ5MSAyNy41ODcgTCA4NjAuODk1IDI5Ljc2MSBMIDg2OC45MTQgMzIuMDg0IEwgODc2LjU3NyAzNC41NTYgTCA4ODMuOTA4IDM3LjE4MCBMIDg5MC45MjkgMzkuOTU2IEwgODk3LjY2MCA0Mi44ODggTCA5MDQuMTE1IDQ1Ljk3OCBMIDkxMC4zMTAgNDkuMjI4IEwgOTE2LjI1NyA1Mi42NDAgTCA5MjEuOTY3IDU2LjIxOSBMIDkyNy40NTAgNTkuOTY2IEwgOTMyLjcxNSA2My44ODYgTCA5MzcuNzY5IDY3Ljk4MyBMIDk0Mi42MjEgNzIuMjYxIEwgOTQ3LjI3NSA3Ni43MjUgTCA5NTEuNzM5IDgxLjM3OSBMIDk1Ni4wMTcgODYuMjMxIEwgOTYwLjExNCA5MS4yODUgTCA5NjQuMDM0IDk2LjU1MCBMIDk2Ny43ODEgMTAyLjAzMyBMIDk3MS4zNjAgMTA3Ljc0MyBMIDk3NC43NzIgMTEzLjY5MCBMIDk3OC4wMjIgMTE5Ljg4NSBMIDk4MS4xMTIgMTI2LjM0MCBMIDk4NC4wNDQgMTMzLjA3MSBMIDk4Ni44MjAgMTQwLjA5MiBMIDk4OS40NDQgMTQ3LjQyMyBMIDk5MS45MTYgMTU1LjA4NiBMIDk5NC4yMzkgMTYzLjEwNSBMIDk5Ni40MTMgMTcxLjUwOSBMIDk5OC40NDIgMTgwLjMzMyBMIDEwMDAuMzI1IDE4OS42MjAgTCAxMDAyLjA2NCAxOTkuNDE5IEwgMTAwMy42NjAgMjA5Ljc5MSBMIDEwMDUuMTE0IDIyMC44MTUgTCAxMDA2LjQyNyAyMzIuNTg5IEwgMTAwNy42MDEgMjQ1LjIzOSBMIDEwMDguNjM0IDI1OC45NDAgTCAxMDA5LjUyOSAyNzMuOTMxIEwgMTAxMC4yODUgMjkwLjU2NCBMIDEwMTAuOTAzIDMwOS4zODkgTCAxMDExLjM4MyAzMzEuMzU0IEwgMTAxMS43MjYgMzU4LjM2NSBMIDEwMTEuOTMxIDM5NS41NTEgWiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utb3BhY2l0eT0iMC4xMCIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgICA8L2c+CiAgICA8Zz4KICAgICAgPHBhdGggZD0iTSAxMDI0LjAwMCA1MTIuMDAwIEwgMTAyMy45MzAgNjMxLjI0NCBMIDEwMjMuNzE5IDY2OS4zMjIgTCAxMDIzLjM2OCA2OTYuOTgxIEwgMTAyMi44NzYgNzE5LjQ3NCBMIDEwMjIuMjQzIDczOC43NTEgTCAxMDIxLjQ2OSA3NTUuNzgzIEwgMTAyMC41NTMgNzcxLjEzMyBMIDEwMTkuNDk1IDc4NS4xNjMgTCAxMDE4LjI5NCA3OTguMTE3IEwgMTAxNi45NDkgODEwLjE3MyBMIDEwMTUuNDYwIDgyMS40NjIgTCAxMDEzLjgyNSA4MzIuMDgzIEwgMTAxMi4wNDQgODQyLjExNyBMIDEwMTAuMTE2IDg1MS42MjcgTCAxMDA4LjAzOSA4NjAuNjYzIEwgMTAwNS44MTIgODY5LjI2OSBMIDEwMDMuNDM0IDg3Ny40ODAgTCAxMDAwLjkwMyA4ODUuMzI2IEwgOTk4LjIxNiA4OTIuODMzIEwgOTk1LjM3MyA5MDAuMDIzIEwgOTkyLjM3MCA5MDYuOTE1IEwgOTg5LjIwNyA5MTMuNTI2IEwgOTg1Ljg3OSA5MTkuODY5IEwgOTgyLjM4NSA5MjUuOTU5IEwgOTc4LjcyMCA5MzEuODA2IEwgOTc0Ljg4MyA5MzcuNDIxIEwgOTcwLjg2OCA5NDIuODEyIEwgOTY2LjY3MyA5NDcuOTg4IEwgOTYyLjI5MyA5NTIuOTU2IEwgOTU3LjcyMiA5NTcuNzIyIEwgOTUyLjk1NiA5NjIuMjkzIEwgOTQ3Ljk4OCA5NjYuNjczIEwgOTQyLjgxMiA5NzAuODY4IEwgOTM3LjQyMSA5NzQuODgzIEwgOTMxLjgwNiA5NzguNzIwIEwgOTI1Ljk1OSA5ODIuMzg1IEwgOTE5Ljg2OSA5ODUuODc5IEwgOTEzLjUyNiA5ODkuMjA3IEwgOTA2LjkxNSA5OTIuMzcwIEwgOTAwLjAyMyA5OTUuMzczIEwgODkyLjgzMyA5OTguMjE2IEwgODg1LjMyNiAxMDAwLjkwMyBMIDg3Ny40ODAgMTAwMy40MzQgTCA4NjkuMjY5IDEwMDUuODEyIEwgODYwLjY2MyAxMDA4LjAzOSBMIDg1MS42MjcgMTAxMC4xMTYgTCA4NDIuMTE3IDEwMTIuMDQ0IEwgODMyLjA4MyAxMDEzLjgyNSBMIDgyMS40NjIgMTAxNS40NjAgTCA4MTAuMTczIDEwMTYuOTQ5IEwgNzk4LjExNyAxMDE4LjI5NCBMIDc4NS4xNjMgMTAxOS40OTUgTCA3NzEuMTMzIDEwMjAuNTUzIEwgNzU1Ljc4MyAxMDIxLjQ2OSBMIDczOC43NTEgMTAyMi4yNDMgTCA3MTkuNDc0IDEwMjIuODc2IEwgNjk2Ljk4MSAxMDIzLjM2OCBMIDY2OS4zMjIgMTAyMy43MTkgTCA2MzEuMjQ0IDEwMjMuOTMwIEwgNTEyLjAwMCAxMDI0LjAwMCBMIDM5Mi43NTYgMTAyMy45MzAgTCAzNTQuNjc4IDEwMjMuNzE5IEwgMzI3LjAxOSAxMDIzLjM2OCBMIDMwNC41MjYgMTAyMi44NzYgTCAyODUuMjQ5IDEwMjIuMjQzIEwgMjY4LjIxNyAxMDIxLjQ2OSBMIDI1Mi44NjcgMTAyMC41NTMgTCAyMzguODM3IDEwMTkuNDk1IEwgMjI1Ljg4MyAxMDE4LjI5NCBMIDIxMy44MjcgMTAxNi45NDkgTCAyMDIuNTM4IDEwMTUuNDYwIEwgMTkxLjkxNyAxMDEzLjgyNSBMIDE4MS44ODMgMTAxMi4wNDQgTCAxNzIuMzczIDEwMTAuMTE2IEwgMTYzLjMzNyAxMDA4LjAzOSBMIDE1NC43MzEgMTAwNS44MTIgTCAxNDYuNTIwIDEwMDMuNDM0IEwgMTM4LjY3NCAxMDAwLjkwMyBMIDEzMS4xNjcgOTk4LjIxNiBMIDEyMy45NzcgOTk1LjM3MyBMIDExNy4wODUgOTkyLjM3MCBMIDExMC40NzQgOTg5LjIwNyBMIDEwNC4xMzEgOTg1Ljg3OSBMIDk4LjA0MSA5ODIuMzg1IEwgOTIuMTk0IDk3OC43MjAgTCA4Ni41NzkgOTc0Ljg4MyBMIDgxLjE4OCA5NzAuODY4IEwgNzYuMDEyIDk2Ni42NzMgTCA3MS4wNDQgOTYyLjI5MyBMIDY2LjI3OCA5NTcuNzIyIEwgNjEuNzA3IDk1Mi45NTYgTCA1Ny4zMjcgOTQ3Ljk4OCBMIDUzLjEzMiA5NDIuODEyIEwgNDkuMTE3IDkzNy40MjEgTCA0NS4yODAgOTMxLjgwNiBMIDQxLjYxNSA5MjUuOTU5IEwgMzguMTIxIDkxOS44NjkgTCAzNC43OTMgOTEzLjUyNiBMIDMxLjYzMCA5MDYuOTE1IEwgMjguNjI3IDkwMC4wMjMgTCAyNS43ODQgODkyLjgzMyBMIDIzLjA5NyA4ODUuMzI2IEwgMjAuNTY2IDg3Ny40ODAgTCAxOC4xODggODY5LjI2OSBMIDE1Ljk2MSA4NjAuNjYzIEwgMTMuODg0IDg1MS42MjcgTCAxMS45NTYgODQyLjExNyBMIDEwLjE3NSA4MzIuMDgzIEwgOC41NDAgODIxLjQ2MiBMIDcuMDUxIDgxMC4xNzMgTCA1LjcwNiA3OTguMTE3IEwgNC41MDUgNzg1LjE2MyBMIDMuNDQ3IDc3MS4xMzMgTCAyLjUzMSA3NTUuNzgzIEwgMS43NTcgNzM4Ljc1MSBMIDEuMTI0IDcxOS40NzQgTCAwLjYzMiA2OTYuOTgxIEwgMC4yODEgNjY5LjMyMiBMIDAuMDcwIDYzMS4yNDQgTCAwLjAwMCA1MTIuMDAwIEwgMC4wNzAgMzkyLjc1NiBMIDAuMjgxIDM1NC42NzggTCAwLjYzMiAzMjcuMDE5IEwgMS4xMjQgMzA0LjUyNiBMIDEuNzU3IDI4NS4yNDkgTCAyLjUzMSAyNjguMjE3IEwgMy40NDcgMjUyLjg2NyBMIDQuNTA1IDIzOC44MzcgTCA1LjcwNiAyMjUuODgzIEwgNy4wNTEgMjEzLjgyNyBMIDguNTQwIDIwMi41MzggTCAxMC4xNzUgMTkxLjkxNyBMIDExLjk1NiAxODEuODgzIEwgMTMuODg0IDE3Mi4zNzMgTCAxNS45NjEgMTYzLjMzNyBMIDE4LjE4OCAxNTQuNzMxIEwgMjAuNTY2IDE0Ni41MjAgTCAyMy4wOTcgMTM4LjY3NCBMIDI1Ljc4NCAxMzEuMTY3IEwgMjguNjI3IDEyMy45NzcgTCAzMS42MzAgMTE3LjA4NSBMIDM0Ljc5MyAxMTAuNDc0IEwgMzguMTIxIDEwNC4xMzEgTCA0MS42MTUgOTguMDQxIEwgNDUuMjgwIDkyLjE5NCBMIDQ5LjExNyA4Ni41NzkgTCA1My4xMzIgODEuMTg4IEwgNTcuMzI3IDc2LjAxMiBMIDYxLjcwNyA3MS4wNDQgTCA2Ni4yNzggNjYuMjc4IEwgNzEuMDQ0IDYxLjcwNyBMIDc2LjAxMiA1Ny4zMjcgTCA4MS4xODggNTMuMTMyIEwgODYuNTc5IDQ5LjExNyBMIDkyLjE5NCA0NS4yODAgTCA5OC4wNDEgNDEuNjE1IEwgMTA0LjEzMSAzOC4xMjEgTCAxMTAuNDc0IDM0Ljc5MyBMIDExNy4wODUgMzEuNjMwIEwgMTIzLjk3NyAyOC42MjcgTCAxMzEuMTY3IDI1Ljc4NCBMIDEzOC42NzQgMjMuMDk3IEwgMTQ2LjUyMCAyMC41NjYgTCAxNTQuNzMxIDE4LjE4OCBMIDE2My4zMzcgMTUuOTYxIEwgMTcyLjM3MyAxMy44ODQgTCAxODEuODgzIDExLjk1NiBMIDE5MS45MTcgMTAuMTc1IEwgMjAyLjUzOCA4LjU0MCBMIDIxMy44MjcgNy4wNTEgTCAyMjUuODgzIDUuNzA2IEwgMjM4LjgzNyA0LjUwNSBMIDI1Mi44NjcgMy40NDcgTCAyNjguMjE3IDIuNTMxIEwgMjg1LjI0OSAxLjc1NyBMIDMwNC41MjYgMS4xMjQgTCAzMjcuMDE5IDAuNjMyIEwgMzU0LjY3OCAwLjI4MSBMIDM5Mi43NTYgMC4wNzAgTCA1MTIuMDAwIDAuMDAwIEwgNjMxLjI0NCAwLjA3MCBMIDY2OS4zMjIgMC4yODEgTCA2OTYuOTgxIDAuNjMyIEwgNzE5LjQ3NCAxLjEyNCBMIDczOC43NTEgMS43NTcgTCA3NTUuNzgzIDIuNTMxIEwgNzcxLjEzMyAzLjQ0NyBMIDc4NS4xNjMgNC41MDUgTCA3OTguMTE3IDUuNzA2IEwgODEwLjE3MyA3LjA1MSBMIDgyMS40NjIgOC41NDAgTCA4MzIuMDgzIDEwLjE3NSBMIDg0Mi4xMTcgMTEuOTU2IEwgODUxLjYyNyAxMy44ODQgTCA4NjAuNjYzIDE1Ljk2MSBMIDg2OS4yNjkgMTguMTg4IEwgODc3LjQ4MCAyMC41NjYgTCA4ODUuMzI2IDIzLjA5NyBMIDg5Mi44MzMgMjUuNzg0IEwgOTAwLjAyMyAyOC42MjcgTCA5MDYuOTE1IDMxLjYzMCBMIDkxMy41MjYgMzQuNzkzIEwgOTE5Ljg2OSAzOC4xMjEgTCA5MjUuOTU5IDQxLjYxNSBMIDkzMS44MDYgNDUuMjgwIEwgOTM3LjQyMSA0OS4xMTcgTCA5NDIuODEyIDUzLjEzMiBMIDk0Ny45ODggNTcuMzI3IEwgOTUyLjk1NiA2MS43MDcgTCA5NTcuNzIyIDY2LjI3OCBMIDk2Mi4yOTMgNzEuMDQ0IEwgOTY2LjY3MyA3Ni4wMTIgTCA5NzAuODY4IDgxLjE4OCBMIDk3NC44ODMgODYuNTc5IEwgOTc4LjcyMCA5Mi4xOTQgTCA5ODIuMzg1IDk4LjA0MSBMIDk4NS44NzkgMTA0LjEzMSBMIDk4OS4yMDcgMTEwLjQ3NCBMIDk5Mi4zNzAgMTE3LjA4NSBMIDk5NS4zNzMgMTIzLjk3NyBMIDk5OC4yMTYgMTMxLjE2NyBMIDEwMDAuOTAzIDEzOC42NzQgTCAxMDAzLjQzNCAxNDYuNTIwIEwgMTAwNS44MTIgMTU0LjczMSBMIDEwMDguMDM5IDE2My4zMzcgTCAxMDEwLjExNiAxNzIuMzczIEwgMTAxMi4wNDQgMTgxLjg4MyBMIDEwMTMuODI1IDE5MS45MTcgTCAxMDE1LjQ2MCAyMDIuNTM4IEwgMTAxNi45NDkgMjEzLjgyNyBMIDEwMTguMjk0IDIyNS44ODMgTCAxMDE5LjQ5NSAyMzguODM3IEwgMTAyMC41NTMgMjUyLjg2NyBMIDEwMjEuNDY5IDI2OC4yMTcgTCAxMDIyLjI0MyAyODUuMjQ5IEwgMTAyMi44NzYgMzA0LjUyNiBMIDEwMjMuMzY4IDMyNy4wMTkgTCAxMDIzLjcxOSAzNTQuNjc4IEwgMTAyMy45MzAgMzkyLjc1NiBaIiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS1vcGFjaXR5PSIwLjA1NSIgc3Ryb2tlLXdpZHRoPSIxLjUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgMSkiLz4KICAgIDwvZz4KICAgIDwhLS0gdGhlIGNsZWFyLWdsYXNzIHBhbmU6IHRoZSBvbmUgc2VsZWN0ZWQgc3RhdGUsIGF0IGNhcmQgdGhpY2tuZXNzIC0tPgogICAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjQ1Ljc2IDI0Ny43NikiPgogICAgICA8cmVjdCB4PSIwIiB5PSIxMCIgd2lkdGg9IjUzMi40OCIgaGVpZ2h0PSI1MzIuNDgiIHJ4PSIxMTkuODEiIGZpbGw9IiMwMDAwMDAiIGZpbGwtb3BhY2l0eT0iMC4zNCIvPgogICAgICA8cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iNTMyLjQ4IiBoZWlnaHQ9IjUzMi40OCIgcng9IjExOS44MSIgZmlsbD0idXJsKCNwYW5lKSIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utb3BhY2l0eT0iMC40NiIgc3Ryb2tlLXdpZHRoPSIyLjUiLz4KICAgICAgPHJlY3QgeD0iMS41IiB5PSIxLjUiIHdpZHRoPSI1MjkuNDgiIGhlaWdodD0iNTI5LjQ4IiByeD0iMTE4LjMxIiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS1vcGFjaXR5PSIwLjIyIiBzdHJva2Utd2lkdGg9IjEuNSIvPgogICAgICA8cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iNTMyLjQ4IiBoZWlnaHQ9IjIyMy42NCIgcng9IjExOS44MSIgZmlsbD0idXJsKCNyaW0pIiBvcGFjaXR5PSIwLjkyIi8+CiAgICA8L2c+CiAgICA8IS0tIHRoZSBpbm5lciBwYW5lOiBicmlnaHRlciwgdGhpY2tlciwgcmVzdGluZyBvbiB0aGUgY2xlYXIgcGFuZSAtLT4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDM4OS4xMiAzOTMuMTIpIj4KICAgICAgPHJlY3QgeD0iMCIgeT0iNyIgd2lkdGg9IjI0NS43NiIgaGVpZ2h0PSIyNDUuNzYiIHJ4PSI1NS4zMCIgZmlsbD0iIzAwMDAwMCIgZmlsbC1vcGFjaXR5PSIwLjQyIi8+CiAgICAgIDxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSIyNDUuNzYiIGhlaWdodD0iMjQ1Ljc2IiByeD0iNTUuMzAiIGZpbGw9InVybCgjaW5uZXIpIiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS1vcGFjaXR5PSIwLjU4IiBzdHJva2Utd2lkdGg9IjIiLz4KICAgICAgPHJlY3QgeD0iMSIgeT0iMSIgd2lkdGg9IjI0My43NiIgaGVpZ2h0PSI5OC4zMCIgcng9IjU0LjMwIiBmaWxsPSJ1cmwoI3JpbSkiIG9wYWNpdHk9IjEiLz4KICAgIDwvZz4KICA8L2c+Cjwvc3ZnPgo=";
+
+  var S = {
+    theme: "light",
+    backdrop: "sunset",
+    scene: "login",
+    variant: "top",
+    fallback: false,
+    closed: false,
+    closedNote: "小窗已关闭。",
+    login: {
+      email: "",
+      password: "",
+      remember: true,
+      show: false,
+      touched: { email: false, password: false },
+      errors: {},
+      submitted: false,
+      busy: false,
+      attempts: 0,
+      notice: null
+    },
+    otp: {
+      digits: ["", "", "", "", "", ""],
+      busy: false,
+      error: "",
+      verified: false,
+      resendLeft: 58,
+      notice: null
+    },
+    dialog: { busy: false, done: false },
+    progress: { pct: 0, done: false }
+  };
+
+  var TIMERS = { otp: null, progress: null, login: null };
+
+  var $stage = document.getElementById("stage");
+  var $wall = document.getElementById("wallpaper");
+  var $readout = document.getElementById("readout");
+  var $themeBtn = document.getElementById("themeBtn");
+  var $themeUse = document.getElementById("themeIconUse");
+  var $fallback = document.getElementById("fallbackToggle");
+
+  // ------------------------------------------------------------------ utils
+  function esc(s) {
+    return String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function ic(name, size, extra) {
+    var s = size || 16;
+    return (
+      '<svg class="ic ' + (extra || "") + '" width="' + s + '" height="' + s + '" aria-hidden="true" focusable="false"><use href="#i-' + name + '"/></svg>'
+    );
+  }
+
+  function clearTimer(name) {
+    if (TIMERS[name]) {
+      window.clearInterval(TIMERS[name]);
+      TIMERS[name] = null;
+    }
+  }
+  function clearLoginTimer() {
+    if (TIMERS.login) {
+      window.clearTimeout(TIMERS.login);
+      TIMERS.login = null;
+    }
+  }
+
+  function noticeHtml(slot, notice) {
+    if (!notice) return '<div class="notice-slot" id="' + slot + '"></div>';
+    var tone = notice.tone || "info";
+    var icon = tone === "error" ? "triangle-alert" : tone === "ok" ? "circle-check" : "info";
+    var role = tone === "error" ? "alert" : "status";
+    return '<div class="notice-slot" id="' + slot + '"><p class="notice ' + tone + '" role="' + role + '">' + ic(icon, 14) + "<span>" + esc(notice.text) + "</span></p></div>";
+  }
+
+  // ------------------------------------------------------------------ window frame
+  function topBar(kind) {
+    return (
+      '<div class="win-top">' +
+      '<img class="brand" src="' + BRAND_SRC + '" width="18" height="18" alt="">' +
+      '<span class="win-app">Solid Glass</span>' +
+      '<span class="win-kind">' + esc(kind) + "</span>" +
+      '<button class="icon-btn top-close" type="button" data-action="close" aria-label="关闭窗口">' +
+      ic("x", 15) +
+      "</button>" +
+      "</div>"
+    );
+  }
+
+  function shell(kind, body, footer, centered) {
+    var cls = "win-body" + (centered ? " is-center" : "");
+    if (S.variant === "bottom") {
+      return (
+        '<div class="win" data-variant="bottom">' +
+        '<div class="win-mid">' +
+        topBar(kind) +
+        '<div class="' + cls + '">' + body + "</div>" +
+        "</div>" +
+        '<div class="win-bottom-band"><div class="win-band">' + footer + "</div></div>" +
+        "</div>"
+      );
+    }
+    var mid = '<div class="win-mid"><div class="' + cls + '">' + body + "</div>" +
+      '<div class="win-foot"><div class="win-band">' + footer + "</div></div></div>";
+    return '<div class="win" data-variant="' + S.variant + '">' + topBar(kind) + mid + "</div>";
+  }
+
+  // ------------------------------------------------------------------ login
+  function validateField(name) {
+    var L = S.login;
+    if (name === "email") {
+      var v = L.email.trim();
+      if (!v) return "请输入邮箱地址。";
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return "邮箱地址需包含 @ 与域名，例如 name@studio.test。";
+      return "";
+    }
+    if (name === "password") {
+      if (!L.password) return "请输入密码。";
+      if (L.password.length < 8) return "密码至少 8 位。";
+      return "";
+    }
+    return "";
+  }
+
+  function loginBody() {
+    var L = S.login;
+    var busy = L.busy;
+    var em = L.errors.email || "";
+    var pw = L.errors.password || "";
+    return (
+      '<div class="stack">' +
+      '<h2 class="win-h">登录</h2>' +
+      '<p class="win-p">登录后同步你的工作区、设置与草稿。</p>' +
+      "</div>" +
+      '<div class="stack">' +
+      '<div class="field-group">' +
+      '<div class="lbl-row"><label class="lbl" for="login-email">邮箱</label></div>' +
+      '<div class="field' + (em ? " is-error" : "") + '" id="emailField">' +
+      ic("mail", 16) +
+      '<input id="login-email" type="email" name="email" autocomplete="username" placeholder="name@studio.test" value="' + esc(L.email) + '" aria-describedby="login-email-err" aria-invalid="' + (em ? "true" : "false") + '"' + (busy ? " disabled" : "") + ">" +
+      "</div>" +
+      '<p class="err" id="login-email-err" role="alert"' + (em ? "" : " hidden") + ">" + ic("triangle-alert", 13) + "<span>" + esc(em) + "</span></p>" +
+      "</div>" +
+      '<div class="field-group">' +
+      '<div class="lbl-row"><label class="lbl" for="login-password">密码</label></div>' +
+      '<div class="field' + (pw ? " is-error" : "") + '" id="passwordField">' +
+      ic("lock", 16) +
+      '<input id="login-password" type="' + (L.show ? "text" : "password") + '" name="password" autocomplete="current-password" placeholder="输入密码" value="' + esc(L.password) + '" aria-describedby="login-password-err" aria-invalid="' + (pw ? "true" : "false") + '"' + (busy ? " disabled" : "") + ">" +
+      '<button class="eye-btn" type="button" data-action="toggle-password" aria-label="' + (L.show ? "隐藏密码" : "显示密码") + '" aria-pressed="' + (L.show ? "true" : "false") + '"' + (busy ? " disabled" : "") + ">" + ic(L.show ? "eye-off" : "eye", 16) + "</button>" +
+      "</div>" +
+      '<p class="err" id="login-password-err" role="alert"' + (pw ? "" : " hidden") + ">" + ic("triangle-alert", 13) + "<span>" + esc(pw) + "</span></p>" +
+      "</div>" +
+      "</div>" +
+      '<div class="form-row">' +
+      '<label class="switch-row" for="login-remember">' +
+      '<span class="switch"><input id="login-remember" type="checkbox" role="switch"' + (L.remember ? " checked" : "") + (busy ? " disabled" : "") + '><span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span></span>' +
+      '<span class="switch-label">在此设备上保持登录</span>' +
+      "</label>" +
+      "</div>" +
+      noticeHtml("loginNotice", L.notice) +
+      '<div class="or" aria-hidden="true">或</div>' +
+      '<div class="btn-row">' +
+      '<button class="btn btn-secondary" type="button" data-action="passkey"' + (busy ? " disabled" : "") + ">" + ic("key", 15) + "使用通行密钥</button>" +
+      '<button class="btn btn-secondary" type="button" data-action="sso"' + (busy ? " disabled" : "") + ">" + ic("globe", 15) + "SSO 登录</button>" +
+      "</div>"
+    );
+  }
+
+  function loginFooter() {
+    var L = S.login;
+    return (
+      '<button class="linkbtn" type="button" data-action="forgot"' + (L.busy ? " disabled" : "") + ">忘记密码？</button>" +
+      '<button class="btn btn-primary push" type="button" data-action="login-submit"' + (L.busy ? " disabled" : "") + ' style="min-width:112px">' +
+      (L.busy ? ic("loader-circle", 15, "spin") + "正在登录…" : "登录") +
+      "</button>"
+    );
+  }
+
+  function syncLoginField(name) {
+    var L = S.login;
+    var err = L.errors[name] || "";
+    var input = document.getElementById(name === "email" ? "login-email" : "login-password");
+    var field = document.getElementById(name === "email" ? "emailField" : "passwordField");
+    var msg = document.getElementById(name === "email" ? "login-email-err" : "login-password-err");
+    if (field) field.classList.toggle("is-error", Boolean(err));
+    if (input) input.setAttribute("aria-invalid", err ? "true" : "false");
+    if (msg) {
+      msg.hidden = !err;
+      var span = msg.querySelector("span");
+      if (span) span.textContent = err;
+    }
+  }
+
+  function loginSubmit() {
+    var L = S.login;
+    if (L.busy) return;
+    L.submitted = true;
+    L.touched.email = true;
+    L.touched.password = true;
+    L.errors.email = validateField("email");
+    L.errors.password = validateField("password");
+    if (L.errors.email || L.errors.password) {
+      renderStage();
+      var first = L.errors.email ? document.getElementById("login-email") : document.getElementById("login-password");
+      if (first) first.focus();
+      return;
+    }
+    L.notice = null;
+    L.busy = true;
+    renderStage();
+    clearLoginTimer();
+    TIMERS.login = window.setTimeout(function () {
+      TIMERS.login = null;
+      L.busy = false;
+      L.attempts += 1;
+      if (L.attempts === 1) {
+        L.notice = { tone: "error", text: "认证服务暂时不可用（AUTH-503）。你的输入已保留，请重试。" };
+        renderStage();
+      } else {
+        S.closed = true;
+        S.closedNote = "登录成功，小窗已关闭。";
+        render();
+      }
+    }, 700);
+  }
+
+  // ------------------------------------------------------------------ otp
+  function otpMetaHtml() {
+    var O = S.otp;
+    if (O.resendLeft > 0) {
+      return (
+        '<span class="otp-timer">' + ic("clock", 14) + '<span><span class="mono" id="otpCount">' + O.resendLeft + "</span> 秒后可重新发送</span></span>"
+      );
+    }
+    return (
+      '<span class="otp-timer">' + ic("clock", 14) + "<span>没有收到验证码？</span></span>" +
+      '<button class="linkbtn" type="button" data-action="otp-resend">重新发送验证码</button>'
+    );
+  }
+
+  function otpBody() {
+    var O = S.otp;
+    if (O.verified) {
+      return (
+        '<div class="state-block">' +
+        '<span class="state-icon ok">' + ic("circle-check", 20) + "</span>" +
+        '<h2 class="win-h">已验证</h2>' +
+        '<p class="win-p">第二步验证已通过，正在为你打开 Solid Glass 工作区。</p>' +
+        "</div>"
+      );
+    }
+    var cells = "";
+    for (var i = 0; i < 6; i++) {
+      if (i === 0 || i === 3) cells += '<div class="otp-group">';
+      cells +=
+        '<input class="otp-cell" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" data-otp="' +
+        i +
+        '" aria-label="第 ' +
+        (i + 1) +
+        ' 位验证码" value="' +
+        esc(O.digits[i]) +
+        '" data-filled="' +
+        (O.digits[i] ? "true" : "false") +
+        '" aria-describedby="otp-error" aria-invalid="' +
+        (O.error ? "true" : "false") +
+        '"' +
+        (O.busy ? " disabled" : "") +
+        (i === 0 ? ' autocomplete="one-time-code"' : ' autocomplete="off"') +
+        ">";
+      if (i === 2 || i === 5) cells += "</div>";
+    }
+    return (
+      '<div class="stack">' +
+      '<h2 class="win-h">输入验证码</h2>' +
+      '<p class="win-p">已发送 6 位验证码至 <strong class="mono">hello@studio.test</strong>，10 分钟内有效。</p>' +
+      "</div>" +
+      '<div class="otp' + (O.error ? " is-error" : "") + '" id="otpCells" role="group" aria-label="6 位验证码">' + cells + "</div>" +
+      '<p class="err" id="otp-error" role="alert"' + (O.error ? "" : " hidden") + ">" + ic("triangle-alert", 13) + "<span>" + esc(O.error) + "</span></p>" +
+      '<div class="otp-meta" id="otpMeta">' + otpMetaHtml() + "</div>" +
+      noticeHtml("otpNotice", O.notice)
+    );
+  }
+
+  function otpFooter() {
+    var O = S.otp;
+    if (O.verified) {
+      return '<button class="btn btn-primary push" type="button" data-action="close" style="min-width:96px">完成</button>';
+    }
+    var full = O.digits.every(function (d) { return d !== ""; });
+    return (
+      '<button class="btn btn-secondary" type="button" data-action="close">取消</button>' +
+      '<button class="btn btn-primary push" type="button" data-action="otp-verify"' + (full && !O.busy ? "" : " disabled") + ' style="min-width:96px">' +
+      (O.busy ? ic("loader-circle", 15, "spin") + "正在验证…" : "验证") +
+      "</button>"
+    );
+  }
+
+  function syncOtpCells() {
+    var O = S.otp;
+    var cells = document.querySelectorAll(".otp-cell");
+    for (var i = 0; i < cells.length; i++) {
+      var c = cells[i];
+      c.value = O.digits[i];
+      c.setAttribute("data-filled", O.digits[i] ? "true" : "false");
+    }
+    var wrapper = document.getElementById("otpCells");
+    if (wrapper) wrapper.classList.toggle("is-error", Boolean(O.error));
+    var err = document.getElementById("otp-error");
+    if (err) {
+      err.hidden = !O.error;
+      var span = err.querySelector("span");
+      if (span) span.textContent = O.error;
+    }
+    var verify = document.querySelector('[data-action="otp-verify"]');
+    if (verify) {
+      var full = O.digits.every(function (d) { return d !== ""; });
+      verify.disabled = !(full && !O.busy);
+      verify.innerHTML = O.busy ? ic("loader-circle", 15, "spin") + "正在验证…" : "验证";
+    }
+    var cancel = document.querySelector('.win [data-action="close"]');
+    if (cancel && cancel.classList.contains("btn")) cancel.disabled = O.busy;
+  }
+
+  function otpSetFromPaste(start, text) {
+    var O = S.otp;
+    var digits = (text.match(/\d/g) || []).join("").slice(0, 6 - start).split("");
+    if (!digits.length) return;
+    for (var i = 0; i < digits.length; i++) O.digits[start + i] = digits[i];
+    O.error = "";
+    O.notice = null;
+    var noticeSlot = document.getElementById("otpNotice");
+    if (noticeSlot) noticeSlot.innerHTML = "";
+    syncOtpCells();
+    var next = Math.min(5, start + digits.length);
+    var cells = document.querySelectorAll(".otp-cell");
+    if (cells[next]) cells[next].focus();
+  }
+
+  function otpVerify() {
+    var O = S.otp;
+    if (O.busy || O.verified) return;
+    if (!O.digits.every(function (d) { return /^\d$/.test(d); })) return;
+    O.busy = true;
+    O.error = "";
+    O.notice = null;
+    renderStage();
+    clearLoginTimer();
+    TIMERS.login = window.setTimeout(function () {
+      TIMERS.login = null;
+      O.busy = false;
+      if (O.digits.join("") === "000000") {
+        O.error = "验证码不正确。请检查后重试，或重新发送验证码。";
+        renderStage();
+        var cells = document.querySelectorAll(".otp-cell");
+        if (cells[0]) {
+          cells[0].focus();
+          cells[0].select();
+        }
+      } else {
+        O.verified = true;
+        renderStage();
+      }
+    }, 650);
+  }
+
+  // ------------------------------------------------------------------ dialog
+  function dialogBody() {
+    var D = S.dialog;
+    if (D.done) {
+      return (
+        '<div class="state-block">' +
+        '<span class="state-icon ok">' + ic("circle-check", 20) + "</span>" +
+        '<h2 class="win-h">已删除「个人项目」</h2>' +
+        '<p class="win-p">8 个项目与 24 次构建记录已从这台设备移除。</p>' +
+        "</div>"
+      );
+    }
+    return (
+      '<div class="state-block">' +
+      '<span class="state-icon danger">' + ic("triangle-alert", 20) + "</span>" +
+      '<h2 class="win-h">删除「个人项目」工作区？</h2>' +
+      '<p class="win-p">8 个项目、24 次构建记录和全部环境变量将被永久移除，无法恢复。</p>' +
+      "</div>"
+    );
+  }
+
+  function dialogFooter() {
+    var D = S.dialog;
+    if (D.done) {
+      return '<button class="btn btn-primary push" type="button" data-action="close" style="min-width:96px">完成</button>';
+    }
+    return (
+      '<button class="btn btn-secondary" type="button" data-action="dialog-cancel"' + (D.busy ? " disabled" : "") + ">取消</button>" +
+      '<button class="btn btn-destructive push" type="button" data-action="dialog-confirm"' + (D.busy ? " disabled" : "") + ' style="min-width:96px">' +
+      (D.busy ? ic("loader-circle", 15, "spin") + "正在删除…" : ic("trash", 15) + "删除") +
+      "</button>"
+    );
+  }
+
+  // ------------------------------------------------------------------ progress
+  function stepState(i, pct) {
+    if (i === 0) return pct >= 32 ? "done" : "current";
+    if (i === 1) return pct >= 74 ? "done" : pct >= 32 ? "current" : "todo";
+    return pct >= 100 ? "done" : pct >= 74 ? "current" : "todo";
+  }
+
+  function stepIcon(state) {
+    if (state === "done") return ic("circle-check", 15);
+    if (state === "current") return ic("loader-circle", 15, "spin");
+    return "";
+  }
+
+  function progressStepsHtml() {
+    var p = S.progress.pct;
+    var labels = ["核对凭据", "校验设备密钥", "准备工作区"];
+    var out = '<ol class="steps" id="progressSteps">';
+    for (var i = 0; i < 3; i++) {
+      var st = stepState(i, p);
+      out += '<li class="step" data-step="' + i + '" data-state="' + st + '"><span class="step-ic">' + stepIcon(st) + "</span><span>" + labels[i] + "</span></li>";
+    }
+    return out + "</ol>";
+  }
+
+  function progressBody() {
+    var P = S.progress;
+    if (P.done) {
+      return (
+        '<div class="state-block">' +
+        '<span class="state-icon ok">' + ic("circle-check", 20) + "</span>" +
+        '<h2 class="win-h">验证完成</h2>' +
+        '<p class="win-p">凭据已确认，正在打开你的工作区。</p>' +
+        "</div>"
+      );
+    }
+    return (
+      '<div class="progress-head">' +
+      '<span class="state-icon" aria-hidden="true">' + ic("loader-circle", 18, "spin") + "</span>" +
+      '<div class="stack-tight">' +
+      '<h2 class="win-h">正在验证你的登录…</h2>' +
+      '<p class="win-p">请保持 Solid Glass 打开，通常只需几秒。</p>' +
+      "</div>" +
+      "</div>" +
+      '<div class="bar" role="progressbar" aria-label="登录验证进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(P.pct) + '"><div class="bar-fill" id="progressFill" style="transform:scaleX(' + (P.pct / 100).toFixed(3) + ')"></div></div>' +
+      progressStepsHtml()
+    );
+  }
+
+  function progressFooter() {
+    var P = S.progress;
+    if (P.done) {
+      return '<button class="btn btn-primary push" type="button" data-action="close" style="min-width:96px">完成</button>';
+    }
+    return (
+      '<span class="readout" id="progressPct" aria-hidden="true">' + Math.round(P.pct) + "%</span>" +
+      '<button class="btn btn-secondary push" type="button" data-action="progress-cancel">取消</button>'
+    );
+  }
+
+  function syncProgressDom() {
+    var P = S.progress;
+    var fill = document.getElementById("progressFill");
+    if (!fill) return;
+    fill.style.transform = "scaleX(" + (P.pct / 100).toFixed(3) + ")";
+    fill.parentElement.setAttribute("aria-valuenow", String(Math.round(P.pct)));
+    var pct = document.getElementById("progressPct");
+    if (pct) pct.textContent = Math.round(P.pct) + "%";
+    var steps = document.querySelectorAll("#progressSteps .step");
+    for (var i = 0; i < steps.length; i++) {
+      var st = stepState(i, P.pct);
+      if (steps[i].getAttribute("data-state") !== st) {
+        steps[i].setAttribute("data-state", st);
+        steps[i].querySelector(".step-ic").innerHTML = stepIcon(st);
+      }
+    }
+  }
+
+  function stopProgress() {
+    clearTimer("progress");
+  }
+
+  function startProgress() {
+    stopProgress();
+    clearLoginTimer();
+    S.progress.pct = 0;
+    S.progress.done = false;
+    renderStage();
+    TIMERS.progress = window.setInterval(function () {
+      if (S.scene !== "progress" || S.closed || S.progress.done) {
+        stopProgress();
+        return;
+      }
+      S.progress.pct = Math.min(100, S.progress.pct + 6);
+      syncProgressDom();
+      if (S.progress.pct >= 100) {
+        stopProgress();
+        TIMERS.login = window.setTimeout(function () {
+          TIMERS.login = null;
+          if (S.scene !== "progress" || S.closed) return;
+          S.progress.done = true;
+          renderStage();
+        }, 220);
+      }
+    }, 140);
+  }
+
+  // ------------------------------------------------------------------ otp ticker
+  function startOtpTicker() {
+    if (TIMERS.otp) return;
+    TIMERS.otp = window.setInterval(function () {
+      var O = S.otp;
+      if (S.scene !== "otp" || S.closed || O.verified) return;
+      if (O.resendLeft <= 0) {
+        clearTimer("otp");
+        return;
+      }
+      O.resendLeft -= 1;
+      var c = document.getElementById("otpCount");
+      if (c) c.textContent = String(O.resendLeft);
+      if (O.resendLeft === 0) {
+        var meta = document.getElementById("otpMeta");
+        if (meta) meta.innerHTML = otpMetaHtml();
+        clearTimer("otp");
+      }
+    }, 1000);
+  }
+
+  // ------------------------------------------------------------------ closed card
+  function closedCard() {
+    return (
+      '<div class="closed-card">' +
+      '<p class="closed-msg">' + esc(S.closedNote) + "</p>" +
+      '<button class="btn btn-secondary" type="button" data-action="reopen">' + ic("refresh-cw", 15) + "重新打开小窗</button>" +
+      "</div>"
+    );
+  }
+
+  // ------------------------------------------------------------------ render
+  function renderStage() {
+    if (S.closed) {
+      stopProgress();
+      $stage.innerHTML = closedCard();
+      return;
+    }
+    var scene;
+    var kind;
+    var centered = false;
+    if (S.scene === "login") {
+      scene = { body: loginBody(), footer: loginFooter() };
+      kind = "登录窗口";
+    } else if (S.scene === "otp") {
+      scene = { body: otpBody(), footer: otpFooter() };
+      kind = "两步验证";
+      centered = S.otp.verified;
+      startOtpTicker();
+    } else if (S.scene === "dialog") {
+      scene = { body: dialogBody(), footer: dialogFooter() };
+      kind = "确认";
+      centered = true;
+    } else {
+      scene = { body: progressBody(), footer: progressFooter() };
+      kind = "正在验证";
+      centered = S.progress.done;
+    }
+    $stage.innerHTML = shell(kind, scene.body, scene.footer, centered);
+  }
+
+  function updateReadout() {
+    var theme = S.theme === "dark" ? "深色" : "浅色";
+    var mode = S.fallback ? "不透明回退 · 无 backdrop-filter" : S.theme === "dark" ? "CSS blur(26px)" : "CSS blur(26px) saturate(180%)";
+    var geo;
+    if (S.variant === "top") geo = "顶部玻璃带 44 pt · 面 14 / 框 18";
+    else if (S.variant === "bottom") geo = "底部玻璃带 64 pt · 面 14 / 框 18";
+    else geo = "整窗玻璃 80% 着色 · 面 0 / 框 18";
+    $readout.textContent = geo + " · " + mode + " · " + theme;
+  }
+
+  function syncToggles() {
+    var root = document.documentElement;
+    root.dataset.theme = S.theme;
+    root.dataset.fallback = S.fallback ? "true" : "false";
+    $wall.dataset.backdrop = S.backdrop;
+    $themeBtn.setAttribute("aria-pressed", S.theme === "dark" ? "true" : "false");
+    $themeBtn.setAttribute("aria-label", S.theme === "dark" ? "浅色外观" : "深色外观");
+    $themeUse.setAttribute("href", S.theme === "dark" ? "#i-sun" : "#i-moon");
+    $fallback.checked = S.fallback;
+    var groups = [
+      ["#sceneSeg", "scene", S.scene],
+      ["#variantSeg", "variant-option", S.variant],
+      ["#backdropSeg", "backdrop-option", S.backdrop]
+    ];
+    groups.forEach(function (g) {
+      var buttons = document.querySelectorAll(g[0] + " [data-" + g[1] + "]");
+      for (var i = 0; i < buttons.length; i++) {
+        buttons[i].setAttribute("aria-pressed", buttons[i].getAttribute("data-" + g[1]) === g[2] ? "true" : "false");
+      }
+    });
+  }
+
+  function render() {
+    syncToggles();
+    if (!S.closed && S.scene === "progress" && !S.progress.done && !TIMERS.progress) startProgress();
+    renderStage();
+    updateReadout();
+  }
+
+  // ------------------------------------------------------------------ actions
+  function setScene(scene) {
+    if (S.scene === scene) return;
+    clearLoginTimer();
+    if (S.scene === "progress") stopProgress();
+    if (S.scene === "otp") clearTimer("otp");
+    S.scene = scene;
+    S.closed = false;
+    S.login.busy = false;
+    S.login.notice = null;
+    S.login.errors = {};
+    S.login.submitted = false;
+    syncToggles();
+    if (scene === "progress") startProgress();
+    else renderStage();
+    updateReadout();
+  }
+
+  function setVariant(variant) {
+    if (S.variant === variant) return;
+    S.variant = variant;
+    syncToggles();
+    renderStage();
+    updateReadout();
+  }
+
+  function setBackdrop(backdrop) {
+    if (S.backdrop === backdrop) return;
+    S.backdrop = backdrop;
+    syncToggles();
+    renderStage();
+    updateReadout();
+  }
+
+  function setTheme(theme) {
+    if (S.theme === theme) return;
+    S.theme = theme;
+    syncToggles();
+    renderStage();
+    updateReadout();
+  }
+
+  function reopen() {
+    S.closed = false;
+    S.login.busy = false;
+    S.login.attempts = 0;
+    S.login.notice = null;
+    S.login.errors = {};
+    S.login.submitted = false;
+    S.otp.busy = false;
+    S.otp.verified = false;
+    S.otp.error = "";
+    S.otp.digits = ["", "", "", "", "", ""];
+    S.otp.notice = null;
+    S.otp.resendLeft = 58;
+    S.dialog.busy = false;
+    S.dialog.done = false;
+    syncToggles();
+    if (S.scene === "progress") startProgress();
+    else {
+      if (S.scene === "otp") {
+        clearTimer("otp");
+        startOtpTicker();
+      }
+      renderStage();
+    }
+  }
+
+  function closeWindow(note) {
+    S.closed = true;
+    S.closedNote = note || "小窗已关闭。";
+    clearLoginTimer();
+    stopProgress();
+    S.login.busy = false;
+    S.otp.busy = false;
+    S.dialog.busy = false;
+    syncToggles();
+    renderStage();
+  }
+
+  document.addEventListener("click", function (ev) {
+    var target = ev.target.closest ? ev.target.closest("button") : null;
+    if (target) {
+      var action = target.getAttribute("data-action");
+      if (action) {
+        ev.preventDefault();
+        if (action === "close") closeWindow("小窗已关闭。");
+        else if (action === "reopen") reopen();
+        else if (action === "toggle-password") {
+          S.login.show = !S.login.show;
+          renderStage();
+          var pw = document.getElementById("login-password");
+          if (pw) pw.focus();
+        } else if (action === "login-submit") loginSubmit();
+        else if (action === "forgot") {
+          var em = S.login.email.trim();
+          S.login.notice = {
+            tone: "info",
+            text: em ? "已向 " + em + " 发送重置密码链接，链接 30 分钟内有效。" : "请先填写邮箱，我们会发送重置密码链接。"
+          };
+          renderStage();
+          var emailEl = document.getElementById("login-email");
+          if (emailEl && !em) emailEl.focus();
+          document.getElementById("loginNotice").scrollIntoView({ block: "nearest" });
+        } else if (action === "passkey") {
+          S.login.notice = { tone: "error", text: "未在这台设备上找到通行密钥。请改用密码登录，或在安全设置中注册。" };
+          renderStage();
+        } else if (action === "sso") {
+          S.login.notice = { tone: "info", text: "企业 SSO 仅对已绑定的工作区域名开放，请使用邮箱密码登录。" };
+          renderStage();
+        } else if (action === "otp-verify") otpVerify();
+        else if (action === "otp-resend") {
+          S.otp.resendLeft = 60;
+          S.otp.error = "";
+          S.otp.notice = { tone: "ok", text: "新的 6 位验证码已发送。" };
+          renderStage();
+          clearTimer("otp");
+          startOtpTicker();
+          var firstCell = document.querySelector(".otp-cell");
+          if (firstCell) firstCell.focus();
+        } else if (action === "dialog-cancel") closeWindow("已取消删除，工作区未受影响。");
+        else if (action === "dialog-confirm") {
+          if (S.dialog.busy) return;
+          S.dialog.busy = true;
+          renderStage();
+          clearLoginTimer();
+          TIMERS.login = window.setTimeout(function () {
+            TIMERS.login = null;
+            S.dialog.busy = false;
+            S.dialog.done = true;
+            renderStage();
+          }, 500);
+        } else if (action === "progress-cancel") closeWindow("已取消验证。");
+        return;
+      }
+      var scene = target.getAttribute("data-scene");
+      if (scene) {
+        setScene(scene);
+        return;
+      }
+      var variant = target.getAttribute("data-variant-option");
+      if (variant) {
+        setVariant(variant);
+        return;
+      }
+      var backdrop = target.getAttribute("data-backdrop-option");
+      if (backdrop) {
+        setBackdrop(backdrop);
+        return;
+      }
+    }
+  });
+
+  $themeBtn.addEventListener("click", function () {
+    setTheme(S.theme === "dark" ? "light" : "dark");
+  });
+
+  $fallback.addEventListener("change", function () {
+    S.fallback = $fallback.checked;
+    syncToggles();
+    updateReadout();
+  });
+
+  document.addEventListener("input", function (ev) {
+    var t = ev.target;
+    if (!t || !t.id && t.getAttribute("data-otp") === null) return;
+    if (t.id === "login-email") {
+      S.login.email = t.value;
+      if (S.login.errors.email) {
+        S.login.errors.email = validateField("email");
+        syncLoginField("email");
+      }
+    } else if (t.id === "login-password") {
+      S.login.password = t.value;
+      if (S.login.errors.password) {
+        S.login.errors.password = validateField("password");
+        syncLoginField("password");
+      }
+    } else if (t.getAttribute("data-otp") !== null) {
+      var i = Number(t.getAttribute("data-otp"));
+      var digits = (t.value.match(/\d/g) || []).join("");
+      if (digits.length > 1) {
+        t.value = digits[0];
+        otpSetFromPaste(i, digits);
+        return;
+      }
+      S.otp.digits[i] = digits.slice(0, 1);
+      if (S.otp.error) S.otp.error = "";
+      if (S.otp.notice) {
+        S.otp.notice = null;
+        var noticeSlot = document.getElementById("otpNotice");
+        if (noticeSlot) noticeSlot.innerHTML = "";
+      }
+      syncOtpCells();
+      if (digits && i < 5) {
+        var cells = document.querySelectorAll(".otp-cell");
+        if (cells[i + 1]) cells[i + 1].focus();
+      }
+    }
+  });
+
+  document.addEventListener("change", function (ev) {
+    if (ev.target && ev.target.id === "login-remember") {
+      S.login.remember = ev.target.checked;
+    }
+  });
+
+  document.addEventListener("focusout", function (ev) {
+    var t = ev.target;
+    if (!t) return;
+    if (t.id === "login-email") {
+      S.login.touched.email = true;
+      S.login.errors.email = S.login.email.trim() ? validateField("email") : S.login.submitted ? validateField("email") : "";
+      syncLoginField("email");
+    } else if (t.id === "login-password") {
+      S.login.touched.password = true;
+      S.login.errors.password = S.login.password ? validateField("password") : S.login.submitted ? validateField("password") : "";
+      syncLoginField("password");
+    }
+  });
+
+  document.addEventListener("keydown", function (ev) {
+    var t = ev.target;
+    if (!t || t.getAttribute("data-otp") === null) return;
+    var i = Number(t.getAttribute("data-otp"));
+    var cells = document.querySelectorAll(".otp-cell");
+    if (ev.key === "Backspace") {
+      if (S.otp.digits[i]) return;
+      ev.preventDefault();
+      if (i > 0) {
+        S.otp.digits[i - 1] = "";
+        if (S.otp.error) S.otp.error = "";
+        syncOtpCells();
+        cells[i - 1].focus();
+      }
+    } else if (ev.key === "ArrowLeft" && i > 0) {
+      ev.preventDefault();
+      cells[i - 1].focus();
+    } else if (ev.key === "ArrowRight" && i < 5) {
+      ev.preventDefault();
+      cells[i + 1].focus();
+    } else if (ev.key === "Enter") {
+      ev.preventDefault();
+      var verify = document.querySelector('[data-action="otp-verify"]');
+      if (verify && !verify.disabled) verify.click();
+    }
+  });
+
+  document.addEventListener("paste", function (ev) {
+    var t = ev.target;
+    if (!t || t.getAttribute("data-otp") === null) return;
+    ev.preventDefault();
+    var text = (ev.clipboardData || window.clipboardData).getData("text") || "";
+    otpSetFromPaste(Number(t.getAttribute("data-otp")), text);
+  });
+
+  // ------------------------------------------------------------------ boot
+  render();
+})();
+  </script>
+</body>
+</html>
