@@ -1,0 +1,6 @@
+# Tasks: fix-sg-i18n-scanner-edges
+
+- [x] Share the regex-literal skip between `scanRangeForEvents` and `scanJsBrace` (shared `skipRegexLiteral()`, also used by `stripComments` so quote-bearing regexes like `/'/g` cannot misalign the file).
+- [x] Skip string operands of comparison operators (`<`, `>`, `<=`, `>=`, `===`, `!==`, `==`, `!=`) in `literalsInExpression`, keeping arrow bodies (`=>`) and array/call strings reported.
+- [x] Fix dedupe to key on source offset + message instead of line + message, so distinct same-line siblings report twice while overlapping scan paths still report once.
+- [x] Add self-tests for all three; run i18n gate, self-test, all other gates, `nsh check`, `nsh test .`, `nsh build`; commit.
