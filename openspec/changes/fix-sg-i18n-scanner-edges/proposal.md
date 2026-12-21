@@ -18,11 +18,10 @@ scanner edges (issue #32 residual):
   `scanJsBrace` (single shared helper), keeping top-level regex literals intact.
 - Do not treat a string literal immediately preceded by a comparison operator
   (`<`, `>`, `<=`, `>=`, `===`, `!==`, `==`, `!=`) as copy.
-- Keep dedupe by line+message (intentional: file element walk and prop/object
-  expression scans both reach nested JSX) but make it count per unique problem
-  location: dedupe only across the two overlapping scan paths, not across
-  distinct elements; simplest: track dedupe only within the same pass/offset
-  or include an occurrence index in the key. Implementer decides with evidence.
+- Key dedupe by source offset + message instead of line + message, so two
+  identical siblings on one line report twice while overlapping scan paths
+  (file element walk and prop/object expression scans) still report the same
+  nested copy once.
 - Add `--self-test` probes for each (top-level regex with later style/object
   values clean; comparison string operand clean; same-line two bare texts
   report 2).
