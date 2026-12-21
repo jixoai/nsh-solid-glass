@@ -624,7 +624,13 @@ export function NativeShell(props: NativeShellProps) {
       style={{ flex: 1 }}
     >
       <View
-        style={{ paddingTop: nativeHeaderHeight(full(), full() && Boolean(props.sidebarSearch)) }}
+        style={{
+          paddingTop: nativeHeaderHeight(full(), full() && Boolean(props.sidebarSearch)),
+          // The panel has no padding of its own, so the nav content carries
+          // it and the edge ramps span the panel's true left/right edges.
+          paddingLeft: nativePanelPadding(full()) + (inDrawer ? 0 : insets().left),
+          paddingRight: nativePanelPadding(full()),
+        }}
         onLayout={
           measure
             ? (event) => {
@@ -687,7 +693,17 @@ export function NativeShell(props: NativeShellProps) {
   const sidebarFooter = (full: () => boolean, inDrawer: boolean) => (
     <View
       testID={inDrawer ? "native-drawer-footer" : "native-sidebar-footer"}
-      style={{ gap: 6, paddingTop: 10, borderTopWidth: floating() ? 0 : 1, borderTopColor: token("border") }}
+      style={{
+        gap: 6,
+        paddingTop: 10,
+        // The footer carries the panel's side and bottom pad so the ramps
+        // above it can span the panel's full width.
+        paddingLeft: nativePanelPadding(full()) + (inDrawer ? 0 : insets().left),
+        paddingRight: nativePanelPadding(full()),
+        paddingBottom: nativePanelPadding(full()),
+        borderTopWidth: floating() ? 0 : 1,
+        borderTopColor: token("border"),
+      }}
     >
       {props.railFooter}
       <View style={{ flexDirection: full() ? "row" : "column", alignItems: "center", gap: 6, width: "100%" }}>
@@ -714,6 +730,10 @@ export function NativeShell(props: NativeShellProps) {
         height: nativeHeaderHeight(full(), full() && Boolean(props.sidebarSearch)),
         boxSizing: "border-box",
         paddingTop: nativePanelPadding(full()),
+        // The overlay reaches the panel's true edge; its content keeps the
+        // pad the panel used to carry so the brand/search sit where they did.
+        paddingLeft: nativePanelPadding(full()) + (inDrawer ? 0 : insets().left),
+        paddingRight: nativePanelPadding(full()),
         paddingBottom: NATIVE_HEADER_GAP,
         gap: NATIVE_SEARCH_GAP,
       }}
@@ -747,11 +767,10 @@ export function NativeShell(props: NativeShellProps) {
       style={{
         width: inDrawer ? RAIL_DRAWER : railWidth() + insets().left,
         ...(inDrawer ? { flex: 1 } : {}),
-        padding: full() ? 8 : 6,
-        // The nav Scroll reaches the panel's top edge; the overlay header owns
-        // the top inset instead.
-        paddingTop: 0,
-        ...(inDrawer ? {} : { paddingLeft: (full() ? 8 : 6) + insets().left }),
+        // No panel padding: the header overlay, the nav content and the
+        // footer carry it, so the edge ramps span the panel's true edges. The
+        // nav Scroll still reaches the panel's top edge; the overlay header
+        // owns the top inset instead.
         gap: 4,
         // Native glass platforms show the system material alone; on fallback
         // platforms the token-derived tint and blur carry the sidebar. iOS

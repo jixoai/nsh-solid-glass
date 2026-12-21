@@ -187,10 +187,13 @@ test("AppShell rail: the nav scroll spans from the panel top under the overlaid 
   // At offset 0 the first nav row rests below the overlay header.
   expect(firstRow?.y).toBeGreaterThanOrEqual((header?.y ?? 0) + (header?.height ?? 0));
 
-  // At the top only the bottom ramp shows; it ends above the footer.
+  // At the top only the bottom ramp shows; it ends above the footer and
+  // spans the rail's true width (the panel has no padding of its own).
   expect(app.shows("id:sg-sidebar-blur-top")).toBe(false);
   const bottomRamp = app.layout("id:sg-sidebar-blur-bottom");
   expect(bottomRamp).not.toBeNull();
+  expect(bottomRamp?.x).toBe(rail?.x);
+  expect(bottomRamp?.width).toBe(rail?.width);
   expect((bottomRamp?.y ?? 0) + (bottomRamp?.height ?? 0)).toBeLessThanOrEqual(footer?.y ?? 0);
 
   // Scrolled rows move under the overlay header; the top ramp anchors at the
@@ -201,6 +204,8 @@ test("AppShell rail: the nav scroll spans from the panel top under the overlaid 
   const topRamp = app.layout("id:sg-sidebar-blur-top");
   expect(topRamp?.y).toBe(rail?.y);
   expect(topRamp?.y).toBe(scroll?.y);
+  expect(topRamp?.x).toBe(rail?.x);
+  expect(topRamp?.width).toBe(rail?.width);
   // The top ramp covers the overlaid header height so rows scroll behind the
   // brand/search as softened content instead of raw text through the logo.
   expect((topRamp?.height ?? 0) >= (header?.height ?? 0)).toBe(true);
@@ -221,6 +226,11 @@ test("AppShell compact rail keeps the scroll top and clearance with a safe area"
   expect(scroll?.y).toBe(rail?.y);
   expect(header?.y).toBe(rail?.y);
   expect(firstRow?.y).toBeGreaterThanOrEqual((header?.y ?? 0) + (header?.height ?? 0));
+
+  // The compact rail's bottom ramp spans its full width too.
+  const compactRamp = compact.layout("id:sg-sidebar-blur-bottom");
+  expect(compactRamp?.x).toBe(rail?.x);
+  expect(compactRamp?.width).toBe(rail?.width);
 
   // A landscape notch widens the compact rail; the scroll still starts at the
   // panel top and the icon rows clear the overlaid header.
@@ -259,6 +269,8 @@ test("AppShell drawer uses the same overlaid header and full-height scroll", asy
   await app.scroll("id:sg-shell-drawer-nav", 120);
   expect(app.shows("id:sg-sidebar-blur-top")).toBe(true);
   expect(app.layout("id:sg-sidebar-blur-top")?.y).toBe(panel?.y);
+  expect(app.layout("id:sg-sidebar-blur-top")?.x).toBe(panel?.x);
+  expect(app.layout("id:sg-sidebar-blur-top")?.width).toBe(panel?.width);
   expect(app.layout("label:Item 1")?.y).toBeLessThan((header?.y ?? 0) + (header?.height ?? 0));
 
   await app.press("label:Close menu");
@@ -284,12 +296,17 @@ test("NativeShell rail: the nav scroll spans from the panel top under the overla
   expect(firstRow?.y).toBeGreaterThanOrEqual((header?.y ?? 0) + (header?.height ?? 0));
 
   const bottomRamp = app.layout("id:native-sidebar-blur-bottom");
+  expect(bottomRamp?.x).toBe(panel?.x);
+  expect(bottomRamp?.width).toBe(panel?.width);
   expect((bottomRamp?.y ?? 0) + (bottomRamp?.height ?? 0)).toBeLessThanOrEqual(footer?.y ?? 0);
 
   await app.scroll("id:native-sidebar-nav", 120);
   expect(app.shows("id:native-sidebar-blur-top")).toBe(true);
-  expect(app.layout("id:native-sidebar-blur-top")?.y).toBe(panel?.y);
-  expect((app.layout("id:native-sidebar-blur-top")?.height ?? 0) >= (header?.height ?? 0)).toBe(true);
+  const topRamp = app.layout("id:native-sidebar-blur-top");
+  expect(topRamp?.y).toBe(panel?.y);
+  expect(topRamp?.x).toBe(panel?.x);
+  expect(topRamp?.width).toBe(panel?.width);
+  expect((topRamp?.height ?? 0) >= (header?.height ?? 0)).toBe(true);
   expect(app.layout("label:Item 1")?.y).toBeLessThan((header?.y ?? 0) + (header?.height ?? 0));
 
   // Collapsing removes the overlay header with the sidebar.
@@ -315,6 +332,8 @@ test("NativeShell drawer keeps the overlaid header and full-height scroll", asyn
   await app.scroll("id:native-drawer-sidebar-nav", 120);
   expect(app.shows("id:native-sidebar-blur-top")).toBe(true);
   expect(app.layout("id:native-sidebar-blur-top")?.y).toBe(panel?.y);
+  expect(app.layout("id:native-sidebar-blur-top")?.x).toBe(panel?.x);
+  expect(app.layout("id:native-sidebar-blur-top")?.width).toBe(panel?.width);
   expect(app.layout("label:Item 1")?.y).toBeLessThan((header?.y ?? 0) + (header?.height ?? 0));
 });
 
@@ -332,6 +351,11 @@ test("the dock ramp and the phone ramp follow sidebarBlurMode and the backend", 
   // Web draws backdrop blur: the dock ramp is the three-layer masked stack.
   const web = await open(APP, { width: 1280, height: 900, platform: "web" });
   expect(findRampNode(web.layoutTree() as RampNode[], "sg-shell-dock-ramp")?.children?.length).toBe(3);
+  // The dock ramp spans the content column edge to edge (no padded ancestor).
+  const content = web.layout("id:sg-shell-content");
+  const dockRamp = web.layout("id:sg-shell-dock-ramp");
+  expect(dockRamp?.x).toBe(content?.x);
+  expect(dockRamp?.width).toBe(content?.width);
 
   // An explicit fallback (GPUI host) swaps it for the one opaque fallback row.
   await web.press("label:Ramp fallback");
@@ -341,9 +365,14 @@ test("the dock ramp and the phone ramp follow sidebarBlurMode and the backend", 
   const linux = await open(APP, { width: 1280, height: 900, platform: "linux" });
   expect(findRampNode(linux.layoutTree() as RampNode[], "sg-shell-dock-ramp")?.children?.length).toBe(1);
 
-  // NativeShell's phone bottom-bar ramp follows the same mode.
+  // NativeShell's phone bottom-bar ramp follows the same mode and spans the
+  // content column's full width.
   const phone = await open(NATIVE, { width: 420, height: 850, platform: "ios" });
   expect(findRampNode(phone.layoutTree() as RampNode[], "native-mobile-ramp")?.children?.length).toBe(3);
+  const phoneContent = phone.layout("id:native-content");
+  const phoneRamp = phone.layout("id:native-mobile-ramp");
+  expect(phoneRamp?.x).toBe(phoneContent?.x);
+  expect(phoneRamp?.width).toBe(phoneContent?.width);
   await phone.press("label:Ramp fallback");
   expect(findRampNode(phone.layoutTree() as RampNode[], "native-mobile-ramp")?.children?.length).toBe(1);
   // A blur-less backend (Linux) gets the fallback ramp without asking.

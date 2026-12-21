@@ -50,6 +50,10 @@ test("panel: search overlays the component rail with progressive blur while scro
 
   const bottom = app.layout("id:preview-rail-blur-bottom");
   expect(bottom && rail).toBeTruthy();
+  // The ramp spans the rail's true outer box: the panel's internal padding
+  // moved into the scroll content, so no inset strip is left un-ramped.
+  expect(bottom?.x).toBe(rail?.x);
+  expect(bottom?.width).toBe(rail?.width);
   expect((bottom?.y ?? 0) + (bottom?.height ?? 0)).toBe((rail?.y ?? 0) + (rail?.height ?? 0));
 
   await app.scroll("id:preview-rail-scroll", 120);
@@ -58,8 +62,18 @@ test("panel: search overlays the component rail with progressive blur while scro
   const top = app.layout("id:preview-rail-blur-top");
   const overlay = app.layout("id:preview-rail-search");
   expect(top?.y).toBe(rail?.y);
+  expect(top?.x).toBe(rail?.x);
+  expect(top?.width).toBe(rail?.width);
   expect((top?.height ?? 0) >= (overlay?.height ?? 0)).toBe(true);
-  expect(overlay?.height).toBe(44);
+  expect(overlay?.height).toBe(52);
+  // The search band starts at the panel's top edge, and the field keeps its
+  // 8 pt inset inside it (the rail's pad moved inward).
+  expect(overlay?.y).toBe(rail?.y);
+  expect((search?.x ?? 0) > (rail?.x ?? 0)).toBe(true);
+
+  // The rounded panel is the clip container: its own radius follows the
+  // ramp, so the blur/tint never draws square corners over the panel.
+  expect(app.viewStyle("id:preview-rail-panel")?.cornerRadii).toEqual([14, 14, 14, 14]);
 
   // Filtering after scrolling scrolls the real list back to the top: the
   // matching rows start below the overlay and the ramps agree with the offset.
@@ -95,6 +109,12 @@ test("panel: Linux fallback ramps still follow the rail scroll", async () => {
   await app.scroll("id:preview-rail-scroll", 120);
   expect(app.shows("id:preview-rail-blur-top")).toBe(true);
   expect(app.shows("id:preview-rail-blur-bottom")).toBe(true);
+  // The opaque fallback tint spans the panel edge too, not just the pad.
+  const rail = app.layout("id:preview-rail");
+  const top = app.layout("id:preview-rail-blur-top");
+  expect(top?.x).toBe(rail?.x);
+  expect(top?.width).toBe(rail?.width);
+  expect(app.viewStyle("id:preview-rail-panel")?.cornerRadii).toEqual([14, 14, 14, 14]);
   await app.scroll("id:preview-rail-scroll", 5000);
   expect(app.shows("id:preview-rail-blur-top")).toBe(true);
   expect(app.shows("id:preview-rail-blur-bottom")).toBe(false);

@@ -474,7 +474,14 @@ export function AppShell(props: AppShellProps) {
       style={{ flex: 1 }}
     >
       <View
-        style={{ paddingTop: railHeaderHeight(full()) }}
+        style={{
+          // The panel's own padding moves into the scroll content, the
+          // overlaid header and the footer, so the edge ramps span the
+          // panel's true left/right edges instead of stopping at the padding.
+          paddingTop: railHeaderHeight(full()),
+          paddingLeft: railPanelPadding(full()) + (inDrawer ? 0 : insets().left),
+          paddingRight: railPanelPadding(full()),
+        }}
         onLayout={
           measure
             ? (event) => {
@@ -546,7 +553,17 @@ export function AppShell(props: AppShellProps) {
   const railFooter = (full: () => boolean, inDrawer: boolean) => (
     <View
       testID={inDrawer ? "sg-shell-drawer-footer" : "sg-shell-rail-footer"}
-      style={{ gap: 6, paddingTop: 10, borderTopWidth: floating() ? 0 : 1, borderTopColor: token("border") }}
+      style={{
+        gap: 6,
+        paddingTop: 10,
+        // The footer carries the panel's side and bottom pad now that the
+        // panel itself has none, so the ramps can reach the edge.
+        paddingLeft: railPanelPadding(full()) + (inDrawer ? 0 : insets().left),
+        paddingRight: railPanelPadding(full()),
+        paddingBottom: railPanelPadding(full()),
+        borderTopWidth: floating() ? 0 : 1,
+        borderTopColor: token("border"),
+      }}
     >
       {props.railFooter}
       <If when={(inDrawer || !full()) && Boolean(props.headerMeta)}>
@@ -591,6 +608,10 @@ export function AppShell(props: AppShellProps) {
         height: railHeaderHeight(full()),
         boxSizing: "border-box",
         paddingTop: railPanelPadding(full()),
+        // The overlay spans the panel's true edge; its content keeps the pad
+        // the panel used to carry so the brand row sits where it did.
+        paddingLeft: railPanelPadding(full()) + (inDrawer ? 0 : insets().left),
+        paddingRight: railPanelPadding(full()),
         paddingBottom: RAIL_HEADER_GAP,
       }}
     >
@@ -607,13 +628,10 @@ export function AppShell(props: AppShellProps) {
       style={{
         width: inDrawer ? RAIL_DRAWER_WIDTH : railWidthFor(mode()) + insets().left,
         ...(inDrawer ? { flex: 1 } : {}),
-        padding: full() ? 12 : 8,
-        // The scroll reaches the panel's top edge; the overlay header carries
-        // the top inset instead.
-        paddingTop: 0,
-        // A landscape notch sits over the rail's edge: widen the band so the
-        // material still reaches the edge while the icons move clear of it.
-        ...(inDrawer ? {} : { paddingLeft: (full() ? 12 : 8) + insets().left }),
+        // No panel padding: the header overlay, the nav content and the
+        // footer carry it, so the edge ramps and their clipped blur reach the
+        // panel's true edges. The scroll also reaches the panel's top edge;
+        // the overlay header covers the top inset instead.
         gap: 4,
         // On macOS/Windows/iOS the system material is the sidebar; an app fill
         // or blur over it would hide exactly what the platform drew. Elsewhere
