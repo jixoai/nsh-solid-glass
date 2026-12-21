@@ -115,6 +115,9 @@ export interface ComposerProps {
 export function Composer(props: ComposerProps) {
   const ready = () => props.canSubmit ?? props.value.trim().length > 0;
   const stops = () => Boolean(props.running) && !ready();
+  // One memo per slot: a guard plus a render would construct the lazy child
+  // twice on mount (issue 111).
+  const above = computed(() => props.above);
   const submit = () => {
     if (!ready()) return;
     props.onSubmit?.(props.value);
@@ -133,8 +136,8 @@ export function Composer(props: ComposerProps) {
         ...(props.style ?? {}),
       }}
     >
-      <If when={Boolean(props.above)}>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, paddingHorizontal: 4, paddingTop: 2, paddingBottom: 8 }}>{props.above}</View>
+      <If when={Boolean(above())}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, paddingHorizontal: 4, paddingTop: 2, paddingBottom: 8 }}>{above()}</View>
       </If>
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end", gap: 4 }}>
         {props.leading}
@@ -624,18 +627,35 @@ export interface TurnStatusProps {
   testID?: string;
 }
 
+/**
+ * Whether the caller wrote a `children` prop, without reading its lazy getter
+ * (reading it constructs the subtree). nsh compiles JSX children to an own
+ * accessor; an explicit `undefined`, `null` or `false` counts as none.
+ */
+function hasChildrenProp(props: { children?: JSX.Element }): boolean {
+  const descriptor = Object.getOwnPropertyDescriptor(props, "children");
+  if (descriptor === undefined) return false;
+  if (typeof descriptor.get === "function") return true;
+  return descriptor.value !== undefined && descriptor.value !== null && descriptor.value !== false;
+}
+
+/**
+ * The open step list. Rendered only inside `TurnStatus`'s `open()` branch, so
+ * a closed line builds no children and keeps their effects off; one computed
+ * memo constructs them once per opening and disposes them on close (issue 111).
+ */
+function TurnStatusBody(props: { children?: JSX.Element }) {
+  const children = computed(() => props.children);
+  return <If when={Boolean(children())}>{children()}</If>;
+}
+
 /** The line a turn ends on while it is going: the glyph, what it is doing,
  * how long it has taken and how much it has written. Given children the line
  * opens to show them. */
 export function TurnStatus(props: TurnStatusProps) {
   const open = signal(Boolean(props.defaultOpen));
   const elapsed = useElapsed(props.since);
-  // nsh builds a lazy children prop on every access (its getter constructs
-  // the subtree and tracks the signals it reads), and component bodies run
-  // untracked. A computed memo constructs it once and stays reactive to
-  // signals inside it; a plain local would freeze the first read (issue 111).
-  const children = computed(() => props.children);
-  const opens = () => Boolean(children());
+  const opens = () => hasChildrenProp(props);
   const line = (
     <>
       <StatusGlyph activity={props.activity ?? "thinking"} figure={props.figure} tint={token("foreground")} style={{ opacity: 0.85 }} />
@@ -682,7 +702,9 @@ export function TurnStatus(props: TurnStatusProps) {
         </If>
         {props.trailing}
       </View>
-      <If when={open()}>{children()}</If>
+      <If when={open()}>
+        <TurnStatusBody>{props.children}</TurnStatusBody>
+      </If>
     </View>
   );
 }
@@ -1343,6 +1365,9 @@ export interface AgentPanelProps {
 /** The thinnest pane a page is laid out in, upstream's `Panel`. It is exported
  * as `AgentPanel` because the public primitives already own `Panel`. */
 export function AgentPanel(props: AgentPanelProps) {
+  // `bar` feeds a style, a guard and a sibling guard; without one memo the
+  // lazy child is built three times on mount (issue 111).
+  const bar = computed(() => props.bar);
   return (
     <View testID={props.testID} accessibilityLabel={props.title} style={glassPanelSurface({ flexDirection: "column", minHeight: 0, overflow: "hidden", ...(props.style ?? {}) })}>
       <View
@@ -1353,11 +1378,11 @@ export function AgentPanel(props: AgentPanelProps) {
           alignItems: "center",
           gap: 2,
           paddingRight: 4,
-          paddingLeft: props.bar ? 4 : 10,
+          paddingLeft: bar() ? 4 : 10,
         }}
       >
-        <If when={Boolean(props.bar)}>{props.bar}</If>
-        <If when={!props.bar}>
+        <If when={Boolean(bar())}>{bar()}</If>
+        <If when={!bar()}>
           <Text style={{ flex: 1, numberOfLines: 1, fontSize: 12.5, lineHeight: 18, fontWeight: "500", color: token("foreground"), opacity: 0.9 }}>{props.title}</Text>
         </If>
         {props.actions}

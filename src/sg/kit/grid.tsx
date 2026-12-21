@@ -153,6 +153,39 @@ function packTiles(items: readonly TileGridItem[], columns: number, columnWidth:
 }
 
 /**
+ * The overlay layer, with one memo for the caller's lazy overlay element.
+ * The guard and the render would otherwise construct it twice (issue 111).
+ */
+function TileGridOverlay(props: {
+  overlay?: JSX.Element | ((metrics: TileGridMetrics) => JSX.Element);
+  metrics: TileGridMetrics;
+  interactive: boolean;
+}) {
+  const overlay = computed(() => props.overlay);
+  return (
+    <If when={Boolean(overlay())}>
+      <View
+        style={{
+          position: "absolute",
+          left: 0,
+          top: 0,
+          width: props.metrics.width,
+          height: props.metrics.height,
+          zIndex: 1,
+          pointerEvents: props.interactive ? "auto" : "none",
+          ...motion(MOTION.base, MOTION.ease, "opacity"),
+        }}
+      >
+        {(() => {
+          const value = overlay();
+          return typeof value === "function" ? value(props.metrics) : value;
+        })()}
+      </View>
+    </If>
+  );
+}
+
+/**
  * A responsive tile grid with deterministic cell geometry and an overlay in
  * the same coordinates.
  *
@@ -218,22 +251,7 @@ export function TileGrid<T extends TileGridItem = TileGridItem>(props: TileGridP
           </View>
         )}
       </Each>
-      <If when={Boolean(props.overlay)}>
-        <View
-          style={{
-            position: "absolute",
-            left: 0,
-            top: 0,
-            width: metrics().width,
-            height: metrics().height,
-            zIndex: 1,
-            pointerEvents: props.overlayInteractive ? "auto" : "none",
-            ...motion(MOTION.base, MOTION.ease, "opacity"),
-          }}
-        >
-          {typeof props.overlay === "function" ? props.overlay(metrics()) : props.overlay}
-        </View>
-      </If>
+      <TileGridOverlay overlay={props.overlay} metrics={metrics()} interactive={Boolean(props.overlayInteractive)} />
     </View>
   );
 

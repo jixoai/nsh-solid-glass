@@ -931,6 +931,9 @@ function alertTone(tone: AlertTone): { tint: string; ink: string; icon: IconName
 export function Alert(props: AlertProps) {
   const tone = () => props.tone ?? "default";
   const look = () => alertTone(tone());
+  // The guard and the render share one memo, so the lazy action child is
+  // constructed once rather than twice on mount (issue 111).
+  const action = computed(() => props.action);
   return (
     <View
       testID={props.testID}
@@ -970,8 +973,8 @@ export function Alert(props: AlertProps) {
           <Text style={{ fontSize: 12.5, lineHeight: 18, color: token("muted-foreground") }}>{props.description ?? ""}</Text>
         </If>
         {props.children}
-        <If when={Boolean(props.action)}>
-          <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>{props.action}</View>
+        <If when={Boolean(action())}>
+          <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>{action()}</View>
         </If>
       </View>
     </View>
@@ -990,6 +993,7 @@ export interface EmptyProps {
 
 /** The empty state of a list or a page: a quiet mark, what is missing, and the way out. */
 export function Empty(props: EmptyProps) {
+  const action = computed(() => props.action);
   return (
     <View
       testID={props.testID}
@@ -1015,8 +1019,8 @@ export function Empty(props: EmptyProps) {
         <Text style={{ maxWidth: 320, fontSize: 12.5, lineHeight: 18, color: token("muted-foreground"), textAlign: "center" }}>{props.description ?? ""}</Text>
       </If>
       {props.children}
-      <If when={Boolean(props.action)}>
-        <View style={{ flexDirection: "row", gap: 8, marginTop: 6 }}>{props.action}</View>
+      <If when={Boolean(action())}>
+        <View style={{ flexDirection: "row", gap: 8, marginTop: 6 }}>{action()}</View>
       </If>
     </View>
   );
