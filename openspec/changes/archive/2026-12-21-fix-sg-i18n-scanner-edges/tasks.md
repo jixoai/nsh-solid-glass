@@ -7,4 +7,8 @@
 
 ## Review follow-up
 
-- [x] Fix `skipRegexLiteral` operand-end heuristics: TypeScript non-null `!`, postfix `++`/`--` and `{}` before `/` are division (not a regex opener); a regex may start with `/>` (`/>/g`); `else`/`do`/`default` precede a regex. Self-tests 110.
+- [x] Fix `skipRegexLiteral` operand-end heuristics: TypeScript non-null `!`, postfix `++`/`--` and `{}` before `/` are division (not a regex opener); a regex may start with `/>` (`/>/g`); `else`/`do`/`default` precede a regex. Self-tests 114.
+
+## Final review follow-up
+
+- [x] Unary `!` after keywords (`return`/`else`/`case`/`await`/`do`/`default`/`throw`) and spaced postfix `i ++ / 2` keep regex/division correct; self-tests 114.

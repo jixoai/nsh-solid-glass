@@ -11,7 +11,7 @@ One theme, **257 components · 3 window shells · 22 live pages**, rendered with
 **Languages**  
 English · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Italiano](README.it.md)
 
-NSH 0.10.1 (`b799cb0`) · release `sg-v1.11.0` · MIT
+NSH 0.10.1 (`b799cb0`) · release `sg-v1.11.1` · MIT
 
 </div>
 
@@ -42,7 +42,7 @@ Every image is a live build of this repository.
 - **Progressive blur.** Multi-layer masked backdrop blur for headers, docks and sidebar edges, with scroll-aware auto ramps and an opaque fallback where no backdrop blur exists.
 - **Platform-honest.** macOS, Windows, Linux/GTK, iOS, Android and web; GPUI and TUI are documented embed targets. macOS and web are measured on this host; other platforms are documented only.
 - **Bilingual demo UI.** Every visible string lives in `locales/*.en.yml` and `*.zh-CN.yml`, switched at runtime via `nsh/i18n`.
-- **Quantified gates.** 341 tests in 47 files plus repository gates (corners, motion, i18n, kit coverage, contrast, AI parity, version, consumer lint, upstream pin) run in CI.
+- **Quantified gates.** 345 tests in 48 files plus repository gates (corners, motion, i18n, kit coverage, contrast, AI parity, version, consumer lint, upstream pin) run in CI.
 
 ## At a glance
 
@@ -51,8 +51,8 @@ Every image is a live build of this repository.
 | **Components** | 257 public components in 32 modules · 122 interactive Preview entries |
 | **Pages** | 22 live pages — Components Preview is home |
 | **Shells** | `AppShell` · `NativeShell` · `UnifiedShell` |
-| **Tests** | 341 in 47 files; `nsh check` · `nsh test` · `nsh build` in CI |
-| **Runtime & release** | nsh 0.10.1 (`b799cb0`) · `sg-v1.11.0` |
+| **Tests** | 345 in 48 files; `nsh check` · `nsh test` · `nsh build` in CI |
+| **Runtime & release** | nsh 0.10.1 (`b799cb0`) · `sg-v1.11.1` |
 
 ## Run it
 
@@ -62,7 +62,7 @@ nsh run --target web --port 8791
 nsh run --target macos --window-size 1440x900
 ```
 
-Requires the NSH CLI (`nsh` 0.10.1+). To consume the kit, pin this repo as a git submodule at `sg-v1.11.0` and import `src/sg/index.ts`. The full contract — layouts, theme and brand overrides, component inventory, platform matrix, gates and migration notes — is in [INTEGRATION.md](INTEGRATION.md).
+Requires the NSH CLI (`nsh` 0.10.1+). To consume the kit, pin this repo as a git submodule at `sg-v1.11.1` and import `src/sg/index.ts`. The full contract — layouts, theme and brand overrides, component inventory, platform matrix, gates and migration notes — is in [INTEGRATION.md](INTEGRATION.md).
 
 ## Links
 
