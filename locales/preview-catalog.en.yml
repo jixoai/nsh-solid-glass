@@ -1217,17 +1217,18 @@ catalog:
         listening: Listening · gate and syllables
         speaking: Speaking · slower answer rhythm
         permission: Permission · held warning press
+        error: Error · interrupted signal
       waveformNote: Canvas bars from the signal token; static under reduced motion.
       transcriptLabel: Live transcript
       transcriptPartial: >-
-        Please send the project delivery note to Wang Min before Friday, and attach the signed summary for review.
-      transcriptFinal: Please send the project delivery note to Wang Min before Friday.
+        Please send the quarterly report to Alex Rivera before Friday, and attach the signed summary for review.
+      transcriptFinal: Please send the quarterly report to Alex Rivera before Friday.
       transcriptNote: At most two lines; the full text is one toggle away.
       transcriptEmptyNote: Empty · no view is rendered, so the HUD reserves no space.
       expand: Show full transcript
       collapse: Show less
       confirmTitle: Waiting for your confirmation
-      confirmSummary: "Send this message to Wang Min: Project Friday delivery"
+      confirmSummary: "Send this message to Alex Rivera: Quarterly report ready"
       countdown: "%{value} s until cancel"
       allow: Allow
       deny: Cancel

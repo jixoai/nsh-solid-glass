@@ -47,7 +47,7 @@ export * from "./kit/solid-ai";
 export * from "./kit/effects";
 // HUD primitives: the voice waveform (with the pure AudioLevel helpers), the
 // live transcript line and the default-deny inline consent bar.
-export { AudioLevel, InlineConfirm, LiveTranscript, Waveform, isForbiddenConfirmKey } from "./kit/hud";
+export { AudioLevel, InlineConfirm, LiveTranscript, WAVEFORM_BAR_ALPHA, Waveform, isForbiddenConfirmKey } from "./kit/hud";
 export type { AudioLevelBarsOptions, InlineConfirmDenyReason, InlineConfirmOutcome, InlineConfirmProps, LiveTranscriptProps, WaveformProps, WaveformState, WaveformTone } from "./kit/hud";
 
 // Batch 1 families: date/time, color, emoji, carousel, data collections,

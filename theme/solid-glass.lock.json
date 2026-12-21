@@ -27,7 +27,7 @@
     "signal": {
       "light": "oklch(0.52 0.14 230)",
       "dark": "oklch(0.78 0.12 215)",
-      "reason": "HUD voice-signal accent (Dive DESIGN.md 3.1, issue #108): the one brand-cyan semantic used for waveform/focus marks; not in pinned upstream CSS, added as a local derived token."
+      "reason": "HUD voice-signal accent (voice HUD spec 3.1, issue #108): the one brand-cyan semantic used for waveform/focus marks; not in pinned upstream CSS, added as a local derived token."
     },
     "signal-soft": {
       "light": "oklch(0.52 0.14 230 / 14%)",
@@ -42,7 +42,7 @@
     "hud-fill": {
       "light": "oklch(0.985 0.003 265 / 94%)",
       "dark": "oklch(0.22 0 0 / 92%)",
-      "reason": "Near-opaque HUD face (Dive DESIGN.md 3.1, issue #108): translucent enough to keep some life over wallpapers, opaque enough for AA text; no-blur hosts substitute opaque background plus hud-fill."
+      "reason": "Near-opaque HUD face (voice HUD spec 3.1, issue #108): translucent enough to keep some life over wallpapers, opaque enough for AA text; no-blur hosts substitute opaque background plus hud-fill."
     },
     "hud-edge": {
       "light": "oklch(0.38 0.03 265 / 17%)",

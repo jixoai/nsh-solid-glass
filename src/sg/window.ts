@@ -127,23 +127,47 @@ export function contentPaddingFor(mode: RailMode): number {
 /** Where a floating HUD anchors on its display. */
 export type HudWindowAnchor = "bottom-center" | "bottom-right";
 
-/** A rectangle in screen points (matching nsh's `Bounds`). */
+/** A rectangle in screen points. */
 export type HudWindowRect = { x: number; y: number; width: number; height: number };
+
+/** The display's usable area, either nsh's `Bounds` shape (`{ origin: { x, y },
+ * size: { width, height } }`, as `Display.visibleBounds` reports it) or a flat
+ * `{ x, y, width, height }` rectangle. */
+export type HudWindowBounds = { origin: { x: number; y: number }; size: { width: number; height: number } } | HudWindowRect;
 
 /** What `hudWindow()` lays out. All lengths are in points. */
 export type HudWindowInput = {
   /** The surface's content size (e.g. 520 × 154 for the consent card). */
   size: { width: number; height: number };
-  /** The display's usable area in screen coordinates (nsh `Display.visibleBounds`). */
-  visibleBounds: HudWindowRect;
+  /** The display's usable area in screen coordinates: nsh `Display.visibleBounds`
+   * (`Bounds` = `{ origin, size }`) or a flat `HudWindowRect`. */
+  visibleBounds: HudWindowBounds;
   anchor?: HudWindowAnchor;
   /** Gap from the display's visible bottom edge to the surface, 24 by default
-   * (Dive uses 44 on macOS / 52 on Windows; the caller passes its value). */
+   * (a product may pass 44 on macOS / 52 on Windows). */
   inset?: number;
   /** Transparent margin around the surface reserved for its drop shadow, 12
-   * by default. The window frame includes it on all sides. */
+   * by default. The painted shadow is sized to stay inside this margin (see
+   * `hudSurface()`); the window frame includes it on all sides. */
   shadowMargin?: number;
 };
+
+/** Normalise nsh's `Bounds` (`origin`/`size`) or a flat rect to a rect, with
+ * non-finite numbers falling back to 0 so a missing host value cannot turn the
+ * whole layout into NaN. */
+function boundsRect(bounds: HudWindowBounds): HudWindowRect {
+  const b = bounds as {
+    origin?: { x?: number; y?: number };
+    size?: { width?: number; height?: number };
+    x?: number;
+    y?: number;
+    width?: number;
+    height?: number;
+  };
+  const pick = (value: number | undefined) => (Number.isFinite(value) ? (value as number) : 0);
+  if (b && b.origin && b.size) return { x: pick(b.origin.x), y: pick(b.origin.y), width: pick(b.size.width), height: pick(b.size.height) };
+  return { x: pick(b?.x), y: pick(b?.y), width: pick(b?.width), height: pick(b?.height) };
+}
 
 /** The outer HUD window frame, the surface inside it and whether clamping changed the fit. */
 export type HudWindowLayout = {
@@ -161,21 +185,23 @@ const HUD_WINDOW_SHADOW_MARGIN = 12;
 const HUD_WINDOW_INSET = 24;
 
 /**
- * The floating HUD window geometry, as a pure function: the window frame is
- * the surface plus the transparent `shadowMargin` on every side, so the outer
- * shadow drawn by `hudSurface()` stays inside the window bounds. The surface's
- * bottom edge sits `inset` above the display's visible bottom (`bottom-center`
- * is horizontally centered, `bottom-right` keeps its right edge `inset` from
- * the visible right). When the window is larger than the visible bounds it
- * shrinks to fit (surface included); any position or size adjustment sets
- * `clamped`.
+ * The floating HUD window geometry, as a pure function: `visibleBounds` is
+ * nsh's `Display.visibleBounds` (`Bounds` = `{ origin, size }`) or a flat
+ * `HudWindowRect`. The window frame is the surface plus the transparent
+ * `shadowMargin` on every side; `hudSurface()` sizes its painted shadow so it
+ * stays inside this margin (and the whole window is clipped to its bounds), so
+ * the shadow never escapes the window frame. The surface's bottom edge sits
+ * `inset` above the display's visible bottom (`bottom-center` is horizontally
+ * centered, `bottom-right` keeps its right edge `inset` from the visible
+ * right). When the window is larger than the visible bounds it shrinks to fit
+ * (surface included); any position or size adjustment sets `clamped`.
  */
 export function hudWindow(input: HudWindowInput): HudWindowLayout {
-  const vb = input.visibleBounds;
+  const vb = boundsRect(input.visibleBounds);
   const margin = Math.max(0, Number.isFinite(input.shadowMargin ?? HUD_WINDOW_SHADOW_MARGIN) ? (input.shadowMargin ?? HUD_WINDOW_SHADOW_MARGIN) : HUD_WINDOW_SHADOW_MARGIN);
   const inset = Math.max(0, Number.isFinite(input.inset ?? HUD_WINDOW_INSET) ? (input.inset ?? HUD_WINDOW_INSET) : HUD_WINDOW_INSET);
-  const rawWidth = Math.max(0, input.size.width);
-  const rawHeight = Math.max(0, input.size.height);
+  const rawWidth = Math.max(0, Number.isFinite(input.size.width) ? input.size.width : 0);
+  const rawHeight = Math.max(0, Number.isFinite(input.size.height) ? input.size.height : 0);
   const desiredWidth = rawWidth + 2 * margin;
   const desiredHeight = rawHeight + 2 * margin;
   const windowWidth = Math.min(desiredWidth, Math.max(0, vb.width));

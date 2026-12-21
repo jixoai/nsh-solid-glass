@@ -15,11 +15,15 @@
  *   (d) The Collections DataTable header sets an explicit token text colour on
  *       its header cells so the header follows light/dark.
  *   (e) The HUD primitives keep their safety and reduced-motion contracts:
- *       InlineConfirm is an alertdialog with initial focus on deny, one countdown
- *       clock, idempotent callbacks, no global Enter/Return/Space binding and
- *       no reduced-motion gate on the countdown; Waveform cancels its rAF loop
- *       and honours reduced motion; LiveTranscript exposes a live region and
- *       measures overflow without timers.
+ *       InlineConfirm is an alertdialog with initial focus on deny applied once,
+ *       one countdown clock, idempotent callbacks, focus-in/out tracking, no
+ *       global Enter/Return/Space/Escape/Tab binding, confirmKeystroke called
+ *       over props.confirmKey (not just declared), a finished guard in the
+ *       timeout tick callback, and no reduced-motion gate on the countdown;
+ *       Waveform cancels its rAF loop, honours reduced motion, paints bars at
+ *       WAVEFORM_BAR_ALPHA and resets its smoothed level when not live;
+ *       LiveTranscript exposes a live region and measures overflow without
+ *       timers.
  *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
@@ -40,7 +44,7 @@ function block(text, start, next) {
   return text.slice(at, end > 0 ? end : text.length);
 }
 
-export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud }) {
+export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials }) {
   const problems = [];
   const step = block(controls, "export function progressIndicatorStyle", "\nexport function ");
   if (!step) problems.push("src/sg/controls.tsx: progressIndicatorStyle is missing");
@@ -166,6 +170,10 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       if (!/requestAnimationFrame\(/.test(wave)) problems.push("Waveform must animate with requestAnimationFrame");
       if (!/cancelAnimationFrame\(/.test(wave)) problems.push("Waveform must cancel its animation frame on unmount");
       if (!/const frozen = still\(\)/.test(wave)) problems.push("Waveform must freeze its drawing on the static frame");
+      if (!/cx\.globalAlpha = WAVEFORM_BAR_ALPHA;/.test(wave) || /globalAlpha = clamp\(0\.5 \+ value/.test(wave)) {
+        problems.push("Waveform must paint bars at WAVEFORM_BAR_ALPHA (effective 3:1 mark contrast)");
+      }
+      if (!/smoothed = AudioLevel\.normalize\(/.test(wave)) problems.push("Waveform must reset its smoothed level when not live");
     }
     const transcript = block(hud, "export function LiveTranscript", "\n// ---------------------------------------------------------------------------\n// InlineConfirm");
     if (!transcript) problems.push("src/sg/kit/hud.tsx: LiveTranscript is missing");
@@ -183,26 +191,65 @@ export function contractProblems({ controls, overlays, motionExtras, collections
         problems.push("InlineConfirm must default its initial focus to deny");
       }
       const forbidden = /const FORBIDDEN_CONFIRM_KEYS = [^;]+;/.exec(confirm)?.[0] ?? "";
-      for (const key of ["enter", "return", "space"]) {
+      for (const key of ["enter", "return", "space", "escape", "esc", "tab"]) {
         if (!new RegExp(`["']${key}["']`).test(forbidden)) {
           problems.push(`InlineConfirm must refuse ${key} as a global approve key`);
         }
       }
-      if (!/isForbiddenConfirmKey\(confirmKey\)/.test(confirm)) {
-        problems.push("InlineConfirm must reject confirmKey through isForbiddenConfirmKey()");
+      // The call site must pass props.confirmKey through confirmKeystroke();
+      // a helper declaration alone is not enough.
+      const confirmBody = confirm.slice(confirm.indexOf("export function InlineConfirm"));
+      if (!/confirmKeystroke\(props\.confirmKey\)/.test(confirmBody)) {
+        problems.push("InlineConfirm must call confirmKeystroke(props.confirmKey) at the bind site");
       }
-      if (/keymap\.bind\(\s*["'](?:enter|return|numpadenter|space)["']/.test(confirm)) {
-        problems.push("InlineConfirm must not bind Enter/Return/Space globally");
+      // Tab/Shift+Tab are bound only by the trap; a plain approve binding for
+      // Enter/Return/Space/Escape is never allowed.
+      if (/keymap\.bind\(\s*["'](?:enter|return|numpadenter|space|escape|esc)["']/.test(confirm)) {
+        problems.push("InlineConfirm must not bind Enter/Return/Space/Escape globally");
       }
       const intervals = (confirm.match(/setInterval\(/g) ?? []).length;
       if (intervals !== 1) problems.push(`InlineConfirm must drive the countdown with exactly one clock (got ${intervals})`);
+      const tick = block(confirm, "setInterval(", "}, 100)");
       if (!/finish\("timeout"\)/.test(confirm)) problems.push("InlineConfirm countdown must resolve as timeout");
-      if (!/if \(finished !== null\) return;/.test(confirm)) problems.push("InlineConfirm callbacks must be idempotent (finished guard)");
+      if (!/if \(finished !== null\) return;/.test(confirm) || !/if \(finished !== null\)/.test(tick)) {
+        problems.push("InlineConfirm timeout tick and callbacks must be idempotent (finished guard)");
+      }
+      if (!/initialFocusApplied/.test(confirm)) problems.push("InlineConfirm initial focus must run once per mount (initialFocusApplied guard)");
+      if (!/cardFocused/.test(confirm) || !/onFocusOut=/.test(confirm) || !/onFocusIn=/.test(confirm)) {
+        problems.push("InlineConfirm must track focus inside the card (onFocusIn/onFocusOut) for the Tab trap");
+      }
       if ((confirm.match(/disabled=\{resolved\(\) !== null\}/g) ?? []).length < 2) {
         problems.push("InlineConfirm must disable both buttons after it resolves");
       }
       if (/reduceMotion\(|lessMotion\(/.test(confirm)) {
         problems.push("InlineConfirm must keep its safety countdown running under reduced motion");
+      }
+    }
+  }
+  if (materials) {
+    // HUD outer shadow layers must paint within HUD_SHADOW_MARGIN: parse the
+    // layer tuples and the reach formula so a widened shadow fails the gate.
+    const marginMatch = /export const HUD_SHADOW_MARGIN = (\d+);/.exec(materials);
+    const extentMatch = /export const HUD_SHADOW_EXTENT = (\d+);/.exec(materials);
+    const layerBlock = block(materials, "export const HUD_SHADOW_LAYERS", "] as const;");
+    if (!marginMatch || !extentMatch || !layerBlock) {
+      problems.push("src/sg/materials.ts: HUD_SHADOW_MARGIN/HUD_SHADOW_EXTENT/HUD_SHADOW_LAYERS are missing");
+    } else {
+      const margin = Number(marginMatch[1]);
+      const extent = Number(extentMatch[1]);
+      const layers = [...layerBlock.matchAll(/\{\s*x:\s*(-?[\d.]+),\s*y:\s*(-?[\d.]+),\s*blur:\s*([\d.]+),\s*spread:\s*(-?[\d.]+)\s*\}/g)].map((m) => ({
+        x: Number(m[1]),
+        y: Number(m[2]),
+        blur: Number(m[3]),
+        spread: Number(m[4]),
+      }));
+      if (layers.length === 0) problems.push("src/sg/materials.ts: HUD_SHADOW_LAYERS has no layers to measure");
+      const reach = layers.reduce((max, l) => Math.max(max, l.blur / 2 + l.spread + Math.abs(l.x), l.blur / 2 + l.spread + Math.abs(l.y)), 0);
+      if (Math.max(reach, extent) > margin) {
+        problems.push(`src/sg/materials.ts: HUD shadow reach ${Math.max(reach, extent)} pt exceeds HUD_SHADOW_MARGIN ${margin} pt`);
+      }
+      if (!/export function shadowLayerReach\(/.test(materials) || !/blur \/ 2 \+ layer\.spread \+ Math\.abs/.test(materials)) {
+        problems.push("src/sg/materials.ts: shadowLayerReach must use blur/2 + spread + |offset|");
       }
     }
   }
@@ -235,24 +282,36 @@ function selfTest() {
       '// SpotlightCard',
       'export function SpotlightCard() { const d = Math.hypot(1, 2); return requestAnimationFrame(() => d); }',
     ].join("\n"),
+    materials: [
+      'export const HUD_SHADOW_MARGIN = 12;',
+      'export const HUD_SHADOW_EXTENT = 8;',
+      'export const HUD_SHADOW_LAYERS = [',
+      '  { x: 0, y: 1, blur: 2, spread: 0 },',
+      '  { x: 0, y: 4, blur: 16, spread: -4 },',
+      '  { x: 0, y: 2, blur: 6, spread: -2 },',
+      '] as const;',
+      'export function shadowLayerReach(layer) { return Math.max(0, layer.blur / 2 + layer.spread + Math.abs(layer.x), layer.blur / 2 + layer.spread + Math.abs(layer.y)); }',
+    ].join("\n"),
     hud: [
       'export const AudioLevel = { rms() {}, level() {}, normalize() {}, smooth() {}, envelope() {}, staticLevel() {}, bars() {} };',
       '/** The reduced-motion accessor */',
       'function lessMotion() { return false; }',
-      'export function Waveform() { const live = () => !lessMotion(); const frozen = still(); effect(() => { if (!live()) return; frame = requestAnimationFrame(step); return () => cancelAnimationFrame(frame); }); return frozen; }',
+      'export function Waveform() { const live = () => !lessMotion(); const frozen = still(); smoothed = AudioLevel.normalize(0, 0, 1); effect(() => { if (!live()) return; frame = requestAnimationFrame(step); return () => cancelAnimationFrame(frame); }); cx.globalAlpha = WAVEFORM_BAR_ALPHA; return frozen; }',
       '// ---------------------------------------------------------------------------',
       '// LiveTranscript',
       'export function LiveTranscript() { return { accessibilityLiveRegion={props.ariaLive ?? "polite"} numberOfLines={isExpanded() ? 0 : maxLines()} onLayout={(event) => fullHeight.set(event.bounds.size.height)} }; }',
       '// ---------------------------------------------------------------------------',
       '// InlineConfirm',
-      'const FORBIDDEN_CONFIRM_KEYS = new Set(["enter", "return", "numpadenter", "space", "spacebar"]);',
+      'const FORBIDDEN_CONFIRM_KEYS = new Set(["enter", "return", "numpadenter", "space", "spacebar", "escape", "esc", "tab"]);',
       'export function InlineConfirm() {',
+      '  let initialFocusApplied = false;',
+      '  let cardFocused = false;',
       '  const focus = () => (props.initialFocus === "confirm" ? "confirm" : "deny");',
       '  function confirmKeystroke(confirmKey) { if (isForbiddenConfirmKey(confirmKey)) return null; return confirmKey; }',
       '  const finish = (outcome) => { if (finished !== null) return; finished = outcome; };',
       '  timer = setInterval(() => { if (finished !== null) { stopTimer(); return; } finish("timeout"); }, 100);',
       '  effect(() => { const key = confirmKeystroke(props.confirmKey); if (key) off.push(keymap.bind(key, () => finish("confirm"))); return () => off.forEach((stop) => stop()); });',
-      '  return <View role="alertdialog" disabled={resolved() !== null} disabled={resolved() !== null} />;',
+      '  return <View role="alertdialog" onFocusIn={() => { cardFocused = true; }} onFocusOut={() => { cardFocused = false; }} disabled={resolved() !== null} disabled={resolved() !== null} />;',
       '}',
     ].join("\n"),
   };
@@ -288,6 +347,16 @@ function selfTest() {
     ["hud confirm not idempotent", contractProblems({ ...good, hud: good.hud.replace("if (finished !== null) return;", "") }).length > 0, true],
     ["hud confirm buttons stay enabled", contractProblems({ ...good, hud: good.hud.replace(/disabled=\{resolved\(\) !== null\}/g, "") }).length > 0, true],
     ["hud confirm gates timer on reduced motion", contractProblems({ ...good, hud: good.hud.replace("  timer = setInterval(", "  if (reduceMotion()) return;\n  timer = setInterval(") }).length > 0, true],
+    ["hud confirm allows escape key", contractProblems({ ...good, hud: good.hud.replace('"escape", ', "") }).length > 0, true],
+    ["hud confirm allows tab key", contractProblems({ ...good, hud: good.hud.replace('"tab"', '""') }).length > 0, true],
+    ["hud confirm bind site bypasses confirmKeystroke", contractProblems({ ...good, hud: good.hud.replace("confirmKeystroke(props.confirmKey)", "props.confirmKey") }).length > 0, true],
+    ["hud confirm no focus tracking", contractProblems({ ...good, hud: good.hud.replace(' onFocusOut={() => { cardFocused = false; }}', "") }).length > 0, true],
+    ["hud confirm no initial focus guard", contractProblems({ ...good, hud: good.hud.replace("let initialFocusApplied = false;", "") }).length > 0, true],
+    ["hud waveform value-scaled alpha fails", contractProblems({ ...good, hud: good.hud.replace("cx.globalAlpha = WAVEFORM_BAR_ALPHA;", "cx.globalAlpha = clamp(0.5 + value * 0.46, 0, 1);") }).length > 0, true],
+    ["hud waveform no smoothed reset", contractProblems({ ...good, hud: good.hud.replace("smoothed = AudioLevel.normalize(0, 0, 1);", "") }).length > 0, true],
+    ["HUD shadow wider than margin fails", contractProblems({ ...good, materials: good.materials.replace("{ x: 0, y: 4, blur: 16, spread: -4 }", "{ x: 0, y: 20, blur: 52, spread: -20 }") }).length > 0, true],
+    ["HUD shadow extent above margin fails", contractProblems({ ...good, materials: good.materials.replace("HUD_SHADOW_EXTENT = 8", "HUD_SHADOW_EXTENT = 14") }).length > 0, true],
+    ["HUD shadow reach formula wrong fails", contractProblems({ ...good, materials: good.materials.replace("blur / 2 + layer.spread + Math.abs(layer.x)", "blur / 2 - layer.spread + Math.abs(layer.x)").replace("blur / 2 + layer.spread + Math.abs(layer.y)", "blur / 2 - layer.spread + Math.abs(layer.y)") }).length > 0, true],
   ];
   for (const [name, got, expected] of cases) {
     if (got !== expected) {
@@ -329,6 +398,7 @@ const problems = contractProblems({
   base: read("src/sg/kit/base.tsx"),
   effects: read("src/sg/kit/effects.tsx"),
   hud: read("src/sg/kit/hud.tsx"),
+  materials: read("src/sg/materials.ts"),
 });
 if (problems.length > 0) {
   for (const problem of problems) console.error(`kit contracts: ${problem}`);

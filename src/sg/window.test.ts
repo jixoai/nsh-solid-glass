@@ -166,4 +166,32 @@ test("the HUD window anchors the surface with its shadow margin inside the displ
   expect(Number.isFinite(safe.bounds.x)).toBe(true);
   expect(safe.bounds.width).toBe(124);
   expect(safe.bounds.height).toBe(64);
+
+  // nsh's Display.visibleBounds is a Bounds ({ origin, size }), not a flat
+  // rect: the helper accepts both shapes and gives identical geometry.
+  const bounds = { origin: { x: 0, y: 0 }, size: { width: 1440, height: 900 } };
+  const fromBounds = hudWindow({ size: { width: 520, height: 154 }, visibleBounds: bounds });
+  expect(Number.isFinite(fromBounds.bounds.x)).toBe(true);
+  expect(Number.isFinite(fromBounds.bounds.y)).toBe(true);
+  expect(fromBounds.clamped).toBe(false);
+  expect(fromBounds.bounds).toEqual(layout.bounds);
+  expect(fromBounds.surface).toEqual(layout.surface);
+  expect(fromBounds.surfaceFrame).toEqual(layout.surfaceFrame);
+  // A secondary display's Bounds keeps its offset origin; bottom-right works
+  // with a Bounds screen too.
+  const offBounds = hudWindow({
+    size: { width: 332, height: 54 },
+    visibleBounds: { origin: { x: -1280, y: 40 }, size: { width: 1280, height: 720 } },
+    anchor: "bottom-right",
+    inset: 52,
+  });
+  expect(offBounds.surface.x + offBounds.surface.width).toBe(-52);
+  expect(offBounds.surface.y + offBounds.surface.height).toBe(760 - 52);
+  expect(offBounds.clamped).toBe(false);
+  // Invalid/absent origin or size numbers cannot produce NaN.
+  const broken = hudWindow({ size: { width: 100, height: 40 }, visibleBounds: { origin: { x: Number.NaN, y: 10 }, size: { width: 400, height: Number.NaN } } });
+  expect(Number.isFinite(broken.bounds.x)).toBe(true);
+  expect(Number.isFinite(broken.bounds.y)).toBe(true);
+  expect(Number.isFinite(broken.bounds.width)).toBe(true);
+  expect(Number.isFinite(broken.bounds.height)).toBe(true);
 });

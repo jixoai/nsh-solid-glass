@@ -41,11 +41,11 @@ function WaveformSpecimen(props: PreviewRendererProps): JSX.Element {
           width={width}
           height={height}
           barWidth={state === "idle" || state === "permission" ? 2 : 2.5}
-          gap={state === "idle" || state === "permission" ? 2 : 2}
+          gap={2}
           tone={error ? "destructive" : undefined}
           accessibilityLabel={t("catalog.spec.hud.waveformLabel")}
         />
-        <Text style={{ fontSize: 12, color: token("muted-foreground"), letterSpacing: 0.015 }}>{t(`catalog.spec.hud.waveform.${state}`)}</Text>
+        <Text style={{ fontSize: 12, color: token("muted-foreground"), letterSpacing: 0.18 }}>{error ? t("catalog.spec.hud.waveform.error") : t(`catalog.spec.hud.waveform.${state}`)}</Text>
       </View>
       <LiveNote text={loading ? t("catalog.spec.common.live") : disabled ? t("catalog.spec.common.disabled") : t("catalog.spec.hud.waveformNote")} />
     </View>
@@ -107,7 +107,9 @@ function LiveTranscriptSpecimen(props: PreviewRendererProps): JSX.Element {
 
 function InlineConfirmSpecimen(props: PreviewRendererProps): JSX.Element {
   const outcomes = signal("");
-  const countdown = props.state === "loading" ? 60 : 10;
+  // One countdown for every declared state; the panel remounts the specimen
+  // when the variant or state changes so a resolved card can be re-run.
+  const countdown = 10;
   const disabled = props.state === "disabled";
   const focused = props.state === "focus";
   return (

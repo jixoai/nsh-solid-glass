@@ -43,13 +43,16 @@ the pure `hudWindow(input)` geometry helper.
 
 #### Scenario: Window bounds contain the surface and shadow margin
 
-- **GIVEN** a surface size, a display visible bounds, `anchor` (`bottom-center` or `bottom-right`), `inset`
+- **GIVEN** a surface size, a display visible bounds in nsh `Bounds` shape (`{ origin, size }`, as
+  `Display.visibleBounds` reports it) or a flat rect, `anchor` (`bottom-center` or `bottom-right`), `inset`
   and `shadowMargin` (default 12)
 - **WHEN** `hudWindow(input)` computes the layout
 - **THEN** the outer window `bounds` equal the surface size plus `2 × shadowMargin` on both axes, the
   `surface` frame is inset by `shadowMargin` inside `bounds`, `surfaceFrame` starts at
   `(shadowMargin, shadowMargin)`, the window frame stays inside the display's visible bounds, and
   `clamped` reports any fit adjustment; the bottom-center/bottom-right anchors respect `inset`
+- **AND** `hudSurface()`'s outer shadow layers have a painted reach (`blur/2 + spread + |offset|`,
+  `HUD_SHADOW_EXTENT`) ≤ `HUD_SHADOW_MARGIN` (12 pt), so the shadow stays inside the transparent margin
 
 ### Requirement: Waveform and AudioLevel
 
@@ -63,7 +66,9 @@ deterministic static frame. `AudioLevel` SHALL export the pure normalisation hel
 - **GIVEN** a mounted `Waveform`
 - **WHEN** reduced motion is on
 - **THEN** the component renders its static bars at `t = 0` and produces no frame loop work over time; the
-  same state/level/bars always produces the same bar heights through `AudioLevel.bars`
+  same state/level/bars always produces the same bar heights through `AudioLevel.bars`; every bar paints
+  at `WAVEFORM_BAR_ALPHA` (1) and the contrast gate measures the effective composited bar alpha on
+  `hud-fill` (≥3:1 in both schemes)
 - **AND** with motion on, listening and speaking bars move while idle stays at the resting envelope
 
 #### Scenario: AudioLevel normalisation
@@ -108,6 +113,8 @@ trapped between the two buttons, and no global Return/Enter approval (`confirmKe
 - **THEN** `onDeny` is called once with the matching reason (`timeout`, `escape` or `deny`), `onConfirm` is
   never called, and both buttons are disabled; the countdown digit and bar track the same remaining value
 - **AND** reduced motion still advances the countdown and timeout
+- **AND** `confirmKey` refuses Enter/Return/Space/Escape/Tab (bare or as the key of a chord) so a shortcut
+  cannot override Escape-deny or the focus trap
 
 #### Scenario: Explicit allow and focus trap
 
@@ -117,6 +124,9 @@ trapped between the two buttons, and no global Return/Enter approval (`confirmKe
 - **WHEN** the user presses Tab to focus confirm and then activates it (Enter or press)
 - **THEN** `onConfirm` is called once and `onDeny` is not; Tab/Shift+Tab never move focus outside the card
   and no plain Return/Enter global binding approves
+- **WHEN** focus is outside the card and the user presses Tab
+- **THEN** focus returns to the default-deny button (never toggles from stale tracked focus) and the
+  initial-focus effect runs once per mount so a parent re-render cannot steal focus
 
 ### Requirement: Public surface, preview and gates
 

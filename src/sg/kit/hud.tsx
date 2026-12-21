@@ -1,6 +1,6 @@
 // The HUD primitives: voice waveform, live transcript and inline consent.
 //
-// They are the shared P0 layer for the voice HUD (Dive DESIGN.md §3/§4/§9.2,
+// They are the shared P0 layer for the voice HUD (voice HUD spec §3/§4/§9.2,
 // issues #104/#105/#106/#107): a Canvas waveform on the signal token, a
 // clamped streaming transcript that never jumps, and a default-deny consent
 // bar whose countdown and focus rules are enforced in the component rather
@@ -30,7 +30,7 @@ import {
   type ViewStyle,
 } from "nsh";
 import { Button, Kbd } from "./base";
-import { corners, hudBackdrop, hudSurface, R, type HudSurfaceOptions } from "../materials";
+import { corners, hudBackdrop, hudSurface, R, toneInk, type HudSurfaceOptions } from "../materials";
 import { MOTION, motion } from "../motion";
 
 // ---------------------------------------------------------------------------
@@ -38,7 +38,7 @@ import { MOTION, motion } from "../motion";
 // ---------------------------------------------------------------------------
 
 /** The HUD voice states the waveform knows. A superset of the issue's
- * `idle | listening | speaking` draft, matching Dive's BuddyState mapping. */
+ * `idle | listening | speaking` draft, matching the voice HUD state table. */
 export type WaveformState =
   | "idle"
   | "wake"
@@ -68,7 +68,7 @@ export type AudioLevelBarsOptions = {
   still?: boolean;
 };
 
-/** The static level of a state (Dive prototype `staticLevel`): the level a
+/** The static level of a state (voice HUD `staticLevel`): the level a
  * reduced-motion frame rests at. */
 const STATIC_LEVEL: Record<WaveformState, number> = {
   idle: 0.16,
@@ -108,7 +108,7 @@ export const AudioLevel = {
     return Math.sqrt(sum / samples.length);
   },
 
-  /** Dive's RMS-to-level mapping: RMS in dBFS, mapped linearly over
+  /** The voice HUD RMS-to-level mapping: RMS in dBFS, mapped linearly over
    * `floorDb..ceilingDb` (-50..0 by default) to 0..1. */
   level(samples: ArrayLike<number>, opts: { floorDb?: number; ceilingDb?: number; fullScale?: number } = {}): number {
     const r = AudioLevel.rms(samples, opts.fullScale ?? 32768);
@@ -134,9 +134,9 @@ export const AudioLevel = {
     return STATIC_LEVEL[state] ?? STATIC_LEVEL.idle;
   },
 
-  /** The demonstration level envelope at time `t` seconds (Dive prototype
-   * `dynamicLevel`). A real `level` prop bypasses this; it exists so the
-   * preview and fixtures animate without claiming a microphone. */
+  /** The demonstration level envelope at time `t` seconds (the voice HUD
+   * prototype's `dynamicLevel`). A real `level` prop bypasses this; it exists
+   * so the preview and fixtures animate without claiming a microphone. */
   envelope(state: WaveformState = "idle", t = 0): number {
     if (state === "listening") {
       const gate = 0.52 + 0.48 * Math.max(0, Math.sin(t * 1.75 + 0.5));
@@ -264,6 +264,16 @@ export type WaveformProps = {
 const canvasFill: ViewStyle = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 };
 
 /**
+ * Opacity applied to every waveform bar: full opacity keeps the effective
+ * composited mark contrast at or above 3:1 in both schemes. The light warning
+ * token is only 3.09:1 on `hud-fill`, so any lower alpha drops it below the
+ * mark threshold (the design's `0.5 + value × 0.46` falloff measured about
+ * 1.9–2.2:1 in light). Bar heights still carry the shape; this is a recorded
+ * deviation from the prototype's per-bar alpha.
+ */
+export const WAVEFORM_BAR_ALPHA = 1;
+
+/**
  * A live voice waveform drawn on a Canvas from theme tokens (issue #104).
  * Idle breathes at low amplitude, listening/speaking/wake/transcribing/
  * permission follow the design envelope or a real `level` with the 0.24/0.10
@@ -280,7 +290,12 @@ export function Waveform(props: WaveformProps) {
   const live = () => !still() && !Boolean(props.paused);
 
   effect(() => {
-    if (!live()) return;
+    if (!live()) {
+      // Paused or reduced motion: the next live run starts from the static
+      // level instead of carrying a stale smoothed value across the gap.
+      smoothed = AudioLevel.normalize(props.level ?? AudioLevel.staticLevel(props.state ?? "idle"), 0, 1);
+      return;
+    }
     let frame = 0;
     let previous: number | undefined;
     const step = (now: number) => {
@@ -325,12 +340,12 @@ export function Waveform(props: WaveformProps) {
     const total = count * barWidth + (count - 1) * gap;
     const originX = Math.max(0, (width - total) / 2);
     cx.fillStyle = waveColor(props.tone ?? (state === "permission" ? "warning" : "signal"));
+    cx.globalAlpha = WAVEFORM_BAR_ALPHA;
     for (let i = 0; i < count; i += 1) {
       const value = heights[i] ?? 0;
       const barHeight = Math.max(1.5, Math.min(height, value * height));
       const x = originX + i * (barWidth + gap);
       const y = (height - barHeight) / 2;
-      cx.globalAlpha = clamp(0.5 + value * 0.46, 0, 1);
       cx.beginPath();
       cx.roundRect(x, y, Math.min(barWidth, Math.max(0, width - x)), barHeight, Math.min(barWidth, barHeight) / 2);
       cx.fill();
@@ -379,7 +394,7 @@ export type LiveTranscriptProps = {
   collapseLabel?: string;
   /** A trailing caret block for a partial transcript; false by default. */
   caret?: boolean;
-  /** Typography overrides: 15/21.3/500 by default (Dive HUD transcript). */
+  /** Typography overrides: 15/21.3/500 by default (HUD transcript). */
   fontSize?: number;
   lineHeight?: number;
   fontWeight?: "400" | "450" | "500" | "600" | number;
@@ -420,7 +435,7 @@ export function LiveTranscript(props: LiveTranscriptProps) {
     lineHeight: lineHeight(),
     fontWeight: props.fontWeight ?? "500",
     color: props.color ?? token("foreground"),
-    letterSpacing: -0.005,
+    letterSpacing: -0.075,
   });
   const controlLabel = () =>
     isExpanded() ? (props.collapseLabel ?? "Show less") : (props.expandLabel ?? "Show full transcript");
@@ -527,8 +542,8 @@ export type InlineConfirmProps = {
   /** Resolves as deny/timeout/Escape. Called at most once per mounted card. */
   onDeny?: (reason?: InlineConfirmDenyReason) => void;
   /** A global shortcut that approves; `null` by default. Enter/Return/Space
-   * are refused and never bound: approval is only an explicit click or
-   * activating the focused "confirm" button. */
+   * and Escape/Tab/Shift+Tab are refused and never bound: approval is only an
+   * explicit click or activating the focused "confirm" button. */
   confirmKey?: string | null;
   /** The key that denies; "Escape" by default. */
   escapeKey?: string;
@@ -541,7 +556,7 @@ export type InlineConfirmProps = {
   denyKeyHint?: string | null;
   /** Show the held warning waveform in the header; true by default. */
   showWaveform?: boolean;
-  /** The HUD corner radius; 24 by default (Dive's consent/thinking state). */
+  /** The HUD corner radius; 24 by default (the consent/thinking state). */
   radius?: number;
   /** Override the `hudSurface()` face (e.g. an opaque reduce-transparency face). */
   surface?: ViewStyle;
@@ -552,11 +567,13 @@ export type InlineConfirmProps = {
 };
 
 /** Keys that must never be bound as a global approve shortcut: a simulated
- * Enter/Return (or Space) from an agent must not approve consent. */
-const FORBIDDEN_CONFIRM_KEYS = new Set(["enter", "return", "numpadenter", "space", "spacebar"]);
+ * Enter/Return (or Space) must not approve consent, and Escape/Tab must keep
+ * their deny/focus-trap roles. */
+const FORBIDDEN_CONFIRM_KEYS = new Set(["enter", "return", "numpadenter", "space", "spacebar", "escape", "esc", "tab"]);
 
-/** Whether a confirmKey value is refused as a global approve shortcut (bare
- * Enter/Return/Space or absent). Pure, for tests and gates. */
+/** Whether a confirmKey value is refused as a global approve shortcut (absent,
+ * or Enter/Return/Space/Escape/Tab bare or as the key of a chord). Pure, for
+ * tests and gates. */
 export function isForbiddenConfirmKey(confirmKey: string | null | undefined): boolean {
   if (!confirmKey) return true;
   const raw = String(confirmKey).trim().toLowerCase();
@@ -565,7 +582,7 @@ export function isForbiddenConfirmKey(confirmKey: string | null | undefined): bo
 }
 
 /** Normalise a keystroke for `keymap.bind`, or null when it is absent, not a
- * plain key, or a forbidden approve key (bare Enter/Return/Space). */
+ * plain key, or a forbidden approve key. */
 function confirmKeystroke(confirmKey: string | null | undefined): string | null {
   if (isForbiddenConfirmKey(confirmKey)) return null;
   const raw = String(confirmKey).trim().toLowerCase();
@@ -589,11 +606,12 @@ function escapeKeystroke(escapeKey: string | undefined): string {
  *   and the 2 px progress bar (`scaleX(remaining/total)`); when it ends the
  *   card resolves as denied with reason "timeout";
  * - Escape denies, the deny button denies, and the card never emits twice;
- * - Tab and Shift+Tab stay trapped between deny and confirm;
- * - `confirmKey` is `null` by default and Enter/Return/Space are refused as
- *   global approval bindings, so approval is only a pointer press or the
- *   focused confirm button's own keyboard activation. A focused deny button
- *   keeps Enter (it denies).
+ * - Tab and Shift+Tab stay trapped between deny and confirm (and return to
+ *   deny when focus was outside the card);
+ * - `confirmKey` is `null` by default and Enter/Return/Space/Escape/Tab are
+ *   refused as global approval bindings, so approval is only a pointer press
+ *   or the focused confirm button's own keyboard activation. A focused deny
+ *   button keeps Enter (it denies).
  *
  * Reduced motion stops animations but never the countdown: safety text stays
  * readable and the timer still runs. After the first outcome both buttons are
@@ -611,6 +629,10 @@ export function InlineConfirm(props: InlineConfirmProps) {
   // signal (or the countdown would restart when it resolves).
   let finished: InlineConfirmOutcome | null = null;
   let timer: number | undefined;
+  // Plain focus mirror: the card tracks whether the keyboard focus is inside
+  // it so Tab from outside returns to deny instead of toggling the last button.
+  let cardFocused = false;
+  let initialFocusApplied = false;
 
   const done = () => finished !== null;
   const secondsLeft = () => Math.max(0, Math.ceil(remaining() / 1000));
@@ -636,12 +658,17 @@ export function InlineConfirm(props: InlineConfirmProps) {
     else denyRef?.focus();
   };
 
-  // Initial focus: the deny button unless the caller asked for confirm.
+  // Initial focus: the deny button unless the caller asked for confirm. It
+  // runs once per mount so a parent re-render cannot steal focus back from a
+  // button the user has moved to.
   effect(() => {
+    if (initialFocusApplied) return;
+    initialFocusApplied = true;
     const target = props.initialFocus === "confirm" ? "confirm" : "deny";
+    cardFocused = true;
+    focusOn.set(target);
     const node = target === "confirm" ? confirmRef : denyRef;
     node?.focus();
-    focusOn.set(target);
   });
 
   // One countdown clock: one deadline, 100 ms refresh, shared by the digit
@@ -679,6 +706,13 @@ export function InlineConfirm(props: InlineConfirmProps) {
     }
     const trapTab = () => {
       if (done()) return;
+      // Focus outside the card (a pointer elsewhere, or a click on another
+      // control): Tab returns to the default-deny button first, as the
+      // prototype does, instead of toggling from the last tracked focus.
+      if (!cardFocused) {
+        focusButton("deny");
+        return;
+      }
       focusButton(focusOn() === "deny" ? "confirm" : "deny");
     };
     try {
@@ -717,12 +751,19 @@ export function InlineConfirm(props: InlineConfirmProps) {
       role="alertdialog"
       accessibilityLabel={props.title}
       accessibilityDescription={props.summary}
+      onFocusIn={() => {
+        cardFocused = true;
+      }}
+      onFocusOut={() => {
+        cardFocused = false;
+        focusOn.set("deny");
+      }}
       style={{ width: "100%", ...(props.style ?? {}) }}
     >
       <View
         testID={props.testID ? `${props.testID}-card` : undefined}
         style={surfaceStyle()}
-        {...hudBackdrop({ radius: props.radius ?? 24, ...(props.surfaceOptions ?? {}) })}
+        {...hudBackdrop(props.surfaceOptions ?? {})}
       >
         {/* Header: signal dot, title, and the held warning waveform. */}
         <View style={{ flexDirection: "row", alignItems: "center", gap: 9, minWidth: 0 }}>
@@ -732,12 +773,13 @@ export function InlineConfirm(props: InlineConfirmProps) {
               height: 6,
               ...corners(R.pill),
               backgroundColor: barColor(),
-              ...motion(MOTION.hud, MOTION.ease, "backgroundColor"),
+              boxShadow: `0 0 0 3px color-mix(in oklab, ${barColor()} 16%, transparent)`,
+              ...motion(MOTION.hud, MOTION.ease, "backgroundColor, boxShadow"),
             }}
           />
           <Text
             testID={props.testID ? `${props.testID}-title` : undefined}
-            style={{ flex: 1, minWidth: 0, fontSize: 12, lineHeight: 15, fontWeight: "500", letterSpacing: 0.015, color: token("foreground") }}
+            style={{ flex: 1, minWidth: 0, fontSize: 12, lineHeight: 15, fontWeight: "620", letterSpacing: 0.18, color: toneInk("warning") }}
           >
             {props.title}
           </Text>
@@ -772,13 +814,18 @@ export function InlineConfirm(props: InlineConfirmProps) {
           <If when={totalSeconds() > 0}>
             <Text
               testID={props.testID ? `${props.testID}-countdown` : undefined}
-              style={{ fontSize: 12, lineHeight: 16, color: token("muted-foreground"), fontVariant: ["tabular-nums"] }}
+              style={{ fontSize: 12, lineHeight: 16, color: toneInk("warning"), fontFamily: "monospace", fontVariant: ["tabular-nums"] }}
             >
               {countdownText()}
             </Text>
           </If>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginLeft: "auto" }}>
-            <View onFocusIn={() => focusOn.set("deny")}>
+            <View
+              onFocusIn={() => {
+                cardFocused = true;
+                focusOn.set("deny");
+              }}
+            >
               <Button
                 ref={(node) => {
                   denyRef = node;
@@ -793,7 +840,12 @@ export function InlineConfirm(props: InlineConfirmProps) {
                 onPress={() => finish("deny")}
               />
             </View>
-            <View onFocusIn={() => focusOn.set("confirm")}>
+            <View
+              onFocusIn={() => {
+                cardFocused = true;
+                focusOn.set("confirm");
+              }}
+            >
               <Button
                 ref={(node) => {
                   confirmRef = node;

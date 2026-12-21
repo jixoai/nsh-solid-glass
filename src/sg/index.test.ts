@@ -201,12 +201,17 @@ test("the barrel exports the HUD primitives and surface helpers", () => {
   expect(typeof sg.AudioLevel.level).toBe("function");
   expect(typeof sg.AudioLevel.bars).toBe("function");
   expect(sg.isForbiddenConfirmKey("enter")).toBe(true);
+  expect(sg.isForbiddenConfirmKey("escape")).toBe(true);
+  expect(sg.isForbiddenConfirmKey("shift+tab")).toBe(true);
   expect(sg.isForbiddenConfirmKey("mod+y")).toBe(false);
   expect(typeof sg.hudSurface).toBe("function");
   expect(typeof sg.hudBackdrop).toBe("function");
   expect(typeof sg.hudWindow).toBe("function");
   expect(sg.HUD_SHADOW_MARGIN).toBe(12);
   expect(sg.HUD_BLUR).toBe("blur(30px) saturate(168%)");
+  expect(sg.HUD_SHADOW_EXTENT).toBe(sg.hudShadowExtent());
+  expect(sg.HUD_SHADOW_EXTENT <= sg.HUD_SHADOW_MARGIN).toBe(true);
+  expect(sg.WAVEFORM_BAR_ALPHA).toBe(1);
 
   // macOS: hudWindow vibrancy behind the near-opaque face, 26 pt corners,
   // hud-fill/hud-edge tokens and the 30 pt HUD blur.
@@ -245,10 +250,27 @@ test("the barrel exports the HUD primitives and surface helpers", () => {
   // A custom radius stays continuous; concentric helpers still work.
   expect(sg.hudSurface({ os: "macos", radius: sg.concentric(26, 4) }).borderRadius).toBe(22);
 
-  // The pure anchor helper is exported through the barrel too.
+  // The outer shadow layers of hudSurface() paint within the reserved margin
+  // (blur/2 + spread + |offset|) so the window's transparent inset clips none.
+  const face = sg.hudSurface({ os: "macos" });
+  const shadow = String(face.boxShadow);
+  expect(shadow).toContain("4px 16px -4px");
+  expect(shadow).toContain("2px 6px -2px");
+  expect(shadow).toContain("0px 1px 2px");
+  for (const layer of sg.HUD_SHADOW_LAYERS) {
+    expect(sg.shadowLayerReach(layer) <= sg.HUD_SHADOW_MARGIN).toBe(true);
+  }
+  expect(sg.shadowLayerReach({ x: 0, y: 20, blur: 52, spread: -20 }) > sg.HUD_SHADOW_MARGIN).toBe(true);
+
+  // The pure anchor helper is exported through the barrel too, with nsh's
+  // Bounds shape ({ origin, size }) or a flat rect.
   const win = sg.hudWindow({ size: { width: 520, height: 154 }, visibleBounds: { x: 0, y: 0, width: 1440, height: 900 } });
   expect(win.bounds.width).toBe(544);
   expect(win.clamped).toBe(false);
+  const nshWin = sg.hudWindow({ size: { width: 520, height: 154 }, visibleBounds: { origin: { x: 0, y: 0 }, size: { width: 1440, height: 900 } } });
+  expect(Number.isFinite(nshWin.bounds.x)).toBe(true);
+  expect(nshWin.bounds).toEqual(win.bounds);
+  expect(nshWin.surface).toEqual(win.surface);
 });
 
 test("the barrel exports the window helpers", () => {
@@ -285,7 +307,7 @@ test("the barrel exports the motion tokens and helpers", () => {
   expect(sg.MOTION.easeInOut).toBe("ease-in-out");
   expect(sg.MOTION.float).toBe("cubic-bezier(0.22, 1, 0.36, 1)");
   expect(sg.MOTION.spring).toEqual({ type: "spring", stiffness: 380, damping: 32 });
-  // HUD motion constants (Dive voice HUD §4, issue #108).
+  // HUD motion constants (voice HUD spec §4, issue #108).
   expect(sg.MOTION.hud).toBe(220);
   expect(sg.MOTION.hudMorph).toBe(280);
   expect(sg.MOTION.hudPanel).toBe(260);

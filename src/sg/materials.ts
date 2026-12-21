@@ -45,19 +45,27 @@ export const corners = (radius: number) => ({ borderRadius: radius, borderCurve:
 /** The two blur strengths of the theme. */
 export const BLUR = { pane: "blur(26px) saturate(180%)", control: "blur(14px)" };
 
-/** The HUD face's 30 pt backdrop blur (Dive voice HUD DESIGN.md §3.1): a
- * near-opaque fill over a soft, slightly saturated blur. No-blur backends
- * never draw it; they take the opaque fallback instead. */
+/** The HUD face's 30 pt backdrop blur (voice HUD spec §3.1): a near-opaque
+ * fill over a soft, slightly saturated blur. No-blur backends never draw it;
+ * they take the opaque fallback instead. */
 export const HUD_BLUR = "blur(30px) saturate(168%)";
 
-/** The HUD surface's default radius: the listening/transcribing/acting/
- * speaking capsule (26 pt, DESIGN.md §3.3). A HUD may pass its state's radius. */
+/** The HUD surface's default radius: the active capsule (26 pt, voice HUD
+ * spec §3.3). A HUD may pass its state's radius. */
 const HUD_RADIUS = 26;
 
 /** The shadow margin a HUD window reserves around the surface (12 pt): the
- * outer shade is painted only inside this transparent inset, never beyond the
- * window bounds. `hudWindow()` in `window.ts` uses the same default. */
+ * outer shade is sized by `HUD_SHADOW_EXTENT` so its painted reach stays
+ * inside this transparent inset, never beyond the window bounds. `hudWindow()`
+ * in `window.ts` uses the same default. */
 export const HUD_SHADOW_MARGIN = 12;
+
+/** The furthest a `hudSurface()` outer shadow layer paints beyond the face, in
+ * points: the largest `blur / 2 + spread + |offset|` among the outer layers
+ * (see `hudShadowExtent()`). It must stay ≤ `HUD_SHADOW_MARGIN`; the
+ * contract gate and unit tests pin that, so the shadow is fully contained in
+ * the transparent margin `hudWindow()` reserves. */
+export const HUD_SHADOW_EXTENT = 8;
 
 /** What `hudSurface()` and `hudBackdrop()` take: overrides for pure tests and
  * embedders. Omitted fields read the running platform inside render. */
@@ -113,6 +121,41 @@ function hudNativeMode(opts: HudSurfaceOptions, os: OS): boolean {
   return os === "macos" || os === "windows" || os === "ios";
 }
 
+/** The outer shadow layers of `hudSurface()`, as `{ x, y, blur, spread }`
+ * tuples: the reach of a layer is `blur / 2 + spread + |offset|` beyond the
+ * face (CSS keeps `spread` signed; negative values pull the shadow in), and the union of all outer layers stays inside
+ * `HUD_SHADOW_MARGIN` so `hudWindow()`'s transparent inset clips nothing.
+ * The near-field contact layer and the two soft shades are deliberately
+ * tighter than `pane()`/`popover()`: a floating HUD owns only 12 pt of
+ * transparent window around its face. */
+export const HUD_SHADOW_LAYERS = [
+  { x: 0, y: 1, blur: 2, spread: 0 },
+  { x: 0, y: 4, blur: 16, spread: -4 },
+  { x: 0, y: 2, blur: 6, spread: -2 },
+] as const;
+
+/** Painted reach of one outer shadow layer in points (`blur / 2 + spread +
+ * |offset|`, CSS keeps `spread` signed), the same arithmetic CSS uses for its
+ * visible extent. */
+export function shadowLayerReach(layer: { x: number; y: number; blur: number; spread: number }): number {
+  return Math.max(0, layer.blur / 2 + layer.spread + Math.abs(layer.x), layer.blur / 2 + layer.spread + Math.abs(layer.y));
+}
+
+/** The furthest any `hudSurface()` shadow layer paints beyond the face. */
+export function hudShadowExtent(layers: readonly { x: number; y: number; blur: number; spread: number }[] = HUD_SHADOW_LAYERS): number {
+  return layers.reduce((max, layer) => Math.max(max, shadowLayerReach(layer)), 0);
+}
+
+/** One outer shadow layer as CSS offsets (`0 Ypx Bpx Spx`, the spread omitted
+ * when it is zero). */
+function shadowLayerStyle(layer: { x: number; y: number; blur: number; spread: number }): string {
+  const x = Number.isFinite(layer.x) ? layer.x : 0;
+  const y = Number.isFinite(layer.y) ? layer.y : 0;
+  const blur = Math.max(0, Number.isFinite(layer.blur) ? layer.blur : 0);
+  const spread = Number.isFinite(layer.spread) ? layer.spread : 0;
+  return `${x}px ${y}px ${blur}px${spread === 0 ? "" : ` ${spread}px`}`;
+}
+
 /**
  * The HUD face: a near-opaque `hud-fill` pane with the Solid Glass finish at
  * the edge (`hud-edge` 1px outline, glass rim/inner/contact/shade/lift), 26 pt
@@ -125,18 +168,23 @@ function hudNativeMode(opts: HudSurfaceOptions, os: OS): boolean {
  * face paints the opaque `background` with `hud-fill` layered over it and no
  * `backdropFilter`; nothing pretends a blur exists there. Spread
  * `hudBackdrop()` beside this style for the platform material band.
+ *
+ * The outer shadow layers are sized so their painted reach (`HUD_SHADOW_EXTENT`,
+ * ≤ 8 pt) stays inside the 12 pt transparent margin `hudWindow()` reserves, so
+ * no shadow can spill past the window frame.
  */
 export const hudSurface = (opts: HudSurfaceOptions = {}): ViewStyle => {
   const os = hostOs(opts.os);
   const blur = hudBlurAvailable(opts, os);
   const radius = opts.radius ?? HUD_RADIUS;
+  const [contact, shade, lift] = HUD_SHADOW_LAYERS;
   return {
     backgroundColor: token("hud-fill"),
     ...(blur
       ? { backdropFilter: HUD_BLUR }
       : { backgroundColor: token("background"), backgroundImage: `linear-gradient(${token("hud-fill")}, ${token("hud-fill")})` }),
     ...corners(radius),
-    boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 0 0 1px ${token("glass-inner")}, 0 0 0 1px ${token("hud-edge")}, 0 1px 2px ${token("glass-contact")}, 0 20px 52px -20px ${token("glass-shade")}, 0 5px 16px -9px ${token("glass-lift")}`,
+    boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 0 0 1px ${token("glass-inner")}, 0 0 0 1px ${token("hud-edge")}, ${shadowLayerStyle(contact)} ${token("glass-contact")}, ${shadowLayerStyle(shade)} ${token("glass-shade")}, ${shadowLayerStyle(lift)} ${token("glass-lift")}`,
     ...motion(MOTION.hudMorph, MOTION.ease, "backgroundColor, boxShadow"),
   } as ViewStyle;
 };

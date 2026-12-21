@@ -2,11 +2,11 @@
 
 ## Why
 
-The Dive voice HUD redesign (Dive OpenSpec `dive-voice-hud-redesign`, DESIGN.md §3/§4/§6/§9.2) needs a
-single shared layer for the P0 HUD surface, voice waveform, live transcript and inline safety confirmation.
-The Solid Glass public layer on `sg-v1.11.1` has the general `popover()`/`floatingSurface()` recipes, `window.ts`
-shell helpers and `ConfirmDialog`, but none of the HUD primitives; consumers must not hand-roll glass,
-motion, countdown/default-deny safety or streaming transcript layout (project red lines).
+A voice HUD redesign (the voice HUD spec §3/§4/§6/§9.2) needs a single shared layer for the P0 HUD surface,
+voice waveform, live transcript and inline safety confirmation. The Solid Glass public layer on `sg-v2.0.0` has
+the general `popover()`/`floatingSurface()` recipes, `window.ts` shell helpers and `ConfirmDialog`, but none of
+the HUD primitives; consumers must not hand-roll glass, motion, countdown/default-deny safety or streaming
+transcript layout (project red lines).
 
 Upstream issues opened for this work: jixoai/nsh-solid-glass#104 (`Waveform`/`AudioLevel`), #105
 (`HudSurface` + `HudWindow`), #106 (`LiveTranscript`), #107 (`InlineConfirm`), #108 (signal/hud tokens +
@@ -55,9 +55,10 @@ this P0 change.
 
 ## Impact
 
-- Additive public API on top of `sg-v1.11.1`; no existing export changes meaning. Target tag: next minor
-  `sg-v1.12.0` (recorded in the PR). Per repo flow this PR does not bump `SG_VERSION`/`nsh.json` or create
-  the tag; the owner/release flow tags on merge. Runtime pin stays nsh `0.10.1` (`b799cb0`).
+- Additive public API on top of `sg-v2.0.0`; no existing export changes meaning. Target tag: next minor
+  `sg-v2.1.0` (recorded in the PR). Per repo flow this PR does not bump `SG_VERSION`/`nsh.json` or create
+  the tag; the release flow does the bump/tag after review and merge. Runtime pin stays nsh `0.10.1`
+  (`b799cb0`).
 - Theme: five derived local tokens added to both schemes and the lock; upstream `deeplethe/solid-glass`
   pin remains unchanged (lock derived list + token counts updated together).
 - Deferred: #109 `RingMeter` (P1, direction B only) is not implemented here; #110 `StepRail` is not

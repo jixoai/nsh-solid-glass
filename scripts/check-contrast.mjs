@@ -259,7 +259,7 @@ export function hudTokenProblems(theme) {
 }
 
 /** Measure every recipe and return rows plus any AA failures. */
-export function measure(theme, share, linkOpacity = { hover: LINK_HOVER_OPACITY, active: LINK_ACTIVE_OPACITY }) {
+export function measure(theme, share, linkOpacity = { hover: LINK_HOVER_OPACITY, active: LINK_ACTIVE_OPACITY }, waveformAlpha = 1) {
   const rows = [];
   const problems = [];
 
@@ -430,19 +430,25 @@ export function measure(theme, share, linkOpacity = { hover: LINK_HOVER_OPACITY,
       // HUD face: the near-opaque hud-fill sits over each page surface. Text
       // (foreground, muted foreground, the warning/destructive tone inks the
       // consent card uses) must clear 4.5:1; signal and the held warning
-      // waveform are meaningful marks and clear 3:1. The raw translucent
-      // signal-line is not an ink (it stays a progress/breath layer).
+      // waveform are meaningful marks and clear 3:1 at their effective
+      // composited alpha (Waveform draws every bar at WAVEFORM_BAR_ALPHA, so a
+      // lower per-bar opacity that drops the mark below 3:1 fails). The raw
+      // translucent signal-line is not an ink (it stays a progress/breath layer).
       const hudFill = tokenColor(theme, scheme, "hud-fill");
       if (hudFill) {
         const hud = composite(hudFill, bg);
         const signalRaw = tokenColor(theme, scheme, "signal");
         const warnRaw = tokenColor(theme, scheme, "status-interrupted");
+        const signalBar = signalRaw ? composite({ ...signalRaw, a: signalRaw.a * clamp01(waveformAlpha) }, hud) : null;
+        const warnBar = warnRaw ? composite({ ...warnRaw, a: warnRaw.a * clamp01(waveformAlpha) }, hud) : null;
         check(scheme, name, "HUD foreground", "rest", foreground, hud);
         check(scheme, name, "HUD muted", "rest", mutedForeground, hud);
         check(scheme, name, "HUD warning ink", "rest", semanticInk.warning, hud);
         check(scheme, name, "HUD destructive ink", "rest", semanticInk.destructive, hud);
         if (signalRaw) check(scheme, name, "HUD signal mark", "rest", signalRaw, hud, MIN_MARK_CONTRAST);
+        if (signalBar) check(scheme, name, "HUD signal bar", "rest", signalBar, hud, MIN_MARK_CONTRAST);
         if (warnRaw) check(scheme, name, "HUD warning waveform", "rest", warnRaw, hud, MIN_MARK_CONTRAST);
+        if (warnBar) check(scheme, name, "HUD warning bar", "rest", warnBar, hud, MIN_MARK_CONTRAST);
       }
     }
   }
@@ -670,6 +676,15 @@ export function sourceProblems({ materials, base, ui, overlays, ai, solid, liqui
     }
     if (!/token\("status-interrupted"\)/.test(block(hud, "function waveColor", "\n}"))) {
       problems.push('src/sg/kit/hud.tsx: permission waveform must use token("status-interrupted")');
+    }
+    if (!/export const WAVEFORM_BAR_ALPHA = 1;/.test(hud)) {
+      problems.push("src/sg/kit/hud.tsx: Waveform must export WAVEFORM_BAR_ALPHA = 1 (effective 3:1 mark contrast)");
+    }
+    if (!/cx\.globalAlpha = WAVEFORM_BAR_ALPHA;/.test(hud)) {
+      problems.push("src/sg/kit/hud.tsx: Waveform must draw bars at WAVEFORM_BAR_ALPHA");
+    }
+    if (/globalAlpha = clamp\(0\.5 \+ value/.test(hud)) {
+      problems.push("src/sg/kit/hud.tsx: Waveform must not scale bar alpha by value (drops below 3:1)");
     }
   }
   return problems;
@@ -948,6 +963,8 @@ const FIXTURE_SOURCES = {
     'export const hudSurface = () => ({ backgroundColor: token("hud-fill"), backdropFilter: HUD_BLUR, boxShadow: `0 0 0 1px ${token("hud-edge")}` });',
     'export const hudBackdrop = (os) => (os === "macos" ? { macos: { backdrop: { material: "hudWindow" } } } : { windows: { backdrop: { material: "blur" } } });',
     'function waveColor(tone) { if (tone === "warning") return token("status-interrupted"); return token("signal"); }',
+    'export const WAVEFORM_BAR_ALPHA = 1;',
+    'const draw = () => { cx.globalAlpha = WAVEFORM_BAR_ALPHA; };',
   ].join("\n"),
 };
 
@@ -1017,6 +1034,10 @@ function selfTest() {
     ["HUD source missing signal token fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud.replace('return token("signal")', 'return token("primary")') }).length > 0, true],
     ["HUD source hex fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud + '\nconst x = "#ff00ff";' }).length > 0, true],
     ["HUD source Mica backdrop fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud + '\nmaterial: "window"' }).length > 0, true],
+    ["HUD effective bar alpha 1 passes", measure(FIXTURE_THEME, 40, { hover: LINK_HOVER_OPACITY, active: LINK_ACTIVE_OPACITY }, 1).problems.some((p) => p.includes("HUD signal bar") || p.includes("HUD warning bar")), false],
+    ["HUD effective bar alpha 0.53 fails light warning", measure(FIXTURE_THEME, 40, { hover: LINK_HOVER_OPACITY, active: LINK_ACTIVE_OPACITY }, 0.53).problems.some((p) => p.includes("HUD signal bar") || p.includes("HUD warning bar")), true],
+    ["HUD source without WAVEFORM_BAR_ALPHA fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud.replace("export const WAVEFORM_BAR_ALPHA = 1;", "") }).length > 0, true],
+    ["HUD source value-scaled bar alpha fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud + '\ncx.globalAlpha = clamp(0.5 + value * 0.46, 0, 1);' }).length > 0, true],
   ];
   for (const [name, got, expected] of cases) {
     if (got !== expected) {
@@ -1075,8 +1096,13 @@ if (!Number.isFinite(share) || share <= 0 || share >= 100) {
 }
 problems.push(...hudTokenProblems(theme));
 
+const waveformAlphaMatch = /export const WAVEFORM_BAR_ALPHA = ([0-9.]+);/.exec(hudSource);
+const waveformAlpha = waveformAlphaMatch ? Number(waveformAlphaMatch[1]) : Number.NaN;
+if (!(Number.isFinite(waveformAlpha) && waveformAlpha >= 0.9 && waveformAlpha <= 1)) {
+  problems.push("src/sg/kit/hud.tsx: WAVEFORM_BAR_ALPHA must be 0.9..1 so effective bar contrast stays ≥ 3:1");
+}
 if (Number.isFinite(share)) {
-  const measured = measure(theme, share);
+  const measured = measure(theme, share, { hover: LINK_HOVER_OPACITY, active: LINK_ACTIVE_OPACITY }, Number.isFinite(waveformAlpha) ? waveformAlpha : 0.5);
   problems.push(...measured.problems);
   if (process.argv.includes("--report")) {
     for (const row of measured.rows) {

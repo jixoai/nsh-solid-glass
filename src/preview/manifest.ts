@@ -1564,7 +1564,7 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     covers: ["InlineConfirm"],
     tags: ["hud", "consent", "confirm", "alertdialog", "safety"],
     source: "src/sg/kit/hud.tsx InlineConfirm + hudSurface()/hudBackdrop() · default deny",
-    states: ["default", "focus", "disabled", "loading"],
+    states: ["default", "focus", "disabled"],
   }),
 ];
 

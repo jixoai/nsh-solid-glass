@@ -1217,17 +1217,18 @@ catalog:
         listening: 聆听 · 门限与音节
         speaking: 回答 · 更慢的回答节奏
         permission: 等待确认 · 按住的警告信号
+        error: 错误 · 信号中断
       waveformNote: "由 signal 令牌绘制的 Canvas 波形；减少动态时保持静态帧。"
       transcriptLabel: 实时转写
       transcriptPartial: >-
-        请在周五前把项目交付说明发给王敏，并附上已签名的摘要供审阅。
-      transcriptFinal: 请在周五前把项目交付说明发给王敏。
+        请在周五前把季度报告发给陈晓，并附上已签名的摘要供审阅。
+      transcriptFinal: 请在周五前把季度报告发给陈晓。
       transcriptNote: 最多显示两行；完整文本只需一次展开。
       transcriptEmptyNote: 空 · 不渲染视图，HUD 因此不预留空间。
       expand: 展开完整转写
       collapse: 收起
       confirmTitle: 等待你确认
-      confirmSummary: "要发送这条消息吗？收件人：王敏 · 内容：项目周五交付"
+      confirmSummary: "要发送这条消息吗？收件人：陈晓 · 内容：季度报告已就绪"
       countdown: "%{value} 秒后自动取消"
       allow: 允许
       deny: 取消

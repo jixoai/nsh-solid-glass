@@ -42,7 +42,7 @@ NSH 0.10.1 (`b799cb0`) · 版本 `sg-v2.0.0` · MIT
 - **渐进式模糊。** 多层遮罩背景模糊，用于头部、Dock 与侧栏边缘；随滚动自动显隐，无背景模糊的平台使用不透明回退。
 - **平台如实呈现。** macOS、Windows、Linux/GTK、iOS、Android 与 Web；GPUI、TUI 为文档化嵌入目标。macOS 与 Web 在本机实测，其他平台仅文档说明。
 - **双语演示界面。** 所有可见文案位于 `locales/*.en.yml` 与 `*.zh-CN.yml`，运行时经 `nsh/i18n` 切换。
-- **量化门禁。** 50 个测试文件、366 个测试，加上仓库门禁（圆角、动效、i18n、组件覆盖、对比度、AI 一致性、版本、消费方 lint、上游 pin）在 CI 运行。
+- **量化门禁。** 51 个测试文件、379 个测试，加上仓库门禁（圆角、动效、i18n、组件覆盖、对比度、AI 一致性、版本、消费方 lint、上游 pin）在 CI 运行。
 
 ## 速览
 
@@ -51,7 +51,7 @@ NSH 0.10.1 (`b799cb0`) · 版本 `sg-v2.0.0` · MIT
 | **组件** | 33 个模块、260 个公开组件 · 125 个交互式 Preview 条目 |
 | **页面** | 22 个实时页面 —— 首页为 Components Preview |
 | **外壳** | `AppShell` · `NativeShell` · `UnifiedShell`（同一契约 + 共用核心） |
-| **测试** | 50 个文件、366 个测试；CI 运行 `nsh check` · `nsh test` · `nsh build` |
+| **测试** | 51 个文件、379 个测试；CI 运行 `nsh check` · `nsh test` · `nsh build` |
 | **运行时与版本** | nsh 0.10.1 (`b799cb0`) · `sg-v2.0.0` |
 
 ## 运行

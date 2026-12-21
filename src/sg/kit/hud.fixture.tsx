@@ -2,7 +2,7 @@
 // default InlineConfirm card with readouts. It imports only nsh, the kit and
 // its own components — a test fixture, not an export.
 
-import { mount, signal, Text, token, View } from "nsh";
+import { mount, signal, Text, token, View, type ViewRef } from "nsh";
 import { Button } from "nsh/base";
 import { corners } from "../materials";
 import { InlineConfirm, LiveTranscript, Waveform, type WaveformState } from "./hud";
@@ -14,6 +14,10 @@ const transcriptPartial = signal(true);
 const expandedCount = signal(0);
 const outcomes = signal("");
 const outsideFocus = signal("none");
+let outsideRef: ViewRef | null = null;
+// A plain parent signal the tests bump to force a re-render without moving
+// keyboard focus (the initial-focus effect must not steal it back).
+const rerenders = signal(0);
 
 const states: WaveformState[] = ["idle", "wake", "listening", "transcribing", "speaking", "permission", "done", "error", "offline"];
 const cjkText =
@@ -78,8 +82,10 @@ function HudGallery() {
         <InlineConfirm
           testID="confirm"
           title="Waiting for your confirmation"
-          summary="Send this message to Wang Min: Project Friday delivery"
-          countdown={10}
+          summary="Send this message to Alex Rivera: Quarterly report ready"
+          // A long countdown keeps the Tab/focus tests independent of the
+          // manual clock (the live Waveform rAF loop advances it while opening).
+          countdown={600}
           countdownLabel={(seconds) => `${seconds} s until cancel`}
           confirmLabel="Allow"
           denyLabel="Cancel"
@@ -89,16 +95,23 @@ function HudGallery() {
           onDeny={(reason) => outcomes.update((value) => `${value}<deny:${reason ?? "deny"}>`)}
         />
         <View
+          ref={(node) => {
+            outsideRef = node;
+          }}
           testID="outside-focus"
           focusable
           onFocusIn={() => outsideFocus.set("outside")}
+          onFocusOut={() => outsideFocus.set("none")}
           style={{ width: 60, height: 20, backgroundColor: token("field"), ...corners(4) }}
         >
           <Text style={{ fontSize: 10, color: token("foreground") }}>outside</Text>
         </View>
+        <FixtureButton label="Focus outside" testID="focus-outside" onPress={() => outsideRef?.focus()} />
+        <FixtureButton label="Parent rerender" testID="rerender" onPress={() => rerenders.set(rerenders() + 1)} />
       </View>
       <Text testID="confirm-outcomes">{`outcomes=${outcomes()}`}</Text>
       <Text testID="outside-focus-readout">{`outside focus=${outsideFocus()}`}</Text>
+      <Text testID="rerender-readout">{`rerenders=${rerenders()}`}</Text>
     </View>
   );
 }
