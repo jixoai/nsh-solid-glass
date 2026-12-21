@@ -11,20 +11,52 @@
 // pane unmounts and the main pane spans the window, so the same controls and
 // the sidebar toggle naturally appear over the main content.
 //
+// Shared behavior lives in `src/sg/shell-core.tsx`; this file owns the Unified
+// Toolbar skin (no top-bar band, binary sidebar, floating control overlay).
+//
 // Reactivity matches the other shells: this body runs once, so `props.activeId`,
 // `windowSize()` and tokens are read inside the bindings that use them.
 
-import { colorScheme, effect, horizontalSizeClass, platform, safeAreaInsets, Scroll, setColorScheme, signal, Text, token, View, windowSize, type JSX } from "nsh";
+import { horizontalSizeClass, platform, safeAreaInsets, Scroll, signal, Text, token, View, windowSize, type JSX } from "nsh";
 import { TitleBar } from "nsh/base";
 import { titleBar } from "nsh/desktop";
-import { GlassMark } from "./brand";
 import { Icon } from "./Icon";
-import { PageStack } from "./page-transition";
 import { Btn, Chip } from "./ui";
 import { BLUR, corners } from "./materials";
-import { backdropBlurAvailable } from "./progressive-blur";
-import { DEFAULT_SHELL_LABELS, groupItems, type ShellBrand, type ShellItem, type ShellLabels } from "./layout";
-import { APP_BAR_HEIGHT, systemGlassAvailable, windowBarHeight } from "./window";
+import { backdropBlurAvailable, type PBMode, type SidebarBlur } from "./progressive-blur";
+import { APP_BAR_HEIGHT, windowBarHeight } from "./window";
+import {
+  AmbientLight,
+  DEFAULT_BRAND,
+  FilledContent,
+  FloatingCard,
+  FloatingChromeLayer,
+  PagedContent,
+  ShellAppearanceButton,
+  ShellAppearanceCircle,
+  SidebarBlurRamps,
+  SlimStatusBar,
+  contentSurfaceFor,
+  floatingInsetFor,
+  groupItems,
+  nativeSidebarTint,
+  resolveNativeGlass,
+  selectedPane,
+  shellBrandMark,
+  shellLabel,
+  shellToggleAppearance,
+  sidebarInkFor,
+  useContentScroll,
+  useFloatingPanels,
+  useSidebarBlur,
+  type FloatingPanels,
+  type ShellBrand,
+  type ShellContentMode,
+  type ShellItem,
+  type ShellLabels,
+} from "./shell-core";
+
+export type { FloatingPanels, ShellBrand, ShellContentMode, ShellItem, ShellLabels } from "./shell-core";
 
 /** Full sidebar width on a desktop; narrow windows clamp it to leave a sliver. */
 const UNIFIED_SIDEBAR_WIDTH = 240;
@@ -36,6 +68,20 @@ export type UnifiedShellProps = {
    * but draws no material). Default: platform.idiom !== "terminal" &&
    * systemGlassAvailable(platform.os). */
   nativeGlass?: boolean;
+  /** Draw the one-chrome + one-floating-card language: the sidebar sits over
+   * the window chrome and the main content becomes one inset card. Default
+   * false: the classic full-height sidebar + main surfaces. */
+  floatingCanvas?: boolean;
+  /** How the floating canvas's chrome gets its window material. `"blur"`
+   * (default) draws the per-view Windows host blur; `"window"` uses the
+   * window's own system backdrop (Windows 11 Mica) and paints
+   * `floatingWindowChrome()` over it with no per-view blur. Requires
+   * `floatingCanvas`; other platforms are unchanged. */
+  windowBackdrop?: "blur" | "window";
+  /** Optional right column and bottom row inside the floating main card. They
+   * only mount on a desktop at or above their `collapseBelow`; absent by
+   * default. */
+  floatingPanels?: FloatingPanels;
   /** Nav items; groups are derived in first-seen order. */
   items: readonly ShellItem[];
   /** The active item id. Pass a getter (`activeId={route()}`) to follow routes. */
@@ -71,6 +117,16 @@ export type UnifiedShellProps = {
   /** Renders a page by id for the route transition. With it, `children` is
    * ignored for the page body. */
   renderPage?: (id: string) => JSX.Element;
+  /** `"padded"` (default): one padded, width-capped scrolling main region.
+   * `"fill"`: no outer Scroll, no default page padding or width cap; children
+   * fill the main column's remaining height and own their scrolling. */
+  contentMode?: ShellContentMode;
+  /** Status bar, left slot. The slim row renders when either status slot is set. */
+  statusLeft?: JSX.Element;
+  /** Status bar, right slot. */
+  statusRight?: JSX.Element;
+  /** Show the status bar row when a status slot is set. Default true. */
+  showStatusBar?: boolean;
   /** Start with the sidebar collapsed. Default: false on a desktop, true below
    * 760 pt or a compact size class. */
   defaultCollapsed?: boolean;
@@ -82,14 +138,17 @@ export type UnifiedShellProps = {
   ambientLight?: boolean;
   /** The main content column's maximum width in points. Default 1120. */
   contentMaxWidth?: number;
+  /** The sidebar edge blur. `"auto"` (default) mounts a ramp only while the
+   * sidebar nav overflows; `"always"` draws both ramps whenever there is
+   * content; `"off"` removes the ramps and the measurement. */
+  sidebarBlur?: SidebarBlur;
+  /** Ramp depth in points, clamped to 8–48. Default 18. */
+  sidebarBlurHeight?: number;
+  /** Native masked blur or the opaque fallback, shared by the sidebar ramps
+   * and any edge ramp of this shell. Default `nativeMode()`; a GPUI embed
+   * passes `"fallback"` because it reports its host OS. */
+  sidebarBlurMode?: PBMode;
 };
-
-/** A pane of clear glass, used by the selected row. */
-const selectedPane = () => ({
-  backgroundColor: token("glass-state"),
-  backgroundImage: `linear-gradient(${token("glass-state")}, ${token("glass-state")})`,
-  boxShadow: `inset 0 1px 0 ${token("glass-state-rim")}, inset 0 0 0 1px ${token("glass-state-edge")}`,
-});
 
 /**
  * The unified-toolbar window: a full-height sidebar or main content, with the
@@ -100,19 +159,10 @@ export function UnifiedShell(props: UnifiedShellProps) {
   const collapsedAtMount = () =>
     windowSize().width < UNIFIED_NARROW_BREAKPOINT || horizontalSizeClass() === "compact";
   const pinned = signal(!(props.defaultCollapsed ?? collapsedAtMount()));
-  // The main Scroll's vertical offset, read by PageStack when a navigation
-  // starts so the outgoing clone stays anchored where the page sat.
-  const contentOffsetY = signal(0);
-  type ScrollHandle = { scrollTo(options: { x?: number; y?: number; animated?: boolean }): void };
-  let contentScroll: ScrollHandle | null = null;
-
-  effect(() => {
-    props.activeId;
-    setTimeout(() => contentScroll?.scrollTo({ y: 0, animated: false }), 0);
-  });
+  const scroll = useContentScroll(() => props.activeId);
 
   const insets = safeAreaInsets();
-  const nativeGlass = props.nativeGlass ?? (platform.idiom !== "terminal" && systemGlassAvailable(platform.os));
+  const nativeGlass = resolveNativeGlass(props.nativeGlass);
   const narrow = () => windowSize().width < UNIFIED_NARROW_BREAKPOINT || horizontalSizeClass() === "compact";
   const sidebarShown = () => pinned();
   const overlay = () => sidebarShown() && narrow();
@@ -120,36 +170,58 @@ export function UnifiedShell(props: UnifiedShellProps) {
   const barHeight = () =>
     platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);
 
+  // The floating canvas: one chrome layer owns the window material, the
+  // docked sidebar draws no fill over it, and the main content becomes one
+  // inset card (with optional right/bottom panels). The classic branch stays
+  // untouched when the prop is absent/false.
+  const floating = () => props.floatingCanvas === true;
+  const floatingInset = () =>
+    floatingInsetFor(windowSize().width < UNIFIED_NARROW_BREAKPOINT || horizontalSizeClass() === "compact");
+  const panels = useFloatingPanels(floating, () => props.floatingPanels);
+  const mainPadding = () =>
+    floating()
+      ? {
+          // Clear the floating control row and the window chrome by the inset;
+          // the card respects the side safe areas.
+          paddingTop: barHeight() + floatingInset(),
+          paddingBottom: floatingInset(),
+          paddingLeft: floatingInset() + (sidebarShown() && !narrow() ? 0 : insets().left),
+          paddingRight: floatingInset() + insets().right,
+        }
+      : {
+          paddingTop: barHeight(),
+          paddingLeft: sidebarShown() && !narrow() ? 0 : insets().left,
+          paddingRight: insets().right,
+          paddingBottom: statusBarShown() ? 0 : insets().bottom,
+        };
+
   // The sidebar's fallback is translucent + blurred only where the backend can
   // actually draw the backdrop; on Linux/GTK, a terminal, a GPUI embed
   // (`nativeGlass={false}`) and any host without backdrop blur it becomes an
   // opaque composite tint, so the overlay sidebar never lets the page show
   // through its text.
   const sidebarCanBlur = () => platform.idiom !== "terminal" && backdropBlurAvailable() && props.nativeGlass !== false;
-  const sidebarFill = (opaque: boolean) =>
-    colorScheme() === "dark"
-      ? `color-mix(in oklab, ${token("foreground")} 6%, ${opaque ? token("background") : "transparent"})`
-      : `color-mix(in oklab, ${token("foreground")} 4%, ${opaque ? token("background") : "transparent"})`;
-  const contentFill = () =>
-    colorScheme() === "dark" ? token("background") : `color-mix(in oklab, ${token("background")} 65%, ${token("glass-rim")})`;
-  // On native glass the root is transparent; paint the opaque background under
-  // the light lifted fill so no desktop leaks through in light mode.
-  const contentSurface = () =>
-    nativeGlass && colorScheme() !== "dark"
-      ? { backgroundColor: token("background"), backgroundImage: `linear-gradient(${contentFill()}, ${contentFill()})` }
-      : { backgroundColor: contentFill() };
-  const sidebarInk = () =>
-    colorScheme() === "dark" ? token("muted-foreground") : `color-mix(in oklab, ${token("foreground")} 62%, transparent)`;
+  const sidebarFill = (opaque: boolean) => nativeSidebarTint(opaque);
+  const contentSurface = () => contentSurfaceFor(nativeGlass);
+  const sidebarInk = () => sidebarInkFor();
 
   const items = () => props.items;
-  const label = <K extends keyof ShellLabels>(key: K): string => props.labels?.[key] ?? DEFAULT_SHELL_LABELS[key];
-  const brand = (): ShellBrand => props.brand ?? { name: "Solid Glass" };
+  const label = <K extends keyof ShellLabels>(key: K): string => shellLabel(props.labels, key);
+  const brand = (): ShellBrand => props.brand ?? DEFAULT_BRAND;
   const activeItem = () => items().find((item) => item.id === props.activeId);
   const title = () => props.title ?? activeItem()?.title ?? "";
   const subtitle = () => props.subtitle ?? activeItem()?.detail ?? "";
   const appearanceOn = () => props.appearanceToggle ?? true;
   const ambientOn = () => props.ambientLight ?? true;
   const maxWidth = () => props.contentMaxWidth ?? 1120;
+  const fillContent = () => props.contentMode === "fill";
+
+  const blur = useSidebarBlur({
+    sidebarBlur: () => props.sidebarBlur,
+    sidebarBlurHeight: () => props.sidebarBlurHeight,
+    sidebarBlurMode: () => props.sidebarBlurMode,
+    resetKey: () => `${sidebarShown()}:${overlay()}`,
+  });
 
   const go = (id: string) => {
     props.onNavigate(id);
@@ -165,33 +237,9 @@ export function UnifiedShell(props: UnifiedShellProps) {
   };
   // The built-in toggle switches immediately and hands the new scheme to the
   // consumer for persistence.
-  const toggleAppearance = () => {
-    const next = colorScheme() === "dark" ? "light" : "dark";
-    setColorScheme(next);
-    props.onAppearanceChange?.(next);
-  };
+  const toggleAppearance = () => shellToggleAppearance(props.onAppearanceChange);
 
-  const brandMark = (size: number) => {
-    if (brand().logo) return brand().logo;
-    if (brand().glyph) {
-      return (
-        <View
-          style={{
-            width: size,
-            height: size,
-            ...corners(Math.round(size * 0.3)),
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: token("primary"),
-            boxShadow: `inset 0 1px 0 ${token("primary-rim")}, inset 0 -1px 0 ${token("primary-under")}`,
-          }}
-        >
-          <Text style={{ fontSize: Math.round(size * 0.5), fontWeight: "800", color: token("primary-foreground") }}>{brand().glyph}</Text>
-        </View>
-      );
-    }
-    return <GlassMark size={size} testID="unified-brand-mark" />;
-  };
+  const brandMark = (size: number) => shellBrandMark(brand, size, "unified-brand-mark");
 
   const toggleButton = () => (
     <Btn
@@ -203,30 +251,11 @@ export function UnifiedShell(props: UnifiedShellProps) {
     />
   );
 
-  const appearanceButton = () => (
-    <Btn
-      kind="ghost"
-      size="sm"
-      icon={colorScheme() === "dark" ? "sun" : "moon"}
-      accessibilityLabel={colorScheme() === "dark" ? label("switchToLight") : label("switchToDark")}
-      label={colorScheme() === "dark" ? label("light") : label("dark")}
-      onPress={toggleAppearance}
-    />
-  );
-
-  const appearanceCircle = () => (
-    <Btn
-      kind="secondary"
-      size="sm"
-      icon={colorScheme() === "dark" ? "sun" : "moon"}
-      accessibilityLabel={colorScheme() === "dark" ? label("switchToLight") : label("switchToDark")}
-      onPress={toggleAppearance}
-      style={{ width: 31, height: 31, paddingHorizontal: 0, paddingVertical: 0, ...corners(999) }}
-    />
-  );
+  const appearanceButton = () => <ShellAppearanceButton label={label} showLabel={() => true} onPress={toggleAppearance} />;
+  const appearanceCircle = () => <ShellAppearanceCircle label={label} onPress={toggleAppearance} />;
 
   const brandRow = () => (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 10, paddingTop: 8, paddingBottom: 10 }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 9, paddingLeft: 18 + insets().left, paddingRight: 18, paddingTop: 8, paddingBottom: 10 }}>
       {brandMark(24)}
       <View style={{ flex: 1, gap: 0, minWidth: 0 }}>
         <Text style={{ fontSize: 13, fontWeight: "700", color: token("foreground"), numberOfLines: 1 }}>{brand().name}</Text>
@@ -289,7 +318,7 @@ export function UnifiedShell(props: UnifiedShellProps) {
   );
 
   const sidebarFooter = () => (
-    <View style={{ gap: 6, paddingTop: 10, borderTopWidth: 1, borderTopColor: token("border"), paddingHorizontal: 8, paddingBottom: 4 }}>
+    <View style={{ gap: 6, paddingTop: 10, borderTopWidth: 1, borderTopColor: token("border"), marginLeft: 8 + insets().left, marginRight: 8, paddingHorizontal: 8, paddingBottom: 4 }}>
       {props.railFooter}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6, width: "100%" }}>
         <If when={appearanceOn()}>{appearanceButton()}</If>
@@ -297,19 +326,35 @@ export function UnifiedShell(props: UnifiedShellProps) {
     </View>
   );
 
+  // The sidebar Scroll measures its own overflow for the edge ramps; with blur
+  // off it mounts no handlers, and turning it back on remounts it. The panel
+  // carries no horizontal padding itself — the header, search, scroll content
+  // and footer carry it — so the ramps reach the sidebar's true edges.
+  const sidebarNavScroll = (measure: boolean) => (
+    <Scroll testID="unified-sidebar-scroll" onLayout={blur.scrollLayout(measure)} onScroll={blur.scrollEvent(measure)} style={{ flex: 1 }}>
+      <View onLayout={blur.contentLayout(measure)} style={{ paddingLeft: 8 + insets().left, paddingRight: 8 }}>
+        {navList()}
+      </View>
+    </Scroll>
+  );
+
   const sidebarPanel = () => (
     <View
       testID="unified-sidebar"
-      macos={nativeGlass ? { backdrop: { material: "sidebar", blending: overlay() ? "withinWindow" : "behindWindow" } } : undefined}
-      windows={nativeGlass ? { backdrop: { material: "blur" } } : undefined}
-      ios={nativeGlass ? { backdropMaterial: "regular" } : undefined}
+      macos={
+        floating() && !overlay()
+          ? undefined
+          : nativeGlass
+            ? { backdrop: { material: "sidebar", blending: overlay() ? "withinWindow" : "behindWindow" } }
+            : undefined
+      }
+      windows={floating() && !overlay() ? undefined : nativeGlass ? { backdrop: { material: "blur" } } : undefined}
+      ios={floating() && !overlay() ? undefined : nativeGlass ? { backdropMaterial: "regular" } : undefined}
       style={{
         ...(overlay()
           ? { position: "absolute", top: 0, bottom: 0, left: 0, width: sidebarWidth() }
           : { width: sidebarWidth(), flexShrink: 0 }),
         paddingTop: barHeight(),
-        paddingLeft: 8 + insets().left,
-        paddingRight: 8,
         paddingBottom: insets().bottom,
         gap: 0,
         flexDirection: "column",
@@ -317,17 +362,23 @@ export function UnifiedShell(props: UnifiedShellProps) {
         // backdrop blur the token tint + blur keep it readable. Without blur
         // (Linux/GTK, terminal, GPUI embed, `nativeGlass={false}`) the sidebar
         // gets an opaque fill and no backdropFilter. iOS needs the positive
-        // blur radius beside the backdrop material.
-        ...(nativeGlass
-          ? platform.os === "ios"
-            ? { backdropFilter: BLUR.pane }
-            : {}
-          : sidebarCanBlur()
-            ? { backgroundColor: sidebarFill(false), backdropFilter: BLUR.pane }
-            : { backgroundColor: sidebarFill(true) }),
-        boxShadow: overlay()
-          ? `inset -1px 0 0 ${token("sidebar-border")}, 8px 0 30px -16px ${token("glass-shade")}`
-          : `inset -1px 0 0 ${token("sidebar-border")}`,
+        // blur radius beside the backdrop material. On the floating canvas the
+        // chrome owns the material, so a docked sidebar adds no fill; an
+        // overlay sidebar floats over the card and keeps its own.
+        ...(floating() && !overlay()
+          ? {}
+          : nativeGlass
+            ? platform.os === "ios"
+              ? { backdropFilter: BLUR.pane }
+              : {}
+            : sidebarCanBlur()
+              ? { backgroundColor: sidebarFill(false), backdropFilter: BLUR.pane }
+              : { backgroundColor: sidebarFill(true) }),
+        boxShadow: floating() && !overlay()
+          ? undefined
+          : overlay()
+            ? `inset -1px 0 0 ${token("sidebar-border")}, 8px 0 30px -16px ${token("glass-shade")}`
+            : `inset -1px 0 0 ${token("sidebar-border")}`,
       }}
     >
       {brandRow()}
@@ -340,17 +391,68 @@ export function UnifiedShell(props: UnifiedShellProps) {
             backgroundColor: token("glass-control"),
             boxShadow: `inset 0 0 0 1px ${token("glass-edge")}`,
             paddingHorizontal: 7,
+            marginLeft: 8 + insets().left,
+            marginRight: 8,
             marginBottom: 6,
           }}
         >
           {props.sidebarSearch}
         </View>
       </If>
-      <Scroll testID="unified-sidebar-scroll" style={{ flex: 1 }}>
-        {navList()}
-      </Scroll>
+      <View style={{ flex: 1, minHeight: 0, position: "relative" }}>
+        <If when={blur.setting() === "off"}>{sidebarNavScroll(false)}</If>
+        <If when={blur.setting() !== "off"}>{sidebarNavScroll(true)}</If>
+        <SidebarBlurRamps idPrefix="unified" blur={blur} />
+      </View>
       {sidebarFooter()}
     </View>
+  );
+
+  const statusBarShown = () => (props.showStatusBar ?? true) && Boolean(props.statusLeft || props.statusRight);
+
+  // The main page area: ambient light, the scroll or fill body, the page
+  // stack and the optional status row. In classic mode the main column carries
+  // its surface and safe-area padding; the floating branch puts it in the card.
+  const contentBody = (
+    <>
+      <AmbientLight on={ambientOn} />
+      <If when={fillContent()}>
+        <FilledContent
+          testID="unified-shell-fill"
+          style={() => ({ paddingBottom: floating() && !statusBarShown() ? insets().bottom : 0 })}
+          activeId={() => props.activeId}
+          renderPage={() => props.renderPage}
+          body={() => props.children}
+        />
+      </If>
+      <If when={!fillContent()}>
+        <PagedContent
+          testID="unified-main-scroll"
+          scroll={scroll}
+          activeId={() => props.activeId}
+          renderPage={() => props.renderPage}
+          body={() => props.children}
+          // Inside the floating card the outer inset owns the sides; subtract
+          // it so the padded page keeps the classic grid at every breakpoint.
+          paddingLeft={() => (narrow() ? 16 : 24) - (floating() ? floatingInset() : 0)}
+          paddingRight={() => (narrow() ? 16 : 24) - (floating() ? floatingInset() : 0)}
+          paddingTop={() => 20}
+          paddingBottom={() => 28 + (floating() && !statusBarShown() ? insets().bottom : 0)}
+          maxWidth={maxWidth}
+        />
+      </If>
+      <If when={statusBarShown()}>
+        <SlimStatusBar
+          testID="unified-status-bar"
+          left={() => props.statusLeft}
+          right={() => props.statusRight}
+          paddingLeft={() => 18}
+          paddingRight={() => 18}
+          paddingBottom={() => 6 + insets().bottom}
+          background={() => (floating() ? {} : { backgroundColor: contentSurface().backgroundColor })}
+        />
+      </If>
+    </>
   );
 
   const mainPanel = () => (
@@ -360,40 +462,24 @@ export function UnifiedShell(props: UnifiedShellProps) {
         flex: 1,
         minWidth: 0,
         flexDirection: "column",
-        ...contentSurface(),
-        paddingTop: barHeight(),
-        paddingLeft: sidebarShown() && !narrow() ? 0 : insets().left,
-        paddingRight: insets().right,
-        paddingBottom: insets().bottom,
+        ...(floating() ? {} : contentSurface()),
+        ...mainPadding(),
       }}
     >
-      <If when={ambientOn()}>
-        <>
-          <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `radial-gradient(circle at 8% 0%, ${token("light-1")}, transparent 62%)` }} />
-          <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `radial-gradient(circle at 96% 2%, ${token("light-2")}, transparent 60%)` }} />
-          <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `radial-gradient(circle at 52% 100%, ${token("light-3")}, transparent 62%)` }} />
-        </>
+      <If when={floating()}>
+        <FloatingCard
+          testID="unified-canvas"
+          padding={() => ({})}
+          body={() => contentBody}
+          bottom={panels.bottom}
+          right={panels.right}
+          bottomHeight={panels.bottomHeight}
+          rightWidth={panels.rightWidth}
+          bottomTestID="unified-panel-bottom"
+          rightTestID="unified-panel-right"
+        />
       </If>
-      <Scroll
-        testID="unified-main-scroll"
-        ref={(node) => { contentScroll = node as unknown as ScrollHandle; }}
-        onScroll={(event) => contentOffsetY.set(Math.max(0, event.offset.y))}
-        style={{ flex: 1 }}
-      >
-        <View
-          style={{
-            paddingLeft: narrow() ? 16 : 24,
-            paddingRight: narrow() ? 16 : 24,
-            paddingTop: 20,
-            paddingBottom: 28,
-            alignItems: "center",
-          }}
-        >
-          <View style={{ width: "100%", maxWidth: maxWidth() }}>
-            <PageStack activeId={props.activeId} renderPage={props.renderPage} scrollY={contentOffsetY()}>{props.children}</PageStack>
-          </View>
-        </View>
-      </Scroll>
+      <If when={!floating()}>{contentBody}</If>
     </View>
   );
 
@@ -460,6 +546,13 @@ export function UnifiedShell(props: UnifiedShellProps) {
 
   return (
     <View testID="unified-shell" style={{ flex: 1, backgroundColor: nativeGlass ? undefined : token("background") }}>
+      <FloatingChromeLayer
+        testID="unified-chrome"
+        floating={floating}
+        nativeGlass={() => nativeGlass}
+        explicitNativeGlass={() => props.nativeGlass}
+        windowBackdrop={() => props.windowBackdrop}
+      />
       <View style={{ flex: 1, flexDirection: "row", minHeight: 0 }}>
         <If when={sidebarShown() && !narrow()}>{sidebarPanel()}</If>
         {mainPanel()}

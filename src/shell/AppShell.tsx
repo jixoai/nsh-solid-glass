@@ -71,7 +71,7 @@ export function AppShell() {
           onPress={() => setColorScheme(colorScheme() === "dark" ? "light" : "dark")}
         />
       }
-      showStatusDock={false}
+      showStatusBar={false}
       defaultCollapsed={shellCollapsed()}
       onCollapsedChange={(collapsed) => shellCollapsed.set(collapsed)}
     >

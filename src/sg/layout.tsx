@@ -7,105 +7,56 @@
 // pass nav items and content, and platform material, safe areas, ambient light
 // and the width breakpoints are handled here.
 //
+// Shared behavior (nav contract, labels, selected pane, brand mark, appearance
+// controls, sidebar scroll measurement + edge ramps, floating-canvas frame +
+// panels, content scroll + `PageStack` + ambient light, status primitives) lives
+// in `src/sg/shell-core.tsx`; this file owns the Glass Shell skin only.
+//
 // Reactivity: this component body runs once. Everything that can change is
 // read where it is used — `props.activeId` in the title and item bindings, the
 // window size inside `mode()`, tokens inside style objects. A consumer passes
 // a getter (`activeId={route()}`) and the layout follows it.
 
-import { colorScheme, effect, horizontalSizeClass, platform, safeAreaInsets, Scroll, setColorScheme, signal, Text, token, View, windowSize, type JSX } from "nsh";
+import { horizontalSizeClass, platform, safeAreaInsets, Scroll, signal, Text, token, View, windowSize, type JSX } from "nsh";
 import { Popover, TitleBar } from "nsh/base";
 import { titleBar } from "nsh/desktop";
-import { Icon, type IconName } from "./Icon";
-import { GlassMark } from "./brand";
-import { PageStack } from "./page-transition";
-import { Btn, Chip, Dot } from "./ui";
-import { BLUR, barSurface, corners, FLOATING_COMPACT_INSET, FLOATING_INSET, FLOATING_PANEL_GAP, floatingChrome, floatingPanel, floatingSurface, popover } from "./materials";
-import { backdropBlurAvailable, buildRows, clampSidebarBlurHeight, nativeMode, ProgressiveBlur, sidebarRampFor, type PBMode, type SidebarBlur } from "./progressive-blur";
+import { Icon } from "./Icon";
+import { Btn, Chip } from "./ui";
+import { BLUR, barSurface, corners, popover } from "./materials";
 import { POPUP_EXIT, POPUP_START, popupMotion } from "./motion";
-import { APP_BAR_HEIGHT, DOCK_HEIGHT, DOCK_RAMP_HEIGHT, RAIL_COMPACT_BREAKPOINT, RAIL_DRAWER_WIDTH, contentPaddingFor, railModeFor, railWidthFor, systemGlassAvailable, windowBarHeight } from "./window";
+import { buildRows, type PBMode, type SidebarBlur } from "./progressive-blur";
+import { APP_BAR_HEIGHT, DOCK_HEIGHT, DOCK_RAMP_HEIGHT, RAIL_COMPACT_BREAKPOINT, RAIL_DRAWER_WIDTH, contentPaddingFor, railModeFor, railWidthFor, windowBarHeight } from "./window";
+import {
+  AmbientLight,
+  DEFAULT_BRAND,
+  FilledContent,
+  FloatingCard,
+  FloatingChromeLayer,
+  PagedContent,
+  ShellAppearanceButton,
+  SidebarBlurRamps,
+  StatusDock,
+  floatingInsetFor,
+  floatingPaddingFor,
+  groupItems,
+  resolveNativeGlass,
+  shellBrandMark,
+  shellLabel,
+  shellToggleAppearance,
+  useContentScroll,
+  useFloatingPanels,
+  useSidebarBlur,
+  type FloatingPanels,
+  type ShellBrand,
+  type ShellContentMode,
+  type ShellGroup,
+  type ShellItem,
+  type ShellLabels,
+  type ShellStatus,
+} from "./shell-core";
 
-/** One navigation entry: the id the caller routes on, plus its rail row. */
-export type ShellItem = {
-  id: string;
-  title: string;
-  icon: IconName;
-  group: string;
-  detail?: string;
-  badge?: string;
-  /** A trailing count (a mailbox's unread messages), shown in `NativeShell`. */
-  count?: number | string;
-};
-
-/** The rail and header brand: a name, an optional subtitle, and a mark. With
- * neither `logo` nor `glyph`, the layout renders `GlassMark` (the icon SVG); a `logo` replaces
- * it, and `glyph` keeps the older letter-tile fallback for consumers that
- * still pass one. */
-export type ShellBrand = {
-  name: string;
-  subtitle?: string;
-  glyph?: string;
-  logo?: JSX.Element;
-};
-
-/** The shell's own control labels: defaults are English; a localized app passes
- * its translations through `labels`. */
-export type ShellLabels = {
-  collapseSidebar: string;
-  expandSidebar: string;
-  openMenu: string;
-  closeMenu: string;
-  light: string;
-  dark: string;
-  switchToLight: string;
-  switchToDark: string;
-  more: string;
-  moreToolbarActions: string;
-  allPages: string;
-  close: string;
-};
-
-export const DEFAULT_SHELL_LABELS: ShellLabels = {
-  collapseSidebar: "Collapse sidebar",
-  expandSidebar: "Expand sidebar",
-  openMenu: "Open menu",
-  closeMenu: "Close menu",
-  light: "Light",
-  dark: "Dark",
-  switchToLight: "Switch to light appearance",
-  switchToDark: "Switch to dark appearance",
-  more: "More",
-  moreToolbarActions: "More toolbar actions",
-  allPages: "All pages",
-  close: "Close",
-};
-
-/** The two ends of the status dock; the layout appends the rail-mode readout. */
-export type ShellStatus = {
-  left?: JSX.Element;
-  right?: JSX.Element;
-};
-
-/** One rail group: its items in input order. */
-export type ShellGroup = {
-  group: string;
-  items: ShellItem[];
-};
-
-/** Optional app-drawn panes inside the floating content card. Both slots are
- * absent by default; each mounts only on a desktop at or above
- * `collapseBelow`, and unmounts below it so the page takes the space back. */
-export type FloatingPanels = {
-  /** A bottom row inside the card (a timeline, a player, a log). */
-  bottom?: JSX.Element;
-  /** A right column inside the card (inspector, details, canvas tools). */
-  right?: JSX.Element;
-  /** The bottom row's height in points. Default 200. */
-  bottomHeight?: number;
-  /** The right column's width in points. Default 300. */
-  rightWidth?: number;
-  /** The window width, in points, below which both panels unmount. Default 1100. */
-  collapseBelow?: number;
-};
+export { DEFAULT_SHELL_LABELS, groupItems } from "./shell-core";
+export type { FloatingPanels, ShellBrand, ShellContentMode, ShellGroup, ShellItem, ShellLabels, ShellStatus } from "./shell-core";
 
 /** What `AppShell` takes. Every slot is optional except the nav contract. */
 export type AppShellProps = {
@@ -128,12 +79,11 @@ export type AppShellProps = {
    * footer's info popover instead of dropping it. */
   headerMeta?: JSX.Element;
   /** Content mode. `"padded"` (default) keeps the scrolling, padded, width-capped
-   * page area. `"fullBleed"` gives the page the content region edge-to-edge:
-   * no outer Scroll, no page padding and no `contentMaxWidth` cap; the page
-   * fills the full width and height (safe-area sides/bottom remain) and owns
-   * its own scrolling. Works in classic and `floatingCanvas` (inside the card).
-   * `NativeShell.contentMode` uses `"scroll" | "fill"` for the same fill branch. */
-  contentMode?: "padded" | "fullBleed";
+   * page area. `"fill"` gives the page the content region edge-to-edge: no
+   * outer Scroll, no page padding and no `contentMaxWidth` cap; the page fills
+   * the full width and height (safe-area sides/bottom remain) and owns its own
+   * scrolling. Works in classic and `floatingCanvas` (inside the card). */
+  contentMode?: ShellContentMode;
   /** Optional top-bar slot for a page-level toolbar or tab strip (e.g.
    * `PanelTabs parts="strip"`). A function receives the active page id. It
    * renders inside the native `TitleBar`, so window drag, traffic-light and
@@ -144,19 +94,21 @@ export type AppShellProps = {
    * replaces the title/subtitle block. On narrow widths (below the compact-rail
    * breakpoint) or a compact size class, title/subtitle give way to the slot. */
   topBarPlacement?: "center" | "replaceTitle";
+  /** Content placed before the title in the bar (e.g. back/forward controls). */
+  toolbarLeading?: JSX.Element;
   /** The page content: inside the padded scroll/width cap, or filling the
-   * content region with `contentMode="fullBleed"`. */
+   * content region with `contentMode="fill"`. */
   children?: JSX.Element;
   /** Renders a page by id for the route transition: the layout keeps the
    * leaving page for its BlurOut and the entering one for its BlurIn. With it,
    * `children` is ignored for the page body. */
   renderPage?: (id: string) => JSX.Element;
-  /** Status dock, left side. Defaults to a status dot and the page title. */
+  /** Status bar, left slot. Defaults to a status dot and the page title. */
   statusLeft?: JSX.Element;
-  /** Status dock, right side; the rail-mode readout follows it. */
+  /** Status bar, right slot; the rail-mode readout follows it. */
   statusRight?: JSX.Element;
-  /** Show the bottom status dock and its progressive ramp. Default true. */
-  showStatusDock?: boolean;
+  /** Show the bottom status bar (the 34 pt glass dock + ramp). Default true. */
+  showStatusBar?: boolean;
   /** Extra rail content above the collapse and appearance controls. */
   railFooter?: JSX.Element;
   /** A language control shown in the rail footer (e.g. `LanguageSwitcher`). */
@@ -189,6 +141,8 @@ export type AppShellProps = {
    * and the dock/status edge ramp. Default `nativeMode()`; a GPUI embed passes
    * `"fallback"` because it reports its host OS. */
   sidebarBlurMode?: PBMode;
+  /** A 25 pt search box under the brand in the full rail (and the drawer). */
+  sidebarSearch?: JSX.Element;
   /** Start with the rail collapsed to icons. Default false: the rail starts
    * pinned in full mode (and still follows the width/drawer breakpoints). */
   defaultCollapsed?: boolean;
@@ -202,34 +156,31 @@ export type AppShellProps = {
   /** Optional right column and bottom row inside the floating card. They only
    * mount on a desktop at or above their `collapseBelow`; absent by default. */
   floatingPanels?: FloatingPanels;
+  /** How the floating canvas's chrome gets its window material. `"blur"`
+   * (default) draws the per-view Windows host blur; `"window"` uses the
+   * window's own system backdrop (Windows 11 Mica) and paints
+   * `floatingWindowChrome()` over it with no per-view blur. Requires
+   * `floatingCanvas`; other platforms are unchanged. */
+  windowBackdrop?: "blur" | "window";
 };
-
-/** Group items in first-seen order; a group's items keep their input order. */
-export function groupItems(items: readonly ShellItem[]): ShellGroup[] {
-  const groups: ShellGroup[] = [];
-  for (const item of items) {
-    const group = groups.find((candidate) => candidate.group === item.group);
-    if (group) group.items.push(item);
-    else groups.push({ group: item.group, items: [item] });
-  }
-  return groups;
-}
-
-const DEFAULT_BRAND: ShellBrand = { name: "Solid Glass" };
 
 // The rail's brand header floats over the scrolling nav. Every height is fixed
 // so the overlay and the scroll content's top clearance cannot drift apart:
 // the panel padding is part of the header because the overlay starts at the
 // panel's top edge (the root carries no top padding), then the brand row, then
-// the gap the panel used to put before the nav.
+// the gap the panel used to put before the nav, plus the optional search row.
 const RAIL_BRAND_PAD_TOP = 6;
 const RAIL_BRAND_PAD_BOTTOM = 12;
 const RAIL_BRAND_FULL_CONTENT = 28;
 const RAIL_BRAND_COMPACT_CONTENT = 26;
 const RAIL_HEADER_GAP = 4;
+const RAIL_SEARCH_HEIGHT = 25;
+const RAIL_SEARCH_GAP = 4;
+const RAIL_SEARCH_MARGIN_BOTTOM = 4;
 const railPanelPadding = (full: boolean) => (full ? 12 : 8);
 const railBrandHeight = (full: boolean) => RAIL_BRAND_PAD_TOP + (full ? RAIL_BRAND_FULL_CONTENT : RAIL_BRAND_COMPACT_CONTENT) + RAIL_BRAND_PAD_BOTTOM;
-const railHeaderHeight = (full: boolean) => railPanelPadding(full) + railBrandHeight(full) + RAIL_HEADER_GAP;
+const railHeaderHeight = (full: boolean, withSearch = false) =>
+  railPanelPadding(full) + railBrandHeight(full) + (withSearch ? RAIL_SEARCH_GAP + RAIL_SEARCH_HEIGHT + RAIL_SEARCH_MARGIN_BOTTOM : 0) + RAIL_HEADER_GAP;
 
 /**
  * The native window: a hidden system title bar (`nsh.json`), the app's top row
@@ -241,27 +192,7 @@ const railHeaderHeight = (full: boolean) => railPanelPadding(full) + railBrandHe
 export function AppShell(props: AppShellProps) {
   const pinned = signal(!(props.defaultCollapsed ?? false));
   const drawer = signal(false);
-  // Sidebar nav measurements: the Scroll viewport, the nav content and the
-  // current offset. They exist even when blur is off; `off` short-circuits the
-  // handlers so no work happens.
-  const sidebarViewport = signal(0);
-  const sidebarContent = signal(0);
-  const sidebarOffset = signal(0);
-  // The content Scroll's vertical offset, read by PageStack when a navigation
-  // starts so the outgoing clone stays anchored where the page sat.
-  const contentOffsetY = signal(0);
-  type ScrollHandle = { scrollTo(options: { x?: number; y?: number; animated?: boolean }): void };
-  let contentScroll: ScrollHandle | null = null;
-
-  // A new page starts at its top: the content scroll belongs to the shell, so
-  // it would otherwise keep the previous page's offset. The reset runs after
-  // the new page is laid out, which is what clamps a stale offset. Reading
-  // `props.activeId` here subscribes the effect when the consumer passes a
-  // getter.
-  effect(() => {
-    props.activeId;
-    setTimeout(() => contentScroll?.scrollTo({ y: 0, animated: false }), 0);
-  });
+  const scroll = useContentScroll(() => props.activeId);
 
   const mode = () => railModeFor(windowSize().width, horizontalSizeClass(), pinned());
   const isDrawer = () => mode() === "drawer";
@@ -270,7 +201,7 @@ export function AppShell(props: AppShellProps) {
   // The platform draws the rail's glass where it has a material; the app fill
   // and blur are the fallback for backends without one. A terminal reports the
   // machine's OS but draws cells, so it always takes the fallback.
-  const nativeGlass = props.nativeGlass ?? (platform.idiom !== "terminal" && systemGlassAvailable(platform.os));
+  const nativeGlass = resolveNativeGlass(props.nativeGlass);
   const barHeight = () =>
     platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);
 
@@ -279,31 +210,16 @@ export function AppShell(props: AppShellProps) {
   // classic branch below is untouched when the prop is absent/false.
   const floating = () => props.floatingCanvas === true;
   const floatingInset = () =>
-    windowSize().width < RAIL_COMPACT_BREAKPOINT || horizontalSizeClass() === "compact" ? FLOATING_COMPACT_INSET : FLOATING_INSET;
+    floatingInsetFor(windowSize().width < RAIL_COMPACT_BREAKPOINT || horizontalSizeClass() === "compact");
   // The card clears the chrome by the inset on top/left/right; the dock and
   // scroll already reserve `insets().bottom`, so bottom padding stays the
   // floating inset without double-counting the safe area.
-  const floatingPadding = () => ({
-    paddingTop: floatingInset(),
-    paddingBottom: floatingInset(),
-    paddingLeft: floatingInset() + (isDrawer() ? insets().left : 0),
-    paddingRight: floatingInset() + insets().right,
-  });
-  const panels = () => props.floatingPanels;
-  const panelsShown = () => floating() && platform.desktop && windowSize().width >= (panels()?.collapseBelow ?? 1100);
-  const bottomPanel = () => (panelsShown() ? panels()?.bottom : undefined);
-  const rightPanel = () => (panelsShown() ? panels()?.right : undefined);
-  const bottomHeight = () => panels()?.bottomHeight ?? 200;
-  const rightWidth = () => panels()?.rightWidth ?? 300;
-  // Native platforms keep the system material alone. A backend without one
-  // paints a 78% token tint + blur; Linux/GTK, a terminal and an explicit
-  // `nativeGlass={false}` (a GPUI/embedded host) get the opaque tint instead,
-  // because a transparent window or backdrop blur there would be a lie.
-  const chromeStyle = () => {
-    if (nativeGlass) return platform.os === "ios" ? { backdropFilter: BLUR.pane } : {};
-    if (props.nativeGlass === false || platform.idiom === "terminal" || !backdropBlurAvailable()) return floatingChrome(true);
-    return floatingChrome();
-  };
+  const floatingPadding = () =>
+    floatingPaddingFor(floatingInset(), {
+      leftExtra: isDrawer() ? insets().left : 0,
+      rightInset: insets().right,
+    });
+  const panels = useFloatingPanels(floating, () => props.floatingPanels);
 
   const items = () => props.items;
   const brand = () => props.brand ?? DEFAULT_BRAND;
@@ -311,45 +227,19 @@ export function AppShell(props: AppShellProps) {
   const title = () => props.title ?? activeItem()?.title ?? "";
   const subtitle = () => props.subtitle ?? activeItem()?.detail ?? "";
   const status = (): ShellStatus => ({ left: props.statusLeft, right: props.statusRight });
-  const label = <K extends keyof ShellLabels>(key: K): string => props.labels?.[key] ?? DEFAULT_SHELL_LABELS[key];
-  const showDock = () => props.showStatusDock ?? true;
+  const label = <K extends keyof ShellLabels>(key: K): string => shellLabel(props.labels, key);
+  const showDock = () => props.showStatusBar ?? true;
   const appearanceOn = () => props.appearanceToggle ?? true;
   const ambientOn = () => props.ambientLight ?? true;
   const maxWidth = () => props.contentMaxWidth ?? 1120;
 
   // Sidebar edge blur. `auto` follows the measured nav; `always` needs no
   // measurement but shares the same path; `off` returns no ramps.
-  const sidebarBlurSetting = () => props.sidebarBlur ?? "auto";
-  const sidebarBlurHeight = () => clampSidebarBlurHeight(props.sidebarBlurHeight);
-  // The effective ramp mode is shared by the sidebar ramps and the dock edge
-  // ramp: an explicit `sidebarBlurMode` wins, otherwise the backend decides.
-  const rampMode = (): PBMode =>
-    props.sidebarBlurMode === "fallback" ? "fallback" : props.sidebarBlurMode === "blur" ? "blur" : nativeMode();
-  const sidebarRamps = () =>
-    sidebarRampFor({
-      mode: sidebarBlurSetting(),
-      offsetY: sidebarOffset(),
-      contentHeight: sidebarContent(),
-      viewportHeight: sidebarViewport(),
-    });
-  // Three layers, matching the tightened dock and phone ramps.
-  // The opaque fallback equals the sidebar fill composited over the page
-  // background: the same tint at the edge, without a translucent hole text
-  // could show through where no blur is drawn.
-  const sidebarFallbackTint = () =>
-    `color-mix(in oklab, ${token("foreground")} ${colorScheme() === "dark" ? 6 : 4}%, ${token("background")})`;
-  const sidebarRampRows = (dir: "top" | "bottom") => () =>
-    buildRows({ count: 3, maxBlur: Math.min(2, Math.max(1, sidebarBlurHeight() / 9)), dir, mode: rampMode(), tint: sidebarFallbackTint() });
-  // A rail mounted at a new mode or a drawer opening starts at the top of its
-  // own scroll; clearing the offset stops a stale one from lighting the top
-  // ramp before the new Scroll reports. Content/viewport stay measured for the
-  // shared nav; onLayout replaces them for the new sidebar.
-  let sidebarKey = "";
-  effect(() => {
-    const next = `${mode()}:${drawer()}`;
-    if (next === sidebarKey) return;
-    sidebarKey = next;
-    sidebarOffset.set(0);
+  const blur = useSidebarBlur({
+    sidebarBlur: () => props.sidebarBlur,
+    sidebarBlurHeight: () => props.sidebarBlurHeight,
+    sidebarBlurMode: () => props.sidebarBlurMode,
+    resetKey: () => `${mode()}:${drawer()}`,
   });
 
   const go = (id: string) => {
@@ -367,33 +257,9 @@ export function AppShell(props: AppShellProps) {
   };
   // The built-in toggle switches the scheme as before, then reports the new
   // value so the consumer can persist it.
-  const toggleAppearance = () => {
-    const next = colorScheme() === "dark" ? "light" : "dark";
-    setColorScheme(next);
-    props.onAppearanceChange?.(next);
-  };
+  const toggleAppearance = () => shellToggleAppearance(props.onAppearanceChange);
 
-  const brandMark = (size: number) => {
-    if (brand().logo) return brand().logo;
-    if (brand().glyph) {
-      return (
-        <View
-          style={{
-            width: size,
-            height: size,
-            ...corners(Math.round(size * 0.3)),
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: token("primary"),
-            boxShadow: `inset 0 1px 0 ${token("primary-rim")}, inset 0 -1px 0 ${token("primary-under")}`,
-          }}
-        >
-          <Text style={{ fontSize: Math.round(size * 0.5), fontWeight: "800", color: token("primary-foreground") }}>{brand().glyph}</Text>
-        </View>
-      );
-    }
-    return <GlassMark size={size} testID="sg-brand-mark" />;
-  };
+  const brandMark = (size: number) => shellBrandMark(brand, size, "sg-brand-mark");
 
   const navItem = (item: () => ShellItem, full: () => boolean) => {
     const active = () => props.activeId === item().id;
@@ -419,6 +285,9 @@ export function AppShell(props: AppShellProps) {
               {item().title}
             </Text>
             <View style={{ flex: 1 }} />
+            <If when={item().count !== undefined}>
+              <Text style={{ fontSize: 12, color: token("muted-foreground"), fontVariant: ["tabular-nums"] }}>{String(item().count)}</Text>
+            </If>
             <If when={Boolean(item().badge)}>
               <Chip label={item().badge ?? ""} tone="secondary" />
             </If>
@@ -447,30 +316,16 @@ export function AppShell(props: AppShellProps) {
     </View>
   );
 
+  const hasSidebarSearch = (full: () => boolean) => full() && Boolean(props.sidebarSearch);
+
   // The nav scroll has two identities: with blur off it mounts no measurement
   // handlers at all, so toggling the mode back on remounts it and measures the
   // current content instead of trusting a stale height.
   const sidebarNavScroll = (full: () => boolean, inDrawer: boolean, measure: boolean) => (
     <Scroll
       testID={inDrawer ? "sg-shell-drawer-nav" : "sg-shell-rail-nav"}
-      onLayout={
-        measure
-          ? (event) => {
-              const height = event.bounds.size.height;
-              if (height !== sidebarViewport()) sidebarViewport.set(height);
-            }
-          : undefined
-      }
-      onScroll={
-        measure
-          ? (event) => {
-              if (event.size.height !== sidebarViewport()) sidebarViewport.set(event.size.height);
-              if (event.contentSize.height !== sidebarContent()) sidebarContent.set(event.contentSize.height);
-              const offset = Math.max(0, event.offset.y);
-              if (offset !== sidebarOffset()) sidebarOffset.set(offset);
-            }
-          : undefined
-      }
+      onLayout={blur.scrollLayout(measure)}
+      onScroll={blur.scrollEvent(measure)}
       style={{ flex: 1 }}
     >
       <View
@@ -478,18 +333,11 @@ export function AppShell(props: AppShellProps) {
           // The panel's own padding moves into the scroll content, the
           // overlaid header and the footer, so the edge ramps span the
           // panel's true left/right edges instead of stopping at the padding.
-          paddingTop: railHeaderHeight(full()),
+          paddingTop: railHeaderHeight(full(), hasSidebarSearch(full)),
           paddingLeft: railPanelPadding(full()) + (inDrawer ? 0 : insets().left),
           paddingRight: railPanelPadding(full()),
         }}
-        onLayout={
-          measure
-            ? (event) => {
-                const height = event.bounds.size.height;
-                if (height !== sidebarContent()) sidebarContent.set(height);
-              }
-            : undefined
-        }
+        onLayout={blur.contentLayout(measure)}
       >
         {navList(full)}
       </View>
@@ -524,14 +372,7 @@ export function AppShell(props: AppShellProps) {
   );
 
   const appearanceButton = (full: () => boolean) => (
-    <Btn
-      kind="ghost"
-      size="sm"
-      icon={colorScheme() === "dark" ? "sun" : "moon"}
-      accessibilityLabel={colorScheme() === "dark" ? label("switchToLight") : label("switchToDark")}
-      label={full() ? (colorScheme() === "dark" ? label("light") : label("dark")) : undefined}
-      onPress={toggleAppearance}
-    />
+    <ShellAppearanceButton label={label} showLabel={full} onPress={toggleAppearance} />
   );
 
   // The header's meta (version/runtime chips) is only in the bar while the
@@ -605,7 +446,7 @@ export function AppShell(props: AppShellProps) {
         right: 0,
         zIndex: 1,
         pointerEvents: "box-none",
-        height: railHeaderHeight(full()),
+        height: railHeaderHeight(full(), hasSidebarSearch(full)),
         boxSizing: "border-box",
         paddingTop: railPanelPadding(full()),
         // The overlay spans the panel's true edge; its content keeps the pad
@@ -613,9 +454,26 @@ export function AppShell(props: AppShellProps) {
         paddingLeft: railPanelPadding(full()) + (inDrawer ? 0 : insets().left),
         paddingRight: railPanelPadding(full()),
         paddingBottom: RAIL_HEADER_GAP,
+        gap: RAIL_SEARCH_GAP,
       }}
     >
       {brandRow(full)}
+      <If when={hasSidebarSearch(full)}>
+        <View
+          testID={inDrawer ? "sg-shell-drawer-search" : "sg-shell-sidebar-search"}
+          style={{
+            height: RAIL_SEARCH_HEIGHT,
+            justifyContent: "center",
+            ...corners(7),
+            backgroundColor: token("glass-control"),
+            boxShadow: `inset 0 0 0 1px ${token("glass-edge")}`,
+            paddingHorizontal: 7,
+            marginBottom: RAIL_SEARCH_MARGIN_BOTTOM,
+          }}
+        >
+          {props.sidebarSearch}
+        </View>
+      </If>
     </View>
   );
 
@@ -653,28 +511,19 @@ export function AppShell(props: AppShellProps) {
     >
       <View style={{ flex: 1, minHeight: 0, position: "relative" }}>
         {railHeader(full, inDrawer)}
-        <If when={sidebarBlurSetting() === "off"}>{sidebarNavScroll(full, inDrawer, false)}</If>
-        <If when={sidebarBlurSetting() !== "off"}>{sidebarNavScroll(full, inDrawer, true)}</If>
-        <If when={sidebarRamps().top}>
-          <ProgressiveBlur
-            testID="sg-sidebar-blur-top"
-            rows={sidebarRampRows("top")}
-            style={{ top: 0, left: 0, right: 0, height: Math.max(sidebarBlurHeight(), railHeaderHeight(full())) }}
-          />
-        </If>
-        <If when={sidebarRamps().bottom}>
-          <ProgressiveBlur
-            testID="sg-sidebar-blur-bottom"
-            rows={sidebarRampRows("bottom")}
-            style={{ bottom: 0, left: 0, right: 0, height: sidebarBlurHeight() }}
-          />
-        </If>
+        <If when={blur.setting() === "off"}>{sidebarNavScroll(full, inDrawer, false)}</If>
+        <If when={blur.setting() !== "off"}>{sidebarNavScroll(full, inDrawer, true)}</If>
+        <SidebarBlurRamps
+          idPrefix="sg"
+          blur={blur}
+          headerHeight={() => railHeaderHeight(full(), hasSidebarSearch(full))}
+        />
       </View>
       {railFooter(full, inDrawer)}
     </View>
   );
 
-  const fullBleed = () => props.contentMode === "fullBleed";
+  const fillContent = () => props.contentMode === "fill";
   const hasTopBar = () => props.topBar !== undefined && props.topBar !== null;
   const topBarSlot = () => {
     const slot = props.topBar;
@@ -720,6 +569,7 @@ export function AppShell(props: AppShellProps) {
         </View>
         <View style={{ width: 1, height: 18, backgroundColor: token("border"), marginHorizontal: 2 }} />
       </If>
+      <If when={Boolean(props.toolbarLeading)}>{props.toolbarLeading}</If>
       <If when={titleShown()}>
         <View
           style={{
@@ -761,25 +611,17 @@ export function AppShell(props: AppShellProps) {
         }),
   });
 
-  // The page area shared by both branches: ambient light, the one scroll, the
-  // page stack and the status dock/ramp. The classic branch wraps it in the
-  // opaque content column; the floating branch puts it inside the card.
+  // The page area shared by both branches: ambient light, the one scroll (or
+  // fill body), the page stack and the status dock/ramp. The classic branch
+  // wraps it in the opaque content column; the floating branch puts it inside
+  // the card.
   const contentBody = (
     <>
-      {/* Ambient light: three radial pools over the content background. */}
-      <If when={ambientOn()}>
-        <>
-          <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `radial-gradient(circle at 8% 0%, ${token("light-1")}, transparent 62%)` }} />
-          <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `radial-gradient(circle at 96% 2%, ${token("light-2")}, transparent 60%)` }} />
-          <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `radial-gradient(circle at 52% 100%, ${token("light-3")}, transparent 62%)` }} />
-        </>
-      </If>
-      <If when={fullBleed()}>
-        <View
-          testID="sg-shell-fullbleed"
-          style={{
-            flex: 1,
-            minHeight: 0,
+      <AmbientLight on={ambientOn} />
+      <If when={fillContent()}>
+        <FilledContent
+          testID="sg-shell-fill"
+          style={() => ({
             minWidth: 0,
             flexDirection: "column",
             overflow: "hidden",
@@ -790,81 +632,43 @@ export function AppShell(props: AppShellProps) {
             paddingLeft: floating() ? 0 : isDrawer() ? insets().left : 0,
             paddingRight: floating() ? 0 : insets().right,
             paddingBottom: insets().bottom,
-          }}
-        >
-          <PageStack fill activeId={props.activeId} renderPage={props.renderPage}>{props.children}</PageStack>
-        </View>
+          })}
+          activeId={() => props.activeId}
+          renderPage={() => props.renderPage}
+          body={() => props.children}
+        />
       </If>
-      <If when={!fullBleed()}>
-        <Scroll
+      <If when={!fillContent()}>
+        <PagedContent
           testID="sg-shell-scroll"
-          ref={(node) => { contentScroll = node as unknown as ScrollHandle; }}
-          onScroll={(event) => contentOffsetY.set(Math.max(0, event.offset.y))}
-          style={{ flex: 1 }}
-        >
-          <View
-            style={{
-              // The docked rail already carries the left inset; the content
-              // column carries the right one, and both in drawer mode. Inside
-              // the floating card the outer inset owns the safe areas, so the
-              // inner padding is reduced by that inset to keep the same page
-              // grid (and full width on phones) as the classic layout.
-              paddingLeft: (floating() ? contentPaddingFor(mode()) - floatingInset() : contentPaddingFor(mode())) + (!floating() && isDrawer() ? insets().left : 0),
-              paddingRight: (floating() ? contentPaddingFor(mode()) - floatingInset() : contentPaddingFor(mode())) + (floating() ? 0 : insets().right),
-              paddingTop: 22,
-              paddingBottom: (showDock() ? DOCK_HEIGHT + DOCK_RAMP_HEIGHT : 0) + insets().bottom,
-              alignItems: "center",
-            }}
-          >
-            <View style={{ width: "100%", maxWidth: maxWidth() }}>
-              <PageStack activeId={props.activeId} renderPage={props.renderPage} scrollY={contentOffsetY()}>{props.children}</PageStack>
-            </View>
-          </View>
-        </Scroll>
+          scroll={scroll}
+          activeId={() => props.activeId}
+          renderPage={() => props.renderPage}
+          body={() => props.children}
+          paddingLeft={() =>
+            (floating() ? contentPaddingFor(mode()) - floatingInset() : contentPaddingFor(mode())) + (!floating() && isDrawer() ? insets().left : 0)
+          }
+          paddingRight={() =>
+            (floating() ? contentPaddingFor(mode()) - floatingInset() : contentPaddingFor(mode())) + (floating() ? 0 : insets().right)
+          }
+          paddingTop={() => 22}
+          paddingBottom={() => (showDock() ? DOCK_HEIGHT + DOCK_RAMP_HEIGHT : 0) + insets().bottom}
+          maxWidth={maxWidth}
+        />
       </If>
 
       {/* Content scrolls under the glass dock; the ramp softens the seam. */}
       <If when={showDock()}>
-        <>
-          <ProgressiveBlur
-            testID="sg-shell-dock-ramp"
-            rows={() => buildRows({ count: 3, maxBlur: 2, dir: "bottom", mode: rampMode() })}
-            style={{ position: "absolute", left: 0, right: 0, bottom: DOCK_HEIGHT + insets().bottom, height: DOCK_RAMP_HEIGHT }}
-          />
-          <View
-            testID="sg-shell-dock"
-            macos={{ backdrop: { material: "hudWindow", blending: "withinWindow" } }}
-            style={{
-              position: "absolute",
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: DOCK_HEIGHT + insets().bottom,
-              paddingBottom: insets().bottom,
-              // Inside the floating card the outer inset already respects the
-              // side safe areas; the dock adds no second side inset there.
-              paddingLeft: 14 + (!floating() && isDrawer() ? insets().left : 0),
-              paddingRight: 14 + (floating() ? 0 : insets().right),
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 8,
-              ...barSurface("top"),
-            }}
-          >
-            {status().left ?? (
-              <>
-                <Dot tone="ok" />
-                <Text style={{ fontSize: 10.5, color: token("muted-foreground"), numberOfLines: 1 }}>{title()}</Text>
-              </>
-            )}
-            <View style={{ flex: 1 }} />
-            {status().right}
-            <If when={Boolean(status().right)}>
-              <View style={{ width: 1, height: 14, backgroundColor: token("border") }} />
-            </If>
-            <Text style={{ fontSize: 10.5, color: token("muted-foreground"), numberOfLines: 1 }}>{mode()}</Text>
-          </View>
-        </>
+        <StatusDock
+          left={() => status().left}
+          right={() => status().right}
+          title={title}
+          readout={mode}
+          bottomInset={() => insets().bottom}
+          paddingLeft={() => 14 + (!floating() && isDrawer() ? insets().left : 0)}
+          paddingRight={() => 14 + (floating() ? 0 : insets().right)}
+          rows={() => buildRows({ count: 3, maxBlur: 2, dir: "bottom", mode: blur.rampMode() })}
+        />
       </If>
     </>
   );
@@ -872,15 +676,13 @@ export function AppShell(props: AppShellProps) {
   return (
     <View testID="sg-shell" style={{ flex: 1, backgroundColor: nativeGlass ? undefined : token("background") }}>
       <View style={{ flex: 1, flexDirection: "column" }}>
-        <If when={floating()}>
-          <View
-            testID="sg-shell-chrome"
-            style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, pointerEvents: "none", ...chromeStyle() }}
-            macos={nativeGlass ? { backdrop: { material: "sidebar", blending: "behindWindow" } } : undefined}
-            windows={nativeGlass ? { backdrop: { material: "blur" } } : undefined}
-            ios={nativeGlass ? { backdropMaterial: "regular" } : undefined}
-          />
-        </If>
+        <FloatingChromeLayer
+          testID="sg-shell-chrome"
+          floating={floating}
+          nativeGlass={() => nativeGlass}
+          explicitNativeGlass={() => props.nativeGlass}
+          windowBackdrop={() => props.windowBackdrop}
+        />
         {platform.idiom === "terminal" ? (
           <View testID="sg-shell-bar" style={barStyle()}>{barContent}</View>
         ) : (
@@ -899,36 +701,17 @@ export function AppShell(props: AppShellProps) {
           <If when={!isDrawer()}>{railPanel(fullRail)}</If>
 
           <If when={floating()}>
-            <View style={{ flex: 1, minWidth: 0, ...floatingPadding() }}>
-              <View
-                testID="sg-shell-canvas"
-                style={{ flex: 1, minHeight: 0, flexDirection: "row", overflow: "hidden", ...floatingSurface() }}
-              >
-                <View style={{ flex: 1, minWidth: 0, flexDirection: "column" }}>
-                  <View style={{ flex: 1, minHeight: 0 }}>{contentBody}</View>
-                  <If when={Boolean(bottomPanel())}>
-                    <View
-                      testID="sg-shell-panel-bottom"
-                      style={{ height: bottomHeight(), flexShrink: 0, margin: FLOATING_PANEL_GAP, overflow: "hidden", ...floatingPanel() }}
-                    >
-                      <Scroll style={{ flex: 1 }}>
-                        <View style={{ padding: 12 }}>{bottomPanel()}</View>
-                      </Scroll>
-                    </View>
-                  </If>
-                </View>
-                <If when={Boolean(rightPanel())}>
-                  <View
-                    testID="sg-shell-panel-right"
-                    style={{ width: rightWidth(), flexShrink: 0, margin: FLOATING_PANEL_GAP, overflow: "hidden", ...floatingPanel() }}
-                  >
-                    <Scroll style={{ flex: 1 }}>
-                      <View style={{ padding: 12 }}>{rightPanel()}</View>
-                    </Scroll>
-                  </View>
-                </If>
-              </View>
-            </View>
+            <FloatingCard
+              testID="sg-shell-canvas"
+              padding={floatingPadding}
+              body={() => contentBody}
+              bottom={panels.bottom}
+              right={panels.right}
+              bottomHeight={panels.bottomHeight}
+              rightWidth={panels.rightWidth}
+              bottomTestID="sg-shell-panel-bottom"
+              rightTestID="sg-shell-panel-right"
+            />
           </If>
 
           <If when={!floating()}>

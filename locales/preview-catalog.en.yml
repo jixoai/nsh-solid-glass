@@ -255,17 +255,20 @@ catalog:
       summary: Follow the system, English or Simplified Chinese.
       renderedBy: The real LanguageSwitcher with its native popover.
     AppShell:
-      name: App shell
-      summary: "The public glass layout: native title bar, rail, content and status dock."
+      name: App shell · Glass Shell
+      summary: "Glass Shell: full-width title bar, full/compact/drawer rail, one content region and a 34 pt status dock; Floating canvas is its card variant."
       renderedBy: A live AppShell embedded in a bounded frame with local nav.
+      notes: Same contract as the other shells. Pick it for galleries, dev tools and apps with a persistent rail; Floating canvas is its opt-in card skin.
     NativeShell:
-      name: Native shell
-      summary: "The vibrancy layout: unified chrome, grouped sidebar and bottom nav."
+      name: Native shell · Native Vibrancy
+      summary: "Native Vibrancy: split title-bar panes, vibrancy sidebar with counts and search, collapsing rail, Windows strip and phone bottom bar."
       renderedBy: A live NativeShell embedded in a bounded frame with local nav.
+      notes: Same contract as the other shells. Pick it for Mail/App Store-style desktop apps that also need a real phone layout.
     UnifiedShell:
-      name: Unified shell
-      summary: "No top bar: a full-height sidebar or main content, with native controls floating over the sidebar when expanded and over main when collapsed."
+      name: Unified shell · Unified Toolbar
+      summary: "Unified Toolbar: no top bar, full-height sidebar or main content, native window controls floating over the sidebar or main."
       renderedBy: A live UnifiedShell embedded in a bounded frame with local nav.
+      notes: Same contract as the other shells. Pick it for split-view apps (notes, editors, mail) where the sidebar is shown or gone, never a rail.
     PageStack:
       name: Page stack
       summary: The shared-bounds route transition with BlurIn and BlurOut.
@@ -786,6 +789,7 @@ catalog:
       body: This embedded shell is the public layout, not a drawing of it.
       note: Resize the preview window; the rail collapses to icons, then a drawer.
       topbar: "Workspace tabs"
+      status: Glass Shell status
     nativeShell:
       start: Start
       components: Components
@@ -795,6 +799,7 @@ catalog:
       detail: Unified vibrancy chrome with a grouped sidebar
       body: The sidebar, toolbar and bottom nav are the public layout's own.
       note: The layout reports its real width; the sidebar collapses and the phone bar appears.
+      status: Native Vibrancy status
     unifiedShell:
       start: Start
       components: Components
@@ -804,6 +809,7 @@ catalog:
       detail: No top bar; floating native controls over the sidebar and main content
       body: The full-height sidebar and main content are the public layout's own, with native controls floating at the top.
       note: Collapse the sidebar; the toggle and native controls move from the sidebar bar to the main bar.
+      status: Unified Toolbar status
     pageStack:
       first: First page
       second: Second page

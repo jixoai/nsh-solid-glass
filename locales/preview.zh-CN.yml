@@ -15,6 +15,7 @@ preview:
     outline: 描边
     ghost: 幽灵
     default: 默认
+    shellClassic: 经典
     destructive: 危险
     off: 关
     on: 开

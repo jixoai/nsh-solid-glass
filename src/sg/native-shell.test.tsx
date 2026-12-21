@@ -244,7 +244,7 @@ test("contentMode fill drops the outer scroll and fills the content height", asy
   expect(scroll.shows("id:native-shell-fill")).toBe(false);
 });
 
-test("fill mode keeps page transitions and statusBar placement", async () => {
+test("fill mode keeps page transitions and statusLeft placement", async () => {
   const app = await open("./native-shell-workspace.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
 
   // A primary navigation still runs through PageStack/renderPage...

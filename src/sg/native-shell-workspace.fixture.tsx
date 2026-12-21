@@ -59,7 +59,7 @@ function Harness() {
       activeId={route()}
       onNavigate={(id) => route.set(id)}
       secondaryNav={nav()}
-      statusBar={
+      statusLeft={
         <View style={{ flexDirection: "row", gap: 8 }}>
           <Text testID="workspace-status">Ready</Text>
           <Text testID="appearance-readout">Appearance: {appearance()}</Text>

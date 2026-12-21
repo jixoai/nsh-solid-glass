@@ -1,5 +1,5 @@
-// Shared harness for the immersive AppShell fixtures: fullBleed content, no
-// dock, a topBar function hosting a PanelTabs strip, and a PanelTabs panel area
+// Shared harness for the immersive AppShell fixtures: contentMode="fill" (no
+// dock), a topBar function hosting a PanelTabs strip, and a PanelTabs panel area
 // filling the body. Classic, floating and center-placement fixtures mount it.
 
 import { signal, Text, token, View } from "nsh";
@@ -25,8 +25,8 @@ export function ImmersiveHarness(props: { floating?: boolean; placement?: "cente
       items={items}
       activeId={route()}
       onNavigate={(id) => route.set(id)}
-      contentMode="fullBleed"
-      showStatusDock={false}
+      contentMode="fill"
+      showStatusBar={false}
       floatingCanvas={props.floating === true}
       topBarPlacement={props.placement ?? "replaceTitle"}
       topBar={(activeId) => (

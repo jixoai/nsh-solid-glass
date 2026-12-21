@@ -96,7 +96,7 @@ export function NativeShellDemo() {
       }
       toolbarSearch={<Kbd label="⌘K" />}
       sidebarSearch={<Chip label={t("shell.search")} tone="outline" />}
-      statusBar={<Chip label={t("brand.status")} tone="secondary" />}
+      statusLeft={<Chip label={t("brand.status")} tone="secondary" />}
     >
       {nav.page().render()}
     </NativeShell>

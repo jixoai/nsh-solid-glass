@@ -23,7 +23,7 @@ function Harness() {
       activeId={route()}
       onNavigate={(id) => route.set(id)}
       brand={{ name: "Northwind", subtitle: "Mail", glyph: "N" }}
-      statusBar={<Text testID="floating-status">Ready</Text>}
+      statusLeft={<Text testID="floating-status">Ready</Text>}
       floatingCanvas
       floatingPanels={{
         bottom: <Text testID="floating-panel-bottom">Bottom timeline</Text>,
