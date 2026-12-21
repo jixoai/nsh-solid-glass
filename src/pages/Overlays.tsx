@@ -19,6 +19,7 @@ import {
 } from "nsh/base";
 import { Icon, type IconName } from "../sg/Icon";
 import { Btn, Chip, Demo, Divider, Field, Kbd, Section } from "../sg/ui";
+import { IconButton } from "../sg";
 import { control, corners, hovered, popover, pressed, R, selected, toneInk, well } from "../sg/materials";
 import { concentric, MOTION, motion, POPUP_EXIT, POPUP_START, popupMotion } from "../sg/motion";
 import { containerQuery } from "../sg/container";
@@ -651,15 +652,15 @@ export function OverlaysPage() {
                           <Text style={{ fontSize: 13, fontWeight: "600", color: token("popover-foreground") }}>{title}</Text>
                           <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{detail}</Text>
                         </View>
-                        <View
-                          role="button"
+                        <IconButton
+                          icon="x"
+                          size="sm"
+                          shape="circle"
+                          variant="ghost"
                           accessibilityLabel={tr("overlays.toast.dismiss", { title })}
                           onPress={() => removeToast(toast().id)}
-                          hoverStyle={hovered()}
-                          style={{ width: 24, height: 24, ...corners(12), alignItems: "center", justifyContent: "center", ...motion(MOTION.base, MOTION.ease, "opacity, backgroundColor") }}
-                        >
-                          <Icon name="x" size={13} tint={token("muted-foreground")} />
-                        </View>
+                          style={{ width: 24, height: 24 }}
+                        />
                       </View>
                     </Toast>
                   );

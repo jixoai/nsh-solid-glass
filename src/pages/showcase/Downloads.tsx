@@ -3,6 +3,7 @@ import { t } from "nsh/i18n";
 import { Icon } from "../../sg/Icon";
 import { GlassProgress } from "../../sg/controls";
 import { Btn, Chip, Dot, Pane, Panel } from "../../sg/ui";
+import { IconButton } from "../../sg";
 import { corners, ink } from "../../sg/materials";
 import { containerQuery } from "../../sg/container";
 import { downloadList, downloadQueue, type DownloadItem } from "./data";
@@ -149,9 +150,7 @@ export function DownloadsPage() {
         <Panel style={{ paddingHorizontal: 14, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap", alignSelf: "flex-start" }}>
           <Icon name="circle-check" size={15} tint={token("success")} />
           <Text style={{ fontSize: 12.5, color: token("foreground") }}>{toast()}</Text>
-          <View role="button" accessibilityLabel={t("shell.close")} onPress={() => toast.set("")} style={{ padding: 3 }}>
-            <Icon name="x" size={13} tint={token("muted-foreground")} />
-          </View>
+          <IconButton icon="x" size="sm" variant="ghost" accessibilityLabel={t("shell.close")} onPress={() => toast.set("")} style={{ width: 20, height: 20 }} />
         </Panel>
       </If>
     </View>

@@ -3,6 +3,7 @@ import { t } from "nsh/i18n";
 import { Icon } from "../../sg/Icon";
 import { GlassField, GlassProgress } from "../../sg/controls";
 import { Btn, Chip, Dot, Pane, PopoverPane } from "../../sg/ui";
+import { IconButton } from "../../sg";
 import { control, corners, hovered, panel, pressed, selected } from "../../sg/materials";
 import { MOTION, motion, popupMotion } from "../../sg/motion";
 import { containerQuery } from "../../sg/container";
@@ -36,9 +37,7 @@ function Card(props: { item: ComponentItem; phase: Phase; progress: number; inst
             <Each of={item.categories}>{(c) => <Chip label={c()} />}</Each>
           </View>
         </View>
-        <View role="button" accessibilityLabel={t("showcase.common.moreActions")} style={{ padding: 5, ...corners(7) }} hoverStyle={hovered()} activeStyle={pressed}>
-          <Icon name="ellipsis" size={16} tint={token("muted-foreground")} />
-        </View>
+        <IconButton icon="ellipsis" size="sm" variant="ghost" accessibilityLabel={t("showcase.common.moreActions")} />
       </View>
 
       <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("muted-foreground"), minHeight: 38 }}>{item.description}</Text>
@@ -131,12 +130,8 @@ export function StorePage() {
         </View>
         <View style={{ flex: 1 }} />
         <Chip label={t("showcase.store.count", { count: String(componentCount) })} tone="outline" />
-        <View role="button" style={{ ...control(), padding: 7 }} accessibilityLabel={t("showcase.common.downloads")} hoverStyle={hovered()} activeStyle={pressed}>
-          <Icon name="download" size={16} tint={token("foreground")} />
-        </View>
-        <View role="button" style={{ ...control(), padding: 7 }} accessibilityLabel={t("showcase.common.settings")} hoverStyle={hovered()} activeStyle={pressed}>
-          <Icon name="settings" size={16} tint={token("foreground")} />
-        </View>
+        <IconButton icon="download" variant="secondary" accessibilityLabel={t("showcase.common.downloads")} style={{ width: 30, height: 30 }} />
+        <IconButton icon="settings" variant="secondary" accessibilityLabel={t("showcase.common.settings")} style={{ width: 30, height: 30 }} />
       </View>
 
       <View style={{ ...panel(), flexDirection: stacked() ? "column" : "row", alignItems: "stretch", gap: 8, padding: 8, ...corners(13) }}>
@@ -195,9 +190,7 @@ export function StorePage() {
           <PopoverPane style={{ paddingHorizontal: 14, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 8, ...popupMotion() }}>
             <Icon name="circle-check" size={15} tint={token("success")} />
             <Text style={{ fontSize: 12.5, color: token("popover-foreground") }}>{toast()}</Text>
-            <View role="button" accessibilityLabel={t("shell.close")} onPress={() => toast.set("")} style={{ padding: 3 }}>
-              <Icon name="x" size={13} tint={token("muted-foreground")} />
-            </View>
+            <IconButton icon="x" size="sm" variant="ghost" accessibilityLabel={t("shell.close")} onPress={() => toast.set("")} style={{ width: 20, height: 20 }} />
           </PopoverPane>
         </View>
       </If>
