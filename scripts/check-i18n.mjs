@@ -226,9 +226,6 @@ const TECHNICAL = [
   // Design/material token names and code identifiers shown as labels in specs.
   /^(?:panel|card|popover|primary|control|selected|ink|field \/ well|default|secondary|outline|destructive|trackStyle|indicatorStyle|renderPanel|onMessage|postMessage|message|\[data-slot=…\]|::before|::after|Ln \d+, Col \d+)$/,
   /^≥\s*\d+\s*pt$/, 
-  // Icon names used as data keys (Icon name="chevron-right"); plain words
-  // such as "settings" stay out so bare JSX text is caught.
-  /^(?:chevron-right|chevron-left|chevron-down|chevron-up|circle-check|circle-x|sparkles)$/,
   // Component / API names used as labels in specimens.
   /^(?:Button|Badge|Card|Input|Textarea|Select|Combobox|Switch|Checkbox|Radio|RadioGroup|NumberInput|OtpInput|Slider|Progress|Tabs|Tab|Segmented|Accordion|Collapsible|Breadcrumb|Pagination|Dialog|AlertDialog|ConfirmDialog|Popover|Tooltip|HoverCard|Menu|DropdownMenu|ContextMenu|Sheet|Command|Toast|ToastStack|Table|DataTable|Tree|Carousel|ResizablePanelGroup|DockArea|RichEditor|DiffView|Editor|TextView|Image|Canvas|Shader|Video|WebView|Icon|Field|Chip|Btn|Kbd|Pane|Panel|Toolbar|ToolbarGroup|ToolbarSeparator|Toggle|ToggleGroup|Link|Avatar|AvatarGroup|List|Overlay|NumberFlow|BlurReveal|FluidHighlight|MorphSwitch|DatePicker|TimeField|Calendar|ColorPicker|ColorArea|ColorSlider|ColorField|ColorSwatch|ColorEyeDropper|AvatarGroup|NavStack|NavPage|TitleBar)$/,
   /^\d+(?:\.\d+)?\s*(?:MB|KB|GB|B|pt|px|ms|%|s)$/,
@@ -343,11 +340,155 @@ function scrubTranslationCalls(expression) {
   return out;
 }
 
-/** True when an expression contains a real JSX element — not a `<`/`>` comparison
- * and not an `=>` arrow (`count > 0 ? "Buy" : "Sold out"` must still be scanned). */
-function containsJsx(expression) {
-  const masked = maskStrings(expression).replace(/=>/g, "  ");
-  return /(?<![\w)\]])(?:<>|<\/?[A-Z][\w.]*(?:\s[^<>]*)?\/?>)/.test(masked);
+/** A JSX open tag at `i` (`<Tag …>`, `<Tag … />`, `<>`), or null. Tag names
+ * start uppercase (or are fragments); attribute scanning rejects comparison
+ * operators (`count <Limit && total > 0` is not a tag). */
+function readJsxOpenTag(code, i) {
+  if (code[i] !== "<") return null;
+  const prev = i > 0 ? code[i - 1] : "";
+  if (/[\w$)\]]/.test(prev)) return null;
+  if (code[i + 1] === ">") return { name: "", end: i + 2, selfClosing: false };
+  const nameMatch = /^<([A-Z][\w.]*)/.exec(code.slice(i));
+  if (!nameMatch) return null;
+  const name = nameMatch[1];
+  let j = i + 1 + name.length;
+  while (j < code.length) {
+    const ch = code[j];
+    if (ch === '"' || ch === "'") {
+      const quote = ch;
+      j += 1;
+      while (j < code.length && code[j] !== quote) {
+        if (code[j] === "\\") j += 1;
+        j += 1;
+      }
+      if (j >= code.length) return null;
+      j += 1;
+      continue;
+    }
+    if (ch === "{") {
+      const b = balancedBraces(code, j);
+      if (!b) return null;
+      j = b.end + 1;
+      continue;
+    }
+    if (ch === ">") {
+      const selfClosing = j > 0 && code[j - 1] === "/";
+      return { name, end: j + 1, selfClosing };
+    }
+    if (!/[A-Za-z0-9_:.\-/$=\s]/.test(ch)) return null;
+    j += 1;
+  }
+  return null;
+}
+
+/** A JSX closing tag at `i` (`</Tag>` or `</>`), or null. */
+function readJsxCloseTag(code, i) {
+  if (code[i] !== "<" || code[i + 1] !== "/") return null;
+  const m = /^<\/([A-Z][\w.]*)?\s*>/.exec(code.slice(i));
+  return m ? { name: m[1] ?? "", end: i + m[0].length } : null;
+}
+
+/** The index after the element opened at `open` (strings and `{…}` skipped). */
+function findJsxElementEnd(code, open) {
+  if (open.selfClosing) return open.end;
+  let depth = 1;
+  let j = open.end;
+  while (j < code.length) {
+    const ch = code[j];
+    if (ch === '"' || ch === "'" || ch === "`") {
+      const quote = ch;
+      j += 1;
+      while (j < code.length && code[j] !== quote) {
+        if (code[j] === "\\") j += 1;
+        j += 1;
+      }
+      j += 1;
+      continue;
+    }
+    if (ch === "{") {
+      const b = balancedBraces(code, j);
+      if (b) {
+        j = b.end + 1;
+        continue;
+      }
+    }
+    if (ch === "<") {
+      if (code[j + 1] === "/") {
+        const close = readJsxCloseTag(code, j);
+        if (close) {
+          depth -= 1;
+          j = close.end;
+          if (depth === 0) return j;
+          continue;
+        }
+      }
+      const nested = readJsxOpenTag(code, j);
+      if (nested) {
+        if (!nested.selfClosing) depth += 1;
+        j = nested.end;
+        continue;
+      }
+    }
+    j += 1;
+  }
+  return j;
+}
+
+/** The direct `{…}` expression children of one open element. */
+function jsxChildExpressions(code, open) {
+  const out = [];
+  if (open.selfClosing) return out;
+  let j = open.end;
+  while (j < code.length) {
+    const ch = code[j];
+    if (ch === "<") {
+      if (code[j + 1] === "/") {
+        const close = readJsxCloseTag(code, j);
+        if (close) {
+          if (close.name === open.name) return out;
+          j = close.end;
+          continue;
+        }
+      }
+      const nested = readJsxOpenTag(code, j);
+      if (nested) {
+        j = findJsxElementEnd(code, nested);
+        continue;
+      }
+      j += 1;
+      continue;
+    }
+    if (ch === "{") {
+      const b = balancedBraces(code, j);
+      if (!b) break;
+      out.push({ expression: code.slice(j + 1, b.end), start: j });
+      j = b.end + 1;
+      continue;
+    }
+    j += 1;
+  }
+  return out;
+}
+
+/** Blank JSX elements (tags, attributes and subtrees) with spaces, keeping
+ * newlines, so non-JSX branches of a ternary are still scanned. */
+function stripJsxElements(expression) {
+  let out = "";
+  let i = 0;
+  while (i < expression.length) {
+    if (expression[i] === "<") {
+      const open = readJsxOpenTag(expression, i);
+      if (open) {
+        const end = findJsxElementEnd(expression, open);
+        for (let k = i; k < end; k += 1) out += expression[k] === "\n" ? "\n" : " ";
+        i = end;
+        continue;
+      }
+    }
+    out += expression[i];
+    i += 1;
+  }
+  return out;
 }
 
 /** Literal strings inside an expression, excluding those inside `t(...)`. */
@@ -360,7 +501,9 @@ function literalsInExpression(expression) {
     if (!value) continue;
     const before = scrubbed.slice(Math.max(0, match.index - 24), match.index).trimEnd();
     // State/type comparisons, token references and style literals are code.
-    if (/(?:===|!==|==|!=|token\(|icon=|name=|kind=|tone=|placement=|align=|type=)$/.test(before)) continue;
+    if (/(?:===|!==|==|!=|token\(|\.set\(|icon=|name=|kind=|tone=|placement=|align=|type=)$/.test(before)) continue;
+    // Style object values (`style={{ objectFit: "cover", flexDirection: "row" }}`).
+    if (/(?:^|[{,\s])(?:width|height|minWidth|minHeight|maxWidth|maxHeight|objectFit|flexDirection|flexWrap|alignItems|alignSelf|justifyContent|position|overflow|overflowX|overflowY|fontWeight|display|textAlign|textDecoration|whiteSpace|resize|pointerEvents|userSelect|cursor|borderStyle|textTransform|writingMode|mixBlendMode|visibility)\s*:\s*$/.test(before)) continue;
     // A template that only composes expressions and separators is not copy
     // (e.g. `${label} · ${state}` or `v${version}` / `r${radius}`).
     if (match[3] !== undefined) {
@@ -507,27 +650,23 @@ export function checkAppSource(text, file) {
       });
     }
   }
-  // JSX expression children: `<Text>{"Install now"}</Text>`, template literals
-  // and ternaries inside `{…}` directly under a tag, plus consecutive
-  // expression children (`{count}{" files"}`).
-  for (const match of code.matchAll(/(?<![=-])>\s*\{/g)) {
-    let open = code.indexOf("{", match.index);
-    while (open !== -1) {
-      const braces = balancedBraces(code, open);
-      if (!braces) break;
-      const expression = code.slice(braces.start + 1, braces.end);
-      if (!/^\s*$/.test(expression) && !containsJsx(expression)) {
-        for (const entry of literalsInExpression(expression)) {
-          if (allowedLiteral(entry.value)) continue;
-          problems.push({
-            line: lineAt(code, braces.start),
-            message: `bare JSX expression "${entry.value.slice(0, 60)}"; use t()`,
-          });
-        }
+  // JSX expression children: `<Text>{"Install now"}</Text>`, consecutive
+  // children (`{count}{" files"}`), text-separated children and ternaries,
+  // walked from real JSX open tags (comparisons like `x > {…}` are not JSX).
+  for (let i = 0; i < code.length; i += 1) {
+    if (code[i] !== "<") continue;
+    const open = readJsxOpenTag(code, i);
+    if (!open || open.selfClosing) continue;
+    for (const child of jsxChildExpressions(code, open)) {
+      const remainder = stripJsxElements(child.expression);
+      if (/^\s*$/.test(remainder)) continue;
+      for (const entry of literalsInExpression(remainder)) {
+        if (allowedLiteral(entry.value)) continue;
+        problems.push({
+          line: lineAt(code, child.start),
+          message: `bare JSX expression "${entry.value.slice(0, 60)}"; use t()`,
+        });
       }
-      let next = braces.end + 1;
-      while (next < code.length && /\s/.test(code[next])) next += 1;
-      open = code[next] === "{" ? next : -1;
     }
   }
   // Copy carried in object literals: `{ title: "Desktop", description: … }`,
@@ -565,11 +704,11 @@ export function checkAppSource(text, file) {
     const end = expressionEnd(code, start);
     const expression = code.slice(start, end);
     if (!/[?:`'"\n]/.test(expression)) continue;
-    if (containsJsx(expression)) continue; // a JSX value
     // A TypeScript union of string literal types (`"ok" | "warn"`) is a type
     // annotation, not copy.
     if (/^[\s|&,.]*$/.test(expression.replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`/g, ""))) continue;
-    for (const entry of literalsInExpression(expression)) {
+    const remainder = stripJsxElements(expression);
+    for (const entry of literalsInExpression(remainder)) {
       if (allowedLiteral(entry.value)) continue;
       if ((key === "name" || key === "content") && isCodeIdentifier(entry.value)) continue;
       if (/^[a-z][A-Za-z0-9-]*(?:\.[A-Za-z0-9-]+)+$/.test(entry.value)) continue;
@@ -606,8 +745,8 @@ export function checkAppSource(text, file) {
     const braces = balancedBraces(code, cursor);
     if (!braces) continue;
     const expression = code.slice(braces.start + 1, braces.end);
-    if (containsJsx(expression)) continue; // a JSX slot, not a copied label
-    for (const entry of literalsInExpression(expression)) {
+    const remainder = stripJsxElements(expression);
+    for (const entry of literalsInExpression(remainder)) {
       if ((IDENTIFIER_PROPS.has(prop) && isCodeIdentifier(entry.value)) || allowedLiteral(entry.value)) continue;
       problems.push({
         line: lineAt(code, match.index),
@@ -690,6 +829,18 @@ function selfTest() {
   check("expression child before punctuation flagged", checkAppSource('<Text>{"Install now"}.</Text>', "src/pages/A.tsx").length === 1);
   check("mixed JSX text ending in question flagged", checkAppSource('<Text>{count} ready?</Text>', "src/pages/A.tsx").length === 1);
   check("JSX slot prop expression allowed", checkAppSource('<Btn label={ready ? <Icon name="folder" /> : t("a.b")} />', "src/pages/A.tsx").length === 0);
+  check("bare branch beside JSX prop flagged", checkAppSource('<Btn label={ready ? <Icon name="check" /> : "Buy"} />', "src/pages/A.tsx").length === 1);
+  check("bare branch beside JSX expression child flagged", checkAppSource('<Text>{ready ? <Icon name="check" /> : "Not ready"}</Text>', "src/pages/A.tsx").length === 1);
+  check("bare branch beside JSX object value flagged", checkAppSource('const row = { title: ready ? <Icon /> : "Not ready" };', "src/pages/A.tsx").length === 1);
+  check("arrow map with JSX and bare branch flagged", checkAppSource('<Text>{items.map((x) => x.ok ? <Icon /> : "No items")}</Text>', "src/pages/A.tsx").length === 1);
+  check("less-than comparison ternary flagged", checkAppSource('<Text>{count <Limit && total > 0 ? "Within" : "Over"}</Text>', "src/pages/A.tsx").length === 2);
+  check("text-separated expression children flagged", checkAppSource('<Text>{t("a.b")} · {"Install now"}</Text>', "src/pages/A.tsx").length === 1);
+  check("leading text expression child flagged", checkAppSource('<Text>· {"Install now"}</Text>', "src/pages/A.tsx").length === 1);
+  check("comparison then object literal allowed", checkAppSource('const x = a > { b: "Install now" };', "src/pages/A.tsx").length === 0);
+  check("plain icon word bare text flagged", checkAppSource('const x = <Text>blocks</Text>;', "src/pages/A.tsx").length === 1);
+  check("self-closing JSX allowed in prop", checkAppSource('<View style={{ flexDirection: "row" }}><Badge label={t("a.b")} tone="outline" size="sm" /></View>', "src/pages/A.tsx").length === 0);
+  check("style values allowed in expression", checkAppSource('<View style={{ flexDirection: "row", objectFit: "cover" }}><Text>{t("a.b")}</Text></View>', "src/pages/A.tsx").length === 0);
+  check("setter state literal allowed", checkAppSource('<Video onLoad={() => { videoState.set("ready"); }}><Text>{t("a.b")}</Text></Video>', "src/pages/A.tsx").length === 0);
   check("camelCase prop flagged", checkAppSource('<Dialog closeTitle="Dismiss" />', "src/pages/A.tsx").length === 1);
   check("unlisted copy prop flagged", checkAppSource('<Card text="Runs natively" actionLabel="Open" />', "src/pages/A.tsx").length === 2);
   check("object literal copy flagged", checkAppSource('const row = { title: "Desktop", description: "Runs natively" };', "src/pages/A.tsx").length === 2);
