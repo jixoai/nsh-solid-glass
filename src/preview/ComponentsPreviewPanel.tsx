@@ -43,9 +43,20 @@ import { buildRows, nativeMode, ProgressiveBlur, sidebarRampFor } from "../sg/pr
 const NARROW_WIDTH = 820;
 const RAIL_WIDTH = 250;
 const RAIL_MAX_HEIGHT = 540;
-const RAIL_SEARCH_HEIGHT = 44;
+// The rail's outer pad lives inside the scroll content and the search overlay
+// instead of on the rounded panel: the clip container keeps its true edge for
+// the ramps. The search band is pad + the 36 pt field + pad, so the field sits
+// 8 pt below the panel's top edge exactly as it did inside the padded panel.
+const RAIL_PAD = 8;
+const RAIL_SEARCH_HEIGHT = RAIL_PAD + 36 + RAIL_PAD;
 const RAIL_BLUR_HEIGHT = 18;
-const RAIL_BLUR_MAX = 2;
+// The top ramp sits over the search field, so it needs real strength: six
+// layers reach far enough in that a row is a soft haze at the field, not text
+// over it. The 18 pt bottom ramp only softens the list's last line.
+const RAIL_TOP_BLUR_MAX = 24;
+const RAIL_TOP_BLUR_COUNT = 6;
+const RAIL_BOTTOM_BLUR_MAX = 2;
+const RAIL_BOTTOM_BLUR_COUNT = 3;
 
 const CATEGORY_ICONS: Record<PreviewCategory, IconName> = {
   action: "circle-play",
@@ -219,7 +230,9 @@ export function ComponentsPreviewPanel(): JSX.Element {
   const railFallbackTint = () =>
     `color-mix(in oklab, ${token("foreground")} ${colorScheme() === "dark" ? 6 : 4}%, ${token("background")})`;
   const railRampRows = (dir: "top" | "bottom") => () =>
-    buildRows({ count: 3, maxBlur: RAIL_BLUR_MAX, dir, mode: nativeMode(), tint: railFallbackTint() });
+    dir === "top"
+      ? buildRows({ count: RAIL_TOP_BLUR_COUNT, maxBlur: RAIL_TOP_BLUR_MAX, dir, mode: nativeMode(), tint: railFallbackTint() })
+      : buildRows({ count: RAIL_BOTTOM_BLUR_COUNT, maxBlur: RAIL_BOTTOM_BLUR_MAX, dir, mode: nativeMode(), tint: railFallbackTint() });
   // A narrow/wide switch unmounts or remounts the rail; clear the old
   // measurements and offset so the new Scroll cannot light a stale ramp.
   // nsh does not call a callback ref with `null` on unmount, so the mode
@@ -256,6 +269,12 @@ export function ComponentsPreviewPanel(): JSX.Element {
     }
     search.set(value);
   };
+  // The rail's field is the one glass field that sits on a progressive ramp:
+  // its own backdrop blur would be composited into the ramp's backdrop pass
+  // (the frame comes out blurred together with the rows), so here the ramp
+  // owns the blur. The field also carries most of the theme background under
+  // its fill: over scrolling rows a 6% dark field let the softened row still
+  // read as a ghost behind the placeholder, and a search field has to win.
   const searchField = () => (
     <GlassField
       value={search()}
@@ -263,6 +282,7 @@ export function ComponentsPreviewPanel(): JSX.Element {
       placeholder={t("preview.panel.searchShort")}
       icon="search"
       accessibilityLabel={t("preview.panel.search")}
+      style={{ backdropFilter: "none", backgroundColor: `color-mix(in oklab, ${token("foreground")} 8%, ${token("background")})` }}
       trailing={
         <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
           <Text testID="preview-search-count" style={{ fontSize: 10.5, fontVariant: ["tabular-nums"], color: filtered().length === 0 ? toneInk("destructive") : token("muted-foreground") }}>{t("preview.panel.count", { shown: String(filtered().length), total: String(PREVIEW_ENTRIES.length) })}</Text>
@@ -330,7 +350,7 @@ export function ComponentsPreviewPanel(): JSX.Element {
               />
             </View>
           ) : (
-            <Panel style={{ width: RAIL_WIDTH, padding: 8, gap: 0 }}>
+            <Panel testID="preview-rail-panel" style={{ width: RAIL_WIDTH, padding: 0, gap: 0, overflow: "hidden" }}>
               <View testID="preview-rail" style={{ position: "relative", maxHeight: RAIL_MAX_HEIGHT, minHeight: 0 }}>
                 <Scroll
                   ref={(view) => {
@@ -357,7 +377,7 @@ export function ComponentsPreviewPanel(): JSX.Element {
                       const height = event.bounds.size.height;
                       if (height !== railContent()) railContent.set(height);
                     }}
-                    style={{ gap: 2, paddingTop: RAIL_SEARCH_HEIGHT, paddingBottom: RAIL_BLUR_HEIGHT }}
+                    style={{ gap: 2, paddingHorizontal: RAIL_PAD, paddingTop: RAIL_SEARCH_HEIGHT, paddingBottom: RAIL_BLUR_HEIGHT }}
                   >
                     <Each of={groupEntries(filtered())}>
                       {(group) => (
@@ -381,6 +401,23 @@ export function ComponentsPreviewPanel(): JSX.Element {
                     </If>
                   </View>
                 </Scroll>
+                {/* The ramps anchor at the rail's true edge (the rounded panel
+                    clips them); the search overlay sits above them so its
+                    field never has a row drawn over it. */}
+                <If when={railRamps().top}>
+                  <ProgressiveBlur
+                    testID="preview-rail-blur-top"
+                    rows={railRampRows("top")}
+                    style={{ top: 0, left: 0, right: 0, height: RAIL_SEARCH_HEIGHT, zIndex: 1 }}
+                  />
+                </If>
+                <If when={railRamps().bottom}>
+                  <ProgressiveBlur
+                    testID="preview-rail-blur-bottom"
+                    rows={railRampRows("bottom")}
+                    style={{ bottom: 0, left: 0, right: 0, height: RAIL_BLUR_HEIGHT, zIndex: 1 }}
+                  />
+                </If>
                 <View
                   testID="preview-rail-search"
                   style={{
@@ -388,29 +425,17 @@ export function ComponentsPreviewPanel(): JSX.Element {
                     top: 0,
                     left: 0,
                     right: 0,
-                    zIndex: 1,
+                    zIndex: 10,
                     height: RAIL_SEARCH_HEIGHT,
-                    paddingBottom: 8,
                     boxSizing: "border-box",
+                    paddingHorizontal: RAIL_PAD,
+                    paddingTop: RAIL_PAD,
+                    paddingBottom: RAIL_PAD,
                     pointerEvents: "auto",
                   }}
                 >
                   {searchField()}
                 </View>
-                <If when={railRamps().top}>
-                  <ProgressiveBlur
-                    testID="preview-rail-blur-top"
-                    rows={railRampRows("top")}
-                    style={{ top: 0, left: 0, right: 0, height: RAIL_SEARCH_HEIGHT }}
-                  />
-                </If>
-                <If when={railRamps().bottom}>
-                  <ProgressiveBlur
-                    testID="preview-rail-blur-bottom"
-                    rows={railRampRows("bottom")}
-                    style={{ bottom: 0, left: 0, right: 0, height: RAIL_BLUR_HEIGHT }}
-                  />
-                </If>
               </View>
             </Panel>
           )}

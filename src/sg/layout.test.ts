@@ -140,6 +140,14 @@ test("floatingCanvas draws one chrome layer and one inset card", async () => {
   const rail = mac.viewStyle("id:sg-shell-rail");
   expect(rail?.backgroundColor).toBeUndefined();
 
+  // The dock ramp spans the card's full width and is clipped by the card's
+  // rounded corners (the card is the clip container).
+  const cardLayout = mac.layout("id:sg-shell-canvas");
+  const dockRamp = mac.layout("id:sg-shell-dock-ramp");
+  expect(dockRamp?.x).toBe(cardLayout?.x);
+  expect(dockRamp?.width).toBe(cardLayout?.width);
+  expect((dockRamp?.x ?? 0) + (dockRamp?.width ?? 0)).toBe((cardLayout?.x ?? 0) + (cardLayout?.width ?? 0));
+
   // Desktop inset 12: the card starts past the 232 pt rail with one gap.
   expect(mac.layout("id:sg-shell-canvas")?.x).toBe(244);
   // Inner padding subtracts the card inset, preserving the classic page grid.

@@ -15,8 +15,8 @@ export function Pane(props: { children?: JSX.Element; style?: object; onPress?: 
 }
 
 /** The thinnest pane: a page column or a settings block. */
-export function Panel(props: { children?: JSX.Element; style?: object }) {
-  return <View style={{ ...panel(), ...(props.style ?? {}) }}>{props.children}</View>;
+export function Panel(props: { children?: JSX.Element; style?: object; testID?: string }) {
+  return <View testID={props.testID} style={{ ...panel(), ...(props.style ?? {}) }}>{props.children}</View>;
 }
 
 /** The thickest pane, for floating content shown inline in the gallery. */
