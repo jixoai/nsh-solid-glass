@@ -328,6 +328,24 @@ test("InlineConfirm: reduced motion still runs the countdown and a forbidden Ent
   expect(guarded.texts().includes("<allow>")).toBe(false);
 });
 
+test("InlineConfirm: confirmKey=\"enter\" stays unbound when focus is outside the card", async () => {
+  const app = await open("./hud-options.fixture.tsx", { width: 900, height: 900, platform: "macos", clock: {} });
+  await app.press("id:option-forbidden-enter");
+  await app.waitUntil(() => app.shows("id:option-confirm-confirm"));
+  // Move focus OUTSIDE the card: a focused button can consume Enter natively,
+  // so only this position exposes a global enter binding. The refused
+  // confirmKey must leave Enter unbound, and Enter outside emits nothing.
+  await app.press("id:option-focus-outside");
+  await app.waitUntil(() => app.texts().includes("outside focus=outside"));
+  expect(outcomesOf(app)).toBe("");
+  await app.keyboard.press("enter");
+  await app.wait(100);
+  expect(outcomesOf(app)).toBe("");
+  expect(app.texts().includes("<allow>")).toBe(false);
+  expect(app.enabled("id:option-confirm-deny")).toBe(true);
+  expect(app.enabled("id:option-confirm-confirm")).toBe(true);
+});
+
 test("InlineConfirm: options — initial confirm focus, countdown 0, allowed key and refused Tab/Escape shortcuts", async () => {
   // initialFocus="confirm": Enter approves the explicitly focused confirm
   // button; a single Tab wraps inside the card back to deny.

@@ -196,16 +196,43 @@ export function contractProblems({ controls, overlays, motionExtras, collections
           problems.push(`InlineConfirm must refuse ${key} as a global approve key`);
         }
       }
-      // The call site must pass props.confirmKey through confirmKeystroke();
-      // a helper declaration alone is not enough.
+      // The confirm binding is shape-checked, not merely presence-checked: the
+      // only allowed source of the confirm key is the single value returned by
+      // confirmKeystroke(props.confirmKey). A ternary, nullish fallback or a
+      // second bind around props.confirmKey would reopen a global Enter
+      // approval while still calling the helper somewhere in the function.
       const confirmBody = confirm.slice(confirm.indexOf("export function InlineConfirm"));
-      if (!/confirmKeystroke\(props\.confirmKey\)/.test(confirmBody)) {
-        problems.push("InlineConfirm must call confirmKeystroke(props.confirmKey) at the bind site");
+      const confirmCode = confirmBody.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/\/\/[^\n]*/g, " ");
+      if (!/const\s+key\s*=\s*confirmKeystroke\(\s*props\.confirmKey\s*\);/.test(confirmCode)) {
+        problems.push("InlineConfirm must bind only the key returned by confirmKeystroke(props.confirmKey) (const key = confirmKeystroke(props.confirmKey);)");
       }
-      // Tab/Shift+Tab are bound only by the trap; a plain approve binding for
-      // Enter/Return/Space/Escape is never allowed.
-      if (/keymap\.bind\(\s*["'](?:enter|return|numpadenter|space|escape|esc)["']/.test(confirm)) {
-        problems.push("InlineConfirm must not bind Enter/Return/Space/Escape globally");
+      const confirmKeyReads = (confirmCode.match(/props\.confirmKey/g) ?? []).length;
+      if (confirmKeyReads !== 1) {
+        problems.push(`InlineConfirm must read props.confirmKey only in confirmKeystroke(props.confirmKey) (got ${confirmKeyReads} reads)`);
+      }
+      const allBinds = (confirmCode.match(/keymap\.bind\(/g) ?? []).length;
+      const bindKeys = [...confirmCode.matchAll(/keymap\.bind\(\s*([A-Za-z_$][\w$]*|["'][^"']*["'])\s*,/g)].map((m) => m[1]);
+      if (allBinds !== bindKeys.length) {
+        problems.push("InlineConfirm keymap.bind() keys must be the confirm key, Escape, Tab and Shift+Tab; no expression or other literal approve key");
+      }
+      const allowedBindKeys = new Set(["key", "esc", '"tab"', "'tab'", '"shift+tab"', "'shift+tab'"]);
+      for (const bindKey of bindKeys) {
+        if (!allowedBindKeys.has(bindKey)) {
+          problems.push(`InlineConfirm must not bind ${bindKey} as a confirm shortcut`);
+        }
+      }
+      if (bindKeys.filter((bindKey) => bindKey === "key").length !== 1 || !/keymap\.bind\(\s*key\s*,\s*\(\)\s*=>\s*finish\("confirm"\)\s*\)/.test(confirmCode)) {
+        problems.push('InlineConfirm must bind exactly one confirm shortcut: keymap.bind(key, () => finish("confirm"))');
+      }
+      if (bindKeys.includes("esc") && !/keymap\.bind\(\s*esc\s*,\s*\(\)\s*=>\s*finish\("escape"\)\s*\)/.test(confirmCode)) {
+        problems.push('InlineConfirm Escape binding must stay keymap.bind(esc, () => finish("escape"))');
+      }
+      for (const tabKey of ['"tab"', "'tab'", '"shift+tab"', "'shift+tab'"]) {
+        if (!bindKeys.includes(tabKey)) continue;
+        const escaped = tabKey.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        if (!new RegExp(`keymap\\.bind\\(\\s*${escaped}\\s*,\\s*trapTab\\s*\\)`).test(confirmCode)) {
+          problems.push(`InlineConfirm ${tabKey} binding must stay keymap.bind(${tabKey}, trapTab)`);
+        }
       }
       const intervals = (confirm.match(/setInterval\(/g) ?? []).length;
       if (intervals !== 1) problems.push(`InlineConfirm must drive the countdown with exactly one clock (got ${intervals})`);
@@ -373,6 +400,10 @@ function selfTest() {
     ["hud confirm allows escape key", contractProblems({ ...good, hud: good.hud.replace('"escape", ', "") }).length > 0, true],
     ["hud confirm allows tab key", contractProblems({ ...good, hud: good.hud.replace('"tab"', '""') }).length > 0, true],
     ["hud confirm bind site bypasses confirmKeystroke", contractProblems({ ...good, hud: good.hud.replace("confirmKeystroke(props.confirmKey)", "props.confirmKey") }).length > 0, true],
+    ["hud confirm enter ternary before confirmKeystroke", contractProblems({ ...good, hud: good.hud.replace("const key = confirmKeystroke(props.confirmKey);", 'const key = props.confirmKey === "enter" ? "enter" : confirmKeystroke(props.confirmKey);') }).length > 0, true],
+    ["hud confirm enter nullish fallback after confirmKeystroke", contractProblems({ ...good, hud: good.hud.replace("const key = confirmKeystroke(props.confirmKey);", 'const key = confirmKeystroke(props.confirmKey) ?? (props.confirmKey === "enter" ? "enter" : null);') }).length > 0, true],
+    ["hud confirm extra literal enter bind", contractProblems({ ...good, hud: good.hud.replace('  return <View role="alertdialog"', '  off.push(keymap.bind("enter", () => finish("confirm")));\n  return <View role="alertdialog"') }).length > 0, true],
+    ["hud confirm dynamic key expression bind", contractProblems({ ...good, hud: good.hud.replace("keymap.bind(key,", 'keymap.bind("en" + "ter",') }).length > 0, true],
     ["hud confirm no focus tracking", contractProblems({ ...good, hud: good.hud.replace(' onFocusOut={() => { cardFocused = false; }}', "") }).length > 0, true],
     ["hud confirm no initial focus guard", contractProblems({ ...good, hud: good.hud.replace("let initialFocusApplied = false;", "") }).length > 0, true],
     ["hud waveform value-scaled alpha fails", contractProblems({ ...good, hud: good.hud.replace("cx.globalAlpha = WAVEFORM_BAR_ALPHA;", "cx.globalAlpha = clamp(0.5 + value * 0.46, 0, 1);") }).length > 0, true],
