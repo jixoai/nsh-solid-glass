@@ -54,6 +54,7 @@ import {
   type ShellContentMode,
   type ShellItem,
   type ShellLabels,
+  contentFillFor,
 } from "./shell-core";
 
 export type { FloatingPanels, ShellBrand, ShellContentMode, ShellItem, ShellLabels } from "./shell-core";
@@ -449,7 +450,7 @@ export function UnifiedShell(props: UnifiedShellProps) {
           paddingLeft={() => 18}
           paddingRight={() => 18}
           paddingBottom={() => 6 + insets().bottom}
-          background={() => (floating() ? {} : { backgroundColor: contentSurface().backgroundColor })}
+          background={() => (floating() ? {} : { backgroundColor: contentFillFor() })}
         />
       </If>
     </>
