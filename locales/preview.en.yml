@@ -15,6 +15,7 @@ preview:
     outline: Outline
     ghost: Ghost
     default: Default
+    shellClassic: Classic
     destructive: Destructive
     off: Off
     on: On

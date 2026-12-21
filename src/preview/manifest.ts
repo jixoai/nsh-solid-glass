@@ -38,6 +38,7 @@ export type PreviewCategory =
   | "shell";
 
 export const PREVIEW_CATEGORY_ORDER: readonly PreviewCategory[] = [
+  "shell",
   "action",
   "selection",
   "form",
@@ -49,7 +50,6 @@ export const PREVIEW_CATEGORY_ORDER: readonly PreviewCategory[] = [
   "effects",
   "ai",
   "primitive",
-  "shell",
 ];
 
 /** The category labels, as keys; the panel reads them with `t()`. */
@@ -1275,40 +1275,45 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     id: "AppShell",
     category: "shell",
     covers: ["AppShell"],
-    tags: ["window", "rail", "layout"],
-    source: "src/sg/layout.tsx AppShell",
+    tags: ["window", "rail", "layout", "glass"],
+    source: "src/sg/layout.tsx AppShell · src/sg/shell-core.tsx",
     states: ["default"],
     variants: [
-      { id: "default", labelKey: "preview.variant.default" },
+      { id: "default", labelKey: "preview.variant.shellClassic" },
       { id: "floating", labelKey: "preview.variant.floating" },
       { id: "floating-panels", labelKey: "preview.variant.floatingPanels" },
       { id: "immersive", labelKey: "preview.variant.immersive" },
     ],
+    notesKey: "catalog.entry.AppShell.notes",
   }),
   catalogEntry({
     id: "NativeShell",
     category: "shell",
     covers: ["NativeShell"],
-    tags: ["window", "vibrancy", "layout"],
-    source: "src/sg/native-shell.tsx NativeShell",
+    tags: ["window", "vibrancy", "layout", "native"],
+    source: "src/sg/native-shell.tsx NativeShell · src/sg/shell-core.tsx",
     states: ["default"],
     variants: [
-      { id: "default", labelKey: "preview.variant.default" },
+      { id: "default", labelKey: "preview.variant.shellClassic" },
       { id: "floating", labelKey: "preview.variant.floating" },
       { id: "floating-panels", labelKey: "preview.variant.floatingPanels" },
     ],
+    notesKey: "catalog.entry.NativeShell.notes",
   }),
   catalogEntry({
     id: "UnifiedShell",
     category: "shell",
     covers: ["UnifiedShell"],
-    tags: ["window", "sidebar", "layout"],
-    source: "src/sg/unified-shell.tsx UnifiedShell",
+    tags: ["window", "sidebar", "layout", "toolbar"],
+    source: "src/sg/unified-shell.tsx UnifiedShell · src/sg/shell-core.tsx",
     states: ["default"],
     variants: [
-      { id: "default", labelKey: "preview.variant.default" },
+      { id: "default", labelKey: "preview.variant.shellClassic" },
       { id: "collapsed", labelKey: "preview.variant.collapsed" },
+      { id: "floating", labelKey: "preview.variant.floating" },
+      { id: "floating-panels", labelKey: "preview.variant.floatingPanels" },
     ],
+    notesKey: "catalog.entry.UnifiedShell.notes",
   }),
   catalogEntry({
     id: "PageStack",

@@ -128,7 +128,7 @@ export type PageStackProps = {
   testID?: string;
   /** Fill the caller's height instead of sizing to the page's content. The
    * stack, the page wrapper and the shared page view take `flex: 1`, so a page
-   * can own its scrolling columns (a layout's fill content mode, e.g. `contentMode: "fill"` or `"fullBleed"`). Default
+   * can own its scrolling columns (a layout's fill content mode, e.g. `contentMode: "fill"`). Default
    * false: the stack stays as tall as its page, inside the layout's `Scroll`. */
   fill?: boolean;
   /** The outer content `Scroll`'s vertical offset in points, read when a

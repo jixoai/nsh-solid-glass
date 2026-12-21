@@ -16,10 +16,11 @@ and Drawer, and the Batch 2 editors (`Editor`, `RichEditor`, `TextView`) and lay
 wrappers (`SplitView`, `DockArea`, `NavStack`/`NavPage`, `TitleBar`, the accordion
 parts, `Menu`) — the normalized controls (`Glass*` and their plain aliases), the UI
 primitives, `Icon`, the progressive ramp, the brand mark, the language switcher,
-the three public layouts (`AppShell`, `NativeShell`, `UnifiedShell`) and
+the three public layouts (`AppShell` = Glass Shell, `NativeShell` = Native Vibrancy,
+`UnifiedShell` = Unified Toolbar; one shared contract over `src/sg/shell-core.tsx`) and
 `PageStack`. The catalog has 122 entries covering 257 public component exports:
-actions, selection, forms, display, feedback, navigation, overlays, motion,
-effects, AI elements, primitives, and shell & brand. The **effects** and **ai**
+shell & brand first in the rail, then actions, selection, forms, display,
+feedback, navigation, overlays, motion, effects, AI elements and primitives. The **effects** and **ai**
 groups render the ReactBits-inspired effects and the shadcn AI Elements patterns
 from `specimens/effects.tsx` and `specimens/ai.tsx`.
 

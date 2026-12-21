@@ -1,12 +1,12 @@
 import { expect, open, test } from "nsh/test";
 
-test("fullBleed gives the page the whole classic content region with no dock", async () => {
+test("contentMode fill gives the page the whole classic content region with no dock", async () => {
   const app = await open("./layout-immersive.fixture.tsx", { width: 1440, height: 900, platform: "macos" });
 
-  expect(app.shows("id:sg-shell-fullbleed")).toBe(true);
+  expect(app.shows("id:sg-shell-fill")).toBe(true);
   expect(app.shows("id:sg-shell-scroll")).toBe(false);
   expect(app.shows("id:sg-shell-dock")).toBe(false);
-  const full = app.layout("id:sg-shell-fullbleed");
+  const full = app.layout("id:sg-shell-fill");
   const surface = app.layout("id:imm-surface-canvas");
   expect(full).not.toBeNull();
   expect(surface).not.toBeNull();
@@ -29,15 +29,15 @@ test("fullBleed gives the page the whole classic content region with no dock", a
   expect(app.texts()).toContain("Canvas of canvas · added 0");
 });
 
-test("fullBleed fills the floating card and keeps the topBar strip", async () => {
+test("contentMode fill fills the floating card and keeps the topBar strip", async () => {
   const app = await open("./layout-immersive-floating.fixture.tsx", { width: 1440, height: 900, platform: "macos" });
 
   expect(app.shows("id:sg-shell-canvas")).toBe(true);
-  expect(app.shows("id:sg-shell-fullbleed")).toBe(true);
+  expect(app.shows("id:sg-shell-fill")).toBe(true);
   expect(app.shows("id:sg-shell-scroll")).toBe(false);
   expect(app.shows("id:sg-shell-dock")).toBe(false);
   const card = app.layout("id:sg-shell-canvas");
-  const full = app.layout("id:sg-shell-fullbleed");
+  const full = app.layout("id:sg-shell-fill");
   const surface = app.layout("id:imm-surface-canvas");
   expect(card).not.toBeNull();
   expect(full).not.toBeNull();
@@ -72,7 +72,7 @@ test("center placement keeps the title beside the topBar and yields on narrow", 
   expect(compact.shows("id:sg-shell-title")).toBe(false);
   expect(compact.shows("id:sg-shell-topbar")).toBe(true);
   expect(compact.shows("id:imm-top-tabs-tab-canvas")).toBe(true);
-  const compactFull = compact.layout("id:sg-shell-fullbleed");
+  const compactFull = compact.layout("id:sg-shell-fill");
   expect(compactFull?.x).toBe(64);
   expect(compactFull?.y).toBe(44);
   expect(compactFull?.width).toBe(760 - 64);
@@ -91,18 +91,18 @@ test("center placement keeps the title beside the topBar and yields on narrow", 
   expect(narrow.shows("id:sg-shell-title")).toBe(false);
   expect(narrow.shows("id:sg-shell-topbar")).toBe(true);
   expect(narrow.shows("id:imm-top-tabs-tab-canvas")).toBe(true);
-  expect(narrow.shows("id:sg-shell-fullbleed")).toBe(true);
-  expect(narrow.layout("id:sg-shell-fullbleed")?.width).toBe(390);
+  expect(narrow.shows("id:sg-shell-fill")).toBe(true);
+  expect(narrow.layout("id:sg-shell-fill")?.width).toBe(390);
 });
 
-test("fullBleed keeps safe-area sides and bottom on a notched phone", async () => {
+test("contentMode fill keeps safe-area sides and bottom on a notched phone", async () => {
   const app = await open("./layout-immersive.fixture.tsx", {
     width: 390,
     height: 844,
     platform: "ios",
     safeArea: { top: 47, left: 0, right: 0, bottom: 34 },
   });
-  const full = app.layout("id:sg-shell-fullbleed");
+  const full = app.layout("id:sg-shell-fill");
   const surface = app.layout("id:imm-surface-canvas");
   expect(full).not.toBeNull();
   expect(full?.width).toBe(390);

@@ -111,12 +111,15 @@ test("the barrel exports the public layout", () => {
   // The layout contract is typed through the barrel: items, brand and props.
   const item: ShellItem = { id: "start", title: "Start", icon: "sparkles", group: "Start" };
   const brand: ShellBrand = { name: "Solid Glass", subtitle: "Demo", glyph: "S" };
-  const props: AppShellProps = { items: [item], activeId: item.id, onNavigate: () => {}, brand, onAppearanceChange: () => {}, sidebarBlur: "auto", sidebarBlurHeight: 18, sidebarBlurMode: "blur", defaultCollapsed: false, onCollapsedChange: () => {} };
+  const mode: import("./index").ShellContentMode = "fill";
+  const props: AppShellProps = { items: [item], activeId: item.id, onNavigate: () => {}, brand, onAppearanceChange: () => {}, sidebarBlur: "auto", sidebarBlurHeight: 18, sidebarBlurMode: "blur", defaultCollapsed: false, onCollapsedChange: () => {}, contentMode: mode, showStatusBar: false, statusLeft: undefined, statusRight: undefined, windowBackdrop: "blur", sidebarSearch: undefined, toolbarLeading: undefined };
   const panels: FloatingPanels = { bottomHeight: 200, rightWidth: 300, collapseBelow: 1100 };
   props.floatingCanvas = true;
   props.floatingPanels = panels;
   expect(props.floatingCanvas).toBe(true);
   expect(props.floatingPanels?.collapseBelow).toBe(1100);
+  expect(props.contentMode).toBe("fill");
+  expect(props.showStatusBar).toBe(false);
   expect(props.items.length).toBe(1);
   expect(sg.groupItems(props.items).map((group) => group.group)).toEqual(["Start"]);
 });
@@ -143,9 +146,15 @@ test("the barrel exports the native-app layout", () => {
     sidebarBlur: "always",
     sidebarBlurHeight: 24,
     sidebarBlurMode: "fallback",
+    statusLeft: undefined,
+    statusRight: undefined,
+    showStatusBar: true,
+    onCollapsedChange: () => {},
   };
   expect(props.items[0].count).toBe(12);
   expect(props.contentMode).toBe("fill");
+  expect(props.showStatusBar).toBe(true);
+  expect(typeof props.onCollapsedChange).toBe("function");
   expect(props.secondaryNav?.items[0].id).toBe("general");
   expect(props.windowBackdrop).toBeUndefined();
   props.floatingCanvas = true;
@@ -165,9 +174,25 @@ test("the barrel exports the unified-toolbar layout", () => {
     onCollapsedChange: () => {},
     onAppearanceChange: () => {},
     labels: { collapseSidebar: "Collapse sidebar" },
+    contentMode: "padded",
+    statusLeft: undefined,
+    statusRight: undefined,
+    showStatusBar: true,
+    sidebarBlur: "off",
+    sidebarBlurHeight: 12,
+    sidebarBlurMode: "blur",
+    floatingCanvas: true,
+    windowBackdrop: "window",
+    floatingPanels: { collapseBelow: 1100 },
   };
   expect(props.items.length).toBe(1);
   expect(props.defaultCollapsed).toBe(false);
+  expect(props.contentMode).toBe("padded");
+  expect(props.sidebarBlur).toBe("off");
+  expect(props.floatingCanvas).toBe(true);
+  // The same shared contract types exist on the other two shells.
+  const shared: import("./index").ShellContentMode = "fill";
+  expect(shared).toBe("fill");
 });
 
 test("the barrel exports the window helpers", () => {

@@ -1,0 +1,673 @@
+// The internal shared core of the three public shells.
+//
+// `AppShell` (Glass Shell), `NativeShell` (Native Vibrancy) and `UnifiedShell`
+// (Unified Toolbar) own different chrome and responsive skins, but every piece
+// of behaviour they share lives here exactly once: the nav/brand/label
+// contract, the selected glass pane, the brand mark, the appearance controls,
+// sidebar scroll measurement and edge ramps, the content scroll + `PageStack`
+// + ambient light, the floating-canvas chrome/card/panels frame and the status
+// area primitives.
+//
+// This module is internal: it is not exported from `src/sg/index.ts`. The
+// public types and the `groupItems` / `DEFAULT_SHELL_LABELS` helpers are
+// re-exported through `./layout` so consumers keep one import.
+//
+// Reactivity matches the shells: helper components read dynamic values through
+// accessor props inside JSX expressions, never eagerly in their body, so a
+// signal-backed prop (route, labels, blur mode) updates in place.
+
+import { colorScheme, effect, platform, Scroll, setColorScheme, signal, Text, token, View, windowSize, type JSX } from "nsh";
+import { GlassMark } from "./brand";
+import type { IconName } from "./Icon";
+import { PageStack } from "./page-transition";
+import { Btn, Dot } from "./ui";
+import { BLUR, barSurface, corners, FLOATING_COMPACT_INSET, FLOATING_INSET, FLOATING_PANEL_GAP, floatingChrome, floatingPanel, floatingSurface, floatingWindowChrome } from "./materials";
+import { backdropBlurAvailable, buildRows, clampSidebarBlurHeight, nativeMode, ProgressiveBlur, sidebarRampFor, type PBMode, type PBRow, type SidebarBlur } from "./progressive-blur";
+import { DOCK_HEIGHT, DOCK_RAMP_HEIGHT, systemGlassAvailable } from "./window";
+
+/** One navigation entry: the id the caller routes on, plus its sidebar/rail row. */
+export type ShellItem = {
+  id: string;
+  title: string;
+  icon: IconName;
+  group: string;
+  detail?: string;
+  badge?: string;
+  /** A trailing count (a mailbox's unread messages), shown in every shell's
+   * sidebar/rail row. */
+  count?: number | string;
+};
+
+/** The rail and header brand: a name, an optional subtitle, and a mark. With
+ * neither `logo` nor `glyph`, the layout renders `GlassMark` (the icon SVG); a
+ * `logo` replaces it, and `glyph` keeps the older letter-tile fallback for
+ * consumers that still pass one. */
+export type ShellBrand = {
+  name: string;
+  subtitle?: string;
+  glyph?: string;
+  logo?: JSX.Element;
+};
+
+/** The shell's own control labels: defaults are English; a localized app passes
+ * its translations through `labels`. */
+export type ShellLabels = {
+  collapseSidebar: string;
+  expandSidebar: string;
+  openMenu: string;
+  closeMenu: string;
+  light: string;
+  dark: string;
+  switchToLight: string;
+  switchToDark: string;
+  more: string;
+  moreToolbarActions: string;
+  allPages: string;
+  close: string;
+};
+
+export const DEFAULT_SHELL_LABELS: ShellLabels = {
+  collapseSidebar: "Collapse sidebar",
+  expandSidebar: "Expand sidebar",
+  openMenu: "Open menu",
+  closeMenu: "Close menu",
+  light: "Light",
+  dark: "Dark",
+  switchToLight: "Switch to light appearance",
+  switchToDark: "Switch to dark appearance",
+  more: "More",
+  moreToolbarActions: "More toolbar actions",
+  allPages: "All pages",
+  close: "Close",
+};
+
+/** The brand default when a consumer passes none. */
+export const DEFAULT_BRAND: ShellBrand = { name: "Solid Glass" };
+
+/** Resolve one shell label against the consumer's partial overrides. */
+export function shellLabel(labels: Partial<ShellLabels> | undefined, key: keyof ShellLabels): string {
+  return labels?.[key] ?? DEFAULT_SHELL_LABELS[key];
+}
+
+/** The status slots both ends of the bar share: `left` and `right`. */
+export type ShellStatus = {
+  left?: JSX.Element;
+  right?: JSX.Element;
+};
+
+/** What owns page scrolling, identical in every shell. `"padded"` (default)
+ * keeps the scrolling, padded, width-capped page area. `"fill"` gives the page
+ * the content region edge-to-edge: no outer `Scroll`, no page padding and no
+ * `contentMaxWidth` cap; the page fills the full width and height and owns its
+ * own scrolling. */
+export type ShellContentMode = "padded" | "fill";
+
+/** One rail group: its items in input order. */
+export type ShellGroup = {
+  group: string;
+  items: ShellItem[];
+};
+
+/** Optional app-drawn panes inside the floating content card. Both slots are
+ * absent by default; each mounts only on a desktop at or above
+ * `collapseBelow`, and unmounts below it so the page takes the space back. */
+export type FloatingPanels = {
+  /** A bottom row inside the card (a timeline, a player, a log). */
+  bottom?: JSX.Element;
+  /** A right column inside the card (inspector, details, canvas tools). */
+  right?: JSX.Element;
+  /** The bottom row's height in points. Default 200. */
+  bottomHeight?: number;
+  /** The right column's width in points. Default 300. */
+  rightWidth?: number;
+  /** The window width, in points, below which both panels unmount. Default 1100. */
+  collapseBelow?: number;
+};
+
+/** Group items in first-seen order; a group's items keep their input order. */
+export function groupItems(items: readonly ShellItem[]): ShellGroup[] {
+  const groups: ShellGroup[] = [];
+  for (const item of items) {
+    const group = groups.find((candidate) => candidate.group === item.group);
+    if (group) group.items.push(item);
+    else groups.push({ group: item.group, items: [item] });
+  }
+  return groups;
+}
+
+/** A pane of clear glass, used by the selected row, the strip item and the
+ * phone tab. */
+export function selectedPane() {
+  return {
+    backgroundColor: token("glass-state"),
+    backgroundImage: `linear-gradient(${token("glass-state")}, ${token("glass-state")})`,
+    boxShadow: `inset 0 1px 0 ${token("glass-state-rim")}, inset 0 0 0 1px ${token("glass-state-edge")}`,
+  };
+}
+
+/** Resolve the platform material default shared by all three shells. */
+export function resolveNativeGlass(nativeGlass?: boolean): boolean {
+  return nativeGlass ?? (platform.idiom !== "terminal" && systemGlassAvailable(platform.os));
+}
+
+/** The shell's brand mark: the caller's logo, the legacy glyph tile, or the
+ * Solid Glass icon. `markTestID` keeps each skin's existing testID. */
+export function shellBrandMark(brand: () => ShellBrand, size: number, markTestID: string) {
+  if (brand().logo) return brand().logo;
+  if (brand().glyph) {
+    return (
+      <View
+        style={{
+          width: size,
+          height: size,
+          ...corners(Math.round(size * 0.3)),
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: token("primary"),
+          boxShadow: `inset 0 1px 0 ${token("primary-rim")}, inset 0 -1px 0 ${token("primary-under")}`,
+        }}
+      >
+        <Text style={{ fontSize: Math.round(size * 0.5), fontWeight: "800", color: token("primary-foreground") }}>{brand().glyph}</Text>
+      </View>
+    );
+  }
+  return <GlassMark size={size} testID={markTestID} />;
+}
+
+/** Switch light/dark immediately and report the value to the consumer. */
+export function shellToggleAppearance(onAppearanceChange?: (scheme: "light" | "dark") => void): void {
+  const next = colorScheme() === "dark" ? "light" : "dark";
+  setColorScheme(next);
+  onAppearanceChange?.(next);
+}
+
+/** The built-in sun/moon toggle as a ghost button; `showLabel` decides whether
+ * the scheme name joins the icon. */
+export function ShellAppearanceButton(props: {
+  label: (key: keyof ShellLabels) => string;
+  showLabel: () => boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Btn
+      kind="ghost"
+      size="sm"
+      icon={colorScheme() === "dark" ? "sun" : "moon"}
+      accessibilityLabel={colorScheme() === "dark" ? props.label("switchToLight") : props.label("switchToDark")}
+      label={props.showLabel() ? (colorScheme() === "dark" ? props.label("light") : props.label("dark")) : undefined}
+      onPress={() => props.onPress()}
+    />
+  );
+}
+
+/** The built-in sun/moon toggle as a 31 pt circular glass control. */
+export function ShellAppearanceCircle(props: { label: (key: keyof ShellLabels) => string; onPress: () => void }) {
+  return (
+    <Btn
+      kind="secondary"
+      size="sm"
+      icon={colorScheme() === "dark" ? "sun" : "moon"}
+      accessibilityLabel={colorScheme() === "dark" ? props.label("switchToLight") : props.label("switchToDark")}
+      onPress={() => props.onPress()}
+      style={{ width: 31, height: 31, paddingHorizontal: 0, paddingVertical: 0, ...corners(999) }}
+    />
+  );
+}
+
+/** The effective ramp mode shared by sidebar ramps and dock/phone ramps: an
+ * explicit `sidebarBlurMode` wins, otherwise the backend decides. */
+export function rampModeFor(explicit?: PBMode): PBMode {
+  return explicit === "fallback" ? "fallback" : explicit === "blur" ? "blur" : nativeMode();
+}
+
+/** The opaque sidebar ramp tint: the sidebar fill composited over the page
+ * background, so the fallback has no translucent hole text could show through. */
+export function sidebarFallbackTintFor(): string {
+  return `color-mix(in oklab, ${token("foreground")} ${colorScheme() === "dark" ? 6 : 4}%, ${token("background")})`;
+}
+
+/** The sidebar tint native-style skins paint where no system material exists.
+ * `opaque` composites it over the page background for blur-less backends. */
+export function nativeSidebarTint(opaque: boolean): string {
+  return colorScheme() === "dark"
+    ? `color-mix(in oklab, ${token("foreground")} 6%, ${opaque ? token("background") : "transparent"})`
+    : `color-mix(in oklab, ${token("foreground")} 4%, ${opaque ? token("background") : "transparent"})`;
+}
+
+/** The content fill used by the native-style skins. */
+export function contentFillFor(): string {
+  return colorScheme() === "dark" ? token("background") : `color-mix(in oklab, ${token("background")} 65%, ${token("glass-rim")})`;
+}
+
+/** The content surface: on native glass the root is transparent, so paint the
+ * opaque background under the light lifted fill so no desktop leaks through. */
+export function contentSurfaceFor(nativeGlass: boolean) {
+  return nativeGlass && colorScheme() !== "dark"
+    ? { backgroundColor: token("background"), backgroundImage: `linear-gradient(${contentFillFor()}, ${contentFillFor()})` }
+    : { backgroundColor: contentFillFor() };
+}
+
+/** Secondary sidebar ink that stays readable over the sidebar surface. */
+export function sidebarInkFor(): string {
+  return colorScheme() === "dark" ? token("muted-foreground") : `color-mix(in oklab, ${token("foreground")} 62%, transparent)`;
+}
+
+export type SidebarBlurBindings = {
+  setting: () => SidebarBlur;
+  height: () => number;
+  rampMode: () => PBMode;
+  ramps: () => { top: boolean; bottom: boolean };
+  rows: (dir: "top" | "bottom") => () => PBRow[];
+  fallbackTint: () => string;
+  scrollLayout: (measure: boolean) => ((event: { bounds: { size: { height: number } } }) => void) | undefined;
+  contentLayout: (measure: boolean) => ((event: { bounds: { size: { height: number } } }) => void) | undefined;
+  scrollEvent: (measure: boolean) => ((event: { size: { height: number }; contentSize: { height: number }; offset: { y: number } }) => void) | undefined;
+};
+
+/** Sidebar edge-blur measurements and ramp decisions shared by every shell.
+ * `resetKey` identifies the sidebar instance (mode/drawer/overlay); when it
+ * changes the scroll offset resets to zero so a new Scroll cannot light a stale
+ * top ramp before it reports. */
+export function useSidebarBlur(opts: {
+  sidebarBlur: () => SidebarBlur | undefined;
+  sidebarBlurHeight: () => number | undefined;
+  sidebarBlurMode: () => PBMode | undefined;
+  resetKey: () => string;
+}): SidebarBlurBindings {
+  const viewportHeight = signal(0);
+  const contentHeight = signal(0);
+  const offsetY = signal(0);
+  const setting = (): SidebarBlur => opts.sidebarBlur() ?? "auto";
+  const height = () => clampSidebarBlurHeight(opts.sidebarBlurHeight());
+  const rampMode = (): PBMode => rampModeFor(opts.sidebarBlurMode());
+  const ramps = () =>
+    sidebarRampFor({
+      mode: setting(),
+      offsetY: offsetY(),
+      contentHeight: contentHeight(),
+      viewportHeight: viewportHeight(),
+    });
+  const fallbackTint = () => sidebarFallbackTintFor();
+  // Three layers, matching the tightened dock and phone ramps.
+  const rows = (dir: "top" | "bottom") => () =>
+    buildRows({ count: 3, maxBlur: Math.min(2, Math.max(1, height() / 9)), dir, mode: rampMode(), tint: fallbackTint() });
+  let sidebarKey = "";
+  effect(() => {
+    const next = opts.resetKey();
+    if (next === sidebarKey) return;
+    sidebarKey = next;
+    offsetY.set(0);
+  });
+  const scrollLayout = (measure: boolean) =>
+    measure
+      ? (event: { bounds: { size: { height: number } } }) => {
+          const height = event.bounds.size.height;
+          if (height !== viewportHeight()) viewportHeight.set(height);
+        }
+      : undefined;
+  const contentLayout = (measure: boolean) =>
+    measure
+      ? (event: { bounds: { size: { height: number } } }) => {
+          const height = event.bounds.size.height;
+          if (height !== contentHeight()) contentHeight.set(height);
+        }
+      : undefined;
+  const scrollEvent = (measure: boolean) =>
+    measure
+      ? (event: { size: { height: number }; contentSize: { height: number }; offset: { y: number } }) => {
+          if (event.size.height !== viewportHeight()) viewportHeight.set(event.size.height);
+          if (event.contentSize.height !== contentHeight()) contentHeight.set(event.contentSize.height);
+          const offset = Math.max(0, event.offset.y);
+          if (offset !== offsetY()) offsetY.set(offset);
+        }
+      : undefined;
+  return { setting, height, rampMode, ramps, rows, fallbackTint, scrollLayout, contentLayout, scrollEvent };
+}
+
+/** The top and bottom edge ramps of a sidebar's scrolling nav. `headerHeight`
+ * is the overlaid header's height the top ramp must cover; a shell without an
+ * overlaid header passes `() => 0` so the top ramp stays `sidebarBlurHeight`
+ * deep. */
+export function SidebarBlurRamps(props: { idPrefix: string; blur: SidebarBlurBindings; headerHeight?: () => number }) {
+  return (
+    <>
+      <If when={props.blur.ramps().top}>
+        <ProgressiveBlur
+          testID={`${props.idPrefix}-sidebar-blur-top`}
+          rows={props.blur.rows("top")}
+          style={{ top: 0, left: 0, right: 0, height: Math.max(props.blur.height(), props.headerHeight?.() ?? 0) }}
+        />
+      </If>
+      <If when={props.blur.ramps().bottom}>
+        <ProgressiveBlur
+          testID={`${props.idPrefix}-sidebar-blur-bottom`}
+          rows={props.blur.rows("bottom")}
+          style={{ bottom: 0, left: 0, right: 0, height: props.blur.height() }}
+        />
+      </If>
+    </>
+  );
+}
+
+export type ShellScrollHandle = { scrollTo(options: { x?: number; y?: number; animated?: boolean }): void };
+
+export type ContentScrollBindings = {
+  offset: () => number;
+  attach: (node: unknown) => void;
+  onScroll: (event: { offset: { y: number } }) => void;
+};
+
+/** The content scroll's vertical offset, read by PageStack when a navigation
+ * starts so the outgoing clone stays anchored where the page sat, plus the
+ * reset-on-route effect. A new page starts at its top: the content scroll
+ * belongs to the shell, so it would otherwise keep the previous page's offset. */
+export function useContentScroll(activeId: () => string): ContentScrollBindings {
+  const contentOffsetY = signal(0);
+  let contentScroll: ShellScrollHandle | null = null;
+  effect(() => {
+    activeId();
+    setTimeout(() => contentScroll?.scrollTo({ y: 0, animated: false }), 0);
+  });
+  return {
+    offset: contentOffsetY,
+    attach: (node: unknown) => {
+      contentScroll = node as unknown as ShellScrollHandle;
+    },
+    onScroll: (event: { offset: { y: number } }) => contentOffsetY.set(Math.max(0, event.offset.y)),
+  };
+}
+
+/** The three radial light pools behind the layout. */
+export function AmbientLight(props: { on: () => boolean }) {
+  return (
+    <If when={props.on()}>
+      <>
+        <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `radial-gradient(circle at 8% 0%, ${token("light-1")}, transparent 62%)` }} />
+        <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `radial-gradient(circle at 96% 2%, ${token("light-2")}, transparent 60%)` }} />
+        <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `radial-gradient(circle at 52% 100%, ${token("light-3")}, transparent 62%)` }} />
+      </>
+    </If>
+  );
+}
+
+/** The padded page area: one outer Scroll, the padded and width-capped page
+ * column and the PageStack wired with the scroll offset (`scrollY`). */
+export function PagedContent(props: {
+  testID: string;
+  scroll: ContentScrollBindings;
+  activeId: () => string;
+  renderPage: () => ((id: string) => JSX.Element) | undefined;
+  body: () => JSX.Element | undefined;
+  paddingLeft: () => number;
+  paddingRight: () => number;
+  paddingTop: () => number;
+  paddingBottom: () => number;
+  maxWidth: () => number;
+}) {
+  return (
+    <Scroll testID={props.testID} ref={props.scroll.attach} onScroll={props.scroll.onScroll} style={{ flex: 1 }}>
+      <View
+        style={{
+          paddingLeft: props.paddingLeft(),
+          paddingRight: props.paddingRight(),
+          paddingTop: props.paddingTop(),
+          paddingBottom: props.paddingBottom(),
+          alignItems: "center",
+        }}
+      >
+        <View style={{ width: "100%", maxWidth: props.maxWidth() }}>
+          <PageStack activeId={props.activeId()} renderPage={props.renderPage()} scrollY={props.scroll.offset()}>
+            {props.body()}
+          </PageStack>
+        </View>
+      </View>
+    </Scroll>
+  );
+}
+
+/** The fill page area: no outer Scroll, no page padding or cap; PageStack fills
+ * the remaining height so the page can own its scrolling columns. */
+export function FilledContent(props: {
+  testID: string;
+  style: () => object;
+  activeId: () => string;
+  renderPage: () => ((id: string) => JSX.Element) | undefined;
+  body: () => JSX.Element | undefined;
+}) {
+  return (
+    <View testID={props.testID} style={{ flex: 1, minHeight: 0, ...props.style() }}>
+      <PageStack fill activeId={props.activeId()} renderPage={props.renderPage()}>
+        {props.body()}
+      </PageStack>
+    </View>
+  );
+}
+
+/** The optional floating card panels' state: shown only on a desktop at or
+ * above `collapseBelow` while the floating canvas is on; absent otherwise. */
+export function useFloatingPanels(floating: () => boolean, panels: () => FloatingPanels | undefined) {
+  const shown = () => floating() && platform.desktop && windowSize().width >= (panels()?.collapseBelow ?? 1100);
+  return {
+    bottom: () => (shown() ? panels()?.bottom : undefined),
+    right: () => (shown() ? panels()?.right : undefined),
+    bottomHeight: () => panels()?.bottomHeight ?? 200,
+    rightWidth: () => panels()?.rightWidth ?? 300,
+  };
+}
+
+/** The floating card's gap from the window edge: compact (8 pt) when the
+ * shell's narrow/compact condition holds, otherwise the 12 pt desktop inset. */
+export function floatingInsetFor(compact: boolean): number {
+  return compact ? FLOATING_COMPACT_INSET : FLOATING_INSET;
+}
+
+/** The padded frame around the floating card: inset on every side, plus an
+ * optional top extra (UnifiedShell clears its floating control row), a left
+ * safe-area extra when no docked sidebar owns that edge, and the right safe
+ * area. The bottom stays the inset because the content/status bar owns the
+ * bottom safe area. */
+export function floatingPaddingFor(inset: number, opts: { topExtra?: number; leftExtra?: number; rightInset?: number } = {}) {
+  return {
+    paddingTop: inset + (opts.topExtra ?? 0),
+    paddingBottom: inset,
+    paddingLeft: inset + (opts.leftExtra ?? 0),
+    paddingRight: inset + (opts.rightInset ?? 0),
+  };
+}
+
+/** Over a window-level system backdrop (Windows 11 Mica) the client area
+ * already shows the material; the floating chrome paints a theme wash instead
+ * of a per-view host blur. */
+export function micaChrome(floating: boolean, nativeGlass: boolean, windowBackdrop?: "blur" | "window"): boolean {
+  return floating && nativeGlass && platform.os === "windows" && (windowBackdrop ?? "blur") === "window";
+}
+
+/** The floating chrome layer's background/blur style shared by every shell. */
+export function floatingChromeStyle(opts: {
+  floating: boolean;
+  nativeGlass: boolean;
+  explicitNativeGlass?: boolean;
+  windowBackdrop?: "blur" | "window";
+}): object {
+  if (micaChrome(opts.floating, opts.nativeGlass, opts.windowBackdrop)) return floatingWindowChrome();
+  if (opts.nativeGlass) return platform.os === "ios" ? { backdropFilter: BLUR.pane } : {};
+  if (opts.explicitNativeGlass === false || platform.idiom === "terminal" || !backdropBlurAvailable()) return floatingChrome(true);
+  return floatingChrome();
+}
+
+/** One full-window chrome layer carrying the platform material and optional
+ * `windowBackdrop` wash. Only mounted while the floating canvas is on. */
+export function FloatingChromeLayer(props: {
+  testID: string;
+  floating: () => boolean;
+  nativeGlass: () => boolean;
+  explicitNativeGlass: () => boolean | undefined;
+  windowBackdrop: () => "blur" | "window" | undefined;
+}) {
+  return (
+    <If when={props.floating()}>
+      <View
+        testID={props.testID}
+        style={{
+          position: "absolute",
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          pointerEvents: "none",
+          ...floatingChromeStyle({
+            floating: props.floating(),
+            nativeGlass: props.nativeGlass(),
+            explicitNativeGlass: props.explicitNativeGlass(),
+            windowBackdrop: props.windowBackdrop(),
+          }),
+        }}
+        macos={props.nativeGlass() ? { backdrop: { material: "sidebar", blending: "behindWindow" } } : undefined}
+        windows={
+          props.nativeGlass() && !micaChrome(props.floating(), props.nativeGlass(), props.windowBackdrop())
+            ? { backdrop: { material: "blur" } }
+            : undefined
+        }
+        ios={props.nativeGlass() ? { backdropMaterial: "regular" } : undefined}
+      />
+    </If>
+  );
+}
+
+/** The one inset floating content card with its optional right/bottom panels.
+ * `leading` mounts an extra column inside the card before the content (native
+ * secondary nav); `contentTestID` keeps the content column's existing testID. */
+export function FloatingCard(props: {
+  testID: string;
+  contentTestID?: string;
+  padding: () => object;
+  leading?: () => JSX.Element | undefined;
+  body: () => JSX.Element | undefined;
+  bottom?: () => JSX.Element | undefined;
+  right?: () => JSX.Element | undefined;
+  bottomHeight: () => number;
+  rightWidth: () => number;
+  bottomTestID: string;
+  rightTestID: string;
+}) {
+  return (
+    <View style={{ flex: 1, minWidth: 0, ...props.padding() }}>
+      <View testID={props.testID} style={{ flex: 1, minHeight: 0, flexDirection: "row", overflow: "hidden", ...floatingSurface() }}>
+        <If when={Boolean(props.leading?.())}>{props.leading?.()}</If>
+        <View testID={props.contentTestID} style={{ flex: 1, minWidth: 0, flexDirection: "column" }}>
+          <View style={{ flex: 1, minHeight: 0 }}>{props.body()}</View>
+          <If when={Boolean(props.bottom?.())}>
+            <View
+              testID={props.bottomTestID}
+              style={{ height: props.bottomHeight(), flexShrink: 0, margin: FLOATING_PANEL_GAP, overflow: "hidden", ...floatingPanel() }}
+            >
+              <Scroll style={{ flex: 1 }}>
+                <View style={{ padding: 12 }}>{props.bottom?.()}</View>
+              </Scroll>
+            </View>
+          </If>
+        </View>
+        <If when={Boolean(props.right?.())}>
+          <View
+            testID={props.rightTestID}
+            style={{ width: props.rightWidth(), flexShrink: 0, margin: FLOATING_PANEL_GAP, overflow: "hidden", ...floatingPanel() }}
+          >
+            <Scroll style={{ flex: 1 }}>
+              <View style={{ padding: 12 }}>{props.right?.()}</View>
+            </Scroll>
+          </View>
+        </If>
+      </View>
+    </View>
+  );
+}
+
+/** The Glass Shell's 34 pt status dock and its progressive ramp: content
+ * scrolls under it, the default left side is the status dot + page title, and
+ * the rail-mode readout follows the right slot. */
+export function StatusDock(props: {
+  left?: () => JSX.Element | undefined;
+  right?: () => JSX.Element | undefined;
+  title: () => string;
+  readout: () => string;
+  bottomInset: () => number;
+  paddingLeft: () => number;
+  paddingRight: () => number;
+  rows: () => PBRow[];
+}) {
+  return (
+    <>
+      <ProgressiveBlur
+        testID="sg-shell-dock-ramp"
+        rows={props.rows}
+        style={{ position: "absolute", left: 0, right: 0, bottom: DOCK_HEIGHT + props.bottomInset(), height: DOCK_RAMP_HEIGHT }}
+      />
+      <View
+        testID="sg-shell-dock"
+        macos={{ backdrop: { material: "hudWindow", blending: "withinWindow" } }}
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: DOCK_HEIGHT + props.bottomInset(),
+          paddingBottom: props.bottomInset(),
+          paddingLeft: props.paddingLeft(),
+          paddingRight: props.paddingRight(),
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 8,
+          ...barSurface("top"),
+        }}
+      >
+        {props.left?.() ?? (
+          <>
+            <Dot tone="ok" />
+            <Text style={{ fontSize: 10.5, color: token("muted-foreground"), numberOfLines: 1 }}>{props.title()}</Text>
+          </>
+        )}
+        <View style={{ flex: 1 }} />
+        {props.right?.()}
+        <If when={Boolean(props.right?.())}>
+          <View style={{ width: 1, height: 14, backgroundColor: token("border") }} />
+        </If>
+        <Text style={{ fontSize: 10.5, color: token("muted-foreground"), numberOfLines: 1 }}>{props.readout()}</Text>
+      </View>
+    </>
+  );
+}
+
+/** The slim status row under the content used by NativeShell (desktop) and
+ * UnifiedShell: left and right slots with a flex spacer, top hairline, and the
+ * caller's padding/background (the bottom safe area is part of paddingBottom). */
+export function SlimStatusBar(props: {
+  testID: string;
+  left?: () => JSX.Element | undefined;
+  right?: () => JSX.Element | undefined;
+  paddingLeft: () => number;
+  paddingRight: () => number;
+  paddingBottom: () => number;
+  background: () => object;
+}) {
+  return (
+    <View
+      testID={props.testID}
+      style={{
+        paddingLeft: props.paddingLeft(),
+        paddingRight: props.paddingRight(),
+        paddingTop: 6,
+        paddingBottom: props.paddingBottom(),
+        borderTopWidth: 1,
+        borderTopColor: token("border"),
+        ...props.background(),
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+      }}
+    >
+      {props.left?.()}
+      <View style={{ flex: 1 }} />
+      {props.right?.()}
+    </View>
+  );
+}

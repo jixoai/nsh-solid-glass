@@ -185,8 +185,9 @@ function AppShellSpecimen(props: PreviewRendererProps): JSX.Element {
           languageControl={<LanguageSwitcher compact />}
           headerMeta={<Chip label="NSH 0.10.1" tone="outline" />}
           floatingCanvas={floating}
-          contentMode={immersive ? "fullBleed" : "padded"}
-          showStatusDock={!immersive}
+          contentMode={immersive ? "fill" : "padded"}
+          showStatusBar={!immersive}
+          statusLeft={immersive ? undefined : <Chip label={t("catalog.spec.appShell.status")} tone="secondary" />}
           topBarPlacement="replaceTitle"
           topBar={
             immersive
@@ -238,6 +239,7 @@ function NativeShellSpecimen(props: PreviewRendererProps): JSX.Element {
           subtitle={t("catalog.spec.nativeShell.detail")}
           labels={shellLabels()}
           languageControl={<LanguageSwitcher compact />}
+          statusLeft={<Chip label={t("catalog.spec.nativeShell.status")} tone="secondary" />}
           floatingCanvas={floating}
           floatingPanels={
             props.variantId === "floating-panels"
@@ -288,6 +290,10 @@ function PageStackSpecimen(): JSX.Element {
 function UnifiedShellSpecimen(props: PreviewRendererProps): JSX.Element {
   const active = signal("components");
   const current = () => shellItems().find((item) => item.id === active()) ?? shellItems()[0];
+  const floating = props.variantId === "floating" || props.variantId === "floating-panels";
+  const panelText = () => (
+    <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{t("catalog.spec.unifiedShell.body")}</Text>
+  );
   return (
     <View style={{ gap: 10 }}>
       <View style={{ height: 360, ...corners(R.card), overflow: "hidden", backgroundColor: token("background") }}>
@@ -301,6 +307,19 @@ function UnifiedShellSpecimen(props: PreviewRendererProps): JSX.Element {
           labels={shellLabels()}
           languageControl={<LanguageSwitcher compact />}
           headerMeta={<Chip label="NSH 0.10.1" tone="outline" />}
+          statusLeft={<Chip label={t("catalog.spec.unifiedShell.status")} tone="secondary" />}
+          floatingCanvas={floating}
+          floatingPanels={
+            props.variantId === "floating-panels"
+              ? {
+                  bottom: panelText(),
+                  right: panelText(),
+                  bottomHeight: 84,
+                  rightWidth: 150,
+                  collapseBelow: 760,
+                }
+              : undefined
+          }
           defaultCollapsed={props.variantId === "collapsed"}
         >
           <View style={{ gap: 8, paddingBottom: 20 }}>

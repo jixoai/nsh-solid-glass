@@ -9,7 +9,8 @@ and platform limit below is what the repo actually provides.
 The versioned public layer is exactly:
 
 - `src/sg/**` — the entry `src/sg/index.ts`, materials, primitives, icons, progressive blur, window helpers and the
-  three layout components (`src/sg/layout.tsx`, `src/sg/native-shell.tsx`, `src/sg/unified-shell.tsx`);
+  three window shells (`src/sg/layout.tsx`, `src/sg/native-shell.tsx`, `src/sg/unified-shell.tsx`) over the internal
+  shared core (`src/sg/shell-core.tsx`);
 - `theme/solid-glass.json` — the pinned theme tokens;
 - `INTEGRATION.md` — this contract.
 
@@ -47,9 +48,10 @@ that pass this repository's registry to the public layouts.
 | `src/sg/Icon.tsx` | `Icon`, `IconName` |
 | `src/sg/progressive-blur.tsx` | `ProgressiveBlur`, `buildRows`, `fallbackRows`, `nativeMode`, `backdropBlurAvailable`, `sidebarRampFor`, `clampSidebarBlurHeight`, `PBDirection`, `PBMode`, `PBRow`, `BuildOptions`, `SidebarBlur`, `SidebarRampInput` |
 | `src/sg/version.ts` | `SG_VERSION`, `SG_RELEASE`, `SG_RELEASES_URL` (shown in the shell headers alongside the nsh runtime version) |
-| `src/sg/layout.tsx` | `AppShell`, `groupItems`, `AppShellProps`, `FloatingPanels`, `ShellBrand`, `ShellGroup`, `ShellItem`, `ShellStatus` |
-| `src/sg/native-shell.tsx` | `NativeShell`, `NativeShellProps`, `NativeShellSecondaryNav`, `SecondaryNavItem` |
-| `src/sg/unified-shell.tsx` | `UnifiedShell`, `UnifiedShellProps` |
+| `src/sg/shell-core.tsx` | Internal shared shell core (not re-exported from the barrel): `selectedPane`, `shellBrandMark`, `ShellAppearanceButton`, `ShellAppearanceCircle`, `useSidebarBlur`/`SidebarBlurRamps`, `useContentScroll`, `AmbientLight`, `PagedContent`/`FilledContent`, `FloatingChromeLayer`, `FloatingCard`, `StatusDock`, `SlimStatusBar`, `floatingChromeStyle`, `useFloatingPanels`, `groupItems`, `DEFAULT_SHELL_LABELS`, `shellLabel`, `DEFAULT_BRAND`, `resolveNativeGlass`, and the `ShellItem`/`ShellBrand`/`ShellLabels`/`ShellStatus`/`ShellContentMode`/`FloatingPanels` types |
+| `src/sg/layout.tsx` | `AppShell`, `AppShellProps`; re-exports `DEFAULT_SHELL_LABELS`, `groupItems`, `FloatingPanels`, `ShellBrand`, `ShellContentMode`, `ShellGroup`, `ShellItem`, `ShellLabels`, `ShellStatus` from the shared shell core |
+| `src/sg/native-shell.tsx` | `NativeShell`, `NativeShellProps`, `NativeShellSecondaryNav`, `SecondaryNavItem` (re-exports the shared shell types) |
+| `src/sg/unified-shell.tsx` | `UnifiedShell`, `UnifiedShellProps` (re-exports the shared shell types) |
 | `src/sg/window.ts` | `APP_BAR_HEIGHT`, `RAIL_FULL_WIDTH`, `RAIL_ICON_WIDTH`, `RAIL_DRAWER_WIDTH`, `RAIL_COMPACT_BREAKPOINT`, `RAIL_DRAWER_BREAKPOINT`, `DOCK_HEIGHT`, `DOCK_RAMP_HEIGHT`, `systemGlassAvailable`, `railModeFor`, `railWidthFor`, `windowBarHeight`, `titleBarRoom`, `toolbarControlInset`, `insetsLabel`, `contentPaddingFor`, `SizeClass`, `RailMode` |
 
 `selected` and `pressed` are materials, not primitives; the barrel exports them once, from
@@ -58,61 +60,99 @@ separate public surface.
 
 ### Which layout
 
-The three layouts take the same nav contract: `items` (`id`, `title`, `icon`, `group`, optional `detail`, `badge`,
-`count`), `activeId`, `onNavigate`, `brand` (`name`, optional `subtitle`, `glyph`, `logo`), optional
-`title`/`subtitle` (defaulting to the active item), `headerActions`, `headerMeta`, `children` and
-`onAppearanceChange`. None imports demo pages or shell code.
+The layer exports **three window shells on one contract** — one nav, label, content, status,
+sidebar-blur and floating-canvas contract; three distinct chrome skins. They are not three
+unrelated components: pick one by product shape, and everything on the shared list below works
+the same way in all three. The shared core (`src/sg/shell-core.tsx`, internal) implements the
+behaviour once; `src/sg/layout.tsx`, `src/sg/native-shell.tsx` and `src/sg/unified-shell.tsx`
+are skins plus their responsive chrome.
 
-**AppShell family names.** `AppShell` is the **Glass Shell** (with the Floating Canvas as its opt-in card variant),
-`NativeShell` is the **Native Vibrancy** shell, and `UnifiedShell` is the **Unified Toolbar** shell — the macOS
-*unified titlebar/toolbar* (window controls and toolbar combined) plus *navigation split view* (sidebar/detail)
-pattern. The name `UnifiedShell` follows that industry vocabulary and distinguishes this no-top-bar layout from the
-Vibrancy `NativeShell`.
-
-- **`AppShell` — the glass gallery/dev-tool shell.** A full-width native `TitleBar`, a glass rail with full,
-  compact and drawer modes, one scrolling content region, a status dock and its progressive ramp. Extra slots:
-  `statusLeft`, `statusRight`, `showStatusDock`, `railFooter`, `appearanceToggle`, `ambientLight`,
-  `contentMaxWidth`, `contentMode` (`"padded"` default or `"fullBleed"`), `topBar`,
-  `topBarPlacement`, `languageControl`, `renderPage`, `labels`, `nativeGlass`, `sidebarBlur`,
-  `sidebarBlurHeight`, `sidebarBlurMode`, `defaultCollapsed`, `onCollapsedChange`. Use it for a gallery, a tool with a persistent rail,
-  or an app that wants the glass rail and bottom status readout; see the immersive full-bleed
-  workspace and top-bar slot below.
-- **`NativeShell` — the macOS/Windows native-app shell.** The Mail/App Store pattern: two adjacent `TitleBar` panes (sidebar-vibrancy band + content toolbar band)
-  with a sidebar-vibrancy band and a toolbar band (separate fills), traffic lights in the sidebar's top band, a
-  ~192 pt grouped sidebar with counts, a search slot and one rounded selected row; collapse hides the sidebar and
-  moves its 31 pt circular toggle into the toolbar; the toolbar has a 14/11 pt title/subtitle, full-pill action
-  clusters, circular standalone actions and a 31 pt search pill. Extra slots: `sidebarHeader`, `sidebarSearch`,
-  `toolbarLeading`, `toolbarActions`, `toolbarSearch`, `railFooter`, `statusBar`, `appearanceToggle`,
-  `ambientLight`, `contentMaxWidth`, `mobileNav`, `mobileNavMax`, `forceMobile`, `defaultCollapsed`,
-  `languageControl`, `renderPage`, `labels`, `nativeGlass`, `sidebarBlur`, `sidebarBlurHeight`,
-  `sidebarBlurMode`, plus the workspace options `contentMode`,
-  `secondaryNav` and `onAppearanceChange` below. On Windows
-  first-level nav becomes a horizontal strip; on a narrow desktop the sidebar becomes a drawer with a compact
-  toolbar whose secondary actions and search fold into an ellipsis popover; on phones the first four items move to
-  a bottom bar and More opens a grouped bottom sheet.
-
-- **`UnifiedShell` — the no-top-bar unified-toolbar shell.** A full-height sidebar (240 pt, or an overlay when the window is below 760 pt / compact) and main content fill the window directly; there is no top-bar band or bar fill. Native window controls live in an absolute topmost row of `nsh/base` `TitleBar` panes: when the sidebar is expanded a sidebar pane starts at the window's left edge (macOS traffic lights in the sidebar region, toggle beside them); when collapsed that pane unmounts and the main pane spans the window (the toggle and controls appear over main). On Windows the main pane always ends at the window's right edge, keeping caption controls at the top-right of main. Sidebar states are strictly binary — expanded or fully unmounted, never an icon rail. Extra slots: `toolbarLeading`, `sidebarHeader`, `sidebarSearch`, `railFooter`, `languageControl`, `appearanceToggle`, `onAppearanceChange`, `defaultCollapsed`, `onCollapsedChange`, `ambientLight`, `contentMaxWidth`, `renderPage`, `labels`, `nativeGlass`. It takes the same `ShellItem`/`ShellBrand`/`ShellLabels` contracts; `sidebarBlur` and `floatingCanvas` belong to the other two layouts. Demo launch: `?shell=unified` / `NSH_SG_SHELL=unified`.
+| Pick | Skin | Lines up with | Use it for |
+| --- | --- | --- | --- |
+| **`AppShell`** | **Glass Shell** (Floating Canvas as its card variant) | Tool / gallery | A full-width native `TitleBar`, a glass rail (full / compact icon rail / drawer), the 34 pt glass dock with its ramp, an optional `topBar` slot inside the bar and a full-bleed fill mode. Pick it for galleries, dev tools, dashboards and apps with a persistent rail; `floatingCanvas` is its own opt-in card skin (the demo's window uses it). |
+| **`NativeShell`** | **Native Vibrancy** | Mail / App Store | Two adjacent `TitleBar` panes (sidebar-vibrancy band + toolbar band), a grouped vibrancy sidebar with counts, search and a collapsing state, a pill toolbar with leading/actions/search clusters, an optional second nav column, a Windows horizontal strip, and a real phone layout (bottom bar + More sheet). Pick it for desktop apps that mirror the platform's own chrome and need a phone path. |
+| **`UnifiedShell`** | **Unified Toolbar** | Notes / editor split view | No top-bar band: a full-height sidebar (240 pt, or an overlay below 760 pt / compact) beside the main content, and an absolute topmost row of native `TitleBar` panes whose controls migrate between the sidebar and main edges. Sidebar states are binary — expanded or unmounted, never an icon rail. Pick it for split-view apps where the sidebar is shown or gone. |
 
 ```tsx
-import { UnifiedShell, type ShellItem } from "./ui/solid-glass";
+// AppShell — Glass Shell
+import { AppShell, type ShellItem } from "./ui/solid-glass";
+<AppShell items={items} activeId={route()} onNavigate={route.set}>
+  <Page />
+</AppShell>
+```
 
-<UnifiedShell items={items} activeId={route()} onNavigate={route.set} brand={{ name: "Northwind", glyph: "N" }}>
+```tsx
+// NativeShell — Native Vibrancy
+import { NativeShell, type ShellItem } from "./ui/solid-glass";
+<NativeShell items={items} activeId={route()} onNavigate={route.set}>
+  <Page />
+</NativeShell>
+```
+
+```tsx
+// UnifiedShell — Unified Toolbar
+import { UnifiedShell, type ShellItem } from "./ui/solid-glass";
+<UnifiedShell items={items} activeId={route()} onNavigate={route.set}>
   <Page />
 </UnifiedShell>
 ```
 
+#### Three skins, one contract
+
+The shared contract — identical name and meaning in `AppShell`, `NativeShell` and `UnifiedShell`:
+
+- **Nav and chrome slots:** `items` (`ShellItem`: `id`, `title`, `icon`, `group`, optional `detail`,
+  `badge`, `count` — `count` now renders in all three sidebars/rails), `activeId`, `onNavigate`,
+  `brand` (`ShellBrand`: `name`, optional `subtitle`, `glyph`, `logo`), `title`/`subtitle` (default to
+  the active item), `headerActions`, `headerMeta`, `children`, `renderPage`, `labels`
+  (`Partial<ShellLabels>`; `DEFAULT_SHELL_LABELS` is one shared set), `languageControl`, `railFooter`,
+  `appearanceToggle`, `onAppearanceChange`, `ambientLight`, `contentMaxWidth`, `nativeGlass`,
+  `sidebarSearch`, `toolbarLeading`.
+- **Content mode:** `contentMode?: "padded" | "fill"` (`ShellContentMode`, default `"padded"`).
+  `"padded"` keeps the shell-owned scrolling, padded, `contentMaxWidth`-capped page area. `"fill"`
+  renders no outer `Scroll`, no page padding and no width cap; the page fills the content region
+  (safe-area sides/bottom and the status row / phone nav stay clear) and owns its own scrolling.
+- **Status area:** `statusLeft?: JSX.Element`, `statusRight?: JSX.Element`, `showStatusBar?: boolean`
+  (default true). The status area shows when `showStatusBar !== false` and at least one slot is set
+  (AppShell additionally shows its default left dot + page title whenever `showStatusBar` is true).
+  Each skin keeps its own presentation: AppShell a 34 pt glass dock + progressive ramp with the
+  rail-mode readout appended; NativeShell a slim row under the content (desktop only; hidden on
+  phones); UnifiedShell a slim row inside main (the floating card in `floatingCanvas`).
+- **Collapse state:** `defaultCollapsed` and `onCollapsedChange?: (collapsed: boolean) => void` on
+  all three. Pinned toggles report; AppShell and NativeShell drawer open/close toggles do not;
+  UnifiedShell also reports the overlay sidebar closing on navigation.
+- **Sidebar edge blur:** `sidebarBlur?: "auto" | "always" | "off"` (default `"auto"`),
+  `sidebarBlurHeight` (18 pt, clamped 8–48), `sidebarBlurMode?: "blur" | "fallback"` — on all three.
+  UnifiedShell's sidebar measures its own scroll and shows the same ramps (its panel carries no
+  overlaid header, so the top ramp is `sidebarBlurHeight` deep).
+- **Floating canvas:** `floatingCanvas`, `floatingPanels` (`right`, `bottom`, `rightWidth` default
+  300, `bottomHeight` default 200, `collapseBelow` default 1100), `windowBackdrop?: "blur" | "window"`
+  — on all three. One `floatingSurface()` card; in UnifiedShell the sidebar stays on the window
+  chrome and the **main content** becomes the inset card (the floating control row clears it by
+  `barHeight() + inset`), so `floatingPanels` right/bottom live inside that card.
+
+**Skin-specific props** (intentionally not cross-wired; the reason is part of the contract):
+
+| Prop | Skin | Why |
+| --- | --- | --- |
+| `topBar`, `topBarPlacement` | `AppShell` only | They render inside a full-width `TitleBar` band. `NativeShell` splits its bar into two `TitleBar` panes (a toolbar slot there is `toolbarLeading`/`toolbarActions`/`toolbarSearch`), and `UnifiedShell` has no top-bar band — its controls are the floating overlay row. |
+| `toolbarActions`, `toolbarSearch` | `NativeShell` only | The full-pill action capsule and 31 pt search pill are the vibrancy toolbar's own cluster; AppShell and UnifiedShell express actions with `headerActions`/`headerMeta`. |
+| `secondaryNav` (`NativeShellSecondaryNav`) | `NativeShell` only | The second nav column is part of its vibrancy workspace (sits beside sidebar and content, survives collapse and Windows, drops on phones). In the other two, a right-hand pane is `floatingPanels.right`. |
+| `mobileNav`, `mobileNavMax`, `forceMobile` | `NativeShell` only | Only NativeShell has a phone bottom bar + More sheet; AppShell's narrow path is the drawer, UnifiedShell's is an overlay sidebar. |
+| `sidebarHeader` | `NativeShell`, `UnifiedShell` | Extra content in the sidebar's top band (before the toggle in NativeShell, after the toggle in UnifiedShell). AppShell's rail header is its brand row; its extra rail controls are `railFooter`. |
+
 #### Workspace options
 
-`onAppearanceChange?: (scheme: "light" | "dark") => void` (both layouts) runs after the built-in sun/moon
+`onAppearanceChange?: (scheme: "light" | "dark") => void` (all three shells) runs after the built-in sun/moon
 toggle has already called `setColorScheme`. The default is unchanged; persist the value wherever your app keeps
 its preference (no storage is imposed by the layer). A custom toggle keeps working with `appearanceToggle={false}`.
 
-`contentMode?: "scroll" | "fill"` (default `"scroll"`) chooses what owns scrolling. `"scroll"` is the existing
-one padded, `contentMaxWidth`-capped page area. `"fill"` renders no outer `Scroll` and no default padding/width
-cap: `children` (and `PageStack`/`renderPage`, which keep their BlurIn/BlurOut) fill the content column's
-remaining height below the toolbar and above `statusBar` / the phone bottom nav. Side and bottom safe-area
-insets, the `statusBar` row and the phone nav placement are preserved. Use it when the page is a workspace of
-independent scroll columns; otherwise keep the default.
+`contentMode?: "padded" | "fill"` (default `"padded"`) chooses what owns scrolling in every shell.
+`"padded"` is the existing one padded, `contentMaxWidth`-capped page area. `"fill"` renders no outer
+`Scroll` and no default padding/width cap: `children` (and `PageStack`/`renderPage`, which keep their
+BlurIn/BlurOut) fill the content column's remaining height below the toolbar and above the status row /
+phone bottom nav. Side and bottom safe-area insets, the status row and the phone nav placement are
+preserved. Use it when the page is a workspace of independent scroll columns; otherwise keep the default.
 
 `secondaryNav?: NativeShellSecondaryNav` adds an independent, scrollable second column between the primary
 sidebar and the content on every desktop/non-mobile mode — including a collapsed primary rail and the Windows
@@ -122,45 +162,31 @@ horizontal strip. Its rows use the same selected glass pane, continuous corners 
 clamped to the window). `activeId`/`onNavigate` are consumer content state: the primary `activeId` still drives
 `PageStack` page transitions, so a secondary section changes inside the current page rather than routing.
 Disabled rows are inert. On phones the column is not rendered (the bottom bar and More sheet are the phone nav),
-so design the secondary sections to also be reachable inside the page on narrow screens.
-
-```tsx
-import { NativeShell, type ShellItem } from "./ui/solid-glass";
-
-const items: ShellItem[] = [
-  { id: "inbox", title: "Inbox", icon: "inbox", group: "Mailbox", count: 12 },
-  { id: "sent", title: "Sent", icon: "send", group: "Mailbox" },
-];
-
-<NativeShell items={items} activeId={route()} onNavigate={route.set} brand={{ name: "Northwind", glyph: "N" }}>
-  <InboxPage />
-</NativeShell>
-```
-
-```tsx
-import { AppShell, type ShellItem } from "./ui/solid-glass";
-
-<AppShell items={items} activeId={route()} onNavigate={route.set}>{content}</AppShell>
-```
+so design the secondary sections to also be reachable inside the page on narrow screens. `secondaryNav` is a
+`NativeShell` option: the other two skins cover right-hand panes with `floatingPanels.right`.
 
 #### Rail collapse state (`defaultCollapsed` / `onCollapsedChange`)
 
-Both `AppShell` and `UnifiedShell` accept `defaultCollapsed?: boolean` (start with the sidebar/rail
-collapsed) and `onCollapsedChange?: (collapsed: boolean) => void` (called when the user toggles the
-collapse control, with the new collapsed state). `AppShell`'s `collapsed` means the rail is pinned off:
+All three shells accept `defaultCollapsed?: boolean` (start with the sidebar/rail collapsed) and
+`onCollapsedChange?: (collapsed: boolean) => void` (called when the user toggles the collapse
+control, with the new collapsed state). `AppShell`'s `collapsed` means the rail is pinned off:
 it reports compact at a wide width (and remains drawer below 600 pt or with a compact size class);
-drawer open/close toggles are not reported. `UnifiedShell` reports its binary sidebar state (and also
-when a navigation closes an overlay sidebar on a narrow window). Persist the value where the app keeps
-its preference and pass it back as `defaultCollapsed`.
+drawer open/close toggles are not reported. `NativeShell` reports its pinned sidebar state the same
+way (`defaultCollapsed` starts it collapsed; drawer toggles are not reported; the Windows strip and
+phone bar have no collapse toggle). `UnifiedShell` reports its binary sidebar state (and also when a
+navigation closes an overlay sidebar on a narrow window). Persist the value where the app keeps its
+preference and pass it back as `defaultCollapsed`.
 
-#### Immersive AppShell: full-bleed content and top-bar slot
+#### Immersive content and top-bar slot
 
-`contentMode="fullBleed"` hands the right content region to the page edge-to-edge: no outer
-`Scroll`, no page padding and no `contentMaxWidth` cap; `PageStack fill` (and `renderPage`) fills
-the region's full width and height so the page owns its own scrolling and columns. It works in
-classic and `floatingCanvas` (the card's inset, corners and ambient light still bound the page)
-and honors safe-area sides/bottom. The status dock is separate -- pass `showStatusDock={false}`
-when the page should be fully immersive. The default `"padded"` branch is unchanged.
+`contentMode="fill"` hands the right content region to the page edge-to-edge: no outer `Scroll`, no
+page padding and no `contentMaxWidth` cap; `PageStack fill` (and `renderPage`) fills the region's full
+width and height so the page owns its own scrolling and columns. It works in classic and
+`floatingCanvas` (the card's inset, corners and ambient light still bound the page) and honors
+safe-area sides/bottom. The status area is separate — pass `showStatusBar={false}` (or omit both
+status slots in NativeShell/UnifiedShell) when the page should be fully immersive. The default
+`"padded"` branch is unchanged. Works the same in all three shells; in UnifiedShell the fill region is
+the main column below the floating control row.
 
 `topBar?: JSX.Element | ((activeId: string) => JSX.Element)` renders inside the native
 `TitleBar` beside the rail toggle, so window drag, traffic-light/caption-button insets and safe
@@ -170,9 +196,9 @@ slot the flexible center; `"replaceTitle"` replaces the title/subtitle block. On
 way to the slot while the toggle and `headerActions` remain; a wide window with a deliberately
 collapsed rail keeps the title. The function form receives the current `activeId`; because it
 re-evaluates on route changes, keep stateful toolbar contents in the element form or their own
-signal. Note the naming: `AppShell.contentMode` is `"padded" | "fullBleed"`, while
-`NativeShell.contentMode` is `"scroll" | "fill"`; both fill modes enter the same `PageStack fill`
-branch.
+signal. `topBar`/`topBarPlacement` are `AppShell`-specific: `NativeShell` splits its title bar into
+two panes and exposes `toolbarLeading`/`toolbarActions`/`toolbarSearch`, and `UnifiedShell` has no
+top-bar band at all.
 
 A full-bleed workspace (canvas, editor, browser) pairs this with a split `PanelTabs`: the strip
 lives in the top bar and the panels fill the body, sharing one controlled tab list.
@@ -190,8 +216,8 @@ const activeTab = signal("canvas");
   items={items}
   activeId={route()}
   onNavigate={route.set}
-  contentMode="fullBleed"
-  showStatusDock={false}
+  contentMode="fill"
+  showStatusBar={false}
   topBarPlacement="replaceTitle"
   topBar={(activeId) => (
     <PanelTabs
@@ -318,7 +344,7 @@ function WorkspacePage(props: { pageId: string }) {
   onNavigate={route.set}
   contentMode="fill"
   secondaryNav={secondary}
-  statusBar={<StatusRow />}
+  statusLeft={<StatusRow />}
   appearanceToggle
   onAppearanceChange={(scheme) => {
     appearance.set(scheme);
@@ -331,7 +357,8 @@ function WorkspacePage(props: { pageId: string }) {
 With `renderPage`, `children` is ignored for the page body (the stack needs both pages for the BlurOut/BlurIn).
 Pass one or the other. On phones `secondaryNav` is not rendered, so the same sections must also be reachable
 inside the page (a segmented control or a list); `contentMode="fill"` still keeps the content above the bottom
-bar and inside the safe-area insets.
+bar and inside the safe-area insets. `statusLeft`/`statusRight` render in the slim status row (desktop; hidden
+on phones).
 
 Read `props.activeId`, `props.title` and the other changing props where they are used (the layout does); do not
 destructure a consumer component's props. Pass `activeId={route()}` and `onNavigate={route.set}`; the layout
@@ -339,8 +366,8 @@ follows the signal.
 
 #### Sidebar edge blur
 
-Both layouts give the sidebar/rail the same progressive edge blur as the dock and phone bar, on by default only
-when it does something:
+All three shells give the sidebar/rail the same progressive edge blur as the dock and phone bar, on by default
+only when it does something (`sidebarBlur` is supported by `AppShell`, `NativeShell` and `UnifiedShell`):
 
 ```ts
 sidebarBlur?: "auto" | "always" | "off";  // default "auto"
@@ -349,7 +376,9 @@ sidebarBlurMode?: PBMode;                 // default nativeMode(); GPUI passes "
 ```
 
 `sidebarBlurMode` is shared by every progressive ramp in that layout: the sidebar edge ramps and the
-AppShell dock ramp / NativeShell phone bottom-bar ramp. A GPUI embed that passes `"fallback"` gets the
+AppShell dock ramp / NativeShell phone bottom-bar ramp. UnifiedShell's sidebar has no overlaid brand header
+over its scroll (its brand row sits above the scroll), so its top ramp stays `sidebarBlurHeight` deep; the
+blur bindings are the same shared core. A GPUI embed that passes `"fallback"` gets the
 opaque tint on all of them instead of masked blur layers.
 
 `"auto"` measures the nav scroll viewport and content through `onLayout`/`onScroll` (`offset`, `contentSize`,
@@ -360,12 +389,13 @@ content, for a demo or a brand that wants the chrome fixed. `"off"` mounts no ra
 handlers; the nav Scroll is remounted when it is turned back on so the first decision uses fresh measurements.
 
 The nav `Scroll` reaches the sidebar panel's top edge in AppShell and NativeShell (including drawers and the
-compact rail), with the brand/logo row and NativeShell's optional search painted as an absolute overlay above it.
+compact rail), with the brand/logo row and the optional `sidebarSearch` painted as an absolute overlay above it
+(AppShell became the third shell with `sidebarSearch` in the unification release).
 Both the overlay and the scroll content use the same fixed top clearance (`paddingTop` for the scroll content), so
 the first row rests below the header at offset 0 while scrolled rows pass beneath the overlay header and the top
 edge ramp. The top ramp is at least as tall as the overlaid header so scrolled rows soften behind the brand/search
-rather than reading as raw text through the logo. UnifiedShell keeps its previous layout (its scroll starts below
-the floating controls and brand/search header).
+rather than reading as raw text through the logo. UnifiedShell's sidebar scroll starts below its brand/search header and its
+panel carries no overlay header; its `sidebarBlur` ramps measure the scroll and span the sidebar's true edges.
 
 Each ramp is three layers (the same restrained stack the dock and phone bars use, drawn over the sidebar band) of the same masked
 `backdropFilter` stack: the bottom ramp is `sidebarBlurHeight` deep (18 pt, clamped 8–48) and the top ramp is
@@ -378,10 +408,12 @@ exported for tests and custom chrome.
 
 #### Floating canvas (opt-in)
 
-`floatingCanvas?: boolean` (default `false`) swaps the classic top bar / rail / content split for one full-window
-chrome layer plus one large floating content card. The classic layout — structure, testIDs, fills, drawer, phone
-bar, safe areas and `nativeGlass` — is unchanged when the prop is absent or false, so existing pins need no
-migration.
+`floatingCanvas?: boolean` (default `false`) is supported by all three shells. In `AppShell` and `NativeShell`
+it swaps the classic top bar / rail / content split for one full-window chrome layer plus one large floating
+content card; in `UnifiedShell` the sidebar stays on the window chrome and the main content becomes the inset
+card (the floating control row clears it by `barHeight() + inset`), so its sidebar remains the skin's
+full-height pane. The classic layout — structure, testIDs, fills, drawer, phone bar, safe areas and
+`nativeGlass` — is unchanged when the prop is absent or false, so existing pins need no migration.
 
 ```tsx
 <AppShell
@@ -402,13 +434,13 @@ migration.
 </AppShell>
 ```
 
-- **One chrome, one card.** The chrome layer (`sg-shell-chrome` / `native-chrome`) spans the whole window and
+- **One chrome, one card.** The chrome layer (`sg-shell-chrome` / `native-chrome` / `unified-chrome`) spans the whole window and
   carries the material: macOS `sidebar` + `behindWindow`, Windows blur, iOS `backdropMaterial` + a positive
   `backdropFilter`. The top bar, docked rail/sidebar and Windows nav strip paint no app fill over it. The card
-  (`sg-shell-canvas` / `native-canvas`) uses `floatingSurface()` (18 pt continuous corners, high-opacity `card`
+  (`sg-shell-canvas` / `native-canvas` / `unified-canvas`) uses `floatingSurface()` (18 pt continuous corners, high-opacity `card`
   fill over the opaque background, rim, inner hairline, edge, contact, shade) and is inset 12 pt (8 pt when the
   window is compact); it is clipped, carries ambient light, the page scroll and the status dock/status bar.
-- **Windows 11 Mica (`windowBackdrop="window"`).** `NativeShell` accepts `windowBackdrop?: "blur" | "window"`
+- **Windows 11 Mica (`windowBackdrop="window"`).** All three shells accept `windowBackdrop?: "blur" | "window"`
   (default `"blur"`, the existing per-view Windows host blur). On Windows with `nativeGlass` and
   `floatingCanvas`, `"window"` reads the window-level system backdrop instead — the host window sets
   `"backdrop": "window"`, `"transparent": false` and a hidden title bar in `nsh.json` / its `<Window>` props,
@@ -417,7 +449,7 @@ migration.
   `windows={{ backdrop }}`). The floating card keeps its opaque readable fill. macOS, other platforms, the
   default and `nativeGlass={false}` are unchanged.
 - **Grid parity.** Inside the card the content padding subtracts the outer inset (and the card owns the side safe
-  areas), so the padded scroll page keeps the classic layout's width at every breakpoint (NativeShell `contentMode="fill"` intentionally fills the card instead); the dock/status bar/phone nav
+  areas), so the padded scroll page keeps the classic layout's width at every breakpoint; the dock/status bar/phone nav
   inside the card drop their own side safe-area padding. The chrome carries no divider lines between the top bar
   and the left column or between the sidebar and the card — elevation and the card rim are the separation.
 - **Optional panels.** `floatingPanels` is absent by default. `right` and `bottom` mount only on a desktop at or
@@ -643,11 +675,11 @@ is mounted (no virtualization), so the caller decides how expensive views live.
   accessor). Custom chrome can spread `pageMotion(direction, phase)` or use
   `cloneTop(scrollY)`; `nextDirection()` supplies the alternating direction.
 - **Language:** `LanguageSwitcher` is self-contained (labels follow the resolved locale; it calls `setLocale`).
-  Pass it as `languageControl={<LanguageSwitcher />}` from your own translated app; the layouts themselves carry
+  Pass it as `languageControl={<LanguageSwitcher />}` from your own translated app; the shells themselves carry
   no locale files. Localize the shell's own controls with `labels={{ ... }}` (`ShellLabels`: collapse/expand, menus,
-  light/dark, more, all pages, close). The demo's copy lives in `locales/*.en.yml` + `*.zh-CN.yml` and every
+  light/dark, more, all pages, close; one shared label set for all three shells). The demo's copy lives in `locales/*.en.yml` + `*.zh-CN.yml` and every
   visible string goes through `t()` from `nsh/i18n`; `?lang=` / `NSH_SG_LOCALE` selects a launch locale.
-- **Brand:** with no `logo` or `glyph`, both layouts render `GlassMark`, an `<Image>` of the inline `data:image/svg+xml;base64` URI in `src/sg/assets/icon.ts`. `node scripts/gen-icon-data.mjs` generates it from the canonical `assets/icon.svg` (byte-identical); the public layer imports no file assets, so a submodule outside the app root builds. A consumer can pass its own `brand.logo`. The demo's app icon lives in `assets/icon.png` / `assets/icon-macos.png` and `nsh.json` `icon`.
+- **Brand:** with no `logo` or `glyph`, all three shells render `GlassMark`, an `<Image>` of the inline `data:image/svg+xml;base64` URI in `src/sg/assets/icon.ts`. `node scripts/gen-icon-data.mjs` generates it from the canonical `assets/icon.svg` (byte-identical); the public layer imports no file assets, so a submodule outside the app root builds. A consumer can pass its own `brand.logo`. The demo's app icon lives in `assets/icon.png` / `assets/icon-macos.png` and `nsh.json` `icon`.
 
 ## 2. Consume it: git submodule + one local barrel
 
@@ -821,7 +853,7 @@ content; light: slightly lifted), and on fallback backends the sidebar is a tran
 between content and toolbar; light: the deepest of the three); on macOS/Windows/iOS the system material draws the
 sidebar instead (see below). `setColorScheme("light" | "dark")` re-reads all three.
 
-The sidebar's background follows the platform, in both layouts. On macOS, Windows and iOS the sidebar/rail —
+The sidebar's background follows the platform in all three shells. On macOS, Windows and iOS the sidebar/rail —
 `NativeShell`'s sidebar panel and its top band, AppShell's rail, and either layout's drawer — is the system material
 alone (`blending: "behindWindow"` while docked; `"withinWindow"` for a drawer floating over the page), with no app
 `backgroundColor` over it:
@@ -1037,6 +1069,13 @@ without copying anything. It matches named imports from `nsh/base`; namespace im
 - **Migration notes for `sg-v1.5.0`:** `floatingCanvas`/`floatingPanels` and `LiquidButton`/`LiquidMenu` are additive; the classic layout structure, fills and testIDs are unchanged when `floatingCanvas` is absent, but the shared dock/phone edge ramps are tightened in this release (`DOCK_RAMP_HEIGHT` 52→16, three layers with ≤2 px blur) so the last visible row stays readable. `sidebarBlur` defaults to `"auto"`, so existing layouts gain progressive edge ramps only when the sidebar content overflows; pass `sidebarBlur="off"` to keep the prior look. Liquid controls fall back to the existing Solid Glass Button/DropdownMenu on unsupported backends; `webGlass` defaults to `"off"`.
 - **Migration notes for `sg-v1.5.1`:** additive icon-name patch (`filter`, `eye`, `eye-off`); no component, prop, token, layout or runtime change.
 - **Migration notes for `sg-v1.5.2`:** additive contrast patch — brand and running-status text/marks now route through the accessible ink helper (light/dark hue preserved, WCAG AA), and the icon gate checks every asset-import form + CI runs the inline-icon data check; no API or theme change.
+- **Migration notes for the shell unification release (breaking — next tag is `sg-v2.0.0`):** the three shells share one contract built on the internal `src/sg/shell-core.tsx`. Breaking changes and replacements:
+  - `AppShell.contentMode="fullBleed"` → `contentMode="fill"`; `NativeShell.contentMode="scroll"` → `contentMode="padded"` (default in every shell; the union is `"padded" | "fill"`). `AppShell` fill testID `sg-shell-fullbleed` → `sg-shell-fill`.
+  - `AppShell.showStatusDock` → `showStatusBar` (default true); `NativeShell.statusBar` (single slot) → `statusLeft` / `statusRight` (+ `showStatusBar`, default true); `NativeShell`, `UnifiedShell` and the slim AppShell/UnifiedShell status rows now share the same `statusLeft`/`statusRight`/`showStatusBar` names. AppShell's 34 pt glass dock + ramp stays its skin; NativeShell keeps its slim row (desktop only); UnifiedShell gains the slim row inside main.
+  - Added everywhere: `sidebarSearch` and `toolbarLeading` on `AppShell`; `ShellItem.count` now renders in the AppShell rail; `onCollapsedChange` on `NativeShell`; `sidebarBlur`/`sidebarBlurHeight`/`sidebarBlurMode`, `contentMode`, `floatingCanvas`, `floatingPanels`, `windowBackdrop`, `statusLeft`/`statusRight`/`showStatusBar` on `UnifiedShell`; `windowBackdrop` on `AppShell`.
+  - Skin-specific slots are unchanged and documented in the matrix above: `topBar`/`topBarPlacement` (AppShell), `toolbarActions`/`toolbarSearch`/`secondaryNav`/`mobileNav`/`mobileNavMax`/`forceMobile` (NativeShell), `sidebarHeader` (NativeShell + UnifiedShell).
+  - New exported type `ShellContentMode`; the barrel still exports `AppShell`, `NativeShell`, `UnifiedShell`, `DEFAULT_SHELL_LABELS`, `groupItems`, `ShellBrand`, `ShellGroup`, `ShellItem`, `ShellLabels`, `ShellStatus`, `FloatingPanels` (shared core stays internal).
+  - `ShellLabels` keeps one shared set (no key changes). Preview shell category is now first in the rail; shell entry labels name the three skins (`Glass Shell`, `Native Vibrancy`, `Unified Toolbar`); existing `?entry=`/`?variant=`/`?state=`/`?theme=` deep links and variant ids are unchanged.
 - **Migration notes for `sg-v1.11.1`:** patch release. i18n gate scanner edges: regex literals in `scanRangeForEvents`/`stripComments`, comparison string operands skipped, offset-keyed dedupe (distinct same-line siblings report twice; overlapping paths once), division/regex heuristics for TypeScript non-null `!`, postfix `++`/`--`, `{}` division and `/>`-leading regex; self-test 114. Demo-only: Showcase Store/Downloads and Overlays toast hand-drawn icon actions now use kit `IconButton` (same labels/handlers/geometry; ghost tint follows kit ink), `src/pages/showcase-primitives.test.tsx` added (345 tests / 48 files); Kit full scroll-set evidence; docs fixes. No public API, theme, motion or runtime pin change (nsh `0.10.1` `b799cb0`).
 - **Migration notes for `sg-v1.11.0`:** additive release. Public surface: `PageStackProps.scrollY?: number` (optional; shells feed their outer content scroll offset so the outgoing clone stays anchored while the outer scroll resets), exports `cloneTop` and `settleSelection` from `page-transition`/the barrel; `CommandProps` gains optional `onCancel`, `autoFocus` (default false), `loading`, `searchPrefix`, `searchSuffix` (defaults unchanged: search icon prefix, `esc` suffix pill, no autofocus, no cancel handler). `Command` Escape semantics follow `nsh/base`: a non-empty query clears first; the next Escape with an empty query calls `onCancel`. Preview `Command` gains a `dialog` variant (Dialog wrapping Command closes on cancel). i18n gate scanner now walks real JSX elements (strings preserved, slot props/handler bodies/object values scanned; self-test 91) and the dialog specimen sample name is localized. Demo: Overview hero/rig responsive fixes (990 pt hero threshold, token pill label, stacked hero panes below it), Kit Actions/Display rows stretch, Kit Spinner `toneInk("brand")`, zh copy polish, More-sheet grabber testID, NativeShell More-sheet grabber centered. No theme token, motion token or runtime pin change (nsh `0.10.1` `b799cb0`).
 - **Migration notes for `sg-v1.10.1`:** additive/patch release. Public surface: `AppShell` gains optional `defaultCollapsed`/`onCollapsedChange` (pinned rail toggle only; drawers not reported). `Link` hover/active opacity changes from 0.72/0.55 to 0.94/0.92 (AA for default/brand/muted tones in both schemes). Kit/demo class recipes move selected/checked accents from raw brand/primary utilities to the shared glass-state pane + foreground ink, focus edges/rings use `focus-line` (not `ring`), RichEditor task checkbox and TextView task marker checked fill use `primary` with `primary-foreground` mark, DataTable/Editor brand marks use `toneInk("brand")`. Contrast gate adds Link state, selected-tile nav icon and focus-edge probes plus a class-string scanner (42 self-checks). Android platform facts now state Android 8+ support with blur from API 31 (no iOS-only 30 pt claim). `sidebarBlurMode` also drives the AppShell dock ramp and NativeShell phone ramp. No theme token, motion token or runtime pin change (nsh `0.10.1` `b799cb0`).

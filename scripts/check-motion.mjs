@@ -186,10 +186,18 @@ export function checkStructure(files, read) {
     }
     for (const problem of pageTransitionProblems(page)) problems.push({ file: PAGE_FILE, line: 1, message: problem });
   }
-  for (const layout of ["src/sg/layout.tsx", "src/sg/native-shell.tsx"]) {
+  // The three shells delegate their page stack to the shared core; the core
+  // must wire PageStack with renderPage and every shell must import the core.
+  const CORE = "src/sg/shell-core.tsx";
+  if (read(CORE) == null || !has(CORE, /<PageStack\b/) || !has(CORE, /renderPage/)) {
+    problems.push({ file: CORE, line: 1, message: "the shared shell core must render pages through PageStack and pass renderPage" });
+  }
+  for (const layout of ["src/sg/layout.tsx", "src/sg/native-shell.tsx", "src/sg/unified-shell.tsx"]) {
     if (!exists(layout)) continue;
-    if (!has(layout, /<PageStack\b/)) problems.push({ file: layout, line: 1, message: "layout must render pages through PageStack" });
-    if (!has(layout, /renderPage/)) problems.push({ file: layout, line: 1, message: "layout must pass renderPage for the page transition" });
+    const text = read(layout) ?? "";
+    const direct = /<PageStack\b/.test(text) && /renderPage/.test(text);
+    const delegated = /from\s+["']\.\/shell-core["']/.test(text) && /(PagedContent|FilledContent)/.test(text);
+    if (!direct && !delegated) problems.push({ file: layout, line: 1, message: "layout must render pages through PageStack (directly or via the shared shell core)" });
   }
   for (const file of ["src/sg/ui.tsx", "src/sg/controls.tsx"]) {
     if (exists(file) && !has(file, /\bmotion\(/)) problems.push({ file, line: 1, message: "shared primitives must use motion()" });
@@ -257,6 +265,30 @@ function selfTest() {
     ["page exit unpaired", pageTransitionProblems(goodPage.replace("export const PAGE_EXIT_MS = PAGE_MOTION_MS;", "export const PAGE_EXIT_MS = MOTION.medium;")).length > 0, true],
     ["page fast float", pageTransitionProblems(goodPage.replace("MOTION.move", "MOTION.float")).length > 0, true],
   ];
+  const goodCore = "export function PagedContent() { return <PageStack activeId={activeId()} renderPage={renderPage()} />; }\n";
+  const goodShell = 'import { PagedContent } from "./shell-core";\nexport function AppShell() { return <PagedContent />; }\n';
+  const badShell = "export function AppShell() { return <View />; }\n";
+  const coreFiles = ["src/sg/shell-core.tsx", "src/sg/layout.tsx", "src/sg/native-shell.tsx", "src/sg/unified-shell.tsx"];
+  const coreMap = new Map([
+    ["src/sg/shell-core.tsx", goodCore],
+    ["src/sg/layout.tsx", goodShell],
+    ["src/sg/native-shell.tsx", goodShell],
+    ["src/sg/unified-shell.tsx", goodShell],
+  ]);
+  const okStructure = checkStructure(coreFiles, (file) => coreMap.get(file) ?? null);
+  const badMap = new Map(coreMap);
+  badMap.set("src/sg/layout.tsx", badShell);
+  const badStructure = checkStructure(coreFiles, (file) => badMap.get(file) ?? null);
+  const coreCases = [
+    ["page stack wired through the shared core", okStructure.filter((p) => p.file.startsWith("src/sg/") && /PageStack|shell core/.test(p.message)).length, 0],
+    ["a shell that does not delegate is caught", badStructure.some((p) => p.file === "src/sg/layout.tsx" && /PageStack/.test(p.message)), true],
+  ];
+  for (const [name, got, expected] of coreCases) {
+    if (got !== expected) {
+      console.error(`FAIL ${name}: expected ${expected}, got ${got}`);
+      failed += 1;
+    } else console.log(`ok   ${name}`);
+  }
   for (const [name, got, expected] of pageCases) {
     if (got !== expected) {
       console.error(`FAIL ${name}: expected ${expected}, got ${got}`);
@@ -323,6 +355,6 @@ if (problems.length > 0) {
   process.exit(1);
 }
 console.log(
-  `motion: clean — ${tracked.length} TS/TSX files, durations {${[...vocabulary.durations].filter((d) => d > 0).sort((a, b) => a - b).join(", ")}}ms, page transition wired in both layouts`,
+  `motion: clean — ${tracked.length} TS/TSX files, durations {${[...vocabulary.durations].filter((d) => d > 0).sort((a, b) => a - b).join(", ")}}ms, page transition wired in the shared shell core and all three shells`,
 );
 process.exit(0);

@@ -255,17 +255,20 @@ catalog:
       summary: 跟随系统、英文或简体中文。
       renderedBy: 真实的 LanguageSwitcher 与原生浮层。
     AppShell:
-      name: 玻璃外壳
-      summary: 公共玻璃布局：原生标题栏、侧栏、内容区与状态栏。
+      name: 玻璃外壳 · Glass Shell
+      summary: "Glass Shell：全宽标题栏、完整/紧凑/抽屉侧栏、单一内容区与 34 pt 状态饰条；Floating canvas 是它的卡片变体。"
       renderedBy: 在限定框架中嵌入真实的 AppShell，导航状态本地维护。
+      notes: 与另外两种外壳共用同一契约。适合画廊、开发工具与常驻侧栏的应用；Floating canvas 是它的可选卡片皮肤。
     NativeShell:
-      name: 原生气质外壳
-      summary: 原生气质布局：统一窗饰、分组侧栏与底部导航。
+      name: 原生气质外壳 · Native Vibrancy
+      summary: "Native Vibrancy：双标题栏条、带计数与搜索的 vibrancy 侧栏、可折叠侧栏、Windows 横向条与手机底栏。"
       renderedBy: 在限定框架中嵌入真实的 NativeShell，导航状态本地维护。
+      notes: 与另外两种外壳共用同一契约。适合 Mail / App Store 风格的桌面应用，同时需要真实的手机布局。
     UnifiedShell:
-      name: 统一工具栏外壳
-      summary: 无顶栏：全高侧栏与主体直接并排；原生控件浮在最顶层，侧栏展开时位于侧栏，收起时位于主体。
+      name: 统一工具栏外壳 · Unified Toolbar
+      summary: "Unified Toolbar：无顶栏，全高侧栏或主体直接填满窗口，原生窗口控件浮在侧栏或主体之上。"
       renderedBy: 在限定框架中嵌入真实的 UnifiedShell，导航状态本地维护。
+      notes: 与另外两种外壳共用同一契约。适合分栏应用（笔记、编辑器、邮件），侧栏只有展开或完全收起，没有图标栏。
     PageStack:
       name: 页面栈
       summary: 共享边界的路由过渡，包含 BlurIn 与 BlurOut。
@@ -786,6 +789,7 @@ catalog:
       body: 这个嵌入外壳就是公共布局本身，不是它的绘制。
       note: 调整预览窗口；侧栏会先收起为图标，再变为抽屉。
       topbar: "工作区标签页"
+      status: 玻璃外壳状态
     nativeShell:
       start: 开始
       components: 组件
@@ -795,6 +799,7 @@ catalog:
       detail: 统一窗饰与分组侧栏
       body: 侧栏、工具栏与底部导航都是公共布局自身的部件。
       note: 布局读取真实宽度；侧栏会收起，手机底栏会出现。
+      status: 原生气质状态
     unifiedShell:
       start: 开始
       components: 组件
@@ -804,6 +809,7 @@ catalog:
       detail: 无顶栏；原生控件浮在侧栏与主体之上
       body: 全高侧栏与主体都由公共布局自身渲染，原生窗口控件浮在最顶层。
       note: 收起侧栏后，切换按钮与原生控件会从侧栏顶部移动到主体顶部。
+      status: 统一工具栏状态
     pageStack:
       first: 第一页
       second: 第二页
