@@ -1755,6 +1755,31 @@ export interface ReasoningProps {
 }
 
 /**
+ * The open reasoning trace. Rendered only inside `Reasoning`'s `isOpen()`
+ * branch, so a closed trace builds no children and keeps their effects off;
+ * one computed memo constructs the children once per opening and disposes
+ * them when the branch closes (issue 111).
+ */
+function ReasoningBody(props: { children?: JSX.Element }) {
+  const children = computed(() => props.children);
+  return (
+    <View
+      style={{
+        marginTop: 8,
+        paddingLeft: 12,
+        borderLeftWidth: 2,
+        borderLeftColor: token("border"),
+      }}
+    >
+      <If when={typeof children() === "string"}>
+        <Text style={{ fontSize: 13, lineHeight: 21.125, color: token("muted-foreground") }}>{children()}</Text>
+      </If>
+      <If when={typeof children() !== "string"}>{children()}</If>
+    </View>
+  );
+}
+
+/**
  * A reasoning trace: it opens while the model streams, closes when the stream
  * ends, and stays where the reader put it if they toggled it themselves.
  */
@@ -1775,7 +1800,6 @@ export function Reasoning(props: ReasoningProps) {
     props.onOpenChange?.(next);
   };
   const streaming = () => Boolean(props.streaming);
-  const children = computed(() => props.children);
   const summary = () => (streaming() ? props.title ?? props.streamingLabel ?? "Thinking…" : props.title ?? "Thought process");
   const detail = () => {
     if (streaming()) return props.streamingDescription;
@@ -1816,19 +1840,7 @@ export function Reasoning(props: ReasoningProps) {
         <Text style={{ marginTop: 2, fontSize: 11.5, lineHeight: 16, color: token("muted-foreground") }}>{detail() ?? ""}</Text>
       </If>
       <If when={isOpen()}>
-        <View
-          style={{
-            marginTop: 8,
-            paddingLeft: 12,
-            borderLeftWidth: 2,
-            borderLeftColor: token("border"),
-          }}
-        >
-          <If when={typeof children() === "string"}>
-            <Text style={{ fontSize: 13, lineHeight: 21.125, color: token("muted-foreground") }}>{children()}</Text>
-          </If>
-          <If when={typeof children() !== "string"}>{children()}</If>
-        </View>
+        <ReasoningBody>{props.children}</ReasoningBody>
       </If>
     </View>
   );

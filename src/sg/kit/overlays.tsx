@@ -36,7 +36,7 @@ import {
   type CommandItem,
   type MenuProps as BaseMenuProps,
 } from "nsh/base";
-import { computed, safeAreaInsets, Scroll, Text, token, View, type JSX, type StyleProp, type ViewStyle } from "nsh";
+import { computed, safeAreaInsets, Scroll, signal, Text, token, View, type JSX, type StyleProp, type ViewStyle } from "nsh";
 import { Icon, type IconName } from "../Icon";
 import { concentric, MOTION, motion, POPUP_EXIT, POPUP_START, popupMotion } from "../motion";
 import { control, corners, hovered, popover, pressed, primary, R, selected, toneInk } from "../materials";
@@ -282,6 +282,30 @@ function DialogBody(props: { children?: JSX.Element; maxHeight?: number; testID?
   );
 }
 
+/** The dialog footer, in the same memo slot as `DialogBody`: one guard and one
+ * render share a single construction of the lazy footer child (issue 111). */
+function DialogFooter(props: { children?: JSX.Element }) {
+  const footer = computed(() => props.children);
+  return (
+    <If when={Boolean(footer())}>
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "flex-end",
+          gap: 8,
+          padding: 16,
+          flexShrink: 0,
+          borderTopWidth: 1,
+          borderTopColor: token("border"),
+        }}
+      >
+        {footer()}
+      </View>
+    </If>
+  );
+}
+
 /** A glass modal dialog: a popover pane, a titled header and one close control. */
 export function Dialog(props: DialogProps) {
   return (
@@ -330,22 +354,7 @@ export function Dialog(props: DialogProps) {
           <CloseButton label={props.closeLabel ?? "Close"} onPress={() => props.onOpenChange?.(false)} />
         </View>
         <DialogBody maxHeight={props.maxHeight} testID={props.testID}>{props.children}</DialogBody>
-        <If when={Boolean(props.footer)}>
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "flex-end",
-              gap: 8,
-              padding: 16,
-              flexShrink: 0,
-              borderTopWidth: 1,
-              borderTopColor: token("border"),
-            }}
-          >
-            {props.footer}
-          </View>
-        </If>
+        <DialogFooter>{props.footer}</DialogFooter>
       </View>
     </BaseDialog>
   );
@@ -649,16 +658,55 @@ function SheetBody(props: { children?: JSX.Element }) {
   );
 }
 
+/** The sheet footer, built only while the sheet is open: one memo owns the
+ * lazy footer child and the open gate disposes it on close (issue 111). */
+function SheetFooter(props: { children?: JSX.Element; fullscreen: () => boolean }) {
+  const footer = computed(() => props.children);
+  const insets = safeAreaInsets();
+  return (
+    <If when={Boolean(footer())}>
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "flex-end",
+          gap: 8,
+          padding: 16,
+          ...(props.fullscreen()
+            ? {
+                paddingBottom: 16 + insets().bottom,
+                paddingLeft: 16 + insets().left,
+                paddingRight: 16 + insets().right,
+              }
+            : {}),
+          borderTopWidth: 1,
+          borderTopColor: token("border"),
+        }}
+      >
+        {footer()}
+      </View>
+    </If>
+  );
+}
+
 /** A glass panel at an edge: nsh's native sheet slide, in the popover pane. */
 export function Sheet(props: SheetProps) {
   const horizontal = props.side === "left" || props.side === "right";
   const fullscreen = () => Boolean(props.fullscreen);
   const insets = safeAreaInsets();
+  // BaseSheet reads its footer eagerly even while closed, so the footer prop
+  // itself is gated: controlled sheets follow `props.open`, uncontrolled ones
+  // follow BaseSheet's own open change events (issue 111).
+  const openState = signal(Boolean(props.defaultOpen) || Boolean(props.open));
+  const isOpen = () => props.open ?? openState();
   return (
     <BaseSheet
       open={props.open ?? null}
       defaultOpen={props.defaultOpen}
-      onOpenChange={(event) => props.onOpenChange?.(event.open)}
+      onOpenChange={(event) => {
+        openState.set(event.open);
+        props.onOpenChange?.(event.open);
+      }}
       side={props.side}
       accessibilityLabel={props.accessibilityLabel ?? props.title ?? props.closeLabel ?? "Sheet"}
       grabber={props.grabber ?? false}
@@ -678,27 +726,8 @@ export function Sheet(props: SheetProps) {
         ...(props.popupStyle ?? {}),
       }}
       footer={
-        props.footer ? (
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "flex-end",
-              gap: 8,
-              padding: 16,
-              ...(fullscreen()
-                ? {
-                    paddingBottom: 16 + insets().bottom,
-                    paddingLeft: 16 + insets().left,
-                    paddingRight: 16 + insets().right,
-                  }
-                : {}),
-              borderTopWidth: 1,
-              borderTopColor: token("border"),
-            }}
-          >
-            {props.footer}
-          </View>
+        isOpen() ? (
+          <SheetFooter fullscreen={fullscreen}>{props.footer}</SheetFooter>
         ) : undefined
       }
     >
@@ -1031,6 +1060,13 @@ export function ToastCard(props: ToastCardProps) {
   const tone = props.tone ?? "info";
   const status = props.transitionStatus ?? "present";
   const text = props.description ? `${props.title}. ${props.description}` : props.title;
+  // One memo owns the action element; it feeds a guard, an inline/non-inline
+  // branch and three reads, which otherwise construct it several times (issue 111).
+  const action = computed(() => props.action);
+  const inline = computed(() => {
+    const value = action();
+    return isInlineAction(value) ? value : undefined;
+  });
   return (
     <BaseToast
       transitionStatus={status}
@@ -1067,13 +1103,11 @@ export function ToastCard(props: ToastCardProps) {
           <If when={Boolean(props.description)}>
             <Text style={{ fontSize: 11.5, lineHeight: 17, color: token("muted-foreground") }}>{props.description ?? ""}</Text>
           </If>
-          <If when={Boolean(props.action)}>
-            <If when={isInlineAction(props.action)}>
+          <If when={Boolean(action())}>
+            <If when={Boolean(inline())}>
               <Button
-                accessibilityLabel={isInlineAction(props.action) ? props.action.label : "Action"}
-                onPress={() => {
-                  if (isInlineAction(props.action)) props.action.onPress();
-                }}
+                accessibilityLabel={inline()?.label ?? "Action"}
+                onPress={() => inline()?.onPress()}
                 hoverStyle={hovered()}
                 activeStyle={{ opacity: 0.7 }}
                 style={{
@@ -1086,11 +1120,11 @@ export function ToastCard(props: ToastCardProps) {
                 }}
               >
                 <Text style={{ fontSize: 12, fontWeight: "600", color: toneInk("brand") }}>
-                  {isInlineAction(props.action) ? props.action.label : ""}
+                  {inline()?.label ?? ""}
                 </Text>
               </Button>
             </If>
-            <If when={!isInlineAction(props.action)}>{isInlineAction(props.action) ? undefined : (props.action as JSX.Element)}</If>
+            <If when={!inline()}>{inline() ? undefined : (action() as JSX.Element)}</If>
           </If>
         </View>
         <CloseButton label={props.closeLabel ?? "Dismiss"} onPress={() => props.onClose?.()} />
