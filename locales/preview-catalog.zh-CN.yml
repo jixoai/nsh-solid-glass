@@ -44,6 +44,7 @@ catalog:
     markdown: Markdown
     two: 两列
     three: 三列
+    dialog: 对话框面板
   entry:
     LiquidButton:
       name: 液态玻璃按钮
@@ -715,6 +716,15 @@ catalog:
       empty: 没有匹配的命令
       note: "最后命令：%{value}"
       nothing: 暂无
+      dialog:
+        trigger: 打开命令面板
+        title: 运行命令
+        description: "对话框包裹命令面板；查询为空时按 Escape 关闭。"
+        close: 关闭
+        note: "对话框：%{value} · 空查询按 Escape 取消"
+        closed: 关闭
+        openState: 打开
+        cancelled: 已取消
     numberFlow:
       label: 收入
       increment: 增加

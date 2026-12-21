@@ -248,11 +248,61 @@ function HoverCardSpecimen(props: PreviewRendererProps): JSX.Element {
 
 function CommandSpecimen(props: PreviewRendererProps): JSX.Element {
   const last = signal("");
+  const dialog = props.variantId === "dialog";
+  const open = signal(false);
+  const status = signal<"closed" | "open" | "cancelled">("closed");
   const items: CommandAction[] = [
     { id: "install", label: t("catalog.spec.command.install"), group: t("catalog.entry.Command.name"), icon: "download", keywords: ["add", "component"], onSelect: () => last.set(t("catalog.spec.command.install")) },
     { id: "settings", label: t("catalog.spec.command.settings"), group: t("catalog.entry.Command.name"), icon: "settings", keywords: ["preferences"], shortcut: "mod+,", onSelect: () => last.set(t("catalog.spec.command.settings")) },
     { id: "cache", label: t("catalog.spec.command.cache"), group: t("catalog.entry.Command.name"), icon: "trash", keywords: ["clear"], onSelect: () => last.set(t("catalog.spec.command.cache")) },
   ];
+  if (dialog) {
+    const statusText = () => (status() === "open" ? t("catalog.spec.command.dialog.openState") : status() === "cancelled" ? t("catalog.spec.command.dialog.cancelled") : t("catalog.spec.command.dialog.closed"));
+    return (
+      <View style={{ gap: 12, alignItems: "flex-start" }}>
+        <Btn
+          label={t("catalog.spec.command.dialog.trigger")}
+          icon="terminal"
+          kind="secondary"
+          onPress={() => {
+            status.set("open");
+            open.set(true);
+          }}
+        />
+        <Dialog
+          open={open()}
+          onOpenChange={(next) => {
+            open.set(next);
+            status.set(next ? "open" : "closed");
+          }}
+          title={t("catalog.spec.command.dialog.title")}
+          description={t("catalog.spec.command.dialog.description")}
+          icon="terminal"
+          closeLabel={t("catalog.spec.command.dialog.close")}
+          testID="preview-command-dialog"
+        >
+          <Command
+            items={items}
+            autoFocus
+            placeholder={t("catalog.spec.command.placeholder")}
+            accessibilityLabel={t("catalog.entry.Command.name")}
+            searchAccessibilityLabel={t("catalog.spec.command.search")}
+            emptyText={t("catalog.spec.command.empty")}
+            width={360}
+            onSelect={() => {
+              open.set(false);
+              status.set("closed");
+            }}
+            onCancel={() => {
+              open.set(false);
+              status.set("cancelled");
+            }}
+          />
+        </Dialog>
+        <LiveNote text={t("catalog.spec.command.dialog.note", { value: statusText() })} />
+      </View>
+    );
+  }
   return (
     <View style={{ gap: 12, alignItems: "stretch" }}>
       <Command
