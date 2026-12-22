@@ -759,12 +759,12 @@ export function NativeShell(props: NativeShellProps) {
         // On the floating canvas the full-window chrome owns the material;
         // the classic layout keeps its own toolbar fill, blur and hairline.
         // On the Mica path the bar frame (`toolbarBarStyle`) owns the 40%
-        // wash across the full band (including the caption reserve), so the
-        // inner toolbar keeps only the bottom hairline.
+        // wash and the bottom hairline across the full band (including the
+        // caption reserve), so the inner toolbar paints no fill or shadow.
         ...(floating()
           ? {}
           : mica()
-            ? { boxShadow: `inset 0 -1px 0 ${token("border")}` }
+            ? {}
             : {
                 backgroundColor: toolbarFill(),
                 backdropFilter: BLUR.pane,
@@ -881,11 +881,11 @@ export function NativeShell(props: NativeShellProps) {
     ...(floating()
       ? {}
       : mica()
-        // On the Mica path the bar frame itself carries the 40% wash so it
-        // also covers the caption-button reserve the native TitleBar keeps
-        // on its right (the inner toolbar stops at its content box); a second
-        // wash on the inner toolbar would double the tint over the material.
-        ? floatingWindowChrome()
+        // On the Mica path the bar frame itself carries the 40% wash and the
+        // bottom hairline so both span the caption-button reserve the native
+        // TitleBar keeps on its right (the inner toolbar stops at its content
+        // box); a second wash on the inner toolbar would double the tint.
+        ? { ...floatingWindowChrome(), boxShadow: `inset 0 -1px 0 ${token("border")}` }
         : {
             backgroundColor: toolbarFill(),
             backdropFilter: BLUR.pane,

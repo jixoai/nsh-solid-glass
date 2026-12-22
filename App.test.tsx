@@ -440,9 +440,10 @@ test("the demo window is framed Mica on Windows and keeps the transparent launch
   });
   expect(seen).toEqual([{ id: "main", transparent: false, backdrop: "window" }]);
 
-  // macOS/Linux/web keep `transparent`/`backdrop` undefined so nsh.json's
-  // transparent launch defaults apply.
-  for (const platform of ["macos", "linux", "web"] as const) {
+  // macOS/Linux/web/iOS/Android keep `transparent`/`backdrop` undefined so
+  // nsh.json's transparent launch defaults apply. Every observed `<Window>`
+  // call is the one main window and carries neither override.
+  for (const platform of ["macos", "linux", "web", "ios", "android"] as const) {
     seen.length = 0;
     await open("./App.tsx", {
       width: 1280,
@@ -451,9 +452,11 @@ test("the demo window is framed Mica on Windows and keeps the transparent launch
       modules: { "nsh/desktop": { Window: capture } } as any,
     });
     expect(seen.length).toBeGreaterThan(0);
-    expect(seen[0].id).toBe("main");
-    expect(seen[0].transparent).toBeUndefined();
-    expect(seen[0].backdrop).toBeUndefined();
+    for (const seenCall of seen) {
+      expect(seenCall.id).toBe("main");
+      expect(seenCall.transparent).toBeUndefined();
+      expect(seenCall.backdrop).toBeUndefined();
+    }
   }
 
   // macOS: nsh.json's transparent window with the hidden title bar applies

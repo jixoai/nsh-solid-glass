@@ -77,8 +77,8 @@ platform:
       chrome: "隐藏标题栏；窗口按钮位于右侧；titleBar().right 为其预留空间；desktop={{ windowControl }} 提供 Windows 11 贴靠布局。"
       safe: "普通窗口为 0。"
       fallback: "在应用自身背景上使用 CSS backdropFilter；降低透明度时使用不透明色；不透明带边框 backdrop=\"window\" 窗口（本演示的 Windows 窗口，使用 nsh 原生窗口按钮）上使用 Mica 着色（floatingWindowChrome）；消费方的透明无边框窗口仍由外壳自绘 windowControl 窗口按钮。"
-      verdict: "可发布；已在真实主机实测。"
-      evidence: "nsh run --target windows；带边框 Mica 窗口（WS_CAPTION、DWMWA_SYSTEMBACKDROP_TYPE 2）、titleBar().right 138、原生 WM_NCHITTEST 窗口按钮、439/439 无头测试、nsh build 与打包版运行，深/浅色与 2560×1600 @150% 彩虹桌面。"
+      verdict: "可发布；Windows 11 已在真实主机实测；Windows 10 此处仅为文档记录。"
+      evidence: "Windows 11：nsh run --target windows；带边框 Mica 窗口（WS_CAPTION、DWMWA_SYSTEMBACKDROP_TYPE 2）、titleBar().right 138、原生 WM_NCHITTEST 窗口按钮、439/439 无头测试、nsh build 与打包版运行，深/浅色与 2560×1600 @150% 彩虹桌面。Windows 10（以及低于 22621 的 Windows 11 21H2）仅为文档记录：没有系统 Mica / 系统背景。"
     linux:
       name: Linux GTK 4.14+
       blur: 无

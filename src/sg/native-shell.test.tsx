@@ -534,18 +534,36 @@ test("caption buttons read the localized ShellLabels", async () => {
 test("windowBackdrop='window' washes the classic NativeShell toolbar and Windows nav strip", async () => {
   // Over the window's own Mica material the classic toolbar band and the
   // Windows nav strip wear the 40% wash with no per-view host blur; the
-  // content column keeps its opaque readable fill. The wash lives on the
-  // TitleBar frame (`native-toolbar-bar`) so it spans the caption-button
-  // reserve too, while the inner toolbar carries only the bottom hairline.
+  // content column keeps its opaque readable fill. The wash and the bottom
+  // hairline live on the TitleBar frame (`native-toolbar-bar`) so both span
+  // the caption-button reserve too, while the inner toolbar paints neither.
   const mica = await open("./native-shell-mica.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
   expect(mica.shows("id:native-nav-strip")).toBe(true);
-  expect(alphaOf(mica.viewStyle("id:native-toolbar-bar")?.backgroundColor)).toBeGreaterThan(0.3);
-  expect(alphaOf(mica.viewStyle("id:native-toolbar-bar")?.backgroundColor)).toBeLessThan(0.5);
+  const frame = mica.viewStyle("id:native-toolbar-bar");
+  expect(alphaOf(frame?.backgroundColor)).toBeGreaterThan(0.3);
+  expect(alphaOf(frame?.backgroundColor)).toBeLessThan(0.5);
+  expect((frame?.boxShadow ?? []).some((layer) => layer.inset && layer.y === -1 && layer.blur === 0 && layer.spread === 0)).toBe(true);
   expect(mica.viewStyle("id:native-toolbar")?.backgroundColor).toBeUndefined();
+  expect((mica.viewStyle("id:native-toolbar")?.boxShadow ?? []).length).toBe(0);
   expect(alphaOf(mica.viewStyle("id:native-nav-strip")?.backgroundColor)).toBeGreaterThan(0.3);
   expect(alphaOf(mica.viewStyle("id:native-nav-strip")?.backgroundColor)).toBeLessThan(0.5);
   expect(alphaOf(mica.viewStyle("id:native-content")?.backgroundColor)).toBeGreaterThan(0.95);
   expect(mica.shows("text:Page of inbox")).toBe(true);
+
+  // Framed hidden-title-bar Mica window: the runtime's native captions report
+  // titleBar().right 138, so the shell draws no app caption buttons; the bar
+  // frame still carries the wash and the bottom hairline across the reserve.
+  const framed = await open("./native-shell-mica.fixture.tsx", {
+    width: 1280,
+    height: 900,
+    platform: "windows",
+    modules: { "nsh/desktop": { titleBar: { height: 44, left: 0, right: 138 } } } as any,
+  });
+  expect(framed.shows("id:window-controls")).toBe(false);
+  const framedFrame = framed.viewStyle("id:native-toolbar-bar");
+  expect(alphaOf(framedFrame?.backgroundColor)).toBeGreaterThan(0.3);
+  expect(alphaOf(framedFrame?.backgroundColor)).toBeLessThan(0.5);
+  expect((framedFrame?.boxShadow ?? []).some((layer) => layer.inset && layer.y === -1 && layer.blur === 0 && layer.spread === 0)).toBe(true);
 
   // The default stays the per-view blur path: on Windows without the prop the
   // toolbar band and strip keep their own fills.

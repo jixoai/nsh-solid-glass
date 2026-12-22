@@ -77,8 +77,8 @@ platform:
       chrome: "Hidden title bar; caption buttons at the right; titleBar().right reserves them; desktop={{ windowControl }} gives Windows 11 snap layouts."
       safe: "0 on a normal window."
       fallback: "CSS backdropFilter over the app's own background; opaque tint under reduced transparency; Mica wash (floatingWindowChrome) over an opaque framed backdrop=\"window\" window with nsh's native caption buttons (the demo's Windows window), or the shell-drawn windowControl captions on a frameless transparent consumer window."
-      verdict: "Ship; measured on a real host."
-      evidence: "nsh run --target windows; framed Mica window (WS_CAPTION, DWMWA_SYSTEMBACKDROP_TYPE 2), titleBar().right 138, native WM_NCHITTEST captions, 439/439 headless tests, nsh build and packaged app, dark/light, rainbow desktop at 2560×1600 @150%."
+      verdict: "Ship; Windows 11 measured on a real host; Windows 10 documented-only."
+      evidence: "Windows 11: nsh run --target windows; framed Mica window (WS_CAPTION, DWMWA_SYSTEMBACKDROP_TYPE 2), titleBar().right 138, native WM_NCHITTEST captions, 439/439 headless tests, nsh build and packaged app, dark/light, rainbow desktop at 2560×1600 @150%. Windows 10 (and Windows 11 21H2, builds below 22621) documented-only: no system Mica / system backdrop."
     linux:
       name: Linux GTK 4.14+
       blur: None
