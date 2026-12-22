@@ -31,10 +31,11 @@
 - **WHEN** the platform is macOS 26+
 - **THEN** Liquid Glass (`glassEffect: "regular"` + `glassTintColor`) over a
   transparent window with 0.56/0.66 wash + 0.28/0.65 tint (Nex); inactive
-  window opaque.
+  window opaque (macOS 26+ only).
 - **WHEN** the platform is macOS < 26
 - **THEN** `underWindowBackground` `behindWindow` `active` backdrop + 0.80 wash
-  (Nex).
+  (Nex). An inactive window stays translucent there (the opaque inactive rule
+  is macOS 26+ only).
 - **WHEN** the platform is Windows 11
 - **THEN** default Acrylic window backdrop (`backdrop: "popover"`), frameless,
   app-drawn `desktop.windowControl` captions, 0.84 wash (Nex); optional Mica

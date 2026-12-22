@@ -50,10 +50,10 @@ decisions into the implementation scope.
 2. **Material follows Nex where Nex defines it** (`huacnlee/nex`, pinned facts),
    with prototype-specific extensions marked as such:
    - macOS 26+ Liquid Glass (`glassEffect: "regular"` + `glassTintColor`) over
-     a transparent window; ground wash 0.56 light / 0.66 dark + tint 0.28/0.65.
+     a transparent window; ground wash 0.56 light / 0.66 dark + tint 0.28/0.65;
+     inactive window opaque (macOS 26+ only).
    - macOS < 26: `macos={{ backdrop: { material: "underWindowBackground",
-     blending: "behindWindow", state: "active" } }}` + 0.80 wash; inactive
-     window opaque.
+     blending: "behindWindow", state: "active" } }}` + 0.80 wash.
    - Windows 11 default **Acrylic** (`backdrop: "popover"` → `Backdrop::Popover`
      → `DWMSBT_ACRYLIC`), frameless (`frame: "none"`), app-drawn `windowControl`
      captions, + 0.84 wash (never unwash-transparent). Optional **Mica path**:

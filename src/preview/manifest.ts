@@ -1332,6 +1332,28 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     notesKey: "catalog.entry.UnifiedShell.notes",
   }),
   catalogEntry({
+    id: "SmallWindow",
+    category: "shell",
+    covers: ["SmallWindow"],
+    tags: ["window", "dialog", "login", "glass", "material"],
+    source: "src/sg/small-window.tsx SmallWindow · src/sg/shell-core.tsx",
+    states: ["default", "error"],
+    variants: [
+      { id: "top", labelKey: "catalog.variant.top", props: { variant: "top" } },
+      { id: "bottom", labelKey: "preview.variant.bottom", props: { variant: "bottom" } },
+      { id: "whole", labelKey: "catalog.variant.whole", props: { variant: "whole" } },
+      { id: "ai", labelKey: "catalog.variant.aiLive", props: { variant: "whole" } },
+    ],
+    notesKey: "catalog.entry.SmallWindow.notes",
+    unsupported: {
+      hover: "preview.entry.SmallWindow.unsupported.hover",
+      focus: "preview.entry.SmallWindow.unsupported.focus",
+      disabled: "preview.entry.SmallWindow.unsupported.disabled",
+      loading: "preview.entry.SmallWindow.unsupported.loading",
+      empty: "preview.entry.SmallWindow.unsupported.empty",
+    },
+  }),
+  catalogEntry({
     id: "PageStack",
     category: "shell",
     covers: ["PageStack"],

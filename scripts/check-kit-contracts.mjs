@@ -60,6 +60,16 @@
  *       orientation context and inline addon slots; MenuSectionHeading is a
  *       muted header row (10.5 pt / 0.5 letterSpacing, muted-foreground).
  *
+ *   (h) The SmallWindow layout: pure helpers (tier/material/wash/tint/
+ *       window-attributes/band) follow the Owner tiers (macOS 26 Liquid Glass,
+ *       pre-26 underWindowBackground, Windows Acrylic frameless vs Mica,
+ *       iOS/Android/web/fallback), `smallWindowWindow()` returns only real
+ *       `WindowAttributes` fields (no dead keys) and keeps the native framed
+ *       window when `nativeGlass=false`, only the Windows Acrylic frameless
+ *       path reserves its own 138 pt, the surface recipes live in
+ *       `materials.ts` (`smallWindowFrameSurface`/`smallWindowFaceSurface`),
+ *       and the module carries no literal hex.
+ *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
  *
@@ -148,7 +158,7 @@ function functionDefinition(text, start) {
 // stripped by the caller.
 const WINDOWS_BLUR_LITERAL = /\{\s*backdrop:\s*\{\s*material:\s*["']blur["']/;
 
-export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, shellCore = "", windowSource = "", shells = {}, appSource = "", nshConfig = "", consumer = "", ai = "" }) {
+export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, shellCore = "", windowSource = "", shells = {}, appSource = "", nshConfig = "", consumer = "", ai = "", smallWindow = "" }) {
   const problems = [];
   const step = block(controls, "export function progressIndicatorStyle", "\nexport function ");
   if (!step) problems.push("src/sg/controls.tsx: progressIndicatorStyle is missing");
@@ -725,6 +735,125 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       }
     }
   }
+  // SmallWindow: the compact native-material layout.
+  if (smallWindow) {
+    const swCode = smallWindow.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+    // No literal hex colours in the module (tokens only).
+    if (/#[0-9a-f]{3,8}\b/i.test(swCode)) {
+      problems.push("src/sg/small-window.tsx must not carry literal hex colours (use token()/color-mix)");
+    }
+    // The tier helper keeps the macOS 26 version gate and the Windows Mica flag.
+    const tier = block(smallWindow, "export function smallWindowTier(", "\n}\n");
+    if (!tier) problems.push("src/sg/small-window.tsx: smallWindowTier is missing");
+    else {
+      if (!/majorVersion\(host\.version\) >= 26/.test(tier)) {
+        problems.push("smallWindowTier must gate macOS Liquid Glass on majorVersion >= 26");
+      }
+      if (!/opts\.windowBackdrop === "window" \? "windows-mica" : "windows-acrylic"/.test(tier)) {
+        problems.push("smallWindowTier must pick windows-mica only when windowBackdrop is \"window\"");
+      }
+      if (!/nativeGlass === false \|\| host\.idiom === "terminal"/.test(tier)) {
+        problems.push("smallWindowTier must force the opaque fallback for nativeGlass=false or a terminal");
+      }
+      if (!/majorVersion\(host\.version\) >= 31 \? "android" : "fallback"/.test(tier)) {
+        problems.push("smallWindowTier must gate Android system blur on API 31+");
+      }
+    }
+    // Window host attributes: Acrylic frameless popover, Mica opaque window,
+    // bottom controls: "app" everywhere.
+    const winAttrs = block(smallWindow, "export function smallWindowWindow(", "\n}\n");
+    if (!winAttrs) problems.push("src/sg/small-window.tsx: smallWindowWindow is missing");
+    else {
+      if (!/controls: "app"/.test(winAttrs) || !/variant === "bottom"/.test(winAttrs)) {
+        problems.push("smallWindowWindow must set titleBar.controls: \"app\" for the bottom variant (no window controls at the top)");
+      }
+      if (!/transparent: true, backdrop: "popover", frame: "none"/.test(winAttrs)) {
+        problems.push("smallWindowWindow must describe the Windows Acrylic path as transparent + backdrop \"popover\" + frame \"none\"");
+      }
+      if (!/transparent: false, backdrop: "window"/.test(winAttrs)) {
+        problems.push("smallWindowWindow must describe the Windows Mica path as transparent: false + backdrop \"window\"");
+      }
+      if (!/style: "hidden", height: SMALL_WINDOW_TOP_BAND/.test(winAttrs)) {
+        problems.push("smallWindowWindow must request the hidden 44 pt title bar");
+      }
+      if (/iosSheetChrome|webSimulatedClose/.test(smallWindow)) {
+        problems.push("smallWindowWindow must return only real WindowAttributes fields (no iosSheetChrome/webSimulatedClose keys)");
+      }
+      if (!/if \(opts\.nativeGlass === false\)[\s\S]{0,120}return host\.os === "macos" \? \{ transparent: true, titleBar \} : \{ titleBar \}/.test(winAttrs)) {
+        problems.push("smallWindowWindow must keep the native framed window when nativeGlass=false (macOS transparent hidden title bar, Windows framed)");
+      }
+    }
+    // Band reserves: runtime titleBar().left/right consumed; Acrylic reserves
+    // WINDOW_CAPTION_WIDTH; bottom hides every top control.
+    const band = block(smallWindow, "export function smallWindowBand(", "\n}\n");
+    if (!band) problems.push("src/sg/small-window.tsx: smallWindowBand is missing");
+    else {
+      if (!/appWindowControls\(\{ os: host\.os, desktop: host\.desktop, idiom: host\.idiom, nativeRight, fullScreen: opts\.fullScreen \}\)/.test(band)) {
+        problems.push("smallWindowBand must derive the Windows caption decision from appWindowControls()");
+      }
+      if (!/Math\.max\(BAND_INSET, nativeLeft\)/.test(band)) {
+        problems.push("smallWindowBand must consume titleBar().left for the macOS traffic-light reserve (never a hard-coded 80)");
+      }
+      if (!/caption\.shown\s*\?\s*caption\.right\s*\|\|\s*WINDOW_CAPTION_WIDTH/.test(band)) {
+        problems.push("smallWindowBand must reserve WINDOW_CAPTION_WIDTH only on the app-drawn Windows path");
+      }
+      if (!/isBottom \|\| !nativeGlass/.test(band)) {
+        problems.push("smallWindowBand must draw no caption controls for bottom or nativeGlass=false");
+      }
+    }
+    // Render: no per-view Windows blur literal (the Acrylic path routes through
+    // chromeWindowsBlur(false); Mica suppresses it); caption controls only when
+    // the band says so; root uses corners(R.floating) and the face card concentric.
+    if (/windows=\{\{\s*(?:\{\s*)?backdrop:\s*\{\s*material:\s*"blur"/.test(swCode)) {
+      problems.push("src/sg/small-window.tsx must not hard-code a per-view Windows blur (use chromeWindowsBlur(false))");
+    }
+    if (!/chromeWindowsBlur\(false\)/.test(smallWindow)) {
+      problems.push("src/sg/small-window.tsx must route its Windows Acrylic host blur through chromeWindowsBlur(false)");
+    }
+    if (!/<If when=\{band\(\)\.captionControls\}>[\s\S]*?<WindowCaptionControls\b/.test(smallWindow)) {
+      problems.push("src/sg/small-window.tsx must render WindowCaptionControls only under band().captionControls");
+    }
+    if (!/<SmallWindow/.test(smallWindow) && !/export function SmallWindow\(/.test(smallWindow)) {
+      problems.push("src/sg/small-window.tsx: SmallWindow is missing");
+    }
+    if (!/windowFrameStyle\(/.test(smallWindow) || !/smallWindowFrameSurface\(\)/.test(smallWindow)) {
+      problems.push("SmallWindow root must compose smallWindowFrameSurface() from materials.ts");
+    }
+    if (!/smallWindowFaceSurface\(SMALL_WINDOW_FACE_INSET/.test(smallWindow)) {
+      problems.push("SmallWindow face card must compose smallWindowFaceSurface(SMALL_WINDOW_FACE_INSET) from materials.ts");
+    }
+    // The moved surface recipes stay in materials.ts (tokens only, continuous
+    // corners, concentric face radius) so small-window.tsx composes them.
+    if (materials) {
+      const frameSurface = block(materials, "export const smallWindowFrameSurface", "\n};\n");
+      const faceSurface = block(materials, "export const smallWindowFaceSurface", "\n};\n");
+      if (!frameSurface) problems.push("src/sg/materials.ts: smallWindowFrameSurface is missing");
+      else {
+        if (!/\.\.\.corners\(R\.floating\)/.test(frameSurface)) problems.push("smallWindowFrameSurface must use corners(R.floating) (18 pt continuous)");
+        if (!/token\("popover-edge"\)/.test(frameSurface) || !/token\("glass-shade"\)/.test(frameSurface)) problems.push("smallWindowFrameSurface must build the edge finish from tokens (popover-edge, glass-shade)");
+      }
+      if (!faceSurface) problems.push("src/sg/materials.ts: smallWindowFaceSurface is missing");
+      else {
+        if (!/concentric\(R\.floating, inset\)/.test(faceSurface)) problems.push("smallWindowFaceSurface must use concentric(R.floating, inset) (14 pt)");
+        if (!/token\("background"\)/.test(faceSurface) || !/token\("glass-rim"\)/.test(faceSurface)) problems.push("smallWindowFaceSurface must build the lifted face from tokens (background, glass-rim)");
+      }
+    }
+    if (!/backdrop:.{0,20}material: "underWindowBackground"/.test(smallWindow) || !/blending: "behindWindow"/.test(smallWindow) || !/state: "active"/.test(smallWindow)) {
+      problems.push("SmallWindow must apply the macOS < 26 underWindowBackground behindWindow active material");
+    }
+    if (!/backdropMaterial: "regular"/.test(smallWindow)) {
+      problems.push("SmallWindow iOS tier must pair backdropMaterial: \"regular\" with the positive backdropFilter");
+    }
+    if (!/glassEffect/.test(smallWindow) || !/glassTintColor/.test(smallWindow)) {
+      problems.push("SmallWindow macOS 26+ tier must set glassEffect and glassTintColor");
+    }
+    if (!/titleBar\(\)/.test(smallWindow) || !/windowState\(\)/.test(smallWindow)) {
+      problems.push("SmallWindow must read the runtime titleBar() and windowState() accessors");
+    }
+    if (!/smallWindowBand\(/.test(smallWindow) && !/smallWindowBand\(\{/.test(swCode)) {
+      problems.push("SmallWindow render must derive its band reserves from smallWindowBand()");
+    }
+  }
   return problems;
 }
 
@@ -785,6 +914,13 @@ function selfTest() {
       '  return <View><CaptionButton control="minimize" /><CaptionButton control="maximize" icon={maximized() ? "copy" : "square"} /><CaptionButton control="close" /></View>;',
       '}',
     ].join("\n"),
+    smallWindow: [
+      'export function smallWindowTier(opts) { const host = hostFacts(opts); if (opts.nativeGlass === false || host.idiom === "terminal") return "fallback"; if (host.os === "macos") return majorVersion(host.version) >= 26 ? "mac26" : "macpre"; if (host.os === "windows") return opts.windowBackdrop === "window" ? "windows-mica" : "windows-acrylic"; if (host.os === "android") return majorVersion(host.version) >= 31 ? "android" : "fallback"; return "web"; }',
+      'export function smallWindowWindow(opts) { const variant = opts.variant ?? "top"; if (variant === "bottom") return { titleBar: { style: "hidden", height: SMALL_WINDOW_TOP_BAND, controls: "app" } }; if (host.idiom === "terminal") { return { titleBar }; } if (opts.nativeGlass === false) { return host.os === "macos" ? { transparent: true, titleBar } : { titleBar }; } if (host.os === "macos") return { transparent: true, titleBar }; if (tier === "windows-mica") return { transparent: false, backdrop: "window", titleBar }; return { transparent: true, backdrop: "popover", frame: "none", titleBar: { style: "hidden", height: SMALL_WINDOW_TOP_BAND, controls: "system" } }; }',
+      'export function smallWindowBand(opts) { const caption = isBottom || !nativeGlass ? { shown: false, right: isBottom ? 0 : nativeRight } : appWindowControls({ os: host.os, desktop: host.desktop, idiom: host.idiom, nativeRight, fullScreen: opts.fullScreen }); const left = isBottom ? BAND_INSET : Math.max(BAND_INSET, nativeLeft); const right = isBottom ? BAND_INSET : caption.shown ? caption.right || WINDOW_CAPTION_WIDTH : 16; return { left, right, captionControls: caption.shown }; }',
+      'export function SmallWindow(props) { const frame = windowFrameStyle(); const root = { ...smallWindowFrameSurface() }; const face = { ...smallWindowFaceSurface(SMALL_WINDOW_FACE_INSET) }; const host = { macos: { backdrop: { material: "underWindowBackground", blending: "behindWindow", state: "active" } }, windows: chromeWindowsBlur(false), ios: { backdropMaterial: "regular" } }; const style = { glassEffect: "regular", glassTintColor: tint }; const band = () => smallWindowBand({ ...tierOptions() }); const bar = titleBar(); const st = windowState(); const controls = <If when={band().captionControls}><WindowCaptionControls /></If>; return <View testID="x" />; }',
+      '<If when={band().captionControls}><WindowCaptionControls /></If>',
+    ].join("\n"),
     appSource: [
       'const windowsMica = platform.desktop && platform.os === "windows" && platform.idiom !== "terminal";',
       'mount(() => (',
@@ -804,6 +940,8 @@ function selfTest() {
       '] as const;',
       '// 3σ Gaussian tail bound',
       'export function shadowLayerReach(layer) { return Math.max(0, 1.5 * layer.blur + layer.spread + Math.abs(layer.x), 1.5 * layer.blur + layer.spread + Math.abs(layer.y)); }',
+      'export const smallWindowFrameSurface = () => ({ ...corners(R.floating), boxShadow: `inset 0 0 0 1px ${token("popover-edge")}, 0 24px 60px -18px ${token("glass-shade")}` });',
+      'export const smallWindowFaceSurface = (inset = 4) => ({ ...corners(concentric(R.floating, inset)), backgroundColor: token("background"), backgroundImage: `linear-gradient(${token("glass-rim")}, ${token("glass-rim")})` });',
     ].join("\n"),
     ai: [
       'export function InputGroup(props: InputGroupProps) { const orientation = () => props.orientation ?? "stacked"; const inline = () => orientation() === "inline"; return <InputGroupContext.Provider value={value}><View style={[{ ...(inline() ? { flexDirection: "row", alignItems: "center", gap: 8, height: 36, paddingHorizontal: 11 } : { padding: 8, gap: 7 }) }]} /></InputGroupContext.Provider>; }',
@@ -1031,6 +1169,26 @@ function selfTest() {
     ["overlays MenuSectionHeading raw ink fails", contractProblems({ ...good, overlays: good.overlays.replace('color: token("muted-foreground"), ...(props.style ?? {}) }}>{props.label}</Text></View>; }', 'color: token("foreground"), ...(props.style ?? {}) }}>{props.label}</Text></View>; }') }).length > 0, true],
     ["overlays MenuSectionHeading missing header role fails", contractProblems({ ...good, overlays: good.overlays.replace('return <View testID={props.testID} role="header" accessibilityLevel={3}', 'return <View testID={props.testID}') }).length > 0, true],
     ["overlays MenuSectionHeading wrong type scale fails", contractProblems({ ...good, overlays: good.overlays.replace("fontSize: 10.5, fontWeight", "fontSize: 12, fontWeight") }).length > 0, true],
+    ["SmallWindow literal hex fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace("export function SmallWindow(props) {", "export function SmallWindow(props) { const hex = \"#abcdef\";") }).length > 0, true],
+    ["SmallWindow drops the macOS 26 gate fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace("majorVersion(host.version) >= 26", "true") }).length > 0, true],
+    ["SmallWindow Mica without windowBackdrop fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace('opts.windowBackdrop === "window" ? "windows-mica" : "windows-acrylic"', '"windows-mica"') }).length > 0, true],
+    ["SmallWindow bottom keeps system controls fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace('controls: "app"', 'controls: "system"') }).length > 0, true],
+    ["SmallWindow Acrylic path not popover fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace('backdrop: "popover", frame: "none"', 'backdrop: "none"') }).length > 0, true],
+    ["SmallWindow Mica path transparent fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace("transparent: false, backdrop: \"window\"", "transparent: true, backdrop: \"window\"") }).length > 0, true],
+    ["SmallWindow hard-coded Windows blur fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace("chromeWindowsBlur(false)", 'windows={{ backdrop: { material: "blur" } }}') }).length > 0, true],
+    ["SmallWindow caption controls gated on the band fails", contractProblems({ ...good, smallWindow: good.smallWindow.split("<If when={band().captionControls}><WindowCaptionControls /></If>").join("<WindowCaptionControls />") }).length > 0, true],
+    ["SmallWindow hard-coded 80 reserve fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace("Math.max(BAND_INSET, nativeLeft)", "80") }).length > 0, true],
+    ["SmallWindow bottom draws captions fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace("isBottom || !nativeGlass", "!nativeGlass") }).length > 0, true],
+    ["SmallWindow face card not composed from materials fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace("smallWindowFaceSurface(SMALL_WINDOW_FACE_INSET)", "R.floating") }).length > 0, true],
+    ["SmallWindow materials frame surface missing fails", contractProblems({ ...good, materials: good.materials.replace("export const smallWindowFrameSurface", "export const moved") }).length > 0, true],
+    ["SmallWindow materials frame surface not continuous fails", contractProblems({ ...good, materials: good.materials.replace("...corners(R.floating), boxShadow: `inset 0 0 0 1px ${token(\"popover-edge\")}", "boxShadow: `inset 0 0 0 1px ${token(\"popover-edge\")}") }).length > 0, true],
+    ["SmallWindow materials face surface not concentric fails", contractProblems({ ...good, materials: good.materials.replace("concentric(R.floating, inset)", "R.floating") }).length > 0, true],
+    ["SmallWindow materials face surface raw colour fails", contractProblems({ ...good, materials: good.materials.replace("backgroundColor: token(\"background\")", "backgroundColor: \"#fff\"") }).length > 0, true],
+    ["SmallWindow window attrs dead key fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace("export function smallWindowWindow(opts) {", "export function smallWindowWindow(opts) { const extra = { iosSheetChrome: true }; return extra;") }).length > 0, true],
+    ["SmallWindow iOS material missing fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace('backdropMaterial: "regular"', "{}") }).length > 0, true],
+    ["SmallWindow glassEffect missing fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace('glassEffect: "regular", ', "") }).length > 0, true],
+    ["SmallWindow no runtime titleBar fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace("const bar = titleBar();", "const bar = { left: 80 };") }).length > 0, true],
+
   ];
   for (const [name, got, expected] of cases) {
     if (got !== expected) {
@@ -1075,6 +1233,7 @@ const problems = contractProblems({
   materials: read("src/sg/materials.ts"),
   shellCore: read("src/sg/shell-core.tsx"),
   windowSource: read("src/sg/window.ts"),
+  smallWindow: read("src/sg/small-window.tsx"),
   shells: {
     appShell: read("src/sg/layout.tsx"),
     nativeShell: read("src/sg/native-shell.tsx"),

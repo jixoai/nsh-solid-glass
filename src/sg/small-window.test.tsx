@@ -1,0 +1,650 @@
+// SmallWindow: the public layout contract. Pure helpers (tier, material,
+// window attributes, band reserves) are proved without a host; the rendered
+// fixtures prove the three variants, the platform chrome (native controls vs
+// Windows app-drawn captions vs Mica native captions vs iOS grabber vs web
+// simulated close), the fallback and the material styles via `viewStyle`.
+
+import { expect, open, test } from "nsh/test";
+import {
+  DEFAULT_SMALL_WINDOW_LABELS,
+  SMALL_WINDOW_BOTTOM_BAND,
+  SMALL_WINDOW_FACE_INSET,
+  SMALL_WINDOW_TOP_BAND,
+  smallWindowBand,
+  smallWindowLabel,
+  smallWindowMaterial,
+  smallWindowTier,
+  smallWindowTint,
+  smallWindowWash,
+  smallWindowWindow,
+} from "./small-window";
+import { smallWindowFaceSurface as sgSmallWindowFaceSurface, smallWindowFrameSurface as sgSmallWindowFrameSurface } from "./materials";
+import { WINDOW_CAPTION_WIDTH } from "./window";
+
+// The alpha of a viewStyle colour (`#rrggbbaa`): 0.4 is a translucent wash,
+// 1 an opaque surface. `viewStyle` resolves color-mix to `#rrggbbaa`.
+function alphaOf(color: string | null | undefined): number {
+  if (!color) return Number.NaN;
+  const hex8 = /^#([0-9a-f]{6})([0-9a-f]{2})$/i.exec(color);
+  if (hex8) return parseInt(hex8[2], 16) / 255;
+  if (/^#[0-9a-f]{6}$/i.test(color)) return 1;
+  const rgba = /^rgba?\([^)]*,\s*([0-9.]+)\)$/i.exec(color);
+  return rgba ? Number(rgba[1]) : Number.NaN;
+}
+
+// Approximate equality for the composited alpha (quantised to 8 bits).
+function closeAlpha(color: string | null | undefined, expected: number): boolean {
+  const got = alphaOf(color);
+  return Number.isFinite(got) && Math.abs(got - expected) < 0.02;
+}
+
+// ---------------------------------------------------------------------------
+// Pure helpers: the tier truth table
+// ---------------------------------------------------------------------------
+
+test("smallWindowTier: macOS 26+ is Liquid Glass, macOS < 26 is underWindowBackground", () => {
+  expect(smallWindowTier({ os: "macos", version: "26.0", desktop: true })).toBe("mac26");
+  expect(smallWindowTier({ os: "macos", version: "26.4", desktop: true })).toBe("mac26");
+  expect(smallWindowTier({ os: "macos", version: "15.6", desktop: true })).toBe("macpre");
+  expect(smallWindowTier({ os: "macos", version: "14.0", desktop: true })).toBe("macpre");
+  // An unreadable version falls to the conservative pre-26 path.
+  expect(smallWindowTier({ os: "macos", version: "", desktop: true })).toBe("macpre");
+  expect(smallWindowTier({ os: "macos", version: "not-a-version", desktop: true })).toBe("macpre");
+});
+
+test("smallWindowTier: Windows Acrylic by default, Mica only with windowBackdrop='window'", () => {
+  expect(smallWindowTier({ os: "windows", version: "10.0", desktop: true })).toBe("windows-acrylic");
+  expect(smallWindowTier({ os: "windows", version: "10.0", desktop: true, windowBackdrop: "blur" })).toBe("windows-acrylic");
+  expect(smallWindowTier({ os: "windows", version: "10.0", desktop: true, windowBackdrop: "window" })).toBe("windows-mica");
+  // nativeGlass=false forces the opaque fallback even on the Mica request.
+  expect(smallWindowTier({ os: "windows", desktop: true, windowBackdrop: "window", nativeGlass: false })).toBe("fallback");
+});
+
+test("smallWindowTier: iOS, Android 31+, web and the opaque fallbacks", () => {
+  expect(smallWindowTier({ os: "ios", version: "18.0" })).toBe("ios");
+  expect(smallWindowTier({ os: "android", version: "31" })).toBe("android");
+  expect(smallWindowTier({ os: "android", version: "35" })).toBe("android");
+  // Android below API 31 (Android 12), and an unreadable version, are opaque.
+  expect(smallWindowTier({ os: "android", version: "30" })).toBe("fallback");
+  expect(smallWindowTier({ os: "android", version: "26" })).toBe("fallback");
+  expect(smallWindowTier({ os: "android", version: "" })).toBe("fallback");
+  // Web: CSS blur fallback by default; explicit opt-out is the opaque fallback.
+  expect(smallWindowTier({ os: "web" })).toBe("web");
+  expect(smallWindowTier({ os: "web", webGlass: "css" })).toBe("web");
+  expect(smallWindowTier({ os: "web", webGlass: "off" })).toBe("fallback");
+  // Linux/GTK, terminals and nativeGlass=false are opaque.
+  expect(smallWindowTier({ os: "linux", desktop: true })).toBe("fallback");
+  expect(smallWindowTier({ os: "macos", version: "26.0", desktop: true, idiom: "terminal" })).toBe("fallback");
+  expect(smallWindowTier({ os: "macos", version: "26.0", desktop: true, nativeGlass: false })).toBe("fallback");
+});
+
+test("smallWindowMaterial: wash/tint/blur recipes match the spec values", () => {
+  const mac26Light = smallWindowMaterial({ os: "macos", version: "26.0", dark: false });
+  expect(mac26Light.tier).toBe("mac26");
+  expect(Math.abs(mac26Light.washAlpha - 0.56) < 0.005).toBe(true);
+  expect(Math.abs(mac26Light.tintAlpha - 0.28) < 0.005).toBe(true);
+  expect(mac26Light.glassEffect).toBe("regular");
+  expect(mac26Light.usesGlassEffect).toBe(true);
+  expect(mac26Light.blur).toBe("blur(30px) saturate(180%)");
+  const mac26Dark = smallWindowMaterial({ os: "macos", version: "26.0", dark: true });
+  expect(Math.abs(mac26Dark.washAlpha - 0.66) < 0.005).toBe(true);
+  expect(Math.abs(mac26Dark.tintAlpha - 0.65) < 0.005).toBe(true);
+  expect(mac26Dark.blur).toBe("blur(30px)");
+
+  const macpre = smallWindowMaterial({ os: "macos", version: "15.6", dark: false });
+  expect(macpre.tier).toBe("macpre");
+  expect(Math.abs(macpre.washAlpha - 0.8) < 0.005).toBe(true);
+  expect(macpre.glassEffect).toBeUndefined();
+  // The 28 pt fallback blur matches blurRadius (drawn beside underWindowBackground).
+  expect(macpre.blur).toBe("blur(28px)");
+  expect(macpre.blurRadius).toBe(28);
+  expect(macpre.windowsBlur).toBe(false);
+
+  const win = smallWindowMaterial({ os: "windows", desktop: true, dark: false });
+  expect(win.tier).toBe("windows-acrylic");
+  expect(Math.abs(win.washAlpha - 0.84) < 0.005).toBe(true);
+  expect(win.windowsBlur).toBe(true);
+  expect(win.blur).toBe("blur(30px) saturate(180%)");
+
+  const mica = smallWindowMaterial({ os: "windows", desktop: true, windowBackdrop: "window", dark: false });
+  expect(mica.tier).toBe("windows-mica");
+  expect(Math.abs(mica.washAlpha - 0.86) < 0.005).toBe(true);
+  // Mica's material is the window's own: no per-view blur, no host blur.
+  expect(mica.windowsBlur).toBe(false);
+  expect(mica.blur).toBeUndefined();
+
+  const ios = smallWindowMaterial({ os: "ios", dark: false });
+  expect(ios.tier).toBe("ios");
+  expect(Math.abs(ios.washAlpha - 0.8) < 0.005).toBe(true);
+  expect(ios.blur).toBe("blur(26px) saturate(180%)");
+  expect(Math.abs(smallWindowMaterial({ os: "ios", dark: true }).washAlpha - 0.78) < 0.005).toBe(true);
+  expect(smallWindowMaterial({ os: "ios", dark: true }).blur).toBe("blur(26px)");
+
+  const web = smallWindowMaterial({ os: "web", dark: false });
+  expect(web.tier).toBe("web");
+  expect(Math.abs(web.washAlpha - 0.8) < 0.005).toBe(true);
+  expect(web.blur).toBe("blur(26px) saturate(180%)");
+  expect(web.windowsBlur).toBe(false);
+
+  const android = smallWindowMaterial({ os: "android", version: "33", dark: false });
+  expect(android.tier).toBe("android");
+  expect(Math.abs(android.washAlpha - 0.8) < 0.005).toBe(true);
+
+  const fallback = smallWindowMaterial({ os: "linux", desktop: true });
+  expect(fallback.tier).toBe("fallback");
+  expect(fallback.opaque).toBe(true);
+  expect(fallback.washAlpha).toBe(1);
+  expect(fallback.blur).toBeUndefined();
+  expect(fallback.glassEffect).toBeUndefined();
+  // And the helper's option overrides stay pure (no live platform read).
+  const explicit = smallWindowMaterial({ os: "macos", version: "26.0", dark: true });
+  expect(explicit.tier).toBe("mac26");
+});
+
+test("smallWindowWash and smallWindowTint are token-derived, never literal hex", () => {
+  const mac26 = smallWindowWash({ os: "macos", version: "26.0", dark: false });
+  expect(mac26).toContain("color-mix(in oklab");
+  expect(mac26).toContain("56%");
+  expect(mac26).toContain("transparent");
+  expect(mac26.endsWith(" 56%, transparent)")).toBe(true);
+  const mac26Dark = smallWindowWash({ os: "macos", version: "26.0", dark: true });
+  expect(mac26Dark).toContain("66%");
+  const mica = smallWindowWash({ os: "windows", desktop: true, windowBackdrop: "window", dark: false });
+  expect(mica).toContain("86%");
+  const acrylic = smallWindowWash({ os: "windows", desktop: true, dark: false });
+  expect(acrylic).toContain("84%");
+  const web = smallWindowWash({ os: "web", dark: false });
+  expect(web).toContain("80%");
+  const fallback = smallWindowWash({ os: "linux", desktop: true });
+  expect(fallback).not.toContain("transparent");
+  // The Liquid Glass tint exists only on mac26: 28% light / 65% dark.
+  expect(smallWindowTint({ os: "macos", version: "26.0", dark: false })).toContain("28%");
+  expect(smallWindowTint({ os: "macos", version: "26.0", dark: true })).toContain("65%");
+  expect(smallWindowTint({ os: "macos", version: "15.6", dark: false })).toBeUndefined();
+  expect(smallWindowTint({ os: "windows", desktop: true, dark: false })).toBeUndefined();
+});
+
+// ---------------------------------------------------------------------------
+// Pure helpers: host window attributes
+// ---------------------------------------------------------------------------
+
+test("smallWindowWindow: top/whole host attributes per platform and tier", () => {
+  // macOS: transparent + hidden 44 pt title bar (the runtime's traffic lights).
+  const mac = smallWindowWindow({ os: "macos", version: "26.0", variant: "top" });
+  expect(mac.transparent).toBe(true);
+  expect(mac.titleBar).toEqual({ style: "hidden", height: 44, controls: "system" });
+  expect(mac.backdrop).toBeUndefined();
+  expect(mac.frame).toBeUndefined();
+  // macOS < 26 keeps the same host wiring; the material is the layout's.
+  expect(smallWindowWindow({ os: "macos", version: "15.6", variant: "whole" }).transparent).toBe(true);
+
+  // Windows Acrylic: transparent frameless popover backdrop.
+  const win = smallWindowWindow({ os: "windows", variant: "top" });
+  expect(win.transparent).toBe(true);
+  expect(win.backdrop).toBe("popover");
+  expect(win.frame).toBe("none");
+  expect(win.titleBar?.style).toBe("hidden");
+  expect(win.titleBar?.controls).toBe("system");
+
+  // Windows Mica: opaque, backdrop window, hidden title bar + nsh captions.
+  const mica = smallWindowWindow({ os: "windows", variant: "top", windowBackdrop: "window" });
+  expect(mica.transparent).toBe(false);
+  expect(mica.backdrop).toBe("window");
+  expect(mica.frame).toBeUndefined();
+  expect(mica.titleBar?.style).toBe("hidden");
+  expect(mica.titleBar?.controls).toBe("system");
+
+  // iOS / web / Android / Linux carry only real WindowAttributes fields (a
+  // hidden 44 pt title bar); the layout derives the iOS grabber and web close
+  // from the host OS itself.
+  const ios = smallWindowWindow({ os: "ios", variant: "top" });
+  expect(ios.transparent).toBeUndefined();
+  expect(ios.backdrop).toBeUndefined();
+  expect(ios.titleBar?.style).toBe("hidden");
+  const web = smallWindowWindow({ os: "web", variant: "top" });
+  expect(web.transparent).toBeUndefined();
+  expect(web.titleBar?.style).toBe("hidden");
+  expect(Object.keys(web).sort()).toEqual(["titleBar"]);
+  const android = smallWindowWindow({ os: "android", version: "33", variant: "top" });
+  expect(Object.keys(android).sort()).toEqual(["titleBar"]);
+  const linux = smallWindowWindow({ os: "linux", variant: "top" });
+  expect(linux.transparent).toBeUndefined();
+  expect(linux.backdrop).toBeUndefined();
+  expect(linux.titleBar?.style).toBe("hidden");
+  // Every returned key is a real nsh 0.10.1 WindowAttributes field.
+  const WINDOW_ATTRIBUTE_KEYS = new Set(["title", "titleBar", "frame", "minSize", "maxSize", "aspectRatio", "sizeToContent", "resizable", "movable", "minimizable", "maximizable", "closable", "focusable", "activate", "closeOnPress", "closeOnEscape", "closeOnBlur", "level", "taskbar", "workspaces", "pointerEvents", "transparent", "backdrop", "shadow", "progress"]);
+  for (const attrs of [
+    smallWindowWindow({ os: "macos", variant: "top" }),
+    smallWindowWindow({ os: "windows", variant: "top" }),
+    smallWindowWindow({ os: "windows", variant: "top", windowBackdrop: "window" }),
+    smallWindowWindow({ os: "windows", variant: "top", nativeGlass: false }),
+    smallWindowWindow({ os: "ios", variant: "top" }),
+    smallWindowWindow({ os: "web", variant: "top" }),
+    smallWindowWindow({ os: "macos", variant: "top", nativeGlass: false }),
+    smallWindowWindow({ os: "web", variant: "bottom" }),
+  ]) {
+    for (const key of Object.keys(attrs)) {
+      expect(`${key}:${WINDOW_ATTRIBUTE_KEYS.has(key)}`).toBe(`${key}:true`);
+    }
+  }
+});
+
+test("smallWindowWindow: nativeGlass=false keeps the native framed window (no frameless transparent override)", () => {
+  // Windows Acrylic default vs nativeGlass=false: the opaque fallback content
+  // must not ride a frameless transparent window with zero controls.
+  const acrylic = smallWindowWindow({ os: "windows", variant: "top" });
+  expect(acrylic.transparent).toBe(true);
+  expect(acrylic.frame).toBe("none");
+  expect(acrylic.backdrop).toBe("popover");
+  expect(smallWindowWindow({ os: "windows", variant: "top", windowBackdrop: "window" }).backdrop).toBe("window");
+
+  const noGlass = smallWindowWindow({ os: "windows", variant: "top", nativeGlass: false });
+  expect(noGlass.transparent).toBeUndefined();
+  expect(noGlass.backdrop).toBeUndefined();
+  expect(noGlass.frame).toBeUndefined();
+  expect(noGlass.titleBar).toEqual({ style: "hidden", height: 44, controls: "system" });
+  // The same framed window on the Mica request too (no window material).
+  const noGlassMica = smallWindowWindow({ os: "windows", variant: "top", windowBackdrop: "window", nativeGlass: false });
+  expect(noGlassMica).toEqual({ titleBar: { style: "hidden", height: 44, controls: "system" } });
+  // macOS: the content goes opaque, the window keeps its transparent hidden
+  // title bar (the runtime's traffic lights).
+  const mac = smallWindowWindow({ os: "macos", variant: "top", nativeGlass: false });
+  expect(mac.transparent).toBe(true);
+  expect(mac.titleBar).toEqual({ style: "hidden", height: 44, controls: "system" });
+  // A terminal is the same outlier: hidden title bar only.
+  const term = smallWindowWindow({ os: "macos", variant: "top", idiom: "terminal" });
+  expect(term.transparent).toBeUndefined();
+  expect(term.titleBar?.style).toBe("hidden");
+});
+
+test("smallWindowWindow: bottom hides every top control (controls: 'app', no grabber/close)", () => {
+  for (const os of ["macos", "windows", "ios", "web", "android", "linux"] as const) {
+    const bottom = smallWindowWindow({ os, variant: "bottom" });
+    // No window-level material/transparency override, no controls app views,
+    // no iOS grabber row and no web simulated close.
+    expect(bottom.transparent).toBeUndefined();
+    expect(bottom.backdrop).toBeUndefined();
+    expect(bottom.frame).toBeUndefined();
+    expect(Object.keys(bottom).sort()).toEqual(["titleBar"]);
+    expect(bottom.titleBar?.style).toBe("hidden");
+    expect(bottom.titleBar?.height).toBe(44);
+    expect(bottom.titleBar?.controls).toBe("app");
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Pure helpers: the top band reserves
+// ---------------------------------------------------------------------------
+
+test("smallWindowBand: macOS consumes titleBar().left (never a hard-coded 80)", () => {
+  const band = smallWindowBand({ os: "macos", desktop: true, nativeLeft: 77, nativeRight: 0, variant: "top" });
+  expect(band.left).toBe(77);
+  expect(band.right).toBe(16);
+  expect(band.captionControls).toBe(false);
+  expect(band.simulatedTrafficLights).toBe(false);
+  expect(band.webClose).toBe(false);
+  expect(band.iosGrabberRow).toBe(false);
+  expect(band.dragGrip).toBe(true);
+  expect(band.topBandHeight).toBe(SMALL_WINDOW_TOP_BAND);
+  // A runtime with a wider reserve gets it; a narrower one falls back to the
+  // 16 pt band inset.
+  expect(smallWindowBand({ os: "macos", desktop: true, nativeLeft: 92 }).left).toBe(92);
+  expect(smallWindowBand({ os: "macos", desktop: true, nativeLeft: 0 }).left).toBe(16);
+  // Full screen on macOS: the runtime still owns the lights, the reserve
+  // follows the reported room.
+  const full = smallWindowBand({ os: "macos", desktop: true, nativeLeft: 0, nativeRight: 0, fullScreen: true });
+  expect(full.left).toBe(16);
+  expect(full.captionControls).toBe(false);
+});
+
+test("smallWindowBand: Windows Acrylic reserves 138 itself, Mica consumes titleBar().right", () => {
+  // Frameless Acrylic: titleBar().right is 0 → app draws captions and reserves 138.
+  const acrylic = smallWindowBand({ os: "windows", desktop: true, nativeLeft: 0, nativeRight: 0 });
+  expect(acrylic.captionControls).toBe(true);
+  expect(acrylic.right).toBe(WINDOW_CAPTION_WIDTH);
+  expect(acrylic.right).toBe(138);
+  expect(acrylic.left).toBe(16);
+  // Mica: native captions report 138 → nothing drawn, right stays 138.
+  const mica = smallWindowBand({ os: "windows", desktop: true, nativeLeft: 0, nativeRight: 138 });
+  expect(mica.captionControls).toBe(false);
+  expect(mica.right).toBe(138);
+  // Full screen: no caption strip at all, right falls back to the inset.
+  const full = smallWindowBand({ os: "windows", desktop: true, nativeLeft: 0, nativeRight: 0, fullScreen: true });
+  expect(full.captionControls).toBe(false);
+  expect(full.right).toBe(16);
+  // nativeGlass=false: no app-drawn captions even on Windows.
+  const noGlass = smallWindowBand({ os: "windows", desktop: true, nativeLeft: 0, nativeRight: 0, nativeGlass: false });
+  expect(noGlass.captionControls).toBe(false);
+  expect(noGlass.right).toBe(16);
+});
+
+test("smallWindowBand: iOS grabber row, web close, bottom has no controls", () => {
+  // iOS top: safe-area + 14 pt grabber row above the 44 pt band.
+  const ios = smallWindowBand({ os: "ios", desktop: false, safeTop: 47 });
+  expect(ios.iosGrabberRow).toBe(true);
+  expect(ios.dragGrip).toBe(false);
+  expect(ios.topBandHeight).toBe(SMALL_WINDOW_TOP_BAND + 47 + 14);
+  expect(ios.webClose).toBe(false);
+  expect(ios.left).toBe(16);
+  expect(ios.right).toBe(16);
+  // Web top: the simulated close reserves 16 + 30 + 6 = 52.
+  const web = smallWindowBand({ os: "web", desktop: false });
+  expect(web.webClose).toBe(true);
+  expect(web.right).toBe(52);
+  expect(web.iosGrabberRow).toBe(false);
+  // bottom: no controls anywhere at the top, 48 pt header row, inset both sides.
+  for (const os of ["macos", "windows", "ios", "web"] as const) {
+    const bottom = smallWindowBand({ os, desktop: os === "macos" || os === "windows", nativeLeft: 77, nativeRight: 0, variant: "bottom", safeTop: 47 });
+    expect(bottom.captionControls).toBe(false);
+    expect(bottom.webClose).toBe(false);
+    expect(bottom.iosGrabberRow).toBe(false);
+    expect(bottom.dragGrip).toBe(false);
+    expect(bottom.left).toBe(16);
+    expect(bottom.right).toBe(16);
+    expect(bottom.topBandHeight).toBe(48);
+  }
+});
+
+test("smallWindowLabels: defaults are English and partial overrides resolve", () => {
+  expect(DEFAULT_SMALL_WINDOW_LABELS.minimizeWindow).toBe("Minimize window");
+  expect(DEFAULT_SMALL_WINDOW_LABELS.maximizeWindow).toBe("Maximize window");
+  expect(DEFAULT_SMALL_WINDOW_LABELS.restoreWindow).toBe("Restore window");
+  expect(DEFAULT_SMALL_WINDOW_LABELS.closeWindow).toBe("Close window");
+  expect(DEFAULT_SMALL_WINDOW_LABELS.close).toBe("Close");
+  expect(DEFAULT_SMALL_WINDOW_LABELS.windowGrabber).toBe("Window drag handle");
+  expect(smallWindowLabel(undefined, "closeWindow")).toBe("Close window");
+  expect(smallWindowLabel({ close: "关闭" }, "close")).toBe("关闭");
+  expect(smallWindowLabel({ closeWindow: "关闭窗口" }, "windowGrabber")).toBe("Window drag handle");
+});
+
+// ---------------------------------------------------------------------------
+// Rendered fixtures
+// ---------------------------------------------------------------------------
+
+test("top variant: the 44 pt band, face card and footer render the default header row", async () => {
+  const app = await open("./small-window.fixture.tsx", { width: 420, height: 360, platform: "macos" });
+  expect(app.shows("id:sw")).toBe(true);
+  // Default header row: brand mark, title and kind label.
+  expect(app.shows("id:small-window-brand-mark")).toBe(true);
+  expect(app.texts()).toContain("Solid Glass");
+  expect(app.texts()).toContain("Sign in");
+  expect(app.shows("id:small-window-copy")).toBe(true);
+  expect(app.shows("id:sw-submit")).toBe(true);
+
+  // Band height 44, face card inset 4 on sides/bottom (concentric 14), body
+  // and footer inside the face card.
+  const top = app.layout("id:small-window-top");
+  expect(top?.height).toBe(44);
+  const face = app.layout("id:small-window-face");
+  expect(face?.x).toBe(4);
+  expect(face?.width).toBe(412);
+  expect((face?.y ?? 0)).toBe(44);
+  expect((face?.y ?? 0) + (face?.height ?? 0)).toBe(360 - 4);
+  expect(app.viewStyle("id:small-window-face")?.cornerRadii).toEqual([14, 14, 14, 14]);
+  expect(app.viewStyle("id:sw")?.cornerRadii).toEqual([18, 18, 18, 18]);
+  // The footer sits inside the face card above its bottom edge.
+  const footer = app.layout("id:small-window-footer");
+  expect(footer?.y ?? 0).toBeGreaterThan(face?.y ?? 0);
+  expect((footer?.y ?? 0) + (footer?.height ?? 0)).toBeLessThanOrEqual((face?.y ?? 0) + (face?.height ?? 0) + 0.5);
+});
+
+test("top variant on macOS reserves the runtime titleBar().left and draws no simulated controls", async () => {
+  const app = await open("./small-window.fixture.tsx", {
+    width: 420,
+    height: 360,
+    platform: "macos",
+    modules: { "nsh/desktop": { titleBar: { height: 44, left: 77, right: 0 } } } as any,
+  });
+  expect(app.shows("id:small-window-controls")).toBe(false);
+  expect(app.shows("id:small-window-web-close")).toBe(false);
+  expect(app.shows("id:small-window-ios-bar")).toBe(false);
+  // The header text starts past the runtime's 77 pt traffic-light room.
+  const title = app.layout("id:small-window-title");
+  expect(title?.x).toBeGreaterThanOrEqual(77);
+  const mark = app.layout("id:small-window-brand-mark");
+  expect(mark?.x).toBe(77);
+});
+
+test("top variant on Windows Acrylic draws the three windowControl captions and reserves 138", async () => {
+  const app = await open("./small-window.fixture.tsx", { width: 420, height: 360, platform: "windows" });
+  const controls = app.layout("id:small-window-controls");
+  expect(controls).toBeTruthy();
+  expect(controls?.width).toBe(138);
+  expect(controls?.height).toBe(44);
+  expect(app.layout("id:window-minimize")?.x).toBe(controls!.x);
+  expect(app.layout("id:window-maximize")?.x).toBe(controls!.x + 46);
+  expect(app.layout("id:window-close")?.x).toBe(controls!.x + 92);
+  expect(app.accessibility("id:window-minimize")?.label).toBe("Minimize window");
+  expect(app.accessibility("id:window-maximize")?.label).toBe("Maximize window");
+  expect(app.accessibility("id:window-close")?.label).toBe("Close window");
+  // The header row stays clear of the caption strip.
+  const kind = app.layout("id:small-window-kind");
+  expect((kind?.x ?? 0) + (kind?.width ?? 0)).toBeLessThanOrEqual(controls!.x);
+  // Close hover: destructive fill + foreground glyph at rest; restore label when maximized.
+  await app.hover("id:window-close");
+  expect(app.viewStyle("id:window-close")?.backgroundColor).toBeDefined();
+  const maximized = await open("./small-window.fixture.tsx", {
+    width: 420,
+    height: 360,
+    platform: "windows",
+    modules: { "nsh/desktop": { windowState: { mode: "maximized", minimized: false, focused: true } } } as any,
+  });
+  expect(maximized.accessibility("id:window-maximize")?.label).toBe("Restore window");
+});
+
+test("top variant on Windows Mica keeps native captions: no app-drawn controls, right stays 138", async () => {
+  const app = await open("./small-window-mica.fixture.tsx", {
+    width: 420,
+    height: 360,
+    platform: "windows",
+    modules: { "nsh/desktop": { titleBar: { height: 44, left: 0, right: 138 } } } as any,
+  });
+  expect(app.shows("id:small-window-controls")).toBe(false);
+  const kind = app.layout("id:small-window-kind");
+  // The kind label stops at least 138 pt from the right edge (native room).
+  expect((kind?.x ?? 0) + (kind?.width ?? 0)).toBeLessThanOrEqual(420 - 138);
+  // The Mica wash (0.86) on the root with no per-view host blur.
+  const root = app.viewStyle("id:sw");
+  expect(root?.backgroundColor).toBeDefined();
+  expect(closeAlpha(root?.backgroundColor, 0.86)).toBe(true);
+});
+
+test("top variant on iOS draws the app-drawn safe-area + grabber row and no window buttons", async () => {
+  const app = await open("./small-window.fixture.tsx", {
+    width: 420,
+    height: 360,
+    platform: "ios",
+    safeArea: { top: 47, left: 0, right: 0, bottom: 21 },
+  });
+  expect(app.shows("id:small-window-ios-bar")).toBe(true);
+  expect(app.shows("id:small-window-controls")).toBe(false);
+  expect(app.shows("id:small-window-web-close")).toBe(false);
+  // Grabber row = safe area 47 + 14 pt row; the band adds it above the header.
+  const bar = app.layout("id:small-window-ios-bar");
+  expect(bar?.height).toBe(47 + 14);
+  const top = app.layout("id:small-window-top");
+  expect(top?.height).toBe(44 + 47 + 14);
+  const title = app.layout("id:small-window-title");
+  expect((title?.y ?? 0)).toBeGreaterThanOrEqual(47 + 14);
+});
+
+test("top variant on web draws the simulated close and calls onClose; webGlass='off' is the opaque fallback", async () => {
+  const app = await open("./small-window-slots.fixture.tsx", { width: 420, height: 360, platform: "web" });
+  expect(app.shows("id:small-window-web-close")).toBe(true);
+  expect(app.shows("id:small-window-controls")).toBe(false);
+  expect(app.shows("id:small-window-ios-bar")).toBe(false);
+  expect(app.texts().includes("Closed: 0")).toBe(true);
+  await app.press("id:small-window-web-close");
+  expect(app.texts().some((line) => line.includes("Closed: 1"))).toBe(true);
+  // The header's right reserve (52 pt) keeps the kind label clear of the close.
+  const close = app.layout("id:small-window-web-close");
+  expect(close?.width).toBe(30);
+  expect(close?.height).toBe(30);
+
+  // The web default root paints the 0.80 wash and the CSS blur.
+  const webRoot = app.viewStyle("id:sw");
+  expect(closeAlpha(webRoot?.backgroundColor, 0.8)).toBe(true);
+  // The web default material recipe asks for a blur; webGlass="off" is the
+  // opaque fallback (no blur) and the rendered root paints the solid background.
+  expect(smallWindowMaterial({ os: "web", dark: false }).blur).toBe("blur(26px) saturate(180%)");
+  expect(smallWindowMaterial({ os: "web", webGlass: "off", dark: false }).opaque).toBe(true);
+  expect(smallWindowMaterial({ os: "web", webGlass: "off", dark: false }).blur).toBeUndefined();
+  const off = await open("./small-window-web-off.fixture.tsx", { width: 420, height: 360, platform: "web" });
+  const offRoot = off.viewStyle("id:sw");
+  expect(offRoot?.backgroundColor).toBeDefined();
+  expect(closeAlpha(offRoot?.backgroundColor, 1)).toBe(true);
+  expect(offRoot?.cornerRadii).toEqual([18, 18, 18, 18]);
+  expect(off.shows("id:small-window-web-close")).toBe(true);
+});
+
+test("nativeGlass=false / Linux paint the opaque background fallback with no glass", async () => {
+  const app = await open("./small-window-fallback.fixture.tsx", { width: 420, height: 360, platform: "macos" });
+  const root = app.viewStyle("id:sw");
+  expect(root?.backgroundColor).toBeDefined();
+  expect(closeAlpha(root?.backgroundColor, 1)).toBe(true);
+  expect(root?.cornerRadii).toEqual([18, 18, 18, 18]);
+  expect(app.shows("id:small-window-copy")).toBe(true);
+
+  const linux = await open("./small-window.fixture.tsx", { width: 420, height: 360, platform: "linux" });
+  const linuxRoot = linux.viewStyle("id:sw");
+  expect(linuxRoot?.backgroundColor).toBeDefined();
+  expect(closeAlpha(linuxRoot?.backgroundColor, 1)).toBe(true);
+  expect(linux.shows("id:small-window-controls")).toBe(false);
+  expect(linux.shows("id:small-window-web-close")).toBe(false);
+});
+
+test("bottom variant: face card inset 4 pt top/sides, >= 64 pt band, no close or window controls", async () => {
+  const app = await open("./small-window-bottom.fixture.tsx", { width: 420, height: 360, platform: "windows" });
+  expect(app.shows("id:small-window-web-close")).toBe(false);
+  expect(app.shows("id:small-window-controls")).toBe(false);
+  expect(app.shows("id:small-window-ios-bar")).toBe(false);
+  expect(app.shows("id:small-window-top")).toBe(false);
+  // Face card inset 4 pt top and sides, sharing the bottom point with the band.
+  const face = app.layout("id:small-window-face");
+  expect(face?.x).toBe(4);
+  expect(face?.width).toBe(412);
+  expect(face?.y).toBe(4);
+  // No 44 pt top band: the 48 pt header row lives inside the face card.
+  const header = app.layout("id:small-window-header");
+  expect(header?.height).toBe(48);
+  // Exposed bottom glass band: at least 64 pt, full width, footer inside.
+  const band = app.layout("id:small-window-bottom-band");
+  expect(band?.height ?? 0).toBeGreaterThanOrEqual(SMALL_WINDOW_BOTTOM_BAND);
+  expect(band?.width).toBe(420);
+  expect((band?.y ?? 0) + (band?.height ?? 0)).toBe(360);
+  expect(app.shows("id:sw-cancel")).toBe(true);
+  expect(app.shows("id:sw-confirm")).toBe(true);
+  const footer = app.layout("id:small-window-footer-band");
+  expect(footer?.y ?? 0).toBeGreaterThanOrEqual(band?.y ?? 0);
+  // The face card ends where the bottom band starts.
+  expect((face?.y ?? 0) + (face?.height ?? 0)).toBeLessThanOrEqual((band?.y ?? 0) + 0.5);
+  // The face card radius is concentric(18, 4) = 14.
+  expect(app.viewStyle("id:small-window-face")?.cornerRadii).toEqual([14, 14, 14, 14]);
+  // No top window-controls state even on macOS with a native reserve stub.
+  const mac = await open("./small-window-bottom.fixture.tsx", {
+    width: 420,
+    height: 360,
+    platform: "macos",
+    modules: { "nsh/desktop": { titleBar: { height: 44, left: 77, right: 0 } } } as any,
+  });
+  expect(mac.shows("id:small-window-controls")).toBe(false);
+  expect(mac.shows("id:small-window-web-close")).toBe(false);
+  // The header text starts at the face body inset (22), unaffected by native room.
+  expect(mac.layout("id:small-window-brand-mark")?.x).toBe(4 + 22);
+});
+
+test("whole variant: content on the material (no face card), top band and 58 pt footer band", async () => {
+  const app = await open("./small-window-whole.fixture.tsx", { width: 420, height: 360, platform: "macos" });
+  expect(app.shows("id:small-window-face")).toBe(false);
+  expect(app.shows("id:small-window-top")).toBe(true);
+  expect(app.layout("id:small-window-top")?.height).toBe(44);
+  expect(app.shows("id:small-window-copy")).toBe(true);
+  // Whole-glass root exposes the material: 0.56 wash on macOS default (version 0.0
+  // in headless → pre-26 0.80; the tier is proved above and the material style
+  // is proved here on the resolved root).
+  const root = app.viewStyle("id:sw");
+  expect(root?.backgroundColor).toBeDefined();
+  expect(closeAlpha(root?.backgroundColor, 0.8)).toBe(true);
+  const footerBand = app.layout("id:small-window-footer-band");
+  expect(footerBand?.height ?? 0).toBeGreaterThanOrEqual(58);
+  // The footer band sits above the bottom edge with 14 pt padding.
+  expect((footerBand?.y ?? 0) + (footerBand?.height ?? 0)).toBeLessThanOrEqual(360 - 14);
+  // On Windows Acrylic whole keeps the top captions.
+  const win = await open("./small-window-whole.fixture.tsx", { width: 420, height: 360, platform: "windows" });
+  expect(win.shows("id:small-window-controls")).toBe(true);
+  expect(win.viewStyle("id:sw")?.cornerRadii).toEqual([18, 18, 18, 18]);
+});
+
+test("macOS 26+ root uses glassEffect/tint and the 0.56 wash; inactive window opaque", async () => {
+  // Light scheme (fixture switches the scheme at mount): 0.56 wash.
+  const app = await open("./small-window-light.fixture.tsx", {
+    width: 420,
+    height: 360,
+    platform: "macos",
+    modules: { nsh: { platform: { name: "macos", os: "macos", version: "26.0", idiom: "desktop", desktop: true, catalyst: false } } } as any,
+  });
+  const root = app.viewStyle("id:sw");
+  expect(root?.backgroundColor).toBeDefined();
+  expect(closeAlpha(root?.backgroundColor, 0.56)).toBe(true);
+  expect(app.shows("id:small-window-copy")).toBe(true);
+
+  // Dark macOS 26 (headless default): 0.66 wash.
+  const darkApp = await open("./small-window.fixture.tsx", {
+    width: 420,
+    height: 360,
+    platform: "macos",
+    modules: { nsh: { platform: { name: "macos", os: "macos", version: "26.0", idiom: "desktop", desktop: true, catalyst: false } } } as any,
+  });
+  expect(closeAlpha(darkApp.viewStyle("id:sw")?.backgroundColor, 0.66)).toBe(true);
+
+  // Inactive window (windowState().focused false): opaque background.
+  const inactive = await open("./small-window.fixture.tsx", {
+    width: 420,
+    height: 360,
+    platform: "macos",
+    modules: {
+      nsh: { platform: { name: "macos", os: "macos", version: "26.0", idiom: "desktop", desktop: true, catalyst: false } },
+      "nsh/desktop": { windowState: { mode: "normal", minimized: false, visible: true, focused: false } },
+    } as any,
+  });
+  const inactiveRoot = inactive.viewStyle("id:sw");
+  expect(inactiveRoot?.backgroundColor).toBeDefined();
+  expect(closeAlpha(inactiveRoot?.backgroundColor, 1)).toBe(true);
+});
+
+test("macOS 15 root draws the 0.80 wash (pre-26 underWindowBackground)", async () => {
+  const app = await open("./small-window.fixture.tsx", {
+    width: 420,
+    height: 360,
+    platform: "macos",
+    modules: { nsh: { platform: { name: "macos", os: "macos", version: "15.6", idiom: "desktop", desktop: true, catalyst: false } } } as any,
+  });
+  const root = app.viewStyle("id:sw");
+  expect(root?.backgroundColor).toBeDefined();
+  expect(closeAlpha(root?.backgroundColor, 0.8)).toBe(true);
+});
+
+test("custom header slot replaces the default row and the footer stays live", async () => {
+  const app = await open("./small-window-slots.fixture.tsx", { width: 420, height: 360, platform: "macos" });
+  expect(app.shows("id:sw-custom-header")).toBe(true);
+  expect(app.shows("id:sw-custom-title")).toBe(true);
+  expect(app.shows("id:small-window-brand-mark")).toBe(false);
+  expect(app.shows("id:small-window-kind")).toBe(false);
+  expect(app.texts().includes("Presses: 0")).toBe(true);
+  await app.press("id:sw-action");
+  expect(app.texts().some((line) => line.includes("Presses: 1"))).toBe(true);
+});
+
+test("smallWindow face card and root keep continuous corners and the 4 pt inset", async () => {
+  // The root 18, face 14 (concentric 18 − 4), web close 30 (pill 999).
+  const app = await open("./small-window.fixture.tsx", { width: 420, height: 360, platform: "web" });
+  expect(app.viewStyle("id:sw")?.cornerRadii).toEqual([18, 18, 18, 18]);
+  expect(app.viewStyle("id:small-window-face")?.cornerRadii).toEqual([14, 14, 14, 14]);
+  expect(app.viewStyle("id:small-window-web-close")?.cornerRadii).toEqual([999, 999, 999, 999]);
+  expect(SMALL_WINDOW_FACE_INSET).toBe(4);
+  // The moved materials recipes keep the same continuous corners.
+  expect(sgSmallWindowFrameSurface().borderRadius).toBe(18);
+  expect(sgSmallWindowFrameSurface().borderCurve).toBe("continuous");
+  expect(sgSmallWindowFaceSurface(4, false).borderRadius).toBe(14);
+  expect(sgSmallWindowFaceSurface(4, false).borderCurve).toBe("continuous");
+});

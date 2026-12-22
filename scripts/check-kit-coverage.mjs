@@ -72,6 +72,10 @@ export const ALLOWLIST = new Set([
   "liquidControl", "liquidPopover", "liquidMenuOrigin",
   // shell helpers and default labels
   "DEFAULT_SHELL_LABELS", "groupItems",
+  // SmallWindow geometry, platform tiers, host-window attributes and band decisions
+  "SMALL_WINDOW_TOP_BAND", "SMALL_WINDOW_BOTTOM_BAND", "SMALL_WINDOW_FACE_INSET", "DEFAULT_SMALL_WINDOW_LABELS",
+  "smallWindowLabel", "smallWindowTier", "smallWindowMaterial", "smallWindowWash", "smallWindowTint", "smallWindowWindow", "smallWindowBand",
+  "smallWindowFrameSurface", "smallWindowFaceSurface",
   // locale helpers
   "localePreference", "applyLocalePreference",
 ]);

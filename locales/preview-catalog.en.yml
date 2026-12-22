@@ -69,6 +69,8 @@ catalog:
     flat: Flat list
     selected: Selected
     leading: Custom leading
+    whole: Whole pane
+    aiLive: AI Live
   entry:
     LiquidButton:
       name: Liquid button
@@ -320,6 +322,17 @@ catalog:
       summary: "Unified Toolbar: no top bar, full-height sidebar or main content, native window controls floating over the sidebar or main."
       renderedBy: A live UnifiedShell embedded in a bounded frame with local nav.
       notes: Same contract as the other shells. Pick it for split-view apps (notes, editors, mail) where the sidebar is shown or gone, never a rail.
+    SmallWindow:
+      name: Small window
+      summary: "A compact native-material window for login, dialogs and no-form AI Live pages: top band, bottom action band or the whole pane."
+      renderedBy: A live SmallWindow in a bounded frame over a token wallpaper; real window controls per platform, face card, bottom or whole glass band, and an AI Live specimen with Kit Waveform and LiveTranscript.
+      notes: Slots only (header, children, footer) plus brand/title/kind. The native window attributes come from smallWindowWindow(); the header consumes titleBar().left/right, and only the Windows Acrylic frameless path reserves 138 pt itself.
+      unsupported:
+        hover: The window surface itself has no hover state; the controls and footer buttons carry their own hover glass.
+        focus: The window surface takes no focus as a whole; the header is a drag region and each control owns its focus ring.
+        disabled: A window has no disabled state; disable the footer actions inside the slots.
+        loading: A window has no loading state; show Progress or a busy button inside the body or footer.
+        empty: A window always has its chrome; an empty body is the caller's content in the children slot.
     PageStack:
       name: Page stack
       summary: The shared-bounds route transition with BlurIn and BlurOut.
@@ -928,6 +941,38 @@ catalog:
       body: The full-height sidebar and main content are the public layout's own, with native controls floating at the top.
       note: Collapse the sidebar; the toggle and native controls move from the sidebar bar to the main bar.
       status: Unified Toolbar status
+    smallWindow:
+      title: Solid Glass
+      kindTop: Sign in
+      kindBottom: Confirm
+      kindWhole: Listening
+      bodyLogin: Sign in to sync your workspace, settings and drafts.
+      bodyConfirm: Discard the draft? This cannot be undone.
+      bodyWhole: "Listening · live transcript · English"
+      email: Email
+      password: Password
+      emailPlaceholder: name@studio.test
+      passwordPlaceholder: Enter password
+      remember: Keep me signed in on this device
+      forgot: Forgot password?
+      signIn: Sign in
+      cancel: Cancel
+      discard: Discard
+      pause: Pause motion
+      resume: Resume motion
+      restart: Restart
+      grabber: Window drag handle
+      hint: AI Live · no form content
+      listenNow: Listening
+      transcript: "Good morning. The finish lives at the edge: rim, inner hairline and shade."
+      errorTitle: The auth service is temporarily unavailable (AUTH-503).
+      errorBody: Your input is kept. Try again in a moment.
+      retry: Try again
+      noteTop: "Top band · 44 pt glass with native window controls and a 14 pt face card."
+      noteBottom: "Bottom band · face card inset 4 pt and a 64 pt minimum glass action band, no window controls."
+      noteWhole: "Whole pane · content directly on the material with a 58 pt minimum footer band."
+      noteAi: "AI Live · whole-glass non-form specimen on the Kit Waveform and LiveTranscript."
+      noteError: "Error · the form keeps its value and shows the failure inline."
     pageStack:
       first: First page
       second: Second page
