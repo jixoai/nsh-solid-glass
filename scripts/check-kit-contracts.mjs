@@ -42,10 +42,11 @@
  *       to `micaWindow`; and all three shells route their navigation/chrome
  *       surfaces through `chromeWindowsBlur(mica())` and paint the
  *       `floatingWindowChrome()` wash when Mica is on. A literal
- *       `{ backdrop: { material: "blur" } }` anywhere in a shell source fails
- *       unless it sits inside `chromeWindowsBlur`'s own function body in
- *       `shell-core.tsx` (so a single-brace ternary branch cannot slip a
- *       per-view blur past the gate).
+ *       `{ ... backdrop: { material: "blur" ... } ... }` anywhere in a shell
+ *       source fails unless it sits inside `chromeWindowsBlur`'s own definition
+ *       (signature return type included) in `shell-core.tsx`, so a single-brace
+ *       ternary branch, a trailing comma, an extra prop, a multiline object or
+ *       `as const` cannot slip a per-view blur past the gate.
  *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
@@ -65,6 +66,75 @@ function block(text, start, next) {
   const end = text.indexOf(next, at + start.length);
   return text.slice(at, end > 0 ? end : text.length);
 }
+
+// Slice one function definition from its `start` marker to the closing brace
+// of its body, by brace matching (not a literal `\n}\n` terminator, which
+// overruns on a one-line reformat or a trailing comment). The body brace is
+// the first top-level `{` whose preceding significant character is `)`, `]`,
+// `}`, `>` or an identifier character; a return type's own `{ ... }` is
+// preceded by `:`, `|`, `&`, `<`, `,`, `(` or `[` and is skipped as a nested
+// group. Strings/templates are skipped so braces inside them do not move the
+// depth.
+function functionDefinition(text, start) {
+  const at = text.indexOf(start);
+  if (at < 0) return "";
+  const closing = (openIdx) => {
+    let depth = 0;
+    let quote = null;
+    for (let i = openIdx; i < text.length; i += 1) {
+      const ch = text[i];
+      if (quote) {
+        if (ch === "\\") i += 1;
+        else if (ch === quote) quote = null;
+        continue;
+      }
+      if (ch === '"' || ch === "'" || ch === "`") {
+        quote = ch;
+        continue;
+      }
+      if (ch === "{") depth += 1;
+      else if (ch === "}") {
+        depth -= 1;
+        if (depth === 0) return i;
+      }
+    }
+    return -1;
+  };
+  let i = at;
+  while (i < text.length) {
+    const ch = text[i];
+    if (ch === '"' || ch === "'" || ch === "`") {
+      const quote = ch;
+      i += 1;
+      while (i < text.length) {
+        if (text[i] === "\\") i += 2;
+        else if (text[i] === quote) {
+          i += 1;
+          break;
+        } else i += 1;
+      }
+      continue;
+    }
+    if (ch === "{") {
+      let p = i - 1;
+      while (p >= at && /\s/.test(text[p])) p -= 1;
+      const prev = p >= at ? text[p] : "";
+      const isBody = prev !== "" && /[A-Za-z0-9_$)\]}>]/.test(prev);
+      const end = closing(i);
+      if (end < 0) return text.slice(at);
+      if (isBody) return text.slice(at, end + 1);
+      i = end + 1;
+      continue;
+    }
+    i += 1;
+  }
+  return text.slice(at);
+}
+
+// A per-view Windows host blur literal, in any shape: trailing comma, extra
+// props, multiline, `as const` or single quotes. Comments must already be
+// stripped by the caller.
+const WINDOWS_BLUR_LITERAL = /\{\s*backdrop:\s*\{\s*material:\s*["']blur["']/;
 
 export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, shellCore = "", windowSource = "", shells = {}, appSource = "", nshConfig = "" }) {
   const problems = [];
@@ -486,25 +556,24 @@ export function contractProblems({ controls, overlays, motionExtras, collections
         problems.push("micaWindow must require nativeGlass, a Windows OS and windowBackdrop \"window\" (default \"blur\")");
       }
     }
-    const blur = block(shellCore, "export function chromeWindowsBlur(", "\n}\n");
+    const blur = functionDefinition(shellCore, "export function chromeWindowsBlur(");
     if (!blur) problems.push("src/sg/shell-core.tsx: chromeWindowsBlur is missing");
     else if (!/mica \? undefined : \{ backdrop: \{ material: "blur" \} \}/.test(blur)) {
       problems.push("chromeWindowsBlur must suppress the per-view Windows host blur on the Mica path");
     }
-    const micaChrome = block(shellCore, "export function micaChrome(", "\n}\n");
+    const micaChrome = functionDefinition(shellCore, "export function micaChrome(");
     if (!micaChrome) problems.push("src/sg/shell-core.tsx: micaChrome is missing");
     else if (!/floating && micaWindow\(nativeGlass, windowBackdrop\)/.test(micaChrome)) {
       problems.push("micaChrome must be floating && micaWindow(nativeGlass, windowBackdrop)");
     }
     const stripCode = (source) => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
     const coreCode = stripCode(shellCore);
-    const chromeBlur = block(coreCode, "export function chromeWindowsBlur(", "\n}\n");
+    const chromeBlur = functionDefinition(coreCode, "export function chromeWindowsBlur(");
     const coreWithoutChromeBlur = chromeBlur ? coreCode.replace(chromeBlur, "") : coreCode;
-    if (/\{\s*backdrop:\s*\{\s*material:\s*"blur"\s*\}\s*\}/.test(coreWithoutChromeBlur)) {
-      problems.push("shell-core must not hard-code a per-view Windows blur outside chromeWindowsBlur (use chromeWindowsBlur(mica()))");
+    if (WINDOWS_BLUR_LITERAL.test(coreWithoutChromeBlur)) {
+      problems.push("shell-core must not hard-code a per-view Windows blur outside chromeWindowsBlur's own definition (use chromeWindowsBlur(mica()))");
     }
   }
-  const blurLiteral = /\{\s*backdrop:\s*\{\s*material:\s*"blur"\s*\}\s*\}/;
   for (const [name, source] of [
     ["AppShell", shells.appShell],
     ["NativeShell", shells.nativeShell],
@@ -524,7 +593,7 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       problems.push(`${name} must paint the floatingWindowChrome() wash on its Mica navigation surfaces`);
     }
     const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
-    if (blurLiteral.test(code)) {
+    if (WINDOWS_BLUR_LITERAL.test(code)) {
       problems.push(`${name} must not hard-code a per-view Windows blur (use chromeWindowsBlur(mica()))`);
     }
   }
@@ -795,6 +864,24 @@ function selfTest() {
     ["NativeShell single-brace ternary Windows blur fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace("windows={chromeWindowsBlur(mica())}", 'windows={floating() ? undefined : { backdrop: { material: "blur" } }}') } }).length > 0, true],
     ["UnifiedShell single-brace ternary Windows blur fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace("windows={chromeWindowsBlur(mica())}", 'windows={floating() ? undefined : { backdrop: { material: "blur" } }}') } }).length > 0, true],
     ["shell-core single-brace ternary Windows blur fails", contractProblems({ ...good, shellCore: good.shellCore + '\nconst leak = <View windows={floating() ? undefined : { backdrop: { material: "blur" } }} />;' }).length > 0, true],
+    // Non-confounded: the required chromeWindowsBlur(mica()) route stays in
+    // place, so only the literal rule can fire.
+    ["AppShell extra literal Windows blur with route intact fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell + '\nconst leak = <View windows={floating() ? undefined : { backdrop: { material: "blur" } }} />;' } }).length > 0, true],
+    ["NativeShell extra literal Windows blur with route intact fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell + '\nconst leak = <View windows={floating() ? undefined : { backdrop: { material: "blur" } }} />;' } }).length > 0, true],
+    ["UnifiedShell extra literal Windows blur with route intact fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell + '\nconst leak = <View windows={floating() ? undefined : { backdrop: { material: "blur" } }} />;' } }).length > 0, true],
+    // Shape variants: trailing comma, multiline, extra prop, `as const`, single quotes.
+    ["AppShell trailing-comma Windows blur fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell + '\nconst leak = <View windows={floating() ? undefined : { backdrop: { material: "blur", } }} />;' } }).length > 0, true],
+    ["NativeShell multiline Windows blur fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell + '\nconst leak = <View windows={floating() ? undefined : { backdrop: {\n  material: "blur",\n} }} />;' } }).length > 0, true],
+    ["UnifiedShell extra-prop Windows blur fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell + '\nconst leak = <View windows={floating() ? undefined : { backdrop: { material: "blur", blending: "behindWindow" } }} />;' } }).length > 0, true],
+    ["shell-core trailing-comma as-const Windows blur fails", contractProblems({ ...good, shellCore: good.shellCore + '\nconst leak = <View windows={floating() ? undefined : { backdrop: { material: "blur" as const, } }} />;' }).length > 0, true],
+    ["AppShell single-quote Windows blur fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell + "\nconst leak = <View windows={floating() ? undefined : { backdrop: { material: 'blur' } }} />;" } }).length > 0, true],
+    // A one-line chromeWindowsBlur reformat must not make the exemption run to
+    // the end of shell-core (the old `\n}\n` terminator overran here).
+    ["shell-core one-line chromeWindowsBlur still scans later code fails", contractProblems({ ...good, shellCore: good.shellCore.replace(/export function chromeWindowsBlur[\s\S]*?\n\}/, 'export function chromeWindowsBlur(mica: boolean): { backdrop: { material: "blur" } } | undefined { return mica ? undefined : { backdrop: { material: "blur" } }; }') + '\nconst leak = <View windows={floating() ? undefined : { backdrop: { material: "blur" } }} />;' }).length > 0, true],
+    // A literal inside chromeWindowsBlur's own definition stays exempt (the
+    // `good` fixture already proves the multi-line form); the one-line
+    // reformat is clean too and only the leaked literal below it fires.
+    ["shell-core one-line chromeWindowsBlur stays exempt", contractProblems({ ...good, shellCore: good.shellCore.replace(/export function chromeWindowsBlur[\s\S]*?\n\}/, 'export function chromeWindowsBlur(mica: boolean): { backdrop: { material: "blur" } } | undefined { return mica ? undefined : { backdrop: { material: "blur" } }; }') }).length > 0, false],
   ];
   for (const [name, got, expected] of cases) {
     if (got !== expected) {
