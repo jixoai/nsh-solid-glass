@@ -11,7 +11,7 @@ Ein Theme, **260 Komponenten · 3 Fenster-Shells · 22 Live-Seiten**, gerendert 
 **Sprachen**  
 [English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · Deutsch · [Русский](README.ru.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Italiano](README.it.md)
 
-NSH 0.10.1 (`b799cb0`) · Release `sg-v2.0.0` · MIT
+NSH 0.10.1 (`b799cb0`) · Release `sg-v2.1.0` · MIT
 
 </div>
 
@@ -52,7 +52,7 @@ Jedes Bild ist ein Live-Build dieses Repositorys.
 | **Seiten** | 22 Live-Seiten — die Komponenten-Vorschau ist die Startseite |
 | **Shells** | `AppShell` · `NativeShell` · `UnifiedShell` |
 | **Tests** | 424 in 53 Dateien; `nsh check` · `nsh test` · `nsh build` in der CI |
-| **Runtime & Release** | nsh 0.10.1 (`b799cb0`) · `sg-v2.0.0` |
+| **Runtime & Release** | nsh 0.10.1 (`b799cb0`) · `sg-v2.1.0` |
 
 ## Ausführen
 
@@ -62,7 +62,7 @@ nsh run --target web --port 8791
 nsh run --target macos --window-size 1440x900
 ```
 
-Erfordert die NSH-CLI (`nsh` 0.10.1+). Um das Kit zu nutzen, pinnen Sie dieses Repository als Git-Submodul auf `sg-v2.0.0` und importieren Sie `src/sg/index.ts`. Der vollständige Vertrag — Layouts, Theme- und Brand-Overrides, Komponenteninventar, Plattformmatrix, Gates und Migrationshinweise — steht in [INTEGRATION.md](INTEGRATION.md).
+Erfordert die NSH-CLI (`nsh` 0.10.1+). Um das Kit zu nutzen, pinnen Sie dieses Repository als Git-Submodul auf `sg-v2.1.0` und importieren Sie `src/sg/index.ts`. Der vollständige Vertrag — Layouts, Theme- und Brand-Overrides, Komponenteninventar, Plattformmatrix, Gates und Migrationshinweise — steht in [INTEGRATION.md](INTEGRATION.md).
 
 ## Links
 
