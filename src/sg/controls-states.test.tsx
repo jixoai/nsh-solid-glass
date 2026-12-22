@@ -228,6 +228,9 @@ test("GlassSwitch accessible names: label fallback, explicit accessibilityLabel,
   expect(app.accessibility("role:switch[Switch first]")?.name).toBe("Switch first");
   expect(app.accessibility("role:switch[Detail only]")?.name).toBe("Detail only");
   expect(app.accessibility("role:switch[Bare switch]")?.name).toBe("Bare switch");
+  // An explicit accessibilityLabel wins over the visible row label.
+  expect(app.accessibility("role:switch[Explicit name]")?.name).toBe("Explicit name");
+  expect(app.shows("role:switch[Row label]")).toBe(false);
   // Detail-only copy is rendered and the explicit label names the control.
   expect(app.shows("text:Detail only copy")).toBe(true);
   expect(app.shows("role:switch[Detail only first]")).toBe(true);
