@@ -11,7 +11,7 @@ Un seul thème, **261 composants · 3 coques de fenêtre · 22 pages en direct**
 **Langues**  
 [English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · Français · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Italiano](README.it.md)
 
-NSH 0.10.1 (`b799cb0`) · version `sg-v2.1.0` · MIT
+NSH 0.10.1 (`b799cb0`) · version `sg-v2.1.1` · MIT
 
 </div>
 
@@ -52,7 +52,7 @@ Chaque image provient d'une compilation live de ce dépôt.
 | **Pages** | 22 pages en direct — Components Preview est la page d'accueil |
 | **Coques** | `AppShell` · `NativeShell` · `UnifiedShell` |
 | **Tests** | 438 dans 53 fichiers ; `nsh check` · `nsh test` · `nsh build` en CI |
-| **Exécution et version** | nsh 0.10.1 (`b799cb0`) · `sg-v2.1.0` |
+| **Exécution et version** | nsh 0.10.1 (`b799cb0`) · `sg-v2.1.1` |
 
 ## Lancer
 
@@ -62,7 +62,7 @@ nsh run --target web --port 8791
 nsh run --target macos --window-size 1440x900
 ```
 
-Nécessite la CLI NSH (`nsh` 0.10.1+). Pour consommer la bibliothèque, épinglez ce dépôt comme sous-module git à `sg-v2.1.0` et importez `src/sg/index.ts`. Le contrat complet — mises en page, remplacements de thème et de marque, inventaire des composants, matrice de plateformes, portes et notes de migration — se trouve dans [INTEGRATION.md](INTEGRATION.md).
+Nécessite la CLI NSH (`nsh` 0.10.1+). Pour consommer la bibliothèque, épinglez ce dépôt comme sous-module git à `sg-v2.1.1` et importez `src/sg/index.ts`. Le contrat complet — mises en page, remplacements de thème et de marque, inventaire des composants, matrice de plateformes, portes et notes de migration — se trouve dans [INTEGRATION.md](INTEGRATION.md).
 
 ## Liens
 
