@@ -163,6 +163,8 @@ test("Status: label, detail, tone mark and the busy live region", async () => {
   expect(app.accessibility("role:status[All systems normal]")?.role).toBe("status");
   expect(app.accessibility("role:status[All systems normal]")?.busy).toBe(false);
   expect(app.accessibility("role:status[Indexing files]")?.busy).toBe(true);
+  // The dot is decorative: its wrapper hides it from assistive technologies.
+  expect(app.accessibility("id:status-ok-dot")).toBeNull();
 
   // Each tone paints its own dot ink through toneInk / muted foreground.
   const colors = ["id:status-ok-dot", "id:status-warn-dot", "id:status-bad-dot", "id:status-muted-dot", "id:status-busy-dot"].map((id) => app.viewStyle(id)?.backgroundColor ?? "");

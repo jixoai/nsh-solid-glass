@@ -1620,6 +1620,7 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     states: ["default", "disabled"],
     variants: [
       { id: "group", labelKey: "catalog.variant.group", props: { group: true } },
+      { id: "flat", labelKey: "catalog.variant.flat", props: { flat: true } },
       { id: "selected", labelKey: "catalog.variant.selected", props: { selected: true } },
       { id: "leading", labelKey: "catalog.variant.leading", props: { leading: true } },
     ],

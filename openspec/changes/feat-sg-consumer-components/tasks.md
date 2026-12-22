@@ -15,7 +15,7 @@
 - [x] `MenuSectionHeading` in `src/sg/kit/overlays.tsx` (muted non-focusable
   small-caps header row) and the Menu specimen uses it.
 - [x] `src/sg/kit/consumer.fixture.tsx` + `consumer.test.tsx` (10 tests) and
-  InputGroup inline coverage; all `nsh test` files pass (449 tests / 54 files).
+  InputGroup inline coverage; all `nsh test` files pass (450 tests / 54 files).
 - [x] Preview: manifest entries `Item`, `Listbox`, `Status`, `PasswordInput`,
   `PageHeader`; InputGroup `stacked`/`singleLine` variants; `Menu` covers
   `MenuSectionHeading`; live specimens in display/selection/forms/navigation/
@@ -26,7 +26,7 @@
   clean; all other gates run clean.
 - [x] Docs: INTEGRATION inventory + prose + additive migration note on top of
   `sg-v2.1.1`; AGENTS.md consumer-components section; preview README; README×12
-  counts (269 / 131 / 449 / 54 / 34).
+  counts (269 / 131 / 450 / 54 / 34).
 - [x] Validation: `nsh check`, `nsh test ./src/sg/kit/consumer.test.tsx`,
   `nsh test .`, `nsh build`, all repository gates with `--self-test`,
   `git diff --check`; explicit-path commit with the identity marker.

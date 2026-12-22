@@ -33,7 +33,6 @@ import {
   token,
   View,
   type JSX,
-  type KeyEvent,
   type TextStyle,
   type ViewRef,
   type ViewStyle,
@@ -366,6 +365,7 @@ export function Listbox(props: ListboxProps) {
                       <View
                         ref={(node) => {
                           if (node) refs.set(entry.id, node);
+                          else refs.delete(entry.id);
                         }}
                         role="option"
                         focusable={!entry.disabled}
@@ -448,7 +448,9 @@ export function Status(props: StatusProps) {
       accessibilityLiveRegion={busy() ? "polite" : undefined}
       style={[{ flexDirection: "row", alignItems: "center", gap: 6 }, props.style ?? {}]}
     >
-      <Dot tone={tone()} testID={props.testID ? `${props.testID}-dot` : undefined} />
+      <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Dot tone={tone()} testID={props.testID ? `${props.testID}-dot` : undefined} />
+      </View>
       <Text style={{ fontSize: fontSize(), fontWeight: "500", color: token("foreground") }}>{props.label}</Text>
       <If when={Boolean(props.detail)}>
         <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{props.detail ?? ""}</Text>

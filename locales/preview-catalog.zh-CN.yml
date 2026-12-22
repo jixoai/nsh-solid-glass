@@ -66,6 +66,7 @@ catalog:
     revealed: 明文
     wide: 宽
     narrow: 窄
+    flat: 平铺列表
     selected: 选中
     leading: 自定义前置
   entry:
@@ -1313,8 +1314,9 @@ catalog:
       metricsDetail: 时间序列
       billing: 账单
       billingDetail: 禁用选项
+      leadingTitle: 自定义前置
+      leadingDetail: 替代图标方块
       live: 实时
-      activeLabel: 选中行
       press: "按压 %{count} 次"
       note: "可按压行：前置标记、标题、描述与尾部槽位；选中时使用共享玻璃态。"
     listbox:
@@ -1365,7 +1367,6 @@ catalog:
       note: 宽布局把操作放在标题行；低于 520 pt 时堆叠到下方。
     menuSection:
       heading: 分组
-      note: "菜单项上方弱化、不可聚焦的分组标题行。"
     menu:
       label: 菜单
       trigger: 打开菜单

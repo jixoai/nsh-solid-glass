@@ -66,6 +66,7 @@ catalog:
     revealed: Revealed
     wide: Wide
     narrow: Narrow
+    flat: Flat list
     selected: Selected
     leading: Custom leading
   entry:
@@ -1312,8 +1313,9 @@ catalog:
       metricsDetail: Time series
       billing: Billing
       billingDetail: Disabled option
+      leadingTitle: Custom leading
+      leadingDetail: Replaces the icon tile
       live: Live
-      activeLabel: Selected row
       press: "Pressed %{count} times"
       note: "A pressable row: leading mark, title, description and trailing slot; selected wears the shared glass pane."
     listbox:
@@ -1364,7 +1366,6 @@ catalog:
       note: Wide keeps its actions on the title row; under 520 pt they stack below.
     menuSection:
       heading: Section
-      note: "A muted, non-focusable heading row above menu items."
     menu:
       label: Menu
       trigger: Open menu
