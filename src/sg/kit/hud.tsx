@@ -241,6 +241,19 @@ function waveColor(tone: WaveformTone): string {
   return token("signal");
 }
 
+/** RingMeter mark ink: the semantic-tone readable ink (`toneInk`), so lit
+ * ticks, the core dot and the core icon clear 3:1 over the `signal-soft`
+ * core well in both schemes (raw `status-interrupted` on the well is 2.57:1 in
+ * light); `foreground`/`muted` tones are already readable inks. */
+function ringColor(tone: WaveformTone): string {
+  if (tone === "warning") return toneInk("warning");
+  if (tone === "success") return toneInk("success");
+  if (tone === "destructive") return toneInk("destructive");
+  if (tone === "foreground") return token("foreground");
+  if (tone === "muted") return token("muted-foreground");
+  return toneInk("brand");
+}
+
 /** What `Waveform` takes (issue #104 draft plus layout/tone overrides). */
 export type WaveformProps = {
   /** A real normalised microphone level 0..1. Omitted animates the design's
@@ -950,9 +963,9 @@ export const RING_METER_SIZES = [96, 196] as const;
 
 /**
  * Opacity applied to the RingMeter's lit ticks: full opacity keeps the lit
- * tick mark (the tone ink, `signal` by default) at or above 3:1 on the HUD
- * face in both schemes and over the black/white desktop endpoints, the same
- * contract `WAVEFORM_BAR_ALPHA` keeps for waveform bars. Pending ticks stay
+ * tick mark (the semantic tone ink from `toneInk()`, brand tone by default)
+ * at or above 3:1 over the HUD face and over the `signal-soft` core well in
+ * both schemes and over the black/white desktop endpoints. Pending ticks stay
  * the raw translucent `signal-line` layer (a track, not an ink).
  */
 export const RING_METER_MARK_ALPHA = 1;
@@ -1083,9 +1096,10 @@ export type RingMeterProps = {
  * level and the radial waveform are one source: `ringMeterTicks()` returns
  * the ticks the Canvas draws, with amplitudes from `AudioLevel.bars` and
  * completion from `progress`. Pending ticks draw in `token("signal-line")`,
- * completed/head ticks and the dot/icon in the tone ink (`token("signal")`
- * by default) at `RING_METER_MARK_ALPHA` 1, and the core well/halo use
- * `token("signal-soft")` — no new theme token and no hex.
+ * completed/head ticks and the dot/icon in the readable tone ink
+ * (`toneInk("brand")` by default, `toneInk("warning")` for permission) at
+ * `RING_METER_MARK_ALPHA` 1, and the core well/halo use `token("signal-soft")`
+ * — no new theme token and no hex.
  *
  * The core is a dot (breathing while active), a Lucide icon or a tabular
  * count; the root is an accessible `progressbar` (`accessibilityValue`
@@ -1106,7 +1120,7 @@ export function RingMeter(props: RingMeterProps) {
   const percent = () => Math.round(progress() * 100);
   const valueText = () => (props.valueLabel ?? ((value: number) => `${value}%`))(percent());
   const tickCount = () => (Number.isFinite(props.ticks) ? Math.max(1, Math.round(props.ticks as number)) : RING_METER_TICKS);
-  const ink = () => waveColor(props.tone ?? ((props.state ?? "idle") === "permission" ? "warning" : "signal"));
+  const ink = () => ringColor(props.tone ?? ((props.state ?? "idle") === "permission" ? "warning" : "signal"));
   const countFont = () => {
     const base = Math.max(11, Math.round(frameSize() * 0.16));
     const chars = Math.max(1, valueText().length);
@@ -1171,7 +1185,7 @@ export function RingMeter(props: RingMeterProps) {
     const radius = box / 2 - Math.max(1.5, box * 0.02);
     const band = radius * 0.26;
     const coreRadius = radius * 0.5;
-    const inkColor = waveColor(props.tone ?? (state === "permission" ? "warning" : "signal"));
+    const inkColor = ringColor(props.tone ?? (state === "permission" ? "warning" : "signal"));
     const breathe = animated ? 0.5 + 0.5 * Math.sin(t * BREATH_RATE) : 0;
 
     // Core well: a subtle signal-soft disc under the dot/icon/count.

@@ -638,8 +638,9 @@ continuous/concentric corners and motion helpers, and every visible label is a p
   Canvas stays crisp), read through an accessor so signal-backed resizes re-layout; `core` is `dot`
   (breathing signal dot while active), `icon` (Lucide via `Icon`, `icon` prop default `activity`) or
   `count` (tabular progress text, formatted by `valueLabel`). Pending ticks draw `token("signal-line")`,
-  lit ticks/dot/icon draw the tone ink (`token("signal")`, warning for `permission`, destructive on
-  `error`) at `RING_METER_MARK_ALPHA` 1 (≥3:1 mark on `hud-fill`), and the core well/breath halo use
+  lit ticks/dot/icon draw the readable tone ink (`toneInk("brand")` by default, `toneInk("warning")` for
+  `permission`, `toneInk("success")`/`toneInk("destructive")` tones) at `RING_METER_MARK_ALPHA` 1
+  (≥3:1 mark on `hud-fill` and over the `signal-soft` core well), and the core well/breath halo use
   `token("signal-soft")`; no new theme token, no hex. The root is an accessible `progressbar` with
   `accessibilityValue` `min 0 / max 100 / now percent / text valueLabel(percent)`. Active states (wake,
   listening, transcribing, speaking, permission) animate at the `MOTION.breath` cadence with rAF cancelled
@@ -935,8 +936,8 @@ background/card/panel and over the worst-case black/white desktop endpoints (≥
 the waveform's `signal`/warning/success/destructive tone marks on `hud-fill` (≥3:1; light 99% gives
 3.06:1 for raw `status-interrupted` over black; dark 92% measures warning 6.43:1, success 6.38:1 and
 destructive 4.78:1 over white) at their effective composited alpha (`WAVEFORM_BAR_ALPHA` for waveform
-bars, `RING_METER_MARK_ALPHA` 1 for the RingMeter lit ticks with `signal-line` pending ticks and `signal-soft`
-core well, `CONFIRM_BAR_ALPHA` 1 for the InlineConfirm countdown fill over its 15% warning-ink track), and checks
+bars, `RING_METER_MARK_ALPHA` 1 for the RingMeter lit ticks and core dot/icon tone inks (`toneInk`) over the
+`signal-soft` core well with `signal-line` pending ticks, `CONFIRM_BAR_ALPHA` 1 for the InlineConfirm countdown fill over its 15% warning-ink track), and checks
 the tokens' alpha roles; do not override them to transparent values or drop them from a consumer theme copy.
 
 Do not edit the theme in place inside the submodule: it is hash-pinned to upstream
