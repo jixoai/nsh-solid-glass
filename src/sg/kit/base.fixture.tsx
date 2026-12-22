@@ -1,7 +1,7 @@
 // The live gallery `base.test.tsx` drives: every kit component in the base
 // slice, mounted from nsh and nothing else. It is a test fixture, not an export.
 
-import { colorScheme, keymap, mount, setColorScheme, signal, Text, token, View, type JSX } from "nsh";
+import { colorScheme, effect, keymap, mount, setColorScheme, signal, Text, token, View, type JSX, type ViewRef } from "nsh";
 import {
   Alert,
   Avatar,
@@ -111,8 +111,24 @@ const regDefaultLog = signal("none");
 const regDisabled = signal(false);
 const regDisabledLog = signal("none");
 const rowCustom = signal(true);
+const groupCustom = signal(true);
+const slotCtlLog = signal("none");
+const slotCtlValue = signal<string[]>([]);
+const slotCtlToggle = signal("alpha");
+const slotCtlMounted = signal(true);
+const probeArmed = signal(false);
+const probeCount = signal(0);
+const aliasLog = signal("none");
+const slotCtlForceOpen = signal(false);
+let enterTargetRef: ViewRef | null = null;
+let slotButtonRef: ViewRef | null = null;
 keymap.bind("f7", () => regDisabled.set(!regDisabled()), { when: "always", overFocused: true });
 keymap.bind("f8", () => rowCustom.set(!rowCustom()), { when: "always", overFocused: true });
+keymap.bind("f9", () => groupCustom.set(!groupCustom()), { when: "always", overFocused: true });
+keymap.bind("f10", () => slotCtlMounted.set(!slotCtlMounted()), { when: "always", overFocused: true });
+keymap.bind("f11", () => probeArmed.set(!probeArmed()), { when: "always", overFocused: true });
+keymap.bind("f12", () => slotCtlForceOpen.set(!slotCtlForceOpen()), { when: "always", overFocused: true });
+keymap.bind("f13", () => slotButtonRef?.focus(), { when: "always", overFocused: true });
 
 const northSouthItems = [
   { value: "north", title: "North" },
@@ -153,6 +169,12 @@ function Block(props: { title: string; children?: JSX.Element }) {
 }
 
 function Gallery() {
+  // Arm the app-level Enter probe on demand (f11): the Combobox slot binding
+  // must clean up so this handler hears Enter again.
+  effect(() => {
+    if (!probeArmed()) return;
+    keymap.bind("enter", () => probeCount.update((count) => count + 1), { when: "always", overFocused: true });
+  });
   return (
     <View style={{ width: 940, padding: 20, gap: 16, flexDirection: "column" }}>
       <Block title="Actions">
@@ -430,6 +452,7 @@ function Gallery() {
               regCommitted.set(typed);
               regLog.update((log) => `${log}|commit:${typed}`);
             }}
+            disabled={regDisabled()}
             placeholder="Controlled open"
             accessibilityLabel="Controlled open"
             emptyLabel="No matching suggestion"
@@ -438,6 +461,68 @@ function Gallery() {
         <Text testID="reg-log">Reg log: {regLog()}</Text>
         <Text testID="reg-value">Reg value: {regValue().join(",") || "none"}</Text>
         <Text testID="reg-committed">Reg committed: {regCommitted()}</Text>
+        <FormField label="Slot controls" hint="focused slot button and toggle keep Enter; slot can unmount">
+          <Combobox
+            testID="slotctl-combobox"
+            inputTestID="slotctl-input"
+            items={northSouthItems}
+            value={slotCtlValue()}
+            onChange={(next) => {
+              slotCtlValue.set(next);
+              slotCtlLog.update((log) => `${log}|change:${next.join(",")}`);
+            }}
+            commitQuery={(typed) => slotCtlLog.update((log) => `${log}|commit:${typed}`)}
+            open={slotCtlForceOpen() ? true : undefined}
+            disabled={regDisabled()}
+            placeholder="Slot controls"
+            accessibilityLabel="Slot controls"
+            emptyLabel="No matching suggestion"
+            prefix={
+              slotCtlMounted() ? (
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                  <ToggleGroup
+                    testID="slot-ctl-toggle"
+                    options={[
+                      { value: "alpha", label: "Slot A" },
+                      { value: "beta", label: "Slot B" },
+                    ]}
+                    value={slotCtlToggle()}
+                    onChange={(next) => {
+                      slotCtlToggle.set(next);
+                      slotCtlLog.update((log) => `${log}|toggle:${next}`);
+                    }}
+                    accessibilityLabel="Slot toggle"
+                  />
+                  <Button
+                    ref={(node) => {
+                      slotButtonRef = node;
+                    }}
+                    testID="slot-ctl-button"
+                    label="Slot key"
+                    size="sm"
+                    onPress={() => slotCtlLog.update((log) => `${log}|button`)}
+                  />
+                </View>
+              ) : undefined
+            }
+          />
+        </FormField>
+        <Text testID="slot-ctl-log">Slot ctl log: {slotCtlLog()}</Text>
+        <Text testID="slot-ctl-value">Slot ctl value: {slotCtlValue().join(",") || "none"}</Text>
+        <FormField label="Enter alias" hint="onEnter aliases commitQuery">
+          <Combobox
+            testID="alias-combobox"
+            inputTestID="alias-input"
+            items={northSouthItems}
+            value={[]}
+            onChange={() => {}}
+            onEnter={(typed) => aliasLog.update((log) => `${log}|alias:${typed}`)}
+            placeholder="Enter alias"
+            accessibilityLabel="Enter alias"
+            emptyLabel="No matching suggestion"
+          />
+        </FormField>
+        <Text testID="alias-log">Alias log: {aliasLog()}</Text>
         <FormField label="Slot focus" hint="interactive prefix and suffix beside the input">
           <Combobox
             testID="slot-combobox"
@@ -520,12 +605,35 @@ function Gallery() {
                   )
                 : undefined
             }
+            renderGroup={
+              groupCustom()
+                ? (group) => (
+                    <Text testID={`swap-group-${group.title}`} style={{ fontSize: 11, color: token("muted-foreground"), paddingHorizontal: 9 }}>
+                      Group {group.title}
+                    </Text>
+                  )
+                : undefined
+            }
             placeholder="Row swap probe"
             accessibilityLabel="Row swap probe"
             emptyLabel="No matching suggestion"
           />
         </FormField>
         <Text testID="row-swap-flag">Row swap: {rowCustom() ? "custom" : "default"}</Text>
+        <Text testID="enter-probe">Enter probe: {probeCount()}</Text>
+        <View
+          testID="enter-target"
+          focusable
+          ref={(node) => {
+            enterTargetRef = node;
+          }}
+          style={{ alignSelf: "flex-start", width: 120, height: 26, alignItems: "center", justifyContent: "center", backgroundColor: token("field") }}
+        >
+          <Text style={{ fontSize: 11, color: token("foreground") }}>Enter target</Text>
+        </View>
+        <View role="button" accessibilityLabel="Focus enter target" onPress={() => enterTargetRef?.focus()} style={{ alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 6, backgroundColor: token("field") }}>
+          <Text>Focus enter target</Text>
+        </View>
       </Block>
 
       <Block title="Selection controls">

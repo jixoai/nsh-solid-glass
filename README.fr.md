@@ -42,7 +42,7 @@ Chaque image provient d'une compilation live de ce dépôt.
 - **Flou progressif.** Flou d'arrière-plan masqué multicouche pour les en-têtes, les docks et les bords de barre latérale, avec rampes automatiques conscientes du défilement et un repli opaque là où aucun flou d'arrière-plan n'existe.
 - **Honnête sur les plateformes.** macOS, Windows, Linux/GTK, iOS, Android et web ; GPUI et TUI sont des cibles d'intégration documentées. macOS et le web sont mesurés sur cet hôte ; les autres plateformes ne sont que documentées.
 - **Interface de démo bilingue.** Chaque chaîne visible vit dans `locales/*.en.yml` et `*.zh-CN.yml`, changée à l'exécution via `nsh/i18n`.
-- **Portes quantifiées.** 398 tests dans 53 fichiers plus les portes du dépôt (coins, mouvement, i18n, couverture de la bibliothèque, contraste, parité IA, version, lint consommateur, épinglage upstream) exécutées en CI.
+- **Portes quantifiées.** 417 tests dans 53 fichiers plus les portes du dépôt (coins, mouvement, i18n, couverture de la bibliothèque, contraste, parité IA, version, lint consommateur, épinglage upstream) exécutées en CI.
 
 ## En un coup d'œil
 
@@ -51,7 +51,7 @@ Chaque image provient d'une compilation live de ce dépôt.
 | **Composants** | 260 composants publics en 33 modules · 125 entrées Preview interactives |
 | **Pages** | 22 pages en direct — Components Preview est la page d'accueil |
 | **Coques** | `AppShell` · `NativeShell` · `UnifiedShell` |
-| **Tests** | 398 dans 53 fichiers ; `nsh check` · `nsh test` · `nsh build` en CI |
+| **Tests** | 417 dans 53 fichiers ; `nsh check` · `nsh test` · `nsh build` en CI |
 | **Exécution et version** | nsh 0.10.1 (`b799cb0`) · `sg-v2.0.0` |
 
 ## Lancer

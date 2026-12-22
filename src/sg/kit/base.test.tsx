@@ -594,3 +594,167 @@ test("combobox renderItem swaps reactively while the list is open", async () => 
   expect(app.shows("text:Interface and motion")).toBe(false);
   expect(app.shows("text:Row swap: custom")).toBe(true);
 });
+
+test("combobox slot button and toggle keep Enter, and focus returns to the input for commit", async () => {
+  // Desktop (macos): a slot control can take the focus while the list is open
+  // (programmatic focus here, as a pointer press or a screen reader moves it).
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 4200, platform: "macos" });
+
+  await app.type("id:slotctl-input", "Nor");
+  await app.waitUntil(() => app.shows("text:North"));
+
+  // A focused prefix Button receives Enter: it presses, the list stays open
+  // and its highlighted row is not chosen.
+  await app.keyboard.press("f13");
+  await app.wait(80);
+  expect(app.accessibility("id:slotctl-input")?.expanded).toBe(true);
+  await app.keyboard.press("enter");
+  await app.waitUntil(() => app.shows("text:Slot ctl log: none|button"));
+  expect(app.shows("text:Slot ctl log: none|button")).toBe(true);
+  expect(app.shows("text:Slot ctl value: north")).toBe(false);
+  expect(app.accessibility("id:slotctl-input")?.expanded).toBe(true);
+
+  // Back in the input (a pointer press keeps the query): a matching query still
+  // chooses the highlighted row through the list, not a free-text commit.
+  await app.press("id:slotctl-input");
+  await app.wait(80);
+  await app.keyboard.press("enter");
+  await app.waitUntil(() => app.shows("text:Slot ctl value: north"));
+  expect(app.shows("text:Slot ctl value: north")).toBe(true);
+  expect(app.shows("text:Slot ctl log: none|button|change:north")).toBe(true);
+
+  // A focused prefix ToggleGroup receives Enter too: with the list held open
+  // (f12) and focus moved to the group by Tab, Right then Enter presses Slot B
+  // rather than choosing North from the open list.
+  const toggle = await open("./base.fixture.tsx", { width: 1000, height: 4200, platform: "macos" });
+  await toggle.type("id:slotctl-input", "Nor");
+  await toggle.waitUntil(() => toggle.shows("text:North"));
+  await toggle.keyboard.press("f12");
+  await toggle.wait(80);
+  await toggle.keyboard.press("shift+tab");
+  await toggle.keyboard.press("shift+tab");
+  await toggle.wait(80);
+  expect(toggle.accessibility("id:slotctl-input")?.expanded).toBe(true);
+  await toggle.keyboard.press("right");
+  await toggle.wait(60);
+  await toggle.keyboard.press("enter");
+  await toggle.waitUntil(() => toggle.shows("text:Slot ctl log: none|toggle:beta"));
+  expect(toggle.shows("text:Slot ctl log: none|toggle:beta")).toBe(true);
+  expect(toggle.shows("text:Slot ctl value: north")).toBe(false);
+  expect(toggle.accessibility("id:slotctl-input")?.expanded).toBe(true);
+  // Two Tabs forward return to the input: Enter now chooses the highlighted row.
+  await toggle.keyboard.press("tab");
+  await toggle.keyboard.press("tab");
+  await toggle.wait(80);
+  await toggle.keyboard.press("enter");
+  await toggle.waitUntil(() => toggle.shows("text:Slot ctl value: north"));
+  expect(toggle.shows("text:Slot ctl value: north")).toBe(true);
+});
+
+test("combobox slot Enter binding cleans up on unmount, close and disable", async () => {
+  // Unmount: a focused slot button is removed (f10) while the list is open;
+  // the app-level Enter binding (f11 armed) must hear Enter again.
+  const unmounted = await open("./base.fixture.tsx", { width: 1000, height: 4200, platform: "macos" });
+  await unmounted.keyboard.press("f11");
+  await unmounted.type("id:slotctl-input", "Nor");
+  await unmounted.waitUntil(() => unmounted.shows("text:North"));
+  await unmounted.keyboard.press("f13");
+  await unmounted.wait(80);
+  await unmounted.keyboard.press("f10");
+  await unmounted.wait(120);
+  expect(unmounted.shows("text:Slot ctl log: none")).toBe(true);
+  await unmounted.press("label:Focus enter target");
+  await unmounted.wait(80);
+  await unmounted.keyboard.press("enter");
+  await unmounted.waitUntil(() => unmounted.shows("text:Enter probe: 1"));
+  expect(unmounted.shows("text:Enter probe: 1")).toBe(true);
+
+  // Close: Escape closes the open list while the slot button still has focus;
+  // the passing-through binding must be gone, so the app-level Enter binding
+  // (f11 armed) hears Enter again instead of a leftover slot binding.
+  const closed = await open("./base.fixture.tsx", { width: 1000, height: 4200, platform: "macos" });
+  await closed.keyboard.press("f11");
+  await closed.type("id:slotctl-input", "Nor");
+  await closed.waitUntil(() => closed.shows("text:North"));
+  await closed.keyboard.press("f13");
+  await closed.wait(80);
+  await closed.keyboard.press("escape");
+  await closed.wait(120);
+  expect(closed.accessibility("id:slotctl-input")?.expanded).toBe(false);
+  await closed.keyboard.press("enter");
+  await closed.wait(120);
+  // With the list closed the passing-through binding is gone; Escape moved
+  // focus off the slot button, so the app-level Enter probe hears the key.
+  expect(closed.shows("text:Enter probe: 1")).toBe(true);
+
+  // Disable: disabling hides the list and drops the slot binding (f7); the
+  // app-level Enter probe hears Enter afterwards.
+  const disabled = await open("./base.fixture.tsx", { width: 1000, height: 4200, platform: "macos" });
+  await disabled.keyboard.press("f11");
+  await disabled.type("id:slotctl-input", "Nor");
+  await disabled.waitUntil(() => disabled.shows("text:North"));
+  await disabled.keyboard.press("f13");
+  await disabled.wait(80);
+  await disabled.keyboard.press("f7");
+  await disabled.wait(120);
+  await disabled.press("label:Focus enter target");
+  await disabled.wait(80);
+  await disabled.keyboard.press("enter");
+  await disabled.waitUntil(() => disabled.shows("text:Enter probe: 1"));
+  expect(disabled.shows("text:Enter probe: 1")).toBe(true);
+});
+
+test("combobox onEnter aliases commitQuery for free-text submission", async () => {
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 4200 });
+
+  await app.type("id:alias-input", "ZZZ");
+  await app.waitUntil(() => app.shows("text:No matching suggestion"));
+  await app.keyboard.press("enter");
+  await app.waitUntil(() => app.shows("text:Alias log: none|alias:ZZZ"));
+  expect(app.shows("text:Alias log: none|alias:ZZZ")).toBe(true);
+  expect(app.accessibility("id:alias-input")?.expanded).toBe(false);
+});
+
+test("combobox controlled open hides while disabled and restores after re-enable", async () => {
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 4200 });
+
+  // Controlled open (open=true in the fixture state) with a query typed.
+  await app.type("id:reg-open-input", "zzz");
+  await app.waitUntil(() => app.shows("text:Reg log: none|open:true"));
+  expect(app.accessibility("id:reg-open-input")?.expanded).toBe(true);
+
+  // Disabling hides the list (the host's open state stays true: the kit does
+  // not write a controlled open). Re-enabling shows the list again because the
+  // host still controls it as open.
+  await app.keyboard.press("f7");
+  await app.wait(120);
+  expect(app.accessibility("id:reg-open-input")?.expanded).toBe(false);
+  expect(app.shows("text:Reg log: none|open:true")).toBe(true);
+  await app.keyboard.press("f7");
+  await app.wait(120);
+  expect(app.accessibility("id:reg-open-input")?.expanded).toBe(true);
+  expect(app.shows("text:Reg log: none|open:true")).toBe(true);
+});
+
+test("combobox renderGroup swaps reactively while the list is open", async () => {
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 4200 });
+
+  await app.type("id:row-swap-input", "Des");
+  await app.waitUntil(() => app.shows("text:Swap Design"));
+  expect(app.shows("id:swap-group-Craft")).toBe(true);
+  expect(app.shows("text:Group Craft")).toBe(true);
+
+  // Toggling renderGroup to undefined (f9) restores the kit's default group
+  // heading while the list stays open; toggling it back restores the custom
+  // heading.
+  await app.keyboard.press("f9");
+  await app.wait(120);
+  expect(app.shows("id:swap-group-Craft")).toBe(false);
+  expect(app.shows("text:Craft")).toBe(true);
+  expect(app.shows("text:Group Craft")).toBe(false);
+  await app.keyboard.press("f9");
+  await app.wait(120);
+  expect(app.shows("id:swap-group-Craft")).toBe(true);
+  expect(app.shows("text:Group Craft")).toBe(true);
+  expect(app.shows("text:Craft")).toBe(false);
+});

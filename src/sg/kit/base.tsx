@@ -1575,7 +1575,7 @@ export interface SelectItem {
   detail?: string;
   icon?: IconName;
   disabled?: boolean;
-  /** Its section: adjacent items of one group show under a heading in `Select` and `Combobox` (styled by `groupStyle`; `Combobox` also takes `renderGroup`). */
+  /** Its section: adjacent items of one group show under a heading in `Select` and `Combobox`; `Select` always uses the kit's muted heading, while `Combobox` also accepts `groupStyle` and `renderGroup`. */
   group?: string | null;
 }
 
