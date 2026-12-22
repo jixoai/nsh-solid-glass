@@ -687,9 +687,13 @@ export function SlimStatusBar(props: {
  * the bar's full height, with the system hit-testing it as the window's own
  * button through `desktop={{ windowControl }}`. The system carries out the
  * action (minimize, maximize/restore, close, snap layouts over maximize); the
- * view only draws Windows 11's hover states — a quiet `token("hover")` fill,
- * and the close button's `token("destructive")` fill with a
- * `token("primary-foreground")` glyph. */
+ * view only draws Windows 11's hover states — a quiet `token("hover")` fill
+ * for minimize/maximize, and for close a `token("destructive")` fill with the
+ * glyph switching to `token("primary-foreground")` while hovered. At rest
+ * every glyph is `token("foreground")` on the bar: `primary-foreground` at
+ * rest would be nearly invisible in dark mode (and low-contrast in light),
+ * while foreground clears AA on the bar and primary-foreground clears AA on
+ * the destructive hover fill. */
 function CaptionButton(props: {
   control: "minimize" | "maximize" | "close";
   icon: IconName;
@@ -697,13 +701,16 @@ function CaptionButton(props: {
   height: number;
 }) {
   const close = props.control === "close";
-  const glyph = () => (close ? token("primary-foreground") : token("foreground"));
+  const over = signal(false);
+  const glyph = () => (close && over() ? token("primary-foreground") : token("foreground"));
   return (
     <View
       testID={`window-${props.control}`}
       role="button"
       accessibilityLabel={props.label}
       desktop={{ windowControl: props.control }}
+      onMouseEnter={() => over.set(true)}
+      onMouseLeave={() => over.set(false)}
       hoverStyle={{
         ...(close ? { backgroundColor: token("destructive") } : { backgroundColor: token("hover") }),
         ...motion(MOTION.fast, MOTION.ease, "background-color"),

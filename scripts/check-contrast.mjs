@@ -477,6 +477,12 @@ export function measure(theme, share, linkOpacity = { hover: LINK_HOVER_OPACITY,
 
       // The solid destructive footer action: a 12% foreground mix carries the
       // primary foreground at rest, hover and active.
+      // Window caption buttons (frameless Windows): the rest glyph is
+      // foreground on the bar for every button; the close button's hovered
+      // glyph is primary-foreground on the raw destructive fill. Both clear AA.
+      check(scheme, name, "Window caption glyph", "rest", foreground, bg, MIN_MARK_CONTRAST);
+      check(scheme, name, "Window caption close glyph", "hover", primaryInk, composite(destructive, bg), MIN_MARK_CONTRAST);
+
       const solid = mixOklab(destructive, 0.88, foreground, 0.12);
       for (const [state, opacity] of [
         ["rest", 1],

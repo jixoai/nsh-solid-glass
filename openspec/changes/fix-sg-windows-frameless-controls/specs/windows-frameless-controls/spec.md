@@ -14,8 +14,12 @@
 - **THEN** no app-drawn caption buttons are mounted and the existing chrome is
   unchanged.
 
-## Requirement: close hover is readable in both schemes
+## Requirement: caption glyphs are readable at rest and on close hover
+- **WHEN** the caption buttons are at rest
+- **THEN** every glyph is `token("foreground")` on the bar (the close button's
+  glyph does not stay `primary-foreground`, which fails contrast on the resting
+  bar in dark and light), and the non-close hover fill is `token("hover")`,
+  using the shared `motion()` vocabulary.
 - **WHEN** the close caption button is hovered
-- **THEN** its fill is `token("destructive")` and its glyph `token("primary-foreground")`
-  (both pass contrast in light and dark), and the non-close hover fill is
-  `token("hover")`, using the shared `motion()` vocabulary.
+- **THEN** its fill is `token("destructive")` and its glyph switches to
+  `token("primary-foreground")` (AA on the destructive fill in both schemes).

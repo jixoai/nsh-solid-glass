@@ -311,6 +311,12 @@ test("a frameless Windows window draws three real caption buttons at the bar's r
   expect(app.accessibility("id:window-minimize")?.label).toBe("Minimize window");
   expect(app.accessibility("id:window-maximize")?.label).toBe("Maximize window");
   expect(app.accessibility("id:window-close")?.label).toBe("Close window");
+  // The close glyph is foreground at rest (not primary-foreground, which would
+  // vanish on the dark bar); hovering it paints the destructive fill.
+  const closeStyle = app.viewStyle("id:window-close");
+  expect(closeStyle?.backgroundColor).toBeUndefined();
+  await app.hover("id:window-close");
+  expect(app.viewStyle("id:window-close")?.backgroundColor).toBeDefined();
   // The bar's own controls stay clear of the caption strip.
   const toggle = app.layout("id:sg-shell-bar >> label:Collapse sidebar");
   expect((toggle?.x ?? 0) + (toggle?.width ?? 0)).toBeLessThan(controls!.x);
