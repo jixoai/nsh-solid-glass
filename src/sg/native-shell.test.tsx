@@ -497,3 +497,27 @@ test("the NativeShell drawer and More sheet keep side safe areas clear", async (
   const sheetCenter = sheet!.frame.x + sheet!.frame.width / 2;
   expect(Math.abs(grabberCenter - sheetCenter)).toBeLessThanOrEqual(1);
 });
+
+test("a frameless Windows window reserves the caption strip and keeps its toolbar clear", async () => {
+  const app = await open("./native-shell.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
+  const controls = app.layout("id:window-controls");
+  expect(controls).toEqual({ x: 1142, y: 0, width: 138, height: 44, hidden: false, clipped: false });
+  expect(app.layout("id:native-toolbar")?.width).toBe(1280);
+  expect(app.layout("id:native-nav-strip")?.x).toBe(0);
+  expect(app.layout("id:native-nav-strip")?.width).toBe(1280);
+  // The last toolbar action ends before the caption strip starts.
+  const refresh = app.layout("id:native-toolbar >> label:Refresh");
+  expect((refresh?.x ?? 0) + (refresh?.width ?? 0)).toBeLessThanOrEqual(controls!.x);
+  expect(app.layout("id:window-close")?.x).toBe(1234);
+  expect(app.accessibility("id:window-close")?.label).toBe("Close window");
+});
+
+test("caption buttons read the localized ShellLabels", async () => {
+  const app = await open("./native-shell-labels.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
+  expect(app.accessibility("id:window-minimize")?.label).toBe("最小化窗口");
+  expect(app.accessibility("id:window-maximize")?.label).toBe("最大化窗口");
+  expect(app.accessibility("id:window-close")?.label).toBe("关闭窗口");
+  // Other platforms keep the existing chrome and draw no caption buttons.
+  const mac = await open("./native-shell-labels.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
+  expect(mac.shows("id:window-controls")).toBe(false);
+});

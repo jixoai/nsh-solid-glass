@@ -12,6 +12,48 @@ import { HUD_SHADOW_MARGIN } from "./materials";
  * window options on them. */
 export const APP_BAR_HEIGHT = 44;
 
+/** One Windows caption button's width (minimize, maximize, close), in points:
+ * Windows 11's own caption strip is 3 × 46 pt. */
+export const WINDOW_CAPTION_BUTTON = 46;
+
+/** The right-hand room the three caption buttons take: 138 pt. */
+export const WINDOW_CAPTION_WIDTH = WINDOW_CAPTION_BUTTON * 3;
+
+/** Whether the shell draws the three Windows caption buttons itself. */
+export type WindowControlsDecision = {
+  /** Windows desktop (not a terminal), the runtime reports no system caption
+   * room (`nativeRight <= 0`), and the window is not full screen. */
+  shown: boolean;
+  /** The right inset the bar reserves: the system's room when it exists, the
+   * app-drawn 138 pt when the app draws the buttons, else 0. */
+  right: number;
+};
+
+/**
+ * Whether a shell must draw the Windows caption buttons (minimize, maximize,
+ * close) itself. In nsh 0.10.1 a transparent window (`nsh.json` `"transparent":
+ * true`, needed for the glass materials) is frameless on Windows
+ * (`Attrs::frameless()`), so nsh draws no caption buttons and `titleBar()`
+ * reports zeros. Views marked `desktop={{ windowControl }}` are hit-tested by
+ * the system as its own buttons and carry out the real window action, so the
+ * shell draws them at the bar's right edge and reserves 138 pt. When the
+ * window is framed (e.g. the opaque Mica path) `titleBar().right` is 138 and
+ * the runtime's captions are kept; macOS/iOS/web/Linux/terminals draw nothing.
+ */
+export function appWindowControls(opts: {
+  os: string;
+  desktop: boolean;
+  idiom: string;
+  /** `titleBar().right` from `nsh/desktop` (0 off the desktops). */
+  nativeRight: number;
+  /** `windowState()?.mode === "fullScreen"` (full screen has no caption strip). */
+  fullScreen?: boolean;
+}): WindowControlsDecision {
+  const nativeRight = Number.isFinite(opts.nativeRight) ? Math.max(0, opts.nativeRight) : 0;
+  const shown = opts.os === "windows" && opts.desktop && opts.idiom !== "terminal" && nativeRight <= 0 && !opts.fullScreen;
+  return { shown, right: shown ? WINDOW_CAPTION_WIDTH : nativeRight };
+}
+
 /** The rail at its widest, the icon-only rail, and the drawer's panel. */
 export const RAIL_FULL_WIDTH = 232;
 export const RAIL_ICON_WIDTH = 64;

@@ -19,12 +19,12 @@
 
 import { horizontalSizeClass, platform, safeAreaInsets, Scroll, signal, Text, token, View, windowSize, type JSX } from "nsh";
 import { TitleBar } from "nsh/base";
-import { titleBar } from "nsh/desktop";
+import { titleBar, windowState } from "nsh/desktop";
 import { Icon } from "./Icon";
 import { Btn, Chip } from "./ui";
 import { BLUR, corners } from "./materials";
 import { backdropBlurAvailable, type PBMode, type SidebarBlur } from "./progressive-blur";
-import { APP_BAR_HEIGHT, windowBarHeight } from "./window";
+import { APP_BAR_HEIGHT, appWindowControls, windowBarHeight } from "./window";
 import {
   AmbientLight,
   DEFAULT_BRAND,
@@ -36,6 +36,7 @@ import {
   ShellAppearanceCircle,
   SidebarBlurRamps,
   SlimStatusBar,
+  WindowCaptionControls,
   contentSurfaceFor,
   floatingInsetFor,
   groupItems,
@@ -170,6 +171,18 @@ export function UnifiedShell(props: UnifiedShellProps) {
   const sidebarWidth = () => Math.min(UNIFIED_SIDEBAR_WIDTH, Math.max(160, windowSize().width - 48)) + insets().left;
   const barHeight = () =>
     platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);
+  // A frameless Windows window (a transparent window: nsh draws no caption
+  // strip and `titleBar()` reports zeros) needs the app to draw its three
+  // caption buttons through `desktop={{ windowControl }}`; the main pane ends
+  // at the window's right edge, so the controls live at the end of its bar.
+  const caption = () =>
+    appWindowControls({
+      os: platform.os,
+      desktop: platform.desktop,
+      idiom: platform.idiom,
+      nativeRight: platform.desktop ? titleBar().right : 0,
+      fullScreen: windowState()?.mode === "fullScreen",
+    });
 
   // The floating canvas: one chrome layer owns the window material, the
   // docked sidebar draws no fill over it, and the main content becomes one
@@ -512,7 +525,7 @@ export function UnifiedShell(props: UnifiedShellProps) {
         alignItems: "center",
         gap: 8,
         paddingLeft: 12 + (sidebarShown() ? 0 : insets().left),
-        paddingRight: 12 + insets().right,
+        paddingRight: caption().shown ? 0 : 12 + insets().right,
         paddingTop: platform.idiom === "terminal" ? 0 : insets().top,
       }}
     >
@@ -535,6 +548,9 @@ export function UnifiedShell(props: UnifiedShellProps) {
       {props.headerActions}
       <If when={Boolean(props.languageControl)}>{props.languageControl}</If>
       <If when={appearanceOn() && !sidebarShown()}>{appearanceCircle()}</If>
+      <If when={caption().shown}>
+        <WindowCaptionControls label={label} height={barHeight} />
+      </If>
     </View>
   );
 

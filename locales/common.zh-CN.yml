@@ -93,6 +93,10 @@ shell:
   more: 更多
   allPages: 所有页面
   close: 关闭
+  minimizeWindow: 最小化窗口
+  maximizeWindow: 最大化窗口
+  restoreWindow: 还原窗口
+  closeWindow: 关闭窗口
   search: 搜索
 language:
   title: 语言

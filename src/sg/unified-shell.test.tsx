@@ -174,3 +174,22 @@ test("labels and the appearance callback follow the shell contract", async () =>
   expect(app.accessibility("id:unified-reported-scheme")?.name).toBe("light");
   expect(app.accessibility("label:Switch to dark appearance")).toBeDefined();
 });
+
+test("a frameless Windows unified bar ends in the three caption buttons", async () => {
+  const app = await open(FIXTURE, { width: 1280, height: 900, platform: "windows" });
+  const controls = app.layout("id:window-controls");
+  expect(controls).toEqual({ x: 1142, y: 0, width: 138, height: 44, hidden: false, clipped: false });
+  const bar = app.layout("id:unified-main-bar");
+  expect(bar?.x).toBe(240);
+  expect(bar?.width).toBe(1040);
+  expect(app.layout("id:window-minimize")?.x).toBe(1142);
+  expect(app.layout("id:window-close")?.x).toBe(1234);
+  // The trailing header action sits left of the caption strip.
+  const action = app.layout("id:unified-action");
+  expect((action?.x ?? 0) + (action?.width ?? 0)).toBeLessThanOrEqual(controls!.x);
+  // Collapsed, the main bar spans the window and still ends in the buttons.
+  await app.press("label:Collapse sidebar");
+  expect(app.layout("id:unified-main-bar")?.x).toBe(0);
+  expect(app.layout("id:window-close")?.x).toBe(1234);
+  expect(app.accessibility("id:window-close")?.label).toBe("Close window");
+});

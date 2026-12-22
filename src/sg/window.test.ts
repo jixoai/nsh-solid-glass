@@ -5,6 +5,9 @@ import {
   RAIL_DRAWER_WIDTH,
   RAIL_FULL_WIDTH,
   RAIL_ICON_WIDTH,
+  WINDOW_CAPTION_BUTTON,
+  WINDOW_CAPTION_WIDTH,
+  appWindowControls,
   contentPaddingFor,
   hudWindow,
   insetsLabel,
@@ -196,4 +199,28 @@ test("the HUD window anchors the surface with its shadow margin inside the displ
   expect(Number.isFinite(broken.bounds.y)).toBe(true);
   expect(Number.isFinite(broken.bounds.width)).toBe(true);
   expect(Number.isFinite(broken.bounds.height)).toBe(true);
+});
+
+test("the Windows frameless caption decision draws the three buttons only when nsh reports none", () => {
+  expect(WINDOW_CAPTION_BUTTON).toBe(46);
+  expect(WINDOW_CAPTION_WIDTH).toBe(138);
+  const base = { os: "windows", desktop: true, idiom: "desktop", nativeRight: 0, fullScreen: false };
+
+  // A transparent Windows window (frameless): nsh reports titleBar().right 0,
+  // so the app draws the three caption buttons and reserves 138 pt.
+  expect(appWindowControls(base)).toEqual({ shown: true, right: 138 });
+  // A framed hidden-title-bar window (the Mica path) keeps the runtime's
+  // captions: right is the runtime's 138 and nothing is drawn.
+  expect(appWindowControls({ ...base, nativeRight: 138 })).toEqual({ shown: false, right: 138 });
+  // Full screen: no caption strip.
+  expect(appWindowControls({ ...base, fullScreen: true })).toEqual({ shown: false, right: 0 });
+
+  // Everywhere else the decision is off and the native room passes through.
+  expect(appWindowControls({ ...base, os: "macos", nativeRight: 78 })).toEqual({ shown: false, right: 78 });
+  expect(appWindowControls({ ...base, os: "web", desktop: true, nativeRight: 0 })).toEqual({ shown: false, right: 0 });
+  expect(appWindowControls({ ...base, os: "linux" })).toEqual({ shown: false, right: 0 });
+  expect(appWindowControls({ ...base, idiom: "terminal" })).toEqual({ shown: false, right: 0 });
+  expect(appWindowControls({ ...base, desktop: false })).toEqual({ shown: false, right: 0 });
+  // A non-finite native measurement is treated as 0, not NaN.
+  expect(appWindowControls({ ...base, nativeRight: Number.NaN })).toEqual({ shown: true, right: 138 });
 });

@@ -93,6 +93,10 @@ shell:
   more: More
   allPages: All pages
   close: Close
+  minimizeWindow: Minimize window
+  maximizeWindow: Maximize window
+  restoreWindow: Restore window
+  closeWindow: Close window
   search: Search
 language:
   title: Language
