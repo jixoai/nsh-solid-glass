@@ -289,8 +289,10 @@
   --sg-success-ink: #bbe7c6;
   --sg-link-on-glass: #73b6fa;
   --sg-focus: rgba(250, 250, 250, 0.68);
-  /* Material fills per platform (Nex glassAlpha, dark): mac26 0.66 wash + 0.65 tint
-     of #0d0d0d → rgba(13, 13, 13, 0.881); pre-26 0.80; iOS 0.78; Windows 11 0.84. */
+  /* Material fills per platform (dark): mac26 0.66 wash + 0.65 tint of #0d0d0d
+     → rgba(13, 13, 13, 0.881) and pre-26 0.80 follow Nex glassAlpha; Windows 11
+     Acrylic 0.84 follows Nex glassAlpha.ground; iOS 0.78 is a prototype choice
+     (Nex has no iOS branch). */
   --sg-glass-fill-mac26: rgba(13, 13, 13, 0.881);
   --sg-glass-fill-macpre: rgba(13, 13, 13, 0.80);
   --sg-glass-fill-win: rgba(13, 13, 13, 0.84);
@@ -319,8 +321,10 @@
 }
 
 /* Platform material selection: the active root fill/blur come from
-   data-platform (Nex glassGround / glassBackdrop). Fallback runs last, so it
-   always wins and paints an opaque tint with no backdrop-filter. */
+   data-platform (macOS paths follow Nex glassGround / glassBackdrop; Windows
+   Acrylic wash follows Nex glassAlpha.ground; iOS/web fills and every blur
+   radius are prototype choices). Fallback runs last, so it always wins and
+   paints an opaque tint with no backdrop-filter. */
 :root[data-platform="mac26"] {
   --sg-glass-fill: var(--sg-glass-fill-mac26);
   --sg-win-blur: var(--sg-blur-mac26);
