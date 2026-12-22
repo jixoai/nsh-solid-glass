@@ -1,4 +1,4 @@
-import { colorScheme, setColorScheme } from "nsh";
+import { colorScheme, platform, setColorScheme } from "nsh";
 import { t } from "nsh/i18n";
 import { AppShell as SgAppShell, type ShellItem, type ShellLabels } from "../sg/layout";
 import { Btn, Chip, Kbd } from "../sg/ui";
@@ -49,6 +49,7 @@ export function AppShell() {
   return (
     <SgAppShell
       floatingCanvas
+      windowBackdrop={platform.os === "windows" ? "window" : undefined}
       items={items()}
       activeId={nav.route()}
       onNavigate={(id) => nav.go(id)}

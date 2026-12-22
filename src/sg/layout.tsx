@@ -22,7 +22,7 @@ import { Popover, TitleBar } from "nsh/base";
 import { titleBar, windowState } from "nsh/desktop";
 import { Icon } from "./Icon";
 import { Btn, Chip } from "./ui";
-import { BLUR, barSurface, corners, popover } from "./materials";
+import { BLUR, barSurface, corners, floatingWindowChrome, popover } from "./materials";
 import { POPUP_EXIT, POPUP_START, popupMotion } from "./motion";
 import { buildRows, type PBMode, type SidebarBlur } from "./progressive-blur";
 import { APP_BAR_HEIGHT, DOCK_HEIGHT, DOCK_RAMP_HEIGHT, RAIL_COMPACT_BREAKPOINT, RAIL_DRAWER_WIDTH, appWindowControls, contentPaddingFor, railModeFor, railWidthFor, windowBarHeight } from "./window";
@@ -37,9 +37,12 @@ import {
   SidebarBlurRamps,
   WindowCaptionControls,
   StatusDock,
+  chromeWindowsBlur,
   floatingInsetFor,
   floatingPaddingFor,
   groupItems,
+  micaWindow,
+  nativeSidebarTint,
   resolveNativeGlass,
   shellBrandMark,
   shellLabel,
@@ -157,11 +160,15 @@ export type AppShellProps = {
   /** Optional right column and bottom row inside the floating card. They only
    * mount on a desktop at or above their `collapseBelow`; absent by default. */
   floatingPanels?: FloatingPanels;
-  /** How the floating canvas's chrome gets its window material. `"blur"`
-   * (default) draws the per-view Windows host blur; `"window"` uses the
-   * window's own system backdrop (Windows 11 Mica) and paints
-   * `floatingWindowChrome()` over it with no per-view blur. Requires
-   * `floatingCanvas`; other platforms are unchanged. */
+  /** How the chrome gets its window material on Windows. `"blur"` (default)
+   * draws the per-view Windows host blur behind each chrome surface; `"window"`
+   * uses the window's own system backdrop (Windows 11 Mica: an opaque framed
+   * `<Window>` / `nsh.json.window` with `transparent: false`, `backdrop:
+   * "window"` and a hidden title bar) — the floating chrome layer (if any),
+   * the classic title bar and the docked rail all paint the 40%
+   * `floatingWindowChrome()` wash with no per-view blur, and a drawer over the
+   * page gets an opaque readable fill. Other platforms, `nativeGlass={false}`
+   * and the default are unchanged. */
   windowBackdrop?: "blur" | "window";
 };
 
@@ -203,6 +210,10 @@ export function AppShell(props: AppShellProps) {
   // and blur are the fallback for backends without one. A terminal reports the
   // machine's OS but draws cells, so it always takes the fallback.
   const nativeGlass = resolveNativeGlass(props.nativeGlass);
+  // Windows 11 Mica: the window's own material is behind the client area, so
+  // no per-view `windows={{ backdrop: { material: "blur" } }}` may paint and
+  // the chrome/navigation surfaces wear the 40% wash instead of a fill.
+  const mica = () => micaWindow(nativeGlass, props.windowBackdrop);
   const barHeight = () =>
     platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);
   // A frameless Windows window (a transparent window: nsh draws no caption
@@ -495,7 +506,7 @@ export function AppShell(props: AppShellProps) {
     <View
       testID={inDrawer ? "sg-shell-drawer" : "sg-shell-rail"}
       macos={floating() && !inDrawer ? undefined : { backdrop: { material: "sidebar", blending: inDrawer ? "withinWindow" : "behindWindow" } }}
-      windows={floating() && !inDrawer ? undefined : { backdrop: { material: "blur" } }}
+      windows={floating() && !inDrawer ? undefined : chromeWindowsBlur(mica())}
       ios={floating() && !inDrawer ? undefined : { backdropMaterial: "regular" }}
       style={{
         width: inDrawer ? RAIL_DRAWER_WIDTH : railWidthFor(mode()) + insets().left,
@@ -515,11 +526,17 @@ export function AppShell(props: AppShellProps) {
         // the system material; macOS/Windows use the backdrop prop alone.
         ...(floating() && !inDrawer
           ? {}
-          : nativeGlass
-            ? platform.os === "ios"
-              ? { backdropFilter: BLUR.pane }
-              : {}
-            : { backgroundColor: token("sidebar"), backdropFilter: BLUR.pane }),
+          : mica()
+            ? inDrawer
+              // A drawer floats over the page, not the window: it needs an
+              // opaque readable fill rather than the Mica wash.
+              ? { backgroundColor: nativeSidebarTint(true) }
+              : floatingWindowChrome()
+            : nativeGlass
+              ? platform.os === "ios"
+                ? { backdropFilter: BLUR.pane }
+                : {}
+              : { backgroundColor: token("sidebar"), backdropFilter: BLUR.pane }),
         boxShadow: floating() && !inDrawer ? undefined : `inset -1px 0 0 ${token("sidebar-border")}, inset 0 1px 0 ${token("glass-inner")}`,
       }}
     >
@@ -618,14 +635,18 @@ export function AppShell(props: AppShellProps) {
   const barStyle = () => ({
     height: barHeight(),
     // The floating canvas reads the top bar as part of the chrome: no app
-    // fill or shadow of its own, only the card below it floats.
+    // fill or shadow of its own, only the card below it floats. On the Mica
+    // path the classic bar wears the 40% wash over the window material with
+    // no per-view host blur.
     ...(floating()
       ? {}
-      : {
-          backgroundColor: barSurface("bottom").backgroundColor,
-          backdropFilter: BLUR.pane,
-          boxShadow: barSurface("bottom").boxShadow,
-        }),
+      : mica()
+        ? { ...floatingWindowChrome(), boxShadow: barSurface("bottom").boxShadow }
+        : {
+            backgroundColor: barSurface("bottom").backgroundColor,
+            backdropFilter: BLUR.pane,
+            boxShadow: barSurface("bottom").boxShadow,
+          }),
   });
 
   // The page area shared by both branches: ambient light, the one scroll (or
@@ -707,7 +728,7 @@ export function AppShell(props: AppShellProps) {
             testID="sg-shell-bar"
             style={barStyle()}
             macos={floating() ? undefined : { backdrop: { material: "titlebar", blending: "withinWindow" } }}
-            windows={floating() ? undefined : { backdrop: { material: "blur" } }}
+            windows={floating() ? undefined : chromeWindowsBlur(mica())}
             ios={floating() ? undefined : { backdropMaterial: "thick" }}
           >
             {barContent}

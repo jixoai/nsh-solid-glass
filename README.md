@@ -40,9 +40,9 @@ Every image is a live build of this repository.
 - **Three window shells, one contract.** `AppShell` (Glass Shell / Floating Canvas), `NativeShell` (native vibrancy, grouped sidebar, phone bottom bar) and `UnifiedShell` (unified toolbar, floating native window controls) share one internal core (`src/sg/shell-core.tsx`) and one prop contract: `contentMode: "padded" | "fill"`, `statusLeft`/`statusRight`/`showStatusBar`, `onCollapsedChange`, `sidebarBlur`, `floatingCanvas`/`floatingPanels`. Pick one by product shape — [INTEGRATION.md](INTEGRATION.md) has the decision matrix.
 - **Continuous corners & shared motion.** Every radius carries `borderCurve: "continuous"` (superellipse); nested radii stay concentric. All timings and curves come from `MOTION`; page switches use shared bounds with a paired glass blur.
 - **Progressive blur.** Multi-layer masked backdrop blur for headers, docks and sidebar edges, with scroll-aware auto ramps and an opaque fallback where no backdrop blur exists.
-- **Platform-honest.** macOS, Windows, Linux/GTK, iOS, Android and web; GPUI and TUI are documented embed targets. macOS and web are measured on this host; other platforms are documented only.
+- **Platform-honest.** macOS, Windows, Linux/GTK, iOS, Android and web; GPUI and TUI are documented embed targets. macOS and web are measured on this host; other platforms are documented only. On Windows 11 the demo opens an opaque framed Mica window (`<Window transparent={false} backdrop="window">` with `capabilities.windows: true`), so nsh draws its native caption buttons and all three shells wash the window material (`windowBackdrop="window"`) with no per-view blur.
 - **Bilingual demo UI.** Every visible string lives in `locales/*.en.yml` and `*.zh-CN.yml`, switched at runtime via `nsh/i18n`.
-- **Quantified gates.** 427 tests in 53 files plus repository gates (corners, motion, i18n, kit coverage, contrast, AI parity, version, consumer lint, upstream pin) run in CI.
+- **Quantified gates.** 437 tests in 53 files plus repository gates (corners, motion, i18n, kit coverage, contrast, AI parity, version, consumer lint, upstream pin) run in CI.
 
 ## At a glance
 
@@ -51,7 +51,7 @@ Every image is a live build of this repository.
 | **Components** | 261 public components in 33 modules · 126 interactive Preview entries |
 | **Pages** | 22 live pages — Components Preview is home |
 | **Shells** | `AppShell` · `NativeShell` · `UnifiedShell` (one shared contract + core) |
-| **Tests** | 427 in 53 files; `nsh check` · `nsh test` · `nsh build` in CI |
+| **Tests** | 437 in 53 files; `nsh check` · `nsh test` · `nsh build` in CI |
 | **Runtime & release** | nsh 0.10.1 (`b799cb0`) · `sg-v2.1.0` |
 
 ## Run it

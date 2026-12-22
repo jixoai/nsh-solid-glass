@@ -6,6 +6,23 @@ import { groupItems, type ShellItem } from "./layout";
 
 const item = (id: string, group: string): ShellItem => ({ id, title: id, icon: "check", group });
 
+// The alpha of a viewStyle colour (`#rrggbbaa`): 0.4 is the Mica wash, 1 an
+// opaque surface, 0.84 the classic bar's own fill.
+function alphaOf(color: string | null | undefined): number {
+  if (!color) return Number.NaN;
+  const hex8 = /^#([0-9a-f]{6})([0-9a-f]{2})$/i.exec(color);
+  if (hex8) return parseInt(hex8[2], 16) / 255;
+  if (/^#[0-9a-f]{6}$/i.test(color)) return 1;
+  const rgba = /^rgba?\([^)]*,\s*([0-9.]+)\)$/i.exec(color);
+  return rgba ? Number(rgba[1]) : Number.NaN;
+}
+
+// Approximate equality for the composited alpha (quantised to 8 bits).
+function closeAlpha(color: string | null | undefined, expected: number): boolean {
+  const got = alphaOf(color);
+  return Number.isFinite(got) && Math.abs(got - expected) < 0.02;
+}
+
 test("groupItems keeps first-seen group order and input item order", () => {
   const items = [item("a", "Start"), item("b", "Components"), item("c", "Start"), item("d", "Reference"), item("e", "Components")];
   const groups = groupItems(items);
@@ -355,4 +372,62 @@ test("caption buttons follow the platform, the native room and the window mode",
   });
   expect(maximized.accessibility("id:window-maximize")?.label).toBe("Restore window");
   expect(maximized.accessibility("id:window-close")?.label).toBe("Close window");
+});
+
+test("windowBackdrop='window' lets Windows Mica wash the classic AppShell bar and rail", async () => {
+  // Windows 11 Mica is the window's own backdrop; the classic bar, docked rail
+  // and dock wear the 40% wash over it (no per-view host blur), and the
+  // content column keeps its opaque readable fill.
+  const mica = await open("./layout-mica.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
+  const bar = mica.viewStyle("id:sg-shell-bar");
+  expect(bar?.backgroundColor).toBeDefined();
+  expect(closeAlpha(bar?.backgroundColor, 0.4)).toBe(true);
+  const rail = mica.viewStyle("id:sg-shell-rail");
+  expect(rail?.backgroundColor).toBeDefined();
+  expect(closeAlpha(rail?.backgroundColor, 0.4)).toBe(true);
+  // The dock sits inside the opaque content column, not over the window: it
+  // keeps its bar surface rather than the window wash.
+  const dock = mica.viewStyle("id:sg-shell-dock");
+  expect(dock?.backgroundColor).toBeDefined();
+  expect(closeAlpha(dock?.backgroundColor, 0.84)).toBe(true);
+  expect(closeAlpha(mica.viewStyle("id:sg-shell-content")?.backgroundColor, 1)).toBe(true);
+  expect(mica.shows("text:Content of alpha")).toBe(true);
+
+  // The default remains the per-view blur path: on Windows without the prop
+  // the bar and rail paint their own fills (and no wash).
+  const blur = await open("./layout.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
+  expect(closeAlpha(blur.viewStyle("id:sg-shell-bar")?.backgroundColor, 0.84)).toBe(true);
+
+  // macOS ignores the Windows-only prop: the classic bar keeps its own fill
+  // and the rail keeps its system material alone.
+  const mac = await open("./layout-mica.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
+  expect(closeAlpha(mac.viewStyle("id:sg-shell-bar")?.backgroundColor, 0.84)).toBe(true);
+  expect(mac.viewStyle("id:sg-shell-rail")?.backgroundColor).toBeUndefined();
+});
+
+test("windowBackdrop='window' washes the floating AppShell chrome and keeps an opaque card", async () => {
+  const mica = await open("./layout-floating-mica.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
+  const chrome = mica.viewStyle("id:sg-shell-chrome");
+  expect(chrome?.backgroundColor).toBeDefined();
+  expect(closeAlpha(chrome?.backgroundColor, 0.4)).toBe(true);
+  expect(mica.viewStyle("id:sg-shell-bar")?.backgroundColor).toBeUndefined();
+  expect(mica.viewStyle("id:sg-shell-rail")?.backgroundColor).toBeUndefined();
+  expect(closeAlpha(mica.viewStyle("id:sg-shell-canvas")?.backgroundColor, 1)).toBe(true);
+  expect(mica.shows("text:Content of alpha")).toBe(true);
+
+  // Default blur keeps the chrome without an app background (host blur behind).
+  const blur = await open("./layout-floating.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
+  expect(blur.viewStyle("id:sg-shell-chrome")?.backgroundColor).toBeUndefined();
+
+  // macOS ignores the Windows-only prop.
+  const mac = await open("./layout-floating-mica.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
+  expect(mac.viewStyle("id:sg-shell-chrome")?.backgroundColor).toBeUndefined();
+});
+
+test("a Mica AppShell drawer floats over the page with an opaque readable fill", async () => {
+  const drawer = await open("./layout-mica.fixture.tsx", { width: 520, height: 800, platform: "windows" });
+  await drawer.press("label:Open menu");
+  const panel = drawer.viewStyle("id:sg-shell-drawer");
+  expect(closeAlpha(panel?.backgroundColor, 1)).toBe(true);
+  expect(drawer.shows("text:Content of alpha")).toBe(true);
 });

@@ -1,14 +1,23 @@
-import { mount, setColorScheme, UrlScheme } from "nsh";
+import { mount, platform, setColorScheme, UrlScheme } from "nsh";
+import { Window } from "nsh/desktop";
 import process from "process";
 import { AppShell } from "./src/shell/AppShell";
 import { NativeShellDemo } from "./src/shell/NativeShellDemo";
 import { UnifiedShellDemo } from "./src/shell/UnifiedShellDemo";
 import { applyLocalePreference, type LocalePreference } from "./src/sg/language";
 
-// The main entry keeps `nsh.json`'s hidden title bar for both shells. The
-// native and unified shells are selected at launch (`NSH_SG_SHELL=native|unified`
-// on a native host; `?shell=native|unified` on the web) so the macOS demo is not
-// a standalone entry that would open a system title bar above the app's own.
+// The app's own main window. Both shells keep `nsh.json`'s hidden title bar
+// and transparent launch defaults on macOS, Linux, iOS, Android and the web
+// (`transparent`/`backdrop` stay undefined so nsh.json `window` applies).
+// On a Windows desktop the window overrides the launch defaults: opaque
+// (`transparent={false}`) with the window-level Mica material
+// (`backdrop="window"`), framed with the hidden title bar, so nsh draws its
+// native caption strip (`titleBar().right` 138) and Windows 11 paints Mica
+// behind the whole client area; the shells then pass `windowBackdrop="window"`
+// and paint only the 40% wash over it (no per-view host blur). The native and
+// unified shells are selected at launch (`NSH_SG_SHELL=native|unified` on a
+// native host; `?shell=native|unified` on the web) so the macOS demo is not a
+// standalone entry that would open a system title bar above the app's own.
 function query(name: string): string {
   try {
     const url = UrlScheme.url();
@@ -42,4 +51,17 @@ try {
   // no environment in an embedded build: the glass shell applies
 }
 
-mount(shell === "native" ? NativeShellDemo : shell === "unified" ? UnifiedShellDemo : AppShell);
+// The Windows desktop window is the opaque, framed Mica path; everywhere else
+// the nsh.json launch defaults (transparent window, hidden title bar) apply.
+const windowsMica = platform.desktop && platform.os === "windows" && platform.idiom !== "terminal";
+const Shell = shell === "native" ? NativeShellDemo : shell === "unified" ? UnifiedShellDemo : AppShell;
+
+mount(() => (
+  <Window
+    id="main"
+    transparent={windowsMica ? false : undefined}
+    backdrop={windowsMica ? "window" : undefined}
+  >
+    <Shell />
+  </Window>
+));
