@@ -187,7 +187,10 @@ function CredentialKindControl(props: { value: "env" | "secret"; onChange: (kind
  * with host-answered suggestions (`filterable={false}`) and free-text commit —
  * an unlisted name typed in the field commits as `env:NAME` or `secret:NAME` on
  * Enter and the list closes; a suggestion press commits its value through the
- * ordinary `onChange`.
+ * ordinary `onChange`. The kit's `commitQuery` is a hook only (it writes
+ * neither `value` nor the controlled `query`): the host writes both here, so
+ * the specimen demonstrates the consumer path — `value` holds the chosen or
+ * committed reference and `query` is cleared.
  */
 function CredentialComboboxSpecimen(props: { state: PreviewRendererProps["state"] }): JSX.Element {
   const disabled = props.state === "disabled";
@@ -208,7 +211,8 @@ function CredentialComboboxSpecimen(props: { state: PreviewRendererProps["state"
       }));
   };
   const commit = (typed: string) => {
-    committed.set(`${kind()}:${typed}`);
+    const next = `${kind()}:${typed}`;
+    committed.set(next);
     query.set("");
     loading.set(false);
   };
@@ -218,13 +222,15 @@ function CredentialComboboxSpecimen(props: { state: PreviewRendererProps["state"
         testID="preview-credential-combobox"
         inputTestID="preview-credential-input"
         items={items()}
-        value={[]}
+        value={committed() ? [committed()] : []}
         onChange={(next) => {
           const picked = next[0];
           if (picked) {
             committed.set(picked);
             query.set("");
             loading.set(false);
+          } else {
+            committed.set("");
           }
         }}
         query={query()}
