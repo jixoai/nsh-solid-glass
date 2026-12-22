@@ -36,7 +36,7 @@ import {
   type CommandItem,
   type MenuProps as BaseMenuProps,
 } from "nsh/base";
-import { computed, safeAreaInsets, Scroll, signal, Text, token, View, type JSX, type StyleProp, type ViewStyle } from "nsh";
+import { computed, safeAreaInsets, Scroll, signal, Text, token, View, type JSX, type StyleProp, type TextStyle, type ViewStyle } from "nsh";
 import { Icon, type IconName } from "../Icon";
 import { concentric, MOTION, motion, POPUP_EXIT, POPUP_START, popupMotion } from "../motion";
 import { control, corners, hovered, popover, pressed, primary, R, selected, toneInk } from "../materials";
@@ -1234,6 +1234,38 @@ export function ToastViewport(props: ToastViewportProps) {
 
 /** The toast layer under the name an app expects. */
 export const ToastStack = ToastViewport;
+
+// ---------------------------------------------------------------------------
+// MenuSectionHeading
+// ---------------------------------------------------------------------------
+
+export interface MenuSectionHeadingProps {
+  /** The section's title; rendered as a muted small-caps heading row. */
+  label: string;
+  style?: TextStyle;
+  testID?: string;
+}
+
+/** A muted, non-focusable section heading for a `Menu` / `DropdownMenu` /
+ * `ContextMenu`'s children: the same small-caps recipe as the kit's Combobox
+ * group heading, so a long menu reads in sections without a button-like row. */
+export function MenuSectionHeading(props: MenuSectionHeadingProps) {
+  return (
+    <View testID={props.testID} role="header" accessibilityLevel={3} style={{ paddingHorizontal: 9, paddingTop: 8, paddingBottom: 3 }}>
+      <Text
+        style={{
+          fontSize: 10.5,
+          fontWeight: "600",
+          letterSpacing: 0.5,
+          color: token("muted-foreground"),
+          ...(props.style ?? {}),
+        }}
+      >
+        {props.label}
+      </Text>
+    </View>
+  );
+}
 
 // Re-export the menu parts so consumers can compose custom menus with the
 // same row/separator primitives the kit uses.

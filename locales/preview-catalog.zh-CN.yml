@@ -56,6 +56,18 @@ catalog:
     dot: 圆点
     icon: 图标
     count: 计数
+    stacked: 堆叠输入
+    singleLine: 单行表单
+    ok: 正常
+    warn: 警告
+    bad: 异常
+    busy: 忙碌
+    masked: 掩码
+    revealed: 明文
+    wide: 宽
+    narrow: 窄
+    selected: 选中
+    leading: 自定义前置
   entry:
     LiquidButton:
       name: 液态玻璃按钮
@@ -329,8 +341,14 @@ catalog:
       renderedBy: Attachment 系列：Media、Content、Title、Description、Actions 与 Action。
     InputGroup:
       name: 输入组
-      summary: 玻璃输入壳：单行/多行输入、前置与后置插件、图标按钮和文字。
-      renderedBy: InputGroup 系列：Input、Textarea、Addon、Button 与 Text 围绕同一聚焦环。
+      summary: 玻璃输入壳：堆叠输入与行内单行表单两种朝向，带前置/后置插件、图标按钮和文字。
+      renderedBy: InputGroup 系列：Input、Textarea、Addon、Button 与 Text；orientation 选择堆叠框或行内表单行。
+      unsupported:
+        hover: InputGroup 整体没有悬停态；内部按钮自带悬停态。
+        focus: InputGroup 在子控件聚焦时点亮边线；预览不强置字段焦点。
+        loading: InputGroup 没有加载态；请在其旁显示进度。
+        empty: InputGroup 至少包含一个输入；空组是调用方的占位。
+        error: InputGroup 没有错误态；校验反馈属于字段所在表单。
     CodeBlock:
       name: 代码块
       summary: 等宽代码面板：标题、操作、复制按钮、行号、折行与脚注。
@@ -536,6 +554,57 @@ catalog:
       name: 菜单
       summary: 使用 Solid Glass 弹层与共享弹出动效的原生菜单。
       renderedBy: Menu 封装 nsh/base Menu，使用 popover()、popupMotion() 与组件库背景遮罩色调。
+
+    Item:
+      name: 条目
+      summary: 可按压行：前置标记、标题、描述、尾部槽位与共享选中玻璃态。
+      renderedBy: Item、ItemGroup 与 ItemSeparator 基于共享材质；实时读数记录按压次数。
+      unsupported:
+        hover: Item 在指针悬停时显示悬停玻璃态；预览不强置悬停行。
+        focus: Item 可按压，Tab 聚焦时显示键盘环，但预览不强置聚焦行。
+        loading: Item 没有加载态；禁用它并在分组旁显示进度。
+        empty: 条目需要标题；空列表由外层分组处理。
+        error: Item 没有错误态；错误内容属于页面。
+    Listbox:
+      name: 列表框
+      summary: 可键盘导航的行内列表框，支持单选/多选、分组标题与选中勾选。
+      renderedBy: Listbox 使用 role=listbox 与 role=option 行；方向键移动焦点，Enter/Space 选择，禁用项被跳过。
+      unsupported:
+        hover: Listbox 行在指针悬停时显示悬停玻璃态；预览不强置悬停行。
+        focus: Listbox 在 Tab 聚焦时显示聚焦行玻璃态；预览不强置列表焦点。
+        loading: Listbox 没有加载态；请显示骨架列表。
+        error: Listbox 没有错误态；错误内容属于页面。
+    Status:
+      name: 状态
+      summary: 状态行：色调圆点、标签与可选详情；忙碌状态礼让地播报。
+      renderedBy: Status 复用共享 Dot 与 toneInk 墨色，通过 role=status 暴露；圆点为装饰。
+      unsupported:
+        hover: Status 是静态读数，没有悬停态。
+        focus: Status 不接收焦点。
+        disabled: Status 没有禁用态；请改用弱化色调。
+        loading: Status 没有单独的加载态；请使用忙碌色调。
+        empty: Status 需要标签。
+        error: 异常色调已表达错误含义，没有单独错误态。
+    PasswordInput:
+      name: 密码输入
+      summary: 掩码密码输入框，尾部带眼睛/划眼切换按钮与错误提示行。
+      renderedBy: PasswordInput 基于组件库 Input（masked）与 IconButton 眼睛/划眼切换。
+      unsupported:
+        hover: 输入框与眼睛按钮自带悬停态；预览不强置悬停。
+        focus: PasswordInput 聚焦时点亮边线；预览不强置字段焦点。
+        loading: PasswordInput 没有加载态；验证期间请禁用它。
+        empty: 空密码框就是输入框本身，没有单独空态。
+    PageHeader:
+      name: 页面标题
+      summary: 响应式页头：眉标、标题、描述、前置节点与操作；低于 520 pt 时操作堆叠到标题下方。
+      renderedBy: PageHeader 用 containerQuery 测量自身宽度，并在窄容器把操作堆叠到标题下方。
+      unsupported:
+        hover: PageHeader 是布局外壳，没有悬停态；操作按钮自带悬停态。
+        focus: PageHeader 不接收焦点。
+        disabled: PageHeader 没有禁用态；请禁用内部操作。
+        loading: PageHeader 没有加载态；在其旁加载内容。
+        empty: PageHeader 需要标题。
+        error: PageHeader 没有错误态；错误内容属于页面。
 
   panel:
     covers: 覆盖
@@ -981,6 +1050,9 @@ catalog:
       inputLabel: 组件
       inputSearch: 搜索
       inputCounter: "⌘K"
+      inputProtocol: "https://"
+      inputHostPlaceholder: "example.test"
+      inputHostLabel: 主机名
       messageFooter: 刚刚编辑
       jumpLatest: 跳到最新
       fileNone: 未选择文件
@@ -1233,6 +1305,67 @@ catalog:
       disabledDetail: 不可用
       disabledBody: 禁用的条目拒绝按压，展开的分区保持可读。
       note: "展开：%{value}"
+    item:
+      groupTitle: 工作区
+      overview: 概览
+      overviewDetail: 当前用量
+      metrics: 指标
+      metricsDetail: 时间序列
+      billing: 账单
+      billingDetail: 禁用选项
+      live: 实时
+      activeLabel: 选中行
+      press: "按压 %{count} 次"
+      note: "可按压行：前置标记、标题、描述与尾部槽位；选中时使用共享玻璃态。"
+    listbox:
+      label: 分区选择
+      groupGeneral: 通用
+      groupAccount: 账户
+      overview: 概览
+      overviewDetail: 当前用量
+      metrics: 指标
+      metricsDetail: 时间序列
+      billing: 账单
+      billingDetail: 禁用选项
+      members: 成员
+      membersDetail: 人员与角色
+      note: "已选：%{value} · 方向键移动焦点，Enter 或 Space 选择。"
+      multiLabel: 可见列
+      logs: 日志
+      traces: 链路
+      alerts: 告警
+      multiNote: "已选：%{value} · Enter 或 Space 切换聚焦项。"
+    status:
+      ok: 所有系统正常
+      okDetail: 刚刚检查
+      warn: 存储占用偏高
+      warnDetail: "已用 82%"
+      bad: 同步失败
+      badDetail: 已排队重试
+      muted: 空闲
+      busy: 索引中
+      busyDetail: 9 个文件中的 3 个
+      note: "色调圆点复用共享 Dot 与 toneInk；忙碌状态礼让播报。"
+    password:
+      label: 账户密码
+      placeholder: 密码
+      reveal: 显示密码
+      hide: 隐藏密码
+      error: 需要填写密码
+      note: "值长度：%{count} · 眼睛按钮切换掩码或明文。"
+      noteMasked: 已掩码 · 点击眼睛按钮显示明文。
+      noteRevealed: 已明文 · 再次点击眼睛按钮恢复掩码。
+    pageHeader:
+      eyebrow: 工作区
+      title: 发布流水线
+      description: 所有运行、产物与审批都在这里。
+      openLog: 打开日志
+      narrowTitle: 窄页头
+      narrowDescription: 紧凑列会把操作堆叠到标题下方。
+      note: 宽布局把操作放在标题行；低于 520 pt 时堆叠到下方。
+    menuSection:
+      heading: 分组
+      note: "菜单项上方弱化、不可聚焦的分组标题行。"
     menu:
       label: 菜单
       trigger: 打开菜单

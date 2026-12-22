@@ -30,6 +30,7 @@ import {
   token,
   View,
   type Accessor,
+  type InputStyle,
   type JSX,
   type ScrollRef,
   type TextStyle,
@@ -1004,33 +1005,60 @@ export function AttachmentGroup(props: { children?: JSX.Element; style?: ViewSty
 
 export interface InputGroupProps {
   children?: JSX.Element;
+  /** Stacked is the composer frame (padding 8, gap 7, column); inline is the
+   * single-line form frame (one row, height 36, horizontal padding 11). */
+  orientation?: "stacked" | "inline";
   disabled?: boolean;
   style?: ViewStyle;
   testID?: string;
 }
 
-/** A glass field that holds an input, a textarea and the controls around them. */
+export type InputGroupOrientation = "stacked" | "inline";
+
+interface InputGroupValue {
+  orientation: () => InputGroupOrientation;
+}
+
+const InputGroupContext = createContext<InputGroupValue | null>(null);
+
+/** The orientation of the InputGroup around a part, defaulting to stacked. */
+function inputGroupOrientation(): () => InputGroupOrientation {
+  const shared = InputGroupContext();
+  return () => shared?.orientation() ?? "stacked";
+}
+
+/** A glass field that holds an input, a textarea and the controls around them.
+ * `orientation="stacked"` (default) is the AI composer frame: padding 8, gap 7,
+ * a column. `orientation="inline"` is the single-line form frame: one row,
+ * height 36, horizontal padding 11, with inline-start/inline-end addons as
+ * prefix and suffix attachments and the input borderless inside. */
 export function InputGroup(props: InputGroupProps) {
+  const orientation = () => props.orientation ?? "stacked";
+  const inline = () => orientation() === "inline";
+  const value: InputGroupValue = { orientation };
   return (
-    <View
-      testID={props.testID}
-      style={[
-        {
-          backgroundColor: token("field"),
-          backdropFilter: BLUR.control,
-          ...corners(R.control),
-          boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("field-edge")}, 0 1px 2px ${token("glass-contact")}`,
-          padding: 8,
-          gap: 7,
-          opacity: props.disabled ? 0.55 : 1,
-          ...motion(MOTION.base, MOTION.ease, "boxShadow, opacity, backgroundColor"),
-        },
-        props.style ?? {},
-      ]}
-      focusWithinStyle={{ boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("focus-line")}, 0 1px 2px ${token("glass-contact")}` }}
-    >
-      {props.children}
-    </View>
+    <InputGroupContext.Provider value={value}>
+      <View
+        testID={props.testID}
+        style={[
+          {
+            backgroundColor: token("field"),
+            backdropFilter: BLUR.control,
+            ...corners(R.control),
+            boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("field-edge")}, 0 1px 2px ${token("glass-contact")}`,
+            ...(inline()
+              ? { flexDirection: "row", alignItems: "center", gap: 8, height: 36, paddingHorizontal: 11 }
+              : { padding: 8, gap: 7 }),
+            opacity: props.disabled ? 0.55 : 1,
+            ...motion(MOTION.base, MOTION.ease, "boxShadow, opacity, backgroundColor"),
+          },
+          props.style ?? {},
+        ]}
+        focusWithinStyle={{ boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("focus-line")}, 0 1px 2px ${token("glass-contact")}` }}
+      >
+        {props.children}
+      </View>
+    </InputGroupContext.Provider>
   );
 }
 
@@ -1092,7 +1120,7 @@ export function InputGroupTextarea(props: InputGroupTextareaProps) {
   );
 }
 
-/** The native input both input-group variants draw on. */
+/** The native input both input-group orientations draw on. */
 function InputSurface(props: {
   value: string;
   onChange: (value: string) => void;
@@ -1107,6 +1135,33 @@ function InputSurface(props: {
 }) {
   const line = 19;
   const grown = signal(props.multiline ? line * 2 : 32);
+  const inline = inputGroupOrientation();
+  const inner = (): InputStyle => {
+    if (props.multiline) {
+      return {
+        minHeight: grown(),
+        maxHeight: props.maxHeight ?? 180,
+        fontSize: 13.5,
+        lineHeight: line,
+        textAlignVertical: "top",
+      };
+    }
+    if (inline() === "inline") {
+      return {
+        height: 34,
+        maxHeight: props.maxHeight ?? 180,
+        fontSize: 14,
+        textAlignVertical: "center",
+      };
+    }
+    return {
+      minHeight: 30,
+      maxHeight: props.maxHeight ?? 180,
+      fontSize: 13.5,
+      lineHeight: line,
+      textAlignVertical: "center",
+    };
+  };
   return (
     <BaseTextInput
       testID={props.testID}
@@ -1124,11 +1179,7 @@ function InputSurface(props: {
       style={{
         flex: 1,
         minWidth: 0,
-        minHeight: props.multiline ? grown() : 30,
-        maxHeight: props.maxHeight ?? 180,
-        fontSize: 13.5,
-        lineHeight: line,
-        textAlignVertical: props.multiline ? "top" : "center",
+        ...inner(),
         color: token("foreground"),
         placeholderColor: token("muted-foreground"),
         caretColor: token("brand"),
@@ -1147,9 +1198,13 @@ export interface InputGroupAddonProps {
   style?: ViewStyle;
 }
 
-/** A slot around an input group's text (attachments, hints, actions). */
+/** A slot around an input group's text (attachments, hints, actions). In an
+ * inline group, `inline-start` and `inline-end` are prefix/suffix attachments
+ * (no 26 pt strip, shrink-proof row); block alignments keep the stacked strip. */
 export function InputGroupAddon(props: InputGroupAddonProps) {
   const align = () => props.align ?? "inline-start";
+  const inline = inputGroupOrientation();
+  const inlineSlot = () => inline() === "inline" && (align() === "inline-start" || align() === "inline-end");
   return (
     <View
       style={{
@@ -1157,7 +1212,7 @@ export function InputGroupAddon(props: InputGroupAddonProps) {
         alignItems: "center",
         flexWrap: align() === "block-start" ? "wrap" : "nowrap",
         gap: 6,
-        minHeight: 26,
+        ...(inlineSlot() ? { flexShrink: 0 } : { minHeight: 26 }),
         justifyContent: align() === "block-end" || align() === "inline-end" ? "flex-end" : "flex-start",
         ...(props.style ?? {}),
       }}

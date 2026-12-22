@@ -4,6 +4,7 @@ import { type JSX, signal, Text, token, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Combobox, Input, Select, Textarea, ToggleGroup } from "../../sg/kit/base";
 import { GlassField, GlassNumberInput, GlassOtpInput } from "../../sg/controls";
+import { PasswordInput } from "../../sg/kit/consumer";
 import { ErrorLine, LiveNote, type PreviewRenderer, type PreviewRendererProps } from "./shared";
 
 function GlassFieldSpecimen(props: PreviewRendererProps): JSX.Element {
@@ -290,6 +291,34 @@ function OtpInputSpecimen(props: PreviewRendererProps): JSX.Element {
   );
 }
 
+function PasswordInputSpecimen(props: PreviewRendererProps): JSX.Element {
+  const value = signal(props.variantId === "revealed" ? "correct-horse-battery" : "");
+  const disabled = props.state === "disabled";
+  const error = props.state === "error";
+  return (
+    <View style={{ gap: 10, width: "100%", maxWidth: 360 }}>
+      <FormFieldRow
+        label={t("catalog.spec.password.label")}
+        hint={!error ? t("catalog.spec.password.note", { count: String(value().length) }) : undefined}
+        error={error ? t("catalog.spec.password.error") : undefined}
+        disabled={disabled}
+      >
+        <PasswordInput
+          testID="preview-password"
+          value={value()}
+          onChange={(next) => value.set(next)}
+          placeholder={t("catalog.spec.password.placeholder")}
+          disabled={disabled}
+          error={error ? t("catalog.spec.password.error") : undefined}
+          labels={{ reveal: t("catalog.spec.password.reveal"), hide: t("catalog.spec.password.hide") }}
+          accessibilityLabel={t("catalog.spec.password.label")}
+        />
+      </FormFieldRow>
+      <LiveNote text={disabled ? t("catalog.spec.common.disabled") : props.variantId === "revealed" ? t("catalog.spec.password.noteRevealed") : t("catalog.spec.password.noteMasked")} />
+    </View>
+  );
+}
+
 export const formRenderers: Readonly<Record<string, PreviewRenderer>> = {
   GlassField: GlassFieldSpecimen,
   Input: InputSpecimen,
@@ -298,4 +327,5 @@ export const formRenderers: Readonly<Record<string, PreviewRenderer>> = {
   Combobox: ComboboxSpecimen,
   NumberInput: NumberInputSpecimen,
   OtpInput: OtpInputSpecimen,
+  PasswordInput: PasswordInputSpecimen,
 };

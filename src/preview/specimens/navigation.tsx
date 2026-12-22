@@ -4,6 +4,8 @@ import { type JSX, signal, Text, token, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Accordion, Breadcrumb, Collapsible, Pagination, PanelTabs, ResizablePanel, ResizablePanelGroup, ScrollArea, Segmented, Tabs, type AccordionEntry, type NavItem, type PanelTab, type TabOrientation } from "../../sg/kit/navigation";
 import { corners, R, well } from "../../sg/materials";
+import { PageHeader } from "../../sg/kit/consumer";
+import { Btn } from "../../sg/ui";
 import { LiveNote, type PreviewRenderer, type PreviewRendererProps } from "./shared";
 
 type TabOption = { readonly id: string; readonly labelKey: "preview.spec.tabs.details" | "preview.spec.tabs.activity" | "preview.spec.tabs.settings" | "preview.spec.tabs.archived"; readonly icon: "file-text" | "activity" | "settings" | "archive"; readonly bodyKey: "preview.spec.tabs.detailsBody" | "preview.spec.tabs.activityBody" | "preview.spec.tabs.settingsBody" | "preview.spec.tabs.archivedBody" };
@@ -303,6 +305,28 @@ function ResizableSpecimen(props: PreviewRendererProps): JSX.Element {
   );
 }
 
+function PageHeaderSpecimen(props: PreviewRendererProps): JSX.Element {
+  const narrow = props.variantId === "narrow";
+  return (
+    <View style={{ gap: 12, width: "100%" }}>
+      <View style={{ width: narrow ? 360 : 720, maxWidth: "100%" }}>
+        <PageHeader
+          testID="preview-page-header"
+          eyebrow={t("catalog.spec.pageHeader.eyebrow")}
+          title={narrow ? t("catalog.spec.pageHeader.narrowTitle") : t("catalog.spec.pageHeader.title")}
+          description={narrow ? t("catalog.spec.pageHeader.narrowDescription") : t("catalog.spec.pageHeader.description")}
+          actions={
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              <Btn label={t("catalog.spec.pageHeader.openLog")} kind="secondary" size="sm" />
+            </View>
+          }
+        />
+      </View>
+      <LiveNote text={t("catalog.spec.pageHeader.note")} />
+    </View>
+  );
+}
+
 export const navigationRenderers: Readonly<Record<string, PreviewRenderer>> = {
   Tabs: TabsSpecimen,
   PanelTabs: PanelTabsSpecimen,
@@ -313,4 +337,5 @@ export const navigationRenderers: Readonly<Record<string, PreviewRenderer>> = {
   Pagination: PaginationSpecimen,
   ScrollArea: ScrollAreaSpecimen,
   Resizable: ResizableSpecimen,
+  PageHeader: PageHeaderSpecimen,
 };
