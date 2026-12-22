@@ -82,8 +82,10 @@ docs (`canvas.md`, `elements/shader.md`, `tui.md`, `gpui.md`, `styling.md`).
   (`src/sg/kit/effects.test.tsx`) mounts all six, drives CountUp and BlurText,
   exercises the SpotlightCard pointer path on a web platform, and unmounts the
   set. The suite runs on this machine only.
-- **Documented only:** Windows, Linux/GTK, iOS, Android, GPUI and TUI. This
-  host can build and run neither, so nothing in those rows is marked verified.
+- **Documented only:** Linux/GTK, iOS, Android, GPUI and TUI. This host can
+  build and run neither, so nothing in those rows is marked verified. macOS,
+  Windows 11 and web have since been measured on real hosts
+  (`research/platform-matrix-0.10.md`).
 - **Visual verification (Slice 3.3).** The live Effects page was captured on
   web (dark and light, en and zh) and macOS after the theme-aware shader and
   light-particle contrast fix. Captures live under

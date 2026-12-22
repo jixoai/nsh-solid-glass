@@ -12,10 +12,10 @@ implement for `sg-v1.5.0`.
 - **Runtime authority:** the installed types under `.nsh/types/nsh/` for
   `nsh 0.10.1 (b799cb0)`, as pinned by this repository. `nsh build` remains the
   compile authority; no probe app was built for this note.
-- **Host:** macOS 27.2.1 (Darwin 27.2.0). The host can verify `glassEffect`,
-  masked backdrop blur, shaders and Canvas in a later implementation slice.
-  Windows, Linux/GTK, iOS, Android, GPUI and TUI are **documented only** here;
-  nothing in their rows is claimed as measured.
+- **Host:** macOS 27.2.1 (Darwin 27.2.0) is this note's host; macOS, Windows 11
+  and web have since been measured on real hosts (`research/platform-matrix-0.10.md`).
+  Linux/GTK, iOS, Android, GPUI and TUI are **documented only** here; nothing in
+  their rows is claimed as measured.
 - **References:** read through public docs, the public README and the public
   licence files. No package was installed, no script was downloaded or run, and
   no reference source file was copied.
@@ -657,8 +657,10 @@ the gate is extended), and `check-upstream-pin --local`.
 - Force-fallback captures use a demo-only switch planned in the implementation
   (`?glass=off`, `?floating=1`, `?sidebarBlur=off`; `NSH_SG_*` equivalents).
   These are harness switches, not public API.
-- Windows, Linux/GTK, iOS, Android, GPUI and TUI stay documented-only on this
-  host; no screenshot from this machine is labelled as their evidence.
+- Windows 11 has since been measured on a real Windows 11 host (PR #132,
+  `research/platform-matrix-0.10.md`); Linux/GTK, iOS, Android, GPUI and TUI
+  stay documented-only on this host; no screenshot from this machine is
+  labelled as their evidence.
 - Keep captures under `.agents/reports/<date>-feat-glass-shell-liquid-glass/`
   and reference them from the change's final review, not from the public layer.
 
