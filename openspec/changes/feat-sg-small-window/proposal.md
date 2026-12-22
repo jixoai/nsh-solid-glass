@@ -42,7 +42,7 @@ decisions into the implementation scope.
      (top/sides) + 64 pt minimum bottom action band (AI content may grow it);
      **no close button at the top** (neither native nor simulated) and no
      title-bar reserve. No native controls needs `frame: "none"` (borderless /
-     frameless) or `titleBar.controls: "app"`; a `titleBar` height of 0 is not
+     frameless) or `titleBar: { style: "hidden", controls: "app" }`; a `titleBar` height of 0 is not
      representable in nsh 0.10.1.
    - `whole`: whole-window material; primarily pages without a form —
      text/images or modern AI Live effects (added non-form AI Live specimen).
@@ -69,7 +69,7 @@ decisions into the implementation scope.
    turns 0 into `None`, so the platform default (28 pt macOS / 32 pt Windows /
    natural bar) is used. For `bottom`, use `frame: "none"` (macOS borderless,
    no standard buttons; Windows frameless, no caption band) or
-   `titleBar: { controls: "app" }` (macOS traffic lights hidden, no captions,
+   `titleBar: { style: "hidden", controls: "app" }` (macOS traffic lights hidden, no captions,
    left/right 0). For `top`/`whole`, reserve a 44 pt band (macOS hidden title bar
    with `controlsOffset`; Windows Acrylic frameless + app-drawn `windowControl`
    with a self-reserved 138 pt; Mica hidden title bar + nsh captions); web
@@ -107,7 +107,7 @@ Native-window dialogs (login, confirm, OTP, AI Live, etc.) are built with
     controlsOffset }`; Windows frameless Acrylic + `desktop.windowControl`
     views with a self-reserved 138 pt (or Mica hidden title bar + nsh captions,
     `titleBar().right = 138`); `bottom` uses `frame: "none"` or
-    `titleBar.controls: "app"` (height 0 is not representable); iOS draws its
+    `titleBar: { style: "hidden", controls: "app" }` (height 0 is not representable); iOS draws its
     own safe-area + grabber row (no native sheet); web simulated close only.
     macOS/Mica headers consume runtime `titleBar().left/right`.
   - Continuous corners (`...corners`, `concentric(18, 4)`), one motion

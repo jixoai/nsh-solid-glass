@@ -42,7 +42,7 @@
   prototype 0.86 wash.
 - **WHEN** the platform is iOS / Android / Linux / GPUI / TUI / web
 - **THEN** iOS uses the system material plus app-drawn sheet chrome (0.80/0.78
-  prototype washes; nsh 0.10.1 has no sheet window kind or system grabber);
+  prototype washes; nsh 0.10.1 has no sheet window kind and no window-level system grabber API — nsh/base Menu's sheet grabber is a menu option, not a window sheet);
   Android API 31+ uses a system material else opaque; Linux, GPUI, TUI are
   opaque; web uses a CSS blur fallback (0.80 prototype wash and prototype blur
   radii). The iOS/Mica/web fills and all blur/saturation values are prototype
@@ -54,7 +54,7 @@
   `title_bar_height()` rejects non-positive values and `sanitize()` turns 0
   into `None`, so the platform default bar is used. Use `frame: "none"`
   (macOS borderless, no standard buttons; Windows frameless, no caption band)
-  or `titleBar: { controls: "app" }` (traffic lights hidden, empty captions,
+  or `titleBar: { style: "hidden", controls: "app" }` (traffic lights hidden, empty captions,
   left/right 0).
 - **WHEN** `top`/`whole` with native controls
 - **THEN** reserve a 44 pt band (hidden title bar + `controlsOffset` on macOS;

@@ -15,7 +15,7 @@
   top/whole, none in bottom; macOS Nex Liquid Glass / pre-26 `underWindowBackground`;
   Windows 11 Acrylic `backdrop: "popover"` + 0.84 wash (optional Mica path);
   `titleBar` analysis (0 is not representable in nsh 0.10.1; bottom uses
-  `frame: "none"` or `controls: "app"`; 44 pt band for top/whole; consume
+  `frame: "none"` or `titleBar: { style: "hidden", controls: "app" }`; 44 pt band for top/whole; consume
   runtime `titleBar().left/right`); Q5 decided: pure layout slots, no presets.
 - [x] Independent design-review fixes (2026-12-22): whole-variant footer ink
   swap, bottom AI band growth at 390/320, touch traffic-light reserve 90 pt,
