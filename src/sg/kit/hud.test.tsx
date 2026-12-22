@@ -120,6 +120,26 @@ test("Waveform: the reduced-motion frame is static and the live loop unmounts cl
   expect(live.shows("id:wave-primary")).toBe(false);
 });
 
+test("Waveform: signal-backed width and height re-layout after mount", async () => {
+  // Round-4 regression: the root style used to capture width/height once in
+  // the component body, so a signal-backed 100 -> 200 width read 200 in the
+  // parent but the mounted box stayed 100 x 40. The fixture drives both
+  // dimensions from signals; the box must follow on the next commit.
+  const app = await open("./hud.fixture.tsx", { width: 900, height: 1200, platform: "macos", clock: {} });
+  const start = app.layout("id:wave-reactive");
+  expect(start).not.toBeNull();
+  expect(Math.round(start?.width ?? 0)).toBe(100);
+  expect(Math.round(start?.height ?? 0)).toBe(40);
+
+  await app.press("id:toggle-wave-size");
+  await app.waitUntil(() => Math.round(app.layout("id:wave-reactive")?.width ?? 0) === 200);
+  expect(Math.round(app.layout("id:wave-reactive")?.height ?? 0)).toBe(80);
+
+  await app.press("id:toggle-wave-size");
+  await app.waitUntil(() => Math.round(app.layout("id:wave-reactive")?.width ?? 0) === 100);
+  expect(Math.round(app.layout("id:wave-reactive")?.height ?? 0)).toBe(40);
+});
+
 test("LiveTranscript: two-line clamp, stable top, CJK wrap, expand and empty footprint", async () => {
   const app = await open("./hud.fixture.tsx", { width: 900, height: 1200, platform: "macos", clock: {} });
   const start = app.layout("id:transcript-text");
@@ -434,6 +454,12 @@ test("InlineConfirm: the surface uses the hudSurface face and a 2px countdown ba
   expect(bar?.height).toBe(2);
   expect(app.layout("id:confirm-bar-track")?.height).toBe(2);
   expect(app.layout("id:confirm-wave")?.height).toBe(16);
+  // The 6 pt warning dot is visual ornament: it exists, but it carries no
+  // role or label, so the accessibility tree never exposes it. The warning
+  // title and countdown ink carry the state (the halo is below 3:1 in light
+  // and is documented as decorative).
+  expect(app.shows("id:confirm-dot")).toBe(true);
+  expect(app.accessibility("id:confirm-dot")).toBe(null);
   // The countdown uses monospace tabular warning ink; the title warning ink.
   const countdown = app.texts().find((text) => text.includes("until cancel")) ?? "";
   expect(countdown.length > 0).toBe(true);

@@ -42,7 +42,7 @@
     "hud-fill": {
       "light": "oklch(0.985 0.003 265 / 99%)",
       "dark": "oklch(0.22 0 0 / 92%)",
-      "reason": "Near-opaque HUD face (issue #108; design: openspec/changes/feat-sg-hud-primitives/design.md): light 99% keeps the raw status-interrupted mark >= 3:1 even over a black desktop (3.06:1) and dark 92% keeps every mark >= 6.4:1 over black/white desktops; opaque enough for AA text while some blur still shows through; no-blur hosts substitute opaque background plus hud-fill."
+      "reason": "Near-opaque HUD face (issue #108; design: openspec/changes/feat-sg-hud-primitives/design.md): light 99% keeps the raw status-interrupted mark >= 3:1 even over a black desktop (3.06:1) and dark 92% keeps every waveform mark >= 3:1 over black/white desktops (warning 6.43:1, success 6.38:1 and destructive 4.78:1 over white); opaque enough for AA text while some blur still shows through; no-blur hosts substitute opaque background plus hud-fill."
     },
     "hud-edge": {
       "light": "oklch(0.38 0.03 265 / 17%)",

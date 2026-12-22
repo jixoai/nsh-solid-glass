@@ -577,7 +577,10 @@ continuous/concentric corners and motion helpers, and every visible label is a p
 - **HUD primitives (voice HUD, issues #104–#108):** `Waveform` (Canvas 60 fps voice waveform on
   `token("signal")`; states `idle | wake | listening | transcribing | speaking | permission | done | error |
   offline`; optional real `level` 0..1 with attack 0.24 / release 0.10 smoothing; `bands` override; `tone`;
-  bars paint at `WAVEFORM_BAR_ALPHA` 1 so effective mark contrast stays ≥3:1; reduced motion draws one
+  `width`/`height` are accessors read by the root style, so signal-backed sizes re-layout after mount (a
+  NaN/Infinity size keeps the 94 × 28 default); bars paint at `WAVEFORM_BAR_ALPHA` 1 so every waveform tone
+  stays ≥3:1 as a mark in both schemes and over the black/white desktop endpoints (light raw warning
+  3.06:1 over black; dark/white warning 6.43:1, success 6.38:1 and destructive 4.78:1); reduced motion draws one
   deterministic static frame and releases the rAF loop; the static frame uses the centred static level at
   `t = 0` rather than per-state fixed bar tables — deviations from the handoff prototype are recorded in
   `openspec/changes/feat-sg-hud-primitives/design.md`), `AudioLevel` (pure helpers:
@@ -587,7 +590,9 @@ continuous/concentric corners and motion helpers, and every visible label is a p
   labels, no view for empty text), `InlineConfirm` (inline `alertdialog` consent bar on the `hudSurface()`
   face: initial focus on deny applied once per mount, one clock for the monospace warning countdown
   digit and 2 px `scaleX` bar (fill `toneInk("warning")` at `CONFIRM_BAR_ALPHA` 1 over a 15%
-  warning-ink track, 7.98–8.88:1 on its track in light/dark and worst-case desktop endpoints), timeout/Esc/deny → `onDeny(reason)` once,
+  warning-ink track, 6.80–8.88:1 on its track across light/dark and the black/white desktop endpoints; the
+  6 pt warning dot and its 16% halo are decorative and accessibility-hidden — dot-to-halo 2.63:1 in light
+  while the warning-ink title/countdown carry the state), timeout/Esc/deny → `onDeny(reason)` once,
   Tab/Shift+Tab trapped between deny
   and confirm (and returning to deny when focus was outside the card), both buttons disabled after the
   outcome, `confirmKey` defaults to `null` and Enter/Return/Space/Escape/Tab are refused as global approve
@@ -884,8 +889,9 @@ mark, light `oklch(0.52 0.14 230)` / dark `oklch(0.78 0.12 215)`), `signal-soft`
 `signal-line` (44%/46% line), `hud-fill` (near-opaque HUD face, 99%/92%) and `hud-edge` (17%/10% 1px edge).
 The contrast gate measures foreground, muted foreground, warning/destructive tone inks on `hud-fill` over
 background/card/panel and over the worst-case black/white desktop endpoints (≥4.5:1) and
-`signal`/warning marks on `hud-fill` (≥3:1; light 99% gives 3.06:1 for raw `status-interrupted` over
-black, dark 92% stays ≥6.43:1) at their effective composited alpha (`WAVEFORM_BAR_ALPHA` for waveform
+the waveform's `signal`/warning/success/destructive tone marks on `hud-fill` (≥3:1; light 99% gives
+3.06:1 for raw `status-interrupted` over black; dark 92% measures warning 6.43:1, success 6.38:1 and
+destructive 4.78:1 over white) at their effective composited alpha (`WAVEFORM_BAR_ALPHA` for waveform
 bars, `CONFIRM_BAR_ALPHA` 1 for the InlineConfirm countdown fill over its 15% warning-ink track), and checks
 the tokens' alpha roles; do not override them to transparent values or drop them from a consumer theme copy.
 

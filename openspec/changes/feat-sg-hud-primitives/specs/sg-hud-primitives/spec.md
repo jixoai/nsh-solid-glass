@@ -12,8 +12,9 @@ counts. `MOTION` SHALL export `hud` 220, `hudMorph` 280, `hudPanel` 260 and `bre
 - **WHEN** `scripts/check-contrast.mjs` measures the HUD recipes in light and dark
 - **THEN** foreground, muted foreground, warning ink and destructive ink on `hud-fill` over background/card/
   panel and over the worst-case black and white desktop endpoints clear 4.5:1, `signal` clears 3:1 as a
-  mark on those surfaces and on `hud-fill`, raw `status-interrupted` clears 3:1 as a waveform mark on
-  `hud-fill` (light 99% fill: 3.06:1 over black, 3.12:1 over theme surfaces; dark 92%: ≥6.43:1), and the
+  mark on those surfaces and on `hud-fill`, the waveform's warning/success/destructive tone marks clear 3:1
+  on `hud-fill` (light 99% fill: raw warning 3.06:1 over black, 3.12:1 over theme surfaces; dark 92%:
+  warning 6.43:1, success 6.38:1 and destructive 4.78:1 over white), and the
   gate fails if a token is removed, made unreadable, or the light fill drops below the 99% worst-case value
 - **AND** `scripts/check-upstream-pin.mjs --local` / `--check` accept the five derived tokens without
   drift from the pinned upstream CSS
