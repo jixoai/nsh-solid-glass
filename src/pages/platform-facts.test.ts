@@ -16,9 +16,9 @@ test("the matrix covers every nsh app platform plus the two embed targets", () =
   expect(PLATFORM_FACTS.filter((p) => p.scope === "embed").map((p) => p.short)).toEqual(["GPUI", "TUI"]);
 });
 
-test("only the two platforms run on this host are measured", () => {
-  expect(measuredPlatforms).toEqual(["macOS", "Web"]);
-  expect(documentedPlatforms).toEqual(["Windows", "Linux", "iOS", "Android", "GPUI", "TUI"]);
+test("the platforms run on real hosts are measured", () => {
+  expect(measuredPlatforms).toEqual(["macOS", "Windows", "Web"]);
+  expect(documentedPlatforms).toEqual(["Linux", "iOS", "Android", "GPUI", "TUI"]);
 });
 
 test("every row carries a translated name, blur, corners, window chrome, safe areas and a fallback", () => {

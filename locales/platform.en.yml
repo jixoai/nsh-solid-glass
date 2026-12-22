@@ -4,10 +4,10 @@ platform:
   chips:
     targets: "%{count} targets"
     measured: "measured: %{list}"
-    documented: "documented: Windows · Linux · iOS · Android · GPUI · TUI"
+    documented: "documented: Linux · iOS · Android · GPUI · TUI"
   matrix:
     title: Capability matrix
-    detail: "Blur, corners, window chrome/safe areas and the fallback, per target. Measured rows were run on this host; documented rows come from the nsh 0.10 types and docs."
+    detail: "Blur, corners, window chrome/safe areas and the fallback, per target. Measured rows were run on a real host; documented rows come from the nsh 0.10 types and docs."
   labels:
     window: Window
     safeAreas: Safe areas
@@ -46,7 +46,7 @@ platform:
   verification:
     title: Verification boundary
     detail: "What was run, and what was read."
-    body: "macOS and web are measured on this host with real windows, screenshots and command logs. Windows, Linux/GTK, iOS and Android are documented from the installed 0.10.1 type stubs and the nsh docs; they were not run here and are marked documented, not verified. GPUI and TUI are embedding targets: they host the same views, with no backdrop and no window chrome."
+    body: "macOS, Windows 11 and web are measured on real hosts with real windows, screenshots and command logs. Linux/GTK, iOS and Android are documented from the installed 0.10.1 type stubs and the nsh docs; they were not run here and are marked documented, not verified. GPUI and TUI are embedding targets: they host the same views, with no backdrop and no window chrome."
     measured: "measured: %{list}"
     documented: "documented: %{list}"
     runtime: runtime 0.10.1
@@ -67,7 +67,7 @@ platform:
       chrome: "Hidden title bar; nsh/base TitleBar handles drag, double-click, traffic lights and full-screen reflow (titleBar().left / height)."
       safe: "0 in a normal window; display cutouts are reported for notched screens."
       fallback: "System material, or the app's opaque Solid Glass surfaces."
-      verdict: "Ship; measured on this host."
+      verdict: "Ship; measured on a real host."
       evidence: "nsh run --target macos; screenshots at 1440×900 and 900×700, dark/light."
     windows:
       name: "Windows 10 1809+ / 11"
@@ -77,8 +77,8 @@ platform:
       chrome: "Hidden title bar; caption buttons at the right; titleBar().right reserves them; desktop={{ windowControl }} gives Windows 11 snap layouts."
       safe: "0 on a normal window."
       fallback: "CSS backdropFilter over the app's own background; opaque tint under reduced transparency; Mica wash (floatingWindowChrome) over an opaque framed backdrop=\"window\" window with nsh's native caption buttons (the demo's Windows window), or the shell-drawn windowControl captions on a frameless transparent consumer window."
-      verdict: "Ship; documented only here."
-      evidence: "nsh 0.10 website/docs/windows.md + styling.md; not runnable on this host."
+      verdict: "Ship; measured on a real host."
+      evidence: "nsh run --target windows; framed Mica window (WS_CAPTION, DWMWA_SYSTEMBACKDROP_TYPE 2), titleBar().right 138, native WM_NCHITTEST captions, 439/439 headless tests, nsh build and packaged app, dark/light, rainbow desktop at 2560×1600 @150%."
     linux:
       name: Linux GTK 4.14+
       blur: None
@@ -117,7 +117,7 @@ platform:
       chrome: "No window chrome; TitleBar/titleBar() are inert and report 0, so the app bar is its own height plus safeAreaInsets().top."
       safe: "Container insets via env(safe-area-inset-*); 0 in a normal page."
       fallback: "CSS blur stack and Solid Glass surfaces."
-      verdict: "Ship; measured on this host."
+      verdict: "Ship; measured on a real host."
       evidence: "nsh run --target web at 1440×900, 900×800 and 420×850, dark/light."
     gpui:
       name: GPUI embed

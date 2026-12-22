@@ -101,7 +101,7 @@ test("the Layout page reads the live window and shows the platform truth", async
   expect(texts).toContain("Platform capability");
   expect(texts).toContain("macOS 14+ (AppKit)");
   expect(texts).toContain("TUI (terminal)");
-  expect(texts).toContain("Measured: macOS, Web.");
+  expect(texts).toContain("Measured: macOS, Windows, Web.");
 });
 
 test("the Layout Shell rail readout follows the shell's collapse toggle", async () => {
@@ -158,6 +158,7 @@ test("the Platform page states every target and the verification boundary", asyn
   expect(texts).toContain("GPUI embed");
   expect(texts).toContain("TUI (terminal)");
   expect(texts).toContain("Verification boundary");
+  expect(texts.join(" ")).toContain("macOS, Windows 11 and web are measured");
   expect(texts.join(" ")).toContain("documented, not verified");
 });
 
@@ -420,6 +421,40 @@ test("the demo window is framed Mica on Windows and keeps the transparent launch
   expect(win.shows("id:sg-shell-canvas")).toBe(true);
   expect(win.viewStyle("id:sg-shell-rail")?.backgroundColor).toBeUndefined();
   expect(win.shows("text:Components Preview")).toBe(true);
+
+  // The <Window> props themselves: Windows is the only platform that overrides
+  // the launch defaults. Observe the real `Window` component through the
+  // runtime's module stand-in — deleting `transparent={false}` or
+  // `backdrop="window"` from App.tsx fails here even when the shell surfaces
+  // still look the same through the wrapper's `windowBackdrop`.
+  const seen: { id?: string; transparent?: unknown; backdrop?: unknown }[] = [];
+  const capture = (props: { id?: string; transparent?: unknown; backdrop?: unknown }) => {
+    seen.push({ id: props.id, transparent: props.transparent, backdrop: props.backdrop });
+    return undefined;
+  };
+  await open("./App.tsx", {
+    width: 1280,
+    height: 900,
+    platform: "windows",
+    modules: { "nsh/desktop": { Window: capture } } as any,
+  });
+  expect(seen).toEqual([{ id: "main", transparent: false, backdrop: "window" }]);
+
+  // macOS/Linux/web keep `transparent`/`backdrop` undefined so nsh.json's
+  // transparent launch defaults apply.
+  for (const platform of ["macos", "linux", "web"] as const) {
+    seen.length = 0;
+    await open("./App.tsx", {
+      width: 1280,
+      height: 900,
+      platform,
+      modules: { "nsh/desktop": { Window: capture } } as any,
+    });
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen[0].id).toBe("main");
+    expect(seen[0].transparent).toBeUndefined();
+    expect(seen[0].backdrop).toBeUndefined();
+  }
 
   // macOS: nsh.json's transparent window with the hidden title bar applies
   // unchanged (no Windows wash; the chrome layer paints no app background).

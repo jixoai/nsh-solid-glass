@@ -125,7 +125,7 @@ layout:
       bar: "84% background · a bar content passes under"
   platform:
     title: Platform capability
-    detail: "Measured: macOS + web. Documented: the rest."
+    detail: "Measured: macOS + Windows + web. Documented: the rest."
     status:
       measured: measured
       documented: documented

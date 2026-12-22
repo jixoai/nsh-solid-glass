@@ -4,10 +4,10 @@ platform:
   chips:
     targets: "%{count} 个目标"
     measured: "已实测：%{list}"
-    documented: "已记录：Windows · Linux · iOS · Android · GPUI · TUI"
+    documented: "已记录：Linux · iOS · Android · GPUI · TUI"
   matrix:
     title: 能力矩阵
-    detail: "每个目标的模糊、圆角、窗口装饰/安全区与回退。已实测行在本机运行过；已记录行来自 nsh 0.10 的类型与文档。"
+    detail: "每个目标的模糊、圆角、窗口装饰/安全区与回退。已实测行在真实主机上运行过；已记录行来自 nsh 0.10 的类型与文档。"
   labels:
     window: 窗口
     safeAreas: 安全区
@@ -46,7 +46,7 @@ platform:
   verification:
     title: 验证边界
     detail: "哪些运行过，哪些只是阅读过。"
-    body: "macOS 与 Web 已在本机用真实窗口、截图与命令日志实测。Windows、Linux/GTK、iOS 与 Android 仅依据已安装的 0.10.1 类型存根与 nsh 文档记录；未在本机运行，标记为已记录而非已验证。GPUI 与 TUI 是嵌入目标：它们承载相同的视图，但没有背景，也没有窗口装饰。"
+    body: "macOS、Windows 11 与 Web 已在真实主机上用真实窗口、截图与命令日志实测。Linux/GTK、iOS 与 Android 仅依据已安装的 0.10.1 类型存根与 nsh 文档记录；未在本机运行，标记为已记录而非已验证。GPUI 与 TUI 是嵌入目标：它们承载相同的视图，但没有背景，也没有窗口装饰。"
     measured: "已实测：%{list}"
     documented: "已记录：%{list}"
     runtime: 运行时 0.10.1
@@ -67,7 +67,7 @@ platform:
       chrome: "隐藏标题栏；nsh/base TitleBar 处理拖拽、双击、红绿灯与全屏回流（titleBar().left / height）。"
       safe: "普通窗口为 0；带刘海的屏幕会报告显示挖孔。"
       fallback: "系统材质，或应用自己的不透明 Solid Glass 表面。"
-      verdict: "可发布；已在本机实测。"
+      verdict: "可发布；已在真实主机实测。"
       evidence: "nsh run --target macos；1440×900 与 900×700 的深色/浅色截图。"
     windows:
       name: "Windows 10 1809+ / 11"
@@ -77,8 +77,8 @@ platform:
       chrome: "隐藏标题栏；窗口按钮位于右侧；titleBar().right 为其预留空间；desktop={{ windowControl }} 提供 Windows 11 贴靠布局。"
       safe: "普通窗口为 0。"
       fallback: "在应用自身背景上使用 CSS backdropFilter；降低透明度时使用不透明色；不透明带边框 backdrop=\"window\" 窗口（本演示的 Windows 窗口，使用 nsh 原生窗口按钮）上使用 Mica 着色（floatingWindowChrome）；消费方的透明无边框窗口仍由外壳自绘 windowControl 窗口按钮。"
-      verdict: "可发布；此处仅为文档记录。"
-      evidence: "nsh 0.10 website/docs/windows.md + styling.md；无法在本机运行。"
+      verdict: "可发布；已在真实主机实测。"
+      evidence: "nsh run --target windows；带边框 Mica 窗口（WS_CAPTION、DWMWA_SYSTEMBACKDROP_TYPE 2）、titleBar().right 138、原生 WM_NCHITTEST 窗口按钮、439/439 无头测试、nsh build 与打包版运行，深/浅色与 2560×1600 @150% 彩虹桌面。"
     linux:
       name: Linux GTK 4.14+
       blur: 无
@@ -117,7 +117,7 @@ platform:
       chrome: "没有窗口装饰；TitleBar/titleBar() 不生效且报告 0，因此应用栏为自身高度加上 safeAreaInsets().top。"
       safe: "通过 env(safe-area-inset-*) 处理容器 inset；普通页面为 0。"
       fallback: "CSS 模糊堆栈与 Solid Glass 表面。"
-      verdict: "可发布；已在本机实测。"
+      verdict: "可发布；已在真实主机实测。"
       evidence: "nsh run --target web，1440×900、900×800 与 420×850，深色/浅色。"
     gpui:
       name: GPUI 嵌入

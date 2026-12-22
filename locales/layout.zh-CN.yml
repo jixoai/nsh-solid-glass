@@ -125,7 +125,7 @@ layout:
       bar: "84% 背景 · 内容从下方经过的栏"
   platform:
     title: 平台能力
-    detail: "已实测：macOS + Web。其余为文档记录。"
+    detail: "已实测：macOS + Windows + Web。其余为文档记录。"
     status:
       measured: 已实测
       documented: 已记录
