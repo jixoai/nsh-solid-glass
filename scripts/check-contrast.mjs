@@ -259,7 +259,7 @@ export function hudTokenProblems(theme) {
 }
 
 /** Measure every recipe and return rows plus any AA failures. */
-export function measure(theme, share, linkOpacity = { hover: LINK_HOVER_OPACITY, active: LINK_ACTIVE_OPACITY }, waveformAlpha = 1, confirmBarAlpha = 1) {
+export function measure(theme, share, linkOpacity = { hover: LINK_HOVER_OPACITY, active: LINK_ACTIVE_OPACITY }, waveformAlpha = 1, confirmBarAlpha = 1, ringMarkAlpha = 1) {
   const rows = [];
   const problems = [];
 
@@ -347,6 +347,24 @@ export function measure(theme, share, linkOpacity = { hover: LINK_HOVER_OPACITY,
       const confirmTrack = composite({ ...semanticInk.warning, a: 0.15 }, hud);
       check(scheme, surface, "HUD confirm bar on track", "rest", confirmFill, confirmTrack, MIN_MARK_CONTRAST);
       check(scheme, surface, "HUD confirm bar on hud", "rest", confirmFill, hud, MIN_MARK_CONTRAST);
+      // RingMeter lit marks: the readable tone inks (default brand, warning for
+      // permission, success/destructive tones) at RING_METER_MARK_ALPHA, over
+      // the HUD face and over the signal-soft core well the dot/icon sit on.
+      const ringAlpha = clamp01(ringMarkAlpha);
+      const wellRaw = tokenColor(theme, scheme, "signal-soft");
+      const well = wellRaw ? composite(wellRaw, hud) : hud;
+      for (const [label, tone] of [
+        ["HUD ring tick", { ...semanticInk.brand, a: ringAlpha }],
+        ["HUD ring tick permission", { ...semanticInk.warning, a: ringAlpha }],
+        ["HUD ring tick success", { ...semanticInk.success, a: ringAlpha }],
+        ["HUD ring tick destructive", { ...semanticInk.destructive, a: ringAlpha }],
+      ]) {
+        check(scheme, surface, label, "rest", tone, hud, MIN_MARK_CONTRAST);
+      }
+      check(scheme, surface, "HUD ring core on well", "rest", { ...semanticInk.brand, a: ringAlpha }, well, MIN_MARK_CONTRAST);
+      check(scheme, surface, "HUD ring core well permission", "rest", { ...semanticInk.warning, a: ringAlpha }, well, MIN_MARK_CONTRAST);
+      check(scheme, surface, "HUD ring core well success", "rest", { ...semanticInk.success, a: ringAlpha }, well, MIN_MARK_CONTRAST);
+      check(scheme, surface, "HUD ring core well destructive", "rest", { ...semanticInk.destructive, a: ringAlpha }, well, MIN_MARK_CONTRAST);
       // LiveTranscript's partial caret is 2 px of signal at opacity 0.9.
       if (signalRaw) check(scheme, surface, "HUD signal caret", "rest", { ...signalRaw, a: signalRaw.a * 0.9 }, hud, MIN_MARK_CONTRAST);
     };
@@ -522,7 +540,7 @@ function block(text, start, next) {
   return text.slice(at, end > 0 ? end : text.length);
 }
 
-export function sourceProblems({ materials, base, ui, overlays, ai, solid, liquid, navigation, editors, data, hud }) {
+export function sourceProblems({ materials, base, ui, overlays, ai, solid, liquid, navigation, editors, data, hud, hudKit }) {
   const problems = [];
   if (!/const TONE_INK_SHARE = \d+;/.test(materials)) problems.push("src/sg/materials.ts: missing TONE_INK_SHARE");
   if (!/export const toneInk =/.test(materials)) problems.push("src/sg/materials.ts: missing toneInk()");
@@ -760,13 +778,17 @@ export function sourceProblems({ materials, base, ui, overlays, ai, solid, liqui
     if (!/backgroundColor: token\("signal"\),\s*\n\s*opacity: 0\.9,/.test(hud)) {
       problems.push("src/sg/kit/hud.tsx: LiveTranscript caret must stay signal at opacity 0.9 (measured by the HUD signal caret row)");
     }
+    const kit = hudKit ?? hud;
     if (!/export const RING_METER_MARK_ALPHA = 1;/.test(hud)) {
       problems.push("src/sg/kit/hud.tsx: RingMeter lit ticks must set RING_METER_MARK_ALPHA = 1 (effective 3:1 mark contrast)");
     }
-    if (!/cx\.globalAlpha = RING_METER_MARK_ALPHA;/.test(hud)) {
+    if (!/cx\.globalAlpha = RING_METER_MARK_ALPHA;/.test(kit)) {
       problems.push("src/sg/kit/hud.tsx: RingMeter must draw lit ticks at RING_METER_MARK_ALPHA");
     }
-    if (!/token\("signal-line"\)/.test(hud)) {
+    if (!/function ringColor\(/.test(kit) || !/toneInk\("brand"\)/.test(kit) || !/toneInk\("warning"\)/.test(kit)) {
+      problems.push('src/sg/kit/hud.tsx: RingMeter marks must use toneInk("brand")/toneInk("warning")/toneInk("success")/toneInk("destructive") so they clear 3:1 over the signal-soft core well');
+    }
+    if (!/cx\.strokeStyle = tick\.status === "pending" \? token\("signal-line"\) : inkColor;/.test(kit)) {
       problems.push('src/sg/kit/hud.tsx: RingMeter pending ticks must use token("signal-line") (a track, not an ink)');
     }
   }
@@ -1054,7 +1076,8 @@ const FIXTURE_SOURCES = {
     'const fill = () => ({ backgroundColor: barInk(),\n    opacity: CONFIRM_BAR_ALPHA, });',
     'const caret = () => ({ backgroundColor: token("signal"),\n    opacity: 0.9, });',
     'export const RING_METER_MARK_ALPHA = 1;',
-    'const ringDraw = () => { cx.globalAlpha = RING_METER_MARK_ALPHA; cx.strokeStyle = token("signal-line"); };',
+    'function ringColor(tone) { if (tone === "warning") return toneInk("warning"); return toneInk("brand") + toneInk("success") + toneInk("destructive"); }',
+    'const ringDraw = () => { cx.globalAlpha = RING_METER_MARK_ALPHA; cx.strokeStyle = tick.status === "pending" ? token("signal-line") : inkColor; };',
   ].join("\n"),
 };
 
@@ -1133,7 +1156,8 @@ function selfTest() {
     ["HUD source missing signal token fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud.replace('return token("signal")', 'return token("primary")') }).length > 0, true],
     ["HUD source hex fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud + '\nconst x = "#ff00ff";' }).length > 0, true],
     ["HUD source Mica backdrop fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud + '\nmaterial: "window"' }).length > 0, true],
-    ["HUD ring meter lit mark measured on both schemes and all HUD surfaces", measure(FIXTURE_THEME, 40).rows.filter((row) => row.subject === "HUD signal mark" && row.ratio >= MIN_MARK_CONTRAST).length, 10],
+    ["HUD ring meter marks measured on both schemes and all HUD surfaces", measure(FIXTURE_THEME, 40).rows.filter((row) => row.subject.startsWith("HUD ring ") && row.ratio >= MIN_MARK_CONTRAST).length, 80],
+    ["HUD ring meter alpha 0.5 fails light", measure(FIXTURE_THEME, 40, { hover: LINK_HOVER_OPACITY, active: LINK_ACTIVE_OPACITY }, 1, 1, 0.5).problems.some((p) => p.includes("HUD ring ")), true],
     ["HUD source without RING_METER_MARK_ALPHA fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud.replace("export const RING_METER_MARK_ALPHA = 1;", "") }).length > 0, true],
     ["HUD source ring meter alpha bypass fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud.replace("cx.globalAlpha = RING_METER_MARK_ALPHA;", "cx.globalAlpha = 0.5;") }).length > 0, true],
     ["HUD source ring meter pending raw ink fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud.replace('token("signal-line")', 'token("signal")') }).length > 0, true],
@@ -1227,6 +1251,7 @@ if (Number.isFinite(share)) {
     { hover: LINK_HOVER_OPACITY, active: LINK_ACTIVE_OPACITY },
     Number.isFinite(waveformAlpha) ? waveformAlpha : 0.5,
     Number.isFinite(confirmBarAlpha) ? confirmBarAlpha : 0.5,
+    Number.isFinite(ringMarkAlpha) ? ringMarkAlpha : 0.5,
   );
   problems.push(...measured.problems);
   if (process.argv.includes("--report")) {
@@ -1249,6 +1274,7 @@ problems.push(
     editors: read("src/sg/kit/editors.tsx"),
     data: read("src/sg/kit/data.tsx"),
     hud: hudSource,
+    hudKit: read("src/sg/kit/hud.tsx"),
   }),
 );
 

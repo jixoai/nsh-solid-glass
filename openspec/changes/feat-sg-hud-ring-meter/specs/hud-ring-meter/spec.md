@@ -42,9 +42,10 @@ existing HUD tokens without literals.
 - **WHEN** the accessibility tree is read
 - **THEN** the node has `role="progressbar"`, the label, and
   `accessibilityValue` text `valueLabel(percent)` (0..100)
-- **AND** the source contains no hex literal and uses `token("signal")`,
-  `token("signal-line")`, `token("signal-soft")` at
-  `RING_METER_MARK_ALPHA` 1 for lit marks
+- **AND** the source contains no hex literal and uses `toneInk("brand")`
+  (default), `toneInk("warning")`/`toneInk("success")`/`toneInk("destructive")`
+  for the lit ticks and core dot/icon at `RING_METER_MARK_ALPHA` 1 over the
+  `signal-soft` core well, with `token("signal-line")` pending ticks
 
 ### Requirement: Reduced motion and loop cleanup
 
@@ -68,8 +69,8 @@ test coverage.
 
 - **GIVEN** `scripts/check-kit-contracts.mjs` and `check-contrast.mjs`
 - **WHEN** `RingMeter` drops its 60-tick default, rAF cleanup, static freeze,
-  progressbar role, `RING_METER_MARK_ALPHA`, `signal-line` pending ticks or
-  one-source call, or `ringMeterTicks` stops using `AudioLevel.bars` or starts
+  progressbar role, `RING_METER_MARK_ALPHA`, `signal-line` pending ticks, its
+  `toneInk` marks or one-source call, or `ringMeterTicks` stops using `AudioLevel.bars` or starts
   at the wrong angle
 - **THEN** the gates exit non-zero and their `--self-test` probes prove each
   red path; kit coverage names `RingMeter` and the pure helpers in manifest

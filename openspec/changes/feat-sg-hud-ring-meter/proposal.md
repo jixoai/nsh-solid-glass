@@ -25,8 +25,10 @@ This change adds it as an additive public primitive without new tokens.
   level, t, still })`) and status/fill (`progress × count`: done ticks, one
   head tick, pending ticks). The Canvas draws exclusively from that list.
 - **Visual and motion contract:** pending ticks draw `token("signal-line")`;
-  completed/head ticks and dot/icon draw the tone ink (`token("signal")`,
-  warning for `permission`) at `RING_METER_MARK_ALPHA` 1; the core well and
+  completed/head ticks and dot/icon draw the readable tone ink
+  (`toneInk("brand")` default, `toneInk("warning")` for `permission`,
+  `toneInk("success")`/`toneInk("destructive")` tones) at `RING_METER_MARK_ALPHA` 1 over the
+  `signal-soft` core well; the core well and
   active pulse ring use `token("signal-soft")`/`token("signal-line")`; no new
   theme tokens and no hex. Active states (`wake`, `listening`, `transcribing`,
   `speaking`, `permission`) animate at the `MOTION.breath` cadence with rAF
