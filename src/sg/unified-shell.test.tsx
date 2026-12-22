@@ -223,3 +223,27 @@ test("a Mica UnifiedShell narrow overlay sidebar floats over main with an opaque
   expect(alphaOf(overlay.viewStyle("id:unified-sidebar")?.backgroundColor)).toBeGreaterThan(0.95);
   expect(overlay.shows("text:Page of inbox")).toBe(true);
 });
+
+test("windowBackdrop='window' washes the floating UnifiedShell chrome and keeps an opaque card", async () => {
+  // The floating chrome layer wears the 40% wash over the window's own Mica;
+  // the docked sidebar draws no fill over the chrome and the main card keeps
+  // its opaque readable fill.
+  const mica = await open("./unified-shell-floating-mica.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
+  const chrome = mica.viewStyle("id:unified-chrome");
+  expect(chrome?.backgroundColor).toBeDefined();
+  expect(alphaOf(chrome?.backgroundColor)).toBeGreaterThan(0.3);
+  expect(alphaOf(chrome?.backgroundColor)).toBeLessThan(0.5);
+  expect(mica.viewStyle("id:unified-sidebar")?.backgroundColor).toBeUndefined();
+  expect(mica.viewStyle("id:unified-main")?.backgroundColor).toBeUndefined();
+  expect(alphaOf(mica.viewStyle("id:unified-canvas")?.backgroundColor)).toBeGreaterThan(0.95);
+  expect(mica.viewStyle("id:unified-canvas")?.cornerRadii).toEqual([18, 18, 18, 18]);
+  expect(mica.shows("text:Page of inbox")).toBe(true);
+
+  // Default blur keeps the chrome without an app background (host blur behind).
+  const blur = await open("./unified-shell-floating.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
+  expect(blur.viewStyle("id:unified-chrome")?.backgroundColor).toBeUndefined();
+
+  // macOS ignores the Windows-only prop.
+  const mac = await open("./unified-shell-floating-mica.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
+  expect(mac.viewStyle("id:unified-chrome")?.backgroundColor).toBeUndefined();
+});

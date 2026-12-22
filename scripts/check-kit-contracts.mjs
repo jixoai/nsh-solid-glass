@@ -41,7 +41,11 @@
  *       suppresses the per-view host blur on that path; `micaChrome` delegates
  *       to `micaWindow`; and all three shells route their navigation/chrome
  *       surfaces through `chromeWindowsBlur(mica())` and paint the
- *       `floatingWindowChrome()` wash when Mica is on.
+ *       `floatingWindowChrome()` wash when Mica is on. A literal
+ *       `{ backdrop: { material: "blur" } }` anywhere in a shell source fails
+ *       unless it sits inside `chromeWindowsBlur`'s own function body in
+ *       `shell-core.tsx` (so a single-brace ternary branch cannot slip a
+ *       per-view blur past the gate).
  *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
@@ -492,7 +496,15 @@ export function contractProblems({ controls, overlays, motionExtras, collections
     else if (!/floating && micaWindow\(nativeGlass, windowBackdrop\)/.test(micaChrome)) {
       problems.push("micaChrome must be floating && micaWindow(nativeGlass, windowBackdrop)");
     }
+    const stripCode = (source) => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+    const coreCode = stripCode(shellCore);
+    const chromeBlur = block(coreCode, "export function chromeWindowsBlur(", "\n}\n");
+    const coreWithoutChromeBlur = chromeBlur ? coreCode.replace(chromeBlur, "") : coreCode;
+    if (/\{\s*backdrop:\s*\{\s*material:\s*"blur"\s*\}\s*\}/.test(coreWithoutChromeBlur)) {
+      problems.push("shell-core must not hard-code a per-view Windows blur outside chromeWindowsBlur (use chromeWindowsBlur(mica()))");
+    }
   }
+  const blurLiteral = /\{\s*backdrop:\s*\{\s*material:\s*"blur"\s*\}\s*\}/;
   for (const [name, source] of [
     ["AppShell", shells.appShell],
     ["NativeShell", shells.nativeShell],
@@ -512,7 +524,7 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       problems.push(`${name} must paint the floatingWindowChrome() wash on its Mica navigation surfaces`);
     }
     const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
-    if (/windows=\{\{\s*(?:\{\s*)?backdrop:\s*\{\s*material:\s*"blur"/.test(code)) {
+    if (blurLiteral.test(code)) {
       problems.push(`${name} must not hard-code a per-view Windows blur (use chromeWindowsBlur(mica()))`);
     }
   }
@@ -595,7 +607,9 @@ function selfTest() {
     shellCore: [
       'export function micaWindow(nativeGlass: boolean, windowBackdrop?: "blur" | "window", os: string = platform.os): boolean { return nativeGlass && os === "windows" && (windowBackdrop ?? "blur") === "window"; }',
       'export function micaChrome(floating: boolean, nativeGlass: boolean, windowBackdrop?: "blur" | "window"): boolean { return floating && micaWindow(nativeGlass, windowBackdrop); }',
-      'export function chromeWindowsBlur(mica: boolean): { backdrop: { material: "blur" } } | undefined { return mica ? undefined : { backdrop: { material: "blur" } }; }',
+      'export function chromeWindowsBlur(mica: boolean): { backdrop: { material: "blur" } } | undefined {',
+      '  return mica ? undefined : { backdrop: { material: "blur" } };',
+      '}',
       'function CaptionButton(props: { control: "minimize" | "maximize" | "close"; icon: any; label: string; height: number }) {',
       '  const close = props.control === "close";',
       '  const over = signal(false);',
@@ -777,6 +791,10 @@ function selfTest() {
     ["AppShell hard-coded Windows blur fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace("windows={chromeWindowsBlur(mica())}", 'windows={{ backdrop: { material: "blur" } }}') } }).length > 0, true],
     ["NativeShell ignores the Mica decision fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace("micaWindow(nativeGlass, props.windowBackdrop)", "false") } }).length > 0, true],
     ["UnifiedShell drops the Mica wash fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace("floatingWindowChrome()", "{}") } }).length > 0, true],
+    ["AppShell single-brace ternary Windows blur fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace("windows={chromeWindowsBlur(mica())}", 'windows={floating() ? undefined : { backdrop: { material: "blur" } }}') } }).length > 0, true],
+    ["NativeShell single-brace ternary Windows blur fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace("windows={chromeWindowsBlur(mica())}", 'windows={floating() ? undefined : { backdrop: { material: "blur" } }}') } }).length > 0, true],
+    ["UnifiedShell single-brace ternary Windows blur fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace("windows={chromeWindowsBlur(mica())}", 'windows={floating() ? undefined : { backdrop: { material: "blur" } }}') } }).length > 0, true],
+    ["shell-core single-brace ternary Windows blur fails", contractProblems({ ...good, shellCore: good.shellCore + '\nconst leak = <View windows={floating() ? undefined : { backdrop: { material: "blur" } }} />;' }).length > 0, true],
   ];
   for (const [name, got, expected] of cases) {
     if (got !== expected) {
