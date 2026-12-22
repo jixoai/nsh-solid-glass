@@ -1,13 +1,16 @@
-// The disabled face of the normalized controls (issue #118): every control's
-// disabled row differs visibly from its default, a disabled radio in a group
-// dims on its own, the Switch's label, detail and track dim together, the
-// NumberInput frame dims once (and keeps its min/max spent dim only while
-// enabled), and a label-less Switch paints no divider stub.
+// The disabled face of the normalized controls (issue #118) and its follow-ups
+// (issue #122): every control's disabled row differs visibly from its default,
+// a disabled radio in a group dims on its own, the Switch's label, detail and
+// track dim together, the NumberInput frame dims once (and keeps its min/max
+// spent dim only while enabled), Field/OTP/Slider dim once at the frame/row/root,
+// a label-less Switch paints no divider stub, a detail-only Switch keeps its
+// divider and accessible name, and a bare Switch takes an explicit
+// accessibilityLabel.
 
 import { expect, open, test } from "nsh/test";
 
 const fixture = "./controls-states.fixture.tsx";
-const viewport = { width: 460, height: 1400 };
+const viewport = { width: 460, height: 2000 };
 
 /** The 55% dim shared by Input/Textarea/Select and the normalized controls. */
 const DIM = 0.55;
@@ -85,6 +88,22 @@ test("disabled NumberInput dims frame and both steppers once and keeps the spent
   expect(app.viewStyle("label:Increase min")?.effectiveOpacity).toBe(1);
   expect(app.viewStyle("label:Number min")?.opacity).toBe(1);
 
+  // At max while enabled the increment keeps the 0.38 spent dim and the
+  // decrement stays full, symmetric with the min side.
+  expect(close(app.viewStyle("label:Increase max")?.effectiveOpacity, SPENT)).toBe(true);
+  expect(app.viewStyle("label:Increase max")?.opacity).toBe(1);
+  expect(app.viewStyle("label:Decrease max")?.effectiveOpacity).toBe(1);
+  expect(app.viewStyle("label:Number max")?.opacity).toBe(1);
+
+  // Disabled at max: the spent 0.38 is suppressed so the frame's 0.55 dims
+  // once; disabled+spent is 0.55, not 0.38 x 0.55.
+  expect(close(app.viewStyle("label:Number max locked")?.effectiveOpacity, DIM)).toBe(true);
+  const lockedSpentInc = app.viewStyle("label:Increase max locked");
+  expect(close(lockedSpentInc?.effectiveOpacity, DIM)).toBe(true);
+  expect(lockedSpentInc?.opacity).toBe(1);
+  expect(close(app.viewStyle("label:Decrease max locked")?.effectiveOpacity, DIM)).toBe(true);
+  expect(app.accessibility("role:spinbutton[Number max locked]")?.disabled).toBe(true);
+
   // Disabled at min: the spent 0.38 is suppressed so the frame's 0.55 dims
   // once; disabled+spent is 0.55, not 0.38 x 0.55.
   const lockedSpentDec = app.viewStyle("label:Decrease min locked");
@@ -111,6 +130,45 @@ test("disabled Switch dims its track, label and detail together at 55%", async (
   await expect(app.press("role:switch[Switch locked]")).rejects.toMatchObject({ code: "ERR_NSH_TEST_DISABLED" });
 });
 
+test("disabled Field, OtpInput and Slider dim once at their frame, row and root", async () => {
+  const app = await open(fixture, viewport);
+
+  // GlassField: the frame carries 0.55 and the input inherits it with no own
+  // opacity (one dim, no 0.55 x 0.55 compounding).
+  expect(app.viewStyle("label:Field open")?.effectiveOpacity).toBe(1);
+  const lockedInput = app.viewStyle("label:Field locked");
+  expect(close(lockedInput?.effectiveOpacity, DIM)).toBe(true);
+  expect(lockedInput?.opacity).toBe(1);
+  expect(app.accessibility("label:Field locked")?.disabled).toBe(true);
+  expect(app.enabled("label:Field locked")).toBe(false);
+
+  // GlassOtpInput: the row carries 0.55; the accessible input, cells and
+  // groups inherit that effective opacity without a second dim.
+  expect(app.viewStyle("label:Otp open")?.effectiveOpacity).toBe(1);
+  expect(app.viewStyle("id:otp-open")?.opacity).toBe(1);
+  const lockedOtpRow = app.viewStyle("id:otp-locked");
+  expect(close(lockedOtpRow?.opacity, DIM)).toBe(true);
+  expect(close(lockedOtpRow?.effectiveOpacity, DIM)).toBe(true);
+  const lockedOtpInput = app.viewStyle("label:Otp locked");
+  expect(lockedOtpInput?.opacity).toBe(1);
+  expect(close(lockedOtpInput?.effectiveOpacity, DIM)).toBe(true);
+  // A cell's own opacity stays 1: it inherits the row's one dim.
+  const lockedCell = app.viewStyle("id:otp-locked >> text:1");
+  expect(lockedCell?.opacity).toBe(1);
+  expect(close(lockedCell?.effectiveOpacity, DIM)).toBe(true);
+  expect(app.accessibility("label:Otp locked")?.disabled).toBe(true);
+  await expect(app.press("label:Otp locked")).rejects.toMatchObject({ code: "ERR_NSH_TEST_DISABLED" });
+
+  // GlassSlider: the root carries 0.55; the thumb inherits it with its own
+  // opacity still 1, so the groove, range and knob dim together once.
+  expect(app.viewStyle("label:Slider open")?.effectiveOpacity).toBe(1);
+  const lockedThumb = app.viewStyle("label:Slider locked");
+  expect(close(lockedThumb?.effectiveOpacity, DIM)).toBe(true);
+  expect(lockedThumb?.opacity).toBe(1);
+  expect(app.accessibility("role:adjustable[Slider locked]")?.disabled).toBe(true);
+  expect(app.enabled("role:adjustable[Slider locked]")).toBe(false);
+});
+
 test("signal-backed disabled follows after mount for all normalized controls", async () => {
   const app = await open(fixture, viewport);
 
@@ -120,11 +178,17 @@ test("signal-backed disabled follows after mount for all normalized controls", a
     sw: app.viewStyle("role:switch[Switch dynamic]")?.effectiveOpacity,
     number: app.viewStyle("label:Number dynamic")?.effectiveOpacity,
     depleted: app.viewStyle("label:Decrease depleted")?.effectiveOpacity,
+    field: app.viewStyle("label:Field dynamic")?.effectiveOpacity,
+    otp: app.viewStyle("label:Otp dynamic")?.effectiveOpacity,
+    slider: app.viewStyle("label:Slider dynamic")?.effectiveOpacity,
   };
   expect(before.checkbox).toBe(1);
   expect(before.radio).toBe(1);
   expect(before.sw).toBe(1);
   expect(before.number).toBe(1);
+  expect(before.field).toBe(1);
+  expect(before.otp).toBe(1);
+  expect(before.slider).toBe(1);
   // Before disable, the at-min dynamic stepper shows the spent dim.
   expect(close(before.depleted, SPENT)).toBe(true);
 
@@ -136,7 +200,13 @@ test("signal-backed disabled follows after mount for all normalized controls", a
   expect(close(app.viewStyle("role:switch[Switch dynamic]")?.effectiveOpacity, DIM)).toBe(true);
   expect(close(app.viewStyle("label:Number dynamic")?.effectiveOpacity, DIM)).toBe(true);
   expect(close(app.viewStyle("label:Decrease depleted")?.effectiveOpacity, DIM)).toBe(true);
+  expect(close(app.viewStyle("label:Field dynamic")?.effectiveOpacity, DIM)).toBe(true);
+  expect(close(app.viewStyle("label:Otp dynamic")?.effectiveOpacity, DIM)).toBe(true);
+  expect(close(app.viewStyle("label:Slider dynamic")?.effectiveOpacity, DIM)).toBe(true);
   expect(app.accessibility("role:switch[Switch dynamic]")?.disabled).toBe(true);
+  expect(app.accessibility("label:Field dynamic")?.disabled).toBe(true);
+  expect(app.accessibility("label:Otp dynamic")?.disabled).toBe(true);
+  expect(app.accessibility("role:adjustable[Slider dynamic]")?.disabled).toBe(true);
 
   await app.press("label:Toggle disabled");
   await app.wait(200);
@@ -145,6 +215,22 @@ test("signal-backed disabled follows after mount for all normalized controls", a
   expect(app.viewStyle("role:switch[Switch dynamic]")?.effectiveOpacity).toBe(1);
   expect(app.viewStyle("label:Number dynamic")?.effectiveOpacity).toBe(1);
   expect(close(app.viewStyle("label:Decrease depleted")?.effectiveOpacity, SPENT)).toBe(true);
+  expect(app.viewStyle("label:Field dynamic")?.effectiveOpacity).toBe(1);
+  expect(app.viewStyle("label:Otp dynamic")?.effectiveOpacity).toBe(1);
+  expect(app.viewStyle("label:Slider dynamic")?.effectiveOpacity).toBe(1);
+});
+
+test("GlassSwitch accessible names: label fallback, explicit accessibilityLabel, detail-only", async () => {
+  const app = await open(fixture, viewport);
+
+  // Labeled rows keep their label as the accessible name; a detail-only row
+  // and a bare row take the explicit accessibilityLabel.
+  expect(app.accessibility("role:switch[Switch first]")?.name).toBe("Switch first");
+  expect(app.accessibility("role:switch[Detail only]")?.name).toBe("Detail only");
+  expect(app.accessibility("role:switch[Bare switch]")?.name).toBe("Bare switch");
+  // Detail-only copy is rendered and the explicit label names the control.
+  expect(app.shows("text:Detail only copy")).toBe(true);
+  expect(app.shows("role:switch[Detail only first]")).toBe(true);
 });
 
 test("the switch divider belongs to labeled rows only and first removes it", async () => {
@@ -182,4 +268,14 @@ test("the switch divider belongs to labeled rows only and first removes it", asy
   expect(labelOnlyFirst).not.toBeNull();
   expect(labelOnlyNext).not.toBeNull();
   expect(labelOnlyNext.frame.height).toBe(labelOnlyFirst.frame.height + 1);
+
+  // A detail-only row keeps its divider too: the row without `first` is 1 pt
+  // taller than the `first` row (41 vs 40), and its detail copy renders.
+  const detailFirst = find(tree, "wrap-switch-detail-first");
+  const detailOnly = find(tree, "wrap-switch-detail");
+  expect(detailOnly).not.toBeNull();
+  expect(detailFirst).not.toBeNull();
+  expect(detailFirst.frame.height).toBe(40);
+  expect(detailOnly.frame.height).toBe(detailFirst.frame.height + 1);
+  expect(detailOnly.frame.y - (detailFirst.frame.y + detailFirst.frame.height)).toBe(0);
 });
