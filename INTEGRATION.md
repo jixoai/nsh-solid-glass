@@ -497,8 +497,10 @@ continuous/concentric corners and motion helpers, and every visible label is a p
   names remain exported from `src/sg/controls.tsx`). Disabled normalized controls dim once at `opacity: 0.55`
   (matching `Input`/`Textarea`/`Select`) on the row or frame: Checkbox indicator and label/detail, Radio
   (per radio inside a `RadioGroup`), NumberInput field and steppers (without compounding the min/max spent
-  dim), and Switch track, label and detail. `GlassSwitch.label` is optional for a bare switch: a switch row
-  with no label or detail paints no top divider (labeled rows keep theirs unless `first` is set).
+  dim), Field frame/icon/input/trailing, OtpInput row/cells/caret, Slider root/groove/range/thumb, and Switch
+  track, label and detail. `GlassSwitch.label` is optional for a bare switch: a switch row with no label or
+  detail paints no top divider (labeled rows keep theirs unless `first` is set); `GlassSwitch.accessibilityLabel`
+  names a bare or detail-only switch for screen readers and falls back to `label`.
 - **Navigation:** `Tabs` (pill/underline, horizontal or vertical, native spring indicator, optional `scrollable`
   strip with hidden scrollbars and fading edges), `Tab`, `Segmented`, `PanelTabs` (add/close, dirty markers,
   orientation toggle, overflow scrolling and independently mounted panels; `parts`, `actions`, tab `status`

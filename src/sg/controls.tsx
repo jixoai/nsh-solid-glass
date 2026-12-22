@@ -18,8 +18,8 @@ import { concentric, MOTION, motion } from "./motion";
 
 /** The one disabled face of the normalized controls: the same 55% dim the
  * kit's Input/Textarea/Select use (`opacity: props.disabled ? 0.55 : 1`),
- * applied once at the row or frame so parts never compound. Read inside the
- * JSX style binding so a signal-backed `disabled` follows after mount. */
+ * applied once at the row, frame or root so parts never compound. Read inside
+ * the JSX style binding so a signal-backed `disabled` follows after mount. */
 const disabledOpacity = (disabled?: boolean) => (disabled ? 0.55 : 1);
 
 /** The label of a control row. */
@@ -38,7 +38,8 @@ function ControlDetail(props: { text: string; size?: number }) {
  * 3 pt padding holds a 14 pt thumb whose radius is 7. A disabled row dims
  * label, detail and track together once at 55%; the top divider belongs to
  * labeled rows only (a bare, label-less switch paints none) and `first`
- * removes it for the row that opens a group.
+ * removes it for the row that opens a group. `accessibilityLabel` names a
+ * bare or detail-only switch for screen readers and falls back to `label`.
  */
 export function GlassSwitch(props: {
   label?: string;
@@ -47,6 +48,7 @@ export function GlassSwitch(props: {
   onChange: (checked: boolean) => void;
   disabled?: boolean;
   first?: boolean;
+  accessibilityLabel?: string;
 }) {
   const on = () => props.checked;
   // A labeled settings row gets the divider; a bare control (no label or
@@ -79,7 +81,7 @@ export function GlassSwitch(props: {
         checked={props.checked}
         disabled={props.disabled}
         onChange={({ checked }) => props.onChange(checked)}
-        accessibilityLabel={props.label}
+        accessibilityLabel={props.accessibilityLabel ?? (props.label || undefined)}
         trackClass="hover:opacity-95 active:opacity-90"
         trackStyle={{
           width: 34,
@@ -260,7 +262,7 @@ export function glassFieldStyle(options?: { focused?: boolean; error?: boolean }
   return {
     ...field(),
     boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${edge}, 0 1px 2px ${token("glass-contact")}`,
-    ...motion(MOTION.base, MOTION.ease, "boxShadow"),
+    ...motion(MOTION.base, MOTION.ease, "boxShadow, opacity"),
   };
 }
 
@@ -272,7 +274,8 @@ function fieldFocus(error?: boolean): ViewStyle {
 }
 
 /** A text field: the frame, an optional leading icon, the input and a trailing
- * slot. Focus lights the outer line; an error replaces it. */
+ * slot. Focus lights the outer line; an error replaces it. A disabled frame
+ * dims the icon, input and trailing slot together once at 55%. */
 export function GlassField(props: {
   value: string;
   onChange: (value: string) => void;
@@ -293,6 +296,7 @@ export function GlassField(props: {
         gap: 8,
         height: 36,
         paddingHorizontal: 12,
+        opacity: disabledOpacity(props.disabled),
         ...(props.style ?? {}),
       }}
       focusWithinStyle={fieldFocus(Boolean(props.error))}
@@ -405,7 +409,8 @@ export function GlassNumberInput(props: {
 
 /** A one-time code: six cells in two groups of three, a focus edge on the cell
  * that takes the next digit, the filled cells a pane of clear glass, and a
- * blinking caret. `onComplete` fires when the last cell fills. */
+ * blinking caret. `onComplete` fires when the last cell fills. A disabled row
+ * dims every cell, group and the caret together once at 55%. */
 export function GlassOtpInput(props: {
   value: string;
   onChange: (value: string) => void;
@@ -426,7 +431,14 @@ export function GlassOtpInput(props: {
       onChange={({ value }) => props.onChange(value)}
       onComplete={({ value }) => props.onComplete?.(value)}
       accessibilityLabel={props.label}
-      style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 16 }}
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 16,
+        opacity: disabledOpacity(props.disabled),
+        ...motion(MOTION.base, MOTION.ease, "opacity"),
+      }}
       cellClass="rounded-[10px] border border-field-edge bg-field text-foreground transition-colors duration-150 focus:border-focus-line focus:ring-2 focus:ring-focus-line data-filled:border-glass-inner data-filled:bg-card corner-squircle"
       cellStyle={{ width: 36, height: 42, alignItems: "center", justifyContent: "center", fontSize: 18, fontWeight: "600" }}
       groupStyle={{ flexDirection: "row", gap: 6 }}
@@ -480,7 +492,8 @@ export function GlassProgress(props: {
 }
 
 /** A slider: a 28 pt press area around a 6 pt groove, an ink range and the
- * brightest knob, all with the shared motion. */
+ * brightest knob, all with the shared motion. A disabled root dims the groove,
+ * range and thumb together once at 55%. */
 export function GlassSlider(props: {
   value: number;
   onChange: (value: number) => void;
@@ -499,7 +512,11 @@ export function GlassSlider(props: {
       step={props.step}
       disabled={props.disabled}
       accessibilityLabel={props.label}
-      style={{ height: 28 }}
+      style={{
+        height: 28,
+        opacity: disabledOpacity(props.disabled),
+        ...motion(MOTION.base, MOTION.ease, "opacity"),
+      }}
       trackStyle={{ height: 28, justifyContent: "center" }}
       indicatorStyle={{ height: 6, ...corners(3), ...well(), ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow") }}
       rangeStyle={{ height: 6, ...corners(3), ...ink(), ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow") }}
