@@ -1533,7 +1533,7 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     states: ["default"],
   }),
   // -------------------------------------------------------------------------
-  // HUD primitives (voice waveform, live transcript, inline consent bar).
+  // HUD primitives (voice waveform, live transcript, inline consent bar, RingMeter dial).
   catalogEntry({
     id: "Waveform",
     category: "hud",
@@ -1578,6 +1578,23 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     unsupported: {
       disabled: "catalog.entry.InlineConfirm.unsupported.disabled",
     },
+  }),
+  catalogEntry({
+    id: "RingMeter",
+    category: "hud",
+    covers: ["RingMeter", "ringMeterTicks", "RING_METER_TICKS", "RING_METER_SIZES", "RING_METER_MARK_ALPHA"],
+    tags: ["hud", "voice", "meter", "ring", "dial", "progress", "canvas"],
+    source: "src/sg/kit/hud.tsx RingMeter · 60-tick Canvas dial on the signal token",
+    states: ["default", "error"],
+    unsupported: {
+      loading: "catalog.entry.RingMeter.unsupported.loading",
+      disabled: "catalog.entry.RingMeter.unsupported.disabled",
+    },
+    variants: [
+      { id: "dot", labelKey: "catalog.variant.dot", props: { core: "dot" } },
+      { id: "icon", labelKey: "catalog.variant.icon", props: { core: "icon" } },
+      { id: "count", labelKey: "catalog.variant.count", props: { core: "count" } },
+    ],
   }),
 ];
 

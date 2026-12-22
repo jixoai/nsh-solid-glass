@@ -5,11 +5,15 @@
 import { effect, keymap, mount, signal, Text, token, View, type ViewRef } from "nsh";
 import { Button } from "nsh/base";
 import { corners } from "../materials";
-import { InlineConfirm, LiveTranscript, Waveform } from "./hud";
+import { InlineConfirm, LiveTranscript, RingMeter, Waveform, type WaveformState } from "./hud";
 
 const showWave = signal(true);
+const showRing = signal(true);
 const reactiveWidth = signal(100);
 const reactiveHeight = signal(40);
+const ringProgress = signal(0.42);
+const ringSize = signal(96);
+const ringState = signal<WaveformState>("idle");
 const transcriptText = signal("hello world");
 const transcriptPartial = signal(true);
 const expandedCount = signal(0);
@@ -77,6 +81,37 @@ function HudGallery() {
           </View>
         </View>
       </If>
+
+      <View style={{ gap: 8 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          <FixtureButton label="Toggle ring" testID="toggle-ring" onPress={() => showRing.set(!showRing())} />
+          <FixtureButton label="Toggle ring live" testID="toggle-ring-live" onPress={() => ringState.set(ringState() === "idle" ? "listening" : "idle")} />
+          <FixtureButton label="Advance ring" testID="ring-advance" onPress={() => ringProgress.set(ringProgress() === 0.42 ? 0.7 : 0.42)} />
+          <FixtureButton label="Toggle ring size" testID="toggle-ring-size" onPress={() => ringSize.set(ringSize() === 96 ? 196 : 96)} />
+        </View>
+        <If when={showRing()}>
+          <View testID="ring-strip" style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+            <RingMeter testID="ring-default" progress={0.42} accessibilityLabel="Exercise progress" />
+            <RingMeter testID="ring-large" size={196} progress={0.7} core="icon" icon="activity" accessibilityLabel="Large exercise progress" />
+            <RingMeter testID="ring-count" progress={0.25} core="count" valueLabel={(percent) => `${percent} percent`} accessibilityLabel="Count exercise progress" />
+            <RingMeter testID="ring-live" state={ringState()} progress={0.5} core="icon" accessibilityLabel="Live exercise progress" />
+            <RingMeter
+              testID="ring-reactive"
+              size={ringSize()}
+              progress={ringProgress()}
+              core="count"
+              accessibilityLabel="Reactive exercise progress"
+            />
+            <RingMeter
+              testID="ring-nan"
+              size={Number.NaN}
+              ticks={Number.NaN}
+              progress={Number.NaN}
+              level={Number.NaN}
+            />
+          </View>
+        </If>
+      </View>
 
       <View style={{ width: 320, gap: 8 }}>
         <Text style={{ fontSize: 13, fontWeight: "600", color: token("foreground") }}>LiveTranscript</Text>

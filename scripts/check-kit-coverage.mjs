@@ -50,7 +50,7 @@ export const ALLOWLIST = new Set([
   // floating canvas surfaces, insets and panel gap
   "FLOATING_INSET", "FLOATING_COMPACT_INSET", "FLOATING_PANEL_GAP", "floatingSurface", "floatingChrome", "floatingWindowChrome", "floatingPanel",
   // HUD surface material, platform band, shadow margin and pure audio helpers
-  "HUD_BLUR", "HUD_SHADOW_MARGIN", "HUD_SHADOW_EXTENT", "HUD_SHADOW_LAYERS", "hudShadowExtent", "shadowLayerReach", "hudSurface", "hudBackdrop", "AudioLevel", "WAVEFORM_BAR_ALPHA", "isForbiddenConfirmKey",
+  "HUD_BLUR", "HUD_SHADOW_MARGIN", "HUD_SHADOW_EXTENT", "HUD_SHADOW_LAYERS", "hudShadowExtent", "shadowLayerReach", "hudSurface", "hudBackdrop", "AudioLevel", "WAVEFORM_BAR_ALPHA", "isForbiddenConfirmKey", "ringMeterTicks", "RING_METER_TICKS", "RING_METER_SIZES", "RING_METER_MARK_ALPHA",
   // motion vocabulary
   "MOTION", "POPUP_START", "POPUP_END", "POPUP_EXIT", "motion", "concentric", "popupMotion", "blurReveal",
   // release metadata

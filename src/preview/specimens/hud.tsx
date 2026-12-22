@@ -1,10 +1,10 @@
-// HUD specimens: the voice waveform, live transcript and default-deny inline
-// consent bar, mounted live from the public kit. Every label is a
-// catalog.spec.hud.* key read at render time.
+// HUD specimens: the voice waveform, live transcript, default-deny inline
+// consent bar and the RingMeter dial, mounted live from the public kit. Every
+// label is a catalog.spec.hud.* key read at render time.
 
 import { type JSX, signal, Text, token, View } from "nsh";
 import { t } from "nsh/i18n";
-import { InlineConfirm, LiveTranscript, Waveform, type WaveformState } from "../../sg/kit/hud";
+import { InlineConfirm, LiveTranscript, RingMeter, Waveform, type RingMeterCore, type WaveformState } from "../../sg/kit/hud";
 import { corners } from "../../sg/materials";
 import { LiveNote, type PreviewRenderer, type PreviewRendererProps } from "./shared";
 
@@ -125,8 +125,57 @@ function InlineConfirmSpecimen(props: PreviewRendererProps): JSX.Element {
   );
 }
 
+function RingMeterSpecimen(props: PreviewRendererProps): JSX.Element {
+  const core: RingMeterCore = props.variantId === "icon" || props.variantId === "count" ? props.variantId : "dot";
+  const error = props.state === "error";
+  const valueLabel = (percent: number) => t("catalog.spec.hud.ringValue", { value: String(percent) });
+  const ringState: WaveformState = error ? "error" : core === "dot" ? "listening" : "idle";
+  const ringProgress = error ? 0.18 : core === "dot" ? 0.62 : 0.42;
+  const ringTone = error ? "destructive" : undefined;
+  return (
+    <View style={{ gap: 12, alignItems: "center" }}>
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 20,
+          paddingHorizontal: 18,
+          paddingVertical: 16,
+          backgroundColor: token("hud-fill"),
+          ...corners(18),
+        }}
+      >
+        <RingMeter
+          testID="preview-ring-large"
+          size={196}
+          state={ringState}
+          progress={ringProgress}
+          core={core}
+          icon="activity"
+          tone={ringTone}
+          valueLabel={valueLabel}
+          accessibilityLabel={t("catalog.spec.hud.ringLabel")}
+        />
+        <RingMeter
+          testID="preview-ring-small"
+          size={96}
+          state={ringState}
+          progress={error ? 0.18 : core === "dot" ? 0.62 : 0.42}
+          core={core}
+          icon="activity"
+          tone={ringTone}
+          valueLabel={valueLabel}
+          accessibilityLabel={t("catalog.spec.hud.ringLabel")}
+        />
+      </View>
+      <LiveNote text={error ? t("catalog.spec.hud.ringErrorNote") : t(`catalog.spec.hud.ringNote.${core}`)} />
+    </View>
+  );
+}
+
 export const hudRenderers: Readonly<Record<string, PreviewRenderer>> = {
   Waveform: WaveformSpecimen,
   LiveTranscript: LiveTranscriptSpecimen,
   InlineConfirm: InlineConfirmSpecimen,
+  RingMeter: RingMeterSpecimen,
 };

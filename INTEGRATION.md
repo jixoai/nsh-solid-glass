@@ -44,7 +44,7 @@ that pass this repository's registry to the public layouts.
 | `src/sg/kit/layout.tsx` | `SplitView`, `DockArea`, `NavStack`, `NavPage`, `createNavStack` (native re-export), `TitleBar` and the nsh split/dock/nav/title-bar prop and ref types |
 | `src/sg/kit/layout-parts.tsx` | `AspectRatio`, `Drawer`, `Scrollbar` (SG compositions over View / Sheet / native Scrollbar) |
 | `src/sg/kit/editors.tsx` | `Editor`, `RichEditor`, `TextView` and their nsh editor/document prop, ref, part-style and value types |
-| `src/sg/kit/hud.tsx` | `Waveform`, `AudioLevel`, `WAVEFORM_BAR_ALPHA`, `LiveTranscript`, `InlineConfirm`, `isForbiddenConfirmKey` and the HUD prop/state types (`WaveformProps`, `WaveformState`, `WaveformTone`, `AudioLevelBarsOptions`, `LiveTranscriptProps`, `InlineConfirmProps`, `InlineConfirmDenyReason`, `InlineConfirmOutcome`) |
+| `src/sg/kit/hud.tsx` | `Waveform`, `AudioLevel`, `WAVEFORM_BAR_ALPHA`, `LiveTranscript`, `InlineConfirm`, `isForbiddenConfirmKey`, `RingMeter`, `ringMeterTicks`, `RING_METER_TICKS`, `RING_METER_SIZES`, `RING_METER_MARK_ALPHA` and the HUD prop/state types (`WaveformProps`, `WaveformState`, `WaveformTone`, `AudioLevelBarsOptions`, `LiveTranscriptProps`, `InlineConfirmProps`, `InlineConfirmDenyReason`, `InlineConfirmOutcome`, `RingMeterProps`, `RingMeterCore`, `RingMeterTick`, `RingMeterTickOptions`, `RingMeterTickStatus`) |
 | `src/sg/kit/motion-extras.tsx` | `NumberFlow`, `BlurReveal`, `FluidHighlight`, `MorphSwitch`, `formatFixed` |
 | `src/sg/Icon.tsx` | `Icon`, `IconName` |
 | `src/sg/progressive-blur.tsx` | `ProgressiveBlur`, `buildRows`, `fallbackRows`, `nativeMode`, `backdropBlurAvailable`, `sidebarRampFor`, `clampSidebarBlurHeight`, `PBDirection`, `PBMode`, `PBRow`, `BuildOptions`, `SidebarBlur`, `SidebarRampInput` |
@@ -630,9 +630,23 @@ continuous/concentric corners and motion helpers, and every visible label is a p
   reach 78 pt) is a recorded deviation: it exceeds the 12 pt transparent margin. Windows 10/11 both report `platform.version`
   `"10.0"`, so the Windows 10 no-blur case is an explicit caller opt-out (`opaque: true` /
   `nativeGlass: false`), not an automatic version branch; GPUI hosts likewise pass `nativeGlass: false`.
+  `RingMeter` (issue #109, direction B only: additive on top of `sg-v2.1.0`) is a 60-tick Canvas dial
+  (`RING_METER_TICKS` 60) on the same HUD tokens: `ringMeterTicks()` is the single source for each tick's
+  angle (12 o'clock, clockwise), radial amplitude (`AudioLevel.bars` of `state`/`level`/`t`/`still`), and
+  completion (`progress` 0..1 — completed ticks, one head tick, pending ticks); `level` and `progress` share
+  the same tick list. `size` defaults to 96, design sizes are 96 and 196 (`RING_METER_SIZES`, a 196 pt
+  Canvas stays crisp), read through an accessor so signal-backed resizes re-layout; `core` is `dot`
+  (breathing signal dot while active), `icon` (Lucide via `Icon`, `icon` prop default `activity`) or
+  `count` (tabular progress text, formatted by `valueLabel`). Pending ticks draw `token("signal-line")`,
+  lit ticks/dot/icon draw the tone ink (`token("signal")`, warning for `permission`, destructive on
+  `error`) at `RING_METER_MARK_ALPHA` 1 (≥3:1 mark on `hud-fill`), and the core well/breath halo use
+  `token("signal-soft")`; no new theme token, no hex. The root is an accessible `progressbar` with
+  `accessibilityValue` `min 0 / max 100 / now percent / text valueLabel(percent)`. Active states (wake,
+  listening, transcribing, speaking, permission) animate at the `MOTION.breath` cadence with rAF cancelled
+  on unmount; idle/done/error/offline and reduced motion draw one deterministic static frame with no loop.
   `StepRail` is deliberately not a primitive: compose it from `GlassProgress` or a row of pill `View`s over
   `well()`, completed segments `token("signal")`, the current segment `token("signal-line")` +
-  `motion(MOTION.hud)`, waiting segments `well()`. `RingMeter` (direction B only, P1) is deferred.
+  `motion(MOTION.hud)`, waiting segments `well()`.
 - **Shell/branding/utility:** `GlassMark`, `AppShell`, `NativeShell`, `UnifiedShell`, `PageStack`,
   `LanguageSwitcher`, `ProgressiveBlur`, materials, motion helpers, window helpers, Lucide `Icon`.
 - **Responsive primitives:** `Demo` and `Row` measure their own container width (the internal
@@ -921,7 +935,8 @@ background/card/panel and over the worst-case black/white desktop endpoints (≥
 the waveform's `signal`/warning/success/destructive tone marks on `hud-fill` (≥3:1; light 99% gives
 3.06:1 for raw `status-interrupted` over black; dark 92% measures warning 6.43:1, success 6.38:1 and
 destructive 4.78:1 over white) at their effective composited alpha (`WAVEFORM_BAR_ALPHA` for waveform
-bars, `CONFIRM_BAR_ALPHA` 1 for the InlineConfirm countdown fill over its 15% warning-ink track), and checks
+bars, `RING_METER_MARK_ALPHA` 1 for the RingMeter lit ticks with `signal-line` pending ticks and `signal-soft`
+core well, `CONFIRM_BAR_ALPHA` 1 for the InlineConfirm countdown fill over its 15% warning-ink track), and checks
 the tokens' alpha roles; do not override them to transparent values or drop them from a consumer theme copy.
 
 Do not edit the theme in place inside the submodule: it is hash-pinned to upstream
@@ -1182,7 +1197,7 @@ without copying anything. It matches named imports from `nsh/base`; namespace im
 - **Migration notes for `sg-v1.5.1`:** additive icon-name patch (`filter`, `eye`, `eye-off`); no component, prop, token, layout or runtime change.
 - **Migration notes for `sg-v1.5.2`:** additive contrast patch — brand and running-status text/marks now route through the accessible ink helper (light/dark hue preserved, WCAG AA), and the icon gate checks every asset-import form + CI runs the inline-icon data check; no API or theme change.
 - **Migration notes for `sg-v2.1.0`:** additive release on top of `sg-v2.0.0` (no breaking changes). Windows frameless caption buttons (PR #126); HUD primitives `Waveform`/`AudioLevel`, `LiveTranscript`, `InlineConfirm` with `hudSurface()`/`hudBackdrop()`/`hudWindow()`, HUD tokens (`signal`, `signal-soft`, `signal-line`, `hud-fill`, `hud-edge`) and `MOTION.hud`/`hudMorph`/`hudPanel`/`breath` (PR #117) plus follow-up #123 (PR #125: reactive Waveform sizing, exact contrast claims, helper gate); overlay children built once and reactive (PR #114: `Dialog`/`Sheet` children, lazy `Reasoning`/`TurnStatus` bodies); visible disabled faces and `GlassSwitch.accessibilityLabel` (PR #120, PR #124); `Combobox` parity props (`query`/`onQueryChange`/`defaultQuery`/`filterable`/`loading`/`open`/`onOpenChange`/`autoFocus`/`commitQuery`/`onEnter`/`prefix`/`suffix`/`renderItem`/`renderGroup`/`groupStyle`) and `SelectItem.group`/`SelectGroup` (PR #119); SmallWindow design docs/prototype (PR #121). An expanded detail follows in the per-area paragraph below.
-- **Migration notes for `sg-v2.1.0` (Windows frameless caption fix):** additive/patch. On a Windows desktop with a frameless window (the default `"window": { "transparent": true }` in `nsh.json`), nsh draws no caption strip and `titleBar().right` reports 0; all three shells now draw the three Windows caption buttons (minimize, maximize/restore, close) themselves at the right end of the bar as `desktop={{ windowControl }}` views — the system hit-tests and performs the real actions — and reserve 138 pt (`WINDOW_CAPTION_WIDTH`) so bar content never overlaps them. Decision helper `appWindowControls()` plus constants `WINDOW_CAPTION_BUTTON`/`WINDOW_CAPTION_WIDTH` are exported from `window.ts`/the barrel. `ShellLabels` gains `minimizeWindow`, `maximizeWindow`, `restoreWindow`, `closeWindow` (defaults English; demo passes `t()`), so existing `labels` objects keep working without the new keys. Framed hidden-title-bar windows (`titleBar().right > 0`, e.g. the opaque Mica path), full screen, macOS, Linux, iOS, Android, web and terminals draw nothing new. Contract gate `check-kit-contracts.mjs` adds 12 caption/HUD probes (68 self-checks total with #125); close glyph is `foreground` at rest and switches to `primary-foreground` only while hovered (contrast gate rows added). Theme and runtime pins unchanged (nsh `0.10.1` `b799cb0`); existing consumers need no code changes.
+- **Migration notes for `sg-v2.1.0` (Windows frameless caption fix):** additive/patch. On a Windows desktop with a frameless window (the default `"window": { "transparent": true }` in `nsh.json`), nsh draws no caption strip and `titleBar().right` reports 0; all three shells now draw the three Windows caption buttons (minimize, maximize/restore, close) themselves at the right end of the bar as `desktop={{ windowControl }}` views — the system hit-tests and performs the real actions — and reserve 138 pt (`WINDOW_CAPTION_WIDTH`) so bar content never overlaps them. Decision helper `appWindowControls()` plus constants `WINDOW_CAPTION_BUTTON`/`WINDOW_CAPTION_WIDTH` are exported from `window.ts`/the barrel. `ShellLabels` gains `minimizeWindow`, `maximizeWindow`, `restoreWindow`, `closeWindow` (defaults English; demo passes `t()`), so existing `labels` objects keep working without the new keys. Framed hidden-title-bar windows (`titleBar().right > 0`, e.g. the opaque Mica path), full screen, macOS, Linux, iOS, Android, web and terminals draw nothing new. Contract gate `check-kit-contracts.mjs` adds 12 caption/HUD probes (87 self-checks total with #125 and RingMeter); close glyph is `foreground` at rest and switches to `primary-foreground` only while hovered (contrast gate rows added). Theme and runtime pins unchanged (nsh `0.10.1` `b799cb0`); existing consumers need no code changes.
 - **Migration notes for `sg-v2.0.0` (breaking shell unification):** the three shells share one contract built on the internal `src/sg/shell-core.tsx`. Breaking changes and replacements:
   - `AppShell.contentMode="fullBleed"` → `contentMode="fill"`; `NativeShell.contentMode="scroll"` → `contentMode="padded"` (default in every shell; the union is `"padded" | "fill"`). `AppShell` fill testID `sg-shell-fullbleed` → `sg-shell-fill`.
   - `AppShell.showStatusDock` → `showStatusBar` (default true); `NativeShell.statusBar` (single slot) → `statusLeft` / `statusRight` (+ `showStatusBar`, default true); `NativeShell`, `UnifiedShell` and the slim AppShell/UnifiedShell status rows now share the same `statusLeft`/`statusRight`/`showStatusBar` names. AppShell's 34 pt glass dock + ramp stays its skin; NativeShell keeps its slim row (desktop only); UnifiedShell gains the slim row inside main.

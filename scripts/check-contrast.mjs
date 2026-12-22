@@ -760,6 +760,15 @@ export function sourceProblems({ materials, base, ui, overlays, ai, solid, liqui
     if (!/backgroundColor: token\("signal"\),\s*\n\s*opacity: 0\.9,/.test(hud)) {
       problems.push("src/sg/kit/hud.tsx: LiveTranscript caret must stay signal at opacity 0.9 (measured by the HUD signal caret row)");
     }
+    if (!/export const RING_METER_MARK_ALPHA = 1;/.test(hud)) {
+      problems.push("src/sg/kit/hud.tsx: RingMeter lit ticks must set RING_METER_MARK_ALPHA = 1 (effective 3:1 mark contrast)");
+    }
+    if (!/cx\.globalAlpha = RING_METER_MARK_ALPHA;/.test(hud)) {
+      problems.push("src/sg/kit/hud.tsx: RingMeter must draw lit ticks at RING_METER_MARK_ALPHA");
+    }
+    if (!/token\("signal-line"\)/.test(hud)) {
+      problems.push('src/sg/kit/hud.tsx: RingMeter pending ticks must use token("signal-line") (a track, not an ink)');
+    }
   }
   return problems;
 }
@@ -1044,6 +1053,8 @@ const FIXTURE_SOURCES = {
     'const track = () => ({ backgroundColor: `color-mix(in oklab, ${barInk()} 15%, transparent)` });',
     'const fill = () => ({ backgroundColor: barInk(),\n    opacity: CONFIRM_BAR_ALPHA, });',
     'const caret = () => ({ backgroundColor: token("signal"),\n    opacity: 0.9, });',
+    'export const RING_METER_MARK_ALPHA = 1;',
+    'const ringDraw = () => { cx.globalAlpha = RING_METER_MARK_ALPHA; cx.strokeStyle = token("signal-line"); };',
   ].join("\n"),
 };
 
@@ -1122,6 +1133,10 @@ function selfTest() {
     ["HUD source missing signal token fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud.replace('return token("signal")', 'return token("primary")') }).length > 0, true],
     ["HUD source hex fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud + '\nconst x = "#ff00ff";' }).length > 0, true],
     ["HUD source Mica backdrop fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud + '\nmaterial: "window"' }).length > 0, true],
+    ["HUD ring meter lit mark measured on both schemes and all HUD surfaces", measure(FIXTURE_THEME, 40).rows.filter((row) => row.subject === "HUD signal mark" && row.ratio >= MIN_MARK_CONTRAST).length, 10],
+    ["HUD source without RING_METER_MARK_ALPHA fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud.replace("export const RING_METER_MARK_ALPHA = 1;", "") }).length > 0, true],
+    ["HUD source ring meter alpha bypass fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud.replace("cx.globalAlpha = RING_METER_MARK_ALPHA;", "cx.globalAlpha = 0.5;") }).length > 0, true],
+    ["HUD source ring meter pending raw ink fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud.replace('token("signal-line")', 'token("signal")') }).length > 0, true],
     ["HUD effective bar alpha 1 passes", measure(FIXTURE_THEME, 40, { hover: LINK_HOVER_OPACITY, active: LINK_ACTIVE_OPACITY }, 1).problems.some((p) => p.includes("HUD signal bar") || p.includes("HUD warning bar")), false],
     ["HUD effective bar alpha 0.53 fails light warning", measure(FIXTURE_THEME, 40, { hover: LINK_HOVER_OPACITY, active: LINK_ACTIVE_OPACITY }, 0.53).problems.some((p) => p.includes("HUD signal bar") || p.includes("HUD warning bar")), true],
     ["HUD source without WAVEFORM_BAR_ALPHA fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud.replace("export const WAVEFORM_BAR_ALPHA = 1;", "") }).length > 0, true],
@@ -1199,6 +1214,11 @@ const confirmBarAlphaMatch = /const CONFIRM_BAR_ALPHA = ([0-9.]+);/.exec(hudSour
 const confirmBarAlpha = confirmBarAlphaMatch ? Number(confirmBarAlphaMatch[1]) : Number.NaN;
 if (confirmBarAlpha !== 1) {
   problems.push("src/sg/kit/hud.tsx: CONFIRM_BAR_ALPHA must be 1 so the countdown bar stays ≥ 3:1 over its 15% track");
+}
+const ringMarkAlphaMatch = /export const RING_METER_MARK_ALPHA = ([0-9.]+);/.exec(hudSource);
+const ringMarkAlpha = ringMarkAlphaMatch ? Number(ringMarkAlphaMatch[1]) : Number.NaN;
+if (!(Number.isFinite(ringMarkAlpha) && ringMarkAlpha >= 0.9 && ringMarkAlpha <= 1)) {
+  problems.push("src/sg/kit/hud.tsx: RING_METER_MARK_ALPHA must be 0.9..1 so effective RingMeter tick contrast stays ≥ 3:1");
 }
 if (Number.isFinite(share)) {
   const measured = measure(

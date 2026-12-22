@@ -196,7 +196,11 @@ test("the barrel exports the unified-toolbar layout", () => {
 });
 
 test("the barrel exports the HUD primitives and surface helpers", () => {
-  for (const component of [sg.Waveform, sg.LiveTranscript, sg.InlineConfirm]) expect(typeof component).toBe("function");
+  for (const component of [sg.Waveform, sg.LiveTranscript, sg.InlineConfirm, sg.RingMeter]) expect(typeof component).toBe("function");
+  expect(sg.RING_METER_TICKS).toBe(60);
+  expect(sg.RING_METER_SIZES).toEqual([96, 196]);
+  expect(sg.RING_METER_MARK_ALPHA).toBe(1);
+  expect(sg.ringMeterTicks().length).toBe(60);
   expect(typeof sg.AudioLevel.rms).toBe("function");
   expect(typeof sg.AudioLevel.level).toBe("function");
   expect(typeof sg.AudioLevel.bars).toBe("function");
