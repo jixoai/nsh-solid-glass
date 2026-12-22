@@ -322,3 +322,27 @@ test("panel: the Combobox credential variant commits an unlisted name from its p
   await app.waitUntil(() => app.texts().some((text) => text.startsWith("Committed: secret:NEW_SECRET")));
   expect(app.texts().some((text) => text.startsWith("Committed: secret:NEW_SECRET"))).toBe(true);
 });
+
+test("panel: Item variants change the live specimen (group vs flat vs leading)", async () => {
+  const app = await open("../../App.tsx", { width: 1280, height: 900 });
+  await filter(app, "Item");
+  await app.press("Item");
+  await app.waitUntil(() => app.shows("id:preview-item-group"));
+  expect(app.shows("id:preview-item-group")).toBe(true);
+  expect(app.shows("id:preview-item-list")).toBe(false);
+
+  // Flat list: the group wrapper and heading are gone.
+  await app.press("id:preview-variant-picker-select");
+  await app.press("text:Flat list");
+  await app.waitUntil(() => app.shows("id:preview-item-list"));
+  expect(app.shows("id:preview-item-list")).toBe(true);
+  expect(app.shows("id:preview-item-group")).toBe(false);
+  expect(app.shows("text:Workspace")).toBe(false);
+
+  // Leading: the first row shows the custom leading tile instead of the icon tile.
+  await app.press("id:preview-variant-picker-select");
+  await app.press("text:Custom leading");
+  await app.waitUntil(() => app.shows("id:preview-item-leading"));
+  expect(app.shows("id:preview-item-leading")).toBe(true);
+  expect(app.shows("text:Custom leading")).toBe(true);
+});

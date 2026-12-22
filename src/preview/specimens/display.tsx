@@ -25,6 +25,7 @@ import {
   TableRow,
 } from "../../sg/kit/base";
 import { Btn, Chip } from "../../sg/ui";
+import { Icon } from "../../sg/Icon";
 import { Item, ItemGroup, ItemSeparator, Status, type StatusTone } from "../../sg/kit/consumer";
 import { TileGrid, type TileGridItem, type TileGridMetrics } from "../../sg/kit/grid";
 import { corners, R, selected, well } from "../../sg/materials";
@@ -315,36 +316,70 @@ function TileGridSpecimen(props: PreviewRendererProps): JSX.Element {
 function ItemSpecimen(props: PreviewRendererProps): JSX.Element {
   const presses = signal(0);
   const disabled = props.state === "disabled";
+  const grouped = props.variantId === "group";
   const selected = props.variantId === "selected";
+  const leading = props.variantId === "leading";
+  const rows = (
+    <>
+      <Item
+        testID="preview-item"
+        title={leading ? t("catalog.spec.item.leadingTitle") : t("catalog.spec.item.overview")}
+        description={leading ? t("catalog.spec.item.leadingDetail") : t("catalog.spec.item.overviewDetail")}
+        icon={leading ? undefined : "layers"}
+        leading={
+          leading ? (
+            <View
+              testID="preview-item-leading"
+              style={{
+                width: 28,
+                height: 28,
+                alignItems: "center",
+                justifyContent: "center",
+                ...corners(11),
+                backgroundColor: token("glass-state"),
+                boxShadow: `inset 0 0 0 1px ${token("glass-state-edge")}`,
+              }}
+            >
+              <Icon name="sparkles" size={14} tint={token("foreground")} />
+            </View>
+          ) : undefined
+        }
+        selected={selected}
+        disabled={disabled}
+        onPress={() => presses.set(presses() + 1)}
+      />
+      <ItemSeparator />
+      <Item
+        testID="preview-item-metrics"
+        title={t("catalog.spec.item.metrics")}
+        description={t("catalog.spec.item.metricsDetail")}
+        icon="activity"
+        trailing={<Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("catalog.spec.item.live")}</Text>}
+        onPress={() => presses.set(presses() + 1)}
+      />
+      <Item
+        testID="preview-item-disabled"
+        title={t("catalog.spec.item.billing")}
+        description={t("catalog.spec.item.billingDetail")}
+        icon="circle-check"
+        disabled
+      />
+    </>
+  );
   return (
     <View style={{ gap: 12, width: "100%", maxWidth: 420 }}>
-      <ItemGroup testID="preview-item-group" title={t("catalog.spec.item.groupTitle")}>
-        <Item
-          testID="preview-item"
-          title={t("catalog.spec.item.overview")}
-          description={t("catalog.spec.item.overviewDetail")}
-          icon="layers"
-          selected={selected}
-          disabled={disabled}
-          onPress={() => presses.set(presses() + 1)}
-        />
-        <ItemSeparator />
-        <Item
-          testID="preview-item-metrics"
-          title={t("catalog.spec.item.metrics")}
-          description={t("catalog.spec.item.metricsDetail")}
-          icon="activity"
-          trailing={<Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("catalog.spec.item.live")}</Text>}
-          onPress={() => presses.set(presses() + 1)}
-        />
-        <Item
-          testID="preview-item-disabled"
-          title={t("catalog.spec.item.billing")}
-          description={t("catalog.spec.item.billingDetail")}
-          icon="circle-check"
-          disabled
-        />
-      </ItemGroup>
+      <If
+        when={grouped}
+        else={
+          <View testID="preview-item-list" role="group" style={{ flexDirection: "column", gap: 2 }}>
+            {rows}
+          </View>
+        }
+      >
+        <ItemGroup testID="preview-item-group" title={t("catalog.spec.item.groupTitle")}>
+          {rows}
+        </ItemGroup>
+      </If>
       <LiveNote text={disabled ? t("catalog.spec.common.disabled") : presses() > 0 ? t("catalog.spec.item.press", { count: String(presses()) }) : t("catalog.spec.item.note")} />
     </View>
   );

@@ -78,7 +78,7 @@ materials, corners and motion, so every app renders them the same way.
 - Preview: new entries `Item`, `Status` (display), `Listbox` (selection),
   `PasswordInput` (form), `PageHeader` (navigation); `Menu` covers
   `MenuSectionHeading`; InputGroup gains `stacked`/`singleLine` variants.
-  Catalog 131 entries / 269 components / 34 modules; tests 449 / 54 files.
+  Catalog 131 entries / 269 components / 34 modules; tests 450 / 54 files.
 - Gates: `check-kit-contracts.mjs` adds 34 consumer/InputGroup/
   MenuSectionHeading probes (149 self-checks); `scripts/check-kit-coverage.mjs`
   stays clean without a new allowlist; i18n/corners/motion/neutrality/contrast
