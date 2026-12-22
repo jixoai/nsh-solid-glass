@@ -2,6 +2,7 @@
 // `src/sg/shell-core.tsx`, proved through the real components. The fixtures
 // import only nsh and `src/sg`, never the demo registry.
 
+import { platform } from "nsh";
 import { expect, test } from "nsh/test";
 import {
   DEFAULT_BRAND,
@@ -14,6 +15,8 @@ import {
   shellLabel,
   shellToggleAppearance,
   captionButtons,
+  chromeWindowsBlur,
+  micaWindow,
   sidebarFallbackTintFor,
   useFloatingPanels,
 } from "./shell-core";
@@ -121,4 +124,26 @@ test("captionButtons keeps Windows 11's order and swaps maximize to restore", ()
   const maximized = captionButtons(true);
   expect(maximized.map((button) => button.icon)).toEqual(["minus", "copy", "x"]);
   expect(maximized.map((button) => button.labelKey)).toEqual(["minimizeWindow", "restoreWindow", "closeWindow"]);
+});
+
+test("micaWindow selects the window-level Mica wash only on Windows native glass with windowBackdrop='window'", () => {
+  // Windows + native glass + "window": the window's own material is the source.
+  expect(micaWindow(true, "window", "windows")).toBe(true);
+  // The default "blur" and an absent prop keep the per-view host blur.
+  expect(micaWindow(true, "blur", "windows")).toBe(false);
+  expect(micaWindow(true, undefined, "windows")).toBe(false);
+  // Only Windows has the window-level Mica material.
+  expect(micaWindow(true, "window", "macos")).toBe(false);
+  expect(micaWindow(true, "window", "linux")).toBe(false);
+  expect(micaWindow(true, "window", "web")).toBe(false);
+  expect(micaWindow(true, "window", "ios")).toBe(false);
+  // A fallback host (nativeGlass={false}) never takes the Mica path.
+  expect(micaWindow(false, "window", "windows")).toBe(false);
+  // The default OS argument reads the runtime platform (iOS in headless tests).
+  expect(micaWindow(true, "window")).toBe(micaWindow(true, "window", platform.os));
+});
+
+test("chromeWindowsBlur mounts the per-view host blur only when the Mica wash is off", () => {
+  expect(chromeWindowsBlur(false)).toEqual({ backdrop: { material: "blur" } });
+  expect(chromeWindowsBlur(true)).toBeUndefined();
 });

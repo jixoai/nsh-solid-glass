@@ -72,11 +72,11 @@ platform:
     windows:
       name: "Windows 10 1809+ / 11"
       blur: CSS + Win11 模糊
-      blurDetail: "包含 backdropFilter 在内的全部滤镜；windows={{ backdrop: { material: \"blur\" } }} 会在透明窗口后方绘制 Windows 11 系统模糊（不透明窗口没有）。不透明窗口设置 backdrop \"window\" 会显示 Windows 11 Mica；NativeShell floatingCanvas windowBackdrop=\"window\" 以 floatingWindowChrome() 在 Mica 上着色且不挂每视图模糊。"
+      blurDetail: "包含 backdropFilter 在内的全部滤镜；windows={{ backdrop: { material: \"blur\" } }} 会在透明窗口后方绘制 Windows 11 系统模糊（不透明窗口没有）。不透明带边框窗口设置 backdrop \"window\" 会显示 Windows 11 Mica；演示在 Windows 使用不透明带边框窗口（capabilities.windows、<Window transparent={false} backdrop=\"window\">），由 nsh 绘制原生窗口按钮（titleBar().right 138），三个外壳的 windowBackdrop=\"window\" 在导航表面以 floatingWindowChrome() 在 Mica 上着色，不挂每视图模糊。"
       corners: 圆形
       chrome: "隐藏标题栏；窗口按钮位于右侧；titleBar().right 为其预留空间；desktop={{ windowControl }} 提供 Windows 11 贴靠布局。"
       safe: "普通窗口为 0。"
-      fallback: "在应用自身背景上使用 CSS backdropFilter；降低透明度时使用不透明色；不透明 backdrop=\"window\" 窗口上使用 Mica 着色（floatingWindowChrome）。"
+      fallback: "在应用自身背景上使用 CSS backdropFilter；降低透明度时使用不透明色；不透明带边框 backdrop=\"window\" 窗口（本演示的 Windows 窗口，使用 nsh 原生窗口按钮）上使用 Mica 着色（floatingWindowChrome）；消费方的透明无边框窗口仍由外壳自绘 windowControl 窗口按钮。"
       verdict: "可发布；此处仅为文档记录。"
       evidence: "nsh 0.10 website/docs/windows.md + styling.md；无法在本机运行。"
     linux:

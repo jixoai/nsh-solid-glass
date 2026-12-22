@@ -486,11 +486,23 @@ export function floatingPaddingFor(inset: number, opts: { topExtra?: number; lef
   };
 }
 
-/** Over a window-level system backdrop (Windows 11 Mica) the client area
- * already shows the material; the floating chrome paints a theme wash instead
- * of a per-view host blur. */
+/** Whether the window's own system backdrop (Windows 11 Mica) is the source
+ * of the window material: the shell is on Windows native glass (`nativeGlass`)
+ * and the app declared its window opaque with `"backdrop": "window"` and passes
+ * `windowBackdrop="window"`. Over the window-level material no per-view
+ * `windows={{ backdrop: { material: "blur" } }}` host blur may paint, and every
+ * navigation/chrome surface paints the 40% `floatingWindowChrome()` wash
+ * instead of a token fill or blur, so the window's Mica shows through. Off
+ * Windows, with `nativeGlass={false}` or with the default `"blur"` the answer
+ * is false and every existing branch is unchanged. */
+export function micaWindow(nativeGlass: boolean, windowBackdrop?: "blur" | "window", os: string = platform.os): boolean {
+  return nativeGlass && os === "windows" && (windowBackdrop ?? "blur") === "window";
+}
+
+/** Whether the floating chrome layer uses the Mica wash: `micaWindow` while
+ * the floating canvas is on. */
 export function micaChrome(floating: boolean, nativeGlass: boolean, windowBackdrop?: "blur" | "window"): boolean {
-  return floating && nativeGlass && platform.os === "windows" && (windowBackdrop ?? "blur") === "window";
+  return floating && micaWindow(nativeGlass, windowBackdrop);
 }
 
 /** The floating chrome layer's background/blur style shared by every shell. */
@@ -504,6 +516,13 @@ export function floatingChromeStyle(opts: {
   if (opts.nativeGlass) return platform.os === "ios" ? { backdropFilter: BLUR.pane } : {};
   if (opts.explicitNativeGlass === false || platform.idiom === "terminal" || !backdropBlurAvailable()) return floatingChrome(true);
   return floatingChrome();
+}
+
+/** The per-view Windows host blur for a chrome/navigation surface: `"blur"`
+ * (a transparent window's host backdrop) normally, and `undefined` on the
+ * Mica path where the window's own material is already behind the surface. */
+export function chromeWindowsBlur(mica: boolean): { backdrop: { material: "blur" } } | undefined {
+  return mica ? undefined : { backdrop: { material: "blur" } };
 }
 
 /** One full-window chrome layer carrying the platform material and optional
@@ -534,11 +553,7 @@ export function FloatingChromeLayer(props: {
           }),
         }}
         macos={props.nativeGlass() ? { backdrop: { material: "sidebar", blending: "behindWindow" } } : undefined}
-        windows={
-          props.nativeGlass() && !micaChrome(props.floating(), props.nativeGlass(), props.windowBackdrop())
-            ? { backdrop: { material: "blur" } }
-            : undefined
-        }
+        windows={props.nativeGlass() && !micaChrome(props.floating(), props.nativeGlass(), props.windowBackdrop()) ? { backdrop: { material: "blur" } } : undefined}
         ios={props.nativeGlass() ? { backdropMaterial: "regular" } : undefined}
       />
     </If>

@@ -3,6 +3,7 @@
 // launches with `NSH_SG_SHELL=unified` (or `?shell=unified` on the web).
 // Consumers import `UnifiedShell` from `src/sg/index.ts`, not this file.
 
+import { platform } from "nsh";
 import { t } from "nsh/i18n";
 import { nav, pageDetail, pageTitle, pages } from "../pages/registry";
 import type { ShellItem, ShellLabels } from "../sg/layout";
@@ -44,6 +45,7 @@ const labels = (): Partial<ShellLabels> => ({
 export function UnifiedShellDemo() {
   return (
     <UnifiedShell
+      windowBackdrop={platform.os === "windows" ? "window" : undefined}
       items={items()}
       activeId={nav.route()}
       onNavigate={(id) => nav.go(id)}

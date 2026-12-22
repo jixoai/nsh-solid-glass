@@ -36,6 +36,12 @@
  *       frameless Windows desktop where `titleBar().right` is 0, while every
  *       other platform, a framed window (native room > 0) and full screen
  *       draw none.
+ *   (g) The Windows Mica window path: `micaWindow` is true only for Windows
+ *       native glass with `windowBackdrop="window"`; `chromeWindowsBlur`
+ *       suppresses the per-view host blur on that path; `micaChrome` delegates
+ *       to `micaWindow`; and all three shells route their navigation/chrome
+ *       surfaces through `chromeWindowsBlur(mica())` and paint the
+ *       `floatingWindowChrome()` wash when Mica is on.
  *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
@@ -56,7 +62,7 @@ function block(text, start, next) {
   return text.slice(at, end > 0 ? end : text.length);
 }
 
-export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, shellCore = "", windowSource = "" }) {
+export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, shellCore = "", windowSource = "", shells = {} }) {
   const problems = [];
   const step = block(controls, "export function progressIndicatorStyle", "\nexport function ");
   if (!step) problems.push("src/sg/controls.tsx: progressIndicatorStyle is missing");
@@ -468,6 +474,48 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       problems.push("src/sg/window.ts: WINDOW_CAPTION_BUTTON must be 46 and WINDOW_CAPTION_WIDTH 3 × 46");
     }
   }
+  if (shellCore) {
+    const micaWindow = block(shellCore, "export function micaWindow(", "\n}\n");
+    if (!micaWindow) problems.push("src/sg/shell-core.tsx: micaWindow is missing");
+    else {
+      if (!/return nativeGlass && /.test(micaWindow) || !/os === "windows"/.test(micaWindow) || !/\(windowBackdrop \?\? "blur"\) === "window"/.test(micaWindow)) {
+        problems.push("micaWindow must require nativeGlass, a Windows OS and windowBackdrop \"window\" (default \"blur\")");
+      }
+    }
+    const blur = block(shellCore, "export function chromeWindowsBlur(", "\n}\n");
+    if (!blur) problems.push("src/sg/shell-core.tsx: chromeWindowsBlur is missing");
+    else if (!/mica \? undefined : \{ backdrop: \{ material: "blur" \} \}/.test(blur)) {
+      problems.push("chromeWindowsBlur must suppress the per-view Windows host blur on the Mica path");
+    }
+    const micaChrome = block(shellCore, "export function micaChrome(", "\n}\n");
+    if (!micaChrome) problems.push("src/sg/shell-core.tsx: micaChrome is missing");
+    else if (!/floating && micaWindow\(nativeGlass, windowBackdrop\)/.test(micaChrome)) {
+      problems.push("micaChrome must be floating && micaWindow(nativeGlass, windowBackdrop)");
+    }
+  }
+  for (const [name, source] of [
+    ["AppShell", shells.appShell],
+    ["NativeShell", shells.nativeShell],
+    ["UnifiedShell", shells.unifiedShell],
+  ]) {
+    if (!source) {
+      problems.push(`${name} source is missing from the contract check`);
+      continue;
+    }
+    if (!/micaWindow\(nativeGlass, props\.windowBackdrop\)/.test(source)) {
+      problems.push(`${name} must derive its Mica decision from micaWindow(nativeGlass, props.windowBackdrop)`);
+    }
+    if (!/chromeWindowsBlur\(mica\(\)\)/.test(source)) {
+      problems.push(`${name} must route its per-view Windows backdrop through chromeWindowsBlur(mica())`);
+    }
+    if (!/floatingWindowChrome\(\)/.test(source)) {
+      problems.push(`${name} must paint the floatingWindowChrome() wash on its Mica navigation surfaces`);
+    }
+    const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+    if (/windows=\{\{\s*(?:\{\s*)?backdrop:\s*\{\s*material:\s*"blur"/.test(code)) {
+      problems.push(`${name} must not hard-code a per-view Windows blur (use chromeWindowsBlur(mica()))`);
+    }
+  }
   return problems;
 }
 
@@ -502,7 +550,15 @@ function selfTest() {
       'export const WINDOW_CAPTION_WIDTH = WINDOW_CAPTION_BUTTON * 3;',
       'export function appWindowControls(opts) { const nativeRight = opts.nativeRight; const shown = opts.os === "windows" && opts.desktop && opts.idiom !== "terminal" && nativeRight <= 0 && !opts.fullScreen; return { shown, right: shown ? WINDOW_CAPTION_WIDTH : nativeRight }; }',
     ].join("\n"),
+    shells: {
+      appShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : barSurface(); windows={chromeWindowsBlur(mica())}',
+      nativeShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : toolbarFill(); windows={chromeWindowsBlur(mica())}',
+      unifiedShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const side = () => mica() ? floatingWindowChrome() : {}; windows={chromeWindowsBlur(mica())}',
+    },
     shellCore: [
+      'export function micaWindow(nativeGlass: boolean, windowBackdrop?: "blur" | "window", os: string = platform.os): boolean { return nativeGlass && os === "windows" && (windowBackdrop ?? "blur") === "window"; }',
+      'export function micaChrome(floating: boolean, nativeGlass: boolean, windowBackdrop?: "blur" | "window"): boolean { return floating && micaWindow(nativeGlass, windowBackdrop); }',
+      'export function chromeWindowsBlur(mica: boolean): { backdrop: { material: "blur" } } | undefined { return mica ? undefined : { backdrop: { material: "blur" } }; }',
       'function CaptionButton(props: { control: "minimize" | "maximize" | "close"; icon: any; label: string; height: number }) {',
       '  const close = props.control === "close";',
       '  const over = signal(false);',
@@ -661,6 +717,14 @@ function selfTest() {
     ["window caption decision wrong reserve fails", contractProblems({ ...good, windowSource: good.windowSource.replace("right: shown ? WINDOW_CAPTION_WIDTH : nativeRight", "right: nativeRight") }).length > 0, true],
     ["window caption close glyph rest primary-foreground fails", contractProblems({ ...good, shellCore: good.shellCore.replace('const glyph = () => (close && over() ? token("primary-foreground") : token("foreground"));', 'const glyph = () => (close ? token("primary-foreground") : token("foreground"));') }).length > 0, true],
     ["window caption close glyph no hover tracking fails", contractProblems({ ...good, shellCore: good.shellCore.replace(' onMouseEnter={() => over.set(true)} onMouseLeave={() => over.set(false)}', "") }).length > 0, true],
+    ["micaWindow drops the nativeGlass gate fails", contractProblems({ ...good, shellCore: good.shellCore.replace("return nativeGlass && os === \"windows\"", "return os === \"windows\"") }).length > 0, true],
+    ["micaWindow drops the OS gate fails", contractProblems({ ...good, shellCore: good.shellCore.replace("nativeGlass && os === \"windows\"", "nativeGlass") }).length > 0, true],
+    ["micaWindow defaults to window instead of blur fails", contractProblems({ ...good, shellCore: good.shellCore.replace('(windowBackdrop ?? "blur") === "window"', 'windowBackdrop !== "blur"') }).length > 0, true],
+    ["micaChrome bypasses micaWindow fails", contractProblems({ ...good, shellCore: good.shellCore.replace("floating && micaWindow(nativeGlass, windowBackdrop)", "floating") }).length > 0, true],
+    ["chromeWindowsBlur always blurs on the Mica path fails", contractProblems({ ...good, shellCore: good.shellCore.replace("mica ? undefined : { backdrop: { material: \"blur\" } }", "{ backdrop: { material: \"blur\" } }") }).length > 0, true],
+    ["AppShell hard-coded Windows blur fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace("windows={chromeWindowsBlur(mica())}", 'windows={{ backdrop: { material: "blur" } }}') } }).length > 0, true],
+    ["NativeShell ignores the Mica decision fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace("micaWindow(nativeGlass, props.windowBackdrop)", "false") } }).length > 0, true],
+    ["UnifiedShell drops the Mica wash fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace("floatingWindowChrome()", "{}") } }).length > 0, true],
   ];
   for (const [name, got, expected] of cases) {
     if (got !== expected) {
@@ -705,6 +769,11 @@ const problems = contractProblems({
   materials: read("src/sg/materials.ts"),
   shellCore: read("src/sg/shell-core.tsx"),
   windowSource: read("src/sg/window.ts"),
+  shells: {
+    appShell: read("src/sg/layout.tsx"),
+    nativeShell: read("src/sg/native-shell.tsx"),
+    unifiedShell: read("src/sg/unified-shell.tsx"),
+  },
 });
 if (problems.length > 0) {
   for (const problem of problems) console.error(`kit contracts: ${problem}`);

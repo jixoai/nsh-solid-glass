@@ -21,7 +21,7 @@ import { Popover, Sheet, TitleBar } from "nsh/base";
 import { titleBar, windowState } from "nsh/desktop";
 import { Icon, type IconName } from "./Icon";
 import { Btn, Chip } from "./ui";
-import { BLUR, corners } from "./materials";
+import { BLUR, corners, floatingWindowChrome } from "./materials";
 import { buildRows, ProgressiveBlur, type PBMode, type SidebarBlur } from "./progressive-blur";
 import { APP_BAR_HEIGHT, RAIL_COMPACT_BREAKPOINT, appWindowControls, nativeToolbarBrandShown, toolbarControlInset, windowBarHeight } from "./window";
 import {
@@ -36,11 +36,13 @@ import {
   SlimStatusBar,
   WindowCaptionControls,
   SidebarBlurRamps,
+  chromeWindowsBlur,
   contentFillFor,
   contentSurfaceFor,
   floatingInsetFor,
   floatingPaddingFor,
   groupItems,
+  micaWindow,
   nativeSidebarTint,
   resolveNativeGlass,
   selectedPane,
@@ -125,15 +127,17 @@ export type NativeShellProps = {
   /** Draw the one-chrome + one-floating-card language instead of the classic
    * toolbar/sidebar/content regions. Default false. */
   floatingCanvas?: boolean;
-  /** How the floating canvas's chrome gets its window material. `"blur"`
-   * (default) draws the per-view `windows={{ backdrop: { material: "blur" } }}`
-   * host-blur behind the chrome. `"window"` uses the window's own system
-   * backdrop instead (Windows 11 Mica: `nsh.json.window` with
-   * `"backdrop": "window"`, `"transparent": false`, hidden title bar): the
-   * chrome paints `floatingWindowChrome()` over the material and no per-view
-   * blur is mounted, while the floating card keeps its opaque readable fill.
-   * Windows only; other platforms keep their existing material. Requires
-   * `floatingCanvas`. */
+  /** How the chrome gets its window material on Windows. `"blur"` (default)
+   * draws the per-view `windows={{ backdrop: { material: "blur" } }}` host blur
+   * behind the sidebar, toolbar and nav strip. `"window"` uses the window's own
+   * system backdrop instead (Windows 11 Mica: an opaque framed `<Window>` /
+   * `nsh.json.window` with `"backdrop": "window"`, `"transparent": false`, hidden
+   * title bar): every navigation/chrome surface (sidebar, sidebar band, toolbar,
+   * toolbar band, the Windows nav strip, the floating chrome layer if on) paints
+   * the 40% `floatingWindowChrome()` wash over the material with no per-view
+   * blur, a drawer over the page gets an opaque readable fill, and the content
+   * column keeps its opaque readable fill. Windows only; other platforms,
+   * `nativeGlass={false}` and the default are unchanged. */
   windowBackdrop?: "blur" | "window";
   /** Optional right column and bottom row inside the floating card. They only
    * mount on a desktop at or above their `collapseBelow`; absent by default. */
@@ -259,6 +263,10 @@ export function NativeShell(props: NativeShellProps) {
   // Android, a terminal — which reports the machine's OS but draws cells; a
   // GPUI embed reports its host OS and is a documented boundary there).
   const nativeGlass = resolveNativeGlass(props.nativeGlass);
+  // Windows 11 Mica: the window's own material is behind the client area, so
+  // no per-view `windows={{ backdrop: { material: "blur" } }}` may paint and
+  // the navigation/chrome surfaces wear the 40% wash instead of a fill.
+  const mica = () => micaWindow(nativeGlass, props.windowBackdrop);
   const isMobile = () =>
     (props.mobileNav ?? true) &&
     (props.forceMobile ?? (!platform.desktop && platform.idiom !== "terminal" && (windowSize().width < 600 || horizontalSizeClass() === "compact")));
@@ -689,7 +697,7 @@ export function NativeShell(props: NativeShellProps) {
     <View
       testID={inDrawer ? "native-drawer-sidebar" : "native-sidebar"}
       macos={floating() && !inDrawer ? undefined : { backdrop: { material: "sidebar", blending: inDrawer ? "withinWindow" : "behindWindow" } }}
-      windows={floating() && !inDrawer ? undefined : { backdrop: { material: "blur" } }}
+      windows={floating() && !inDrawer ? undefined : chromeWindowsBlur(mica())}
       ios={floating() && !inDrawer ? undefined : { backdropMaterial: "regular" }}
       style={{
         width: inDrawer ? RAIL_DRAWER : railWidth() + insets().left,
@@ -707,11 +715,17 @@ export function NativeShell(props: NativeShellProps) {
         // over the card.
         ...(floating() && !inDrawer
           ? {}
-          : nativeGlass
-            ? platform.os === "ios"
-              ? { backdropFilter: BLUR.pane }
-              : {}
-            : { backgroundColor: sidebarFill(), backdropFilter: BLUR.pane }),
+          : mica()
+            ? inDrawer
+              // A drawer floats over the page, not the window: it needs an
+              // opaque readable fill rather than the Mica wash.
+              ? { backgroundColor: nativeSidebarTint(true) }
+              : floatingWindowChrome()
+            : nativeGlass
+              ? platform.os === "ios"
+                ? { backdropFilter: BLUR.pane }
+                : {}
+              : { backgroundColor: sidebarFill(), backdropFilter: BLUR.pane }),
         boxShadow: floating() && !inDrawer ? undefined : `inset -1px 0 0 ${token("sidebar-border")}, inset 0 1px 0 ${token("glass-inner")}`,
       }}
     >
@@ -746,11 +760,13 @@ export function NativeShell(props: NativeShellProps) {
         // the classic layout keeps its own toolbar fill, blur and hairline.
         ...(floating()
           ? {}
-          : {
-              backgroundColor: toolbarFill(),
-              backdropFilter: BLUR.pane,
-              boxShadow: `inset 0 -1px 0 ${token("border")}`,
-            }),
+          : mica()
+            ? { ...floatingWindowChrome(), boxShadow: `inset 0 -1px 0 ${token("border")}` }
+            : {
+                backgroundColor: toolbarFill(),
+                backdropFilter: BLUR.pane,
+                boxShadow: `inset 0 -1px 0 ${token("border")}`,
+              }),
       }}
     >
       <If when={!railShown() && mode() !== "mobile" && mode() !== "horizontal"}>
@@ -830,7 +846,7 @@ export function NativeShell(props: NativeShellProps) {
       <TitleBar
         style={style}
         macos={floating() ? undefined : { backdrop: { material: sidebar ? "sidebar" : "titlebar", blending: "behindWindow" } }}
-        windows={floating() ? undefined : { backdrop: { material: "blur" } }}
+        windows={floating() ? undefined : chromeWindowsBlur(mica())}
         ios={floating() ? undefined : { backdropMaterial: sidebar ? "regular" : "thick" }}
       >
         {content}
@@ -845,11 +861,13 @@ export function NativeShell(props: NativeShellProps) {
     // On the floating canvas the full-window chrome layer owns it instead.
     ...(floating()
       ? {}
-      : nativeGlass
-        ? platform.os === "ios"
-          ? { backdropFilter: BLUR.pane }
-          : {}
-        : { backgroundColor: sidebarFill(), backdropFilter: BLUR.pane }),
+      : mica()
+        ? floatingWindowChrome()
+        : nativeGlass
+          ? platform.os === "ios"
+            ? { backdropFilter: BLUR.pane }
+            : {}
+          : { backgroundColor: sidebarFill(), backdropFilter: BLUR.pane }),
     boxShadow: floating() ? undefined : `inset -1px 0 0 ${token("sidebar-border")}`,
   });
 
@@ -858,11 +876,16 @@ export function NativeShell(props: NativeShellProps) {
     height: barHeight(),
     ...(floating()
       ? {}
-      : {
-          backgroundColor: toolbarFill(),
-          backdropFilter: BLUR.pane,
-          boxShadow: `inset 0 -1px 0 ${token("border")}`,
-        }),
+      : mica()
+        // On the Mica path the inner toolbar View carries the 40% wash alone
+        // (it covers the TitleBar's full height); a second wash on the pane
+        // would double the tint over the window material.
+        ? {}
+        : {
+            backgroundColor: toolbarFill(),
+            backdropFilter: BLUR.pane,
+            boxShadow: `inset 0 -1px 0 ${token("border")}`,
+          }),
   });
 
   const topRow = (
@@ -900,7 +923,7 @@ export function NativeShell(props: NativeShellProps) {
         paddingRight: 10 + controlsInset().right + insets().right,
         // The floating chrome owns the fill and has no divider line; the
         // classic strip keeps its fill and bottom rule.
-        ...(floating() ? {} : { backgroundColor: toolbarFill() }),
+        ...(floating() ? {} : mica() ? floatingWindowChrome() : { backgroundColor: toolbarFill() }),
         borderBottomWidth: floating() ? 0 : 1,
         borderBottomColor: token("border"),
       }}

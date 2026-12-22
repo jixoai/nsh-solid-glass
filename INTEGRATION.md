@@ -446,9 +446,12 @@ full-height pane. The classic layout — structure, testIDs, fills, drawer, phon
   `floatingCanvas`, `"window"` reads the window-level system backdrop instead — the host window sets
   `"backdrop": "window"`, `"transparent": false` and a hidden title bar in `nsh.json` / its `<Window>` props,
   so Windows 11 paints Mica behind the whole client area and the framed window keeps its native caption
-  controls — and paints `floatingWindowChrome()` (a 40% `background` token wash, no `backdropFilter`, no per-view
-  `windows={{ backdrop }}`). The floating card keeps its opaque readable fill. macOS, other platforms, the
-  default and `nativeGlass={false}` are unchanged.
+  controls — and every chrome/navigation surface (the floating chrome layer and, classic too, the title
+  bar, the docked rail/sidebar and its band, the toolbar and its band, the Windows nav strip) paints
+  `floatingWindowChrome()` (a 40% `background` token wash, no `backdropFilter`, no per-view
+  `windows={{ backdrop }}`); a drawer or overlay sidebar floating over the page keeps an opaque readable
+  fill, and the content column/card keeps its opaque readable fill. macOS, other platforms, the default and
+  `nativeGlass={false}` are unchanged.
 - **Grid parity.** Inside the card the content padding subtracts the outer inset (and the card owns the side safe
   areas), so the padded scroll page keeps the classic layout's width at every breakpoint; the dock/status bar/phone nav
   inside the card drop their own side safe-area padding. The chrome carries no divider lines between the top bar
@@ -825,7 +828,9 @@ Theme wiring in `nsh.json`:
 
 The demo's `window` block is for this demo; a consumer needs the hidden title bar the layouts draw into. The
 transparent window is what lets the macOS `behindWindow` sidebar material and the Windows 11 system blur show
-through, so keep it on unless the app draws its own opaque chrome:
+through, so keep it on unless the app draws its own opaque chrome. The demo itself keeps these transparent
+launch defaults on macOS, Linux, iOS, Android and the web, and overrides them on a Windows desktop with its
+own `<Window id="main" transparent={false} backdrop="window">` (see the window material block below):
 
 ```json
 {
@@ -847,10 +852,23 @@ and outside full screen it draws the three Windows caption buttons at the right 
 so its content never runs under them. No consumer code or `nsh.json` change is needed for the frameless
 `transparent: true` window.
 
-For a Windows 11 Mica window instead — opaque window, system material behind the client area, native caption
-controls kept by the framed hidden title bar (an opaque window is not frameless on Windows; the shadowless
-per-view blur of the transparent window is replaced by the window-level Mica material) — declare the window
-material and pass `floatingCanvas` + `windowBackdrop="window"` to `NativeShell`:
+**The window material on Windows 11 (Mica).** An opaque framed window with the hidden title bar and
+`"backdrop": "window"` puts Windows 11's Mica behind the whole client area and keeps nsh's native caption
+buttons (`titleBar().right` 138; an opaque window is not frameless on Windows). The demo does this per platform
+from `App.tsx`: on a Windows desktop (`platform.desktop && platform.os === "windows" && platform.idiom !==
+"terminal"`) it mounts `<Window id="main" transparent={false} backdrop="window">` around the selected shell —
+framed, hidden title bar (the `nsh.json` defaults for `titleBar`, `defaultSize`, `minSize` still merge first),
+so nsh draws the caption strip and the shell draws none — and passes `undefined` on every other platform so
+nsh.json's transparent window applies unchanged. A `<Window>` of the app's own needs the `capabilities.windows`
+grant in `nsh.json` (`"windows": true`); off the desktops `<Window>` renders its children inline as the one
+surface. The demo's wrappers also pass `windowBackdrop={platform.os === "windows" ? "window" : undefined}` to
+all three shells (classic and floating). On the Mica path every navigation/chrome surface — the floating
+chrome layer, the classic title bar, the docked rail/sidebar and its top band, the toolbar and its band, the
+Windows nav strip — paints `floatingWindowChrome()` (40% `background` wash) with no per-view
+`windows={{ backdrop: { material: "blur" } }}` (`micaWindow()`/`chromeWindowsBlur()` in `shell-core.tsx`); a
+drawer or overlay sidebar floating over the page gets an opaque readable fill, and the content column/card
+keeps its opaque readable fill. Built on the nsh.json defaults alone, a consumer declares the same material
+and passes `windowBackdrop="window"` to any of the three shells:
 
 ```json
 {
@@ -1118,7 +1136,7 @@ a native-window run (UNCOVERED).
 | --- | --- | --- | --- | --- |
 | macOS 14+ | masked `backdropFilter` at its exact radius; `macos={{ backdrop }}` adds a system material | continuous native | hidden title bar + native `TitleBar`; `titleBar()` reports traffic-light room; safe areas 0 in a normal window | none needed |
 | Web | CSS `backdrop-filter` + `mask-image` | continuous where CSS `corner-shape` exists, subject to the fit rule below | no window chrome; `TitleBar`/`titleBar()` report 0 | none needed |
-| Windows 10 1809+ / 11 | filters including backdrop; `windows={{ backdrop }}` shows the system blur only through a transparent window (the demo sets `window.transparent: true`); an opaque `"backdrop": "window"` window shows Windows 11 Mica, washed by `floatingWindowChrome()` with `NativeShell windowBackdrop="window"` | circular of the same radius | hidden title bar + native `TitleBar`; native caption buttons right, or the shell's three `windowControl` caption buttons (138 pt reserve) on a frameless transparent window; safe areas 0 | circular corners; an opaque window without `backdrop` draws no blur |
+| Windows 10 1809+ / 11 | filters including backdrop; `windows={{ backdrop }}` shows the system blur only through a transparent window (the demo sets `window.transparent: true`); an opaque `"backdrop": "window"` window shows Windows 11 Mica, washed by `floatingWindowChrome()` with `NativeShell windowBackdrop="window"` | circular of the same radius | hidden title bar + native `TitleBar`; native caption buttons right, or the shell's three `windowControl` caption buttons (138 pt reserve) on a frameless transparent window; safe areas 0 | circular corners; an opaque window without `backdrop` draws no blur; the demo overrides the launch defaults on Windows with `<Window transparent={false} backdrop="window">` (framed, native captions, Mica) and passes `windowBackdrop="window"` to all three shells |
 | Linux GTK 4.14+ | none | continuous | hidden title bar; GTK places window buttons; safe areas 0 | opaque tint (`nativeMode()` selects it) |
 | iOS 15+ | masked blur at its exact radius; `ios={{ backdropMaterial }}` picks the system material | continuous native | no window chrome; app bar + `safeAreaInsets().top`; notch/home insets | none needed |
 | Android 8+ (blur from API 31) | supported from Android 8+ (API 26+); blur is a system material from API 31 (Android 12+) with the radius approximated | continuous native | no window chrome; app bar + system-bar/cutout insets | opaque Solid Glass below API 31; system material from API 31 |
@@ -1146,9 +1164,11 @@ toolbar's right end (138 pt reserve; `desktop={{ windowControl }}` so the system
 moves first-level nav to a horizontal strip under the toolbar. The demo's `nsh.json` sets
 `"window": { "transparent": true }`, which is what lets Windows 11 draw the system blur behind the sidebar; with an
 opaque window none is drawn and the sidebar has only the window background. An opaque `"backdrop": "window"`
-window instead exposes Windows 11 Mica behind the whole client area; `NativeShell floatingCanvas
-windowBackdrop="window"` washes that material with `floatingWindowChrome()` and mounts no per-view blur. macOS keeps the same visuals with the
-transparent window because the layout roots are opaque. On macOS, Windows and iOS the sidebar bands are the system
+window instead exposes Windows 11 Mica behind the whole client area; the demo's Windows window
+(`<Window transparent={false} backdrop="window">`) and `windowBackdrop="window"` on all three shells wash that
+material with `floatingWindowChrome()` on every navigation surface (sidebar, sidebar band, toolbar, toolbar
+band, nav strip, floating chrome) and mount no per-view blur; a drawer or overlay sidebar over the page keeps
+an opaque readable fill. macOS keeps the same visuals with the transparent window because the layout roots are opaque. On macOS, Windows and iOS the sidebar bands are the system
 material alone (no app fill or blur); on the fallback backends — web, Linux/GTK, Android, a terminal
 (and a GPUI embed, which reports its host OS; see §5) — the token-derived fill and `backdropFilter` carry them
 (Linux/GTK and GPUI draw no blur, so the token tint is what remains behind the text). Web draws the same CSS
@@ -1198,7 +1218,7 @@ without copying anything. It matches named imports from `nsh/base`; namespace im
 - **Migration notes for `sg-v1.5.1`:** additive icon-name patch (`filter`, `eye`, `eye-off`); no component, prop, token, layout or runtime change.
 - **Migration notes for `sg-v1.5.2`:** additive contrast patch — brand and running-status text/marks now route through the accessible ink helper (light/dark hue preserved, WCAG AA), and the icon gate checks every asset-import form + CI runs the inline-icon data check; no API or theme change.
 - **Migration notes for `sg-v2.1.0`:** additive release on top of `sg-v2.0.0` (no breaking changes). Windows frameless caption buttons (PR #126); HUD primitives `Waveform`/`AudioLevel`, `LiveTranscript`, `InlineConfirm` with `hudSurface()`/`hudBackdrop()`/`hudWindow()`, HUD tokens (`signal`, `signal-soft`, `signal-line`, `hud-fill`, `hud-edge`) and `MOTION.hud`/`hudMorph`/`hudPanel`/`breath` (PR #117) plus follow-up #123 (PR #125: reactive Waveform sizing, exact contrast claims, helper gate); overlay children built once and reactive (PR #114: `Dialog`/`Sheet` children, lazy `Reasoning`/`TurnStatus` bodies); visible disabled faces and `GlassSwitch.accessibilityLabel` (PR #120, PR #124); `Combobox` parity props (`query`/`onQueryChange`/`defaultQuery`/`filterable`/`loading`/`open`/`onOpenChange`/`autoFocus`/`commitQuery`/`onEnter`/`prefix`/`suffix`/`renderItem`/`renderGroup`/`groupStyle`) and `SelectItem.group`/`SelectGroup` (PR #119); SmallWindow design docs/prototype (PR #121). An expanded detail follows in the per-area paragraph below.
-- **Migration notes for `sg-v2.1.0` (Windows frameless caption fix):** additive/patch. On a Windows desktop with a frameless window (the default `"window": { "transparent": true }` in `nsh.json`), nsh draws no caption strip and `titleBar().right` reports 0; all three shells now draw the three Windows caption buttons (minimize, maximize/restore, close) themselves at the right end of the bar as `desktop={{ windowControl }}` views — the system hit-tests and performs the real actions — and reserve 138 pt (`WINDOW_CAPTION_WIDTH`) so bar content never overlaps them. Decision helper `appWindowControls()` plus constants `WINDOW_CAPTION_BUTTON`/`WINDOW_CAPTION_WIDTH` are exported from `window.ts`/the barrel. `ShellLabels` gains `minimizeWindow`, `maximizeWindow`, `restoreWindow`, `closeWindow` (defaults English; demo passes `t()`), so existing `labels` objects keep working without the new keys. Framed hidden-title-bar windows (`titleBar().right > 0`, e.g. the opaque Mica path), full screen, macOS, Linux, iOS, Android, web and terminals draw nothing new. Contract gate `check-kit-contracts.mjs` adds 12 caption/HUD probes (87 self-checks total with #125 and RingMeter); close glyph is `foreground` at rest and switches to `primary-foreground` only while hovered (contrast gate rows added). Theme and runtime pins unchanged (nsh `0.10.1` `b799cb0`); existing consumers need no code changes.
+- **Migration notes for `sg-v2.1.0` (Windows frameless caption fix):** additive/patch. On a Windows desktop with a frameless window (the default `"window": { "transparent": true }` in `nsh.json`), nsh draws no caption strip and `titleBar().right` reports 0; all three shells now draw the three Windows caption buttons (minimize, maximize/restore, close) themselves at the right end of the bar as `desktop={{ windowControl }}` views — the system hit-tests and performs the real actions — and reserve 138 pt (`WINDOW_CAPTION_WIDTH`) so bar content never overlaps them. Decision helper `appWindowControls()` plus constants `WINDOW_CAPTION_BUTTON`/`WINDOW_CAPTION_WIDTH` are exported from `window.ts`/the barrel. `ShellLabels` gains `minimizeWindow`, `maximizeWindow`, `restoreWindow`, `closeWindow` (defaults English; demo passes `t()`), so existing `labels` objects keep working without the new keys. Framed hidden-title-bar windows (`titleBar().right > 0`, e.g. the opaque Mica path), full screen, macOS, Linux, iOS, Android, web and terminals draw nothing new. Contract gate `check-kit-contracts.mjs` adds 12 caption/HUD probes and `fix-sg-windows-mica-window` adds 8 Mica probes (95 self-checks total with #125 and RingMeter); close glyph is `foreground` at rest and switches to `primary-foreground` only while hovered (contrast gate rows added). Theme and runtime pins unchanged (nsh `0.10.1` `b799cb0`); existing consumers need no code changes.
 - **Migration notes for `sg-v2.0.0` (breaking shell unification):** the three shells share one contract built on the internal `src/sg/shell-core.tsx`. Breaking changes and replacements:
   - `AppShell.contentMode="fullBleed"` → `contentMode="fill"`; `NativeShell.contentMode="scroll"` → `contentMode="padded"` (default in every shell; the union is `"padded" | "fill"`). `AppShell` fill testID `sg-shell-fullbleed` → `sg-shell-fill`.
   - `AppShell.showStatusDock` → `showStatusBar` (default true); `NativeShell.statusBar` (single slot) → `statusLeft` / `statusRight` (+ `showStatusBar`, default true); `NativeShell`, `UnifiedShell` and the slim AppShell/UnifiedShell status rows now share the same `statusLeft`/`statusRight`/`showStatusBar` names. AppShell's 34 pt glass dock + ramp stays its skin; NativeShell keeps its slim row (desktop only); UnifiedShell gains the slim row inside main.

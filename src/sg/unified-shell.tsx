@@ -22,7 +22,7 @@ import { TitleBar } from "nsh/base";
 import { titleBar, windowState } from "nsh/desktop";
 import { Icon } from "./Icon";
 import { Btn, Chip } from "./ui";
-import { BLUR, corners } from "./materials";
+import { BLUR, corners, floatingWindowChrome } from "./materials";
 import { backdropBlurAvailable, type PBMode, type SidebarBlur } from "./progressive-blur";
 import { APP_BAR_HEIGHT, appWindowControls, windowBarHeight } from "./window";
 import {
@@ -37,9 +37,11 @@ import {
   SidebarBlurRamps,
   SlimStatusBar,
   WindowCaptionControls,
+  chromeWindowsBlur,
   contentSurfaceFor,
   floatingInsetFor,
   groupItems,
+  micaWindow,
   nativeSidebarTint,
   resolveNativeGlass,
   selectedPane,
@@ -74,11 +76,15 @@ export type UnifiedShellProps = {
    * the window chrome and the main content becomes one inset card. Default
    * false: the classic full-height sidebar + main surfaces. */
   floatingCanvas?: boolean;
-  /** How the floating canvas's chrome gets its window material. `"blur"`
-   * (default) draws the per-view Windows host blur; `"window"` uses the
-   * window's own system backdrop (Windows 11 Mica) and paints
-   * `floatingWindowChrome()` over it with no per-view blur. Requires
-   * `floatingCanvas`; other platforms are unchanged. */
+  /** How the chrome gets its window material on Windows. `"blur"` (default)
+   * draws the per-view Windows host blur behind the sidebar; `"window"` uses
+   * the window's own system backdrop (Windows 11 Mica: an opaque framed
+   * `<Window>` / `nsh.json.window` with `"backdrop": "window"`, `"transparent":
+   * false`, hidden title bar): the docked sidebar (classic and floating) and
+   * the floating chrome layer (if on) wear the 40% `floatingWindowChrome()`
+   * wash with no per-view blur; the overlay sidebar over main and the main
+   * content keep an opaque readable fill. Other platforms, `nativeGlass={false}`
+   * and the default are unchanged. */
   windowBackdrop?: "blur" | "window";
   /** Optional right column and bottom row inside the floating main card. They
    * only mount on a desktop at or above their `collapseBelow`; absent by
@@ -165,6 +171,10 @@ export function UnifiedShell(props: UnifiedShellProps) {
 
   const insets = safeAreaInsets();
   const nativeGlass = resolveNativeGlass(props.nativeGlass);
+  // Windows 11 Mica: the window's own material is behind the client area, so
+  // no per-view `windows={{ backdrop: { material: "blur" } }}` may paint and
+  // the navigation/chrome surfaces wear the 40% wash instead of a fill.
+  const mica = () => micaWindow(nativeGlass, props.windowBackdrop);
   const narrow = () => windowSize().width < UNIFIED_NARROW_BREAKPOINT || horizontalSizeClass() === "compact";
   const sidebarShown = () => pinned();
   const overlay = () => sidebarShown() && narrow();
@@ -362,7 +372,7 @@ export function UnifiedShell(props: UnifiedShellProps) {
             ? { backdrop: { material: "sidebar", blending: overlay() ? "withinWindow" : "behindWindow" } }
             : undefined
       }
-      windows={floating() && !overlay() ? undefined : nativeGlass ? { backdrop: { material: "blur" } } : undefined}
+      windows={floating() && !overlay() ? undefined : nativeGlass ? chromeWindowsBlur(mica()) : undefined}
       ios={floating() && !overlay() ? undefined : nativeGlass ? { backdropMaterial: "regular" } : undefined}
       style={{
         ...(overlay()
@@ -381,13 +391,19 @@ export function UnifiedShell(props: UnifiedShellProps) {
         // overlay sidebar floats over the card and keeps its own.
         ...(floating() && !overlay()
           ? {}
-          : nativeGlass
-            ? platform.os === "ios"
-              ? { backdropFilter: BLUR.pane }
-              : {}
-            : sidebarCanBlur()
-              ? { backgroundColor: sidebarFill(false), backdropFilter: BLUR.pane }
-              : { backgroundColor: sidebarFill(true) }),
+          : mica()
+            ? overlay()
+              // The overlay sidebar floats over the main card, not the window:
+              // it keeps an opaque readable fill instead of the Mica wash.
+              ? { backgroundColor: sidebarFill(true) }
+              : floatingWindowChrome()
+            : nativeGlass
+              ? platform.os === "ios"
+                ? { backdropFilter: BLUR.pane }
+                : {}
+              : sidebarCanBlur()
+                ? { backgroundColor: sidebarFill(false), backdropFilter: BLUR.pane }
+                : { backgroundColor: sidebarFill(true) }),
         boxShadow: floating() && !overlay()
           ? undefined
           : overlay()

@@ -399,3 +399,68 @@ test("deep links apply the launch locale and appearance alongside the requested 
   expect(texts).toContain("开关");
   expect(texts).toContain("跨变体、状态与主题的实时条目");
 });
+
+test("the demo window is framed Mica on Windows and keeps the transparent launch defaults elsewhere", async () => {
+  // Windows desktop: the demo's own `<Window>` overrides the transparent launch
+  // default with the opaque framed Mica window (`transparent={false}`,
+  // `backdrop="window"`, hidden title bar). The shell gets `windowBackdrop="window"`,
+  // so the floating chrome wears the 40% wash over the window's material and the
+  // bar, rail and card keep their readable surfaces; nsh draws its native
+  // caption buttons (titleBar().right 138), so the shell draws none itself.
+  const win = await open("./App.tsx", {
+    width: 1280,
+    height: 900,
+    platform: "windows",
+    modules: { "nsh/desktop": { titleBar: { height: 44, left: 0, right: 138 } } } as any,
+  });
+  expect(win.windowIds()).toEqual(["main"]);
+  expect(win.shows("id:sg-shell-chrome")).toBe(true);
+  expect(win.viewStyle("id:sg-shell-chrome")?.backgroundColor).toBeDefined();
+  expect(win.shows("id:window-controls")).toBe(false);
+  expect(win.shows("id:sg-shell-canvas")).toBe(true);
+  expect(win.viewStyle("id:sg-shell-rail")?.backgroundColor).toBeUndefined();
+  expect(win.shows("text:Components Preview")).toBe(true);
+
+  // macOS: nsh.json's transparent window with the hidden title bar applies
+  // unchanged (no Windows wash; the chrome layer paints no app background).
+  const mac = await open("./App.tsx", { width: 1280, height: 900, platform: "macos" });
+  expect(mac.windowIds()).toEqual(["main"]);
+  expect(mac.viewStyle("id:sg-shell-chrome")?.backgroundColor).toBeUndefined();
+  expect(mac.shows("id:window-controls")).toBe(false);
+
+  // Off the desktops `<Window>` renders the shell inline as the one surface.
+  for (const platform of ["web", "ios", "linux"] as const) {
+    const app = await open("./App.tsx", { width: 1280, height: 900, platform });
+    expect(app.shows("id:sg-shell")).toBe(true);
+    expect(app.shows("text:Components Preview")).toBe(true);
+  }
+});
+
+test("the native and unified demo shells launch over the same Windows Mica window", async () => {
+  const native = await open("./App.tsx", {
+    width: 1280,
+    height: 900,
+    platform: "windows",
+    modules: {
+      process: { default: { env: { NSH_SG_SHELL: "native" } } },
+      "nsh/desktop": { titleBar: { height: 44, left: 0, right: 138 } },
+    } as any,
+  });
+  expect(native.shows("id:native-shell")).toBe(true);
+  expect(native.viewStyle("id:native-chrome")?.backgroundColor).toBeDefined();
+  expect(native.shows("id:window-controls")).toBe(false);
+
+  const unified = await open("./App.tsx", {
+    width: 1280,
+    height: 900,
+    platform: "windows",
+    modules: {
+      process: { default: { env: { NSH_SG_SHELL: "unified" } } },
+      "nsh/desktop": { titleBar: { height: 44, left: 0, right: 138 } },
+    } as any,
+  });
+  expect(unified.shows("id:unified-shell")).toBe(true);
+  // Classic UnifiedShell (no floatingCanvas): the docked sidebar wears the wash.
+  expect(unified.viewStyle("id:unified-sidebar")?.backgroundColor).toBeDefined();
+  expect(unified.shows("id:window-controls")).toBe(false);
+});

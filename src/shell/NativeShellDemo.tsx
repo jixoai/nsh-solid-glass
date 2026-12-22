@@ -4,7 +4,7 @@
 // shares the main entry's `nsh.json` hidden title bar. Consumers import
 // `NativeShell` from `src/sg/index.ts`, not this file.
 
-import { setColorScheme, token, UrlScheme, View } from "nsh";
+import { platform, setColorScheme, token, UrlScheme, View } from "nsh";
 import { t } from "nsh/i18n";
 import process from "process";
 import { nav, pageDetail, pageTitle, pages } from "../pages/registry";
@@ -74,6 +74,7 @@ export function NativeShellDemo() {
   return (
     <NativeShell
       floatingCanvas
+      windowBackdrop={platform.os === "windows" ? "window" : undefined}
       items={items()}
       activeId={nav.route()}
       onNavigate={(id) => nav.go(id)}

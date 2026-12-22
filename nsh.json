@@ -31,6 +31,7 @@
     "transparent": true
   },
   "capabilities": {
+    "windows": true,
     "clipboard": true,
     "process": {
       "env": [

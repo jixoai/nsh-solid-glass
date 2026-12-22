@@ -1,5 +1,14 @@
 import { expect, open, test } from "nsh/test";
 
+function alphaOf(color: string | null | undefined): number {
+  if (!color) return Number.NaN;
+  const hex8 = /^#([0-9a-f]{6})([0-9a-f]{2})$/i.exec(color);
+  if (hex8) return parseInt(hex8[2], 16) / 255;
+  if (/^#[0-9a-f]{6}$/i.test(color)) return 1;
+  const rgba = /^rgba?\([^)]*,\s*([0-9.]+)\)$/i.exec(color);
+  return rgba ? Number(rgba[1]) : Number.NaN;
+}
+
 // The native shell is a public component with its own contract: grouped nav
 // with counts, one selected row, a collapsing sidebar, and a phone bottom bar
 // whose More sheet holds the full long list. The fixture imports only nsh and
@@ -520,4 +529,28 @@ test("caption buttons read the localized ShellLabels", async () => {
   // Other platforms keep the existing chrome and draw no caption buttons.
   const mac = await open("./native-shell-labels.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
   expect(mac.shows("id:window-controls")).toBe(false);
+});
+
+test("windowBackdrop='window' washes the classic NativeShell toolbar and Windows nav strip", async () => {
+  // Over the window's own Mica material the classic toolbar and the Windows
+  // nav strip wear the 40% wash with no per-view host blur; the content column
+  // keeps its opaque readable fill.
+  const mica = await open("./native-shell-mica.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
+  expect(mica.shows("id:native-nav-strip")).toBe(true);
+  expect(alphaOf(mica.viewStyle("id:native-toolbar")?.backgroundColor)).toBeGreaterThan(0.3);
+  expect(alphaOf(mica.viewStyle("id:native-toolbar")?.backgroundColor)).toBeLessThan(0.5);
+  expect(alphaOf(mica.viewStyle("id:native-nav-strip")?.backgroundColor)).toBeGreaterThan(0.3);
+  expect(alphaOf(mica.viewStyle("id:native-nav-strip")?.backgroundColor)).toBeLessThan(0.5);
+  expect(alphaOf(mica.viewStyle("id:native-content")?.backgroundColor)).toBeGreaterThan(0.95);
+  expect(mica.shows("text:Page of inbox")).toBe(true);
+
+  // The default stays the per-view blur path: on Windows without the prop the
+  // toolbar and strip keep their own fills.
+  const blur = await open("./native-shell.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
+  expect(alphaOf(blur.viewStyle("id:native-toolbar")?.backgroundColor)).toBeGreaterThan(0.7);
+
+  // macOS ignores the Windows-only prop: the toolbar paints no Windows wash.
+  const mac = await open("./native-shell-mica.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
+  expect(alphaOf(mac.viewStyle("id:native-toolbar")?.backgroundColor)).toBeGreaterThan(0.7);
+  expect(mac.viewStyle("id:native-sidebar")?.backgroundColor).toBeUndefined();
 });

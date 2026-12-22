@@ -193,3 +193,33 @@ test("a frameless Windows unified bar ends in the three caption buttons", async 
   expect(app.layout("id:window-close")?.x).toBe(1234);
   expect(app.accessibility("id:window-close")?.label).toBe("Close window");
 });
+
+test("windowBackdrop='window' washes the classic UnifiedShell sidebar and keeps an opaque main", async () => {
+  // Over the window's own Mica material the classic docked sidebar wears the
+  // 40% wash with no per-view host blur; the main column keeps its opaque
+  // readable fill.
+  const mica = await open("./unified-shell-mica.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
+  expect(alphaOf(mica.viewStyle("id:unified-sidebar")?.backgroundColor)).toBeGreaterThan(0.3);
+  expect(alphaOf(mica.viewStyle("id:unified-sidebar")?.backgroundColor)).toBeLessThan(0.5);
+  expect(alphaOf(mica.viewStyle("id:unified-main")?.backgroundColor)).toBeGreaterThan(0.95);
+  expect(mica.shows("text:Page of inbox")).toBe(true);
+
+  // The default stays the per-view blur path: on Windows without the prop the
+  // docked sidebar paints no wash.
+  const blur = await open(FIXTURE, { width: 1280, height: 900, platform: "windows" });
+  expect(blur.viewStyle("id:unified-sidebar")?.backgroundColor).toBeUndefined();
+
+  // macOS ignores the Windows-only prop.
+  const mac = await open("./unified-shell-mica.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
+  expect(mac.viewStyle("id:unified-sidebar")?.backgroundColor).toBeUndefined();
+});
+
+test("a Mica UnifiedShell narrow overlay sidebar floats over main with an opaque fill", async () => {
+  const overlay = await open("./unified-shell-mica.fixture.tsx", { width: 700, height: 800, platform: "windows" });
+  // Below 760 pt the shell starts collapsed; expanding overlays the sidebar on main.
+  expect(overlay.shows("id:unified-sidebar")).toBe(false);
+  await overlay.press("label:Expand sidebar");
+  expect(overlay.shows("id:unified-sidebar")).toBe(true);
+  expect(alphaOf(overlay.viewStyle("id:unified-sidebar")?.backgroundColor)).toBeGreaterThan(0.95);
+  expect(overlay.shows("text:Page of inbox")).toBe(true);
+});
