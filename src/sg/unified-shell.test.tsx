@@ -241,9 +241,11 @@ test("windowBackdrop='window' washes the floating UnifiedShell chrome and keeps 
 
   // Default blur keeps the chrome without an app background (host blur behind).
   const blur = await open("./unified-shell-floating.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
+  expect(blur.shows("id:unified-chrome")).toBe(true);
   expect(blur.viewStyle("id:unified-chrome")?.backgroundColor).toBeUndefined();
 
   // macOS ignores the Windows-only prop.
   const mac = await open("./unified-shell-floating-mica.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
+  expect(mac.shows("id:unified-chrome")).toBe(true);
   expect(mac.viewStyle("id:unified-chrome")?.backgroundColor).toBeUndefined();
 });

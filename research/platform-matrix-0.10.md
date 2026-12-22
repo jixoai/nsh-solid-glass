@@ -57,8 +57,9 @@ Android is supported from Android 8+ (API 26+); backdrop blur is a system materi
   behind the client area, nsh's native caption buttons, `titleBar().right` 138), and `transparent`/`backdrop`
   left undefined everywhere else so the nsh.json window applies unchanged. On the Windows Mica path the demo
   wrappers pass `windowBackdrop="window"` to all three shells: every navigation/chrome surface wears the 40%
-  `floatingWindowChrome()` wash and mounts no per-view `windows={{ backdrop }}` blur. Windows 10 (< build 22621)
-  has no system Mica, so the 40% wash sits over the opaque window background and stays readable. System
+  `floatingWindowChrome()` wash and mounts no per-view `windows={{ backdrop }}` blur. Windows builds below
+  22621 (Windows 10 and Windows 11 21H2) have no system Mica, so the 40% wash sits over the opaque window
+  background and stays readable. System
   material is applied per view (`macos=` / `windows=` / `ios=` host props) where the backend supports it;
   Linux/GPUI keep the opaque fallback.
 
