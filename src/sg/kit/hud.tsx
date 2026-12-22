@@ -981,7 +981,7 @@ export type RingMeterTickStatus = "done" | "current" | "pending";
 /** One tick of the RingMeter: its angle, radial amplitude and progress. */
 export type RingMeterTick = {
   index: number;
-  /** Angle in radians, 0 at 12 o'clock, clockwise around the dial. */
+  /** Canvas angle in radians (0 at 3 o'clock, 12 o'clock at −π/2), clockwise around the dial. */
   angle: number;
   /** Radial amplitude 0..1 from the shared level/waveform source. */
   amplitude: number;
@@ -1075,7 +1075,10 @@ export type RingMeterProps = {
   /** The Lucide icon for `core="icon"`; `activity` by default. */
   icon?: IconName;
   /** The ink for lit ticks, the dot and the icon; defaults to `warning` for
-   * `permission` and `signal` otherwise (the Waveform mapping). */
+   * `permission` and `signal` otherwise (the Waveform mapping), then resolves
+   * through `ringColor()`: `toneInk("brand")` for the default/`signal` tone,
+   * `toneInk("warning")`/`toneInk("success")`/`toneInk("destructive")` for those
+   * tones, `token("foreground")`/`token("muted-foreground")` for `foreground`/`muted`. */
   tone?: WaveformTone;
   /** Formats the count core and the accessible value; `${percent}%` by
    * default. The caller localizes it (e.g. "42 percent"). */

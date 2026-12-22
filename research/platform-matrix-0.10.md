@@ -51,14 +51,16 @@ Android is supported from Android 8+ (API 26+); backdrop blur is a system materi
   `titleBar().height` (`44`), on web/iOS/Android from `APP_BAR_HEIGHT + safeAreaInsets().top`.
 - `transparent: true` is the nsh.json launch default (the macOS `behindWindow` sidebar material and the
   Windows transparent-window per-view blur). The demo overrides it per platform in `App.tsx` with its own
-  `<Window id="main">` (needs `capabilities.windows: true`): on a Windows desktop `transparent={false}` +
-  `backdrop="window"` (framed hidden title bar = Windows 11 Mica behind the client area, nsh's native
-  caption buttons, `titleBar().right` 138), and `transparent`/`backdrop` left undefined everywhere else so
-  the nsh.json window applies unchanged. On the Windows Mica path the demo wrappers pass
-  `windowBackdrop="window"` to all three shells: every navigation/chrome surface wears the 40%
-  `floatingWindowChrome()` wash and mounts no per-view `windows={{ backdrop }}` blur. System material is
-  applied per view (`macos=` / `windows=` / `ios=` host props) where the backend supports it; Linux/GPUI
-  keep the opaque fallback.
+  `<Window id="main">` (needs `capabilities.windows: true`, plus `capabilities.application: true` and
+  `application.quitMode: "lastWindowClosed"` so closing that explicit window quits the app on every platform):
+  on a Windows desktop `transparent={false}` + `backdrop="window"` (framed hidden title bar = Windows 11 Mica
+  behind the client area, nsh's native caption buttons, `titleBar().right` 138), and `transparent`/`backdrop`
+  left undefined everywhere else so the nsh.json window applies unchanged. On the Windows Mica path the demo
+  wrappers pass `windowBackdrop="window"` to all three shells: every navigation/chrome surface wears the 40%
+  `floatingWindowChrome()` wash and mounts no per-view `windows={{ backdrop }}` blur. Windows 10 (< build 22621)
+  has no system Mica, so the 40% wash sits over the opaque window background and stays readable. System
+  material is applied per view (`macos=` / `windows=` / `ios=` host props) where the backend supports it;
+  Linux/GPUI keep the opaque fallback.
 
 ## Fallback rules this repo encodes
 

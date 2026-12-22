@@ -553,7 +553,7 @@ export function FloatingChromeLayer(props: {
           }),
         }}
         macos={props.nativeGlass() ? { backdrop: { material: "sidebar", blending: "behindWindow" } } : undefined}
-        windows={props.nativeGlass() && !micaChrome(props.floating(), props.nativeGlass(), props.windowBackdrop()) ? { backdrop: { material: "blur" } } : undefined}
+        windows={props.nativeGlass() ? chromeWindowsBlur(micaChrome(props.floating(), props.nativeGlass(), props.windowBackdrop())) : undefined}
         ios={props.nativeGlass() ? { backdropMaterial: "regular" } : undefined}
       />
     </If>
