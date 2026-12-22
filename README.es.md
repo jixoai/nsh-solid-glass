@@ -42,7 +42,7 @@ Cada imagen es una compilación en vivo de este repositorio.
 - **Desenfoque progresivo.** Desenfoque de fondo enmascarado en varias capas para encabezados, docks y bordes de la barra lateral, con rampas automáticas según el desplazamiento y un respaldo opaco donde no existe desenfoque de fondo.
 - **Honestidad de plataforma.** macOS, Windows, Linux/GTK, iOS, Android y web; GPUI y TUI son objetivos de integración documentados. macOS y web se midieron en este host; las demás plataformas solo están documentadas. En Windows 11 la demo abre una ventana Mica opaca y enmarcada (`<Window transparent={false} backdrop="window">` con `capabilities.windows: true`), así nsh dibuja sus botones de título nativos y los tres shells tiñen el material de ventana (`windowBackdrop="window"`) sin desenfoque por vista.
 - **Interfaz de demo bilingüe.** Cada cadena visible vive en `locales/*.en.yml` y `*.zh-CN.yml`, y se cambia en tiempo de ejecución mediante `nsh/i18n`.
-- **Puertas cuantificadas.** 437 pruebas en 53 archivos más las puertas del repositorio (esquinas, movimiento, i18n, cobertura del kit, contraste, paridad de IA, versión, lint para consumidores, pin de upstream) se ejecutan en CI.
+- **Puertas cuantificadas.** 438 pruebas en 53 archivos más las puertas del repositorio (esquinas, movimiento, i18n, cobertura del kit, contraste, paridad de IA, versión, lint para consumidores, pin de upstream) se ejecutan en CI.
 
 ## De un vistazo
 
@@ -51,7 +51,7 @@ Cada imagen es una compilación en vivo de este repositorio.
 | **Componentes** | 261 componentes públicos en 33 módulos · 126 entradas interactivas de Preview |
 | **Páginas** | 22 páginas en vivo — Vista previa de componentes es la página de inicio |
 | **Shells** | `AppShell` · `NativeShell` · `UnifiedShell` |
-| **Pruebas** | 437 en 53 archivos; `nsh check` · `nsh test` · `nsh build` en CI |
+| **Pruebas** | 438 en 53 archivos; `nsh check` · `nsh test` · `nsh build` en CI |
 | **Entorno y versión** | nsh 0.10.1 (`b799cb0`) · `sg-v2.1.0` |
 
 ## Ejecutarlo

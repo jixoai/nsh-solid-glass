@@ -464,3 +464,17 @@ test("the native and unified demo shells launch over the same Windows Mica windo
   expect(unified.viewStyle("id:unified-sidebar")?.backgroundColor).toBeDefined();
   expect(unified.shows("id:window-controls")).toBe(false);
 });
+
+test("closing the demo window quits the app on Windows and macOS", async () => {
+  // The demo's explicit <Window id="main"> closes with the last window on the
+  // platform quit mode; nsh.json grants `application` and sets
+  // `quitMode: "lastWindowClosed"` so closing it quits on macOS too.
+  for (const platform of ["windows", "macos"] as const) {
+    const app = await open("./App.tsx", { width: 1280, height: 900, platform });
+    expect(app.windowIds()).toEqual(["main"]);
+    await app.window("main").pressClose();
+    await app.wait(150);
+    expect(app.windowIds()).toEqual([]);
+    expect(app.quit()).toBe(true);
+  }
+});
