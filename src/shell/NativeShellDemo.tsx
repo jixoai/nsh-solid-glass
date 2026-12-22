@@ -38,6 +38,10 @@ const labels = (): Partial<ShellLabels> => ({
   moreToolbarActions: t("shell.moreToolbarActions"),
   allPages: t("shell.allPages"),
   close: t("shell.close"),
+  minimizeWindow: t("shell.minimizeWindow"),
+  maximizeWindow: t("shell.maximizeWindow"),
+  restoreWindow: t("shell.restoreWindow"),
+  closeWindow: t("shell.closeWindow"),
 });
 
 // The web host does not hand the build environment over at run time, so the

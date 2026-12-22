@@ -27,6 +27,12 @@
  *       reads width/height through accessors in the root style so signal-backed
  *       sizes re-layout; LiveTranscript exposes a live region and measures
  *       overflow without timers.
+ *   (f) The Windows frameless caption controls: the shared shell core renders
+ *       three `desktop={{ windowControl }}` views (minimize, maximize, close)
+ *       through `appWindowControls` and reserves `WINDOW_CAPTION_WIDTH` on a
+ *       frameless Windows desktop where `titleBar().right` is 0, while every
+ *       other platform, a framed window (native room > 0) and full screen
+ *       draw none.
  *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
@@ -47,7 +53,7 @@ function block(text, start, next) {
   return text.slice(at, end > 0 ? end : text.length);
 }
 
-export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials }) {
+export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, shellCore = "", windowSource = "" }) {
   const problems = [];
   const step = block(controls, "export function progressIndicatorStyle", "\nexport function ");
   if (!step) problems.push("src/sg/controls.tsx: progressIndicatorStyle is missing");
@@ -362,6 +368,60 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       }
     }
   }
+  if (shellCore) {
+    const caption = block(shellCore, "function CaptionButton(", "\n/** The three caption buttons' controls");
+    if (!caption) problems.push("src/sg/shell-core.tsx: CaptionButton is missing");
+    else {
+      if (!/desktop=\{\{\s*windowControl:\s*props\.control\s*\}\}/.test(caption)) {
+        problems.push("CaptionButton must mark desktop={{ windowControl: props.control }} so the system hit-tests and performs it");
+      }
+      if (/onPress|onClick/.test(caption)) {
+        problems.push("CaptionButton must not handle presses itself (the native non-client path carries them out)");
+      }
+      if (!/token\("destructive"\)/.test(caption) || !/token\("primary-foreground"\)/.test(caption)) {
+        problems.push("CaptionButton close hover must use token(\"destructive\") with a token(\"primary-foreground\") glyph");
+      }
+      if (!/motion\(MOTION\.fast,\s*MOTION\.ease,\s*"background-color"\)/.test(caption)) {
+        problems.push("CaptionButton hover must transition background-color with motion()");
+      }
+    }
+    const controls = block(shellCore, "export function WindowCaptionControls(", "\n}\n");
+    if (!controls) problems.push("src/sg/shell-core.tsx: WindowCaptionControls is missing");
+    else {
+      const kinds = [...controls.matchAll(/control="(minimize|maximize|close)"/g)].map((m) => m[1]);
+      if (kinds.join(",") !== "minimize,maximize,close") {
+        problems.push(`WindowCaptionControls must render minimize, maximize, close in Windows 11 order (got ${kinds.join(",") || "none"})`);
+      }
+      if (!/WINDOW_CAPTION_BUTTON/.test(shellCore.slice(shellCore.indexOf("function CaptionButton("), shellCore.indexOf("/** The three caption buttons' controls")))) {
+        problems.push("CaptionButton must use WINDOW_CAPTION_BUTTON for its width");
+      }
+      if (!/maximized\(\)\s*\?\s*"copy"\s*:\s*"square"/.test(controls)) {
+        problems.push("WindowCaptionControls must swap the maximize glyph to restore while maximized");
+      }
+      if (!/windowState\(\)\?\.mode\s*===\s*"maximized"/.test(controls)) {
+        problems.push("WindowCaptionControls must read windowState().mode for the restore state");
+      }
+    }
+  }
+  if (windowSource) {
+    const decision = block(windowSource, "export function appWindowControls(", "\n}\n");
+    if (!decision) problems.push("src/sg/window.ts: appWindowControls is missing");
+    else {
+      if (!/opts\.os === "windows"/.test(decision) || !/opts\.desktop/.test(decision)) {
+        problems.push("appWindowControls must gate the app-drawn captions on a Windows desktop");
+      }
+      if (!/opts\.nativeRight <= 0|nativeRight <= 0/.test(decision)) {
+        problems.push("appWindowControls must draw captions only when the runtime reports no captions (nativeRight <= 0)");
+      }
+      if (!/!opts\.fullScreen/.test(decision)) problems.push("appWindowControls must not draw captions in full screen");
+      if (!/shown \(\?\?|shown \?[^:]+:\s*nativeRight/.test(decision) && !/shown \? WINDOW_CAPTION_WIDTH : nativeRight/.test(decision)) {
+        problems.push("appWindowControls must reserve WINDOW_CAPTION_WIDTH when shown and keep nativeRight otherwise");
+      }
+    }
+    if (!/export const WINDOW_CAPTION_BUTTON = 46;/.test(windowSource) || !/export const WINDOW_CAPTION_WIDTH = WINDOW_CAPTION_BUTTON \* 3;/.test(windowSource)) {
+      problems.push("src/sg/window.ts: WINDOW_CAPTION_BUTTON must be 46 and WINDOW_CAPTION_WIDTH 3 × 46");
+    }
+  }
   return problems;
 }
 
@@ -390,6 +450,24 @@ function selfTest() {
       '// ---------------------------------------------------------------------------',
       '// SpotlightCard',
       'export function SpotlightCard() { const d = Math.hypot(1, 2); return requestAnimationFrame(() => d); }',
+    ].join("\n"),
+    windowSource: [
+      'export const WINDOW_CAPTION_BUTTON = 46;',
+      'export const WINDOW_CAPTION_WIDTH = WINDOW_CAPTION_BUTTON * 3;',
+      'export function appWindowControls(opts) { const nativeRight = opts.nativeRight; const shown = opts.os === "windows" && opts.desktop && opts.idiom !== "terminal" && nativeRight <= 0 && !opts.fullScreen; return { shown, right: shown ? WINDOW_CAPTION_WIDTH : nativeRight }; }',
+    ].join("\n"),
+    shellCore: [
+      'function CaptionButton(props: { control: "minimize" | "maximize" | "close"; icon: any; label: string; height: number }) {',
+      '  const close = props.control === "close";',
+      '  const glyph = () => (close ? token("primary-foreground") : token("foreground"));',
+      '  return <View desktop={{ windowControl: props.control }} hoverStyle={{ ...(close ? { backgroundColor: token("destructive") } : { backgroundColor: token("hover") }), ...motion(MOTION.fast, MOTION.ease, "background-color") }} style={{ width: WINDOW_CAPTION_BUTTON, height: props.height }} />;',
+      '}',
+      '/** The three caption buttons\' controls, icons and label keys, in Windows 11\'s',
+      '/** The three app-drawn Windows caption buttons',
+      'export function WindowCaptionControls(props) {',
+      '  const maximized = () => windowState()?.mode === "maximized";',
+      '  return <View><CaptionButton control="minimize" /><CaptionButton control="maximize" icon={maximized() ? "copy" : "square"} /><CaptionButton control="close" /></View>;',
+      '}',
     ].join("\n"),
     materials: [
       'export const HUD_SHADOW_MARGIN = 12;',
@@ -497,6 +575,16 @@ function selfTest() {
     ["hud confirm bar raw status ink fails", contractProblems({ ...good, hud: good.hud.replace('const barInk = () => toneInk("warning");', 'const barInk = () => token("status-interrupted");') }).length > 0, true],
     ["hud confirm bar opacity 0.9 fails", contractProblems({ ...good, hud: good.hud.replace("opacity: CONFIRM_BAR_ALPHA,", "opacity: 0.9,") }).length > 0, true],
     ["hud confirm bar missing alpha fails", contractProblems({ ...good, hud: good.hud.replace("const CONFIRM_BAR_ALPHA = 1;", "") }).length > 0, true],
+    ["window caption view not a windowControl fails", contractProblems({ ...good, shellCore: good.shellCore.replace("desktop={{ windowControl: props.control }}", "") }).length > 0, true],
+    ["window caption own press handler fails", contractProblems({ ...good, shellCore: good.shellCore.replace("desktop={{ windowControl: props.control }}", "desktop={{ windowControl: props.control }} onPress={() => {}}") }).length > 0, true],
+    ["window caption wrong order fails", contractProblems({ ...good, shellCore: good.shellCore.replace('<CaptionButton control="minimize" /><CaptionButton control="maximize" icon={maximized() ? "copy" : "square"} /><CaptionButton control="close" />', '<CaptionButton control="close" /><CaptionButton control="minimize" /><CaptionButton control="maximize" icon={maximized() ? "copy" : "square"} />') }).length > 0, true],
+    ["window caption no restore glyph fails", contractProblems({ ...good, shellCore: good.shellCore.replace('icon={maximized() ? "copy" : "square"}', 'icon="square"') }).length > 0, true],
+    ["window caption close hover raw token fails", contractProblems({ ...good, shellCore: good.shellCore.replace('token("destructive")', 'token("status-interrupted")') }).length > 0, true],
+    ["window caption decision ignores native room fails", contractProblems({ ...good, windowSource: good.windowSource.replace("nativeRight <= 0", "true") }).length > 0, true],
+    ["window caption decision ignores full screen fails", contractProblems({ ...good, windowSource: good.windowSource.replace("&& !opts.fullScreen", "") }).length > 0, true],
+    ["window caption decision non-Windows fails", contractProblems({ ...good, windowSource: good.windowSource.replace('opts.os === "windows"', "true") }).length > 0, true],
+    ["window caption width not 46 fails", contractProblems({ ...good, windowSource: good.windowSource.replace("WINDOW_CAPTION_BUTTON = 46", "WINDOW_CAPTION_BUTTON = 40") }).length > 0, true],
+    ["window caption decision wrong reserve fails", contractProblems({ ...good, windowSource: good.windowSource.replace("right: shown ? WINDOW_CAPTION_WIDTH : nativeRight", "right: nativeRight") }).length > 0, true],
   ];
   for (const [name, got, expected] of cases) {
     if (got !== expected) {
@@ -539,6 +627,8 @@ const problems = contractProblems({
   effects: read("src/sg/kit/effects.tsx"),
   hud: read("src/sg/kit/hud.tsx"),
   materials: read("src/sg/materials.ts"),
+  shellCore: read("src/sg/shell-core.tsx"),
+  windowSource: read("src/sg/window.ts"),
 });
 if (problems.length > 0) {
   for (const problem of problems) console.error(`kit contracts: ${problem}`);

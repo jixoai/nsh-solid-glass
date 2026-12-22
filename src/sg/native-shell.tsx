@@ -18,12 +18,12 @@
 
 import { colorScheme, horizontalSizeClass, platform, safeAreaInsets, Scroll, signal, Text, token, View, windowSize, type JSX } from "nsh";
 import { Popover, Sheet, TitleBar } from "nsh/base";
-import { titleBar } from "nsh/desktop";
+import { titleBar, windowState } from "nsh/desktop";
 import { Icon, type IconName } from "./Icon";
 import { Btn, Chip } from "./ui";
 import { BLUR, corners } from "./materials";
 import { buildRows, ProgressiveBlur, type PBMode, type SidebarBlur } from "./progressive-blur";
-import { APP_BAR_HEIGHT, RAIL_COMPACT_BREAKPOINT, nativeToolbarBrandShown, toolbarControlInset, windowBarHeight } from "./window";
+import { APP_BAR_HEIGHT, RAIL_COMPACT_BREAKPOINT, appWindowControls, nativeToolbarBrandShown, toolbarControlInset, windowBarHeight } from "./window";
 import {
   AmbientLight,
   DEFAULT_BRAND,
@@ -34,6 +34,7 @@ import {
   ShellAppearanceCircle,
   ShellAppearanceButton,
   SlimStatusBar,
+  WindowCaptionControls,
   SidebarBlurRamps,
   contentFillFor,
   contentSurfaceFor,
@@ -270,11 +271,23 @@ export function NativeShell(props: NativeShellProps) {
   };
   const railShown = () => mode() === "full";
   const railWidth = () => (mode() === "full" ? RAIL_FULL : 0);
+  // A frameless Windows window (a transparent window: nsh draws no caption
+  // strip and `titleBar()` reports zeros) needs the app to draw its three
+  // caption buttons through `desktop={{ windowControl }}`. Framed
+  // hidden-title-bar windows (Mica) keep the runtime's captions.
+  const caption = () =>
+    appWindowControls({
+      os: platform.os,
+      desktop: platform.desktop,
+      idiom: platform.idiom,
+      nativeRight: platform.desktop ? titleBar().right : 0,
+      fullScreen: windowState()?.mode === "fullScreen",
+    });
   // The native TitleBar reserves these from its own place; the split bars make
   // the sidebar pane own the left controls and the toolbar pane own the right.
   const controlsInset = () =>
     toolbarControlInset(
-      { left: platform.desktop ? titleBar().left : 0, right: platform.desktop ? titleBar().right : 0 },
+      { left: platform.desktop ? titleBar().left : 0, right: platform.desktop ? caption().right : 0 },
       railShown(),
     );
   const barHeight = () =>
@@ -727,7 +740,7 @@ export function NativeShell(props: NativeShellProps) {
         alignItems: "center",
         gap: 8,
         paddingLeft: (railShown() ? 10 : 12) + insets().left,
-        paddingRight: 12 + insets().right,
+        paddingRight: caption().shown ? 0 : 12 + insets().right,
         paddingTop: platform.idiom === "terminal" ? 0 : insets().top,
         // On the floating canvas the full-window chrome owns the material;
         // the classic layout keeps its own toolbar fill, blur and hairline.
@@ -778,6 +791,9 @@ export function NativeShell(props: NativeShellProps) {
             <If when={Boolean(props.toolbarSearch)}>{searchPill(props.toolbarSearch)}</If>
           </View>
         </Popover>
+      </If>
+      <If when={caption().shown}>
+        <WindowCaptionControls label={label} height={barHeight} />
       </If>
     </View>
   );

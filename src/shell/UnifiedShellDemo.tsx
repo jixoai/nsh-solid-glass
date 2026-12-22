@@ -35,6 +35,10 @@ const labels = (): Partial<ShellLabels> => ({
   moreToolbarActions: t("shell.moreToolbarActions"),
   allPages: t("shell.allPages"),
   close: t("shell.close"),
+  minimizeWindow: t("shell.minimizeWindow"),
+  maximizeWindow: t("shell.maximizeWindow"),
+  restoreWindow: t("shell.restoreWindow"),
+  closeWindow: t("shell.closeWindow"),
 });
 
 export function UnifiedShellDemo() {

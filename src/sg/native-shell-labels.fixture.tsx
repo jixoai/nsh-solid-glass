@@ -17,7 +17,14 @@ function Harness() {
       activeId="inbox"
       onNavigate={() => {}}
       brand={{ name: "北风", glyph: "北" }}
-      labels={{ collapseSidebar: "收起侧边栏", expandSidebar: "展开侧边栏" }}
+      labels={{
+        collapseSidebar: "收起侧边栏",
+        expandSidebar: "展开侧边栏",
+        minimizeWindow: "最小化窗口",
+        maximizeWindow: "最大化窗口",
+        restoreWindow: "还原窗口",
+        closeWindow: "关闭窗口",
+      }}
     >
       <Text>内容</Text>
     </NativeShell>

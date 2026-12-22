@@ -60,6 +60,7 @@ export const ALLOWLIST = new Set([
   "RAIL_DRAWER_BREAKPOINT", "DOCK_HEIGHT", "DOCK_RAMP_HEIGHT", "systemGlassAvailable", "railModeFor",
   "railWidthFor", "windowBarHeight", "titleBarRoom", "toolbarControlInset", "nativeToolbarBrandShown",
   "insetsLabel", "contentPaddingFor", "hudWindow",
+  "WINDOW_CAPTION_BUTTON", "WINDOW_CAPTION_WIDTH", "appWindowControls",
   // page transition timings and helpers
   "PAGE_MOTION_MS", "PAGE_EXIT_MS", "PAGE_TRAVEL", "PAGE_BLUR", "PAGE_SHARED", "nextDirection", "pageMotion", "cloneTop", "settleSelection",
   // progressive blur ramps

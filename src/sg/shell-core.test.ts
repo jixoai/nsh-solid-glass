@@ -13,6 +13,7 @@ import {
   selectedPane,
   shellLabel,
   shellToggleAppearance,
+  captionButtons,
   sidebarFallbackTintFor,
   useFloatingPanels,
 } from "./shell-core";
@@ -41,6 +42,10 @@ test("the shared shell contract owns the labels, brand default and content mode 
   expect(DEFAULT_SHELL_LABELS.expandSidebar).toBe("Expand sidebar");
   expect(DEFAULT_SHELL_LABELS.more).toBe("More");
   expect(DEFAULT_SHELL_LABELS.allPages).toBe("All pages");
+  expect(DEFAULT_SHELL_LABELS.minimizeWindow).toBe("Minimize window");
+  expect(DEFAULT_SHELL_LABELS.maximizeWindow).toBe("Maximize window");
+  expect(DEFAULT_SHELL_LABELS.restoreWindow).toBe("Restore window");
+  expect(DEFAULT_SHELL_LABELS.closeWindow).toBe("Close window");
   expect(DEFAULT_BRAND.name).toBe("Solid Glass");
   expect(shellLabel(undefined, "close")).toBe("Close");
   expect(shellLabel({ close: "关闭" }, "close")).toBe("关闭");
@@ -106,4 +111,14 @@ test("the appearance helper returns light/dark without touching the runtime", ()
   // shellToggleAppearance is exercised through the fixtures; the helper itself
   // is a function exported from the shared core for the three shells.
   expect(typeof shellToggleAppearance).toBe("function");
+});
+
+test("captionButtons keeps Windows 11's order and swaps maximize to restore", () => {
+  const normal = captionButtons(false);
+  expect(normal.map((button) => button.control)).toEqual(["minimize", "maximize", "close"]);
+  expect(normal.map((button) => button.icon)).toEqual(["minus", "square", "x"]);
+  expect(normal.map((button) => button.labelKey)).toEqual(["minimizeWindow", "maximizeWindow", "closeWindow"]);
+  const maximized = captionButtons(true);
+  expect(maximized.map((button) => button.icon)).toEqual(["minus", "copy", "x"]);
+  expect(maximized.map((button) => button.labelKey)).toEqual(["minimizeWindow", "restoreWindow", "closeWindow"]);
 });

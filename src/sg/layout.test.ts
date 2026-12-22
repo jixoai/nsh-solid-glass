@@ -288,3 +288,65 @@ test("the AppShell drawer keeps the landscape side safe area clear", async () =>
   expect(drawer?.width).toBe(264);
   expect((row?.x ?? 0)).toBeGreaterThanOrEqual(47);
 });
+
+test("a frameless Windows window draws three real caption buttons at the bar's right edge", async () => {
+  // A transparent window is frameless on Windows: nsh reports titleBar() zeros
+  // and draws no captions. The shell draws all three as `windowControl` views
+  // (the system hit-tests and performs them) and reserves 138 pt on the right.
+  const app = await open("./layout.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
+  const controls = app.layout("id:window-controls");
+  const bar = app.layout("id:sg-shell-bar");
+  expect(controls).toEqual({ x: 1142, y: 0, width: 138, height: 44, hidden: false, clipped: false });
+  expect(bar).toEqual({ x: 0, y: 0, width: 1280, height: 44, hidden: false, clipped: false });
+  const minimize = app.layout("id:window-minimize");
+  const maximize = app.layout("id:window-maximize");
+  const close = app.layout("id:window-close");
+  expect(minimize?.x).toBe(1142);
+  expect(maximize?.x).toBe(1188);
+  expect(close?.x).toBe(1234);
+  for (const button of [minimize, maximize, close]) {
+    expect(button?.width).toBe(46);
+    expect(button?.height).toBe(44);
+  }
+  expect(app.accessibility("id:window-minimize")?.label).toBe("Minimize window");
+  expect(app.accessibility("id:window-maximize")?.label).toBe("Maximize window");
+  expect(app.accessibility("id:window-close")?.label).toBe("Close window");
+  // The bar's own controls stay clear of the caption strip.
+  const toggle = app.layout("id:sg-shell-bar >> label:Collapse sidebar");
+  expect((toggle?.x ?? 0) + (toggle?.width ?? 0)).toBeLessThan(controls!.x);
+});
+
+test("caption buttons follow the platform, the native room and the window mode", async () => {
+  // macOS, web, Linux and iOS keep their existing chrome: no app-drawn
+  // caption buttons at all.
+  for (const platform of ["macos", "web", "linux", "ios"] as const) {
+    const app = await open("./layout.fixture.tsx", { width: 1280, height: 900, platform });
+    expect(app.shows("id:window-controls")).toBe(false);
+  }
+  // A framed hidden-title-bar window (the Windows Mica path): the runtime's
+  // own captions report titleBar().right 138, so nothing is drawn.
+  const mica = await open("./layout.fixture.tsx", {
+    width: 1280,
+    height: 900,
+    platform: "windows",
+    modules: { "nsh/desktop": { titleBar: { height: 44, left: 0, right: 138 } } } as any,
+  });
+  expect(mica.shows("id:window-controls")).toBe(false);
+  // Full screen: no caption strip.
+  const full = await open("./layout.fixture.tsx", {
+    width: 1280,
+    height: 900,
+    platform: "windows",
+    modules: { "nsh/desktop": { windowState: { mode: "fullScreen", minimized: false, focused: true } } } as any,
+  });
+  expect(full.shows("id:window-controls")).toBe(false);
+  // Maximized: the middle button becomes Restore.
+  const maximized = await open("./layout.fixture.tsx", {
+    width: 1280,
+    height: 900,
+    platform: "windows",
+    modules: { "nsh/desktop": { windowState: { mode: "maximized", minimized: false, focused: true } } } as any,
+  });
+  expect(maximized.accessibility("id:window-maximize")?.label).toBe("Restore window");
+  expect(maximized.accessibility("id:window-close")?.label).toBe("Close window");
+});

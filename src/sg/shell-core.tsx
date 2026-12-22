@@ -17,13 +17,15 @@
 // signal-backed prop (route, labels, blur mode) updates in place.
 
 import { colorScheme, effect, platform, Scroll, setColorScheme, signal, Text, token, View, windowSize, type JSX } from "nsh";
+import { windowState } from "nsh/desktop";
 import { GlassMark } from "./brand";
-import type { IconName } from "./Icon";
+import { Icon, type IconName } from "./Icon";
 import { PageStack } from "./page-transition";
 import { Btn, Dot } from "./ui";
 import { BLUR, barSurface, corners, FLOATING_COMPACT_INSET, FLOATING_INSET, FLOATING_PANEL_GAP, floatingChrome, floatingPanel, floatingSurface, floatingWindowChrome } from "./materials";
+import { MOTION, motion } from "./motion";
 import { backdropBlurAvailable, buildRows, clampSidebarBlurHeight, nativeMode, ProgressiveBlur, sidebarRampFor, type PBMode, type PBRow, type SidebarBlur } from "./progressive-blur";
-import { DOCK_HEIGHT, DOCK_RAMP_HEIGHT, systemGlassAvailable } from "./window";
+import { DOCK_HEIGHT, DOCK_RAMP_HEIGHT, WINDOW_CAPTION_BUTTON, systemGlassAvailable } from "./window";
 
 /** One navigation entry: the id the caller routes on, plus its sidebar/rail row. */
 export type ShellItem = {
@@ -64,6 +66,11 @@ export type ShellLabels = {
   moreToolbarActions: string;
   allPages: string;
   close: string;
+  /** The app-drawn Windows caption buttons' names (frameless windows). */
+  minimizeWindow: string;
+  maximizeWindow: string;
+  restoreWindow: string;
+  closeWindow: string;
 };
 
 export const DEFAULT_SHELL_LABELS: ShellLabels = {
@@ -79,6 +86,10 @@ export const DEFAULT_SHELL_LABELS: ShellLabels = {
   moreToolbarActions: "More toolbar actions",
   allPages: "All pages",
   close: "Close",
+  minimizeWindow: "Minimize window",
+  maximizeWindow: "Maximize window",
+  restoreWindow: "Restore window",
+  closeWindow: "Close window",
 };
 
 /** The brand default when a consumer passes none. */
@@ -668,6 +679,88 @@ export function SlimStatusBar(props: {
       {props.left?.()}
       <View style={{ flex: 1 }} />
       {props.right?.()}
+    </View>
+  );
+}
+
+/** One Windows caption button (minimize, maximize/restore, close): 46 pt wide,
+ * the bar's full height, with the system hit-testing it as the window's own
+ * button through `desktop={{ windowControl }}`. The system carries out the
+ * action (minimize, maximize/restore, close, snap layouts over maximize); the
+ * view only draws Windows 11's hover states — a quiet `token("hover")` fill,
+ * and the close button's `token("destructive")` fill with a
+ * `token("primary-foreground")` glyph. */
+function CaptionButton(props: {
+  control: "minimize" | "maximize" | "close";
+  icon: IconName;
+  label: string;
+  height: number;
+}) {
+  const close = props.control === "close";
+  const glyph = () => (close ? token("primary-foreground") : token("foreground"));
+  return (
+    <View
+      testID={`window-${props.control}`}
+      role="button"
+      accessibilityLabel={props.label}
+      desktop={{ windowControl: props.control }}
+      hoverStyle={{
+        ...(close ? { backgroundColor: token("destructive") } : { backgroundColor: token("hover") }),
+        ...motion(MOTION.fast, MOTION.ease, "background-color"),
+      }}
+      style={{
+        width: WINDOW_CAPTION_BUTTON,
+        height: props.height,
+        flexShrink: 0,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <Icon name={props.icon} size={close ? 15 : 13} stroke={1.5} tint={glyph()} />
+    </View>
+  );
+}
+
+/** The three caption buttons' controls, icons and label keys, in Windows 11's
+ * order (minimize, maximize/restore, close), with the maximize glyph and label
+ * switching to restore while the window is maximized. */
+export type CaptionButtonSpec = {
+  control: "minimize" | "maximize" | "close";
+  icon: IconName;
+  labelKey: "minimizeWindow" | "maximizeWindow" | "restoreWindow" | "closeWindow";
+};
+
+export function captionButtons(maximized: boolean): CaptionButtonSpec[] {
+  return [
+    { control: "minimize", icon: "minus", labelKey: "minimizeWindow" },
+    { control: "maximize", icon: maximized ? "copy" : "square", labelKey: maximized ? "restoreWindow" : "maximizeWindow" },
+    { control: "close", icon: "x", labelKey: "closeWindow" },
+  ];
+}
+
+/** The three app-drawn Windows caption buttons at the bar's right edge, for a
+ * frameless Windows window (a transparent window: nsh draws no caption strip
+ * and `titleBar()` reports zeros). The shell reserves `WINDOW_CAPTION_WIDTH`
+ * (138 pt) to the left of them so its content never runs under them. Each
+ * button is a `desktop={{ windowControl }}` view: the system hit-tests it as
+ * the window's own button and carries out minimize / maximize-restore / close
+ * (snap layouts over maximize), so the view has no press handler of its own. */
+export function WindowCaptionControls(props: {
+  label: (key: keyof ShellLabels) => string;
+  height: () => number;
+  testID?: string;
+}) {
+  const maximized = () => windowState()?.mode === "maximized";
+  return (
+    <View testID={props.testID ?? "window-controls"} style={{ flexDirection: "row", alignItems: "stretch", flexShrink: 0, height: props.height() }}>
+      <CaptionButton control="minimize" icon="minus" label={props.label("minimizeWindow")} height={props.height()} />
+      <CaptionButton
+        control="maximize"
+        icon={maximized() ? "copy" : "square"}
+        label={props.label(maximized() ? "restoreWindow" : "maximizeWindow")}
+        height={props.height()}
+      />
+      <CaptionButton control="close" icon="x" label={props.label("closeWindow")} height={props.height()} />
     </View>
   );
 }

@@ -19,13 +19,13 @@
 
 import { horizontalSizeClass, platform, safeAreaInsets, Scroll, signal, Text, token, View, windowSize, type JSX } from "nsh";
 import { Popover, TitleBar } from "nsh/base";
-import { titleBar } from "nsh/desktop";
+import { titleBar, windowState } from "nsh/desktop";
 import { Icon } from "./Icon";
 import { Btn, Chip } from "./ui";
 import { BLUR, barSurface, corners, popover } from "./materials";
 import { POPUP_EXIT, POPUP_START, popupMotion } from "./motion";
 import { buildRows, type PBMode, type SidebarBlur } from "./progressive-blur";
-import { APP_BAR_HEIGHT, DOCK_HEIGHT, DOCK_RAMP_HEIGHT, RAIL_COMPACT_BREAKPOINT, RAIL_DRAWER_WIDTH, contentPaddingFor, railModeFor, railWidthFor, windowBarHeight } from "./window";
+import { APP_BAR_HEIGHT, DOCK_HEIGHT, DOCK_RAMP_HEIGHT, RAIL_COMPACT_BREAKPOINT, RAIL_DRAWER_WIDTH, appWindowControls, contentPaddingFor, railModeFor, railWidthFor, windowBarHeight } from "./window";
 import {
   AmbientLight,
   DEFAULT_BRAND,
@@ -35,6 +35,7 @@ import {
   PagedContent,
   ShellAppearanceButton,
   SidebarBlurRamps,
+  WindowCaptionControls,
   StatusDock,
   floatingInsetFor,
   floatingPaddingFor,
@@ -204,6 +205,19 @@ export function AppShell(props: AppShellProps) {
   const nativeGlass = resolveNativeGlass(props.nativeGlass);
   const barHeight = () =>
     platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);
+  // A frameless Windows window (a transparent window: nsh draws no caption
+  // strip and `titleBar()` reports zeros) needs the app to draw its three
+  // caption buttons with `desktop={{ windowControl }}` (the system still
+  // hit-tests and performs them). Framed hidden-title-bar windows (Mica) keep
+  // the runtime's captions through `titleBar().right`.
+  const caption = () =>
+    appWindowControls({
+      os: platform.os,
+      desktop: platform.desktop,
+      idiom: platform.idiom,
+      nativeRight: platform.desktop ? titleBar().right : 0,
+      fullScreen: windowState()?.mode === "fullScreen",
+    });
 
   // The floating canvas: one chrome layer owns the window material, the top
   // bar and rail draw no fill over it, and one card carries the page. The
@@ -546,7 +560,7 @@ export function AppShell(props: AppShellProps) {
         alignItems: "center",
         gap: 10,
         paddingLeft: 12 + insets().left,
-        paddingRight: 12 + insets().right,
+        paddingRight: caption().shown ? 0 : 12 + insets().right,
         paddingTop: platform.idiom === "terminal" ? 0 : insets().top,
       }}
     >
@@ -595,6 +609,9 @@ export function AppShell(props: AppShellProps) {
       </If>
       <If when={fullRail()}>{props.headerMeta}</If>
       {props.headerActions}
+      <If when={caption().shown}>
+        <WindowCaptionControls label={label} height={barHeight} />
+      </If>
     </View>
   );
 

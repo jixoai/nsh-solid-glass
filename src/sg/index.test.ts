@@ -325,6 +325,10 @@ test("the barrel exports the window helpers", () => {
   expect(sg.insetsLabel({ top: 47, right: 0, bottom: 34, left: 0 })).toBe("47 / 0 / 34 / 0 pt");
   expect(typeof sg.contentPaddingFor).toBe("function");
   expect(typeof sg.titleBarRoom).toBe("function");
+  expect(sg.WINDOW_CAPTION_BUTTON).toBe(46);
+  expect(sg.WINDOW_CAPTION_WIDTH).toBe(138);
+  expect(typeof sg.appWindowControls).toBe("function");
+  expect(sg.appWindowControls({ os: "windows", desktop: true, idiom: "desktop", nativeRight: 0 })).toEqual({ shown: true, right: 138 });
   expect(typeof sg.toolbarControlInset).toBe("function");
   expect(sg.toolbarControlInset({ left: 0, right: 138 }, true).right).toBe(138);
   expect(typeof sg.railWidthFor).toBe("function");
@@ -443,6 +447,7 @@ test("the barrel exports the language switch and shell labels", () => {
   expect(sg.localePreference()).toBe("system");
   expect(sg.DEFAULT_SHELL_LABELS.collapseSidebar).toBe("Collapse sidebar");
   expect(sg.DEFAULT_SHELL_LABELS.more).toBe("More");
+  expect(sg.DEFAULT_SHELL_LABELS.closeWindow).toBe("Close window");
   const labels: Partial<sg.ShellLabels> = { closeMenu: "关闭菜单" };
   expect(labels.closeMenu).toBe("关闭菜单");
 });
