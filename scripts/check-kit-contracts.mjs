@@ -26,7 +26,10 @@
  *       bars at WAVEFORM_BAR_ALPHA, resets its smoothed level when not live and
  *       reads width/height through accessors in the root style so signal-backed
  *       sizes re-layout; LiveTranscript exposes a live region and measures
- *       overflow without timers.
+ *       overflow without timers; RingMeter keeps its 60-tick one-source list,
+ *       cancels its rAF loop, freezes its static frame, paints lit ticks at
+ *       RING_METER_MARK_ALPHA, exposes a progressbar value and reads its size
+ *       through an accessor.
  *   (f) The Windows frameless caption controls: the shared shell core renders
  *       three `desktop={{ windowControl }}` views (minimize, maximize, close)
  *       through `appWindowControls` and reserves `WINDOW_CAPTION_WIDTH` on a
@@ -193,6 +196,43 @@ export function contractProblems({ controls, overlays, motionExtras, collections
         problems.push("Waveform root style must read width: frameWidth(), height: frameHeight() reactively");
       }
     }
+    const ring = block(hud, "export function RingMeter", "\n// End of file marker that never appears");
+    if (!ring) problems.push("src/sg/kit/hud.tsx: RingMeter is missing");
+    else {
+      if (!/export const RING_METER_TICKS = 60;/.test(hud)) problems.push("RingMeter must default to 60 ticks (RING_METER_TICKS = 60)");
+      if (!/export const RING_METER_SIZES = \[96, 196\] as const;/.test(hud)) problems.push("RingMeter design sizes must be [96, 196] (RING_METER_SIZES)");
+      if (!/export const RING_METER_MARK_ALPHA = 1;/.test(hud)) problems.push("RingMeter lit ticks must paint at RING_METER_MARK_ALPHA = 1");
+      if (!/cx\.globalAlpha = RING_METER_MARK_ALPHA;/.test(ring)) problems.push("RingMeter must draw lit ticks at RING_METER_MARK_ALPHA");
+      if (!/const frozen = still\(\);/.test(ring)) problems.push("RingMeter must freeze its drawing on the static frame");
+      if (!/lessMotion\(\)|reduceMotion\(\)/.test(ring)) problems.push("RingMeter must honour reduced motion");
+      if (!/requestAnimationFrame\(/.test(ring)) problems.push("RingMeter must animate active states with requestAnimationFrame");
+      if (!/cancelAnimationFrame\(/.test(ring)) problems.push("RingMeter must cancel its animation frame on unmount");
+      if (!/smoothed = AudioLevel\.normalize\(/.test(ring)) problems.push("RingMeter must reset its smoothed level when not live");
+      if (!/ringMeterTicks\(\{ count: tickCount\(\), progress: progress\(\), state, level, t, still: frozen \}\)/.test(ring)) {
+        problems.push("RingMeter must draw every tick from ringMeterTicks() (one progress/level/waveform source)");
+      }
+      if (!/role="progressbar"/.test(ring)) problems.push("RingMeter must expose role=\"progressbar\"");
+      if (!/accessibilityValue=\{\{ min: 0, max: 100, now: percent\(\), text: valueText\(\) \}\}/.test(ring)) {
+        problems.push("RingMeter must expose its 0..100 progress as accessibilityValue");
+      }
+      if (!/const frameSize = \(\) =>/.test(ring)) problems.push("RingMeter size must be an accessor so signal-backed sizes re-layout");
+      if (!/width: frameSize\(\),\s*height: frameSize\(\)/.test(ring)) {
+        problems.push("RingMeter root style must read width: frameSize(), height: frameSize() reactively");
+      }
+      if (!/token\("signal-line"\)/.test(ring)) problems.push('RingMeter pending ticks must use token("signal-line")');
+      if (!/token\("signal-soft"\)/.test(ring)) problems.push('RingMeter core well must use token("signal-soft")');
+    }
+    const ringTicks = block(hud, "export function ringMeterTicks", "\n/** The voice states");
+    if (!ringTicks) problems.push("src/sg/kit/hud.tsx: ringMeterTicks is missing");
+    else {
+      if (!/AudioLevel\.bars\(state, \{ count, level, t, still \}\)/.test(ringTicks)) {
+        problems.push("ringMeterTicks amplitudes must come from AudioLevel.bars (the shared level/waveform source)");
+      }
+      if (!/angle: -Math\.PI \/ 2 \+ \(Math\.PI \* 2 \* index\) \/ count/.test(ringTicks)) {
+        problems.push("ringMeterTicks must start at 12 o'clock and run clockwise around the dial");
+      }
+      if (/requestAnimationFrame\(|setInterval\(/.test(ringTicks)) problems.push("ringMeterTicks must stay pure (no timers or rAF)");
+    }
     const transcript = block(hud, "export function LiveTranscript", "\n// ---------------------------------------------------------------------------\n// InlineConfirm");
     if (!transcript) problems.push("src/sg/kit/hud.tsx: LiveTranscript is missing");
     else {
@@ -201,7 +241,7 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       if (!/onLayout=|onLayout:\s*/.test(transcript)) problems.push("LiveTranscript must measure the hidden overflow copy with onLayout");
       if (/setInterval\(|requestAnimationFrame\(/.test(transcript)) problems.push("LiveTranscript must not animate; layout stability comes from fixed clamping");
     }
-    const confirm = block(hud, "const FORBIDDEN_CONFIRM_KEYS", "\n// End of file marker that never appears");
+    const confirm = block(hud, "const FORBIDDEN_CONFIRM_KEYS", "\n// ---------------------------------------------------------------------------\n// RingMeter");
     if (!confirm || !/export function InlineConfirm/.test(confirm)) problems.push("src/sg/kit/hud.tsx: InlineConfirm is missing");
     else {
       if (!/role="alertdialog"/.test(confirm)) problems.push("InlineConfirm must be an alertdialog");
@@ -523,6 +563,14 @@ function selfTest() {
       '  effect(() => { const key = confirmKeystroke(props.confirmKey); if (key) off.push(keymap.bind(key, () => finish("confirm"))); return () => off.forEach((stop) => stop()); });',
       '  return <View role="alertdialog" onFocusIn={() => { cardFocused = true; }} onFocusOut={() => { cardFocused = false; }} disabled={resolved() !== null} disabled={resolved() !== null} />;',
       '}',
+      '// ---------------------------------------------------------------------------',
+      '// RingMeter',
+      'export const RING_METER_TICKS = 60;',
+      'export const RING_METER_SIZES = [96, 196] as const;',
+      'export const RING_METER_MARK_ALPHA = 1;',
+      'export function ringMeterTicks(opts) { const amplitudes = AudioLevel.bars(state, { count, level, t, still }); const angle = -Math.PI / 2 + (Math.PI * 2 * index) / count; const tick = { angle: -Math.PI / 2 + (Math.PI * 2 * index) / count }; return [amplitudes, angle, tick]; }',
+      '/** The voice states that animate a RingMeter */',
+      'export function RingMeter() { const frameSize = () => 96; const style = { width: frameSize(), height: frameSize() }; const live = () => !lessMotion(); const frozen = still(); const level = AudioLevel.bars; const still = frozen; smoothed = AudioLevel.normalize(0, 0, 1); effect(() => { if (!live()) return; frame = requestAnimationFrame(step); return () => cancelAnimationFrame(frame); }); const draw = () => { cx.globalAlpha = RING_METER_MARK_ALPHA; cx.strokeStyle = token("signal-line"); cx.fillStyle = token("signal-soft"); const ticks = ringMeterTicks({ count: tickCount(), progress: progress(), state, level, t, still: frozen }); return ticks; }; return <View role="progressbar" accessibilityValue={{ min: 0, max: 100, now: percent(), text: valueText() }} style={style} />; }',
     ].join("\n"),
   };
   const cases = [
@@ -574,6 +622,25 @@ function selfTest() {
     ["hud waveform no smoothed reset", contractProblems({ ...good, hud: good.hud.replace("smoothed = AudioLevel.normalize(0, 0, 1);", "") }).length > 0, true],
     ["hud waveform width captured once fails", contractProblems({ ...good, hud: good.hud.replace("const frameWidth = () => 94;", "const frameWidth = 94;") }).length > 0, true],
     ["hud waveform style reads constants fails", contractProblems({ ...good, hud: good.hud.replace("width: frameWidth(), height: frameHeight()", "width: frameWidth, height: frameHeight") }).length > 0, true],
+    ["hud ring meter tick default changed fails", contractProblems({ ...good, hud: good.hud.replace("export const RING_METER_TICKS = 60;", "export const RING_METER_TICKS = 32;") }).length > 0, true],
+    ["hud ring meter sizes changed fail", contractProblems({ ...good, hud: good.hud.replace("export const RING_METER_SIZES = [96, 196] as const;", "export const RING_METER_SIZES = [96, 256] as const;") }).length > 0, true],
+    ["hud ring meter mark alpha changed fails", contractProblems({ ...good, hud: good.hud.replace("export const RING_METER_MARK_ALPHA = 1;", "export const RING_METER_MARK_ALPHA = 0.6;") }).length > 0, true],
+    ["hud ring meter draw alpha bypass fails", contractProblems({ ...good, hud: good.hud.replace("cx.globalAlpha = RING_METER_MARK_ALPHA;", "cx.globalAlpha = 0.5;") }).length > 0, true],
+    ["hud ring meter no static freeze fails", contractProblems({ ...good, hud: good.hud.replace("const frozen = still();", "const frozen = false;") }).length > 0, true],
+    ["hud ring meter no reduced motion fails", contractProblems({ ...good, hud: good.hud.replace("const live = () => !lessMotion();", "const live = () => true;") }).length > 0, true],
+    ["hud ring meter no rAF cleanup fails", contractProblems({ ...good, hud: good.hud.replace("cancelAnimationFrame(frame)", "0") }).length > 0, true],
+    ["hud ring meter no rAF fails", contractProblems({ ...good, hud: good.hud.replace("frame = requestAnimationFrame(step);", "frame = 0;") }).length > 0, true],
+    ["hud ring meter no smoothed reset fails", contractProblems({ ...good, hud: good.hud.replace("smoothed = AudioLevel.normalize(0, 0, 1);", "") }).length > 0, true],
+    ["hud ring meter second tick source fails", contractProblems({ ...good, hud: good.hud.replace("ringMeterTicks({ count: tickCount(), progress: progress(), state, level, t, still: frozen })", "ringMeterTicks({ count, progress, state, level, t, still: frozen })") }).length > 0, true],
+    ["hud ring meter not progressbar fails", contractProblems({ ...good, hud: good.hud.replace('role="progressbar"', 'role="image"') }).length > 0, true],
+    ["hud ring meter value missing fails", contractProblems({ ...good, hud: good.hud.replace("accessibilityValue={{ min: 0, max: 100, now: percent(), text: valueText() }}", "") }).length > 0, true],
+    ["hud ring meter size captured once fails", contractProblems({ ...good, hud: good.hud.replace("const frameSize = () => 96;", "const frameSize = 96;") }).length > 0, true],
+    ["hud ring meter style reads constants fails", contractProblems({ ...good, hud: good.hud.replace("width: frameSize(), height: frameSize()", "width: frameSize, height: frameSize") }).length > 0, true],
+    ["hud ring meter pending track token reverted fails", contractProblems({ ...good, hud: good.hud.replace('token("signal-line")', 'token("signal")') }).length > 0, true],
+    ["hud ring meter core well token reverted fails", contractProblems({ ...good, hud: good.hud.replace('token("signal-soft")', 'token("secondary")') }).length > 0, true],
+    ["hud ring ticks amplitudes not from AudioLevel fails", contractProblems({ ...good, hud: good.hud.replace("AudioLevel.bars(state, { count, level, t, still })", "Array.from({ length: count }, () => level)") }).length > 0, true],
+    ["hud ring ticks wrong origin fails", contractProblems({ ...good, hud: good.hud.replace("const tick = { angle: -Math.PI / 2 + (Math.PI * 2 * index) / count };", "const tick = { angle: (Math.PI * 2 * index) / count };") }).length > 0, true],
+    ["hud ring ticks timer fails", contractProblems({ ...good, hud: good.hud.replace("const angle = -Math.PI / 2", "const timer = setInterval(() => {}, 1); const angle = -Math.PI / 2") }).length > 0, true],
     ["HUD shadow wider than margin fails", contractProblems({ ...good, materials: good.materials.replace("{ x: 0, y: 2, blur: 10, spread: -5 }", "{ x: 0, y: 4, blur: 16, spread: -4 }") }).length > 0, true],
     ["HUD old half-blur shade layer fails 3σ gate", contractProblems({ ...good, materials: good.materials.replace("{ x: 0, y: 2, blur: 10, spread: -5 }", "{ x: 0, y: 4, blur: 16, spread: -4 }") }).length > 0, true],
     ["HUD shadow extent above margin fails", contractProblems({ ...good, materials: good.materials.replace("HUD_SHADOW_EXTENT = 12", "HUD_SHADOW_EXTENT = 14") }).length > 0, true],

@@ -53,6 +53,9 @@ catalog:
     permission: Permission
     partial: Partial
     final: Final
+    dot: Dot
+    icon: Icon
+    count: Count
   entry:
     LiquidButton:
       name: Liquid button
@@ -82,6 +85,13 @@ catalog:
       renderedBy: InlineConfirm on the hudSurface() face with hudBackdrop(), kit Buttons and keymap focus trap; the countdown and bar read one clock.
       unsupported:
         disabled: InlineConfirm has no disabled state; it disables both buttons itself once it resolves.
+    RingMeter:
+      name: Ring meter
+      summary: A 60-tick circular instrument that draws progress, level and a radial waveform from one tick list, with a dot, icon or count core.
+      renderedBy: RingMeter over Canvas 2D with ringMeterTicks(); 96 and 196 pt design sizes, a progressbar accessibility value and one static frame under reduced motion.
+      unsupported:
+        loading: Ring meter has no loading state; its voice states are real (idle, wake, listening, transcribing, speaking, permission, done, error, offline).
+        disabled: Ring meter has no disabled state; hide it or show an explicit paused/offline state instead.
     IconButton:
       name: Icon button
       summary: An icon-only press target, square or a circle for a compact action.
@@ -1256,3 +1266,10 @@ catalog:
       confirmOutcome: "Outcome: %{value}"
       outcomeAllow: allowed
       outcomeDeny: "denied (%{reason})"
+      ringLabel: Ring meter
+      ringValue: "%{value}%"
+      ringNote:
+        dot: One 60-tick source · pending ticks on signal-line, lit ticks and the breathing dot on the tone ink; 96 and 196 pt.
+        icon: One 60-tick source · a Lucide icon in the core well over the same lit ticks and signal-line track.
+        count: One 60-tick source · the progress count in tabular numerals, formatted by valueLabel.
+      ringErrorNote: Error · the destructive ink holds one static frame; the progressbar value still carries the progress.

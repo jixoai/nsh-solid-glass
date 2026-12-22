@@ -46,9 +46,10 @@ export * from "./kit/ai";
 export * from "./kit/solid-ai";
 export * from "./kit/effects";
 // HUD primitives: the voice waveform (with the pure AudioLevel helpers), the
-// live transcript line and the default-deny inline consent bar.
-export { AudioLevel, InlineConfirm, LiveTranscript, WAVEFORM_BAR_ALPHA, Waveform, isForbiddenConfirmKey } from "./kit/hud";
-export type { AudioLevelBarsOptions, InlineConfirmDenyReason, InlineConfirmOutcome, InlineConfirmProps, LiveTranscriptProps, WaveformProps, WaveformState, WaveformTone } from "./kit/hud";
+// live transcript line, the default-deny inline consent bar and the direction-B
+// RingMeter instrument.
+export { AudioLevel, InlineConfirm, LiveTranscript, RING_METER_MARK_ALPHA, RING_METER_SIZES, RING_METER_TICKS, RingMeter, WAVEFORM_BAR_ALPHA, Waveform, isForbiddenConfirmKey, ringMeterTicks } from "./kit/hud";
+export type { AudioLevelBarsOptions, InlineConfirmDenyReason, InlineConfirmOutcome, InlineConfirmProps, LiveTranscriptProps, RingMeterCore, RingMeterProps, RingMeterTick, RingMeterTickOptions, RingMeterTickStatus, WaveformProps, WaveformState, WaveformTone } from "./kit/hud";
 
 // Batch 1 families: date/time, color, emoji, carousel, data collections,
 // toolbars/menus and small layout companions.

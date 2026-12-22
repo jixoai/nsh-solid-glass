@@ -5,7 +5,7 @@
 // Enter approval, Escape, Tab trap, timeout, disabled-after-outcome).
 
 import { expect, open, test } from "nsh/test";
-import { AudioLevel, isForbiddenConfirmKey } from "./hud";
+import { AudioLevel, RING_METER_MARK_ALPHA, RING_METER_SIZES, RING_METER_TICKS, isForbiddenConfirmKey, ringMeterTicks } from "./hud";
 
 const near = (value: number, target: number, tolerance: number) => Math.abs(value - target) <= tolerance;
 
@@ -482,4 +482,125 @@ test("InlineConfirm: the surface uses the hudSurface face and a 2px countdown ba
   expect(trackStyle?.backgroundColor).not.toBe(barStyle?.backgroundColor);
   expect(trackStyle?.opacity).toBe(1);
   expect(barStyle?.cornerRadii).toEqual([999, 999, 999, 999]);
+});
+
+test("ringMeterTicks: 60 ticks from one source, clockwise from 12 o'clock, progress heads and amplitude follows AudioLevel", () => {
+  const ticks = ringMeterTicks();
+  expect(ticks.length).toBe(RING_METER_TICKS);
+  expect(RING_METER_TICKS).toBe(60);
+  expect(RING_METER_SIZES).toEqual([96, 196]);
+  expect(RING_METER_MARK_ALPHA).toBe(1);
+  // Angles start at 12 o'clock (-π/2) and run clockwise.
+  expect(near(ticks[0].angle, -Math.PI / 2, 1e-9)).toBe(true);
+  expect(near(ticks[15].angle, 0, 1e-9)).toBe(true);
+  expect(near(ticks[30].angle, Math.PI / 2, 1e-9)).toBe(true);
+  expect(near(ticks[45].angle, Math.PI, 1e-9)).toBe(true);
+  // Default progress is 0: every tick is pending with zero fill.
+  expect(ticks.every((tick) => tick.status === "pending" && tick.fill === 0)).toBe(true);
+
+  // Progress fills ticks in order; the head tick is the only partial one.
+  const partial = ringMeterTicks({ count: 4, progress: 0.4 });
+  expect(partial.map((tick) => tick.status)).toEqual(["done", "current", "pending", "pending"]);
+  expect(partial.map((tick) => near(tick.fill, [1, 0.6, 0, 0][tick.index], 1e-9))).toEqual([true, true, true, true]);
+  const full = ringMeterTicks({ count: 5, progress: 1 });
+  expect(full.every((tick) => tick.status === "done" && tick.fill === 1)).toBe(true);
+  // Out-of-range progress clamps; NaN progress is 0.
+  expect(ringMeterTicks({ count: 3, progress: 2 }).every((tick) => tick.status === "done")).toBe(true);
+  expect(ringMeterTicks({ count: 3, progress: -1 }).every((tick) => tick.status === "pending")).toBe(true);
+  expect(ringMeterTicks({ count: 3, progress: Number.NaN }).every((tick) => tick.status === "pending")).toBe(true);
+
+  // Amplitude comes from AudioLevel.bars with the same state/level/t/still.
+  const opts = { count: 12, state: "listening" as const, level: 0.6, t: 0.4 };
+  const expected = AudioLevel.bars("listening", { count: 12, level: 0.6, t: 0.4 });
+  expect(ringMeterTicks(opts).map((tick) => tick.amplitude)).toEqual(expected);
+  const still = ringMeterTicks({ count: 12, state: "listening", still: true });
+  expect(still.map((tick) => tick.amplitude)).toEqual(AudioLevel.bars("listening", { count: 12, still: true }));
+  // Motion changes the waveform amplitude; the level changes it too.
+  expect(ringMeterTicks({ count: 12, state: "speaking", t: 0.7 }).map((tick) => tick.amplitude)).not.toEqual(
+    ringMeterTicks({ count: 12, state: "speaking", t: 0 }).map((tick) => tick.amplitude),
+  );
+  expect(ringMeterTicks({ count: 12, state: "listening", level: 1 }).some((tick, i) => tick.amplitude > still[i].amplitude)).toBe(true);
+  // Non-finite count falls back to 60; non-finite t falls back to t = 0.
+  expect(ringMeterTicks({ count: Number.NaN }).length).toBe(60);
+  expect(ringMeterTicks({ count: 0 }).length).toBe(1);
+  expect(ringMeterTicks({ count: 8, t: Number.NaN }).map((tick) => tick.amplitude)).toEqual(
+    ringMeterTicks({ count: 8, t: 0 }).map((tick) => tick.amplitude),
+  );
+});
+
+test("RingMeter: 96/196 sizes, core variants, progressbar accessibility and static frame under reduced motion", async () => {
+  const still = await open("./hud.fixture.tsx", { width: 900, height: 1200, platform: "macos", reducedMotion: true, clock: {} });
+  const before = still.workCounts();
+  await still.wait(20);
+  const after = still.workCounts();
+  // Reduced motion draws one deterministic frame for every ring, including the
+  // active ring-live row: no rAF loop and no work growth.
+  expect(after.ops - before.ops).toBe(0);
+  expect(after.commits - before.commits).toBe(0);
+
+  // The two design sizes are 96 and 196; NaN props fall back to 96.
+  expect(Math.round(still.layout("id:ring-default")?.width ?? 0)).toBe(96);
+  expect(Math.round(still.layout("id:ring-default")?.height ?? 0)).toBe(96);
+  expect(Math.round(still.layout("id:ring-large")?.width ?? 0)).toBe(196);
+  expect(Math.round(still.layout("id:ring-large")?.height ?? 0)).toBe(196);
+  expect(Math.round(still.layout("id:ring-nan")?.width ?? 0)).toBe(96);
+  expect(Math.round(still.layout("id:ring-nan")?.height ?? 0)).toBe(96);
+
+  // Every ring is an accessible progressbar with a 0..100 value and text.
+  const node = still.accessibility("id:ring-default");
+  expect(node?.role).toBe("progressbar");
+  expect(node?.label).toBe("Exercise progress");
+  expect(node?.value).toBe("42%");
+  expect(still.accessibility("id:ring-large")?.value).toBe("70%");
+  // A caller-provided valueLabel formats the count core and the accessible
+  // value; the count core renders it as tabular text.
+  expect(still.accessibility("id:ring-count")?.value).toBe("25 percent");
+  expect(still.texts()).toContain("25 percent");
+  expect(still.shows("id:ring-count-count")).toBe(true);
+  // Icon core overlays the Lucide icon; dot core has no extra overlay view.
+  expect(still.shows("id:ring-large-icon")).toBe(true);
+  expect(still.shows("id:ring-default-icon")).toBe(false);
+  expect(still.shows("id:ring-default-count")).toBe(false);
+});
+
+test("RingMeter: signal-backed size and progress re-layout/re-value, and the active rAF loop unmounts cleanly", async () => {
+  const app = await open("./hud.fixture.tsx", { width: 900, height: 1200, platform: "macos", clock: {} });
+  const start = app.layout("id:ring-reactive");
+  expect(Math.round(start?.width ?? 0)).toBe(96);
+  expect(Math.round(start?.height ?? 0)).toBe(96);
+  expect(app.accessibility("id:ring-reactive")?.value).toBe("42%");
+
+  // Signal-backed size toggles 96 -> 196 -> 96 after mount.
+  await app.press("id:toggle-ring-size");
+  await app.waitUntil(() => Math.round(app.layout("id:ring-reactive")?.width ?? 0) === 196);
+  expect(Math.round(app.layout("id:ring-reactive")?.height ?? 0)).toBe(196);
+  await app.press("id:toggle-ring-size");
+  await app.waitUntil(() => Math.round(app.layout("id:ring-reactive")?.width ?? 0) === 96);
+  expect(Math.round(app.layout("id:ring-reactive")?.height ?? 0)).toBe(96);
+
+  // Signal-backed progress updates the accessible value and the count core.
+  await app.press("id:ring-advance");
+  await app.waitUntil(() => app.accessibility("id:ring-reactive")?.value === "70%");
+  expect(app.accessibility("id:ring-reactive")?.value).toBe("70%");
+  expect(app.texts()).toContain("70%");
+
+  // Live loop: hide the waveform strip first so its own rAF loop does not
+  // confound the work counts; then an active state starts the ring loop.
+  await app.press("id:toggle-waveform");
+  await app.press("id:toggle-ring-live");
+  const clock = app.clock!;
+  await clock.runFor(60);
+  const ticking = app.workCounts();
+  await clock.runFor(60);
+  const later = app.workCounts();
+  expect(later.ops > ticking.ops).toBe(true);
+  // Unmounting the rings stops their frame loop (the confirm countdown keeps
+  // ticking at its 100 ms cadence, well below the 60 Hz frame commits).
+  await app.press("id:toggle-ring");
+  await clock.runFor(40);
+  const quiet = app.workCounts();
+  await clock.runFor(120);
+  const quietLater = app.workCounts();
+  expect(quietLater.commits - quiet.commits <= 3).toBe(true);
+  expect(app.shows("id:ring-default")).toBe(false);
 });

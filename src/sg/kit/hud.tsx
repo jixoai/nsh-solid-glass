@@ -31,6 +31,7 @@ import {
   type ViewStyle,
 } from "nsh";
 import { Button, Kbd } from "./base";
+import { Icon, type IconName } from "../Icon";
 import { corners, hudBackdrop, hudSurface, R, toneInk, type HudSurfaceOptions } from "../materials";
 import { MOTION, motion } from "../motion";
 
@@ -933,6 +934,321 @@ export function InlineConfirm(props: InlineConfirmProps) {
           </View>
         </If>
       </View>
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// RingMeter
+// ---------------------------------------------------------------------------
+
+/** The default tick count of the RingMeter (issue #109, direction B). */
+export const RING_METER_TICKS = 60;
+
+/** The two design sizes of the RingMeter; the 196 pt ring stays crisp. */
+export const RING_METER_SIZES = [96, 196] as const;
+
+/**
+ * Opacity applied to the RingMeter's lit ticks: full opacity keeps the lit
+ * tick mark (the tone ink, `signal` by default) at or above 3:1 on the HUD
+ * face in both schemes and over the black/white desktop endpoints, the same
+ * contract `WAVEFORM_BAR_ALPHA` keeps for waveform bars. Pending ticks stay
+ * the raw translucent `signal-line` layer (a track, not an ink).
+ */
+export const RING_METER_MARK_ALPHA = 1;
+
+/** Which core content the RingMeter centres: a breathing signal dot, a Lucide
+ * icon or the progress count. */
+export type RingMeterCore = "dot" | "icon" | "count";
+
+/** One tick's progress state: a completed tick, the partially covered head
+ * tick, or a still-pending tick. */
+export type RingMeterTickStatus = "done" | "current" | "pending";
+
+/** One tick of the RingMeter: its angle, radial amplitude and progress. */
+export type RingMeterTick = {
+  index: number;
+  /** Angle in radians, 0 at 12 o'clock, clockwise around the dial. */
+  angle: number;
+  /** Radial amplitude 0..1 from the shared level/waveform source. */
+  amplitude: number;
+  /** Share of this tick inside `progress`, 0..1. */
+  fill: number;
+  status: RingMeterTickStatus;
+};
+
+/** What `ringMeterTicks` takes: the same state/level/time terms the Canvas
+ * draws with, plus `count` and `progress`. */
+export type RingMeterTickOptions = {
+  count?: number;
+  progress?: number;
+  level?: number;
+  state?: WaveformState;
+  t?: number;
+  still?: boolean;
+};
+
+/**
+ * The one source behind `RingMeter`: every tick's angle, radial amplitude
+ * (the level/waveform) and progress status come from this pure function.
+ *
+ * - `amplitude` is `AudioLevel.bars(state, { count, level, t, still })`, so
+ *   the ring's waveform and level follow the same envelope/attack-release
+ *   vocabulary as `Waveform`/`AudioLevel`; an explicit `level` bypasses the
+ *   envelope, and `still` evaluates the deterministic static frame at `t = 0`.
+ * - `fill` is the tick's share of `progress × count`: `1` for completed ticks
+ *   (`done`), between `0` and `1` for the single head tick (`current`), and
+ *   `0` for pending ticks.
+ * - Ticks start at 12 o'clock (`angle = -π/2`) and run clockwise.
+ *
+ * Non-finite numeric inputs fall back to the documented defaults (count 60,
+ * progress 0, t 0); out-of-range progress/level clamp to 0..1.
+ */
+export function ringMeterTicks(opts: RingMeterTickOptions = {}): RingMeterTick[] {
+  const state = opts.state ?? "idle";
+  const count = Number.isFinite(opts.count) ? Math.max(1, Math.round(opts.count as number)) : RING_METER_TICKS;
+  const progress = clamp(Number.isFinite(opts.progress) ? (opts.progress as number) : 0, 0, 1);
+  const still = Boolean(opts.still);
+  const t = still ? 0 : Number.isFinite(opts.t) ? (opts.t as number) : 0;
+  const level =
+    opts.level !== undefined
+      ? clamp(opts.level, 0, 1)
+      : still
+        ? AudioLevel.staticLevel(state)
+        : AudioLevel.envelope(state, t);
+  const amplitudes = AudioLevel.bars(state, { count, level, t, still });
+  const covered = progress * count;
+  const ticks: RingMeterTick[] = [];
+  for (let index = 0; index < count; index += 1) {
+    const fill = clamp(covered - index, 0, 1);
+    const status: RingMeterTickStatus = fill >= 1 ? "done" : fill > 0 ? "current" : "pending";
+    ticks.push({
+      index,
+      angle: -Math.PI / 2 + (Math.PI * 2 * index) / count,
+      amplitude: amplitudes[index] ?? 0,
+      fill,
+      status,
+    });
+  }
+  return ticks;
+}
+
+/** The voice states that animate a RingMeter; idle/done/error/offline are
+ * deterministic static frames (no rAF loop). */
+function ringActive(state: WaveformState): boolean {
+  return state === "wake" || state === "listening" || state === "transcribing" || state === "speaking" || state === "permission";
+}
+
+/** What `RingMeter` takes (issue #109 draft plus tone/accessibility overrides). */
+export type RingMeterProps = {
+  /** The voice state driving the waveform/level envelope and the active look;
+   * idle, done, error and offline hold one static frame. */
+  state?: WaveformState;
+  /** The completed share of the ring, 0..1 (0 by default): lit ticks run from
+   * 12 o'clock clockwise to the progress head. */
+  progress?: number;
+  /** A real normalised level 0..1. Omitted animates the state's design
+   * envelope while active; a supplied level uses the 0.24/0.10 attack-release
+   * follower. */
+  level?: number;
+  /** How many ticks the ring draws; 60 by default (`RING_METER_TICKS`). */
+  ticks?: number;
+  /** The instrument's square box in points; the design sizes are 96 and 196
+   * (`RING_METER_SIZES`). Non-finite or below 24 falls back/clamps. */
+  size?: number;
+  /** The centre content: a breathing dot (default), a Lucide icon or the
+   * progress count. */
+  core?: RingMeterCore;
+  /** The Lucide icon for `core="icon"`; `activity` by default. */
+  icon?: IconName;
+  /** The ink for lit ticks, the dot and the icon; defaults to `warning` for
+   * `permission` and `signal` otherwise (the Waveform mapping). */
+  tone?: WaveformTone;
+  /** Formats the count core and the accessible value; `${percent}%` by
+   * default. The caller localizes it (e.g. "42 percent"). */
+  valueLabel?: (percent: number) => string;
+  /** Force the deterministic static frame (in addition to reduced motion). */
+  reducedMotion?: boolean;
+  /** Holds the current frame (no loop). */
+  paused?: boolean;
+  /** The accessible name; the value is always exposed as a `progressbar`
+   * 0..100 with `valueLabel(percent)` as the text. */
+  accessibilityLabel?: string;
+  style?: ViewStyle;
+  testID?: string;
+};
+
+/**
+ * A circular 60-tick instrument (issue #109, direction B only). Progress,
+ * level and the radial waveform are one source: `ringMeterTicks()` returns
+ * the ticks the Canvas draws, with amplitudes from `AudioLevel.bars` and
+ * completion from `progress`. Pending ticks draw in `token("signal-line")`,
+ * completed/head ticks and the dot/icon in the tone ink (`token("signal")`
+ * by default) at `RING_METER_MARK_ALPHA` 1, and the core well/halo use
+ * `token("signal-soft")` — no new theme token and no hex.
+ *
+ * The core is a dot (breathing while active), a Lucide icon or a tabular
+ * count; the root is an accessible `progressbar` (`accessibilityValue`
+ * 0..100). Active states (wake, listening, transcribing, speaking,
+ * permission) animate at the shared `MOTION.breath` cadence with rAF released
+ * on unmount; idle/done/error/offline and reduced motion draw one static
+ * frame with no loop. `size` is an accessor read by the root style and core
+ * overlays, so a signal-backed 96 → 196 resize re-lays out after mount.
+ */
+export function RingMeter(props: RingMeterProps) {
+  const phase = signal(0);
+  const frameSize = () => {
+    const size = props.size;
+    return Math.max(24, Number.isFinite(size) ? (size as number) : RING_METER_SIZES[0]);
+  };
+  const core = (): RingMeterCore => (props.core === "icon" || props.core === "count" ? props.core : "dot");
+  const progress = () => clamp(Number.isFinite(props.progress) ? (props.progress as number) : 0, 0, 1);
+  const percent = () => Math.round(progress() * 100);
+  const valueText = () => (props.valueLabel ?? ((value: number) => `${value}%`))(percent());
+  const tickCount = () => (Number.isFinite(props.ticks) ? Math.max(1, Math.round(props.ticks as number)) : RING_METER_TICKS);
+  const ink = () => waveColor(props.tone ?? ((props.state ?? "idle") === "permission" ? "warning" : "signal"));
+  const countFont = () => {
+    const base = Math.max(11, Math.round(frameSize() * 0.16));
+    const chars = Math.max(1, valueText().length);
+    const fit = Math.floor((frameSize() * 0.62) / (chars * 0.62));
+    return Math.max(9, Math.min(base, fit));
+  };
+  const iconSize = () => Math.max(10, Math.round(frameSize() * 0.22));
+  let seconds = 0;
+  let smoothed = AudioLevel.normalize(props.level ?? AudioLevel.staticLevel(props.state ?? "idle"), 0, 1);
+
+  const still = () => Boolean(props.reducedMotion) || lessMotion();
+  const live = () => !still() && !Boolean(props.paused) && ringActive(props.state ?? "idle");
+
+  effect(() => {
+    if (!live()) {
+      // Paused, reduced or an inactive state: the next live run starts from
+      // the static level instead of carrying a stale smoothed value across.
+      smoothed = AudioLevel.normalize(props.level ?? AudioLevel.staticLevel(props.state ?? "idle"), 0, 1);
+      return;
+    }
+    let frame = 0;
+    let previous: number | undefined;
+    const step = (now: number) => {
+      if (previous !== undefined) {
+        const delta = Math.min(64, Math.max(0, now - previous));
+        seconds += delta / 1000;
+        phase.set(seconds);
+        const state = props.state ?? "idle";
+        const target = props.level !== undefined ? AudioLevel.normalize(props.level, 0, 1) : AudioLevel.envelope(state, seconds);
+        smoothed = AudioLevel.smooth(smoothed, target);
+      }
+      previous = now;
+      frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+    };
+  });
+
+  const draw = (cx: CanvasRenderingContext2D, { width, height }: { width: number; height: number }) => {
+    cx.clearRect(0, 0, width, height);
+    const state = props.state ?? "idle";
+    const box = Math.min(width, height);
+    if (!(box > 0)) return;
+    const frozen = still();
+    const animated = !frozen && ringActive(state);
+    const t = animated ? phase() : 0;
+    const level = frozen
+      ? clamp(props.level ?? AudioLevel.staticLevel(state), 0, 1)
+      : props.level !== undefined
+        ? animated
+          ? smoothed
+          : clamp(props.level, 0, 1)
+        : AudioLevel.envelope(state, t);
+    // One tick list drives everything on the dial: the radial waveform (level),
+    // the lit/progress status and pending track.
+    const ticks = ringMeterTicks({ count: tickCount(), progress: progress(), state, level, t, still: frozen });
+    const originX = width / 2;
+    const originY = height / 2;
+    const radius = box / 2 - Math.max(1.5, box * 0.02);
+    const band = radius * 0.26;
+    const coreRadius = radius * 0.5;
+    const inkColor = waveColor(props.tone ?? (state === "permission" ? "warning" : "signal"));
+    const breathe = animated ? 0.5 + 0.5 * Math.sin(t * BREATH_RATE) : 0;
+
+    // Core well: a subtle signal-soft disc under the dot/icon/count.
+    cx.beginPath();
+    cx.arc(originX, originY, coreRadius, 0, Math.PI * 2);
+    cx.fillStyle = token("signal-soft");
+    cx.fill();
+
+    // Ticks: fixed outer band, amplitude-scaled radial length, round caps.
+    cx.lineCap = "round";
+    const tickWidth = Math.max(1, box / 64);
+    cx.globalAlpha = RING_METER_MARK_ALPHA;
+    for (const tick of ticks) {
+      const cos = Math.cos(tick.angle);
+      const sin = Math.sin(tick.angle);
+      const inner = radius - band;
+      const outer = inner + band * (0.34 + 0.66 * tick.amplitude);
+      cx.strokeStyle = tick.status === "pending" ? token("signal-line") : inkColor;
+      cx.lineWidth = tick.status === "current" ? tickWidth * 1.3 : tickWidth;
+      cx.beginPath();
+      cx.moveTo(originX + cos * inner, originY + sin * inner);
+      cx.lineTo(originX + cos * outer, originY + sin * outer);
+      cx.stroke();
+    }
+    cx.globalAlpha = 1;
+
+    if (core() === "dot") {
+      const dotBase = Math.max(2.5, box * 0.06);
+      cx.beginPath();
+      cx.arc(originX, originY, dotBase * (1.6 + 0.9 * breathe), 0, Math.PI * 2);
+      cx.fillStyle = token("signal-soft");
+      cx.fill();
+      cx.beginPath();
+      cx.arc(originX, originY, dotBase * (0.86 + 0.28 * breathe), 0, Math.PI * 2);
+      cx.fillStyle = inkColor;
+      cx.fill();
+    } else if (animated) {
+      // Icon/count cores breathe through a signal-line pulse ring instead of
+      // the dot; static frames leave it off.
+      cx.beginPath();
+      cx.arc(originX, originY, coreRadius + (3 + 5 * breathe) * (box / 96), 0, Math.PI * 2);
+      cx.strokeStyle = token("signal-line");
+      cx.lineWidth = Math.max(1, box / 96);
+      cx.stroke();
+    }
+  };
+
+  return (
+    <View
+      testID={props.testID}
+      accessible
+      role="progressbar"
+      accessibilityLabel={props.accessibilityLabel}
+      accessibilityValue={{ min: 0, max: 100, now: percent(), text: valueText() }}
+      style={{ width: frameSize(), height: frameSize(), position: "relative", alignItems: "center", justifyContent: "center", ...(props.style ?? {}) }}
+    >
+      <Canvas draw={draw} style={{ ...canvasFill, pointerEvents: "none" }} />
+      <If when={core() === "icon"}>
+        <View testID={props.testID ? `${props.testID}-icon` : undefined} style={{ alignItems: "center", justifyContent: "center" }}>
+          <Icon name={props.icon ?? "activity"} size={iconSize()} tint={ink()} />
+        </View>
+      </If>
+      <If when={core() === "count"}>
+        <Text
+          testID={props.testID ? `${props.testID}-count` : undefined}
+          style={{
+            fontSize: countFont(),
+            lineHeight: Math.round(countFont() * 1.2),
+            fontWeight: "600",
+            color: token("foreground"),
+            fontVariant: ["tabular-nums"],
+            numberOfLines: 1,
+          }}
+        >
+          {valueText()}
+        </Text>
+      </If>
     </View>
   );
 }

@@ -18,12 +18,12 @@ parts, `Menu`) — the normalized controls (`Glass*` and their plain aliases), t
 primitives, `Icon`, the progressive ramp, the brand mark, the language switcher,
 the three public layouts (`AppShell` = Glass Shell, `NativeShell` = Native Vibrancy,
 `UnifiedShell` = Unified Toolbar; one shared contract over `src/sg/shell-core.tsx`) and
-`PageStack`. The catalog has 125 entries covering 260 public component exports:
+`PageStack`. The catalog has 126 entries covering 261 public component exports:
 shell & brand first in the rail, then actions, selection, forms, display,
 feedback, navigation, overlays, motion, effects, AI elements, primitives and HUD. The **effects** and **ai**
 groups render the ReactBits-inspired effects and the shadcn AI Elements patterns
 from `specimens/effects.tsx` and `specimens/ai.tsx`; the **hud** group renders the
-voice waveform, live transcript and default-deny inline confirm from
+voice waveform, live transcript, default-deny inline confirm and the 60-tick RingMeter dial from
 `specimens/hud.tsx`. The Waveform `error` state is the real `state="error"` waveform;
 `loading`/`disabled` are refused with en/zh-CN reasons (LiveTranscript refuses loading too, since its
 `partial` variant shows the busy state).

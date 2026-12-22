@@ -53,6 +53,9 @@ catalog:
     permission: 等待确认
     partial: 流式中
     final: 最终
+    dot: 圆点
+    icon: 图标
+    count: 计数
   entry:
     LiquidButton:
       name: 液态玻璃按钮
@@ -82,6 +85,13 @@ catalog:
       renderedBy: InlineConfirm 使用 hudSurface()/hudBackdrop() 面、套件 Button 与 keymap 焦点陷阱；倒计时与进度条读取同一时钟。
       unsupported:
         disabled: 内联确认没有禁用态；出结果后它自己会禁用两个按钮。
+    RingMeter:
+      name: 环形仪表
+      summary: 60 刻度的圆形仪表：进度、电平与径向波形由同一份刻度列表绘制，核心可为圆点、图标或计数。
+      renderedBy: RingMeter 基于 Canvas 2D 与 ringMeterTicks()；96/196 两种设计尺寸、progressbar 可访问数值，减少动态时只画一帧静态。
+      unsupported:
+        loading: 环形仪表没有加载态；它的状态都是真实的语音状态（静默、唤醒、聆听、转写、回答、等待确认、完成、错误、离线）。
+        disabled: 环形仪表没有禁用态；需要隐藏时请改显式暂停或离线状态。
     IconButton:
       name: 图标按钮
       summary: 只有图标的按压目标，方形或用于紧凑操作的圆形。
@@ -1256,3 +1266,10 @@ catalog:
       confirmOutcome: "结果：%{value}"
       outcomeAllow: 已允许
       outcomeDeny: "已拒绝（%{reason}）"
+      ringLabel: 环形仪表
+      ringValue: "%{value}%"
+      ringNote:
+        dot: 同一份 60 刻度数据 · 未完成刻度用 signal-line，已完成刻度与呼吸圆点用色调墨色；96 与 196 pt。
+        icon: 同一份 60 刻度数据 · 核心槽内放置 Lucide 图标，刻度与 signal-line 轨道不变。
+        count: 同一份 60 刻度数据 · 核心显示等宽数字进度，由 valueLabel 格式化。
+      ringErrorNote: 错误 · 破坏色墨色保持一帧静态，progressbar 数值仍表达进度。
