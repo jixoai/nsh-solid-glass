@@ -40,7 +40,7 @@ NSH 0.10.1 (`b799cb0`) · リリース `sg-v2.1.1` · MIT
 - **3 つのウィンドウシェル。** `AppShell`（Glass Shell / Floating Canvas）、`NativeShell`（ネイティブ vibrancy、グループ化サイドバー、モバイル用ボトムバー）、`UnifiedShell`（統一ツールバー、フローティングのネイティブウィンドウコントロール）。
 - **連続角丸と共通モーション。** すべての角丸に `borderCurve: "continuous"`（超楕円）を備える。ネストした角丸は同心を保つ。タイミングとカーブはすべて `MOTION` から。ページ切替は共有バウンズと対になるガラスブラーを使用。
 - **プログレッシブブラー。** ヘッダー、ドック、サイドバー端のための多層マスク付き背景ブラー。スクロールに応じた自動ランプと、背景ブラーが存在しない環境での不透明フォールバックを備える。
-- **プラットフォームに誠実。** macOS、Windows、Linux/GTK、iOS、Android、web。GPUI と TUI はドキュメント化された埋め込みターゲット。macOS と web はこのホストで実測、その他のプラットフォームはドキュメントのみ。 Windows 11 では、デモは不透明で枠付きの Mica ウィンドウ（`<Window transparent={false} backdrop="window">` と `capabilities.windows: true`）を開き、nsh がネイティブのキャプションボタンを描画し、3 つのシェルすべてが `windowBackdrop="window"` でウィンドウ材質を着色して、ビューごとのブラーを張りません。
+- **プラットフォームに誠実。** macOS、Windows、Linux/GTK、iOS、Android、web。GPUI と TUI はドキュメント化された埋め込みターゲット。macOS、Windows、web は実機で実測、その他のプラットフォームはドキュメントのみ。 Windows 11 では、デモは不透明で枠付きの Mica ウィンドウ（`<Window transparent={false} backdrop="window">` と `capabilities.windows: true`）を開き、nsh がネイティブのキャプションボタンを描画し、3 つのシェルすべてが `windowBackdrop="window"` でウィンドウ材質を着色して、ビューごとのブラーを張りません。
 - **バイリンガルデモ UI。** 表示されるすべての文字列は `locales/*.en.yml` と `*.zh-CN.yml` に存在し、`nsh/i18n` で実行時に切り替え。
 - **定量化されたゲート。** 53 ファイルに 439 テスト、加えてリポジトリゲート（角丸、モーション、i18n、キットカバレッジ、コントラスト、AI パリティ、バージョン、コンシューマー lint、上流 pin）が CI で実行。
 

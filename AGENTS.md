@@ -21,7 +21,7 @@ A research demo: can the **Solid Glass** shadcn theme be ported to **nsh** (long
 ## Runtime pin and platform scope
 
 - **Pinned to nsh `0.10.1` (`b799cb0`)**, the published release. `nsh check`, `nsh test` and `nsh build` are the gate; `scripts/check-nsh-release.mjs` reports newer releases so the pin can be re-tested before moving.
-- **Platform scope: every nsh platform** — macOS, Windows, Linux/GTK, iOS, Android and web; GPUI and TUI are documented embedding targets, not app packages. The per-platform truth (blur, corners, window chrome, safe areas, fallback) is `research/platform-matrix-0.10.md`; README, the Platform page and the Layout page repeat it. Do not claim a platform is verified unless it was run on this host (today: macOS and web; Windows/Linux/iOS/Android are documented-only).
+- **Platform scope: every nsh platform** — macOS, Windows, Linux/GTK, iOS, Android and web; GPUI and TUI are documented embedding targets, not app packages. The per-platform truth (blur, corners, window chrome, safe areas, fallback) is `research/platform-matrix-0.10.md`; README, the Platform page and the Layout page repeat it. Do not claim a platform is verified unless it was run on a real host (today: macOS, Windows 11 and web are measured; Linux/iOS/Android remain documented-only).
 - **Opaque fallback is mandatory.** Linux/GTK and GPUI draw no backdrop blur; the progressive ramp uses its opaque tint there (Linux/GTK selects it automatically; a GPUI host passes `mode: "fallback"` because it reports its host OS), and every shell surface stays readable in light and dark. Windows and GPUI draw circular corners of the same radius. Never pretend a transparent window or system material exists on a backend that has none.
 
 ## Public layer / integration

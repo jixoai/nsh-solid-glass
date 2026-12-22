@@ -758,10 +758,13 @@ export function NativeShell(props: NativeShellProps) {
         paddingTop: platform.idiom === "terminal" ? 0 : insets().top,
         // On the floating canvas the full-window chrome owns the material;
         // the classic layout keeps its own toolbar fill, blur and hairline.
+        // On the Mica path the bar frame (`toolbarBarStyle`) owns the 40%
+        // wash across the full band (including the caption reserve), so the
+        // inner toolbar keeps only the bottom hairline.
         ...(floating()
           ? {}
           : mica()
-            ? { ...floatingWindowChrome(), boxShadow: `inset 0 -1px 0 ${token("border")}` }
+            ? { boxShadow: `inset 0 -1px 0 ${token("border")}` }
             : {
                 backgroundColor: toolbarFill(),
                 backdropFilter: BLUR.pane,
@@ -839,11 +842,12 @@ export function NativeShell(props: NativeShellProps) {
   // states that contract for tests and aligns the Windows nav strip below.
   // The sidebar top band uses the sidebar material so its vibrancy matches
   // the sidebar below; the toolbar band keeps the titlebar material over its fill.
-  const barFrame = (style: object, content: JSX.Element, sidebar = false) =>
+  const barFrame = (testID: string, style: object, content: JSX.Element, sidebar = false) =>
     platform.idiom === "terminal" ? (
-      <View style={style}>{content}</View>
+      <View testID={testID} style={style}>{content}</View>
     ) : (
       <TitleBar
+        testID={testID}
         style={style}
         macos={floating() ? undefined : { backdrop: { material: sidebar ? "sidebar" : "titlebar", blending: "behindWindow" } }}
         windows={floating() ? undefined : chromeWindowsBlur(mica())}
@@ -877,10 +881,11 @@ export function NativeShell(props: NativeShellProps) {
     ...(floating()
       ? {}
       : mica()
-        // On the Mica path the inner toolbar View carries the 40% wash alone
-        // (it covers the TitleBar's full height); a second wash on the pane
-        // would double the tint over the window material.
-        ? {}
+        // On the Mica path the bar frame itself carries the 40% wash so it
+        // also covers the caption-button reserve the native TitleBar keeps
+        // on its right (the inner toolbar stops at its content box); a second
+        // wash on the inner toolbar would double the tint over the material.
+        ? floatingWindowChrome()
         : {
             backgroundColor: toolbarFill(),
             backdropFilter: BLUR.pane,
@@ -890,8 +895,8 @@ export function NativeShell(props: NativeShellProps) {
 
   const topRow = (
     <View style={{ flexDirection: "row", minWidth: 0 }}>
-      <If when={railShown()}>{barFrame(sidebarBarStyle(), sidebarHeaderBar, true)}</If>
-      {barFrame(toolbarBarStyle(), toolbar)}
+      <If when={railShown()}>{barFrame("native-sidebar-bar", sidebarBarStyle(), sidebarHeaderBar, true)}</If>
+      {barFrame("native-toolbar-bar", toolbarBarStyle(), toolbar)}
     </View>
   );
 

@@ -40,7 +40,7 @@ NSH 0.10.1 (`b799cb0`) · 版本 `sg-v2.1.1` · MIT
 - **三種視窗外殼。** `AppShell`（Glass Shell / Floating Canvas）、`NativeShell`（原生 vibrancy、分組側欄、手機底欄）與 `UnifiedShell`（統一工具列、懸浮原生視窗控制項）。
 - **連續圓角與統一動效。** 每個圓角都帶有 `borderCurve: "continuous"`（超橢圓）；巢狀圓角保持同心。所有時長與曲線來自 `MOTION`；頁面切換使用共享邊界與成對玻璃模糊。
 - **漸進式模糊。** 多層遮罩背景模糊，用於標頭、Dock 與側欄邊緣；隨捲動自動顯隱，沒有背景模糊的平台使用不透明回退。
-- **平台如實呈現。** macOS、Windows、Linux/GTK、iOS、Android 與 Web；GPUI、TUI 為文件化的嵌入目標。macOS 與 Web 在本機實測，其他平台僅有文件說明。在 Windows 11 上，演示以不透明具邊框的雲母（Mica）視窗開啟（`<Window transparent={false} backdrop="window">` 與 `capabilities.windows: true`），由 nsh 繪製原生視窗按鈕，三個外殼統一以 `windowBackdrop="window"` 在視窗材質上著色，不掛每視圖模糊。
+- **平台如實呈現。** macOS、Windows、Linux/GTK、iOS、Android 與 Web；GPUI、TUI 為文件化的嵌入目標。macOS、Windows 與 Web 已在真實主機實測，其他平台僅有文件說明。在 Windows 11 上，演示以不透明具邊框的雲母（Mica）視窗開啟（`<Window transparent={false} backdrop="window">` 與 `capabilities.windows: true`），由 nsh 繪製原生視窗按鈕，三個外殼統一以 `windowBackdrop="window"` 在視窗材質上著色，不掛每視圖模糊。
 - **雙語示範介面。** 所有可見文案位於 `locales/*.en.yml` 與 `*.zh-CN.yml`，執行時經 `nsh/i18n` 切換。
 - **量化門禁。** 53 個測試檔案、439 個測試，加上倉庫門禁（圓角、動效、i18n、元件覆蓋、對比度、AI 一致性、版本、消費方 lint、上游 pin）在 CI 執行。
 

@@ -40,7 +40,7 @@ NSH 0.10.1 (`b799cb0`) · 릴리스 `sg-v2.1.1` · MIT
 - **세 가지 창 셸.** `AppShell` (Glass Shell / Floating Canvas), `NativeShell` (네이티브 바이브런시, 그룹화된 사이드바, 폰 하단 바), `UnifiedShell` (통합 툴바, 플로팅 네이티브 창 컨트롤).
 - **연속 곡률 모서리와 공유 모션.** 모든 반경은 `borderCurve: "continuous"`(초타원)를 가지며; 중첩 반경은 동심을 유지합니다. 모든 타이밍과 곡선은 `MOTION`에서 오며, 페이지 전환은 짝지어진 글래스 블러와 공유 경계를 사용합니다.
 - **프로그레시브 블러.** 헤더, 독, 사이드바 가장자리를 위한 다층 마스크 백드롭 블러로, 스크롤 인식 자동 램프와 백드롭 블러가 없는 곳의 불투명 폴백을 제공합니다.
-- **플랫폼에 정직합니다.** macOS, Windows, Linux/GTK, iOS, Android, web; GPUI와 TUI는 문서화된 임베드 대상입니다. macOS와 web은 이 호스트에서 측정되었고, 다른 플랫폼은 문서화만 되어 있습니다. Windows 11에서는 데모가 불투명 테두리 있는 Mica 창(`<Window transparent={false} backdrop="window">`과 `capabilities.windows: true`)을 열어 nsh가 네이티브 캡션 버튼을 그리고, 세 셸 모두 `windowBackdrop="window"`로 창 재질을 칠하며 뷰별 블러를 걸지 않습니다.
+- **플랫폼에 정직합니다.** macOS, Windows, Linux/GTK, iOS, Android, web; GPUI와 TUI는 문서화된 임베드 대상입니다. macOS, Windows, web은 실제 호스트에서 측정되었고, 다른 플랫폼은 문서화만 되어 있습니다. Windows 11에서는 데모가 불투명 테두리 있는 Mica 창(`<Window transparent={false} backdrop="window">`과 `capabilities.windows: true`)을 열어 nsh가 네이티브 캡션 버튼을 그리고, 세 셸 모두 `windowBackdrop="window"`로 창 재질을 칠하며 뷰별 블러를 걸지 않습니다.
 - **이중 언어 데모 UI.** 모든 표시 문자열은 `locales/*.en.yml`과 `*.zh-CN.yml`에 있으며, `nsh/i18n`을 통해 런타임에 전환됩니다.
 - **정량화된 게이트.** 53개 파일의 439개 테스트와 저장소 게이트(모서리, 모션, i18n, 키트 커버리지, 대비, AI 패리티, 버전, 소비자 린트, 업스트림 핀)가 CI에서 실행됩니다.
 

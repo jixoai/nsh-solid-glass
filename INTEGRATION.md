@@ -442,8 +442,8 @@ full-height pane. The classic layout — structure, testIDs, fills, drawer, phon
   fill over the opaque background, rim, inner hairline, edge, contact, shade) and is inset 12 pt (8 pt when the
   window is compact); it is clipped, carries ambient light, the page scroll and the status dock/status bar.
 - **Windows 11 Mica (`windowBackdrop="window"`).** All three shells accept `windowBackdrop?: "blur" | "window"`
-  (default `"blur"`, the existing per-view Windows host blur). On Windows with `nativeGlass`,
-  `"window"` reads the window-level system backdrop instead — the host window sets
+  (default `"blur"`, the existing per-view Windows host blur). On Windows with `nativeGlass` (classic
+  or `floatingCanvas`), `"window"` reads the window-level system backdrop instead — the host window sets
   `"backdrop": "window"`, `"transparent": false` and a hidden title bar (the demo's `App.tsx` mounts
   `<Window id="main" transparent={false} backdrop="window">` on Windows over the transparent `nsh.json`
   launch defaults),
@@ -1089,8 +1089,8 @@ closes. An embedding host that draws no backdrop (GPUI) passes `glass="off"`, ex
 | Web | `fallback` by default; `webGlass: "css"` draws blur + Canvas rim; `"shader"` currently resolves to `css` until a measured probe |
 | GPUI embed | `fallback`; pass `glass="off"` so the host OS cannot route it to a native tier |
 
-Windows, Linux/GTK, iOS, Android, GPUI and TUI remain documented-only from this host; only macOS and
-web are measured here.
+Linux/GTK, iOS, Android, GPUI and TUI remain documented-only; macOS, Windows 11 and web are measured
+on real hosts.
 
 ## 4. Component inventory and what consumers still own
 
@@ -1119,8 +1119,8 @@ and a tag — never a copy from `src/pages/**`.
 
 ## 5. Platform matrix
 
-Measured on this host: **macOS and web**. Documented-only from the installed nsh 0.10.1 types and docs:
-Windows, Linux/GTK, iOS, Android, GPUI, TUI. Do not mark a platform verified without a run on that host.
+Measured on real hosts: **macOS, Windows 11 and web**. Documented-only from the installed nsh 0.10.1 types
+and docs: Linux/GTK, iOS, Android, GPUI, TUI. Do not mark a platform verified without a run on that host.
 
 **HUD platform material.** `hudSurface()` + `hudBackdrop()` are the only HUD surface source (the live host shares `backdropBlurAvailable()` for the Linux/terminal baseline, with the Android API 31 gate kept as an explicit version check). macOS gets the
 transparent window's `hudWindow` vibrancy (`behindWindow`), Windows the transparent window's per-view `blur`

@@ -2,7 +2,7 @@
 //
 // Every page that shows a platform matrix reads this list, so the Platform
 // page, the Layout page and the docs cannot drift. A row is either measured
-// on this host or documented from the installed nsh 0.10 types and the nsh
+// on a real host or documented from the installed nsh 0.10 types and the nsh
 // docs; nothing is marked verified without a run. Keep `research/platform-matrix-0.10.md`
 // in step when a row changes.
 //
@@ -61,7 +61,7 @@ const row = (id: PlatformId, short: string, scope: PlatformScope, blurTone: Plat
 
 export const PLATFORM_FACTS: PlatformFact[] = [
   row("macos", "macOS", "app", "default", "measured"),
-  row("windows", "Windows", "app", "secondary", "documented"),
+  row("windows", "Windows", "app", "secondary", "measured"),
   row("linux", "Linux", "app", "destructive", "documented"),
   row("ios", "iOS", "app", "default", "documented"),
   row("android", "Android", "app", "secondary", "documented"),

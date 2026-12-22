@@ -3,7 +3,7 @@ overview:
   intro: "这是一个可运行的移植，不是静态稿。下面的一切都由 nsh 原生渲染器绘制——与原生应用出厂时相同的样式模型。材质来自最初的 solid-glass 主题，转写为设计令牌与组件层。"
   chips:
     runtime: nsh 0.10.1
-    measured: 已在 macOS + Web 实测
+    measured: 已在 macOS + Windows + Web 实测
     platforms: 覆盖所有 nsh 平台
     dark: 深色是设计基准态
   material:
