@@ -108,6 +108,11 @@ const regSuffix = signal(false);
 const regPrefix = signal<"env" | "secret">("env");
 const regDefault = signal<"zzz" | "yyy">("zzz");
 const regDefaultLog = signal("none");
+const regDisabled = signal(false);
+const regDisabledLog = signal("none");
+const rowCustom = signal(true);
+keymap.bind("f7", () => regDisabled.set(!regDisabled()), { when: "always", overFocused: true });
+keymap.bind("f8", () => rowCustom.set(!rowCustom()), { when: "always", overFocused: true });
 
 const northSouthItems = [
   { value: "north", title: "North" },
@@ -444,8 +449,8 @@ function Gallery() {
             placeholder="Slot focus"
             accessibilityLabel="Slot focus"
             emptyLabel="No matching suggestion"
-            prefix={<Input testID="reg-prefix-input" accessibilityLabel="Slot prefix" placeholder="prefix" />}
-            suffix={regSuffix() ? <Input testID="reg-suffix-input" accessibilityLabel="Slot suffix" placeholder="suffix" /> : <Text testID="reg-suffix-plain">plain</Text>}
+            prefix={<Input testID="reg-prefix-input" accessibilityLabel="Slot prefix" placeholder="prefix" onSubmit={(text) => swapLog.update((log) => `${log}|prefix-submit:${text}`)} />}
+            suffix={regSuffix() ? <Input testID="reg-suffix-input" accessibilityLabel="Slot suffix" placeholder="suffix" onSubmit={(text) => swapLog.update((log) => `${log}|suffix-submit:${text}`)} /> : <Text testID="reg-suffix-plain">plain</Text>}
           />
           <View role="button" accessibilityLabel="Show suffix input" onPress={() => regSuffix.set(true)} style={{ paddingHorizontal: 10, paddingVertical: 6, backgroundColor: token("field") }}>
             <Text>Show suffix input</Text>
@@ -484,6 +489,43 @@ function Gallery() {
           </View>
         </FormField>
         <Text testID="default-log">Default log: {regDefaultLog()}</Text>
+        <FormField label="Disable open" hint="disabling an open uncontrolled combobox closes it for good">
+          <Combobox
+            testID="disable-combobox"
+            inputTestID="disable-input"
+            items={northSouthItems}
+            value={[]}
+            onChange={() => {}}
+            disabled={regDisabled()}
+            onOpenChange={(next) => regDisabledLog.update((log) => `${log}|disable-open:${next}`)}
+            placeholder="Disable probe"
+            accessibilityLabel="Disable probe"
+            emptyLabel="No matching suggestion"
+          />
+        </FormField>
+        <Text testID="disable-log">Disable log: {regDisabledLog()}</Text>
+        <FormField label="Row swap" hint="renderItem swaps while the list is open">
+          <Combobox
+            testID="row-swap-combobox"
+            inputTestID="row-swap-input"
+            items={groupedItems}
+            value={[]}
+            onChange={() => {}}
+            renderItem={
+              rowCustom()
+                ? (item) => (
+                    <View testID={`swap-row-${item.value}`} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 9, paddingVertical: 7 }}>
+                      <Text style={{ fontSize: 13, color: token("foreground") }}>Swap {item.title}</Text>
+                    </View>
+                  )
+                : undefined
+            }
+            placeholder="Row swap probe"
+            accessibilityLabel="Row swap probe"
+            emptyLabel="No matching suggestion"
+          />
+        </FormField>
+        <Text testID="row-swap-flag">Row swap: {rowCustom() ? "custom" : "default"}</Text>
       </Block>
 
       <Block title="Selection controls">

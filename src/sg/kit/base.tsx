@@ -1795,6 +1795,9 @@ export function Combobox(props: ComboboxProps) {
   const chosen = (value: string) => props.items.find((item) => item.value === value);
   // The kit tracks the list's open state even when the host controls it, so a
   // free-text commit can close the list itself and report the change once.
+  // `open` is always passed to the base (so the host's `open` prop can stay
+  // controlled by either side); disabling hides the list without a close
+  // report, so the kit's own state follows it back to closed.
   const internalOpen = signal(false);
   // Seeded with the initial `defaultQuery`: a list mounted open starts its own
   // query there (the base reports no change for it). The effect below keeps the
@@ -1811,6 +1814,13 @@ export function Combobox(props: ComboboxProps) {
     if (props.open === undefined) internalOpen.set(false);
     props.onOpenChange?.(false);
   };
+  // A disabled combobox hides its list without reporting a close; an
+  // uncontrolled open state follows so re-enabling does not reopen it, and the
+  // query shadow returns to `defaultQuery` as for any close.
+  effect(() => {
+    if (props.open !== undefined || !props.disabled) return;
+    if (internalOpen()) internalOpen.set(false);
+  });
   // The base combobox restores its own query to `defaultQuery` whenever the
   // list closes (without reporting a query change) and starts each opening
   // from it, whichever side controls `open`; keep the kit's query shadow in
@@ -1851,6 +1861,16 @@ export function Combobox(props: ComboboxProps) {
       },
       { when: "always", overFocused: true },
     );
+  });
+  // The open list binds Enter itself (a `forFocus` view binding of the base
+  // listbox) and would choose the highlighted row from a caller prefix/suffix
+  // control too. While focus is inside a slot and the list is open, a newer
+  // passing-through binding stands in front of it for the same key so the slot
+  // control keeps its own Enter (a focused button presses, a text field
+  // submits).
+  effect(() => {
+    if (props.disabled || slotFocus() === 0 || !open()) return;
+    keymap.bind("enter", () => {}, { when: "always", overFocused: true, forFocus: true, passThrough: true });
   });
   const itemOf = (entry: BaseSelectEntry): SelectItem => {
     const item = props.items.find((candidate) => candidate.value === entry.value);
@@ -1960,9 +1980,21 @@ export function Combobox(props: ComboboxProps) {
       groupStyle={props.groupStyle ?? comboboxGroupStyle()}
       renderItem={(entry) => {
         const item = itemOf(entry);
-        return props.renderItem ? props.renderItem(item) : <OptionRow title={entry.title} detail={item.detail} icon={item.icon} />;
+        // The base renderer is always passed so its custom-row path owns each
+        // row; the caller's `renderItem` (or the kit's default `OptionRow`) is
+        // chosen inside a reactive If, so swapping the prop while the list is
+        // open updates the rows without another render of the list.
+        return (
+          <If when={Boolean(props.renderItem)} else={<OptionRow title={entry.title} detail={item.detail} icon={item.icon} />}>
+            {props.renderItem ? props.renderItem(item) : <OptionRow title={entry.title} detail={item.detail} icon={item.icon} />}
+          </If>
+        );
       }}
-      renderGroup={props.renderGroup ? (group) => props.renderGroup?.(group) : undefined}
+      renderGroup={(group) => (
+        <If when={Boolean(props.renderGroup)} else={<Text>{group.title}</Text>}>
+          {props.renderGroup ? props.renderGroup(group) : <Text>{group.title}</Text>}
+        </If>
+      )}
       empty={<Text style={{ padding: 10, fontSize: 12.5, color: token("muted-foreground") }}>{props.emptyLabel ?? "No matches"}</Text>}
     />
   );

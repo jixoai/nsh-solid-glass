@@ -488,18 +488,23 @@ continuous/concentric corners and motion helpers, and every visible label is a p
   `defaultValue`; `invalid` merges with `error`; `onFocus`/`onBlur`; native `Input` host props pass through —
   `autoComplete` including `"one-time-code"`, `keyboardType` including `"numeric"`, `returnKeyType`,
   `autoCapitalize`, `autoCorrect`, `autoFocus`, `readonly` and accessibility/platform host fields), `Select` (optional localized `empty` node for
-  the no-matches state), `Combobox` (single/multiple; forwards `SelectItem` `group`/`detail`/`icon`; controlled
+  the no-matches state; forwards `SelectItem` `group`/`detail`/`icon`, headings styled by the kit's muted heading),
+  `Combobox` (single/multiple; forwards `SelectItem` `group`/`detail`/`icon`; controlled
   `query`/`onQueryChange`/`defaultQuery`, `filterable` (off shows the host's `items` as given while `onQueryChange`
   reports every edit), `loading` (busy list, empty state hidden), `open`/`onOpenChange`, `autoFocus`; caller
   `prefix`/`suffix` slots — the prefix renders beside `multiple` chips, which stay when no prefix is given, and
   `suffix` sits after the clear/trigger buttons as in `nsh/base`; optional `renderItem(item)`/`renderGroup(group)`
-  replacing the default `OptionRow`/muted heading, with `groupStyle` on the heading; free-text commit via
+  replacing the default `OptionRow`/muted heading, with `groupStyle` on the heading, swapped reactively while the
+  list is open; free-text commit via
   `commitQuery(query)` or its alias `onEnter(query)` — Enter pressed in the combobox input itself (focus inside a
-  caller `prefix`/`suffix` control keeps that control's own Enter) with a non-empty query and no
+  caller `prefix`/`suffix` control keeps that control's own Enter: a focused slot button presses, a slot input
+  submits) with a non-empty query and no
   enabled item the list could choose (no local title match, or no item with `filterable={false}`) calls the callback
   with the typed query and closes the list, while a matching suggestion still chooses; the wrapper writes neither
   `value` nor the controlled `query` — the callback owns the commit; an uncontrolled query follows `defaultQuery`
-  again whenever the list closes (even with a controlled `open`); without a callback Enter commits nothing; with
+  again whenever the list closes (even with a controlled `open`); disabling an open uncontrolled list closes it for
+  good (re-enabling does not reopen; the base reports no close and the kit emits none); without a callback Enter
+  commits nothing; with
   `filterable={false}` + `commitQuery`, supply only the current query's suggestions because any enabled item makes
   Enter choose the highlighted row), `Calendar` (single/range, keyboard, disabled matcher, localized `CalendarLabels`),
   `DatePicker` (glass trigger, popup/sheet, ranges, presets, optional time row), `TimeField` (segment editing,

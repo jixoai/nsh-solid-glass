@@ -467,14 +467,29 @@ test("combobox controlled open with uncontrolled query resets the shadow on clos
 test("combobox Enter commits only from the input, not from prefix or suffix controls", async () => {
   const app = await open("./base.fixture.tsx", { width: 1000, height: 4200 });
 
-  // Focus in the prefix input while the list is open: Enter stays the field's.
+  // Focus in the prefix input while the list is open: Enter stays the field's
+  // (the slot input submits, the combobox does not commit).
   await app.type("id:slot-input", "ZZZ");
   await app.waitUntil(() => app.shows("text:No matching suggestion"));
   await app.type("id:reg-prefix-input", "p");
   await app.wait(40);
   await app.keyboard.press("enter");
-  await app.wait(80);
+  await app.waitUntil(() => app.shows("text:Swap log: none|prefix-submit:p"));
+  expect(app.shows("text:Swap log: none|prefix-submit:p")).toBe(true);
   expect(app.shows("text:Swap log: none|slot:ZZZ")).toBe(false);
+  expect(app.accessibility("id:slot-input")?.expanded).toBe(true);
+
+  // A matching query plus a focused prefix input: Enter activates the slot
+  // submit, and the list's highlighted row is not chosen.
+  await app.keyboard.press("escape");
+  await app.wait(60);
+  await app.type("id:slot-input", "Nor");
+  await app.waitUntil(() => app.shows("text:North"));
+  await app.type("id:reg-prefix-input", "q");
+  await app.wait(40);
+  await app.keyboard.press("enter");
+  await app.waitUntil(() => app.shows("text:Swap log: none|prefix-submit:p|prefix-submit:pq"));
+  expect(app.shows("text:Swap log: none|prefix-submit:p|prefix-submit:pq")).toBe(true);
   expect(app.accessibility("id:slot-input")?.expanded).toBe(true);
 
   // Focus in a suffix input: the suffix swap keeps the gate reset.
@@ -487,14 +502,15 @@ test("combobox Enter commits only from the input, not from prefix or suffix cont
   await app.type("id:reg-suffix-input", "s");
   await app.wait(40);
   await app.keyboard.press("enter");
-  await app.wait(80);
-  expect(app.shows("text:Swap log: none|slot:ZZZ")).toBe(false);
+  await app.waitUntil(() => app.shows("text:Swap log: none|prefix-submit:p|prefix-submit:pq|suffix-submit:s"));
+  expect(app.shows("text:Swap log: none|prefix-submit:p|prefix-submit:pq|suffix-submit:s")).toBe(true);
+  expect(app.accessibility("id:slot-input")?.expanded).toBe(true);
   // Back in the input: Enter commits the query the input now shows.
   await app.type("id:slot-input", "x");
   await app.wait(40);
   await app.keyboard.press("enter");
-  await app.waitUntil(() => app.shows("text:Swap log: none|slot:YYYx"));
-  expect(app.shows("text:Swap log: none|slot:YYYx")).toBe(true);
+  await app.waitUntil(() => app.shows("text:Swap log: none|prefix-submit:p|prefix-submit:pq|suffix-submit:s|slot:YYYx"));
+  expect(app.shows("text:Swap log: none|prefix-submit:p|prefix-submit:pq|suffix-submit:s|slot:YYYx")).toBe(true);
 });
 
 test("combobox prefix element replacement (env to secret) swaps without stale content", async () => {
@@ -537,4 +553,44 @@ test("combobox defaultQuery seeds the query shadow and follows changes while clo
   await app.keyboard.press("enter");
   await app.waitUntil(() => app.shows("text:Default log: none|default:zzz|default:yyy"));
   expect(app.shows("text:Default log: none|default:zzz|default:yyy")).toBe(true);
+});
+
+test("combobox disabling an open uncontrolled list closes it for good", async () => {
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 4200 });
+
+  await app.type("id:disable-input", "Nor");
+  await app.waitUntil(() => app.accessibility("id:disable-input")?.expanded === true);
+  // Disabling hides the list (no close report: the base stays silent), and
+  // re-enabling must not force the old uncontrolled open state back.
+  await app.keyboard.press("f7");
+  await app.wait(120);
+  expect(app.accessibility("id:disable-input")?.expanded).toBe(false);
+  await app.keyboard.press("f7");
+  await app.wait(120);
+  expect(app.accessibility("id:disable-input")?.expanded).toBe(false);
+  // The open was reported; disabling hides the list without a close report
+  // (the base emits none), and the kit does not invent one or reopen later.
+  expect(app.shows("text:Disable log: none|disable-open:true")).toBe(true);
+});
+
+test("combobox renderItem swaps reactively while the list is open", async () => {
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 4200 });
+
+  await app.type("id:row-swap-input", "Des");
+  await app.waitUntil(() => app.shows("text:Swap Design"));
+  expect(app.shows("id:swap-row-design")).toBe(true);
+  expect(app.shows("text:Interface and motion")).toBe(false);
+
+  // Toggling renderItem to undefined (f8) restores the default OptionRow chrome
+  // with the same open list; toggling it back restores the custom row.
+  await app.keyboard.press("f8");
+  await app.wait(120);
+  expect(app.shows("id:swap-row-design")).toBe(false);
+  expect(app.shows("text:Interface and motion")).toBe(true);
+  expect(app.shows("text:Row swap: default")).toBe(true);
+  await app.keyboard.press("f8");
+  await app.wait(120);
+  expect(app.shows("id:swap-row-design")).toBe(true);
+  expect(app.shows("text:Interface and motion")).toBe(false);
+  expect(app.shows("text:Row swap: custom")).toBe(true);
 });
