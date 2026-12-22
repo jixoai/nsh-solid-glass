@@ -30,6 +30,9 @@ function Harness() {
       <View testID="wrap-switch-bare-labelled">
         <GlassSwitch checked={false} accessibilityLabel="Bare switch" onChange={() => {}} />
       </View>
+      <View testID="wrap-switch-explicit-wins">
+        <GlassSwitch label="Row label" checked={false} accessibilityLabel="Explicit name" onChange={() => {}} />
+      </View>
       <View testID="wrap-switch-dynamic">
         <GlassSwitch label="Switch dynamic" detail="Toggles at runtime" checked={false} disabled={dynamic()} onChange={() => {}} first />
       </View>
