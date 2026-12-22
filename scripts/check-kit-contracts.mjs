@@ -62,7 +62,7 @@ function block(text, start, next) {
   return text.slice(at, end > 0 ? end : text.length);
 }
 
-export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, shellCore = "", windowSource = "", shells = {} }) {
+export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, shellCore = "", windowSource = "", shells = {}, appSource = "", nshConfig = "" }) {
   const problems = [];
   const step = block(controls, "export function progressIndicatorStyle", "\nexport function ");
   if (!step) problems.push("src/sg/controls.tsx: progressIndicatorStyle is missing");
@@ -516,6 +516,43 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       problems.push(`${name} must not hard-code a per-view Windows blur (use chromeWindowsBlur(mica()))`);
     }
   }
+  // The demo root: the Windows window is the opaque framed Mica path
+  // (`<Window id="main">` with `transparent={false}` + `backdrop="window"` on
+  // a Windows desktop) while every other platform keeps the nsh.json
+  // transparent launch defaults; closing that explicit window quits the app.
+  if (appSource) {
+    if (!/<Window\b[^>]*\bid="main"/.test(appSource)) {
+      problems.push('App.tsx must mount the shells inside <Window id="main"> (explicit main window)');
+    }
+    if (!/transparent=\{windowsMica \? false : undefined\}/.test(appSource)) {
+      problems.push("App.tsx must pass transparent={windowsMica ? false : undefined} to the main <Window>");
+    }
+    if (!/backdrop=\{windowsMica \? "window" : undefined\}/.test(appSource)) {
+      problems.push('App.tsx must pass backdrop={windowsMica ? "window" : undefined} to the main <Window>');
+    }
+    if (!/const windowsMica = platform\.desktop && platform\.os === "windows" && platform\.idiom !== "terminal";/.test(appSource)) {
+      problems.push("App.tsx: windowsMica must gate on a Windows desktop (not a terminal)");
+    }
+  }
+  if (nshConfig) {
+    let config = null;
+    try {
+      config = JSON.parse(nshConfig);
+    } catch {
+      problems.push("nsh.json must be valid JSON");
+    }
+    if (config) {
+      if (config.capabilities?.windows !== true) {
+        problems.push('nsh.json capabilities.windows must be true so the demo <Window id="main"> can open');
+      }
+      if (config.capabilities?.application !== true) {
+        problems.push("nsh.json capabilities.application must be true so the app can quit when its last window closes");
+      }
+      if (config.application?.quitMode !== "lastWindowClosed") {
+        problems.push('nsh.json application.quitMode must be "lastWindowClosed" so closing the explicit <Window> quits on macOS too');
+      }
+    }
+  }
   return problems;
 }
 
@@ -572,6 +609,15 @@ function selfTest() {
       '  return <View><CaptionButton control="minimize" /><CaptionButton control="maximize" icon={maximized() ? "copy" : "square"} /><CaptionButton control="close" /></View>;',
       '}',
     ].join("\n"),
+    appSource: [
+      'const windowsMica = platform.desktop && platform.os === "windows" && platform.idiom !== "terminal";',
+      'mount(() => (',
+      '  <Window id="main" transparent={windowsMica ? false : undefined} backdrop={windowsMica ? "window" : undefined}>',
+      '    <Shell />',
+      '  </Window>',
+      '));',
+    ].join("\n"),
+    nshConfig: JSON.stringify({ capabilities: { windows: true, application: true }, application: { quitMode: "lastWindowClosed" } }),
     materials: [
       'export const HUD_SHADOW_MARGIN = 12;',
       'export const HUD_SHADOW_EXTENT = 12;',
@@ -715,6 +761,12 @@ function selfTest() {
     ["window caption decision non-Windows fails", contractProblems({ ...good, windowSource: good.windowSource.replace('opts.os === "windows"', "true") }).length > 0, true],
     ["window caption width not 46 fails", contractProblems({ ...good, windowSource: good.windowSource.replace("WINDOW_CAPTION_BUTTON = 46", "WINDOW_CAPTION_BUTTON = 40") }).length > 0, true],
     ["window caption decision wrong reserve fails", contractProblems({ ...good, windowSource: good.windowSource.replace("right: shown ? WINDOW_CAPTION_WIDTH : nativeRight", "right: nativeRight") }).length > 0, true],
+    ["app main window without Window wrapper fails", contractProblems({ ...good, appSource: good.appSource.replace(/<Window[^>]*>/, "").replace("</Window>", "") }).length > 0, true],
+    ["app main window without Mica override fails", contractProblems({ ...good, appSource: good.appSource.replace('transparent={windowsMica ? false : undefined}', "").replace('backdrop={windowsMica ? "window" : undefined}', "") }).length > 0, true],
+    ["app main window without Windows gate fails", contractProblems({ ...good, appSource: good.appSource.replace('platform.desktop && platform.os === "windows" && platform.idiom !== "terminal"', "false") }).length > 0, true],
+    ["nsh.json without windows grant fails", contractProblems({ ...good, nshConfig: JSON.stringify({ capabilities: { application: true }, application: { quitMode: "lastWindowClosed" } }) }).length > 0, true],
+    ["nsh.json without application grant fails", contractProblems({ ...good, nshConfig: JSON.stringify({ capabilities: { windows: true }, application: { quitMode: "lastWindowClosed" } }) }).length > 0, true],
+    ["nsh.json without lastWindowClosed quit mode fails", contractProblems({ ...good, nshConfig: JSON.stringify({ capabilities: { windows: true, application: true } }) }).length > 0, true],
     ["window caption close glyph rest primary-foreground fails", contractProblems({ ...good, shellCore: good.shellCore.replace('const glyph = () => (close && over() ? token("primary-foreground") : token("foreground"));', 'const glyph = () => (close ? token("primary-foreground") : token("foreground"));') }).length > 0, true],
     ["window caption close glyph no hover tracking fails", contractProblems({ ...good, shellCore: good.shellCore.replace(' onMouseEnter={() => over.set(true)} onMouseLeave={() => over.set(false)}', "") }).length > 0, true],
     ["micaWindow drops the nativeGlass gate fails", contractProblems({ ...good, shellCore: good.shellCore.replace("return nativeGlass && os === \"windows\"", "return os === \"windows\"") }).length > 0, true],
@@ -774,6 +826,8 @@ const problems = contractProblems({
     nativeShell: read("src/sg/native-shell.tsx"),
     unifiedShell: read("src/sg/unified-shell.tsx"),
   },
+  appSource: read("App.tsx"),
+  nshConfig: read("nsh.json"),
 });
 if (problems.length > 0) {
   for (const problem of problems) console.error(`kit contracts: ${problem}`);

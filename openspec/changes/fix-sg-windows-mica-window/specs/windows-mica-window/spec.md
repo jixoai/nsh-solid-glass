@@ -46,3 +46,7 @@
   undefined}` to its shell (classic UnifiedShell included), so the demo's Windows
   window uses the Mica wash on all navigation surfaces and other platforms are
   unchanged.
+
+## Requirement: closing the explicit main window quits the app
+- **WHEN** the user closes the demo's main `<Window id="main">` (Windows, macOS, Linux)
+- **THEN** the app quits on every platform (`nsh.json` grants `capabilities.application: true` and sets `application.quitMode: "lastWindowClosed"`), instead of staying alive with no window on macOS or being denied the quit command without the application grant; `App.test.tsx` proves `app.quit()` is true after `pressClose()` on Windows and macOS.

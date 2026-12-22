@@ -50,10 +50,14 @@
     },
     "webview": {
       "hosts": []
-    }
+    },
+    "application": true
   },
   "locales": [
     "en",
     "zh-CN"
-  ]
+  ],
+  "application": {
+    "quitMode": "lastWindowClosed"
+  }
 }

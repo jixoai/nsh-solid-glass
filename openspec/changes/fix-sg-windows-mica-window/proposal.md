@@ -79,3 +79,8 @@ framed window with nsh's own caption strip and a window-level `"backdrop": "wind
   drawers/overlay sidebar, unchanged default-blur and macOS branches); `App.tsx`
   framed Mica window on Windows and inline rendering elsewhere.
 - Runtime/theme pins unchanged (nsh 0.10.1, `theme/solid-glass.json`).
+
+## Review follow-ups
+
+- An explicit `<Window>` defaults to the platform quit mode; without `capabilities.application` nsh denies `DesktopCommand::Quit`, so after PR #130's `<Window>` closing the last window on macOS left a windowless process. `nsh.json` now grants `capabilities.application: true` and sets `application.quitMode: "lastWindowClosed"`, with a headless close-quits test on Windows and macOS.
+- Contract gate probes pin `App.tsx` (`<Window id="main">`, `transparent={windowsMica ? false : undefined}`, `backdrop={windowsMica ? "window" : undefined}`, the Windows desktop gate) and `nsh.json` (`capabilities.windows`, `capabilities.application`, `application.quitMode`).
