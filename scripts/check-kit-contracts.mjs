@@ -381,6 +381,12 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       if (!/token\("destructive"\)/.test(caption) || !/token\("primary-foreground"\)/.test(caption)) {
         problems.push("CaptionButton close hover must use token(\"destructive\") with a token(\"primary-foreground\") glyph");
       }
+      if (!/const glyph = \(\) => \(close && over\(\) \? token\("primary-foreground"\) : token\("foreground"\)\);/.test(caption)) {
+        problems.push("CaptionButton glyph must be foreground at rest and primary-foreground only while the close button is hovered (primary-foreground at rest fails contrast)");
+      }
+      if (!/onMouseEnter=\{\(\) => over\.set\(true\)\}/.test(caption) || !/onMouseLeave=\{\(\) => over\.set\(false\)\}/.test(caption)) {
+        problems.push("CaptionButton must track hover (onMouseEnter/onMouseLeave) for the close glyph switch");
+      }
       if (!/motion\(MOTION\.fast,\s*MOTION\.ease,\s*"background-color"\)/.test(caption)) {
         problems.push("CaptionButton hover must transition background-color with motion()");
       }
@@ -459,8 +465,9 @@ function selfTest() {
     shellCore: [
       'function CaptionButton(props: { control: "minimize" | "maximize" | "close"; icon: any; label: string; height: number }) {',
       '  const close = props.control === "close";',
-      '  const glyph = () => (close ? token("primary-foreground") : token("foreground"));',
-      '  return <View desktop={{ windowControl: props.control }} hoverStyle={{ ...(close ? { backgroundColor: token("destructive") } : { backgroundColor: token("hover") }), ...motion(MOTION.fast, MOTION.ease, "background-color") }} style={{ width: WINDOW_CAPTION_BUTTON, height: props.height }} />;',
+      '  const over = signal(false);',
+      '  const glyph = () => (close && over() ? token("primary-foreground") : token("foreground"));',
+      '  return <View desktop={{ windowControl: props.control }} onMouseEnter={() => over.set(true)} onMouseLeave={() => over.set(false)} hoverStyle={{ ...(close ? { backgroundColor: token("destructive") } : { backgroundColor: token("hover") }), ...motion(MOTION.fast, MOTION.ease, "background-color") }} style={{ width: WINDOW_CAPTION_BUTTON, height: props.height }} />;',
       '}',
       '/** The three caption buttons\' controls, icons and label keys, in Windows 11\'s',
       '/** The three app-drawn Windows caption buttons',
@@ -585,6 +592,8 @@ function selfTest() {
     ["window caption decision non-Windows fails", contractProblems({ ...good, windowSource: good.windowSource.replace('opts.os === "windows"', "true") }).length > 0, true],
     ["window caption width not 46 fails", contractProblems({ ...good, windowSource: good.windowSource.replace("WINDOW_CAPTION_BUTTON = 46", "WINDOW_CAPTION_BUTTON = 40") }).length > 0, true],
     ["window caption decision wrong reserve fails", contractProblems({ ...good, windowSource: good.windowSource.replace("right: shown ? WINDOW_CAPTION_WIDTH : nativeRight", "right: nativeRight") }).length > 0, true],
+    ["window caption close glyph rest primary-foreground fails", contractProblems({ ...good, shellCore: good.shellCore.replace('const glyph = () => (close && over() ? token("primary-foreground") : token("foreground"));', 'const glyph = () => (close ? token("primary-foreground") : token("foreground"));') }).length > 0, true],
+    ["window caption close glyph no hover tracking fails", contractProblems({ ...good, shellCore: good.shellCore.replace(' onMouseEnter={() => over.set(true)} onMouseLeave={() => over.set(false)}', "") }).length > 0, true],
   ];
   for (const [name, got, expected] of cases) {
     if (got !== expected) {
