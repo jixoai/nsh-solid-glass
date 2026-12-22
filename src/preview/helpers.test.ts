@@ -71,10 +71,10 @@ test("helpers: filterEntries searches ids, names, tags, summaries and variants",
   // MorphSwitch carries the same word in its id; the query is a search, not an exact id match.
   expect(switches.includes("MorphSwitch")).toBe(true);
   expect(filterEntries(PREVIEW_ENTRIES, "multi-select", translate).map((entry) => entry.id).join(",")).toBe("Checkbox,Combobox");
-  // Two terms must both match: "form password" narrows to Input, whose
-  // variant ids carry "password", and excludes Switch.
+  // Two terms must both match: "form password" narrows to Input (its variant
+  // ids carry "password") and PasswordInput (its id and name), and excludes Switch.
   const twoTerms = filterEntries(PREVIEW_ENTRIES, "form password", translate);
-  expect(twoTerms.map((entry) => entry.id).join(",")).toBe("Input");
+  expect(twoTerms.map((entry) => entry.id).join(",")).toBe("Input,PasswordInput");
   // Tags are searchable too.
   expect(filterEntries(PREVIEW_ENTRIES, "overlay", translate).some((entry) => entry.id === "Popover")).toBe(true);
   // No match is an empty list, not "everything".

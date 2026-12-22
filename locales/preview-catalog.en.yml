@@ -56,6 +56,18 @@ catalog:
     dot: Dot
     icon: Icon
     count: Count
+    stacked: Stacked composer
+    singleLine: Single-line form
+    ok: OK
+    warn: Warning
+    bad: Bad
+    busy: Busy
+    masked: Masked
+    revealed: Revealed
+    wide: Wide
+    narrow: Narrow
+    selected: Selected
+    leading: Custom leading
   entry:
     LiquidButton:
       name: Liquid button
@@ -329,8 +341,14 @@ catalog:
       renderedBy: Attachment, AttachmentMedia, AttachmentContent, AttachmentTitle, AttachmentDescription, AttachmentActions and AttachmentAction.
     InputGroup:
       name: InputGroup
-      summary: A glass input shell with single-line or multiline input, addons, buttons and text.
-      renderedBy: InputGroup, InputGroupInput, InputGroupTextarea, InputGroupAddon, InputGroupButton and InputGroupText.
+      summary: A glass input shell with stacked composer and inline single-line form orientations, addons, buttons and text.
+      renderedBy: InputGroup, InputGroupInput, InputGroupTextarea, InputGroupAddon, InputGroupButton and InputGroupText; orientation selects the stacked frame or the inline form row.
+      unsupported:
+        hover: InputGroup has no hover state as a whole; its buttons own theirs.
+        focus: InputGroup lights its edge while a child has focus; the preview does not force focus into a field.
+        loading: InputGroup has no loading state; show progress beside it.
+        empty: InputGroup holds at least an input; an empty group is the caller's placeholder.
+        error: InputGroup has no error state; validation belongs to the field's surrounding form.
     CodeBlock:
       name: CodeBlock
       summary: A monospaced code pane with header, actions, copy button, line numbers, wrap and footer.
@@ -536,6 +554,56 @@ catalog:
       name: Menu
       summary: The native menu in the Solid Glass popup pane with the shared popup motion.
       renderedBy: Menu over nsh/base Menu with popover(), popupMotion() and the kit's backdrop tint.
+    Item:
+      name: Item
+      summary: A pressable row with a leading mark, title, description, trailing slot and the shared selected pane.
+      renderedBy: Item, ItemGroup and ItemSeparator over the shared materials; a live readout counts presses.
+      unsupported:
+        hover: Item shows its hover pane under the pointer; the preview does not force a hovered row.
+        focus: Item takes presses; the keyboard ring shows on a Tab stop, but the preview does not force a focused row.
+        loading: Item has no loading state; disable it and show progress beside the group.
+        empty: An item needs a title; an empty list belongs to the group around it.
+        error: Item has no error state; error content belongs to the page.
+    Listbox:
+      name: Listbox
+      summary: A keyboard-navigable inline listbox with single or multiple selection, group headings and a selected check.
+      renderedBy: Listbox with role=listbox and role=option rows; arrow keys move focus, Enter/Space select, disabled options are skipped.
+      unsupported:
+        hover: Listbox rows show their hover pane under the pointer; the preview does not force a hovered row.
+        focus: Listbox shows the focused row pane on a Tab stop; the preview does not force focus into the list.
+        loading: Listbox has no loading state; show a skeleton list instead.
+        error: Listbox has no error state; error content belongs to the page.
+    Status:
+      name: Status
+      summary: A status line with a tone dot, label and optional detail; busy announces in a polite live region.
+      renderedBy: Status over the shared Dot with role=status and toneInk inks; the dot is decorative.
+      unsupported:
+        hover: Status is a static readout with no hover state.
+        focus: Status takes no focus.
+        disabled: Status has no disabled state; show muted instead.
+        loading: Status has no separate loading state; use the busy tone.
+        empty: Status needs a label.
+        error: The bad tone carries error meaning; there is no separate error state.
+    PasswordInput:
+      name: Password input
+      summary: A masked password field with an eye/eye-off toggle in the trailing slot and an error line.
+      renderedBy: PasswordInput over the kit Input (masked) with an IconButton eye/eye-off toggle.
+      unsupported:
+        hover: The input frame and eye toggle own their hover; the preview does not force a hovered state.
+        focus: PasswordInput lights its edge while focused; the preview does not force focus into the field.
+        loading: PasswordInput has no loading state; disable it while authenticating.
+        empty: An empty password field is just the field; the empty state is not separate.
+    PageHeader:
+      name: Page header
+      summary: A responsive page header with eyebrow, title, description, leading node and actions that stack under 520 pt.
+      renderedBy: PageHeader measuring its own width with containerQuery and stacking the actions below the title.
+      unsupported:
+        hover: PageHeader is a layout wrapper with no hover state; its actions own theirs.
+        focus: PageHeader takes no focus.
+        disabled: PageHeader has no disabled state; disable the actions instead.
+        loading: PageHeader has no loading state; load content beside it.
+        empty: PageHeader needs a title.
+        error: PageHeader has no error state; error content belongs on the page.
 
   panel:
     covers: Covers
@@ -981,6 +1049,9 @@ catalog:
       inputLabel: Component
       inputSearch: Search
       inputCounter: "⌘K"
+      inputProtocol: "https://"
+      inputHostPlaceholder: "example.test"
+      inputHostLabel: Host name
       messageFooter: Edited just now
       jumpLatest: Jump to latest
       fileNone: No file selected
@@ -1233,6 +1304,67 @@ catalog:
       disabledDetail: Unavailable
       disabledBody: Disabled items refuse presses while open sections stay readable.
       note: "Open: %{value}"
+    item:
+      groupTitle: Workspace
+      overview: Overview
+      overviewDetail: Current usage
+      metrics: Metrics
+      metricsDetail: Time series
+      billing: Billing
+      billingDetail: Disabled option
+      live: Live
+      activeLabel: Selected row
+      press: "Pressed %{count} times"
+      note: "A pressable row: leading mark, title, description and trailing slot; selected wears the shared glass pane."
+    listbox:
+      label: Section picker
+      groupGeneral: General
+      groupAccount: Account
+      overview: Overview
+      overviewDetail: Current usage
+      metrics: Metrics
+      metricsDetail: Time series
+      billing: Billing
+      billingDetail: Disabled option
+      members: Members
+      membersDetail: People and roles
+      note: "Selected: %{value} · arrow keys move focus, Enter or Space selects."
+      multiLabel: Visible columns
+      logs: Logs
+      traces: Traces
+      alerts: Alerts
+      multiNote: "Selected: %{value} · Enter or Space toggles the focused option."
+    status:
+      ok: All systems normal
+      okDetail: Checked just now
+      warn: Storage high
+      warnDetail: "82% used"
+      bad: Sync failed
+      badDetail: Retry queued
+      muted: Idle
+      busy: Indexing
+      busyDetail: 3 of 9 files
+      note: Tone dots use the shared Dot and toneInk; busy announces politely.
+    password:
+      label: Account password
+      placeholder: Password
+      reveal: Show password
+      hide: Hide password
+      error: A password is required
+      note: "Value length: %{count} · the eye toggle masks or reveals the field."
+      noteMasked: Masked · the eye toggle reveals it.
+      noteRevealed: Revealed · the eye toggle masks it again.
+    pageHeader:
+      eyebrow: Workspace
+      title: Release pipeline
+      description: Every run, artifact and approval in one place.
+      openLog: Open log
+      narrowTitle: Narrow header
+      narrowDescription: A compact column stacks its actions below the title.
+      note: Wide keeps its actions on the title row; under 520 pt they stack below.
+    menuSection:
+      heading: Section
+      note: "A muted, non-focusable heading row above menu items."
     menu:
       label: Menu
       trigger: Open menu

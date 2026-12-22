@@ -25,6 +25,7 @@ import {
   TableRow,
 } from "../../sg/kit/base";
 import { Btn, Chip } from "../../sg/ui";
+import { Item, ItemGroup, ItemSeparator, Status, type StatusTone } from "../../sg/kit/consumer";
 import { TileGrid, type TileGridItem, type TileGridMetrics } from "../../sg/kit/grid";
 import { corners, R, selected, well } from "../../sg/materials";
 import { LiveNote, type PreviewRenderer, type PreviewRendererProps } from "./shared";
@@ -311,6 +312,74 @@ function TileGridSpecimen(props: PreviewRendererProps): JSX.Element {
   );
 }
 
+function ItemSpecimen(props: PreviewRendererProps): JSX.Element {
+  const presses = signal(0);
+  const disabled = props.state === "disabled";
+  const selected = props.variantId === "selected";
+  return (
+    <View style={{ gap: 12, width: "100%", maxWidth: 420 }}>
+      <ItemGroup testID="preview-item-group" title={t("catalog.spec.item.groupTitle")}>
+        <Item
+          testID="preview-item"
+          title={t("catalog.spec.item.overview")}
+          description={t("catalog.spec.item.overviewDetail")}
+          icon="layers"
+          selected={selected}
+          disabled={disabled}
+          onPress={() => presses.set(presses() + 1)}
+        />
+        <ItemSeparator />
+        <Item
+          testID="preview-item-metrics"
+          title={t("catalog.spec.item.metrics")}
+          description={t("catalog.spec.item.metricsDetail")}
+          icon="activity"
+          trailing={<Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("catalog.spec.item.live")}</Text>}
+          onPress={() => presses.set(presses() + 1)}
+        />
+        <Item
+          testID="preview-item-disabled"
+          title={t("catalog.spec.item.billing")}
+          description={t("catalog.spec.item.billingDetail")}
+          icon="circle-check"
+          disabled
+        />
+      </ItemGroup>
+      <LiveNote text={disabled ? t("catalog.spec.common.disabled") : presses() > 0 ? t("catalog.spec.item.press", { count: String(presses()) }) : t("catalog.spec.item.note")} />
+    </View>
+  );
+}
+
+function StatusSpecimen(props: PreviewRendererProps): JSX.Element {
+  const tone = (["ok", "warn", "bad", "muted", "busy"] as const).find((candidate) => candidate === props.variantId) ?? "muted";
+  const label = () =>
+    tone === "ok"
+      ? t("catalog.spec.status.ok")
+      : tone === "warn"
+        ? t("catalog.spec.status.warn")
+        : tone === "bad"
+          ? t("catalog.spec.status.bad")
+          : tone === "busy"
+            ? t("catalog.spec.status.busy")
+            : t("catalog.spec.status.muted");
+  const detail = () =>
+    tone === "ok"
+      ? t("catalog.spec.status.okDetail")
+      : tone === "warn"
+        ? t("catalog.spec.status.warnDetail")
+        : tone === "bad"
+          ? t("catalog.spec.status.badDetail")
+          : tone === "busy"
+            ? t("catalog.spec.status.busyDetail")
+            : undefined;
+  return (
+    <View style={{ gap: 12, alignItems: "flex-start" }}>
+      <Status testID="preview-status" label={label()} detail={detail()} tone={tone as StatusTone} />
+      <LiveNote text={t("catalog.spec.status.note")} />
+    </View>
+  );
+}
+
 export const displayRenderers: Readonly<Record<string, PreviewRenderer>> = {
   Badge: BadgeSpecimen,
   Card: CardSpecimen,
@@ -319,4 +388,6 @@ export const displayRenderers: Readonly<Record<string, PreviewRenderer>> = {
   Separator: SeparatorSpecimen,
   Loading: LoadingSpecimen,
   TileGrid: TileGridSpecimen,
+  Item: ItemSpecimen,
+  Status: StatusSpecimen,
 };

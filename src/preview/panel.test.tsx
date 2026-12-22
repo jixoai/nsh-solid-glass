@@ -91,24 +91,24 @@ test("panel: search overlays the component rail with progressive blur while scro
   // Filtering after scrolling scrolls the real list back to the top: the
   // matching rows start below the overlay and the ramps agree with the offset.
   await app.type(SEARCH, "Button");
-  await app.waitUntil(() => !app.shows("text:126 of 126"));
+  await app.waitUntil(() => !app.shows("text:131 of 131"));
   expect(app.value(SEARCH)).toBe("Button");
   const firstFiltered = app.layout("label:Button");
   expect(firstFiltered && firstFiltered.y >= (overlay?.y ?? 0) + (overlay?.height ?? 0)).toBe(true);
   expect(app.shows("id:preview-rail-blur-top")).toBe(false);
 
   await app.press("label:Clear");
-  await app.waitUntil(() => app.shows("text:126 of 126"));
+  await app.waitUntil(() => app.shows("text:131 of 131"));
   expect(app.shows("id:preview-rail-blur-top")).toBe(false);
   expect(app.shows("id:preview-rail-blur-bottom")).toBe(true);
 
   // A query with no match shows the zero count and the empty state.
   await app.type(SEARCH, "zzzz-no-such-entry");
-  await app.waitUntil(() => app.shows("text:0 of 126"));
-  expect(app.shows("text:0 of 126")).toBe(true);
+  await app.waitUntil(() => app.shows("text:0 of 131"));
+  expect(app.shows("text:0 of 131")).toBe(true);
   expect(app.shows("role:button[Clear search]")).toBe(true);
   await app.press("label:Clear");
-  await app.waitUntil(() => app.shows("text:126 of 126"));
+  await app.waitUntil(() => app.shows("text:131 of 131"));
 
   await app.scroll("id:preview-rail-scroll", 5000);
   expect(app.shows("id:preview-rail-blur-top")).toBe(true);
@@ -142,12 +142,12 @@ test("panel: narrow layout keeps the search above the component picker", async (
   expect(picker!.y > search!.y + search!.height).toBe(true);
 
   await app.type(SEARCH, "Calendar");
-  await app.waitUntil(() => !app.shows("text:126 of 126"));
+  await app.waitUntil(() => !app.shows("text:131 of 131"));
   expect(app.value(SEARCH)).toBe("Calendar");
   expect(app.shows("id:preview-search-count")).toBe(true);
   await app.press("label:Clear");
-  await app.waitUntil(() => app.shows("text:126 of 126"));
-  expect(app.shows("text:126 of 126")).toBe(true);
+  await app.waitUntil(() => app.shows("text:131 of 131"));
+  expect(app.shows("text:131 of 131")).toBe(true);
 });
 
 test("panel: switch and checkbox own their values", async () => {
@@ -290,7 +290,7 @@ test("panel: the Combobox credential variant commits an unlisted name from its p
   const app = await open("../../App.tsx", { width: 1280, height: 900 });
   await filter(app, "Combobox");
   await app.press("Combobox");
-  await app.waitUntil(() => app.shows("text:1 of 126"));
+  await app.waitUntil(() => app.shows("text:1 of 131"));
   await app.press("id:preview-variant-picker-select");
   await app.waitUntil(() => app.shows("text:Credential"));
   await app.press("text:Credential");

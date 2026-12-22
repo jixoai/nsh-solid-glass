@@ -47,6 +47,18 @@
  *       (signature return type included) in `shell-core.tsx`, so a single-brace
  *       ternary branch, a trailing comma, an extra prop, a multiline object or
  *       `as const` cannot slip a per-view blur past the gate.
+ *   (h) Consumer components (issue #135): Item is a role=button row on
+ *       corners(R.control) with hovered()/selected() and the 0.55 disabled fade;
+ *       Listbox exposes role=listbox/option and binds ArrowDown/ArrowUp,
+ *       Home/End and Enter/Space through keymap with forFocus, skipping disabled
+ *       options; Status reuses Dot with role=status and a polite busy live
+ *       region and no animation loop; PasswordInput is the kit Input masked by
+ *       default with an eye/eye-off IconButton toggle and English labels;
+ *       PageHeader measures itself with containerQuery and stacks under 520 pt;
+ *       InputGroup keeps stacked padding 8 / gap 7 and adds the inline 36 pt
+ *       row (gap 8, paddingHorizontal 11, 34 pt / 14 pt input) through an
+ *       orientation context and inline addon slots; MenuSectionHeading is a
+ *       muted header row (10.5 pt / 0.5 letterSpacing, muted-foreground).
  *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
@@ -136,7 +148,7 @@ function functionDefinition(text, start) {
 // stripped by the caller.
 const WINDOWS_BLUR_LITERAL = /\{\s*backdrop:\s*\{\s*material:\s*["']blur["']/;
 
-export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, shellCore = "", windowSource = "", shells = {}, appSource = "", nshConfig = "" }) {
+export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, shellCore = "", windowSource = "", shells = {}, appSource = "", nshConfig = "", consumer = "", ai = "" }) {
   const problems = [];
   const step = block(controls, "export function progressIndicatorStyle", "\nexport function ");
   if (!step) problems.push("src/sg/controls.tsx: progressIndicatorStyle is missing");
@@ -458,6 +470,85 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       }
     }
   }
+  if (consumer) {
+    const item = block(consumer, "export function Item(props: ItemProps)", "\nexport interface ItemGroupProps");
+    if (!item) problems.push("src/sg/kit/consumer.tsx: Item is missing");
+    else {
+      if (!/role="button"/.test(item)) problems.push('Item must expose role="button"');
+      if (!/corners\(R\.control\)/.test(item)) problems.push("Item must wear corners(R.control)");
+      if (!/hovered\(\)/.test(item) || !/selected\(\)/.test(item)) problems.push("Item must use the shared hovered()/selected() materials");
+      if (!/opacity: isDisabled\(\) \? 0\.55 : 1/.test(item)) problems.push("Item must dim once to 0.55 while disabled");
+      if (!/motion\(MOTION\.base/.test(item)) problems.push("Item must carry motion(MOTION.base, …)");
+    }
+    const listbox = block(consumer, "export function Listbox(props: ListboxProps)", "\n// ---------------------------------------------------------------------------\n// Status");
+    if (!listbox) problems.push("src/sg/kit/consumer.tsx: Listbox is missing");
+    else {
+      if (!/role="listbox"/.test(listbox)) problems.push('Listbox root must expose role="listbox"');
+      if (!/role="option"/.test(listbox)) problems.push('Listbox rows must expose role="option"');
+      if (!/keymap\.bind\("down"/.test(listbox) || !/keymap\.bind\("up"/.test(listbox)) problems.push("Listbox must bind ArrowDown/ArrowUp through keymap");
+      if (!/keymap\.bind\("home"/.test(listbox) || !/keymap\.bind\("end"/.test(listbox)) problems.push("Listbox must bind Home/End through keymap");
+      if (!/keymap\.bind\("enter"/.test(listbox) || !/keymap\.bind\("space"/.test(listbox)) problems.push("Listbox must bind Enter/Space through keymap");
+      if (!/forFocus: true/.test(listbox)) problems.push("Listbox key bindings must use forFocus: true");
+      if (!/enabledItems\(\)/.test(listbox)) problems.push("Listbox keyboard moves must skip disabled options (enabledItems)");
+      if (!/selected\(\)/.test(listbox)) problems.push("Listbox active/chosen rows must wear selected()");
+    }
+    const status = block(consumer, "export function Status(props: StatusProps)", "\n// ---------------------------------------------------------------------------\n// PasswordInput");
+    if (!status) problems.push("src/sg/kit/consumer.tsx: Status is missing");
+    else {
+      if (!/<Dot tone=\{tone\(\)\}/.test(status)) problems.push("Status must reuse the shared Dot component");
+      if (!/role="status"/.test(status)) problems.push('Status must expose role="status"');
+      if (!/accessibilityLiveRegion=\{busy\(\) \? "polite" : undefined\}/.test(status)) problems.push("Status busy tone must use a polite live region");
+      if (/requestAnimationFrame\(|setInterval\(/.test(status)) problems.push("Status must not animate (no rAF/timer loop)");
+    }
+    const password = block(consumer, "export function PasswordInput(props: PasswordInputProps)", "\n// ---------------------------------------------------------------------------\n// PageHeader");
+    if (!password) problems.push("src/sg/kit/consumer.tsx: PasswordInput is missing");
+    else {
+      if (!/masked=\{!revealed\(\)\}/.test(password)) problems.push("PasswordInput must pass masked={!revealed()} to Input");
+      if (!/icon=\{revealed\(\) \? "eye-off" : "eye"\}/.test(password)) problems.push('PasswordInput toggle must swap eye/eye-off icons');
+      if (!/Show password/.test(password) || !/Hide password/.test(password)) problems.push("PasswordInput must default to English Show/Hide password labels");
+      if (!/selected=\{revealed\(\)\}/.test(password)) problems.push("PasswordInput toggle must report selected while revealed");
+      if (!/<Input\b/.test(password)) problems.push("PasswordInput must be built on the kit Input");
+    }
+    const pageHeader = block(consumer, "export function PageHeader(props: PageHeaderProps)", "\n// End of file marker that never appears");
+    if (!pageHeader) problems.push("src/sg/kit/consumer.tsx: PageHeader is missing");
+    else {
+      if (!/containerQuery\(\)/.test(pageHeader)) problems.push("PageHeader must measure its own width with containerQuery()");
+      if (!/q\.narrow\(520\)/.test(pageHeader)) problems.push("PageHeader must stack below 520 pt (q.narrow(520))");
+      if (!/onLayout=\{q\.onLayout\}/.test(pageHeader)) problems.push("PageHeader must attach q.onLayout to its root");
+      if (!/role="header"/.test(pageHeader)) problems.push('PageHeader title must expose role="header"');
+    }
+  }
+  if (ai) {
+    const group = block(ai, "export function InputGroup(props: InputGroupProps)", "\nexport interface InputGroupInputProps");
+    if (!group) problems.push("src/sg/kit/ai.tsx: InputGroup is missing");
+    else {
+      if (!/props\.orientation \?\? "stacked"/.test(group)) problems.push('InputGroup orientation must default to "stacked"');
+      if (!/flexDirection: "row", alignItems: "center", gap: 8, height: 36, paddingHorizontal: 11/.test(group)) problems.push("InputGroup inline frame must be one 36 pt row (gap 8, paddingHorizontal 11)");
+      if (!/InputGroupContext\.Provider/.test(group)) problems.push("InputGroup must provide its orientation to parts through InputGroupContext");
+      if (!/padding: 8, gap: 7/.test(group)) problems.push("InputGroup stacked frame must keep padding 8 and gap 7");
+    }
+    const surface = block(ai, "function InputSurface(props:", "\nexport type InputGroupAddonAlign");
+    if (!surface) problems.push("src/sg/kit/ai.tsx: InputSurface is missing");
+    else {
+      if (!/inline\(\) === "inline"/.test(surface)) problems.push('InputSurface must branch on the inline orientation');
+      if (!/height: 34/.test(surface) || !/fontSize: 14/.test(surface)) problems.push("InputGroup inner input in inline orientation must be 34 pt, 14 pt ink");
+      if (!/fontSize: 13\.5/.test(surface)) problems.push("InputSurface must keep the stacked 13.5 pt ink");
+    }
+    const addon = block(ai, "export function InputGroupAddon(props: InputGroupAddonProps)", "\nexport interface InputGroupButtonProps");
+    if (!addon) problems.push("src/sg/kit/ai.tsx: InputGroupAddon is missing");
+    else {
+      if (!/inlineSlot\(\)/.test(addon)) problems.push("InputGroupAddon must detect inline-start/inline-end slots in an inline group");
+      if (!/flexShrink: 0/.test(addon)) problems.push("InputGroupAddon inline slots must not shrink (flexShrink: 0)");
+      if (!/minHeight: 26/.test(addon)) problems.push("InputGroupAddon block slots must keep their 26 pt strip");
+    }
+    const heading = block(overlays, "export function MenuSectionHeading(props: MenuSectionHeadingProps)", "\n// Re-export the menu parts");
+    if (!heading) problems.push("src/sg/kit/overlays.tsx: MenuSectionHeading is missing");
+    else {
+      if (!/color: token\("muted-foreground"\)/.test(heading)) problems.push('MenuSectionHeading must use token("muted-foreground")');
+      if (!/role="header"/.test(heading)) problems.push('MenuSectionHeading must expose role="header"');
+      if (!/fontSize: 10\.5/.test(heading) || !/letterSpacing: 0\.5/.test(heading)) problems.push("MenuSectionHeading must keep the 10.5 pt / 0.5 letterSpacing heading recipe");
+    }
+  }
   if (materials) {
     // HUD outer shadow layers must paint within HUD_SHADOW_MARGIN: parse the
     // layer tuples and the reach formula so a widened shadow fails the gate.
@@ -649,6 +740,8 @@ function selfTest() {
       'export function Sheet(props: SheetProps) { return { ...popover() }; }',
       'export function ToastViewport(props) { const placement = () => props.placement ?? "bottomRight"; return null; }',
       'export const ToastStack = ToastViewport;',
+      'export function MenuSectionHeading(props: MenuSectionHeadingProps) { return <View testID={props.testID} role="header" accessibilityLevel={3} style={{ paddingHorizontal: 9 }}><Text style={{ fontSize: 10.5, fontWeight: "600", letterSpacing: 0.5, color: token("muted-foreground"), ...(props.style ?? {}) }}>{props.label}</Text></View>; }',
+      '// Re-export the menu parts',
     ].join('\n'),
     motionExtras: 'export function FluidHighlight() { const s = { paddingTop: 3, paddingBottom: 3, paddingLeft: 3, paddingRight: 3 }; }\nconst x = 1;',
     collections: 'styles={{ headerCell: { paddingHorizontal: 12, color: token("muted-foreground") } }}',
@@ -711,6 +804,28 @@ function selfTest() {
       '] as const;',
       '// 3σ Gaussian tail bound',
       'export function shadowLayerReach(layer) { return Math.max(0, 1.5 * layer.blur + layer.spread + Math.abs(layer.x), 1.5 * layer.blur + layer.spread + Math.abs(layer.y)); }',
+    ].join("\n"),
+    ai: [
+      'export function InputGroup(props: InputGroupProps) { const orientation = () => props.orientation ?? "stacked"; const inline = () => orientation() === "inline"; return <InputGroupContext.Provider value={value}><View style={[{ ...(inline() ? { flexDirection: "row", alignItems: "center", gap: 8, height: 36, paddingHorizontal: 11 } : { padding: 8, gap: 7 }) }]} /></InputGroupContext.Provider>; }',
+      'export interface InputGroupInputProps {}',
+      'function InputSurface(props: any) { const inline = inputGroupOrientation(); const inner = (): InputStyle => { if (props.multiline) return { fontSize: 13.5 }; if (inline() === "inline") return { height: 34, fontSize: 14 }; return { minHeight: 30, fontSize: 13.5 }; }; return inner(); }',
+      'export type InputGroupAddonAlign = "inline-start" | "inline-end";',
+      'export function InputGroupAddon(props: InputGroupAddonProps) { const inlineSlot = () => inline() === "inline" && (align() === "inline-start" || align() === "inline-end"); return <View style={{ ...(inlineSlot() ? { flexShrink: 0 } : { minHeight: 26 }) }} />; }',
+      'export interface InputGroupButtonProps {}',
+    ].join("\n"),
+    consumer: [
+      'export function Item(props: ItemProps) { const isSelected = () => Boolean(props.selected); const isDisabled = () => Boolean(props.disabled); return <View role="button" hoverStyle={isDisabled() ? undefined : isSelected() ? selected() : hovered()} style={[{ ...corners(R.control), opacity: isDisabled() ? 0.55 : 1, ...motion(MOTION.base, MOTION.ease, "backgroundColor") }]} />; }',
+      'export interface ItemGroupProps {}',
+      'export function Listbox(props: ListboxProps) { const active = signal(null); const enabledItems = () => props.items.filter((item) => !item.disabled); const focusId = () => {}; effect(() => { off.push(keymap.bind("down", () => move(current, 1), { when: "always", forFocus: true })); off.push(keymap.bind("up", () => move(current, -1), { when: "always", forFocus: true })); off.push(keymap.bind("home", () => focusId(enabledItems()), { when: "always", forFocus: true })); off.push(keymap.bind("end", () => focusId(), { when: "always", forFocus: true })); off.push(keymap.bind("enter", chooseFocused, { when: "always", forFocus: true })); off.push(keymap.bind("space", chooseFocused, { when: "always", forFocus: true })); }); return <View role="listbox" style={[selected()]}><View role="option" /></View>; }',
+      '// ---------------------------------------------------------------------------',
+      '// Status',
+      'export function Status(props: StatusProps) { const busy = () => tone() === "busy"; return <View role="status" accessibilityLiveRegion={busy() ? "polite" : undefined}><Dot tone={tone()} /></View>; }',
+      '// ---------------------------------------------------------------------------',
+      '// PasswordInput',
+      'export function PasswordInput(props: PasswordInputProps) { const revealed = signal(false); const revealLabel = () => props.labels?.reveal ?? "Show password"; const hideLabel = () => props.labels?.hide ?? "Hide password"; return <Input masked={!revealed()} trailing={<IconButton icon={revealed() ? "eye-off" : "eye"} selected={revealed()} />} />; }',
+      '// ---------------------------------------------------------------------------',
+      '// PageHeader',
+      'export function PageHeader(props: PageHeaderProps) { const q = containerQuery(); const stacked = () => q.narrow(520); return <View onLayout={q.onLayout}><Text role="header" accessibilityLevel={1} /></View>; }',
     ].join("\n"),
     hud: [
       'export const AudioLevel = { rms() {}, level() {}, normalize() {}, smooth() {}, envelope() {}, staticLevel() {}, bars() {} };',
@@ -882,6 +997,40 @@ function selfTest() {
     // `good` fixture already proves the multi-line form); the one-line
     // reformat is clean too and only the leaked literal below it fires.
     ["shell-core one-line chromeWindowsBlur stays exempt", contractProblems({ ...good, shellCore: good.shellCore.replace(/export function chromeWindowsBlur[\s\S]*?\n\}/, 'export function chromeWindowsBlur(mica: boolean): { backdrop: { material: "blur" } } | undefined { return mica ? undefined : { backdrop: { material: "blur" } }; }') }).length > 0, false],
+    ["consumer Item missing role button fails", contractProblems({ ...good, consumer: good.consumer.replace('role="button"', 'role="listitem"') }).length > 0, true],
+    ["consumer Item missing corners(control) fails", contractProblems({ ...good, consumer: good.consumer.replace("...corners(R.control)", "") }).length > 0, true],
+    ["consumer Item wrong disabled fade fails", contractProblems({ ...good, consumer: good.consumer.replace("opacity: isDisabled() ? 0.55 : 1", "opacity: isDisabled() ? 0.4 : 1") }).length > 0, true],
+    ["consumer Listbox missing listbox role fails", contractProblems({ ...good, consumer: good.consumer.replace('role="listbox"', 'role="list"') }).length > 0, true],
+    ["consumer Listbox missing option role fails", contractProblems({ ...good, consumer: good.consumer.replace('role="option"', "") }).length > 0, true],
+    ["consumer Listbox missing arrow binding fails", contractProblems({ ...good, consumer: good.consumer.replace('keymap.bind("down"', 'keymap.bindUp("down"') }).length > 0, true],
+    ["consumer Listbox missing space binding fails", contractProblems({ ...good, consumer: good.consumer.replace('keymap.bind("space"', 'keymap.bindSpace("space"') }).length > 0, true],
+    ["consumer Listbox missing forFocus fails", contractProblems({ ...good, consumer: good.consumer.replace(/forFocus: true/g, "") }).length > 0, true],
+    ["consumer Listbox ignores disabled options fails", contractProblems({ ...good, consumer: good.consumer.replace("enabledItems()", "props.items") }).length > 0, true],
+    ["consumer Listbox missing selected pane fails", contractProblems({ ...good, consumer: good.consumer.replace("selected()", "{}") }).length > 0, true],
+    ["consumer Status not using Dot fails", contractProblems({ ...good, consumer: good.consumer.replace('<Dot tone={tone()} />', '<View />') }).length > 0, true],
+    ["consumer Status missing live region fails", contractProblems({ ...good, consumer: good.consumer.replace('accessibilityLiveRegion={busy() ? "polite" : undefined}', "") }).length > 0, true],
+    ["consumer Status animating fails", contractProblems({ ...good, consumer: good.consumer.replace("return <View role=\"status\"", "setInterval(() => {}, 10); return <View role=\"status\"") }).length > 0, true],
+    ["consumer PasswordInput unmasked by default fails", contractProblems({ ...good, consumer: good.consumer.replace("masked={!revealed()}", "masked={false}") }).length > 0, true],
+    ["consumer PasswordInput wrong icon fails", contractProblems({ ...good, consumer: good.consumer.replace('revealed() ? "eye-off" : "eye"', '"eye"') }).length > 0, true],
+    ["consumer PasswordInput missing labels fails", contractProblems({ ...good, consumer: good.consumer.replace(/Show password|Hide password/g, "Reveal") }).length > 0, true],
+    ["consumer PasswordInput not selected reports fails", contractProblems({ ...good, consumer: good.consumer.replace("selected={revealed()}", "") }).length > 0, true],
+    ["consumer PasswordInput not on Input fails", contractProblems({ ...good, consumer: good.consumer.replace("<Input ", "<View ") }).length > 0, true],
+    ["consumer PageHeader missing containerQuery fails", contractProblems({ ...good, consumer: good.consumer.replace("containerQuery()", "measure()") }).length > 0, true],
+    ["consumer PageHeader wrong threshold fails", contractProblems({ ...good, consumer: good.consumer.replace("q.narrow(520)", "q.narrow(400)") }).length > 0, true],
+    ["consumer PageHeader missing onLayout fails", contractProblems({ ...good, consumer: good.consumer.replace("onLayout={q.onLayout}", "") }).length > 0, true],
+    ["consumer PageHeader missing header role fails", contractProblems({ ...good, consumer: good.consumer.replace('role="header"', "") }).length > 0, true],
+    ["ai InputGroup default orientation changed fails", contractProblems({ ...good, ai: good.ai.replace('props.orientation ?? "stacked"', 'props.orientation ?? "inline"') }).length > 0, true],
+    ["ai InputGroup inline frame changed fails", contractProblems({ ...good, ai: good.ai.replace("flexDirection: \"row\", alignItems: \"center\", gap: 8, height: 36, paddingHorizontal: 11", "flexDirection: \"row\", gap: 6, height: 32, paddingHorizontal: 8") }).length > 0, true],
+    ["ai InputGroup context provider missing fails", contractProblems({ ...good, ai: good.ai.replace(/InputGroupContext\.Provider/g, "Fragment") }).length > 0, true],
+    ["ai InputGroup stacked frame changed fails", contractProblems({ ...good, ai: good.ai.replace("padding: 8, gap: 7", "padding: 9, gap: 7") }).length > 0, true],
+    ["ai InputSurface missing inline branch fails", contractProblems({ ...good, ai: good.ai.replace('inline() === "inline"', "false") }).length > 0, true],
+    ["ai InputSurface inline size changed fails", contractProblems({ ...good, ai: good.ai.replace("height: 34, fontSize: 14", "height: 30, fontSize: 13.5") }).length > 0, true],
+    ["ai InputGroupAddon no inline slot detection fails", contractProblems({ ...good, ai: good.ai.replace("inlineSlot()", "false") }).length > 0, true],
+    ["ai InputGroupAddon shrinkable fails", contractProblems({ ...good, ai: good.ai.replace("flexShrink: 0", "flexShrink: 1") }).length > 0, true],
+    ["ai InputGroupAddon block strip missing fails", contractProblems({ ...good, ai: good.ai.replace("minHeight: 26", "minHeight: 0") }).length > 0, true],
+    ["overlays MenuSectionHeading raw ink fails", contractProblems({ ...good, overlays: good.overlays.replace('color: token("muted-foreground"), ...(props.style ?? {}) }}>{props.label}</Text></View>; }', 'color: token("foreground"), ...(props.style ?? {}) }}>{props.label}</Text></View>; }') }).length > 0, true],
+    ["overlays MenuSectionHeading missing header role fails", contractProblems({ ...good, overlays: good.overlays.replace('return <View testID={props.testID} role="header" accessibilityLevel={3}', 'return <View testID={props.testID}') }).length > 0, true],
+    ["overlays MenuSectionHeading wrong type scale fails", contractProblems({ ...good, overlays: good.overlays.replace("fontSize: 10.5, fontWeight", "fontSize: 12, fontWeight") }).length > 0, true],
   ];
   for (const [name, got, expected] of cases) {
     if (got !== expected) {
@@ -933,6 +1082,8 @@ const problems = contractProblems({
   },
   appSource: read("App.tsx"),
   nshConfig: read("nsh.json"),
+  consumer: read("src/sg/kit/consumer.tsx"),
+  ai: read("src/sg/kit/ai.tsx"),
 });
 if (problems.length > 0) {
   for (const problem of problems) console.error(`kit contracts: ${problem}`);

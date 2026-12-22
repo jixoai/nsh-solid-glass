@@ -109,7 +109,7 @@ import {
 import { Btn } from "../../sg/ui";
 import { toneInk } from "../../sg/materials";
 import { Icon } from "../../sg/Icon";
-import { LiveNote, type PreviewRenderer } from "./shared";
+import { LiveNote, type PreviewRenderer, type PreviewRendererProps } from "./shared";
 
 const EXAMPLE_URL = "https://docs.example.test/glass-edge";
 
@@ -223,22 +223,53 @@ function AttachmentSpecimen(): JSX.Element {
   );
 }
 
-function InputGroupSpecimen(): JSX.Element {
+function InputGroupSpecimen(props: PreviewRendererProps): JSX.Element {
   const value = signal("");
+  const inline = props.variantId === "singleLine";
+  const disabled = props.state === "disabled";
   return (
     <View style={{ gap: 10, width: "100%" }}>
-      <InputGroup>
-        <InputGroupAddon align="block-start">
-          <InputGroupText>{t("catalog.spec.ai.inputLabel")}</InputGroupText>
-        </InputGroupAddon>
-        <InputGroupInput value={value()} onChange={(next) => value.set(next)} placeholder={t("catalog.spec.ai.inputPlaceholder")} accessibilityLabel={t("catalog.spec.ai.inputLabel")} />
-        <InputGroupAddon align="block-end">
-          <InputGroupButton icon="search" label={t("catalog.spec.ai.inputSearch")} />
-          <View style={{ flex: 1 }} />
-          <InputGroupText>{t("catalog.spec.ai.inputCounter")}</InputGroupText>
-        </InputGroupAddon>
-      </InputGroup>
-      <LiveNote text={value() || t("catalog.spec.ai.inputPlaceholder")} />
+      <If
+        when={inline}
+        else={
+          <InputGroup disabled={disabled} testID={props.variantId === "stacked" ? "preview-input-group-stacked" : "preview-input-group"}>
+            <InputGroupAddon align="block-start">
+              <InputGroupText>{t("catalog.spec.ai.inputLabel")}</InputGroupText>
+            </InputGroupAddon>
+            <InputGroupInput
+              value={value()}
+              onChange={(next) => value.set(next)}
+              placeholder={t("catalog.spec.ai.inputPlaceholder")}
+              accessibilityLabel={t("catalog.spec.ai.inputLabel")}
+              disabled={disabled}
+            />
+            <InputGroupAddon align="block-end">
+              <InputGroupButton icon="search" label={t("catalog.spec.ai.inputSearch")} disabled={disabled} />
+              <View style={{ flex: 1 }} />
+              <InputGroupText>{t("catalog.spec.ai.inputCounter")}</InputGroupText>
+            </InputGroupAddon>
+          </InputGroup>
+        }
+      >
+        <InputGroup orientation="inline" disabled={disabled} testID="preview-input-group-inline">
+          <InputGroupAddon align="inline-start">
+            <InputGroupText>{t("catalog.spec.ai.inputProtocol")}</InputGroupText>
+          </InputGroupAddon>
+          <InputGroupInput
+            value={value()}
+            onChange={(next) => value.set(next)}
+            placeholder={t("catalog.spec.ai.inputHostPlaceholder")}
+            accessibilityLabel={t("catalog.spec.ai.inputHostLabel")}
+            disabled={disabled}
+            testID="preview-input-group-inline-field"
+          />
+          <InputGroupAddon align="inline-end">
+            <InputGroupText>{t("catalog.spec.ai.inputCounter")}</InputGroupText>
+            <InputGroupButton icon="search" label={t("catalog.spec.ai.inputSearch")} disabled={disabled} />
+          </InputGroupAddon>
+        </InputGroup>
+      </If>
+      <LiveNote text={disabled ? t("catalog.spec.common.disabled") : value() || (inline ? t("catalog.spec.ai.inputHostLabel") : t("catalog.spec.ai.inputPlaceholder"))} />
     </View>
   );
 }

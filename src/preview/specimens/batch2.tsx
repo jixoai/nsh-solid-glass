@@ -9,7 +9,7 @@ import { Button } from "../../sg/kit/base";
 import { DockArea, NavPage, NavStack, SplitView, TitleBar, createNavStack, type DockAreaLayout } from "../../sg/kit/layout";
 import { AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger } from "../../sg/kit/navigation";
 import { Icon } from "../../sg/Icon";
-import { Menu, MenuItem } from "../../sg/kit/overlays";
+import { Menu, MenuItem, MenuSectionHeading } from "../../sg/kit/overlays";
 import { corners, panel, R, toneInk } from "../../sg/materials";
 import { LiveNote, Trigger, type PreviewRenderer, type PreviewRendererProps } from "./shared";
 
@@ -275,6 +275,7 @@ function MenuSpecimen(): JSX.Element {
         align="start"
         offset={8}
       >
+        <MenuSectionHeading label={t("catalog.spec.menuSection.heading")} />
         <MenuItem onSelect={() => last.set(t("catalog.spec.menu.rename"))}>
           <Text style={{ fontSize: 13, color: token("popover-foreground") }}>{t("catalog.spec.menu.rename")}</Text>
         </MenuItem>

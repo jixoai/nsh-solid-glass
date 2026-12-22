@@ -9,16 +9,17 @@ repository.
 
 Every public component in `src/sg`: the kit (`base`, `navigation`, `overlays`,
 `motion-extras`, `ai`, `solid-ai`, `effects`, `hud`, `grid`, `liquid`, `date`, `color`, `pickers`,
-`carousel`, `data`, `toolbar`, `layout-parts`, `layout`, `editors` — including the
+`carousel`, `data`, `toolbar`, `layout-parts`, `layout`, `editors`, `consumer` — including the
 Batch 1 families Calendar/DatePicker/TimeField, the color picker family, EmojiPicker,
 Carousel, DataTable, Tree, Scrollbar, Toolbar/MenuBar/MenuButton/Submenu, AspectRatio
 and Drawer, and the Batch 2 editors (`Editor`, `RichEditor`, `TextView`) and layout
 wrappers (`SplitView`, `DockArea`, `NavStack`/`NavPage`, `TitleBar`, the accordion
-parts, `Menu`) — the normalized controls (`Glass*` and their plain aliases), the UI
+parts, `Menu`, `MenuSectionHeading`) and the consumer components (`Item`/`ItemGroup`/`ItemSeparator`,
+`Listbox`, `Status`, `PasswordInput`, `PageHeader`, the InputGroup inline form) — the normalized controls (`Glass*` and their plain aliases), the UI
 primitives, `Icon`, the progressive ramp, the brand mark, the language switcher,
 the three public layouts (`AppShell` = Glass Shell, `NativeShell` = Native Vibrancy,
 `UnifiedShell` = Unified Toolbar; one shared contract over `src/sg/shell-core.tsx`) and
-`PageStack`. The catalog has 126 entries covering 261 public component exports:
+`PageStack`. The catalog has 131 entries covering 269 public component exports:
 shell & brand first in the rail, then actions, selection, forms, display,
 feedback, navigation, overlays, motion, effects, AI elements, primitives and HUD. The **effects** and **ai**
 groups render the ReactBits-inspired effects and the shadcn AI Elements patterns
@@ -42,7 +43,7 @@ narrow layout make a reviewed scenario reproducible.
 | `manifest.ts` | Typed inventory: id, name, category, tags, `covers`, variants, declared states, per-state support, source and rendering notes. Data only. |
 | `helpers.ts` | Pure search, grouping, selection resolution and safe fallbacks. No nsh imports. |
 | `registry.tsx` | Assembles one live renderer per entry from `specimens/*`. |
-| `specimens/` | The renderers: actions, selection, forms, display, feedback, navigation, overlays, motion, effects, ai, hud, families, liquid, primitives/shell. Every colour is a `token()`, every surface a material, every radius `corners()`. |
+| `specimens/` | The renderers: actions, selection, forms, display, feedback, navigation, overlays, motion, effects, ai, hud, families, liquid, primitives/shell. Every colour is a `token()`, every surface a material, every radius `corners()`. Consumer components live in their category files (`Item`/`Status` in `display.tsx`, `Listbox` in `selection.tsx`, `PasswordInput` in `forms.tsx`, `PageHeader` in `navigation.tsx`, `MenuSectionHeading` in `batch2.tsx`, the InputGroup inline form in `ai.tsx`). |
 | `ComponentsPreviewPanel.tsx` | The embeddable panel: grouped rail with the search overlaid on its scroll list (progressive edge blur while scrolling), variant/state pickers, light/dark toggle, live bay, coverage/source readout. Responsive by its own measured width. |
 | `App.tsx` | Standalone mount. It is also why `nsh test src/preview` treats the directory as an app root (the CLI requires an `App.tsx` there). |
 | `*.test.ts(x)` | Manifest contract, helper logic, live panel interactions and a headless mount of every entry. |
