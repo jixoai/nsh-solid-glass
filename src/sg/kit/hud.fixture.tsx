@@ -8,6 +8,8 @@ import { corners } from "../materials";
 import { InlineConfirm, LiveTranscript, Waveform } from "./hud";
 
 const showWave = signal(true);
+const reactiveWidth = signal(100);
+const reactiveHeight = signal(40);
 const transcriptText = signal("hello world");
 const transcriptPartial = signal(true);
 const expandedCount = signal(0);
@@ -39,6 +41,26 @@ function HudGallery() {
       <FixtureButton label="Toggle waveform" testID="toggle-waveform" onPress={() => showWave.set(!showWave())} />
       <If when={showWave()}>
         <View style={{ gap: 8 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <FixtureButton
+              label="Toggle wave size"
+              testID="toggle-wave-size"
+              onPress={() => {
+                reactiveWidth.set(reactiveWidth() === 100 ? 200 : 100);
+                reactiveHeight.set(reactiveHeight() === 40 ? 80 : 40);
+              }}
+            />
+            <Waveform
+              testID="wave-reactive"
+              state="listening"
+              bars={8}
+              width={reactiveWidth()}
+              height={reactiveHeight()}
+              barWidth={2}
+              gap={1.5}
+              accessibilityLabel="Reactive voice level"
+            />
+          </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <Waveform testID="wave-primary" state="listening" bars={20} width={160} height={40} accessibilityLabel="Voice level" />
             <Waveform testID="wave-warning" state="permission" bars={9} width={32} height={16} barWidth={2} gap={1.5} />

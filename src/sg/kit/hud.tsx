@@ -291,8 +291,16 @@ export const WAVEFORM_BAR_ALPHA = 1;
  */
 export function Waveform(props: WaveformProps) {
   const phase = signal(0);
-  const frameWidth = Math.max(1, Number.isFinite(props.width) ? (props.width as number) : 94);
-  const frameHeight = Math.max(1, Number.isFinite(props.height) ? (props.height as number) : 28);
+  // Width and height are the only props read by the root style, so they must
+  // be read through accessors inside the JSX binding: a component body runs
+  // once, while signal-backed props (e.g. `width={size()}`) only re-layout
+  // when the style expression reads them reactively. Every other numeric
+  // prop is read inside `draw` (which Canvas re-runs when the signals it
+  // reads change) or inside the animation effect. Both accessors keep the
+  // round-3 non-finite fallback, so a NaN/Infinity width or height still
+  // resolves to the documented default box instead of a blank canvas.
+  const frameWidth = () => Math.max(1, Number.isFinite(props.width) ? (props.width as number) : 94);
+  const frameHeight = () => Math.max(1, Number.isFinite(props.height) ? (props.height as number) : 28);
   let seconds = 0;
   let smoothed = AudioLevel.normalize(props.level ?? AudioLevel.staticLevel(props.state ?? "idle"), 0, 1);
 
@@ -369,7 +377,7 @@ export function Waveform(props: WaveformProps) {
       accessible={Boolean(props.accessibilityLabel)}
       accessibilityLabel={props.accessibilityLabel}
       role={props.accessibilityLabel ? "image" : undefined}
-      style={{ width: frameWidth, height: frameHeight, position: "relative", ...(props.style ?? {}) }}
+      style={{ width: frameWidth(), height: frameHeight(), position: "relative", ...(props.style ?? {}) }}
     >
       <Canvas draw={draw} style={{ ...canvasFill, pointerEvents: "none" }} />
     </View>
@@ -577,9 +585,11 @@ export type InlineConfirmProps = {
 };
 
 /** Opacity applied to the InlineConfirm countdown bar fill: full opacity
- * keeps the fill (toneInk("warning")) at 7.98–8.88:1 against its 15%
+ * keeps the fill (toneInk("warning")) at 6.80–8.88:1 against its 15%
  * warning-ink track across light/dark and the worst-case black/white desktop
- * endpoints; a lower alpha drops the light scheme below 3:1. */
+ * endpoints. Light measures 7.98–8.15:1; dark measures 6.80–8.88:1 (the
+ * 6.80 floor is a white desktop). A lower alpha drops the light scheme below
+ * 3:1. */
 const CONFIRM_BAR_ALPHA = 1;
 
 /** Keys that must never be bound as a global approve shortcut: a simulated
@@ -752,8 +762,8 @@ export function InlineConfirm(props: InlineConfirmProps) {
   const barColor = () => token("status-interrupted");
   // The countdown track/fill use AA warning ink (not the raw status colour):
   // the raw warning token is only ~2.6:1 on its own 15% track in light, while
-  // warning ink clears ~8:1 at full opacity (contrast gate measured, including
-  // the black/white desktop endpoints).
+  // warning ink measures 6.80–8.88:1 at full opacity (contrast gate measured,
+  // including the black/white desktop endpoints).
   const barInk = () => toneInk("warning");
   const surfaceStyle = (): ViewStyle => ({
     position: "relative",
@@ -786,9 +796,17 @@ export function InlineConfirm(props: InlineConfirmProps) {
         style={surfaceStyle()}
         {...hudBackdrop(props.surfaceOptions ?? {})}
       >
-        {/* Header: signal dot, title, and the held warning waveform. */}
+        {/* Header: warning dot, title, and the held warning waveform. The
+            6 pt dot and its 3 pt 16% halo are decorative (dot-to-halo 2.63:1
+            in light, 2.58:1 over a black desktop; 4.75–6.14:1 in dark): the
+            dot is hidden from assistive technology and the warning-ink title
+            and countdown carry the status. The dot itself clears 3.12:1 on
+            hud-fill in light and 8.15:1 in dark. */}
         <View style={{ flexDirection: "row", alignItems: "center", gap: 9, minWidth: 0 }}>
           <View
+            testID={props.testID ? `${props.testID}-dot` : undefined}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
             style={{
               width: 6,
               height: 6,

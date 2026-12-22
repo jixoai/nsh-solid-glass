@@ -18,12 +18,15 @@
  *       InlineConfirm is an alertdialog with initial focus on deny applied once,
  *       one countdown clock, idempotent callbacks, focus-in/out tracking, no
  *       global Enter/Return/Space/Escape/Tab binding, confirmKeystroke called
- *       over props.confirmKey (not just declared), a finished guard in the
- *       timeout tick callback, and no reduced-motion gate on the countdown;
- *       Waveform cancels its rAF loop, honours reduced motion, paints bars at
- *       WAVEFORM_BAR_ALPHA and resets its smoothed level when not live;
- *       LiveTranscript exposes a live region and measures overflow without
- *       timers.
+ *       over props.confirmKey (not just declared) and shape-checked as the only
+ *       helper body that may turn a key into an approval (no forbidden-key
+ *       special case inside confirmKeystroke/isForbiddenConfirmKey), a finished
+ *       guard in the timeout tick callback, and no reduced-motion gate on the
+ *       countdown; Waveform cancels its rAF loop, honours reduced motion, paints
+ *       bars at WAVEFORM_BAR_ALPHA, resets its smoothed level when not live and
+ *       reads width/height through accessors in the root style so signal-backed
+ *       sizes re-layout; LiveTranscript exposes a live region and measures
+ *       overflow without timers.
  *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
@@ -174,6 +177,15 @@ export function contractProblems({ controls, overlays, motionExtras, collections
         problems.push("Waveform must paint bars at WAVEFORM_BAR_ALPHA (effective 3:1 mark contrast)");
       }
       if (!/smoothed = AudioLevel\.normalize\(/.test(wave)) problems.push("Waveform must reset its smoothed level when not live");
+      // Width and height are the only props the root style reads. They must
+      // stay accessors read inside the style binding, or a signal-backed
+      // width/height resolves once at mount and the box never re-lays out.
+      if (!/const frameWidth = \(\) =>/.test(wave) || !/const frameHeight = \(\) =>/.test(wave)) {
+        problems.push("Waveform width/height must be accessors so signal-backed props re-layout");
+      }
+      if (!/width: frameWidth\(\),\s*height: frameHeight\(\)/.test(wave)) {
+        problems.push("Waveform root style must read width: frameWidth(), height: frameHeight() reactively");
+      }
     }
     const transcript = block(hud, "export function LiveTranscript", "\n// ---------------------------------------------------------------------------\n// InlineConfirm");
     if (!transcript) problems.push("src/sg/kit/hud.tsx: LiveTranscript is missing");
@@ -266,6 +278,58 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       if (/backgroundColor: barColor\(\),\s*\n\s*opacity: 0\.9,/.test(hud)) {
         problems.push("InlineConfirm countdown fill must not stay raw status-interrupted at opacity 0.9");
       }
+      // The helper itself is shape-checked: a special case inside
+      // confirmKeystroke (`if (confirmKey === "space") return confirmKey;`)
+      // would bypass the guard while leaving the bind site intact, so the
+      // helper may only run the guard, normalise, validate and return `raw`.
+      const keystrokeHelper = block(hud, "function confirmKeystroke", "\n}");
+      if (!keystrokeHelper) problems.push("src/sg/kit/hud.tsx: confirmKeystroke is missing");
+      else {
+        const helperCode = keystrokeHelper.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/\/\/[^\n]*/g, " ");
+        const helperBody = helperCode.slice(helperCode.indexOf("{") + 1).trim();
+        if (!helperBody.startsWith("if (isForbiddenConfirmKey(confirmKey)) return null;")) {
+          problems.push("confirmKeystroke must start with the isForbiddenConfirmKey(confirmKey) guard");
+        }
+        const helperReturns = [...helperCode.matchAll(/return\s+([^;]+);/g)].map((m) => m[1].trim());
+        if (helperReturns.length !== 3 || helperReturns[0] !== "null" || helperReturns[1] !== "null" || helperReturns[2] !== "raw") {
+          problems.push(`confirmKeystroke must only return null (guard/validation) or raw; got ${helperReturns.join(" / ") || "no returns"}`);
+        }
+        if (!helperCode.includes("const raw = String(confirmKey).trim().toLowerCase();")) {
+          problems.push("confirmKeystroke must normalise the key into raw (String(...).trim().toLowerCase())");
+        }
+        if (!helperCode.includes("if (!/^[a-z0-9+_-]+$/.test(raw)) return null;")) {
+          problems.push("confirmKeystroke must reject non-plain keys with its regex check");
+        }
+        for (const key of ["enter", "return", "numpadenter", "space", "spacebar", "escape", "esc", "tab"]) {
+          if (new RegExp(`["']${key}["']`, "i").test(helperCode)) {
+            problems.push(`confirmKeystroke must not special-case the forbidden key ${key}`);
+          }
+        }
+        if (/\b(?:enter|numpadenter|space|spacebar|escape|esc|tab)\b/i.test(helperCode)) {
+          problems.push("confirmKeystroke must not branch on a forbidden approve key");
+        }
+      }
+      const forbiddenHelper = block(hud, "export function isForbiddenConfirmKey", "\n}");
+      if (!forbiddenHelper) problems.push("src/sg/kit/hud.tsx: isForbiddenConfirmKey is missing");
+      else {
+        const forbiddenCode = forbiddenHelper.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/\/\/[^\n]*/g, " ");
+        const forbiddenReturns = [...forbiddenCode.matchAll(/return\s+([^;]+);/g)].map((m) => m[1].trim());
+        const forbiddenExpression = "FORBIDDEN_CONFIRM_KEYS.has(raw) || FORBIDDEN_CONFIRM_KEYS.has(plain)";
+        if (forbiddenReturns.length !== 2 || forbiddenReturns[0] !== "true" || forbiddenReturns[1] !== forbiddenExpression) {
+          problems.push("isForbiddenConfirmKey must only special-case an absent key (true), then check raw/plain in FORBIDDEN_CONFIRM_KEYS");
+        }
+        if (!forbiddenCode.includes('const plain = raw.split("+").pop() ?? raw;')) {
+          problems.push("isForbiddenConfirmKey must also refuse a chord whose final key is forbidden");
+        }
+        for (const key of ["enter", "return", "numpadenter", "space", "spacebar", "escape", "esc", "tab"]) {
+          if (new RegExp(`["']${key}["']`, "i").test(forbiddenCode)) {
+            problems.push(`isForbiddenConfirmKey must not special-case the forbidden key ${key}`);
+          }
+        }
+        if (/\b(?:enter|numpadenter|space|spacebar|escape|esc|tab)\b/i.test(forbiddenCode)) {
+          problems.push("isForbiddenConfirmKey must not branch on a forbidden approve key");
+        }
+      }
     }
   }
   if (materials) {
@@ -342,7 +406,7 @@ function selfTest() {
       'export const AudioLevel = { rms() {}, level() {}, normalize() {}, smooth() {}, envelope() {}, staticLevel() {}, bars() {} };',
       '/** The reduced-motion accessor */',
       'function lessMotion() { return false; }',
-      'export function Waveform() { const live = () => !lessMotion(); const frozen = still(); smoothed = AudioLevel.normalize(0, 0, 1); effect(() => { if (!live()) return; frame = requestAnimationFrame(step); return () => cancelAnimationFrame(frame); }); cx.globalAlpha = WAVEFORM_BAR_ALPHA; return frozen; }',
+      'export function Waveform() { const frameWidth = () => 94; const frameHeight = () => 28; const style = { width: frameWidth(), height: frameHeight() }; const live = () => !lessMotion(); const frozen = still(); smoothed = AudioLevel.normalize(0, 0, 1); effect(() => { if (!live()) return; frame = requestAnimationFrame(step); return () => cancelAnimationFrame(frame); }); cx.globalAlpha = WAVEFORM_BAR_ALPHA; return [style, frozen]; }',
       '// ---------------------------------------------------------------------------',
       '// LiveTranscript',
       'export function LiveTranscript() { return { accessibilityLiveRegion={props.ariaLive ?? "polite"} numberOfLines={isExpanded() ? 0 : maxLines()} onLayout={(event) => fullHeight.set(event.bounds.size.height)} }; }',
@@ -351,13 +415,24 @@ function selfTest() {
       'const CONFIRM_BAR_ALPHA = 1;',
       'const barInk = () => toneInk("warning");',
       'const FORBIDDEN_CONFIRM_KEYS = new Set(["enter", "return", "numpadenter", "space", "spacebar", "escape", "esc", "tab"]);',
+      'export function isForbiddenConfirmKey(confirmKey) {',
+      '  if (!confirmKey) return true;',
+      '  const raw = String(confirmKey).trim().toLowerCase();',
+      '  const plain = raw.split("+").pop() ?? raw;',
+      '  return FORBIDDEN_CONFIRM_KEYS.has(raw) || FORBIDDEN_CONFIRM_KEYS.has(plain);',
+      '}',
+      'function confirmKeystroke(confirmKey) {',
+      '  if (isForbiddenConfirmKey(confirmKey)) return null;',
+      '  const raw = String(confirmKey).trim().toLowerCase();',
+      '  if (!/^[a-z0-9+_-]+$/.test(raw)) return null;',
+      '  return raw;',
+      '}',
       'export function InlineConfirm() {',
       '  const track = () => ({ backgroundColor: `color-mix(in oklab, ${barInk()} 15%, transparent)` });',
       '  const fill = () => ({ backgroundColor: barInk(),\n    opacity: CONFIRM_BAR_ALPHA, });',
       '  let initialFocusApplied = false;',
       '  let cardFocused = false;',
       '  const focus = () => (props.initialFocus === "confirm" ? "confirm" : "deny");',
-      '  function confirmKeystroke(confirmKey) { if (isForbiddenConfirmKey(confirmKey)) return null; return confirmKey; }',
       '  const finish = (outcome) => { if (finished !== null) return; finished = outcome; };',
       '  timer = setInterval(() => { if (finished !== null) { stopTimer(); return; } finish("timeout"); }, 100);',
       '  effect(() => { const key = confirmKeystroke(props.confirmKey); if (key) off.push(keymap.bind(key, () => finish("confirm"))); return () => off.forEach((stop) => stop()); });',
@@ -400,6 +475,10 @@ function selfTest() {
     ["hud confirm allows escape key", contractProblems({ ...good, hud: good.hud.replace('"escape", ', "") }).length > 0, true],
     ["hud confirm allows tab key", contractProblems({ ...good, hud: good.hud.replace('"tab"', '""') }).length > 0, true],
     ["hud confirm bind site bypasses confirmKeystroke", contractProblems({ ...good, hud: good.hud.replace("confirmKeystroke(props.confirmKey)", "props.confirmKey") }).length > 0, true],
+    ["hud confirm helper space bypass fails", contractProblems({ ...good, hud: good.hud.replace("function confirmKeystroke(confirmKey) {", 'function confirmKeystroke(confirmKey) {\n  if (confirmKey === "space") return confirmKey;') }).length > 0, true],
+    ["hud confirm helper space regex bypass fails", contractProblems({ ...good, hud: good.hud.replace("if (isForbiddenConfirmKey(confirmKey)) return null;", 'if (/space/i.test(String(confirmKey))) return String(confirmKey);\n  if (isForbiddenConfirmKey(confirmKey)) return null;') }).length > 0, true],
+    ["hud confirm helper unvalidated return fails", contractProblems({ ...good, hud: good.hud.replace("return raw;", "return confirmKey;") }).length > 0, true],
+    ["hud confirm forbidden helper space bypass fails", contractProblems({ ...good, hud: good.hud.replace("if (!confirmKey) return true;", 'if (confirmKey === "space") return false;\n  if (!confirmKey) return true;') }).length > 0, true],
     ["hud confirm enter ternary before confirmKeystroke", contractProblems({ ...good, hud: good.hud.replace("const key = confirmKeystroke(props.confirmKey);", 'const key = props.confirmKey === "enter" ? "enter" : confirmKeystroke(props.confirmKey);') }).length > 0, true],
     ["hud confirm enter nullish fallback after confirmKeystroke", contractProblems({ ...good, hud: good.hud.replace("const key = confirmKeystroke(props.confirmKey);", 'const key = confirmKeystroke(props.confirmKey) ?? (props.confirmKey === "enter" ? "enter" : null);') }).length > 0, true],
     ["hud confirm extra literal enter bind", contractProblems({ ...good, hud: good.hud.replace('  return <View role="alertdialog"', '  off.push(keymap.bind("enter", () => finish("confirm")));\n  return <View role="alertdialog"') }).length > 0, true],
@@ -408,6 +487,8 @@ function selfTest() {
     ["hud confirm no initial focus guard", contractProblems({ ...good, hud: good.hud.replace("let initialFocusApplied = false;", "") }).length > 0, true],
     ["hud waveform value-scaled alpha fails", contractProblems({ ...good, hud: good.hud.replace("cx.globalAlpha = WAVEFORM_BAR_ALPHA;", "cx.globalAlpha = clamp(0.5 + value * 0.46, 0, 1);") }).length > 0, true],
     ["hud waveform no smoothed reset", contractProblems({ ...good, hud: good.hud.replace("smoothed = AudioLevel.normalize(0, 0, 1);", "") }).length > 0, true],
+    ["hud waveform width captured once fails", contractProblems({ ...good, hud: good.hud.replace("const frameWidth = () => 94;", "const frameWidth = 94;") }).length > 0, true],
+    ["hud waveform style reads constants fails", contractProblems({ ...good, hud: good.hud.replace("width: frameWidth(), height: frameHeight()", "width: frameWidth, height: frameHeight") }).length > 0, true],
     ["HUD shadow wider than margin fails", contractProblems({ ...good, materials: good.materials.replace("{ x: 0, y: 2, blur: 10, spread: -5 }", "{ x: 0, y: 4, blur: 16, spread: -4 }") }).length > 0, true],
     ["HUD old half-blur shade layer fails 3σ gate", contractProblems({ ...good, materials: good.materials.replace("{ x: 0, y: 2, blur: 10, spread: -5 }", "{ x: 0, y: 4, blur: 16, spread: -4 }") }).length > 0, true],
     ["HUD shadow extent above margin fails", contractProblems({ ...good, materials: good.materials.replace("HUD_SHADOW_EXTENT = 12", "HUD_SHADOW_EXTENT = 14") }).length > 0, true],

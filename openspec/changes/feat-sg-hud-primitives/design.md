@@ -85,7 +85,9 @@
   heuristic, and the sub-0.3% Gaussian tail beyond 3σ is clipped at the host window bounds.
 - The light `hud-fill` is 99% (prototype 94%): with a 94% fill over a black desktop the raw
   `status-interrupted` waveform mark measured 2.74:1 (< 3:1); at 99% it measures 3.06:1 over black and
-  3.12–3.13:1 over theme surfaces/white, and dark 92% clears every mark over black/white (raw warning ≥ 6.43:1).
+  3.12–3.13:1 over theme surfaces/white, and dark 92% keeps every waveform mark ≥3:1 over black/white
+  (raw warning 6.43:1, success 6.38:1 and destructive 4.78:1 over white; signal ≥4.79:1 across those
+  endpoints, 7.16:1 on dark/white).
   The contrast gate probes background/card/panel plus black and white desktop endpoints; no translucent face
   can guarantee every arbitrary wallpaper image, so the "readable over any wallpaper" claim is narrowed to
   those endpoints, and opaque fallback covers no-blur/reduce-transparency hosts. LiveTranscript's partial
@@ -98,6 +100,12 @@
   count (NaN/∞ → 16, < 1 → 1), `t` (NaN/∞ → 0), `level`/`envelope` time; `Waveform` `bars`, `width`,
   `height`, `barWidth`, `gap`, `level`; `LiveTranscript` `maxLines`, `fontSize`, `lineHeight`;
   `hudSurface()`/`InlineConfirm` radius.
+- `Waveform` `width`/`height` are accessors read inside the root style binding, so a signal-backed size
+  (e.g. `width={size()}`) re-lays out after mount; the round-3 NaN guard stays in the accessors
+  (`Number.isFinite` fallback to 94 × 28). Every other numeric/state prop is read inside `draw` (which
+  Canvas re-runs when the signals it reads change) or the animation effect, so it follows the signal too.
+  `check-kit-contracts` pins the accessor shape and `hud.test.tsx` drives a 100 × 40 → 200 × 80 → 100 × 40
+  signal-backed box through a real parent press.
 - Preview states are honest: `Waveform`'s `error` state renders the real `state="error"` waveform with the
   destructive tone and error label; `Waveform` and `LiveTranscript` refuse `loading` and `disabled` with
   en/zh-CN reasons (the `partial` variant shows the transcript's busy state, and Waveform's real states cover
@@ -108,13 +116,20 @@
   pressing Enter with `confirmKey="enter"`, proving no global shortcut is bound (no outcome). The contract
   gate requires `const key = confirmKeystroke(props.confirmKey)`, exactly one `props.confirmKey` read,
   exactly one `keymap.bind(key, () => finish("confirm"))`, and only `key`/`esc`/`"tab"`/`"shift+tab"`
-  bind arguments, rejecting ternary/nullish bypasses, literal approve keys and dynamic expressions.
+  bind arguments, rejecting ternary/nullish bypasses, literal approve keys and dynamic expressions. It also
+  shape-checks the helpers themselves: `confirmKeystroke` may only run the `isForbiddenConfirmKey` guard,
+  normalise, validate and `return raw` (three returns, no forbidden-key literal/regex branch), and
+  `isForbiddenConfirmKey` may only special-case an absent key before checking `raw`/`plain` in
+  `FORBIDDEN_CONFIRM_KEYS`; a `space` special case inside either helper fails the gate.
 - `InlineConfirm` countdown and title use `toneInk("warning")` (AA on `hud-fill`), the countdown in
   `fontFamily: "monospace"` + `tabular-nums`, and the 6 pt warning dot carries a 3 pt 16% halo ring like the
-  prototype. The 2 px countdown bar fill is `toneInk("warning")` at `CONFIRM_BAR_ALPHA` 1 over a 15%
-  warning-ink track (7.98–8.88:1 fill/track across light/dark and black/white desktop endpoints); the raw
-  `status-interrupted` token over its own 15% track measured only 2.6–2.7:1 in light, below the 3:1 mark
-  threshold.
+  prototype. The dot and halo are decorative and `accessibilityElementsHidden`: dot-to-halo measures 2.63:1
+  in light (2.58:1 over a black desktop) and 4.75–6.14:1 in dark, so the warning-ink title/countdown carry
+  the state; the gate records the halo ratio without a 3:1 gate and measures the dot itself (3.12:1 light /
+  8.15:1 dark on `hud-fill`). The 2 px countdown bar fill is `toneInk("warning")` at `CONFIRM_BAR_ALPHA` 1
+  over a 15% warning-ink track (6.80–8.88:1 fill/track across light/dark and black/white desktop endpoints;
+  the 6.80 floor is dark over white); the raw `status-interrupted` token over its own 15% track measured
+  only 2.6–2.7:1 in light, below the 3:1 mark threshold.
 
 ## Safety notes
 

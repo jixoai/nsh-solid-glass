@@ -292,16 +292,22 @@ export function measure(theme, share, linkOpacity = { hover: LINK_HOVER_OPACITY,
     const hudFill = tokenColor(theme, scheme, "hud-fill");
     const signalRaw = tokenColor(theme, scheme, "signal");
     const warnRaw = tokenColor(theme, scheme, "status-interrupted");
+    const successRaw = tokenColor(theme, scheme, "success");
+    const destructiveRaw = tokenColor(theme, scheme, "destructive");
     const confirmFill = { ...semanticInk.warning, a: clamp01(confirmBarAlpha) };
 
     // HUD face checks: the near-opaque hud-fill sits over a backdrop (the
     // page surfaces below, and the black/white desktop endpoints after the
     // loop). Text (foreground, muted foreground, the warning/destructive tone
-    // inks the consent card uses) must clear 4.5:1; signal and the held
-    // warning waveform are meaningful marks and clear 3:1 at their effective
-    // composited alpha (Waveform draws every bar at WAVEFORM_BAR_ALPHA, so a
-    // lower per-bar opacity that drops the mark below 3:1 fails). The raw
-    // translucent signal-line is not an ink (it stays a progress/breath layer).
+    // inks the consent card uses) must clear 4.5:1; the waveform's tone tokens
+    // (signal/warning/success/destructive) are meaningful marks and clear 3:1
+    // at their effective composited alpha (Waveform draws every bar at
+    // WAVEFORM_BAR_ALPHA, so a lower per-bar opacity that drops the mark below
+    // 3:1 fails). The raw translucent signal-line is not an ink (it stays a
+    // progress/breath layer). The 6 pt warning header dot is measured as a
+    // mark, while its 16% halo is decorative and recorded without a gate
+    // (dot-to-halo is 2.63:1 in light, 2.58:1 over a black desktop); the
+    // warning-ink title/countdown carry the consent state.
     const checkHud = (surface, backdrop) => {
       const hud = composite(hudFill, backdrop);
       const signalBar = signalRaw ? composite({ ...signalRaw, a: signalRaw.a * clamp01(waveformAlpha) }, hud) : null;
@@ -314,6 +320,24 @@ export function measure(theme, share, linkOpacity = { hover: LINK_HOVER_OPACITY,
       if (signalBar) check(scheme, surface, "HUD signal bar", "rest", signalBar, hud, MIN_MARK_CONTRAST);
       if (warnRaw) check(scheme, surface, "HUD warning waveform", "rest", warnRaw, hud, MIN_MARK_CONTRAST);
       if (warnBar) check(scheme, surface, "HUD warning bar", "rest", warnBar, hud, MIN_MARK_CONTRAST);
+      if (successRaw) check(scheme, surface, "HUD success waveform", "rest", successRaw, hud, MIN_MARK_CONTRAST);
+      if (destructiveRaw) check(scheme, surface, "HUD destructive waveform", "rest", destructiveRaw, hud, MIN_MARK_CONTRAST);
+      if (warnRaw) {
+        check(scheme, surface, "HUD warning dot", "rest", warnRaw, hud, MIN_MARK_CONTRAST);
+        // The halo is ornament around the dot, below the 3:1 mark threshold in
+        // light. Record the measured pair so the decorative number in the docs
+        // stays auditable without turning a decorative ring into a failed gate.
+        const dot = composite(warnRaw, hud);
+        const halo = composite({ ...warnRaw, a: warnRaw.a * 0.16 }, hud);
+        rows.push({
+          scheme,
+          surface,
+          subject: "HUD warning dot halo (decorative)",
+          state: "rest",
+          ratio: contrast(dot, halo),
+          min: 0,
+        });
+      }
       // InlineConfirm countdown: a 2 px warning-ink fill (toneInk("warning"))
       // at CONFIRM_BAR_ALPHA over its 15% warning-ink track. The fill must
       // clear 3:1 against the track at its effective alpha; the raw
@@ -1081,6 +1105,10 @@ function selfTest() {
     ["missing signal token fails threshold", hudTokenProblems({ cssVars: { light: { ...FIXTURE_THEME.cssVars.light, signal: undefined }, dark: FIXTURE_THEME.cssVars.dark } }).length > 0, true],
     ["HUD fill too translucent fails contrast", measure({ cssVars: { light: { ...FIXTURE_THEME.cssVars.light, "hud-fill": "oklch(0.985 0.003 265 / 30%)" }, dark: FIXTURE_THEME.cssVars.dark } }, 40).problems.some((p) => p.includes("HUD")), true],
     ["HUD signal caret measured on both schemes and all HUD surfaces", measure(FIXTURE_THEME, 40).rows.filter((row) => row.subject === "HUD signal caret" && row.ratio >= MIN_MARK_CONTRAST).length, 10],
+    ["HUD success and destructive waveform tones measured as marks", measure(FIXTURE_THEME, 40).rows.filter((row) => (row.subject === "HUD success waveform" || row.subject === "HUD destructive waveform") && row.ratio >= MIN_MARK_CONTRAST).length, 20],
+    ["HUD warning dot measured as a mark on every HUD surface", measure(FIXTURE_THEME, 40).rows.filter((row) => row.subject === "HUD warning dot" && row.ratio >= MIN_MARK_CONTRAST).length, 10],
+    ["HUD decorative dot halo recorded without a mark gate", measure(FIXTURE_THEME, 40).rows.filter((row) => row.subject === "HUD warning dot halo (decorative)" && row.min === 0).length, 10],
+    ["HUD decorative dot halo stays below 3:1 in light as documented", measure(FIXTURE_THEME, 40).rows.filter((row) => row.scheme === "light" && row.subject === "HUD warning dot halo (decorative)" && row.ratio < MIN_MARK_CONTRAST).length, 5],
     ["HUD black desktop with 94% light fill fails warning mark", measure({ cssVars: { light: { ...FIXTURE_THEME.cssVars.light, "hud-fill": "oklch(0.985 0.003 265 / 94%)" }, dark: FIXTURE_THEME.cssVars.dark } }, 40).problems.some((p) => p.includes("desktop-black") && p.includes("HUD warning")), true],
     ["HUD black desktop with 98% light fill still fails warning mark", measure({ cssVars: { light: { ...FIXTURE_THEME.cssVars.light, "hud-fill": "oklch(0.985 0.003 265 / 98%)" }, dark: FIXTURE_THEME.cssVars.dark } }, 40).problems.some((p) => p.includes("desktop-black") && p.includes("HUD warning")), true],
     ["HUD desktop endpoints pass at 99%/92%", measure(FIXTURE_THEME, 40).problems.some((p) => p.includes("desktop-")), false],
