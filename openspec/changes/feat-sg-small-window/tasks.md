@@ -22,9 +22,10 @@
   `corner-shape` coverage (17 rules), real `--space-1..9` tokens in use,
   black/white contrast hardening, Nex-vs-prototype provenance split,
   titleBar/native-geometry/iOS app-drawn grabber wording; audit/lint re-run.
-- [ ] Implementation OpenSpec + native nsh `SmallWindow` in `src/sg/**`
-  (variants top/bottom/whole, platform material tiers, `TitleBar`/`desktop.windowControl`
-  chrome, slots, `corners`/`motion`, Preview entries + AI Live demo specimen,
-  INTEGRATION matrix row, tests + kit coverage/gates).
-- [ ] Run `nsh check`, `nsh test .`, all gates, `nsh build`; release tag;
-  notify consumers.
+- [x] Implementation OpenSpec + native nsh `SmallWindow` in `src/sg/**`
+  (variants top/bottom/whole, platform material tiers, native-window control reserves +
+  `desktop.windowControl` chrome, slots, `corners`/`motion`, `smallWindowWindow()` host
+  wiring, Preview entries + AI Live demo specimen, INTEGRATION matrix row, tests + kit
+  coverage/gates).
+- [x] Run `nsh check`, `nsh test .`, all gates, `nsh build` (release tag intentionally not
+  cut in this change; cut at the next minor); notify consumers.

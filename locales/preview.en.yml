@@ -54,6 +54,17 @@ preview:
       unsupported:
         empty: A button has no empty state; empty content belongs to the page, and the button is still an action.
         error: A button has no error state; an error belongs to a field or a result. Show a Toast or a field error line.
+    SmallWindow:
+      name: Small window
+      summary: "A compact native-material window for login, dialogs and no-form AI Live pages."
+      renderedBy: A live SmallWindow in a bounded frame over a token wallpaper.
+      notes: Slots only; platform materials and native window controls come from the layout.
+      unsupported:
+        hover: The window surface itself has no hover state; the controls and footer buttons carry their own hover glass.
+        focus: The window surface takes no focus as a whole; the header is a drag region and each control owns its focus ring.
+        disabled: A window has no disabled state; disable the footer actions inside the slots.
+        loading: A window has no loading state; show Progress or a busy button inside the body or footer.
+        empty: A window always has its chrome; an empty body is the caller's content in the children slot.
     Badge:
       name: Badge
       summary: A small non-interactive label for status, counts and tags.

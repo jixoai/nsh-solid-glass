@@ -10,7 +10,12 @@ import { GlassMark } from "../../sg/brand";
 import { LanguageSwitcher } from "../../sg/language";
 import { AppShell, type ShellItem } from "../../sg/layout";
 import { NativeShell } from "../../sg/native-shell";
+import { SmallWindow, type SmallWindowVariant } from "../../sg/small-window";
 import { UnifiedShell } from "../../sg/unified-shell";
+import { Button } from "../../sg/kit/base";
+import { GlassField, GlassSwitch } from "../../sg/controls";
+import { LiveTranscript, Waveform } from "../../sg/kit/hud";
+import { Alert } from "../../sg/kit/base";
 import { PageStack } from "../../sg/page-transition";
 import { Btn, Chip, Demo, Divider, Dot, Field, Pane, Panel, PopoverPane, Row, Section, Swatch } from "../../sg/ui";
 import { corners, R } from "../../sg/materials";
@@ -264,6 +269,213 @@ function NativeShellSpecimen(props: PreviewRendererProps): JSX.Element {
   );
 }
 
+
+/** A token wallpaper behind the window: vivid token pools on the theme
+ * background, so the window's material wash, blur and edge read as glass. It
+ * is a specimen backdrop, never a page background (the `--wp-*` rig role). */
+function Wallpaper(props: { children?: JSX.Element }) {
+  return (
+    <View
+      testID="preview-small-window-wallpaper"
+      style={{
+        position: "relative",
+        padding: 28,
+        gap: 12,
+        overflow: "hidden",
+        ...corners(R.card),
+        backgroundColor: token("background"),
+        alignItems: "center",
+      }}
+    >
+      <View
+        accessible={false}
+        accessibilityElementsHidden
+        style={{ position: "absolute", top: -40, left: -60, width: 300, height: 300, ...corners(R.pill), backgroundColor: token("brand-muted"), filter: "blur(38px)" }}
+      />
+      <View
+        accessible={false}
+        accessibilityElementsHidden
+        style={{ position: "absolute", bottom: -50, right: -60, width: 300, height: 300, ...corners(R.pill), backgroundColor: token("signal-soft"), filter: "blur(38px)" }}
+      />
+      {props.children}
+    </View>
+  );
+}
+
+function SmallWindowSpecimen(props: PreviewRendererProps): JSX.Element {
+  const variant: SmallWindowVariant = props.variantId === "bottom" ? "bottom" : props.variantId === "whole" || props.variantId === "ai" ? "whole" : "top";
+  const ai = props.variantId === "ai";
+  const error = props.state === "error";
+  const email = signal("");
+  const password = signal("");
+  const remember = signal(true);
+  const paused = signal(false);
+  const presses = signal(0);
+  const transcript = () => t("catalog.spec.smallWindow.transcript");
+  const labels = () => ({
+    minimizeWindow: t("shell.minimizeWindow"),
+    maximizeWindow: t("shell.maximizeWindow"),
+    restoreWindow: t("shell.restoreWindow"),
+    closeWindow: t("shell.closeWindow"),
+    close: t("shell.close"),
+    windowGrabber: t("catalog.spec.smallWindow.grabber"),
+  });
+  const brand = { name: t("brand.name") };
+  const title = t("catalog.spec.smallWindow.title");
+
+  const loginBody = () => (
+    <>
+      <If when={!ai}>
+        <Text style={{ fontSize: 19, lineHeight: 25, fontWeight: "600", color: token("foreground") }}>{t("catalog.spec.smallWindow.signIn")}</Text>
+      </If>
+      <Text style={{ fontSize: 13, lineHeight: 20, color: token("muted-foreground") }}>{t("catalog.spec.smallWindow.bodyLogin")}</Text>
+      <View style={{ gap: 6 }}>
+        <Text style={{ fontSize: 12.5, fontWeight: "500", color: token("muted-foreground") }}>{t("catalog.spec.smallWindow.email")}</Text>
+        <GlassField
+          value={email()}
+          onChange={(next) => email.set(next)}
+          placeholder={t("catalog.spec.smallWindow.emailPlaceholder")}
+          icon="mail"
+          error={error ? t("catalog.spec.smallWindow.errorTitle") : undefined}
+          accessibilityLabel={t("catalog.spec.smallWindow.email")}
+        />
+      </View>
+      <View style={{ gap: 6 }}>
+        <Text style={{ fontSize: 12.5, fontWeight: "500", color: token("muted-foreground") }}>{t("catalog.spec.smallWindow.password")}</Text>
+        <GlassField
+          value={password()}
+          onChange={(next) => password.set(next)}
+          placeholder={t("catalog.spec.smallWindow.passwordPlaceholder")}
+          icon="lock"
+          accessibilityLabel={t("catalog.spec.smallWindow.password")}
+        />
+      </View>
+      <GlassSwitch
+        label={t("catalog.spec.smallWindow.remember")}
+        checked={remember()}
+        onChange={(next) => remember.set(next)}
+        first
+      />
+      <If when={error}>
+        <Alert
+          testID="preview-small-window-error"
+          tone="destructive"
+          title={t("catalog.spec.smallWindow.errorTitle")}
+          description={t("catalog.spec.smallWindow.errorBody")}
+        />
+      </If>
+    </>
+  );
+
+  const loginFooter = () => (
+    <>
+      <Button testID="preview-small-window-link" variant="ghost" size="sm" label={t("catalog.spec.smallWindow.forgot")} onPress={() => {}} />
+      <View style={{ flex: 1 }} />
+      <Button
+        testID="preview-small-window-submit"
+        variant="primary"
+        size="sm"
+        label={error ? t("catalog.spec.smallWindow.retry") : t("catalog.spec.smallWindow.signIn")}
+        onPress={() => presses.set(presses() + 1)}
+      />
+    </>
+  );
+
+  const confirmBody = () => (
+    <>
+      <Text style={{ fontSize: 19, lineHeight: 25, fontWeight: "600", color: token("foreground") }}>{t("catalog.spec.smallWindow.kindBottom")}</Text>
+      <Text style={{ fontSize: 13, lineHeight: 20, color: token("muted-foreground") }}>{t("catalog.spec.smallWindow.bodyConfirm")}</Text>
+    </>
+  );
+
+  const confirmFooter = () => (
+    <>
+      <Button testID="preview-small-window-cancel" variant="ghost" size="sm" label={t("catalog.spec.smallWindow.cancel")} onPress={() => {}} />
+      <View style={{ flex: 1 }} />
+      <Button testID="preview-small-window-discard" variant="destructive" size="sm" label={t("catalog.spec.smallWindow.discard")} onPress={() => presses.set(presses() + 1)} />
+    </>
+  );
+
+  const aiBody = () => (
+    <>
+      <View
+        testID="preview-small-window-stage"
+        style={{
+          height: 132,
+          overflow: "hidden",
+          ...corners(R.control),
+          backgroundColor: token("signal-soft"),
+          boxShadow: `inset 0 1px 0 ${token("glass-inner")}, inset 0 0 0 1px ${token("glass-edge")}, 0 1px 2px ${token("glass-contact")}`,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <View
+          accessible={false}
+          accessibilityElementsHidden
+          style={{ position: "absolute", width: 170, height: 96, left: -18, top: 8, ...corners(R.pill), backgroundColor: token("brand-muted"), filter: "blur(22px)" }}
+        />
+        <View
+          accessible={false}
+          accessibilityElementsHidden
+          style={{ position: "absolute", width: 160, height: 90, right: -14, bottom: 2, ...corners(R.pill), backgroundColor: token("signal-soft"), filter: "blur(22px)" }}
+        />
+        <Waveform testID="preview-small-window-wave" state={paused() ? "idle" : "listening"} paused={paused()} bars={20} width={210} height={64} barWidth={3} gap={3} accessibilityLabel={t("catalog.spec.smallWindow.kindWhole")} />
+      </View>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+        <View style={{ width: 8, height: 8, ...corners(R.pill), backgroundColor: token("success"), boxShadow: `0 0 0 3px color-mix(in oklab, ${token("success")} 18%, transparent)` }} />
+        <Text style={{ fontSize: 12.5, lineHeight: 19, fontWeight: "600", color: token("foreground") }}>{paused() ? t("catalog.spec.smallWindow.hint") : t("catalog.spec.smallWindow.listenNow")}</Text>
+        <Text style={{ fontSize: 12.5, lineHeight: 19, fontWeight: "500", color: token("muted-foreground") }}>{t("catalog.spec.smallWindow.bodyWhole")}</Text>
+      </View>
+      <LiveTranscript testID="preview-small-window-transcript" text={transcript()} partial={!paused()} maxLines={2} label={t("catalog.spec.smallWindow.kindWhole")} expandLabel={t("catalog.spec.smallWindow.resume")} collapseLabel={t("catalog.spec.smallWindow.pause")} />
+    </>
+  );
+
+  const aiFooter = () => (
+    <>
+      <Button testID="preview-small-window-pause" variant="secondary" size="sm" icon={paused() ? "play" : "pause"} label={paused() ? t("catalog.spec.smallWindow.resume") : t("catalog.spec.smallWindow.pause")} onPress={() => paused.set(!paused())} />
+      <Text style={{ fontSize: 12.5, color: token("muted-foreground") }}>{t("catalog.spec.smallWindow.hint")}</Text>
+      <View style={{ flex: 1 }} />
+      <Button testID="preview-small-window-restart" variant="secondary" size="sm" icon="refresh-cw" label={t("catalog.spec.smallWindow.restart")} onPress={() => { paused.set(false); presses.set(presses() + 1); }} />
+    </>
+  );
+
+  const kindLabel = ai ? t("catalog.spec.smallWindow.kindWhole") : variant === "bottom" ? t("catalog.spec.smallWindow.kindBottom") : t("catalog.spec.smallWindow.kindTop");
+  const windowBody = () => (ai ? aiBody() : variant === "bottom" ? confirmBody() : loginBody());
+  const windowFooter = () => (ai ? aiFooter() : variant === "bottom" ? confirmFooter() : loginFooter());
+  const note = () =>
+    error
+      ? t("catalog.spec.smallWindow.noteError")
+      : ai
+        ? t("catalog.spec.smallWindow.noteAi")
+        : variant === "bottom"
+          ? t("catalog.spec.smallWindow.noteBottom")
+          : variant === "whole"
+            ? t("catalog.spec.smallWindow.noteWhole")
+            : t("catalog.spec.smallWindow.noteTop");
+
+  return (
+    <Wallpaper>
+      <View testID="preview-small-window" style={{ width: "100%", maxWidth: 430, height: variant === "bottom" ? 372 : 392 }}>
+        <SmallWindow
+          testID="preview-small-window-view"
+          variant={variant}
+          brand={brand}
+          title={title}
+          kindLabel={kindLabel}
+          labels={labels()}
+          footer={windowFooter()}
+          onClose={() => presses.set(presses() + 1)}
+          style={{ flex: 1 }}
+        >
+          {windowBody()}
+        </SmallWindow>
+      </View>
+      <LiveNote text={note()} />
+    </Wallpaper>
+  );
+}
+
 function PageStackSpecimen(): JSX.Element {
   const active = signal("first");
   return (
@@ -342,5 +554,6 @@ export const shellRenderers: Readonly<Record<string, PreviewRenderer>> = {
   AppShell: AppShellSpecimen,
   NativeShell: NativeShellSpecimen,
   UnifiedShell: UnifiedShellSpecimen,
+  SmallWindow: SmallWindowSpecimen,
   PageStack: PageStackSpecimen,
 };

@@ -200,5 +200,34 @@ export { NativeShell, type NativeShellProps, type NativeShellSecondaryNav, type 
 // native window controls floating over whichever pane owns the window edge.
 export { UnifiedShell, type UnifiedShellProps } from "./unified-shell";
 
+// The compact native-material window: top band, bottom action band or whole
+// pane over the platform material, with slots only.
+export {
+  DEFAULT_SMALL_WINDOW_LABELS,
+  SMALL_WINDOW_BOTTOM_BAND,
+  SMALL_WINDOW_FACE_INSET,
+  SMALL_WINDOW_TOP_BAND,
+  SmallWindow,
+  smallWindowBand,
+  smallWindowLabel,
+  smallWindowMaterial,
+  smallWindowTier,
+  smallWindowTint,
+  smallWindowWash,
+  smallWindowWindow,
+} from "./small-window";
+export type {
+  SmallWindowBand,
+  SmallWindowBandOptions,
+  SmallWindowLabels,
+  SmallWindowMaterial,
+  SmallWindowProps,
+  SmallWindowTier,
+  SmallWindowTierOptions,
+  SmallWindowVariant,
+  SmallWindowWebGlass,
+  SmallWindowWindowAttributes,
+} from "./small-window";
+
 // Window and width decisions for a responsive shell, as pure functions.
 export * from "./window";

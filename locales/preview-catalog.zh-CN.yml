@@ -69,6 +69,8 @@ catalog:
     flat: 平铺列表
     selected: 选中
     leading: 自定义前置
+    whole: 整窗
+    aiLive: AI 实时
   entry:
     LiquidButton:
       name: 液态玻璃按钮
@@ -320,6 +322,17 @@ catalog:
       summary: "Unified Toolbar：无顶栏，全高侧栏或主体直接填满窗口，原生窗口控件浮在侧栏或主体之上。"
       renderedBy: 在限定框架中嵌入真实的 UnifiedShell，导航状态本地维护。
       notes: 与另外两种外壳共用同一契约。适合分栏应用（笔记、编辑器、邮件），侧栏只有展开或完全收起，没有图标栏。
+    SmallWindow:
+      name: 小窗
+      summary: "面向登录、原生对话框与无表单 AI 实时页面的紧凑原生材质窗口：顶部玻璃带、底部操作带或整窗玻璃。"
+      renderedBy: 在限定框架内、令牌壁纸之上渲染真实 SmallWindow；按平台提供原生窗口控件、面板卡、底部或整窗玻璃带，并含使用 Kit Waveform 与 LiveTranscript 的 AI 实时样例。
+      notes: 仅提供插槽（header、children、footer）与品牌/标题/类型标签。原生窗口属性由 smallWindowWindow() 给出；标题行消费 titleBar().left/right，仅 Windows Acrylic 无边框路径自行预留 138 pt。
+      unsupported:
+        hover: 窗口表面本身没有悬停态；控件与底部按钮各自带有悬停玻璃。
+        focus: 窗口表面整体不获取焦点；标题行是拖动区域，各控件自带焦点环。
+        disabled: 窗口没有禁用态；请禁用插槽内的操作按钮。
+        loading: 窗口没有加载态；请在正文或底部放 Progress 或忙碌按钮。
+        empty: 窗口始终带有外壳；空内容属于调用方 children 插槽。
     PageStack:
       name: 页面栈
       summary: 共享边界的路由过渡，包含 BlurIn 与 BlurOut。
@@ -929,6 +942,38 @@ catalog:
       body: 全高侧栏与主体都由公共布局自身渲染，原生窗口控件浮在最顶层。
       note: 收起侧栏后，切换按钮与原生控件会从侧栏顶部移动到主体顶部。
       status: 统一工具栏状态
+    smallWindow:
+      title: Solid Glass
+      kindTop: 登录窗口
+      kindBottom: 确认
+      kindWhole: 正在聆听
+      bodyLogin: 登录后同步你的工作区、设置与草稿。
+      bodyConfirm: 放弃草稿？此操作无法撤销。
+      bodyWhole: 正在聆听 · 实时转写 · 中文
+      email: 邮箱
+      password: 密码
+      emailPlaceholder: name@studio.test
+      passwordPlaceholder: 输入密码
+      remember: 在此设备上保持登录
+      forgot: 忘记密码？
+      signIn: 登录
+      cancel: 取消
+      discard: 放弃
+      pause: 暂停动效
+      resume: 继续动效
+      restart: 重新开始
+      grabber: 窗口拖动柄
+      hint: AI Live · 无表单内容
+      listenNow: 正在聆听
+      transcript: "早上好。质感在边缘：高光边、内细线和底部遮光。"
+      errorTitle: 认证服务暂时不可用（AUTH-503）。
+      errorBody: 你的输入已保留，请稍后重试。
+      retry: 重试
+      noteTop: 顶部玻璃 · 44 pt 玻璃带与原生窗口控件，加 14 pt 面板卡。
+      noteBottom: 底部玻璃 · 面板卡上左右内缩 4 pt，底部为至少 64 pt 的玻璃操作带，顶部没有窗口控件。
+      noteWhole: 整窗玻璃 · 内容直接落在材质上，底部为至少 58 pt 的操作带。
+      noteAi: AI 实时 · 基于 Kit Waveform 与 LiveTranscript 的整窗无表单样例。
+      noteError: 错误 · 表单保留输入并就地展示失败原因。
     pageStack:
       first: 第一页
       second: 第二页

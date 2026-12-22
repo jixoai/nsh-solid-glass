@@ -54,6 +54,17 @@ preview:
       unsupported:
         empty: 按钮没有空数据状态；空态由页面内容表达，按钮本身仍是一个动作。
         error: 按钮没有错误态；错误属于字段或结果，不是按钮。失败提示用 Toast 或字段错误行。
+    SmallWindow:
+      name: 小窗
+      summary: "面向登录、原生对话框与无表单 AI 实时页面的紧凑原生材质窗口。"
+      renderedBy: 在限定框架内、令牌壁纸之上渲染真实 SmallWindow。
+      notes: 仅提供插槽；平台材质与原生窗口控件由布局提供。
+      unsupported:
+        hover: 窗口表面本身没有悬停态；控件与底部按钮各自带有悬停玻璃。
+        focus: 窗口表面整体不获取焦点；标题行是拖动区域，各控件自带焦点环。
+        disabled: 窗口没有禁用态；请禁用插槽内的操作按钮。
+        loading: 窗口没有加载态；请在正文或底部放 Progress 或忙碌按钮。
+        empty: 窗口始终带有外壳；空内容属于调用方 children 插槽。
     Badge:
       name: 徽标
       summary: 用于状态、计数与标签的小型非交互标签。

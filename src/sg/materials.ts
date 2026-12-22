@@ -8,7 +8,7 @@
 // from a selector. Call these inside render — they read theme tokens and follow
 // a light/dark switch.
 
-import { platform, token, type IOSProps, type MacOSProps, type OS, type ViewStyle, type WindowsProps } from "nsh";
+import { colorScheme, platform, token, type IOSProps, type MacOSProps, type OS, type ViewStyle, type WindowsProps } from "nsh";
 import { MOTION, concentric, motion } from "./motion";
 import { backdropBlurAvailable } from "./progressive-blur";
 
@@ -284,6 +284,41 @@ export const panel = () => ({
   boxShadow: `inset 0 1px 0 ${token("glass-rim")}, 0 0 0 1px ${token("glass-edge")}, 0 1px 2px ${token("glass-contact")}`,
   ...motion(MOTION.slow, MOTION.ease, "backgroundColor, boxShadow"),
 });
+
+/** The SmallWindow root pane's finish: the Solid Glass edge recipe at the
+ * 18 pt continuous window radius (rim, inner hairline, under-rim, outer edge,
+ * contact, shade/lift) and the shared colour/shadow transition. The platform
+ * ground fill (wash/blur/glassEffect or the opaque fallback) stays with the
+ * caller (`smallWindowWash()`/`smallWindowTint()` in `small-window.tsx`). */
+export const smallWindowFrameSurface = () => ({
+  ...corners(R.floating),
+  boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 0 0 1px ${token("glass-inner")}, inset 0 -1px 0 ${token("popover-under")}, 0 0 0 1px ${token("popover-edge")}, 0 1px 2px ${token("glass-contact")}, 0 24px 60px -18px ${token("glass-shade")}, 0 6px 16px -6px ${token("glass-lift")}`,
+  ...motion(MOTION.slow, MOTION.ease, "backgroundColor, boxShadow"),
+});
+
+/** The SmallWindow face card's finish: the opaque lifted face (`background`,
+ * lifted toward `glass-rim` in light; plain `background` in dark) at the
+ * radius concentric with the window frame (`concentric(R.floating, inset)`),
+ * with rim/inner/edge/contact at the edge. `inset` is the gap between the
+ * window frame and the face card (4 pt); `dark` overrides the live scheme. */
+export const smallWindowFaceSurface = (inset = 4, dark?: boolean) => {
+  let isDark = dark;
+  if (isDark === undefined) {
+    try {
+      isDark = colorScheme() === "dark";
+    } catch {
+      isDark = false;
+    }
+  }
+  const lift = `color-mix(in oklab, ${token("background")} 65%, ${token("glass-rim")})`;
+  return {
+    backgroundColor: token("background"),
+    backgroundImage: isDark ? undefined : `linear-gradient(${lift}, ${lift})`,
+    ...corners(concentric(R.floating, inset)),
+    boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 0 0 1px ${token("glass-inner")}, 0 0 0 1px ${token("glass-edge")}, 0 1px 2px ${token("glass-contact")}`,
+    ...motion(MOTION.slow, MOTION.ease, "backgroundColor, boxShadow"),
+  };
+};
 
 /** The thickest pane: menus, popovers and dialogs, lifted further off the page. */
 export const popover = () => ({

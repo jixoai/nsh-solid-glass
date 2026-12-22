@@ -8,9 +8,9 @@ and platform limit below is what the repo actually provides.
 
 The versioned public layer is exactly:
 
-- `src/sg/**` — the entry `src/sg/index.ts`, materials, primitives, icons, progressive blur, window helpers and the
+- `src/sg/**` — the entry `src/sg/index.ts`, materials, primitives, icons, progressive blur, window helpers, the
   three window shells (`src/sg/layout.tsx`, `src/sg/native-shell.tsx`, `src/sg/unified-shell.tsx`) over the internal
-  shared core (`src/sg/shell-core.tsx`);
+  shared core (`src/sg/shell-core.tsx`) and the compact native-material window `SmallWindow` (`src/sg/small-window.tsx`);
 - `theme/solid-glass.json` — the pinned theme tokens;
 - `INTEGRATION.md` — this contract.
 
@@ -54,6 +54,7 @@ that pass this repository's registry to the public layouts.
 | `src/sg/layout.tsx` | `AppShell`, `AppShellProps`; re-exports `DEFAULT_SHELL_LABELS`, `groupItems`, `FloatingPanels`, `ShellBrand`, `ShellContentMode`, `ShellGroup`, `ShellItem`, `ShellLabels`, `ShellStatus` from the shared shell core |
 | `src/sg/native-shell.tsx` | `NativeShell`, `NativeShellProps`, `NativeShellSecondaryNav`, `SecondaryNavItem` (re-exports the shared shell types) |
 | `src/sg/unified-shell.tsx` | `UnifiedShell`, `UnifiedShellProps` (re-exports the shared shell types) |
+| `src/sg/small-window.tsx` | `SmallWindow`, `SmallWindowProps` + types; pure helpers `smallWindowTier`, `smallWindowMaterial`, `smallWindowWash`, `smallWindowTint`, `smallWindowWindow`, `smallWindowBand`, `smallWindowLabel`; constants `SMALL_WINDOW_TOP_BAND`, `SMALL_WINDOW_BOTTOM_BAND`, `SMALL_WINDOW_FACE_INSET`, `DEFAULT_SMALL_WINDOW_LABELS` |
 | `src/sg/window.ts` | `APP_BAR_HEIGHT`, `WINDOW_CAPTION_BUTTON`, `WINDOW_CAPTION_WIDTH`, `appWindowControls`, `WindowControlsDecision`, `RAIL_FULL_WIDTH`, `RAIL_ICON_WIDTH`, `RAIL_DRAWER_WIDTH`, `RAIL_COMPACT_BREAKPOINT`, `RAIL_DRAWER_BREAKPOINT`, `DOCK_HEIGHT`, `DOCK_RAMP_HEIGHT`, `systemGlassAvailable`, `railModeFor`, `railWidthFor`, `windowBarHeight`, `titleBarRoom`, `toolbarControlInset`, `insetsLabel`, `contentPaddingFor`, `hudWindow`, `HudWindowAnchor`, `HudWindowBounds`, `HudWindowInput`, `HudWindowLayout`, `HudWindowRect`, `SizeClass`, `RailMode` |
 
 `selected` and `pressed` are materials, not primitives; the barrel exports them once, from
@@ -63,7 +64,8 @@ separate public surface.
 ### Which layout
 
 The layer exports **three window shells on one contract** — one nav, label, content, status,
-sidebar-blur and floating-canvas contract; three distinct chrome skins. They are not three
+sidebar-blur and floating-canvas contract; three distinct chrome skins — plus **`SmallWindow`**, the
+separate compact native-material layout for login, dialogs and no-form pages (below). They are not three
 unrelated components: pick one by product shape, and everything on the shared list below works
 the same way in all three. The shared core (`src/sg/shell-core.tsx`, internal) implements the
 behaviour once; `src/sg/layout.tsx`, `src/sg/native-shell.tsx` and `src/sg/unified-shell.tsx`
@@ -74,6 +76,7 @@ are skins plus their responsive chrome.
 | **`AppShell`** | **Glass Shell** (Floating Canvas as its card variant) | Tool / gallery | A full-width native `TitleBar`, a glass rail (full / compact icon rail / drawer), the 34 pt glass dock with its ramp, an optional `topBar` slot inside the bar and a full-bleed fill mode. Pick it for galleries, dev tools, dashboards and apps with a persistent rail; `floatingCanvas` is its own opt-in card skin (the demo's window uses it). |
 | **`NativeShell`** | **Native Vibrancy** | Mail / App Store | Two adjacent `TitleBar` panes (sidebar-vibrancy band + toolbar band), a grouped vibrancy sidebar with counts, search and a collapsing state, a pill toolbar with leading/actions/search clusters, an optional second nav column, a Windows horizontal strip, and a real phone layout (bottom bar + More sheet). Pick it for desktop apps that mirror the platform's own chrome and need a phone path. |
 | **`UnifiedShell`** | **Unified Toolbar** | Notes / editor split view | No top-bar band: a full-height sidebar (240 pt, or an overlay below 760 pt / compact) beside the main content, and an absolute topmost row of native `TitleBar` panes whose controls migrate between the sidebar and main edges. Sidebar states are binary — expanded or unmounted, never an icon rail. Pick it for split-view apps where the sidebar is shown or gone. |
+| **`SmallWindow`** | **Small window** (native dialog window) | Login, 2FA/OTP, confirm, AI Live | A compact native-material window (not a page shell): `variant` `top` (44 pt glass band with the platform's real window controls + face card), `bottom` (face card inset 4 pt top/sides + >= 64 pt glass action band, no window controls at the top) or `whole` (whole-window material, no face card). Slots only (`header?`, `children`, `footer`) plus `brand`/`title`/`kindLabel`. It is the native dialog window — `Dialog`/`ConfirmDialog`/`AlertDialog` stay in-window modals. Default mapping: login → `top`/`whole`, dialog → `bottom`. |
 
 ```tsx
 // AppShell — Glass Shell
@@ -944,6 +947,102 @@ uses `Clipboard.writeText`; grant `"capabilities": { "clipboard": true }` in `ns
 demo sets it). The button marks Copied only when the write resolves `"written"` or `"requested"`, ignores `"failed"`,
 and clears the state after two seconds.
 
+#### SmallWindow (compact native-material window)
+
+`SmallWindow` is the sibling layout for login screens, native dialogs (confirm, OTP, progress) and modern
+no-form AI Live pages — a compact native-material window, not a page shell. It is **the native dialog
+window**: an independent OS window with real window controls and system material; `sg`'s `Dialog`,
+`ConfirmDialog` and `AlertDialog` remain in-window modals over `nsh/base Dialog` and never open a window.
+
+```tsx
+import { SmallWindow, smallWindowWindow } from "./ui/solid-glass";
+import { Window } from "nsh/desktop";
+
+const attrs = smallWindowWindow({ variant: "top" });
+<Window id="login" defaultSize={{ width: 420, height: 420 }} title="Sign in" {...attrs}>
+  <SmallWindow
+    variant="top"
+    title="Northwind"
+    kindLabel={t("login.kind")}
+    footer={<Button label={t("login.submit")} onPress={submit} />}
+  >
+    <LoginForm />
+  </SmallWindow>
+</Window>
+```
+
+- **Slots only** (`header?`, `children`, `footer` plus `brand`/`title`/`kindLabel`, `labels`,
+  `nativeGlass`, `webGlass`, `windowBackdrop`, `onClose`, `style`/`testID`/`accessibilityLabel`);
+  no OTP/confirm/progress presets are baked in. When `header` is omitted the default brand/title/kind
+  row renders (`GlassMark` or `brand.logo`, `title` defaulting to `brand.name`, trailing `kindLabel`).
+- **Variants:** `top` (default) — 44 pt top glass band carrying the platform's real controls, a 14 pt
+  face card inset 4 pt (`concentric(18, 4)`) with body + footer; `bottom` — no window controls anywhere
+  at the top (no close, no captions, no grabber), face card inset 4 pt top/sides with its own 48 pt
+  header row (drag region), body, and the exposed bottom glass action band (minimum 64 pt, grows with
+  wrapped content) carrying `footer`; `whole` — whole-window material, content directly on the material
+  (no face card), top band like `top`, footer in a 58 pt minimum glass band.
+- **Native window chrome.** On macOS the runtime draws the traffic lights; the header reserves
+  `titleBar().left` (≈77 pt on macOS 27.2 — never a hard-coded 80). On Windows Acrylic (frameless
+  transparent window) `titleBar().right` is 0, so the layout draws the three `desktop.windowControl`
+  caption buttons (`WindowCaptionControls`: 3 × 46 pt at band height, close hover `token("destructive")`
+  with a `token("primary-foreground")` glyph, maximize → restore on `windowState().mode === "maximized"`)
+  and reserves 138 pt (`WINDOW_CAPTION_WIDTH`). On Windows Mica the runtime draws the native captions
+  (`titleBar().right` 138) and the layout draws none. iOS has no window buttons and no nsh sheet window
+  kind: the layout draws the top safe-area inset (`safeAreaInsets().top`) plus a centered 36 × 5 pt
+  grabber pill row above the header. Web (fallback only) draws a 30 pt simulated close at the top right
+  calling `onClose`. The header is an app-drawn drag region (`desktop={{ windowDrag: true }}`) with a
+  quiet 28 × 2 pt grip at band centre on desktop top/whole; it does not nest the native `TitleBar`, so
+  the runtime's own control padding is not doubled.
+- **Platform material tiers** (`smallWindowTier()` / `smallWindowMaterial()` are pure and exported;
+  `smallWindowWash()`/`smallWindowTint()` build the token `color-mix` fills):
+
+| Tier | Window material | Wash | Blur / host props | Controls |
+| --- | --- | --- | --- | --- |
+| macOS 26+ (`mac26`) | `glassEffect: "regular"` + `glassTintColor` (0.28 light / 0.65 dark) over a transparent window | 0.56 light / 0.66 dark | `backdropFilter` fallback | native traffic lights; inactive window opaque |
+| macOS < 26 (`macpre`) | `macos={{ backdrop: { material: "underWindowBackground", blending: "behindWindow", state: "active" } }}` | 0.80 | `backdropFilter: blur(28px)` (prototype fallback beside the material) | native traffic lights |
+| Windows 11 Acrylic (`windows-acrylic`, default) | transparent frameless window, `backdrop: "popover"` (Acrylic) | 0.84 | `windows={{ backdrop: { material: "blur" } }}` via `chromeWindowsBlur(false)` | app-drawn `windowControl` captions, 138 pt reserve |
+| Windows 11 Mica (`windows-mica`, `windowBackdrop="window"`) | opaque `backdrop: "window"`, hidden title bar | 0.86 (prototype) | no per-view blur | nsh native captions (`titleBar().right` 138) |
+| iOS (`ios`) | `ios={{ backdropMaterial: "regular" }}` + positive `backdropFilter` | 0.80 light / 0.78 dark (prototype) | `backdropFilter` | app-drawn safe-area + grabber row |
+| Android (`android`, API 31+) | system backdrop blur | 0.80 | `backdropFilter` | none (app chrome) |
+| Web (`web`, default on web) | CSS blur fallback; `webGlass: "off"` selects the opaque fallback | 0.80 (prototype) | `backdropFilter` | simulated close calling `onClose` |
+| Linux/GTK, GPUI, TUI, Android < 31, `nativeGlass={false}` | opaque `token("background")` | 1 | no `backdropFilter`, no `glassEffect` | none |
+
+- **Host `<Window>` wiring** (`smallWindowWindow({ variant, os?, ... })`, pure and tested): the result
+  carries only real nsh 0.10.1 `WindowAttributes` fields (`transparent`, `backdrop`, `frame`,
+  `titleBar`) — the layout derives the iOS grabber row and web simulated close from the host OS, so
+  those are not window attributes. top/whole → macOS `{ transparent: true, titleBar: { style:
+  "hidden", height: 44 } }`; Windows Acrylic `{ transparent: true, backdrop: "popover", frame:
+  "none", titleBar: … }`; Windows Mica `{ transparent: false, backdrop: "window", titleBar: … }`;
+  iOS/web/Android/Linux `{ titleBar }`; bottom → `{ titleBar: { style: "hidden", height: 44,
+  controls: "app" } }` on every platform (no traffic lights, no caption strip, `titleBar()` reports
+  0/0; a `titleBar` height of 0 is not representable in nsh 0.10.1, so the platform's height is kept).
+  `nativeGlass={false}` (or a terminal) only changes the content material to opaque — the window
+  chrome stays the platform's: macOS keeps `{ transparent: true, titleBar }` (the runtime's traffic
+  lights), Windows returns `{ titleBar }` only (no frameless transparent Acrylic override, so the
+  default framed window keeps nsh's native captions `titleBar().right` 138 inside the hidden 44 pt
+  bar), other platforms `{ titleBar }`. Spread the result onto the `<Window>` that hosts the layout;
+  `title`/`defaultSize`/`minSize` stay the app's.
+- **Windows 10:** Windows 10 and 11 both report `platform.version` `"10.0"` (the host cannot be told
+  apart here), and Windows 10 lacks both the Acrylic (`backdrop: "popover"`) and Mica system
+  backdrops (Windows 11 22H2+); a Windows 10 caller passes `nativeGlass={false}` and gets the opaque
+  fallback content on the framed native window (same documented-only boundary as the shells/HUD).
+- **Surface recipes:** the root frame finish (`smallWindowFrameSurface()`) and the lifted face card
+  (`smallWindowFaceSurface(inset, dark)`) live in `src/sg/materials.ts` beside `floatingSurface()`;
+  `small-window.tsx` composes them. **Corners and motion:** root 18 pt (`corners(R.floating)`), face
+  card 14 pt (`concentric(R.floating, 4)`), windows controls 46 pt wide, grabber and web close pills
+  (999), state changes `motion(MOTION.base, MOTION.ease, …)`; no raw transition literals.
+- **Preview:** `shell` category `SmallWindow` entry (variants `top`, `bottom`, `whole`, `ai`; states
+  default/error), live specimen in `src/preview/specimens/shell.tsx` over a token wallpaper, including
+  the AI Live whole-glass specimen built on the Kit `Waveform` and `LiveTranscript`.
+- **Verification boundary:** the layout is proved headlessly here (pure helpers + `viewStyle` alpha
+  checks + control reserves). The macOS and web hosts are measured hosts for the shell chrome and the
+  platform matrix (Windows 11 shell chrome was measured on a real host by PR #132); the SmallWindow
+  native material tiers themselves — macOS 26 Liquid Glass, macOS < 26 `underWindowBackground`,
+  Windows Acrylic/Mica (including whether the Acrylic window renders translucent over the desktop or
+  the Mica wash reads as intended), iOS material + grabber and Android blur — have not been visually
+  verified on a real host and remain documented-only/headless-verified, consistent with the platform
+  matrix verification boundary.
+
 ### Demo and harness switches
 
 The layouts themselves read no environment or URL. This repository's demo entry and wrappers do, for screenshots
@@ -1271,8 +1370,10 @@ without copying anything. It matches named imports from `nsh/base`; namespace im
 - **Migration notes for `sg-v1.5.0`:** `floatingCanvas`/`floatingPanels` and `LiquidButton`/`LiquidMenu` are additive; the classic layout structure, fills and testIDs are unchanged when `floatingCanvas` is absent, but the shared dock/phone edge ramps are tightened in this release (`DOCK_RAMP_HEIGHT` 52→16, three layers with ≤2 px blur) so the last visible row stays readable. `sidebarBlur` defaults to `"auto"`, so existing layouts gain progressive edge ramps only when the sidebar content overflows; pass `sidebarBlur="off"` to keep the prior look. Liquid controls fall back to the existing Solid Glass Button/DropdownMenu on unsupported backends; `webGlass` defaults to `"off"`.
 - **Migration notes for `sg-v1.5.1`:** additive icon-name patch (`filter`, `eye`, `eye-off`); no component, prop, token, layout or runtime change.
 - **Migration notes for `sg-v1.5.2`:** additive contrast patch — brand and running-status text/marks now route through the accessible ink helper (light/dark hue preserved, WCAG AA), and the icon gate checks every asset-import form + CI runs the inline-icon data check; no API or theme change.
-- **Migration notes for the consumer-components change (issue #135, additive on top of `sg-v2.1.1`):** additive public surface, no breaking change and no default change. New 34th module `src/sg/kit/consumer.tsx` exported from the barrel: `Item`/`ItemGroup`/`ItemSeparator`, `Listbox` (`ListboxItem`, single `string | null` / multiple `string[]` value, keyboard moved through `keymap` bindings while an option has focus), `Status` (`StatusTone`, `role="status"`, `busy` reports `accessibilityState={{ busy: true }}` + polite live region), `PasswordInput` (kit `Input` masked + eye/eye-off `IconButton`, `labels` with English defaults `Show password`/`Hide password`, its own error line), `PageHeader` (measures itself with `containerQuery`, actions stack under 520 pt). `InputGroup` adds `orientation?: "stacked" | "inline"` (default `"stacked"`, unchanged; inline is the 36 pt single-line row with prefix/suffix `inline-start`/`inline-end` addons and a borderless 34 pt / 14 pt input; an internal context carries the orientation). `overlays.tsx` adds `MenuSectionHeading` (non-focusable muted 10.5 pt small-caps `role="header"` row). Preview: five new entries (`Item` with `group`/`flat`/`selected`/`leading` variants, `Status`, `Listbox`, `PasswordInput`, `PageHeader`), `Menu` covers `MenuSectionHeading`, InputGroup gains `stacked`/`singleLine` variants (131 catalog entries / 269 public components in 34 modules). Tests 450/54 (new `consumer.fixture.tsx` + `consumer.test.tsx`, InputGroup inline covered there); `check-kit-contracts.mjs` 149 self-checks (34 new consumer/InputGroup/MenuSectionHeading probes). Theme, motion and runtime pins unchanged (nsh `0.10.1` `b799cb0`); `sg-v2.1.1` stays the current pin until the next release tag.
+- **Migration notes for the consumer-components change (issue #135, additive on top of `sg-v2.1.1`):** additive public surface, no breaking change and no default change. New 34th module `src/sg/kit/consumer.tsx` exported from the barrel: `Item`/`ItemGroup`/`ItemSeparator`, `Listbox` (`ListboxItem`, single `string | null` / multiple `string[]` value, keyboard moved through `keymap` bindings while an option has focus), `Status` (`StatusTone`, `role="status"`, `busy` reports `accessibilityState={{ busy: true }}` + polite live region), `PasswordInput` (kit `Input` masked + eye/eye-off `IconButton`, `labels` with English defaults `Show password`/`Hide password`, its own error line), `PageHeader` (measures itself with `containerQuery`, actions stack under 520 pt). `InputGroup` adds `orientation?: "stacked" | "inline"` (default `"stacked"`, unchanged; inline is the 36 pt single-line row with prefix/suffix `inline-start`/`inline-end` addons and a borderless 34 pt / 14 pt input; an internal context carries the orientation). `overlays.tsx` adds `MenuSectionHeading` (non-focusable muted 10.5 pt small-caps `role="header"` row). Preview: five new entries (`Item` with `group`/`flat`/`selected`/`leading` variants, `Status`, `Listbox`, `PasswordInput`, `PageHeader`), `Menu` covers `MenuSectionHeading`, InputGroup gains `stacked`/`singleLine` variants (131 catalog entries / 269 public components in 34 modules). Tests 450/54 (new `consumer.fixture.tsx` + `consumer.test.tsx`, InputGroup inline covered there); `check-kit-contracts.mjs` 168 self-checks (34 consumer/InputGroup/MenuSectionHeading probes + 19 SmallWindow rules). Theme, motion and runtime pins unchanged (nsh `0.10.1` `b799cb0`); `sg-v2.1.1` stays the current pin until the next release tag.
 - **Migration notes for `sg-v2.1.1`:** patch release on top of `sg-v2.1.0` (no breaking changes). Windows demo window fix (PR #130): the app root mounts the shells inside `<Window id="main">` (`nsh/desktop`); on a Windows desktop it passes `transparent={false}` + `backdrop="window"` (framed hidden-title-bar window with Windows 11 Mica behind the client area and nsh native caption buttons, `titleBar().right` 138) and leaves `undefined` elsewhere so the `nsh.json` transparent launch defaults apply; `nsh.json` adds `capabilities.windows: true`, `capabilities.application: true` and `application.quitMode: "lastWindowClosed"`. All three demo wrappers pass `windowBackdrop="window"` on Windows; shells suppress per-view `windows={{ backdrop: { material: "blur" } }}` on Mica navigation/chrome surfaces and paint the 40% `floatingWindowChrome()` wash (`micaWindow()`/`chromeWindowsBlur()` in `shell-core.tsx`), drawers/overlay sidebar opaque. Consumers with a transparent window and `windowBackdrop` default `"blur"` unchanged. New public primitive `RingMeter` (PR #128, #109): `ringMeterTicks()`, `RING_METER_TICKS` 60, `RING_METER_SIZES` [96, 196], `RING_METER_MARK_ALPHA` 1, props `state`/`progress`/`level`/`ticks`/`size`/`core`/`icon`/`tone`/`valueLabel`/`reducedMotion`/`paused`/`accessibilityLabel`/`style`/`testID`; contrast marks use `toneInk` (`brand` default) over the `signal-soft` core well; Preview `hud` entry (126 catalog entries / 261 components). Tests 439/53; contract gate 115 self-checks (literal-blur probes cover single-brace ternaries, trailing commas, multiline, extra props, `as const` and single quotes, and the `chromeWindowsBlur` definition exemption is brace-matched); READMEs updated. Theme/runtime pins unchanged (nsh `0.10.1` `b799cb0`).
+- **Unreleased on top of `sg-v2.1.1` — `SmallWindow` (feat-sg-small-window):** additive, no breaking changes. New public layout `SmallWindow` (`src/sg/small-window.tsx`, exported from the barrel) with variants `top`/`bottom`/`whole`, slots `header?`/`children`/`footer` plus `brand`/`title`/`kindLabel`/`labels`/`nativeGlass`/`webGlass`/`windowBackdrop`/`onClose`, and pure helpers `smallWindowTier`/`smallWindowMaterial`/`smallWindowWash`/`smallWindowTint`/`smallWindowWindow`/`smallWindowBand`/`smallWindowLabel` plus constants `SMALL_WINDOW_TOP_BAND`/`SMALL_WINDOW_BOTTOM_BAND`/`SMALL_WINDOW_FACE_INSET`/`DEFAULT_SMALL_WINDOW_LABELS`; Preview `shell` entry `SmallWindow` (132 catalog entries / 270 components in 35 modules), contract gate 168 self-checks (149 + 19 SmallWindow rules; the review fixes add 5 probes: materials surfaces, dead window-attribute keys, nativeGlass framed-window guard). Theme and runtime pins unchanged (nsh `0.10.1` `b799cb0`); no tag cut in this change.
+
 - **Migration notes for `sg-v2.1.0`:** additive release on top of `sg-v2.0.0` (no breaking changes). Windows frameless caption buttons (PR #126); HUD primitives `Waveform`/`AudioLevel`, `LiveTranscript`, `InlineConfirm` with `hudSurface()`/`hudBackdrop()`/`hudWindow()`, HUD tokens (`signal`, `signal-soft`, `signal-line`, `hud-fill`, `hud-edge`) and `MOTION.hud`/`hudMorph`/`hudPanel`/`breath` (PR #117) plus follow-up #123 (PR #125: reactive Waveform sizing, exact contrast claims, helper gate); overlay children built once and reactive (PR #114: `Dialog`/`Sheet` children, lazy `Reasoning`/`TurnStatus` bodies); visible disabled faces and `GlassSwitch.accessibilityLabel` (PR #120, PR #124); `Combobox` parity props (`query`/`onQueryChange`/`defaultQuery`/`filterable`/`loading`/`open`/`onOpenChange`/`autoFocus`/`commitQuery`/`onEnter`/`prefix`/`suffix`/`renderItem`/`renderGroup`/`groupStyle`) and `SelectItem.group`/`SelectGroup` (PR #119); SmallWindow design docs/prototype (PR #121). An expanded detail follows in the per-area paragraph below.
 - **Migration notes for `sg-v2.1.0` (Windows frameless caption fix):** additive/patch. On a Windows desktop with a frameless window (the default `"window": { "transparent": true }` in `nsh.json`), nsh draws no caption strip and `titleBar().right` reports 0; all three shells now draw the three Windows caption buttons (minimize, maximize/restore, close) themselves at the right end of the bar as `desktop={{ windowControl }}` views — the system hit-tests and performs the real actions — and reserve 138 pt (`WINDOW_CAPTION_WIDTH`) so bar content never overlaps them. Decision helper `appWindowControls()` plus constants `WINDOW_CAPTION_BUTTON`/`WINDOW_CAPTION_WIDTH` are exported from `window.ts`/the barrel. `ShellLabels` gains `minimizeWindow`, `maximizeWindow`, `restoreWindow`, `closeWindow` (defaults English; demo passes `t()`), so existing `labels` objects keep working without the new keys. Framed hidden-title-bar windows (`titleBar().right > 0`, e.g. the opaque Mica path), full screen, macOS, Linux, iOS, Android, web and terminals draw nothing new. Contract gate `check-kit-contracts.mjs` adds 12 caption/HUD probes and `fix-sg-windows-mica-window` adds 14 Mica callback/window probes (101 self-checks at that release; 115 now with the sg-v2.1.1 follow-up literal-blur probes); close glyph is `foreground` at rest and switches to `primary-foreground` only while hovered (contrast gate rows added). Theme and runtime pins unchanged (nsh `0.10.1` `b799cb0`); existing consumers need no code changes.
 - **Migration notes for `sg-v2.0.0` (breaking shell unification):** the three shells share one contract built on the internal `src/sg/shell-core.tsx`. Breaking changes and replacements:
