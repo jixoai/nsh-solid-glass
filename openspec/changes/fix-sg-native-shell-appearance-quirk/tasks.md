@@ -21,7 +21,7 @@
 - [x] Write OpenSpec change `fix-sg-native-shell-appearance-quirk`
   (proposal, spec, tasks — unarchived).
 - [x] Update AGENTS.md (#141 bullet records the follow-up as fixed, rule (j),
-  counts 524 tests / 58 files and 202 self-checks on the rebased branch), INTEGRATION.md (shell
+  counts 525 tests / 58 files and 202 self-checks on the rebased branch), INTEGRATION.md (shell
   section lazy bar-frame paragraph + migration note), README ×12 counts;
   frozen `sg-v2.2.0` migration notes untouched.
 - [x] Verify native macOS base red / fixed green on nsh 0.10.1 and 0.11.0 and

@@ -51,7 +51,7 @@ Jedes Bild ist ein Live-Build dieses Repositorys.
 | **Komponenten** | 271 öffentliche Komponenten in 35 Modulen · 133 interaktive Preview-Einträge |
 | **Seiten** | 22 Live-Seiten — die Komponenten-Vorschau ist die Startseite |
 | **Shells** | `AppShell` · `NativeShell` · `UnifiedShell` |
-| **Tests** | 524 in 58 Dateien; `nsh check` · `nsh test` · `nsh build` in der CI |
+| **Tests** | 525 in 58 Dateien; `nsh check` · `nsh test` · `nsh build` in der CI |
 | **Runtime & Release** | nsh 0.11.0 (`02c8f4f`) · `sg-v2.3.0` |
 
 ## Ausführen
