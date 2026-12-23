@@ -1226,7 +1226,6 @@ catalog:
       loadEarlier: Load earlier messages
       emptyTitle: No messages yet
       emptyDescription: Ask a question to start the conversation.
-      you: You
       assistant: Nova
       thinking: Responding…
       stopped: Stopped
@@ -1243,6 +1242,7 @@ catalog:
       statusAwaitingApproval: Waiting for approval
       statusError: Error
       messageCount: "%{count} messages"
+      messageCountOne: "1 message"
       loadingEarlier: Loading earlier messages…
       toolInput: Input
       toolOutput: Output

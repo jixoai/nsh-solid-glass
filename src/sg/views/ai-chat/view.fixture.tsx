@@ -119,7 +119,13 @@ const pagedTransport: AIChatTransport = {
     });
   },
 };
-const pagedBase = createAIChat({ transport: pagedTransport, pageSize: HISTORY_PAGE });
+const pagedBase = createAIChat({
+  transport: pagedTransport,
+  pageSize: HISTORY_PAGE,
+  // This fixture drives history loading manually (load-paged button); the
+  // default auto-load path is covered by view.features.test.tsx.
+  autoLoadInitialPage: false,
+});
 /** The controller the view sees: a proxy that records `setAnchor` and
  *  `ensureLoaded` calls while forwarding to the real controller. */
 const paged: AIChatController = {
@@ -142,7 +148,7 @@ const customTranscript = createAIChat({
     { id: "c1", role: "user", status: "done", createdAt: 1, parts: [{ kind: "text", id: "ct1", text: "Custom row one" }] },
     { id: "c2", role: "assistant", status: "done", createdAt: 2, parts: [{ kind: "text", id: "ct2", text: "Custom row two" }] },
   ],
-  labels: { you: "Me", assistant: "Nova" },
+  labels: { assistant: "Nova" },
 });
 
 const pickerChat = createAIChat({

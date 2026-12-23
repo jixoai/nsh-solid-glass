@@ -166,6 +166,12 @@ export interface AIChatAttachmentPart {
   attachment: AIChatAttachment;
 }
 
+/** A message part: a discriminated union by `kind`. `id` is the part's
+ *  identity within its message; host pages should give parts unique ids
+ *  (message ids are unique too — the controller mints its own `mN` ids for
+ *  turns it creates). The view tolerates colliding part ids across messages
+ *  and kinds by keying each part row on `kind` + `id` and dispatching on the
+ *  current part's `kind`. */
 export type AIChatMessagePart =
   | AIChatTextPart
   | AIChatReasoningPart
@@ -177,6 +183,13 @@ export type AIChatMessagePart =
 
 export type AIChatMessageStatus = "streaming" | "done" | "stopped" | "error";
 
+/** One transcript message. `id` must be unique across the window: the List
+ *  keys rows by it, and `setAnchor`/`loadAround` address messages by it. The
+ *  controller enforces this for its own optimistic/assistant ids (`m1`, `m2`,
+ *  ...); host-supplied history pages and `initialMessages` should likewise
+ *  use unique message ids and unique part ids (the view still tolerates
+ *  colliding part ids by keying parts on `kind` + `id` and switching branch
+ *  on the current part's kind). */
 export interface AIChatMessage {
   id: string;
   role: AIChatRole;
@@ -296,7 +309,6 @@ export interface AIChatLabels {
   loadEarlier: string;
   emptyTitle: string;
   emptyDescription: string;
-  you: string;
   assistant: string;
   thinking: string;
   stopped: string;
@@ -338,7 +350,6 @@ export const DEFAULT_AI_CHAT_LABELS: AIChatLabels = {
   loadEarlier: "Load earlier messages",
   emptyTitle: "No messages yet",
   emptyDescription: "Ask a question to start the conversation.",
-  you: "You",
   assistant: "Assistant",
   thinking: "Responding…",
   stopped: "Stopped",
@@ -354,7 +365,7 @@ export const DEFAULT_AI_CHAT_LABELS: AIChatLabels = {
   statusStreaming: "Responding",
   statusAwaitingApproval: "Waiting for approval",
   statusError: "Error",
-  messageCount: (count: number) => `${count} messages`,
+  messageCount: (count: number) => (count === 1 ? "1 message" : `${count} messages`),
   loadingEarlier: "Loading earlier messages…",
   toolInput: "Input",
   toolOutput: "Output",
@@ -421,6 +432,12 @@ export interface AIChatOptions {
   transport: AIChatTransport;
   /** History to start with (oldest first); seeded as one cursorless page. */
   initialMessages?: AIChatMessage[];
+  /** When the window starts empty and the transport provides `loadPage`,
+   *  `AIChatView` calls `ensureLoaded("older")` once on mount to load the
+   *  newest page (the one-request initial history load; an empty server page
+   *  is returned once and never retried in a loop). Default true; set false to
+   *  keep the window empty until the host drives history loading itself. */
+  autoLoadInitialPage?: boolean;
   draft?: string;
   models?: AIChatModel[];
   defaultModel?: string;
@@ -471,6 +488,9 @@ export interface AIChatController {
   readonly hasOlder: Accessor<boolean>;
   readonly hasNewer: Accessor<boolean>;
   readonly loading: Accessor<"older" | "newer" | "around" | null>;
+  /** Whether `AIChatView` may auto-load the newest page once on an empty
+   *  window (`AIChatOptions.autoLoadInitialPage`, default true). */
+  readonly autoLoadInitialPage: Accessor<boolean>;
 
   setDraft(text: string): void;
   /** Sends `text` (or the draft) with `attachments` (or the queue). */
@@ -762,6 +782,7 @@ export function createAIChat(options: AIChatOptions): AIChatController {
   const maxStreamingParts = Math.max(1, Math.floor(options.maxStreamingParts ?? DEFAULT_STREAMING_PARTS));
   const maxStreamingChars = Math.max(120, Math.floor(options.maxStreamingChars ?? DEFAULT_STREAMING_CHARS));
   const maxAttachments = Math.max(1, Math.floor(options.maxAttachments ?? DEFAULT_ATTACHMENTS));
+  const autoLoadInitialPage = options.autoLoadInitialPage !== false;
   // A single streaming part may never exceed the streaming char ceiling.
   const streamPartCap = Math.max(2, Math.min(maxPartChars, maxStreamingChars));
   const scheduleFlush = options.coalesce?.schedule ?? ((flush: () => void) => setTimeout(flush, 16));
@@ -1826,7 +1847,10 @@ export function createAIChat(options: AIChatOptions): AIChatController {
       const page = await transport.loadPage({ cursor, direction, limit: pageSize });
       if (epoch !== cacheEpoch) return false;
       const items = page.items ? [...page.items] : [];
-      if (items.length === 0 && !page.prevCursor && !page.nextCursor) return false;
+      // An empty page is the end of history, not a new page to append: the
+      // window and its cursors stay as they were, so a start-edge loader
+      // cannot loop on an empty server response.
+      if (items.length === 0) return false;
       const beforeOldest = pageOrder.length > 0 ? pages.get(pageOrder[0])?.items[0]?.id : undefined;
       // Keep the reading position on the boundary when older history arrives.
       if (direction === "older" && anchorId === null && beforeOldest) anchorId = beforeOldest;
@@ -2014,6 +2038,7 @@ export function createAIChat(options: AIChatOptions): AIChatController {
     hasOlder: () => hasOlderSignal(),
     hasNewer: () => hasNewerSignal(),
     loading: () => loadingSignal(),
+    autoLoadInitialPage: () => autoLoadInitialPage,
     setDraft: (text: string) => draftSignal.set(text),
     submit,
     stop,

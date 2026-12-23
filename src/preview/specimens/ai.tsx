@@ -939,7 +939,9 @@ function QuestionnaireSpecimen(): JSX.Element {
 
 // ---------------------------------------------------------------------------
 // AI Chat View: the full controller + slot view over a deterministic fake
-// transport (manual scheduler, `.test` hosts only, no timers or network).
+// transport (`.test` hosts only, no network; one deferred 0 ms action for the
+// scripted streaming/error turn and an `effect` cleanup that clears it and
+// releases the controller on unmount).
 // ---------------------------------------------------------------------------
 
 function chatViewLabels(): AIChatLabels {
@@ -955,7 +957,6 @@ function chatViewLabels(): AIChatLabels {
     loadEarlier: t("catalog.spec.aiChat.loadEarlier"),
     emptyTitle: t("catalog.spec.aiChat.emptyTitle"),
     emptyDescription: t("catalog.spec.aiChat.emptyDescription"),
-    you: t("catalog.spec.aiChat.you"),
     assistant: t("catalog.spec.aiChat.assistant"),
     thinking: t("catalog.spec.aiChat.thinking"),
     stopped: t("catalog.spec.aiChat.stopped"),
@@ -971,7 +972,8 @@ function chatViewLabels(): AIChatLabels {
     statusStreaming: t("catalog.spec.aiChat.statusStreaming"),
     statusAwaitingApproval: t("catalog.spec.aiChat.statusAwaitingApproval"),
     statusError: t("catalog.spec.aiChat.statusError"),
-    messageCount: (count) => t("catalog.spec.aiChat.messageCount", { count }),
+    messageCount: (count) =>
+      count === 1 ? t("catalog.spec.aiChat.messageCountOne") : t("catalog.spec.aiChat.messageCount", { count }),
     loadingEarlier: t("catalog.spec.aiChat.loadingEarlier"),
     toolInput: t("catalog.spec.aiChat.toolInput"),
     toolOutput: t("catalog.spec.aiChat.toolOutput"),
@@ -985,11 +987,13 @@ function chatViewLabels(): AIChatLabels {
 function AIChatViewSpecimen(props: PreviewRendererProps): JSX.Element {
   const variant = props.variantId;
   const compact = variant === "compact";
-  const failed = props.state === "error" || variant === "error";
+  const empty = variant === "empty" || props.state === "empty";
+  const failed = props.state === "error";
   // A deterministic scripted transport: a normal send settles at once, the
-  // streaming variant stays pending so Stop is shown, and the error variant
-  // throws so Retry/Dismiss appear (no network, no timers, no `.test` hosts).
-  // The paged variant serves older history from a fixed local list.
+  // streaming variant stays pending so Stop is shown, and the error state
+  // throws so Retry/Dismiss appear (no network, no `.test` hosts). The paged
+  // variant serves older history from a fixed local list; the view auto-loads
+  // the newest page once for it (`autoLoadInitialPage`).
   const history = (offset: number): AIChatMessage[] =>
     Array.from({ length: 6 }, (_, index) => {
       const id = `chat-h${offset + index}`;
@@ -1020,7 +1024,7 @@ function AIChatViewSpecimen(props: PreviewRendererProps): JSX.Element {
     },
   };
   const initialMessages: AIChatMessage[] =
-    variant === "empty" || variant === "paged" || failed
+    empty || variant === "paged" || failed
       ? []
       : variant === "tools"
           ? [
@@ -1072,24 +1076,29 @@ function AIChatViewSpecimen(props: PreviewRendererProps): JSX.Element {
     defaultModel: "nova-pro",
     initialMessages,
     pageSize: 6,
+    // The paged variant starts empty and lets the view auto-load the newest
+    // page once; the empty and error states stay empty until the host acts.
+    autoLoadInitialPage: variant === "paged" && !empty && !failed,
     capabilities: variant === "compact" ? { attachments: false } : undefined,
     labels: chatViewLabels(),
   });
   // Drive the scripted state through the controller's own actions (the same
   // calls a host makes): a pending turn shows Stop; a failed turn shows the
-  // error banner; the paged variant loads the newest older page. Deferred by
-  // one 0 ms task so the first commit (and any sync throw from the scripted
-  // transport's rejection) is handled by the run's own rejection path rather
-  // than during mount.
+  // error banner. Deferred by one 0 ms task so the first commit (and any sync
+  // throw from the scripted transport's rejection) is handled by the run's own
+  // rejection path rather than during mount. Unmount clears the task and
+  // releases the controller.
   effect(() => {
     const timer = setTimeout(() => {
-      if (variant === "paged") void controller.ensureLoaded("older");
       if (variant === "streaming" || failed) {
         controller.setDraft(t("catalog.spec.aiChat.userLine"));
         controller.submit();
       }
     }, 0);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      controller.release();
+    };
   });
   return (
     <View testID="preview-ai-chat-view" style={{ width: 560, height: 460, backgroundColor: token("background") }}>
