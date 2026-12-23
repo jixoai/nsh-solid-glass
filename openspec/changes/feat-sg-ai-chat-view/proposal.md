@@ -338,12 +338,14 @@ ceiling with explicit release. The invariants are:
   `clearCache` ignoring late loads, concurrent `loadPart` dedupe, budgeted
   `clearCache({ keep })` with reachable edges, and an oversized single page
   keeping the anchor/newest with a gap-free reload of the dropped side.
-- Test inventory on this branch: 39 spike tests (35 controller + 4 view) on
-  top of the branch's 479/55 base → `nsh test .` runs 518 tests; tracked test
-  files 57 (55 base + 2 new; `nsh test .` enumerates 56 + `App.test.tsx`).
-  README ×12 and AGENTS are not bumped here (main reads 492/55; this branch's
-  base docs read 479/55) because the module is unexported and this is a design
-  spike — no inventory bump until the follow-up release change.
+- Test inventory: 39 spike tests (35 controller + 4 view) in 2 new test files
+  (`controller.test.ts`, `view.test.tsx`) on top of the `sg-v2.3.1` base's
+  525 tests / 58 files → `nsh test .` runs 564 tests; README ×12, AGENTS.md
+  and INTEGRATION.md current-state counts are bumped to 564 / 60, while the
+  `sg-v2.3.1` migration note keeps its tag-time 525 / 58. The module stays
+  unexported from the barrel, so the catalog (133 entries / 271 components /
+  35 modules) and kit-coverage counts are unchanged until the follow-up public
+  export change.
 
 ## Open design questions / trade-offs
 
