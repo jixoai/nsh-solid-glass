@@ -19,19 +19,26 @@ test("AIChatView: header slot, empty state, send and a streamed reply with a vis
   expect(app.shows("text:Header slot")).toBe(true);
   expect(app.shows("id:chat-empty")).toBe(true);
   expect(app.shows("text:No messages yet")).toBe(true);
-  // The status region carries real words: idle + 0 messages.
+  // The status region is a visible small line with real words: idle + 0 messages.
   expect(statusOf(app, "chat")).toBe("Ready · 0 messages");
+  const idleStatus = app.viewStyle("id:chat-status");
+  expect(idleStatus?.effectiveOpacity).toBe(1);
+  expect(app.layout("id:chat-status")?.height ?? 0).toBeGreaterThan(0);
+  // One transcript landmark only: the wrapper carries no landmark role and the
+  // List owns role=region with the transcript label.
+  expect(app.accessibility("id:chat")?.role ?? null).toBe(null);
+  expect(app.accessibility("id:chat-list")?.role).toBe("region");
 
   // The composer is bound to the controller draft.
   await app.type("id:chat-composer-input", "Hello view");
   expect(app.value("id:chat-composer-input")).toBe("Hello view");
-  expect(app.shows("id:ai-chat-message-m1")).toBe(false);
+  expect(app.shows("id:chat-message-m1")).toBe(false);
   expect(app.shows("id:chat-composer >> label:Send")).toBe(true);
 
   await app.press("id:chat-composer >> label:Send");
-  await app.waitUntil(() => app.shows("id:ai-chat-message-m1"));
+  await app.waitUntil(() => app.shows("id:chat-message-m1"));
   expect(app.shows("text:Hello view")).toBe(true);
-  expect(app.shows("id:ai-chat-message-m2")).toBe(true);
+  expect(app.shows("id:chat-message-m2")).toBe(true);
   expect(app.shows("text:Responding…")).toBe(true);
   // Streaming status words and the count update the live region.
   expect(statusOf(app, "chat")).toBe("Responding · 2 messages");
@@ -59,13 +66,13 @@ test("AIChatView: stop, error + retry, status words and the custom renderMessage
 
   await app.type("id:chat-composer-input", "Hello");
   await app.press("id:chat-composer >> label:Send");
-  await app.waitUntil(() => app.shows("id:ai-chat-message-m2"));
+  await app.waitUntil(() => app.shows("id:chat-message-m2"));
   await app.press("id:emit-notice");
   await app.waitUntil(() => app.shows("id:custom-notice-n2"));
   expect(app.shows("text:notice: Heads up (assistant)")).toBe(true);
   expect(app.shows("text:Heads up")).toBe(false);
   // The default notice Alert is replaced by the render prop (testID differs).
-  expect(app.shows("id:ai-chat-notice-n1")).toBe(false);
+  expect(app.shows("id:chat-notice-n1")).toBe(false);
   // A streamed chunk keeps the assistant turn so Stop leaves a stopped message.
   await app.press("id:emit-chunk");
   await app.waitFor("text:streamed");
@@ -81,7 +88,7 @@ test("AIChatView: stop, error + retry, status words and the custom renderMessage
   // region reports the error status.
   await app.type("id:chat-composer-input", "Hello again");
   await app.press("id:chat-composer >> label:Send");
-  await app.waitUntil(() => app.shows("id:ai-chat-message-m4"));
+  await app.waitUntil(() => app.shows("id:chat-message-m4"));
   await app.press("id:fail");
   await app.waitUntil(() => app.shows("id:chat-error"));
   expect(app.shows("text:The response failed")).toBe(true);
@@ -121,9 +128,9 @@ test("AIChatView: model switch, capability-gated lean view, tool running -> done
   // Send, emit a tool and ask approval with protocol details.
   await app.type("id:chat-composer-input", "write it");
   await app.press("id:chat-composer >> label:Send");
-  await app.waitUntil(() => app.shows("id:ai-chat-message-m1"));
+  await app.waitUntil(() => app.shows("id:chat-message-m1"));
   await app.press("id:emit-tool");
-  await app.waitUntil(() => app.shows("id:ai-chat-tool-call-1"));
+  await app.waitUntil(() => app.shows("id:chat-tool-call-1"));
   expect(app.shows("text:Running")).toBe(true);
   // Running -> done updates the SAME row in place (no remount: the same tool
   // testID stays, the status word becomes Done and the output appears).
@@ -131,10 +138,10 @@ test("AIChatView: model switch, capability-gated lean view, tool running -> done
   await app.press("id:finish-tool");
   await app.waitUntil(() => app.shows("text:Done"));
   const after = app.workCounts();
-  expect(app.shows("id:ai-chat-tool-call-1")).toBe(true);
+  expect(app.shows("id:chat-tool-call-1")).toBe(true);
   expect(app.shows("text:Running")).toBe(false);
   expect(after.mountItems - before.mountItems).toBeLessThan(120);
-  expect(app.shows("id:ai-chat-tool-call-1")).toBe(true);
+  expect(app.shows("id:chat-tool-call-1")).toBe(true);
 
   await app.press("id:ask-approval");
   await app.waitUntil(() => app.shows("id:custom-approval-a2"));
@@ -156,7 +163,7 @@ test("AIChatView with options owns its controller and releases it on unmount", a
   expect(app.shows("id:owned-chat-empty")).toBe(true);
   await app.type("id:owned-chat-composer-input", "owned hello");
   await app.press("id:owned-chat-composer >> label:Send");
-  await app.waitUntil(() => app.shows("id:ai-chat-message-m1"));
+  await app.waitUntil(() => app.shows("id:owned-chat-message-m1"));
   expect(app.shows("text:owned hello")).toBe(true);
   expect(app.texts("id:owned-cancel").join("")).toBe("owned cancel: no");
   // Unmount the owned view: the effect cleanup calls release(), which aborts
@@ -169,7 +176,7 @@ test("AIChatView with options owns its controller and releases it on unmount", a
   await app.waitUntil(() => app.shows("id:owned-chat-empty"));
   await app.type("id:owned-chat-composer-input", "again");
   await app.press("id:owned-chat-composer >> label:Send");
-  await app.waitUntil(() => app.shows("id:ai-chat-message-m1"));
+  await app.waitUntil(() => app.shows("id:owned-chat-message-m1"));
   expect(app.shows("text:again")).toBe(true);
 });
 
@@ -181,7 +188,7 @@ test("AIChatView: windowed list, anchor follows viewable messages, load-earlier 
   await app.press("id:load-paged");
   await app.waitUntil(() => app.shows("id:paged-chat-list"));
   await app.waitUntil(() => app.shows("id:paged-chat-load-earlier"));
-  expect(app.shows("id:ai-chat-message-h59")).toBe(true);
+  expect(app.shows("id:paged-chat-message-h59")).toBe(true);
 
   // A long enough history is virtualized: within the 10-message first page
   // every row fits, so load another page to overflow the 170 pt viewport and
@@ -189,16 +196,16 @@ test("AIChatView: windowed list, anchor follows viewable messages, load-earlier 
   await app.press("id:paged-chat-load-earlier");
   await app.waitUntil(() => statusOf(app, "paged-chat") === "Ready · 20 messages");
   await app.wait(120);
-  expect(app.count("id:ai-chat-message-h59")).toBe(1);
+  expect(app.count("id:paged-chat-message-h59")).toBe(1);
   // The newest message stays reachable; older offscreen rows are not mounted.
-  expect(app.shows("id:ai-chat-message-h40")).toBe(false);
+  expect(app.shows("id:paged-chat-message-h40")).toBe(false);
 
-  // Anchor: the list reports its first viewable message; after the initial
-  // load the viewport sits at the newest edge, so the anchor is null.
+  // Anchor: the list reports its lowest-index viewable message; after the
+  // initial load the viewport sits at the newest edge, so the anchor is null.
   expect(app.texts("id:anchor-calls").join("")).toContain("null");
 
-  // Scroll up: more rows become viewable and the anchor follows the first
-  // viewable message (not null anymore).
+  // Scroll up: more rows become viewable and the anchor follows the
+  // lowest-index viewable message (not null anymore).
   await app.scroll("id:paged-chat-list", -1000);
   await app.wait(120);
   const anchors = app.texts("id:anchor-calls").join("");
@@ -212,8 +219,9 @@ test("AIChatView: windowed list, anchor follows viewable messages, load-earlier 
   expect(ensureAfter).not.toBe(ensureBefore);
   expect(ensureAfter).toContain("older");
 
-  // The load-earlier control is always reachable (list header) and loads older
-  // history: with a held page, the static skeleton mounts while loading.
+  // The load-earlier control sits at the start edge of the list (in the
+  // header, scrolling with the content) and loads older history: with a held
+  // page, the static skeleton mounts while loading.
   await app.press("id:paged-chat-load-earlier");
   await app.wait(80);
   // The page resolves immediately unless held; drive the held path explicitly.
@@ -284,9 +292,9 @@ test("AIChatView: a failed tool renders the error and the tool stays a live row"
   const app = await open("./view.fixture.tsx", VIEWPORT);
   await app.type("id:chat-composer-input", "fail the tool");
   await app.press("id:chat-composer >> label:Send");
-  await app.waitUntil(() => app.shows("id:ai-chat-message-m1"));
+  await app.waitUntil(() => app.shows("id:chat-message-m1"));
   await app.press("id:emit-tool");
-  await app.waitUntil(() => app.shows("id:ai-chat-tool-call-1"));
+  await app.waitUntil(() => app.shows("id:chat-tool-call-1"));
   // Open the running tool to see its input; a running tool defaults open.
   expect(app.shows("text:theme.json")).toBe(true);
   expect(app.shows("text:Running")).toBe(true);
@@ -295,7 +303,7 @@ test("AIChatView: a failed tool renders the error and the tool stays a live row"
   // The error body renders as the Failed output block and the title stays live.
   expect(app.shows("text:Failed")).toBe(true);
   expect(app.shows("text:denied path")).toBe(true);
-  expect(app.shows("id:ai-chat-tool-call-1")).toBe(true);
+  expect(app.shows("id:chat-tool-call-1")).toBe(true);
   expect(app.shows("text:Running")).toBe(false);
 });
 
@@ -314,5 +322,5 @@ test("AIChatView: jump-to-latest appears after scrolling up and returns to the e
   await app.press("id:paged-chat-jump-latest");
   await app.waitUntil(() => !app.shows("id:paged-chat-jump-latest"));
   expect(app.shows("id:paged-chat-jump-latest")).toBe(false);
-  expect(app.shows("id:ai-chat-message-h59")).toBe(true);
+  expect(app.shows("id:paged-chat-message-h59")).toBe(true);
 });

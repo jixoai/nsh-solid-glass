@@ -25,16 +25,28 @@ it.
   `alignment="bottom"`, auto-follow only near the bottom
   (`maintainVisibleContentPosition={{ autoscrollToBottomThreshold: 48 }}`),
   scroll anchoring via `onViewableItemsChange` → `controller.setAnchor`
-  (first viewable key; `null` at the newest edge or when nothing is
-  viewable), `onLoadMoreAtStart` + an always-reachable header `load-earlier`
-  button calling `ensureLoaded("older")`, a static muted loading skeleton
-  while `loading() === "older"` (no animation loop), and a jump-to-latest
-  button via `ListRef.scrollToEnd`.
+  (lowest-index viewable key; `null` at the newest edge or when nothing is
+  viewable), `onLoadMoreAtStart` + a header `load-earlier` button at the start
+  edge calling `ensureLoaded("older")` (it scrolls with the content; scroll to
+  the start to reach it), a static muted loading skeleton while
+  `loading() === "older"` (no animation loop), and a jump-to-latest button via
+  `ListRef.scrollToEnd`. Part rows key on `kind` + `id` and dispatch on the
+  live `part().kind` through reactive `If` branches (a recycled cell with a
+  colliding part id renders the right branch); row/part testIDs derive from
+  the view `testID` prefix. Message ids are unique per window; host pages
+  should use unique part ids (collisions are tolerated).
 - **Visible status live region:** the hidden 1×1 placeholder (`status=…`) is
-  replaced with a real polite live region (`role="status"`,
-  `accessibilityLiveRegion="polite"`) whose text IS the status words from the
-  labels (`Ready · 2 messages`, `Responding · …`,
-  `Waiting for approval · …`, `Error · …`, via `aiChatStatusText`).
+  replaced with a small visible polite status line (`role="status"`,
+  `accessibilityLiveRegion="polite"`, no `opacity: 0`/1×1 node) whose text IS
+  the status words from the labels (`Ready · 2 messages`, `Responding · …`,
+  `Waiting for approval · …`, `Error · …`, via `aiChatStatusText`). The `List`
+  is the single `role="region"` transcript landmark; the error banner keeps its
+  own polite live region.
+- **First-page auto-load:** `AIChatOptions.autoLoadInitialPage` (default true)
+  loads the newest page once for an empty paged window via `ensureLoaded`
+  (WeakSet-guarded per controller; an empty server page returns false and does
+  not loop). `slots.header`/`composer`/`error` are read through accessors so
+  they stay reactive after mount.
 - **Tool step reactivity:** the `Each of={[rowKey()]}` keyed-remount hack is
   replaced by the controlled kit `Tool` (status, input, output, error, patch
   update in place without remounting), so `running → done` renders the
@@ -55,9 +67,10 @@ it.
     `approveTool`/`denyTool` stay.
   - `AIChatModel.data?: unknown` carries opaque host facts by reference
     (`id`/`title` stay the required fields).
-  - `AIChatLabels` gains status words, `messageCount(count)`, `loadingEarlier`
-    and the tool-step words (`toolInput`, `toolOutput`, `toolRunning`,
-    `toolDone`, `toolFailed`, `toolDenied`), all with English defaults.
+  - `AIChatLabels` gains status words, `messageCount(count)` (pluralized),
+    `loadingEarlier` and the tool-step words (`toolInput`, `toolOutput`,
+    `toolRunning`, `toolDone`, `toolFailed`, `toolDenied`), all with English
+    defaults; the unused `you` key is dropped.
 - **Public surface (`src/sg/views/ai-chat/index.ts`, barrel):** the 36th
   public module exports `AIChatView`, `AIChatProvider`, `useAIChat`,
   `createAIChat`, `DEFAULT_AI_CHAT_LABELS`, `resolveAIChatLabels` and the
@@ -69,11 +82,13 @@ it.
   covered by the Preview entry and named in tests and INTEGRATION.
 - **Preview:** `ai` category entry `AIChatView` (covers `AIChatView`,
   `AIChatProvider`; variants default/empty/streaming/tools/approval/paged/
-  compact; states default/empty/error; loading/disabled/hover/focus refused
-  with reasons), a deterministic scripted transport (no timers/network, no
+  compact; states default/empty/error — `state=empty` and `state=error` are
+  honoured, no dead `error` variant; loading/disabled/hover/focus refused with
+  reasons), a deterministic scripted transport (no network; one deferred 0 ms
+  action whose `effect` cleanup clears it and releases the controller, no
   `.test` hosts), all visible strings from `catalog.spec.aiChat.*` en/zh-CN
-  keys mapped onto `labels` by `t()`, specimen in
-  `src/preview/specimens/ai.tsx`.
+  keys mapped onto `labels` by `t()` (no `you`; `messageCountOne`), specimen in
+  `src/preview/specimens/ai.tsx`; the paged variant uses the view's auto-load.
 - **Tests:** controller tests extended for approval `details`, model `data`
   and the new label keys/defaults (35 tests stay green); live view tests
   `view.test.tsx` expanded to 9 tests proving windowed list/anchor/load
@@ -86,8 +101,8 @@ it.
 - **Docs and gates:** `AGENTS.md` new AI Chat View bullet and count updates;
   `INTEGRATION.md` catalog row + seams + API + next-release migration note
   and current-state counts; `src/preview/README.md`; README ×12 counts;
-  `check-kit-coverage.mjs` allowlist; `check-kit-contracts.mjs` 14 AI Chat
-  View probes + self-tests (222 checks with the earlier 208); panel test count 134;
+  `check-kit-coverage.mjs` allowlist; `check-kit-contracts.mjs` 34 AI Chat
+  View probes + self-tests (242 checks with the earlier 208); panel test count 134;
   `openspec/changes/feat-sg-ai-chat-view-public/`.
 
 ## Impact
@@ -96,13 +111,14 @@ it.
   theme or runtime pin change; nsh stays `0.11.0` `02c8f4f`). The module was
   unexported before, so nothing in the released surface changes meaning.
   Preview catalog 133 → 134 entries, public components 271 → 273, modules
-  35 → 36, tests 571 → 576 in 61 files, contract self-checks 208 → 222.
+  35 → 36, tests 571 → 581 in 62 files, contract self-checks 208 → 242.
 
 ## Non-goals
 
-- No tag, PR or archive in this change (the follow-up release/tag stays
-  separate). `feat-sg-ai-chat-view` is left open (phase 3 not started); the
-  stage-1 spec stays as the design record.
+- No tag or archive in this change (PR #149 is open on
+  `feat/sg-ai-chat-view-phase2`; the follow-up release/tag stays separate).
+  `feat-sg-ai-chat-view` is left open (phase 3 not started); the stage-1 spec
+  stays as the design record.
 - Attachment thumbnails (the sibling branch adding `AttachmentMedia`
   children) are not depended on; the default card stays icon-based and
   `renderAttachment` is the seam.

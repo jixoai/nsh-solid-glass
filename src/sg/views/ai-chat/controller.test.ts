@@ -485,6 +485,10 @@ test("labels: English defaults overridable per key without an i18n import", () =
   expect(DEFAULT_AI_CHAT_LABELS.statusAwaitingApproval).toBe("Waiting for approval");
   expect(DEFAULT_AI_CHAT_LABELS.statusError).toBe("Error");
   expect(DEFAULT_AI_CHAT_LABELS.messageCount(3)).toBe("3 messages");
+  expect(DEFAULT_AI_CHAT_LABELS.messageCount(1)).toBe("1 message");
+  expect(DEFAULT_AI_CHAT_LABELS.messageCount(0)).toBe("0 messages");
+  // No unused `you` key: the default labels carry only keys the view renders.
+  expect("you" in DEFAULT_AI_CHAT_LABELS).toBe(false);
   expect(DEFAULT_AI_CHAT_LABELS.loadingEarlier).toBe("Loading earlier messages…");
   expect(DEFAULT_AI_CHAT_LABELS.toolRunning).toBe("Running");
   expect(DEFAULT_AI_CHAT_LABELS.toolDone).toBe("Done");
@@ -1462,4 +1466,62 @@ test("clearCache clears a stuck loading state and a later ensureLoaded succeeds"
   expect(chat.hasOlder()).toBe(true);
   expect(await chat.ensureLoaded("older")).toBe(true);
   expect(chat.cacheStats().messages).toBeLessThanOrEqual(12);
+});
+
+test("autoLoadInitialPage defaults true and can be disabled; an empty server page is the end of history (no looping)", async () => {
+  const paged = pagedTransport(10);
+  const automatic = createAIChat({ transport: paged.transport, pageSize: 10, coalesce: manualCoalesce() });
+  expect(automatic.autoLoadInitialPage()).toBe(true);
+  // The view's first-page load: ensureLoaded("older") with no cursor on an
+  // empty window requests the newest page once.
+  expect(await automatic.ensureLoaded("older")).toBe(true);
+  expect(paged.calls.length).toBe(1);
+  expect(paged.calls[0]).toMatchObject({ cursor: undefined, direction: "older", limit: 10 });
+  expect(automatic.messages().map((message) => message.id)).toEqual(historyMessages(10).map((message) => message.id));
+
+  const manual = createAIChat({ transport: paged.transport, pageSize: 10, autoLoadInitialPage: false, coalesce: manualCoalesce() });
+  expect(manual.autoLoadInitialPage()).toBe(false);
+
+  // An empty page (even with cursors) is the end of history: ensureLoaded
+  // reports false and keeps the window and cursors as they were, so a loader
+  // calling it from the start edge cannot loop.
+  let emptyCalls = 0;
+  const emptyTransport: AIChatTransport = {
+    send(_request, run) {
+      run.emit({ type: "text-delta", delta: "ok" });
+      return Promise.resolve();
+    },
+    loadPage() {
+      emptyCalls += 1;
+      return Promise.resolve({ items: [], prevCursor: "should-not-loop" });
+    },
+  };
+  const empty = createAIChat({ transport: emptyTransport, pageSize: 10, coalesce: manualCoalesce() });
+  expect(await empty.ensureLoaded("older")).toBe(false);
+  expect(empty.messages()).toEqual([]);
+  expect(empty.hasOlder()).toBe(false);
+  expect(empty.hasNewer()).toBe(false);
+  expect(empty.loading()).toBeNull();
+  expect(await empty.ensureLoaded("older")).toBe(false);
+  expect(emptyCalls).toBe(2);
+  // With existing history, an empty older page leaves the window and cursor
+  // untouched (hasOlder stays truthful, no phantom page is appended).
+  const keep = pagedAroundTransport(20);
+  let olderCalls = 0;
+  const halfTransport: AIChatTransport = {
+    ...keep.transport,
+    loadPage(request) {
+      olderCalls += 1;
+      if (request.cursor !== undefined) return Promise.resolve({ items: [], prevCursor: "stale" });
+      return keep.transport.loadPage!(request);
+    },
+  };
+  const half = createAIChat({ transport: halfTransport, pageSize: 10, coalesce: manualCoalesce() });
+  expect(await half.ensureLoaded("older")).toBe(true);
+  expect(half.messages().length).toBe(10);
+  expect(half.hasOlder()).toBe(true);
+  expect(await half.ensureLoaded("older")).toBe(false);
+  expect(half.messages().length).toBe(10);
+  expect(half.hasOlder()).toBe(true);
+  expect(olderCalls).toBe(2);
 });

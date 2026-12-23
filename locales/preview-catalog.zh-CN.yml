@@ -1227,7 +1227,6 @@ catalog:
       loadEarlier: 加载更早消息
       emptyTitle: 还没有消息
       emptyDescription: 提个问题开始对话。
-      you: 你
       assistant: Nova
       thinking: 正在回复…
       stopped: 已停止
@@ -1244,6 +1243,7 @@ catalog:
       statusAwaitingApproval: 等待审批
       statusError: 错误
       messageCount: "%{count} 条消息"
+      messageCountOne: "1 条消息"
       loadingEarlier: 正在加载更早消息…
       toolInput: 输入
       toolOutput: 输出

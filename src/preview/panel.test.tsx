@@ -520,3 +520,45 @@ test("panel: Command and Combobox loading states run the real loading prop", asy
   // The busy suffix renders the Spinner progressbar with its loading name.
   expect(app.accessibility("role:progressbar")?.label).toBeTruthy();
 });
+
+test("panel: AIChatView empty state renders the empty text with no message rows (state=empty is honest)", async () => {
+  const app = await open("../../App.tsx", { width: 1280, height: 900 });
+  await filter(app, "AIChatView");
+  await app.press("AI Chat View");
+  await app.waitUntil(() => app.shows("id:preview-ai-chat-view"));
+  // Default variant/state: the scripted conversation shows its two rows.
+  expect(app.shows("id:preview-ai-chat-message-chat-m1")).toBe(true);
+  expect(app.shows("id:preview-ai-chat-empty")).toBe(false);
+  // State=empty overrides the default variant: empty title/text show and no
+  // message row remains mounted.
+  await app.press("id:preview-state-picker-select");
+  await app.press("text:empty");
+  await app.waitUntil(() => app.shows("id:preview-ai-chat-empty"));
+  expect(app.shows("id:preview-ai-chat-empty")).toBe(true);
+  expect(app.texts()).toContain("No messages yet");
+  expect(app.texts()).toContain("Ask a question to start the conversation.");
+  expect(app.shows("id:preview-ai-chat-message-chat-m1")).toBe(false);
+  expect(app.shows("id:preview-ai-chat-message-chat-m2")).toBe(false);
+  expect(app.accessibility("id:preview-ai-chat-status")?.name).toBe("Ready · 0 messages");
+
+  // The paged variant starts empty and auto-loads the newest page (no manual
+  // ensureLoaded): history rows appear on mount.
+  await app.press("id:preview-state-picker-select");
+  await app.press("text:default");
+  await app.press("id:preview-variant-picker-select");
+  await app.press("text:Paged history");
+  await app.waitUntil(() => app.shows("text:Earlier message 29"));
+  expect(app.shows("id:preview-ai-chat-empty")).toBe(false);
+  expect(app.texts("id:preview-ai-chat-status").join("")).toContain("Ready · ");
+  expect(app.shows("id:preview-ai-chat-message-chat-h29")).toBe(true);
+
+  // The error state shows the error banner and the error status words.
+  await app.press("id:preview-variant-picker-select");
+  await app.press("text:Default");
+  await app.press("id:preview-state-picker-select");
+  await app.press("text:error");
+  await app.waitUntil(() => app.shows("id:preview-ai-chat-error"));
+  expect(app.shows("id:preview-ai-chat-error")).toBe(true);
+  expect(app.texts()).toContain("The response failed");
+  expect(app.texts("id:preview-ai-chat-status").join("")).toBe("Error · 1 message");
+});
