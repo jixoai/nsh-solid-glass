@@ -252,8 +252,11 @@ function CommandSpecimen(props: PreviewRendererProps): JSX.Element {
   const open = signal(false);
   const status = signal<"closed" | "open" | "cancelled">("closed");
   // The empty state is a real no-match query, so the palette renders its
-  // empty text instead of the default list; the query stays editable.
+  // empty text instead of the default list; the query stays editable. The
+  // loading state runs the real `loading` prop: the list reports busy and the
+  // empty pane is hidden while no item shows.
   const query = signal(props.state === "empty" ? t("catalog.spec.command.nomatch") : "");
+  const loading = props.state === "loading";
   const items: CommandAction[] = [
     { id: "install", label: t("catalog.spec.command.install"), group: t("catalog.entry.Command.name"), icon: "download", keywords: ["add", "component"], onSelect: () => last.set(t("catalog.spec.command.install")) },
     { id: "settings", label: t("catalog.spec.command.settings"), group: t("catalog.entry.Command.name"), icon: "settings", keywords: ["preferences"], shortcut: "mod+,", onSelect: () => last.set(t("catalog.spec.command.settings")) },
@@ -293,6 +296,7 @@ function CommandSpecimen(props: PreviewRendererProps): JSX.Element {
             accessibilityLabel={t("catalog.entry.Command.name")}
             searchAccessibilityLabel={t("catalog.spec.command.search")}
             emptyText={t("catalog.spec.command.empty")}
+            loading={loading}
             width={360}
             onSelect={() => {
               open.set(false);
@@ -319,9 +323,10 @@ function CommandSpecimen(props: PreviewRendererProps): JSX.Element {
         accessibilityLabel={t("catalog.entry.Command.name")}
         searchAccessibilityLabel={t("catalog.spec.command.search")}
         emptyText={t("catalog.spec.command.empty")}
+        loading={loading}
         width={320}
       />
-      <LiveNote text={t("catalog.spec.command.note", { value: last() || t("catalog.spec.command.nothing") })} />
+      <LiveNote text={loading ? t("catalog.spec.command.loadingNote") : t("catalog.spec.command.note", { value: last() || t("catalog.spec.command.nothing") })} />
     </View>
   );
 }

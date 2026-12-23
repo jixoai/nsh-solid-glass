@@ -150,11 +150,12 @@ function SegmentedSpecimen(props: PreviewRendererProps): JSX.Element {
   return (
     <View style={{ gap: 12, alignItems: "flex-start" }}>
       <Segmented
-        items={segmentOptions.map((option) => ({ id: option.id, label: t(option.key) }))}
+        // The disabled state disables every segment: the runtime refuses
+        // presses and dims each tab (no dim-only look-alike).
+        items={segmentOptions.map((option) => ({ id: option.id, label: t(option.key), disabled }))}
         value={picked()}
         onChange={(id) => picked.set(id)}
         accessibilityLabel={t("catalog.entry.Segmented.name")}
-        style={{ opacity: disabled ? 0.5 : 1 }}
       />
       <LiveNote text={disabled ? t("catalog.spec.common.disabled") : t("catalog.spec.segmented.note", { value: picked() })} />
     </View>
@@ -191,12 +192,13 @@ function AccordionSpecimen(props: PreviewRendererProps): JSX.Element {
   return (
     <View style={{ gap: 10, width: "100%" }}>
       <Accordion
-        items={items()}
+        // The disabled state disables every section (each trigger dims and
+        // refuses presses through the runtime), never a dim-only container.
+        items={items().map((item) => ({ ...item, disabled: disabled || Boolean(item.disabled) }))}
         open={open()}
         onOpenChange={(next) => open.set(next)}
         multiple={props.variantId === "multiple"}
         accessibilityLabel={t("catalog.entry.Accordion.name")}
-        style={disabled ? { opacity: 0.55 } : undefined}
       />
       <LiveNote text={t("catalog.spec.accordion.note", { value: open().join(", ") || t("catalog.spec.common.empty") })} />
     </View>

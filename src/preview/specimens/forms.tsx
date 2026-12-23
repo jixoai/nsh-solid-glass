@@ -2,7 +2,7 @@
 
 import { type JSX, signal, Text, token, View } from "nsh";
 import { t } from "nsh/i18n";
-import { Combobox, Input, Select, Textarea, ToggleGroup } from "../../sg/kit/base";
+import { Combobox, Input, Select, Spinner, Textarea, ToggleGroup } from "../../sg/kit/base";
 import { GlassField, GlassNumberInput, GlassOtpInput, glassFieldStyle } from "../../sg/controls";
 import { PasswordInput } from "../../sg/kit/consumer";
 import { ErrorLine, LiveNote, type PreviewRenderer, type PreviewRendererProps } from "./shared";
@@ -152,23 +152,32 @@ const tagOptions: readonly TagOption[] = [
 function ComboboxSpecimen(props: PreviewRendererProps): JSX.Element {
   if (props.variantId === "credential") return <CredentialComboboxSpecimen state={props.state} />;
   const multiple = props.variantId !== "single";
+  const loading = props.state === "loading";
+  const open = signal(loading);
   const value = signal<string[]>(props.state === "empty" ? [] : multiple ? ["design", "engineering"] : ["design"]);
   const disabled = props.state === "disabled";
   return (
     <View style={{ gap: 10 }}>
       <Combobox
+        // The loading state runs the real `loading` prop with its list open:
+        // the list reports busy, the empty pane waits, and the app's own
+        // loading spinner sits in the suffix slot.
         items={tagOptions.map((item) => ({ value: item.value, title: t(item.titleKey) }))}
         value={value()}
         onChange={(next) => value.set(next)}
         multiple={multiple}
         cleanable
+        loading={loading}
+        open={loading ? open() : undefined}
+        onOpenChange={(next) => open.set(next)}
         placeholder={t("catalog.spec.combobox.placeholder")}
         disabled={disabled}
         accessibilityLabel={t("catalog.spec.combobox.label")}
         emptyLabel={t("catalog.spec.common.empty")}
+        suffix={props.state === "loading" ? <Spinner size="sm" tint={token("muted-foreground")} accessibilityLabel={t("catalog.spec.combobox.loading")} /> : undefined}
         width={300}
       />
-      <LiveNote text={disabled ? t("catalog.spec.common.disabled") : t("catalog.spec.combobox.note", { value: value().length === 0 ? t("catalog.spec.common.empty") : value().join(", ") })} />
+      <LiveNote text={disabled ? t("catalog.spec.common.disabled") : props.state === "loading" ? t("catalog.spec.combobox.loadingNote") : t("catalog.spec.combobox.note", { value: value().length === 0 ? t("catalog.spec.common.empty") : value().join(", ") })} />
     </View>
   );
 }
@@ -208,7 +217,8 @@ function CredentialComboboxSpecimen(props: { state: PreviewRendererProps["state"
   const kind = signal<"env" | "secret">("env");
   const query = signal("");
   const committed = signal(props.state === "empty" ? "" : "env:API_TOKEN");
-  const loading = signal(false);
+  const loading = signal(props.state === "loading");
+  const open = signal(props.state === "loading");
   const items = (): { value: string; title: string; detail: string; icon: "terminal" | "key"; group: string }[] => {
     const needle = query().trim().toLowerCase();
     return credentialSuggestions
@@ -251,15 +261,18 @@ function CredentialComboboxSpecimen(props: { state: PreviewRendererProps["state"
         }}
         filterable={false}
         loading={loading()}
+        open={props.state === "loading" ? open() : undefined}
+        onOpenChange={(next) => open.set(next)}
         commitQuery={(typed) => commit(typed.trim())}
         prefix={<CredentialKindControl value={kind()} onChange={(next) => { kind.set(next); query.set(""); loading.set(false); }} disabled={disabled} />}
         placeholder={t("catalog.spec.combobox.credentialPlaceholder")}
         disabled={disabled}
         accessibilityLabel={t("catalog.spec.combobox.credentialLabel")}
         emptyLabel={t("catalog.spec.common.empty")}
+        suffix={props.state === "loading" ? <Spinner size="sm" tint={token("muted-foreground")} accessibilityLabel={t("catalog.spec.combobox.loading")} /> : undefined}
         width={320}
       />
-      <LiveNote text={disabled ? t("catalog.spec.common.disabled") : t("catalog.spec.combobox.credentialNote", { value: committed() || t("catalog.spec.combobox.credentialEmpty") })} />
+      <LiveNote text={disabled ? t("catalog.spec.common.disabled") : props.state === "loading" ? t("catalog.spec.combobox.loadingNote") : t("catalog.spec.combobox.credentialNote", { value: committed() || t("catalog.spec.combobox.credentialEmpty") })} />
     </View>
   );
 }

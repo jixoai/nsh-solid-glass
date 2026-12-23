@@ -661,6 +661,8 @@ catalog:
     combobox:
       label: Tags
       placeholder: Search tags
+      loading: Loading…
+      loadingNote: Searching · the list is busy and the empty pane waits
       design: Design
       engineering: Engineering
       operations: Operations
@@ -859,6 +861,7 @@ catalog:
       cache: Delete cache
       empty: No matching command
       nomatch: zzzz-nomatch
+      loadingNote: Searching · the list is busy and the empty pane waits
       note: "Last command: %{value}"
       nothing: nothing yet
       dialog:
