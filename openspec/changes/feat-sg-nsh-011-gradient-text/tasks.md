@@ -1,12 +1,11 @@
 # Tasks: feat-sg-nsh-011-gradient-text
 
-- [ ] Install nsh 0.11.0 from the published release (`v0.11.0`, tag commit `02c8f4f`) and record
-  `nsh --version` / the short hash. **Blocked:** the tag is cut but the GitHub release was not published
-  when this branch was finalized; verification used a CLI built locally from the `v0.11.0` tag and, before
-  that, the `58f2f64` nightly (an ancestor). Do not pin to the nightly.
-- [x] Run `nsh check`, `nsh test .` and `nsh build` under 0.11.0; record that no base declaration or
-  test API change broke the app (nightly `58f2f64`, an ancestor of the tag, passed 522 tests; the
-  `v0.11.0` tag build is the final evidence).
+- [x] Install nsh 0.11.0 from the published release (`v0.11.0`, tag commit `02c8f4f`) and record
+  `nsh --version` / the short hash: the GitHub release was published 2026-12-23T11:51Z; the official
+  `install.sh` with `NSH_VERSION=v0.11.0` installs `nsh 0.11.0 (02c8f4f)` to `~/.nsh`.
+- [x] Run `nsh check`, `nsh test .` and `nsh build` under the installed 0.11.0 release: `nsh check`
+  clean, `nsh test .` 522/522 in 57 files, `nsh build` OK; no base declaration or test API change broke
+  the app.
 - [x] Add `GradientText` + `gradientTextStyle` to `src/sg/kit/base.tsx` (tokens only, `backgroundClip:
   "text"`, no hex, static), exported through the barrel wildcard.
 - [x] Add `signal` to `TONE_TOKEN` so `toneInk("signal")` is a readable ink for the signal stop.
