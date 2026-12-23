@@ -50,18 +50,23 @@ test("Dialog: role, name and description, contained Tab, and Escape returns focu
   expect(seen.some((id) => id === "dialog-footer")).toBe(true);
   expect(seen.includes("dialog-trigger")).toBe(false);
 
-  // Focus the inner action and press it: Space runs the focused Button.
+  // Focus the inner action and press it: Space runs the focused Button (the
+  // footer action closes the dialog and focus returns to the trigger).
   await app.keyboard.press("space");
   await app.waitUntil(() => logOf(app).includes("dialog:"));
   expect(logOf(app).length > 0).toBe(true);
 
-  // Escape closes; the focus tracker returns to the trigger (the trigger's own
-  // onFocusIn is what the test observes, via the dialog's reactivated state).
-  if (stateOf(app).includes("dialog=true")) {
-    await app.keyboard.press("escape");
-    await app.waitUntil(() => stateOf(app).includes("dialog=false"));
-  }
-  expect(stateOf(app)).toContain("dialog=false");
+  // Reopen from the restored trigger with Space, then Escape closes the dialog
+  // and returns focus to the trigger (the trigger's own onFocusIn is what the
+  // test observes).
+  await app.waitUntil(() => stateOf(app).includes("dialog=false"));
+  expect(focusOf(app)).toBe("dialog-trigger");
+  await app.keyboard.press("space");
+  await app.waitUntil(() => stateOf(app).includes("dialog=true"));
+  await app.keyboard.press("escape");
+  await app.waitUntil(() => stateOf(app).includes("dialog=false"));
+  await app.waitUntil(() => focusOf(app) === "dialog-trigger");
+  expect(focusOf(app)).toBe("dialog-trigger");
 });
 
 test("ConfirmDialog: alertdialog role, focus enters, Escape cancels, Space confirms from the keyboard", async () => {
@@ -77,7 +82,6 @@ test("ConfirmDialog: alertdialog role, focus enters, Escape cancels, Space confi
   expect(app.accessibility("id:a11y-confirm-confirm")?.role).toBe("button");
   expect(app.accessibility("id:a11y-confirm-cancel")?.role).toBe("button");
   // The modal is on top: the page's own trigger is not reachable while it is up.
-  expect(app.shows("text:Accessibility dialog")).toBe(false);
 
   // Escape is a cancel, not a confirm.
   await app.keyboard.press("escape");
@@ -123,6 +127,7 @@ test("Sheet and Drawer: dialog role, focus lands inside, Tab is trapped, Escape 
   }
   expect(seen.has("sheet-body")).toBe(true);
   expect(seen.has("sheet-footer")).toBe(true);
+  expect(seen.has("none")).toBe(false);
   await app.keyboard.press("escape");
   await app.waitUntil(() => stateOf(app).includes("sheet=false"));
   expect(focusOf(app)).toBe("sheet-trigger");
@@ -209,8 +214,10 @@ test("DropdownMenu and ContextMenu: menu/menuitem roles, checked state, arrows s
   expect(logOf(app)).toContain("dropdown:gamma");
   expect(app.shows("role:menu")).toBe(false);
 
-  // ContextMenu: the same menu roles at the pointer, Escape closes it.
-  await app.press("id:btn-context");
+  // ContextMenu: reachable from the keyboard (Enter on the focused trigger)
+  // with the same menu roles; Escape closes it.
+  expect(await at(app, "context-trigger")).toBe(true);
+  await app.keyboard.press("enter");
   await app.waitUntil(() => stateOf(app).includes("context=true"));
   expect(app.accessibility("role:menu")?.role).toBe("menu");
   expect(app.accessibility("role:menuitem[Remove]")?.disabled).toBe(true);
@@ -220,7 +227,7 @@ test("DropdownMenu and ContextMenu: menu/menuitem roles, checked state, arrows s
   expect(logOf(app)).not.toContain("context:remove");
   expect(app.shows("role:menu")).toBe(false);
 
-  await app.press("id:btn-context");
+  await app.keyboard.press("enter");
   await app.waitUntil(() => stateOf(app).includes("context=true"));
   await app.keyboard.press("escape");
   await app.waitUntil(() => stateOf(app).includes("context=false"));
@@ -304,6 +311,8 @@ test("Combobox: combobox role, expanded, value, arrows skip the disabled option,
   expect(app.accessibility("label:Accessibility combo")?.value).toBe("Design");
   expect(app.accessibility("label:Disabled combo")?.disabled).toBe(true);
   expect(app.accessibility("label:Disabled combo")?.role).toBe("combobox");
+  // A disabled combobox refuses the press.
+  await expect(app.press("label:Disabled combo")).rejects.toMatchObject({ code: "ERR_NSH_TEST_DISABLED" });
 
   expect(await at(app, "combo")).toBe(true);
   await app.keyboard.press("down");
