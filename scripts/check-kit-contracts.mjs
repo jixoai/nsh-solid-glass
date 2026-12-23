@@ -60,16 +60,7 @@
  *       orientation context and inline addon slots; MenuSectionHeading is a
  *       muted header row (10.5 pt / 0.5 letterSpacing, muted-foreground).
  *
- *   (i) The native title-bar height snapshot (issue #141): every shell
- *       (`AppShell`, `NativeShell`, `UnifiedShell`) and the kit `TitleBar`
- *       reads `titleBar().height` exactly once, in a body-level
- *       `const barHeightInitial = ... windowBarHeight(..., titleBar().height, ...)`
- *       snapshot, and exposes it through `const barHeight = () => barHeightInitial`.
- *       A `titleBar()` read inside a style function re-patches the native
- *       `TitleBar` host after mount, which drops presses of nested
- *       Rust-component buttons in its slots on nsh 0.10.x.
- *
-*   (h) The SmallWindow layout: pure helpers (tier/material/wash/tint/
+ *   (h) The SmallWindow layout: pure helpers (tier/material/wash/tint/
  *       window-attributes/band) follow the Owner tiers (macOS 26 Liquid Glass,
  *       pre-26 underWindowBackground, Windows Acrylic frameless vs Mica,
  *       iOS/Android/web/fallback), `smallWindowWindow()` returns only real
@@ -78,6 +69,17 @@
  *       path reserves its own 138 pt, the surface recipes live in
  *       `materials.ts` (`smallWindowFrameSurface`/`smallWindowFaceSurface`),
  *       and the module carries no literal hex.
+ *
+ *   (i) The native title-bar height snapshot (issue #141): every shell
+ *       (`AppShell`, `NativeShell`, `UnifiedShell`) and the kit `TitleBar`
+ *       reads `titleBar().height` exactly once, in a body-level
+ *       `const barHeightInitial = ... windowBarHeight(..., titleBar().height, ...)`
+ *       snapshot, and exposes it through `const barHeight = () => barHeightInitial`.
+ *       A `titleBar()` read inside a style function re-patches the native
+ *       `TitleBar` host after mount, which drops presses of nested
+ *       Rust-component buttons in its slots on nsh 0.10.x. Residual host-style
+ *       reactivity from other sources (resize/width, safe-area-left, colour
+ *       scheme) is outside this rule's scope and is recorded as the follow-up.
  *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire

@@ -13,8 +13,8 @@
 - [x] Add contract gate rule (i) in `scripts/check-kit-contracts.mjs` with 7
   self-test probes (bar-height snapshot in all three shells and kit `TitleBar`,
   exactly one `titleBar().height` read); self-checks 174 → 181 (on the rebased main after PR #143).
-- [x] Update AGENTS.md shell bullets and current-state counts (522 tests / 58
-  files, 175 self-checks); README ×12 counts; keep frozen `sg-v2.2.0`
+- [x] Update AGENTS.md shell bullets and current-state counts (523 tests / 58
+  files, 181 self-checks); README ×12 counts; keep frozen `sg-v2.2.0`
   migration notes untouched.
 - [x] Record the trade-off (post-mount system bar-area/safe-area changes not
   followed; native `TitleBar` reflows its own controls) and the pre-existing
