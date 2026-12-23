@@ -10,7 +10,9 @@
   stats text that sits beside it.
 - **WHEN** `StepGroup` is given `accessibilityLabel`
   **THEN** that string is the trigger's accessible name, while the visible
-  summary line stays unchanged.
+  summary line stays unchanged. When the group collapses to its single-step
+  `StepRow` (one settled step), the row takes the same `accessibilityLabel`
+  over the step label.
 
 ## Requirement: QuestionnaireChoice names itself
 

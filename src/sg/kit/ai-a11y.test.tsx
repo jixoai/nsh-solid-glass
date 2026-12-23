@@ -147,6 +147,9 @@ test("disclosures expose button role and expanded state and toggle from the keyb
   // An explicit label wins over the summary (custom i18n caller copy).
   expect(app.accessibility("role:button[Summary of reads]")?.label).toBe("Summary of reads");
   expect(app.accessibility("role:button[Summary of reads]")?.expanded).toBe(false);
+  // A single-step group collapses to one StepRow; its explicit label still names it.
+  expect(app.accessibility("role:button[One read]")?.label).toBe("One read");
+  expect(app.accessibility("role:button[Single read]")).toBeNull();
 
   // Trace, StackTrace and Subagent share the same expansion contract.
   expect(await at(app, "trace")).toBe(true);
