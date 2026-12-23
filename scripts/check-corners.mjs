@@ -2,7 +2,7 @@
 /**
  * Corner gate: every radius in the app is a superellipse.
  *
- * nsh 0.10 has no global corner switch — `borderCurve: "continuous"` is a
+ * nsh 0.11 has no global corner switch — `borderCurve: "continuous"` is a
  * per-view style and `corner-squircle` is a per-class token. The project's
  * convention is therefore enforced here:
  *

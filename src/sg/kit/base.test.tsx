@@ -800,11 +800,14 @@ test("GradientText clips a token gradient to its glyphs", async () => {
   expect(app.spanStyle("text:Gradient heading")?.color).toBe("#00000000");
   expect(app.shows("text:Thinking about it")).toBe(true);
 
-  // Switching the tone keeps the text and the transparent ink: the gradient is
-  // rebuilt from tokens, not swapped for plain text.
+  // Switching the tone keeps the text and the transparent ink, and the pure
+  // recipe returns a different token gradient for the new tone (the live view
+  // style exposes only color, so the recipe is asserted alongside it).
+  const firstTone = gradientTextStyle({ tone: "brand" }).backgroundImage;
   await app.press("label:Cycle gradient");
   expect(app.shows("text:Gradient heading")).toBe(true);
   expect(app.spanStyle("text:Gradient heading")?.color).toBe("#00000000");
+  expect(gradientTextStyle({ tone: "signal" }).backgroundImage).not.toBe(firstTone);
 
   // The pure recipe: a token-built linear-gradient clipped by
   // backgroundClip "text", a transparent ink and no literal hex.
