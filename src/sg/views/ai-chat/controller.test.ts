@@ -1,0 +1,856 @@
+// The headless AI Chat controller's contract: streaming append + finalize,
+// stop/abort, error + retry, tool steps with default-deny approvals, the
+// attachment queue, the model switch, capability gating, labels, determinism
+// and the bounded-memory / infinite-context invariants (paging, eviction,
+// re-fetch, coalescing, truncation, lazy parts, release). Pure: a fake
+// transport, an injected clock (`now`) and an injectable coalescing scheduler,
+// no renderer.
+
+import { expect, test } from "nsh/test";
+import {
+  DEFAULT_AI_CHAT_LABELS,
+  createAIChat,
+  messageChars,
+  resolveAIChatCapabilities,
+  resolveAIChatLabels,
+  type AIChatController,
+  type AIChatMessage,
+  type AIChatPageRequest,
+  type AIChatRequest,
+  type AIChatRun,
+  type AIChatTelemetryEvent,
+  type AIChatTransport,
+} from "./controller";
+
+interface Deferred<T> {
+  promise: Promise<T>;
+  resolve: (value: T) => void;
+  reject: (reason: unknown) => void;
+}
+
+function deferred<T>(): Deferred<T> {
+  let resolve!: (value: T) => void;
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+/** A manual coalescing scheduler: deltas sit in the pending buffer until the
+ *  test calls `flush()`. */
+function manualCoalesce() {
+  let pending: (() => void) | null = null;
+  let scheduled = 0;
+  let cancelled = 0;
+  const schedule = (flush: () => void) => {
+    scheduled += 1;
+    pending = flush;
+    return 1;
+  };
+  const cancel = () => {
+    cancelled += 1;
+    pending = null;
+  };
+  const flush = () => {
+    const run = pending;
+    pending = null;
+    if (run) run();
+  };
+  return { schedule, cancel, flush, stats: () => ({ scheduled, cancelled }) };
+}
+
+/** A transport that hands each run to the test and settles it on demand. */
+function fakeTransport(capabilities?: AIChatTransport["capabilities"]) {
+  const requests: AIChatRequest[] = [];
+  const runs: AIChatRun[] = [];
+  const settled: Deferred<void>[] = [];
+  const cancelled: AIChatRequest[] = [];
+  const transport: AIChatTransport = {
+    capabilities,
+    send(request, run) {
+      requests.push(request);
+      runs.push(run);
+      const done = deferred<void>();
+      settled.push(done);
+      return done.promise;
+    },
+    cancel(request) {
+      cancelled.push(request);
+    },
+  };
+  return { transport, requests, runs, settled, cancelled };
+}
+
+const tick = () => Promise.resolve();
+
+function make(transport: AIChatTransport, extra: Partial<Parameters<typeof createAIChat>[0]> = {}): AIChatController {
+  let clock = 1000;
+  return createAIChat({ transport, coalesce: manualCoalesce(), now: () => (clock += 10), ...extra });
+}
+
+test("send: optimistic user message, streamed chunks append, finalize on settle", async () => {
+  const fake = fakeTransport();
+  const coalesce = manualCoalesce();
+  const chat = make(fake.transport, { coalesce });
+  expect(chat.status()).toBe("idle");
+  expect(chat.messages()).toEqual([]);
+
+  chat.setDraft("  Hello  ");
+  expect(chat.canSubmit()).toBe(true);
+  expect(chat.submit()).toBe(true);
+  expect(chat.messages().length).toBe(2);
+  expect(chat.messages()[0]).toMatchObject({ id: "m1", role: "user", status: "done" });
+  expect(chat.messages()[0].parts).toMatchObject([{ kind: "text", text: "Hello" }]);
+  expect(chat.messages()[1]).toMatchObject({ id: "m2", role: "assistant", status: "streaming", parts: [] });
+  expect(chat.cacheStats().streamingChars).toBeGreaterThan(0);
+  expect(chat.status()).toBe("streaming");
+  expect(chat.draft()).toBe("");
+  expect(chat.canSubmit()).toBe(false);
+
+  const run = fake.runs[0];
+  run.emit({ type: "text-delta", delta: "Hel" });
+  run.emit({ type: "text-delta", delta: "lo " });
+  // Coalesced: nothing lands in the signal until the scheduled flush.
+  expect(chat.messages()[1].parts).toEqual([]);
+  expect(chat.cacheStats().pendingChars).toBe(6);
+  coalesce.flush();
+  run.emit({ type: "reasoning-delta", delta: "plan" });
+  coalesce.flush();
+  run.emit({ type: "text-delta", delta: "there" });
+  coalesce.flush();
+  const assistant = chat.messages()[1];
+  expect(assistant.parts).toMatchObject([
+    { kind: "text", text: "Hello " },
+    { kind: "reasoning", text: "plan" },
+    { kind: "text", text: "there" },
+  ]);
+  // The transport sees the user message and bounded context, not a transcript.
+  expect(fake.requests[0].message.id).toBe("m1");
+  expect(fake.requests[0].context).toEqual([]);
+  expect(fake.requests[0].turn).toBe(1);
+
+  fake.settled[0].resolve();
+  await tick();
+  expect(chat.status()).toBe("idle");
+  expect(chat.messages()[1].status).toBe("done");
+  expect(chat.messages()[1].parts[0]).toMatchObject({ kind: "text", text: "Hello " });
+  expect(chat.cacheStats().streamingChars).toBe(0);
+  expect(chat.cacheStats().pendingChars).toBe(0);
+
+  chat.setDraft("Again");
+  expect(chat.submit()).toBe(true);
+  expect(fake.requests[1].turn).toBe(2);
+  expect(fake.requests[1].message.role).toBe("user");
+  expect(fake.requests[1].context.map((message) => message.id)).toEqual(["m1", "m2"]);
+  fake.runs[1].emit({ type: "text-delta", delta: "ok" });
+  coalesce.flush();
+  fake.settled[1].resolve();
+  await tick();
+  expect(chat.messages().length).toBe(4);
+  expect(chat.messages()[3].parts).toMatchObject([{ kind: "text", text: "ok" }]);
+});
+
+test("an empty draft and an empty assistant turn are refused or dropped", async () => {
+  const fake = fakeTransport();
+  const chat = make(fake.transport);
+  chat.setDraft("   ");
+  expect(chat.canSubmit()).toBe(false);
+  expect(chat.submit()).toBe(false);
+  expect(fake.requests.length).toBe(0);
+
+  chat.setDraft("hi");
+  expect(chat.submit()).toBe(true);
+  fake.settled[0].resolve();
+  await tick();
+  expect(chat.messages().length).toBe(1);
+  expect(chat.status()).toBe("idle");
+});
+
+test("stop aborts the run, calls transport.cancel and marks the assistant stopped", async () => {
+  const fake = fakeTransport();
+  const coalesce = manualCoalesce();
+  const chat = make(fake.transport, { coalesce });
+  chat.setDraft("stream");
+  chat.submit();
+  const run = fake.runs[0];
+  run.emit({ type: "text-delta", delta: "partial" });
+  coalesce.flush();
+  expect(chat.stop()).toBe(true);
+  expect(run.signal.aborted).toBe(true);
+  expect(fake.cancelled.length).toBe(1);
+  expect(fake.cancelled[0].turn).toBe(1);
+  expect(chat.status()).toBe("idle");
+  expect(chat.messages()[1]).toMatchObject({ status: "stopped" });
+  expect(chat.messages()[1].parts).toMatchObject([{ kind: "text", text: "partial" }]);
+  run.emit({ type: "text-delta", delta: "late" });
+  coalesce.flush();
+  expect(chat.messages()[1].parts[0]).toMatchObject({ text: "partial" });
+  fake.settled[0].resolve();
+  await tick();
+  expect(chat.messages()[1].status).toBe("stopped");
+  expect(chat.stop()).toBe(false);
+});
+
+test("error + retry: the failure is retryable and the user turn is not duplicated", async () => {
+  const fake = fakeTransport();
+  const chat = make(fake.transport);
+  chat.setDraft("ask");
+  chat.submit();
+  fake.settled[0].reject(new Error("Upstream unavailable"));
+  await tick();
+  expect(chat.status()).toBe("error");
+  expect(chat.error()).toMatchObject({ message: "Upstream unavailable", retryable: true, turn: 1 });
+  expect(chat.messages().length).toBe(1);
+  expect(chat.messages()[0].role).toBe("user");
+  expect(chat.canSubmit()).toBe(false);
+
+  expect(chat.retry()).toBe(true);
+  expect(chat.error()).toBeNull();
+  expect(chat.status()).toBe("streaming");
+  expect(fake.requests.length).toBe(2);
+  expect(fake.requests[1].turn).toBe(2);
+  expect(fake.requests[1].message.id).toBe("m1");
+  expect(chat.messages().length).toBe(2);
+  expect(chat.messages()[1]).toMatchObject({ role: "assistant", status: "streaming" });
+
+  fake.runs[1].emit({ type: "text-delta", delta: "recovered" });
+  fake.settled[1].resolve();
+  await tick();
+  expect(chat.status()).toBe("idle");
+  expect(chat.error()).toBeNull();
+  expect(chat.messages()[1].parts).toMatchObject([{ kind: "text", text: "recovered" }]);
+});
+
+test("a non-retryable error cannot retry; dismiss clears it", async () => {
+  const fake = fakeTransport();
+  const chat = make(fake.transport);
+  chat.setDraft("ask");
+  chat.submit();
+  fake.settled[0].reject({ message: "Quota exhausted", code: "quota", retryable: false });
+  await tick();
+  expect(chat.error()).toMatchObject({ message: "Quota exhausted", code: "quota", retryable: false });
+  expect(chat.retry()).toBe(false);
+  expect(chat.error()).not.toBeNull();
+  expect(chat.dismissError()).toBe(true);
+  expect(chat.error()).toBeNull();
+  expect(chat.dismissError()).toBe(false);
+  chat.setDraft("different");
+  expect(chat.submit()).toBe(true);
+  expect(chat.error()).toBeNull();
+  expect(fake.requests[1].turn).toBe(2);
+});
+
+test("a synchronous transport throw fails the run instead of escaping submit", async () => {
+  const transport: AIChatTransport = {
+    send() {
+      throw new Error("no network");
+    },
+  };
+  const chat = make(transport);
+  chat.setDraft("ask");
+  expect(chat.submit()).toBe(true);
+  expect(chat.status()).toBe("error");
+  expect(chat.error()).toMatchObject({ message: "no network", retryable: true });
+  expect(chat.messages().length).toBe(1);
+});
+
+test("tools and approvals: tool steps evolve and approvals are default-deny", async () => {
+  const fake = fakeTransport({ tools: true, approvals: true });
+  const chat = make(fake.transport);
+  expect(chat.capabilities()).toEqual({ tools: true, approvals: true, attachments: false, models: false });
+  chat.setDraft("run the tool");
+  chat.submit();
+  const run = fake.runs[0];
+  run.emit({ type: "tool-start", id: "call-1", toolName: "read_file", label: "Read theme/solid-glass.json", input: "path=theme" });
+  expect(chat.messages()[1].parts).toMatchObject([
+    { kind: "tool", id: "call-1", toolName: "read_file", label: "Read theme/solid-glass.json", status: "running" },
+  ]);
+
+  let decision: Promise<boolean> | null = null;
+  decision = run.requestApproval({ toolCallId: "call-1", toolName: "read_file", title: "Read a file?", description: "theme/solid-glass.json" });
+  expect(chat.status()).toBe("awaiting-approval");
+  expect(chat.pendingApproval()).toMatchObject({ kind: "approval", toolName: "read_file", status: "pending" });
+  expect(chat.canSubmit()).toBe(false);
+  chat.setDraft("cannot send yet");
+  expect(chat.submit()).toBe(false);
+
+  const approvalId = chat.pendingApproval()!.id;
+  expect(chat.denyTool(approvalId)).toBe(true);
+  expect(await decision).toBe(false);
+  expect(chat.pendingApproval()).toBeNull();
+  expect(chat.messages()[1].parts).toMatchObject([
+    { kind: "tool", id: "call-1", status: "denied" },
+    { kind: "approval", id: approvalId, status: "denied" },
+  ]);
+  expect(chat.approveTool(approvalId)).toBe(false);
+
+  run.emit({ type: "tool-start", id: "call-2", toolName: "write_file", label: "Write a file" });
+  const ask = run.requestApproval({ toolCallId: "call-2", toolName: "write_file", title: "Write the file?" });
+  const secondId = chat.pendingApproval()!.id;
+  expect(chat.approveTool(secondId)).toBe(true);
+  expect(await ask).toBe(true);
+  expect(chat.status()).toBe("streaming");
+  expect(chat.messages()[1].parts.find((part) => part.kind === "approval" && part.id === secondId)).toMatchObject({
+    kind: "approval",
+    status: "approved",
+  });
+  run.emit({ type: "tool-end", id: "call-2", output: "written" });
+  run.emit({ type: "text-delta", delta: "Done." });
+  fake.settled[0].resolve();
+  await tick();
+  expect(chat.status()).toBe("idle");
+  expect(chat.messages()[1].status).toBe("done");
+  const parts = chat.messages()[1].parts;
+  expect(parts[parts.length - 1]).toMatchObject({ kind: "text", text: "Done." });
+  expect(parts.some((part) => part.kind === "tool" && part.id === "call-2" && part.status === "done" && part.output === "written")).toBe(true);
+
+  chat.setDraft("next");
+  expect(chat.submit()).toBe(true);
+});
+
+test("a stopped or failed run denies its pending approval (default deny)", async () => {
+  const fake = fakeTransport({ tools: true, approvals: true });
+  const chat = make(fake.transport);
+  chat.setDraft("run");
+  chat.submit();
+  const run = fake.runs[0];
+  run.emit({ type: "tool-start", id: "c1", toolName: "run_command", label: "Run a command" });
+  const decision = run.requestApproval({ toolCallId: "c1", toolName: "run_command", title: "Run it?" });
+  expect(chat.status()).toBe("awaiting-approval");
+  expect(chat.stop()).toBe(true);
+  expect(await decision).toBe(false);
+  expect(chat.status()).toBe("idle");
+  expect(chat.pendingApproval()).toBeNull();
+  expect(chat.messages()[1].parts).toMatchObject([
+    { kind: "tool", id: "c1", status: "denied" },
+    { kind: "approval", status: "denied" },
+  ]);
+  fake.settled[0].resolve();
+  await tick();
+  expect(chat.messages()[1].status).toBe("stopped");
+
+  chat.setDraft("run again");
+  chat.submit();
+  const second = fake.runs[1];
+  second.emit({ type: "tool-start", id: "c2", toolName: "run_command" });
+  const secondDecision = second.requestApproval({ toolCallId: "c2", toolName: "run_command", title: "Run again?" });
+  fake.settled[1].reject(new Error("network"));
+  expect(await secondDecision).toBe(false);
+  await tick();
+  expect(chat.status()).toBe("error");
+  expect(chat.pendingApproval()).toBeNull();
+});
+
+test("approvals without the approvals capability resolve false and add no state", async () => {
+  const fake = fakeTransport({ tools: true });
+  const chat = make(fake.transport);
+  expect(chat.capabilities()).toEqual({ tools: true, approvals: false, attachments: false, models: false });
+  chat.setDraft("run");
+  chat.submit();
+  const run = fake.runs[0];
+  run.emit({ type: "tool-start", id: "c1", toolName: "read_file" });
+  expect(await run.requestApproval({ toolCallId: "c1", toolName: "read_file", title: "Read?" })).toBe(false);
+  expect(chat.pendingApproval()).toBeNull();
+  expect(chat.status()).toBe("streaming");
+  expect(chat.messages()[1].parts.some((part) => part.kind === "approval")).toBe(false);
+  expect(chat.approveTool("a1")).toBe(false);
+  fake.settled[0].resolve();
+  await tick();
+});
+
+test("without the tools capability tool events are ignored and no tool state exists", async () => {
+  const fake = fakeTransport();
+  const chat = make(fake.transport);
+  expect(chat.capabilities()).toEqual({ tools: false, approvals: false, attachments: false, models: false });
+  chat.setDraft("hello");
+  chat.submit();
+  const run = fake.runs[0];
+  run.emit({ type: "tool-start", id: "c1", toolName: "read_file" });
+  run.emit({ type: "tool-end", id: "c1", output: "ignored" });
+  expect(await run.requestApproval({ toolCallId: "c1", toolName: "read_file", title: "x" })).toBe(false);
+  expect(chat.messages()[1].parts).toEqual([]);
+  expect(chat.pendingApproval()).toBeNull();
+  expect(chat.approveTool("c1")).toBe(false);
+  expect(chat.denyTool("c1")).toBe(false);
+  run.emit({ type: "text-delta", delta: "hi" });
+  fake.settled[0].resolve();
+  await tick();
+  expect(chat.messages()[1].parts).toMatchObject([{ kind: "text", text: "hi" }]);
+  expect(resolveAIChatCapabilities(fake.transport, { capabilities: { tools: true } })).toEqual({
+    tools: true,
+    approvals: false,
+    attachments: false,
+    models: false,
+  });
+  expect(resolveAIChatCapabilities(fake.transport, { capabilities: { approvals: true } }).approvals).toBe(false);
+});
+
+test("attachments: a capability-gated queue rides the user turn and clears on send", async () => {
+  const fake = fakeTransport({ attachments: true });
+  const chat = make(fake.transport);
+  expect(chat.capabilities().attachments).toBe(true);
+  expect(chat.attach({ id: "f1", name: "notes.md", detail: "2 KB", assetId: "asset-1", uri: "asset://notes.md" })).toBe(true);
+  expect(chat.attach({ id: "f1", name: "duplicate.md" })).toBe(false);
+  expect(chat.attach({ id: "f2", name: "spec.txt" })).toBe(true);
+  expect(chat.attachments().map((entry) => entry.id)).toEqual(["f1", "f2"]);
+  expect(chat.canSubmit()).toBe(true);
+  expect(chat.removeAttachment("f2")).toBe(true);
+  expect(chat.removeAttachment("missing")).toBe(false);
+  expect(chat.attachments().map((entry) => entry.id)).toEqual(["f1"]);
+  chat.setDraft("read this");
+  expect(chat.submit()).toBe(true);
+  expect(chat.attachments()).toEqual([]);
+  expect(fake.requests[0].attachments.map((entry) => entry.id)).toEqual(["f1"]);
+  expect(chat.messages()[0].parts).toMatchObject([
+    { kind: "text", text: "read this" },
+    { kind: "attachment", attachment: { id: "f1", name: "notes.md", assetId: "asset-1" } },
+  ]);
+  fake.settled[0].resolve();
+  await tick();
+
+  expect(chat.submit("again", [{ id: "f9", name: "explicit.txt" }])).toBe(true);
+  expect(fake.requests[1].attachments.map((entry) => entry.id)).toEqual(["f9"]);
+  fake.settled[1].resolve();
+  await tick();
+  const plainFake = fakeTransport();
+  const plain = make(plainFake.transport);
+  expect(plain.attach({ id: "f1", name: "no.md" })).toBe(false);
+  expect(plain.attachments()).toEqual([]);
+  expect(plain.submit("hello", [{ id: "f1", name: "no.md" }])).toBe(true);
+  expect(plainFake.requests[0].attachments).toEqual([]);
+  expect(plain.messages()[0].parts.some((part) => part.kind === "attachment")).toBe(false);
+  plainFake.settled[0].resolve();
+  await tick();
+});
+
+test("model switch: capability-gated, validated against the model list and sent on the next turn", async () => {
+  const fake = fakeTransport();
+  const chat = make(fake.transport, {
+    models: [
+      { id: "nova-pro", title: "Nova Pro" },
+      { id: "nova-fast", title: "Nova Fast" },
+    ],
+    defaultModel: "nova-pro",
+  });
+  expect(chat.capabilities().models).toBe(true);
+  expect(chat.model()).toBe("nova-pro");
+  expect(chat.setModel("nova-fast")).toBe(true);
+  expect(chat.model()).toBe("nova-fast");
+  expect(chat.setModel("unknown")).toBe(false);
+  expect(chat.model()).toBe("nova-fast");
+  expect(resolveAIChatCapabilities(fake.transport, { models: [{ id: "only", title: "Only" }] }).models).toBe(true);
+  expect(resolveAIChatCapabilities({ ...fake.transport, capabilities: { models: false } }, { models: [{ id: "x", title: "X" }] }).models).toBe(false);
+  expect(
+    resolveAIChatCapabilities(
+      { ...fake.transport, capabilities: { models: false } },
+      { models: [{ id: "x", title: "X" }], capabilities: { models: true } },
+    ).models,
+  ).toBe(true);
+
+  chat.setDraft("which model?");
+  chat.submit();
+  expect(fake.requests[0].model).toBe("nova-fast");
+  fake.runs[0].emit({ type: "text-delta", delta: "fast" });
+  fake.settled[0].resolve();
+  await tick();
+
+  const plain = fakeTransport();
+  const noModels = make(plain.transport);
+  expect(noModels.capabilities().models).toBe(false);
+  expect(noModels.models()).toEqual([]);
+  expect(noModels.setModel("nova-fast")).toBe(false);
+  expect(noModels.model()).toBe("");
+});
+
+test("labels: English defaults overridable per key without an i18n import", () => {
+  expect(DEFAULT_AI_CHAT_LABELS.send).toBe("Send");
+  expect(DEFAULT_AI_CHAT_LABELS.transcript).toBe("Conversation");
+  expect(DEFAULT_AI_CHAT_LABELS.loadEarlier).toBe("Load earlier messages");
+  expect(DEFAULT_AI_CHAT_LABELS.removeAttachment("a.txt")).toBe("Remove a.txt");
+  const labels = resolveAIChatLabels({ send: "发送", placeholder: "写点什么", removeAttachment: (name) => `移除 ${name}` });
+  expect(labels.send).toBe("发送");
+  expect(labels.placeholder).toBe("写点什么");
+  expect(labels.stop).toBe("Stop");
+  expect(labels.removeAttachment("a.txt")).toBe("移除 a.txt");
+  const fake = fakeTransport();
+  const chat = make(fake.transport, { labels });
+  expect(chat.labels().send).toBe("发送");
+  expect(chat.labels().retry).toBe("Retry");
+});
+
+test("determinism: identical scripting gives identical transcripts and timestamps", async () => {
+  const script = async (chat: AIChatController, fake: ReturnType<typeof fakeTransport>, coalesce: ReturnType<typeof manualCoalesce>) => {
+    chat.setDraft("first");
+    chat.submit();
+    fake.runs[0].emit({ type: "text-delta", delta: "a" });
+    fake.runs[0].emit({ type: "text-delta", delta: "b" });
+    coalesce.flush();
+    fake.settled[0].resolve();
+    await tick();
+    chat.setDraft("second");
+    chat.submit();
+    fake.settled[1].reject(new Error("fail"));
+    await tick();
+    chat.retry();
+    fake.runs[2].emit({ type: "text-delta", delta: "fixed" });
+    coalesce.flush();
+    fake.settled[2].resolve();
+    await tick();
+  };
+  const first = fakeTransport();
+  const second = fakeTransport();
+  const coalesceA = manualCoalesce();
+  const coalesceB = manualCoalesce();
+  let c1 = 0;
+  let c2 = 0;
+  const chatA = createAIChat({ transport: first.transport, coalesce: coalesceA, now: () => (c1 += 10) });
+  const chatB = createAIChat({ transport: second.transport, coalesce: coalesceB, now: () => (c2 += 10) });
+  await script(chatA, first, coalesceA);
+  await script(chatB, second, coalesceB);
+  expect(chatA.messages()).toEqual(chatB.messages());
+  expect(chatA.messages().map((message) => message.id)).toEqual(["m1", "m2", "m3", "m5"]);
+});
+
+test("telemetry: optional events report send, ttft, stop, tool, approval, error and retry in a bounded ring", async () => {
+  const fake = fakeTransport({ tools: true, approvals: true });
+  const events: AIChatTelemetryEvent[] = [];
+  const coalesce = manualCoalesce();
+  let clock = 0;
+  const chat = make(fake.transport, { coalesce, events: (event) => events.push(event), now: () => (clock += 5), maxEvents: 5 });
+  chat.setDraft("hello");
+  chat.submit();
+  const run = fake.runs[0];
+  run.emit({ type: "text-delta", delta: "x" });
+  coalesce.flush();
+  run.emit({ type: "tool-start", id: "c1", toolName: "read_file" });
+  const ask = run.requestApproval({ toolCallId: "c1", toolName: "read_file", title: "Read?" });
+  chat.approveTool(chat.pendingApproval()!.id);
+  await ask;
+  run.emit({ type: "tool-end", id: "c1" });
+  fake.settled[0].reject(new Error("boom"));
+  await tick();
+  chat.retry();
+  fake.settled[1].reject(new Error("again"));
+  await tick();
+  chat.setDraft("stop");
+  chat.submit();
+  fake.runs[2].emit({ type: "text-delta", delta: "y" });
+  chat.stop();
+  expect(events.map((event) => event.kind)).toEqual([
+    "send",
+    "ttft",
+    "tool",
+    "approval",
+    "tool",
+    "error",
+    "retry",
+    "error",
+    "send",
+    "ttft",
+    "stop",
+  ]);
+  expect(events[0]).toMatchObject({ kind: "send", turn: 1, textLength: 5, attachments: 0 });
+  expect(events.find((event) => event.kind === "approval")).toMatchObject({ kind: "approval", approved: true, toolName: "read_file" });
+  expect(chat.recentEvents().length).toBe(5);
+  expect(chat.recentEvents().map((event) => event.kind)).toEqual(["retry", "error", "send", "ttft", "stop"]);
+});
+
+// ---------------------------------------------------------------------------
+// Bounded memory / infinite context
+// ---------------------------------------------------------------------------
+
+function historyMessages(total: number): AIChatMessage[] {
+  const out: AIChatMessage[] = [];
+  for (let index = 0; index < total; index += 1) {
+    out.push({
+      id: `h${index}`,
+      role: index % 2 === 0 ? "user" : "assistant",
+      status: "done",
+      createdAt: index,
+      parts: [{ kind: "text", id: `ht${index}`, text: `message ${index} ${"x".repeat(40)}` }],
+    });
+  }
+  return out;
+}
+
+/** A cursor-paged history transport: `cursor` is the index of the page edge;
+ *  `older` loads the page before, `newer` the page after. */
+function pagedTransport(total: number) {
+  const all = historyMessages(total);
+  const pageSize = 10;
+  const calls: AIChatPageRequest[] = [];
+  const pages = Math.ceil(total / pageSize);
+  const transport: AIChatTransport = {
+    send(_request, run) {
+      run.emit({ type: "text-delta", delta: "ack" });
+      return Promise.resolve();
+    },
+    loadPage(request) {
+      calls.push({ ...request });
+      // Cursors are page edges: `prevCursor` = the earlier page's start offset,
+      // `nextCursor` = the later page's start offset.
+      let offset: number;
+      if (request.cursor === undefined) {
+        offset = (pages - 1) * pageSize;
+      } else {
+        const edge = Number(request.cursor);
+        offset = request.direction === "older" ? edge - pageSize : edge;
+      }
+      if (offset < 0 || offset >= total) return Promise.resolve({ items: [] });
+      const items = all.slice(offset, offset + pageSize);
+      const prevCursor = offset > 0 ? String(offset) : undefined;
+      const nextCursor = offset + pageSize < total ? String(offset + pageSize) : undefined;
+      return Promise.resolve({ items, prevCursor, nextCursor });
+    },
+  };
+  return { transport, calls, all, pages, pageSize };
+}
+
+test("infinite context: the retained window stays within the message budget and evicted pages re-fetch", async () => {
+  const paged = pagedTransport(10_000);
+  const chat = createAIChat({
+    transport: paged.transport,
+    maxMessages: 35,
+    maxChars: 1_000_000,
+    pageSize: 10,
+    coalesce: manualCoalesce(),
+  });
+  expect(chat.messages().length).toBe(0);
+  expect(chat.hasOlder()).toBe(false);
+  expect(await chat.ensureLoaded("older")).toBe(true);
+  expect(chat.messages().length).toBe(10);
+  expect(chat.hasOlder()).toBe(true);
+  expect(chat.hasNewer()).toBe(false);
+  expect(chat.messages()[0].id).toBe("h9990");
+
+  await chat.ensureLoaded("older");
+  expect(chat.messages().length).toBe(20);
+  // Newer pages are still retained; nothing exists beyond the newest edge.
+  expect(chat.hasNewer()).toBe(false);
+
+  // Scroll up: after each older page the viewport anchor sits at the oldest
+  // loaded message, so eviction drops the newest pages instead.
+  for (let index = 0; index < 5; index += 1) {
+    chat.setAnchor(chat.messages()[0].id);
+    expect(await chat.ensureLoaded("older")).toBe(true);
+    chat.setAnchor(chat.messages()[0].id);
+    expect(chat.cacheStats().messages).toBeLessThanOrEqual(35);
+    expect(chat.messages().length).toBeLessThanOrEqual(35);
+  }
+  const stats = chat.cacheStats();
+  expect(stats.messages).toBeLessThanOrEqual(35);
+  expect(stats.pages).toBeLessThanOrEqual(4);
+  expect(stats.pages).toBeGreaterThanOrEqual(1);
+  // The newest pages were evicted, so a newer edge exists again.
+  expect(chat.hasNewer()).toBe(true);
+  expect(chat.messages().some((message) => message.id === "h9990")).toBe(false);
+  const callsBefore = paged.calls.length;
+  // The viewport has scrolled to the newest retained edge before asking for
+  // the evicted newer page: the anchor moves with the viewport.
+  chat.setAnchor(chat.messages()[chat.messages().length - 1].id);
+  expect(await chat.ensureLoaded("newer")).toBe(true);
+  expect(paged.calls.length).toBe(callsBefore + 1);
+  expect(paged.calls[paged.calls.length - 1].direction).toBe("newer");
+  expect(chat.cacheStats().messages).toBeLessThanOrEqual(35);
+  const fetchedCursor = paged.calls[paged.calls.length - 1].cursor!;
+  expect(chat.messages().some((message) => message.id === `h${fetchedCursor}`)).toBe(true);
+
+  // Every page request asked for the configured page size.
+  expect(paged.calls.every((call) => call.limit === 10)).toBe(true);
+  // Release: every cache empties and the footprint is zero.
+  chat.release();
+  expect(chat.cacheStats()).toMatchObject({ messages: 0, chars: 0, pages: 0, streamingChars: 0, pendingChars: 0, parts: 0, partChars: 0, events: 0 });
+  expect(chat.messages()).toEqual([]);
+});
+
+test("infinite context: the char budget bounds retained messages and send carries bounded context", async () => {
+  const fake = fakeTransport();
+  const chat = createAIChat({ transport: fake.transport, maxMessages: 1000, maxChars: 1200, maxContextMessages: 3, coalesce: manualCoalesce(), now: () => 1 });
+  for (let index = 0; index < 40; index += 1) {
+    chat.setDraft(`turn ${index} ${"y".repeat(20)}`);
+    expect(chat.submit()).toBe(true);
+    fake.runs[index].emit({ type: "text-delta", delta: `reply ${index} ${"z".repeat(20)}` });
+    fake.settled[index].resolve();
+    await tick();
+    expect(chat.cacheStats().chars).toBeLessThanOrEqual(1200);
+    expect(chat.cacheStats().messages).toBeLessThanOrEqual(1000);
+  }
+  expect(fake.requests.length).toBe(40);
+  expect(fake.requests[39].context.length).toBeLessThanOrEqual(3);
+  expect(fake.requests[39].context.every((message) => chat.messages().some((retained) => retained.id === message.id))).toBe(true);
+  expect(chat.cacheStats().chars).toBe(chat.messages().reduce((sum, message) => sum + messageChars(message), 0));
+});
+
+test("streaming: deltas coalesce under the frame scheduler and the part text is capped with a lazy ref", async () => {
+  const fake = fakeTransport();
+  const coalesce = manualCoalesce();
+  const chat = createAIChat({ transport: fake.transport, coalesce, maxPartChars: 50 });
+  chat.setDraft("stream big");
+  chat.submit();
+  const run = fake.runs[0];
+  for (let index = 0; index < 1000; index += 1) run.emit({ type: "text-delta", delta: "a" });
+  expect(coalesce.stats().scheduled).toBe(1);
+  expect(chat.cacheStats().pendingChars).toBe(1000);
+  coalesce.flush();
+  const part = chat.messages()[1].parts[0];
+  expect(part.kind).toBe("text");
+  const textPart = part as { text: string; truncated?: boolean; ref?: string };
+  expect(textPart.text.length).toBe(50);
+  expect(textPart.text.endsWith("…")).toBe(true);
+  expect(textPart.truncated).toBe(true);
+  expect(textPart.ref).toBeDefined();
+  run.emit({ type: "text-delta", delta: "more" });
+  coalesce.flush();
+  expect(chat.messages()[1].parts.length).toBe(1);
+  expect((chat.messages()[1].parts[0] as { text: string }).text.length).toBe(50);
+  fake.settled[0].resolve();
+  await tick();
+
+  const second = fakeTransport();
+  const secondCoalesce = manualCoalesce();
+  const bounded = createAIChat({
+    transport: second.transport,
+    coalesce: { schedule: secondCoalesce.schedule, cancel: secondCoalesce.cancel, maxPendingChars: 10 },
+  });
+  bounded.setDraft("go");
+  bounded.submit();
+  second.runs[0].emit({ type: "text-delta", delta: "12345678901" });
+  expect(bounded.cacheStats().pendingChars).toBe(0);
+  expect((bounded.messages()[1].parts[0] as { text: string }).text).toBe("12345678901");
+  second.settled[0].resolve();
+  await tick();
+});
+
+test("lazy parts: truncated tool output and text load on demand through a bounded LRU", async () => {
+  const fake = fakeTransport({ tools: true });
+  const loaded: string[] = [];
+  const transport: AIChatTransport = {
+    ...fake.transport,
+    loadPart(ref) {
+      loaded.push(ref);
+      return Promise.resolve(`${ref}:` + "Z".repeat(400));
+    },
+  };
+  const chat = createAIChat({
+    transport,
+    coalesce: manualCoalesce(),
+    maxPartChars: 20,
+    maxLoadedParts: 2,
+    maxLoadedPartChars: 500,
+  });
+  chat.setDraft("run tool");
+  chat.submit();
+  const run = fake.runs[0];
+  run.emit({ type: "tool-start", id: "c1", toolName: "read_file", label: "Read", input: "input-" + "i".repeat(40) });
+  run.emit({ type: "tool-end", id: "c1", output: "output-" + "o".repeat(100) });
+  fake.settled[0].resolve();
+  await tick();
+  const tool = chat.messages()[1].parts.find((part) => part.kind === "tool") as {
+    input?: string;
+    output?: string;
+    truncated?: boolean;
+    refs?: { input?: string; output?: string };
+  };
+  expect(tool.input?.endsWith("…")).toBe(true);
+  expect(tool.output?.endsWith("…")).toBe(true);
+  expect(tool.truncated).toBe(true);
+  expect(tool.input!.length).toBe(20);
+  expect(tool.output!.length).toBe(20);
+  expect(tool.refs?.input).toBe("c1:input");
+  expect(tool.refs?.output).toBe("c1:output");
+
+  expect(await chat.loadPart("c1:output")).toBe("c1:output:" + "Z".repeat(400));
+  expect(loaded).toEqual(["c1:output"]);
+  expect(await chat.loadPart("c1:output")).toBe("c1:output:" + "Z".repeat(400));
+  expect(loaded.length).toBe(1);
+  await chat.loadPart("c1:error");
+  await chat.loadPart("other:output");
+  expect(chat.cacheStats().parts).toBeLessThanOrEqual(2);
+  const noLoader = createAIChat({ transport: fakeTransport().transport, coalesce: manualCoalesce() });
+  expect(await noLoader.loadPart("nope")).toBeNull();
+});
+
+test("paging: loadAround replaces the window around a message and dedupes ids", async () => {
+  const all = historyMessages(100);
+  const transport: AIChatTransport = {
+    send(_request, run) {
+      run.emit({ type: "text-delta", delta: "ok" });
+      return Promise.resolve();
+    },
+    loadAround(messageId) {
+      const index = all.findIndex((message) => message.id === messageId);
+      const start = Math.max(0, index - 2);
+      const items = all.slice(start, start + 5);
+      return Promise.resolve({
+        items,
+        prevCursor: start > 0 ? `around:${start}` : undefined,
+        nextCursor: start + 5 < all.length ? `around:${start + 5}` : undefined,
+      });
+    },
+  };
+  const chat = createAIChat({ transport, maxMessages: 50, pageSize: 5, coalesce: manualCoalesce() });
+  expect(await chat.ensureLoaded({ aroundId: "h50" })).toBe(true);
+  expect(chat.messages().map((message) => message.id)).toEqual(["h48", "h49", "h50", "h51", "h52"]);
+  expect(chat.hasOlder()).toBe(true);
+  expect(chat.hasNewer()).toBe(true);
+  expect(chat.loading()).toBeNull();
+});
+
+test("optimistic ids reconcile with server ids and duplicate ids collapse", async () => {
+  const fake = fakeTransport();
+  const coalesce = manualCoalesce();
+  const chat = createAIChat({ transport: fake.transport, coalesce });
+  chat.setDraft("hello");
+  chat.submit();
+  expect(chat.messages()[0].id).toBe("m1");
+  const run = fake.runs[0];
+  run.emit({ type: "adopt-id", messageId: "m1", serverId: "server-u1" });
+  expect(chat.messages()[0].id).toBe("server-u1");
+  run.emit({ type: "adopt-id", messageId: "m1", serverId: "server-u1" });
+  expect(chat.messages().length).toBe(2);
+  run.emit({ type: "adopt-id", messageId: "m2", serverId: "server-a1" });
+  run.emit({ type: "text-delta", delta: "fine" });
+  coalesce.flush();
+  fake.settled[0].resolve();
+  await tick();
+  expect(chat.messages().map((message) => message.id)).toEqual(["server-u1", "server-a1"]);
+  chat.setDraft("next");
+  chat.submit();
+  expect(fake.requests[1].message.id).toBe("m3");
+  expect(fake.requests[1].context.map((message) => message.id)).toEqual(["server-u1", "server-a1"]);
+});
+
+test("release stops streams, cancels the flush timer and empties every cache", async () => {
+  const fake = fakeTransport();
+  const coalesce = manualCoalesce();
+  const chat = createAIChat({ transport: fake.transport, coalesce, maxEvents: 10 });
+  chat.setDraft("work");
+  chat.submit();
+  const run = fake.runs[0];
+  run.emit({ type: "text-delta", delta: "pending" });
+  expect(chat.cacheStats().pendingChars).toBe(7);
+  chat.release();
+  expect(run.signal.aborted).toBe(true);
+  expect(fake.cancelled.length).toBe(1);
+  expect(coalesce.stats().cancelled).toBeGreaterThanOrEqual(1);
+  expect(chat.cacheStats()).toMatchObject({ messages: 0, chars: 0, pages: 0, streamingChars: 0, pendingChars: 0, parts: 0, partChars: 0, events: 0 });
+  expect(chat.messages()).toEqual([]);
+  expect(chat.status()).toBe("idle");
+  run.emit({ type: "text-delta", delta: "after" });
+  expect(chat.messages()).toEqual([]);
+
+  const keepFake = fakeTransport();
+  const keep = createAIChat({ transport: keepFake.transport, coalesce: manualCoalesce() });
+  keep.setDraft("a");
+  keep.submit();
+  keepFake.runs[0].emit({ type: "text-delta", delta: "one" });
+  keepFake.settled[0].resolve();
+  await tick();
+  keep.clearCache({ keep: 1 });
+  expect(keep.messages().length).toBe(1);
+  expect(keep.messages()[0].role).toBe("assistant");
+  keep.clearCache();
+  expect(keep.messages()).toEqual([]);
+});
