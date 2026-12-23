@@ -125,8 +125,10 @@ test("StatusGlyph, RollingNumber and DotLoader hold static frames under reduced 
   const still = await open("./solid-ai.fixture.tsx", { width: 1280, height: 2400, platform: "macos", reducedMotion: true, clock: {} });
   const before = still.workCounts();
   await still.wait(20);
+  // Advancing the injected clock too: a live rAF loop would tick here, while
+  // under reduced motion the glyph and the loader hold one static frame.
+  still.clock!.runFor(60);
   const after = still.workCounts();
-  // No rAF loop on mount: the glyph and the loader hold one static frame.
   expect(after.ops - before.ops).toBe(0);
   expect(after.commits - before.commits).toBe(0);
   expect(still.shows("id:glyph")).toBe(true);

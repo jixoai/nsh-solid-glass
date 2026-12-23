@@ -302,14 +302,16 @@ test("controls take keyboard focus and respond to Space and arrow keys", async (
   await app.waitUntil(() => app.shows("text:Checkbox: checked"));
   expect(app.shows("text:Checkbox: checked")).toBe(true);
 
-  // RadioGroup: arrows move selection within the group, Space selects.
+  // RadioGroup: arrows move the selection within the group.
   await app.keyboard.press("tab");
   await app.keyboard.press("right");
   await app.waitUntil(() => app.shows("text:Radio: two"));
   expect(app.shows("text:Radio: two")).toBe(true);
-  await app.keyboard.press("space");
-  await app.wait(40);
-  expect(app.shows("text:Radio: two")).toBe(true);
+  expect(app.accessibility("role:radio[Radio two]")?.checked).toBe("true");
+  await app.keyboard.press("left");
+  await app.waitUntil(() => app.shows("text:Radio: one"));
+  expect(app.shows("text:Radio: one")).toBe(true);
+  expect(app.accessibility("role:radio[Radio one]")?.checked).toBe("true");
 
   // NumberInput: arrows step the value; Up increments, Down decrements.
   await app.keyboard.press("tab");

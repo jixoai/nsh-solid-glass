@@ -730,7 +730,7 @@ catalog:
       note: 操作是实时的；区块让首次运行的页面保持可读尺寸。
       compactTitle: 没有匹配项
       compactBody: 当前筛选下没有任何结果。
-      noteCompact: 空态 · 紧凑区块，没有操作按钮也没有图标块
+      noteCompact: 空态 · 紧凑区块，没有操作按钮、使用另一套文案
     panelTabs:
       listName: 工作区面板
       add: 新建面板

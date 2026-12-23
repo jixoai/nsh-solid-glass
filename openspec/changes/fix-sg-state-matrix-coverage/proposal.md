@@ -41,7 +41,7 @@ paths:
   Textarea and Select (their states are now refused with the generic reason),
   adds `Link` `disabled` and `MorphSwitch` `disabled`.
 - Catalog-wide state test: `PreviewStates.fixture.tsx` renders every declared
-  state of every entry with more than one state (49 entries, 129 pairs) and
+  state of every entry with more than one state (51 entries, 130 pairs) and
   `gallery.test.tsx` asserts each cell mounts; `panel.test.tsx` adds live
   checks for the changed specimens.
 - Interaction coverage in existing test files: dialog/confirm roles + Escape,

@@ -49,6 +49,7 @@ narrow layout make a reviewed scenario reproducible.
 | `App.tsx` | Standalone mount. It is also why `nsh test src/preview` treats the directory as an app root (the CLI requires an `App.tsx` there). |
 | `*.test.ts(x)` | Manifest contract, helper logic, live panel interactions and a headless mount of every entry. |
 | `../../PreviewGallery.fixture.tsx` | Root-level test entry that mounts every entry; it lives at the root so the brand SVG under `src/sg/assets` is inside the app directory. |
+| `../../PreviewStates.fixture.tsx` | Root-level test entry that mounts every declared state of every multi-state entry (same root placement reason). |
 | `../../scripts/check-kit-coverage.mjs` | The gate: public barrel (`src/sg/index.ts`) exports resolved against module sources ↔ `covers` ↔ `INTEGRATION.md` ↔ tests, with `--self-test`. |
 
 ## Dependency direction

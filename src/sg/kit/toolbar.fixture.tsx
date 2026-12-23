@@ -12,6 +12,7 @@ import { control, corners, hovered, R } from "../materials";
 import { concentric, MOTION, motion } from "../motion";
 
 const presses = signal(0);
+const last = signal("none");
 const choice = signal("none");
 const menuOpen = signal(false);
 const submenuOpen = signal(false);
@@ -77,17 +78,20 @@ function Harness(): JSX.Element {
         <Text testID="toolbar-choice" style={{ fontSize: 13, color: token("muted-foreground") }}>
           Choice: {choice()}
         </Text>
+        <Text testID="toolbar-last" style={{ fontSize: 13, color: token("muted-foreground") }}>
+          Last: {last()}
+        </Text>
       </View>
 
       <Toolbar accessibilityLabel="Formatting" testID="toolbar">
         <ToolbarGroup accessibilityLabel="History" testID="toolbar-group">
-          <Button label="Undo" icon="undo-2" size="sm" variant="ghost" onPress={() => presses.set(presses() + 1)} />
-          <Button label="Redo" icon="redo-2" size="sm" variant="ghost" disabled onPress={() => presses.set(presses() + 1)} />
+          <Button label="Undo" icon="undo-2" size="sm" variant="ghost" onPress={() => { last.set("undo"); presses.set(presses() + 1); }} />
+          <Button label="Redo" icon="redo-2" size="sm" variant="ghost" disabled onPress={() => { last.set("redo"); presses.set(presses() + 1); }} />
         </ToolbarGroup>
         <ToolbarSeparator testID="toolbar-separator" />
-        <Button label="Bold" icon="bold" size="sm" variant="ghost" onPress={() => presses.set(presses() + 1)} />
+        <Button label="Bold" icon="bold" size="sm" variant="ghost" onPress={() => { last.set("bold"); presses.set(presses() + 1); }} />
         <If when={extraToolbar()}>
-          <Button label="Strike" icon="strikethrough" size="sm" variant="ghost" onPress={() => presses.set(presses() + 1)} />
+          <Button label="Strike" icon="strikethrough" size="sm" variant="ghost" onPress={() => { last.set("strike"); presses.set(presses() + 1); }} />
         </If>
       </Toolbar>
 
