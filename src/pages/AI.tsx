@@ -237,11 +237,11 @@ export function AIPage() {
                 <QuestionnaireTitle>{t("ai.solidQuestionTitle")}</QuestionnaireTitle>
                 <QuestionnaireDescription>{t("ai.solidQuestionBody")}</QuestionnaireDescription>
                 <QuestionnaireChoices role="radiogroup" accessibilityLabel={t("ai.solidQuestionGroup")}>
-                  <QuestionnaireChoice type="radio" checked={solidChoice() === "clear"} onPress={() => solidChoice.set("clear")}>
+                  <QuestionnaireChoice type="radio" accessibilityLabel={t("ai.solidChoiceOne")} checked={solidChoice() === "clear"} onPress={() => solidChoice.set("clear")}>
                     <Text style={{ fontSize: 14, color: token("foreground") }}>{t("ai.solidChoiceOne")}</Text>
                     <QuestionnaireChoiceDescription>{t("ai.solidChoiceOneDetail")}</QuestionnaireChoiceDescription>
                   </QuestionnaireChoice>
-                  <QuestionnaireChoice type="radio" checked={solidChoice() === "ink"} onPress={() => solidChoice.set("ink")} shortcut="2">
+                  <QuestionnaireChoice type="radio" accessibilityLabel={t("ai.solidChoiceTwo")} checked={solidChoice() === "ink"} onPress={() => solidChoice.set("ink")} shortcut="2">
                     <Text style={{ fontSize: 14, color: token("foreground") }}>{t("ai.solidChoiceTwo")}</Text>
                     <QuestionnaireChoiceDescription>{t("ai.solidChoiceTwoDetail")}</QuestionnaireChoiceDescription>
                   </QuestionnaireChoice>

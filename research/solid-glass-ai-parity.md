@@ -190,6 +190,19 @@ The earlier public AI vocabulary (`Trace`, `Tool`, `ChainOfThought`, `Plan`, `Ta
 and remains exported. `PromptInput` is still the richer shadcn-style composer; `Composer` is the
 upstream parity component.
 
+## Accessibility additions (issue #33 follow-up, additive)
+
+- `StepGroup` accepts `accessibilityLabel` for its disclosure trigger; the default name is the
+  summary line (`summary` or the `ranLabel`/`runningLabel` builder), never the diff stats text
+  that sits beside it.
+- `QuestionnaireChoice` accepts `accessibilityLabel`; string children still default to the child
+  string. The kit has no text extraction from element children, so callers pass the label (the
+  demo page and the Preview specimen do).
+- `ModelSelector` and `ComposerPick` popups rove with ArrowDown/ArrowUp (clamped at the ends),
+  Home/End, skip `disabled` rows, choose with Enter/Space (`keymap` + `forFocus`, the `Listbox`
+  pattern), and Escape closes back to the trigger. `ModelOption.disabled` and
+  `ComposerPickOption.disabled` are additive.
+
 ## Omissions and limits (not claimed as pixel-identical)
 
 1. **Status glyph morph.** The three points switch figures at once; the 450 ms blend between figures

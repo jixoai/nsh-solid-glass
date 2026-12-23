@@ -927,6 +927,57 @@ export function contractProblems({ controls, overlays, motionExtras, collections
   if (solid && !/<GradientText label=\{props\.label \?\? ""\} tone="shimmer"/.test(solid)) {
     problems.push('src/sg/kit/solid-ai.tsx: the TurnStatus label must be GradientText tone="shimmer"');
   }
+  // AI a11y follow-up (issue #33): StepGroup and QuestionnaireChoice carry
+  // clean accessible names, and ModelSelector/ComposerPick popups rove.
+  if (solid) {
+    const group = functionDefinition(solid, "export function StepGroup(props: StepGroupProps)");
+    if (!group) problems.push("src/sg/kit/solid-ai.tsx: StepGroup is missing");
+    else {
+      if (!/accessibilityLabel=\{props\.accessibilityLabel \?\? summaryText\(\)\}/.test(group)) {
+        problems.push("StepGroup disclosure must name itself from accessibilityLabel ?? the summary line (never the concatenated diff stats)");
+      }
+      if (!/const summaryText = \(\) =>/.test(group) || !/\{summaryText\(\)\}/.test(group)) {
+        problems.push("StepGroup must derive the summary line once (summaryText) and render it");
+      }
+      if (!/accessibilityState=\{\{ expanded: open\(\) \}\}/.test(group)) {
+        problems.push("StepGroup disclosure must keep accessibilityState expanded");
+      }
+    }
+    const choice = functionDefinition(solid, "export function QuestionnaireChoice(props: QuestionnaireChoiceProps)");
+    if (!choice) problems.push("src/sg/kit/solid-ai.tsx: QuestionnaireChoice is missing");
+    else {
+      if (!/accessibilityLabel=\{props\.accessibilityLabel \?\? \(typeof children\(\) === "string"/.test(choice)) {
+        problems.push("QuestionnaireChoice must accept accessibilityLabel and keep string child names as the default");
+      }
+      if (!/accessibilityState=\{\{ checked: checked\(\), disabled: Boolean\(props\.disabled\) \}\}/.test(choice)) {
+        problems.push("QuestionnaireChoice must keep checked/disabled accessibility state");
+      }
+    }
+    const pick = functionDefinition(solid, "export function ComposerPick");
+    if (!pick) problems.push("src/sg/kit/solid-ai.tsx: ComposerPick is missing");
+    else {
+      for (const key of ["down", "up", "home", "end"]) {
+        if (!new RegExp(`keymap\\.bind\\("${key}",`).test(pick)) problems.push(`ComposerPick popup must bind Arrow ${key} roving through keymap`);
+      }
+      if (!/keymap\.bind\("enter", chooseActive, \{ when: "always", forFocus: true \}\)/.test(pick) || !/keymap\.bind\("space", chooseActive, \{ when: "always", forFocus: true \}\)/.test(pick)) {
+        problems.push("ComposerPick popup must choose the roved option with Enter/Space");
+      }
+      if (!/focusable=\{!entry\.disabled\}/.test(pick)) problems.push("ComposerPick options must skip disabled rows in keyboard roving (focusable={!entry.disabled})");
+    }
+  }
+  if (ai) {
+    const model = functionDefinition(ai, "export function ModelSelector(props: ModelSelectorProps)");
+    if (!model) problems.push("src/sg/kit/ai.tsx: ModelSelector is missing");
+    else {
+      for (const key of ["down", "up", "home", "end"]) {
+        if (!new RegExp(`keymap\\.bind\\("${key}",`).test(model)) problems.push(`ModelSelector popup must bind Arrow ${key} roving through keymap`);
+      }
+      if (!/keymap\.bind\("enter", chooseActive, \{ when: "always", forFocus: true \}\)/.test(model) || !/keymap\.bind\("space", chooseActive, \{ when: "always", forFocus: true \}\)/.test(model)) {
+        problems.push("ModelSelector popup must choose the roved model with Enter/Space");
+      }
+      if (!/focusable=\{!entry\.disabled\}/.test(model)) problems.push("ModelSelector rows must skip disabled models in keyboard roving (focusable={!entry.disabled})");
+    }
+  }
   return problems;
 }
 
@@ -1025,8 +1076,14 @@ function selfTest() {
       'export function InputGroupAddon(props: InputGroupAddonProps) { const inlineSlot = () => inline() === "inline" && (align() === "inline-start" || align() === "inline-end"); return <View style={{ ...(inlineSlot() ? { flexShrink: 0 } : { minHeight: 26 }) }} />; }',
       'export interface InputGroupButtonProps {}',
       '<If when={streaming()}>\n  <GradientText label={summary()} tone="shimmer" fontSize={12.5} lineHeight={18} />\n</If>',
+      'export function ModelSelector(props: ModelSelectorProps) { const off = []; off.push(keymap.bind("down", () => move(1), { when: "always", forFocus: true })); off.push(keymap.bind("up", () => move(-1), { when: "always", forFocus: true })); off.push(keymap.bind("home", () => focusId(enabledIds()[0]), { when: "always", forFocus: true })); off.push(keymap.bind("end", () => focusId(enabledIds()[enabledIds().length - 1]), { when: "always", forFocus: true })); off.push(keymap.bind("enter", chooseActive, { when: "always", forFocus: true })); off.push(keymap.bind("space", chooseActive, { when: "always", forFocus: true })); return <View role="menuitem" focusable={!entry.disabled} />; }',
     ].join("\n"),
-    solid: '<GradientText label={props.label ?? ""} tone="shimmer" fontSize={12.5} lineHeight={18} numberOfLines={1} style={{ flexShrink: 1, minWidth: 0 }} />',
+    solid: [
+      '<GradientText label={props.label ?? ""} tone="shimmer" fontSize={12.5} lineHeight={18} numberOfLines={1} style={{ flexShrink: 1, minWidth: 0 }} />',
+      'export function StepGroup(props: StepGroupProps) { const summaryText = () => props.summary ?? "Ran"; return <View role="button" accessibilityLabel={props.accessibilityLabel ?? summaryText()} accessibilityState={{ expanded: open() }}><Text>{summaryText()}</Text></View>; }',
+      'export function QuestionnaireChoice(props: QuestionnaireChoiceProps) { const children = computed(() => props.children); return <View role="radio" accessibilityLabel={props.accessibilityLabel ?? (typeof children() === "string" ? (children() as string) : undefined)} accessibilityState={{ checked: checked(), disabled: Boolean(props.disabled) }} />; }',
+      'export function ComposerPick(props) { const off = []; off.push(keymap.bind("down", () => move(1), { when: "always", forFocus: true })); off.push(keymap.bind("up", () => move(-1), { when: "always", forFocus: true })); off.push(keymap.bind("home", () => focusValue(enabledValues()[0]), { when: "always", forFocus: true })); off.push(keymap.bind("end", () => focusValue(enabledValues()[enabledValues().length - 1]), { when: "always", forFocus: true })); off.push(keymap.bind("enter", chooseActive, { when: "always", forFocus: true })); off.push(keymap.bind("space", chooseActive, { when: "always", forFocus: true })); return <View role="button" focusable={!entry.disabled} />; }',
+    ].join("\n"),
     consumer: [
       'export function Item(props: ItemProps) { const isSelected = () => Boolean(props.selected); const isDisabled = () => Boolean(props.disabled); return <View role="button" hoverStyle={isDisabled() ? undefined : isSelected() ? selected() : hovered()} style={[{ ...corners(R.control), opacity: isDisabled() ? 0.55 : 1, ...motion(MOTION.base, MOTION.ease, "backgroundColor") }]} />; }',
       'export interface ItemGroupProps {}',
@@ -1270,6 +1327,18 @@ function selfTest() {
     ["GradientText shimmer palette reverted fails", contractProblems({ ...good, base: good.base.replace('token("muted-foreground")} 35%', 'token("muted-foreground")} 30%') }).length > 0, true],
     ["TurnStatus plain label fails", contractProblems({ ...good, solid: good.solid.replace('<GradientText label={props.label ?? ""}', '<Text label={props.label ?? ""}') }).length > 0, true],
     ["Reasoning streaming plain summary fails", contractProblems({ ...good, ai: good.ai.replace('<GradientText label={summary()}', '<Text label={summary()}') }).length > 0, true],
+    ["StepGroup label missing fails", contractProblems({ ...good, solid: good.solid.replace("accessibilityLabel={props.accessibilityLabel ?? summaryText()}", "") }).length > 0, true],
+    ["StepGroup summary derivation missing fails", contractProblems({ ...good, solid: good.solid.replace("const summaryText = () => props.summary ?? \"Ran\";", "") }).length > 0, true],
+    ["StepGroup expanded state missing fails", contractProblems({ ...good, solid: good.solid.replace("accessibilityState={{ expanded: open() }}", "") }).length > 0, true],
+    ["QuestionnaireChoice label missing fails", contractProblems({ ...good, solid: good.solid.replace(/accessibilityLabel=\{props\.accessibilityLabel \?\? \(typeof children\(\) === "string"/, "accessibilityLabel={typeof children() === \"string\"") }).length > 0, true],
+    ["QuestionnaireChoice string child default dropped fails", contractProblems({ ...good, solid: good.solid.replace('typeof children() === "string" ? (children() as string) : undefined', "undefined") }).length > 0, true],
+    ["ComposerPick roving down missing fails", contractProblems({ ...good, solid: good.solid.replace('keymap.bind("down"', 'keymap.bindUp("down"') }).length > 0, true],
+    ["ComposerPick roving enter missing fails", contractProblems({ ...good, solid: good.solid.replace('keymap.bind("enter"', 'keymap.bindEnter("enter"') }).length > 0, true],
+    ["ComposerPick disabled rows focusable fails", contractProblems({ ...good, solid: good.solid.replace("focusable={!entry.disabled}", "focusable") }).length > 0, true],
+    ["ModelSelector roving up missing fails", contractProblems({ ...good, ai: good.ai.replace('keymap.bind("up"', 'keymap.bindUp("up"') }).length > 0, true],
+    ["ModelSelector roving home missing fails", contractProblems({ ...good, ai: good.ai.replace('keymap.bind("home"', 'keymap.bindHome("home"') }).length > 0, true],
+    ["ModelSelector roving space missing fails", contractProblems({ ...good, ai: good.ai.replace('keymap.bind("space"', 'keymap.bindSpace("space"') }).length > 0, true],
+    ["ModelSelector disabled rows focusable fails", contractProblems({ ...good, ai: good.ai.replace("focusable={!entry.disabled}", "focusable") }).length > 0, true],
     ["AppShell reactive bar height fails", contractProblems({ ...good, shells: { ...good.shells, appShell: 'const barHeight = () =>\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);' } }).length > 0, true],
     ["NativeShell reactive bar height fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: 'const barHeight = () =>\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);' } }).length > 0, true],
     ["UnifiedShell reactive bar height fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: 'const barHeight = () =>\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);' } }).length > 0, true],
