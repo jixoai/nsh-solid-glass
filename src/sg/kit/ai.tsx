@@ -506,6 +506,7 @@ export interface MessageHeaderProps {
   /** A ghost message drops the 12 px inset, as upstream's group rule does. */
   ghost?: boolean;
   children?: JSX.Element;
+  testID?: string;
   style?: ViewStyle;
 }
 
@@ -515,6 +516,7 @@ export function MessageHeader(props: MessageHeaderProps) {
   const align = () => props.align ?? "start";
   return (
     <View
+      testID={props.testID}
       style={{
         flexDirection: "row",
         alignItems: "center",
@@ -545,6 +547,7 @@ export interface MessageFooterProps {
   /** A ghost message drops the 12 px inset, as upstream's group rule does. */
   ghost?: boolean;
   children?: JSX.Element;
+  testID?: string;
   style?: ViewStyle;
 }
 
@@ -554,6 +557,7 @@ export function MessageFooter(props: MessageFooterProps) {
   const align = () => props.align ?? "start";
   return (
     <View
+      testID={props.testID}
       style={{
         flexDirection: "row",
         alignItems: "center",
@@ -823,14 +827,17 @@ export interface AttachmentMediaProps {
   orientation?: AttachmentOrientation;
   /** `image` lets an `Image` child fill the square, as upstream's media does. */
   variant?: "icon" | "image";
+  /** The image or thumbnail that fills the square when `variant` is `image`;
+   * ignored without `variant="image"` or while uploading. */
+  children?: JSX.Element;
   /** Overrides the size's box (the earlier kit exposed this). */
   boxSize?: number;
   style?: ViewStyle;
 }
 
 /** The file's mark: a 40 pt (32 sm / 28 xs) square of clear glass, full width
- * in a vertical attachment, holding its type icon or a spinner while it
- * uploads. */
+ * in a vertical attachment, holding its type icon, an `image` child when
+ * `variant="image"`, or a spinner while it uploads. */
 export function AttachmentMedia(props: AttachmentMediaProps) {
   const numeric = () => typeof props.size === "number";
   const size = () => (typeof props.size === "number" ? "default" : props.size ?? "default");
@@ -861,11 +868,16 @@ export function AttachmentMedia(props: AttachmentMediaProps) {
         <Spinner size="sm" decorative tint={state() === "error" ? toneInk("destructive") : undefined} />
       </If>
       <If when={!uploading()}>
-        <Icon
-          name={props.icon ?? "file-text"}
-          size={vertical() ? 24 : numeric() ? Math.round(box() * 0.48) : size() === "xs" ? 14 : 16}
-          tint={state() === "error" ? toneInk("destructive") : token("foreground")}
-        />
+        <If when={props.variant === "image" && Boolean(props.children)}>
+          <View style={{ width: "100%", height: "100%" }}>{props.children}</View>
+        </If>
+        <If when={props.variant !== "image" || !props.children}>
+          <Icon
+            name={props.icon ?? "file-text"}
+            size={vertical() ? 24 : numeric() ? Math.round(box() * 0.48) : size() === "xs" ? 14 : 16}
+            tint={state() === "error" ? toneInk("destructive") : token("foreground")}
+          />
+        </If>
       </If>
     </View>
   );
@@ -2795,6 +2807,10 @@ export interface SuggestionOption {
   id: string;
   label: string;
   icon?: IconName;
+  /** An optional second line, shown only in `rows` layout. */
+  description?: string;
+  /** Lands on the option's pressable view in both layouts. */
+  testID?: string;
 }
 
 export interface SuggestionProps {
@@ -2802,53 +2818,109 @@ export interface SuggestionProps {
   onSelect?: (option: SuggestionOption) => void;
   value?: string;
   title?: string;
+  /** `pills` (default) wraps compact chips in a row; `rows` stacks full-width
+   * touch rows. */
+  layout?: "pills" | "rows";
+  /** The minimum height of a row in `rows` layout: 44 by default (the touch
+   * floor); pass 56 for taller welcome rows. */
+  rowMinHeight?: number;
   testID?: string;
   style?: ViewStyle;
 }
 
-/** A row of prompts the reader can pick instead of typing. */
+/** A row of prompts the reader can pick instead of typing. Pills wrap as
+ * compact chips; `rows` stacks full-width touch rows with an optional second
+ * line. */
 export function Suggestion(props: SuggestionProps) {
   const normalized = () =>
     props.suggestions.map((entry, index) => (typeof entry === "string" ? { id: `suggestion-${index}`, label: entry } : entry));
+  const rows = () => props.layout === "rows";
+  const rowMinHeight = () => props.rowMinHeight ?? 44;
   return (
     <View testID={props.testID} style={{ gap: 6, ...(props.style ?? {}) }}>
       <If when={Boolean(props.title)}>
         <Text style={{ fontSize: 10.5, fontWeight: "600", color: token("muted-foreground") }}>{props.title ?? ""}</Text>
       </If>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-        <Each of={normalized()}>
-          {(option) => {
-            const chosen = () => props.value === option().id || props.value === option().label;
-            return (
-              <View
-                role="button"
-                accessibilityLabel={option().label}
-                accessibilityState={{ selected: chosen() }}
-                hoverStyle={hovered()}
-                activeStyle={{ opacity: 0.78 }}
-                focusVisibleStyle={focusRing()}
-                onPress={() => props.onSelect?.(option())}
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 5,
-                  paddingHorizontal: 9,
-                  paddingVertical: 5,
-                  ...corners(R.pill),
-                  backgroundColor: chosen() ? token("glass-state") : token("glass-control"),
-                  boxShadow: `inset 0 1px 0 ${token("glass-control-rim")}, inset 0 0 0 1px ${chosen() ? token("glass-state-edge") : token("glass-edge")}`,
-                  ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
-                }}
-              >
-                <If when={Boolean(option().icon)}>
-                  <Icon name={option().icon ?? "sparkles"} size={11} tint={token("muted-foreground")} />
-                </If>
-                <Text style={{ fontSize: 11, fontWeight: "500", color: token("foreground") }}>{option().label}</Text>
-              </View>
-            );
-          }}
-        </Each>
-      </View>
+      <If when={!rows()}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+          <Each of={normalized()}>
+            {(option) => {
+              const chosen = () => props.value === option().id || props.value === option().label;
+              return (
+                <View
+                  testID={option().testID}
+                  role="button"
+                  accessibilityLabel={option().label}
+                  accessibilityState={{ selected: chosen() }}
+                  hoverStyle={hovered()}
+                  activeStyle={{ opacity: 0.78 }}
+                  focusVisibleStyle={focusRing()}
+                  onPress={() => props.onSelect?.(option())}
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 5,
+                    paddingHorizontal: 9,
+                    paddingVertical: 5,
+                    ...corners(R.pill),
+                    backgroundColor: chosen() ? token("glass-state") : token("glass-control"),
+                    boxShadow: `inset 0 1px 0 ${token("glass-control-rim")}, inset 0 0 0 1px ${chosen() ? token("glass-state-edge") : token("glass-edge")}`,
+                    ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
+                  }}
+                >
+                  <If when={Boolean(option().icon)}>
+                    <Icon name={option().icon ?? "sparkles"} size={11} tint={token("muted-foreground")} />
+                  </If>
+                  <Text style={{ fontSize: 11, fontWeight: "500", color: token("foreground") }}>{option().label}</Text>
+                </View>
+              );
+            }}
+          </Each>
+        </View>
+      </If>
+      <If when={rows()}>
+        <View style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
+          <Each of={normalized()}>
+            {(option) => {
+              const chosen = () => props.value === option().id || props.value === option().label;
+              return (
+                <View
+                  testID={option().testID}
+                  role="button"
+                  accessibilityLabel={option().label}
+                  accessibilityState={{ selected: chosen() }}
+                  hoverStyle={hovered()}
+                  activeStyle={{ opacity: 0.78 }}
+                  focusVisibleStyle={focusRing()}
+                  onPress={() => props.onSelect?.(option())}
+                  style={{
+                    minHeight: rowMinHeight(),
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 8,
+                    paddingHorizontal: 12,
+                    paddingVertical: 10,
+                    ...corners(R.control),
+                    backgroundColor: chosen() ? token("glass-state") : token("glass-control"),
+                    boxShadow: `inset 0 1px 0 ${token("glass-control-rim")}, inset 0 0 0 1px ${chosen() ? token("glass-state-edge") : token("glass-edge")}`,
+                    ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
+                  }}
+                >
+                  <If when={Boolean(option().icon)}>
+                    <Icon name={option().icon ?? "sparkles"} size={14} tint={token("muted-foreground")} />
+                  </If>
+                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                    <Text style={{ fontSize: 13, fontWeight: "500", color: token("foreground") }}>{option().label}</Text>
+                    <If when={Boolean(option().description)}>
+                      <Text style={{ fontSize: 12, color: token("muted-foreground") }}>{option().description ?? ""}</Text>
+                    </If>
+                  </View>
+                </View>
+              );
+            }}
+          </Each>
+        </View>
+      </If>
     </View>
   );
 }

@@ -262,3 +262,85 @@ test("legacy AttachmentMedia numeric size and Marker tone stay usable", async ()
   expect(app.shows("text:Row marker")).toBe(true);
   expect(app.shows("text:COMPAT (v1.3.x)")).toBe(true);
 });
+
+function findNode(nodes: any[], id: string): any {
+  for (const node of nodes) {
+    if (node.testID === id) return node;
+    const hit = node.children ? findNode(node.children, id) : null;
+    if (hit) return hit;
+  }
+  return null;
+}
+
+function hasCanvas(nodes: any[]): boolean {
+  for (const node of nodes) {
+    if (node.type === "canvas") return true;
+    if (node.children && hasCanvas(node.children)) return true;
+  }
+  return false;
+}
+
+test("suggestions pick from pills and stacked touch rows with per-item testIDs", async () => {
+  const app = await open("./ai.fixture.tsx", VIEWPORT);
+
+  expect(app.shows("id:suggestion-pill-0")).toBe(true);
+  expect(app.shows("id:suggestion-row-0")).toBe(true);
+  expect(app.shows("id:suggestion-row-1")).toBe(true);
+  expect(app.accessibility("id:suggestion-row-0")?.role).toBe("button");
+  expect(app.accessibility("id:suggestion-row-0")?.selected).toBe(false);
+
+  // Rows press and update the selection signal, and report their chosen state.
+  await app.press("id:suggestion-row-0");
+  expect(app.shows("text:Row suggestion: row-summarize")).toBe(true);
+  expect(app.accessibility("id:suggestion-row-0")?.selected).toBe(true);
+  expect(app.accessibility("id:suggestion-row-1")?.selected).toBe(false);
+
+  await app.press("id:suggestion-row-1");
+  expect(app.shows("text:Row suggestion: row-plan")).toBe(true);
+  expect(app.accessibility("id:suggestion-row-1")?.selected).toBe(true);
+  expect(app.accessibility("id:suggestion-row-0")?.selected).toBe(false);
+
+  // The optional description mounts only in the rows layout.
+  expect(app.shows("text:A short recap of the conversation")).toBe(true);
+  expect(app.shows("text:Pills never show the description")).toBe(false);
+
+  // Pills keep their own press path and per-item testID.
+  await app.press("id:suggestion-pill-0");
+  expect(app.shows("text:Suggestion: pill-object")).toBe(true);
+});
+
+test("AttachmentMedia image variant fills its square with the child; uploading hides it", async () => {
+  const app = await open("./ai.fixture.tsx", VIEWPORT);
+
+  // Image variant: the child thumbnail mounts inside the clipped square and
+  // the type icon does not.
+  const imageBox = findNode(app.layoutTree() as any[], "attachment-image-box");
+  expect(imageBox).not.toBeNull();
+  expect(findNode(imageBox.children, "attachment-thumb")).not.toBeNull();
+  expect(hasCanvas(imageBox.children)).toBe(false);
+
+  // Uploading: the spinner view replaces the child and the icon, so the child
+  // does not mount and the box holds only the spinner (one view).
+  const uploadingBox = findNode(app.layoutTree() as any[], "attachment-uploading-box");
+  expect(uploadingBox).not.toBeNull();
+  expect(findNode(uploadingBox.children, "attachment-uploading-thumb")).toBeNull();
+  expect(hasCanvas(uploadingBox.children)).toBe(false);
+  const spinnerBox = uploadingBox.children?.[0];
+  expect(spinnerBox?.type).toBe("view");
+  // The 13 pt spinner ring sits inside the 40 pt square.
+  const hasSpinnerRing = (nodes: any[]): boolean =>
+    nodes.some((node) => (node.frame?.width === 13 && node.frame?.height === 13) || (node.children ? hasSpinnerRing(node.children) : false));
+  expect(hasSpinnerRing(spinnerBox.children)).toBe(true);
+
+  // No children or a non-image variant keeps the icon fallback.
+  const iconBox = findNode(app.layoutTree() as any[], "attachment-icon-box");
+  expect(iconBox).not.toBeNull();
+  expect(hasCanvas(iconBox.children)).toBe(true);
+});
+
+test("MessageHeader and MessageFooter testIDs are reachable on their roots", async () => {
+  const app = await open("./ai.fixture.tsx", VIEWPORT);
+
+  expect(app.shows("id:message-header")).toBe(true);
+  expect(app.shows("id:message-footer")).toBe(true);
+});

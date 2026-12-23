@@ -60,6 +60,8 @@ catalog:
     icon: Icon
     count: Count
     stacked: Stacked composer
+    pills: Pills
+    rows: Touch rows
     singleLine: Single-line form
     ok: OK
     warn: Warning
@@ -432,8 +434,8 @@ catalog:
       renderedBy: Checkpoint shows the time, title, description and restore action.
     Suggestion:
       name: Suggestion
-      summary: Selectable prompt suggestions as an alternative to typing.
-      renderedBy: Suggestion renders string or icon options as buttons.
+      summary: Selectable prompt suggestions as an alternative to typing, as compact pills or stacked touch rows.
+      renderedBy: Suggestion renders string or icon options as buttons; the rows layout stacks full-width touch rows with an optional second line.
     StackTrace:
       name: StackTrace
       summary: An expandable error frame list with the current frame called out.
@@ -1075,6 +1077,10 @@ catalog:
       suggestionOne: Explain the edge recipe
       suggestionTwo: Show an overlay
       suggestionThree: Inspect the kit
+      suggestionRowTitle: Welcome rows
+      suggestionRowOne: Recap this conversation
+      suggestionRowOneDetail: A short summary of the whole thread
+      suggestionRowTwo: Draft a plan
       selectedSuggestion: "Selected: %{value}"
       stackTitle: Build error
       stackMessage: Cannot find module

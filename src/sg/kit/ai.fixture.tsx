@@ -72,6 +72,7 @@ const model = signal("nova-pro");
 const effort = signal("high");
 const selectedSource = signal("none");
 const selectedSuggestion = signal("none");
+const selectedRowSuggestion = signal("none");
 const restored = signal("not restored");
 const selectedFile = signal("none");
 const codeCopied = signal("no");
@@ -174,7 +175,7 @@ function ScrollerDemo() {
       <Message align="start">
         <MessageAvatar name="Nova" icon="sparkles" />
         <MessageContent>
-          <MessageHeader name="Nova" detail="now" icon="sparkles" />
+          <MessageHeader testID="message-header" name="Nova" detail="now" icon="sparkles" />
           <Bubble align="start">
             <BubbleContent variant="default" testID="bubble-assistant">
               <Text style={{ fontSize: 13, lineHeight: 19, color: token("foreground") }}>
@@ -189,7 +190,7 @@ function ScrollerDemo() {
               onToggle={(id) => reactionCount.set(id === "up" ? reactionCount() + 1 : reactionCount())}
             />
           </Bubble>
-          <MessageFooter>
+          <MessageFooter testID="message-footer">
             <Text style={{ fontSize: 10.5, color: token("muted-foreground") }}>Edited a moment ago</Text>
           </MessageFooter>
         </MessageContent>
@@ -380,6 +381,27 @@ function Gallery() {
           onSelect={(option) => selectedSuggestion.set(option.id)}
         />
         <Text testID="suggestion-value" style={{ fontSize: 10.5, color: token("muted-foreground") }}>{`Suggestion: ${selectedSuggestion()}`}</Text>
+        <Suggestion
+          testID="suggestion-pills-objects"
+          suggestions={[
+            { id: "pill-object", label: "Explain the row layout", icon: "list", description: "Pills never show the description", testID: "suggestion-pill-0" },
+          ]}
+          value={selectedSuggestion()}
+          onSelect={(option) => selectedSuggestion.set(option.id)}
+        />
+        <Suggestion
+          testID="suggestion-rows"
+          title="Welcome rows"
+          layout="rows"
+          rowMinHeight={56}
+          suggestions={[
+            { id: "row-summarize", label: "Recap this conversation", icon: "list", description: "A short recap of the conversation", testID: "suggestion-row-0" },
+            { id: "row-plan", label: "Draft a plan", testID: "suggestion-row-1" },
+          ]}
+          value={selectedRowSuggestion()}
+          onSelect={(option) => selectedRowSuggestion.set(option.id)}
+        />
+        <Text testID="suggestion-rows-value" style={{ fontSize: 10.5, color: token("muted-foreground") }}>{`Row suggestion: ${selectedRowSuggestion()}`}</Text>
       </Block>
 
       <Block title="SOURCES + CONTEXT">
@@ -429,6 +451,19 @@ function Gallery() {
       <Block title="COMPAT (v1.3.x)">
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
           <AttachmentMedia size={30} />
+          <View testID="attachment-image-box">
+            <AttachmentMedia variant="image">
+              <View testID="attachment-thumb" style={{ width: "100%", height: "100%", backgroundColor: token("signal-soft") }} />
+            </AttachmentMedia>
+          </View>
+          <View testID="attachment-uploading-box">
+            <AttachmentMedia variant="image" state="uploading">
+              <View testID="attachment-uploading-thumb" style={{ width: "100%", height: "100%" }} />
+            </AttachmentMedia>
+          </View>
+          <View testID="attachment-icon-box">
+            <AttachmentMedia variant="image" />
+          </View>
           <Marker label="Legacy marker" tone="outline" />
           <Marker label="Row marker" variant="default" />
         </View>
