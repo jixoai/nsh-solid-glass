@@ -16,7 +16,7 @@ test("gallery: every catalog entry renders a live specimen", async () => {
 });
 
 test("gallery: every declared state of a multi-state entry mounts a live specimen", async () => {
-  // The declared matrix (137 pairs over 54 entries): each state is rendered for
+  // The declared matrix (139 pairs over 54 entries): each state is rendered for
   // real, not only the entry's first state. A throwing or missing cell fails
   // the mount or its own testID check.
   const app = await open("../../PreviewStates.fixture.tsx", { width: 1000, height: 40000 });

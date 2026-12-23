@@ -451,7 +451,7 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     covers: ["Combobox"],
     tags: ["field", "filter", "multi-select"],
     source: "src/sg/kit/base.tsx Combobox · nsh/base Combobox",
-    states: ["default", "disabled", "empty"],
+    states: ["default", "disabled", "empty", "loading"],
     variants: [
       { id: "single", labelKey: "catalog.variant.single", props: { multiple: false } },
       { id: "multiple", labelKey: "catalog.variant.multiple", props: { multiple: true } },
@@ -812,7 +812,7 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     covers: ["Command"],
     tags: ["palette", "search", "actions"],
     source: "src/sg/kit/overlays.tsx Command",
-    states: ["default", "empty"],
+    states: ["default", "empty", "loading"],
     variants: [
       { id: "default", labelKey: "preview.variant.default", props: { kind: "inline" } },
       { id: "dialog", labelKey: "catalog.variant.dialog", props: { kind: "dialog" } },
