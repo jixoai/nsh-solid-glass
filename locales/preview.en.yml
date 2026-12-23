@@ -69,7 +69,7 @@ preview:
       name: Badge
       summary: A small non-interactive label for status, counts and tags.
       renderedBy: Chip over badge() — ink, clear glass, hairline frame, or semantic success/warning/destructive ink on a tint.
-      runtimeNote: nsh 0.10 has no Badge primitive. This entry is the production composition (View + badge material), not a missing control.
+      runtimeNote: nsh 0.11 has no Badge primitive. This entry is the production composition (View + badge material), not a missing control.
       unsupported:
         hover: A badge is a static label with no hover state; use a Button when it must respond.
         focus: A badge takes no focus, so it has no focus state.
@@ -113,7 +113,7 @@ preview:
       name: Textarea
       summary: A multi-line field for notes and longer copy.
       renderedBy: Input multiline at 96 pt inside a field() frame; controlled value, focus line and error line.
-      runtimeNote: nsh 0.10 has no Textarea primitive. Input with multiline is the runtime's native text area; the entry stays live rather than showing a placeholder.
+      runtimeNote: nsh 0.11 has no Textarea primitive. Input with multiline is the runtime's native text area; the entry stays live rather than showing a placeholder.
       unsupported:
         loading: A textarea has no loading state; disable it while saving and show progress beside it.
     Select:
@@ -126,7 +126,7 @@ preview:
     Popover:
       name: Popover
       summary: Content anchored to a trigger, lifted on the thickest pane.
-      renderedBy: Controlled Popover; the trigger is a View (a Button cannot anchor a Popover in 0.10), and the content is popover().
+      renderedBy: Controlled Popover; the trigger is a View (a Button cannot anchor a Popover in 0.11), and the content is popover().
       notes: "The trigger is the production pattern from the Overlays page: one clear-glass pane, press to toggle, Escape closes."
       unsupported:
         loading: A popover has no loading state; show Progress inside it rather than adding a state to the container.
@@ -209,7 +209,7 @@ preview:
       success: Passed
       warning: Needs review
       info: Running
-      runtimeGap: nsh 0.10 · no Badge primitive
+      runtimeGap: nsh 0.11 · no Badge primitive
       note: "Composed from View + materials.badge(): a label, not a control; press nothing."
     switch:
       label: Wi-Fi
@@ -252,7 +252,7 @@ preview:
       noteDisabled: Disabled · the text area keeps its text
       noteError: Error · the text area still accepts text
       noteFocus: Focus · the real text area holds the focus edge
-      noteCount: "%{count} characters · Input multiline is the 0.10 text area"
+      noteCount: "%{count} characters · Input multiline is the 0.11 text area"
     select:
       label: Release channel
       choose: Choose a channel

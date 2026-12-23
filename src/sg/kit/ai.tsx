@@ -37,7 +37,7 @@ import {
   type ViewStyle,
 } from "nsh";
 import { Input as BaseTextInput } from "nsh/base";
-import { Avatar, Button, IconButton, Progress, Spinner } from "./base";
+import { Avatar, Button, GradientText, IconButton, Progress, Spinner } from "./base";
 import { Icon, type IconName } from "../Icon";
 import { BLUR, corners, hovered, pane, R, selected, toneInk } from "../materials";
 import { concentric, MOTION, motion } from "../motion";
@@ -1883,7 +1883,12 @@ export function Reasoning(props: ReasoningProps) {
           ...motion(MOTION.base, MOTION.ease, "opacity, transform"),
         }}
       >
-        <Text style={{ fontSize: 12.5, lineHeight: 18, color: token("muted-foreground") }}>{summary()}</Text>
+        <If when={streaming()}>
+          <GradientText label={summary()} tone="shimmer" fontSize={12.5} lineHeight={18} />
+        </If>
+        <If when={!streaming()}>
+          <Text style={{ fontSize: 12.5, lineHeight: 18, color: token("muted-foreground") }}>{summary()}</Text>
+        </If>
         <If when={streaming() && Boolean(props.streamingStatusLabel)}>
           <Text style={{ fontSize: 11.5, lineHeight: 16, color: token("muted-foreground") }}>{props.streamingStatusLabel ?? ""}</Text>
         </If>

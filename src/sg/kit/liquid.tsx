@@ -1,6 +1,6 @@
 // Liquid Glass controls on nsh, with an honest Solid Glass fallback.
 //
-// nsh 0.10.1 exposes the platform's own Liquid Glass material through
+// nsh 0.11.0 exposes the platform's own Liquid Glass material through
 // `glassEffect` / `glassTintColor` on iOS 26+, macOS 26+ and Android 13+. It
 // reports no availability accessor, so the only truthful gate is
 // `platform.os` + `platform.version` plus an explicit opt-out for embedding

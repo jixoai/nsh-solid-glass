@@ -3,7 +3,7 @@ ai:
   intro: "把 AI Elements 完整复刻为原生 Solid Glass 组件：真实对话区、输入区、推理、工具调用、计划、来源、确认、文件、测试与终端输出。没有 WebView，没有 HTML 孤岛。"
   chips:
     patterns: 28 个实时模式
-    runtime: nsh 0.10.1
+    runtime: nsh 0.11.0
     bilingual: 中英双语
     native: "Canvas · Shader · Views"
   transcript:
@@ -127,7 +127,7 @@ ai:
   codeTitle: edge.ts
   codeCopy: 复制代码
   codeCopied: 已复制
-  codeFooter: 固定到 nsh 0.10.1
+  codeFooter: 固定到 nsh 0.11.0
   codeLineOne: "const card = token(\"card\");"
   codeLineTwo: "const edge = corners(14);"
   codeLineThree: "const rim = token(\"glass-rim\");"

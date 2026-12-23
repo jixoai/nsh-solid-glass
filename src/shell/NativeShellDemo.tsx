@@ -89,7 +89,7 @@ export function NativeShellDemo() {
       headerMeta={
         <>
           <Chip label={t("brand.version", { version: SG_VERSION })} tone="secondary" />
-          <Chip label="NSH 0.10.1" tone="outline" />
+          <Chip label="NSH 0.11.0" tone="outline" />
         </>
       }
       toolbarActions={

@@ -665,7 +665,7 @@ test("the native drawer wrapper paints the fallback fill only without native gla
 
 test("reduced motion places a shell route at once without an outgoing clone", async () => {
   // PageStack's reduced-motion branch in a public layout: launch with
-  // `reducedMotion: true` (nsh 0.10.1 exposes reduced motion only at open();
+  // `reducedMotion: true` (nsh 0.11.0 exposes reduced motion only at open();
   // see the App API types — no runtime setter exists). A route change settles
   // the new page in the same update with no outgoing clone and no entering look.
   const app = await open("./native-shell-mica.fixture.tsx", { width: 1280, height: 900, platform: "macos", reducedMotion: true });

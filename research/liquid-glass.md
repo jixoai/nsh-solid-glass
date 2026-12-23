@@ -1,17 +1,19 @@
-# Liquid Glass on nsh 0.10.1 — reference study, native feasibility and API design
+# Liquid Glass on nsh 0.11.0 — reference study, native feasibility and API design
 
 Research for Owner issues [#57], [#58] and [#59] (2026-12-19). This note is a
 design input, not a shipped feature: no production code, theme token, version or
 tag changes are included. It studies two public Liquid Glass references, audits
-what nsh 0.10.1 really draws, and proposes the exact public API, materials and
+what nsh 0.11.0 really draws, and proposes the exact public API, materials and
 fallback matrix that the OpenSpec change `feat-glass-shell-liquid-glass` will
 implement for `sg-v1.5.0`.
 
 ## 0. Method and evidence boundary
 
 - **Runtime authority:** the installed types under `.nsh/types/nsh/` for
-  `nsh 0.10.1 (b799cb0)`, as pinned by this repository. `nsh build` remains the
-  compile authority; no probe app was built for this note.
+  `nsh 0.11.0 (02c8f4f)`, as pinned by this repository. The study was written
+  against 0.10.1; the `glassEffect`/`glassTintColor` surface and its accessors are
+  unchanged in 0.11.0. `nsh build` remains the compile authority; no probe app was
+  built for this note.
 - **Host:** macOS 27.2.1 (Darwin 27.2.0) is this note's host; macOS, Windows 11
   and web have since been measured on real hosts (`research/platform-matrix-0.10.md`).
   Linux/GTK, iOS, Android, GPUI and TUI are **documented only** here; nothing in
@@ -216,7 +218,7 @@ import choices that do not fit a native nsh app.
   reference (for example a 15 px edge reach), document it as an observation and
   re-derive the value against this theme.
 
-## 2. What nsh 0.10.1 actually provides
+## 2. What nsh 0.11.0 actually provides
 
 ### 2.1 Native material: `glassEffect`
 
@@ -240,7 +242,7 @@ The type documentation is explicit:
   is the system default. A transparent colour is an explicit tint, not a reset.
   It has no effect without glass; the blur fallback is unchanged.
 
-There is **no `glassEffect` availability accessor** in 0.10.1. The only
+There is **no `glassEffect` availability accessor** in 0.11.0. The only
 truthful gate is `platform.os` + `platform.version` (macOS/iOS OS version,
 Android API level) plus an explicit opt-out for embedding hosts. This is the
 same boundary style as `systemGlassAvailable()` and `nativeMode()`.
@@ -298,7 +300,7 @@ same boundary style as `systemGlassAvailable()` and `nativeMode()`.
 - `nsh/base` `Menu` owns placement, dismissal, focus and keyboard. Its popup
   accepts `popupStyle`, `popupStartingStyle`, `popupEndingStyle`; `ViewStyle`
   has `transformOrigin`, so a popup can scale from the trigger's edge.
-- No 0.10.1 accessor reports reduced transparency, increased contrast, or glass
+- No 0.11.0 accessor reports reduced transparency, increased contrast, or glass
   availability. Do not invent one; use the OS version gate and document the
   boundary.
 
@@ -533,7 +535,7 @@ sidebarBlurMode?: PBMode;        // default nativeMode(); GPUI passes "fallback"
   surface, and text stays readable. No fake blur is claimed there.
 - **Reduced motion:** the ramp is a static image, so nothing needs to animate;
   render it without transitions and with three layers. There is no
-  reduced-transparency accessor in 0.10.1, so do not invent one; the opaque
+  reduced-transparency accessor in 0.11.0, so do not invent one; the opaque
   fallback is selected by backend, not by a guessed preference.
 - **Native material preserved:** on native glass the rail/sidebar keeps no app
   fill, and the ramp adds no tint; on fallback it overlays the token fill. A
@@ -607,7 +609,7 @@ platform is described as transparent when its backend has no transparency.
 | Full-window chrome blur | A full-window `backdropFilter` is expensive on web and unnecessary where the card covers most of it. | Native platforms use the OS material; fallback uses a static tint + blur only in the opt-in floating mode; measure on web; document the cost. |
 | Ten backdrop layers in the sidebar | Two ramps × five layers is a lot for a narrow area, especially Android. | Three layers, 18 pt height, only the visible edges, only on overflow, no transitions; `off` available for low-end hosts. |
 | Overflow measurement | Content can change after first layout; sub-pixel sizes can flicker. | `onLayout` viewport + content, `onScroll` sizes, 1 pt hysteresis; recompute when the nav item list changes; tests for short/long lists. |
-| Version drift | `glassEffect` interactive semantics may change in a later nsh release. | Pin 0.10.1; `scripts/check-nsh-release.mjs`; re-test the tier helper and screenshots before moving. |
+| Version drift | `glassEffect` interactive semantics may change in a later nsh release. | Pin 0.11.0; `scripts/check-nsh-release.mjs`; re-test the tier helper and screenshots before moving. |
 | Trademark/naming | "Liquid Glass" is Apple's term. | Descriptive use only, no Apple assets/affiliation, no claim of API parity. |
 
 ## 8. Test and screenshot evidence plan

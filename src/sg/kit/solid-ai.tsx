@@ -39,7 +39,7 @@ import { Input as BaseTextInput } from "nsh/base";
 import { Icon, type IconName } from "../Icon";
 import { BLUR, corners, hovered, pane, R, selected, toneInk } from "../materials";
 import { concentric, MOTION, motion } from "../motion";
-import { Button, Spinner } from "./base";
+import { Button, GradientText, Spinner } from "./base";
 import { Popover } from "./overlays";
 
 // ---------------------------------------------------------------------------
@@ -660,7 +660,7 @@ export function TurnStatus(props: TurnStatusProps) {
     <>
       <StatusGlyph activity={props.activity ?? "thinking"} figure={props.figure} tint={token("foreground")} style={{ opacity: 0.85 }} />
       <If when={Boolean(props.label)}>
-        <Text style={{ numberOfLines: 1, flexShrink: 1, minWidth: 0, fontSize: 12.5, lineHeight: 18, color: token("muted-foreground") }}>{props.label ?? ""}</Text>
+        <GradientText label={props.label ?? ""} tone="shimmer" fontSize={12.5} lineHeight={18} numberOfLines={1} style={{ flexShrink: 1, minWidth: 0 }} />
       </If>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 0, opacity: 0.8 }}>
         <If when={elapsed() >= 1}>

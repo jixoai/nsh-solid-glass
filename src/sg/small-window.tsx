@@ -31,7 +31,7 @@
 //              choice), no per-view blur.
 //   iOS        `backdropMaterial: "regular"` + positive `backdropFilter`,
 //              0.80/0.78 wash (prototype choice) and an app-drawn safe-area +
-//              36 × 5 grabber row (nsh 0.10.1 has no sheet window kind).
+//              36 × 5 grabber row (nsh 0.11.0 has no sheet window kind).
 //   Android    API 31+ system blur material; older opaque.
 //   web        CSS blur fallback + 0.80 wash + a simulated close (the default;
 //              `webGlass: "off"` selects the opaque fallback).
@@ -362,7 +362,7 @@ export type SmallWindowWindowAttributes = {
   /** The system frame: `"none"` on the frameless Windows Acrylic path. */
   frame?: "default" | "none";
   /** The hidden title bar: style, height (44 pt; 0 is not representable in
-   * nsh 0.10.1) and who draws the buttons. `bottom` sets `controls: "app"` so
+   * nsh 0.11.0) and who draws the buttons. `bottom` sets `controls: "app"` so
    * no traffic lights or caption buttons appear at the top. */
   titleBar?: {
     style?: "default" | "hidden";
@@ -375,7 +375,7 @@ export type SmallWindowWindowAttributes = {
 /**
  * The host `<Window>` wiring for a `SmallWindow` (pure, testable): spread the
  * attributes onto the `<Window>` that hosts it. The result only carries real
- * nsh 0.10.1 `WindowAttributes` fields (`transparent`, `backdrop`, `frame`,
+ * nsh 0.11.0 `WindowAttributes` fields (`transparent`, `backdrop`, `frame`,
  * `titleBar`); `title`, `defaultSize`, `minSize` stay the app's. The layout
  * itself derives the iOS grabber row and the web simulated close from the host
  * OS, never from this helper. The decisions:
@@ -406,7 +406,7 @@ export type SmallWindowWindowAttributes = {
  *   at the top — `titleBar: { style: "hidden", height: 44, controls: "app" }`
  *   hides macOS's traffic lights and draws no Windows/GTK caption strip
  *   (`titleBar()` reports left/right 0; a `titleBar` height of 0 is not
- *   representable in nsh 0.10.1, so the platform's height is kept). No
+ *   representable in nsh 0.11.0, so the platform's height is kept). No
  *   `transparent`/`backdrop` override: the host's window defaults carry the
  *   exposed bottom band material.
  */
@@ -692,7 +692,7 @@ function DragGrip() {
 }
 
 /** The iOS app-drawn sheet chrome: the safe-area inset plus a centered
- * 36 × 5 pt grabber pill below it (14 pt row). nsh 0.10.1 has no sheet window
+ * 36 × 5 pt grabber pill below it (14 pt row). nsh 0.11.0 has no sheet window
  * kind and no window-level system grabber API, so this row is app-drawn and
  * the header starts below it. */
 function IosGrabberRow(props: { safeTop: number; label: string }) {

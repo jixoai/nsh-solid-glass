@@ -3,7 +3,7 @@
 This note covers `src/sg/kit/effects.tsx`: six cross-platform effects inspired
 by [ReactBits](https://www.reactbits.dev/). It records where the ideas came
 from, what was reimplemented, and how each effect behaves on the backends nsh
-0.10.1 supports.
+0.11.0 supports.
 
 ## Source and licence
 
@@ -59,9 +59,9 @@ from, what was reimplemented, and how each effect behaves on the backends nsh
   surfaces; the card's inner light uses `concentric()`. Canvas paths use
   `roundRect`, so the drawn outline follows the same radius.
 
-## Platform matrix (nsh 0.10.1)
+## Platform matrix (nsh 0.11.0)
 
-The runtime facts below come from the installed 0.10.1 type stubs and the nsh
+The runtime facts below come from the generated 0.11.0 type stubs and the nsh
 docs (`canvas.md`, `elements/shader.md`, `tui.md`, `gpui.md`, `styling.md`).
 “Measured” means run on this host; “documented” means read from those sources.
 

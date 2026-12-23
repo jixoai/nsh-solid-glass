@@ -188,7 +188,7 @@ function AppShellSpecimen(props: PreviewRendererProps): JSX.Element {
           subtitle={t("catalog.spec.appShell.detail")}
           labels={shellLabels()}
           languageControl={<LanguageSwitcher compact />}
-          headerMeta={<Chip label="NSH 0.10.1" tone="outline" />}
+          headerMeta={<Chip label="NSH 0.11.0" tone="outline" />}
           floatingCanvas={floating}
           contentMode={immersive ? "fill" : "padded"}
           showStatusBar={!immersive}
@@ -518,7 +518,7 @@ function UnifiedShellSpecimen(props: PreviewRendererProps): JSX.Element {
           subtitle={t("catalog.spec.unifiedShell.detail")}
           labels={shellLabels()}
           languageControl={<LanguageSwitcher compact />}
-          headerMeta={<Chip label="NSH 0.10.1" tone="outline" />}
+          headerMeta={<Chip label="NSH 0.11.0" tone="outline" />}
           statusLeft={<Chip label={t("catalog.spec.unifiedShell.status")} tone="secondary" />}
           floatingCanvas={floating}
           floatingPanels={

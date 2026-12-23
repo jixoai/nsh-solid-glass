@@ -17,6 +17,9 @@ catalog:
     square: 方形
     circle: 圆形
     brand: 品牌
+    signal: 信号
+    foreground: 前景
+    shimmer: 微光
     muted: 弱化
     toggle: 切换
     group: 组
@@ -72,6 +75,10 @@ catalog:
     whole: 整窗
     aiLive: AI 实时
   entry:
+    GradientText:
+      name: 渐变文字
+      summary: 文字笔画内部由主题令牌渐变填充。
+      renderedBy: 实时 nsh Text，backgroundClip "text" 与透明颜色；gradientTextStyle() 用令牌生成色标。
     LiquidButton:
       name: 液态玻璃按钮
       summary: 平台原生玻璃上的胶囊按压目标，不支持时如实降级为 Solid Glass 按钮。
@@ -715,6 +722,10 @@ catalog:
     separator:
       label: 高级
       note: 带标签的横线、竖线，以及键盘提示。
+    gradientText:
+      sample: 渐变文字
+      note: 渐变由 backgroundClip "text" 绘制在笔画内部；文字内容对读屏器仍然可读。
+      live: 实时 Text · 角度与色标来自 gradientTextStyle() 与主题令牌。
     loading:
       note: 骨架保持布局；转圈报告工作而不移动布局。
     alert:
@@ -1105,7 +1116,7 @@ catalog:
       codeTitle: tokens.ts
       codeCopy: 复制代码
       codeCopied: 已复制
-      codeFooter: 固定到 nsh 0.10.1
+      codeFooter: 固定到 nsh 0.11.0
       codeLineOne: "const card = token(\"card\");"
       codeLineTwo: "const r = corners(14);"
       traceTitle: 追踪行

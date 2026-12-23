@@ -37,7 +37,7 @@ progressiveBlur:
     rendering:
       native: native
       fallback: fallback
-    nativeNote: "nsh 0.10 draws the masked stack natively on macOS and iOS — the blur alone, at its exact radius; web and Windows draw it as CSS. Android 8+ runs the app, with a system-material blur from API 31 (radius approximated)."
+    nativeNote: "nsh 0.11 draws the masked stack natively on macOS and iOS — the blur alone, at its exact radius; web and Windows draw it as CSS. Android 8+ runs the app, with a system-material blur from API 31 (radius approximated)."
     fallbackNote: "Linux/GTK and terminals pick the opaque fallback automatically; a GPUI host passes it explicitly. Layers and max blur do not apply without a backdrop."
     slice: "Slice %{index}"
     none: None
@@ -72,4 +72,4 @@ progressiveBlur:
     rowGradient: one gradient
     rowReach: "reach %{reach}%"
     rowOff: "off"
-    body: "Rendering is %{rendering} on %{os}. nsh 0.10 draws a masked backdropFilter as the blur alone, at its exact radius, on iOS and macOS; the web and Windows draw the same stack as CSS. Linux/GTK and GPUI have no backdrop, so they must use the tint. Keep the layers few and the area small: every layer blurs what the window shows on each frame."
+    body: "Rendering is %{rendering} on %{os}. nsh 0.11 draws a masked backdropFilter as the blur alone, at its exact radius, on iOS and macOS; the web and Windows draw the same stack as CSS. Linux/GTK and GPUI have no backdrop, so they must use the tint. Keep the layers few and the area small: every layer blurs what the window shows on each frame."
