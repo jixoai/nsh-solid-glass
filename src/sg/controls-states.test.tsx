@@ -282,3 +282,67 @@ test("the switch divider belongs to labeled rows only and first removes it", asy
   expect(detailOnly.frame.height).toBe(detailFirst.frame.height + 1);
   expect(detailOnly.frame.y - (detailFirst.frame.y + detailFirst.frame.height)).toBe(0);
 });
+
+
+test("controls take keyboard focus and respond to Space and arrow keys", async () => {
+  const app = await open("./controls-keyboard.fixture.tsx", { width: 460, height: 1200, platform: "macos" });
+
+  // Each control is its own Tab stop. Switch: Space toggles through the real
+  // runtime key handling.
+  await app.keyboard.press("tab");
+  expect(app.accessibility("role:switch[Keyboard switch]")?.checked).toBe("false");
+  await app.keyboard.press("space");
+  await app.waitUntil(() => app.shows("text:Switch: on"));
+  expect(app.shows("text:Switch: on")).toBe(true);
+  expect(app.accessibility("role:switch[Keyboard switch]")?.checked).toBe("true");
+
+  // Checkbox: Space checks it.
+  await app.keyboard.press("tab");
+  await app.keyboard.press("space");
+  await app.waitUntil(() => app.shows("text:Checkbox: checked"));
+  expect(app.shows("text:Checkbox: checked")).toBe(true);
+
+  // RadioGroup: arrows move selection within the group, Space selects.
+  await app.keyboard.press("tab");
+  await app.keyboard.press("right");
+  await app.waitUntil(() => app.shows("text:Radio: two"));
+  expect(app.shows("text:Radio: two")).toBe(true);
+  await app.keyboard.press("space");
+  await app.wait(40);
+  expect(app.shows("text:Radio: two")).toBe(true);
+
+  // NumberInput: arrows step the value; Up increments, Down decrements.
+  await app.keyboard.press("tab");
+  await app.keyboard.press("up");
+  await app.waitUntil(() => app.shows("text:Number: 4"));
+  expect(app.shows("text:Number: 4")).toBe(true);
+  await app.keyboard.press("down");
+  await app.waitUntil(() => app.shows("text:Number: 3"));
+  expect(app.shows("text:Number: 3")).toBe(true);
+
+  // Slider: Right raises the value.
+  await app.keyboard.press("tab");
+  await app.keyboard.press("right");
+  await app.waitUntil(() => app.shows("text:Slider: 41"));
+  expect(app.shows("text:Slider: 41")).toBe(true);
+  await app.keyboard.press("left");
+  await app.waitUntil(() => app.shows("text:Slider: 40"));
+  expect(app.shows("text:Slider: 40")).toBe(true);
+});
+
+test("controls expose progressbar, adjustable and spinbutton roles with values", async () => {
+  const app = await open("./controls-keyboard.fixture.tsx", { width: 460, height: 1200, platform: "macos" });
+
+  const progress = app.accessibility("id:keyboard-progress");
+  expect(progress?.role).toBe("progressbar");
+  expect(progress?.value ?? progress?.label).toBeTruthy();
+  const slider = app.accessibility("role:adjustable[Keyboard slider]");
+  expect(slider?.role).toBe("adjustable");
+  expect(Boolean(slider?.value ?? slider?.label)).toBe(true);
+  const spin = app.accessibility("role:spinbutton[Keyboard number]");
+  expect(spin?.role).toBe("spinbutton");
+  expect(spin?.value).toBe("3");
+  expect(app.accessibility("role:switch[Keyboard switch]")?.role).toBe("switch");
+  expect(app.accessibility("role:checkbox[Keyboard checkbox]")?.role).toBe("checkbox");
+  expect(app.accessibility("label:Radio one")?.role).toBe("radio");
+});

@@ -346,3 +346,66 @@ test("panel: Item variants change the live specimen (group vs flat vs leading)",
   expect(app.shows("id:preview-item-leading")).toBe(true);
   expect(app.shows("text:Custom leading")).toBe(true);
 });
+
+test("panel: Command empty, Alert error, OtpInput error, Empty empty and MorphSwitch disabled render real states", async () => {
+  const app = await open("../../App.tsx", { width: 1280, height: 900 });
+
+  // Command: the empty state forces a no-match query so the empty text shows
+  // and the default rows disappear.
+  await filter(app, "Command");
+  await app.press("Command palette");
+  await app.waitUntil(() => app.shows("id:preview-command"));
+  expect(app.shows("text:Install kit")).toBe(true);
+  await app.press("id:preview-state-picker-select");
+  await app.press("text:empty");
+  await app.waitUntil(() => app.shows("text:No matching command"));
+  expect(app.shows("text:No matching command")).toBe(true);
+  expect(app.shows("text:Install kit")).toBe(false);
+
+  // Alert: error is a destructive alert with its own failure copy.
+  await filter(app, "Alert", true);
+  await app.press("Alert");
+  await app.waitUntil(() => app.shows("id:preview-alert"));
+  expect(app.texts()).toContain("Deployment failed");
+  await app.press("id:preview-state-picker-select");
+  await app.press("text:error");
+  await app.waitUntil(() => app.shows("text:Signature verification failed"));
+  expect(app.shows("text:Signature verification failed")).toBe(true);
+  expect(app.texts()).toContain("The package signature did not match the release key. Nothing was installed.");
+  expect(app.shows("text:Deployment failed")).toBe(false);
+  expect(app.texts().some((text) => text.startsWith("Error · a destructive alert"))).toBe(true);
+
+  // Empty: the empty state is a compact block with no action button.
+  await filter(app, "Empty", true);
+  await app.press("Empty");
+  await app.waitUntil(() => app.shows("id:preview-empty"));
+  expect(app.shows("text:New project")).toBe(true);
+  await app.press("id:preview-state-picker-select");
+  await app.press("text:empty");
+  await app.waitUntil(() => app.shows("text:No matching items"));
+  expect(app.shows("text:No matching items")).toBe(true);
+  expect(app.shows("text:New project")).toBe(false);
+  expect(app.texts().some((text) => text.startsWith("Empty · the compact block"))).toBe(true);
+
+  // OTP: the error state renders the destructive error line and its readout.
+  await filter(app, "OTP", true);
+  await app.press("OTP input");
+  await app.waitUntil(() => app.shows("id:preview-otp"));
+  await app.press("id:preview-state-picker-select");
+  await app.press("text:error");
+  await app.waitUntil(() => app.shows("text:The code did not match"));
+  expect(app.shows("text:The code did not match")).toBe(true);
+  expect(app.texts()).toContain("Error · the code is rejected and the error line shows why");
+  expect(app.shows("id:preview-otp")).toBe(true);
+
+  // MorphSwitch: the disabled state disables the real switch and dims its track.
+  await filter(app, "Morph switch", true);
+  await app.press("Morph switch");
+  await app.waitUntil(() => app.shows("id:preview-morph-switch"));
+  expect(app.accessibility("label:Dark appearance")?.disabled).toBe(false);
+  await app.press("id:preview-state-picker-select");
+  await app.press("text:disabled");
+  await app.waitUntil(() => app.accessibility("label:Dark appearance")?.disabled === true);
+  expect(app.accessibility("label:Dark appearance")?.disabled).toBe(true);
+  expect(app.shows("text:Disabled · the control refuses presses.")).toBe(true);
+});

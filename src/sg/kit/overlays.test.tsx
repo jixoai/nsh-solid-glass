@@ -308,3 +308,67 @@ test("dialog and sheet keep signal-dependent children reactive", async () => {
   await app.press("label:Close probe sheet");
   await app.waitUntil(() => !app.shows("text:Probe sheet"));
 });
+
+test("dialog and confirm dialog expose their roles and close on Escape", async () => {
+  const app = await open("./overlays.fixture.tsx", VIEWPORT);
+
+  // Dialog: role dialog, its accessible name the title; Escape dismisses it.
+  await app.press("label:Open dialog");
+  expect(app.accessibility("id:overlay-dialog")?.role).toBe("dialog");
+  expect(app.accessibility("id:overlay-dialog")?.label).toBe("About Solid Glass");
+  await app.keyboard.press("escape");
+  await app.waitUntil(() => app.shows("text:dialog closed"));
+  expect(app.shows("text:About Solid Glass")).toBe(false);
+  expect(app.texts()).toContain("dialog closed");
+
+  // ConfirmDialog: role alertdialog, Escape reports a cancel and closes.
+  await app.press("label:Delete note");
+  expect(app.accessibility("id:overlay-confirm")?.role).toBe("alertdialog");
+  expect(app.accessibility("id:overlay-confirm")?.label).toBe("Delete note?");
+  await app.keyboard.press("escape");
+  await app.waitUntil(() => app.texts().includes("cancelled"));
+  expect(app.texts()).toContain("cancelled");
+  expect(app.shows("text:Delete note?")).toBe(false);
+});
+
+test("dropdown menu keyboard: arrows skip the disabled row, Enter chooses, Escape closes", async () => {
+  const app = await open("./overlays.fixture.tsx", VIEWPORT);
+
+  await app.press("label:Open project menu");
+  expect(app.shows("text:Rename")).toBe(true);
+  expect(app.shows("text:Archive")).toBe(true);
+  expect(app.accessibility("label:Archive")?.disabled).toBe(true);
+  expect(app.accessibility("id:overlay-menu-trigger")?.role).toBe("button");
+  // The open menu is a real menu with menuitem rows.
+  expect(app.accessibility("role:menu")?.role).toBe("menu");
+  expect(app.accessibility("role:menuitem[Archive]")?.disabled).toBe(true);
+
+  // Down highlights Rename, another Down skips the disabled Archive and lands
+  // on Duplicate; Enter runs it and closes the menu with the readout updated.
+  await app.keyboard.press("down");
+  await app.wait(60);
+  await app.keyboard.press("down");
+  await app.wait(60);
+  await app.keyboard.press("enter");
+  await app.waitUntil(() => app.texts().includes("duplicated"));
+  expect(app.texts()).toContain("duplicated");
+  await app.waitUntil(() => !app.shows("text:Rename"));
+  expect(app.shows("text:Rename")).toBe(false);
+  expect(app.texts()).toContain("menu closed");
+
+  // Reopen and Escape closes without choosing anything.
+  await app.press("label:Open project menu");
+  await app.waitUntil(() => app.shows("text:Rename"));
+  await app.keyboard.press("escape");
+  await app.waitUntil(() => !app.shows("text:Rename"));
+  expect(app.shows("text:Rename")).toBe(false);
+  expect(app.texts()).toContain("duplicated");
+});
+
+test("toast card exposes its accessible name and the viewport its dismiss control", async () => {
+  const app = await open("./overlays.fixture.tsx", VIEWPORT);
+  expect(app.shows("text:Snapshot saved")).toBe(true);
+  expect(app.accessibility("id:overlay-toast")?.label ?? "").toBe("Snapshot saved. App · just now");
+  expect(app.accessibility("id:overlay-toast")?.label).toBe("Snapshot saved. App · just now");
+  expect(app.accessibility("label:Undo")?.role).toBe("button");
+});

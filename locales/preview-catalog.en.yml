@@ -637,6 +637,7 @@ catalog:
     link:
       docs: Read the integration guide
       note: Inline text at three tones; the destination is the caller's.
+      noteDisabled: Disabled · the link dims and refuses presses
     toggle:
       bold: Bold
       italic: Italic
@@ -652,6 +653,7 @@ catalog:
       placeholder: Search components
       error: A query is required
       note: Focus lights the outer line; an error replaces it without hiding the text.
+      noteFocus: "Focus · outer edge lit with focus-line · value: %{value}"
     input:
       name: Project name
       hint: Shown in the sidebar
@@ -679,7 +681,9 @@ catalog:
       note: "Value: %{value} · the stepper stays inside one frame."
     otp:
       label: Verification code
+      error: The code did not match
       note: "Value: %{value} · six cells in two groups, a caret in the next cell."
+      noteError: Error · the code is rejected and the error line shows why
     card:
       title: Production
       description: eu-west-1 · two instances
@@ -715,11 +719,17 @@ catalog:
       body: The build stopped at the signing step.
       action: Retry
       note: "Tone changes ink and icon; the action is a real button · retries: %{count}"
+      errorTitle: Signature verification failed
+      errorBody: The package signature did not match the release key. Nothing was installed.
+      noteError: "Error · a destructive alert with its own failure copy · retries: %{count}"
     empty:
       title: No projects
       body: Create a project to get started.
       action: New project
       note: The action is live; the block keeps a page first-run at a readable size.
+      compactTitle: No matching items
+      compactBody: Nothing matches the current filter.
+      noteCompact: Empty · the compact block with no action and no icon tile
     panelTabs:
       listName: Workspace panels
       add: New panel
@@ -848,6 +858,7 @@ catalog:
       settings: Open settings
       cache: Delete cache
       empty: No matching command
+      nomatch: zzzz-nomatch
       note: "Last command: %{value}"
       nothing: nothing yet
       dialog:

@@ -758,3 +758,32 @@ test("combobox renderGroup swaps reactively while the list is open", async () =>
   expect(app.shows("text:Group Craft")).toBe(true);
   expect(app.shows("text:Craft")).toBe(false);
 });
+
+test("select keyboard: Down moves the highlight, Enter chooses, Escape closes", async () => {
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 4200, platform: "macos" });
+
+  expect(app.shows("text:Region: us")).toBe(true);
+  await app.press("id:region-trigger");
+  await app.waitUntil(() => app.shows("text:Europe"));
+  expect(app.accessibility("id:region-trigger")?.expanded).toBe(true);
+
+  // Down highlights the next row, Enter chooses it and closes the list.
+  await app.keyboard.press("down");
+  await app.wait(60);
+  await app.keyboard.press("enter");
+  await app.waitUntil(() => app.shows("text:Region: eu"));
+  expect(app.shows("text:Region: eu")).toBe(true);
+  await app.waitUntil(() => app.accessibility("id:region-trigger")?.expanded === false);
+  expect(app.accessibility("id:region-trigger")?.expanded).toBe(false);
+  // The trigger now shows the chosen row's title; the popup's own rows exit.
+  await app.waitUntil(() => !app.shows("text:Asia Pacific"));
+  expect(app.shows("text:Asia Pacific")).toBe(false);
+
+  // Reopen and Escape closes without changing the value.
+  await app.press("id:region-trigger");
+  await app.waitUntil(() => app.shows("text:Asia Pacific"));
+  await app.keyboard.press("escape");
+  await app.waitUntil(() => !app.shows("text:Asia Pacific"));
+  expect(app.shows("text:Asia Pacific")).toBe(false);
+  expect(app.shows("text:Region: eu")).toBe(true);
+});

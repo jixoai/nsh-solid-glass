@@ -242,6 +242,7 @@ preview:
       error: A component name is required
       noteDisabled: Disabled · the field keeps its text
       noteError: Error · the value is still editable
+      noteFocus: Focus · the real field holds the focus edge
       noteValue: "Value: %{value}"
       empty: (empty)
     textarea:
@@ -250,6 +251,7 @@ preview:
       error: A note is required before submitting
       noteDisabled: Disabled · the text area keeps its text
       noteError: Error · the text area still accepts text
+      noteFocus: Focus · the real text area holds the focus edge
       noteCount: "%{count} characters · Input multiline is the 0.10 text area"
     select:
       label: Release channel

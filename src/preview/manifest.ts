@@ -300,7 +300,7 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     covers: ["Link"],
     tags: ["text", "navigation", "inline"],
     source: "src/sg/kit/base.tsx Link · nsh/base Link with the brand ink",
-    states: ["default"],
+    states: ["default", "disabled"],
     variants: [
       { id: "default", labelKey: "preview.variant.default", props: { tone: "default" } },
       { id: "brand", labelKey: "catalog.variant.brand", props: { tone: "brand" } },
@@ -332,7 +332,7 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     renderedByKey: "preview.entry.Switch.renderedBy",
     covers: ["Switch", "GlassSwitch"],
     variants: SWITCH_VARIANTS,
-    states: ["default", "hover", "focus", "disabled"],
+    states: ["default", "disabled"],
     unsupported: {
       loading: "preview.entry.Switch.unsupported.loading",
       empty: "preview.entry.Switch.unsupported.empty",
@@ -350,7 +350,7 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     renderedByKey: "preview.entry.Checkbox.renderedBy",
     covers: ["Checkbox", "GlassCheckbox"],
     variants: CHECKBOX_VARIANTS,
-    states: ["default", "hover", "focus", "disabled", "error"],
+    states: ["default", "disabled", "error"],
     unsupported: {
       loading: "preview.entry.Checkbox.unsupported.loading",
       empty: "preview.entry.Checkbox.unsupported.empty",
@@ -367,7 +367,7 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     renderedByKey: "preview.entry.Radio.renderedBy",
     covers: ["Radio", "RadioGroup", "GlassRadio", "GlassRadioGroup"],
     variants: RADIO_VARIANTS,
-    states: ["default", "hover", "focus", "disabled"],
+    states: ["default", "disabled"],
     unsupported: {
       loading: "preview.entry.Radio.unsupported.loading",
       empty: "preview.entry.Radio.unsupported.empty",
@@ -407,7 +407,7 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     renderedByKey: "preview.entry.Input.renderedBy",
     covers: ["Input", "Label", "FormField"],
     variants: INPUT_VARIANTS,
-    states: ["default", "hover", "focus", "disabled", "empty", "error"],
+    states: ["default", "focus", "disabled", "empty", "error"],
     unsupported: {
       loading: "preview.entry.Input.unsupported.loading",
     },
@@ -424,7 +424,7 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     runtimeNoteKey: "preview.entry.Textarea.runtimeNote",
     covers: ["Textarea"],
     variants: TEXTAREA_VARIANTS,
-    states: ["default", "hover", "focus", "disabled", "empty", "error"],
+    states: ["default", "focus", "disabled", "empty", "error"],
     unsupported: {
       loading: "preview.entry.Textarea.unsupported.loading",
     },
@@ -439,7 +439,7 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     renderedByKey: "preview.entry.Select.renderedBy",
     covers: ["Select"],
     variants: SELECT_VARIANTS,
-    states: ["default", "hover", "focus", "disabled", "empty", "error"],
+    states: ["default", "disabled", "empty", "error"],
     unsupported: {
       loading: "preview.entry.Select.unsupported.loading",
     },
@@ -606,7 +606,7 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     renderedByKey: "preview.entry.Tabs.renderedBy",
     covers: ["Tab", "Tabs", "NavIcon"],
     variants: TABS_VARIANTS,
-    states: ["default", "hover", "focus", "disabled"],
+    states: ["default", "disabled"],
     unsupported: {
       loading: "preview.entry.Tabs.unsupported.loading",
       empty: "preview.entry.Tabs.unsupported.empty",
@@ -730,7 +730,7 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     renderedByKey: "preview.entry.Popover.renderedBy",
     covers: ["Popover"],
     variants: POPOVER_VARIANTS,
-    states: ["default", "hover", "focus", "disabled", "empty"],
+    states: ["default", "disabled", "empty"],
     unsupported: {
       loading: "preview.entry.Popover.unsupported.loading",
       error: "preview.entry.Popover.unsupported.error",
@@ -747,7 +747,7 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     renderedByKey: "preview.entry.Dialog.renderedBy",
     covers: ["Dialog", "ConfirmDialog", "AlertDialog"],
     variants: DIALOG_VARIANTS,
-    states: ["default", "hover", "focus", "disabled", "empty", "error"],
+    states: ["default", "disabled", "empty", "error"],
     unsupported: {
       loading: "preview.entry.Dialog.unsupported.loading",
     },
@@ -872,7 +872,7 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     covers: ["MorphSwitch"],
     tags: ["switch", "morph", "theme"],
     source: "src/sg/kit/motion-extras.tsx MorphSwitch",
-    states: ["default"],
+    states: ["default", "disabled"],
     variants: SWITCH_VARIANTS,
   }),
 

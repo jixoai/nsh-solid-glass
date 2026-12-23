@@ -102,11 +102,12 @@ function IconButtonSpecimen(props: PreviewRendererProps): JSX.Element {
 
 function LinkSpecimen(props: PreviewRendererProps): JSX.Element {
   const tone = props.variantId === "brand" || props.variantId === "muted" ? props.variantId : "default";
+  const disabled = props.state === "disabled";
   return (
     <View style={{ gap: 12, alignItems: "flex-start" }}>
-      <Link href="https://example.test/docs" label={t("catalog.spec.link.docs")} tone={tone} />
-      <Link href="https://example.test/settings" label={t("catalog.spec.link.docs")} tone="muted" />
-      <LiveNote text={t("catalog.spec.link.note")} />
+      <Link href="https://example.test/docs" label={t("catalog.spec.link.docs")} tone={tone} disabled={disabled} />
+      <Link href="https://example.test/settings" label={t("catalog.spec.link.docs")} tone="muted" disabled={disabled} />
+      <LiveNote text={disabled ? t("catalog.spec.link.noteDisabled") : t("catalog.spec.link.note")} />
     </View>
   );
 }
