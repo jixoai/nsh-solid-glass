@@ -30,7 +30,8 @@
   **THEN** the popup has `role="menu"`, rows are `menuitem` (a checked row is
   `menuitemcheckbox` with `checked`), a section heading is a level-3 `header`
   (not a row), a submenu trigger reports `expanded`, arrows and Enter skip
-  disabled rows, Escape closes; ContextMenu is reachable by keyboard Enter.
+  disabled rows, Escape closes; ContextMenu opens from Enter on the focused
+  trigger.
 - **WHEN** `MenuButton` is pressed on macOS
   **THEN** its trigger is a `button`, the system menu lists the items with
   disabled state and choosing a row reports through `onSelect`.

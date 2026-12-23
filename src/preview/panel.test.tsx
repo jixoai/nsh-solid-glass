@@ -517,4 +517,6 @@ test("panel: Command and Combobox loading states run the real loading prop", asy
   expect(app.accessibility("role:listbox")).toBeTruthy();
   expect(app.accessibility("role:listbox")?.busy).toBe(true);
   expect(app.texts().some((text) => text.startsWith("Searching · the list is busy"))).toBe(true);
+  // The busy suffix renders the Spinner progressbar with its loading name.
+  expect(app.accessibility("role:progressbar")?.label).toBeTruthy();
 });
