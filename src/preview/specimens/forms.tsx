@@ -3,7 +3,7 @@
 import { type JSX, signal, Text, token, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Combobox, Input, Select, Textarea, ToggleGroup } from "../../sg/kit/base";
-import { GlassField, GlassNumberInput, GlassOtpInput } from "../../sg/controls";
+import { GlassField, GlassNumberInput, GlassOtpInput, glassFieldStyle } from "../../sg/controls";
 import { PasswordInput } from "../../sg/kit/consumer";
 import { ErrorLine, LiveNote, type PreviewRenderer, type PreviewRendererProps } from "./shared";
 
@@ -11,6 +11,9 @@ function GlassFieldSpecimen(props: PreviewRendererProps): JSX.Element {
   const value = signal(props.variantId === "search" ? "" : "solid-glass");
   const disabled = props.state === "disabled";
   const error = props.state === "error";
+  // The focus state holds the exported focused frame recipe (glassFieldStyle)
+  // so the outer line is the same focus-line the real focusWithinStyle draws.
+  const focus = props.state === "focus";
   return (
     <View style={{ gap: 10 }}>
       <GlassField
@@ -20,10 +23,11 @@ function GlassFieldSpecimen(props: PreviewRendererProps): JSX.Element {
         icon={props.variantId === "search" ? "search" : "text-cursor-input"}
         disabled={disabled}
         error={error ? t("catalog.spec.glassField.error") : undefined}
+        style={focus ? glassFieldStyle({ focused: true }) : undefined}
         accessibilityLabel={t("catalog.spec.glassField.placeholder")}
       />
       {error ? <ErrorLine text={t("catalog.spec.glassField.error")} /> : null}
-      <LiveNote text={disabled ? t("catalog.spec.common.disabled") : t("catalog.spec.common.value", { value: value() || t("catalog.spec.common.empty") })} />
+      <LiveNote text={disabled ? t("catalog.spec.common.disabled") : focus ? t("catalog.spec.glassField.noteFocus", { value: value() || t("catalog.spec.common.empty") }) : t("catalog.spec.common.value", { value: value() || t("catalog.spec.common.empty") })} />
       <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("catalog.spec.glassField.note")}</Text>
     </View>
   );
@@ -34,22 +38,25 @@ function InputSpecimen(props: PreviewRendererProps): JSX.Element {
   const value = signal(initial);
   const disabled = props.state === "disabled";
   const error = props.state === "error";
+  const focus = props.state === "focus";
   const icon = props.variantId === "search" ? "search" : props.variantId === "password" ? "lock" : "text-cursor-input";
   return (
     <View style={{ gap: 10 }}>
       <FormFieldRow label={t("catalog.spec.input.name")} hint={t("catalog.spec.input.hint")} error={error ? t("catalog.spec.input.hint") : undefined} disabled={disabled}>
         <Input
+          testID="preview-input"
           value={value()}
           onChange={(next) => value.set(next)}
           placeholder={t("catalog.spec.input.name")}
           icon={icon}
           masked={props.variantId === "password"}
           disabled={disabled}
+          autoFocus={focus}
           error={error ? t("catalog.spec.input.hint") : undefined}
           accessibilityLabel={t("catalog.spec.input.name")}
         />
       </FormFieldRow>
-      <LiveNote text={disabled ? t("catalog.spec.common.disabled") : t("catalog.spec.common.value", { value: value() || t("catalog.spec.common.empty") })} />
+      <LiveNote text={disabled ? t("catalog.spec.common.disabled") : focus ? t("preview.spec.input.noteFocus") : t("catalog.spec.common.value", { value: value() || t("catalog.spec.common.empty") })} />
       <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("catalog.spec.input.note")}</Text>
     </View>
   );
@@ -77,19 +84,22 @@ function TextareaSpecimen(props: PreviewRendererProps): JSX.Element {
   const value = signal(initial);
   const disabled = props.state === "disabled";
   const error = props.state === "error";
+  const focus = props.state === "focus";
   return (
     <View style={{ gap: 10 }}>
       <Textarea
+        testID="preview-textarea"
         value={value()}
         onChange={(next) => value.set(next)}
         placeholder={t("preview.spec.textarea.placeholder")}
         rows={3}
         disabled={disabled}
+        autoFocus={focus}
         error={error ? t("preview.spec.textarea.error") : undefined}
         accessibilityLabel={t("preview.spec.textarea.placeholder")}
       />
       {error ? <ErrorLine text={t("preview.spec.textarea.error")} /> : null}
-      <LiveNote text={disabled ? t("preview.spec.textarea.noteDisabled") : error ? t("preview.spec.textarea.noteError") : t("preview.spec.textarea.noteCount", { count: String(value().length) })} />
+      <LiveNote text={disabled ? t("preview.spec.textarea.noteDisabled") : error ? t("preview.spec.textarea.noteError") : focus ? t("preview.spec.textarea.noteFocus") : t("preview.spec.textarea.noteCount", { count: String(value().length) })} />
     </View>
   );
 }
@@ -277,6 +287,7 @@ function NumberInputSpecimen(props: PreviewRendererProps): JSX.Element {
 function OtpInputSpecimen(props: PreviewRendererProps): JSX.Element {
   const value = signal(props.variantId === "filled" ? "123456" : "");
   const disabled = props.state === "disabled";
+  const error = props.state === "error";
   return (
     <View style={{ gap: 12, alignItems: "center" }}>
       <GlassOtpInput
@@ -286,7 +297,8 @@ function OtpInputSpecimen(props: PreviewRendererProps): JSX.Element {
         label={t("catalog.spec.otp.label")}
         disabled={disabled}
       />
-      <LiveNote text={disabled ? t("catalog.spec.common.disabled") : t("catalog.spec.otp.note", { value: value() || t("catalog.spec.common.empty") })} />
+      {error ? <ErrorLine text={t("catalog.spec.otp.error")} /> : null}
+      <LiveNote text={disabled ? t("catalog.spec.common.disabled") : error ? t("catalog.spec.otp.noteError") : t("catalog.spec.otp.note", { value: value() || t("catalog.spec.common.empty") })} />
     </View>
   );
 }

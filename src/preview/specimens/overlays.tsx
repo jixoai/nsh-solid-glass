@@ -251,6 +251,9 @@ function CommandSpecimen(props: PreviewRendererProps): JSX.Element {
   const dialog = props.variantId === "dialog";
   const open = signal(false);
   const status = signal<"closed" | "open" | "cancelled">("closed");
+  // The empty state is a real no-match query, so the palette renders its
+  // empty text instead of the default list; the query stays editable.
+  const query = signal(props.state === "empty" ? t("catalog.spec.command.nomatch") : "");
   const items: CommandAction[] = [
     { id: "install", label: t("catalog.spec.command.install"), group: t("catalog.entry.Command.name"), icon: "download", keywords: ["add", "component"], onSelect: () => last.set(t("catalog.spec.command.install")) },
     { id: "settings", label: t("catalog.spec.command.settings"), group: t("catalog.entry.Command.name"), icon: "settings", keywords: ["preferences"], shortcut: "mod+,", onSelect: () => last.set(t("catalog.spec.command.settings")) },
@@ -284,6 +287,8 @@ function CommandSpecimen(props: PreviewRendererProps): JSX.Element {
           <Command
             items={items}
             autoFocus
+            query={query()}
+            onQueryChange={(next) => query.set(next)}
             placeholder={t("catalog.spec.command.placeholder")}
             accessibilityLabel={t("catalog.entry.Command.name")}
             searchAccessibilityLabel={t("catalog.spec.command.search")}
@@ -306,11 +311,14 @@ function CommandSpecimen(props: PreviewRendererProps): JSX.Element {
   return (
     <View style={{ gap: 12, alignItems: "stretch" }}>
       <Command
+        testID="preview-command"
         items={items}
+        query={query()}
+        onQueryChange={(next) => query.set(next)}
         placeholder={t("catalog.spec.command.placeholder")}
         accessibilityLabel={t("catalog.entry.Command.name")}
         searchAccessibilityLabel={t("catalog.spec.command.search")}
-        emptyText={props.state === "empty" ? t("catalog.spec.command.empty") : t("catalog.spec.command.empty")}
+        emptyText={t("catalog.spec.command.empty")}
         width={320}
       />
       <LiveNote text={t("catalog.spec.command.note", { value: last() || t("catalog.spec.command.nothing") })} />

@@ -120,3 +120,23 @@ test("Questionnaire, QuestionnaireProgress, QuestionnaireItem, QuestionnaireTitl
   await app.type("id:q-input", "A note");
   expect(app.value("id:q-input")).toBe("A note");
 });
+
+test("StatusGlyph, RollingNumber and DotLoader hold static frames under reduced motion", async () => {
+  const still = await open("./solid-ai.fixture.tsx", { width: 1280, height: 2400, platform: "macos", reducedMotion: true, clock: {} });
+  const before = still.workCounts();
+  await still.wait(20);
+  const after = still.workCounts();
+  // No rAF loop on mount: the glyph and the loader hold one static frame.
+  expect(after.ops - before.ops).toBe(0);
+  expect(after.commits - before.commits).toBe(0);
+  expect(still.shows("id:glyph")).toBe(true);
+  expect(still.shows("id:dot-loader")).toBe(true);
+
+  // RollingNumber changes land at their target at once under RM.
+  expect(still.shows("text:482")).toBe(true);
+  await still.press("label:Advance tokens");
+  expect(still.shows("text:582")).toBe(true);
+  expect(still.shows("text:482")).toBe(false);
+  await still.wait(200);
+  expect(still.shows("text:582")).toBe(true);
+});

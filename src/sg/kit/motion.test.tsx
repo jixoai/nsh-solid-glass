@@ -84,3 +84,30 @@ test("FluidHighlight keeps its inner and outer padding symmetric", async () => {
   expect(left).toBe(3);
   expect(right).toBe(3);
 });
+
+test("NumberFlow lands at once under reduced motion with no stale moving glyph", async () => {
+  const app = await open("./motion.fixture.tsx", { width: 900, height: 700, reducedMotion: true, clock: {} });
+
+  expect(app.accessibility("id:number-flow")?.label).toBe("$41 USD");
+  await app.press("label:Increment");
+  // No roll timers: the label is the new value at once and stays there.
+  expect(app.accessibility("id:number-flow")?.label).toBe("$42 USD");
+  await app.wait(420);
+  expect(app.accessibility("id:number-flow")?.label).toBe("$42 USD");
+});
+
+test("BlurReveal reaches full opacity at once under reduced motion", async () => {
+  // The fixture's reveal starts hidden; the first toggle reveals it. Under RM
+  // motion() zeroes the transition, so the opacity is 1 as soon as visible.
+  const app = await open("./motion.fixture.tsx", { width: 900, height: 700, reducedMotion: true, clock: {} });
+
+  expect(app.shows("text:Revealed content")).toBe(true);
+  expect(app.viewStyle("id:blur-reveal")?.opacity).toBe(0);
+  await app.press("label:Reveal");
+  await app.wait(40);
+  expect(app.viewStyle("id:blur-reveal")?.opacity).toBe(1);
+  // Hiding under RM lands at 0 with no transition hold either.
+  await app.press("label:Reveal");
+  await app.wait(40);
+  expect(app.viewStyle("id:blur-reveal")?.opacity).toBe(0);
+});

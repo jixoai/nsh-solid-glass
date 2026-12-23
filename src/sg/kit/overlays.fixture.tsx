@@ -125,6 +125,7 @@ function ProbeChild(props: { label: string; flipLabel: string; testID: string; o
 
 const menuActions: MenuAction[] = [
   { id: "rename", label: "Rename", icon: "file-text", shortcut: "⌘R", onSelect: () => last.set("renamed") },
+  { id: "archive", label: "Archive", icon: "archive", disabled: true, onSelect: () => last.set("archived") },
   { id: "duplicate", label: "Duplicate", icon: "copy", separatorBefore: true, onSelect: () => last.set("duplicated") },
   { id: "delete", label: "Delete", icon: "trash", destructive: true, separatorBefore: true, onSelect: () => last.set("deleted") },
 ];

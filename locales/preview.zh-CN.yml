@@ -242,6 +242,7 @@ preview:
       error: 组件名称必填
       noteDisabled: 已禁用 · 字段保留自己的文本
       noteError: 错误 · 值仍可编辑
+      noteFocus: 聚焦 · 真实输入框持有焦点边线
       noteValue: "值：%{value}"
       empty: （空）
     textarea:
@@ -250,6 +251,7 @@ preview:
       error: 提交前必须填写备注
       noteDisabled: 已禁用 · 文本区保留自己的文本
       noteError: 错误 · 文本区仍可输入
+      noteFocus: 聚焦 · 真实文本区持有焦点边线
       noteCount: "%{count} 个字符 · Input multiline 就是 0.10 的文本区"
     select:
       label: 发布通道

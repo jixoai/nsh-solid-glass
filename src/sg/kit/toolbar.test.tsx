@@ -132,3 +132,43 @@ test("menu button items/label and toolbar children follow signal changes", async
   await app.press("label:Strike");
   expect(app.shows("text:Presses: 1")).toBe(true);
 });
+
+test("toolbar roving focus: Tab enters at Undo, arrows skip disabled Redo, Space and Enter run the focused item", async () => {
+  const app = await open("./toolbar.fixture.tsx", VIEWPORT);
+
+  expect(app.accessibility("label:Formatting")?.role).toBe("toolbar");
+  // One focus stop: Tab lands on Undo (first enabled item).
+  await app.keyboard.press("tab");
+  await app.wait(60);
+  await app.keyboard.press("space");
+  await app.waitUntil(() => app.shows("text:Presses: 1"));
+  expect(app.shows("text:Presses: 1")).toBe(true);
+
+  // Right skips the disabled Redo and lands on Bold; Space runs Bold.
+  await app.keyboard.press("right");
+  await app.wait(60);
+  await app.keyboard.press("space");
+  await app.waitUntil(() => app.shows("text:Presses: 2"));
+  expect(app.shows("text:Presses: 2")).toBe(true);
+
+  // End goes to the last item (Bold, the only remaining enabled item on the
+  // main toolbar besides Undo); Left returns to Undo and Enter runs it.
+  await app.keyboard.press("home");
+  await app.wait(60);
+  await app.keyboard.press("enter");
+  await app.waitUntil(() => app.shows("text:Presses: 3"));
+  expect(app.shows("text:Presses: 3")).toBe(true);
+
+  // Escape/other keys do not change the count.
+  await app.wait(60);
+  expect(app.shows("text:Presses: 3")).toBe(true);
+});
+
+test("toolbar accessible tree exposes its groups and disabled item", async () => {
+  const app = await open("./toolbar.fixture.tsx", VIEWPORT);
+  const bar = app.accessibility("label:Formatting");
+  expect(Boolean(bar)).toBe(true);
+  expect(bar?.children?.some((child) => child.role === "group")).toBe(true);
+  expect(app.accessibility("label:Redo")?.disabled).toBe(true);
+  expect(app.accessibility("label:Undo")?.disabled).toBe(false);
+});

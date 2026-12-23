@@ -638,6 +638,7 @@ catalog:
     link:
       docs: 阅读集成指南
       note: 三种色调的内联文本；目标地址由调用方提供。
+      noteDisabled: 已禁用 · 链接变淡并拒绝按压
     toggle:
       bold: 粗体
       italic: 斜体
@@ -653,6 +654,7 @@ catalog:
       placeholder: 搜索组件
       error: 请输入查询内容
       note: 聚焦点亮外沿；错误只替换边线，不会隐藏文本。
+      noteFocus: "聚焦 · 外沿用 focus-line 点亮 · 值：%{value}"
     input:
       name: 项目名称
       hint: 显示在侧栏
@@ -680,7 +682,9 @@ catalog:
       note: "值：%{value} · 步进器保持在同一个框内。"
     otp:
       label: 验证码
+      error: 验证码不匹配
       note: "值：%{value} · 六个格子分为两组，光标停在下一格。"
+      noteError: 错误 · 验证码被拒绝，错误行说明原因
     card:
       title: 生产环境
       description: eu-west-1 · 两个实例
@@ -716,11 +720,17 @@ catalog:
       body: 构建在签名步骤停止。
       action: 重试
       note: "色调改变墨色与图标；操作是真实按钮 · 重试次数：%{count}"
+      errorTitle: 签名校验失败
+      errorBody: 包签名与发布密钥不匹配，未安装任何内容。
+      noteError: "错误 · 危险色警告配独立失败文案 · 重试次数：%{count}"
     empty:
       title: 没有项目
       body: 创建一个项目即可开始。
       action: 新建项目
       note: 操作是实时的；区块让首次运行的页面保持可读尺寸。
+      compactTitle: 没有匹配项
+      compactBody: 当前筛选下没有任何结果。
+      noteCompact: 空态 · 紧凑区块，没有操作按钮也没有图标块
     panelTabs:
       listName: 工作区面板
       add: 新建面板
@@ -849,6 +859,7 @@ catalog:
       settings: 打开设置
       cache: 删除缓存
       empty: 没有匹配的命令
+      nomatch: zzzz-nomatch
       note: "最后命令：%{value}"
       nothing: 暂无
       dialog:
