@@ -299,7 +299,7 @@ export function AIChatView(props: AIChatViewProps): JSX.Element {
           renderTranscript={props.renderTranscript}
           testID={prefix()}
         />
-        <AIChatErrorSlot slot={() => slots().error} testID={`${prefix()}-error`} prefix={prefix()} />
+        <AIChatErrorSlot slot={() => slots().error} testID={`${prefix()}-error`} />
         <AIChatComposerSlot slots={slots} renderers={renderers} testID={`${prefix()}-composer`} prefix={prefix()} />
         <View
           testID={`${prefix()}-status`}
@@ -1086,21 +1086,15 @@ function AIChatComposerDefault(props: {
  * replaces the default banner as-is: the consumer's node is rendered
  * untouched (bind retry/dismiss to `useAIChat()` itself). `slot` is applied
  * through `computed`/`If`, so a host can toggle it after mount. */
-export function AIChatErrorSlot(props: { slot?: () => JSX.Element | undefined; testID?: string; prefix?: string }) {
+export function AIChatErrorSlot(props: { slot?: () => JSX.Element | undefined; testID?: string }) {
   const controller = AIChatContext();
   if (!controller) return null;
   const slot = computed<JSX.Element | null>(() => props.slot?.() ?? null);
-  const defaultError = (
-    <AIChatErrorDefault
-      controller={controller}
-      testID={props.testID ?? "ai-chat-error"}
-      prefix={props.prefix ?? "ai-chat"}
-    />
-  );
+  const defaultError = <AIChatErrorDefault controller={controller} testID={props.testID ?? "ai-chat-error"} />;
   return <If when={slot() !== null} else={defaultError}>{slot() ?? defaultError}</If>;
 }
 
-function AIChatErrorDefault(props: { controller: AIChatController; testID: string; prefix: string }) {
+function AIChatErrorDefault(props: { controller: AIChatController; testID: string }) {
   const controller = () => props.controller;
   const error = () => controller().error();
   const labels = () => controller().labels();

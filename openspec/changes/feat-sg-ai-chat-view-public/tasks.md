@@ -46,20 +46,20 @@ and no archive yet.
   `catalog.spec.aiChat.*` keys (no `you`; `messageCountOne`); panel count test
   133 → 134 and a panel test proving `state=empty` renders the empty state.
 - [x] Tests: `view.fixture.tsx` + `view.test.tsx` 9 live tests +
-  `view.features.fixture.tsx`/`view.features.test.tsx` 3 live tests (colliding
+  `view.features.fixture.tsx`/`view.features.test.tsx` 5 live tests (colliding
   part ids via recycling, paged auto-load + empty-page non-loop + opt-out,
-  reactive slots) + 36 controller tests = 48 in the module; full suite 581
+  reactive slots, error slot, default prefix) + 36 controller tests = 50 in the module; full suite 583
   tests / 62 files.
-- [x] Contract gate: 34 AI Chat View probes (List/key/lowest-index anchor/
+- [x] Contract gate: 40 AI Chat View probes (List/key/lowest-index anchor/
   loadMore/skeleton/status no-opacity-0/visible status/region landmark/part
   kind key + no captured kind + prefixed testIDs/Tool no-remount/seams/
   reactive slots/details/data/auto-load/empty-page guard/plural/empty-state
-  honesty/index export syntax) + self-tests (242 checks with the earlier 208).
+  honesty/index export syntax) + self-tests (248 checks with the earlier 208).
 - [x] Docs: `AGENTS.md` AI Chat View bullet + counts; `INTEGRATION.md`
   catalog row, seams, next-release migration note, pin line at `sg-v2.3.2`
   tag counts with the working-tree addition stated separately, `sg-v2.3.2` in
   the frozen-counts note; `src/preview/README.md`; README ×12 counts
-  (273 / 36 / 134 / 581); `openspec/changes/feat-sg-ai-chat-view/tasks.md`
+  (273 / 36 / 134 / 583); `openspec/changes/feat-sg-ai-chat-view/tasks.md`
   stage-1 phase 2 completion item is checked `[x]`; phase 3 open.
 - [x] Gates with nsh 0.11.0 (`02c8f4f`): `nsh check`, `nsh test .`,
   `nsh build`, every `scripts/check-*.mjs` (+ `--self-test`),
