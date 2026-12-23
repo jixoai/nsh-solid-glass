@@ -23,7 +23,7 @@ handling for every nested Rust-component button (`nsh/base` `Button`, the kit
 style with literal height works, `44 + titleBar().height` fails, `44 +
 insets().top` works, and a reactive signal (not `titleBar()`) in a standalone
 shell works. `longbridge/nsh` `3adf71b3e` (#6877, in 0.11.0) is not
-sufficient (nightly includes it and still fails).
+sufficient: nsh 0.11.0 (`02c8f4f`) still fails this repo's fixture on base.
 
 The same reactive `titleBar()` read sat in all three public shells beside
 `NativeShell` (`src/sg/layout.tsx` `AppShell` `barStyle()`,
@@ -76,12 +76,13 @@ system controls; only the shell's fixed bar height stays at the mount-time
 value. A consumer that needs a post-mount bar height change must remount the
 shell (or wait for the upstream nsh fix to reactive host style patches).
 
-During native verification on macOS (`nsh test --target macos`, nsh 0.10.1) a
+During native verification on macOS (`nsh test --target macos`, nsh 0.10.1 and 0.11.0) a
 second, pre-existing trigger was also observed on base and after the snapshot
 fix: toggling the shell's own appearance control (light/dark) makes
 `NativeShell`'s slot buttons inert (the toolbar `TitleBar` host style reads
 design tokens that change with the scheme, and the toolbar's appearance control
-swaps icon/label). `AppShell` survives the same toggle. This is outside the
+swaps icon/label). `AppShell` survives the same toggle. It reproduces on the unfixed base too (both nsh versions), so it is pre-existing and
+independent of this change. This is outside the
 issue #141 report (no `titleBar()` read) and is left as a documented follow-up
 for an upstream nsh fix or a separate change; native tests here do not toggle
 appearance.
@@ -97,15 +98,15 @@ appearance.
 
 ## Evidence
 
-- Native macOS (`nsh test --target macos`, AppKit) on base `b1a7069` +
-  nsh 0.10.1: `native-shell-header.test.tsx` fails (slot buttons inert:
-  `Log: none` after pressing `Back`/`Refresh`/`Meta`/`Action`); on the fixed
-  tree it passes (all four presses log). `AppShell` and `UnifiedShell` header
-  slots also pass on native macOS with the fix (and on base for the
-  non-`titleBar()` path); the `titleBar()` bar height is the NativeShell
-  regression.
-- Headless (`nsh test .`): 523 tests in 58 files pass (on nsh 0.10.1 and
-  re-run on 0.11.0 after restoring the official install).
+- Native macOS (`nsh test --target macos`, AppKit): the unfixed base
+  (`origin/main` shell sources) fails `native-shell-header.test.tsx` on both
+  nsh 0.10.1 (`b799cb0`) and nsh 0.11.0 (`02c8f4f`) — slot buttons inert,
+  `Log: none` after pressing `Back`/`Refresh`/`Meta`/`Action` — confirming the
+  consumer report that 0.11.0's #6877 is not sufficient. The fixed tree passes
+  on both 0.10.1 and 0.11.0 (all four presses log). `AppShell` and
+  `UnifiedShell` header slots also pass on native macOS with the fix.
+- Headless (`nsh test .`): 523 tests in 58 files pass (522 in 57 on the
+  pre-PR-#143 base; re-run on the restored nsh 0.11.0 after rebase).
 - `node scripts/check-kit-contracts.mjs` and `--self-test`: 181 checks pass.
 
 ## Success criteria

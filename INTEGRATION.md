@@ -946,8 +946,7 @@ bar without these layouts — should set it.
 
 **Bar height is snapshotted at mount (issue #141).** Every shell and the kit `TitleBar` read
 `titleBar().height` once in the component body (`barHeightInitial`) and pass that number to the `TitleBar`
-host style instead of reading the reactive `titleBar()` memo inside a style function. On native macOS
-(nsh 0.10.1) a reactive style patch on the native `TitleBar` host drops press handling for nested
+host style instead of reading the reactive `titleBar()` memo inside a style function. On native macOS a reactive style patch on the native `TitleBar` host drops press handling (reproduced on nsh 0.10.1 and 0.11.0) for nested
 Rust-component buttons (`Button`, `IconButton`, …) in its slots; a fixed height keeps header/toolbar slot
 presses working. Trade-off: a system title-bar area change after mount (macOS full screen) is not followed
 by the shell's bar height; the native `TitleBar` still reflows its own control padding. `check-kit-contracts.mjs`

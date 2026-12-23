@@ -20,6 +20,7 @@
   followed; native `TitleBar` reflows its own controls) and the pre-existing
   appearance-toggle quirk as a follow-up in the proposal/spec.
 - [x] Restore the official nsh 0.11.0 install, confirm version, run native
-  macOS verification (base red / fixed green), and re-run all gates on 0.11.0.
+  macOS verification on 0.10.1 and 0.11.0 (base red / fixed green on both),
+  and re-run all gates on 0.11.0.
 - [x] Commit explicit paths with identity marker and push branch
   (`fix/sg-native-titlebar-reactive-style`); no PR.
