@@ -13,7 +13,7 @@
 - [x] Add `Link` `disabled` state + specimen wiring and `MorphSwitch` `disabled`
   declaration (specimen already honored it).
 - [x] Add `PreviewStates.fixture.tsx` rendering every declared state of every
-  multi-state entry (49 entries, 129 pairs) and assert every cell in
+  multi-state entry (51 entries, 130 pairs) and assert every cell in
   `gallery.test.tsx`.
 - [x] Add panel assertions for Command empty, Alert error, Empty empty,
   OtpInput error and MorphSwitch disabled.

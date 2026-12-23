@@ -729,7 +729,7 @@ catalog:
       note: The action is live; the block keeps a page first-run at a readable size.
       compactTitle: No matching items
       compactBody: Nothing matches the current filter.
-      noteCompact: Empty · the compact block with no action and no icon tile
+      noteCompact: Empty · the compact block with no action and different copy
     panelTabs:
       listName: Workspace panels
       add: New panel

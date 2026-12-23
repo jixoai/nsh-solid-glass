@@ -143,6 +143,7 @@ test("toolbar roving focus: Tab enters at Undo, arrows skip disabled Redo, Space
   await app.keyboard.press("space");
   await app.waitUntil(() => app.shows("text:Presses: 1"));
   expect(app.shows("text:Presses: 1")).toBe(true);
+  expect(app.shows("text:Last: undo")).toBe(true);
 
   // Right skips the disabled Redo and lands on Bold; Space runs Bold.
   await app.keyboard.press("right");
@@ -150,18 +151,27 @@ test("toolbar roving focus: Tab enters at Undo, arrows skip disabled Redo, Space
   await app.keyboard.press("space");
   await app.waitUntil(() => app.shows("text:Presses: 2"));
   expect(app.shows("text:Presses: 2")).toBe(true);
+  expect(app.shows("text:Last: bold")).toBe(true);
 
   // End goes to the last item (Bold, the only remaining enabled item on the
-  // main toolbar besides Undo); Left returns to Undo and Enter runs it.
+  // main toolbar besides Undo); Left returns to Undo and Enter runs it. The
+  // per-item readout proves Left moved the roving focus back to Undo.
   await app.keyboard.press("home");
+  await app.wait(60);
+  await app.keyboard.press("end");
+  await app.wait(60);
+  await app.keyboard.press("left");
   await app.wait(60);
   await app.keyboard.press("enter");
   await app.waitUntil(() => app.shows("text:Presses: 3"));
   expect(app.shows("text:Presses: 3")).toBe(true);
+  expect(app.shows("text:Last: undo")).toBe(true);
 
-  // Escape/other keys do not change the count.
+  // Escape leaves the toolbar and does not change the count or the choice.
+  await app.keyboard.press("escape");
   await app.wait(60);
   expect(app.shows("text:Presses: 3")).toBe(true);
+  expect(app.shows("text:Last: undo")).toBe(true);
 });
 
 test("toolbar accessible tree exposes its groups and disabled item", async () => {
