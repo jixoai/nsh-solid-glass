@@ -405,11 +405,12 @@ ceiling with explicit release. The invariants are:
    follows the app clock; tests inject a manual scheduler; confirm the
    runtime/frame cadence in phase 2.
 
-## First consumer alignment (keel#604, 2026-12-23)
+## First consumer alignment (consumer issue #604 in the host repo, 2026-12-23)
 
-Owner pointed the first consumer at this design (keel#604 "ChatView 未对接
-NSH-Solid-Glass AI-Elements"; `openspec/changes/keel-ai-elements-adoption/` in
-that repo). Alignment posted on sg#139 and keel#604; the design absorbs:
+Owner pointed the first consumer app at this design (the consumer's chat-view
+AI-Elements adoption issue and its OpenSpec change in the host repo; the
+consumer app keeps its own issue numbers). Alignment posted on sg#139 and the
+consumer issue; the design absorbs:
 
 1. **Windowed/virtualized transcript is a hard requirement, and the host may
    supply its own list.** The consumer's ChatView keeps a virtualized `List`
@@ -447,7 +448,7 @@ that repo). Alignment posted on sg#139 and keel#604; the design absorbs:
 
 Phase 2 order now starts with the windowed transcript + the `scroller`,
 `composer`, `renderApproval`, `renderModelPicker` seams, then public export
-and Preview/INTEGRATION recipes. The `keel-ai-elements-adoption` slices A/B
+and Preview/INTEGRATION recipes. The consumer app's transcript/composer slices A/B
 currently adopt the existing AI Elements (`Message`, `Bubble*`, `Reasoning`,
 `Tool`, `Trace`, `StepGroup`/`StepRow`, `Marker`, `Attachment*`, `Tag`,
 `ComposerFooter*`, `StatusGlyph`/`DotLoader`/`TurnStatus`, `Suggestion`) and
