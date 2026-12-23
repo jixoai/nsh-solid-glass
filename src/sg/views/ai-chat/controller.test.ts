@@ -1220,3 +1220,224 @@ test("paging guarded while streaming: loadAround is refused during an active tur
   expect(await chat.ensureLoaded({ aroundId: "h0" })).toBe(true);
   expect(aroundCalls).toBe(1);
 });
+
+test("streaming ceiling: tool-end with huge fields is shrunk to the streaming char budget", async () => {
+  const fake = fakeTransport({ tools: true });
+  const coalesce = manualCoalesce();
+  const chat = createAIChat({
+    transport: fake.transport,
+    coalesce,
+    maxPartChars: 8000,
+    maxStreamingChars: 400,
+    maxStreamingParts: 8,
+  });
+  chat.setDraft("tool");
+  chat.submit();
+  const run = fake.runs[0];
+  run.emit({ type: "tool-start", id: "c1", toolName: "T".repeat(800), label: "L".repeat(800), input: "I".repeat(800) });
+  run.emit({
+    type: "tool-end",
+    id: "c1",
+    output: "O".repeat(800),
+    error: "E".repeat(800),
+    patch: "P".repeat(800),
+  });
+  const streaming = chat.messages()[1];
+  expect(messageChars(streaming)).toBeLessThanOrEqual(400);
+  expect(chat.cacheStats().streamingChars).toBeLessThanOrEqual(400);
+  const tool = streaming.parts.find((part) => part.kind === "tool") as {
+    label: string;
+    toolName: string;
+    input?: string;
+    output?: string;
+    error?: string;
+    patch?: string;
+    truncated?: boolean;
+    refs?: Record<string, string | undefined>;
+  };
+  expect(tool).toBeDefined();
+  expect(tool.truncated).toBe(true);
+  expect(tool.label.length).toBeLessThanOrEqual(400);
+  expect((tool.output ?? "").length).toBeLessThanOrEqual(400);
+  // Every shortened field keeps a lazy ref for loadPart.
+  expect(Object.keys(tool.refs ?? {}).length).toBeGreaterThan(0);
+  coalesce.flush();
+  fake.settled[0].resolve();
+  await tick();
+  const finalized = chat.messages()[1];
+  expect(messageChars(finalized)).toBeLessThanOrEqual(400);
+});
+
+test("streaming ceiling: flushDeltas after an approval-heavy message never exceeds maxStreamingChars", async () => {
+  const fake = fakeTransport({ tools: true, approvals: true });
+  const coalesce = manualCoalesce();
+  const chat = createAIChat({
+    transport: fake.transport,
+    coalesce,
+    maxPartChars: 8000,
+    maxStreamingChars: 300,
+    maxStreamingParts: 16,
+  });
+  chat.setDraft("approval then text");
+  chat.submit();
+  const run = fake.runs[0];
+  // A pending approval occupying nearly the whole ceiling (protected).
+  const decision = run.requestApproval({ toolName: "write_file", title: "T".repeat(120), description: "D".repeat(120) });
+  let streaming = chat.messages()[1];
+  expect(messageChars(streaming)).toBeLessThanOrEqual(300);
+  expect(chat.pendingApproval()).not.toBeNull();
+  // Append deltas repeatedly: the cap shrinks/drops text around the approval
+  // and the invariant holds at every flush.
+  for (let index = 0; index < 20; index += 1) {
+    run.emit({ type: "text-delta", delta: "x".repeat(40) });
+    coalesce.flush();
+    streaming = chat.messages()[1];
+    expect(messageChars(streaming)).toBeLessThanOrEqual(300);
+    expect(chat.cacheStats().streamingChars).toBeLessThanOrEqual(300);
+  }
+  // The approval is still pending (protected) and resolvable.
+  const firstPending = chat.pendingApproval();
+  expect(firstPending).not.toBeNull();
+  chat.denyTool(firstPending!.id);
+  expect(await decision).toBe(false);
+  // A second approval either fits (shrunk) or resolves false (default deny);
+  // whichever way, the ceiling holds and no approval is left dangling.
+  const second = run.requestApproval({ toolName: "other", title: "A".repeat(200), description: "B".repeat(200) });
+  expect(messageChars(chat.messages()[1])).toBeLessThanOrEqual(300);
+  let secondOutcome: boolean | "pending" = "pending";
+  const raced = await Promise.race([second, Promise.resolve("pending" as const)]);
+  if (raced === "pending") {
+    let pending = chat.pendingApproval();
+    while (pending) {
+      chat.denyTool(pending.id);
+      pending = chat.pendingApproval();
+    }
+    secondOutcome = await second;
+  } else {
+    secondOutcome = raced;
+  }
+  expect(secondOutcome === false || secondOutcome === true).toBe(true);
+  expect(messageChars(chat.messages()[1])).toBeLessThanOrEqual(300);
+  fake.settled[0].resolve();
+  await tick();
+  expect(messageChars(chat.messages()[1])).toBeLessThanOrEqual(300);
+});
+
+test("streaming ceiling: an approval that cannot fit the part budget resolves false (default deny)", async () => {
+  const fake = fakeTransport({ tools: true, approvals: true });
+  const flow = manualCoalesce();
+  const chat = createAIChat({
+    transport: fake.transport,
+    coalesce: flow,
+    maxStreamingParts: 1,
+    maxStreamingChars: 500,
+  });
+  chat.setDraft("one approval only");
+  chat.submit();
+  const run = fake.runs[0];
+  const first = run.requestApproval({ toolName: "a", title: "First", description: "one" });
+  expect(chat.pendingApproval()).not.toBeNull();
+  // The part budget is full: a second approval is refused (false), and the
+  // first is untouched.
+  expect(await run.requestApproval({ toolName: "b", title: "Second", description: "two" })).toBe(false);
+  expect(chat.pendingApproval()?.title).toBe("First");
+  chat.approveTool(chat.pendingApproval()!.id);
+  expect(await first).toBe(true);
+  expect(messageChars(chat.messages()[1])).toBeLessThanOrEqual(500);
+  expect(chat.messages()[1].parts.length).toBeLessThanOrEqual(1);
+  fake.settled[0].resolve();
+  await tick();
+});
+
+test("streaming ceiling: tool-start plus many deltas stays under maxStreamingChars throughout", async () => {
+  const fake = fakeTransport({ tools: true, approvals: true });
+  const coalesce = manualCoalesce();
+  const chat = createAIChat({
+    transport: fake.transport,
+    coalesce,
+    maxPartChars: 8000,
+    maxStreamingChars: 250,
+    maxStreamingParts: 8,
+  });
+  chat.setDraft("mixed");
+  chat.submit();
+  const run = fake.runs[0];
+  run.emit({ type: "tool-start", id: "c1", toolName: "run", label: "Run", input: "args ".repeat(200) });
+  expect(messageChars(chat.messages()[1])).toBeLessThanOrEqual(250);
+  for (let index = 0; index < 50; index += 1) {
+    run.emit({ type: "text-delta", delta: "chunk".repeat(10) });
+    coalesce.flush();
+    expect(messageChars(chat.messages()[1])).toBeLessThanOrEqual(250);
+  }
+  run.emit({ type: "tool-end", id: "c1", output: "out".repeat(500) });
+  expect(messageChars(chat.messages()[1])).toBeLessThanOrEqual(250);
+  run.emit({ type: "notice", text: "note ".repeat(200) });
+  expect(messageChars(chat.messages()[1])).toBeLessThanOrEqual(250);
+  run.emit({ type: "data", dataType: "blob", payload: "z".repeat(5000) });
+  expect(messageChars(chat.messages()[1])).toBeLessThanOrEqual(250);
+  expect(chat.cacheStats().streamingChars).toBeLessThanOrEqual(250);
+  fake.settled[0].resolve();
+  await tick();
+  expect(messageChars(chat.messages()[1])).toBeLessThanOrEqual(250);
+});
+
+test("clearCache clears a stuck loading state and a later ensureLoaded succeeds", async () => {
+  let resolvePending: ((page: AIChatMessagePage) => void) | null = null;
+  let calls = 0;
+  const all = historyMessages(30);
+  const pageOf = (start: number): AIChatMessagePage => {
+    const items = all.slice(start, start + 10);
+    return {
+      items,
+      prevCursor: start > 0 ? String(start) : undefined,
+      nextCursor: start + 10 < 30 ? String(start + 10) : undefined,
+    };
+  };
+  const transport: AIChatTransport = {
+    send(_request, run) {
+      run.emit({ type: "text-delta", delta: "ok" });
+      return Promise.resolve();
+    },
+    loadPage(request) {
+      calls += 1;
+      if (request.cursor === undefined && calls === 1) {
+        return new Promise<AIChatMessagePage>((resolve) => {
+          resolvePending = resolve;
+        });
+      }
+      const start = request.cursor === undefined ? 20 : request.direction === "older" ? Number(request.cursor) - 10 : Number(request.cursor);
+      if (start < 0 || start >= 30) return Promise.resolve({ items: [] });
+      return Promise.resolve(pageOf(start));
+    },
+    loadAround(messageId) {
+      const index = all.findIndex((message) => message.id === messageId);
+      if (index < 0) return Promise.resolve({ items: [] });
+      const start = Math.max(0, Math.floor(index / 10) * 10);
+      return Promise.resolve(pageOf(start));
+    },
+  };
+  const chat = createAIChat({ transport, maxMessages: 12, pageSize: 10, coalesce: manualCoalesce() });
+  const first = chat.ensureLoaded("older");
+  expect(chat.loading()).toBe("older");
+  chat.clearCache();
+  expect(chat.loading()).toBeNull();
+  // The stale load resolves after clearCache: ignored, loading stays clear.
+  resolvePending!({ items: historyMessages(10).map((message) => ({ ...message, id: `stale-${message.id}` })) });
+  expect(await first).toBe(false);
+  expect(chat.loading()).toBeNull();
+  expect(chat.cacheStats().messages).toBe(0);
+  // A subsequent ensureLoaded works (not stuck behind the stale load).
+  expect(await chat.ensureLoaded("older")).toBe(true);
+  expect(chat.loading()).toBeNull();
+  expect(chat.messages().length).toBe(10);
+  expect(chat.messages().some((message) => message.id.startsWith("stale-"))).toBe(false);
+  expect(chat.cacheStats().messages).toBeLessThanOrEqual(12);
+  // Repeat with a kept tail: budget stays respected and edges stay truthful.
+  expect(await chat.ensureLoaded("older")).toBe(true);
+  chat.clearCache({ keep: 3 });
+  expect(chat.loading()).toBeNull();
+  expect(chat.cacheStats().messages).toBeLessThanOrEqual(12);
+  expect(chat.hasOlder()).toBe(true);
+  expect(await chat.ensureLoaded("older")).toBe(true);
+  expect(chat.cacheStats().messages).toBeLessThanOrEqual(12);
+});

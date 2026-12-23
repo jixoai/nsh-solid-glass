@@ -176,21 +176,33 @@ ceiling with explicit release. The invariants are:
   (default `setTimeout(flush, 16)`), with `maxPendingChars` (default 8192)
   forcing an immediate flush, so token-per-event never means array-entry-per-
   token. Every streaming growth is capped: text/reasoning/tool input/output/
-  error/patch, `data` payload serialization (over `maxPartChars` the payload
+  error/patch, `data` payload serialization (over `streamPartCap` the payload
   is dropped and held as a lazy `ref` with `truncated: true`), `notice.text`,
   approval `title`/`description`/`toolName`, tool `label`/`toolName` — all at
-  `maxPartChars` (default 8000) with a `…` marker, `truncated` and lazy `ref`
-  handles (`loadPart(ref)` caches in a bounded LRU: `maxLoadedParts` default
-  32, `maxLoadedPartChars` default 64 000). The streaming message itself has
-  `maxStreamingParts` (default 64) and `maxStreamingChars` (default 32 000)
-  caps: oldest droppable parts are removed first (the last part and any
-  pending approval are protected; an approval that would not fit is default-
-  denied, i.e. resolves `false`, so a flood never hangs or grows), and the
-  message records `truncated` / `droppedParts`. Attachments carry `assetId`/
-  `uri`/`thumbnailUri`/`sizeBytes`/`status` metadata, never inline bytes; the
-  queue is capped (`maxAttachments`, default 16) and the user turn's text is
-  capped at `maxPartChars` with a lazy `ref`. `AIChatMessage` parts are a
-  closed union.
+  `streamPartCap = min(maxPartChars, maxStreamingChars)` with a `…` marker,
+  `truncated` and lazy `ref` handles (`loadPart(ref)` caches in a bounded LRU:
+  `maxLoadedParts` default 32, `maxLoadedPartChars` default 64 000).
+  **Hard ceiling:** the invariant `messageChars(streaming) <=
+  maxStreamingChars` (default 32 000, floor 120) and `parts.length <=
+  maxStreamingParts` (default 64) holds at every streaming mutation —
+  tool-start, tool-end, delta flush, data, notice and approval — because
+  `enforceStreamingCap` runs on all of them: it drops the oldest droppable
+  non-approval part (never the last part), shrinks the longest shrinkable part
+  field-by-field (marking `truncated` + `ref`) when still over, and only then
+  drops more parts (a dropped pending approval resolves `false`, default deny).
+  `requestApproval` projects the cap without side effects and refuses (`false`)
+  when the new approval cannot fit alongside every existing pending approval
+  (a pending approval is never displaced and never left dangling). The message
+  records `truncated` / `droppedParts`. Attachments carry `assetId`/`uri`/
+  `thumbnailUri`/`sizeBytes`/`status` metadata, never inline bytes; the queue
+  is capped (`maxAttachments`, default 16) and the user turn's text is capped
+  at `maxPartChars` with a lazy `ref`. `AIChatMessage` parts are a closed
+  union.
+- **Late loads and stuck loading.** `clearCache` bumps the cache epoch and
+  clears `loadingSignal`, so an in-flight `loadPage`/`loadAround`/`loadPart`
+  resolving later is ignored and `loading()` never stays stuck behind a stale
+  epoch (a subsequent `ensureLoaded` works); `loadPart` shares one in-flight
+  promise per ref.
 - **Bounded rings and caches.** Telemetry events (optional sink + local ring)
   are capped by `maxEvents` (default 50). `cacheStats()` reports messages,
   chars, pages, streaming chars, pending chars, loaded parts/chars and event
@@ -326,12 +338,12 @@ ceiling with explicit release. The invariants are:
   `clearCache` ignoring late loads, concurrent `loadPart` dedupe, budgeted
   `clearCache({ keep })` with reachable edges, and an oversized single page
   keeping the anchor/newest with a gap-free reload of the dropped side.
-- Test inventory on this branch: 33 spike tests (30 controller + 3 view) on
-  top of main's 479/55 → `nsh test .` runs 512 tests; tracked test files 57
-  (55 base + 2 new; `nsh test .` enumerates 56 + `App.test.tsx`). README ×12
-  and AGENTS stay at main's 479/55 (the branch's base docs) because the module
-  is unexported and this is a design spike (no inventory bump until the
-  follow-up release change).
+- Test inventory on this branch: 39 spike tests (35 controller + 4 view) on
+  top of the branch's 479/55 base → `nsh test .` runs 518 tests; tracked test
+  files 57 (55 base + 2 new; `nsh test .` enumerates 56 + `App.test.tsx`).
+  README ×12 and AGENTS are not bumped here (main reads 492/55; this branch's
+  base docs read 479/55) because the module is unexported and this is a design
+  spike — no inventory bump until the follow-up release change.
 
 ## Open design questions / trade-offs
 

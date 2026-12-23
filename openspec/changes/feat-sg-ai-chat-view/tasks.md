@@ -16,7 +16,7 @@ export, no tag.
   telemetry ring, bounded window (`maxMessages`/`maxChars`), delta coalescing
   + part cap + lazy-ref LRU, `adopt-id` reconciliation, `cacheStats`,
   `clearCache`, `release`.
-- [x] Controller tests `src/sg/views/ai-chat/controller.test.ts` (30 tests,
+- [x] Controller tests `src/sg/views/ai-chat/controller.test.ts` (35 tests,
   fake transport + injected `now` + manual coalescing scheduler): streaming
   finalize, stop/abort, error+retry, non-retryable/dismiss, sync throw, tool
   lifecycle + approvals (approve/deny/stop/fail/capability-off), attachments,
@@ -29,7 +29,12 @@ export, no tag.
   `loadPart` dedupe, budgeted `clearCache({ keep })` with truthful edges,
   oversized single-page trim keeping anchor/newest + gap-free dropped-side
   reload, loadAround duplicate-id assertion, loadAround refusal while
-  streaming.
+  streaming; hard streaming ceiling on every mutation (tool-end huge fields,
+  approval-heavy flushDeltas, tool-start + deltas, default-deny when an
+  approval cannot fit, never displacing a pending approval); `clearCache`
+  clearing a stuck `loading()` with a stale epoch ignored and a later
+  `ensureLoaded` succeeding; `AIChatView` `options` live test proving the
+  owned controller's `release()` runs on unmount (`transport.cancel` spy).
 - [x] Phase 2 skeleton — `src/sg/views/ai-chat/view.tsx` (unexported; reads
   the bounded window, not virtualized; `options` ownership calls `release()`
   in an `effect` cleanup; passed controller is caller-owned):
@@ -38,7 +43,8 @@ export, no tag.
   `AIChatApprovalDefault`) and `AIChatView` default composition with slots,
   render props and `layout`; `view.fixture.tsx` + `view.test.tsx` (3 live
   tests: header slot + empty + send/stream, stop + error/retry +
-  `renderMessagePart`, model switch + tool + approval).
+  `renderMessagePart`, model switch + tool + approval, owned `options`
+  lifecycle release-on-unmount).
 - [x] Review follow-up (P1/P2): streaming part/char ceiling + field caps,
   terminal `release()`/`clearCache()` (cache epoch, deduped `loadPart`,
   budgeted `clearCache`, truthful edges), anchor-safe single-page trimming
