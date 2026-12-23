@@ -645,8 +645,10 @@ function reducePartChars(part: AIChatMessagePart, excess: number): AIChatMessage
       refs.description = part.refs?.description ?? `${part.id}:description`;
       changed = true;
     }
-    if (left > 0 && next.title.length > 0) {
-      const shortened = shortenField(next.title, left);
+    if (left > 0 && next.title.length > 1) {
+      // Never shrink a pending approval's title to empty: the card must stay
+      // readable so its approve/deny choice makes sense; floor at one char.
+      const shortened = shortenField(next.title, Math.min(left, next.title.length - 1));
       left -= next.title.length - shortened.length;
       next.title = shortened;
       refs.title = part.refs?.title ?? `${part.id}:title`;
@@ -1142,17 +1144,28 @@ export function createAIChat(options: AIChatOptions): AIChatController {
       return parts.length > 0 ? 0 : -1;
     };
     const shrinkableIndex = (): number => {
+      // Prefer non-approval parts so a pending approval's title/description
+      // survive as long as possible; only shrink approvals when nothing else
+      // can shrink.
       let best = -1;
       let bestChars = -1;
+      let fallback = -1;
+      let fallbackChars = -1;
       for (let index = 0; index < parts.length; index += 1) {
-        if (reducePartChars(parts[index], 1) === null) continue;
-        const chars = partChars(parts[index]);
-        if (chars > bestChars) {
+        const part = parts[index];
+        if (reducePartChars(part, 1) === null) continue;
+        const chars = partChars(part);
+        if (protectPart(part)) {
+          if (chars > fallbackChars) {
+            fallbackChars = chars;
+            fallback = index;
+          }
+        } else if (chars > bestChars) {
           bestChars = chars;
           best = index;
         }
       }
-      return best;
+      return best >= 0 ? best : fallback;
     };
     while (parts.length > maxStreamingParts) {
       const index = droppableIndex();
