@@ -852,13 +852,26 @@ export function NativeShell(props: NativeShellProps) {
   // states that contract for tests and aligns the Windows nav strip below.
   // The sidebar top band uses the sidebar material so its vibrancy matches
   // the sidebar below; the toolbar band keeps the titlebar material over its fill.
-  const barFrame = (testID: string, style: object, content: JSX.Element, sidebar = false) =>
+  //
+  // The style is passed as a getter on the `TitleBar` props, not as an eagerly
+  // evaluated value: `toolbarBarStyle`/`sidebarBarStyle` read scheme-reactive
+  // tokens, and evaluating them here would tie the enclosing child effect to
+  // the scheme. A scheme flip would then re-run the effect and replace the
+  // native `TitleBar` node (re-parenting its slot children), which drops press
+  // handling for nested Rust-component buttons in those slots (same family as
+  // issue #141; toggling appearance made header slot buttons inert before this
+  // fix). The getter is read by the component's own props effect and updates
+  // the host style in place (`Op::SetStyle`), so the surface still reacts to
+  // light/dark while the node stays mounted. Keep every style argument lazy:
+  // call `barFrame(..., () => style, ...)` or pass a style accessor, never an
+  // already-computed object that reads `token()`/`colorScheme()`.
+  const barFrame = (testID: string, style: () => object, content: JSX.Element, sidebar = false) =>
     platform.idiom === "terminal" ? (
-      <View testID={testID} style={style}>{content}</View>
+      <View testID={testID} style={style()}>{content}</View>
     ) : (
       <TitleBar
         testID={testID}
-        style={style}
+        style={style()}
         macos={floating() ? undefined : { backdrop: { material: sidebar ? "sidebar" : "titlebar", blending: "behindWindow" } }}
         windows={floating() ? undefined : chromeWindowsBlur(mica())}
         ios={floating() ? undefined : { backdropMaterial: sidebar ? "regular" : "thick" }}
@@ -905,8 +918,8 @@ export function NativeShell(props: NativeShellProps) {
 
   const topRow = (
     <View style={{ flexDirection: "row", minWidth: 0 }}>
-      <If when={railShown()}>{barFrame("native-sidebar-bar", sidebarBarStyle(), sidebarHeaderBar, true)}</If>
-      {barFrame("native-toolbar-bar", toolbarBarStyle(), toolbar)}
+      <If when={railShown()}>{barFrame("native-sidebar-bar", sidebarBarStyle, sidebarHeaderBar, true)}</If>
+      {barFrame("native-toolbar-bar", toolbarBarStyle, toolbar)}
     </View>
   );
 
