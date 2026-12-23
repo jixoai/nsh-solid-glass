@@ -134,13 +134,19 @@ test("disclosures expose button role and expanded state and toggle from the keyb
   expect(app.shows("text:cat theme/solid-glass.json")).toBe(true);
 
   // StepGroup: the folded summary line is a button reporting expanded; Space opens the list.
+  // The default accessible name is the summary alone, never the diff stats text.
   expect(await at(app, "group")).toBe(true);
   expect(app.accessibility("role:button[Ran two steps]")?.role).toBe("button");
+  expect(app.accessibility("role:button[Ran two steps]")?.label).toBe("Ran two steps");
   expect(app.accessibility("role:button[Ran two steps]")?.expanded).toBe(false);
-  expect(app.shows("text:Read one")).toBe(false);
+  expect(app.shows("role:button[Ran two steps +1 −1]")).toBe(false);
+  expect(app.shows("text:+1")).toBe(true);
   await app.keyboard.press("space");
   expect(app.accessibility("role:button[Ran two steps]")?.expanded).toBe(true);
   expect(app.shows("text:Read one")).toBe(true);
+  // An explicit label wins over the summary (custom i18n caller copy).
+  expect(app.accessibility("role:button[Summary of reads]")?.label).toBe("Summary of reads");
+  expect(app.accessibility("role:button[Summary of reads]")?.expanded).toBe(false);
 
   // Trace, StackTrace and Subagent share the same expansion contract.
   expect(await at(app, "trace")).toBe(true);
@@ -225,8 +231,10 @@ test("ModelSelector and ComposerPick are keyboard triggers: Space opens, Tab+Spa
   expect(app.accessibility("role:button[Model choice]")?.expanded).toBe(true);
   expect(app.accessibility("role:menuitem[Nova Pro]")?.role).toBe("menuitem");
   expect(app.accessibility("role:menuitem[Nova Fast]")?.selected).toBe(true);
+  expect(app.accessibility("role:menuitem[Nova Mini]")?.disabled).toBe(true);
   expect(app.accessibility("role:radio[low]")?.role).toBe("radio");
   expect(app.accessibility("role:radio[low]")?.checked).toBe("true");
+  await expect(app.press("role:menuitem[Nova Mini]")).rejects.toMatchObject({ code: "ERR_NSH_TEST_DISABLED" });
   await app.keyboard.press("escape");
   await app.waitUntil(() => !app.shows("text:Low latency"));
   expect(app.accessibility("role:button[Model choice]")?.expanded).toBe(false);
@@ -248,6 +256,79 @@ test("ModelSelector and ComposerPick are keyboard triggers: Space opens, Tab+Spa
   await app.waitUntil(() => app.shows("text:Alpha hint"));
   expect(app.accessibility("role:button[Mode]")?.expanded).toBe(true);
   await app.keyboard.press("tab");
+  await app.keyboard.press("space");
+  await app.waitUntil(() => stateOf(app).includes("pick=alpha"));
+  expect(stateOf(app)).toContain("pick=alpha");
+  expect(app.shows("text:Alpha hint")).toBe(false);
+});
+
+test("ModelSelector and ComposerPick popups rove with arrows/Home/End, skip disabled rows, choose with Enter, and return focus on Escape", async () => {
+  const app = await open("./ai-a11y.fixture.tsx", VIEWPORT);
+
+  // ModelSelector opens from the focused trigger; ArrowDown roves without a
+  // Tab: Nova Pro, Nova Fast, the third skips disabled Nova Mini to Nova Lab.
+  expect(await at(app, "model")).toBe(true);
+  await app.keyboard.press("space");
+  await app.waitUntil(() => app.shows("text:Low latency"));
+  await app.keyboard.press("down");
+  await app.wait(40);
+  await app.keyboard.press("down");
+  await app.wait(40);
+  await app.keyboard.press("down");
+  await app.wait(40);
+  await app.keyboard.press("enter");
+  await app.waitUntil(() => stateOf(app).includes("model=nova-lab"));
+  expect(stateOf(app)).toContain("model=nova-lab");
+  expect(app.shows("text:Low latency")).toBe(false);
+  expect(logOf(app).split("model:nova-lab").length - 1).toBe(1);
+
+  // Focus returned to the trigger: reopen, End jumps to the last enabled row,
+  // Home back to the first, ArrowUp clamps at the front; Space chooses once.
+  await app.keyboard.press("space");
+  await app.waitUntil(() => app.shows("text:Low latency"));
+  await app.keyboard.press("end");
+  await app.wait(40);
+  await app.keyboard.press("home");
+  await app.wait(40);
+  await app.keyboard.press("up");
+  await app.wait(40);
+  await app.keyboard.press("space");
+  await app.waitUntil(() => stateOf(app).includes("model=nova-pro"));
+  expect(stateOf(app)).toContain("model=nova-pro");
+  expect(logOf(app).split("model:nova-pro").length - 1).toBe(1);
+
+  // ComposerPick: ArrowDown from the trigger skips disabled Gamma to Delta;
+  // Enter chooses and closes.
+  expect(await at(app, "model")).toBe(true);
+  await app.keyboard.press("tab");
+  await app.keyboard.press("space");
+  await app.waitUntil(() => app.shows("text:Alpha hint"));
+  await app.keyboard.press("down");
+  await app.wait(40);
+  await app.keyboard.press("down");
+  await app.wait(40);
+  await app.keyboard.press("down");
+  await app.wait(40);
+  await app.keyboard.press("enter");
+  await app.waitUntil(() => stateOf(app).includes("pick=delta"));
+  expect(stateOf(app)).toContain("pick=delta");
+  expect(app.shows("text:Alpha hint")).toBe(false);
+  expect(logOf(app).split("pick:delta").length - 1).toBe(1);
+
+  // Reopen, End to the last enabled option, Escape closes without choosing and
+  // returns focus to the trigger (Space reopens); Home + Space chooses Alpha.
+  await app.keyboard.press("space");
+  await app.waitUntil(() => app.shows("text:Alpha hint"));
+  await app.keyboard.press("end");
+  await app.wait(40);
+  await app.keyboard.press("escape");
+  await app.waitUntil(() => !app.shows("text:Alpha hint"));
+  expect(app.accessibility("role:button[Mode]")?.expanded).toBe(false);
+  expect(stateOf(app)).toContain("pick=delta");
+  await app.keyboard.press("space");
+  await app.waitUntil(() => app.shows("text:Alpha hint"));
+  await app.keyboard.press("home");
+  await app.wait(40);
   await app.keyboard.press("space");
   await app.waitUntil(() => stateOf(app).includes("pick=alpha"));
   expect(stateOf(app)).toContain("pick=alpha");
@@ -300,6 +381,11 @@ test("Questionnaire and FileTree: roles, checked/selected state and keyboard act
   expect(app.accessibility("role:radio[Alpha]")?.checked).toBe("true");
   expect(app.accessibility("role:radio[Beta]")?.checked).toBe("false");
   expect(app.accessibility("role:radio[Gamma]")?.disabled).toBe(true);
+  // Element children keep the string-child default (title + description) unless
+  // the caller passes accessibilityLabel, which then names the radio cleanly.
+  expect(app.accessibility("role:radio[Clean element choice]")?.label).toBe("Clean element choice");
+  expect(app.accessibility("role:radio[Clean element choice]")?.name).toBe("Clean element choice");
+  expect(app.accessibility("id:a11y-choice-plain")?.name).toBe("Plain title Plain detail");
   await expect(app.press("role:radio[Gamma]")).rejects.toMatchObject({ code: "ERR_NSH_TEST_DISABLED" });
 
   expect(await at(app, "questionnaire")).toBe(true);

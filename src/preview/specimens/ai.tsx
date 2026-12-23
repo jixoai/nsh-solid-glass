@@ -893,11 +893,11 @@ function QuestionnaireSpecimen(): JSX.Element {
           <QuestionnaireTitle>{t("catalog.spec.ai.questionnaireTitle")}</QuestionnaireTitle>
           <QuestionnaireDescription>{t("catalog.spec.ai.questionnaireDescription")}</QuestionnaireDescription>
           <QuestionnaireChoices role="radiogroup" accessibilityLabel={t("catalog.spec.ai.questionGroup")}>
-            <QuestionnaireChoice type="radio" checked={checked() === "clear"} onPress={() => checked.set("clear")}>
+            <QuestionnaireChoice type="radio" accessibilityLabel={t("catalog.spec.ai.questionnaireChoiceOne")} checked={checked() === "clear"} onPress={() => checked.set("clear")}>
               <Text style={{ fontSize: 14, lineHeight: 18.2, color: token("foreground") }}>{t("catalog.spec.ai.questionnaireChoiceOne")}</Text>
               <QuestionnaireChoiceDescription>{t("catalog.spec.ai.questionnaireChoiceOneDetail")}</QuestionnaireChoiceDescription>
             </QuestionnaireChoice>
-            <QuestionnaireChoice type="radio" checked={checked() === "ink"} onPress={() => checked.set("ink")} shortcut="2">
+            <QuestionnaireChoice type="radio" accessibilityLabel={t("catalog.spec.ai.questionnaireChoiceTwo")} checked={checked() === "ink"} onPress={() => checked.set("ink")} shortcut="2">
               <Text style={{ fontSize: 14, lineHeight: 18.2, color: token("foreground") }}>{t("catalog.spec.ai.questionnaireChoiceTwo")}</Text>
               <QuestionnaireChoiceDescription>{t("catalog.spec.ai.questionnaireChoiceTwoDetail")}</QuestionnaireChoiceDescription>
             </QuestionnaireChoice>

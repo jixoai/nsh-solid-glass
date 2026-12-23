@@ -44,6 +44,7 @@ import {
   ComposerPick,
   Questionnaire,
   QuestionnaireChoice,
+  QuestionnaireChoiceDescription,
   QuestionnaireChoices,
   StepGroup,
   StepRow,
@@ -80,7 +81,11 @@ const sourceOpen = signal("none");
 const stepDone = { id: "s1", label: "Read the config", status: "done" as const, detail: "cat theme/solid-glass.json", output: "82 tokens" };
 const groupSteps = [
   { id: "g1", label: "Read one", status: "done" as const, detail: "one detail" },
-  { id: "g2", label: "Read two", status: "done" as const, detail: "two detail" },
+  { id: "g2", label: "Read two", status: "done" as const, detail: "two detail", patch: "diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n@@ -1 +1 @@\n-const a = 1;\n+const a = 2;\n" },
+];
+const labelledGroupSteps = [
+  { id: "l1", label: "Read alpha", status: "done" as const },
+  { id: "l2", label: "Read beta", status: "done" as const },
 ];
 const subagentSteps = [{ id: "sa1", title: "Read the test", detail: "test detail", status: "success" as const }];
 const inlineSource = { id: "s1", title: "Native notes", snippet: "Keep the transcript anchored." };
@@ -182,6 +187,7 @@ function Gallery() {
 
       <Section id="group" title="STEP GROUP">
         <StepGroup testID="a11y-group" steps={groupSteps} summary="Ran two steps" />
+        <StepGroup testID="a11y-group-labelled" steps={labelledGroupSteps} summary="Ran two steps" accessibilityLabel="Summary of reads" />
       </Section>
 
       <Section id="trace" title="TRACE">
@@ -266,6 +272,20 @@ function Gallery() {
             <QuestionnaireChoice testID="a11y-choice-locked" type="radio" checked={choice() === "gamma"} disabled onPress={() => choice.set("gamma")}>
               Gamma
             </QuestionnaireChoice>
+            <QuestionnaireChoice
+              testID="a11y-choice-element"
+              type="radio"
+              accessibilityLabel="Clean element choice"
+              checked={choice() === "element"}
+              onPress={() => choice.set("element")}
+            >
+              <Text style={{ fontSize: 14, color: token("foreground") }}>Element title</Text>
+              <QuestionnaireChoiceDescription>Element detail</QuestionnaireChoiceDescription>
+            </QuestionnaireChoice>
+            <QuestionnaireChoice testID="a11y-choice-plain" type="radio" checked={choice() === "plain"} onPress={() => choice.set("plain")}>
+              <Text style={{ fontSize: 14, color: token("foreground") }}>Plain title</Text>
+              <QuestionnaireChoiceDescription>Plain detail</QuestionnaireChoiceDescription>
+            </QuestionnaireChoice>
           </QuestionnaireChoices>
         </Questionnaire>
       </Section>
@@ -274,7 +294,12 @@ function Gallery() {
         <ModelSelector
           testID="a11y-model"
           label="Model choice"
-          models={[{ id: "nova-pro", title: "Nova Pro" }, { id: "nova-fast", title: "Nova Fast", detail: "Low latency" }]}
+          models={[
+            { id: "nova-pro", title: "Nova Pro" },
+            { id: "nova-fast", title: "Nova Fast", detail: "Low latency" },
+            { id: "nova-mini", title: "Nova Mini", disabled: true },
+            { id: "nova-lab", title: "Nova Lab" },
+          ]}
           value={model()}
           onChange={(id) => {
             model.set(id);
@@ -291,7 +316,7 @@ function Gallery() {
           testID="a11y-pick"
           label="Mode"
           value={pick()}
-          options={[{ value: "alpha", label: "Alpha", hint: "Alpha hint" }, { value: "beta", label: "Beta" }]}
+          options={[{ value: "alpha", label: "Alpha", hint: "Alpha hint" }, { value: "beta", label: "Beta" }, { value: "gamma", label: "Gamma", disabled: true }, { value: "delta", label: "Delta" }]}
           onValueChange={(value) => {
             pick.set(value);
             log.update((entries) => [...entries, `pick:${value}`]);

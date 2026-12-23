@@ -26,6 +26,7 @@ import {
   computed,
   context as createContext,
   effect,
+  keymap,
   signal,
   token,
   View,
@@ -34,6 +35,7 @@ import {
   type JSX,
   type ScrollRef,
   type TextStyle,
+  type ViewRef,
   type ViewStyle,
 } from "nsh";
 import { Input as BaseTextInput } from "nsh/base";
@@ -2491,6 +2493,8 @@ export interface ModelOption {
   title: string;
   detail?: string;
   icon?: IconName;
+  /** The model refuses presses; keyboard roving skips it. */
+  disabled?: boolean;
 }
 
 export interface ModelSelectorProps {
@@ -2509,19 +2513,93 @@ export interface ModelSelectorProps {
   style?: ViewStyle;
 }
 
-/** The model and reasoning effort, chosen from one glass popup. */
+/** The model and reasoning effort, chosen from one glass popup. While the
+ * popup has focus, ArrowDown/ArrowUp and Home/End move between the enabled
+ * model rows (clamped at the ends), Enter/Space choose the focused model and
+ * Escape closes it back to the trigger. */
 export function ModelSelector(props: ModelSelectorProps) {
   const internalModel = signal(props.models[0]?.id ?? "");
   const internalEffort = signal(props.effort ?? props.efforts?.[0] ?? "");
   const open = signal(false);
+  const active = signal<string | null>(null);
+  const triggerFocused = signal(false);
+  const inside = signal(false);
+  const refs = new Map<string, ViewRef>();
   const model = () => props.value ?? internalModel();
   const effort = () => props.effort ?? internalEffort();
   const effortText = (value: string) => props.effortLabels?.[value] ?? value;
   const current = () => props.models.find((candidate) => candidate.id === model());
+  const enabledIds = () => props.models.filter((candidate) => !candidate.disabled).map((candidate) => candidate.id);
+  const focusId = (id: string | undefined) => {
+    if (id === undefined) return;
+    active.set(id);
+    refs.get(id)?.focus();
+  };
+  const move = (step: 1 | -1) => {
+    const ids = enabledIds();
+    if (ids.length === 0) return;
+    const at = active();
+    const index = at === null ? -1 : ids.indexOf(at);
+    if (index < 0) {
+      focusId(step > 0 ? ids[0] : ids[ids.length - 1]);
+      return;
+    }
+    focusId(ids[Math.max(0, Math.min(ids.length - 1, index + step))]);
+  };
+  const choose = (candidate: ModelOption) => {
+    if (candidate.disabled) return;
+    if (props.value === undefined) internalModel.set(candidate.id);
+    props.onChange?.(candidate.id);
+    active.set(null);
+    open.set(false);
+  };
+  const chooseActive = () => {
+    const id = active();
+    if (id === null) return;
+    const candidate = props.models.find((entry) => entry.id === id);
+    if (candidate) choose(candidate);
+  };
+  // Roving keys follow Listbox's keymap pattern: bound while the popup is
+  // open and the trigger or a model row has the focus. `forFocus` lets Enter
+  // and Space choose the focused model once, before its own press.
+  effect(() => {
+    if (!open() || (!triggerFocused() && !inside())) return;
+    const off: Array<() => void> = [];
+    try {
+      off.push(keymap.bind("down", () => move(1), { when: "always", forFocus: true }));
+      off.push(keymap.bind("up", () => move(-1), { when: "always", forFocus: true }));
+      off.push(keymap.bind("home", () => focusId(enabledIds()[0]), { when: "always", forFocus: true }));
+      off.push(keymap.bind("end", () => focusId(enabledIds()[enabledIds().length - 1]), { when: "always", forFocus: true }));
+    } catch {
+      // Invalid bindings leave the popup press-only; nothing else breaks.
+    }
+    return () => {
+      for (const stop of off) stop();
+    };
+  });
+  effect(() => {
+    if (!open() || active() === null) return;
+    const off: Array<() => void> = [];
+    try {
+      off.push(keymap.bind("enter", chooseActive, { when: "always", forFocus: true }));
+      off.push(keymap.bind("space", chooseActive, { when: "always", forFocus: true }));
+    } catch {
+      // Invalid bindings leave the row press-only; nothing else breaks.
+    }
+    return () => {
+      for (const stop of off) stop();
+    };
+  });
   return (
     <Popover
       open={open()}
-      onOpenChange={(next) => open.set(next)}
+      onOpenChange={(next) => {
+        if (!next) {
+          active.set(null);
+          inside.set(false);
+        }
+        open.set(next);
+      }}
       placement="bottom"
       align="end"
       offset={6}
@@ -2532,6 +2610,8 @@ export function ModelSelector(props: ModelSelectorProps) {
           role="button"
           accessibilityLabel={props.label ?? "Model"}
           accessibilityState={{ expanded: open() }}
+          onFocus={() => triggerFocused.set(true)}
+          onBlur={() => triggerFocused.set(false)}
           hoverStyle={hovered()}
           activeStyle={{ opacity: 0.8 }}
           focusVisibleStyle={focusRing()}
@@ -2559,88 +2639,105 @@ export function ModelSelector(props: ModelSelectorProps) {
       }
       popupStyle={{ width: 268 }}
     >
-      <View style={{ gap: 5 }}>
-        <Text style={{ fontSize: 10.5, fontWeight: "600", color: token("muted-foreground") }}>{props.modelLabel ?? "Model"}</Text>
-        <Each of={props.models}>
-          {(candidate) => {
-            const chosen = () => candidate().id === model();
-            return (
-              <View
-                role="menuitem"
-                testID={props.testID ? `${props.testID}-model-${candidate().id}` : undefined}
-                accessibilityLabel={candidate().title}
-                accessibilityState={{ selected: chosen() }}
-                hoverStyle={hovered()}
-                activeStyle={{ opacity: 0.75 }}
-                focusVisibleStyle={focusRing()}
-                onPress={() => {
-                  if (props.value === undefined) internalModel.set(candidate().id);
-                  props.onChange?.(candidate().id);
-                  open.set(false);
-                }}
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 8,
-                  paddingHorizontal: 8,
-                  paddingVertical: 6,
-                  ...corners(concentric(R.card, 5)),
-                  ...(chosen() ? selected() : {}),
-                  ...motion(MOTION.base, MOTION.ease, "backgroundColor"),
-                }}
-              >
-                <Icon name={candidate().icon ?? "sparkles"} size={13} tint={token("muted-foreground")} />
-                <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-                  <Text style={{ fontSize: 11.5, fontWeight: "500", color: token("popover-foreground") }}>{candidate().title}</Text>
-                  <If when={Boolean(candidate().detail)}>
-                    <Text style={{ fontSize: 10, color: token("muted-foreground") }}>{candidate().detail ?? ""}</Text>
+      <View
+        onFocusIn={() => inside.set(true)}
+        onFocusOut={() => {
+          inside.set(false);
+          active.set(null);
+        }}
+        style={{ gap: 10 }}
+      >
+        <View style={{ gap: 5 }}>
+          <Text style={{ fontSize: 10.5, fontWeight: "600", color: token("muted-foreground") }}>{props.modelLabel ?? "Model"}</Text>
+          <Each of={props.models}>
+            {(candidate) => {
+              const entry = candidate();
+              const chosen = () => entry.id === model();
+              return (
+                <View
+                  ref={(node) => {
+                    if (node) refs.set(entry.id, node);
+                    else refs.delete(entry.id);
+                  }}
+                  role="menuitem"
+                  testID={props.testID ? `${props.testID}-model-${entry.id}` : undefined}
+                  focusable={!entry.disabled}
+                  disabled={entry.disabled}
+                  accessibilityLabel={entry.title}
+                  accessibilityState={{ selected: chosen(), disabled: Boolean(entry.disabled) }}
+                  hoverStyle={entry.disabled ? undefined : hovered()}
+                  activeStyle={entry.disabled ? undefined : { opacity: 0.75 }}
+                  focusVisibleStyle={focusRing()}
+                  onFocus={() => active.set(entry.id)}
+                  onBlur={() => {
+                    if (active() === entry.id) active.set(null);
+                  }}
+                  onPress={() => choose(entry)}
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 8,
+                    paddingHorizontal: 8,
+                    paddingVertical: 6,
+                    ...corners(concentric(R.card, 5)),
+                    ...(entry.disabled ? { opacity: 0.55 } : {}),
+                    ...(chosen() || active() === entry.id ? selected() : {}),
+                    ...motion(MOTION.base, MOTION.ease, "backgroundColor"),
+                  }}
+                >
+                  <Icon name={entry.icon ?? "sparkles"} size={13} tint={token("muted-foreground")} />
+                  <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                    <Text style={{ fontSize: 11.5, fontWeight: "500", color: token("popover-foreground") }}>{entry.title}</Text>
+                    <If when={Boolean(entry.detail)}>
+                      <Text style={{ fontSize: 10, color: token("muted-foreground") }}>{entry.detail ?? ""}</Text>
+                    </If>
+                  </View>
+                  <If when={chosen()}>
+                    <Icon name="check" size={12} tint={token("foreground")} />
                   </If>
                 </View>
-                <If when={chosen()}>
-                  <Icon name="check" size={12} tint={token("foreground")} />
-                </If>
-              </View>
-            );
-          }}
-        </Each>
-      </View>
-      <If when={(props.efforts ?? []).length > 0}>
-        <View style={{ gap: 5, paddingTop: 3 }}>
-          <Text style={{ fontSize: 10.5, fontWeight: "600", color: token("muted-foreground") }}>{props.effortLabel ?? "Effort"}</Text>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 5 }}>
-            <Each of={props.efforts ?? []}>
-              {(option) => {
-                const chosen = () => option() === effort();
-                return (
-                  <View
-                    role="radio"
-                    testID={props.testID ? `${props.testID}-effort-${option()}` : undefined}
-                    accessibilityLabel={effortText(option())}
-                    accessibilityState={{ checked: chosen() }}
-                    hoverStyle={hovered()}
-                    activeStyle={{ opacity: 0.75 }}
-                    focusVisibleStyle={focusRing()}
-                    onPress={() => {
-                      if (props.effort === undefined) internalEffort.set(option());
-                      props.onEffortChange?.(option());
-                    }}
-                    style={{
-                      paddingHorizontal: 8,
-                      paddingVertical: 4,
-                      ...corners(R.pill),
-                      backgroundColor: chosen() ? token("glass-state") : "transparent",
-                      boxShadow: `inset 0 0 0 1px ${chosen() ? token("glass-state-edge") : token("border")}`,
-                      ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
-                    }}
-                  >
-                    <Text style={{ fontSize: 10.5, fontWeight: "500", color: token("foreground"), textTransform: "capitalize" }}>{effortText(option())}</Text>
-                  </View>
-                );
-              }}
-            </Each>
-          </View>
+              );
+            }}
+          </Each>
         </View>
-      </If>
+        <If when={(props.efforts ?? []).length > 0}>
+          <View style={{ gap: 5, paddingTop: 3 }}>
+            <Text style={{ fontSize: 10.5, fontWeight: "600", color: token("muted-foreground") }}>{props.effortLabel ?? "Effort"}</Text>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 5 }}>
+              <Each of={props.efforts ?? []}>
+                {(option) => {
+                  const chosen = () => option() === effort();
+                  return (
+                    <View
+                      role="radio"
+                      testID={props.testID ? `${props.testID}-effort-${option()}` : undefined}
+                      accessibilityLabel={effortText(option())}
+                      accessibilityState={{ checked: chosen() }}
+                      hoverStyle={hovered()}
+                      activeStyle={{ opacity: 0.75 }}
+                      focusVisibleStyle={focusRing()}
+                      onPress={() => {
+                        if (props.effort === undefined) internalEffort.set(option());
+                        props.onEffortChange?.(option());
+                      }}
+                      style={{
+                        paddingHorizontal: 8,
+                        paddingVertical: 4,
+                        ...corners(R.pill),
+                        backgroundColor: chosen() ? token("glass-state") : "transparent",
+                        boxShadow: `inset 0 0 0 1px ${chosen() ? token("glass-state-edge") : token("border")}`,
+                        ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
+                      }}
+                    >
+                      <Text style={{ fontSize: 10.5, fontWeight: "500", color: token("foreground"), textTransform: "capitalize" }}>{effortText(option())}</Text>
+                    </View>
+                  );
+                }}
+              </Each>
+            </View>
+          </View>
+        </If>
+      </View>
     </Popover>
   );
 }

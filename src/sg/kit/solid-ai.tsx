@@ -24,6 +24,7 @@ import {
   Scroll,
   computed,
   effect,
+  keymap,
   reduceMotion,
   signal,
   Text,
@@ -33,6 +34,7 @@ import {
   type CanvasRenderingContext2D,
   type JSX,
   type TextStyle,
+  type ViewRef,
   type ViewStyle,
 } from "nsh";
 import { Input as BaseTextInput } from "nsh/base";
@@ -245,6 +247,8 @@ export interface ComposerPickOption<T extends string> {
   value: T;
   label: string;
   hint?: string;
+  /** The option refuses presses and keyboard roving skips it. */
+  disabled?: boolean;
 }
 
 export interface ComposerPickProps<T extends string> {
@@ -261,16 +265,88 @@ export interface ComposerPickProps<T extends string> {
 
 /** A choice among a few, shown as its current value: a 24 pt glass tag that
  * opens a menu upward. Held lit while the menu is open, like every control
- * with a popup. */
+ * with a popup. While the popup has focus, ArrowDown/ArrowUp and Home/End
+ * move between the enabled options (clamped at the ends), Enter/Space choose
+ * the focused option and Escape closes it back to the trigger. */
 export function ComposerPick<T extends string>(props: ComposerPickProps<T>) {
   const open = signal(false);
+  const active = signal<string | null>(null);
+  const triggerFocused = signal(false);
+  const inside = signal(false);
+  const refs = new Map<string, ViewRef>();
   const current = () => props.options.find((option) => option.value === props.value);
   const explained = () => props.options.some((option) => option.hint);
+  const enabledValues = () => props.options.filter((option) => !option.disabled).map((option) => option.value);
+  const focusValue = (value: T | undefined) => {
+    if (value === undefined) return;
+    active.set(value);
+    refs.get(value)?.focus();
+  };
+  const move = (step: 1 | -1) => {
+    const values = enabledValues();
+    if (values.length === 0) return;
+    const at = active();
+    const index = at === null ? -1 : values.indexOf(at as T);
+    if (index < 0) {
+      focusValue(step > 0 ? values[0] : values[values.length - 1]);
+      return;
+    }
+    focusValue(values[Math.max(0, Math.min(values.length - 1, index + step))]);
+  };
+  const choose = (option: ComposerPickOption<T>) => {
+    if (option.disabled) return;
+    props.onValueChange(option.value);
+    active.set(null);
+    open.set(false);
+  };
+  const chooseActive = () => {
+    const value = active();
+    if (value === null) return;
+    const option = props.options.find((candidate) => candidate.value === value);
+    if (option) choose(option);
+  };
+  // Roving keys follow Listbox's keymap pattern: bound while the popup is
+  // open and the trigger or an option has the focus. `forFocus` lets Enter
+  // and Space choose the focused option once, before its own press.
+  effect(() => {
+    if (!open() || (!triggerFocused() && !inside())) return;
+    const off: Array<() => void> = [];
+    try {
+      off.push(keymap.bind("down", () => move(1), { when: "always", forFocus: true }));
+      off.push(keymap.bind("up", () => move(-1), { when: "always", forFocus: true }));
+      off.push(keymap.bind("home", () => focusValue(enabledValues()[0]), { when: "always", forFocus: true }));
+      off.push(keymap.bind("end", () => focusValue(enabledValues()[enabledValues().length - 1]), { when: "always", forFocus: true }));
+    } catch {
+      // Invalid bindings leave the popup press-only; nothing else breaks.
+    }
+    return () => {
+      for (const stop of off) stop();
+    };
+  });
+  effect(() => {
+    if (!open() || active() === null) return;
+    const off: Array<() => void> = [];
+    try {
+      off.push(keymap.bind("enter", chooseActive, { when: "always", forFocus: true }));
+      off.push(keymap.bind("space", chooseActive, { when: "always", forFocus: true }));
+    } catch {
+      // Invalid bindings leave the option press-only; nothing else breaks.
+    }
+    return () => {
+      for (const stop of off) stop();
+    };
+  });
   return (
     <Popover
       testID={props.testID}
       open={open()}
-      onOpenChange={(next) => open.set(next)}
+      onOpenChange={(next) => {
+        if (!next) {
+          active.set(null);
+          inside.set(false);
+        }
+        open.set(next);
+      }}
       placement="top"
       align={props.align ?? "end"}
       offset={6}
@@ -280,6 +356,8 @@ export function ComposerPick<T extends string>(props: ComposerPickProps<T>) {
           role="button"
           accessibilityLabel={props.label}
           accessibilityState={{ expanded: open() }}
+          onFocus={() => triggerFocused.set(true)}
+          onBlur={() => triggerFocused.set(false)}
           hoverStyle={{ backgroundColor: `color-mix(in oklch, ${token("foreground")} 12%, transparent)` }}
           focusVisibleStyle={focusRing()}
           onPress={() => open.set(!open())}
@@ -303,33 +381,55 @@ export function ComposerPick<T extends string>(props: ComposerPickProps<T>) {
         </View>
       }
     >
-      <Text style={{ fontSize: 11, lineHeight: 15, fontWeight: "500", color: token("muted-foreground"), paddingHorizontal: 6, paddingVertical: 4 }}>{props.label}</Text>
-      <Each of={props.options}>
-        {(option) => (
-          <View
-            role="button"
-            accessibilityLabel={option().label}
-            accessibilityState={{ selected: option().value === props.value }}
-            hoverStyle={hovered()}
-            onPress={() => {
-              props.onValueChange(option().value);
-              open.set(false);
-            }}
-            style={{
-              paddingHorizontal: 6,
-              paddingVertical: option().hint ? 6 : 4,
-              gap: 2,
-              ...corners(RADIUS_SM),
-              ...(option().value === props.value ? glassState() : {}),
-            }}
-          >
-            <Text style={{ fontSize: 13, lineHeight: 18, color: token("foreground") }}>{option().label}</Text>
-            <If when={Boolean(option().hint)}>
-              <Text style={{ fontSize: 12, lineHeight: 16, color: token("muted-foreground") }}>{option().hint ?? ""}</Text>
-            </If>
-          </View>
-        )}
-      </Each>
+      <View
+        onFocusIn={() => inside.set(true)}
+        onFocusOut={() => {
+          inside.set(false);
+          active.set(null);
+        }}
+        style={{ width: "100%", gap: 10 }}
+      >
+        <Text style={{ fontSize: 11, lineHeight: 15, fontWeight: "500", color: token("muted-foreground"), paddingHorizontal: 6, paddingVertical: 4 }}>{props.label}</Text>
+        <Each of={props.options}>
+          {(option) => {
+            const entry = option();
+            return (
+              <View
+                ref={(node) => {
+                  if (node) refs.set(entry.value, node);
+                  else refs.delete(entry.value);
+                }}
+                role="button"
+                testID={props.testID ? `${props.testID}-option-${entry.value}` : undefined}
+                focusable={!entry.disabled}
+                disabled={entry.disabled}
+                accessibilityLabel={entry.label}
+                accessibilityState={{ selected: entry.value === props.value, disabled: Boolean(entry.disabled) }}
+                hoverStyle={entry.disabled ? undefined : hovered()}
+                focusVisibleStyle={focusRing()}
+                onFocus={() => active.set(entry.value)}
+                onBlur={() => {
+                  if (active() === entry.value) active.set(null);
+                }}
+                onPress={() => choose(entry)}
+                style={{
+                  paddingHorizontal: 6,
+                  paddingVertical: entry.hint ? 6 : 4,
+                  gap: 2,
+                  ...corners(RADIUS_SM),
+                  ...(entry.disabled ? { opacity: 0.55 } : {}),
+                  ...(entry.value === props.value || active() === entry.value ? glassState() : {}),
+                }}
+              >
+                <Text style={{ fontSize: 13, lineHeight: 18, color: token("foreground") }}>{entry.label}</Text>
+                <If when={Boolean(entry.hint)}>
+                  <Text style={{ fontSize: 12, lineHeight: 16, color: token("muted-foreground") }}>{entry.hint ?? ""}</Text>
+                </If>
+              </View>
+            );
+          }}
+        </Each>
+      </View>
     </Popover>
   );
 }
@@ -847,6 +947,8 @@ export interface StepGroupProps {
   steps: Step[];
   /** The folded line; defaults to a count of the calls. */
   summary?: string;
+  /** What screen readers call the disclosure; the summary line by default. */
+  accessibilityLabel?: string;
   labels?: Partial<StepLabels>;
   /** i18n builders for the default summary line. */
   ranLabel?: (count: number) => string;
@@ -862,11 +964,17 @@ export function StepGroup(props: StepGroupProps) {
   const open = signal(Boolean(props.defaultOpen));
   const running = () => props.steps.some((step) => step.status === "running");
   const stats = () => totalStats(props.steps);
+  const summaryText = () =>
+    props.summary ??
+    (running()
+      ? (props.runningLabel ?? ((count: number) => `Running ${count} steps`))(props.steps.length)
+      : (props.ranLabel ?? ((count: number) => `Ran ${count} steps`))(props.steps.length));
   if (props.steps.length === 1 && !running()) return <StepRow step={props.steps[0]} labels={props.labels} />;
   return (
     <View testID={props.testID} style={{ width: "100%", flexDirection: "column", gap: 6, ...(props.style ?? {}) }}>
       <View
         role="button"
+        accessibilityLabel={props.accessibilityLabel ?? summaryText()}
         accessibilityState={{ expanded: open() }}
         onPress={() => open.set(!open())}
         hoverStyle={{ opacity: 0.86 }}
@@ -874,10 +982,7 @@ export function StepGroup(props: StepGroupProps) {
         style={stepLineStyle}
       >
         <Text style={{ numberOfLines: 1, flexShrink: 1, minWidth: 0, fontSize: 12.5, lineHeight: 18, color: token("muted-foreground") }}>
-          {props.summary ??
-            (running()
-              ? (props.runningLabel ?? ((count: number) => `Running ${count} steps`))(props.steps.length)
-              : (props.ranLabel ?? ((count: number) => `Ran ${count} steps`))(props.steps.length))}
+          {summaryText()}
         </Text>
         <If when={Boolean(stats())}>
           <DiffStats added={stats()?.added ?? 0} removed={stats()?.removed ?? 0} />
@@ -1504,6 +1609,9 @@ export interface QuestionnaireChoiceProps {
   /** radio draws a dot and a round indicator; checkbox draws a tick. */
   type?: "radio" | "checkbox";
   shortcut?: string;
+  /** What screen readers call the choice; a string child is the default, so
+   * element children pass their title here for a clean name. */
+  accessibilityLabel?: string;
   onPress?: () => void;
   disabled?: boolean;
   style?: ViewStyle;
@@ -1520,7 +1628,7 @@ export function QuestionnaireChoice(props: QuestionnaireChoiceProps) {
     <View
       testID={props.testID}
       role={radio() ? "radio" : "checkbox"}
-      accessibilityLabel={typeof children() === "string" ? (children() as string) : undefined}
+      accessibilityLabel={props.accessibilityLabel ?? (typeof children() === "string" ? (children() as string) : undefined)}
       accessibilityState={{ checked: checked(), disabled: Boolean(props.disabled) }}
       disabled={props.disabled}
       onPress={props.onPress}
