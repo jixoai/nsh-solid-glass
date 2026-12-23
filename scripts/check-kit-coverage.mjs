@@ -78,6 +78,8 @@ export const ALLOWLIST = new Set([
   "smallWindowFrameSurface", "smallWindowFaceSurface",
   // locale helpers
   "localePreference", "applyLocalePreference",
+  // AI Chat View: controller factory, context hook and label defaults/resolver (not components)
+  "createAIChat", "useAIChat", "DEFAULT_AI_CHAT_LABELS", "resolveAIChatLabels",
 ]);
 
 /** The text a failure names, so the fix is obvious. */

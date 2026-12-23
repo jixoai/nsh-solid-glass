@@ -1,8 +1,10 @@
 // AI Elements specimens: the shadcn/ui AI Elements base and patterns built
 // natively in the Solid Glass kit.
 
-import { type JSX, signal, Text, token, View } from "nsh";
+import { effect, type JSX, signal, Text, token, View } from "nsh";
 import { t } from "nsh/i18n";
+import { AIChatView, createAIChat } from "../../sg/views/ai-chat";
+import type { AIChatController, AIChatLabels, AIChatMessage, AIChatMessagePage, AIChatRequest, AIChatRun, AIChatTransport } from "../../sg/views/ai-chat";
 import {
   Attachment,
   AttachmentAction,
@@ -934,6 +936,168 @@ function QuestionnaireSpecimen(): JSX.Element {
   );
 }
 
+
+// ---------------------------------------------------------------------------
+// AI Chat View: the full controller + slot view over a deterministic fake
+// transport (manual scheduler, `.test` hosts only, no timers or network).
+// ---------------------------------------------------------------------------
+
+function chatViewLabels(): AIChatLabels {
+  return {
+    transcript: t("catalog.spec.aiChat.transcript"),
+    messageInput: t("catalog.spec.aiChat.messageInput"),
+    placeholder: t("catalog.spec.aiChat.placeholder"),
+    send: t("catalog.spec.aiChat.send"),
+    stop: t("catalog.spec.aiChat.stop"),
+    retry: t("catalog.spec.aiChat.retry"),
+    dismiss: t("catalog.spec.aiChat.dismiss"),
+    jumpToLatest: t("catalog.spec.aiChat.jumpToLatest"),
+    loadEarlier: t("catalog.spec.aiChat.loadEarlier"),
+    emptyTitle: t("catalog.spec.aiChat.emptyTitle"),
+    emptyDescription: t("catalog.spec.aiChat.emptyDescription"),
+    you: t("catalog.spec.aiChat.you"),
+    assistant: t("catalog.spec.aiChat.assistant"),
+    thinking: t("catalog.spec.aiChat.thinking"),
+    stopped: t("catalog.spec.aiChat.stopped"),
+    errorTitle: t("catalog.spec.aiChat.errorTitle"),
+    approve: t("catalog.spec.aiChat.approve"),
+    deny: t("catalog.spec.aiChat.deny"),
+    approved: t("catalog.spec.aiChat.approved"),
+    denied: t("catalog.spec.aiChat.denied"),
+    model: t("catalog.spec.aiChat.model"),
+    reasoning: t("catalog.spec.aiChat.reasoning"),
+    removeAttachment: (name) => t("catalog.spec.aiChat.removeAttachment", { name }),
+    statusIdle: t("catalog.spec.aiChat.statusIdle"),
+    statusStreaming: t("catalog.spec.aiChat.statusStreaming"),
+    statusAwaitingApproval: t("catalog.spec.aiChat.statusAwaitingApproval"),
+    statusError: t("catalog.spec.aiChat.statusError"),
+    messageCount: (count) => t("catalog.spec.aiChat.messageCount", { count }),
+    loadingEarlier: t("catalog.spec.aiChat.loadingEarlier"),
+    toolInput: t("catalog.spec.aiChat.toolInput"),
+    toolOutput: t("catalog.spec.aiChat.toolOutput"),
+    toolRunning: t("catalog.spec.aiChat.toolRunning"),
+    toolDone: t("catalog.spec.aiChat.toolDone"),
+    toolFailed: t("catalog.spec.aiChat.toolFailed"),
+    toolDenied: t("catalog.spec.aiChat.toolDenied"),
+  };
+}
+
+function AIChatViewSpecimen(props: PreviewRendererProps): JSX.Element {
+  const variant = props.variantId;
+  const compact = variant === "compact";
+  const failed = props.state === "error" || variant === "error";
+  // A deterministic scripted transport: a normal send settles at once, the
+  // streaming variant stays pending so Stop is shown, and the error variant
+  // throws so Retry/Dismiss appear (no network, no timers, no `.test` hosts).
+  // The paged variant serves older history from a fixed local list.
+  const history = (offset: number): AIChatMessage[] =>
+    Array.from({ length: 6 }, (_, index) => {
+      const id = `chat-h${offset + index}`;
+      return {
+        id,
+        role: index % 2 === 0 ? "user" : "assistant",
+        status: "done" as const,
+        createdAt: offset + index,
+        parts: [{ kind: "text" as const, id: `${id}-t`, text: t("catalog.spec.aiChat.historyLine", { index: String(offset + index) }) }],
+      };
+    });
+  const transport: AIChatTransport = {
+    capabilities: { tools: true, approvals: true, attachments: true },
+    send(_request: AIChatRequest, run: AIChatRun) {
+      if (failed) return Promise.reject(new Error(t("catalog.spec.aiChat.errorBody")));
+      if (variant === "streaming") return new Promise<void>(() => {});
+      run.emit({ type: "reasoning-delta", delta: t("catalog.spec.aiChat.reasoningLine") });
+      run.emit({ type: "text-delta", delta: t("catalog.spec.aiChat.replyLine") });
+      return Promise.resolve();
+    },
+    loadPage(request) {
+      const offset = request.cursor === undefined ? 24 : Math.max(0, Number(request.cursor) - 6);
+      const page: AIChatMessagePage = {
+        items: history(offset),
+        prevCursor: offset > 0 ? String(offset) : undefined,
+      };
+      return Promise.resolve(page);
+    },
+  };
+  const initialMessages: AIChatMessage[] =
+    variant === "empty" || variant === "paged" || failed
+      ? []
+      : variant === "tools"
+          ? [
+              { id: "chat-m1", role: "user", status: "done", createdAt: 1, parts: [{ kind: "text", id: "chat-m1-t", text: t("catalog.spec.aiChat.userLine") }] },
+              {
+                id: "chat-m2",
+                role: "assistant",
+                status: "done",
+                createdAt: 2,
+                parts: [
+                  { kind: "tool", id: "call-1", toolName: "read_file", label: t("catalog.spec.aiChat.toolLabel"), status: "done", input: "theme/solid-glass.json", output: t("catalog.spec.aiChat.toolOutputLine") },
+                  { kind: "text", id: "chat-m2-t", text: t("catalog.spec.aiChat.replyLine") },
+                ],
+              },
+            ]
+          : variant === "approval"
+            ? [
+                { id: "chat-m1", role: "user", status: "done", createdAt: 1, parts: [{ kind: "text", id: "chat-m1-t", text: t("catalog.spec.aiChat.userLine") }] },
+                {
+                  id: "chat-m2",
+                  role: "assistant",
+                  status: "streaming",
+                  createdAt: 2,
+                  parts: [
+                    { kind: "tool", id: "call-1", toolName: "write_file", label: t("catalog.spec.aiChat.approvalTool"), status: "running", input: "theme/solid-glass.json" },
+                    {
+                      kind: "approval",
+                      id: "a1",
+                      toolCallId: "call-1",
+                      toolName: "write_file",
+                      title: t("catalog.spec.aiChat.approvalTitle"),
+                      description: t("catalog.spec.aiChat.approvalBody"),
+                      status: "pending",
+                      details: { deadline: "2026-12-24T12:00:00Z" },
+                    },
+                  ],
+                },
+              ]
+            : [
+                { id: "chat-m1", role: "user", status: "done", createdAt: 1, parts: [{ kind: "text", id: "chat-m1-t", text: t("catalog.spec.aiChat.userLine") }] },
+                { id: "chat-m2", role: "assistant", status: "done", createdAt: 2, parts: [{ kind: "text", id: "chat-m2-t", text: t("catalog.spec.aiChat.replyLine") }] },
+              ];
+  const controller: AIChatController = createAIChat({
+    transport,
+    models: [
+      { id: "nova-pro", title: t("catalog.spec.ai.modelPro"), data: { provider: "test-lab" } },
+      { id: "nova-fast", title: t("catalog.spec.ai.modelFast"), data: { provider: "test-lab-fast" } },
+    ],
+    defaultModel: "nova-pro",
+    initialMessages,
+    pageSize: 6,
+    capabilities: variant === "compact" ? { attachments: false } : undefined,
+    labels: chatViewLabels(),
+  });
+  // Drive the scripted state through the controller's own actions (the same
+  // calls a host makes): a pending turn shows Stop; a failed turn shows the
+  // error banner; the paged variant loads the newest older page. Deferred by
+  // one 0 ms task so the first commit (and any sync throw from the scripted
+  // transport's rejection) is handled by the run's own rejection path rather
+  // than during mount.
+  effect(() => {
+    const timer = setTimeout(() => {
+      if (variant === "paged") void controller.ensureLoaded("older");
+      if (variant === "streaming" || failed) {
+        controller.setDraft(t("catalog.spec.aiChat.userLine"));
+        controller.submit();
+      }
+    }, 0);
+    return () => clearTimeout(timer);
+  });
+  return (
+    <View testID="preview-ai-chat-view" style={{ width: 560, height: 460, backgroundColor: token("background") }}>
+      <AIChatView testID="preview-ai-chat" controller={controller} layout={compact ? "compact" : "full"} />
+    </View>
+  );
+}
+
 export const aiRenderers: Readonly<Record<string, PreviewRenderer>> = {
   Bubble: BubbleSpecimen,
   Message: MessageSpecimen,
@@ -972,4 +1136,5 @@ export const aiRenderers: Readonly<Record<string, PreviewRenderer>> = {
   FileTree: FileTreeSpecimen,
   PromptInput: PromptInputSpecimen,
   Chat: ChatSpecimen,
+  AIChatView: AIChatViewSpecimen,
 };

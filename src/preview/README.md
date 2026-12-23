@@ -19,8 +19,9 @@ parts, `Menu`, `MenuSectionHeading`) and the consumer components (`Item`/`ItemGr
 primitives, `Icon`, the progressive ramp, the brand mark, the language switcher,
 the three public layouts (`AppShell` = Glass Shell, `NativeShell` = Native Vibrancy,
 `UnifiedShell` = Unified Toolbar; one shared contract over `src/sg/shell-core.tsx`), the compact native-material
-`SmallWindow` (top/bottom/whole variants, AI Live specimen) and
-`PageStack`. The catalog has 133 entries covering 271 public component exports:
+`SmallWindow` (top/bottom/whole variants, AI Live specimen), the AI Chat View
+(`AIChatView` / `AIChatProvider` over the headless `createAIChat` controller, virtualized transcript) and
+`PageStack`. The catalog has 134 entries covering 273 public component exports:
 shell & brand first in the rail, then actions, selection, forms, display,
 feedback, navigation, overlays, motion, effects, AI elements, primitives and HUD. The **effects** and **ai**
 groups render the ReactBits-inspired effects and the shadcn AI Elements patterns

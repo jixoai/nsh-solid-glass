@@ -288,14 +288,19 @@ test("tools and approvals: tool steps evolve and approvals are default-deny", as
   expect(chat.approveTool(approvalId)).toBe(false);
 
   run.emit({ type: "tool-start", id: "call-2", toolName: "write_file", label: "Write a file" });
-  const ask = run.requestApproval({ toolCallId: "call-2", toolName: "write_file", title: "Write the file?" });
+  // Host protocol fields ride the approval request onto the part's `details`
+  // by reference (deadline/questions/receipts for a host renderApproval).
+  const protocol = { deadline: "2026-12-24T12:00:00Z", questions: ["overwrite"], receipt: { id: "r1" } };
+  const ask = run.requestApproval({ toolCallId: "call-2", toolName: "write_file", title: "Write the file?", details: protocol });
   const secondId = chat.pendingApproval()!.id;
+  expect(chat.pendingApproval()!.details).toBe(protocol);
   expect(chat.approveTool(secondId)).toBe(true);
   expect(await ask).toBe(true);
   expect(chat.status()).toBe("streaming");
   expect(chat.messages()[1].parts.find((part) => part.kind === "approval" && part.id === secondId)).toMatchObject({
     kind: "approval",
     status: "approved",
+    details: protocol,
   });
   run.emit({ type: "tool-end", id: "call-2", output: "written" });
   run.emit({ type: "text-delta", delta: "Done." });
@@ -428,14 +433,18 @@ test("attachments: a capability-gated queue rides the user turn and clears on se
 
 test("model switch: capability-gated, validated against the model list and sent on the next turn", async () => {
   const fake = fakeTransport();
+  const hostData = { provider: "test-lab", context: 128000 };
   const chat = make(fake.transport, {
     models: [
-      { id: "nova-pro", title: "Nova Pro" },
+      { id: "nova-pro", title: "Nova Pro", data: hostData },
       { id: "nova-fast", title: "Nova Fast" },
     ],
     defaultModel: "nova-pro",
   });
   expect(chat.capabilities().models).toBe(true);
+  // Opaque host data rides the model descriptor untouched (by reference).
+  expect(chat.models()[0].data).toBe(hostData);
+  expect(chat.models()[1].data).toBeUndefined();
   expect(chat.model()).toBe("nova-pro");
   expect(chat.setModel("nova-fast")).toBe(true);
   expect(chat.model()).toBe("nova-fast");
@@ -470,6 +479,19 @@ test("labels: English defaults overridable per key without an i18n import", () =
   expect(DEFAULT_AI_CHAT_LABELS.transcript).toBe("Conversation");
   expect(DEFAULT_AI_CHAT_LABELS.loadEarlier).toBe("Load earlier messages");
   expect(DEFAULT_AI_CHAT_LABELS.removeAttachment("a.txt")).toBe("Remove a.txt");
+  // Status / skeleton / tool-step words and their override round-trip.
+  expect(DEFAULT_AI_CHAT_LABELS.statusIdle).toBe("Ready");
+  expect(DEFAULT_AI_CHAT_LABELS.statusStreaming).toBe("Responding");
+  expect(DEFAULT_AI_CHAT_LABELS.statusAwaitingApproval).toBe("Waiting for approval");
+  expect(DEFAULT_AI_CHAT_LABELS.statusError).toBe("Error");
+  expect(DEFAULT_AI_CHAT_LABELS.messageCount(3)).toBe("3 messages");
+  expect(DEFAULT_AI_CHAT_LABELS.loadingEarlier).toBe("Loading earlier messages…");
+  expect(DEFAULT_AI_CHAT_LABELS.toolRunning).toBe("Running");
+  expect(DEFAULT_AI_CHAT_LABELS.toolDone).toBe("Done");
+  expect(DEFAULT_AI_CHAT_LABELS.toolFailed).toBe("Failed");
+  expect(DEFAULT_AI_CHAT_LABELS.toolDenied).toBe("Denied");
+  expect(resolveAIChatLabels({ messageCount: (count) => `${count} 条消息`, toolDone: "完成" }).messageCount(2)).toBe("2 条消息");
+  expect(resolveAIChatLabels({ toolDone: "完成" }).toolRunning).toBe("Running");
   const labels = resolveAIChatLabels({ send: "发送", placeholder: "写点什么", removeAttachment: (name) => `移除 ${name}` });
   expect(labels.send).toBe("发送");
   expect(labels.placeholder).toBe("写点什么");
