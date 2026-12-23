@@ -1,8 +1,7 @@
 # Tasks: feat-sg-ai-chat-view-public
 
 Phase 2 completion + public surface for the AI Chat View. Additive on top of
-`sg-v2.3.2`. PR #149 is open on branch `feat/sg-ai-chat-view-phase2`; no tag
-and no archive yet.
+`sg-v2.3.2`; merged via PR #149 and released in `sg-v2.4.0` (archived).
 
 - [x] Controller additive fields: `AIChatApprovalRequest.details?: unknown`
   copied onto `AIChatApprovalPart.details?: unknown`; `AIChatModel.data?:
@@ -65,7 +64,7 @@ and no archive yet.
   `nsh build`, every `scripts/check-*.mjs` (+ `--self-test`),
   `gen-icon-data --check`, `lint-solid-glass --root .`, `git diff --check`.
 - [x] Commit explicit paths with the release marker; push branch
-  `feat/sg-ai-chat-view-phase2`; PR #149 open (no tag, no archive).
+  `feat/sg-ai-chat-view-phase2`; PR #149 merged (released in sg-v2.4.0).
 - [ ] Independent review of this change (separate subagent) — round 1
   findings fixed; Owner sign-off on the public surface and tag (`sg-v3.0.0`
   or next minor) before tagging.

@@ -11,7 +11,7 @@
 **언어**  
 [English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · 한국어 · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Italiano](README.it.md)
 
-NSH 0.11.0 (`02c8f4f`) · 릴리스 `sg-v2.3.2` · MIT
+NSH 0.11.0 (`02c8f4f`) · 릴리스 `sg-v2.4.0` · MIT
 
 </div>
 
@@ -52,7 +52,7 @@ NSH 0.11.0 (`02c8f4f`) · 릴리스 `sg-v2.3.2` · MIT
 | **페이지** | 22개 라이브 페이지 — Components Preview가 홈 |
 | **셸** | `AppShell` · `NativeShell` · `UnifiedShell` |
 | **테스트** | 62개 파일의 583개; CI에서 `nsh check` · `nsh test` · `nsh build` |
-| **런타임 및 릴리스** | nsh 0.11.0 (`02c8f4f`) · `sg-v2.3.2` |
+| **런타임 및 릴리스** | nsh 0.11.0 (`02c8f4f`) · `sg-v2.4.0` |
 
 ## 실행하기
 
@@ -62,7 +62,7 @@ nsh run --target web --port 8791
 nsh run --target macos --window-size 1440x900
 ```
 
-NSH CLI (`nsh` 0.11.0+)가 필요합니다. 키트를 사용하려면 이 저장소를 `sg-v2.3.2`에서 git 서브모듈로 고정하고 `src/sg/index.ts`를 임포트하세요. 전체 계약 — 레이아웃, 테마 및 브랜드 오버라이드, 컴포넌트 인벤토리, 플랫폼 매트릭스, 게이트 및 마이그레이션 노트 — 은 [INTEGRATION.md](INTEGRATION.md)에 있습니다.
+NSH CLI (`nsh` 0.11.0+)가 필요합니다. 키트를 사용하려면 이 저장소를 `sg-v2.4.0`에서 git 서브모듈로 고정하고 `src/sg/index.ts`를 임포트하세요. 전체 계약 — 레이아웃, 테마 및 브랜드 오버라이드, 컴포넌트 인벤토리, 플랫폼 매트릭스, 게이트 및 마이그레이션 노트 — 은 [INTEGRATION.md](INTEGRATION.md)에 있습니다.
 
 ## 링크
 
