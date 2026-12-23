@@ -85,7 +85,7 @@ single toggle on base, once with the fix):
   "Bar height is snapshotted at mount" section gains the lazy bar-frame
   paragraph; the migration note's recorded-limitation sentence says the quirk
   is fixed in the next release; frozen `sg-v2.2.0` notes untouched); README ×12
-  test counts (524 tests in 58 files).
+  test counts (525 tests in 58 files).
 
 ## Non-goals
 
@@ -108,7 +108,7 @@ single toggle on base, once with the fix):
   (`02c8f4f`) and on nsh 0.10.1 (`b799cb0`, full dist
   `/tmp/nsh0101-dist/nsh/bin/nsh`); fixed passes both (2 tests each; the
   earlier #141 test also stays green).
-- `nsh check` clean; `nsh test .` 524 tests in 58 files pass; `nsh build`
+- `nsh check` clean; `nsh test .` 525 tests in 58 files pass; `nsh build`
   green; all repository gates + `--self-test` green (contract self-checks 202 on the rebased branch (186 before the AI a11y follow-up merge).
 
 ## Success criteria
