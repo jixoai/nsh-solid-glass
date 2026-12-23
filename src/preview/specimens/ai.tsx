@@ -525,8 +525,25 @@ function CheckpointSpecimen(): JSX.Element {
   );
 }
 
-function SuggestionSpecimen(): JSX.Element {
+function SuggestionSpecimen(props: PreviewRendererProps): JSX.Element {
   const selected = signal("");
+  if (props.variantId === "rows") {
+    return (
+      <View style={{ gap: 8, width: "100%" }}>
+        <Suggestion
+          title={t("catalog.spec.ai.suggestionRowTitle")}
+          layout="rows"
+          rowMinHeight={56}
+          suggestions={[
+            { id: "row-one", label: t("catalog.spec.ai.suggestionRowOne"), icon: "list", description: t("catalog.spec.ai.suggestionRowOneDetail") },
+            { id: "row-two", label: t("catalog.spec.ai.suggestionRowTwo") },
+          ]}
+          onSelect={(option) => selected.set(option.label)}
+        />
+        <LiveNote text={selected() ? t("catalog.spec.ai.selectedSuggestion", { value: selected() }) : t("catalog.spec.ai.suggestionRowTitle")} />
+      </View>
+    );
+  }
   return (
     <View style={{ gap: 8, width: "100%" }}>
       <Suggestion

@@ -60,6 +60,8 @@ catalog:
     icon: 图标
     count: 计数
     stacked: 堆叠输入
+    pills: 胶囊
+    rows: 触控行
     singleLine: 单行表单
     ok: 正常
     warn: 警告
@@ -432,8 +434,8 @@ catalog:
       renderedBy: Checkpoint 显示时间、标题、说明与恢复按钮。
     Suggestion:
       name: 建议
-      summary: 可点击的建议提示列表，替代手动输入。
-      renderedBy: Suggestion 将字符串或带图标的选项渲染为按钮。
+      summary: 可点击的建议提示列表，替代手动输入，支持胶囊与堆叠触控行两种布局。
+      renderedBy: Suggestion 将字符串或带图标的选项渲染为按钮；rows 布局堆叠整宽触控行，可带第二行说明。
     StackTrace:
       name: 堆栈追踪
       summary: 可展开的错误帧列表，当前帧高亮。
@@ -1076,6 +1078,10 @@ catalog:
       suggestionOne: 解释边缘配方
       suggestionTwo: 展示一个浮层
       suggestionThree: 检查组件库
+      suggestionRowTitle: 欢迎行
+      suggestionRowOne: 总结本次对话
+      suggestionRowOneDetail: 整个线程的简短摘要
+      suggestionRowTwo: 起草计划
       selectedSuggestion: "已选择：%{value}"
       stackTitle: 构建错误
       stackMessage: 找不到模块

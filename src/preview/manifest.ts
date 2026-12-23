@@ -1140,9 +1140,13 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     id: "Suggestion",
     category: "ai",
     covers: ["Suggestion"],
-    tags: ["prompt", "suggestion", "chip"],
+    tags: ["prompt", "suggestion", "chip", "rows"],
     source: "src/sg/kit/ai.tsx Suggestion",
     states: ["default"],
+    variants: [
+      { id: "pills", labelKey: "catalog.variant.pills", props: { layout: "pills" } },
+      { id: "rows", labelKey: "catalog.variant.rows", props: { layout: "rows" } },
+    ],
   }),
   catalogEntry({
     id: "StackTrace",
