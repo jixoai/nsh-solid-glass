@@ -308,9 +308,9 @@ export interface TitleBarProps extends BaseTitleBarProps {
   nativeGlass?: boolean;
 }
 
-function titleBarStyle(): ViewStyle {
+function titleBarStyle(height: number): ViewStyle {
   return {
-    height: platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, safeAreaInsets()().top),
+    height,
     ...barSurface("bottom"),
   };
 }
@@ -325,16 +325,34 @@ function titleBarStyle(): ViewStyle {
  * `APP_BAR_HEIGHT + safeAreaInsets().top` off the desktops). Children are
  * laid out in the bar's row as the runtime lays them out. `style` overrides
  * the bar's own style.
+ *
+ * The bar height is snapshotted once in the body (`barHeightInitial`) outside
+ * the style binding: a reactive style patch on the native `TitleBar` host
+ * drops nested Rust-component button presses (nsh 0.10.x, issue #141), and
+ * `titleBar()` is a reactive memo that settles after mount. A post-mount
+ * change in the system title-bar area (macOS full screen) or in the top safe
+ * area (a rotation) is therefore not followed by this height; the runtime's
+ * own `TitleBar` still reflows its control padding.
  */
 const TITLEBAR_OWN_PROPS = ["children", "nativeGlass", "style", "macos", "windows", "ios"] as const;
 
 export function TitleBar(props: TitleBarProps) {
   const native = () => props.nativeGlass ?? (platform.idiom !== "terminal" && systemGlassAvailable(platform.os));
   const [, rest] = split(props, TITLEBAR_OWN_PROPS);
+  // The bar height is snapshotted once in the body, outside the style
+  // binding: `titleBar()` is a reactive `nsh/desktop` memo that settles after
+  // mount, and a reactive style patch on the native `TitleBar` host drops
+  // nested Rust-component button presses (nsh 0.10.x, issue #141). A
+  // post-mount change in the system title-bar area (macOS full screen) or in
+  // the safe-area top (a rotation) is not followed by this height; the
+  // runtime's `TitleBar` still reflows its own control padding.
+  const barHeightInitial =
+    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, safeAreaInsets()().top);
+  const barHeight = () => barHeightInitial;
   return (
     <BaseTitleBar
       {...rest}
-      style={[titleBarStyle(), props.style ?? {}]}
+      style={[titleBarStyle(barHeight()), props.style ?? {}]}
       macos={props.macos ?? (native() ? { backdrop: { material: "titlebar", blending: "withinWindow" } } : undefined)}
       windows={props.windows ?? (native() ? { backdrop: { material: "blur" } } : undefined)}
       ios={props.ios ?? (native() ? { backdropMaterial: "thick" } : undefined)}

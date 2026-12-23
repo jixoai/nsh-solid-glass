@@ -60,7 +60,16 @@
  *       orientation context and inline addon slots; MenuSectionHeading is a
  *       muted header row (10.5 pt / 0.5 letterSpacing, muted-foreground).
  *
- *   (h) The SmallWindow layout: pure helpers (tier/material/wash/tint/
+ *   (i) The native title-bar height snapshot (issue #141): every shell
+ *       (`AppShell`, `NativeShell`, `UnifiedShell`) and the kit `TitleBar`
+ *       reads `titleBar().height` exactly once, in a body-level
+ *       `const barHeightInitial = ... windowBarHeight(..., titleBar().height, ...)`
+ *       snapshot, and exposes it through `const barHeight = () => barHeightInitial`.
+ *       A `titleBar()` read inside a style function re-patches the native
+ *       `TitleBar` host after mount, which drops presses of nested
+ *       Rust-component buttons in its slots on nsh 0.10.x.
+ *
+*   (h) The SmallWindow layout: pure helpers (tier/material/wash/tint/
  *       window-attributes/band) follow the Owner tiers (macOS 26 Liquid Glass,
  *       pre-26 underWindowBackground, Windows Acrylic frameless vs Mica,
  *       iOS/Android/web/fallback), `smallWindowWindow()` returns only real
@@ -158,7 +167,35 @@ function functionDefinition(text, start) {
 // stripped by the caller.
 const WINDOWS_BLUR_LITERAL = /\{\s*backdrop:\s*\{\s*material:\s*["']blur["']/;
 
-export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, shellCore = "", windowSource = "", shells = {}, appSource = "", nshConfig = "", consumer = "", ai = "", solid = "", smallWindow = "" }) {
+// Issue #141: the native title-bar height must be snapshotted once in the
+// component body, never read through `titleBar()` inside a style function. A
+// reactive style patch on the `nsh/base` `TitleBar` host drops press handling
+// for nested Rust-component buttons in its slots on nsh 0.10.x, and
+// `titleBar()` is a reactive memo that settles after mount. The snapshot lives
+// in `const barHeightInitial = ... windowBarHeight(..., titleBar().height, ...)`
+// and `const barHeight = () => barHeightInitial` keeps every call site working
+// without the reactive read.
+const BAR_HEIGHT_SNAPSHOT =
+  /const barHeightInitial =\s*platform\.idiom === "terminal" \? APP_BAR_HEIGHT : windowBarHeight\(platform\.desktop, titleBar\(\)\.height, (?:insets\(\)\.top|safeAreaInsets\(\)\(\)\.top)\);/;
+const BAR_HEIGHT_SNAPSHOT_ACCESSOR = /const barHeight = \(\) => barHeightInitial;/;
+const TITLE_BAR_HEIGHT_READ = /titleBar\(\)\.height/g;
+
+function barHeightSnapshotProblems(name, code) {
+  const problems = [];
+  const reads = code.match(TITLE_BAR_HEIGHT_READ) ?? [];
+  if (!BAR_HEIGHT_SNAPSHOT.test(code)) {
+    problems.push(`${name} must snapshot the native title-bar height in a body-level barHeightInitial const (windowBarHeight(platform.desktop, titleBar().height, ...)) outside every style function (issue #141)`);
+  }
+  if (!BAR_HEIGHT_SNAPSHOT_ACCESSOR.test(code)) {
+    problems.push(`${name} must expose the snapshot through const barHeight = () => barHeightInitial (no reactive titleBar() read in a style function)`);
+  }
+  if (reads.length !== 1) {
+    problems.push(`${name} must read titleBar().height exactly once (the barHeightInitial snapshot); found ${reads.length} read(s)`);
+  }
+  return problems;
+}
+
+export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, shellCore = "", windowSource = "", shells = {}, kitLayout = "", appSource = "", nshConfig = "", consumer = "", ai = "", solid = "", smallWindow = "" }) {
   const problems = [];
   const step = block(controls, "export function progressIndicatorStyle", "\nexport function ");
   if (!step) problems.push("src/sg/controls.tsx: progressIndicatorStyle is missing");
@@ -697,6 +734,11 @@ export function contractProblems({ controls, overlays, motionExtras, collections
     if (WINDOWS_BLUR_LITERAL.test(code)) {
       problems.push(`${name} must not hard-code a per-view Windows blur (use chromeWindowsBlur(mica()))`);
     }
+    problems.push(...barHeightSnapshotProblems(name, code));
+  }
+  if (kitLayout) {
+    const code = kitLayout.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+    problems.push(...barHeightSnapshotProblems("kit TitleBar", code));
   }
   // The demo root: the Windows window is the opaque framed Mica path
   // (`<Window id="main">` with `transparent={false}` + `backdrop="window"` on
@@ -920,10 +962,11 @@ function selfTest() {
       'export function appWindowControls(opts) { const nativeRight = opts.nativeRight; const shown = opts.os === "windows" && opts.desktop && opts.idiom !== "terminal" && nativeRight <= 0 && !opts.fullScreen; return { shown, right: shown ? WINDOW_CAPTION_WIDTH : nativeRight }; }',
     ].join("\n"),
     shells: {
-      appShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : barSurface(); windows={chromeWindowsBlur(mica())}',
-      nativeShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : toolbarFill(); windows={chromeWindowsBlur(mica())}',
-      unifiedShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const side = () => mica() ? floatingWindowChrome() : {}; windows={chromeWindowsBlur(mica())}',
+      appShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : barSurface(); windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;',
+      nativeShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : toolbarFill(); windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;',
+      unifiedShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const side = () => mica() ? floatingWindowChrome() : {}; windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;',
     },
+    kitLayout: 'const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, safeAreaInsets()().top);\n  const barHeight = () => barHeightInitial; style={[titleBarStyle(barHeight()), props.style ?? {}]}',
     shellCore: [
       'export function micaWindow(nativeGlass: boolean, windowBackdrop?: "blur" | "window", os: string = platform.os): boolean { return nativeGlass && os === "windows" && (windowBackdrop ?? "blur") === "window"; }',
       'export function micaChrome(floating: boolean, nativeGlass: boolean, windowBackdrop?: "blur" | "window"): boolean { return floating && micaWindow(nativeGlass, windowBackdrop); }',
@@ -1225,6 +1268,13 @@ function selfTest() {
     ["GradientText shimmer palette reverted fails", contractProblems({ ...good, base: good.base.replace('token("muted-foreground")} 35%', 'token("muted-foreground")} 30%') }).length > 0, true],
     ["TurnStatus plain label fails", contractProblems({ ...good, solid: good.solid.replace('<GradientText label={props.label ?? ""}', '<Text label={props.label ?? ""}') }).length > 0, true],
     ["Reasoning streaming plain summary fails", contractProblems({ ...good, ai: good.ai.replace('<GradientText label={summary()}', '<Text label={summary()}') }).length > 0, true],
+    ["AppShell reactive bar height fails", contractProblems({ ...good, shells: { ...good.shells, appShell: 'const barHeight = () =>\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);' } }).length > 0, true],
+    ["NativeShell reactive bar height fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: 'const barHeight = () =>\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);' } }).length > 0, true],
+    ["UnifiedShell reactive bar height fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: 'const barHeight = () =>\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);' } }).length > 0, true],
+    ["kit TitleBar reactive bar height fails", contractProblems({ ...good, kitLayout: 'function titleBarStyle() { return { height: platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, safeAreaInsets()().top) }; }' }).length > 0, true],
+    ["AppShell bar height snapshot missing fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace("const barHeightInitial =", "const barHeightNow =") } }).length > 0, true],
+    ["NativeShell barHeight accessor not snapshot fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace("const barHeight = () => barHeightInitial;", "const barHeight = () => windowBarHeight(platform.desktop, titleBar().height, insets().top);") } }).length > 0, true],
+    ["kit TitleBar titleBar height read in style fails", contractProblems({ ...good, kitLayout: good.kitLayout + ' style={{ height: titleBar().height }}' }).length > 0, true],
 
   ];
   for (const [name, got, expected] of cases) {
@@ -1277,6 +1327,7 @@ const problems = contractProblems({
     nativeShell: read("src/sg/native-shell.tsx"),
     unifiedShell: read("src/sg/unified-shell.tsx"),
   },
+  kitLayout: read("src/sg/kit/layout.tsx"),
   appSource: read("App.tsx"),
   nshConfig: read("nsh.json"),
   consumer: read("src/sg/kit/consumer.tsx"),

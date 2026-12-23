@@ -944,6 +944,15 @@ the app bar adds `safeAreaInsets().top`.
 `controlsOffset` on top would reserve the room twice. Only custom window chrome — a consumer drawing its own
 bar without these layouts — should set it.
 
+**Bar height is snapshotted at mount (issue #141).** Every shell and the kit `TitleBar` read
+`titleBar().height` once in the component body (`barHeightInitial`) and pass that number to the `TitleBar`
+host style instead of reading the reactive `titleBar()` memo inside a style function. On native macOS
+(nsh 0.10.1) a reactive style patch on the native `TitleBar` host drops press handling for nested
+Rust-component buttons (`Button`, `IconButton`, …) in its slots; a fixed height keeps header/toolbar slot
+presses working. Trade-off: a system title-bar area change after mount (macOS full screen) is not followed
+by the shell's bar height; the native `TitleBar` still reflows its own control padding. `check-kit-contracts.mjs`
+enforces the snapshot in all three shells and the kit `TitleBar`.
+
 The layer needs no network, webview or process access. `CodeBlockCopyButton`
 uses `Clipboard.writeText`; grant `"capabilities": { "clipboard": true }` in `nsh.json` when you use copy actions (the
 demo sets it). The button marks Copied only when the write resolves `"written"` or `"requested"`, ignores `"failed"`,

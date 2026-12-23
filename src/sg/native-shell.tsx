@@ -298,8 +298,18 @@ export function NativeShell(props: NativeShellProps) {
       { left: platform.desktop ? titleBar().left : 0, right: platform.desktop ? caption().right : 0 },
       railShown(),
     );
-  const barHeight = () =>
+  // The bar height is snapshotted once in the body, outside every style
+  // function: `titleBar()` is a reactive `nsh/desktop` memo that settles after
+  // mount, and a reactive style patch on the native `TitleBar` host drops press
+  // handling for every nested Rust-component button in its slots (nsh 0.10.x,
+  // issue #141). Trade-off: a post-mount change in the system title-bar area
+  // (macOS full screen) or in the safe-area top (a rotation) is not followed by
+  // this height; the native `TitleBar` still reflows its own control insets.
+  // All shells and the kit TitleBar share the `barHeightInitial` name for the
+  // contract gate.
+  const barHeightInitial =
     platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);
+  const barHeight = () => barHeightInitial;
 
   // The floating canvas: one chrome layer owns the window material, the bar
   // panes and sidebar draw no fill over it, and one card carries the page.
