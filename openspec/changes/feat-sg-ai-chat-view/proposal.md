@@ -405,6 +405,54 @@ ceiling with explicit release. The invariants are:
    follows the app clock; tests inject a manual scheduler; confirm the
    runtime/frame cadence in phase 2.
 
+## First consumer alignment (keel#604, 2026-12-23)
+
+Owner pointed the first consumer at this design (keel#604 "ChatView 未对接
+NSH-Solid-Glass AI-Elements"; `openspec/changes/keel-ai-elements-adoption/` in
+that repo). Alignment posted on sg#139 and keel#604; the design absorbs:
+
+1. **Windowed/virtualized transcript is a hard requirement, and the host may
+   supply its own list.** The consumer's ChatView keeps a virtualized `List`
+   because `MessageScrollerViewport` mounts every child (no recycling, no
+   `maintainVisibleContentPosition`, no per-session restore, no Home/End/
+   PageUp/PageDown). `AIChatView` must own virtualization (visible + overscan
+   rows, bounded measurement cache, anchor by message id, `ensureLoaded("older")`,
+   scroll intent/restore) and expose a `scroller`/`renderTranscript` override so
+   a host can plug its own virtualized list while keeping the controller.
+2. **Approval seam:** host renderers need server-deadline countdown, pause/
+   resume self-heal, sensitive mask/reveal, multi-question independent locking
+   with remaining count, skip/recommended/descriptions/readonly/conflict/
+   timeout/cancelled/answered receipts. The controller exposes approval state +
+   `approveTool`/`denyTool`; `renderApproval` lets the host pass its own protocol
+   fields (deadline, pause, questions) into its card.
+3. **Model picker seam:** `renderModelPicker` + free-form model descriptor
+   (session vs default, reset, provider facts, confirm, note/empty/error states).
+4. **Composer seam:** the `composer` slot must let a host keep a rich editor
+   (`RichEditor`) plus queue/guide/command/completion while the controller owns
+   draft, attachments (bounded), submit/stop and capability gating.
+5. **Suggestion touch size:** welcome rows at 56 pt (44 pt mobile touch floor)
+   vs the kit's ~26–28 pt pills — add a `size`/`row` variant or accept layout-only
+   wrappers at call sites.
+6. **Attachment thumbnails:** `renderAttachment`/attachment slot renders host
+   `Image`/`Skeleton` thumbnails (kit `AttachmentMedia` has no children).
+7. **Data gaps stay dark:** Sources/InlineCitation, Context/ContextRing,
+   Plan/Task/Checkpoint/StackTrace/TestResults/FileTree/Terminal/Subagent/
+   TaskNotice/Diff* and `BubbleReactions` have no projection fields in the
+   consumer today; they remain `data` parts / renderers (`renderData`,
+   `renderMessagePart`), no invented capability.
+8. **Transport glue:** one `transport` (`send`, optional `cancel`,
+   `loadPage`, `loadAround`, `loadPart`, optional `history` adapter) with opaque
+   stable cursors (message-id or timestamp+id, not offset); the host hides
+   transport internals behind its own `send`/`loadPage` modules.
+
+Phase 2 order now starts with the windowed transcript + the `scroller`,
+`composer`, `renderApproval`, `renderModelPicker` seams, then public export
+and Preview/INTEGRATION recipes. The `keel-ai-elements-adoption` slices A/B
+currently adopt the existing AI Elements (`Message`, `Bubble*`, `Reasoning`,
+`Tool`, `Trace`, `StepGroup`/`StepRow`, `Marker`, `Attachment*`, `Tag`,
+`ComposerFooter*`, `StatusGlyph`/`DotLoader`/`TurnStatus`, `Suggestion`) and
+are not blocked by this design.
+
 ## Neutrality note
 
 New copy, sample data and docs stay neutral: no prior product/brand, private
