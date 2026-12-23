@@ -580,11 +580,21 @@ export function UnifiedShell(props: UnifiedShellProps) {
     </View>
   );
 
-  const barFrame = (testID: string, style: object, content: JSX.Element) =>
+  // The bar frame's style is passed as a lazy accessor and read inside the
+  // native TitleBar element: `sidebarWidth()` reads the reactive
+  // `windowSize()`/`insets()` and an eagerly evaluated style object ties the
+  // enclosing child effect to layout; a resize re-ran it, replaced the native
+  // `TitleBar` node and dropped presses of nested Rust-component buttons in
+  // its slots (same family as issue #141). Reading `style()` inside the JSX
+  // emits a getter on the `TitleBar` props, so the component's props effect
+  // patches the host style in place while the node and slots stay mounted.
+  // Keep every style argument lazy: pass an accessor, never an already-computed
+  // object that reads `windowSize()`/`insets()`.
+  const barFrame = (testID: string, style: () => object, content: JSX.Element) =>
     platform.idiom === "terminal" ? (
-      <View testID={testID} style={style}>{content}</View>
+      <View testID={testID} style={style()}>{content}</View>
     ) : (
-      <TitleBar testID={testID} style={style}>{content}</TitleBar>
+      <TitleBar testID={testID} style={style()}>{content}</TitleBar>
     );
 
   return (
@@ -617,9 +627,9 @@ export function UnifiedShell(props: UnifiedShellProps) {
         }}
       >
         <If when={sidebarShown()}>
-          {barFrame("unified-sidebar-bar", { width: sidebarWidth(), height: barHeight() }, sidebarBar())}
+          {barFrame("unified-sidebar-bar", () => ({ width: sidebarWidth(), height: barHeight() }), sidebarBar())}
         </If>
-        {barFrame("unified-main-bar", { flex: 1, height: barHeight() }, mainBar())}
+        {barFrame("unified-main-bar", () => ({ flex: 1, height: barHeight() }), mainBar())}
       </View>
     </View>
   );
