@@ -75,6 +75,8 @@ export interface AIChatAttachment {
   thumbnailUri?: string;
   mimeType?: string;
   sizeBytes?: number;
+  /** Upload state when the host reports one; defaults to done. */
+  status?: "uploading" | "processing";
 }
 
 export type AIChatRole = "user" | "assistant" | "system";
@@ -112,8 +114,8 @@ export interface AIChatToolPart {
   error?: string;
   patch?: string;
   truncated?: boolean;
-  /** `loadPart(ref)` handles for capped fields (`<id>:output`, `:error`, `:input`). */
-  refs?: { output?: string; error?: string; input?: string };
+  /** `loadPart(ref)` handles for capped fields (`<id>:output`, `:error`, `:input`, `:patch`, `:label`, `:name`). */
+  refs?: { output?: string; error?: string; input?: string; patch?: string; label?: string; name?: string };
 }
 
 export interface AIChatApprovalPart {
@@ -124,13 +126,20 @@ export interface AIChatApprovalPart {
   title: string;
   description?: string;
   status: AIChatApprovalStatus;
+  /** `title`/`description` were capped to `maxPartChars`; see `refs`. */
+  truncated?: boolean;
+  refs?: { title?: string; description?: string };
 }
 
 export interface AIChatDataPart {
   kind: "data";
   id: string;
   dataType: string;
+  /** Absent when the serialized payload exceeded `maxPartChars` (see `ref`). */
   payload?: unknown;
+  /** The serialized payload was capped; the full text is at `ref`. */
+  truncated?: boolean;
+  ref?: string;
 }
 
 export interface AIChatNoticePart {
@@ -138,6 +147,8 @@ export interface AIChatNoticePart {
   id: string;
   tone: AIChatNoticeTone;
   text: string;
+  truncated?: boolean;
+  ref?: string;
 }
 
 export interface AIChatAttachmentPart {
@@ -163,6 +174,10 @@ export interface AIChatMessage {
   parts: AIChatMessagePart[];
   status?: AIChatMessageStatus;
   createdAt: number;
+  /** Parts were dropped or truncated to keep the streaming/retained budgets. */
+  truncated?: boolean;
+  /** How many parts the streaming budget dropped (oldest first). */
+  droppedParts?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -239,10 +254,8 @@ export interface AIChatTransport {
   cancel?(request: AIChatRequest): void;
   /** Loads one history page on demand. Absent = unbounded in-memory history. */
   loadPage?(request: AIChatPageRequest): Promise<AIChatMessagePage>;
-  /** Loads the page containing a message (jump/search). */
+  /** Loads the page containing a message (jump/trimmed-edge reload). */
   loadAround?(messageId: string): Promise<AIChatMessagePage>;
-  /** Searches the transcript with cursors. */
-  search?(query: string, cursor?: string): Promise<AIChatMessagePage>;
   /** Loads the full text behind a truncated part's `ref`. */
   loadPart?(ref: string): Promise<string>;
 }
@@ -394,6 +407,12 @@ export interface AIChatOptions {
   maxEvents?: number;
   /** Streaming delta coalescing (default 16 ms timer, 8192 pending chars). */
   coalesce?: AIChatCoalesceOptions;
+  /** Max parts on one streaming assistant message (default 64). */
+  maxStreamingParts?: number;
+  /** Max chars on one streaming assistant message (default 32000). */
+  maxStreamingChars?: number;
+  /** Max queued attachments (default 16). */
+  maxAttachments?: number;
 }
 
 export interface AIChatController {
@@ -467,6 +486,11 @@ interface PageEntry {
   items: AIChatMessage[];
   prevCursor?: string;
   nextCursor?: string;
+  /** Id adjacent to a within-page trim: the last dropped older message is
+   *  loaded via `loadAround(trimmedOlderId)`; the first dropped newer message
+   *  via `loadAround(trimmedNewerId)`. */
+  trimmedOlderId?: string;
+  trimmedNewerId?: string;
   chars: number;
 }
 
@@ -506,27 +530,44 @@ function errorMessage(reason: unknown): { message: string; code?: string; retrya
   return { message: typeof reason === "string" && reason ? reason : "Request failed", retryable: true };
 }
 
-/** Approximate character count of one message (for the memory budget). */
-export function messageChars(message: AIChatMessage): number {
-  let chars = 80;
-  for (const part of message.parts) {
-    chars += 24;
-    if (part.kind === "text" || part.kind === "reasoning") chars += part.text.length;
-    else if (part.kind === "tool") {
-      chars += part.label.length + part.toolName.length;
-      chars += (part.input?.length ?? 0) + (part.output?.length ?? 0) + (part.error?.length ?? 0) + (part.patch?.length ?? 0);
-    } else if (part.kind === "approval") chars += part.title.length + (part.description?.length ?? 0);
-    else if (part.kind === "notice") chars += part.text.length;
-    else if (part.kind === "attachment") chars += part.attachment.name.length + (part.attachment.detail?.length ?? 0);
-    else if (part.kind === "data") {
+/** Approximate character count of one part (for the memory budget). */
+export function partChars(part: AIChatMessagePart): number {
+  let chars = 24;
+  if (part.kind === "text" || part.kind === "reasoning") chars += part.text.length;
+  else if (part.kind === "tool") {
+    chars += part.label.length + part.toolName.length;
+    chars += (part.input?.length ?? 0) + (part.output?.length ?? 0) + (part.error?.length ?? 0) + (part.patch?.length ?? 0);
+  } else if (part.kind === "approval") chars += part.title.length + (part.description?.length ?? 0);
+  else if (part.kind === "notice") chars += part.text.length;
+  else if (part.kind === "attachment") chars += part.attachment.name.length + (part.attachment.detail?.length ?? 0);
+  else if (part.kind === "data") {
+    if (part.payload !== undefined) {
       try {
-        chars += JSON.stringify(part.payload ?? null).length;
+        const serialized = JSON.stringify(part.payload);
+        chars += typeof serialized === "string" ? serialized.length : 0;
       } catch {
         chars += 64;
       }
     }
+    chars += part.ref?.length ?? 0;
   }
   return chars;
+}
+
+/** Approximate character count of one message (for the memory budget). */
+export function messageChars(message: AIChatMessage): number {
+  let chars = 80;
+  for (const part of message.parts) chars += partChars(part);
+  return chars;
+}
+
+function serializePayload(payload: unknown): string {
+  try {
+    const serialized = JSON.stringify(payload ?? null);
+    return typeof serialized === "string" ? serialized : String(payload);
+  } catch {
+    return "[unserializable]";
+  }
 }
 
 function capText(value: string, limit: number, ref: string): { text: string; truncated: boolean; ref?: string } {
@@ -544,6 +585,9 @@ const DEFAULT_LOADED_PARTS = 32;
 const DEFAULT_LOADED_PART_CHARS = 64_000;
 const DEFAULT_EVENTS = 50;
 const DEFAULT_PENDING_CHARS = 8_192;
+const DEFAULT_STREAMING_PARTS = 64;
+const DEFAULT_STREAMING_CHARS = 32_000;
+const DEFAULT_ATTACHMENTS = 16;
 
 /** Creates one chat controller; create it once per chat (not per render). */
 export function createAIChat(options: AIChatOptions): AIChatController {
@@ -563,6 +607,11 @@ export function createAIChat(options: AIChatOptions): AIChatController {
   const maxLoadedPartChars = Math.max(1, Math.floor(options.maxLoadedPartChars ?? DEFAULT_LOADED_PART_CHARS));
   const maxEvents = Math.max(1, Math.floor(options.maxEvents ?? DEFAULT_EVENTS));
   const maxPendingChars = Math.max(1, Math.floor(options.coalesce?.maxPendingChars ?? DEFAULT_PENDING_CHARS));
+  const maxStreamingParts = Math.max(1, Math.floor(options.maxStreamingParts ?? DEFAULT_STREAMING_PARTS));
+  const maxStreamingChars = Math.max(1, Math.floor(options.maxStreamingChars ?? DEFAULT_STREAMING_CHARS));
+  const maxAttachments = Math.max(1, Math.floor(options.maxAttachments ?? DEFAULT_ATTACHMENTS));
+  // A single streaming part may never exceed the streaming char ceiling.
+  const streamPartCap = Math.max(2, Math.min(maxPartChars, maxStreamingChars));
   const scheduleFlush = options.coalesce?.schedule ?? ((flush: () => void) => setTimeout(flush, 16));
   const cancelFlush = options.coalesce?.cancel ?? ((handle: unknown) => clearTimeout(handle as number));
 
@@ -609,6 +658,11 @@ export function createAIChat(options: AIChatOptions): AIChatController {
   // Loaded lazy parts: a bounded LRU (Map preserves insertion order).
   const partCache = new Map<string, string>();
   let partCacheChars = 0;
+  // Cache generation: bumped by clearCache/release, so in-flight loaders that
+  // resolve later are ignored instead of repopulating the caches.
+  let cacheEpoch = 0;
+  let loadSeq = 0;
+  let released = false;
 
   // Streaming coalescing buffer.
   let pendingText = "";
@@ -663,12 +717,31 @@ export function createAIChat(options: AIChatOptions): AIChatController {
     windowSignal.set(flat);
     const first = pageOrder.length > 0 ? pages.get(pageOrder[0]) : undefined;
     const last = pageOrder.length > 0 ? pages.get(pageOrder[pageOrder.length - 1]) : undefined;
-    hasOlderSignal.set(Boolean(first?.prevCursor));
-    hasNewerSignal.set(Boolean(last?.nextCursor));
+    // A trimmed edge is reachable through `loadAround(trimmedId)` when the
+    // transport provides it; otherwise only a real page cursor counts.
+    hasOlderSignal.set(Boolean(first && ((first.trimmedOlderId && transport.loadAround) || first.prevCursor)));
+    hasNewerSignal.set(Boolean(last && ((last.trimmedNewerId && transport.loadAround) || last.nextCursor)));
   };
 
-  const totalChars = () => pageOrder.reduce((sum, key) => sum + (pages.get(key)?.chars ?? 0), 0);
-  const totalMessages = () => pageOrder.reduce((sum, key) => sum + (pages.get(key)?.items.length ?? 0), 0);
+  /** Deduped retained totals (the same view `rebuildWindow` flattens). */
+  const retainedTotals = () => {
+    const seen = new Set<string>();
+    let messages = 0;
+    let chars = 0;
+    for (const key of pageOrder) {
+      const entry = pages.get(key);
+      if (!entry) continue;
+      for (const message of entry.items) {
+        if (seen.has(message.id)) continue;
+        seen.add(message.id);
+        messages += 1;
+        chars += messageChars(message);
+      }
+    }
+    return { messages, chars };
+  };
+  const totalChars = () => retainedTotals().chars;
+  const totalMessages = () => retainedTotals().messages;
 
   const anchorPageIndex = () => {
     if (anchorId) {
@@ -676,6 +749,51 @@ export function createAIChat(options: AIChatOptions): AIChatController {
       if (index >= 0) return index;
     }
     return pageOrder.length - 1;
+  };
+
+  /** Trims one oversized page from the side farthest from the anchor, keeping
+   *  the anchor against the newest edge by default (anchor null or absent =
+   *  newest). Dropped items stay reachable: a start trim records
+   *  `trimmedOlderId` (the dropped message adjacent to the kept start) while
+   *  keeping the original `prevCursor`; an end trim records `trimmedNewerId`
+   *  (the first dropped newer message) while keeping `nextCursor`. */
+  const trimSinglePage = (entry: PageEntry) => {
+    if (entry.items.length === 0) return;
+    const found = anchorId ? entry.items.findIndex((message) => message.id === anchorId) : -1;
+    const anchorIdKept = entry.items[found >= 0 ? found : entry.items.length - 1].id;
+    // First honour maxMessages with a contiguous window containing the anchor.
+    if (entry.items.length > maxMessages) {
+      const anchorIndex = entry.items.findIndex((message) => message.id === anchorIdKept);
+      let start = Math.max(0, anchorIndex - Math.floor(maxMessages / 2));
+      let end = Math.min(entry.items.length, start + maxMessages);
+      if (end - start < maxMessages && start > 0) {
+        start = Math.max(0, entry.items.length - maxMessages);
+        end = Math.min(entry.items.length, start + maxMessages);
+      }
+      if (start > 0) entry.trimmedOlderId = entry.items[start - 1].id;
+      if (end < entry.items.length) entry.trimmedNewerId = entry.items[end].id;
+      entry.items = entry.items.slice(start, end);
+    }
+    // Then the char budget, dropping one item at a time from the far side;
+    // the anchor message itself is never dropped (a lone oversized message is
+    // kept as the page's single item).
+    while (entry.items.length > 1) {
+      const chars = entry.items.reduce((sum, message) => sum + messageChars(message), 0);
+      if (chars <= maxChars) break;
+      const anchorIndex = entry.items.findIndex((message) => message.id === anchorIdKept);
+      const current = anchorIndex >= 0 ? anchorIndex : entry.items.length - 1;
+      const endDistance = entry.items.length - 1 - current;
+      // Ties drop the newer side (below the viewport when the anchor is the
+      // topmost visible row), so older items loaded at the top stay.
+      if (endDistance >= current) {
+        const dropped = entry.items.pop();
+        if (dropped) entry.trimmedNewerId = dropped.id;
+      } else {
+        const dropped = entry.items.shift();
+        if (dropped) entry.trimmedOlderId = dropped.id;
+      }
+    }
+    entry.chars = pageChars(entry);
   };
 
   /** Evicts whole pages farthest from the viewport anchor until the retained
@@ -699,22 +817,7 @@ export function createAIChat(options: AIChatOptions): AIChatController {
     }
     if (pageOrder.length === 1 && (totalMessages() > maxMessages || totalChars() > maxChars)) {
       const entry = pages.get(pageOrder[0]);
-      if (entry) {
-        const anchorIndex = anchorId ? entry.items.findIndex((message) => message.id === anchorId) : entry.items.length - 1;
-        const keepAround = Math.max(0, anchorIndex);
-        let start = Math.max(0, keepAround - Math.floor(maxMessages / 2));
-        let end = Math.min(entry.items.length, start + maxMessages);
-        if (end - start < maxMessages && start > 0) {
-          start = Math.max(0, Math.min(entry.items.length - maxMessages, start));
-          end = Math.min(entry.items.length, start + maxMessages);
-        }
-        let items = entry.items.slice(start, end);
-        while (items.length > 0 && items.reduce((sum, message) => sum + messageChars(message), 0) > maxChars) {
-          items = items.slice(0, -1);
-        }
-        entry.items = items;
-        entry.chars = pageChars(entry);
-      }
+      if (entry) trimSinglePage(entry);
     }
     rebuildWindow();
   };
@@ -730,6 +833,16 @@ export function createAIChat(options: AIChatOptions): AIChatController {
     if (position === "replace") {
       pages.clear();
       pageOrder = [];
+    }
+    // A newly loaded page replaces the stale within-page trim handle on the
+    // edge it extends.
+    if (position === "start" && pageOrder.length > 0) {
+      const previousFirst = pages.get(pageOrder[0]);
+      if (previousFirst) previousFirst.trimmedOlderId = undefined;
+    }
+    if (position === "end" && pageOrder.length > 0) {
+      const previousLast = pages.get(pageOrder[pageOrder.length - 1]);
+      if (previousLast) previousLast.trimmedNewerId = undefined;
     }
     pages.set(key, page);
     if (position === "start") pageOrder.unshift(key);
@@ -806,7 +919,7 @@ export function createAIChat(options: AIChatOptions): AIChatController {
     if (current) {
       const combined = current.text + delta;
       const ref = current.ref ?? `${current.id}:${kind}`;
-      const capped = capText(combined, maxPartChars, ref);
+      const capped = capText(combined, streamPartCap, ref);
       const nextPart: AIChatTextPart | AIChatReasoningPart = {
         ...current,
         text: capped.text,
@@ -818,7 +931,7 @@ export function createAIChat(options: AIChatOptions): AIChatController {
       return next;
     }
     const id = nextPartId(kind === "text" ? "t" : "r");
-    const capped = capText(delta, maxPartChars, `${id}:${kind}`);
+    const capped = capText(delta, streamPartCap, `${id}:${kind}`);
     return [
       ...parts,
       {
@@ -841,7 +954,7 @@ export function createAIChat(options: AIChatOptions): AIChatController {
     if (!text && !reasoning) return;
     const streaming = streamingSignal();
     if (!streaming) return;
-    streamingSignal.set(withDeltaParts(streaming, text, reasoning));
+    streamingSignal.set(enforceStreamingCap(withDeltaParts(streaming, text, reasoning)));
   };
 
   const cancelScheduledFlush = () => {
@@ -879,8 +992,38 @@ export function createAIChat(options: AIChatOptions): AIChatController {
     updateMessage(run.assistantId, update);
   };
 
+  /** Caps one streaming assistant message: at most `maxStreamingParts` parts
+   *  and `maxStreamingChars` chars. Oldest droppable parts go first (the last
+   *  part and any pending approval are protected); the message records
+   *  `truncated`/`droppedParts`. Pending approvals are capped at
+   *  `requestApproval`, so the ceiling always holds. */
+  const enforceStreamingCap = (message: AIChatMessage): AIChatMessage => {
+    let parts = message.parts;
+    let dropped = message.droppedParts ?? 0;
+    const over = () => parts.length > maxStreamingParts || messageChars({ ...message, parts }) > maxStreamingChars;
+    while (parts.length > 1 && over()) {
+      const index = parts.findIndex(
+        (part, i) => i !== parts.length - 1 && !(part.kind === "approval" && part.status === "pending"),
+      );
+      if (index < 0) break;
+      parts = parts.filter((_, i) => i !== index);
+      dropped += 1;
+    }
+    if (parts.length === message.parts.length && dropped === (message.droppedParts ?? 0)) return message;
+    return { ...message, parts, truncated: true, droppedParts: dropped };
+  };
+
   const appendPart = (run: RunState, part: AIChatMessagePart) => {
-    updateAssistant(run, (message) => ({ ...message, parts: [...message.parts, part] }));
+    updateAssistant(run, (message) => {
+      const withPart = enforceStreamingCap({ ...message, parts: [...message.parts, part] });
+      // The new part itself does not fit (protected approvals or last part):
+      // drop it and flag the budget instead of exceeding the ceiling.
+      if (withPart.parts.length > maxStreamingParts || messageChars(withPart) > maxStreamingChars) {
+        const kept = withPart.parts.filter((candidate) => candidate !== part);
+        return { ...withPart, parts: kept, truncated: true, droppedParts: (withPart.droppedParts ?? message.droppedParts ?? 0) + 1 };
+      }
+      return withPart;
+    });
   };
 
   const markFirstDelta = (run: RunState) => {
@@ -951,17 +1094,23 @@ export function createAIChat(options: AIChatOptions): AIChatController {
       flushDeltas();
       const id = event.id ?? nextPartId("tool");
       if (messages().some((message) => message.parts.some((part) => part.kind === "tool" && part.id === id))) return;
-      const label = event.label ?? event.toolName;
-      const input = event.input === undefined ? undefined : capText(event.input, maxPartChars, `${id}:input`);
+      const labelRaw = event.label ?? event.toolName;
+      const label = capText(labelRaw, streamPartCap, `${id}:label`);
+      const toolName = capText(event.toolName, streamPartCap, `${id}:name`);
+      const input = event.input === undefined ? undefined : capText(event.input, streamPartCap, `${id}:input`);
       appendPart(run, {
         kind: "tool",
         id,
-        toolName: event.toolName,
-        label,
+        toolName: toolName.text,
+        label: label.text,
         status: "running",
         input: input ? input.text : undefined,
-        truncated: input?.truncated || undefined,
-        refs: input?.ref ? { input: input.ref } : undefined,
+        truncated: Boolean(input?.truncated || label.truncated || toolName.truncated) || undefined,
+        refs: {
+          ...(input?.ref ? { input: input.ref } : {}),
+          ...(label.ref ? { label: label.ref } : {}),
+          ...(toolName.ref ? { name: toolName.ref } : {}),
+        },
       });
       emitTelemetry({ kind: "tool", turn: run.turn, id, name: event.toolName, status: "running" });
       return;
@@ -979,19 +1128,21 @@ export function createAIChat(options: AIChatOptions): AIChatController {
           touched = true;
           found = true;
           name = part.toolName;
-          const output = event.output === undefined ? undefined : capText(event.output, maxPartChars, `${part.id}:output`);
-          const error = event.error === undefined ? undefined : capText(event.error, maxPartChars, `${part.id}:error`);
+          const output = event.output === undefined ? undefined : capText(event.output, streamPartCap, `${part.id}:output`);
+          const error = event.error === undefined ? undefined : capText(event.error, streamPartCap, `${part.id}:error`);
+          const patch = event.patch === undefined ? undefined : capText(event.patch, streamPartCap, `${part.id}:patch`);
           return {
             ...part,
             status: statusNext,
             output: event.output === undefined ? part.output : output?.text,
             error: event.error === undefined ? part.error : error?.text,
-            patch: event.patch ?? part.patch,
-            truncated: Boolean(part.truncated || output?.truncated || error?.truncated),
+            patch: patch ? patch.text : part.patch,
+            truncated: Boolean(part.truncated || output?.truncated || error?.truncated || patch?.truncated),
             refs: {
               ...(part.refs ?? {}),
               ...(output?.ref ? { output: output.ref } : {}),
               ...(error?.ref ? { error: error.ref } : {}),
+              ...(patch?.ref ? { patch: patch.ref } : {}),
             },
           };
         });
@@ -1002,12 +1153,42 @@ export function createAIChat(options: AIChatOptions): AIChatController {
     }
     if (event.type === "data") {
       flushDeltas();
-      appendPart(run, { kind: "data", id: event.id ?? nextPartId("d"), dataType: event.dataType, payload: event.payload });
+      const id = event.id ?? nextPartId("d");
+      const dataType = capText(event.dataType, streamPartCap, `${id}:type`).text;
+      const serialized = event.payload === undefined ? "" : serializePayload(event.payload);
+      if (serialized.length > streamPartCap) {
+        appendPart(run, {
+          kind: "data",
+          id,
+          dataType,
+          payload: undefined,
+          truncated: true,
+          ref: `${id}:data`,
+        });
+      } else {
+        appendPart(run, {
+          kind: "data",
+          id,
+          dataType,
+          payload: event.payload,
+          truncated: serialized.length >= streamPartCap ? true : undefined,
+          ref: serialized.length >= streamPartCap ? `${id}:data` : undefined,
+        });
+      }
       return;
     }
     if (event.type === "notice") {
       flushDeltas();
-      appendPart(run, { kind: "notice", id: nextPartId("n"), tone: event.tone ?? "info", text: event.text });
+      const id = nextPartId("n");
+      const text = capText(event.text, streamPartCap, `${id}:notice`);
+      appendPart(run, {
+        kind: "notice",
+        id,
+        tone: event.tone ?? "info",
+        text: text.text,
+        truncated: text.truncated,
+        ref: text.ref,
+      });
       return;
     }
     if (event.type === "adopt-id") {
@@ -1116,15 +1297,28 @@ export function createAIChat(options: AIChatOptions): AIChatController {
     if (!caps.tools || !caps.approvals) return Promise.resolve(false);
     flushDeltas();
     const id = nextPartId("a");
+    const title = capText(call.title, streamPartCap, `${id}:title`);
+    const description = capText(call.description ?? "", streamPartCap, `${id}:description`);
+    const toolName = capText(call.toolName, streamPartCap, `${id}:name`);
     const part: AIChatApprovalPart = {
       kind: "approval",
       id,
       toolCallId: call.toolCallId,
-      toolName: call.toolName,
-      title: call.title,
-      description: call.description,
+      toolName: toolName.text,
+      title: title.text,
+      description: call.description === undefined ? undefined : description.text,
       status: "pending",
+      truncated: Boolean(title.truncated || description.truncated || toolName.truncated) || undefined,
+      refs: {
+        ...(title.ref ? { title: title.ref } : {}),
+        ...(description.ref ? { description: description.ref } : {}),
+      },
     };
+    // Default deny when the streaming budget cannot hold another approval.
+    const current = streamingSignal();
+    const wouldHave = current ? current.parts.length + 1 : 1;
+    const wouldChars = current ? messageChars({ ...current, parts: [...current.parts, part] }) : messageChars({ ...(run.request.message), parts: [part] });
+    if (wouldHave > maxStreamingParts || wouldChars > maxStreamingChars) return Promise.resolve(false);
     appendPart(run, part);
     return new Promise<boolean>((resolve) => {
       approvalResolvers.set(id, { resolve, turn: run.turn });
@@ -1199,15 +1393,24 @@ export function createAIChat(options: AIChatOptions): AIChatController {
     const current = status();
     if (current === "streaming" || current === "awaiting-approval") return false;
     const trimmed = (text ?? draftSignal()).trim();
-    const queue = caps.attachments ? (explicitAttachments ?? attachmentsSignal()) : [];
+    const queue = caps.attachments ? (explicitAttachments ?? attachmentsSignal()).slice(0, maxAttachments) : [];
     if (!trimmed && queue.length === 0) return false;
     if (errorSignal() !== null) {
       errorSignal.set(null);
       failedTurn = null;
     }
     const parts: AIChatMessagePart[] = [];
-    if (trimmed) parts.push({ kind: "text", id: nextPartId("t"), text: trimmed });
-    for (const attachment of queue) parts.push({ kind: "attachment", id: nextPartId("f"), attachment });
+    if (trimmed) {
+      const id = nextPartId("t");
+      const textPart = capText(trimmed, maxPartChars, `${id}:text`);
+      parts.push({ kind: "text", id, text: textPart.text, truncated: textPart.truncated || undefined, ref: textPart.ref });
+    }
+    let attachmentIndex = 0;
+    for (const attachment of queue) {
+      if (attachmentIndex >= maxAttachments) break;
+      attachmentIndex += 1;
+      parts.push({ kind: "attachment", id: nextPartId("f"), attachment });
+    }
     const createdAt = now();
     const userMessage: AIChatMessage = { id: nextMessageId(), role: "user", parts, status: "done", createdAt };
     // Bounded context: the most recent messages before the new user turn + the
@@ -1223,7 +1426,7 @@ export function createAIChat(options: AIChatOptions): AIChatController {
     draftSignal.set("");
     attachmentsSignal.set([]);
     const turn = launchRun({ message: userMessage, context, contextCursor, model, attachments }, assistantId);
-    emitTelemetry({ kind: "send", turn, model, textLength: trimmed.length, attachments: attachments.length });
+    emitTelemetry({ kind: "send", turn, model, textLength: Math.min(trimmed.length, maxPartChars), attachments: attachments.length });
     return true;
   };
 
@@ -1283,6 +1486,7 @@ export function createAIChat(options: AIChatOptions): AIChatController {
   const attach = (attachment: AIChatAttachment): boolean => {
     if (!caps.attachments) return false;
     if (!attachment.id || attachmentsSignal().some((entry) => entry.id === attachment.id)) return false;
+    if (attachmentsSignal().length >= maxAttachments) return false;
     attachmentsSignal.set([...attachmentsSignal(), attachment]);
     return true;
   };
@@ -1295,52 +1499,113 @@ export function createAIChat(options: AIChatOptions): AIChatController {
 
   // --- paging, lazy parts and cache controls --------------------------------
 
+  /** Merges a loaded page into the adjacent edge page when they overlap (a
+   *  trim or paging overlap at a page boundary), deduping by id: older puts
+   *  the loaded items before the existing ones, newer after. Keeps the outer
+   *  cursors and clears the now-covered trim handle. */
+  const mergeLoadedIntoEdge = (
+    direction: "older" | "newer",
+    items: AIChatMessage[],
+    cursors: { prevCursor?: string; nextCursor?: string },
+  ): boolean => {
+    if (items.length === 0 || pageOrder.length === 0) return false;
+    const edgeKey = direction === "older" ? pageOrder[0] : pageOrder[pageOrder.length - 1];
+    const edge = pages.get(edgeKey);
+    if (!edge) return false;
+    const existingIds = new Set(edge.items.map((message) => message.id));
+    if (!items.some((message) => existingIds.has(message.id))) return false;
+    const ordered = direction === "older" ? [...items, ...edge.items] : [...edge.items, ...items];
+    const seen = new Set<string>();
+    const merged: AIChatMessage[] = [];
+    for (const message of ordered) {
+      if (seen.has(message.id)) continue;
+      seen.add(message.id);
+      merged.push(message);
+    }
+    edge.items = merged;
+    edge.chars = pageChars(edge);
+    if (direction === "older") {
+      if (cursors.prevCursor) edge.prevCursor = cursors.prevCursor;
+      edge.trimmedOlderId = undefined;
+    } else {
+      if (cursors.nextCursor) edge.nextCursor = cursors.nextCursor;
+      edge.trimmedNewerId = undefined;
+    }
+    enforceBudget();
+    return true;
+  };
+
   const ensureLoaded = async (target: "older" | "newer" | { aroundId: string }): Promise<boolean> => {
-    if (loadingSignal() !== null) return false;
-    if (typeof target === "object") {
+    if (released || loadingSignal() !== null) return false;
+    // `loadAround` replaces the whole window; while a turn streams, the
+    // optimistic user message + streaming slot would be lost, so refuse.
+    if (typeof target === "object" && activeTurnSignal() !== null) return false;
+    const epoch = cacheEpoch;
+    const loadViaAround = async (messageId: string, direction: "older" | "newer" | "around"): Promise<boolean> => {
       if (!transport.loadAround) return false;
-      loadingSignal.set("around");
+      loadingSignal.set(direction);
       try {
-        const page = await transport.loadAround(target.aroundId);
+        const page = await transport.loadAround(messageId);
+        if (epoch !== cacheEpoch) return false;
         const items = page.items ? [...page.items] : [];
-        anchorId = target.aroundId;
-        appendPage({ items, prevCursor: page.prevCursor, nextCursor: page.nextCursor }, "replace", target.aroundId);
+        if (direction === "around") {
+          anchorId = messageId;
+          appendPage({ items, prevCursor: page.prevCursor, nextCursor: page.nextCursor }, "replace", messageId);
+          return true;
+        }
+        const edgeKey = direction === "older" ? pageOrder[0] : pageOrder[pageOrder.length - 1];
+        const edge = edgeKey ? pages.get(edgeKey) : undefined;
+        if (direction === "older" && anchorId === null && edge?.items[0]) anchorId = edge.items[0].id;
+        if (direction === "newer" && anchorId === null && edge?.items.length) anchorId = edge.items[edge.items.length - 1].id;
+        if (items.length === 0) return false;
+        if (mergeLoadedIntoEdge(direction, items, { prevCursor: page.prevCursor, nextCursor: page.nextCursor })) return true;
+        appendPage(
+          { items, prevCursor: page.prevCursor, nextCursor: page.nextCursor },
+          direction === "older" ? "start" : "end",
+        );
         return true;
       } catch {
         return false;
       } finally {
-        loadingSignal.set(null);
+        if (epoch === cacheEpoch) loadingSignal.set(null);
       }
-    }
+    };
+    if (typeof target === "object") return loadViaAround(target.aroundId, "around");
     if (!transport.loadPage) return false;
     const direction = target;
     let cursor: string | undefined;
     if (pageOrder.length === 0) {
       cursor = undefined; // no cursor loads the newest page
     } else if (direction === "older") {
-      cursor = pages.get(pageOrder[0])?.prevCursor;
+      const first = pages.get(pageOrder[0]);
+      if (first?.trimmedOlderId && transport.loadAround) return loadViaAround(first.trimmedOlderId, "older");
+      cursor = first?.prevCursor;
       if (!cursor) return false;
     } else {
-      cursor = pages.get(pageOrder[pageOrder.length - 1])?.nextCursor;
+      const last = pages.get(pageOrder[pageOrder.length - 1]);
+      if (last?.trimmedNewerId && transport.loadAround) return loadViaAround(last.trimmedNewerId, "newer");
+      cursor = last?.nextCursor;
       if (!cursor) return false;
     }
     loadingSignal.set(direction);
     try {
       const page = await transport.loadPage({ cursor, direction, limit: pageSize });
+      if (epoch !== cacheEpoch) return false;
       const items = page.items ? [...page.items] : [];
       if (items.length === 0 && !page.prevCursor && !page.nextCursor) return false;
       const beforeOldest = pageOrder.length > 0 ? pages.get(pageOrder[0])?.items[0]?.id : undefined;
+      // Keep the reading position on the boundary when older history arrives.
+      if (direction === "older" && anchorId === null && beforeOldest) anchorId = beforeOldest;
+      if (mergeLoadedIntoEdge(direction, items, { prevCursor: page.prevCursor, nextCursor: page.nextCursor })) return true;
       appendPage(
         { items, prevCursor: page.prevCursor, nextCursor: page.nextCursor },
         pageOrder.length === 0 || direction === "newer" ? "end" : "start",
       );
-      // Keep the reading position on the boundary when older history arrives.
-      if (direction === "older" && anchorId === null && beforeOldest) anchorId = beforeOldest;
       return true;
     } catch {
       return false;
     } finally {
-      loadingSignal.set(null);
+      if (epoch === cacheEpoch) loadingSignal.set(null);
     }
   };
 
@@ -1348,7 +1613,12 @@ export function createAIChat(options: AIChatOptions): AIChatController {
     anchorId = messageId;
   };
 
+  // In-flight `loadPart` requests by ref: a second call for the same ref
+  // shares the first promise, so concurrent loads never double-count chars.
+  const partLoading = new Map<string, Promise<string | null>>();
+
   const loadPart = async (ref: string): Promise<string | null> => {
+    if (released) return null;
     const cached = partCache.get(ref);
     if (cached !== undefined) {
       partCache.delete(ref);
@@ -1356,23 +1626,40 @@ export function createAIChat(options: AIChatOptions): AIChatController {
       return cached;
     }
     if (!transport.loadPart) return null;
-    try {
-      const value = await transport.loadPart(ref);
-      if (typeof value !== "string") return null;
-      const capped = value.length > maxLoadedPartChars ? value.slice(0, maxLoadedPartChars) : value;
-      partCache.set(ref, capped);
-      partCacheChars += capped.length;
-      while (partCache.size > maxLoadedParts || partCacheChars > maxLoadedPartChars) {
-        const oldest = partCache.keys().next().value as string | undefined;
-        if (oldest === undefined) break;
-        const removed = partCache.get(oldest);
-        partCache.delete(oldest);
-        partCacheChars -= removed?.length ?? 0;
+    const existing = partLoading.get(ref);
+    if (existing) return existing;
+    const epoch = cacheEpoch;
+    let pending: Promise<string | null> | null = null;
+    const task = (async () => {
+      try {
+        const value = await transport.loadPart!(ref);
+        if (typeof value !== "string") return null;
+        if (epoch !== cacheEpoch) return null;
+        const capped = value.length > maxLoadedPartChars ? value.slice(0, maxLoadedPartChars) : value;
+        const prev = partCache.get(ref);
+        if (prev !== undefined) {
+          partCacheChars -= prev.length;
+          partCache.delete(ref);
+        }
+        partCache.set(ref, capped);
+        partCacheChars += capped.length;
+        while (partCache.size > maxLoadedParts || partCacheChars > maxLoadedPartChars) {
+          const oldest = partCache.keys().next().value as string | undefined;
+          if (oldest === undefined) break;
+          const removed = partCache.get(oldest);
+          partCache.delete(oldest);
+          partCacheChars -= removed?.length ?? 0;
+        }
+        return capped;
+      } catch {
+        return null;
+      } finally {
+        if (partLoading.get(ref) === pending) partLoading.delete(ref);
       }
-      return capped;
-    } catch {
-      return null;
-    }
+    })();
+    pending = task;
+    partLoading.set(ref, task);
+    return task;
   };
 
   const pendingChars = () => pendingText.length + pendingReasoning.length;
@@ -1394,23 +1681,54 @@ export function createAIChat(options: AIChatOptions): AIChatController {
   const recentEvents = (): AIChatTelemetryEvent[] => [...eventsLog];
 
   const clearCache = (clearOptions?: { keep?: number }) => {
+    cacheEpoch += 1;
     const keep = Math.max(0, Math.floor(clearOptions?.keep ?? 0));
     const current = windowSignal();
     const kept = keep > 0 ? current.slice(Math.max(0, current.length - keep)) : [];
+    const oldestKeptIndex = current.length - kept.length;
+    // Preserve history reachability: the first dropped message (older edge)
+    // and the newest page edge (newer). A kept tail never drops newer messages,
+    // so the newer edge cursor stays valid; the older edge is the dropped
+    // neighbour (reloaded via loadAround) or the original prevCursor when
+    // nothing was dropped.
+    const firstKey = pageOrder[0];
+    const lastKey = pageOrder[pageOrder.length - 1];
+    const first = firstKey ? pages.get(firstKey) : undefined;
+    const last = lastKey ? pages.get(lastKey) : undefined;
+    const droppedOlderId = oldestKeptIndex > 0 ? current[oldestKeptIndex - 1].id : undefined;
+    const trimmedOlderId = droppedOlderId ?? (keep > 0 && kept.length === current.length ? first?.trimmedOlderId : undefined);
+    const prevCursor = oldestKeptIndex > 0 || kept.length < current.length ? undefined : first?.prevCursor;
+    const nextCursor = last?.nextCursor;
+    const trimmedNewerId = last?.trimmedNewerId;
+    const keptIds = new Set(kept.map((message) => message.id));
     pages.clear();
     pageOrder = [];
     for (const key of [...partCache.keys()]) partCache.delete(key);
     partCacheChars = 0;
-    if (kept.length > 0) {
+    partLoading.clear();
+    if (kept.length > 0 || prevCursor || nextCursor || trimmedOlderId || trimmedNewerId) {
       const key = `page-${++pageCounter}`;
-      pages.set(key, { key, items: kept, chars: kept.reduce((sum, message) => sum + messageChars(message), 0) });
+      pages.set(key, {
+        key,
+        items: kept,
+        prevCursor,
+        nextCursor,
+        trimmedOlderId: trimmedOlderId && !keptIds.has(trimmedOlderId) ? trimmedOlderId : undefined,
+        trimmedNewerId: trimmedNewerId && !keptIds.has(trimmedNewerId) ? trimmedNewerId : undefined,
+        chars: kept.reduce((sum, message) => sum + messageChars(message), 0),
+      });
       pageOrder = [key];
     }
-    anchorId = null;
-    rebuildWindow();
+    if (anchorId && !keptIds.has(anchorId)) anchorId = null;
+    // The kept tail is still subject to the configured budget.
+    enforceBudget();
+    if (pageOrder.length === 0) rebuildWindow();
   };
 
   const release = () => {
+    released = true;
+    cacheEpoch += 1;
+    partLoading.clear();
     if (active) {
       const run = active;
       active = null;
@@ -1430,6 +1748,11 @@ export function createAIChat(options: AIChatOptions): AIChatController {
     approvalResolvers.clear();
     eventsLog.length = 0;
     clearCache({ keep: 0 });
+    // Release is terminal: no edge page stays behind.
+    pages.clear();
+    pageOrder = [];
+    anchorId = null;
+    rebuildWindow();
     errorSignal.set(null);
     failedTurn = null;
     loadingSignal.set(null);

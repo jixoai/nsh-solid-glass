@@ -91,8 +91,8 @@ default `AIChatView` composition, customizable by slots and render props.**
    `send(request, run) => Promise<void>` where `run` carries
    `signal: AbortSignal`, `emit(event)`, and
    `requestApproval(call) => Promise<boolean>`. Optional `cancel(request)`,
-   `loadPage(request)`, `loadAround(messageId)`, `search(query, cursor)`,
-   `loadPart(ref)`, and `capabilities`. This is a streaming-event plus
+   `loadPage(request)`, `loadAround(messageId)`, `loadPart(ref)`, and
+   `capabilities`. This is a streaming-event plus
    bidirectional-approval shape (not an async iterator), so tool approval and
    abort live in one call.
 3. **Capabilities instead of `showX`** — `{ tools, approvals, attachments,
@@ -139,9 +139,10 @@ default `AIChatView` composition, customizable by slots and render props.**
   approvals.
 - The spike's initial unbounded array was replaced by the bounded paged model
   below (Owner's infinite-context constraint).
-- `AIChatView` renders the streaming assistant in a separate slot
-  (`streamingSignal`) rather than the page cache; finalized messages become
-  cache-eligible.
+- The controller keeps the streaming assistant in `streamingSignal` separate
+  from the page store until finalize; finalized messages become cache-eligible.
+  `AIChatView` reads the combined `messages()` accessor (retained window plus
+  the streaming slot), and its composer binds the streaming state to Stop.
 
 ## Memory & infinite context (hard design constraint)
 
@@ -151,42 +152,73 @@ ceiling with explicit release. The invariants are:
 
 - **Paged history, not an unbounded array.** `AIChatMessagePage { items,
   nextCursor?, prevCursor? }`, loaded through `transport.loadPage({ cursor,
-  direction: "older" | "newer", limit })`, `loadAround(messageId)` for
-  jumps/search and `search(query, cursor)`. The controller keeps a bounded
-  window (`maxMessages`, default 200; `maxChars`, default 200 000, measured
-  by `messageChars`) and exposes `hasOlder`/`hasNewer`/`loading` and
-  `ensureLoaded("older" | "newer" | { aroundId })`.
+  direction: "older" | "newer", limit })` and `loadAround(messageId)` for
+  jumps and trimmed-edge reloads. The controller keeps a bounded window
+  (`maxMessages`, default 200; `maxChars`, default 200 000, measured by
+  `messageChars`) and exposes `hasOlder`/`hasNewer`/`loading` and
+  `ensureLoaded("older" | "newer" | { aroundId })`. (`transport.search` is
+  intentionally not declared yet — search needs its own bounded-results
+  action; see open questions.)
 - **Eviction + re-fetch.** Pages farthest from the viewport anchor
-  (`setAnchor(messageId)`) are dropped from memory first; a single oversized
-  page is trimmed from the far side. An evicted page is re-fetched from the
-  surviving edge cursor when scrolled back. Eviction keeps the anchor page
-  and never mutates the caller's page array.
+  (`setAnchor(messageId)`) are dropped from memory first. A single oversized
+  page is trimmed from the side farthest from the anchor: the anchor itself
+  is never dropped (anchor null or absent = newest, so newer messages stay
+  longer and ties drop the newer side). Dropped items stay reachable without a
+  gap — a start trim records `trimmedOlderId` (the dropped message adjacent
+  to the kept start) while keeping the original `prevCursor`, and an end trim
+  records `trimmedNewerId` (the first dropped newer message) while keeping
+  `nextCursor`; `ensureLoaded("older" | "newer")` reloads around that handle
+  and merges overlapping items into the edge page, deduped by id. Eviction
+  keeps the anchor page and never mutates the caller's page array.
 - **Streaming is separate and bounded.** The active assistant message lives in
   `streamingSignal` until finalize, then joins the window and becomes
   cache-eligible. Deltas are coalesced through an injectable scheduler
   (default `setTimeout(flush, 16)`), with `maxPendingChars` (default 8192)
   forcing an immediate flush, so token-per-event never means array-entry-per-
-  token. Part text/reasoning/tool output/error are capped at `maxPartChars`
-  (default 8000) with a `…` marker, `truncated: true` and lazy `ref` handles
-  (`loadPart(ref)` caches in a bounded LRU: `maxLoadedParts` default 32,
-  `maxLoadedPartChars` default 64 000). Attachments carry `assetId`/`uri`/
-  `thumbnailUri`/`sizeBytes` metadata, never inline bytes.
+  token. Every streaming growth is capped: text/reasoning/tool input/output/
+  error/patch, `data` payload serialization (over `maxPartChars` the payload
+  is dropped and held as a lazy `ref` with `truncated: true`), `notice.text`,
+  approval `title`/`description`/`toolName`, tool `label`/`toolName` — all at
+  `maxPartChars` (default 8000) with a `…` marker, `truncated` and lazy `ref`
+  handles (`loadPart(ref)` caches in a bounded LRU: `maxLoadedParts` default
+  32, `maxLoadedPartChars` default 64 000). The streaming message itself has
+  `maxStreamingParts` (default 64) and `maxStreamingChars` (default 32 000)
+  caps: oldest droppable parts are removed first (the last part and any
+  pending approval are protected; an approval that would not fit is default-
+  denied, i.e. resolves `false`, so a flood never hangs or grows), and the
+  message records `truncated` / `droppedParts`. Attachments carry `assetId`/
+  `uri`/`thumbnailUri`/`sizeBytes`/`status` metadata, never inline bytes; the
+  queue is capped (`maxAttachments`, default 16) and the user turn's text is
+  capped at `maxPartChars` with a lazy `ref`. `AIChatMessage` parts are a
+  closed union.
 - **Bounded rings and caches.** Telemetry events (optional sink + local ring)
   are capped by `maxEvents` (default 50). `cacheStats()` reports messages,
   chars, pages, streaming chars, pending chars, loaded parts/chars and event
   count. `clearCache({ keep })` drops pages and parts (keeping the newest
-  `keep` messages); `release()` aborts the active run, cancels the flush
-  timer, clears approval resolvers, the event ring, pages, parts and errors —
-  the view calls it on unmount.
+  `keep` messages subject to the budget via `enforceBudget`, preserving the
+  older/newer edge cursors or trimmed handles so history stays reachable);
+  `release()` aborts the active run, cancels the flush timer, clears approval
+  resolvers, the event ring, pages, parts and errors. Both bump a cache
+  generation epoch, so in-flight `loadPage`/`loadAround`/`loadPart`
+  resolutions that land afterwards are ignored instead of repopulating caches;
+  concurrent `loadPart` calls for one ref share one promise and never
+  double-count. **Ownership:** `AIChatView` with `options` creates and owns a
+  controller and calls `release()` in an `effect` cleanup; a `controller`
+  prop or `AIChatProvider` is caller-owned — the caller calls `release()`
+  when it unmounts.
 - **Optimistic ids reconcile.** `adopt-id` renames an optimistic message id to
   the server's id (idempotent, deduped by id) and updates the pending request
   and failed-turn retry state, so retry does not duplicate the user turn.
-- **View layer (phase 2, specified not yet implemented).** The transcript list
-  is virtualized/windowed (only visible + overscan rows mounted), the
-  measurement cache is bounded, scroll anchoring is by message id, auto-follow
-  only when near the bottom, scroll near the top calls `ensureLoaded("older")`
-  with a skeleton/placeholder, jump-to-bottom/jump-to-message use cursors, and
-  a "load earlier messages" affordance is always reachable.
+- **View layer.** Only a minimal unexported skeleton exists in this spike
+  (`AIChatView` + context-reading primitives + a `load earlier` affordance
+  when `hasOlder`); it reads the bounded `messages()` window and does **not**
+  virtualize yet. Phase 2 (specified): the transcript list is virtualized /
+  windowed (only visible + overscan rows mounted), the measurement cache is
+  bounded, scroll anchoring is by message id via `setAnchor`, auto-follow
+  only when near the bottom, scroll near the top calls
+  `ensureLoaded("older")` with a skeleton/placeholder, jump-to-bottom /
+  jump-to-message use cursors, and "load earlier messages" is always
+  reachable.
 - **Cursor semantics when the transport is stateless.** Cursors are opaque
   strings owned by the transport; the controller only echoes them. A
   stateless/offset transport (the spike's fake) may tie them to offsets; a
@@ -195,7 +227,7 @@ ceiling with explicit release. The invariants are:
   `AIChatTransport` (chosen for the spike) or a separate `history` adapter
   composed into the controller — recommendation: keep one `transport` in the
   public API, with an optional convenience `history` adapter that returns
-  `{ loadPage, loadAround, search }` and is spread into the transport.
+  `{ loadPage, loadAround }` and is spread into the transport.
 - **Data parts.** `data` payloads are counted in `messageChars`; hosts should
   keep payloads by reference/asset and pass large blobs through `ref` +
   `loadPart`.
@@ -207,9 +239,11 @@ ceiling with explicit release. The invariants are:
 - Live regions: the error banner carries `accessibilityLiveRegion="polite"`
   (role `alert` from `Alert`); the streaming indicator and stopped marker are
   visible labels; the approval card is `role="alert"` through `Confirmation`.
-  The spike also keeps an off-screen readout (`status=…`) for headless tests
-  (spec: replace with a real polite live region on status transitions, not a
-  debug readout).
+  The skeleton keeps a visually hidden (1×1, `opacity: 0`)
+  `accessibilityLiveRegion="polite"` status node for status transitions and
+  headless assertions; phase 2 turns its content into a proper status line
+  (visible or off-screen text is announced; a hidden node with no text
+  changes is not).
 - Keyboard: the kit `Composer` textarea uses native `submitBehavior="submit"`
   (Enter sends, Shift+Enter breaks a line); Escape denies an open/floating
   surface it belongs to (the approval is a button pair inside the transcript,
@@ -287,12 +321,22 @@ ceiling with explicit release. The invariants are:
   paging/eviction budget over a 10 000-message history, re-fetch of evicted
   pages, char-budget bound, delta coalescing + part truncation, lazy part LRU,
   `loadAround` dedupe, optimistic id reconciliation, `release()`/`clearCache`
-  bringing `cacheStats()` to zero.
+  bringing `cacheStats()` to zero, plus review follow-ups: streaming part/char
+  ceiling under data/notice/tool/approval floods, terminal `release`/
+  `clearCache` ignoring late loads, concurrent `loadPart` dedupe, budgeted
+  `clearCache({ keep })` with reachable edges, and an oversized single page
+  keeping the anchor/newest with a gap-free reload of the dropped side.
+- Test inventory on this branch: 33 spike tests (30 controller + 3 view) on
+  top of main's 479/55 → `nsh test .` runs 512 tests; tracked test files 57
+  (55 base + 2 new; `nsh test .` enumerates 56 + `App.test.tsx`). README ×12
+  and AGENTS stay at main's 479/55 (the branch's base docs) because the module
+  is unexported and this is a design spike (no inventory bump until the
+  follow-up release change).
 
 ## Open design questions / trade-offs
 
 1. **Transport vs separate history adapter** for `loadPage`/`loadAround`/
-   `search`/`loadPart`: one transport (spike) is simple; a separate `history`
+   `loadPart`: one transport (spike) is simple; a separate `history`
    adapter is cleaner for stateless hosts. Recommendation: one transport plus
    an optional adapter helper.
 2. **Cursor semantics**: opaque strings owned by the transport; offset cursors
@@ -311,20 +355,41 @@ ceiling with explicit release. The invariants are:
 5. **Custom message parts**: `renderMessagePart` + per-kind renderers; a
    future `dataType → renderer` registry could mirror AI SDK's tool registry.
    Closed union vs extension point is the main API risk.
+6. **Search**: `transport.search` is not declared in the spike (no dead
+   claim); a search action returning bounded results + a "jump to message"
+   flow is a phase-2/3 design item.
+7. **Paging while streaming**: `ensureLoaded({ aroundId })` (which replaces
+   the window) is refused during an active turn so the optimistic user turn
+   and streaming slot are never lost; `ensureLoaded("older" | "newer")` and
+   `clearCache` preserve the streaming slot and pending approvals (only pages
+   and parts are cleared). Phase 2 may additionally keep an optimistic overlay
+   during `loadAround`.
+8. **IME / CJK composition**: the composer relies on the native textarea's
+   composition handling; Enter-to-send while an IME composition is active must
+   be verified on a real host (macOS Pinyin + Windows IME) in phase 2 — nsh
+   exposes `onCompositionChange` but the spike does not gate submit on it.
+9. **StepGroup single-step reactivity**: the kit `StepGroup` captures
+   `defaultOpen` and its single-step branch once in the skeleton's part
+   renderer; a run's `running → done` update is not fully reactive there.
+   Phase 2 should use the kit `Tool` (controlled `open`) or a keyed
+   re-mount for the evolving tool row.
+10. **`AIChatErrorSlot` `error` slot contract**: an `error` slot is rendered
+    as-is (not wrapped or bound); a consumer replacing it binds retry/dismiss
+    through `useAIChat()`. Documented in the slot doc comment.
 6. **Naming/location**: `src/sg/views/ai-chat/` (`controller.ts`, `view.tsx`,
    tests) with `AIChatView`, `createAIChat`, `AIChatController`. Barrel export
    names TBD (`AIChatView`, `createAIChat` + types vs a `views` subpath —
    note the kit-coverage gate requires every barrel export in the Preview
    catalog, INTEGRATION and a test).
-7. **Virtualization in nsh**: nsh 0.10.1 `Scroll` has no windowing primitive;
+11. **Virtualization in nsh**: nsh 0.10.1 `Scroll` has no windowing primitive;
    phase 2 must decide between a manual windowed list (measure/overscan) or
    relying on `Each` with a bounded window and `ensureLoaded`; the spike's
    `AIChatView` currently relies on the bounded controller window and does
    not virtualize yet.
-8. **`AIChatRequest.context` shape**: sending recent messages inline is easy
+12. **`AIChatRequest.context` shape**: sending recent messages inline is easy
    but repeats tokens; a host that stores history server-side can ignore
    `context` and use `contextCursor` only.
-9. **Stream coalescing default** (16 ms timer) assumes nsh's `setTimeout`
+13. **Stream coalescing default** (16 ms timer) assumes nsh's `setTimeout`
    follows the app clock; tests inject a manual scheduler; confirm the
    runtime/frame cadence in phase 2.
 
