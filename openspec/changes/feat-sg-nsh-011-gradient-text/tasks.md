@@ -24,5 +24,5 @@
   `research/liquid-glass.md`, `research/reactbits.md`, and the `src/sg/**` version comments.
 - [x] Record the sweep limitation in AGENTS, INTEGRATION catalog copy, the parity matrix and the
   platform matrix (Windows top layer, GPUI first stop, TUI per-character).
-- [ ] Run every repository gate with `--self-test`, `git diff --check`, commit explicit paths with the
+- [x] Run every repository gate with `--self-test`, `git diff --check`, commit explicit paths with the
   identity marker and push `feat/sg-nsh-011-gradient-text` (no PR; MainAgent opens it).
