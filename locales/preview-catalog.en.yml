@@ -17,6 +17,9 @@ catalog:
     square: Square
     circle: Circle
     brand: Brand
+    signal: Signal
+    foreground: Foreground
+    shimmer: Shimmer
     muted: Muted
     toggle: Toggle
     group: Group
@@ -72,6 +75,10 @@ catalog:
     whole: Whole pane
     aiLive: AI Live
   entry:
+    GradientText:
+      name: Gradient text
+      summary: Text whose ink is a theme-token gradient, painted inside the glyphs.
+      renderedBy: A live nsh Text with backgroundClip "text" and a transparent colour; gradientTextStyle() builds the stops from tokens.
     LiquidButton:
       name: Liquid button
       summary: A capsule press target on the platform's native glass, with the Solid Glass button as the truthful fallback.
@@ -714,6 +721,10 @@ catalog:
     separator:
       label: Advanced
       note: A horizontal rule with a label, a vertical rule, and a keyboard hint.
+    gradientText:
+      sample: Gradient text
+      note: The gradient is painted inside the glyphs by backgroundClip "text"; the words stay readable to screen readers.
+      live: Live Text · the angle and stops come from gradientTextStyle() and theme tokens.
     loading:
       note: Skeletons hold the layout; the spinner reports work without moving it.
     alert:
@@ -1104,7 +1115,7 @@ catalog:
       codeTitle: tokens.ts
       codeCopy: Copy code
       codeCopied: Copied
-      codeFooter: Pinned to nsh 0.10.1
+      codeFooter: Pinned to nsh 0.11.0
       codeLineOne: "const card = token(\"card\");"
       codeLineTwo: "const r = corners(14);"
       traceTitle: Trace line

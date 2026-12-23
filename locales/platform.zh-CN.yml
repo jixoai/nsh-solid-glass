@@ -7,7 +7,7 @@ platform:
     documented: "已记录：Linux · iOS · Android · GPUI · TUI"
   matrix:
     title: 能力矩阵
-    detail: "每个目标的模糊、圆角、窗口装饰/安全区与回退。已实测行在真实主机上运行过；已记录行来自 nsh 0.10 的类型与文档。"
+    detail: "每个目标的模糊、圆角、窗口装饰/安全区与回退。已实测行在真实主机上运行过；已记录行来自 nsh 0.11 的类型与文档。"
   labels:
     window: 窗口
     safeAreas: 安全区
@@ -36,20 +36,20 @@ platform:
     float: "没有背后模糊时，窗格浮在内容之上的感觉"
   runtime:
     title: 运行时覆盖
-    detail: "以 nsh 0.10.1 为基线；发布版包含本画廊使用的完整 nsh/base 组件集。"
-    pre: "本演示针对已发布的 nsh 0.10.1 运行时（CLI b799cb0）构建与测试。其生成的"
-    types: "类型声明了 85 个组件导出——80 个 const JSX 组件、4 个函数 JSX 组件（"
+    detail: "以 nsh 0.11.0 为基线；该版本包含本画廊使用的完整 nsh/base 组件集。"
+    pre: "本演示针对固定的 nsh 0.11.0 运行时（CLI 02c8f4f）构建与测试。其生成的"
+    types: "类型声明了 86 个组件导出——81 个 const JSX 组件、4 个函数 JSX 组件（"
     comma: "、"
     afterList: "）以及"
     afterModule: " 模块。没有仅源码构建才有的差异。"
-    footer: "同一份页面代码可针对发布版运行时编译；无需源码构建。"
+    footer: "同一份页面代码可针对固定的运行时编译；无需源码构建。"
   verification:
     title: 验证边界
     detail: "哪些运行过，哪些只是阅读过。"
-    body: "macOS、Windows 11 与 Web 已在真实主机上用真实窗口、截图与命令日志实测。Linux/GTK、iOS 与 Android 仅依据已安装的 0.10.1 类型存根与 nsh 文档记录；未在本机运行，标记为已记录而非已验证。GPUI 与 TUI 是嵌入目标：它们承载相同的视图，但没有背景，也没有窗口装饰。"
+    body: "macOS、Windows 11 与 Web 已在真实主机上用真实窗口、截图与命令日志实测。Linux/GTK、iOS 与 Android 仅依据生成的 0.11.0 类型存根与 nsh 文档记录；未在本机运行，标记为已记录而非已验证。GPUI 与 TUI 是嵌入目标：它们承载相同的视图，但没有背景，也没有窗口装饰。"
     measured: "已实测：%{list}"
     documented: "已记录：%{list}"
-    runtime: 运行时 0.10.1
+    runtime: 运行时 0.11.0
   recommendation:
     title: 对原生应用的建议
     detail: "这是重写决策，不是样式决策。"
@@ -88,7 +88,7 @@ platform:
       safe: "普通窗口为 0。"
       fallback: "不透明渐进色（fallbackRows）与 Solid Glass 表面。"
       verdict: "不透明回退；此处仅为文档记录。"
-      evidence: "nsh 0.10 website/docs/linux.md；无法在本机运行。"
+      evidence: "nsh 0.11 website/docs/linux.md；无法在本机运行。"
     ios:
       name: iOS 15+ (UIKit)
       blur: 遮罩精确
@@ -98,7 +98,7 @@ platform:
       safe: "通过 safeAreaInsets() / env(safe-area-inset-*) 处理刘海、状态栏与主屏幕指示条。"
       fallback: "模糊使用系统材质，或使用不透明 Solid Glass 表面。"
       verdict: "可发布；此处仅为文档记录。"
-      evidence: "nsh 0.10 类型（BackdropMaterial）+ styling.md/ios.md；无法在本机运行。"
+      evidence: "nsh 0.11 类型（BackdropMaterial）+ styling.md/ios.md；无法在本机运行。"
     android:
       name: Android 8+（API 31 起提供模糊）
       blur: 系统材质
@@ -108,7 +108,7 @@ platform:
       safe: "通过 safeAreaInsets() 处理状态栏、导航栏、显示挖孔与键盘；宿主可追加更多。"
       fallback: "API 31 以下使用不透明 Solid Glass 表面。"
       verdict: "Android 8+ 可运行；API 31 起提供模糊。此处仅为文档记录。"
-      evidence: "nsh 0.10 website/docs/android.md + styling.md；无法在本机运行。"
+      evidence: "nsh 0.11 website/docs/android.md + styling.md；无法在本机运行。"
     web:
       name: Web（浏览器中的 WASM）
       blur: CSS 精确
@@ -128,7 +128,7 @@ platform:
       safe: "0；由宿主视图决定。"
       fallback: "不透明渐变色（mode=\"fallback\"）；用文字标签承载状态。"
       verdict: "仅作为嵌入目标；不适合该模糊。"
-      evidence: "nsh 0.10 website/docs/gpui.md；无法在本机运行。"
+      evidence: "nsh 0.11 website/docs/gpui.md；无法在本机运行。"
     tui:
       name: TUI（终端）
       blur: 无
@@ -138,4 +138,4 @@ platform:
       safe: "安全区与键盘高度均为 0。"
       fallback: "不透明色；用字符与属性表达状态。"
       verdict: "仅作为嵌入目标；键盘优先。"
-      evidence: "nsh 0.10 website/docs/tui.md；无法在本机运行。"
+      evidence: "nsh 0.11 website/docs/tui.md；无法在本机运行。"

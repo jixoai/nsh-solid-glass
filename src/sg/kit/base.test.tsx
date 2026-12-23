@@ -2,6 +2,7 @@
 // typing, a real popup. Every assertion reads the app, never a style object.
 
 import { expect, open, test } from "nsh/test";
+import { gradientTextStyle } from "./base";
 
 test("appearance props follow signals without remounting", async () => {
   const app = await open("./base.fixture.tsx", { width: 1000, height: 4200 });
@@ -786,4 +787,36 @@ test("select keyboard: Down moves the highlight, Enter chooses, Escape closes", 
   await app.waitUntil(() => !app.shows("text:Asia Pacific"));
   expect(app.shows("text:Asia Pacific")).toBe(false);
   expect(app.shows("text:Region: eu")).toBe(true);
+});
+
+test("GradientText clips a token gradient to its glyphs", async () => {
+  const app = await open("./base.fixture.tsx", { width: 1000, height: 4200 });
+
+  // The words are real text (screen readers and `shows` read them); only the
+  // ink is the clipped gradient, so the resolved span colour is transparent.
+  expect(app.shows("id:gradient-text")).toBe(true);
+  expect(app.shows("text:Gradient heading")).toBe(true);
+  expect(app.accessibility("id:gradient-text")?.label).toBe("Gradient heading");
+  expect(app.spanStyle("text:Gradient heading")?.color).toBe("#00000000");
+  expect(app.shows("text:Thinking about it")).toBe(true);
+
+  // Switching the tone keeps the text and the transparent ink: the gradient is
+  // rebuilt from tokens, not swapped for plain text.
+  await app.press("label:Cycle gradient");
+  expect(app.shows("text:Gradient heading")).toBe(true);
+  expect(app.spanStyle("text:Gradient heading")?.color).toBe("#00000000");
+
+  // The pure recipe: a token-built linear-gradient clipped by
+  // backgroundClip "text", a transparent ink and no literal hex.
+  const brand = gradientTextStyle({ tone: "brand" });
+  expect(brand.backgroundClip).toBe("text");
+  expect(brand.color).toBe("transparent");
+  expect(String(brand.backgroundImage)).toContain("linear-gradient(90deg,");
+  const shimmer = gradientTextStyle({ tone: "shimmer" });
+  expect(shimmer.backgroundClip).toBe("text");
+  expect(String(shimmer.backgroundImage)).toContain("linear-gradient(100deg,");
+  expect(String(shimmer.backgroundImage)).toContain(" 35%,");
+  expect(String(shimmer.backgroundImage)).toContain(" 50%,");
+  expect(String(shimmer.backgroundImage)).toContain(" 65%)");
+  expect(String(shimmer.backgroundImage).includes("token(")).toBe(false);
 });

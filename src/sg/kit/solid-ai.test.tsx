@@ -31,6 +31,9 @@ test("StatusGlyph, TurnStatus and RollingNumber report a live turn", async () =>
   expect(app.shows("text:482")).toBe(true);
   expect(app.shows("text:A live step")).toBe(false);
   expect(app.shows("id:glyph")).toBe(true);
+  // The label is gradient-clipped (upstream `.status-shimmer`): transparent
+  // ink with real text; the empty case has no label text at all.
+  expect(app.spanStyle("text:Thinking")?.color).toBe("#00000000");
 
   await app.press("label:Thinking");
   expect(app.shows("text:A live step")).toBe(true);

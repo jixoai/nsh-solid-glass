@@ -346,6 +346,85 @@ export function Link(props: LinkProps) {
   );
 }
 
+/** The gradients `GradientText` draws. Each preset is built from theme tokens
+ * whose every stop clears WCAG AA as text on the page surfaces in both
+ * schemes (`scripts/check-contrast.mjs` measures them):
+ * - `brand`: brand ink → signal ink (the kit's two hues);
+ * - `signal`: signal ink → brand ink;
+ * - `foreground`: foreground → muted-foreground;
+ * - `shimmer`: muted-foreground 35% → foreground 50% → muted-foreground 65%,
+ *   upstream Solid Glass's `.status-shimmer` palette (static). */
+export type GradientTextTone = "brand" | "signal" | "foreground" | "shimmer";
+
+export interface GradientTextStyleOptions {
+  tone?: GradientTextTone;
+  /** The CSS angle of the linear gradient, in degrees (100 for shimmer). */
+  angle?: number;
+  /** Explicit stops from `token()` (at least two), overriding the tone preset. */
+  stops?: readonly string[];
+}
+
+/** The stops of a tone, with their positions, in paint order. No hex and no
+ * literal colour: every stop is a theme token or the shared readable-ink mix. */
+function gradientTextStops(tone: GradientTextTone): string[] {
+  if (tone === "shimmer") {
+    return [`${token("muted-foreground")} 35%`, `${token("foreground")} 50%`, `${token("muted-foreground")} 65%`];
+  }
+  if (tone === "foreground") return [`${token("foreground")} 0%`, `${token("muted-foreground")} 100%`];
+  if (tone === "signal") return [`${toneInk("signal")} 0%`, `${toneInk("brand")} 100%`];
+  return [`${toneInk("brand")} 0%`, `${toneInk("signal")} 100%`];
+}
+
+/** The style of text whose ink is a gradient: `backgroundClip: "text"` with a
+ * transparent colour, so nsh paints the gradient inside the glyphs (nsh
+ * 0.11.0+). The gradient is static: nsh 0.11 has no `backgroundPosition` /
+ * `backgroundSize`, no custom keyframes, and `transitionProperty` does not
+ * animate `backgroundImage`, so upstream's 2.4 s shimmer sweep is a recorded
+ * limitation; reduced motion is safe by construction. */
+export function gradientTextStyle(options?: GradientTextStyleOptions): TextStyle {
+  const tone = options?.tone ?? "brand";
+  const stops = options?.stops && options.stops.length >= 2 ? options.stops : gradientTextStops(tone);
+  const angle = options?.angle ?? (tone === "shimmer" ? 100 : 90);
+  return {
+    color: "transparent",
+    backgroundImage: `linear-gradient(${angle}deg, ${stops.join(", ")})`,
+    backgroundClip: "text",
+  };
+}
+
+export interface GradientTextProps extends GradientTextStyleOptions {
+  children?: JSX.Element;
+  label?: string;
+  fontSize?: number;
+  fontWeight?: TextStyle["fontWeight"];
+  lineHeight?: number;
+  numberOfLines?: number;
+  style?: TextStyle;
+  testID?: string;
+  accessibilityLabel?: string;
+}
+
+/** Text painted with a theme gradient clipped to its glyphs. The text stays
+ * selectable and readable to assistive technologies; only the ink changes. */
+export function GradientText(props: GradientTextProps) {
+  return (
+    <Text
+      testID={props.testID}
+      accessibilityLabel={props.accessibilityLabel}
+      style={{
+        ...gradientTextStyle({ tone: props.tone, angle: props.angle, stops: props.stops }),
+        ...(props.fontSize !== undefined ? { fontSize: props.fontSize } : {}),
+        ...(props.fontWeight !== undefined ? { fontWeight: props.fontWeight } : {}),
+        ...(props.lineHeight !== undefined ? { lineHeight: props.lineHeight } : {}),
+        ...(props.numberOfLines !== undefined ? { numberOfLines: props.numberOfLines } : {}),
+        ...(props.style ?? {}),
+      }}
+    >
+      {props.children ?? props.label ?? ""}
+    </Text>
+  );
+}
+
 export interface ToggleProps {
   pressed: boolean;
   onChange: (pressed: boolean) => void;

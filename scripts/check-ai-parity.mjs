@@ -56,7 +56,9 @@ export const PROBES = [
   { file: "ai", pattern: /export function AttachmentGroup\b/, bad: "export function AttachmentGroupOld", why: "AttachmentGroup export" },
   { file: "ai", pattern: /export function MarkerIcon\b/, bad: "export function MarkerIconOld", why: "MarkerIcon export" },
   { file: "ai", pattern: /export function MarkerContent\b/, bad: "export function MarkerContentOld", why: "MarkerContent export" },
-  { file: "ai", pattern: /fontSize: 12\.5, lineHeight: 18, color: token\("muted-foreground"\) \}\}>\{summary\(\)\}/, bad: "fontSize: 12", why: "Reasoning summary 12.5" },  { file: "ai", pattern: /fontSize: 13, lineHeight: 21\.125/, bad: "fontSize: 12.5, lineHeight: 19", why: "Reasoning body 13 / leading-relaxed" },
+  { file: "ai", pattern: /<If when=\{streaming\(\)\}>\n\s*<GradientText label=\{summary\(\)\} tone="shimmer" fontSize=\{12\.5\} lineHeight=\{18\} \/>/, bad: '<Text style={{ fontSize: 12.5, lineHeight: 18, color: token("muted-foreground") }}>{summary()}</Text>', why: "Reasoning streaming summary is gradient-clipped (status-shimmer) at 12.5" },
+  { file: "ai", pattern: /fontSize: 12\.5, lineHeight: 18, color: token\("muted-foreground"\) \}\}>\{summary\(\)\}/, bad: "fontSize: 12", why: "Reasoning idle summary stays muted at 12.5" },
+  { file: "ai", pattern: /fontSize: 13, lineHeight: 21\.125/, bad: "fontSize: 12.5, lineHeight: 19", why: "Reasoning body 13 / leading-relaxed" },
   { file: "ai", pattern: /borderLeftWidth: 2,/, bad: "borderLeftWidth: 1,", why: "Reasoning border-l-2" },
 
   // ---- solid-ai.tsx shared radii -------------------------------------------
@@ -78,7 +80,8 @@ export const PROBES = [
   { file: "solid", pattern: /export function formatDuration/, bad: "function formatDuration", why: "formatDuration export" },
   { file: "solid", pattern: /export function useElapsed/, bad: "function useElapsed", why: "useElapsed export" },
   { file: "solid", pattern: /height: 20, maxWidth: "100%", alignItems: "center", gap: 6/, bad: "height: 24", why: "TurnStatus h-5 (20)" },
-  { file: "solid", pattern: /fontSize: 12\.5, lineHeight: 18, color: token\("muted-foreground"\) \}\}>\{props\.label/, bad: "fontSize: 12", why: "TurnStatus text 12.5" },
+  { file: "solid", pattern: /<GradientText label=\{props\.label \?\? ""\} tone="shimmer" fontSize=\{12\.5\} lineHeight=\{18\} numberOfLines=\{1\}/, bad: "<Text>{props.label}</Text>", why: "TurnStatus label is gradient-clipped (status-shimmer) at 12.5" },
+  { file: "solid", pattern: /tone="shimmer" fontSize=\{12\.5\} lineHeight=\{18\} numberOfLines=\{1\} style=\{\{ flexShrink: 1, minWidth: 0 \}\}/, bad: 'style={{ minWidth: 0 }}', why: "TurnStatus label keeps its truncation (flexShrink 1, minWidth 0)" },
   // ---- Steps / diff ---------------------------------------------------------
   { file: "solid", pattern: /paddingHorizontal: 10, paddingVertical: 6, borderTopWidth: index\(\) === 0 \? 0 : 1/, bad: "paddingHorizontal: 8", why: "StepList rows px-2.5 py-1.5" },
   { file: "solid", pattern: /export function OutputBlock[\s\S]{0,1200}?fontSize: 11\.5,\n\s*lineHeight: 18\.4,/, bad: "export function OutputBlockOld() { return null }", why: "OutputBlock/DiffView mono 11.5 / 1.6" },

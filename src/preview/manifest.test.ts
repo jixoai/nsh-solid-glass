@@ -108,15 +108,15 @@ test("manifest: HUD preview states are honest (Waveform error is real; loading/d
   expect(supportOf(confirm, "disabled").supported).toBe(false);
 });
 
-test("manifest: Badge and Textarea state their 0.10 runtime gap instead of pretending", () => {
+test("manifest: Badge and Textarea state their 0.11 runtime gap instead of pretending", () => {
   const badge = PREVIEW_ENTRIES.find((entry) => entry.id === "Badge");
   const textarea = PREVIEW_ENTRIES.find((entry) => entry.id === "Textarea");
   expect(Boolean(badge)).toBe(true);
   expect(Boolean(textarea)).toBe(true);
   expect(Boolean(badge?.runtimeNoteKey)).toBe(true);
   expect(Boolean(textarea?.runtimeNoteKey)).toBe(true);
-  expect(badge?.runtimeNoteKey ? t(badge.runtimeNoteKey).includes("0.10") : false).toBe(true);
-  expect(textarea?.runtimeNoteKey ? t(textarea.runtimeNoteKey).includes("0.10") : false).toBe(true);
+  expect(badge?.runtimeNoteKey ? t(badge.runtimeNoteKey).includes("0.11") : false).toBe(true);
+  expect(textarea?.runtimeNoteKey ? t(textarea.runtimeNoteKey).includes("0.11") : false).toBe(true);
   expect(textarea?.source.includes("multiline") ?? false).toBe(true);
 });
 

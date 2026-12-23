@@ -36,7 +36,7 @@ patch parser, token compaction) are re-expressed against nsh primitives. Attribu
 | `src/components/ui/input-group.tsx` | existing `src/sg/kit/ai.tsx` `InputGroup*` (kept; upstream metrics already close) |
 | `src/components/ui/marker.tsx` | `src/sg/kit/ai.tsx` `Marker`, `MarkerIcon`, `MarkerContent` |
 
-`scripts/check-ai-parity.mjs` holds 110 probes over these two native modules and the demo page;
+`scripts/check-ai-parity.mjs` holds 112 probes over these two native modules and the demo page;
 `--self-test` proves each probe fires. The gate is wired into CI.
 
 ## Metrics that are checked
@@ -103,7 +103,8 @@ native (the nsh input grows with its content); no `ResizeObserver` is needed.
 
 ### Reasoning (`ui/reasoning.tsx`)
 
-- Summary: 12.5 pt muted, 6 pt gap, 14 pt chevron turning 90°.
+- Summary: 12.5 pt, 6 pt gap, 14 pt chevron turning 90°; muted at rest, and the
+  gradient-clipped `shimmer` ink while `streaming` (upstream's `thinking` + `.status-shimmer`).
 - Body: `mt-2 border-l-2 pl-3`, 13 pt with leading 1.625 (21.125), muted.
 - Streaming: while `streaming` the summary stays on `title` and a supplied `streamingStatusLabel`
   plus `streamingDescription`/duration line shows, preserving the earlier kit's readout. The default
@@ -152,8 +153,11 @@ native (the nsh input grows with its content); no `ResizeObserver` is needed.
   sweep/reach/gather figures and their blend timings (`thinking` 4×4.5 s, `writing` 2×4 s,
   `running` 2×5.2 s).
 - `RollingNumber` counts over 350 ms; reduced motion lands on the value.
-- Turn status: 20 pt line, 6 pt gaps, 8 pt between glyph and label, 12.5 pt text, elapsed seconds
+- Turn status: 20 pt line, 6 pt gaps, 8 pt between glyph and label, 12.5 pt label, elapsed seconds
   hidden until 1 s, `·` separator, tokens with the label, optional trailing slot and disclosure.
+  The label is gradient-clipped with the `shimmer` palette (nsh 0.11 `backgroundClip: "text"`),
+  truncated to one line; upstream animates its background position, which nsh does not express (see
+  omissions).
 - The glyph is drawn on a Canvas (the upstream SVG is not available as a primitive); the points,
   radii and figures are identical, the morph blend between figures is not implemented (the figure
   changes at once).
@@ -190,8 +194,14 @@ upstream parity component.
 
 1. **Status glyph morph.** The three points switch figures at once; the 450 ms blend between figures
    is not implemented. Every figure's geometry and timing is ported.
-2. **Status shimmer.** Upstream's animated gradient clipped to text is replaced by a static muted
-   label (the native text stack has no `background-clip: text`). The words and type size match.
+2. **Status shimmer.** nsh 0.11.0's `backgroundClip: "text"` now clips the gradient to the glyphs, so
+   the label carries upstream's exact `muted-foreground 35% → foreground 50% → muted-foreground 65%`
+   palette at 100°. The sweep itself is not animated: nsh has no `backgroundPosition` /
+   `backgroundSize` and no custom keyframes, and `transitionProperty` does not animate
+   `backgroundImage` (a `mask-image` masks the whole text, so it cannot move a highlight inside the
+   glyphs). The static gradient is the honest mid frame; Windows fills the glyphs with the top
+   gradient layer only, GPUI draws the first visible stop with no box, and a TUI gives each character
+   the gradient colour at its place.
 3. **Composer backspace hand-off.** `onBackspaceAtStart` is not exposed (selection position is not in
    the key event nsh hands the kit); callers compose it above the composer.
 4. **Composer autosize.** The native composer uses nsh's multiline input; it does not yet grow with
@@ -214,7 +224,7 @@ upstream parity component.
 
 ## Verification
 
-- `node scripts/check-ai-parity.mjs` and `--self-test` (110 probes): radii, paddings, gaps, font
+- `node scripts/check-ai-parity.mjs` and `--self-test` (112 probes): radii, paddings, gaps, font
   sizes, line heights, variant names and the exports above.
 - `src/sg/kit/solid-ai.test.tsx` drives the live gallery: composer send/stop and pick, status
   disclosure and rolling tokens, step lists and diff disclosure, ask/context, notices/loader/tag,

@@ -66,12 +66,19 @@ test("reasoning opens while streaming, closes when done, and stays where the rea
 
   expect(app.shows("text:Auto reasoning is streaming.")).toBe(true);
   expect(app.shows("text:The model read the issue and split the work into base components and patterns.")).toBe(true);
+  // While streaming, the summary is the gradient-clipped shimmer: its ink is
+  // transparent so the gradient shows, and the words are still real text.
+  expect(app.shows("text:Thinking…")).toBe(true);
+  expect(app.spanStyle("text:Thinking…")?.color).toBe("#00000000");
 
   await app.press("id:reasoning-auto");
   expect(app.shows("text:The model read the issue and split the work into base components and patterns.")).toBe(false);
 
   await app.press("label:Finish auto reasoning");
   expect(app.shows("text:The model read the issue and split the work into base components and patterns.")).toBe(false);
+  // At rest the summary goes back to the plain muted ink, not the gradient.
+  expect(app.shows("text:Thought process")).toBe(true);
+  expect(app.spanStyle("text:Thought process")?.color).not.toBe("#00000000");
 
   expect(app.shows("text:A trace the reader opened by hand.")).toBe(true);
   await app.press("id:reasoning-manual");

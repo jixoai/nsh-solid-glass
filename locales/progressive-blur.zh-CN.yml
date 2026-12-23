@@ -37,7 +37,7 @@ progressiveBlur:
     rendering:
       native: 原生
       fallback: 回退
-    nativeNote: "nsh 0.10 在 macOS 与 iOS 上原生绘制遮罩栈——只画模糊，半径精确；Web 与 Windows 以 CSS 绘制。Android 8+ 可运行，API 31 起以系统材质实现模糊（半径近似）。"
+    nativeNote: "nsh 0.11 在 macOS 与 iOS 上原生绘制遮罩栈——只画模糊，半径精确；Web 与 Windows 以 CSS 绘制。Android 8+ 可运行，API 31 起以系统材质实现模糊（半径近似）。"
     fallbackNote: "Linux/GTK 与终端会自动选择不透明回退；GPUI 宿主则显式传入。没有背景时层数与最大模糊都不适用。"
     slice: "切片 %{index}"
     none: 无
@@ -72,4 +72,4 @@ progressiveBlur:
     rowGradient: 单层渐变
     rowReach: "延伸 %{reach}%"
     rowOff: "关闭"
-    body: "在 %{os} 上，当前渲染为 %{rendering}。nsh 0.10 在 iOS 与 macOS 上把带遮罩的 backdropFilter 只绘制为模糊，半径精确；Web 与 Windows 以 CSS 绘制同一套栈。Linux/GTK 与 GPUI 没有背景，必须使用不透明色。层数保持少、区域保持小：每一层都会在每帧模糊窗口显示的内容。"
+    body: "在 %{os} 上，当前渲染为 %{rendering}。nsh 0.11 在 iOS 与 macOS 上把带遮罩的 backdropFilter 只绘制为模糊，半径精确；Web 与 Windows 以 CSS 绘制同一套栈。Linux/GTK 与 GPUI 没有背景，必须使用不透明色。层数保持少、区域保持小：每一层都会在每帧模糊窗口显示的内容。"

@@ -18,6 +18,7 @@ import {
   Combobox,
   Empty,
   FormField,
+  GradientText,
   IconButton,
   Input,
   Kbd,
@@ -57,6 +58,7 @@ const retries = signal(0);
 const focusState = signal("blurred");
 const blurCount = signal(0);
 const dynamicStep = signal(0);
+const gradientTone = signal<"brand" | "signal" | "shimmer">("brand");
 const dynamicTones = ["success", "info", "destructive"] as const satisfies readonly BadgeTone[];
 const dynamicVariants = ["primary", "secondary", "destructive"] as const satisfies readonly ButtonVariant[];
 const dynamicDotTones = ["ok", "warn", "bad"] as const;
@@ -695,6 +697,11 @@ function Gallery() {
           <AvatarGroup people={people} max={3} total={8} accessibilityLabel="Eight reviewers" testID="avatar-group" />
         </View>
         <Separator label="Advanced" />
+        <GradientText testID="gradient-text" tone={gradientTone()} fontSize={26} lineHeight={32} fontWeight="600" label="Gradient heading" accessibilityLabel="Gradient heading" />
+        <GradientText testID="gradient-shimmer" tone="shimmer" fontSize={13} lineHeight={18} numberOfLines={1} label="Thinking about it" />
+        <View role="button" accessibilityLabel="Cycle gradient" onPress={() => gradientTone.set(gradientTone() === "brand" ? "signal" : gradientTone() === "signal" ? "shimmer" : "brand")} style={{ alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 6, backgroundColor: token("field") }}>
+          <Text>Cycle gradient</Text>
+        </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <Skeleton width={180} height={12} />
           <Spinner accessibilityLabel="Loading preview" />

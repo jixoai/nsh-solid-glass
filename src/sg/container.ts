@@ -1,6 +1,6 @@
 // Container queries for the demo layer.
 //
-// nsh 0.10.1 has no CSS `@container` style prop, so a component answers its
+// nsh 0.11.0 has no CSS `@container` style prop, so a component answers its
 // own width instead of the window's: attach `onLayout`, keep the measured
 // width in a signal, and branch on it where the styles are read. The result is
 // a real container query — the same component laid out in a 240 pt card and a

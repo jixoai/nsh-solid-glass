@@ -539,6 +539,20 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     states: ["default"],
   }),
   catalogEntry({
+    id: "GradientText",
+    category: "display",
+    covers: ["GradientText"],
+    tags: ["text", "gradient", "brand", "ai"],
+    source: "src/sg/kit/base.tsx GradientText · nsh Text backgroundClip: \"text\"",
+    states: ["default"],
+    variants: [
+      { id: "brand", labelKey: "catalog.variant.brand", props: { tone: "brand" } },
+      { id: "signal", labelKey: "catalog.variant.signal", props: { tone: "signal" } },
+      { id: "foreground", labelKey: "catalog.variant.foreground", props: { tone: "foreground" } },
+      { id: "shimmer", labelKey: "catalog.variant.shimmer", props: { tone: "shimmer" } },
+    ],
+  }),
+  catalogEntry({
     id: "Loading",
     category: "display",
     covers: ["Skeleton", "Spinner"],

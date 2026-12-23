@@ -12,6 +12,7 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
+  GradientText,
   Kbd,
   Separator,
   Skeleton,
@@ -156,6 +157,20 @@ function SeparatorSpecimen(): JSX.Element {
         <Kbd label="⌘K" />
       </View>
       <LiveNote text={t("catalog.spec.separator.note")} />
+    </View>
+  );
+}
+
+function GradientTextSpecimen(props: PreviewRendererProps): JSX.Element {
+  const tones = ["brand", "signal", "foreground", "shimmer"] as const;
+  const tone = tones.find((candidate) => candidate === props.variantId) ?? "brand";
+  return (
+    <View style={{ gap: 14, alignItems: "flex-start", width: "100%" }}>
+      <GradientText testID="preview-gradient-text" tone={tone} fontSize={30} lineHeight={38} fontWeight="600">
+        {t("catalog.spec.gradientText.sample")}
+      </GradientText>
+      <Text style={{ fontSize: 12, lineHeight: 18, color: token("muted-foreground") }}>{t("catalog.spec.gradientText.note")}</Text>
+      <LiveNote text={t("catalog.spec.gradientText.live")} />
     </View>
   );
 }
@@ -421,6 +436,7 @@ export const displayRenderers: Readonly<Record<string, PreviewRenderer>> = {
   Table: TableSpecimen,
   Avatar: AvatarSpecimen,
   Separator: SeparatorSpecimen,
+  GradientText: GradientTextSpecimen,
   Loading: LoadingSpecimen,
   TileGrid: TileGridSpecimen,
   Item: ItemSpecimen,

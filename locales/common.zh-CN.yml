@@ -3,7 +3,7 @@ brand:
   demoSubtitle: NSH · 主题演示
   nativeSubtitle: 原生外壳
   version: "Solid Glass v%{version}"
-  status: nsh 0.10.1 · 实时
+  status: nsh 0.11.0 · 实时
 groups:
   start: 开始
   components: 组件

@@ -1,17 +1,22 @@
-# Platform matrix — NSH 0.10.1
+# Platform matrix — NSH 0.11.0
 
-Scope: every platform NSH 0.10.1 supports, with the facts this demo relies on for material, corners,
-window chrome/title bars and safe areas. GPUI and TUI are embedding targets, not app packages.
-Android is supported from Android 8+ (API 26+); backdrop blur is a system material from API 31
+Scope: every platform NSH 0.11.0 supports, with the facts this demo relies on for material, corners,
+window chrome/title bars, safe areas and gradient text. GPUI and TUI are embedding targets, not app
+packages. Android is supported from Android 8+ (API 26+); backdrop blur is a system material from API 31
 (Android 12+), with opaque Solid Glass below API 31.
 
 ## Sources and verification boundary
 
-- **Runtime**: installed CLI/types `nsh 0.10.1 (b799cb0)`. The type stubs under `.nsh/types/nsh/` are the
+- **Runtime**: pinned `nsh 0.11.0` (`02c8f4f`, the `v0.11.0` tag). The type stubs under `.nsh/types/nsh/` are the
   API authority; `nsh build` is the compile authority.
-- **Docs**: the local `longbridge/nsh` checkout at `fb1dad716` (website/docs), because the released CLI
-  ships no docs. Every API below was also checked in the installed 0.10.1 stubs; a doc/API mismatch would
-  be resolved by the stubs and `nsh build`.
+- **Docs**: the `longbridge/nsh` checkout at `v0.11.0` (`02c8f4fbae450c705340178e1ce34e49a44961c8`,
+  website/docs), because the released CLI ships no docs. Every API below was also checked in the installed
+  0.11.0 stubs; a doc/API mismatch would be resolved by the stubs and `nsh build`.
+- **New in 0.11.0**: `backgroundClip: "border-box" | "text"` (gradient text), `clipPath` and
+  `fontVariationSettings` style keys, the `ShortcutInput` base component, and the gradient-text drawing
+  work in the platform backends. The gradient-text truth below is from `styling.md` §Gradient text and the
+  `v0.11.0` implementation; it is documented, not visually measured. The demo builds with it on macOS and
+  web; no screenshot comparison of gradient text was captured for this pass.
 - **Measured on real hosts**: macOS (AppKit host), Windows 11 (Win32 host, 2560×1600 @150% + packaged
   app) and web (WASM in Chromium). Linux/GTK, iOS, Android, GPUI and TUI are **documented only**: no host
   here can build or run them, so nothing in their rows is marked verified. Windows 10 (and Windows 11 21H2,
@@ -31,9 +36,33 @@ Android is supported from Android 8+ (API 26+); backdrop blur is a system materi
 | **GPUI embed** | **None**: `filter: blur()`, `backdropFilter` and `mixBlendMode` are not drawn (`gpui.md` §Limits). | `borderCurve: "continuous"` falls back to circular corners. — `gpui.md` §Limits | The hosting GPUI app owns the window, chrome and menus; NSH draws only the view. A plain TSX root opens in the host's implicit first window. — `gpui.md` | 0; the host view decides. — `tui.md`/`device-and-environment.md` §Safe areas | `progressive-blur.tsx` `mode="fallback"` opaque tint (GPUI also drops `maskImage`, so a masked ramp has a hard edge). | Documented only |
 | **TUI (terminal)** | None: cells, no blur, no shadows, no radii. — `tui.md` | Not drawn; boxes use line characters. — `tui.md` | No window chrome; leave app-drawn title bars out for `platform.idiom === "terminal"`. — `tui.md` §Platform differences | Safe area and keyboard height are 0. — `tui.md` | Text labels, state in characters/attributes; the opaque `fallbackRows` tint still applies. | Documented only |
 
+## Gradient text (`backgroundClip: "text"`, nsh 0.11.0)
+
+Set `color: "transparent"`, `backgroundImage: "linear-gradient(…)"` and `backgroundClip: "text"` on the
+`Text` itself (not on a container); the background — colour and gradient layers — is then drawn inside the
+glyphs. nsh has one gradient layer per view, so the kit writes a single `linear-gradient` (Windows draws
+only the top layer). Platform truth, from `styling.md` §Gradient text and the release implementation:
+
+| Platform | What is drawn |
+| --- | --- |
+| **macOS / iOS (Apple)** | Every gradient layer is clipped to the glyph outline; iOS builds the clipped background from the CoreText glyph path. |
+| **Windows (Direct2D)** | The glyphs are filled with the **top gradient layer only** (one brush per glyph run); lower layers do not show. |
+| **Linux/GTK** | Every layer is clipped to the glyphs (the snapshot is clipped to the text's path). |
+| **Android** | Every layer is clipped to the glyphs. |
+| **Web** | CSS `background-clip: text` (`-webkit-` also emitted). |
+| **GPUI** | No box behind the text; the glyphs take the **first visible stop's colour**. |
+| **TUI** | Each character takes the gradient colour at its place. |
+
+The kit's `GradientText` is static: nsh 0.11.0 has no `backgroundPosition` / `backgroundSize`, no custom
+keyframes (only `spin`/`ping`/`pulse`/`bounce`) and `transitionProperty` does not animate
+`backgroundImage`, so upstream's sweeping `.status-shimmer` cannot be expressed; `maskImage` masks the
+whole view (glyphs included), not just the paint, so it is not a substitute. The gradient's stops are
+theme tokens chosen to clear WCAG AA as text (the raw `brand`/`signal` tokens are below AA in light and
+are mixed toward `foreground` with the shared `toneInk()` recipe).
+
 ## Window options used by this demo
 
-`nsh.json` `"window"` (read by every desktop runner; unknown keys fail the build in 0.10):
+`nsh.json` `"window"` (read by every desktop runner; unknown keys fail the build in 0.11):
 
 ```json
 {

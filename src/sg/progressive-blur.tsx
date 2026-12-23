@@ -1,4 +1,4 @@
-// Progressive blur, the nsh 0.10 way: a stack of full-region Views whose
+// Progressive blur, the nsh 0.11 way: a stack of full-region Views whose
 // `backdropFilter` radius doubles toward the strong edge, each masked in with a
 // `maskImage` linear gradient (the official five-layer recipe from the nsh
 // styling guide). A masked `backdropFilter` draws the blur alone, at its exact

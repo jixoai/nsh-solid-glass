@@ -7,7 +7,7 @@ platform:
     documented: "documented: Linux · iOS · Android · GPUI · TUI"
   matrix:
     title: Capability matrix
-    detail: "Blur, corners, window chrome/safe areas and the fallback, per target. Measured rows were run on a real host; documented rows come from the nsh 0.10 types and docs."
+    detail: "Blur, corners, window chrome/safe areas and the fallback, per target. Measured rows were run on a real host; documented rows come from the nsh 0.11 types and docs."
   labels:
     window: Window
     safeAreas: Safe areas
@@ -36,20 +36,20 @@ platform:
     float: "The sense that a pane floats over content without a blur behind it"
   runtime:
     title: Runtime coverage
-    detail: "nsh 0.10.1 is the baseline; the release carries the full nsh/base set this gallery uses."
-    pre: "This demo builds and tests against the published nsh 0.10.1 runtime (CLI b799cb0). Its generated"
-    types: "types declare 85 component exports — 80 const JSX components, 4 function JSX components ("
+    detail: "nsh 0.11.0 is the baseline; it carries the full nsh/base set this gallery uses."
+    pre: "This demo builds and tests against the pinned nsh 0.11.0 runtime (CLI 02c8f4f). Its generated"
+    types: "types declare 86 component exports — 81 const JSX components, 4 function JSX components ("
     comma: ", "
     afterList: ") and the"
     afterModule: "module. There is no source-build-only delta."
-    footer: "The same page code compiles against the release runtime; no source build is needed."
+    footer: "The same page code compiles against the pinned runtime; no source build is needed."
   verification:
     title: Verification boundary
     detail: "What was run, and what was read."
-    body: "macOS, Windows 11 and web are measured on real hosts with real windows, screenshots and command logs. Linux/GTK, iOS and Android are documented from the installed 0.10.1 type stubs and the nsh docs; they were not run here and are marked documented, not verified. GPUI and TUI are embedding targets: they host the same views, with no backdrop and no window chrome."
+    body: "macOS, Windows 11 and web are measured on real hosts with real windows, screenshots and command logs. Linux/GTK, iOS and Android are documented from the generated 0.11.0 type stubs and the nsh docs; they were not run here and are marked documented, not verified. GPUI and TUI are embedding targets: they host the same views, with no backdrop and no window chrome."
     measured: "measured: %{list}"
     documented: "documented: %{list}"
-    runtime: runtime 0.10.1
+    runtime: runtime 0.11.0
   recommendation:
     title: Recommendation for a native app
     detail: "A rewrite decision, not a style decision."
@@ -88,7 +88,7 @@ platform:
       safe: "0 on a normal window."
       fallback: "Opaque progressive ramp (fallbackRows) and Solid Glass surfaces."
       verdict: "Opaque fallback; documented only here."
-      evidence: "nsh 0.10 website/docs/linux.md; not runnable on this host."
+      evidence: "nsh 0.11 website/docs/linux.md; not runnable on this host."
     ios:
       name: iOS 15+ (UIKit)
       blur: Masked exact
@@ -98,7 +98,7 @@ platform:
       safe: "Notch, status bar and home indicator via safeAreaInsets() / env(safe-area-inset-*)."
       fallback: "System material for the blur, or an opaque Solid Glass surface."
       verdict: "Ship; documented only here."
-      evidence: "nsh 0.10 types (BackdropMaterial) + styling.md/ios.md; not runnable on this host."
+      evidence: "nsh 0.11 types (BackdropMaterial) + styling.md/ios.md; not runnable on this host."
     android:
       name: Android 8+ (blur from API 31)
       blur: System material
@@ -108,7 +108,7 @@ platform:
       safe: "Status bar, navigation bar, display cutout and keyboard via safeAreaInsets(); hosts may add more."
       fallback: "Opaque Solid Glass surface below API 31."
       verdict: "Runs on Android 8+; blur from API 31. Documented only here."
-      evidence: "nsh 0.10 website/docs/android.md + styling.md; not runnable on this host."
+      evidence: "nsh 0.11 website/docs/android.md + styling.md; not runnable on this host."
     web:
       name: Web (WASM in a browser)
       blur: CSS exact
@@ -128,7 +128,7 @@ platform:
       safe: "0; the host view decides."
       fallback: "Opaque progressive tint (mode=\"fallback\"); text labels carry state."
       verdict: "Embed target only; not suitable for the blur."
-      evidence: "nsh 0.10 website/docs/gpui.md; not runnable on this host."
+      evidence: "nsh 0.11 website/docs/gpui.md; not runnable on this host."
     tui:
       name: TUI (terminal)
       blur: None
@@ -138,4 +138,4 @@ platform:
       safe: "Safe area and keyboard height are 0."
       fallback: "Opaque tint; state in characters and attributes."
       verdict: "Embed target only; keyboard-first."
-      evidence: "nsh 0.10 website/docs/tui.md; not runnable on this host."
+      evidence: "nsh 0.11 website/docs/tui.md; not runnable on this host."

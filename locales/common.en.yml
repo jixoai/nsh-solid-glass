@@ -3,7 +3,7 @@ brand:
   demoSubtitle: NSH · Theme demo
   nativeSubtitle: Native shell
   version: "Solid Glass v%{version}"
-  status: nsh 0.10.1 · live
+  status: nsh 0.11.0 · live
 groups:
   start: Start
   components: Components

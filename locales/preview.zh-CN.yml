@@ -69,7 +69,7 @@ preview:
       name: 徽标
       summary: 用于状态、计数与标签的小型非交互标签。
       renderedBy: Chip 叠加 badge()——墨色、清玻璃、细线框，或带语义色的成功/警告/危险文字与淡染底。
-      runtimeNote: nsh 0.10 没有 Badge 原语。这个条目是产品里的组合（View + badge 材质），不是缺失的控件。
+      runtimeNote: nsh 0.11 没有 Badge 原语。这个条目是产品里的组合（View + badge 材质），不是缺失的控件。
       unsupported:
         hover: 徽标是静态标签，没有 hover 态；需要交互时请用按钮。
         focus: 徽标不接收焦点，没有 focus 态。
@@ -113,7 +113,7 @@ preview:
       name: 多行输入
       summary: 用于备注与长文本的多行字段。
       renderedBy: 96 pt 的 Input multiline 放在 field() 框里；受控值、焦点线与错误线。
-      runtimeNote: nsh 0.10 没有 Textarea 原语。多行 Input 就是运行时的原生文本区；条目保持实时，而不是放一个占位图。
+      runtimeNote: nsh 0.11 没有 Textarea 原语。多行 Input 就是运行时的原生文本区；条目保持实时，而不是放一个占位图。
       unsupported:
         loading: 多行输入没有加载态；保存中应禁用并在旁边显示进度。
     Select:
@@ -126,7 +126,7 @@ preview:
     Popover:
       name: 弹出层
       summary: 锚定在触发器上的内容，浮在最厚的 pane 上。
-      renderedBy: 受控 Popover；触发器是 View（0.10 里按钮不能锚定 Popover），内容是 popover()。
+      renderedBy: 受控 Popover；触发器是 View（0.11 里按钮不能锚定 Popover），内容是 popover()。
       notes: 触发器沿用浮层页的产品模式：一块清玻璃，按一下开合，Escape 关闭。
       unsupported:
         loading: 弹出层没有加载态；等待内容时在浮层里放 Progress，而不是给浮层加状态。
@@ -209,7 +209,7 @@ preview:
       success: 已通过
       warning: 待复核
       info: 运行中
-      runtimeGap: nsh 0.10 · 没有 Badge 原语
+      runtimeGap: nsh 0.11 · 没有 Badge 原语
       note: 由 View + materials.badge() 组合：它是标签，不是控件；不需要按压。
     switch:
       label: Wi-Fi
@@ -252,7 +252,7 @@ preview:
       noteDisabled: 已禁用 · 文本区保留自己的文本
       noteError: 错误 · 文本区仍可输入
       noteFocus: 聚焦 · 真实文本区持有焦点边线
-      noteCount: "%{count} 个字符 · Input multiline 就是 0.10 的文本区"
+      noteCount: "%{count} 个字符 · Input multiline 就是 0.11 的文本区"
     select:
       label: 发布通道
       choose: 选择通道

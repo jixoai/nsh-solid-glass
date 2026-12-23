@@ -211,7 +211,7 @@ test("smallWindowWindow: top/whole host attributes per platform and tier", () =>
   expect(linux.transparent).toBeUndefined();
   expect(linux.backdrop).toBeUndefined();
   expect(linux.titleBar?.style).toBe("hidden");
-  // Every returned key is a real nsh 0.10.1 WindowAttributes field.
+  // Every returned key is a real nsh 0.11.0 WindowAttributes field.
   const WINDOW_ATTRIBUTE_KEYS = new Set(["title", "titleBar", "frame", "minSize", "maxSize", "aspectRatio", "sizeToContent", "resizable", "movable", "minimizable", "maximizable", "closable", "focusable", "activate", "closeOnPress", "closeOnEscape", "closeOnBlur", "level", "taskbar", "workspaces", "pointerEvents", "transparent", "backdrop", "shadow", "progress"]);
   for (const attrs of [
     smallWindowWindow({ os: "macos", variant: "top" }),

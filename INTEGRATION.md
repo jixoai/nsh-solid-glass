@@ -30,7 +30,7 @@ that pass this repository's registry to the public layouts.
 | `src/sg/language.tsx` | `LanguageSwitcher`, `applyLocalePreference`, `localePreference`, `LocalePreference` (follow system / English / 简体中文 via `nsh/i18n`) |
 | `src/sg/controls.tsx` | `GlassSwitch`, `GlassCheckbox`, `GlassRadio`, `GlassRadioGroup`, `GlassField`, `glassFieldStyle`, `GlassNumberInput`, `GlassOtpInput`, `GlassProgress`, `GlassSlider` |
 | `src/sg/page-transition.tsx` | `PageStack`, `pageMotion`, `nextDirection`, `PAGE_MOTION_MS` 280, `PAGE_EXIT_MS` 200, `PAGE_TRAVEL` 14, `PAGE_BLUR` 14, `PAGE_SHARED` (200ms float bezier), `PageDirection`, `PageStackProps` |
-| `src/sg/kit/base.tsx` | `Button`, `IconButton`, `Link`, `Toggle`, `ToggleGroup`, `Badge`, `Card` + `CardHeader`/`CardTitle`/`CardDescription`/`CardContent`/`CardFooter`, `Separator`, `Kbd`, `Avatar`, `AvatarGroup`, `Skeleton`, `Spinner`, `Alert`, `Empty`, `Table` + `TableHeader`/`TableBody`/`TableFooter`/`TableRow`/`TableHead`/`TableCell`/`TableCaption`, `Label`, `FormField`, `Input`, `Textarea`, `Select`, `Combobox`, and the normalized aliases `Switch`, `Checkbox`, `Radio`, `RadioGroup`, `NumberInput`, `OtpInput`, `Slider`, `Progress` |
+| `src/sg/kit/base.tsx` | `Button`, `IconButton`, `Link`, `Toggle`, `ToggleGroup`, `Badge`, `Card` + `CardHeader`/`CardTitle`/`CardDescription`/`CardContent`/`CardFooter`, `Separator`, `Kbd`, `GradientText` + `gradientTextStyle`, `Avatar`, `AvatarGroup`, `Skeleton`, `Spinner`, `Alert`, `Empty`, `Table` + `TableHeader`/`TableBody`/`TableFooter`/`TableRow`/`TableHead`/`TableCell`/`TableCaption`, `Label`, `FormField`, `Input`, `Textarea`, `Select`, `Combobox`, and the normalized aliases `Switch`, `Checkbox`, `Radio`, `RadioGroup`, `NumberInput`, `OtpInput`, `Slider`, `Progress` |
 | `src/sg/kit/navigation.tsx` | `Tabs`, `Tab`, `NavIcon`, `Segmented`, `PanelTabs`, `Accordion`, `AccordionHeader`, `AccordionItem`, `AccordionTrigger`, `AccordionPanel`, `Collapsible`, `Breadcrumb`, `Pagination`, `pageSlots`, `ScrollArea`, `ResizablePanelGroup`, `ResizablePanel` |
 | `src/sg/kit/grid.tsx` | `TileGrid` |
 | `src/sg/kit/overlays.tsx` | `Popover`, `Dialog`, `ConfirmDialog`, `AlertDialog`, `DropdownMenu`, `ContextMenu`, `Menu`, `MenuSectionHeading`, `Sheet`, `HoverCard`, `Tooltip`, `Command`, `ToastCard`/`Toast`, `ToastViewport`/`ToastStack`, `MenuItem`, `MenuSeparator` |
@@ -492,7 +492,9 @@ continuous/concentric corners and motion helpers, and every visible label is a p
   `ToggleGroup`, `LiquidButton` (native `glassEffect` where nsh has it, the Solid Glass `Button` everywhere
   else; see below).
 - **Display:** `Badge` (default/secondary/outline/destructive/success/warning/info), `Card` family, `Separator`, `Kbd`,
-  `Avatar`/`AvatarGroup`, `Skeleton`, `Spinner`, `Alert`, `Empty`, `Table` family.
+  `GradientText` (a theme-token gradient painted inside the glyphs with `backgroundClip: "text"`; presets
+  `brand`/`signal`/`foreground`/`shimmer`, `angle`, type props and `gradientTextStyle()` for a caller's own
+  `Text`), `Avatar`/`AvatarGroup`, `Skeleton`, `Spinner`, `Alert`, `Empty`, `Table` family.
 - **Forms:** `Label`, `FormField`, `Input`, `Textarea` (both controlled `value`/`onChange` or uncontrolled
   `defaultValue`; `invalid` merges with `error`; `onFocus`/`onBlur`; native `Input` host props pass through —
   `autoComplete` including `"one-time-code"`, `keyboardType` including `"numeric"`, `returnKeyType`,
@@ -791,14 +793,14 @@ is mounted (no virtualization), so the caller decides how expensive views live.
   page through `PageStack`, pairing leaving/entering views with `sharedBounds="sg-page"` + `sharedTransition` and a
   280ms BlurIn/BlurOut (14px blur, 14pt travel, alternating down/up). Without `renderPage` the content still
   resolves in, but there is no outgoing clone. The outgoing clone is a **fresh `renderPage(previous)` instance**:
-  nsh 0.10.1 has no live-tree snapshot, so its state starts fresh, its own scroll starts at 0, and its mount effects
+  nsh 0.11.0 has no live-tree snapshot, so its state starts fresh, its own scroll starts at 0, and its mount effects
   run once more for the ~280 ms exit; the live page is authoritative as soon as the swap commits. In classic
   scroll mode the layouts feed the content `Scroll`'s offset to `PageStack` as the additive `scrollY` prop and
   `PageStack` latches it at the navigation start, offsetting the clone from the top by that amount so the leaving
   page stays visually anchored while the outer scroll resets to 0; a page that owns its own scroll (fill mode)
   starts the clone at its top. Reduced motion skips the clone and the timers: the new page is placed and the
   scroll reset at once; the effect tracks `reduceMotion()`, so switching it on mid-transition settles entering/
-  outgoing immediately (`settleSelection()` is the pure unit-tested rule — nsh 0.10.1's test API exposes
+  outgoing immediately (`settleSelection()` is the pure unit-tested rule — nsh 0.11.0's test API exposes
   `reducedMotion` only at `open()`, has no runtime setter, and `modules` stubs do not override the runtime's `nsh`
   accessor). Custom chrome can spread `pageMotion(direction, phase)` or use
   `cloneTop(scrollY)`; `nextDirection()` supplies the alternating direction.
@@ -828,7 +830,7 @@ git add .gitmodules vendor/nsh-solid-glass
 git commit -m "vendor nsh-solid-glass at sg-v2.1.0"
 ```
 
-`sg-v2.2.0` is the current pin: SmallWindow (`src/sg/small-window.tsx`: compact native-material window with `top`/`bottom`/`whole` variants, platform material tiers, pure `smallWindowTier`/`Material`/`Wash`/`Tint`/`Window`/`Band`/`Label` helpers, `smallWindowWindow()` host attributes — 132 catalog entries / 270 components / 35 modules, Preview `shell` entry SmallWindow) plus the issue #135 consumer components (`src/sg/kit/consumer.tsx`: `Item`/`ItemGroup`/`ItemSeparator`, `Listbox`, `Status`, `PasswordInput`, `PageHeader`; `InputGroup` inline orientation; `MenuSectionHeading`); on top of `sg-v2.1.1`, the Windows framed Mica window fix (PR #130 — `<Window id="main" transparent={false} backdrop="window">` on Windows giving framed hidden-title-bar Mica with native captions, macOS/others keeping transparent launch defaults, `capabilities.windows`/`capabilities.application` + `application.quitMode: "lastWindowClosed"`, all navigation chrome washed over Mica with no per-view blur) plus RingMeter (#109, PR #128: 60-tick Canvas dial, one-source `ringMeterTicks`, 96/196, core dot/icon/count, accessible progressbar, reduced-motion static frame, Preview hud entry); on top of `sg-v2.1.0`, the Windows frameless caption port (PR #126 — `appWindowControls()`, `WindowCaptionControls` as `desktop={{ windowControl }}` views, 138 pt reserve, `ShellLabels` caption keys, close glyph foreground at rest / primary-foreground hover), the HUD primitives (PR #117, #104–#108: `Waveform`/`AudioLevel`, `LiveTranscript`, `InlineConfirm`, `hudSurface()`/`hudWindow()`, HUD tokens and motion constants) plus the #123 follow-up (PR #125), overlay single-construction children (PR #114), visible disabled states (PR #120, PR #124), Combobox parity (PR #119: controlled query/open, free-text `commitQuery`/`onEnter`, `prefix`/`suffix`, `renderItem`/`renderGroup`, `SelectItem.group`) and the SmallWindow design (PR #121); on top of `sg-v2.0.0`, **breaking shell unification** (shared internal `shell-core.tsx`, unified `contentMode: "padded" | "fill"` and `statusLeft`/`statusRight`/`showStatusBar` across all three shells, NativeShell `onCollapsedChange`, AppShell `count`/`sidebarSearch`/`toolbarLeading`/`windowBackdrop`, UnifiedShell `contentMode`/`sidebarBlur`/`floatingCanvas`/`floatingPanels`/`windowBackdrop`/status, preview shell category first — see the `sg-v2.0.0` migration notes), plus the edge-ramp and scroll-gutter fixes; on top of `sg-v1.11.1`, i18n scanner edge hardening (shared `skipRegexLiteral` incl. `stripComments`, comparison string operands skipped, offset-keyed dedupe; self-test 114), demo `View role="button"` icon actions replaced with kit `IconButton` (Showcase Store/Downloads, Overlays toast; new headless test), Kit full scroll-set evidence and documentation corrections (kept-anatomy rationales, `AGENTS.md` `SG_VERSION` wording); on top of `sg-v1.11.0`, i18n scanner hardening (string-safe JSX element walker covering expression children, slot props, handler bodies, object values and mixed text; self-test 91), `PageStack` outgoing clone scroll anchor (additive `scrollY` prop fed by all three shells, exported `cloneTop`/`settleSelection`; contract documented), and `Command` additive props (`onCancel`, `autoFocus`, `loading`, `searchPrefix`/`searchSuffix`) plus the Preview `dialog` variant, on top of `sg-v1.10.1`, contrast follow-ups (#69 — Link hover/active opacity 0.94/0.92 clearing AA for all tones, selected glass pane + foreground ink instead of raw brand class utilities in Collections/Forms/kit Calendar, `focus-line` focus edges, primary/primary-foreground RichEditor task checkbox, `toneInk("brand")` marks, new contrast-gate state/class probes and class-string scanner with 42 self-tests, AI FileTree renamed-row evidence) and platform/layout follow-ups (#14 — Android 8+ facts with blur from API 31, `AppShell` `defaultCollapsed`/`onCollapsedChange` with the live Layout `Shell rail` readout, Layout narrow threshold 840 pt, drawer/More-sheet side safe areas, `sidebarBlurMode` shared by the dock/phone ramps, readout/title-bar honesty tests; #75 NSH-only consumption boundary note). `sg-v1.10.0` added Batch 2 kit wrappers — editors (`Editor`, `RichEditor`, `TextView`) and layout/navigation (`SplitView`, `DockArea`, `NavStack`/`NavPage`, `TitleBar`, Accordion parts, `Menu`) — plus review follow-ups (honest `Input`/`Textarea` prop types and host-prop forwarding through `split()`, caller `accessibilityState` merge, DataTable sort-chevron opacity). `sg-v1.9.0` added the Windows 11 Mica path for `NativeShell` (`windowBackdrop?: "blur" | "window"` + exported `floatingWindowChrome()`, no per-view blur, opaque readable card); default `"blur"` and all other platforms are unchanged. `sg-v1.8.1` was a demo-only patch on top of `sg-v1.8.0` — Components Preview’s search is overlaid on the left component rail scroll list with progressive top/bottom edge blur (`sidebarRampFor`/`buildRows`/`ProgressiveBlur`, opaque fallback tint, scroll-reset on filter, narrow layout search above picker). `sg-v1.8.0` added the Batch 1 component families (`Calendar`/`DatePicker`/`TimeField`, color picker family, `EmojiPicker`, `Carousel` family, `DataTable`, `Tree`, `Scrollbar`, `Toolbar` family, `MenuBar`/`MenuButton`/`Submenu`, `AspectRatio`, `Drawer`). `sg-v1.7.2` made the left navigation scroll reach the sidebar top edge and pass beneath an overlaid brand/header row (with scroll content top padding for clearance), with the top `sidebarBlur` ramp anchored at the panel top and covering the overlaid header height; AppShell and NativeShell share this geometry (UnifiedShell keeps its previous layout). `sg-v1.7.1` added signal-reactive appearance props on `Badge`/`Dot`/`Button` and the supporting kit controls, Badge `info` tone, localized NativeShell collapse label, `testID` forwarding on Tabs items and Card text, and `monitor`/`arrow-up-right`/`log-out` icons. `sg-v1.7.0` made the demo's own window wrappers use the Glass Shell + Floating Canvas and added immersive `AppShell`/`PanelTabs` APIs. `sg-v1.5.3` first put the Glass Shell + Floating Canvas in the demo window.
+`sg-v2.2.0` is the current pin: SmallWindow (`src/sg/small-window.tsx`: compact native-material window with `top`/`bottom`/`whole` variants, platform material tiers, pure `smallWindowTier`/`Material`/`Wash`/`Tint`/`Window`/`Band`/`Label` helpers, `smallWindowWindow()` host attributes — 133 catalog entries / 271 components / 35 modules, Preview `shell` entry SmallWindow) plus the issue #135 consumer components (`src/sg/kit/consumer.tsx`: `Item`/`ItemGroup`/`ItemSeparator`, `Listbox`, `Status`, `PasswordInput`, `PageHeader`; `InputGroup` inline orientation; `MenuSectionHeading`); on top of `sg-v2.1.1`, the Windows framed Mica window fix (PR #130 — `<Window id="main" transparent={false} backdrop="window">` on Windows giving framed hidden-title-bar Mica with native captions, macOS/others keeping transparent launch defaults, `capabilities.windows`/`capabilities.application` + `application.quitMode: "lastWindowClosed"`, all navigation chrome washed over Mica with no per-view blur) plus RingMeter (#109, PR #128: 60-tick Canvas dial, one-source `ringMeterTicks`, 96/196, core dot/icon/count, accessible progressbar, reduced-motion static frame, Preview hud entry); on top of `sg-v2.1.0`, the Windows frameless caption port (PR #126 — `appWindowControls()`, `WindowCaptionControls` as `desktop={{ windowControl }}` views, 138 pt reserve, `ShellLabels` caption keys, close glyph foreground at rest / primary-foreground hover), the HUD primitives (PR #117, #104–#108: `Waveform`/`AudioLevel`, `LiveTranscript`, `InlineConfirm`, `hudSurface()`/`hudWindow()`, HUD tokens and motion constants) plus the #123 follow-up (PR #125), overlay single-construction children (PR #114), visible disabled states (PR #120, PR #124), Combobox parity (PR #119: controlled query/open, free-text `commitQuery`/`onEnter`, `prefix`/`suffix`, `renderItem`/`renderGroup`, `SelectItem.group`) and the SmallWindow design (PR #121); on top of `sg-v2.0.0`, **breaking shell unification** (shared internal `shell-core.tsx`, unified `contentMode: "padded" | "fill"` and `statusLeft`/`statusRight`/`showStatusBar` across all three shells, NativeShell `onCollapsedChange`, AppShell `count`/`sidebarSearch`/`toolbarLeading`/`windowBackdrop`, UnifiedShell `contentMode`/`sidebarBlur`/`floatingCanvas`/`floatingPanels`/`windowBackdrop`/status, preview shell category first — see the `sg-v2.0.0` migration notes), plus the edge-ramp and scroll-gutter fixes; on top of `sg-v1.11.1`, i18n scanner edge hardening (shared `skipRegexLiteral` incl. `stripComments`, comparison string operands skipped, offset-keyed dedupe; self-test 114), demo `View role="button"` icon actions replaced with kit `IconButton` (Showcase Store/Downloads, Overlays toast; new headless test), Kit full scroll-set evidence and documentation corrections (kept-anatomy rationales, `AGENTS.md` `SG_VERSION` wording); on top of `sg-v1.11.0`, i18n scanner hardening (string-safe JSX element walker covering expression children, slot props, handler bodies, object values and mixed text; self-test 91), `PageStack` outgoing clone scroll anchor (additive `scrollY` prop fed by all three shells, exported `cloneTop`/`settleSelection`; contract documented), and `Command` additive props (`onCancel`, `autoFocus`, `loading`, `searchPrefix`/`searchSuffix`) plus the Preview `dialog` variant, on top of `sg-v1.10.1`, contrast follow-ups (#69 — Link hover/active opacity 0.94/0.92 clearing AA for all tones, selected glass pane + foreground ink instead of raw brand class utilities in Collections/Forms/kit Calendar, `focus-line` focus edges, primary/primary-foreground RichEditor task checkbox, `toneInk("brand")` marks, new contrast-gate state/class probes and class-string scanner with 42 self-tests, AI FileTree renamed-row evidence) and platform/layout follow-ups (#14 — Android 8+ facts with blur from API 31, `AppShell` `defaultCollapsed`/`onCollapsedChange` with the live Layout `Shell rail` readout, Layout narrow threshold 840 pt, drawer/More-sheet side safe areas, `sidebarBlurMode` shared by the dock/phone ramps, readout/title-bar honesty tests; #75 NSH-only consumption boundary note). `sg-v1.10.0` added Batch 2 kit wrappers — editors (`Editor`, `RichEditor`, `TextView`) and layout/navigation (`SplitView`, `DockArea`, `NavStack`/`NavPage`, `TitleBar`, Accordion parts, `Menu`) — plus review follow-ups (honest `Input`/`Textarea` prop types and host-prop forwarding through `split()`, caller `accessibilityState` merge, DataTable sort-chevron opacity). `sg-v1.9.0` added the Windows 11 Mica path for `NativeShell` (`windowBackdrop?: "blur" | "window"` + exported `floatingWindowChrome()`, no per-view blur, opaque readable card); default `"blur"` and all other platforms are unchanged. `sg-v1.8.1` was a demo-only patch on top of `sg-v1.8.0` — Components Preview’s search is overlaid on the left component rail scroll list with progressive top/bottom edge blur (`sidebarRampFor`/`buildRows`/`ProgressiveBlur`, opaque fallback tint, scroll-reset on filter, narrow layout search above picker). `sg-v1.8.0` added the Batch 1 component families (`Calendar`/`DatePicker`/`TimeField`, color picker family, `EmojiPicker`, `Carousel` family, `DataTable`, `Tree`, `Scrollbar`, `Toolbar` family, `MenuBar`/`MenuButton`/`Submenu`, `AspectRatio`, `Drawer`). `sg-v1.7.2` made the left navigation scroll reach the sidebar top edge and pass beneath an overlaid brand/header row (with scroll content top padding for clearance), with the top `sidebarBlur` ramp anchored at the panel top and covering the overlaid header height; AppShell and NativeShell share this geometry (UnifiedShell keeps its previous layout). `sg-v1.7.1` added signal-reactive appearance props on `Badge`/`Dot`/`Button` and the supporting kit controls, Badge `info` tone, localized NativeShell collapse label, `testID` forwarding on Tabs items and Card text, and `monitor`/`arrow-up-right`/`log-out` icons. `sg-v1.7.0` made the demo's own window wrappers use the Glass Shell + Floating Canvas and added immersive `AppShell`/`PanelTabs` APIs. `sg-v1.5.3` first put the Glass Shell + Floating Canvas in the demo window.
 **Minimum compliant pin:** `sg-v1.4.0` (first tag that ships the MIT `LICENSE`); `sg-v1.6.0` also ships `NOTICE`, and the current pin is `sg-v2.2.0`. `sg-v1.3.2` and earlier tags predate the license files and must not be pinned for new work.
 
 `sg-v1.8.1` was a demo-only patch on top of `sg-v1.8.0` — Components Preview’s search is overlaid on the left component rail scroll list with progressive top/bottom edge blur (`sidebarRampFor`/`buildRows`/`ProgressiveBlur`, opaque fallback tint, scroll-reset on filter, narrow layout search above picker). `sg-v1.8.0` added the Batch 1 component families (`Calendar`/`DatePicker`/`TimeField`, color picker family, `EmojiPicker`, `Carousel` family, `DataTable`, `Tree`, `Scrollbar`, `Toolbar` family, `MenuBar`/`MenuButton`/`Submenu`, `AspectRatio`, `Drawer`). `sg-v1.7.2` made the left navigation scroll reach the sidebar top edge and pass beneath an overlaid brand/header row (with scroll content top padding for clearance), with the top `sidebarBlur` ramp anchored at the panel top and covering the overlaid header height; AppShell and NativeShell share this geometry (UnifiedShell keeps its previous layout). `sg-v1.7.1` added signal-reactive appearance props on `Badge`/`Dot`/`Button` and the supporting kit controls, Badge `info` tone, localized NativeShell collapse label, `testID` forwarding on Tabs items and Card text, and `monitor`/`arrow-up-right`/`log-out` icons. `sg-v1.7.0` made the demo's own window wrappers use the Glass Shell + Floating Canvas and added immersive `AppShell`/`PanelTabs` APIs. `sg-v1.5.3` first put the Glass Shell + Floating Canvas in the demo window.
@@ -1008,14 +1010,14 @@ const attrs = smallWindowWindow({ variant: "top" });
 | Linux/GTK, GPUI, TUI, Android < 31, `nativeGlass={false}` | opaque `token("background")` | 1 | no `backdropFilter`, no `glassEffect` | none |
 
 - **Host `<Window>` wiring** (`smallWindowWindow({ variant, os?, ... })`, pure and tested): the result
-  carries only real nsh 0.10.1 `WindowAttributes` fields (`transparent`, `backdrop`, `frame`,
+  carries only real nsh 0.11.0 `WindowAttributes` fields (`transparent`, `backdrop`, `frame`,
   `titleBar`) — the layout derives the iOS grabber row and web simulated close from the host OS, so
   those are not window attributes. top/whole → macOS `{ transparent: true, titleBar: { style:
   "hidden", height: 44 } }`; Windows Acrylic `{ transparent: true, backdrop: "popover", frame:
   "none", titleBar: … }`; Windows Mica `{ transparent: false, backdrop: "window", titleBar: … }`;
   iOS/web/Android/Linux `{ titleBar }`; bottom → `{ titleBar: { style: "hidden", height: 44,
   controls: "app" } }` on every platform (no traffic lights, no caption strip, `titleBar()` reports
-  0/0; a `titleBar` height of 0 is not representable in nsh 0.10.1, so the platform's height is kept).
+  0/0; a `titleBar` height of 0 is not representable in nsh 0.11.0, so the platform's height is kept).
   `nativeGlass={false}` (or a terminal) only changes the content material to opaque — the window
   chrome stays the platform's: macOS keeps `{ transparent: true, titleBar }` (the runtime's traffic
   lights), Windows returns `{ titleBar }` only (no frameless transparent Acrylic override, so the
@@ -1066,7 +1068,7 @@ the submodule's files are covered by `nsh check` through that include.
 
 ### Run and publish the demo
 
-This demo needs the NSH CLI (`nsh` 0.10.1+) and Xcode for native macOS builds:
+This demo needs the NSH CLI (`nsh` 0.11.0+) and Xcode for native macOS builds:
 
 ```sh
 nsh build
@@ -1157,7 +1159,7 @@ families. A consumer that needs them reads its own theme file.
 
 ### Liquid Glass controls (sg-v1.5.0 surface)
 
-`LiquidButton` and `LiquidMenu` are additive exports in `src/sg/kit/liquid.tsx`. They draw nsh 0.10.1's
+`LiquidButton` and `LiquidMenu` are additive exports in `src/sg/kit/liquid.tsx`. They draw nsh 0.11.0's
 native `glassEffect` / `glassTintColor` where the platform has it and return the existing Solid Glass
 controls everywhere else. No theme token, dependency or asset is added; the tint and ink come from
 `token()` and a consumer's brand override keeps working.
@@ -1231,8 +1233,9 @@ on real hosts.
 
 ## 4. Component inventory and what consumers still own
 
-`nsh/base` 0.10.1 is a headless behaviour layer: 85 component exports — 80 const JSX components, 4
-function JSX components (`Dialog`, `Input`, `NavPage`, `NavStack`) and the `AlertDialog` module — plus
+`nsh/base` 0.11.0 is a headless behaviour layer: 86 component exports — 81 const JSX components
+(including the new `ShortcutInput`), 4 function JSX components (`Dialog`, `Input`, `NavPage`, `NavStack`)
+and the `AlertDialog` module — plus
 the rich-text utilities. It includes Button, Input, Switch, Checkbox, Radio, Select, Combobox, Slider,
 Tabs, Accordion, Dialog, Popover, Menu, Sheet, Toast, Tooltip, Table, DataTable, RichEditor, Editor,
 DiffView, Tree, Calendar, DatePicker, ColorPicker, Carousel, Pagination, Command, DockArea,
@@ -1256,7 +1259,7 @@ and a tag — never a copy from `src/pages/**`.
 
 ## 5. Platform matrix
 
-Measured on real hosts: **macOS, Windows 11 and web**. Documented-only from the installed nsh 0.10.1 types
+Measured on real hosts: **macOS, Windows 11 and web**. Documented-only from the generated nsh 0.11.0 types
 and docs: Linux/GTK, iOS, Android, GPUI, TUI. Do not mark a platform verified without a run on that host.
 
 **HUD platform material.** `hudSurface()` + `hudBackdrop()` are the only HUD surface source (the live host shares `backdropBlurAvailable()` for the Linux/terminal baseline, with the Android API 31 gate kept as an explicit version check). macOS gets the
@@ -1302,7 +1305,7 @@ Linux/GTK and a terminal. A GPUI embed reports its host OS but draws neither bac
 passes `sidebarBlurMode="fallback"` (as it passes `mode: "fallback"` to a bare `ProgressiveBlur`). The ramps add
 no fill, so a native sidebar material stays visible; `"off"` is the low-end escape hatch.
 
-**Web fit rule.** nsh 0.10 web draws a continuous corner only when
+**Web fit rule.** nsh 0.11.0 web draws a continuous corner only when
 `radius × 1.528 <= min(width, height) / 2`. A pill (`R.pill`, 999), or any view constrained by that
 rule, falls back to a circular corner; a clip over `backdrop-filter`ed children can also keep the
 circular shape (`nsh-curve-clip`). Do not claim that every web view is visibly superelliptical — the
@@ -1404,7 +1407,7 @@ without copying anything. It matches named imports from `nsh/base`; namespace im
   an independent review and a new tag; breaking changes are called out in this document's migration notes.
   `sg-v1.2.1` is additive: `GlassMark` keeps its component API (`size`, `testID`) and now renders the bundled SVG
   asset; `sg-v1.2.0` added optional props (`renderPage`, `labels`, `languageControl`) and the kit exports.
-- **nsh runtime:** pinned to **0.10.1 (`b799cb0`)**, the published release. `nsh check`, `nsh test` and
+- **nsh runtime:** pinned to **0.11.0 (`02c8f4f`, the `v0.11.0` tag)**. `nsh check`, `nsh test` and
   `nsh build` are the gate. nsh releases roughly weekly: run `node scripts/check-nsh-release.mjs`,
   re-test on an isolated branch with all gates and visual evidence, then bump the pin and the tag.
 - **Upstream theme:** `theme/solid-glass.json` is transcribed from upstream at the commit in
@@ -1439,7 +1442,7 @@ node scripts/lint-solid-glass.mjs --self-test
 node scripts/check-upstream-pin.mjs --check   # network; --local is the offline sanity check
 ```
 
-`.github/workflows/ci.yml` runs the same commands on `nsh` 0.10.1. GitHub Actions on the repository
+`.github/workflows/ci.yml` runs the same commands on `nsh` 0.11.0. GitHub Actions on the repository
 owner's account currently cannot execute (a billing annotation), so the local runs and the evidence
 under `.agents/reports/` are the record; the workflow is kept in sync for when it can run.
 

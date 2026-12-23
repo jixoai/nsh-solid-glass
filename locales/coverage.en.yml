@@ -1,10 +1,10 @@
 coverage:
   title: Coverage
-  intro: "Component parts the nsh 0.10.1 runtime exports, and the page that shows each one live."
+  intro: "Component parts the nsh 0.11.0 runtime exports, and the page that shows each one live."
   chips:
     entries: "%{total} entries"
     allLive: all live
-    runtime: runtime 0.10.1
+    runtime: runtime 0.11.0
     chrome: "window chrome: native TitleBar"
   groups:
     controls: Controls

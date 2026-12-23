@@ -458,14 +458,17 @@ export const hovered = () => ({ backgroundColor: token("hover"), ...motion(MOTIO
 /** A press that only dims, for text and icon buttons. */
 export const pressed = { opacity: 0.72 };
 
-/** The semantic tones whose raw token is an ink on a same-hue tint: success,
- * warning (`status-interrupted`), failure, brand and the running status. */
+/** The tones whose raw token is an ink on a same-hue tint: success, warning
+ * (`status-interrupted`), failure, brand, the running status and the HUD
+ * signal (a 3:1 mark colour, mixed toward the foreground like the others so it
+ * can carry text too). */
 const TONE_TOKEN = {
   success: "success",
   warning: "status-interrupted",
   destructive: "destructive",
   brand: "brand",
   running: "status-running",
+  signal: "signal",
 } as const;
 
 export type SemanticTone = keyof typeof TONE_TOKEN;

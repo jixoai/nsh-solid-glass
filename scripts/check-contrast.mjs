@@ -54,6 +54,7 @@ const TONE_TOKENS = {
   destructive: "destructive",
   brand: "brand",
   running: "status-running",
+  signal: "signal",
 };
 
 // ---------------------------------------------------------------------------
@@ -487,6 +488,23 @@ export function measure(theme, share, linkOpacity = { hover: LINK_HOVER_OPACITY,
       check(scheme, name, "AI source icon", "rest", semanticInk.brand, popover, MIN_MARK_CONTRAST);
       check(scheme, name, "Context ring brand", "rest", semanticInk.brand, secondaryTrack, MIN_MARK_CONTRAST);
 
+      // GradientText: every stop is text ink and must clear AA on the page,
+      // card and panel. Brand and signal stops use the readable tone mix (the
+      // raw brand token is 2.17:1 in light, the raw signal 4.10:1); the
+      // shimmer preset is upstream's muted-foreground → foreground →
+      // muted-foreground palette, so its ends are the muted ink.
+      const signalInk = toneInk(theme, scheme, "signal", share);
+      for (const [label, ink] of [
+        ["GradientText brand", semanticInk.brand],
+        ["GradientText brand end", signalInk],
+        ["GradientText signal", signalInk],
+        ["GradientText foreground", foreground],
+        ["GradientText muted", mutedForeground],
+        ["GradientText shimmer middle", foreground],
+      ]) {
+        check(scheme, name, label, "rest", ink, bg);
+      }
+
       // Running ink: the busy dot and AI running text/spinner. The text must
       // clear 4.5:1; the mark is retested against the 3:1 graphics threshold.
       check(scheme, name, "AI running text", "rest", semanticInk.running, bg);
@@ -577,6 +595,33 @@ export function sourceProblems({ materials, base, ui, overlays, ai, solid, liqui
     problems.push("src/sg/kit/base.tsx: Link hover/active must keep opacity 0.94 / 0.92 (AA for all tones)");
   }
   if (/opacity:\s*0\.(?:72|55)\b/.test(link)) problems.push("src/sg/kit/base.tsx: Link falls back to the low-contrast 0.72/0.55 opacity recipe");
+
+  const gradientStyle = block(base, "export function gradientTextStyle(", "\n}");
+  if (!/color: "transparent"/.test(gradientStyle) || !/backgroundClip: "text"/.test(gradientStyle)) {
+    problems.push('src/sg/kit/base.tsx: gradientTextStyle must clip a transparent gradient to the glyphs (backgroundClip "text")');
+  }
+  if (!/linear-gradient\(\$\{angle\}deg/.test(gradientStyle)) {
+    problems.push("src/sg/kit/base.tsx: gradientTextStyle must build a linear-gradient from the angle");
+  }
+  const gradientStops = block(base, "function gradientTextStops(", "\n}");
+  if (!/toneInk\("brand"\)/.test(gradientStops) || !/toneInk\("signal"\)/.test(gradientStops)) {
+    problems.push('src/sg/kit/base.tsx: GradientText brand/signal stops must use toneInk("brand"/"signal")');
+  }
+  if (/token\("brand"\)|token\("signal"\)/.test(gradientStops)) {
+    problems.push("src/sg/kit/base.tsx: GradientText falls back to the raw brand/signal tokens (below AA as text)");
+  }
+  if (!/token\("muted-foreground"\)\} 35%/.test(gradientStops) || !/token\("foreground"\)\} 50%/.test(gradientStops) || !/token\("muted-foreground"\)\} 65%/.test(gradientStops)) {
+    problems.push("src/sg/kit/base.tsx: GradientText shimmer stops must keep upstream's 35/50/65 palette");
+  }
+  if (/#[0-9a-f]{3,8}\b/i.test(gradientStyle + gradientStops)) {
+    problems.push("src/sg/kit/base.tsx: GradientText must carry no literal hex colour");
+  }
+  if (solid !== undefined && !/<GradientText label=\{props\.label \?\? ""\} tone="shimmer"/.test(solid)) {
+    problems.push('src/sg/kit/solid-ai.tsx: TurnStatus label must be GradientText tone="shimmer"');
+  }
+  if (ai !== undefined && !/<GradientText label=\{summary\(\)\} tone="shimmer"/.test(ai)) {
+    problems.push('src/sg/kit/ai.tsx: the streaming Reasoning summary must be GradientText tone="shimmer"');
+  }
 
   const buttonInk = block(base, "function buttonInk", "\n}");
   if (!/toneInk\("destructive"\)/.test(buttonInk)) problems.push("src/sg/kit/base.tsx: destructive Button ink must use toneInk(\"destructive\")");
@@ -1031,7 +1076,7 @@ const FIXTURE_THEME = {
 const FIXTURE_SOURCES = {
   materials: [
     'const TONE_INK_SHARE = 40;',
-    'const TONE_TOKEN = { success: "success", warning: "status-interrupted", destructive: "destructive", brand: "brand", running: "status-running" };',
+    'const TONE_TOKEN = { success: "success", warning: "status-interrupted", destructive: "destructive", brand: "brand", running: "status-running", signal: "signal" };',
     'export const toneInk = (tone: SemanticTone) =>\n  `color-mix(in oklab, ${toneToken(tone)} ${TONE_INK_SHARE}%, ${token("foreground")} ${100 - TONE_INK_SHARE}%)`;',
     'export const badge = (tone) => ({ backgroundColor: `color-mix(in oklch, ${token("destructive")} 12%, transparent)` });',
     'export const text = { accent: () => toneInk("brand") };',
@@ -1047,6 +1092,8 @@ const FIXTURE_SOURCES = {
     'const buttonActive = (variant: ButtonVariant): ViewStyle => (variant === "destructive" ? destructiveDown() : pressDown());',
     'function alertTone(tone: AlertTone) { if (tone === "success") return { ink: toneInk("success") }; if (tone === "warning") return { ink: toneInk("warning") }; if (tone === "destructive") return { ink: toneInk("destructive") }; if (tone === "info") return { tint: token("brand"), ink: toneInk("brand") }; }',
     'export function Link(props: LinkProps) { const ink = () => (tone === "brand" ? toneInk("brand") : token("foreground")); <Text hoverStyle={{ opacity: 0.94 }} activeStyle={{ opacity: 0.92 }} /> }',
+    'function gradientTextStops(tone: GradientTextTone): string[] { if (tone === "shimmer") return [`${token("muted-foreground")} 35%`, `${token("foreground")} 50%`, `${token("muted-foreground")} 65%`]; return [`${toneInk("brand")} 0%`, `${toneInk("signal")} 100%`]; }',
+    'export function gradientTextStyle(options?: GradientTextStyleOptions): TextStyle { return { color: "transparent", backgroundImage: `linear-gradient(${angle}deg, ${stops.join(", ")})`, backgroundClip: "text" }; }',
     'export function Label(props: LabelProps) { const ink = () => (props.error ? toneInk("destructive") : token("foreground")); }',
     'export function FormField(props: FormFieldProps) { <Icon tint={toneInk("destructive")} /> <Text style={{ color: toneInk("destructive") }} /> }',
   ].join("\n"),
@@ -1058,8 +1105,8 @@ const FIXTURE_SOURCES = {
     'export function ToastCard() { <Text style={{ fontSize: 12, fontWeight: "600", color: toneInk("brand") }} /> }',
     'function OverlayButton() { activeStyle={{ opacity: kind === "destructive" ? 0.9 : 0.72 }}; backgroundColor: `color-mix(in oklab, ${token("destructive")} 88%, ${token("foreground")} 12%)`; }',
   ].join("\n"),
-  ai: 'function statusTone() { if (status === "running") return toneInk("running"); return toneInk("success") + toneInk("destructive") + toneInk("warning"); }\nfunction fileTone() { if (status === "renamed") return toneInk("brand"); return toneInk("success") + toneInk("destructive") + toneInk("warning"); }\nexport function InlineCitation() { <Icon tint={toneInk("brand")} /> <Text style={{ color: toneInk("brand") }} /> }\nexport function Terminal() { <Text style={{ color: toneInk("brand") }} /> }\ntint={state() === "error" ? toneInk("destructive") : undefined}\ncolor: props.state === "error" ? toneInk("destructive") : token("muted-foreground"),',
-  solid: 'color: props.tone === "error" ? toneInk("destructive") : token("foreground")\nfontSize: 11.5, lineHeight: 16, color: toneInk("warning")\nfraction() >= 0.9 ? toneInk("destructive") : fraction() >= 0.7 ? toneInk("warning")\nnotice().status === "completed"\n                    ? toneInk("success")\n                    : notice().status === "failed"\n                      ? toneInk("destructive")\nnumberOfLines: 1, fontSize: 12, lineHeight: 16, color: props.error ? toneInk("destructive")\nfontVariant: ["tabular-nums"], fontSize: 12, lineHeight: 17, color: toneInk("success")\ncolor: toneInk("destructive") }}>{`−${props.removed}`}\ncolor: line().startsWith("+")\n                  ? toneInk("success")\nline().startsWith("-")\n                    ? toneInk("destructive")\nmarginTop: 8, fontSize: 14, lineHeight: 20, color: toneInk("destructive")\nexport function DotLoader() { backgroundColor: props.tint ?? toneInk("running"); }',
+  ai: 'function statusTone() { if (status === "running") return toneInk("running"); return toneInk("success") + toneInk("destructive") + toneInk("warning"); }\nfunction fileTone() { if (status === "renamed") return toneInk("brand"); return toneInk("success") + toneInk("destructive") + toneInk("warning"); }\nexport function InlineCitation() { <Icon tint={toneInk("brand")} /> <Text style={{ color: toneInk("brand") }} /> }\nexport function Terminal() { <Text style={{ color: toneInk("brand") }} /> }\ntint={state() === "error" ? toneInk("destructive") : undefined}\ncolor: props.state === "error" ? toneInk("destructive") : token("muted-foreground"),\n<If when={streaming()}>\n  <GradientText label={summary()} tone="shimmer" fontSize={12.5} lineHeight={18} />\n</If>',
+  solid: 'color: props.tone === "error" ? toneInk("destructive") : token("foreground")\nfontSize: 11.5, lineHeight: 16, color: toneInk("warning")\nfraction() >= 0.9 ? toneInk("destructive") : fraction() >= 0.7 ? toneInk("warning")\nnotice().status === "completed"\n                    ? toneInk("success")\n                    : notice().status === "failed"\n                      ? toneInk("destructive")\nnumberOfLines: 1, fontSize: 12, lineHeight: 16, color: props.error ? toneInk("destructive")\nfontVariant: ["tabular-nums"], fontSize: 12, lineHeight: 17, color: toneInk("success")\ncolor: toneInk("destructive") }}>{`−${props.removed}`}\ncolor: line().startsWith("+")\n                  ? toneInk("success")\nline().startsWith("-")\n                    ? toneInk("destructive")\nmarginTop: 8, fontSize: 14, lineHeight: 20, color: toneInk("destructive")\nexport function DotLoader() { backgroundColor: props.tint ?? toneInk("running"); }\n<GradientText label={props.label ?? ""} tone="shimmer" fontSize={12.5} lineHeight={18} numberOfLines={1} style={{ flexShrink: 1, minWidth: 0 }} />',
   liquid: 'export function liquidInk() { return toneInk("destructive"); }\nexport const glass = token("glass-control");\nconst ink = () => (props.selected ? token("foreground") : liquidInk(tone));\nconst tint = opts.selected ? token("glass-state") : liquidTint(tone, opts.tint);',
   editors: 'const RICH_TASK_CHECKBOX_CLASS = "border border-border checked:bg-primary checked:border-primary hover:border-focus-line";\nfunction editorStyles() { return { taskCheckmark: { color: token("primary-foreground"), fontSize: 12 } }; }',
   data: 'const DATATABLE_CLASSES = { resizeHandle: "bg-border", selectionOutline: "outline-1 outline-focus-line" };\nfunction dataTableStyles() { return { moveIndicator: { backgroundColor: toneInk("brand") } }; }',
@@ -1122,6 +1169,11 @@ function selfTest() {
     ["Badge info raw brand fails", sourceProblems({ ...FIXTURE_SOURCES, base: FIXTURE_SOURCES.base.replace('if (tone === "info") return toneInk("brand");', 'if (tone === "info") return token("brand");') }).length > 0, true],
     ["Badge info surface fallback fails", sourceProblems({ ...FIXTURE_SOURCES, base: FIXTURE_SOURCES.base.replace('tone === "info" ? "brand" : tone', 'tone') }).length > 0, true],
     ["reverted Link brand ink fails", sourceProblems({ ...FIXTURE_SOURCES, base: FIXTURE_SOURCES.base.replace('tone === "brand" ? toneInk("brand")', 'tone === "brand" ? token("brand")') }).length > 0, true],
+    ["gradient text without background-clip text fails", sourceProblems({ ...FIXTURE_SOURCES, base: FIXTURE_SOURCES.base.replace('backgroundClip: "text"', 'backgroundClip: "border-box"') }).length > 0, true],
+    ["gradient text raw brand stop fails", sourceProblems({ ...FIXTURE_SOURCES, base: FIXTURE_SOURCES.base.replace('toneInk("brand")', 'token("brand")') }).length > 0, true],
+    ["gradient text shimmer palette reverted fails", sourceProblems({ ...FIXTURE_SOURCES, base: FIXTURE_SOURCES.base.replace('token("muted-foreground")} 35%', 'token("muted-foreground")} 30%') }).length > 0, true],
+    ["TurnStatus plain label fails", sourceProblems({ ...FIXTURE_SOURCES, solid: FIXTURE_SOURCES.solid.replace('<GradientText label={props.label ?? ""}', '<Text label={props.label ?? ""}') }).length > 0, true],
+    ["Reasoning streaming plain summary fails", sourceProblems({ ...FIXTURE_SOURCES, ai: FIXTURE_SOURCES.ai.replace('<GradientText label={summary()}', '<Text label={summary()}') }).length > 0, true],
     ["reverted Alert info ink fails", sourceProblems({ ...FIXTURE_SOURCES, base: FIXTURE_SOURCES.base.replace('ink: toneInk("brand")', 'ink: token("brand")') }).length > 0, true],
     ["reverted Dot busy ink fails", sourceProblems({ ...FIXTURE_SOURCES, ui: FIXTURE_SOURCES.ui.replace('tone === "busy" ? toneInk("running")', 'tone === "busy" ? token("status-running")') }).length > 0, true],
     ["reverted AI running ink fails", sourceProblems({ ...FIXTURE_SOURCES, ai: FIXTURE_SOURCES.ai.replace('if (status === "running") return toneInk("running");', 'if (status === "running") return token("status-running");') }).length > 0, true],

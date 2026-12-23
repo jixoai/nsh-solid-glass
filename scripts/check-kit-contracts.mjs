@@ -158,7 +158,7 @@ function functionDefinition(text, start) {
 // stripped by the caller.
 const WINDOWS_BLUR_LITERAL = /\{\s*backdrop:\s*\{\s*material:\s*["']blur["']/;
 
-export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, shellCore = "", windowSource = "", shells = {}, appSource = "", nshConfig = "", consumer = "", ai = "", smallWindow = "" }) {
+export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, shellCore = "", windowSource = "", shells = {}, appSource = "", nshConfig = "", consumer = "", ai = "", solid = "", smallWindow = "" }) {
   const problems = [];
   const step = block(controls, "export function progressIndicatorStyle", "\nexport function ");
   if (!step) problems.push("src/sg/controls.tsx: progressIndicatorStyle is missing");
@@ -854,6 +854,35 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       problems.push("SmallWindow render must derive its band reserves from smallWindowBand()");
     }
   }
+  // GradientText (nsh 0.11 backgroundClip "text"): a transparent, token-built
+  // linear gradient clipped to the glyphs. The AI elements route their status
+  // shimmer through it instead of a plain muted label.
+  if (base) {
+    const gradientStyle = block(base, "export function gradientTextStyle(", "\nexport ");
+    if (!gradientStyle) problems.push("src/sg/kit/base.tsx: gradientTextStyle is missing");
+    else {
+      if (!/color:\s*"transparent"/.test(gradientStyle)) problems.push('GradientText must set color: "transparent" so the gradient is the ink');
+      if (!/backgroundClip:\s*"text"/.test(gradientStyle)) problems.push('GradientText must clip the gradient to the glyphs (backgroundClip: "text")');
+      if (!/linear-gradient\(\$\{angle\}deg/.test(gradientStyle)) problems.push("GradientText must build a linear-gradient from its angle");
+    }
+    const gradientStops = block(base, "function gradientTextStops(", "\n}");
+    if (!gradientStops) problems.push("src/sg/kit/base.tsx: gradientTextStops is missing");
+    else {
+      if (!/toneInk\("brand"\)/.test(gradientStops) || !/toneInk\("signal"\)/.test(gradientStops)) {
+        problems.push("GradientText brand/signal stops must use the readable toneInk mix");
+      }
+      if (!/token\("muted-foreground"\)\} 35%/.test(gradientStops) || !/token\("foreground"\)\} 50%/.test(gradientStops) || !/token\("muted-foreground"\)\} 65%/.test(gradientStops)) {
+        problems.push("GradientText shimmer stops must keep upstream's 35/50/65 palette");
+      }
+    }
+    if (/#[0-9a-f]{3,8}\b/i.test(gradientStyle + gradientStops)) problems.push("GradientText must carry no literal hex colour");
+  }
+  if (ai && !/<GradientText label=\{summary\(\)\} tone="shimmer"/.test(ai)) {
+    problems.push('src/sg/kit/ai.tsx: the streaming Reasoning summary must be GradientText tone="shimmer"');
+  }
+  if (solid && !/<GradientText label=\{props\.label \?\? ""\} tone="shimmer"/.test(solid)) {
+    problems.push('src/sg/kit/solid-ai.tsx: the TurnStatus label must be GradientText tone="shimmer"');
+  }
   return problems;
 }
 
@@ -874,7 +903,7 @@ function selfTest() {
     ].join('\n'),
     motionExtras: 'export function FluidHighlight() { const s = { paddingTop: 3, paddingBottom: 3, paddingLeft: 3, paddingRight: 3 }; }\nconst x = 1;',
     collections: 'styles={{ headerCell: { paddingHorizontal: 12, color: token("muted-foreground") } }}',
-    base: 'export function Select(props: SelectProps) { const c = <Icon name="chevron-down" />; return c; }\nexport interface ComboboxProps {}',
+    base: 'export function Select(props: SelectProps) { const c = <Icon name="chevron-down" />; return c; }\nexport interface ComboboxProps {}\nfunction gradientTextStops(tone: GradientTextTone): string[] { if (tone === "shimmer") return [`${token("muted-foreground")} 35%`, `${token("foreground")} 50%`, `${token("muted-foreground")} 65%`]; return [`${toneInk("brand")} 0%`, `${toneInk("signal")} 100%`]; }\nexport function gradientTextStyle(options?: GradientTextStyleOptions): TextStyle { const stops = gradientTextStops(tone); const angle = 90; return { color: "transparent", backgroundImage: `linear-gradient(${angle}deg, ${stops.join(", ")})`, backgroundClip: "text" }; }\nexport function Other() {}',
     effects: [
       'function withAlpha(color, alpha) { return color.slice(0, 7) + alpha; }',
       'export function BorderBeam() { const g = cx.createConicGradient(0, 0, 0); return g; }',
@@ -950,7 +979,9 @@ function selfTest() {
       'export type InputGroupAddonAlign = "inline-start" | "inline-end";',
       'export function InputGroupAddon(props: InputGroupAddonProps) { const inlineSlot = () => inline() === "inline" && (align() === "inline-start" || align() === "inline-end"); return <View style={{ ...(inlineSlot() ? { flexShrink: 0 } : { minHeight: 26 }) }} />; }',
       'export interface InputGroupButtonProps {}',
+      '<If when={streaming()}>\n  <GradientText label={summary()} tone="shimmer" fontSize={12.5} lineHeight={18} />\n</If>',
     ].join("\n"),
+    solid: '<GradientText label={props.label ?? ""} tone="shimmer" fontSize={12.5} lineHeight={18} numberOfLines={1} style={{ flexShrink: 1, minWidth: 0 }} />',
     consumer: [
       'export function Item(props: ItemProps) { const isSelected = () => Boolean(props.selected); const isDisabled = () => Boolean(props.disabled); return <View role="button" hoverStyle={isDisabled() ? undefined : isSelected() ? selected() : hovered()} style={[{ ...corners(R.control), opacity: isDisabled() ? 0.55 : 1, ...motion(MOTION.base, MOTION.ease, "backgroundColor") }]} />; }',
       'export interface ItemGroupProps {}',
@@ -1188,11 +1219,18 @@ function selfTest() {
     ["SmallWindow iOS material missing fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace('backdropMaterial: "regular"', "{}") }).length > 0, true],
     ["SmallWindow glassEffect missing fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace('glassEffect: "regular", ', "") }).length > 0, true],
     ["SmallWindow no runtime titleBar fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace("const bar = titleBar();", "const bar = { left: 80 };") }).length > 0, true],
+    ["GradientText without backgroundClip text fails", contractProblems({ ...good, base: good.base.replace('backgroundClip: "text"', 'backgroundClip: "border-box"') }).length > 0, true],
+    ["GradientText without transparent colour fails", contractProblems({ ...good, base: good.base.replace('color: "transparent"', 'color: "foreground"') }).length > 0, true],
+    ["GradientText raw brand stop fails", contractProblems({ ...good, base: good.base.replace('toneInk("brand")', 'token("brand")') }).length > 0, true],
+    ["GradientText shimmer palette reverted fails", contractProblems({ ...good, base: good.base.replace('token("muted-foreground")} 35%', 'token("muted-foreground")} 30%') }).length > 0, true],
+    ["TurnStatus plain label fails", contractProblems({ ...good, solid: good.solid.replace('<GradientText label={props.label ?? ""}', '<Text label={props.label ?? ""}') }).length > 0, true],
+    ["Reasoning streaming plain summary fails", contractProblems({ ...good, ai: good.ai.replace('<GradientText label={summary()}', '<Text label={summary()}') }).length > 0, true],
 
   ];
   for (const [name, got, expected] of cases) {
     if (got !== expected) {
       console.error(`FAIL ${name}: expected ${expected}, got ${got}`);
+      if (name === "valid contract fixture") console.error(contractProblems(good));
       process.exit(1);
     }
     console.log(`ok   ${name}`);
@@ -1243,6 +1281,7 @@ const problems = contractProblems({
   nshConfig: read("nsh.json"),
   consumer: read("src/sg/kit/consumer.tsx"),
   ai: read("src/sg/kit/ai.tsx"),
+  solid: read("src/sg/kit/solid-ai.tsx"),
 });
 if (problems.length > 0) {
   for (const problem of problems) console.error(`kit contracts: ${problem}`);

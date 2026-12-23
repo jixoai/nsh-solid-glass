@@ -2,7 +2,7 @@ overview:
   title: Solid Glass on NSH
   intro: "A working port, not a mockup. Everything below is drawn by nsh's native renderer — the same style model that would ship inside a native app. The material is the original solid-glass theme, transcribed to design tokens and a component layer."
   chips:
-    runtime: nsh 0.10.1
+    runtime: nsh 0.11.0
     measured: macOS + Windows + web measured
     platforms: all nsh platforms
     dark: dark is the designed state
