@@ -101,8 +101,8 @@ it.
 - **Docs and gates:** `AGENTS.md` new AI Chat View bullet and count updates;
   `INTEGRATION.md` catalog row + seams + API + next-release migration note
   and current-state counts; `src/preview/README.md`; README ×12 counts;
-  `check-kit-coverage.mjs` allowlist; `check-kit-contracts.mjs` 34 AI Chat
-  View probes + self-tests (242 checks with the earlier 208); panel test count 134;
+  `check-kit-coverage.mjs` allowlist; `check-kit-contracts.mjs` 40 AI Chat
+  View probes + self-tests (248 checks with the earlier 208); panel test count 134;
   `openspec/changes/feat-sg-ai-chat-view-public/`.
 
 ## Impact
@@ -111,7 +111,7 @@ it.
   theme or runtime pin change; nsh stays `0.11.0` `02c8f4f`). The module was
   unexported before, so nothing in the released surface changes meaning.
   Preview catalog 133 → 134 entries, public components 271 → 273, modules
-  35 → 36, tests 571 → 581 in 62 files, contract self-checks 208 → 242.
+  35 → 36, tests 571 → 583 in 62 files, contract self-checks 208 → 248.
 
 ## Non-goals
 

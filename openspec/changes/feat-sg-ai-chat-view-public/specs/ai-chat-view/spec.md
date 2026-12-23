@@ -169,7 +169,7 @@ INTEGRATION recipe, locale copy and gates above.
 - **WHEN** `nsh check`, `nsh test .` and `nsh build` run on nsh `0.11.0`
   (`02c8f4f`)
 - **THEN** they pass; the catalog is 134 entries / 273 components / 36
-  modules with 581 tests in 62 files and 242 contract self-checks.
+  modules with 583 tests in 62 files and 248 contract self-checks.
 
 ## REMOVED Requirements
 

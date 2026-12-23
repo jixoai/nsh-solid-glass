@@ -5,7 +5,7 @@
 
 import { expect, open, test } from "nsh/test";
 
-const VIEWPORT = { width: 960, height: 1000, platform: "macos" as const };
+const VIEWPORT = { width: 1400, height: 1000, platform: "macos" as const };
 
 test("AIChatView: colliding part ids across alternating text/tool messages keep the right branch through recycling", async () => {
   const app = await open("./view.features.fixture.tsx", VIEWPORT);
@@ -96,4 +96,38 @@ test("AIChatView: slot props stay reactive after mount (header and composer slot
   await app.press("id:toggle-reactive-header");
   await app.waitUntil(() => app.shows("id:reactive-header-slot"));
   expect(app.shows("id:reactive-header-slot")).toBe(true);
+});
+
+test("AIChatView: the error slot stays reactive after mount (default banner -> custom node and back)", async () => {
+  const app = await open("./view.features.fixture.tsx", VIEWPORT);
+  // Trigger an error on the reactive error-slot controller: the default
+  // banner (with Retry/Dismiss) shows because no error slot is set yet.
+  await app.press("id:fail-error-slot");
+  await app.waitUntil(() => app.shows("id:error-slot-chat-error"));
+  expect(app.shows("id:error-slot-chat-error")).toBe(true);
+  expect(app.shows("text:The response failed")).toBe(true);
+  expect(app.shows("id:reactive-error-slot")).toBe(false);
+  // Toggle the error slot on: the custom node replaces the default banner.
+  await app.press("id:toggle-reactive-error");
+  await app.waitUntil(() => app.shows("id:reactive-error-slot"));
+  expect(app.shows("id:reactive-error-slot")).toBe(true);
+  expect(app.shows("text:Custom error slot")).toBe(true);
+  expect(app.shows("id:error-slot-chat-error")).toBe(false);
+  expect(app.shows("id:error-slot-chat-error-dismiss")).toBe(false);
+  // Toggle it off again: the default banner returns for the still-error turn.
+  await app.press("id:toggle-reactive-error");
+  await app.waitUntil(() => app.shows("id:error-slot-chat-error"));
+  expect(app.shows("id:error-slot-chat-error")).toBe(true);
+  expect(app.shows("id:reactive-error-slot")).toBe(false);
+  expect(app.texts("id:error-slot-chat-status").join("")).toBe("Error · 1 message");
+});
+
+test("AIChatView: a view with no testID uses the default ai-chat prefix for row/part IDs", async () => {
+  const app = await open("./view.features.fixture.tsx", VIEWPORT);
+  expect(app.shows("id:ai-chat-message-dp1")).toBe(true);
+  expect(app.shows("text:Default prefix row")).toBe(true);
+  // The default view's status/list/composer also carry the ai-chat prefix.
+  expect(app.shows("id:ai-chat-status")).toBe(true);
+  expect(app.shows("id:ai-chat-list")).toBe(true);
+  expect(app.shows("id:ai-chat-composer-input")).toBe(true);
 });

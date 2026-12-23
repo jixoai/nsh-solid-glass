@@ -42,7 +42,7 @@ Ogni immagine è una build live di questo repository.
 - **Sfocatura progressiva.** Sfocatura di sfondo mascherata su più livelli per header, dock e bordi della sidebar, con rampe automatiche consapevoli dello scroll e un fallback opaco dove non esiste sfocatura di sfondo.
 - **Onestà sulle piattaforme.** macOS, Windows, Linux/GTK, iOS, Android e web; GPUI e TUI sono target di embedding documentati. macOS, Windows e web sono misurati su host reali; le altre piattaforme sono solo documentate. Su Windows 11 la demo apre una finestra Mica opaca e incorniciata (`<Window transparent={false} backdrop="window">` con `capabilities.windows: true`): nsh disegna i pulsanti didascalia nativi e i tre shell velano il materiale della finestra (`windowBackdrop="window"`) senza blur per vista.
 - **UI demo bilingue.** Ogni stringa visibile risiede in `locales/*.en.yml` e `*.zh-CN.yml`, cambiata a runtime tramite `nsh/i18n`.
-- **Gate quantificati.** 581 test in 62 file più gate del repository (angoli, motion, i18n, copertura kit, contrasto, parità AI, versione, lint per i consumer, pin upstream) girano in CI.
+- **Gate quantificati.** 583 test in 62 file più gate del repository (angoli, motion, i18n, copertura kit, contrasto, parità AI, versione, lint per i consumer, pin upstream) girano in CI.
 
 ## A colpo d'occhio
 
@@ -51,7 +51,7 @@ Ogni immagine è una build live di questo repository.
 | **Componenti** | 273 componenti pubblici in 36 moduli · 134 voci interattive del Preview |
 | **Pagine** | 22 pagine live — Components Preview è la home |
 | **Shell** | `AppShell` · `NativeShell` · `UnifiedShell` |
-| **Test** | 581 in 62 file; `nsh check` · `nsh test` · `nsh build` in CI |
+| **Test** | 583 in 62 file; `nsh check` · `nsh test` · `nsh build` in CI |
 | **Runtime e release** | nsh 0.11.0 (`02c8f4f`) · `sg-v2.3.2` |
 
 ## Esecuzione

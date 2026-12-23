@@ -109,6 +109,40 @@ const noAutoChat = createAIChat({ transport: noAutoTransport, pageSize: 5, autoL
 
 const reactiveShowHeader = signal(true);
 const reactiveShowComposer = signal(false);
+const reactiveShowError = signal(false);
+const reactiveErrorChat = createAIChat({
+  transport: {
+    send() {
+      return Promise.reject(new Error("Slot failure"));
+    },
+  },
+});
+function reactiveErrorSlots() {
+  return {
+    error: reactiveShowError() ? (
+      <Text testID="reactive-error-slot" style={{ fontSize: 12, color: token("destructive") }}>
+        Custom error slot
+      </Text>
+    ) : undefined,
+  };
+}
+const defaultPrefixChat = createAIChat({
+  transport: {
+    send(_request, run) {
+      run.emit({ type: "text-delta", delta: "ok" });
+      return Promise.resolve();
+    },
+  },
+  initialMessages: [
+    {
+      id: "dp1",
+      role: "assistant",
+      status: "done",
+      createdAt: 1,
+      parts: [{ kind: "text", id: "dpt1", text: "Default prefix row" }],
+    },
+  ],
+});
 const reactiveChat = createAIChat({
   transport: {
     send(_request, run) {
@@ -132,7 +166,7 @@ function reactiveSlots() {
 
 function Harness() {
   return (
-    <View style={{ width: 900, height: 900, padding: 10, gap: 8, backgroundColor: token("background") }}>
+    <View style={{ width: 1360, height: 900, padding: 10, gap: 8, backgroundColor: token("background") }}>
       <View style={{ flexDirection: "row", gap: 8, height: 260 }}>
         <View style={{ flex: 1, minHeight: 0 }}>
           <AIChatView testID="recycle-chat" controller={recycleChat} />
@@ -154,6 +188,9 @@ function Harness() {
         <View style={{ width: 260, height: 160 }}>
           <AIChatView testID="reactive-chat" controller={reactiveChat} slots={reactiveSlots()} />
         </View>
+        <View style={{ width: 260, height: 160 }}>
+          <AIChatView testID="error-slot-chat" controller={reactiveErrorChat} slots={reactiveErrorSlots()} />
+        </View>
         <View style={{ width: 120, gap: 4 }}>
           <View
             testID="toggle-reactive-header"
@@ -173,10 +210,34 @@ function Harness() {
           >
             <Text style={{ fontSize: 11, color: token("foreground") }}>Composer</Text>
           </View>
+          <View
+            testID="toggle-reactive-error"
+            role="button"
+            accessibilityLabel="Toggle reactive error"
+            onPress={() => reactiveShowError.set(!reactiveShowError())}
+            style={{ padding: 4, height: 24, backgroundColor: token("glass-state") }}
+          >
+            <Text style={{ fontSize: 11, color: token("foreground") }}>Error</Text>
+          </View>
+          <View
+            testID="fail-error-slot"
+            role="button"
+            accessibilityLabel="Fail error slot turn"
+            onPress={() => {
+              reactiveErrorChat.setDraft("fail");
+              reactiveErrorChat.submit();
+            }}
+            style={{ padding: 4, height: 24, backgroundColor: token("glass-state") }}
+          >
+            <Text style={{ fontSize: 11, color: token("foreground") }}>Fail</Text>
+          </View>
         </View>
       </View>
       <Text testID="empty-page-calls">{`empty page calls: ${emptyPageCalls()}`}</Text>
       <Text testID="no-auto-calls">{`no auto calls: ${noAutoCalls()}`}</Text>
+      <View style={{ height: 140 }}>
+        <AIChatView controller={defaultPrefixChat} />
+      </View>
     </View>
   );
 }
