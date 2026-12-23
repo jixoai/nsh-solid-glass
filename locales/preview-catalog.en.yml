@@ -1093,6 +1093,11 @@ catalog:
       attachmentRemove: Remove
       attachmentDownload: Download
       attachmentDone: Ready
+      attachmentError: Upload failed · check the connection
+      attachmentErrorNote: Error · the upload failed and the card keeps its content
+      promptLoading: Generating · the send mark became Stop
+      promptStopped: Stopped · generation cancelled
+      composerStopped: Stopped · the turn was cancelled
       codeTitle: tokens.ts
       codeCopy: Copy code
       codeCopied: Copied
