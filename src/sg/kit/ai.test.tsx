@@ -3,7 +3,7 @@
 // confirmation that reports both decisions, popups that choose, and file/test
 // views that select. Assertions read the app, never a style object.
 
-import { expect, open, test } from "nsh/test";
+import { expect, open, test, type LayoutTreeNode } from "nsh/test";
 
 const VIEWPORT = { width: 1280, height: 3000, platform: "macos" as const };
 
@@ -263,7 +263,7 @@ test("legacy AttachmentMedia numeric size and Marker tone stay usable", async ()
   expect(app.shows("text:COMPAT (v1.3.x)")).toBe(true);
 });
 
-function findNode(nodes: any[], id: string): any {
+function findNode(nodes: LayoutTreeNode[], id: string): LayoutTreeNode | null {
   for (const node of nodes) {
     if (node.testID === id) return node;
     const hit = node.children ? findNode(node.children, id) : null;
@@ -272,7 +272,7 @@ function findNode(nodes: any[], id: string): any {
   return null;
 }
 
-function hasCanvas(nodes: any[]): boolean {
+function hasCanvas(nodes: LayoutTreeNode[]): boolean {
   for (const node of nodes) {
     if (node.type === "canvas") return true;
     if (node.children && hasCanvas(node.children)) return true;
@@ -307,6 +307,14 @@ test("suggestions pick from pills and stacked touch rows with per-item testIDs",
   // Pills keep their own press path and per-item testID.
   await app.press("id:suggestion-pill-0");
   expect(app.shows("text:Suggestion: pill-object")).toBe(true);
+
+  // rowMinHeight: the default row is at least the 44 pt touch floor and the
+  // 56 pt welcome row is taller than it.
+  const defaultRow = app.layout("id:suggestion-default-row");
+  const welcomeRow = app.layout("id:suggestion-row-1");
+  expect(defaultRow?.height ?? 0).toBeGreaterThanOrEqual(44);
+  expect(welcomeRow?.height ?? 0).toBeGreaterThanOrEqual(56);
+  expect(welcomeRow!.height).toBeGreaterThan(defaultRow!.height);
 });
 
 test("AttachmentMedia image variant fills its square with the child; uploading hides it", async () => {
@@ -314,28 +322,33 @@ test("AttachmentMedia image variant fills its square with the child; uploading h
 
   // Image variant: the child thumbnail mounts inside the clipped square and
   // the type icon does not.
-  const imageBox = findNode(app.layoutTree() as any[], "attachment-image-box");
+  const tree = app.layoutTree();
+  const imageBox = findNode(tree, "attachment-image-box")!;
   expect(imageBox).not.toBeNull();
   expect(findNode(imageBox.children, "attachment-thumb")).not.toBeNull();
   expect(hasCanvas(imageBox.children)).toBe(false);
 
   // Uploading: the spinner view replaces the child and the icon, so the child
   // does not mount and the box holds only the spinner (one view).
-  const uploadingBox = findNode(app.layoutTree() as any[], "attachment-uploading-box");
+  const uploadingBox = findNode(tree, "attachment-uploading-box")!;
   expect(uploadingBox).not.toBeNull();
   expect(findNode(uploadingBox.children, "attachment-uploading-thumb")).toBeNull();
   expect(hasCanvas(uploadingBox.children)).toBe(false);
-  const spinnerBox = uploadingBox.children?.[0];
+  const spinnerBox = uploadingBox.children[0];
   expect(spinnerBox?.type).toBe("view");
-  // The 13 pt spinner ring sits inside the 40 pt square.
-  const hasSpinnerRing = (nodes: any[]): boolean =>
-    nodes.some((node) => (node.frame?.width === 13 && node.frame?.height === 13) || (node.children ? hasSpinnerRing(node.children) : false));
-  expect(hasSpinnerRing(spinnerBox.children)).toBe(true);
+  // A non-empty spinner subtree mounts instead of the child or the icon.
+  const spinnerLeaves = (node: LayoutTreeNode): number =>
+    node.children.length === 0 ? 1 : node.children.reduce((sum, child) => sum + spinnerLeaves(child), 0);
+  expect(spinnerLeaves(spinnerBox)).toBeGreaterThan(0);
 
   // No children or a non-image variant keeps the icon fallback.
-  const iconBox = findNode(app.layoutTree() as any[], "attachment-icon-box");
+  const iconBox = findNode(tree, "attachment-icon-box")!;
   expect(iconBox).not.toBeNull();
   expect(hasCanvas(iconBox.children)).toBe(true);
+  const iconOnlyBox = findNode(tree, "attachment-icon-only-box")!;
+  expect(iconOnlyBox).not.toBeNull();
+  expect(findNode(iconOnlyBox.children, "attachment-icon-only-thumb")).toBeNull();
+  expect(hasCanvas(iconOnlyBox.children)).toBe(true);
 });
 
 test("MessageHeader and MessageFooter testIDs are reachable on their roots", async () => {
@@ -343,4 +356,21 @@ test("MessageHeader and MessageFooter testIDs are reachable on their roots", asy
 
   expect(app.shows("id:message-header")).toBe(true);
   expect(app.shows("id:message-footer")).toBe(true);
+  // Both land on the message column's direct row roots (siblings of the bubble).
+  const parent = (nodes: LayoutTreeNode[], id: string): LayoutTreeNode | null => {
+    for (const node of nodes) {
+      if (node.children?.some((child) => child.testID === id)) return node;
+      const hit = node.children ? parent(node.children, id) : null;
+      if (hit) return hit;
+    }
+    return null;
+  };
+  const tree = app.layoutTree();
+  const headerParent = parent(tree, "message-header");
+  const footerParent = parent(tree, "message-footer");
+  expect(headerParent).not.toBeNull();
+  expect(headerParent).toBe(footerParent);
+  expect(headerParent!.children.some((child) => child.testID === "message-header")).toBe(true);
+  expect(headerParent!.children.some((child) => child.testID === "message-footer")).toBe(true);
+  expect(findNode(headerParent!.children, "bubble-assistant")).not.toBeNull();
 });

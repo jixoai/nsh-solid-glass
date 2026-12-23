@@ -401,6 +401,13 @@ function Gallery() {
           value={selectedRowSuggestion()}
           onSelect={(option) => selectedRowSuggestion.set(option.id)}
         />
+        <Suggestion
+          testID="suggestion-rows-default"
+          layout="rows"
+          suggestions={[{ id: "default-row", label: "Default touch row", testID: "suggestion-default-row" }]}
+          value={selectedRowSuggestion()}
+          onSelect={(option) => selectedRowSuggestion.set(option.id)}
+        />
         <Text testID="suggestion-rows-value" style={{ fontSize: 10.5, color: token("muted-foreground") }}>{`Row suggestion: ${selectedRowSuggestion()}`}</Text>
       </Block>
 
@@ -463,6 +470,11 @@ function Gallery() {
           </View>
           <View testID="attachment-icon-box">
             <AttachmentMedia variant="image" />
+          </View>
+          <View testID="attachment-icon-only-box">
+            <AttachmentMedia variant="icon">
+              <View testID="attachment-icon-only-thumb" style={{ width: "100%", height: "100%" }} />
+            </AttachmentMedia>
           </View>
           <Marker label="Legacy marker" tone="outline" />
           <Marker label="Row marker" variant="default" />

@@ -1,7 +1,7 @@
 # Tasks: feat-sg-ai-elements-consumer-asks
 
-Additive AI-elements consumer asks from the first-consumer alignment. No PR,
-no tag; leave open.
+Additive AI-elements consumer asks from the first-consumer alignment. Open
+as PR #147; no tag; leave open.
 
 - [x] `Suggestion`: additive `layout?: "pills" | "rows"`, `rowMinHeight?: number`
   (default 44), `SuggestionOption.description?` (rows only) and
@@ -29,4 +29,4 @@ no tag; leave open.
   `--self-test`, `lint-solid-glass.mjs --root .`, `gen-icon-data --check`,
   `check-upstream-pin --local`, `git diff --check`.
 - [x] Commit explicit paths with the release marker; push
-  `feat/sg-ai-elements-consumer-gaps`; do not open a PR.
+  `feat/sg-ai-elements-consumer-gaps`; opened as PR #147.
