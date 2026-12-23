@@ -65,7 +65,7 @@
 - **THEN** it provides `send(request, run)` (`run.signal`, `run.emit(event)`,
   `run.requestApproval(call) => Promise<boolean>`), optional `cancel(request)`,
   optional `capabilities`, optional `loadPage(request)`,
-  `loadAround(messageId)`, `search(query, cursor)`, `loadPart(ref)`.
+  `loadAround(messageId)`, `loadPart(ref)` (`search` is not declared yet).
 - **WHEN** events are emitted
 - **THEN** the union is `text-delta`, `reasoning-delta`, `tool-start`,
   `tool-end`, `data`, `notice`, `adopt-id { messageId, serverId }`; events
@@ -120,37 +120,62 @@
   `pageSize`) or `loadAround`; `hasOlder`/`hasNewer` report edges; eviction
   drops pages farthest from `setAnchor` first (single oversized page trimmed
   from the far side); evicted pages re-fetch from the surviving edge cursor.
-- **WHEN** streaming emits many deltas
+- **WHEN** streaming emits many deltas or parts
 - **THEN** text/reasoning deltas coalesce through `coalesce.schedule`/`cancel`
   (default 16 ms) with `maxPendingChars` forcing a flush; the streaming
-  message lives outside the page store (`streamingChars`) until finalize; the
-  assistant part text stays capped at `maxPartChars`.
+  message lives outside the page store (`streamingChars`) until finalize; all
+  part fields (text/reasoning/tool fields, serialized `data` payloads,
+  `notice.text`, approval title/description/toolName) are capped at
+  `maxPartChars` with `truncated`/`ref`; the streaming message is capped at
+  `maxStreamingParts` (default 64) and `maxStreamingChars` (default 32 000):
+  oldest droppable parts go first, the last part and pending approvals stay,
+  an approval that does not fit resolves `false` (default deny), and the
+  message records `truncated`/`droppedParts`.
+- **WHEN** a single page exceeds the budget
+- **THEN** it is trimmed from the side farthest from `setAnchor` (anchor null
+  = newest), never dropping the anchor; a start trim records `trimmedOlderId`
+  while keeping `prevCursor`, an end trim records `trimmedNewerId` while
+  keeping `nextCursor`; `ensureLoaded` reloads around the handle and merges
+  overlapping items deduped by id.
+- **WHEN** `clearCache({ keep })` is called
+- **THEN** pages and parts clear, the kept tail is still subject to
+  `enforceBudget`, edge cursors/trimmed handles are preserved so
+  `hasOlder`/`hasNewer` stay truthful, and a cache epoch is bumped.
+- **WHEN** `release()` is called (view unmount)
+- **THEN** the active run aborts (and `transport.cancel` runs), the flush timer
+  cancels, approvals resolve false, the epoch bumps so late `loadPage`/
+  `loadAround`/`loadPart` resolutions are ignored, concurrent `loadPart` calls
+  share one promise without double-counting, and `cacheStats()` is all zeros
+  (messages, chars, pages, streamingChars, pendingChars, parts, partChars,
+  events). `AIChatView` with `options` calls `release()` in an `effect`
+  cleanup; a passed `controller`/`AIChatProvider` is caller-owned.
 - **WHEN** `loadPart(ref)` is called
 - **THEN** it caches loaded text in an LRU bounded by `maxLoadedParts` and
   `maxLoadedPartChars`; missing loader returns `null`.
 - **WHEN** `adopt-id` arrives
 - **THEN** the optimistic message id becomes `serverId` idempotently, duplicate
   ids collapse, and the pending request/failed-turn state follows the new id.
-- **WHEN** `release()` is called (view unmount)
-- **THEN** the active run aborts (and `transport.cancel` runs), the flush timer
-  cancels, approvals resolve false, and `cacheStats()` is all zeros
-  (messages, chars, pages, streamingChars, pendingChars, parts, partChars,
-  events); `clearCache({ keep })` drops all but the newest `keep` messages;
-  `cacheStats()` always reports the retained footprint.
-- **WHEN** the transcript renders (phase 2)
-- **THEN** the list is virtualized/windowed (visible + overscan rows only),
-  measurement cache bounded, scroll anchored by message id, auto-follow only
-  near the bottom, scroll near top triggers `ensureLoaded("older")` with a
-  loading affordance/skeleton, and "load earlier messages" is reachable.
+
+- **WHEN** the transcript renders (skeleton today, phase 2 for virtualization)
+- **THEN** the skeleton renders the bounded window with a `load earlier`
+  affordance when `hasOlder`; phase 2 virtualizes the list (visible + overscan
+  rows only), bounds the measurement cache, anchors scroll by message id via
+  `setAnchor`, auto-follows only near the bottom, and triggers
+  `ensureLoaded("older")` with a skeleton near the top.
+- **WHEN** `loadAround` is requested while a turn streams
+- **THEN** it is refused so the optimistic user turn and streaming slot stay
+  intact; `clearCache` preserves the streaming slot and pending approvals.
 
 ## Requirement: accessibility
 - **WHEN** the view renders
 - **THEN** the surface is a `region` labelled by `labels.transcript`; the error
   banner is `role="alert"` with `accessibilityLiveRegion="polite"`; approvals
-  are `role="alert"` through `Confirmation`; the composer uses native
+  are `role="alert"` through `Confirmation`; a hidden polite status node
+  mirrors status/model/count for AT and tests; the composer uses native
   Enter-submit / Shift+Enter newline; focus rings come from the kit; all
   state transitions use `motion()`/`MOTION` (0 ms under reduced motion) and
-  no animation is required to convey state.
+  no animation is required to convey state; the `error` slot renders the
+  consumer's node as-is (bind retry/dismiss via `useAIChat()`).
 
 ## Requirement: nsh constraints and gates
 - **WHEN** the spike is built

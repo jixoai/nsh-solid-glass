@@ -16,7 +16,7 @@ export, no tag.
   telemetry ring, bounded window (`maxMessages`/`maxChars`), delta coalescing
   + part cap + lazy-ref LRU, `adopt-id` reconciliation, `cacheStats`,
   `clearCache`, `release`.
-- [x] Controller tests `src/sg/views/ai-chat/controller.test.ts` (22 tests,
+- [x] Controller tests `src/sg/views/ai-chat/controller.test.ts` (30 tests,
   fake transport + injected `now` + manual coalescing scheduler): streaming
   finalize, stop/abort, error+retry, non-retryable/dismiss, sync throw, tool
   lifecycle + approvals (approve/deny/stop/fail/capability-off), attachments,
@@ -24,27 +24,43 @@ export, no tag.
   and the bounded-memory proofs (10 000-message paging budget + re-fetch,
   char budget + bounded context, delta coalescing + truncation, lazy-part LRU,
   `loadAround` dedupe, optimistic id reconciliation, `release`/`clearCache`).
-- [x] Phase 2 skeleton — `src/sg/views/ai-chat/view.tsx` (unexported):
+  Review follow-ups: streaming part/char ceiling under data/notice/tool/
+  approval floods, terminal `release`/`clearCache` with late loads, concurrent
+  `loadPart` dedupe, budgeted `clearCache({ keep })` with truthful edges,
+  oversized single-page trim keeping anchor/newest + gap-free dropped-side
+  reload, loadAround duplicate-id assertion, loadAround refusal while
+  streaming.
+- [x] Phase 2 skeleton — `src/sg/views/ai-chat/view.tsx` (unexported; reads
+  the bounded window, not virtualized; `options` ownership calls `release()`
+  in an `effect` cleanup; passed controller is caller-owned):
   `AIChatProvider`/`useAIChat` context, primitives (`AIChatMessageRow`,
   `AIChatMessagePartView`, `AIChatComposerSlot`, `AIChatErrorSlot`,
   `AIChatApprovalDefault`) and `AIChatView` default composition with slots,
   render props and `layout`; `view.fixture.tsx` + `view.test.tsx` (3 live
   tests: header slot + empty + send/stream, stop + error/retry +
   `renderMessagePart`, model switch + tool + approval).
+- [x] Review follow-up (P1/P2): streaming part/char ceiling + field caps,
+  terminal `release()`/`clearCache()` (cache epoch, deduped `loadPart`,
+  budgeted `clearCache`, truthful edges), anchor-safe single-page trimming
+  with gap-free reload, owned `options` lifecycle calling `release()` in an
+  `effect` cleanup, `search` dead claim removed, docs/test-count honesty,
+  render-prop `computed`-once, `removeAttachment` label, attachment `status`.
 - [x] Validation: `nsh check`, `nsh test` (controller + view + full suite),
   `nsh build`, all gates + `--self-test`, `git diff --check`.
 - [x] Commit explicit paths with the release marker; push branch
   `feat/sg-ai-chat-view`; do not open a PR or merge.
 - [ ] Phase 2 completion (follow-up change): virtualized/windowed transcript
-  in nsh 0.10.1, real polite live region for status transitions, loading
-  skeleton for `ensureLoaded("older")`, "load earlier messages" affordance,
-  scroll anchor by message id via `setAnchor`, Preview entries (`AI Chat` /
-  `AI Chat View`), INTEGRATION catalog + matrix, accessibility/label audit,
+  in nsh 0.10.1, visible status live region replacing the hidden node, loading
+  skeleton for `ensureLoaded("older")`, scroll anchor by message id via
+  `setAnchor`, `AIChatMessageRow`/`StepGroup` single-step reactivity (use
+  controlled `Tool` or keyed remount), Preview entries (`AI Chat` /
+  `AI Chat View`), INTEGRATION catalog + matrix, accessibility/IME audit,
   kit-coverage allowlist or catalog row when exported.
 - [ ] Public surface decision (follow-up OpenSpec change + PR + independent
   review + tag): barrel export names (`AIChatView`, `createAIChat`, types),
   naming/location (`src/sg/views/ai-chat/`), transport/history adapter helper,
-  approval event form for server-driven turns, custom-part registry,
+  approval event form for server-driven turns, search action + bounded
+  results, custom-part registry,
   `AIChatLabels` copy trees in `locales/*.en.yml` + `*.zh-CN.yml` for the
   Preview page.
 - [ ] Phase 3: optional second view / presets on the same controller to

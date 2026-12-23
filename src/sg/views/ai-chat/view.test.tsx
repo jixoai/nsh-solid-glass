@@ -32,13 +32,12 @@ test("AIChatView: header slot, empty state, send and a streamed reply", async ()
   await app.waitFor("text:streamed");
   await app.wait(60);
   expect(app.shows("text:streamed")).toBe(true);
-  expect(app.shows("text:streamed")).toBe(true);
   await app.press("id:settle");
   await app.waitUntil(() => !app.shows("text:Responding…"));
   expect(app.shows("text:streamed")).toBe(true);
-  expect(app.shows("id:chat-readout")).toBe(true);
-  // The readout reports idle after the settle.
-  expect(app.shows("text:status=idle model=nova-pro messages=2")).toBe(true);
+  expect(app.shows("id:chat-status")).toBe(true);
+  // The hidden status region reports idle after the settle.
+  expect(app.texts()).toContain("status=idle model=nova-pro messages=2");
 });
 
 test("AIChatView: stop, error + retry, and the custom renderMessagePart", async () => {
@@ -62,7 +61,7 @@ test("AIChatView: stop, error + retry, and the custom renderMessagePart", async 
   await app.press("label:Stop");
   await app.waitUntil(() => !app.shows("text:Responding…"));
   expect(app.shows("text:Stopped")).toBe(true);
-  expect(app.shows("text:status=idle model=nova-pro messages=2")).toBe(true);
+  expect(app.texts()).toContain("status=idle model=nova-pro messages=2");
 
   // A failed turn shows the error banner with Retry and Dismiss.
   await app.type("id:chat-composer-input", "Hello again");
@@ -79,11 +78,11 @@ test("AIChatView: stop, error + retry, and the custom renderMessagePart", async 
   expect(app.shows("id:chat-error")).toBe(false);
   // Retry asked the transport again; the transcript did not duplicate the user turn.
   expect(app.shows("text:Hello again")).toBe(true);
-  expect(app.shows("text:status=streaming model=nova-pro messages=4")).toBe(true);
+  expect(app.texts()).toContain("status=streaming model=nova-pro messages=4");
 
   await app.press("label:Stop");
   await app.waitUntil(() => !app.shows("label:Stop"));
-  expect(app.shows("text:status=idle model=nova-pro messages=3")).toBe(true);
+  expect(app.texts()).toContain("status=idle model=nova-pro messages=3");
 });
 
 test("AIChatView: model switch, attachments capability and the tool + approval flow", async () => {
@@ -95,7 +94,7 @@ test("AIChatView: model switch, attachments capability and the tool + approval f
   await app.waitUntil(() => app.shows("id:chat-composer-model-model-nova-fast"));
   await app.press("id:chat-composer-model-model-nova-fast");
   await app.waitUntil(() => !app.shows("id:chat-composer-model-model-nova-fast"));
-  expect(app.shows("text:status=idle model=nova-fast messages=0")).toBe(true);
+  expect(app.texts()).toContain("status=idle model=nova-fast messages=0");
 
   // The lean controller has no capabilities: empty state only, no model picker.
   expect(app.shows("id:lean-chat")).toBe(true);
@@ -116,5 +115,5 @@ test("AIChatView: model switch, attachments capability and the tool + approval f
   await app.waitUntil(() => app.shows("text:Denied"));
   expect(app.shows("text:Denied")).toBe(true);
   await app.press("id:settle");
-  await app.waitUntil(() => app.shows("text:status=idle model=nova-fast messages=2"));
+  await app.waitUntil(() => app.texts().includes("status=idle model=nova-fast messages=2"));
 });
