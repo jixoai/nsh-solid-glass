@@ -79,18 +79,22 @@
  *       `TitleBar` host after mount, which drops presses of nested
  *       Rust-component buttons in its slots on nsh 0.10.x.
  *
- *   (j) The NativeShell bar-frame style is lazy (issue #141 appearance-toggle
- *       follow-up): `barFrame` takes a style accessor (`style: () => object`)
- *       and reads it inside the native `TitleBar` element (`style={style()}`),
- *       and both split-bar call sites pass the `sidebarBarStyle`/`toolbarBarStyle`
- *       accessors themselves rather than calling them eagerly. An eagerly
- *       evaluated scheme-reactive style object ties the enclosing child effect
- *       to the appearance scheme; a toggle re-runs it, replaces the native
- *       `TitleBar` node and re-parents its stable slot children, dropping
- *       presses of nested Rust-component buttons in `toolbarLeading`/
- *       `toolbarActions`/`headerMeta`/`headerActions` (plain `View onPress`
- *       survives). With the lazy getter the props effect patches the host
- *       style in place and the node/slots stay mounted.
+ *   (j) The NativeShell and UnifiedShell bar-frame styles are lazy (issue #141
+ *       appearance-toggle and resize follow-ups): `barFrame` takes a style
+ *       accessor (`style: () => object`) and reads it inside the native
+ *       `TitleBar` element (`style={style()}`), and the call sites pass style
+ *       accessors rather than eager objects/calls (`sidebarBarStyle`/
+ *       `toolbarBarStyle` in NativeShell; `() => ({ width/sidebarWidth(), ... })`
+ *       / `() => ({ flex: 1, ... })` in UnifiedShell). An eagerly evaluated
+ *       style object ties the enclosing child effect to the appearance scheme
+ *       (NativeShell) or to the window width (`sidebarWidth()` reads
+ *       `windowSize()`/`insets()`, UnifiedShell); a toggle or resize re-runs
+ *       it, replaces the native `TitleBar` node and re-parents its stable slot
+ *       children, dropping presses of nested Rust-component buttons in
+ *       `toolbarLeading`/`toolbarActions`/`headerMeta`/`headerActions` or the
+ *       unified header/sidebar slots (plain `View onPress` survives). With the
+ *       lazy getter the props effect patches the host style in place and the
+ *       node/slots stay mounted.
  *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
@@ -240,6 +244,44 @@ function nativeBarStyleProblems(code) {
   for (const call of NATIVE_BAR_CALLS_OK) {
     if (!call.test(code)) {
       problems.push("NativeShell must call barFrame with the sidebarBarStyle/toolbarBarStyle accessors for its two split bars");
+      break;
+    }
+  }
+  return problems;
+}
+
+// Issue #141 resize follow-up: UnifiedShell's bar-frame style must be lazy too.
+// `sidebarWidth()` reads the reactive `windowSize()`/`insets()`, so an eager
+// style object at the barFrame call site ties the child effect to window width;
+// a resize re-runs it, replaces the native `TitleBar` node and re-parents its
+// slot children, dropping nested Rust-component presses in the unified header
+// and sidebar slots. Pass style accessors and read them inside the TitleBar.
+const UNIFIED_BAR_FRAME_LAZY_SIGNATURE =
+  /const barFrame = \(testID: string, style: \(\) => object, content: JSX\.Element\) =>/;
+const UNIFIED_BAR_FRAME_VIEW_STYLE = /<View\b[^>]*\bstyle=\{style\(\)\}/;
+const UNIFIED_BAR_CALL_EAGER = /barFrame\(["']unified-(?:sidebar|main)-bar["'],\s*\{/;
+const UNIFIED_BAR_CALLS_OK = [
+  /barFrame\(["']unified-sidebar-bar["'],\s*\(\)\s*=>\s*\(\{\s*width:\s*sidebarWidth\(\),\s*height:\s*barHeight\(\)\s*\}\)\s*,/,
+  /barFrame\(["']unified-main-bar["'],\s*\(\)\s*=>\s*\(\{\s*flex:\s*1,\s*height:\s*barHeight\(\)\s*\}\)\s*,/,
+];
+
+function unifiedBarStyleProblems(code) {
+  const problems = [];
+  if (!UNIFIED_BAR_FRAME_LAZY_SIGNATURE.test(code)) {
+    problems.push("UnifiedShell barFrame must take a lazy style accessor (style: () => object) so the bar style is evaluated inside the TitleBar props (issue #141 resize follow-up)");
+  }
+  const barFrame = block(code, "const barFrame =", "return (");
+  if (!barFrame || !BAR_FRAME_GETTER_STYLE.test(barFrame)) {
+    problems.push("UnifiedShell barFrame must read the style accessor inside the native TitleBar element (style={style()}) so the getter reads it in the component props effect");
+  } else if (!UNIFIED_BAR_FRAME_VIEW_STYLE.test(barFrame)) {
+    problems.push("UnifiedShell barFrame must read the style accessor on its terminal View branch too (style={style()})");
+  }
+  if (UNIFIED_BAR_CALL_EAGER.test(code)) {
+    problems.push("UnifiedShell must not pass an eager width/flex style object to barFrame; pass a style accessor so a resize patches the host style in place instead of replacing the TitleBar node and dropping slot presses");
+  }
+  for (const call of UNIFIED_BAR_CALLS_OK) {
+    if (!call.test(code)) {
+      problems.push("UnifiedShell must call barFrame with lazy style accessors for its sidebar and main bars");
       break;
     }
   }
@@ -787,6 +829,7 @@ export function contractProblems({ controls, overlays, motionExtras, collections
     }
     problems.push(...barHeightSnapshotProblems(name, code));
     if (name === "NativeShell") problems.push(...nativeBarStyleProblems(code));
+    if (name === "UnifiedShell") problems.push(...unifiedBarStyleProblems(code));
   }
   if (kitLayout) {
     const code = kitLayout.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
@@ -1077,7 +1120,7 @@ function selfTest() {
     shells: {
       appShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : barSurface(); windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;',
       nativeShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : toolbarFill(); windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const barFrame = (testID: string, style: () => object, content: JSX.Element, sidebar = false) =>\n    platform.idiom === "terminal" ? (<View testID={testID} style={style()}>{content}</View>) : (<TitleBar testID={testID} style={style()} macos={floating() ? undefined : { backdrop: { material: sidebar ? "sidebar" : "titlebar", blending: "behindWindow" } }} windows={floating() ? undefined : chromeWindowsBlur(mica())}>{content}</TitleBar>);\n  const sidebarBarStyle = () => ({});\n  const toolbarBarStyle = () => ({});\n  const topRow = (<View style={{ flexDirection: "row", minWidth: 0 }}><If when={railShown()}>{barFrame("native-sidebar-bar", sidebarBarStyle, sidebarHeaderBar, true)}</If>{barFrame("native-toolbar-bar", toolbarBarStyle, toolbar)}</View>);',
-      unifiedShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const side = () => mica() ? floatingWindowChrome() : {}; windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;',
+      unifiedShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const side = () => mica() ? floatingWindowChrome() : {}; windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const barFrame = (testID: string, style: () => object, content: JSX.Element) =>\n    platform.idiom === "terminal" ? (<View testID={testID} style={style()}>{content}</View>) : (<TitleBar testID={testID} style={style()}>{content}</TitleBar>);\n  const controls = (<View testID="unified-controls"><If when={sidebarShown()}>{barFrame("unified-sidebar-bar", () => ({ width: sidebarWidth(), height: barHeight() }), sidebarBar())}</If>{barFrame("unified-main-bar", () => ({ flex: 1, height: barHeight() }), mainBar())}</View>);',
     },
     kitLayout: 'const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, safeAreaInsets()().top);\n  const barHeight = () => barHeightInitial; style={[titleBarStyle(barHeight()), props.style ?? {}]}',
     shellCore: [
@@ -1415,6 +1458,12 @@ function selfTest() {
     ["NativeShell barFrame eager style param fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('(testID: string, style: () => object, content: JSX.Element, sidebar = false)', '(testID: string, style: object, content: JSX.Element, sidebar = false)') } }).length > 0, true],
     ["NativeShell barFrame titlebar style not getter fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replaceAll('style={style()}', 'style={props.style}') } }).length > 0, true],
     ["NativeShell bar frame accessor call missing fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('{barFrame("native-toolbar-bar", toolbarBarStyle, toolbar)}', '') } }).length > 0, true],
+    ["UnifiedShell eager bar style fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace('barFrame("unified-main-bar", () => ({ flex: 1, height: barHeight() }),', 'barFrame("unified-main-bar", { flex: 1, height: barHeight() },') } }).length > 0, true],
+    ["UnifiedShell eager sidebar bar style fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace('barFrame("unified-sidebar-bar", () => ({ width: sidebarWidth(), height: barHeight() }),', 'barFrame("unified-sidebar-bar", { width: sidebarWidth(), height: barHeight() },') } }).length > 0, true],
+    ["UnifiedShell barFrame eager style param fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace('(testID: string, style: () => object, content: JSX.Element)', '(testID: string, style: object, content: JSX.Element)') } }).length > 0, true],
+    ["UnifiedShell barFrame titlebar style not getter fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replaceAll('style={style()}', 'style={props.style}') } }).length > 0, true],
+    ["UnifiedShell barFrame terminal View style not getter fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace('<View testID={testID} style={style()}>{content}</View>', '<View testID={testID} style={props.style}>{content}</View>') } }).length > 0, true],
+    ["UnifiedShell bar frame accessor call missing fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace('{barFrame("unified-main-bar", () => ({ flex: 1, height: barHeight() }), mainBar())}', '') } }).length > 0, true],
 
   ];
   for (const [name, got, expected] of cases) {
