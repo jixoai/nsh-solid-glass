@@ -117,3 +117,28 @@ test("AIChatView: model switch, attachments capability and the tool + approval f
   await app.press("id:settle");
   await app.waitUntil(() => app.texts().includes("status=idle model=nova-fast messages=2"));
 });
+
+test("AIChatView with options owns its controller and releases it on unmount", async () => {
+  const app = await open("./view.fixture.tsx", VIEWPORT);
+  // The view created its own controller: empty state, composer, send works.
+  expect(app.shows("id:owned-chat-empty")).toBe(true);
+  await app.type("id:owned-chat-composer-input", "owned hello");
+  await app.press("label:Send");
+  await app.waitUntil(() => app.shows("id:ai-chat-message-m1"));
+  expect(app.shows("text:owned hello")).toBe(true);
+  expect(app.texts()).toContain("owned cancel: no");
+  // Unmount the owned view: the effect cleanup calls release(), which aborts
+  // the active run and calls transport.cancel.
+  await app.press("id:toggle-owned");
+  await app.waitUntil(() => app.texts().includes("owned cancel: cancelled"));
+  expect(app.texts()).toContain("owned cancel: cancelled");
+  expect(app.shows("id:owned-chat")).toBe(false);
+  // Remount: a fresh owned controller starts empty and is usable again.
+  await app.press("id:toggle-owned");
+  await app.waitUntil(() => app.shows("id:owned-chat-empty"));
+  expect(app.shows("id:owned-chat-empty")).toBe(true);
+  await app.type("id:owned-chat-composer-input", "again");
+  await app.press("label:Send");
+  await app.waitUntil(() => app.shows("id:ai-chat-message-m1"));
+  expect(app.shows("text:again")).toBe(true);
+});

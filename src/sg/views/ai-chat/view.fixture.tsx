@@ -51,6 +51,24 @@ const leanTransport: AIChatTransport = {
 const lean = createAIChat({ transport: leanTransport });
 const leanOpen = signal(true);
 
+// An owned controller created by `AIChatView` through `options` (no
+// `controller` prop). The transport's `cancel` spy proves the view's effect
+// cleanup called `release()` when the view unmounted: release aborts the
+// active run and calls `transport.cancel`.
+const ownedCancel = signal("no");
+const ownedOpen = signal(true);
+const ownedTransport: AIChatTransport = {
+  send(_request, run) {
+    return new Promise<void>(() => {
+      // Stays pending until release aborts it.
+      void run;
+    });
+  },
+  cancel() {
+    ownedCancel.set("cancelled");
+  },
+};
+
 function Step(props: { label: string; onPress: () => void; testID: string }) {
   return (
     <View
@@ -102,7 +120,14 @@ function Harness() {
           }}
         />
         <Step testID="emit-tool" label="Emit tool" onPress={() => currentRun()?.emit({ type: "tool-start", id: "call-1", toolName: "write_file", label: "Write a file" })} />
+        <Step testID="toggle-owned" label="Toggle owned view" onPress={() => ownedOpen.set(!ownedOpen())} />
+        <Text testID="owned-cancel" style={{ fontSize: 11, color: token("muted-foreground") }}>{`owned cancel: ${ownedCancel()}`}</Text>
       </View>
+      <If when={ownedOpen()}>
+        <View style={{ height: 220, width: 420 }}>
+          <AIChatView testID="owned-chat" options={{ transport: ownedTransport }} />
+        </View>
+      </If>
       <If when={leanOpen()}>
         <View style={{ height: 220, width: 520 }}>
           <AIChatView testID="lean-chat" controller={lean} />

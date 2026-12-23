@@ -127,10 +127,14 @@
   part fields (text/reasoning/tool fields, serialized `data` payloads,
   `notice.text`, approval title/description/toolName) are capped at
   `maxPartChars` with `truncated`/`ref`; the streaming message is capped at
-  `maxStreamingParts` (default 64) and `maxStreamingChars` (default 32 000):
-  oldest droppable parts go first, the last part and pending approvals stay,
-  an approval that does not fit resolves `false` (default deny), and the
-  message records `truncated`/`droppedParts`.
+  `maxStreamingParts` (default 64) and `maxStreamingChars` (default 32 000,
+  floor 120) at every streaming mutation (tool-start, tool-end, delta flush,
+  data, notice, approval): the last part and existing pending approvals are
+  protected, the longest shrinkable part shrinks field-by-field with
+  `truncated`/`ref`, oldest droppable non-approval parts drop next, a pending
+  approval that has to drop resolves `false` (default deny), and an approval
+  that cannot fit alongside existing pending ones is refused `false` without
+  displacing them; the message records `truncated`/`droppedParts`.
 - **WHEN** a single page exceeds the budget
 - **THEN** it is trimmed from the side farthest from `setAnchor` (anchor null
   = newest), never dropping the anchor; a start trim records `trimmedOlderId`
@@ -143,12 +147,15 @@
   `hasOlder`/`hasNewer` stay truthful, and a cache epoch is bumped.
 - **WHEN** `release()` is called (view unmount)
 - **THEN** the active run aborts (and `transport.cancel` runs), the flush timer
-  cancels, approvals resolve false, the epoch bumps so late `loadPage`/
-  `loadAround`/`loadPart` resolutions are ignored, concurrent `loadPart` calls
+  cancels, approvals resolve false, the epoch bumps and `loadingSignal`
+  clears so late `loadPage`/`loadAround`/`loadPart` resolutions are ignored and
+  `loading()` never stays stuck, concurrent `loadPart` calls
   share one promise without double-counting, and `cacheStats()` is all zeros
   (messages, chars, pages, streamingChars, pendingChars, parts, partChars,
-  events). `AIChatView` with `options` calls `release()` in an `effect`
-  cleanup; a passed `controller`/`AIChatProvider` is caller-owned.
+  events). `AIChatView` with `options` creates and owns the controller and
+  calls `release()` in an `effect` cleanup (proved by the live unmount test: a
+  pending run aborts and `transport.cancel` fires); a passed
+  `controller`/`AIChatProvider` is caller-owned.
 - **WHEN** `loadPart(ref)` is called
 - **THEN** it caches loaded text in an LRU bounded by `maxLoadedParts` and
   `maxLoadedPartChars`; missing loader returns `null`.

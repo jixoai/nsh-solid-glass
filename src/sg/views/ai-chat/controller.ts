@@ -576,6 +576,116 @@ function capText(value: string, limit: number, ref: string): { text: string; tru
   return { text: `${value.slice(0, cut)}…`, truncated: true, ref };
 }
 
+/** Shortens a string field by `take` chars (never below 0) with a marker;
+ *  returns the shortened text and whether it changed. */
+function shortenField(value: string, take: number): string {
+  if (take <= 0 || value.length === 0) return value;
+  const next = Math.max(0, value.length - take);
+  return next === 0 ? "" : `${value.slice(0, Math.max(0, next - 1))}…`;
+}
+
+/** Reduces one part's chars by up to `excess`, marking `truncated` and
+ *  recording `ref`s for the shortened fields. Returns null when the part has
+ *  no shrinkable content (an attachment, an already-empty part). */
+function reducePartChars(part: AIChatMessagePart, excess: number): AIChatMessagePart | null {
+  if (excess <= 0) return part;
+  if (part.kind === "text" || part.kind === "reasoning") {
+    if (part.text.length === 0) return null;
+    const ref = part.ref ?? `${part.id}:${part.kind}`;
+    const text = shortenField(part.text, excess);
+    return { ...part, text, truncated: true, ref };
+  }
+  if (part.kind === "notice") {
+    if (part.text.length === 0) return null;
+    const ref = part.ref ?? `${part.id}:notice`;
+    const text = shortenField(part.text, excess);
+    return { ...part, text, truncated: true, ref };
+  }
+  if (part.kind === "tool") {
+    let left = excess;
+    let changed = false;
+    const refs = { ...(part.refs ?? {}) };
+    const fields: Array<"output" | "error" | "patch" | "input" | "label" | "toolName"> = [
+      "output",
+      "error",
+      "patch",
+      "input",
+      "label",
+      "toolName",
+    ];
+    const next: AIChatToolPart = { ...part, refs };
+    for (const field of fields) {
+      if (left <= 0) break;
+      const current = next[field];
+      if (!current || current.length === 0) continue;
+      const shortened = shortenField(current, left);
+      const saved = current.length - shortened.length;
+      if (saved <= 0) continue;
+      if (field === "toolName") {
+        next.toolName = shortened;
+      } else {
+        next[field] = shortened;
+        refs[field === "label" ? "label" : field] = part.refs?.[field === "label" ? "label" : field] ?? `${part.id}:${field}`;
+      }
+      left -= saved;
+      changed = true;
+    }
+    if (!changed) return null;
+    return { ...next, truncated: true };
+  }
+  if (part.kind === "approval") {
+    let left = excess;
+    let changed = false;
+    const refs = { ...(part.refs ?? {}) };
+    const next: AIChatApprovalPart = { ...part, refs };
+    if (next.description && next.description.length > 0) {
+      const shortened = shortenField(next.description, left);
+      left -= next.description.length - shortened.length;
+      next.description = shortened;
+      refs.description = part.refs?.description ?? `${part.id}:description`;
+      changed = true;
+    }
+    if (left > 0 && next.title.length > 0) {
+      const shortened = shortenField(next.title, left);
+      left -= next.title.length - shortened.length;
+      next.title = shortened;
+      refs.title = part.refs?.title ?? `${part.id}:title`;
+      changed = true;
+    }
+    if (left > 0 && next.toolName.length > 0) {
+      const shortened = shortenField(next.toolName, left);
+      next.toolName = shortened;
+      changed = true;
+    }
+    if (!changed) return null;
+    return { ...next, truncated: true };
+  }
+  if (part.kind === "data") {
+    if (part.payload !== undefined) {
+      return { ...part, payload: undefined, truncated: true, ref: part.ref ?? `${part.id}:data` };
+    }
+    if (part.dataType.length > 0) {
+      const shortened = shortenField(part.dataType, excess);
+      if (shortened.length !== part.dataType.length) return { ...part, dataType: shortened, truncated: true };
+    }
+    return null;
+  }
+  return null;
+}
+
+/** Shrinks a part so its `partChars` fits `budget`; null when impossible. */
+function shrinkPartTo(part: AIChatMessagePart, budget: number): AIChatMessagePart | null {
+  let current: AIChatMessagePart | null = part;
+  let excess = partChars(part) - budget;
+  while (current && excess > 0) {
+    const next = reducePartChars(current, excess);
+    if (!next || next === current) return null;
+    current = next;
+    excess = partChars(current) - budget;
+  }
+  return current;
+}
+
 const DEFAULT_MESSAGES = 200;
 const DEFAULT_CHARS = 200_000;
 const DEFAULT_CONTEXT = 20;
@@ -608,7 +718,7 @@ export function createAIChat(options: AIChatOptions): AIChatController {
   const maxEvents = Math.max(1, Math.floor(options.maxEvents ?? DEFAULT_EVENTS));
   const maxPendingChars = Math.max(1, Math.floor(options.coalesce?.maxPendingChars ?? DEFAULT_PENDING_CHARS));
   const maxStreamingParts = Math.max(1, Math.floor(options.maxStreamingParts ?? DEFAULT_STREAMING_PARTS));
-  const maxStreamingChars = Math.max(1, Math.floor(options.maxStreamingChars ?? DEFAULT_STREAMING_CHARS));
+  const maxStreamingChars = Math.max(120, Math.floor(options.maxStreamingChars ?? DEFAULT_STREAMING_CHARS));
   const maxAttachments = Math.max(1, Math.floor(options.maxAttachments ?? DEFAULT_ATTACHMENTS));
   // A single streaming part may never exceed the streaming char ceiling.
   const streamPartCap = Math.max(2, Math.min(maxPartChars, maxStreamingChars));
@@ -992,38 +1102,98 @@ export function createAIChat(options: AIChatOptions): AIChatController {
     updateMessage(run.assistantId, update);
   };
 
-  /** Caps one streaming assistant message: at most `maxStreamingParts` parts
-   *  and `maxStreamingChars` chars. Oldest droppable parts go first (the last
-   *  part and any pending approval are protected); the message records
-   *  `truncated`/`droppedParts`. Pending approvals are capped at
-   *  `requestApproval`, so the ceiling always holds. */
-  const enforceStreamingCap = (message: AIChatMessage): AIChatMessage => {
-    let parts = message.parts;
+  /** Resolves a dropped approval's promise `false` (default deny) so a
+   *  budget overflow never leaves a hanging decision. */
+  const resolveOverflowApproval = (part: AIChatMessagePart) => {
+    if (part.kind !== "approval" || part.status !== "pending") return;
+    const resolver = approvalResolvers.get(part.id);
+    if (!resolver) return;
+    approvalResolvers.delete(part.id);
+    resolver.resolve(false);
+  };
+
+  const protectPart = (part: AIChatMessagePart) => part.kind === "approval" && part.status === "pending";
+
+  /** Hard cap for one streaming assistant message. The invariant is
+   *  `messageChars(result) <= maxStreamingChars` and
+   *  `result.parts.length <= maxStreamingParts`:
+   *  1. overloaded part count drops the oldest droppable part (pending
+   *     approvals are last to go; a dropped approval resolves false);
+   *  2. an excess char budget first drops the oldest droppable non-approval
+   *     part that is not the last part, then shrinks the longest parts one by
+   *     one (each shrinkable field records `truncated` + a `ref`), approval
+   *     title/description included, and finally drops parts when nothing can
+   *     shrink any more (a dropped approval resolves false).
+   *  The message records `truncated` / `droppedParts`. */
+  const enforceStreamingCap = (message: AIChatMessage, resolveDropped = true): AIChatMessage => {
+    let parts = message.parts.slice();
     let dropped = message.droppedParts ?? 0;
-    const over = () => parts.length > maxStreamingParts || messageChars({ ...message, parts }) > maxStreamingChars;
-    while (parts.length > 1 && over()) {
-      const index = parts.findIndex(
-        (part, i) => i !== parts.length - 1 && !(part.kind === "approval" && part.status === "pending"),
-      );
-      if (index < 0) break;
-      parts = parts.filter((_, i) => i !== index);
+    let changed = false;
+    const dropAt = (index: number) => {
+      const [removed] = parts.splice(index, 1);
+      if (removed && resolveDropped) resolveOverflowApproval(removed);
       dropped += 1;
+      changed = true;
+    };
+    const droppableIndex = (): number => {
+      for (let index = 0; index < parts.length; index += 1) {
+        if (!protectPart(parts[index])) return index;
+      }
+      return parts.length > 0 ? 0 : -1;
+    };
+    const shrinkableIndex = (): number => {
+      let best = -1;
+      let bestChars = -1;
+      for (let index = 0; index < parts.length; index += 1) {
+        if (reducePartChars(parts[index], 1) === null) continue;
+        const chars = partChars(parts[index]);
+        if (chars > bestChars) {
+          bestChars = chars;
+          best = index;
+        }
+      }
+      return best;
+    };
+    while (parts.length > maxStreamingParts) {
+      const index = droppableIndex();
+      if (index < 0) break;
+      dropAt(index);
     }
-    if (parts.length === message.parts.length && dropped === (message.droppedParts ?? 0)) return message;
+    let guard = 0;
+    while (messageChars({ ...message, parts }) > maxStreamingChars) {
+      guard += 1;
+      if (guard > 4096) break;
+      // 1) drop the oldest non-approval part that is not the protected last part.
+      let droppedOne = false;
+      for (let index = 0; index < parts.length - 1; index += 1) {
+        if (!protectPart(parts[index])) {
+          dropAt(index);
+          droppedOne = true;
+          break;
+        }
+      }
+      if (droppedOne) continue;
+      // 2) still over: shrink the longest shrinkable part by the remaining excess.
+      const excess = messageChars({ ...message, parts }) - maxStreamingChars;
+      const index = shrinkableIndex();
+      if (index >= 0) {
+        const next = reducePartChars(parts[index], excess);
+        if (next && next !== parts[index]) {
+          parts = parts.map((part, i) => (i === index ? next : part));
+          changed = true;
+          continue;
+        }
+      }
+      // 3) nothing can shrink: drop a part (pending approvals resolve false).
+      if (parts.length === 0) break;
+      dropAt(parts.length - 1);
+    }
+    if (!changed) return message;
     return { ...message, parts, truncated: true, droppedParts: dropped };
   };
 
   const appendPart = (run: RunState, part: AIChatMessagePart) => {
-    updateAssistant(run, (message) => {
-      const withPart = enforceStreamingCap({ ...message, parts: [...message.parts, part] });
-      // The new part itself does not fit (protected approvals or last part):
-      // drop it and flag the budget instead of exceeding the ceiling.
-      if (withPart.parts.length > maxStreamingParts || messageChars(withPart) > maxStreamingChars) {
-        const kept = withPart.parts.filter((candidate) => candidate !== part);
-        return { ...withPart, parts: kept, truncated: true, droppedParts: (withPart.droppedParts ?? message.droppedParts ?? 0) + 1 };
-      }
-      return withPart;
-    });
+    updateAssistant(run, (message) => enforceStreamingCap({ ...message, parts: [...message.parts, part] }));
   };
 
   const markFirstDelta = (run: RunState) => {
@@ -1146,7 +1316,7 @@ export function createAIChat(options: AIChatOptions): AIChatController {
             },
           };
         });
-        return touched ? { ...message, parts } : message;
+        return touched ? enforceStreamingCap({ ...message, parts }) : message;
       });
       if (found) emitTelemetry({ kind: "tool", turn: run.turn, id: event.id, name, status: statusNext });
       return;
@@ -1314,12 +1484,22 @@ export function createAIChat(options: AIChatOptions): AIChatController {
         ...(description.ref ? { description: description.ref } : {}),
       },
     };
-    // Default deny when the streaming budget cannot hold another approval.
-    const current = streamingSignal();
-    const wouldHave = current ? current.parts.length + 1 : 1;
-    const wouldChars = current ? messageChars({ ...current, parts: [...current.parts, part] }) : messageChars({ ...(run.request.message), parts: [part] });
-    if (wouldHave > maxStreamingParts || wouldChars > maxStreamingChars) return Promise.resolve(false);
-    appendPart(run, part);
+    // Default deny when the streaming budget cannot hold another approval:
+    // never displace an existing pending approval to make room — refuse the
+    // new one (`false`) instead; the approval only commits (and its resolver
+    // registers) when it survives the cap alongside every existing pending
+    // approval.
+    const current = streamingSignal() ?? { id: run.assistantId, role: "assistant", parts: [], status: "streaming", createdAt: 0 };
+    const pendingBefore = current.parts.filter((candidate) => candidate.kind === "approval" && candidate.status === "pending");
+    // Probe without resolving anything: displacing a pending approval is a
+    // refusal here, never a silent default-deny of an approval already asked.
+    const projected = enforceStreamingCap({ ...current, parts: [...current.parts, part] }, false);
+    const survived = projected.parts.some((candidate) => candidate.id === id && candidate.kind === "approval" && candidate.status === "pending");
+    const existingKept = pendingBefore.every((before) => projected.parts.some((candidate) => candidate.id === before.id));
+    if (!survived || !existingKept || messageChars(projected) > maxStreamingChars || projected.parts.length > maxStreamingParts) {
+      return Promise.resolve(false);
+    }
+    updateAssistant(run, () => projected);
     return new Promise<boolean>((resolve) => {
       approvalResolvers.set(id, { resolve, turn: run.turn });
     });
@@ -1682,6 +1862,9 @@ export function createAIChat(options: AIChatOptions): AIChatController {
 
   const clearCache = (clearOptions?: { keep?: number }) => {
     cacheEpoch += 1;
+    // A pending load's finally skips clearing on an epoch mismatch; clear the
+    // loading state here so ensureLoaded is not stuck behind a stale load.
+    loadingSignal.set(null);
     const keep = Math.max(0, Math.floor(clearOptions?.keep ?? 0));
     const current = windowSignal();
     const kept = keep > 0 ? current.slice(Math.max(0, current.length - keep)) : [];
