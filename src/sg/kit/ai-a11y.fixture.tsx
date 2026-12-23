@@ -78,7 +78,6 @@ const bubbleReaction = signal("none");
 const sourceOpen = signal("none");
 
 const stepDone = { id: "s1", label: "Read the config", status: "done" as const, detail: "cat theme/solid-glass.json", output: "82 tokens" };
-const stepStatic = { id: "s2", label: "Static step", status: "done" as const };
 const groupSteps = [
   { id: "g1", label: "Read one", status: "done" as const, detail: "one detail" },
   { id: "g2", label: "Read two", status: "done" as const, detail: "two detail" },
