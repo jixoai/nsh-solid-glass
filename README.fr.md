@@ -51,7 +51,7 @@ Chaque image provient d'une compilation live de ce dépôt.
 | **Composants** | 271 composants publics en 35 modules · 133 entrées Preview interactives |
 | **Pages** | 22 pages en direct — Components Preview est la page d'accueil |
 | **Coques** | `AppShell` · `NativeShell` · `UnifiedShell` |
-| **Tests** | 524 dans 58 fichiers ; `nsh check` · `nsh test` · `nsh build` en CI |
+| **Tests** | 525 dans 58 fichiers ; `nsh check` · `nsh test` · `nsh build` en CI |
 | **Exécution et version** | nsh 0.11.0 (`02c8f4f`) · `sg-v2.3.0` |
 
 ## Lancer

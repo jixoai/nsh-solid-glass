@@ -109,7 +109,7 @@ single toggle on base, once with the fix):
   `/tmp/nsh0101-dist/nsh/bin/nsh`); fixed passes both (2 tests each; the
   earlier #141 test also stays green).
 - `nsh check` clean; `nsh test .` 525 tests in 58 files pass; `nsh build`
-  green; all repository gates + `--self-test` green (contract self-checks 202 on the rebased branch (186 before the AI a11y follow-up merge).
+  green; all repository gates + `--self-test` green (contract self-checks 202 on the rebased branch, 186 before the AI a11y follow-up merge).
 
 ## Success criteria
 
