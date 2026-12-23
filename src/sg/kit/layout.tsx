@@ -339,13 +339,7 @@ const TITLEBAR_OWN_PROPS = ["children", "nativeGlass", "style", "macos", "window
 export function TitleBar(props: TitleBarProps) {
   const native = () => props.nativeGlass ?? (platform.idiom !== "terminal" && systemGlassAvailable(platform.os));
   const [, rest] = split(props, TITLEBAR_OWN_PROPS);
-  // The bar height is snapshotted once in the body, outside the style
-  // binding: `titleBar()` is a reactive `nsh/desktop` memo that settles after
-  // mount, and a reactive style patch on the native `TitleBar` host drops
-  // nested Rust-component button presses (nsh 0.10.x, issue #141). A
-  // post-mount change in the system title-bar area (macOS full screen) or in
-  // the safe-area top (a rotation) is not followed by this height; the
-  // runtime's `TitleBar` still reflows its own control padding.
+  // The bar height snapshot (see the JSDoc above; issue #141).
   const barHeightInitial =
     platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, safeAreaInsets()().top);
   const barHeight = () => barHeightInitial;
