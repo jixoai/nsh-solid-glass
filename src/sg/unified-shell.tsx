@@ -583,9 +583,9 @@ export function UnifiedShell(props: UnifiedShellProps) {
   // The bar frame's style is passed as a lazy accessor and read inside the
   // native TitleBar element: `sidebarWidth()` reads the reactive
   // `windowSize()`/`insets()` and an eagerly evaluated style object ties the
-  // enclosing child effect to layout; a resize re-ran it, replaced the native
-  // `TitleBar` node and dropped presses of nested Rust-component buttons in
-  // its slots (same family as issue #141). Reading `style()` inside the JSX
+  // enclosing child effect to layout; a resize re-ran it and replaced the
+  // native `TitleBar` node (the same node-replacement mechanism behind issue
+  // #141's press drop). Reading `style()` inside the JSX
   // emits a getter on the `TitleBar` props, so the component's props effect
   // patches the host style in place while the node and slots stay mounted.
   // Keep every style argument lazy: pass an accessor, never an already-computed

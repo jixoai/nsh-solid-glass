@@ -261,8 +261,8 @@ const UNIFIED_BAR_FRAME_LAZY_SIGNATURE =
 const UNIFIED_BAR_FRAME_VIEW_STYLE = /<View\b[^>]*\bstyle=\{style\(\)\}/;
 const UNIFIED_BAR_CALL_EAGER = /barFrame\(["']unified-(?:sidebar|main)-bar["'],\s*\{/;
 const UNIFIED_BAR_CALLS_OK = [
-  /barFrame\(["']unified-sidebar-bar["'],\s*\(\)\s*=>\s*\(\{\s*width:\s*sidebarWidth\(\),\s*height:\s*barHeight\(\)\s*\}\)\s*,/,
-  /barFrame\(["']unified-main-bar["'],\s*\(\)\s*=>\s*\(\{\s*flex:\s*1,\s*height:\s*barHeight\(\)\s*\}\)\s*,/,
+  /barFrame\(["']unified-sidebar-bar["'],\s*\(\)\s*=>\s*\(\{\s*width:\s*sidebarWidth\(\),\s*height:\s*barHeight\(\)\s*,?\s*\}\)\s*,?/,
+  /barFrame\(["']unified-main-bar["'],\s*\(\)\s*=>\s*\(\{\s*flex:\s*1,\s*height:\s*barHeight\(\)\s*,?\s*\}\)\s*,?/,
 ];
 
 function unifiedBarStyleProblems(code) {
