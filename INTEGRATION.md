@@ -987,8 +987,8 @@ controls child effect tracked the window width; resizing (including across the 7
 sidebarWidth clamp) re-ran it, replaced the native `TitleBar` node and re-parented its slot children (headless
 trace: `Remove`/`Create` of the `unified-sidebar-bar` pane, +2 commits instead of 1 on a 1280 → 1100 resize).
 With the lazy getter the component patches the host style in place and the bar nodes and slots stay mounted;
-`src/sg/unified-shell-header.test.tsx` pins the commit-count guard and the slot/toggle presses (headless and
-`nsh test --target macos`). `AppShell`'s `style={barStyle()}` and the kit `TitleBar`'s inline style are
+`src/sg/unified-shell-header.test.tsx` pins the commit-count guard (headless) and the slot/toggle presses (headless
+and under `nsh test --target macos`). `AppShell`'s `style={barStyle()}` and the kit `TitleBar`'s inline style are
 component props getters and were not changed. `check-kit-contracts.mjs` rule (j) enforces both NativeShell and
 UnifiedShell.
 

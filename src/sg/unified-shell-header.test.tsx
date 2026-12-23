@@ -51,8 +51,8 @@ test("resizing the wide window patches the unified bar hosts in place (no TitleB
   const after = workCountsOf(app);
   if (before && after) {
     // One layout commit only: an eager barFrame style re-ran the controls
-    // effect and committed a second time with fresh TitleBar nodes (base:
-    // +2 commits, +71 mount items; fixed: +1 commit, +25 mount items).
+    // effect and committed a second time, replacing the TitleBar nodes on
+    // the base tree; the lazy getter commits once and only patches layout.
     expect(after.commits - before.commits).toBe(1);
   }
   expect(app.layout("id:unified-sidebar-bar")?.width).toBe(240);
