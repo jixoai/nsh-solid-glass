@@ -55,6 +55,13 @@ export, no tag.
   `nsh build`, all gates + `--self-test`, `git diff --check`.
 - [x] Commit explicit paths with the release marker; push branch
   `feat/sg-ai-chat-view`; do not open a PR or merge.
+- [x] First-consumer alignment (keel#604, 2026-12-23): recorded the consumer's
+  hard requirements and seams in the proposal — windowed/virtualized transcript
+  with a host `scroller`/`renderTranscript` override, `renderApproval` state +
+  extra protocol fields, `renderModelPicker`/models slot, `composer` slot for
+  a rich editor, `Suggestion` size/row variant, attachment thumbnails,
+  data-gap parts staying dark, transport/cursor glue. Comments posted on
+  sg#139 and keel#604; `await-owner` cleared.
 - [ ] Phase 2 completion (follow-up change): virtualized/windowed transcript
   in nsh 0.10.1, visible status live region replacing the hidden node, loading
   skeleton for `ensureLoaded("older")`, scroll anchor by message id via
