@@ -62,7 +62,7 @@ test only asserted that canvases stayed present:
 - No new Preview entries, variants or components.
 - No version bump or release tag.
 - No production `src/sg/**` edit; the audit found no a11y defect that required
-  one (see spec for the notes on StepGroup and QuestionnaireChoice names).
+  one (see spec for the notes on StepGroup / QuestionnaireChoice names and ModelSelector arrow-key roving).
 
 ## Success criteria
 

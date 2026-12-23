@@ -155,6 +155,13 @@ test("disclosures expose button role and expanded state and toggle from the keyb
   expect(app.accessibility("role:button[Stack trace]")?.expanded).toBe(true);
   expect(app.shows("text:src/sg/kit/ai.tsx:410:9")).toBe(true);
 
+  expect(await at(app, "tests")).toBe(true);
+  expect(app.accessibility("role:button[Test results]")?.expanded).toBe(false);
+  await app.keyboard.press("space");
+  expect(app.accessibility("role:button[Test results]")?.expanded).toBe(true);
+  expect(app.shows("text:prompt input sends")).toBe(true);
+  expect(app.shows("text:confirmation denies")).toBe(true);
+
   expect(await at(app, "subagent")).toBe(true);
   expect(app.accessibility("role:button[Research agent]")?.expanded).toBe(false);
   await app.keyboard.press("space");
@@ -296,7 +303,6 @@ test("Questionnaire and FileTree: roles, checked/selected state and keyboard act
   await expect(app.press("role:radio[Gamma]")).rejects.toMatchObject({ code: "ERR_NSH_TEST_DISABLED" });
 
   expect(await at(app, "questionnaire")).toBe(true);
-  await app.keyboard.press("space");
   expect(stateOf(app)).toContain("choice=alpha");
   await app.keyboard.press("tab");
   await app.keyboard.press("space");
@@ -385,7 +391,7 @@ test("reduced motion holds static frames for the effects and running AI parts wh
   await still.wait(30);
   await still.wait(30);
   const before = still.workCounts();
-  still.clock!.runFor(300);
+  await still.clock!.runFor(300);
   await still.wait(100);
   const after = still.workCounts();
   expect(after.ops - before.ops).toBe(0);
@@ -414,7 +420,7 @@ test("reduced motion holds static frames for the effects and running AI parts wh
   expect(still.viewStyle("id:rm-blur-0")?.opacity).toBe(1);
   await still.wait(60);
   const settled = still.workCounts();
-  still.clock!.runFor(400);
+  await still.clock!.runFor(400);
   await still.wait(80);
   const quiet = still.workCounts();
   expect(quiet.ops - settled.ops).toBe(0);

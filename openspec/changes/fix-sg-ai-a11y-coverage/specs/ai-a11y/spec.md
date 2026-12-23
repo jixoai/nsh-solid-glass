@@ -29,6 +29,12 @@
 - **WHEN** `StepGroup` has a custom `summary`
   **THEN** the summary is the trigger's accessible name (the default summary
   concatenates its text with the diff stats; no separate label prop exists).
+- **WHEN** `QuestionnaireChoice` has element children (View/Text)
+  **THEN** its accessible name concatenates the choice title, description and
+  shortcut (an accessible label is set only when `children` is a string).
+- **WHEN** `ModelSelector` or `ComposerPick` opens its popup
+  **THEN** the rows are reachable by Tab + Space and Escape closes the popup;
+  arrow-key roving over the menu rows is not bound yet.
 - **WHEN** `TurnStatus` has children
   **THEN** it is a `status` with `expanded` state toggled by Space; without
   children it is a `status` with no `expanded` state.
