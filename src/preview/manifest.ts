@@ -909,7 +909,7 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     covers: ["Attachment", "AttachmentMedia", "AttachmentContent", "AttachmentTitle", "AttachmentDescription", "AttachmentActions", "AttachmentAction", "AttachmentGroup", "AttachmentTrigger"],
     tags: ["file", "upload", "media"],
     source: "src/sg/kit/ai.tsx Attachment family · upstream ui/attachment.tsx",
-    states: ["default"],
+    states: ["default", "error"],
   }),
   catalogEntry({
     id: "Composer",
@@ -917,7 +917,7 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     covers: ["Composer", "ComposerFooter", "ComposerFooterEnd", "ComposerPick"],
     tags: ["composer", "prompt", "send", "model"],
     source: "src/sg/kit/solid-ai.tsx Composer family · upstream ui/composer.tsx",
-    states: ["default"],
+    states: ["default", "loading"],
   }),
   catalogEntry({
     id: "StatusGlyph",
@@ -1176,7 +1176,7 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     covers: ["PromptInput"],
     tags: ["composer", "prompt", "attachments"],
     source: "src/sg/kit/ai.tsx PromptInput",
-    states: ["default"],
+    states: ["default", "disabled", "loading"],
   }),
   catalogEntry({
     id: "Chat",

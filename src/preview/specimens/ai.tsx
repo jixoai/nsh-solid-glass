@@ -204,21 +204,23 @@ function MessageScrollerSpecimen(): JSX.Element {
   );
 }
 
-function AttachmentSpecimen(): JSX.Element {
+function AttachmentSpecimen(props: PreviewRendererProps): JSX.Element {
+  const failed = props.state === "error";
+  const status = failed ? "error" : "done";
   return (
     <View style={{ gap: 8, alignItems: "flex-start" }}>
-      <Attachment status="done" style={{ width: 300 }}>
-        <AttachmentMedia icon="file-text" status="done" />
+      <Attachment status={status} style={{ width: 300 }}>
+        <AttachmentMedia icon="file-text" status={status} />
         <AttachmentContent>
           <AttachmentTitle>{t("catalog.spec.ai.attachmentName")}</AttachmentTitle>
-          <AttachmentDescription>{t("catalog.spec.ai.attachmentDetail")}</AttachmentDescription>
+          <AttachmentDescription state={status}>{failed ? t("catalog.spec.ai.attachmentError") : t("catalog.spec.ai.attachmentDetail")}</AttachmentDescription>
         </AttachmentContent>
         <AttachmentActions>
           <AttachmentAction icon="download" label={t("catalog.spec.ai.attachmentDownload")} />
           <AttachmentAction icon="x" label={t("catalog.spec.ai.attachmentRemove")} />
         </AttachmentActions>
       </Attachment>
-      <LiveNote text={t("catalog.spec.ai.attachmentDone")} />
+      <LiveNote text={failed ? t("catalog.spec.ai.attachmentErrorNote") : t("catalog.spec.ai.attachmentDone")} />
     </View>
   );
 }
@@ -621,20 +623,38 @@ function FileTreeSpecimen(): JSX.Element {
   );
 }
 
-function PromptInputSpecimen(): JSX.Element {
+function PromptInputSpecimen(props: PreviewRendererProps): JSX.Element {
   const text = signal("");
   const sent = signal("");
+  const stopped = signal(false);
   const attachments = signal<PromptAttachment[]>([{ id: "a1", name: t("catalog.spec.ai.promptAttachment"), detail: t("catalog.spec.ai.promptAttachmentDetail"), icon: "file-text" }]);
+  const disabled = props.state === "disabled";
+  const loading = props.state === "loading";
+  const note = () =>
+    disabled
+      ? t("catalog.spec.common.disabled")
+      : loading
+        ? stopped()
+          ? t("catalog.spec.ai.promptStopped")
+          : t("catalog.spec.ai.promptLoading")
+        : sent()
+          ? t("catalog.spec.ai.promptSent", { value: sent() })
+          : t("catalog.spec.ai.promptHint");
   return (
     <View style={{ gap: 8, width: "100%" }}>
       <PromptInput
+        testID="preview-prompt-input"
+        inputTestID="preview-prompt-input-field"
         value={text()}
         onChange={text.set}
         onSubmit={(payload) => {
           sent.set(payload.text);
           text.set("");
         }}
-        attachments={attachments()}
+        onStop={() => stopped.set(true)}
+        disabled={disabled}
+        loading={loading}
+        attachments={disabled ? [] : attachments()}
         onRemoveAttachment={() => attachments.set([])}
         placeholder={t("catalog.spec.ai.promptPlaceholder")}
         submitLabel={t("catalog.spec.ai.promptSubmit")}
@@ -643,7 +663,7 @@ function PromptInputSpecimen(): JSX.Element {
         hint={t("catalog.spec.ai.promptHint")}
         accessibilityLabel={t("catalog.spec.ai.promptPlaceholder")}
       />
-      <LiveNote text={sent() ? t("catalog.spec.ai.promptSent", { value: sent() }) : t("catalog.spec.ai.promptHint")} />
+      <LiveNote text={note()} />
     </View>
   );
 }
@@ -682,9 +702,11 @@ function ChatSpecimen(): JSX.Element {
   );
 }
 
-function ComposerSpecimen(): JSX.Element {
-  const text = signal(t("catalog.spec.ai.followUp"));
+function ComposerSpecimen(props: PreviewRendererProps): JSX.Element {
+  const loading = props.state === "loading";
+  const text = signal(loading ? "" : t("catalog.spec.ai.followUp"));
   const sent = signal("");
+  const stopped = signal(false);
   const model = signal("balanced");
   return (
     <View style={{ gap: 8, width: "100%" }}>
@@ -695,6 +717,8 @@ function ComposerSpecimen(): JSX.Element {
           sent.set(value);
           text.set("");
         }}
+        onStop={() => stopped.set(true)}
+        running={loading}
         placeholder={t("catalog.spec.ai.composerPlaceholder")}
         sendLabel={t("catalog.spec.ai.composerSend")}
         stopLabel={t("catalog.spec.ai.composerStop")}
@@ -712,7 +736,9 @@ function ComposerSpecimen(): JSX.Element {
         />
         <ComposerFooterEnd />
       </ComposerFooter>
-      <Text style={{ numberOfLines: 1, flexShrink: 1, minWidth: 0, fontSize: 11, lineHeight: 16, color: token("muted-foreground") }}>{sent() || t("catalog.spec.ai.composerHint")}</Text>
+      <Text style={{ numberOfLines: 1, flexShrink: 1, minWidth: 0, fontSize: 11, lineHeight: 16, color: token("muted-foreground") }}>
+        {loading ? (stopped() ? t("catalog.spec.ai.composerStopped") : t("catalog.spec.ai.composerStop")) : sent() || t("catalog.spec.ai.composerHint")}
+      </Text>
     </View>
   );
 }

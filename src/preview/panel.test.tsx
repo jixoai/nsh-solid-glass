@@ -409,3 +409,53 @@ test("panel: Command empty, Alert error, OtpInput error, Empty empty and MorphSw
   expect(app.accessibility("label:Dark appearance")?.disabled).toBe(true);
   expect(app.shows("text:Disabled · the control refuses presses.")).toBe(true);
 });
+
+test("panel: Attachment error, PromptInput disabled/loading and Composer loading render real states", async () => {
+  const app = await open("../../App.tsx", { width: 1280, height: 900 });
+
+  // Attachment: the error state uses the destructive card edge and failure copy.
+  await filter(app, "Attachment");
+  await app.press("Attachment");
+  await app.waitUntil(() => app.shows("text:12 KB · JSON"));
+  expect(app.texts().some((text) => text.startsWith("Ready"))).toBe(true);
+  await app.press("id:preview-state-picker-select");
+  await app.press("text:error");
+  await app.waitUntil(() => app.shows("text:Upload failed · check the connection"));
+  expect(app.shows("text:Upload failed · check the connection")).toBe(true);
+  expect(app.shows("text:12 KB · JSON")).toBe(false);
+  expect(app.texts().some((text) => text.startsWith("Error · the upload failed"))).toBe(true);
+
+  // PromptInput: disabled refuses input and its send mark; loading swaps to Stop.
+  await filter(app, "PromptInput", true);
+  await app.press("PromptInput");
+  await app.waitUntil(() => app.shows("id:preview-prompt-input"));
+  expect(app.accessibility("id:preview-prompt-input-field")?.disabled).toBe(false);
+  await app.press("id:preview-state-picker-select");
+  await app.press("text:disabled");
+  await app.waitUntil(() => app.accessibility("id:preview-prompt-input-field")?.disabled === true);
+  expect(app.accessibility("id:preview-prompt-input-field")?.disabled).toBe(true);
+  expect(app.shows("text:Disabled · the control refuses presses.")).toBe(true);
+  await app.press("id:preview-state-picker-select");
+  await app.press("text:loading");
+  await app.waitUntil(() => app.shows("role:button[Stop]"));
+  expect(app.shows("role:button[Stop]")).toBe(true);
+  expect(app.shows("role:button[Send]")).toBe(false);
+  expect(app.texts().some((text) => text.startsWith("Generating · the send mark became Stop"))).toBe(true);
+  await app.press("role:button[Stop]");
+  await app.waitUntil(() => app.shows("text:Stopped · generation cancelled"));
+  expect(app.shows("text:Stopped · generation cancelled")).toBe(true);
+
+  // Composer: loading replaces the send mark with Stop and stops the turn.
+  await filter(app, "Composer", true);
+  await app.press("Composer");
+  await app.waitUntil(() => app.shows("label:Send"));
+  expect(app.shows("label:Send")).toBe(true);
+  await app.press("id:preview-state-picker-select");
+  await app.press("text:loading");
+  await app.waitUntil(() => app.shows("label:Stop"));
+  expect(app.shows("label:Stop")).toBe(true);
+  expect(app.shows("label:Send")).toBe(false);
+  await app.press("label:Stop");
+  await app.waitUntil(() => app.texts().includes("Stopped · the turn was cancelled"));
+  expect(app.texts()).toContain("Stopped · the turn was cancelled");
+});

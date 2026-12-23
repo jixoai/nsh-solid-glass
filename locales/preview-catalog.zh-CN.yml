@@ -1094,6 +1094,11 @@ catalog:
       attachmentRemove: 移除
       attachmentDownload: 下载
       attachmentDone: 就绪
+      attachmentError: 上传失败 · 请检查连接
+      attachmentErrorNote: 错误 · 上传失败且卡片保留内容
+      promptLoading: 生成中 · 发送按钮变为停止
+      promptStopped: 已停止 · 生成已取消
+      composerStopped: 已停止 · 本轮已取消
       codeTitle: tokens.ts
       codeCopy: 复制代码
       codeCopied: 已复制
