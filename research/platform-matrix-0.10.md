@@ -15,8 +15,8 @@ packages. Android is supported from Android 8+ (API 26+); backdrop blur is a sys
 - **New in 0.11.0**: `backgroundClip: "border-box" | "text"` (gradient text), `clipPath` and
   `fontVariationSettings` style keys, the `ShortcutInput` base component, and the gradient-text drawing
   work in the platform backends. The gradient-text truth below is from `styling.md` §Gradient text and the
-  `v0.11.0` implementation; it is documented, not visually measured. The demo builds with it on macOS and
-  web; no screenshot comparison of gradient text was captured for this pass.
+  `v0.11.0` implementation; it is documented, not visually measured. The demo builds and passes `nsh check`/
+  `nsh test .` on macOS; no web build or screenshot comparison of gradient text was captured for this pass.
 - **Measured on real hosts**: macOS (AppKit host), Windows 11 (Win32 host, 2560×1600 @150% + packaged
   app) and web (WASM in Chromium). Linux/GTK, iOS, Android, GPUI and TUI are **documented only**: no host
   here can build or run them, so nothing in their rows is marked verified. Windows 10 (and Windows 11 21H2,
@@ -40,8 +40,9 @@ packages. Android is supported from Android 8+ (API 26+); backdrop blur is a sys
 
 Set `color: "transparent"`, `backgroundImage: "linear-gradient(…)"` and `backgroundClip: "text"` on the
 `Text` itself (not on a container); the background — colour and gradient layers — is then drawn inside the
-glyphs. nsh has one gradient layer per view, so the kit writes a single `linear-gradient` (Windows draws
-only the top layer). Platform truth, from `styling.md` §Gradient text and the release implementation:
+glyphs. A view may carry several gradient layers (comma-separated, as in CSS); the kit's `GradientText`
+writes a single `linear-gradient` because its presets are one gradient, and Windows draws only the top
+layer of any stack. Platform truth, from `styling.md` §Gradient text and the release implementation:
 
 | Platform | What is drawn |
 | --- | --- |
