@@ -77,9 +77,20 @@
  *       snapshot, and exposes it through `const barHeight = () => barHeightInitial`.
  *       A `titleBar()` read inside a style function re-patches the native
  *       `TitleBar` host after mount, which drops presses of nested
- *       Rust-component buttons in its slots on nsh 0.10.x. Residual host-style
- *       reactivity from other sources (resize/width, safe-area-left, colour
- *       scheme) is outside this rule's scope and is recorded as the follow-up.
+ *       Rust-component buttons in its slots on nsh 0.10.x.
+ *
+ *   (j) The NativeShell bar-frame style is lazy (issue #141 appearance-toggle
+ *       follow-up): `barFrame` takes a style accessor (`style: () => object`)
+ *       and reads it inside the native `TitleBar` element (`style={style()}`),
+ *       and both split-bar call sites pass the `sidebarBarStyle`/`toolbarBarStyle`
+ *       accessors themselves rather than calling them eagerly. An eagerly
+ *       evaluated scheme-reactive style object ties the enclosing child effect
+ *       to the appearance scheme; a toggle re-runs it, replaces the native
+ *       `TitleBar` node and re-parents its stable slot children, dropping
+ *       presses of nested Rust-component buttons in `toolbarLeading`/
+ *       `toolbarActions`/`headerMeta`/`headerActions` (plain `View onPress`
+ *       survives). With the lazy getter the props effect patches the host
+ *       style in place and the node/slots stay mounted.
  *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
@@ -193,6 +204,44 @@ function barHeightSnapshotProblems(name, code) {
   }
   if (reads.length !== 1) {
     problems.push(`${name} must read titleBar().height exactly once (the barHeightInitial snapshot); found ${reads.length} read(s)`);
+  }
+  return problems;
+}
+
+// Issue #141 appearance-toggle follow-up: NativeShell's split-bar style must be
+// lazy. A scheme-reactive style object evaluated eagerly at the JSX site ties
+// the enclosing child effect to the scheme; an appearance toggle then re-runs
+// it, replaces the native `TitleBar` node and re-parents its stable slot
+// children, dropping nested Rust-component presses. Passing the style as a
+// getter (compiled with `component(TitleBar, { get style() { ... } })`, like
+// AppShell's `style={barStyle()}`) lets the component's own props effect patch
+// the host style in place (`Op::SetStyle`) while the node stays mounted.
+const BAR_FRAME_LAZY_SIGNATURE =
+  /const barFrame = \(testID: string, style: \(\) => object, content: JSX\.Element, sidebar = false\) =>/;
+const BAR_FRAME_GETTER_STYLE = /<TitleBar\b[^>]*\bstyle=\{style\(\)\}/;
+const NATIVE_BAR_CALL_EAGER = /barFrame\(["']native-(?:sidebar|toolbar)-bar["'],\s*(?:sidebarBarStyle|toolbarBarStyle)\(\)/;
+const NATIVE_BAR_CALLS_OK = [
+  /barFrame\(["']native-sidebar-bar["'],\s*sidebarBarStyle\s*,/,
+  /barFrame\(["']native-toolbar-bar["'],\s*toolbarBarStyle\s*,/,
+];
+
+function nativeBarStyleProblems(code) {
+  const problems = [];
+  if (!BAR_FRAME_LAZY_SIGNATURE.test(code)) {
+    problems.push("NativeShell barFrame must take a lazy style accessor (style: () => object) so the bar style is evaluated inside the TitleBar props (issue #141 appearance-toggle follow-up)");
+  }
+  const barFrame = block(code, "const barFrame =", "const sidebarBarStyle");
+  if (!barFrame || !BAR_FRAME_GETTER_STYLE.test(barFrame)) {
+    problems.push("NativeShell barFrame must read the style accessor inside the native TitleBar element (style={style()}) so the getter reads it in the component props effect");
+  }
+  if (NATIVE_BAR_CALL_EAGER.test(code)) {
+    problems.push("NativeShell must not pass an eagerly called bar style (sidebarBarStyle()/toolbarBarStyle()) to barFrame; pass the accessor itself (a scheme toggle would replace the TitleBar node and drop slot presses)");
+  }
+  for (const call of NATIVE_BAR_CALLS_OK) {
+    if (!call.test(code)) {
+      problems.push("NativeShell must call barFrame with the sidebarBarStyle/toolbarBarStyle accessors for its two split bars");
+      break;
+    }
   }
   return problems;
 }
@@ -737,6 +786,7 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       problems.push(`${name} must not hard-code a per-view Windows blur (use chromeWindowsBlur(mica()))`);
     }
     problems.push(...barHeightSnapshotProblems(name, code));
+    if (name === "NativeShell") problems.push(...nativeBarStyleProblems(code));
   }
   if (kitLayout) {
     const code = kitLayout.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
@@ -1026,7 +1076,7 @@ function selfTest() {
     ].join("\n"),
     shells: {
       appShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : barSurface(); windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;',
-      nativeShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : toolbarFill(); windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;',
+      nativeShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : toolbarFill(); windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const barFrame = (testID: string, style: () => object, content: JSX.Element, sidebar = false) =>\n    platform.idiom === "terminal" ? (<View testID={testID} style={style()}>{content}</View>) : (<TitleBar testID={testID} style={style()} macos={floating() ? undefined : { backdrop: { material: sidebar ? "sidebar" : "titlebar", blending: "behindWindow" } }} windows={floating() ? undefined : chromeWindowsBlur(mica())}>{content}</TitleBar>);\n  const sidebarBarStyle = () => ({});\n  const toolbarBarStyle = () => ({});\n  const topRow = (<View style={{ flexDirection: "row", minWidth: 0 }}><If when={railShown()}>{barFrame("native-sidebar-bar", sidebarBarStyle, sidebarHeaderBar, true)}</If>{barFrame("native-toolbar-bar", toolbarBarStyle, toolbar)}</View>);',
       unifiedShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const side = () => mica() ? floatingWindowChrome() : {}; windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;',
     },
     kitLayout: 'const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, safeAreaInsets()().top);\n  const barHeight = () => barHeightInitial; style={[titleBarStyle(barHeight()), props.style ?? {}]}',
@@ -1360,6 +1410,11 @@ function selfTest() {
     ["AppShell bar height snapshot missing fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace("const barHeightInitial =", "const barHeightNow =") } }).length > 0, true],
     ["NativeShell barHeight accessor not snapshot fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace("const barHeight = () => barHeightInitial;", "const barHeight = () => windowBarHeight(platform.desktop, titleBar().height, insets().top);") } }).length > 0, true],
     ["kit TitleBar titleBar height read in style fails", contractProblems({ ...good, kitLayout: good.kitLayout + ' style={{ height: titleBar().height }}' }).length > 0, true],
+    ["NativeShell eager bar style call fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('barFrame("native-toolbar-bar", toolbarBarStyle,', 'barFrame("native-toolbar-bar", toolbarBarStyle(),') } }).length > 0, true],
+    ["NativeShell eager sidebar bar style call fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('barFrame("native-sidebar-bar", sidebarBarStyle,', 'barFrame("native-sidebar-bar", sidebarBarStyle(),') } }).length > 0, true],
+    ["NativeShell barFrame eager style param fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('(testID: string, style: () => object, content: JSX.Element, sidebar = false)', '(testID: string, style: object, content: JSX.Element, sidebar = false)') } }).length > 0, true],
+    ["NativeShell barFrame titlebar style not getter fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replaceAll('style={style()}', 'style={props.style}') } }).length > 0, true],
+    ["NativeShell bar frame accessor call missing fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('{barFrame("native-toolbar-bar", toolbarBarStyle, toolbar)}', '') } }).length > 0, true],
 
   ];
   for (const [name, got, expected] of cases) {
