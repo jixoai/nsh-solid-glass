@@ -452,7 +452,9 @@ test("the AppShell drawer paints the fallback fill only where no system material
   expect((macDrawer?.boxShadow ?? []).some((layer) => layer.inset && layer.x === 0 && layer.y === 1 && layer.blur === 0)).toBe(true);
 
   // web and Linux (no system material): the drawer paints the token `sidebar`
-  // fill with a non-zero alpha, and it is the same fill the docked rail uses.
+  // fill with a non-zero alpha (the same token `railPanel` uses for the docked
+  // rail; at 520 pt only the drawer is mounted here, so the equality is
+  // asserted for NativeShell in native-shell.test.tsx).
   const web = await open("./layout.fixture.tsx", { width: 520, height: 800, platform: "web" });
   await web.press("label:Open menu");
   const webDrawer = web.viewStyle("id:sg-shell-drawer");
