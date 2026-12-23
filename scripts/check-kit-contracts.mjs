@@ -956,8 +956,13 @@ export function contractProblems({ controls, overlays, motionExtras, collections
     const pick = functionDefinition(solid, "export function ComposerPick");
     if (!pick) problems.push("src/sg/kit/solid-ai.tsx: ComposerPick is missing");
     else {
+      if (!/if \(!open\(\) \|\| \(!triggerFocused\(\) && !inside\(\)\)\) return;/.test(pick)) {
+        problems.push("ComposerPick roving keymap must be gated on open() && (triggerFocused() || inside()) so arrows never leak to other focused surfaces");
+      }
       for (const key of ["down", "up", "home", "end"]) {
-        if (!new RegExp(`keymap\\.bind\\("${key}",`).test(pick)) problems.push(`ComposerPick popup must bind Arrow ${key} roving through keymap`);
+        if (!new RegExp(`keymap\\.bind\\("${key}",(?:(?!keymap\\.bind)[^\\n])*?\\{ when: "always", forFocus: true \\}\\)`).test(pick)) {
+          problems.push(`ComposerPick popup must bind Arrow ${key} roving through keymap with forFocus: true`);
+        }
       }
       if (!/keymap\.bind\("enter", chooseActive, \{ when: "always", forFocus: true \}\)/.test(pick) || !/keymap\.bind\("space", chooseActive, \{ when: "always", forFocus: true \}\)/.test(pick)) {
         problems.push("ComposerPick popup must choose the roved option with Enter/Space");
@@ -969,8 +974,13 @@ export function contractProblems({ controls, overlays, motionExtras, collections
     const model = functionDefinition(ai, "export function ModelSelector(props: ModelSelectorProps)");
     if (!model) problems.push("src/sg/kit/ai.tsx: ModelSelector is missing");
     else {
+      if (!/if \(!open\(\) \|\| \(!triggerFocused\(\) && !inside\(\)\)\) return;/.test(model)) {
+        problems.push("ModelSelector roving keymap must be gated on open() && (triggerFocused() || inside()) so arrows never leak to other focused surfaces");
+      }
       for (const key of ["down", "up", "home", "end"]) {
-        if (!new RegExp(`keymap\\.bind\\("${key}",`).test(model)) problems.push(`ModelSelector popup must bind Arrow ${key} roving through keymap`);
+        if (!new RegExp(`keymap\\.bind\\("${key}",(?:(?!keymap\\.bind)[^\\n])*?\\{ when: "always", forFocus: true \\}\\)`).test(model)) {
+          problems.push(`ModelSelector popup must bind Arrow ${key} roving through keymap with forFocus: true`);
+        }
       }
       if (!/keymap\.bind\("enter", chooseActive, \{ when: "always", forFocus: true \}\)/.test(model) || !/keymap\.bind\("space", chooseActive, \{ when: "always", forFocus: true \}\)/.test(model)) {
         problems.push("ModelSelector popup must choose the roved model with Enter/Space");
@@ -1076,13 +1086,13 @@ function selfTest() {
       'export function InputGroupAddon(props: InputGroupAddonProps) { const inlineSlot = () => inline() === "inline" && (align() === "inline-start" || align() === "inline-end"); return <View style={{ ...(inlineSlot() ? { flexShrink: 0 } : { minHeight: 26 }) }} />; }',
       'export interface InputGroupButtonProps {}',
       '<If when={streaming()}>\n  <GradientText label={summary()} tone="shimmer" fontSize={12.5} lineHeight={18} />\n</If>',
-      'export function ModelSelector(props: ModelSelectorProps) { const off = []; off.push(keymap.bind("down", () => move(1), { when: "always", forFocus: true })); off.push(keymap.bind("up", () => move(-1), { when: "always", forFocus: true })); off.push(keymap.bind("home", () => focusId(enabledIds()[0]), { when: "always", forFocus: true })); off.push(keymap.bind("end", () => focusId(enabledIds()[enabledIds().length - 1]), { when: "always", forFocus: true })); off.push(keymap.bind("enter", chooseActive, { when: "always", forFocus: true })); off.push(keymap.bind("space", chooseActive, { when: "always", forFocus: true })); return <View role="menuitem" focusable={!entry.disabled} />; }',
+      'export function ModelSelector(props: ModelSelectorProps) { if (!open() || (!triggerFocused() && !inside())) return; const off = []; off.push(keymap.bind("down", () => move(1), { when: "always", forFocus: true })); off.push(keymap.bind("up", () => move(-1), { when: "always", forFocus: true })); off.push(keymap.bind("home", () => focusId(enabledIds()[0]), { when: "always", forFocus: true })); off.push(keymap.bind("end", () => focusId(enabledIds()[enabledIds().length - 1]), { when: "always", forFocus: true })); off.push(keymap.bind("enter", chooseActive, { when: "always", forFocus: true })); off.push(keymap.bind("space", chooseActive, { when: "always", forFocus: true })); return <View role="menuitem" focusable={!entry.disabled} />; }',
     ].join("\n"),
     solid: [
       '<GradientText label={props.label ?? ""} tone="shimmer" fontSize={12.5} lineHeight={18} numberOfLines={1} style={{ flexShrink: 1, minWidth: 0 }} />',
       'export function StepGroup(props: StepGroupProps) { const summaryText = () => props.summary ?? "Ran"; return <View role="button" accessibilityLabel={props.accessibilityLabel ?? summaryText()} accessibilityState={{ expanded: open() }}><Text>{summaryText()}</Text></View>; }',
       'export function QuestionnaireChoice(props: QuestionnaireChoiceProps) { const children = computed(() => props.children); return <View role="radio" accessibilityLabel={props.accessibilityLabel ?? (typeof children() === "string" ? (children() as string) : undefined)} accessibilityState={{ checked: checked(), disabled: Boolean(props.disabled) }} />; }',
-      'export function ComposerPick(props) { const off = []; off.push(keymap.bind("down", () => move(1), { when: "always", forFocus: true })); off.push(keymap.bind("up", () => move(-1), { when: "always", forFocus: true })); off.push(keymap.bind("home", () => focusValue(enabledValues()[0]), { when: "always", forFocus: true })); off.push(keymap.bind("end", () => focusValue(enabledValues()[enabledValues().length - 1]), { when: "always", forFocus: true })); off.push(keymap.bind("enter", chooseActive, { when: "always", forFocus: true })); off.push(keymap.bind("space", chooseActive, { when: "always", forFocus: true })); return <View role="button" focusable={!entry.disabled} />; }',
+      'export function ComposerPick(props) { if (!open() || (!triggerFocused() && !inside())) return; const off = []; off.push(keymap.bind("down", () => move(1), { when: "always", forFocus: true })); off.push(keymap.bind("up", () => move(-1), { when: "always", forFocus: true })); off.push(keymap.bind("home", () => focusValue(enabledValues()[0]), { when: "always", forFocus: true })); off.push(keymap.bind("end", () => focusValue(enabledValues()[enabledValues().length - 1]), { when: "always", forFocus: true })); off.push(keymap.bind("enter", chooseActive, { when: "always", forFocus: true })); off.push(keymap.bind("space", chooseActive, { when: "always", forFocus: true })); return <View role="button" focusable={!entry.disabled} />; }',
     ].join("\n"),
     consumer: [
       'export function Item(props: ItemProps) { const isSelected = () => Boolean(props.selected); const isDisabled = () => Boolean(props.disabled); return <View role="button" hoverStyle={isDisabled() ? undefined : isSelected() ? selected() : hovered()} style={[{ ...corners(R.control), opacity: isDisabled() ? 0.55 : 1, ...motion(MOTION.base, MOTION.ease, "backgroundColor") }]} />; }',
@@ -1333,9 +1343,13 @@ function selfTest() {
     ["QuestionnaireChoice label missing fails", contractProblems({ ...good, solid: good.solid.replace(/accessibilityLabel=\{props\.accessibilityLabel \?\? \(typeof children\(\) === "string"/, "accessibilityLabel={typeof children() === \"string\"") }).length > 0, true],
     ["QuestionnaireChoice string child default dropped fails", contractProblems({ ...good, solid: good.solid.replace('typeof children() === "string" ? (children() as string) : undefined', "undefined") }).length > 0, true],
     ["ComposerPick roving down missing fails", contractProblems({ ...good, solid: good.solid.replace('keymap.bind("down"', 'keymap.bindUp("down"') }).length > 0, true],
+    ["ComposerPick roving without gate fails", contractProblems({ ...good, solid: good.solid.replace('if (!open() || (!triggerFocused() && !inside())) return; ', "") }).length > 0, true],
+    ["ComposerPick roving without forFocus fails", contractProblems({ ...good, solid: good.solid.replace('keymap.bind("up", () => move(-1), { when: "always", forFocus: true })', 'keymap.bind("up", () => move(-1), { when: "always" })') }).length > 0, true],
     ["ComposerPick roving enter missing fails", contractProblems({ ...good, solid: good.solid.replace('keymap.bind("enter"', 'keymap.bindEnter("enter"') }).length > 0, true],
     ["ComposerPick disabled rows focusable fails", contractProblems({ ...good, solid: good.solid.replace("focusable={!entry.disabled}", "focusable") }).length > 0, true],
     ["ModelSelector roving up missing fails", contractProblems({ ...good, ai: good.ai.replace('keymap.bind("up"', 'keymap.bindUp("up"') }).length > 0, true],
+    ["ModelSelector roving without gate fails", contractProblems({ ...good, ai: good.ai.replace('if (!open() || (!triggerFocused() && !inside())) return; ', "") }).length > 0, true],
+    ["ModelSelector roving without forFocus fails", contractProblems({ ...good, ai: good.ai.replace('keymap.bind("down", () => move(1), { when: "always", forFocus: true })', 'keymap.bind("down", () => move(1), { when: "always" })') }).length > 0, true],
     ["ModelSelector roving home missing fails", contractProblems({ ...good, ai: good.ai.replace('keymap.bind("home"', 'keymap.bindHome("home"') }).length > 0, true],
     ["ModelSelector roving space missing fails", contractProblems({ ...good, ai: good.ai.replace('keymap.bind("space"', 'keymap.bindSpace("space"') }).length > 0, true],
     ["ModelSelector disabled rows focusable fails", contractProblems({ ...good, ai: good.ai.replace("focusable={!entry.disabled}", "focusable") }).length > 0, true],

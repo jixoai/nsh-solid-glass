@@ -87,6 +87,7 @@ const labelledGroupSteps = [
   { id: "l1", label: "Read alpha", status: "done" as const },
   { id: "l2", label: "Read beta", status: "done" as const },
 ];
+const singleGroupSteps = [{ id: "o1", label: "Single read", status: "done" as const, detail: "one detail" }];
 const subagentSteps = [{ id: "sa1", title: "Read the test", detail: "test detail", status: "success" as const }];
 const inlineSource = { id: "s1", title: "Native notes", snippet: "Keep the transcript anchored." };
 const citationSource = { id: "s2", title: "Inline source", url: "https://docs.example.test/inline", snippet: "Inline snippet text." };
@@ -188,6 +189,7 @@ function Gallery() {
       <Section id="group" title="STEP GROUP">
         <StepGroup testID="a11y-group" steps={groupSteps} summary="Ran two steps" />
         <StepGroup testID="a11y-group-labelled" steps={labelledGroupSteps} summary="Ran two steps" accessibilityLabel="Summary of reads" />
+        <StepGroup testID="a11y-group-single" steps={singleGroupSteps} accessibilityLabel="One read" />
       </Section>
 
       <Section id="trace" title="TRACE">

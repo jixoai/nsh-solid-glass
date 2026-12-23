@@ -19,7 +19,9 @@ not fix because they needed a public-surface change:
 - Additive public props (no breaking change, no default change):
   - `StepGroupProps.accessibilityLabel?: string` — what screen readers call
     the disclosure; defaults to the summary line (`summary` or the
-    `ranLabel`/`runningLabel` builder), never the diff stats text.
+    `ranLabel`/`runningLabel` builder), never the diff stats text. A settled
+    single-step group (rendered as one `StepRow`) forwards the label to the
+    row's `accessibilityLabel` over the step label.
   - `QuestionnaireChoiceProps.accessibilityLabel?: string` — overrides the
     name; string children still default to the child string.
   - `ComposerPickOption.disabled?: boolean` and `ModelOption.disabled?:
@@ -32,7 +34,7 @@ not fix because they needed a public-surface change:
   labelled/element `QuestionnaireChoice` cases and a live roving test (11 tests
   in the file); the existing trigger test keeps its Space/Tab/Enter contract.
 - Gates: `check-kit-contracts.mjs` pins the StepGroup / QuestionnaireChoice
-  names and the ModelSelector / ComposerPick roving bindings (193 self-checks).
+  names and the ModelSelector / ComposerPick roving bindings (197 self-checks).
 - Docs: AGENTS.md, INTEGRATION.md migration note, `research/solid-glass-ai-parity.md`
   and the README ×12 counts.
 

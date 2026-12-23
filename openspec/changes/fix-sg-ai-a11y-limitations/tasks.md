@@ -11,7 +11,7 @@
   `keymap.bind(..., { when: "always", forFocus: true })`, Enter/Space choose,
   Escape closes and returns focus to the trigger. Add live roving test.
 - [x] `check-kit-contracts.mjs`: new StepGroup / QuestionnaireChoice name
-  probes and ModelSelector / ComposerPick roving probes (193 self-checks).
+  probes and ModelSelector / ComposerPick roving probes (197 self-checks).
 - [x] OpenSpec change `openspec/changes/fix-sg-ai-a11y-limitations/`
   (proposal, spec, tasks), left open/unarchived.
 - [x] Docs: `research/solid-glass-ai-parity.md` omissions note, AGENTS.md,

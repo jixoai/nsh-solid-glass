@@ -872,7 +872,7 @@ export function OutputBlock(props: { label: string; text: string; tone?: "error"
 
 /** One call on one line; opened, the call itself — or its diff, when it
  * changed a file. */
-export function StepRow(props: { step: Step; labels?: Partial<StepLabels>; testID?: string }) {
+export function StepRow(props: { step: Step; labels?: Partial<StepLabels>; /** Overrides the row's accessible name (otherwise the step label). */ accessibilityLabel?: string; testID?: string }) {
   const open = signal(false);
   const words = () => ({ ...defaultStepLabels, ...(props.labels ?? {}) });
   const canOpen = () => Boolean(props.step.patch || props.step.detail || props.step.output || props.step.error);
@@ -881,7 +881,7 @@ export function StepRow(props: { step: Step; labels?: Partial<StepLabels>; testI
     <View testID={props.testID} style={{ width: "100%", flexDirection: "column", gap: 6 }}>
       <View
         role="button"
-        accessibilityLabel={props.step.label}
+        accessibilityLabel={props.accessibilityLabel ?? props.step.label}
         accessibilityState={{ expanded: canOpen() ? open() : undefined, disabled: !canOpen() }}
         disabled={!canOpen()}
         onPress={() => open.set(!open())}
@@ -969,7 +969,7 @@ export function StepGroup(props: StepGroupProps) {
     (running()
       ? (props.runningLabel ?? ((count: number) => `Running ${count} steps`))(props.steps.length)
       : (props.ranLabel ?? ((count: number) => `Ran ${count} steps`))(props.steps.length));
-  if (props.steps.length === 1 && !running()) return <StepRow step={props.steps[0]} labels={props.labels} />;
+  if (props.steps.length === 1 && !running()) return <StepRow step={props.steps[0]} labels={props.labels} accessibilityLabel={props.accessibilityLabel} />;
   return (
     <View testID={props.testID} style={{ width: "100%", flexDirection: "column", gap: 6, ...(props.style ?? {}) }}>
       <View
