@@ -231,3 +231,48 @@ export type {
 
 // Window and width decisions for a responsive shell, as pure functions.
 export * from "./window";
+
+// The AI Chat View: the headless controller/runtime, context-reading
+// primitives and the slot view with defaults (phase 2 completion). One public
+// module; the view virtualizes the transcript with nsh's recycling `List`.
+export { AIChatProvider, AIChatView, useAIChat } from "./views/ai-chat/index";
+export { DEFAULT_AI_CHAT_LABELS, createAIChat, resolveAIChatLabels } from "./views/ai-chat/index";
+export type {
+  AIChatApprovalPart,
+  AIChatApprovalRequest,
+  AIChatApprovalStatus,
+  AIChatAttachment,
+  AIChatAttachmentPart,
+  AIChatCacheStats,
+  AIChatCapabilities,
+  AIChatCoalesceOptions,
+  AIChatController,
+  AIChatDataPart,
+  AIChatError,
+  AIChatEvent,
+  AIChatLabels,
+  AIChatMessage,
+  AIChatMessagePage,
+  AIChatMessagePart,
+  AIChatMessageStatus,
+  AIChatModel,
+  AIChatModelPickerApi,
+  AIChatNoticePart,
+  AIChatNoticeTone,
+  AIChatOptions,
+  AIChatPageRequest,
+  AIChatReasoningPart,
+  AIChatRenderers,
+  AIChatRequest,
+  AIChatRole,
+  AIChatRun,
+  AIChatStatus,
+  AIChatTelemetryEvent,
+  AIChatTextPart,
+  AIChatToolPart,
+  AIChatToolStatus,
+  AIChatTranscriptApi,
+  AIChatTransport,
+  AIChatViewProps,
+  AIChatViewSlots,
+} from "./views/ai-chat/index";

@@ -76,6 +76,11 @@ catalog:
     leading: 自定义前置
     whole: 整窗
     aiLive: AI 实时
+    streaming: 流式输出
+    tools: 工具步骤
+    approval: 待审批
+    paged: 分页历史
+    compact: 紧凑
   entry:
     GradientText:
       name: 渐变文字
@@ -464,6 +469,16 @@ catalog:
       name: 对话
       summary: 对话容器：滚动记录与底部输入区的组合。
       renderedBy: Chat 提供区域语义并承载消息区与输入槽。
+    AIChatView:
+      name: AI 对话视图
+      summary: 完整的 AI 对话界面：无渲染控制器/运行时、读取上下文的原语，以及带虚拟化对话列表、输入区、工具步骤与默认拒绝审批的插槽视图。
+      renderedBy: AIChatView 基于 createAIChat() 与确定性的脚本传输；nsh List 虚拟化对话列表，工具步骤使用受控的 Kit Tool，审批通过 Kit Confirmation 或 renderApproval 渲染，状态行为礼貌的实时区域。
+      notes: 插槽（header、empty、composer、composerLeading、composerActions、footer、error）；渲染属性（renderMessage、renderMessagePart、renderToolStep、renderApproval、renderAttachment、renderData、renderModelPicker、renderTranscript）；能力位驱动工具/审批/附件/模型；文案来自 labels（src/sg 内为英文默认值，此处由 t() 映射）。
+      unsupported:
+        loading: AIChatView 没有整体加载态；加载更早消息时显示历史骨架，运行中的回合显示 Stop。
+        disabled: AIChatView 没有禁用态；请在插槽内禁用输入区控件。
+        hover: AIChatView 是布局；按钮、行与输入区各自拥有悬停态。
+        focus: AIChatView 是区域；其控件各自拥有焦点环。
     Aurora:
       name: 极光
       summary: 流动极光背景：WGSL Shader 绘制，Canvas 2D 作为跨平台回退。
@@ -1200,6 +1215,52 @@ catalog:
       questionnaireNext: 下一步
       questionnaireSubmit: 提交
       questionnaireAnswer: "答案：%{value}"
+    aiChat:
+      transcript: 对话
+      messageInput: 消息
+      placeholder: 输入消息
+      send: 发送
+      stop: 停止
+      retry: 重试
+      dismiss: 关闭
+      jumpToLatest: 跳到最新
+      loadEarlier: 加载更早消息
+      emptyTitle: 还没有消息
+      emptyDescription: 提个问题开始对话。
+      you: 你
+      assistant: Nova
+      thinking: 正在回复…
+      stopped: 已停止
+      errorTitle: 回复失败
+      approve: 批准
+      deny: 拒绝
+      approved: 已批准
+      denied: 已拒绝
+      model: 模型
+      reasoning: 思考过程
+      removeAttachment: "移除 %{name}"
+      statusIdle: 就绪
+      statusStreaming: 正在回复
+      statusAwaitingApproval: 等待审批
+      statusError: 错误
+      messageCount: "%{count} 条消息"
+      loadingEarlier: 正在加载更早消息…
+      toolInput: 输入
+      toolOutput: 输出
+      toolRunning: 运行中
+      toolDone: 已完成
+      toolFailed: 失败
+      toolDenied: 已拒绝
+      userLine: 给我看看玻璃边缘是怎么做的。
+      replyLine: "质感在边缘：高光边、内细线、外轮廓、接触阴影与底部遮光。"
+      reasoningLine: 回答前先读取主题 token。
+      historyLine: "更早的消息 %{index}"
+      toolLabel: 读取主题 token
+      toolOutputLine: "82 个浅色 / 82 个深色 token"
+      approvalTool: 写入 theme/solid-glass.json
+      approvalTitle: 写入主题文件？
+      approvalBody: 这会替换工作区里的 theme/solid-glass.json。
+      errorBody: 测试传输故意失败。重试会重新运行该回合。
     effects:
       auroraNote: Aurora 以 WGSL Shader 叠加在 Canvas 2D 回退帧上。
       particlesNote: 固定种子的圆点与连线；减少动态效果时静止。

@@ -58,6 +58,10 @@ export interface AIChatModel {
   title: string;
   detail?: string;
   icon?: IconName;
+  /** Opaque host data carried beside the model (provider facts, session vs
+   *  default, reset handles). Kept by reference, never serialized or copied;
+   *  keep it small (static model-list metadata, not transcript state). */
+  data?: unknown;
 }
 
 /** A file attached to a prompt or message: metadata and lazy handles only,
@@ -126,6 +130,11 @@ export interface AIChatApprovalPart {
   title: string;
   description?: string;
   status: AIChatApprovalStatus;
+  /** Opaque host protocol fields from `AIChatApprovalRequest.details`
+   *  (deadline, questions, receipts) passed through to `renderApproval` by
+   *  reference: not serialized, counted or truncated; keep it small and use a
+   *  `data` part/`ref` for heavy payloads. */
+  details?: unknown;
   /** `title`/`description` were capped to `maxPartChars`; see `refs`. */
   truncated?: boolean;
   refs?: { title?: string; description?: string };
@@ -222,6 +231,9 @@ export interface AIChatApprovalRequest {
   toolName: string;
   title: string;
   description?: string;
+  /** Opaque host protocol fields (deadline, questions, receipts), copied onto
+   *  the approval part's `details` for `renderApproval`. */
+  details?: unknown;
 }
 
 export type AIChatEvent =
@@ -296,6 +308,22 @@ export interface AIChatLabels {
   model: string;
   reasoning: string;
   removeAttachment: (name: string) => string;
+  /** Status line words (the polite live region): idle, streaming, awaiting
+   *  approval, error, and the message count builder. */
+  statusIdle: string;
+  statusStreaming: string;
+  statusAwaitingApproval: string;
+  statusError: string;
+  messageCount: (count: number) => string;
+  /** The older-history skeleton's accessible name. */
+  loadingEarlier: string;
+  /** Tool row labels: status words and the input/output heads. */
+  toolInput: string;
+  toolOutput: string;
+  toolRunning: string;
+  toolDone: string;
+  toolFailed: string;
+  toolDenied: string;
 }
 
 export const DEFAULT_AI_CHAT_LABELS: AIChatLabels = {
@@ -322,6 +350,18 @@ export const DEFAULT_AI_CHAT_LABELS: AIChatLabels = {
   model: "Model",
   reasoning: "Thought process",
   removeAttachment: (name: string) => `Remove ${name}`,
+  statusIdle: "Ready",
+  statusStreaming: "Responding",
+  statusAwaitingApproval: "Waiting for approval",
+  statusError: "Error",
+  messageCount: (count: number) => `${count} messages`,
+  loadingEarlier: "Loading earlier messages…",
+  toolInput: "Input",
+  toolOutput: "Output",
+  toolRunning: "Running",
+  toolDone: "Done",
+  toolFailed: "Failed",
+  toolDenied: "Denied",
 };
 
 /** Defaults merged with a partial override; functions are kept as given. */
@@ -1491,6 +1531,7 @@ export function createAIChat(options: AIChatOptions): AIChatController {
       title: title.text,
       description: call.description === undefined ? undefined : description.text,
       status: "pending",
+      details: call.details,
       truncated: Boolean(title.truncated || description.truncated || toolName.truncated) || undefined,
       refs: {
         ...(title.ref ? { title: title.ref } : {}),

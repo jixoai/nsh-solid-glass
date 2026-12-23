@@ -76,6 +76,11 @@ catalog:
     leading: Custom leading
     whole: Whole pane
     aiLive: AI Live
+    streaming: Streaming
+    tools: Tools
+    approval: Approval
+    paged: Paged history
+    compact: Compact
   entry:
     GradientText:
       name: Gradient text
@@ -464,6 +469,16 @@ catalog:
       name: Chat
       summary: A chat container combining a scrolling transcript with a bottom composer.
       renderedBy: Chat provides the region landmark around the transcript and composer.
+    AIChatView:
+      name: AI Chat View
+      summary: A complete AI chat screen — headless controller/runtime, context-reading primitives and a slot view with a virtualized transcript, composer, tool steps and default-deny approvals.
+      renderedBy: AIChatView over createAIChat() and a deterministic scripted transport; the nsh List virtualizes the transcript, tools use the controlled kit Tool, approvals render through the kit Confirmation or renderApproval, and the status line is a polite live region.
+      notes: Slots (header, empty, composer, composerLeading, composerActions, footer, error); render props (renderMessage, renderMessagePart, renderToolStep, renderApproval, renderAttachment, renderData, renderModelPicker, renderTranscript); capabilities drive tools/approvals/attachments/models; copy comes from labels (English defaults in src/sg, mapped from t() here).
+      unsupported:
+        loading: AIChatView has no whole-view loading state; the older-history skeleton shows while loading older messages, and a running turn shows Stop.
+        disabled: AIChatView has no disabled state; disable its composer controls through the slots.
+        hover: AIChatView is a layout; its buttons, rows and composer own their hover states.
+        focus: AIChatView is a region; its controls own their focus rings.
     Aurora:
       name: Aurora
       summary: A flowing aurora background drawn by a WGSL Shader with a Canvas 2D fallback.
@@ -1199,6 +1214,52 @@ catalog:
       questionnaireNext: Next
       questionnaireSubmit: Submit
       questionnaireAnswer: "Answer: %{value}"
+    aiChat:
+      transcript: Conversation
+      messageInput: Message
+      placeholder: Send a message
+      send: Send
+      stop: Stop
+      retry: Retry
+      dismiss: Dismiss
+      jumpToLatest: Jump to latest
+      loadEarlier: Load earlier messages
+      emptyTitle: No messages yet
+      emptyDescription: Ask a question to start the conversation.
+      you: You
+      assistant: Nova
+      thinking: Responding…
+      stopped: Stopped
+      errorTitle: The response failed
+      approve: Approve
+      deny: Deny
+      approved: Approved
+      denied: Denied
+      model: Model
+      reasoning: Thought process
+      removeAttachment: "Remove %{name}"
+      statusIdle: Ready
+      statusStreaming: Responding
+      statusAwaitingApproval: Waiting for approval
+      statusError: Error
+      messageCount: "%{count} messages"
+      loadingEarlier: Loading earlier messages…
+      toolInput: Input
+      toolOutput: Output
+      toolRunning: Running
+      toolDone: Done
+      toolFailed: Failed
+      toolDenied: Denied
+      userLine: Show me how the glass edge is built.
+      replyLine: "The finish lives at the edge: rim, inner hairline, outer edge, contact shadow and shade."
+      reasoningLine: Reading the theme tokens before answering.
+      historyLine: "Earlier message %{index}"
+      toolLabel: Read theme tokens
+      toolOutputLine: "82 light / 82 dark tokens"
+      approvalTool: Write theme/solid-glass.json
+      approvalTitle: Write the theme file?
+      approvalBody: This replaces theme/solid-glass.json in the workspace.
+      errorBody: The test transport failed on purpose. Retry re-runs the turn.
     effects:
       auroraNote: Aurora uses a WGSL Shader over a Canvas 2D fallback frame.
       particlesNote: Seeded dots and links; static under reduced motion.

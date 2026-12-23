@@ -62,13 +62,15 @@ export, no tag.
   a rich editor, `Suggestion` size/row variant, attachment thumbnails,
   data-gap parts staying dark, transport/cursor glue. Comments posted on
   sg#139 and the consumer issue; `await-owner` cleared.
-- [ ] Phase 2 completion (follow-up change): virtualized/windowed transcript
-  in nsh 0.10.1, visible status live region replacing the hidden node, loading
-  skeleton for `ensureLoaded("older")`, scroll anchor by message id via
-  `setAnchor`, `AIChatMessageRow`/`StepGroup` single-step reactivity (use
-  controlled `Tool` or keyed remount), Preview entries (`AI Chat` /
-  `AI Chat View`), INTEGRATION catalog + matrix, accessibility/IME audit,
-  kit-coverage allowlist or catalog row when exported.
+- [x] Phase 2 completion (delivered by the follow-up change
+  `feat-sg-ai-chat-view-public`, 2026-12-24): virtualized transcript on nsh
+  0.11.0 `List`, visible status live region, static loading skeleton for
+  `ensureLoaded("older")`, scroll anchor by message id via `setAnchor`,
+  controlled `Tool` for tool rows (keyed remount removed), Preview entry
+  `AIChatView` (variants default/empty/streaming/tools/approval/paged/compact;
+  states default/empty/error), INTEGRATION catalog + seams + next-release
+  migration note, barrel export with coverage allowlist. IME audit remains
+  documented as an open question (no composition gating change).
 - [ ] Public surface decision (follow-up OpenSpec change + PR + independent
   review + tag): barrel export names (`AIChatView`, `createAIChat`, types),
   naming/location (`src/sg/views/ai-chat/`), transport/history adapter helper,

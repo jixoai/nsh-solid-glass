@@ -1,20 +1,28 @@
-// The AI Chat View's minimal skeleton: context-reading primitives and the
-// default composition of them. UNEXPORTED from the public barrel for this
-// design spike (no Preview entry, no INTEGRATION catalog change).
+// The AI Chat View: context-reading primitives and the default composition of
+// them, built as the recommended architecture of headless controller/runtime
+// (`./controller.ts`) + primitives that read it from `context` + a slot view
+// with defaults (`AIChatView`).
 //
-// Layering (mirrors assistant-ui's runtime → primitives → elements):
-// - the controller (`./controller.ts`) is the runtime: signals + actions +
-//   transport + capabilities; it owns no rendering;
-// - the context (`AIChatContext`) and the primitives here read the controller
-//   from nsh `context`, so every UX wiring (draft binding, streaming → Stop,
-//   pending approval → Approve/Deny, error → Retry) lives in one place and a
-//   slot swap keeps the binding;
-// - `AIChatView` is a default composition of those primitives, never a
-//   feature-switch matrix. Customization is named slots (`header`, `empty`,
-//   `composerLeading`, `composerActions`, `error`, `footer`) and render props
-//   (`renderMessage`, `renderMessagePart`, `renderToolStep`, `renderApproval`,
-//   `renderAttachment`, `renderData`), replacing a primitive rather than
-//   forking the view.
+// Phase 2 completion:
+// - the transcript is a virtualized `nsh` `List` over the controller's bounded
+//   window (only visible + overscan rows mounted, rows keyed by message id,
+//   `initialScrollAtEnd`, auto-follow near the bottom via
+//   `maintainVisibleContentPosition`, scroll anchoring via
+//   `onViewableItemsChange` -> `controller.setAnchor`, scroll near the start ->
+//   `ensureLoaded("older")` plus a reachable load-earlier affordance and a
+//   static loading skeleton, and a jump-to-latest control via
+//   `ListRef.scrollToEnd`);
+// - a `renderTranscript` override lets a host plug its own virtualized list
+//   while keeping the view's renderers (`AIChatTranscriptApi`);
+// - `renderModelPicker` and the `composer` slot let a host keep its own model
+//   picker and rich editor while the controller owns draft/attachments/
+//   submit/stop/capability gating;
+// - `renderApproval` receives `AIChatApprovalPart.details` and models carry
+//   `AIChatModel.data`, both opaque host fields;
+// - tool steps use the controlled kit `Tool` (no keyed remount) so a
+//   `running -> done` update renders in place;
+// - a visually-hidden polite status live region carries real changing words
+//   (status + message count) instead of an empty 1x1 node.
 //
 // Feature visibility follows the controller's capabilities and state: tools
 // render only when `capabilities.tools`; attachments only when
@@ -23,9 +31,25 @@
 //
 // Rules kept here: tokens only via `token()`, radii through `corners()`,
 // motion through `motion()`/`MOTION`, copy prop-driven with English defaults
-// from `labels`.
+// from `labels`, no i18n import.
 
-import { computed, context as createContext, effect, type JSX, type TextStyle, type ViewStyle, Text, token, View } from "nsh";
+import {
+  List,
+  Text,
+  View,
+  computed,
+  context as createContext,
+  effect,
+  reduceMotion,
+  signal,
+  token,
+  type JSX,
+  type ListRef,
+  type ScrollEvent,
+  type TextStyle,
+  type ViewToken,
+  type ViewStyle,
+} from "nsh";
 import { corners, R } from "../../materials";
 import { MOTION, motion } from "../../motion";
 import { Alert, Button, Empty } from "../../kit/base";
@@ -42,26 +66,28 @@ import {
   MessageAvatar,
   MessageContent,
   MessageHeader,
-  MessageScroller,
-  MessageScrollerButton,
-  MessageScrollerContent,
-  MessageScrollerItem,
-  MessageScrollerViewport,
   ModelSelector,
   Reasoning,
+  Tool,
   type AttachmentStatus,
   type ConfirmationStatus,
-  type ModelOption,
   type PromptAttachment,
 } from "../../kit/ai";
-import { Composer, StepGroup, type Step } from "../../kit/solid-ai";
-import { createAIChat as createAIChatInternal, type AIChatApprovalPart,
-  AIChatAttachment,
-  AIChatController,
-  AIChatDataPart,
-  AIChatMessage,
-  AIChatMessagePart,
-  AIChatToolPart,
+import { Composer, DiffView, OutputBlock } from "../../kit/solid-ai";
+import {
+  createAIChat,
+  type AIChatApprovalPart,
+  type AIChatAttachment,
+  type AIChatCapabilities,
+  type AIChatController,
+  type AIChatDataPart,
+  type AIChatLabels,
+  type AIChatMessage,
+  type AIChatMessagePart,
+  type AIChatModel,
+  type AIChatOptions,
+  type AIChatStatus,
+  type AIChatToolPart,
 } from "./controller";
 
 // ---------------------------------------------------------------------------
@@ -85,33 +111,79 @@ export function AIChatProvider(props: { controller: AIChatController; children?:
 // Customization surface
 // ---------------------------------------------------------------------------
 
+/** The model picker seam: a host can replace the default `ModelSelector`
+ *  while keeping the controller's model list, selection and capabilities. */
+export interface AIChatModelPickerApi {
+  models: () => AIChatModel[];
+  model: () => string;
+  setModel: (id: string) => void;
+  labels: () => AIChatLabels;
+  capabilities: () => AIChatCapabilities;
+  /** The default picker's testID (`<composer testID>-model`), a suggestion
+   *  for the host's own control. */
+  testID: string;
+}
+
+/** The transcript seam: a host can replace the default virtualized `List`
+ *  with its own list/scroller while keeping the view's message renderers and
+ *  the controller. State is read through accessors so host rows stay live. */
+export interface AIChatTranscriptApi {
+  /** The bounded retained window plus the active streaming assistant. */
+  messages: () => AIChatMessage[];
+  hasOlder: () => boolean;
+  hasNewer: () => boolean;
+  loading: () => "older" | "newer" | "around" | null;
+  ensureLoaded: (target: "older" | "newer" | { aroundId: string }) => Promise<boolean>;
+  setAnchor: (messageId: string | null) => void;
+  /** The view's message slot for one message (applies `renderMessage`,
+   *  `renderMessagePart`, `renderToolStep`, `renderApproval`,
+   *  `renderAttachment`, `renderData` and the layout). Call it from a host
+   *  row cell with the row's current message snapshot. */
+  renderMessage: (message: AIChatMessage) => JSX.Element;
+  labels: () => AIChatLabels;
+  /** The default list's testID (`<view testID>-list`), a suggestion for the
+   *  host's own list. */
+  testID: string;
+}
+
 export type AIChatRenderers = {
   /** Replace the whole message row (default: `AIChatMessageRow`). */
   renderMessage?: (message: AIChatMessage) => JSX.Element;
   /** Replace one part (text, reasoning, tool, approval, data, notice, attachment). */
   renderMessagePart?: (part: AIChatMessagePart, message: AIChatMessage) => JSX.Element;
-  /** Replace one tool step; defaults to the `StepGroup` default. */
+  /** Replace one tool step; defaults to the controlled kit `Tool`. */
   renderToolStep?: (part: AIChatToolPart) => JSX.Element;
-  /** Replace the approval card; the default binds Approve/Deny to the controller. */
+  /** Replace the approval card; the default binds Approve/Deny to the controller.
+   *  The part carries the host's `details` from `AIChatApprovalRequest`. */
   renderApproval?: (part: AIChatApprovalPart) => JSX.Element;
   /** Replace one attachment chip/card. */
   renderAttachment?: (attachment: AIChatAttachment) => JSX.Element;
   /** Replace a generative `data` part. */
   renderData?: (part: AIChatDataPart) => JSX.Element;
+  /** Replace the default `ModelSelector` while keeping models/model/setModel
+   *  bound to the controller (shown only when `capabilities.models` and a
+   *  model list are present). */
+  renderModelPicker?: (api: AIChatModelPickerApi) => JSX.Element;
 };
 
 export interface AIChatViewSlots {
-  /** Content above the scroller (a title row or a toolbar). */
+  /** Content above the transcript (a title row or a toolbar). */
   header?: JSX.Element;
   /** Shown when the transcript is empty. */
   empty?: JSX.Element;
-  /** Content before the composer input (an attach button). */
+  /** Replaces the whole default composer (input, send/stop, model row,
+   *  attachments) while the host binds draft/attachments/submit/stop through
+   *  `useAIChat()`. `composerLeading`/`composerActions` apply to the default
+   *  composer only; `footer` still renders below this slot. */
+  composer?: JSX.Element;
+  /** Content before the default composer input (an attach button). */
   composerLeading?: JSX.Element;
-  /** Content after the composer's model pick (send options, hints). */
+  /** Content after the default composer's model pick (send options, hints). */
   composerActions?: JSX.Element;
   /** Content below the composer (a hint, a note). */
   footer?: JSX.Element;
-  /** Replace the default error banner. */
+  /** Replace the default error banner (render your node as-is and bind
+   *  `retry`/`dismiss` through `useAIChat()`). */
   error?: JSX.Element;
 }
 
@@ -122,10 +194,14 @@ export interface AIChatViewProps extends AIChatRenderers {
   /** Create and own a controller inside the view (`createAIChat(options)`);
    *  an `effect` cleanup calls `release()` on unmount. Exactly one of
    *  `controller` / `options` (or a surrounding `AIChatProvider`) is used. */
-  options?: Parameters<typeof import("./controller").createAIChat>[0];
+  options?: AIChatOptions;
   /** Structural density: `compact` drops the name rows; `full` (default) shows
    *  them. Never a feature switch — capabilities still come from the controller. */
   layout?: "full" | "compact";
+  /** Replaces the default virtualized transcript list/scroller. The view still
+   *  renders the header slot, error slot, composer slot and status live region
+   *  around it. */
+  renderTranscript?: (api: AIChatTranscriptApi) => JSX.Element;
   slots?: AIChatViewSlots;
   testID?: string;
   style?: ViewStyle;
@@ -135,18 +211,30 @@ export interface AIChatViewProps extends AIChatRenderers {
 // Helpers
 // ---------------------------------------------------------------------------
 
+/** How close to the bottom still counts as following the newest message. */
+const FOLLOW_THRESHOLD = 48;
+
 function textStyle(compact: boolean): TextStyle {
   return compact
     ? { fontSize: 13.5, lineHeight: 20.5, color: token("foreground") }
     : { fontSize: 14, lineHeight: 22.75, color: token("foreground") };
 }
 
-function stepStatus(status: AIChatToolPart["status"]): Step["status"] {
-  return status === "running" || status === "error" ? status : "done";
-}
-
 function attachmentStatus(attachment: AIChatAttachment): AttachmentStatus {
   return attachment.status ?? "done";
+}
+
+/** The live region's words: status plus message count, from labels. */
+export function aiChatStatusText(labels: AIChatLabels, status: AIChatStatus, messageCount: number): string {
+  const word =
+    status === "streaming"
+      ? labels.statusStreaming
+      : status === "awaiting-approval"
+        ? labels.statusAwaitingApproval
+        : status === "error"
+          ? labels.statusError
+          : labels.statusIdle;
+  return `${word} · ${labels.messageCount(messageCount)}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -163,7 +251,7 @@ function attachmentStatus(attachment: AIChatAttachment): AttachmentStatus {
  *    primitives and calls `release()` in an `effect` cleanup on unmount. */
 export function AIChatView(props: AIChatViewProps): JSX.Element {
   const parentController = AIChatContext();
-  const owned = props.options && !props.controller && !parentController ? createOwnedController(props.options) : null;
+  const owned = props.options && !props.controller && !parentController ? createAIChat(props.options) : null;
   if (owned) {
     effect(() => () => owned.release());
   }
@@ -187,57 +275,241 @@ export function AIChatView(props: AIChatViewProps): JSX.Element {
         style={{ flex: 1, minHeight: 0, gap: 10, ...(props.style ?? {}) }}
       >
         {slots().header}
-        <MessageScroller style={{ flex: 1 }}>
-          <MessageScrollerViewport
-            testID={`${prefix()}-viewport`}
-            accessibilityLabel={labels()?.transcript ?? "Conversation"}
-          >
-            <MessageScrollerContent>
-              <If when={controller()!.hasOlder()}>
-                <View style={{ flexDirection: "row", justifyContent: "center", paddingVertical: 8 }}>
-                  <Button
-                    label={labels()?.loadEarlier ?? "Load earlier messages"}
-                    size="sm"
-                    variant="ghost"
-                    loading={controller()!.loading() === "older"}
-                    testID={`${prefix()}-load-earlier`}
-                    onPress={() => {
-                      void controller()!.ensureLoaded("older");
-                    }}
-                  />
-                </View>
-              </If>
-              <If
-                when={messages().length === 0}
-                else={
-                  <Each of={messages()} key={(message) => message.id}>
-                    {(message) => (
-                      <MessageScrollerItem>
-                        <AIChatMessageSlot message={message()} renderers={renderers} layout={layout()} />
-                      </MessageScrollerItem>
-                    )}
-                  </Each>
-                }
-              >
-                <If when={Boolean(slots().empty)} else={<AIChatEmptyDefault labels={() => labels()!} testID={`${prefix()}-empty`} />}>
-                  {slots().empty ?? <AIChatEmptyDefault labels={() => labels()!} testID={`${prefix()}-empty`} />}
-                </If>
-              </If>
-            </MessageScrollerContent>
-          </MessageScrollerViewport>
-          <MessageScrollerButton label={labels()?.jumpToLatest ?? "Jump to latest"} />
-        </MessageScroller>
+        <AIChatTranscriptSlot
+          controller={controller()!}
+          renderers={renderers}
+          layout={layout}
+          slots={slots}
+          renderTranscript={props.renderTranscript}
+          testID={prefix()}
+        />
         <AIChatErrorSlot slot={slots().error} testID={`${prefix()}-error`} />
-        <AIChatComposerSlot slots={slots()} testID={`${prefix()}-composer`} />
+        <AIChatComposerSlot slots={slots()} renderers={renderers} testID={`${prefix()}-composer`} />
         <View
           testID={`${prefix()}-status`}
+          role="status"
           accessibilityLiveRegion="polite"
           style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", opacity: 0 }}
         >
-          <Text>{`status=${controller()!.status()} model=${controller()!.model()} messages=${messages().length}`}</Text>
+          <Text>{aiChatStatusText(controller()!.labels(), controller()!.status(), messages().length)}</Text>
         </View>
       </View>
     </AIChatContext.Provider>
+  );
+}
+
+/** Owned controller: created once per view mount; `effect` cleanup releases it. */
+function createOwnedController(options: NonNullable<AIChatViewProps["options"]>): AIChatController {
+  return createAIChat(options);
+}
+
+function renderersOf(props: AIChatViewProps): AIChatRenderers {
+  return {
+    renderMessage: props.renderMessage,
+    renderMessagePart: props.renderMessagePart,
+    renderToolStep: props.renderToolStep,
+    renderApproval: props.renderApproval,
+    renderAttachment: props.renderAttachment,
+    renderData: props.renderData,
+    renderModelPicker: props.renderModelPicker,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Transcript: the default virtualized List and the renderTranscript seam
+// ---------------------------------------------------------------------------
+
+function AIChatTranscriptSlot(props: {
+  controller: AIChatController;
+  renderers: () => AIChatRenderers;
+  layout: () => "full" | "compact";
+  slots: () => AIChatViewSlots;
+  renderTranscript?: (api: AIChatTranscriptApi) => JSX.Element;
+  testID: string;
+}) {
+  const api: AIChatTranscriptApi = {
+    messages: () => props.controller.messages(),
+    hasOlder: () => props.controller.hasOlder(),
+    hasNewer: () => props.controller.hasNewer(),
+    loading: () => props.controller.loading(),
+    ensureLoaded: (target) => props.controller.ensureLoaded(target),
+    setAnchor: (messageId) => props.controller.setAnchor(messageId),
+    renderMessage: (message) => (
+      <AIChatMessageSlot message={message} renderers={props.renderers} layout={props.layout()} />
+    ),
+    labels: () => props.controller.labels(),
+    testID: `${props.testID}-list`,
+  };
+  const custom = computed<JSX.Element | null>(() => (props.renderTranscript ? props.renderTranscript(api) : null));
+  return (
+    <If
+      when={custom() !== null}
+      else={
+        <AIChatTranscriptDefault
+          controller={props.controller}
+          renderers={props.renderers}
+          layout={props.layout}
+          slots={props.slots}
+          testID={props.testID}
+        />
+      }
+    >
+      {custom() ?? (
+        <AIChatTranscriptDefault
+          controller={props.controller}
+          renderers={props.renderers}
+          layout={props.layout}
+          slots={props.slots}
+          testID={props.testID}
+        />
+      )}
+    </If>
+  );
+}
+
+/** The default transcript: a virtualized recycling `nsh` `List` over the
+ *  controller's bounded message window. Only rows near the viewport exist.
+ *  Auto-follows the end only while the reader is near it; reports the first
+ *  viewable message to `controller.setAnchor` (null at the newest edge so the
+ *  controller keeps the newest content); loads older history near the start
+ *  (`onLoadMoreAtStart`) and through the always-present load-earlier control
+ *  in the list header, with a static skeleton while `loading() === "older"`. */
+function AIChatTranscriptDefault(props: {
+  controller: AIChatController;
+  renderers: () => AIChatRenderers;
+  layout: () => "full" | "compact";
+  slots: () => AIChatViewSlots;
+  testID: string;
+}) {
+  const controller = () => props.controller;
+  const messages = () => controller().messages();
+  const labels = () => controller().labels();
+  const prefix = () => props.testID;
+  const listRef = signal<ListRef | null>(null);
+  const atEnd = signal(true);
+
+  const jumpToLatest = () => {
+    listRef()?.scrollToEnd({ animated: !reduceMotion() });
+    atEnd.set(true);
+  };
+
+  const onScroll = (event: ScrollEvent) => {
+    const near = event.offset.y + event.size.height >= event.contentSize.height - FOLLOW_THRESHOLD;
+    if (near !== atEnd()) atEnd.set(near);
+  };
+
+  const onViewable = (info: { viewableItems: ViewToken<AIChatMessage>[]; changed: ViewToken<AIChatMessage>[] }) => {
+    const items = info.viewableItems;
+    if (items.length === 0) {
+      controller().setAnchor(null);
+      return;
+    }
+    const all = messages();
+    const lastId = all.length > 0 ? all[all.length - 1].id : undefined;
+    // At the newest edge (the last message is viewable) the anchor returns to
+    // null so eviction favours the newest side; scrolled up, the first
+    // viewable message anchors the window.
+    const atNewest = lastId !== undefined && items.some((tokenItem) => tokenItem.key === lastId);
+    controller().setAnchor(atNewest ? null : items[0].key);
+  };
+
+  const loadOlder = () => {
+    const current = controller();
+    if (current.hasOlder() && current.loading() === null) void current.ensureLoaded("older");
+  };
+
+  return (
+    <View style={{ flex: 1, minHeight: 0, position: "relative" }}>
+      <List
+        testID={`${prefix()}-list`}
+        style={{ flex: 1 }}
+        accessibilityLabel={labels().transcript}
+        role="region"
+        each={messages()}
+        keyExtractor={(message) => message.id}
+        estimatedItemSize={96}
+        initialScrollAtEnd
+        alignment="bottom"
+        maintainVisibleContentPosition={{ autoscrollToBottomThreshold: FOLLOW_THRESHOLD }}
+        contentStyle={{ paddingHorizontal: 12, paddingVertical: 10, gap: 12 }}
+        onScroll={onScroll}
+        onViewableItemsChange={onViewable}
+        onLoadMoreAtStart={loadOlder}
+        ref={(node) => listRef.set(node)}
+        header={
+          <View style={{ width: "100%", gap: 6, paddingTop: 2 }}>
+            <If when={controller().hasOlder()}>
+              <View style={{ flexDirection: "row", justifyContent: "center", paddingVertical: 6 }}>
+                <Button
+                  label={labels().loadEarlier}
+                  size="sm"
+                  variant="ghost"
+                  loading={controller().loading() === "older"}
+                  testID={`${prefix()}-load-earlier`}
+                  onPress={() => {
+                    void controller().ensureLoaded("older");
+                  }}
+                />
+              </View>
+            </If>
+            <If when={controller().loading() === "older"}>
+              <AIChatLoadingSkeleton testID={`${prefix()}-loading-older`} label={labels().loadingEarlier} />
+            </If>
+          </View>
+        }
+        empty={
+          props.slots().empty ?? (
+            <AIChatEmptyDefault labels={labels} testID={`${prefix()}-empty`} />
+          )
+        }
+      >
+        {(item) => (
+          <View style={{ width: "100%" }}>
+            <AIChatMessageSlot message={item()} renderers={props.renderers} layout={props.layout()} />
+          </View>
+        )}
+      </List>
+      <If when={!atEnd()}>
+        <View
+          style={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            bottom: 12,
+            alignItems: "center",
+            pointerEvents: "box-none",
+          }}
+        >
+          <Button
+            testID={`${prefix()}-jump-latest`}
+            label={labels().jumpToLatest}
+            icon="arrow-down"
+            size="sm"
+            variant="secondary"
+            accessibilityLabel={labels().jumpToLatest}
+            onPress={jumpToLatest}
+            style={{ boxShadow: `0 8px 22px -10px ${token("glass-shade")}` }}
+          />
+        </View>
+      </If>
+    </View>
+  );
+}
+
+/** The static older-history placeholder: muted token bars, no animation loop
+ *  (safe under reduced motion and in headless tests). */
+function AIChatLoadingSkeleton(props: { testID: string; label: string }) {
+  return (
+    <View
+      testID={props.testID}
+      accessibilityLabel={props.label}
+      accessibilityState={{ busy: true }}
+      style={{ width: "100%", gap: 6, paddingHorizontal: 12, paddingVertical: 8 }}
+    >
+      <View style={{ height: 10, width: "58%", ...corners(5), backgroundColor: token("hover-faint") }} />
+      <View style={{ height: 10, width: "82%", ...corners(5), backgroundColor: token("hover-faint") }} />
+      <View style={{ height: 10, width: "36%", ...corners(5), backgroundColor: token("hover-faint") }} />
+    </View>
   );
 }
 
@@ -258,32 +530,14 @@ function AIChatMessageSlot(props: { message: AIChatMessage; renderers: () => AIC
   );
 }
 
-// Owned controller: created once per view mount; `effect` cleanup releases it.
-function createOwnedController(options: NonNullable<AIChatViewProps["options"]>): AIChatController {
-  // Imported lazily to keep the controller/view import graph acyclic at call
-  // time (the view already imports controller types).
-  return createAIChatInternal(options);
-}
-
-function renderersOf(props: AIChatViewProps): AIChatRenderers {
-  return {
-    renderMessage: props.renderMessage,
-    renderMessagePart: props.renderMessagePart,
-    renderToolStep: props.renderToolStep,
-    renderApproval: props.renderApproval,
-    renderAttachment: props.renderAttachment,
-    renderData: props.renderData,
-  };
-}
-
-function AIChatEmptyDefault(props: { labels: () => ReturnType<AIChatController["labels"]>; testID: string }) {
+function AIChatEmptyDefault(props: { labels: () => AIChatLabels; testID: string }) {
   return (
     <Empty
       testID={props.testID}
       icon="inbox"
       title={props.labels().emptyTitle}
       description={props.labels().emptyDescription}
-      style={{ flex: 1 }}
+      style={{ paddingVertical: 36 }}
     />
   );
 }
@@ -316,7 +570,13 @@ export function AIChatMessageRow(props: {
         <View style={{ gap: 8, alignItems: end() ? "flex-end" : "flex-start", width: "100%" }}>
           <Each of={message().parts} key={(part) => part.id}>
             {(part) => (
-              <AIChatMessagePartView part={part()} message={message()} renderers={props.renderers} compact={compact()} />
+              <AIChatMessagePartView
+                part={part()}
+                message={message()}
+                renderers={props.renderers}
+                compact={compact()}
+                testID={prefixOf(message())}
+              />
             )}
           </Each>
           <If when={message().role === "assistant" && message().status === "streaming" && message().parts.length === 0}>
@@ -333,6 +593,10 @@ export function AIChatMessageRow(props: {
   );
 }
 
+function prefixOf(message: AIChatMessage): string {
+  return `ai-chat-message-${message.id}`;
+}
+
 /** One part: the consumer's `renderMessagePart` wins, else the default. The
  *  render prop is invoked once per part change through a computed accessor. */
 export function AIChatMessagePartView(props: {
@@ -340,6 +604,7 @@ export function AIChatMessagePartView(props: {
   message: AIChatMessage;
   renderers: () => AIChatRenderers;
   compact: boolean;
+  testID?: string;
 }) {
   const custom = computed<JSX.Element | null>(() => {
     const render = props.renderers().renderMessagePart;
@@ -348,9 +613,25 @@ export function AIChatMessagePartView(props: {
   return (
     <If
       when={custom() !== null}
-      else={<AIChatMessagePartDefault part={props.part} message={props.message} renderers={props.renderers} compact={props.compact} />}
+      else={
+        <AIChatMessagePartDefault
+          part={props.part}
+          message={props.message}
+          renderers={props.renderers}
+          compact={props.compact}
+          testID={props.testID}
+        />
+      }
     >
-      {custom() ?? <AIChatMessagePartDefault part={props.part} message={props.message} renderers={props.renderers} compact={props.compact} />}
+      {custom() ?? (
+        <AIChatMessagePartDefault
+          part={props.part}
+          message={props.message}
+          renderers={props.renderers}
+          compact={props.compact}
+          testID={props.testID}
+        />
+      )}
     </If>
   );
 }
@@ -360,6 +641,7 @@ function AIChatMessagePartDefault(props: {
   message: AIChatMessage;
   renderers: () => AIChatRenderers;
   compact: boolean;
+  testID?: string;
 }): JSX.Element {
   const controller = AIChatContext();
   const part = () => props.part;
@@ -419,47 +701,15 @@ function AIChatMessagePartDefault(props: {
       const current = toolOf();
       return render && current ? render(current) : null;
     });
-    // StepGroup captures `defaultOpen` and its single-step branch once; a
-    // keyed row remounts the group when the step's status changes so a
-    // running → done transition renders the finished row (phase 2 uses the
-    // controlled `Tool` instead).
-    const rowKey = () => {
-      const current = toolOf();
-      return current ? `${current.id}:${current.status}` : "empty";
-    };
+    // The kit `Tool` is controlled by props: its status/input/output update in
+    // place as the controller mutates the part (a running -> done transition
+    // keeps the row mounted and open, showing the finished output).
     return (
       <If
         when={custom() !== null}
-        else={
-          <Each of={[rowKey()]} key={(key) => key}>
-            {(key) => {
-              const current = toolOf();
-              return (
-                <StepGroup
-                  testID={current ? `ai-chat-tool-${current.id}` : undefined}
-                  steps={
-                    current
-                      ? [
-                          {
-                            id: current.id,
-                            label: current.label,
-                            status: stepStatus(current.status),
-                            detail: current.input,
-                            output: current.output,
-                            error: current.error,
-                            patch: current.patch,
-                          },
-                        ]
-                      : []
-                  }
-                  defaultOpen={current?.status === "running"}
-                />
-              );
-            }}
-          </Each>
-        }
+        else={<AIChatToolDefault part={toolOf() ?? (part() as AIChatToolPart)} />}
       >
-        {custom() ?? <AIChatMessagePartDefault part={part()} message={props.message} renderers={props.renderers} compact={props.compact} />}
+        {custom() ?? <AIChatToolDefault part={toolOf() ?? (part() as AIChatToolPart)} />}
       </If>
     );
   }
@@ -512,6 +762,39 @@ function AIChatMessagePartDefault(props: {
   return null;
 }
 
+/** The default tool step: the kit `Tool` (controlled open, reactive status,
+ *  input and output) with a localised status word and input/output heads. */
+function AIChatToolDefault(props: { part: AIChatToolPart }) {
+  const controller = AIChatContext();
+  const part = () => props.part;
+  const labels = () => controller?.labels();
+  return (
+    <Tool
+      testID={`ai-chat-tool-${part().id}`}
+      title={part().label}
+      status={part().status}
+      input={part().input}
+      output={part().output}
+      inputLabel={labels()?.toolInput ?? "Input"}
+      outputLabel={labels()?.toolOutput ?? "Output"}
+      statusLabels={{
+        running: labels()?.toolRunning ?? "Running",
+        done: labels()?.toolDone ?? "Done",
+        error: labels()?.toolFailed ?? "Failed",
+        denied: labels()?.toolDenied ?? "Denied",
+      }}
+      defaultOpen={part().status === "running"}
+    >
+      <If when={Boolean(part().error)}>
+        <OutputBlock label={labels()?.toolFailed ?? "Failed"} text={part().error ?? ""} tone="error" />
+      </If>
+      <If when={Boolean(part().patch)}>
+        <DiffView patch={part().patch ?? ""} />
+      </If>
+    </Tool>
+  );
+}
+
 /** The approval card: default deny is the controller's rule; the card only
  *  reflects the part's status and calls `approveTool`/`denyTool`. */
 function AIChatApprovalDefault(props: { part: AIChatApprovalPart }) {
@@ -539,13 +822,30 @@ function AIChatApprovalDefault(props: { part: AIChatApprovalPart }) {
 // Composer primitive (reads the controller from context)
 // ---------------------------------------------------------------------------
 
-/** The default composer: draft, send/stop, attachments and model, all read
- *  from the controller. While a turn runs (streaming or awaiting approval) the
- *  send control is the controller's Stop. */
-export function AIChatComposerSlot(props: { slots?: AIChatViewSlots; testID?: string }) {
+/** The composer slot: `slots.composer` replaces the whole default composer
+ *  (bind through `useAIChat()`); otherwise the default draft/send/stop/
+ *  attachment/model composer renders. `footer` stays below either form. */
+export function AIChatComposerSlot(props: { slots?: AIChatViewSlots; renderers?: () => AIChatRenderers; testID?: string }) {
   const controller = AIChatContext();
   if (!controller) return null;
-  return <AIChatComposerDefault controller={controller} slots={props.slots} testID={props.testID ?? "ai-chat-composer"} />;
+  const testID = props.testID ?? "ai-chat-composer";
+  const slots = props.slots ?? {};
+  if (slots.composer) {
+    return (
+      <View testID={testID} style={{ gap: 6 }}>
+        {slots.composer}
+        {slots.footer}
+      </View>
+    );
+  }
+  return (
+    <AIChatComposerDefault
+      controller={controller}
+      slots={slots}
+      renderers={props.renderers ?? (() => ({}))}
+      testID={testID}
+    />
+  );
 }
 
 /** The default attachment chip: the kit attachment bound to `removeAttachment`. */
@@ -583,13 +883,59 @@ export function AIChatAttachmentCard(props: { attachment: AIChatAttachment; onRe
   );
 }
 
-function AIChatComposerDefault(props: { controller: AIChatController; slots?: AIChatViewSlots; testID: string }) {
+/** The default model selector bound to the controller. */
+function AIChatModelSelectorDefault(props: { controller: AIChatController; testID: string }) {
+  const controller = () => props.controller;
+  const models = () => controller().models();
+  return (
+    <ModelSelector
+      testID={props.testID}
+      models={models()}
+      value={controller().model()}
+      onChange={(id) => controller().setModel(id)}
+      label={controller().labels().model}
+      compact
+    />
+  );
+}
+
+/** The model picker seam: `renderModelPicker` wins, else the kit selector. */
+function AIChatModelPickerSlot(props: {
+  controller: AIChatController;
+  render?: (api: AIChatModelPickerApi) => JSX.Element;
+  testID: string;
+}) {
+  const api: AIChatModelPickerApi = {
+    models: () => props.controller.models(),
+    model: () => props.controller.model(),
+    setModel: (id) => props.controller.setModel(id),
+    labels: () => props.controller.labels(),
+    capabilities: () => props.controller.capabilities(),
+    testID: props.testID,
+  };
+  const custom = computed<JSX.Element | null>(() => (props.render ? props.render(api) : null));
+  return (
+    <If
+      when={custom() !== null}
+      else={<AIChatModelSelectorDefault controller={props.controller} testID={props.testID} />}
+    >
+      {custom() ?? <AIChatModelSelectorDefault controller={props.controller} testID={props.testID} />}
+    </If>
+  );
+}
+
+function AIChatComposerDefault(props: {
+  controller: AIChatController;
+  slots?: AIChatViewSlots;
+  renderers: () => AIChatRenderers;
+  testID: string;
+}) {
   const controller = () => props.controller;
   const labels = () => controller().labels();
   const caps = () => controller().capabilities();
   const running = () => controller().status() === "streaming" || controller().status() === "awaiting-approval";
   const attachments = (): PromptAttachment[] => controller().attachments();
-  const models = (): ModelOption[] => controller().models();
+  const models = (): AIChatModel[] => controller().models();
   return (
     <View testID={props.testID} style={{ gap: 6 }}>
       <Composer
@@ -622,13 +968,10 @@ function AIChatComposerDefault(props: { controller: AIChatController; slots?: AI
       />
       <View style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingLeft: 10, paddingRight: 9, flexWrap: "wrap" }}>
         <If when={caps().models && models().length > 0}>
-          <ModelSelector
+          <AIChatModelPickerSlot
+            controller={props.controller}
+            render={props.renderers().renderModelPicker}
             testID={`${props.testID}-model`}
-            models={models()}
-            value={controller().model()}
-            onChange={(id) => controller().setModel(id)}
-            label={labels().model}
-            compact
           />
         </If>
         <View style={{ flexGrow: 1 }} />
@@ -644,8 +987,8 @@ function AIChatComposerDefault(props: { controller: AIChatController; slots?: AI
 // ---------------------------------------------------------------------------
 
 /** The error banner: message + Retry (when retryable) + Dismiss. `slot`
- *  replaces the default banner as-is: the consumer's node is rendered
- *  untouched (bind retry/dismiss to `useAIChat()` itself). */
+ * replaces the default banner as-is: the consumer's node is rendered
+ * untouched (bind retry/dismiss to `useAIChat()` itself). */
 export function AIChatErrorSlot(props: { slot?: JSX.Element; testID?: string }) {
   const controller = AIChatContext();
   if (!controller) return null;

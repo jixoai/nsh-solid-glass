@@ -1204,6 +1204,30 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     source: "src/sg/kit/ai.tsx Chat",
     states: ["default"],
   }),
+  catalogEntry({
+    id: "AIChatView",
+    category: "ai",
+    covers: ["AIChatView", "AIChatProvider"],
+    tags: ["chat", "view", "controller", "transcript", "virtualized", "composer", "approval"],
+    source: "src/sg/views/ai-chat/view.tsx AIChatView + primitives · controller.ts createAIChat",
+    states: ["default", "empty", "error"],
+    variants: [
+      { id: "default", labelKey: "preview.variant.default", props: { kind: "default" } },
+      { id: "empty", labelKey: "preview.variant.empty", props: { kind: "empty" } },
+      { id: "streaming", labelKey: "catalog.variant.streaming", props: { kind: "streaming" } },
+      { id: "tools", labelKey: "catalog.variant.tools", props: { kind: "tools" } },
+      { id: "approval", labelKey: "catalog.variant.approval", props: { kind: "approval" } },
+      { id: "paged", labelKey: "catalog.variant.paged", props: { kind: "paged" } },
+      { id: "compact", labelKey: "catalog.variant.compact", props: { kind: "compact" } },
+    ],
+    notesKey: "catalog.entry.AIChatView.notes",
+    unsupported: {
+      loading: "catalog.entry.AIChatView.unsupported.loading",
+      disabled: "catalog.entry.AIChatView.unsupported.disabled",
+      hover: "catalog.entry.AIChatView.unsupported.hover",
+      focus: "catalog.entry.AIChatView.unsupported.focus",
+    },
+  }),
 
   // -------------------------------------------------------------------------
   // ReactBits-inspired effects
