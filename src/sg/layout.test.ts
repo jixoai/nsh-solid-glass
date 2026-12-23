@@ -431,3 +431,58 @@ test("a Mica AppShell drawer floats over the page with an opaque readable fill",
   expect(closeAlpha(panel?.backgroundColor, 1)).toBe(true);
   expect(drawer.shows("text:Content of alpha")).toBe(true);
 });
+
+test("the AppShell drawer paints the fallback fill only where no system material exists", async () => {
+  // The drawer's outer wrapper carries no testID, so its own
+  // `nativeGlass ? {} : token("sidebar")` fill cannot be read with viewStyle;
+  // what is asserted here is the inner panel (`id:sg-shell-drawer`,
+  // `railPanel(inDrawer=true)`): on native glass (macOS/Windows/iOS) it leaves
+  // the system material alone; the fallback platforms and `nativeGlass={false}`
+  // paint the token `sidebar` fill. `viewStyle` cannot read `backdropFilter` or
+  // host backdrop props, so the blur radius and the macOS `withinWindow`
+  // blending are asserted only through the absence of an app fill (screenshot
+  // evidence covers the blur half). The Mica drawer's opaque tint is asserted
+  // in the Mica drawer test above.
+  const mac = await open("./layout.fixture.tsx", { width: 520, height: 800, platform: "macos" });
+  await mac.press("label:Open menu");
+  const macDrawer = mac.viewStyle("id:sg-shell-drawer");
+  expect(macDrawer).not.toBeNull();
+  expect(macDrawer?.backgroundColor).toBeUndefined();
+  expect((macDrawer?.boxShadow ?? []).some((layer) => layer.inset && layer.x === -1 && layer.y === 0 && layer.blur === 0)).toBe(true);
+  expect((macDrawer?.boxShadow ?? []).some((layer) => layer.inset && layer.x === 0 && layer.y === 1 && layer.blur === 0)).toBe(true);
+
+  // web and Linux (no system material): the drawer paints the token `sidebar`
+  // fill with a non-zero alpha, and it is the same fill the docked rail uses.
+  const web = await open("./layout.fixture.tsx", { width: 520, height: 800, platform: "web" });
+  await web.press("label:Open menu");
+  const webDrawer = web.viewStyle("id:sg-shell-drawer");
+  expect(webDrawer?.backgroundColor).toBeDefined();
+  expect(alphaOf(webDrawer?.backgroundColor)).toBeGreaterThan(0);
+  expect(alphaOf(webDrawer?.backgroundColor)).toBeLessThan(1);
+  const linux = await open("./layout.fixture.tsx", { width: 520, height: 800, platform: "linux" });
+  await linux.press("label:Open menu");
+  expect(linux.viewStyle("id:sg-shell-drawer")?.backgroundColor).toBeDefined();
+  expect(alphaOf(linux.viewStyle("id:sg-shell-drawer")?.backgroundColor)).toBeGreaterThan(0);
+
+  // explicit nativeGlass={false} on macOS: the fallback fill is painted over the
+  // page (the GPUI/embed path).
+  const fallback = await open("./layout-fallback.fixture.tsx", { width: 520, height: 800, platform: "macos" });
+  await fallback.press("label:Open menu");
+  const fallbackDrawer = fallback.viewStyle("id:sg-shell-drawer");
+  expect(fallbackDrawer?.backgroundColor).toBeDefined();
+  expect(alphaOf(fallbackDrawer?.backgroundColor)).toBeGreaterThan(0);
+
+  // iOS has the system material: no app fill / no token fill in the drawer.
+  const ios = await open("./layout.fixture.tsx", { width: 520, height: 800, platform: "ios" });
+  await ios.press("label:Open menu");
+  expect(ios.viewStyle("id:sg-shell-drawer")?.backgroundColor).toBeUndefined();
+
+  // Floating canvas: the drawer is the same material-only native panel, and
+  // keeps the fallback fill when nativeGlass={false}.
+  const floatMac = await open("./layout-floating.fixture.tsx", { width: 520, height: 800, platform: "macos" });
+  await floatMac.press("label:Open menu");
+  expect(floatMac.viewStyle("id:sg-shell-drawer")?.backgroundColor).toBeUndefined();
+  const floatFallback = await open("./layout-floating-fallback.fixture.tsx", { width: 520, height: 800, platform: "macos" });
+  await floatFallback.press("label:Open menu");
+  expect(floatFallback.viewStyle("id:sg-shell-drawer")?.backgroundColor).toBeDefined();
+});

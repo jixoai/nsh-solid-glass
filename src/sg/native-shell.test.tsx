@@ -531,6 +531,153 @@ test("caption buttons read the localized ShellLabels", async () => {
   expect(mac.shows("id:window-controls")).toBe(false);
 });
 
+test("the sidebar top band paints the fallback fill only where no system material exists", async () => {
+  // `sidebarBarStyle()` branches, observed through the frame's `viewStyle`.
+  // `viewStyle` does not expose `backdropFilter` or host backdrop props, so the
+  // native-material branches (no app fill, system material behind) and the iOS
+  // blur radius are checked only through what they do not paint; the fallback
+  // branch paints `sidebarFill()` (the same value as the sidebar panel below it)
+  // plus the sidebar-border hairline.
+  const mac = await open("./native-shell.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
+  const macBar = mac.viewStyle("id:native-sidebar-bar");
+  expect(macBar).not.toBeNull();
+  expect(macBar?.backgroundColor).toBeUndefined();
+  expect(macBar?.boxShadow).toHaveLength(1);
+  expect(macBar?.boxShadow?.[0]?.inset).toBe(true);
+  expect(macBar?.boxShadow?.[0]?.x).toBe(-1);
+  expect(macBar?.boxShadow?.[0]?.y).toBe(0);
+  expect(macBar?.boxShadow?.[0]?.blur).toBe(0);
+  expect(macBar?.boxShadow?.[0]?.spread).toBe(0);
+
+  const web = await open("./native-shell.fixture.tsx", { width: 1280, height: 900, platform: "web" });
+  const webBar = web.viewStyle("id:native-sidebar-bar");
+  const webSidebar = web.viewStyle("id:native-sidebar");
+  expect(webBar?.backgroundColor).toBeDefined();
+  expect(webBar?.backgroundColor).toBe(webSidebar?.backgroundColor);
+  expect(alphaOf(webBar?.backgroundColor)).toBeGreaterThan(0);
+  expect(alphaOf(webBar?.backgroundColor)).toBeLessThan(1);
+  expect((webBar?.boxShadow ?? []).some((layer) => layer.inset && layer.x === -1 && layer.y === 0 && layer.blur === 0)).toBe(true);
+
+  const linux = await open("./native-shell.fixture.tsx", { width: 1280, height: 900, platform: "linux" });
+  expect(linux.viewStyle("id:native-sidebar-bar")?.backgroundColor).toBeDefined();
+  expect(alphaOf(linux.viewStyle("id:native-sidebar-bar")?.backgroundColor)).toBeGreaterThan(0);
+
+  // An explicit nativeGlass={false} on a native OS (the GPUI embed case) is the
+  // same fallback branch as web/Linux.
+  const fallback = await open("./native-shell-fallback.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
+  const fallbackBar = fallback.viewStyle("id:native-sidebar-bar");
+  expect(fallbackBar?.backgroundColor).toBeDefined();
+  expect(fallbackBar?.backgroundColor).toBe(fallback.viewStyle("id:native-sidebar")?.backgroundColor);
+
+  // iOS is native glass: no app fill (it pairs backdropMaterial with a positive
+  // blur radius, which viewStyle does not expose).
+  const ios = await open("./native-shell.fixture.tsx", { width: 1280, height: 900, platform: "ios" });
+  expect(ios.viewStyle("id:native-sidebar-bar")?.backgroundColor).toBeUndefined();
+
+  // Floating canvas: the full-window chrome owns the material; the band paints
+  // neither a fill nor a hairline, on native glass and on the fallback.
+  const floatMac = await open("./native-shell-floating.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
+  expect(floatMac.viewStyle("id:native-sidebar-bar")?.backgroundColor).toBeUndefined();
+  expect((floatMac.viewStyle("id:native-sidebar-bar")?.boxShadow ?? []).length).toBe(0);
+  const floatFallback = await open("./native-shell-floating-fallback.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
+  expect(floatFallback.viewStyle("id:native-sidebar-bar")?.backgroundColor).toBeUndefined();
+  expect((floatFallback.viewStyle("id:native-sidebar-bar")?.boxShadow ?? []).length).toBe(0);
+
+  // Collapsing removes the band with the sidebar.
+  await mac.press("label:Collapse sidebar");
+  expect(mac.shows("id:native-sidebar-bar")).toBe(false);
+  expect(mac.viewStyle("id:native-sidebar-bar")).toBeNull();
+
+  // Windows always chooses the horizontal nav strip (`mode()` returns
+  // "horizontal" before the width check), so there is no sidebar band there;
+  // the Mica wash is asserted on the toolbar band and nav strip in the
+  // windowBackdrop test below. The `mica()` branch of `sidebarBarStyle` is
+  // therefore unreachable at runtime on Windows.
+  const windows = await open("./native-shell.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
+  expect(windows.shows("id:native-nav-strip")).toBe(true);
+  expect(windows.shows("id:native-sidebar-bar")).toBe(false);
+  const mica = await open("./native-shell-mica.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
+  expect(mica.shows("id:native-sidebar-bar")).toBe(false);
+
+  // macOS ignores the Windows-only Mica prop: the band keeps native glass alone.
+  const micaMac = await open("./native-shell-mica.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
+  expect(micaMac.viewStyle("id:native-sidebar-bar")?.backgroundColor).toBeUndefined();
+  expect((micaMac.viewStyle("id:native-sidebar-bar")?.boxShadow ?? []).some((layer) => layer.inset && layer.x === -1)).toBe(true);
+});
+
+test("the native drawer wrapper paints the fallback fill only without native glass", async () => {
+  // NativeShell's drawer: the outer wrapper (`id:native-drawer`) carries the
+  // fallback fill only when `nativeGlass` is false, and the inner panel
+  // (`id:native-drawer-sidebar`) follows the sidebar material rules. The
+  // backdrop filter and the macOS `withinWindow` / Windows blur host props are
+  // not exposed by viewStyle; only fills and shadows are asserted.
+  const mac = await open("./native-shell.fixture.tsx", { width: 700, height: 800, platform: "macos" });
+  await mac.press("label:Open menu");
+  const macOuter = mac.viewStyle("id:native-drawer");
+  expect(macOuter).not.toBeNull();
+  expect(macOuter?.backgroundColor).toBeUndefined();
+  expect(macOuter?.boxShadow).toHaveLength(2);
+  expect((macOuter?.boxShadow ?? []).some((layer) => layer.inset && layer.x === -1 && layer.y === 0 && layer.blur === 0)).toBe(true);
+  expect((macOuter?.boxShadow ?? []).some((layer) => !layer.inset && layer.x === 8 && layer.blur === 30 && layer.spread === -16)).toBe(true);
+  expect(mac.viewStyle("id:native-drawer-sidebar")?.backgroundColor).toBeUndefined();
+  expect((mac.viewStyle("id:native-drawer-sidebar")?.boxShadow ?? []).some((layer) => layer.inset && layer.x === -1)).toBe(true);
+
+  const web = await open("./native-shell.fixture.tsx", { width: 700, height: 800, platform: "web" });
+  await web.press("label:Open menu");
+  const webOuter = web.viewStyle("id:native-drawer");
+  const webInner = web.viewStyle("id:native-drawer-sidebar");
+  expect(webOuter?.backgroundColor).toBeDefined();
+  expect(webInner?.backgroundColor).toBeDefined();
+  expect(webOuter?.backgroundColor).toBe(webInner?.backgroundColor);
+  expect(alphaOf(webOuter?.backgroundColor)).toBeGreaterThan(0);
+  expect(alphaOf(webOuter?.backgroundColor)).toBeLessThan(1);
+
+  // explicit nativeGlass={false} on macOS: the wrapper paints the fallback fill.
+  const fallback = await open("./native-shell-fallback.fixture.tsx", { width: 700, height: 800, platform: "macos" });
+  await fallback.press("label:Open menu");
+  expect(fallback.viewStyle("id:native-drawer")?.backgroundColor).toBeDefined();
+  expect(fallback.viewStyle("id:native-drawer")?.backgroundColor).toBe(fallback.viewStyle("id:native-drawer-sidebar")?.backgroundColor);
+
+  // The iOS drawer keeps the material only (no app fill; blur not observable).
+  const ios = await open("./native-shell.fixture.tsx", { width: 700, height: 800, platform: "ios" });
+  await ios.press("label:Open menu");
+  expect(ios.viewStyle("id:native-drawer")?.backgroundColor).toBeUndefined();
+  expect(ios.viewStyle("id:native-drawer-sidebar")?.backgroundColor).toBeUndefined();
+
+  // Floating canvas: the outer wrapper is clear on native glass and paints the
+  // fallback fill when nativeGlass={false}; the inner panel follows it.
+  const floatMac = await open("./native-shell-floating.fixture.tsx", { width: 700, height: 800, platform: "macos" });
+  await floatMac.press("label:Open menu");
+  expect(floatMac.viewStyle("id:native-drawer")?.backgroundColor).toBeUndefined();
+  expect(floatMac.viewStyle("id:native-drawer-sidebar")?.backgroundColor).toBeUndefined();
+  const floatFallback = await open("./native-shell-floating-fallback.fixture.tsx", { width: 700, height: 800, platform: "macos" });
+  await floatFallback.press("label:Open menu");
+  expect(floatFallback.viewStyle("id:native-drawer")?.backgroundColor).toBeDefined();
+  expect(floatFallback.viewStyle("id:native-drawer-sidebar")?.backgroundColor).toBeDefined();
+
+  // Windows always uses the horizontal nav strip, so the drawer (and its Mica
+  // opaque-fill branch) never mounts there; no "Open menu" control exists.
+  const windows = await open("./native-shell-mica.fixture.tsx", { width: 700, height: 800, platform: "windows" });
+  expect(windows.shows("id:native-nav-strip")).toBe(true);
+  expect(windows.shows("label:Open menu")).toBe(false);
+  expect(windows.shows("id:native-drawer")).toBe(false);
+});
+
+test("reduced motion places a shell route at once without an outgoing clone", async () => {
+  // PageStack's reduced-motion branch in a public layout: launch with
+  // `reducedMotion: true` (nsh 0.10.1 exposes reduced motion only at open();
+  // see the App API types — no runtime setter exists). A route change settles
+  // the new page in the same update with no outgoing clone and no entering look.
+  const app = await open("./native-shell-mica.fixture.tsx", { width: 1280, height: 900, platform: "macos", reducedMotion: true });
+  expect(app.shows("text:Page of inbox")).toBe(true);
+  await app.press("id:native-sidebar >> label:Sent");
+  expect(app.accessibility("id:native-shell-title")?.name).toBe("Sent");
+  expect(app.shows("text:Page of sent")).toBe(true);
+  expect(app.shows("text:Page of inbox")).toBe(false);
+  expect(app.shows("id:sg-page-outgoing")).toBe(false);
+  expect(app.viewStyle("id:sg-page")?.opacity).toBe(1);
+});
+
 test("windowBackdrop='window' washes the classic NativeShell toolbar and Windows nav strip", async () => {
   // Over the window's own Mica material the classic toolbar band and the
   // Windows nav strip wear the 40% wash with no per-view host blur; the
