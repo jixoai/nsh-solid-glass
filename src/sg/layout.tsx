@@ -214,8 +214,18 @@ export function AppShell(props: AppShellProps) {
   // no per-view `windows={{ backdrop: { material: "blur" } }}` may paint and
   // the chrome/navigation surfaces wear the 40% wash instead of a fill.
   const mica = () => micaWindow(nativeGlass, props.windowBackdrop);
-  const barHeight = () =>
+  // The bar height is snapshotted once in the body, outside every style
+  // function: `titleBar()` is a reactive `nsh/desktop` memo that settles after
+  // mount, and a reactive style patch on the native `TitleBar` host drops press
+  // handling for every nested Rust-component button in its slots (nsh 0.10.x,
+  // issue #141). Trade-off: a post-mount change in the system title-bar area
+  // (macOS full screen) or in the safe-area top (a rotation) is not followed by
+  // this height; the native `TitleBar` still reflows its own control insets.
+  // All shells and the kit TitleBar share the `barHeightInitial` name for the
+  // contract gate.
+  const barHeightInitial =
     platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);
+  const barHeight = () => barHeightInitial;
   // A frameless Windows window (a transparent window: nsh draws no caption
   // strip and `titleBar()` reports zeros) needs the app to draw its three
   // caption buttons with `desktop={{ windowControl }}` (the system still
