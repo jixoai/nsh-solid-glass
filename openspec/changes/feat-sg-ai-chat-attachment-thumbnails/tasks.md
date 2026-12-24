@@ -24,9 +24,9 @@ version bump/tag); change left open pending review.
 - [x] Preview: `AIChatView` default variant carries an inline-SVG data-URI
   thumbnail attachment + document icon attachment (no network, no new entry);
   `catalog.spec.aiChat.thumbnailName` en/zh-CN keys.
-- [x] Contract gate: 12 attachment-thumbnail probes (helper branches,
+- [x] Contract gate: 14 attachment-thumbnail probes (helper branches,
   image-variant gate, state binding, Image src/cover/testID, src-keyed onError
-  fallback, no timers) + 12 self-test negative cases; 248 -> 260 self-checks.
+  fallback, no timers) + 14 self-test negative cases; 248 -> 262 self-checks.
 - [x] Docs: `AGENTS.md` AI Chat View bullet (behavior + limits: host URI, no
   cache/bytes, error -> icon), `INTEGRATION.md` attachment recipe + next-release
   migration note + `sg-v2.4.0` tag counts marked as tag-time, `src/preview/README.md`,

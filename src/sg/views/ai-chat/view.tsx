@@ -971,16 +971,34 @@ export function AIChatAttachmentCard(props: {
   const attachment = () => props.attachment;
   const prefix = () => props.prefix ?? "ai-chat";
   const source = () => attachmentThumbnailSource(attachment());
-  // The URI that failed to load; keyed by the exact src so a changed URI on a
-  // reused card retries instead of staying stuck on the icon.
+  // The URI that failed to load, keyed by the exact src. A changed URI on a
+  // reused card tries again, and returning to a previously failed URI after a
+  // different one also retries: an effect clears the record whenever the
+  // candidate src changes, so only the current src can stay remembered.
   const failedSrc = signal<string | null>(null);
-  const thumbSrc = (): string | null => {
+  const candidateSrc = (): string | null => {
     const current = source();
-    return current.kind === "thumb" && failedSrc() !== current.src ? current.src : null;
+    return current.kind === "thumb" ? current.src : null;
   };
-  const onThumbError = () => {
-    const current = source();
-    if (current.kind === "thumb") failedSrc.set(current.src);
+  let lastCandidate: string | null = candidateSrc();
+  effect(() => {
+    // Track the candidate src; moving to a different URI clears an old
+    // failure, including when a card later returns to a URI that once failed.
+    const next = candidateSrc();
+    if (next !== lastCandidate) {
+      lastCandidate = next;
+      failedSrc.set(null);
+    }
+  });
+  const thumbSrc = (): string | null => {
+    const current = candidateSrc();
+    return current !== null && failedSrc() !== current ? current : null;
+  };
+  // Record the exact URI the Image was loading when it failed, not whatever
+  // the attachment holds by callback time (a late error must not mask a
+  // different, working src).
+  const onThumbError = (attempted: string) => {
+    if (attempted) failedSrc.set(attempted);
   };
   return (
     <View
@@ -1005,13 +1023,17 @@ export function AIChatAttachmentCard(props: {
         variant={thumbSrc() !== null ? "image" : "icon"}
       >
         <If when={thumbSrc() !== null}>
-          <Image
-            testID={`${prefix()}-attachment-${attachment().id}-thumb`}
-            src={thumbSrc() ?? ""}
-            accessible={false}
-            style={{ width: "100%", height: "100%", objectFit: "cover" }}
-            onError={onThumbError}
-          />
+          <Each of={[thumbSrc()]}>
+            {(src) => (
+              <Image
+                testID={`${prefix()}-attachment-${attachment().id}-thumb`}
+                src={src() ?? ""}
+                accessible={false}
+                style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                onError={() => onThumbError(src() ?? "")}
+              />
+            )}
+          </Each>
         </If>
       </AttachmentMedia>
       <AttachmentContent>

@@ -41,15 +41,15 @@ bytes into the controller or the view.
   headless fixture (`attachments.fixture.tsx`) proving the thumb, icon,
   uploading/processing spinner and `failImages` (`onError`) icon fallback;
   9 -> 11 tests in `view.test.tsx`, full suite 583 -> 585 tests in 62 files.
-- **Contract gate:** 12 attachment-thumbnail probes + self-test negative cases
-  (260 self-checks, 248 -> 260): `AttachmentMedia` image variant gated on a
+- **Contract gate:** 14 attachment-thumbnail probes + self-test negative cases
+  (262 self-checks, 248 -> 262): `AttachmentMedia` image variant gated on a
   usable thumbnail, state bound to the attachment status, `Image` with the
   cover fit and prefixed thumb testID, `onError` fallback keyed by src, no
   timers, and the helper's spinner/thumbnailUri/image-mime/icon branches.
 - **Docs:** `AGENTS.md` AI Chat View bullet, `INTEGRATION.md` attachment
   recipe + next-release migration note, `src/preview/README.md`, README x12
   counts (585 tests in 62 files; 134 entries / 273 components / 36 modules
-  unchanged; 260 self-checks). No version bump, no tag, no archived change.
+  unchanged; 262 self-checks). No version bump, no tag, no archived change.
 
 ## Limitations (recorded honestly)
 

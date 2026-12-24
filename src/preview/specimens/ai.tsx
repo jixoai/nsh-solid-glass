@@ -1075,30 +1075,32 @@ function AIChatViewSpecimen(props: PreviewRendererProps): JSX.Element {
                   role: "user",
                   status: "done",
                   createdAt: 1,
-                  parts: [
-                    { kind: "text", id: "chat-m1-t", text: t("catalog.spec.aiChat.userLine") },
-                    {
-                      kind: "attachment",
-                      id: "chat-m1-f1",
-                      attachment: {
-                        id: "shot",
-                        name: t("catalog.spec.aiChat.thumbnailName"),
-                        thumbnailUri: PREVIEW_THUMBNAIL_URI,
-                        mimeType: "image/png",
-                        icon: "image",
-                      },
-                    },
-                    {
-                      kind: "attachment",
-                      id: "chat-m1-f2",
-                      attachment: {
-                        id: "doc",
-                        name: t("catalog.spec.ai.attachmentName"),
-                        mimeType: "text/plain",
-                        icon: "file-text",
-                      },
-                    },
-                  ],
+                  parts: compact
+                    ? [{ kind: "text", id: "chat-m1-t", text: t("catalog.spec.aiChat.userLine") }]
+                    : [
+                        { kind: "text", id: "chat-m1-t", text: t("catalog.spec.aiChat.userLine") },
+                        {
+                          kind: "attachment",
+                          id: "chat-m1-f1",
+                          attachment: {
+                            id: "shot",
+                            name: t("catalog.spec.aiChat.thumbnailName"),
+                            thumbnailUri: PREVIEW_THUMBNAIL_URI,
+                            mimeType: "image/svg+xml",
+                            icon: "image",
+                          },
+                        },
+                        {
+                          kind: "attachment",
+                          id: "chat-m1-f2",
+                          attachment: {
+                            id: "doc",
+                            name: t("catalog.spec.ai.attachmentName"),
+                            mimeType: "text/plain",
+                            icon: "file-text",
+                          },
+                        },
+                      ],
                 },
                 { id: "chat-m2", role: "assistant", status: "done", createdAt: 2, parts: [{ kind: "text", id: "chat-m2-t", text: t("catalog.spec.aiChat.replyLine") }] },
               ];
