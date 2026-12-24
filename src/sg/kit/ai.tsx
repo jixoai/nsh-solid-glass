@@ -20,6 +20,7 @@
 
 import {
   Clipboard,
+  List,
   Scroll,
   Text,
   cleanup,
@@ -27,16 +28,21 @@ import {
   context as createContext,
   effect,
   keymap,
+  reduceMotion,
   signal,
   token,
   View,
   type Accessor,
   type InputStyle,
   type JSX,
+  type ListContentStyle,
+  type ListRef,
+  type ScrollEvent,
   type ScrollRef,
   type TextStyle,
   type ViewRef,
   type ViewStyle,
+  type ViewToken,
 } from "nsh";
 import { Input as BaseTextInput } from "nsh/base";
 import { Avatar, Button, GradientText, IconButton, Progress, Spinner } from "./base";
@@ -575,54 +581,229 @@ export function MessageFooter(props: MessageFooterProps) {
   );
 }
 
-/** What the scroller shares with its viewport and jump button. */
+/** Scroll facts reported by a `MessageScroller` body (both the raw viewport
+ *  and the virtualized List): the content offset, the viewport height and the
+ *  laid-out content height, in points. A host reads them for a top veil, a
+ *  scroll-position restore, or a scroll-linked control. */
+export interface MessageScrollerScrollFacts {
+  offsetY: number;
+  viewportHeight: number;
+  contentHeight: number;
+}
+
+/** What the scroller shares with its viewport, List body and jump button. */
 interface ScrollerValue {
   atEnd: Accessor<boolean>;
   setAtEnd: (atEnd: boolean) => void;
   setViewport: (ref: ScrollRef | null) => void;
+  setList: (ref: ListRef | null) => void;
   threshold: Accessor<number | undefined>;
   followToEnd: () => void;
   jumpToLatest: () => void;
+  reportScroll: (facts: MessageScrollerScrollFacts) => void;
 }
 
 const ScrollerContext = createContext<ScrollerValue | null>(null);
 
-export interface MessageScrollerProps {
+export interface MessageScrollerProps<T = unknown> {
   children?: JSX.Element;
   /** How far from the end still counts as following it; 32 pt by default. */
   threshold?: number;
   style?: ViewStyle;
   testID?: string;
+  /**
+   * Virtualized body (additive): when `items` is provided the scroller drives
+   * an `nsh` recycling `List` instead of the raw `MessageScrollerViewport`
+   * composition, so only rows near the viewport mount. Omit it to mount every
+   * child as before. `renderItem` is the row renderer for each recycled cell.
+   */
+  items?: readonly T[];
+  /** Renders one row of the virtualized List (called once per recycled cell;
+   *  `item` and `index` are accessors that follow the reused cell). Required
+   *  with `items`. */
+  renderItem?: (item: () => T, index: () => number) => JSX.Element;
+  /** The List row key (default: the item's identity). */
+  keyExtractor?: (item: T, index: number) => string;
+  /** Estimated height of rows not measured yet, in points (default 96). */
+  estimatedItemSize?: number;
+  /** Padding and gap of the virtualized List content (default `{ gap: 24 }`,
+   *  matching `MessageScrollerContent`). */
+  contentStyle?: ListContentStyle;
+  /** Slot above the virtualized List rows, scrolling with them. */
+  header?: JSX.Element;
+  /** Slot below the virtualized List rows, scrolling with them. */
+  footer?: JSX.Element;
+  /** Slot shown instead of the rows while `items` is empty. */
+  empty?: JSX.Element;
+  /** Accessible name of the virtualized List landmark; defaults to
+   *  "Conversation" (the raw viewport's default). */
+  accessibilityLabel?: string;
+  /** Fires when the follow state changes (paused when the reader scrolls away,
+   *  resumed at the end, or set by the jump control); also reported once on
+   *  mount with the initial state. */
+  onAtEndChange?: (atEnd: boolean) => void;
+  /** Reports the body's scroll facts: on every List scroll and when the List's
+   *  laid-out content height changes (with the latest offset and viewport
+   *  height). */
+  onScroll?: (facts: MessageScrollerScrollFacts) => void;
+  /** Forwarded to the virtualized List: viewability tokens for the mounted
+   *  rows (`viewableItems` / `changed`, each with key, index and item). */
+  onViewableItemsChange?: (info: { viewableItems: ViewToken<T>[]; changed: ViewToken<T>[] }) => void;
+  /** Forwarded to the virtualized List: fires as rows near the end. */
+  onLoadMore?: () => void;
+  /** Forwarded to the virtualized List: fires as the start comes near. */
+  onLoadMoreAtStart?: () => void;
 }
 
 /**
  * A transcript that follows the end until the reader scrolls away, then shows
  * a jump-to-latest control. The viewport reports its offset, so the behaviour
  * is the same with a mouse, a wheel, a trackpad or a finger.
+ *
+ * With `items` and `renderItem` the body is an `nsh` recycling `List`
+ * (`initialScrollAtEnd`, `alignment="bottom"`,
+ * `maintainVisibleContentPosition` at the follow threshold, `role="region"`
+ * with `accessibilityLabel`), so a thousand-message transcript mounts only the
+ * rows near the viewport. `MessageScrollerButton` (as a child) jumps through
+ * `ListRef.scrollToEnd`, `atEnd` is derived from the List's scroll and
+ * content-size facts, and `onAtEndChange` / `onScroll` report the state a host
+ * needs for a veil and per-session restore. The raw composition
+ * (`MessageScrollerViewport` + `MessageScrollerContent` + `MessageScrollerItem`)
+ * is unchanged when `items` is absent.
  */
-export function MessageScroller(props: MessageScrollerProps) {
+export function MessageScroller<T = unknown>(props: MessageScrollerProps<T>) {
   const atEnd = signal(true);
   const viewport = signal<ScrollRef | null>(null);
+  const list = signal<ListRef | null>(null);
+  let reportedAtEnd: boolean | null = null;
+  const reportAtEnd = (next: boolean) => {
+    if (reportedAtEnd === next) return;
+    reportedAtEnd = next;
+    props.onAtEndChange?.(next);
+  };
+  effect(() => {
+    reportAtEnd(atEnd());
+  });
+  const setAtEnd = (next: boolean) => {
+    if (atEnd() === next) return;
+    atEnd.set(next);
+    reportAtEnd(next);
+  };
   const value: ScrollerValue = {
     atEnd,
-    setAtEnd: (next) => atEnd.set(next),
+    setAtEnd,
     setViewport: (ref) => viewport.set(ref),
+    setList: (ref) => list.set(ref),
     threshold: () => props.threshold,
     followToEnd: () => {
-      viewport()?.scrollTo({ y: 1_000_000, animated: false });
-      atEnd.set(true);
+      const target = list();
+      if (target) target.scrollToEnd({ animated: false });
+      else viewport()?.scrollTo({ y: 1_000_000, animated: false });
+      setAtEnd(true);
     },
     jumpToLatest: () => {
-      viewport()?.scrollTo({ y: 1_000_000, animated: true });
-      atEnd.set(true);
+      const target = list();
+      if (target) target.scrollToEnd({ animated: !reduceMotion() });
+      else viewport()?.scrollTo({ y: 1_000_000, animated: true });
+      setAtEnd(true);
     },
+    reportScroll: (facts) => props.onScroll?.(facts),
   };
   return (
     <ScrollerContext.Provider value={value}>
       <View testID={props.testID} style={{ flex: 1, minHeight: 0, position: "relative", ...(props.style ?? {}) }}>
+        <If when={props.items !== undefined}>
+          <MessageScrollerList
+            items={props.items ?? []}
+            renderItem={props.renderItem}
+            keyExtractor={props.keyExtractor}
+            estimatedItemSize={props.estimatedItemSize}
+            contentStyle={props.contentStyle}
+            header={props.header}
+            footer={props.footer}
+            empty={props.empty}
+            accessibilityLabel={props.accessibilityLabel}
+            onViewableItemsChange={props.onViewableItemsChange}
+            onLoadMore={props.onLoadMore}
+            onLoadMoreAtStart={props.onLoadMoreAtStart}
+            testID={props.testID}
+          />
+        </If>
         {props.children}
       </View>
     </ScrollerContext.Provider>
+  );
+}
+
+/** The virtualized body: an `nsh` recycling List over `items`, sharing the
+ *  scroller's at-end state, jump target and scroll facts. */
+function MessageScrollerList<T = unknown>(props: {
+  items: readonly T[];
+  renderItem?: (item: () => T, index: () => number) => JSX.Element;
+  keyExtractor?: (item: T, index: number) => string;
+  estimatedItemSize?: number;
+  contentStyle?: ListContentStyle;
+  header?: JSX.Element;
+  footer?: JSX.Element;
+  empty?: JSX.Element;
+  accessibilityLabel?: string;
+  onViewableItemsChange?: (info: { viewableItems: ViewToken<T>[]; changed: ViewToken<T>[] }) => void;
+  onLoadMore?: () => void;
+  onLoadMoreAtStart?: () => void;
+  testID?: string;
+}) {
+  const shared = ScrollerContext();
+  const threshold = () => shared?.threshold() ?? 32;
+  // Last scroll geometry, so a content shrink (e.g. a cleared window) can
+  // re-evaluate `atEnd` without waiting for the next scroll event.
+  let lastScroll: { offsetY: number; viewportHeight: number } | null = null;
+  let lastContentHeight = 0;
+  const nearBottom = (offsetY: number, viewportHeight: number, contentHeight: number) =>
+    offsetY + viewportHeight >= contentHeight - threshold();
+  cleanup(() => shared?.setList(null));
+  const reportScroll = (offsetY: number, viewportHeight: number, contentHeight: number) => {
+    shared?.reportScroll({ offsetY, viewportHeight, contentHeight });
+  };
+  const onScroll = (event: ScrollEvent) => {
+    lastScroll = { offsetY: event.offset.y, viewportHeight: event.size.height };
+    lastContentHeight = event.contentSize.height;
+    if (!shared) return;
+    shared.setAtEnd(nearBottom(event.offset.y, event.size.height, event.contentSize.height));
+    reportScroll(event.offset.y, event.size.height, event.contentSize.height);
+  };
+  const onContentSize = (event: { size: { height: number } }) => {
+    const height = event.size.height;
+    if (lastScroll && shared) {
+      if (height < lastContentHeight) shared.setAtEnd(nearBottom(lastScroll.offsetY, lastScroll.viewportHeight, height));
+      reportScroll(lastScroll.offsetY, lastScroll.viewportHeight, height);
+    }
+    lastContentHeight = height;
+  };
+  return (
+    <List
+      testID={props.testID ? `${props.testID}-list` : undefined}
+      style={{ flex: 1 }}
+      role="region"
+      accessibilityLabel={props.accessibilityLabel ?? "Conversation"}
+      each={props.items}
+      keyExtractor={props.keyExtractor}
+      estimatedItemSize={props.estimatedItemSize ?? 96}
+      initialScrollAtEnd
+      alignment="bottom"
+      maintainVisibleContentPosition={{ autoscrollToBottomThreshold: threshold() }}
+      contentStyle={props.contentStyle ?? { gap: 24 }}
+      onScroll={onScroll}
+      onContentSizeChange={onContentSize}
+      onViewableItemsChange={props.onViewableItemsChange}
+      onLoadMore={props.onLoadMore}
+      onLoadMoreAtStart={props.onLoadMoreAtStart}
+      header={props.header}
+      footer={props.footer}
+      empty={props.empty}
+      ref={(node) => shared?.setList(node)}
+    >
+      {(item, index) => (props.renderItem ? props.renderItem(item, index) : <View />)}
+    </List>
   );
 }
 
@@ -639,6 +820,7 @@ export function MessageScrollerViewport(props: MessageScrollerViewportProps) {
   const shared = ScrollerContext();
   const viewportHeight = signal(0);
   const contentHeight = signal(0);
+  const offsetY = signal(0);
   let lastFollow = -1;
   let pending: ReturnType<typeof setTimeout> | null = null;
   cleanup(() => {
@@ -670,7 +852,9 @@ export function MessageScrollerViewport(props: MessageScrollerViewportProps) {
       }}
       onScroll={(event) => {
         if (!shared) return;
+        offsetY.set(event.offset.y);
         shared.setAtEnd(event.offset.y + event.size.height >= event.contentSize.height - (props.threshold ?? shared.threshold() ?? 32));
+        shared.reportScroll({ offsetY: event.offset.y, viewportHeight: event.size.height, contentHeight: event.contentSize.height });
       }}
       ref={(node) => shared?.setViewport(node)}
       style={{ flex: 1, minHeight: 0, ...(props.style ?? {}) }}
@@ -679,6 +863,7 @@ export function MessageScrollerViewport(props: MessageScrollerViewportProps) {
       <View
         onLayout={(event) => {
           contentHeight.set(event.bounds.size.height);
+          shared?.reportScroll({ offsetY: offsetY(), viewportHeight: viewportHeight(), contentHeight: event.bounds.size.height });
           scheduleFollow();
         }}
         style={{ flexDirection: "column", gap: 0, padding: 0 }}

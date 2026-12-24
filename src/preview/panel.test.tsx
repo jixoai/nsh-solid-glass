@@ -379,6 +379,24 @@ test("panel: ModelSelector variants exercise the slots and custom rows (slots vs
   await app.keyboard.press("escape");
 });
 
+test("panel: MessageScroller variants show the raw viewport and the virtualized List body", async () => {
+  const app = await open("../../App.tsx", { width: 1280, height: 900 });
+  await filter(app, "MessageScroller");
+  await app.press("MessageScroller");
+  await app.waitUntil(() => app.shows("id:preview-ai-scroller"));
+  // Default variant: the raw viewport composition.
+  expect(app.shows("id:preview-ai-viewport")).toBe(true);
+  // Virtual variant: the nsh recycling List with a bounded mounted window.
+  await app.press("id:preview-variant-picker-select");
+  await app.press("text:Virtualized list");
+  await app.waitUntil(() => app.shows("id:preview-ai-scroller-list"));
+  expect(app.shows("id:preview-ai-viewport")).toBe(false);
+  expect(app.shows("text:Virtual row 240")).toBe(true);
+  expect(app.shows("text:Virtual row 1")).toBe(false);
+  expect(app.shows("id:preview-ai-scroller-header")).toBe(true);
+  expect(app.shows("id:preview-ai-scroller-footer")).toBe(true);
+});
+
 test("panel: Command empty, Alert error, OtpInput error, Empty empty and MorphSwitch disabled render real states", async () => {
   const app = await open("../../App.tsx", { width: 1280, height: 900 });
 

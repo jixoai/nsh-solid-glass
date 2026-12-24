@@ -83,6 +83,7 @@ catalog:
     compact: 紧凑
     slots: 带插槽
     custom: 自定义行
+    virtual: 虚拟化列表
   entry:
     GradientText:
       name: 渐变文字
@@ -1180,6 +1181,10 @@ catalog:
       inputHostLabel: 主机名
       messageFooter: 刚刚编辑
       jumpLatest: 跳到最新
+      virtualHeader: 虚拟表头
+      virtualFooter: 虚拟页脚
+      virtualRow: "虚拟行 %{value}"
+      scrollerVisible: "可见行：%{value} / 240"
       fileNone: 未选择文件
       composerPlaceholder: 询问玻璃边缘…
       composerSend: 发送

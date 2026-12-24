@@ -173,7 +173,51 @@ function MessageSpecimen(): JSX.Element {
   );
 }
 
-function MessageScrollerSpecimen(): JSX.Element {
+const VIRTUAL_SCROLLER_ROWS = 240;
+
+function VirtualMessageScrollerSpecimen(): JSX.Element {
+  const viewable = signal(0);
+  const rows = Array.from({ length: VIRTUAL_SCROLLER_ROWS }, (_, index) => ({
+    id: `v${index + 1}`,
+    text: t("catalog.spec.ai.virtualRow", { value: String(index + 1) }),
+  }));
+  return (
+    <View style={{ gap: 8, width: "100%" }}>
+      <View style={{ height: 230, width: "100%" }}>
+        <MessageScroller
+          testID="preview-ai-scroller"
+          accessibilityLabel={t("catalog.spec.ai.chatLabel")}
+          items={rows}
+          keyExtractor={(row) => row.id}
+          estimatedItemSize={36}
+          contentStyle={{ gap: 24 }}
+          header={
+            <Text testID="preview-ai-scroller-header" style={{ fontSize: 11, color: token("muted-foreground") }}>
+              {t("catalog.spec.ai.virtualHeader")}
+            </Text>
+          }
+          footer={
+            <Text testID="preview-ai-scroller-footer" style={{ fontSize: 11, color: token("muted-foreground") }}>
+              {t("catalog.spec.ai.virtualFooter")}
+            </Text>
+          }
+          onViewableItemsChange={(info) => viewable.set(info.viewableItems.length)}
+          renderItem={(item) => (
+            <MessageScrollerItem>
+              <Text style={{ fontSize: 12.5, lineHeight: 18, color: token("foreground") }}>{item().text}</Text>
+            </MessageScrollerItem>
+          )}
+        >
+          <MessageScrollerButton label={t("catalog.spec.ai.jumpLatest")} />
+        </MessageScroller>
+      </View>
+      <LiveNote text={t("catalog.spec.ai.scrollerVisible", { value: String(viewable()) })} />
+    </View>
+  );
+}
+
+function MessageScrollerSpecimen(props: PreviewRendererProps): JSX.Element {
+  if (props.variantId === "virtual") return <VirtualMessageScrollerSpecimen />;
   const rows = [0, 1, 2, 3, 4, 5];
   return (
     <View style={{ height: 230, width: "100%" }}>
