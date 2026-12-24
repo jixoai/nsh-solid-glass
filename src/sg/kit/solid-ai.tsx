@@ -42,6 +42,7 @@ import { Icon, type IconName } from "../Icon";
 import { BLUR, corners, hovered, pane, R, selected, toneInk } from "../materials";
 import { concentric, MOTION, motion } from "../motion";
 import { Button, GradientText, Spinner } from "./base";
+import { compositionGate } from "./composition";
 import { Popover } from "./overlays";
 
 // ---------------------------------------------------------------------------
@@ -85,6 +86,9 @@ export interface ComposerProps {
   onValueChange: (value: string) => void;
   onSubmit?: (value: string) => void;
   onStop?: () => void;
+  /** An IME composition started or ended: `true` while composing, `false`
+   *  once the composition ends (committed or cancelled). */
+  onCompositionChange?: (composing: boolean) => void;
   running?: boolean;
   placeholder?: string;
   /** A name for the textarea; the wrapper keeps the rest of the HTML props. */
@@ -112,15 +116,21 @@ export interface ComposerProps {
  * that wraps, the leading control, the tags, the text and the mark that sends
  * it. Enter sends; Shift+Enter breaks the line (nsh's native submit
  * behaviour); with nothing to send the mark is dim, and while a turn runs it
- * is the quiet square that stops it.
+ * is the quiet square that stops it. A submit that arrives while an IME
+ * composition is active (or in the turn the composition ends) is refused:
+ * nsh 0.11 consumes an Enter on an active composition natively, but a
+ * programmatic submit or a send press would otherwise fire `onSubmit` before
+ * the composed text is committed (see `composition.ts`).
  */
 export function Composer(props: ComposerProps) {
   const ready = () => props.canSubmit ?? props.value.trim().length > 0;
   const stops = () => Boolean(props.running) && !ready();
+  const composition = compositionGate((composing) => props.onCompositionChange?.(composing));
   // One memo per slot: a guard plus a render would construct the lazy child
   // twice on mount (issue 111).
   const above = computed(() => props.above);
   const submit = () => {
+    if (composition.blocked()) return;
     if (!ready()) return;
     props.onSubmit?.(props.value);
   };
@@ -164,6 +174,7 @@ export function Composer(props: ComposerProps) {
             placeholder={props.placeholder}
             submitBehavior="submit"
             onChange={(event) => props.onValueChange(event.value)}
+            onCompositionChange={composition.eventHandler}
             onSubmit={() => submit()}
             style={{
               flex: 1,

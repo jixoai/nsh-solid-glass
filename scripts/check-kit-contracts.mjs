@@ -96,6 +96,19 @@
  *       lazy getter the props effect patches the host style in place and the
  *       node/slots stay mounted.
  *
+ *   (k) IME / CJK composition gating (nsh 0.11.0 measurements): both composer
+ *       inputs — `Composer` (`src/sg/kit/solid-ai.tsx`) and `PromptInput`
+ *       (`src/sg/kit/ai.tsx`) — build a `compositionGate()` from
+ *       `src/sg/kit/composition.ts`, forward its handlers to the
+ *       `nsh/base` Input's `onCompositionChange`, and refuse `onSubmit` while
+ *       `composition.blocked()` (composing, or the turn a composition ends:
+ *       a programmatic submit or send press arrives before the composed text is
+ *       committed). The helper keeps the end event immediate and holds the
+ *       submit gate one macrotask, the components report the boolean
+ *       `onCompositionChange` prop, `InputGroupInput`/`InputGroupTextarea`
+ *       forward the `onCompositionChange` boolean prop, and the module carries
+ *       no literal hex or i18n import.
+ *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
  *
@@ -288,7 +301,7 @@ function unifiedBarStyleProblems(code) {
   return problems;
 }
 
-export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, shellCore = "", windowSource = "", shells = {}, kitLayout = "", appSource = "", nshConfig = "", consumer = "", ai = "", solid = "", smallWindow = "", aiChatView = "", aiChatIndex = "", aiChatController = "", aiChatSpecimen = "", aiChatManifest = "" }) {
+export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, shellCore = "", windowSource = "", shells = {}, kitLayout = "", appSource = "", nshConfig = "", consumer = "", ai = "", solid = "", composition = "", smallWindow = "", aiChatView = "", aiChatIndex = "", aiChatController = "", aiChatSpecimen = "", aiChatManifest = "" }) {
   const problems = [];
   const step = block(controls, "export function progressIndicatorStyle", "\nexport function ");
   if (!step) problems.push("src/sg/controls.tsx: progressIndicatorStyle is missing");
@@ -1081,6 +1094,67 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       if (!/focusable=\{!entry\.disabled\}/.test(model)) problems.push("ModelSelector rows must skip disabled models in keyboard roving (focusable={!entry.disabled})");
     }
   }
+  // IME / CJK composition gating (rule (k)). Both composer inputs build a
+  // compositionGate() and refuse submit while composition.blocked() holds.
+  if (composition) {
+    const gate = functionDefinition(composition, "export function compositionGate");
+    if (!gate) problems.push("src/sg/kit/composition.ts: compositionGate is missing");
+    else {
+      if (!/const active = signal\(false\);/.test(gate)) problems.push("compositionGate must track composing in a signal");
+      if (!/pendingEnd = true;/.test(gate) || !/pendingEnd = false;/.test(gate)) {
+        problems.push("compositionGate must hold the submit gate for the turn a composition ends (pendingEnd)");
+      }
+      if (!/setTimeout\(\(\) => \{/.test(gate) || !/clearTimeout\(endTimer\)/.test(gate) || !/cleanup\(cancelEnd\)/.test(gate)) {
+        problems.push("compositionGate must release the pending end on a timer and clean it up on unmount");
+      }
+      if (!/blocked: \(\) => active\(\) \|\| pendingEnd/.test(gate)) {
+        problems.push("compositionGate.blocked must be composing OR the same-turn composition end");
+      }
+    }
+    if (/#[0-9a-f]{3,8}\b/i.test(composition)) problems.push("src/sg/kit/composition.ts: no literal hex colour");
+    if (/from "nsh\/i18n"/.test(composition)) problems.push("src/sg/kit/composition.ts: no i18n import (kit is prop-driven)");
+  }
+  if (solid) {
+    const composer = functionDefinition(solid, "export function Composer(props: ComposerProps)");
+    if (!composer) problems.push("src/sg/kit/solid-ai.tsx: Composer is missing");
+    else {
+      if (!/const composition = compositionGate\(/.test(composer)) {
+        problems.push("Composer must build a compositionGate() for IME composition");
+      }
+      if (!/onCompositionChange=\{composition\.eventHandler\}/.test(composer)) {
+        problems.push("Composer must wire the raw nsh/base onCompositionChange event into the gate");
+      }
+      if (!/if \(composition\.blocked\(\)\) return;/.test(composer)) {
+        problems.push("Composer must refuse submit while an IME composition is active or ending");
+      }
+    }
+    if (!/onCompositionChange\?: \(composing: boolean\) => void;/.test(solid)) {
+      problems.push("ComposerProps/PromptInputProps must document the optional boolean onCompositionChange");
+    }
+  }
+  if (ai) {
+    const prompt = functionDefinition(ai, "export function PromptInput(props: PromptInputProps)");
+    if (!prompt) problems.push("src/sg/kit/ai.tsx: PromptInput is missing");
+    else {
+      if (!/const composition = compositionGate\(/.test(prompt)) {
+        problems.push("PromptInput must build a compositionGate() for IME composition");
+      }
+      if (!/onCompositionChange=\{composition\.handler\}/.test(prompt)) {
+        problems.push("PromptInput must pass the gate's boolean handler to its InputGroupTextarea");
+      }
+      if (!/if \(composition\.blocked\(\)\) return;/.test(prompt)) {
+        problems.push("PromptInput must refuse submit while an IME composition is active or ending");
+      }
+      const surface = block(ai, "function InputSurface(props:", "\nexport type InputGroupAddonAlign");
+      if (!/onCompositionChange=\{\(\{ composing \}\) => props\.onCompositionChange\?\.\(composing\)\}/.test(surface)) {
+        problems.push("InputSurface must forward the boolean onCompositionChange to its nsh/base Input");
+      }
+      const textareaProps = block(ai, "export interface InputGroupTextareaProps", "export function InputGroupTextarea");
+      if (!/onCompositionChange\?: \(composing: boolean\) => void;/.test(textareaProps)) {
+        problems.push("InputGroupTextareaProps must document the optional boolean onCompositionChange");
+      }
+    }
+  }
   if (aiChatView) {
     // --- AI Chat View (src/sg/views/ai-chat/view.tsx) ---------------------
     const view = block(aiChatView, "function AIChatTranscriptDefault", "\n/** One row slot");
@@ -1494,15 +1568,22 @@ function selfTest() {
     ai: [
       'export function InputGroup(props: InputGroupProps) { const orientation = () => props.orientation ?? "stacked"; const inline = () => orientation() === "inline"; return <InputGroupContext.Provider value={value}><View style={[{ ...(inline() ? { flexDirection: "row", alignItems: "center", gap: 8, height: 36, paddingHorizontal: 11 } : { padding: 8, gap: 7 }) }]} /></InputGroupContext.Provider>; }',
       'export interface InputGroupInputProps {}',
-      'function InputSurface(props: any) { const inline = inputGroupOrientation(); const inner = (): InputStyle => { if (props.multiline) return { fontSize: 13.5 }; if (inline() === "inline") return { height: 34, fontSize: 14 }; return { minHeight: 30, fontSize: 13.5 }; }; return inner(); }',
+      'function InputSurface(props: any) { const inline = inputGroupOrientation(); const inner = (): InputStyle => { if (props.multiline) return { fontSize: 13.5 }; if (inline() === "inline") return { height: 34, fontSize: 14 }; return { minHeight: 30, fontSize: 13.5 }; }; return <BaseTextInput onCompositionChange={({ composing }) => props.onCompositionChange?.(composing)} onSubmit={({ text }) => props.onSubmit?.(text)} />; }',
+      'export interface InputGroupTextareaProps { onCompositionChange?: (composing: boolean) => void; }',
+      'export function InputGroupTextarea(props: InputGroupTextareaProps) { return <InputSurface onCompositionChange={props.onCompositionChange} multiline />; }',
+      'export interface PromptInputProps { onCompositionChange?: (composing: boolean) => void; }',
+      'export function PromptInput(props: PromptInputProps) { const composition = compositionGate((composing) => props.onCompositionChange?.(composing)); const canSend = () => true; const submit = () => { if (composition.blocked()) return; if (!canSend()) return; }; return <InputGroupTextarea onCompositionChange={composition.handler} onSubmit={submit} />; }',
       'export type InputGroupAddonAlign = "inline-start" | "inline-end";',
       'export function InputGroupAddon(props: InputGroupAddonProps) { const inlineSlot = () => inline() === "inline" && (align() === "inline-start" || align() === "inline-end"); return <View style={{ ...(inlineSlot() ? { flexShrink: 0 } : { minHeight: 26 }) }} />; }',
       'export interface InputGroupButtonProps {}',
       '<If when={streaming()}>\n  <GradientText label={summary()} tone="shimmer" fontSize={12.5} lineHeight={18} />\n</If>',
       'export function ModelSelector(props: ModelSelectorProps) { if (!open() || (!triggerFocused() && !inside())) return; const off = []; off.push(keymap.bind("down", () => move(1), { when: "always", forFocus: true })); off.push(keymap.bind("up", () => move(-1), { when: "always", forFocus: true })); off.push(keymap.bind("home", () => focusId(enabledIds()[0]), { when: "always", forFocus: true })); off.push(keymap.bind("end", () => focusId(enabledIds()[enabledIds().length - 1]), { when: "always", forFocus: true })); off.push(keymap.bind("enter", chooseActive, { when: "always", forFocus: true })); off.push(keymap.bind("space", chooseActive, { when: "always", forFocus: true })); return <View role="menuitem" focusable={!entry.disabled} />; }',
     ].join("\n"),
+    composition: 'export function compositionGate(onChange?: (composing: boolean) => void): CompositionGate { const active = signal(false); let pendingEnd = false; let endTimer: ReturnType<typeof setTimeout> | null = null; const cancelEnd = () => { if (endTimer !== null) { clearTimeout(endTimer); endTimer = null; } pendingEnd = false; }; cleanup(cancelEnd); const handler = (composing: boolean) => { if (composing) { cancelEnd(); active.set(true); return; } if (!active()) return; pendingEnd = true; if (endTimer !== null) clearTimeout(endTimer); endTimer = setTimeout(() => { endTimer = null; pendingEnd = false; }, 0); active.set(false); }; return { composing: () => active(), blocked: () => active() || pendingEnd, handler, eventHandler: (event) => handler(event.composing) }; }',
     solid: [
       '<GradientText label={props.label ?? ""} tone="shimmer" fontSize={12.5} lineHeight={18} numberOfLines={1} style={{ flexShrink: 1, minWidth: 0 }} />',
+      'export interface ComposerProps { onCompositionChange?: (composing: boolean) => void; }',
+      'export function Composer(props: ComposerProps) { const ready = () => false; const composition = compositionGate((composing) => props.onCompositionChange?.(composing)); const submit = () => { if (composition.blocked()) return; if (!ready()) return; props.onSubmit?.(props.value); }; return <BaseTextInput onCompositionChange={composition.eventHandler} onSubmit={() => submit()} />; }',
       'export function StepGroup(props: StepGroupProps) { const summaryText = () => props.summary ?? "Ran"; return <View role="button" accessibilityLabel={props.accessibilityLabel ?? summaryText()} accessibilityState={{ expanded: open() }}><Text>{summaryText()}</Text></View>; }',
       'export function QuestionnaireChoice(props: QuestionnaireChoiceProps) { const children = computed(() => props.children); return <View role="radio" accessibilityLabel={props.accessibilityLabel ?? (typeof children() === "string" ? (children() as string) : undefined)} accessibilityState={{ checked: checked(), disabled: Boolean(props.disabled) }} />; }',
       'export function ComposerPick(props) { if (!open() || (!triggerFocused() && !inside())) return; const off = []; off.push(keymap.bind("down", () => move(1), { when: "always", forFocus: true })); off.push(keymap.bind("up", () => move(-1), { when: "always", forFocus: true })); off.push(keymap.bind("home", () => focusValue(enabledValues()[0]), { when: "always", forFocus: true })); off.push(keymap.bind("end", () => focusValue(enabledValues()[enabledValues().length - 1]), { when: "always", forFocus: true })); off.push(keymap.bind("enter", chooseActive, { when: "always", forFocus: true })); off.push(keymap.bind("space", chooseActive, { when: "always", forFocus: true })); return <View role="button" focusable={!entry.disabled} />; }',
@@ -1840,6 +1921,25 @@ function selfTest() {
     ["AI Chat attachment thumbnail helper non-image uri fails", contractProblems({ ...good, aiChatView: good.aiChatView.replace('if (uri && mime.startsWith("image/")) return { kind: "thumb", src: uri };', 'if (uri) return { kind: "thumb", src: uri };') }).length > 0, true],
     ["AI Chat attachment thumbnail helper missing icon fallback fails", contractProblems({ ...good, aiChatView: good.aiChatView.replace('return { kind: "icon" };', 'return { kind: "thumb", src: "" };') }).length > 0, true],
 
+    // IME / CJK composition gating (rule (k))
+    ["composition gate helper missing fails", contractProblems({ ...good, composition: good.composition.replace("export function compositionGate", "export function gateOld") }).length > 0, true],
+    ["composition gate no active signal fails", contractProblems({ ...good, composition: good.composition.replace("const active = signal(false);", "") }).length > 0, true],
+    ["composition gate no pending-end hold fails", contractProblems({ ...good, composition: good.composition.replace("pendingEnd = true;", "") }).length > 0, true],
+    ["composition gate no pending-end release fails", contractProblems({ ...good, composition: good.composition.replaceAll("pendingEnd = false;", "") }).length > 0, true],
+    ["composition gate no cleanup fails", contractProblems({ ...good, composition: good.composition.replace("cleanup(cancelEnd);", "") }).length > 0, true],
+    ["composition gate blocked ignores pending end fails", contractProblems({ ...good, composition: good.composition.replace("blocked: () => active() || pendingEnd", "blocked: () => active()") }).length > 0, true],
+    ["composition gate literal hex fails", contractProblems({ ...good, composition: good.composition + '\nconst bad = "#123456";' }).length > 0, true],
+    ["composition gate i18n import fails", contractProblems({ ...good, composition: 'import { t } from "nsh/i18n";\n' + good.composition }).length > 0, true],
+    ["Composer composition gate missing fails", contractProblems({ ...good, solid: good.solid.replace("const composition = compositionGate(", "const composition = staleGate(") }).length > 0, true],
+    ["Composer composition event handler missing fails", contractProblems({ ...good, solid: good.solid.replace("onCompositionChange={composition.eventHandler}", "") }).length > 0, true],
+    ["Composer submit gate missing fails", contractProblems({ ...good, solid: good.solid.replace("if (composition.blocked()) return;", "") }).length > 0, true],
+    ["Composer composition prop undocumented fails", contractProblems({ ...good, solid: good.solid.replace("onCompositionChange?: (composing: boolean) => void;", "") }).length > 0, true],
+    ["PromptInput composition gate missing fails", contractProblems({ ...good, ai: good.ai.replace("const composition = compositionGate(", "const composition = staleGate(") }).length > 0, true],
+    ["PromptInput composition handler missing fails", contractProblems({ ...good, ai: good.ai.replace("onCompositionChange={composition.handler}", "") }).length > 0, true],
+    ["PromptInput submit gate missing fails", contractProblems({ ...good, ai: good.ai.replace("if (composition.blocked()) return;", "") }).length > 0, true],
+    ["InputSurface composition forwarding missing fails", contractProblems({ ...good, ai: good.ai.replace("onCompositionChange={({ composing }) => props.onCompositionChange?.(composing)}", "") }).length > 0, true],
+    ["InputGroupTextarea composition prop undocumented fails", contractProblems({ ...good, ai: good.ai.replace("export interface InputGroupTextareaProps { onCompositionChange?: (composing: boolean) => void; }", "export interface InputGroupTextareaProps {}") }).length > 0, true],
+
   ];
   for (const [name, got, expected] of cases) {
     if (got !== expected) {
@@ -1897,6 +1997,7 @@ const problems = contractProblems({
   consumer: read("src/sg/kit/consumer.tsx"),
   ai: read("src/sg/kit/ai.tsx"),
   solid: read("src/sg/kit/solid-ai.tsx"),
+  composition: read("src/sg/kit/composition.ts"),
   aiChatView: read("src/sg/views/ai-chat/view.tsx"),
   aiChatIndex: read("src/sg/views/ai-chat/index.ts"),
   aiChatController: read("src/sg/views/ai-chat/controller.ts"),
