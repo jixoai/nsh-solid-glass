@@ -189,3 +189,14 @@ test("blur fires when another control takes focus", async () => {
   expect(app.shows("text:Empty: ctrl+j")).toBe(true);
   expect(app.shows("text:Value: ctrl+shift+t")).toBe(true);
 });
+
+test("Delete alone also clears the recorded shortcut", async () => {
+  const app = await open("./controls-shortcut.fixture.tsx", { ...VIEWPORT, platform: "linux" });
+  await app.press("id:shortcut-live");
+  await app.waitUntil(() => app.texts().some((text) => text.startsWith("Events: focus")));
+  await app.keyboard.press("delete");
+  await app.waitUntil(() => app.shows("text:Value: "));
+  expect(app.shows("text:Value: ")).toBe(true);
+  expect(app.shows("id:shortcut-live >> text:Record shortcut")).toBe(true);
+  expect(app.texts().find((text) => text.startsWith("Events"))).toBe("Events: focus,change:");
+});

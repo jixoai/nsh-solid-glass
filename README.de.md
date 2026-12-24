@@ -42,7 +42,7 @@ Jedes Bild ist ein Live-Build dieses Repositorys.
 - **Progressiver Weichzeichner.** Mehrschichtiger maskierter Backdrop-Weichzeichner für Header, Docks und Sidebar-Ränder, mit scrollbewussten Auto-Ramps und einem opaken Fallback, wo es keinen Backdrop-Weichzeichner gibt.
 - **Plattform-ehrlich.** macOS, Windows, Linux/GTK, iOS, Android und Web; GPUI und TUI sind dokumentierte Embed-Ziele. macOS, Windows und Web werden auf echten Hosts gemessen; andere Plattformen sind nur dokumentiert. Unter Windows 11 öffnet die Demo ein undurchsichtiges gerahmtes Mica-Fenster (`<Window transparent={false} backdrop="window">` mit `capabilities.windows: true`), sodass nsh die nativen Titelknöpfe zeichnet und alle drei Shells das Fenstermaterial mit `windowBackdrop="window"` waschen, ohne Blur pro View.
 - **Zweisprachige Demo-UI.** Jede sichtbare Zeichenkette liegt in `locales/*.en.yml` und `*.zh-CN.yml` und wird zur Laufzeit über `nsh/i18n` umgeschaltet.
-- **Quantifizierte Gates.** 599 Tests in 65 Dateien plus Repository-Gates (Ecken, Motion, i18n, Kit-Abdeckung, Kontrast, KI-Parität, Version, Consumer-Lint, Upstream-Pin) laufen in der CI.
+- **Quantifizierte Gates.** 600 Tests in 65 Dateien plus Repository-Gates (Ecken, Motion, i18n, Kit-Abdeckung, Kontrast, KI-Parität, Version, Consumer-Lint, Upstream-Pin) laufen in der CI.
 
 ## Auf einen Blick
 
@@ -51,7 +51,7 @@ Jedes Bild ist ein Live-Build dieses Repositorys.
 | **Komponenten** | 275 öffentliche Komponenten in 36 Modulen · 135 interaktive Preview-Einträge |
 | **Seiten** | 22 Live-Seiten — die Komponenten-Vorschau ist die Startseite |
 | **Shells** | `AppShell` · `NativeShell` · `UnifiedShell` |
-| **Tests** | 599 in 65 Dateien; `nsh check` · `nsh test` · `nsh build` in der CI |
+| **Tests** | 600 in 65 Dateien; `nsh check` · `nsh test` · `nsh build` in der CI |
 | **Runtime & Release** | nsh 0.11.0 (`02c8f4f`) · `sg-v2.4.3` |
 
 ## Ausführen
