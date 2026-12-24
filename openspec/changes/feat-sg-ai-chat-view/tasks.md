@@ -69,8 +69,12 @@ export, no tag.
   controlled `Tool` for tool rows (keyed remount removed), Preview entry
   `AIChatView` (variants default/empty/streaming/tools/approval/paged/compact;
   states default/empty/error), INTEGRATION catalog + seams + next-release
-  migration note, barrel export with coverage allowlist. IME audit remains
-  documented as an open question (no composition gating change).
+  migration note, barrel export with coverage allowlist. IME/CJK composition
+  reported as open question #8 is resolved by
+  `openspec/changes/fix-sg-composer-ime-composition/`: nsh 0.11.0 measurement,
+  `compositionGate()` in the kit `Composer`/`PromptInput` (and therefore the
+  `AIChatView` default composer), live `app.compose` tests, 17 contract cases.
+  Real-host IME confirm remains unverified (macOS/Windows).
 - [ ] Public surface decision (follow-up OpenSpec change + PR + independent
   review + tag): barrel export names (`AIChatView`, `createAIChat`, types),
   naming/location (`src/sg/views/ai-chat/`), transport/history adapter helper,

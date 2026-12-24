@@ -378,10 +378,23 @@ ceiling with explicit release. The invariants are:
    `clearCache` preserve the streaming slot and pending approvals (only pages
    and parts are cleared). Phase 2 may additionally keep an optimistic overlay
    during `loadAround`.
-8. **IME / CJK composition**: the composer relies on the native textarea's
-   composition handling; Enter-to-send while an IME composition is active must
-   be verified on a real host (macOS Pinyin + Windows IME) in phase 2 — nsh
-   exposes `onCompositionChange` but the spike does not gate submit on it.
+8. **IME / CJK composition — resolved (2026-12-24):** measured on nsh
+   0.11.0 (`02c8f4f`) headless. `app.compose` fires
+   `onCompositionChange({ composing: true, text })` without changing the value;
+   a keyboard Enter during composition commits the marked text natively and
+   does not submit; `app.submit` (the return key's `submitBehavior` path) ends
+   the composition synchronously and then fires `onSubmit` with the pre-commit
+   value; a send-button press leaves the composition open and fires
+   `onSubmit`. nsh therefore suppresses Enter-to-send natively but not the
+   programmatic submit or send button. `src/sg/kit/composition.ts`'s
+   `compositionGate()` now gates both `Composer` and `PromptInput` (and the
+   `AIChatView` default composer through `Composer`) while composing or in the
+   turn the composition ends; additive `onCompositionChange` props report the
+   boolean. See `openspec/changes/fix-sg-composer-ime-composition/` and
+   `src/sg/kit/composer-ime.test.tsx` / `src/sg/views/ai-chat/ime.test.tsx`.
+   Limitation: a real-host IME confirm (macOS Pinyin / Windows IME) remains
+   unverified on a physical host; the evidence is the nsh 0.11.0 headless
+   engine plus its `onCompositionChange` contract.
 9. **StepGroup single-step reactivity**: the kit `StepGroup` captures
    `defaultOpen` and its single-step branch once in the skeleton's part
    renderer; a run's `running → done` update is not fully reactive there.

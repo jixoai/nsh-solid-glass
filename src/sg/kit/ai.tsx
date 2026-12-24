@@ -40,6 +40,7 @@ import {
 } from "nsh";
 import { Input as BaseTextInput } from "nsh/base";
 import { Avatar, Button, GradientText, IconButton, Progress, Spinner } from "./base";
+import { compositionGate } from "./composition";
 import { Icon, type IconName } from "../Icon";
 import { BLUR, corners, hovered, pane, R, selected, toneInk } from "../materials";
 import { concentric, MOTION, motion } from "../motion";
@@ -1084,6 +1085,8 @@ export interface InputGroupInputProps {
   accessibilityLabel?: string;
   testID?: string;
   onSubmit?: (text: string) => void;
+  /** An IME composition started or ended (`true` while composing). */
+  onCompositionChange?: (composing: boolean) => void;
   style?: ViewStyle;
 }
 
@@ -1098,6 +1101,7 @@ export function InputGroupInput(props: InputGroupInputProps) {
       accessibilityLabel={props.accessibilityLabel}
       testID={props.testID}
       onSubmit={props.onSubmit}
+      onCompositionChange={props.onCompositionChange}
       multiline={false}
       style={props.style}
     />
@@ -1112,6 +1116,8 @@ export interface InputGroupTextareaProps {
   accessibilityLabel?: string;
   testID?: string;
   onSubmit?: (text: string) => void;
+  /** An IME composition started or ended (`true` while composing). */
+  onCompositionChange?: (composing: boolean) => void;
   maxHeight?: number;
   style?: ViewStyle;
 }
@@ -1127,6 +1133,7 @@ export function InputGroupTextarea(props: InputGroupTextareaProps) {
       accessibilityLabel={props.accessibilityLabel}
       testID={props.testID}
       onSubmit={props.onSubmit}
+      onCompositionChange={props.onCompositionChange}
       multiline
       maxHeight={props.maxHeight}
       style={props.style}
@@ -1143,6 +1150,7 @@ function InputSurface(props: {
   accessibilityLabel?: string;
   testID?: string;
   onSubmit?: (text: string) => void;
+  onCompositionChange?: (composing: boolean) => void;
   multiline: boolean;
   maxHeight?: number;
   style?: ViewStyle;
@@ -1183,6 +1191,7 @@ function InputSurface(props: {
       value={props.value}
       onChange={({ value }) => props.onChange(value)}
       onSubmit={({ text }) => props.onSubmit?.(text)}
+      onCompositionChange={({ composing }) => props.onCompositionChange?.(composing)}
       onContentSizeChange={({ size }) => {
         if (props.multiline) grown.set(Math.max(line * 2, Math.min(props.maxHeight ?? 180, size.height)));
       }}
@@ -3439,6 +3448,9 @@ export interface PromptInputProps {
   onChange?: (text: string) => void;
   onSubmit?: (payload: PromptSubmitPayload) => void;
   onStop?: () => void;
+  /** An IME composition started or ended: `true` while composing, `false`
+   *  once the composition ends (committed or cancelled). */
+  onCompositionChange?: (composing: boolean) => void;
   attachments?: PromptAttachment[];
   onRemoveAttachment?: (id: string) => void;
   placeholder?: string;
@@ -3458,7 +3470,10 @@ export interface PromptInputProps {
   style?: ViewStyle;
 }
 
-/** The composer: text, attachments, a model slot and a send/stop action. */
+/** The composer: text, attachments, a model slot and a send/stop action.
+ *  A submit that arrives while an IME composition is active (or in the turn
+ *  the composition ends) is refused; see `composition.ts` for the nsh 0.11.0
+ *  measurements. */
 export function PromptInput(props: PromptInputProps) {
   const internal = signal("");
   const text = () => props.value ?? internal();
@@ -3466,8 +3481,10 @@ export function PromptInput(props: PromptInputProps) {
     if (props.value === undefined) internal.set(next);
     props.onChange?.(next);
   };
+  const composition = compositionGate((composing) => props.onCompositionChange?.(composing));
   const canSend = () => !props.disabled && !props.loading && text().trim().length > 0;
   const submit = () => {
+    if (composition.blocked()) return;
     if (!canSend()) return;
     props.onSubmit?.({ text: text().trim(), attachments: props.attachments });
     if (props.value === undefined) internal.set("");
@@ -3515,6 +3532,7 @@ export function PromptInput(props: PromptInputProps) {
           accessibilityLabel={props.accessibilityLabel ?? props.placeholder ?? "Message"}
           maxHeight={props.maxHeight ?? 160}
           onSubmit={submit}
+          onCompositionChange={composition.handler}
         />
         <InputGroupAddon align="block-end">
           {props.modelSlot}
