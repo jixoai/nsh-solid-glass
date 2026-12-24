@@ -2518,6 +2518,30 @@ export interface ModelOption {
   disabled?: boolean;
 }
 
+/** Content slots inside the model selector popup. Each slot is read through a
+ * computed memo so a host may swap it while the selector is mounted. */
+export interface ModelSelectorSlots {
+  /** Content above the model section (a scope row or a title). */
+  header?: JSX.Element;
+  /** Shown under the model heading when `models` is empty. */
+  empty?: JSX.Element;
+  /** Content after the model list and before the effort row (a registry note
+   *  or an error line); the effort row stays below it. */
+  note?: JSX.Element;
+  /** Content below the effort row (reset actions, facts, a footer). */
+  footer?: JSX.Element;
+}
+
+/** The live state a `renderOption` row content may read. The accessors are
+ * reactive: read them inside the returned JSX so a selection change updates
+ * the row without a stale capture. The row itself keeps the selected/active
+ * styling, role, testID, press and accessibility state. */
+export interface ModelSelectorOptionState {
+  selected: () => boolean;
+  active: () => boolean;
+  disabled: boolean;
+}
+
 export interface ModelSelectorProps {
   models: ModelOption[];
   value?: string;
@@ -2530,22 +2554,58 @@ export interface ModelSelectorProps {
   effortLabel?: string;
   effortLabels?: Record<string, string>;
   compact?: boolean;
+  /** Controlled open, with `onOpenChange`. Omit both to let the selector own it. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Content slots inside the popup; see `ModelSelectorSlots`. */
+  slots?: ModelSelectorSlots;
+  /** Draw each model row's content. The row keeps its `role="menuitem"`,
+   *  testID, press, focus/hover/selected styling and accessibility state;
+   *  read `state`'s accessors inside the returned JSX to stay reactive. */
+  renderOption?: (option: ModelOption, state: ModelSelectorOptionState) => JSX.Element;
   testID?: string;
   style?: ViewStyle;
+}
+
+/** The default model row content: icon, title, detail and the selected check. */
+function ModelOptionContent(props: { option: ModelOption; selected: () => boolean }) {
+  const option = () => props.option;
+  return (
+    <>
+      <Icon name={option().icon ?? "sparkles"} size={13} tint={token("muted-foreground")} />
+      <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+        <Text style={{ fontSize: 11.5, fontWeight: "500", color: token("popover-foreground") }}>{option().title}</Text>
+        <If when={Boolean(option().detail)}>
+          <Text style={{ fontSize: 10, color: token("muted-foreground") }}>{option().detail ?? ""}</Text>
+        </If>
+      </View>
+      <If when={props.selected()}>
+        <Icon name="check" size={12} tint={token("foreground")} />
+      </If>
+    </>
+  );
 }
 
 /** The model and reasoning effort, chosen from one glass popup. While the
  * popup has focus, ArrowDown/ArrowUp and Home/End move between the enabled
  * model rows (clamped at the ends), Enter/Space choose the focused model and
- * Escape closes it back to the trigger. */
+ * Escape closes it back to the trigger. `open`/`onOpenChange` control the
+ * popup, `slots` adds header/empty/note/footer content, and `renderOption`
+ * replaces each row's content while the row keeps its state styling. */
 export function ModelSelector(props: ModelSelectorProps) {
   const internalModel = signal(props.models[0]?.id ?? "");
   const internalEffort = signal(props.effort ?? props.efforts?.[0] ?? "");
-  const open = signal(false);
+  const internalOpen = signal(false);
+  const open = () => props.open ?? internalOpen();
   const active = signal<string | null>(null);
   const triggerFocused = signal(false);
   const inside = signal(false);
   const refs = new Map<string, ViewRef>();
+  const slots = (): ModelSelectorSlots => props.slots ?? {};
+  const headerSlot = computed<JSX.Element | null>(() => slots().header ?? null);
+  const emptySlot = computed<JSX.Element | null>(() => slots().empty ?? null);
+  const noteSlot = computed<JSX.Element | null>(() => slots().note ?? null);
+  const footerSlot = computed<JSX.Element | null>(() => slots().footer ?? null);
   const model = () => props.value ?? internalModel();
   const effort = () => props.effort ?? internalEffort();
   const effortText = (value: string) => props.effortLabels?.[value] ?? value;
@@ -2567,12 +2627,19 @@ export function ModelSelector(props: ModelSelectorProps) {
     }
     focusId(ids[Math.max(0, Math.min(ids.length - 1, index + step))]);
   };
+  const setOpen = (next: boolean) => {
+    if (!next) {
+      active.set(null);
+      inside.set(false);
+    }
+    if (props.open === undefined) internalOpen.set(next);
+    props.onOpenChange?.(next);
+  };
   const choose = (candidate: ModelOption) => {
     if (candidate.disabled) return;
     if (props.value === undefined) internalModel.set(candidate.id);
     props.onChange?.(candidate.id);
-    active.set(null);
-    open.set(false);
+    setOpen(false);
   };
   const chooseActive = () => {
     const id = active();
@@ -2580,6 +2647,13 @@ export function ModelSelector(props: ModelSelectorProps) {
     const candidate = props.models.find((entry) => entry.id === id);
     if (candidate) choose(candidate);
   };
+  // A controlled `open` turning false clears the roving/focus state, so a
+  // later reopen starts from the first row.
+  effect(() => {
+    if (open()) return;
+    if (active() !== null) active.set(null);
+    if (inside()) inside.set(false);
+  });
   // Roving keys follow Listbox's keymap pattern: bound while the popup is
   // open and the trigger or a model row has the focus. `forFocus` lets Enter
   // and Space choose the focused model once, before its own press.
@@ -2614,13 +2688,7 @@ export function ModelSelector(props: ModelSelectorProps) {
   return (
     <Popover
       open={open()}
-      onOpenChange={(next) => {
-        if (!next) {
-          active.set(null);
-          inside.set(false);
-        }
-        open.set(next);
-      }}
+      onOpenChange={setOpen}
       placement="bottom"
       align="end"
       offset={6}
@@ -2668,59 +2736,69 @@ export function ModelSelector(props: ModelSelectorProps) {
         }}
         style={{ gap: 10 }}
       >
+        {headerSlot()}
         <View style={{ gap: 5 }}>
           <Text style={{ fontSize: 10.5, fontWeight: "600", color: token("muted-foreground") }}>{props.modelLabel ?? "Model"}</Text>
-          <Each of={props.models}>
-            {(candidate) => {
-              const entry = candidate();
-              const chosen = () => entry.id === model();
-              return (
-                <View
-                  ref={(node) => {
-                    if (node) refs.set(entry.id, node);
-                    else refs.delete(entry.id);
-                  }}
-                  role="menuitem"
-                  testID={props.testID ? `${props.testID}-model-${entry.id}` : undefined}
-                  focusable={!entry.disabled}
-                  disabled={entry.disabled}
-                  accessibilityLabel={entry.title}
-                  accessibilityState={{ selected: chosen(), disabled: Boolean(entry.disabled) }}
-                  hoverStyle={entry.disabled ? undefined : hovered()}
-                  activeStyle={entry.disabled ? undefined : { opacity: 0.75 }}
-                  focusVisibleStyle={focusRing()}
-                  onFocus={() => active.set(entry.id)}
-                  onBlur={() => {
-                    if (active() === entry.id) active.set(null);
-                  }}
-                  onPress={() => choose(entry)}
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 8,
-                    paddingHorizontal: 8,
-                    paddingVertical: 6,
-                    ...corners(concentric(R.card, 5)),
-                    ...(entry.disabled ? { opacity: 0.55 } : {}),
-                    ...(chosen() || active() === entry.id ? selected() : {}),
-                    ...motion(MOTION.base, MOTION.ease, "backgroundColor"),
-                  }}
-                >
-                  <Icon name={entry.icon ?? "sparkles"} size={13} tint={token("muted-foreground")} />
-                  <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-                    <Text style={{ fontSize: 11.5, fontWeight: "500", color: token("popover-foreground") }}>{entry.title}</Text>
-                    <If when={Boolean(entry.detail)}>
-                      <Text style={{ fontSize: 10, color: token("muted-foreground") }}>{entry.detail ?? ""}</Text>
-                    </If>
-                  </View>
-                  <If when={chosen()}>
-                    <Icon name="check" size={12} tint={token("foreground")} />
-                  </If>
-                </View>
-              );
-            }}
-          </Each>
+          <If
+            when={props.models.length === 0 && emptySlot() !== null}
+            else={
+              <Each of={props.models}>
+                {(candidate) => {
+                  const entry = candidate();
+                  const chosen = () => entry.id === model();
+                  const optionState: ModelSelectorOptionState = {
+                    selected: chosen,
+                    active: () => active() === entry.id,
+                    disabled: Boolean(entry.disabled),
+                  };
+                  return (
+                    <View
+                      ref={(node) => {
+                        if (node) refs.set(entry.id, node);
+                        else refs.delete(entry.id);
+                      }}
+                      role="menuitem"
+                      testID={props.testID ? `${props.testID}-model-${entry.id}` : undefined}
+                      focusable={!entry.disabled}
+                      disabled={entry.disabled}
+                      accessibilityLabel={entry.title}
+                      accessibilityState={{ selected: chosen(), disabled: Boolean(entry.disabled) }}
+                      hoverStyle={entry.disabled ? undefined : hovered()}
+                      activeStyle={entry.disabled ? undefined : { opacity: 0.75 }}
+                      focusVisibleStyle={focusRing()}
+                      onFocus={() => active.set(entry.id)}
+                      onBlur={() => {
+                        if (active() === entry.id) active.set(null);
+                      }}
+                      onPress={() => choose(entry)}
+                      style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 8,
+                        paddingHorizontal: 8,
+                        paddingVertical: 6,
+                        ...corners(concentric(R.card, 5)),
+                        ...(entry.disabled ? { opacity: 0.55 } : {}),
+                        ...(chosen() || active() === entry.id ? selected() : {}),
+                        ...motion(MOTION.base, MOTION.ease, "backgroundColor"),
+                      }}
+                    >
+                      <If
+                        when={Boolean(props.renderOption)}
+                        else={<ModelOptionContent option={entry} selected={chosen} />}
+                      >
+                        {props.renderOption ? props.renderOption(entry, optionState) : <ModelOptionContent option={entry} selected={chosen} />}
+                      </If>
+                    </View>
+                  );
+                }}
+              </Each>
+            }
+          >
+            {emptySlot()}
+          </If>
         </View>
+        {noteSlot()}
         <If when={(props.efforts ?? []).length > 0}>
           <View style={{ gap: 5, paddingTop: 3 }}>
             <Text style={{ fontSize: 10.5, fontWeight: "600", color: token("muted-foreground") }}>{props.effortLabel ?? "Effort"}</Text>
@@ -2758,6 +2836,7 @@ export function ModelSelector(props: ModelSelectorProps) {
             </View>
           </View>
         </If>
+        {footerSlot()}
       </View>
     </Popover>
   );

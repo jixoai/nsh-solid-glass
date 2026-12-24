@@ -81,6 +81,8 @@ catalog:
     approval: Approval
     paged: Paged history
     compact: Compact
+    slots: With slots
+    custom: Custom rows
   entry:
     GradientText:
       name: Gradient text
@@ -1092,6 +1094,12 @@ catalog:
       modelMiniDetail: Lowest cost
       effortHigh: High
       effortLow: Low
+      modelScope: "Scope: session"
+      modelRegistryNote: Registry synced · 3 models available
+      modelFooterFacts: Read-only session · tenant default
+      modelReset: Reset
+      modelCurrent: Current selection
+      modelSelectedTag: Selected
       checkpointTitle: Checkpoint saved
       checkpointBody: Before editing the theme
       checkpointTime: Just now

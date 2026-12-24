@@ -483,17 +483,97 @@ function ConfirmationSpecimen(): JSX.Element {
   );
 }
 
-function ModelSelectorSpecimen(): JSX.Element {
+function ModelSelectorSpecimen(props: PreviewRendererProps): JSX.Element {
   const picked = signal("nova-pro");
   const effort = signal("high");
+  const open = signal(false);
+  const models = [
+    { id: "nova-pro", title: t("catalog.spec.ai.modelPro"), detail: t("catalog.spec.ai.modelProDetail"), icon: "sparkles" as const },
+    { id: "nova-fast", title: t("catalog.spec.ai.modelFast"), detail: t("catalog.spec.ai.modelFastDetail"), icon: "activity" as const },
+    { id: "nova-mini", title: t("catalog.spec.ai.modelMini"), detail: t("catalog.spec.ai.modelMiniDetail"), icon: "atom" as const },
+  ];
+  const note = `${picked()} · ${t("catalog.spec.ai.effortLabel")}: ${effort() === "high" ? t("catalog.spec.ai.effortHigh") : t("catalog.spec.ai.effortLow")}`;
+  if (props.variantId === "slots") {
+    return (
+      <View style={{ gap: 8, alignItems: "flex-start" }}>
+        <ModelSelector
+          testID="preview-model-slots"
+          models={models}
+          value={picked()}
+          onChange={(id) => picked.set(id)}
+          effort={effort()}
+          onEffortChange={(next) => effort.set(next)}
+          efforts={["high", "low"]}
+          label={t("catalog.spec.ai.modelLabel")}
+          modelLabel={t("catalog.spec.ai.modelLabel")}
+          effortLabel={t("catalog.spec.ai.effortLabel")}
+          effortLabels={{ high: t("catalog.spec.ai.effortHigh"), low: t("catalog.spec.ai.effortLow") }}
+          open={open()}
+          onOpenChange={(next) => open.set(next)}
+          slots={{
+            header: (
+              <Text style={{ fontSize: 10.5, fontWeight: "600", color: token("muted-foreground") }}>{t("catalog.spec.ai.modelScope")}</Text>
+            ),
+            note: (
+              <Text style={{ fontSize: 10.5, color: token("muted-foreground") }}>{t("catalog.spec.ai.modelRegistryNote")}</Text>
+            ),
+            footer: (
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, paddingTop: 4 }}>
+                <Text style={{ flex: 1, fontSize: 10.5, color: token("muted-foreground") }}>{t("catalog.spec.ai.modelFooterFacts")}</Text>
+                <Btn
+                  label={t("catalog.spec.ai.modelReset")}
+                  size="sm"
+                  onPress={() => {
+                    picked.set("nova-pro");
+                    effort.set("high");
+                  }}
+                />
+              </View>
+            ),
+          }}
+        />
+        <LiveNote text={note} />
+      </View>
+    );
+  }
+  if (props.variantId === "custom") {
+    return (
+      <View style={{ gap: 8, alignItems: "flex-start" }}>
+        <ModelSelector
+          testID="preview-model-custom"
+          models={models}
+          value={picked()}
+          onChange={(id) => picked.set(id)}
+          effort={effort()}
+          onEffortChange={(next) => effort.set(next)}
+          efforts={["high", "low"]}
+          label={t("catalog.spec.ai.modelLabel")}
+          modelLabel={t("catalog.spec.ai.modelLabel")}
+          effortLabel={t("catalog.spec.ai.effortLabel")}
+          effortLabels={{ high: t("catalog.spec.ai.effortHigh"), low: t("catalog.spec.ai.effortLow") }}
+          renderOption={(option, state) => (
+            <View style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <Icon name={option.icon ?? "sparkles"} size={13} tint={token("muted-foreground")} />
+              <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                <Text style={{ fontSize: 11.5, fontWeight: "500", color: token("popover-foreground") }}>{option.title}</Text>
+                <Text style={{ fontSize: 10, color: token("muted-foreground") }}>
+                  {state.selected() ? t("catalog.spec.ai.modelCurrent") : (option.detail ?? "")}
+                </Text>
+              </View>
+              <If when={state.selected()}>
+                <Text style={{ fontSize: 9.5, fontWeight: "600", color: token("muted-foreground") }}>{t("catalog.spec.ai.modelSelectedTag")}</Text>
+              </If>
+            </View>
+          )}
+        />
+        <LiveNote text={note} />
+      </View>
+    );
+  }
   return (
     <View style={{ gap: 8, alignItems: "flex-start" }}>
       <ModelSelector
-        models={[
-          { id: "nova-pro", title: t("catalog.spec.ai.modelPro"), detail: t("catalog.spec.ai.modelProDetail"), icon: "sparkles" },
-          { id: "nova-fast", title: t("catalog.spec.ai.modelFast"), detail: t("catalog.spec.ai.modelFastDetail"), icon: "activity" },
-          { id: "nova-mini", title: t("catalog.spec.ai.modelMini"), detail: t("catalog.spec.ai.modelMiniDetail"), icon: "atom" },
-        ]}
+        models={models}
         value={picked()}
         onChange={(id) => picked.set(id)}
         effort={effort()}
@@ -504,7 +584,7 @@ function ModelSelectorSpecimen(): JSX.Element {
         effortLabel={t("catalog.spec.ai.effortLabel")}
         effortLabels={{ high: t("catalog.spec.ai.effortHigh"), low: t("catalog.spec.ai.effortLow") }}
       />
-      <LiveNote text={`${picked()} · ${t("catalog.spec.ai.effortLabel")}: ${effort() === "high" ? t("catalog.spec.ai.effortHigh") : t("catalog.spec.ai.effortLow")}`} />
+      <LiveNote text={note} />
     </View>
   );
 }
