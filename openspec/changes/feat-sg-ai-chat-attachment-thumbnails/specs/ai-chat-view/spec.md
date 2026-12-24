@@ -84,6 +84,6 @@ the type icon when the image fails to load.
 - **THEN** `check-kit-contracts.mjs` pins the helper's four branches, the
   image-variant wiring, the status precedence, the `Image` src/cover/testID,
   the `onError` src-keyed fallback and the no-timer rule (12 probes + self-test
-  negative cases; 248 -> 260 self-checks) and `view.test.tsx` covers helper
+  negative cases; 248 -> 262 self-checks) and `view.test.tsx` covers helper
   branches plus a live fixture for thumb/icon/spinner/onError (585 tests in 62
   files).
