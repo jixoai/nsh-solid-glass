@@ -3,8 +3,8 @@
 Additive public surface on top of `sg-v2.4.3`: a Solid Glass wrapper for
 `nsh/base` 0.11.0's `ShortcutInput`, the one base component that had no
 wrapper, Preview entry, test or INTEGRATION row. The change is additive; no
-existing prop, default, surface, token or motion constant changes, and the
-`SG_VERSION` / `nsh.json` pin stays `sg-v2.4.3` (runtime nsh `0.11.0`).
+existing prop, default, surface, token or motion constant changes; merged via
+PR #153 and released in `sg-v2.5.0` (runtime nsh `0.11.0`).
 
 ## Why
 

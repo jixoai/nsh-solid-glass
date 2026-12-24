@@ -1,7 +1,7 @@
 # Tasks: feat-sg-shortcut-input
 
 Solid Glass wrapper for `nsh/base` 0.11.0 `ShortcutInput`. Additive on top of
-`sg-v2.4.3`; `SG_VERSION`, `nsh.json` and the tag stay at `sg-v2.4.3`.
+`sg-v2.4.3`; merged via PR #153 and released in `sg-v2.5.0` (archived).
 
 - [x] `src/sg/controls.tsx`: `GlassShortcutInput` over `nsh/base`
   `ShortcutInput` — `...glassFieldStyle()`, 36 pt, paddingHorizontal 12,
@@ -39,4 +39,6 @@ Solid Glass wrapper for `nsh/base` 0.11.0 `ShortcutInput`. Additive on top of
   `lint-solid-glass.mjs --root .`, `gen-icon-data.mjs --check`,
   `check-upstream-pin.mjs --local`, `git diff --check`.
 - [x] Commit explicit paths with the release marker
-  (`🤖jixoai/nsh-solid-glass@tube95⌨️`); no push, no PR; worktree clean.
+  (`🤖jixoai/nsh-solid-glass@tube95⌨️`); PR #153 opened, reviewed (MERGE),
+  follow-ups committed (`df8c15b`: Delete-clear test, measured-only docs, dead
+  fixture signal removed); merged and released in `sg-v2.5.0`.
