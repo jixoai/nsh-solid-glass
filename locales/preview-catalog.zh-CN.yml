@@ -1261,6 +1261,7 @@ catalog:
       approvalTitle: 写入主题文件？
       approvalBody: 这会替换工作区里的 theme/solid-glass.json。
       errorBody: 测试传输故意失败。重试会重新运行该回合。
+      thumbnailName: 玻璃边缘截图
     effects:
       auroraNote: Aurora 以 WGSL Shader 叠加在 Canvas 2D 回退帧上。
       particlesNote: 固定种子的圆点与连线；减少动态效果时静止。

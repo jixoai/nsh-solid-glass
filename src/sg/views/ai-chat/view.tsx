@@ -44,6 +44,7 @@
 // from `labels`, no i18n import.
 
 import {
+  Image,
   List,
   Text,
   View,
@@ -232,6 +233,24 @@ function textStyle(compact: boolean): TextStyle {
 
 function attachmentStatus(attachment: AIChatAttachment): AttachmentStatus {
   return attachment.status ?? "done";
+}
+
+/** What the default attachment card shows in its media square. Uploading and
+ *  processing win (the kit `AttachmentMedia` spinner); otherwise a host
+ *  `thumbnailUri` is used, else `uri` only when `mimeType` is `image/*`
+ *  (never fetch a non-image URI into an `Image`), else the type icon. URIs
+ *  are host strings (no bytes are read by the controller or the view). */
+export type AttachmentThumbnailSource = { kind: "thumb"; src: string } | { kind: "icon" } | { kind: "spinner" };
+
+export function attachmentThumbnailSource(attachment: AIChatAttachment): AttachmentThumbnailSource {
+  const status = attachment.status ?? "done";
+  if (status === "uploading" || status === "processing") return { kind: "spinner" };
+  const thumbnail = (attachment.thumbnailUri ?? "").trim();
+  if (thumbnail) return { kind: "thumb", src: thumbnail };
+  const uri = (attachment.uri ?? "").trim();
+  const mime = (attachment.mimeType ?? "").trim().toLowerCase();
+  if (uri && mime.startsWith("image/")) return { kind: "thumb", src: uri };
+  return { kind: "icon" };
 }
 
 // Controllers whose first-page auto-load already ran. Keyed by controller
@@ -936,7 +955,13 @@ export function AIChatComposerSlot(props: {
 }
 
 /** The default attachment chip: the kit attachment bound to `removeAttachment`.
- *  `prefix` defaults to `ai-chat` (`<prefix>-attachment-<id>`). */
+ *  `prefix` defaults to `ai-chat` (`<prefix>-attachment-<id>`). The media
+ *  square shows a host thumbnail (kit `AttachmentMedia variant="image"` + nsh
+ *  `Image`, `objectFit: "cover"` filling the 28 pt square) when
+ *  `attachmentThumbnailSource` returns a URI; a failed image load (`onError`)
+ *  is recorded by its exact URI so the card falls back to the type icon and
+ *  never keeps a broken image box (a changed URI tries again). Uploading /
+ *  processing keeps the kit spinner regardless of any URI. */
 export function AIChatAttachmentCard(props: {
   attachment: AIChatAttachment;
   onRemove?: (id: string) => void;
@@ -945,6 +970,18 @@ export function AIChatAttachmentCard(props: {
 }) {
   const attachment = () => props.attachment;
   const prefix = () => props.prefix ?? "ai-chat";
+  const source = () => attachmentThumbnailSource(attachment());
+  // The URI that failed to load; keyed by the exact src so a changed URI on a
+  // reused card retries instead of staying stuck on the icon.
+  const failedSrc = signal<string | null>(null);
+  const thumbSrc = (): string | null => {
+    const current = source();
+    return current.kind === "thumb" && failedSrc() !== current.src ? current.src : null;
+  };
+  const onThumbError = () => {
+    const current = source();
+    if (current.kind === "thumb") failedSrc.set(current.src);
+  };
   return (
     <View
       testID={`${prefix()}-attachment-${attachment().id}`}
@@ -961,7 +998,22 @@ export function AIChatAttachmentCard(props: {
         ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
       }}
     >
-      <AttachmentMedia size="xs" state={attachmentStatus(attachment())} icon={attachment().icon} />
+      <AttachmentMedia
+        size="xs"
+        state={attachmentStatus(attachment())}
+        icon={attachment().icon}
+        variant={thumbSrc() !== null ? "image" : "icon"}
+      >
+        <If when={thumbSrc() !== null}>
+          <Image
+            testID={`${prefix()}-attachment-${attachment().id}-thumb`}
+            src={thumbSrc() ?? ""}
+            accessible={false}
+            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+            onError={onThumbError}
+          />
+        </If>
+      </AttachmentMedia>
       <AttachmentContent>
         <AttachmentTitle size="xs">{attachment().name}</AttachmentTitle>
       </AttachmentContent>

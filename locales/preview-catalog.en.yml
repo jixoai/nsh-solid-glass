@@ -1260,6 +1260,7 @@ catalog:
       approvalTitle: Write the theme file?
       approvalBody: This replaces theme/solid-glass.json in the workspace.
       errorBody: The test transport failed on purpose. Retry re-runs the turn.
+      thumbnailName: Glass edge screenshot
     effects:
       auroraNote: Aurora uses a WGSL Shader over a Canvas 2D fallback frame.
       particlesNote: Seeded dots and links; static under reduced motion.

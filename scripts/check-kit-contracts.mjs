@@ -1166,6 +1166,50 @@ export function contractProblems({ controls, overlays, motionExtras, collections
     const attachmentCard = functionDefinition(aiChatView, "export function AIChatAttachmentCard");
     if (!attachmentCard || !attachmentCard.includes("`${prefix()}-attachment-${attachment().id}`")) {
       problems.push("AIChatAttachmentCard must derive its testID from the view/label prefix");
+    } else {
+      // Default attachment thumbnails: the media square is the kit
+      // AttachmentMedia in its image variant (so the uploading/processing
+      // spinner still wins) with an nsh Image child in cover fit, and an
+      // onError fallback that remembers the exact failed URI so the card
+      // returns to the type icon instead of leaving a broken image box.
+      if (!/<AttachmentMedia\b/.test(attachmentCard) || !/variant=\{thumbSrc\(\) !== null \? "image" : "icon"\}/.test(attachmentCard)) {
+        problems.push("AIChatAttachmentCard must use the kit AttachmentMedia in its image variant only when a usable thumbnail URI exists (icon variant otherwise)");
+      }
+      if (!/state=\{attachmentStatus\(attachment\(\)\)\}/.test(attachmentCard)) {
+        problems.push("AIChatAttachmentCard must bind AttachmentMedia state to the attachment status so the uploading/processing spinner wins over a thumbnail");
+      }
+      if (!/<Image\b/.test(attachmentCard) || !/src=\{thumbSrc\(\) \?\? ""\}/.test(attachmentCard)) {
+        problems.push("AIChatAttachmentCard must render the host URI through nsh Image (src from thumbSrc)");
+      }
+      if (!/style=\{\{ width: "100%", height: "100%", objectFit: "cover" \}\}/.test(attachmentCard)) {
+        problems.push("AIChatAttachmentCard thumbnail Image must fill the media square with objectFit cover");
+      }
+      if (!/testID=\{`\$\{prefix\(\)\}-attachment-\$\{attachment\(\)\.id\}-thumb`\}/.test(attachmentCard)) {
+        problems.push("AIChatAttachmentCard thumbnail Image must carry the prefixed <prefix>-attachment-<id>-thumb testID");
+      }
+      if (!/onError=\{onThumbError\}/.test(attachmentCard) || !/failedSrc\.set\(current\.src\)/.test(attachmentCard) || !/failedSrc\(\) !== current\.src/.test(attachmentCard)) {
+        problems.push("AIChatAttachmentCard must fall back to the type icon on image onError (record the failed src, retry when the URI changes)");
+      }
+      if (/setInterval\(|requestAnimationFrame\(/.test(attachmentCard)) {
+        problems.push("AIChatAttachmentCard must not start timers or animation loops for thumbnails");
+      }
+    }
+    const thumbnailSource = functionDefinition(aiChatView, "export function attachmentThumbnailSource");
+    if (!thumbnailSource) {
+      problems.push("src/sg/views/ai-chat/view.tsx: attachmentThumbnailSource is missing");
+    } else {
+      if (!/status === "uploading" \|\| status === "processing"/.test(thumbnailSource) || !/return \{ kind: "spinner" \}/.test(thumbnailSource)) {
+        problems.push("attachmentThumbnailSource must return the spinner for uploading/processing before considering any URI");
+      }
+      if (!/const thumbnail = \(attachment\.thumbnailUri \?\? ""\)\.trim\(\)/.test(thumbnailSource) || !/if \(thumbnail\) return \{ kind: "thumb", src: thumbnail \}/.test(thumbnailSource)) {
+        problems.push("attachmentThumbnailSource must prefer a non-empty host thumbnailUri");
+      }
+      if (!/mime\.startsWith\("image\/"\)/.test(thumbnailSource) || !/if \(uri && mime\.startsWith\("image\/"\)\) return \{ kind: "thumb", src: uri \}/.test(thumbnailSource)) {
+        problems.push("attachmentThumbnailSource must only fall back to uri when mimeType starts with image/ (never fetch a non-image URI into Image)");
+      }
+      if (!/return \{ kind: "icon" \}/.test(thumbnailSource)) {
+        problems.push("attachmentThumbnailSource must fall back to the type icon when no usable thumbnail URI exists");
+      }
     }
     const skeleton = functionDefinition(aiChatView, "function AIChatLoadingSkeleton");
     if (!skeleton) problems.push("src/sg/views/ai-chat/view.tsx: AIChatLoadingSkeleton is missing");
@@ -1346,7 +1390,8 @@ function selfTest() {
     'export function AIChatMessageRow(props) { return <Message testID={`${props.prefix}-message-${message().id}`}><Each of={message().parts} key={(part) => `${part.kind}:${part.id}`}><AIChatMessagePartView /></Each><Text testID={`${props.prefix}-streaming-${message().id}`} /></Message>; }',
     'export function AIChatMessagePartView(props) { return null; }',
     'function AIChatMessagePartDefault(props): JSX.Element { const part = () => props.part; const kind = () => part().kind; const id = () => part().id; return (<><If when={kind() === "text"} /><If when={kind() === "tool"} /><If when={kind() === "approval"} /><Text testID={`${prefix()}-notice-${id()}`} /><Text testID={`${prefix()}-data-${id()}`} /></>); }',
-    'export function AIChatAttachmentCard(props) { const prefix = () => props.prefix ?? "ai-chat"; return <View testID={`${prefix()}-attachment-${attachment().id}`} />; }',
+    'export function attachmentThumbnailSource(attachment: AIChatAttachment): AttachmentThumbnailSource { const status = attachment.status ?? "done"; if (status === "uploading" || status === "processing") return { kind: "spinner" }; const thumbnail = (attachment.thumbnailUri ?? "").trim(); if (thumbnail) return { kind: "thumb", src: thumbnail }; const uri = (attachment.uri ?? "").trim(); const mime = (attachment.mimeType ?? "").trim().toLowerCase(); if (uri && mime.startsWith("image/")) return { kind: "thumb", src: uri }; return { kind: "icon" }; }',
+    'export function AIChatAttachmentCard(props) { const attachment = () => props.attachment; const prefix = () => props.prefix ?? "ai-chat"; const source = () => attachmentThumbnailSource(attachment()); const failedSrc = signal<string | null>(null); const thumbSrc = (): string | null => { const current = source(); return current.kind === "thumb" && failedSrc() !== current.src ? current.src : null; }; const onThumbError = () => { const current = source(); if (current.kind === "thumb") failedSrc.set(current.src); }; return <View testID={`${prefix()}-attachment-${attachment().id}`}><AttachmentMedia size="xs" state={attachmentStatus(attachment())} icon={attachment().icon} variant={thumbSrc() !== null ? "image" : "icon"}><If when={thumbSrc() !== null}><Image testID={`${prefix()}-attachment-${attachment().id}-thumb`} src={thumbSrc() ?? ""} accessible={false} style={{ width: "100%", height: "100%", objectFit: "cover" }} onError={onThumbError} /></If></AttachmentMedia></View>; }',
     'export function AIChatComposerSlot(props) { const slots = () => props.slots?.() ?? {}; const composer = computed<JSX.Element | null>(() => slots().composer ?? null); return <If when={composer() !== null} />; }',
     'export function AIChatErrorSlot(props) { const slot = computed<JSX.Element | null>(() => props.slot?.() ?? null); return <If when={slot() !== null} />; }',
   ].join("\n");
@@ -1777,6 +1822,18 @@ function selfTest() {
     ["AI Chat controller missing approval details fails", contractProblems({ ...good, aiChatController: good.aiChatController.replace("details?: unknown;", "") }).length > 0, true],
     ["AI Chat controller missing model data fails", contractProblems({ ...good, aiChatController: good.aiChatController.replace("data?: unknown;", "") }).length > 0, true],
     ["AI Chat index missing createAIChat fails", contractProblems({ ...good, aiChatIndex: good.aiChatIndex.replace("createAIChat", "makeChat") }).length > 0, true],
+    ["AI Chat attachment card without image variant fails", contractProblems({ ...good, aiChatView: good.aiChatView.replace('variant={thumbSrc() !== null ? "image" : "icon"}', 'variant="icon"') }).length > 0, true],
+    ["AI Chat attachment card ignores uploading state fails", contractProblems({ ...good, aiChatView: good.aiChatView.replace('state={attachmentStatus(attachment())}', 'state="done"') }).length > 0, true],
+    ["AI Chat attachment card thumbnail without Image fails", contractProblems({ ...good, aiChatView: good.aiChatView.replace(/src=\{thumbSrc\(\) \?\? ""\}/, 'src={source()}') }).length > 0, true],
+    ["AI Chat attachment card thumbnail not cover fails", contractProblems({ ...good, aiChatView: good.aiChatView.replace('objectFit: "cover"', 'objectFit: "contain"') }).length > 0, true],
+    ["AI Chat attachment card thumbnail testID unprefixed fails", contractProblems({ ...good, aiChatView: good.aiChatView.replace('testID={`${prefix()}-attachment-${attachment().id}-thumb`}', 'testID="ai-chat-thumb"') }).length > 0, true],
+    ["AI Chat attachment card without error fallback fails", contractProblems({ ...good, aiChatView: good.aiChatView.replace(' onError={onThumbError}', '') }).length > 0, true],
+    ["AI Chat attachment card error fallback not keyed by src fails", contractProblems({ ...good, aiChatView: good.aiChatView.replace('failedSrc() !== current.src', 'failedSrc() !== null') }).length > 0, true],
+    ["AI Chat attachment card thumbnail timer fails", contractProblems({ ...good, aiChatView: good.aiChatView.replace('const failedSrc = signal<string | null>(null);', 'const failedSrc = signal<string | null>(null); setInterval(() => {}, 10);') }).length > 0, true],
+    ["AI Chat attachment thumbnail helper missing spinner precedence fails", contractProblems({ ...good, aiChatView: good.aiChatView.replace('if (status === "uploading" || status === "processing") return { kind: "spinner" };', '') }).length > 0, true],
+    ["AI Chat attachment thumbnail helper ignores thumbnailUri fails", contractProblems({ ...good, aiChatView: good.aiChatView.replace('if (thumbnail) return { kind: "thumb", src: thumbnail };', '') }).length > 0, true],
+    ["AI Chat attachment thumbnail helper non-image uri fails", contractProblems({ ...good, aiChatView: good.aiChatView.replace('if (uri && mime.startsWith("image/")) return { kind: "thumb", src: uri };', 'if (uri) return { kind: "thumb", src: uri };') }).length > 0, true],
+    ["AI Chat attachment thumbnail helper missing icon fallback fails", contractProblems({ ...good, aiChatView: good.aiChatView.replace('return { kind: "icon" };', 'return { kind: "thumb", src: "" };') }).length > 0, true],
 
   ];
   for (const [name, got, expected] of cases) {
