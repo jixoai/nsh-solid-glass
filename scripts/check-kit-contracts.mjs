@@ -1146,6 +1146,69 @@ export function contractProblems({ controls, overlays, motionExtras, collections
         problems.push("ModelSelector popup must choose the roved model with Enter/Space");
       }
       if (!/focusable=\{!entry\.disabled\}/.test(model)) problems.push("ModelSelector rows must skip disabled models in keyboard roving (focusable={!entry.disabled})");
+      // Additive consumer-requested extensions on sg-v2.5.0 (feat-sg-model-selector-slots):
+      // controlled open, popup slots and renderOption. The defaults stay.
+      const modelProps = block(ai, "export interface ModelSelectorProps", "export function ModelSelector");
+      if (!/open\?: boolean;/.test(modelProps) || !/onOpenChange\?: \(open: boolean\) => void;/.test(modelProps)) {
+        problems.push("ModelSelectorProps must add the controlled open?: boolean and onOpenChange?: (open: boolean) => void props");
+      }
+      if (!/slots\?: ModelSelectorSlots;/.test(modelProps)) problems.push("ModelSelectorProps must add slots?: ModelSelectorSlots");
+      if (!/renderOption\?: \(option: ModelOption, state: ModelSelectorOptionState\) => JSX\.Element;/.test(modelProps)) {
+        problems.push("ModelSelectorProps must add renderOption?: (option: ModelOption, state: ModelSelectorOptionState) => JSX.Element");
+      }
+      const modelSlots = block(ai, "export interface ModelSelectorSlots", "export interface ModelSelectorOptionState");
+      for (const field of ["header", "empty", "note", "footer"]) {
+        if (!new RegExp(`${field}\\?: JSX\\.Element;`).test(modelSlots)) problems.push(`ModelSelectorSlots must declare ${field}?: JSX.Element`);
+      }
+      const optionState = block(ai, "export interface ModelSelectorOptionState", "export interface ModelSelectorProps");
+      if (!/selected: \(\) => boolean;/.test(optionState) || !/active: \(\) => boolean;/.test(optionState)) {
+        problems.push("ModelSelectorOptionState.selected/active must be reactive accessors (() => boolean), not stale booleans");
+      }
+      if (!/disabled: boolean;/.test(optionState)) problems.push("ModelSelectorOptionState must carry disabled: boolean");
+      if (!/const internalOpen = signal\(false\);/.test(model) || !/const open = \(\) => props\.open \?\? internalOpen\(\);/.test(model)) {
+        problems.push("ModelSelector must keep an internalOpen signal that follows props.open when controlled (const open = () => props.open ?? internalOpen())");
+      }
+      if (!/if \(props\.open === undefined\) internalOpen\.set\(next\);/.test(model) || !/props\.onOpenChange\?\.\(next\);/.test(model)) {
+        problems.push("ModelSelector setOpen must write internalOpen only when uncontrolled and always report onOpenChange(next)");
+      }
+      if (!/onOpenChange=\{setOpen\}/.test(model)) problems.push("ModelSelector Popover must bind onOpenChange to the shared setOpen handler");
+      if (!/setOpen\(false\)/.test(model)) problems.push("ModelSelector choose must close through setOpen(false) so controlled hosts hear onOpenChange(false)");
+      if (!/const slots = \(\): ModelSelectorSlots => props\.slots \?\? \{\};/.test(model)) {
+        problems.push("ModelSelector must define the slots accessor (const slots = (): ModelSelectorSlots => props.slots ?? {})");
+      }
+      for (const name of ["header", "empty", "note", "footer"]) {
+        const slotVar = `${name}Slot`;
+        if (!new RegExp(`const ${slotVar} = computed<JSX\\.Element \\| null>\\(\\(\\) => slots\\(\\)\\.${name} \\?\\? null\\);`).test(model)) {
+          problems.push(`ModelSelector must read slots().${name} through ${slotVar} = computed(() => slots().${name} ?? null)`);
+        }
+      }
+      if (!/headerSlot\(\)/.test(model) || !/noteSlot\(\)/.test(model) || !/footerSlot\(\)/.test(model)) {
+        problems.push("ModelSelector must render headerSlot(), noteSlot() and footerSlot() inside the popup");
+      }
+      if (!/when=\{props\.models\.length === 0 && emptySlot\(\) !== null\}/.test(model)) {
+        problems.push("ModelSelector must show the empty slot when the model registry is empty (props.models.length === 0)");
+      }
+      if (!/when=\{Boolean\(props\.renderOption\)\}/.test(model) || !/props\.renderOption \? props\.renderOption\(entry, optionState\)/.test(model)) {
+        problems.push("ModelSelector rows must replace only the row content through renderOption(entry, optionState) inside an If when={Boolean(props.renderOption)}");
+      }
+      if (!/const optionState: ModelSelectorOptionState = \{\s*selected: chosen,\s*active: \(\) => active\(\) === entry\.id,\s*disabled: Boolean\(entry\.disabled\),?\s*\};/.test(model)) {
+        problems.push("ModelSelector renderOption state must pass the reactive chosen accessor and active() reader for the row");
+      }
+      if (!/<ModelOptionContent option=\{entry\} selected=\{chosen\} \/>/.test(model)) {
+        problems.push("ModelSelector must keep the default ModelOptionContent row content when renderOption is absent");
+      }
+      if (!/role="menuitem"/.test(model) || !/testID=\{props\.testID \? `\$\{props\.testID\}-model-\$\{entry\.id\}` : undefined\}/.test(model)) {
+        problems.push("ModelSelector rows must keep role=menuitem and the -model-<id> testID under renderOption");
+      }
+      for (const [needle, label] of [
+        ["maxWidth: props.compact ? 110 : 170", "compact trigger maxWidth 110/170"],
+        ['?? "Model"', 'default "Model" label'],
+        ['?? "Effort"', 'default "Effort" label'],
+        ["popupStyle={{ width: 268 }}", "popup width 268"],
+      ]) {
+        if (!model.includes(needle)) problems.push(`ModelSelector defaults changed: ${label}`);
+      }
+      if (/#[0-9a-f]{3,8}\b/i.test(model)) problems.push("ModelSelector must carry no literal hex colour");
     }
   }
   // IME / CJK composition gating (rule (k)). Both composer inputs build a
@@ -1645,7 +1708,10 @@ function selfTest() {
       'export function InputGroupAddon(props: InputGroupAddonProps) { const inlineSlot = () => inline() === "inline" && (align() === "inline-start" || align() === "inline-end"); return <View style={{ ...(inlineSlot() ? { flexShrink: 0 } : { minHeight: 26 }) }} />; }',
       'export interface InputGroupButtonProps {}',
       '<If when={streaming()}>\n  <GradientText label={summary()} tone="shimmer" fontSize={12.5} lineHeight={18} />\n</If>',
-      'export function ModelSelector(props: ModelSelectorProps) { if (!open() || (!triggerFocused() && !inside())) return; const off = []; off.push(keymap.bind("down", () => move(1), { when: "always", forFocus: true })); off.push(keymap.bind("up", () => move(-1), { when: "always", forFocus: true })); off.push(keymap.bind("home", () => focusId(enabledIds()[0]), { when: "always", forFocus: true })); off.push(keymap.bind("end", () => focusId(enabledIds()[enabledIds().length - 1]), { when: "always", forFocus: true })); off.push(keymap.bind("enter", chooseActive, { when: "always", forFocus: true })); off.push(keymap.bind("space", chooseActive, { when: "always", forFocus: true })); return <View role="menuitem" focusable={!entry.disabled} />; }',
+      'export interface ModelSelectorSlots { header?: JSX.Element; empty?: JSX.Element; note?: JSX.Element; footer?: JSX.Element; }\n' +
+      'export interface ModelSelectorOptionState { selected: () => boolean; active: () => boolean; disabled: boolean; }\n' +
+      'export interface ModelSelectorProps { open?: boolean; onOpenChange?: (open: boolean) => void; slots?: ModelSelectorSlots; renderOption?: (option: ModelOption, state: ModelSelectorOptionState) => JSX.Element; }',
+      'export function ModelSelector(props: ModelSelectorProps) { const internalOpen = signal(false); const open = () => props.open ?? internalOpen(); const slots = (): ModelSelectorSlots => props.slots ?? {}; const headerSlot = computed<JSX.Element | null>(() => slots().header ?? null); const emptySlot = computed<JSX.Element | null>(() => slots().empty ?? null); const noteSlot = computed<JSX.Element | null>(() => slots().note ?? null); const footerSlot = computed<JSX.Element | null>(() => slots().footer ?? null); const setOpen = (next: boolean) => { if (props.open === undefined) internalOpen.set(next); props.onOpenChange?.(next); }; const choose = () => setOpen(false); if (!open() || (!triggerFocused() && !inside())) return; const off = []; off.push(keymap.bind("down", () => move(1), { when: "always", forFocus: true })); off.push(keymap.bind("up", () => move(-1), { when: "always", forFocus: true })); off.push(keymap.bind("home", () => focusId(enabledIds()[0]), { when: "always", forFocus: true })); off.push(keymap.bind("end", () => focusId(enabledIds()[enabledIds().length - 1]), { when: "always", forFocus: true })); off.push(keymap.bind("enter", chooseActive, { when: "always", forFocus: true })); off.push(keymap.bind("space", chooseActive, { when: "always", forFocus: true })); return <Popover open={open()} onOpenChange={setOpen} popupStyle={{ width: 268 }} trigger={<Text style={{ maxWidth: props.compact ? 110 : 170 }}>{props.modelLabel ?? "Model"}</Text>}><View>{headerSlot()}{noteSlot()}{footerSlot()}<If when={props.models.length === 0 && emptySlot() !== null} else={<Each of={props.models}>{(candidate) => { const entry = candidate(); const chosen = () => entry.id === model(); const optionState: ModelSelectorOptionState = { selected: chosen, active: () => active() === entry.id, disabled: Boolean(entry.disabled), }; return <View role="menuitem" testID={props.testID ? `${props.testID}-model-${entry.id}` : undefined} focusable={!entry.disabled}><If when={Boolean(props.renderOption)} else={<ModelOptionContent option={entry} selected={chosen} />}>{props.renderOption ? props.renderOption(entry, optionState) : <ModelOptionContent option={entry} selected={chosen} />}</If></View>; }}</Each>}>{emptySlot()}</If><Text>{props.effortLabel ?? "Effort"}</Text></View></Popover>; }',
     ].join("\n"),
     composition: 'export function compositionGate(onChange?: (composing: boolean) => void): CompositionGate { const active = signal(false); let pendingEnd = false; let endTimer: ReturnType<typeof setTimeout> | null = null; const cancelEnd = () => { if (endTimer !== null) { clearTimeout(endTimer); endTimer = null; } pendingEnd = false; }; cleanup(cancelEnd); const handler = (composing: boolean) => { if (composing) { cancelEnd(); active.set(true); return; } if (!active()) return; pendingEnd = true; if (endTimer !== null) clearTimeout(endTimer); endTimer = setTimeout(() => { endTimer = null; pendingEnd = false; }, 0); active.set(false); }; return { composing: () => active(), blocked: () => active() || pendingEnd, handler, eventHandler: (event) => handler(event.composing) }; }',
     solid: [
@@ -1915,6 +1981,25 @@ function selfTest() {
     ["ModelSelector roving home missing fails", contractProblems({ ...good, ai: good.ai.replace('keymap.bind("home"', 'keymap.bindHome("home"') }).length > 0, true],
     ["ModelSelector roving space missing fails", contractProblems({ ...good, ai: good.ai.replace('keymap.bind("space"', 'keymap.bindSpace("space"') }).length > 0, true],
     ["ModelSelector disabled rows focusable fails", contractProblems({ ...good, ai: good.ai.replace("focusable={!entry.disabled}", "focusable") }).length > 0, true],
+    ["ModelSelector controlled open prop undocumented fails", contractProblems({ ...good, ai: good.ai.replace("open?: boolean; onOpenChange?: (open: boolean) => void; ", "") }).length > 0, true],
+    ["ModelSelector slots prop undocumented fails", contractProblems({ ...good, ai: good.ai.replace("slots?: ModelSelectorSlots; ", "") }).length > 0, true],
+    ["ModelSelector renderOption prop undocumented fails", contractProblems({ ...good, ai: good.ai.replace("renderOption?: (option: ModelOption, state: ModelSelectorOptionState) => JSX.Element;", "") }).length > 0, true],
+    ["ModelSelector slot field missing fails", contractProblems({ ...good, ai: good.ai.replace("note?: JSX.Element; ", "") }).length > 0, true],
+    ["ModelSelector option state stale boolean fails", contractProblems({ ...good, ai: good.ai.replace("selected: () => boolean; active: () => boolean;", "selected: boolean; active: boolean;") }).length > 0, true],
+    ["ModelSelector controlled open not following prop fails", contractProblems({ ...good, ai: good.ai.replace("const open = () => props.open ?? internalOpen();", "const open = () => internalOpen();") }).length > 0, true],
+    ["ModelSelector uncontrolled write guard missing fails", contractProblems({ ...good, ai: good.ai.replace("if (props.open === undefined) internalOpen.set(next); ", "") }).length > 0, true],
+    ["ModelSelector onOpenChange report missing fails", contractProblems({ ...good, ai: good.ai.replace("props.onOpenChange?.(next); ", "") }).length > 0, true],
+    ["ModelSelector popover binding to setOpen missing fails", contractProblems({ ...good, ai: good.ai.replace("onOpenChange={setOpen}", "onOpenChange={() => {}}") }).length > 0, true],
+    ["ModelSelector choose closing without setOpen fails", contractProblems({ ...good, ai: good.ai.replace("const choose = () => setOpen(false);", "const choose = () => { internalOpen.set(false); };") }).length > 0, true],
+    ["ModelSelector slots accessor missing fails", contractProblems({ ...good, ai: good.ai.replace("const slots = (): ModelSelectorSlots => props.slots ?? {}; ", "") }).length > 0, true],
+    ["ModelSelector header slot computed missing fails", contractProblems({ ...good, ai: good.ai.replace("const headerSlot = computed<JSX.Element | null>(() => slots().header ?? null); ", "") }).length > 0, true],
+    ["ModelSelector empty slot condition missing fails", contractProblems({ ...good, ai: good.ai.replace("props.models.length === 0 && emptySlot() !== null", "false") }).length > 0, true],
+    ["ModelSelector renderOption branch removed fails", contractProblems({ ...good, ai: good.ai.replace("when={Boolean(props.renderOption)}", "when={false}") }).length > 0, true],
+    ["ModelSelector renderOption state not reactive fails", contractProblems({ ...good, ai: good.ai.replace("active: () => active() === entry.id", "active: active() === entry.id") }).length > 0, true],
+    ["ModelSelector default row content dropped fails", contractProblems({ ...good, ai: good.ai.replace(/<ModelOptionContent option=\{entry\} selected=\{chosen\} \/>/g, "<View />") }).length > 0, true],
+    ["ModelSelector row testID changed fails", contractProblems({ ...good, ai: good.ai.replace("-model-${entry.id}", "-option-${entry.id}") }).length > 0, true],
+    ["ModelSelector popup width changed fails", contractProblems({ ...good, ai: good.ai.replace("popupStyle={{ width: 268 }}", "popupStyle={{ width: 280 }}") }).length > 0, true],
+    ["ModelSelector literal hex fails", contractProblems({ ...good, ai: good.ai.replace("popupStyle={{ width: 268 }}", 'popupStyle={{ width: 268, backgroundColor: "#ffffff" }}') }).length > 0, true],
     ["AppShell reactive bar height fails", contractProblems({ ...good, shells: { ...good.shells, appShell: 'const barHeight = () =>\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);' } }).length > 0, true],
     ["NativeShell reactive bar height fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: 'const barHeight = () =>\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);' } }).length > 0, true],
     ["UnifiedShell reactive bar height fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: 'const barHeight = () =>\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);' } }).length > 0, true],

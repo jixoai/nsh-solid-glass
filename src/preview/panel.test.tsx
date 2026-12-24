@@ -347,6 +347,38 @@ test("panel: Item variants change the live specimen (group vs flat vs leading)",
   expect(app.shows("text:Custom leading")).toBe(true);
 });
 
+test("panel: ModelSelector variants exercise the slots and custom rows (slots vs custom)", async () => {
+  const app = await open("../../App.tsx", { width: 1280, height: 900 });
+  await filter(app, "ModelSelector");
+  await app.press("ModelSelector");
+  await app.waitUntil(() => app.shows("text:Nova Pro"));
+
+  // Slots variant: controlled open, header/note/footer inside the popup.
+  await app.press("id:preview-variant-picker-select");
+  await app.press("text:With slots");
+  await app.waitUntil(() => app.shows("id:preview-model-slots"));
+  expect(app.shows("id:preview-model-slots-model-nova-pro")).toBe(false);
+  await app.press("label:Model");
+  await app.waitUntil(() => app.shows("id:preview-model-slots-model-nova-pro"));
+  expect(app.shows("text:Scope: session")).toBe(true);
+  expect(app.shows("text:Registry synced · 3 models available")).toBe(true);
+  expect(app.shows("text:Read-only session · tenant default")).toBe(true);
+  await app.press("label:Reset");
+  await app.waitUntil(() => app.texts("id:preview-model-slots").length === 1);
+  expect(app.shows("text:Reset")).toBe(true);
+  await app.keyboard.press("escape");
+  await app.waitUntil(() => !app.shows("id:preview-model-slots-model-nova-pro"));
+
+  // Custom variant: renderOption replaces the default row content.
+  await app.press("id:preview-variant-picker-select");
+  await app.press("text:Custom rows");
+  await app.waitUntil(() => app.shows("id:preview-model-custom"));
+  await app.press("label:Model");
+  await app.waitUntil(() => app.shows("id:preview-model-custom-model-nova-pro"));
+  expect(app.shows("text:Selected")).toBe(true);
+  await app.keyboard.press("escape");
+});
+
 test("panel: Command empty, Alert error, OtpInput error, Empty empty and MorphSwitch disabled render real states", async () => {
   const app = await open("../../App.tsx", { width: 1280, height: 900 });
 

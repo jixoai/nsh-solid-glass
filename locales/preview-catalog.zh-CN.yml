@@ -81,6 +81,8 @@ catalog:
     approval: 待审批
     paged: 分页历史
     compact: 紧凑
+    slots: 带插槽
+    custom: 自定义行
   entry:
     GradientText:
       name: 渐变文字
@@ -1093,6 +1095,12 @@ catalog:
       modelMiniDetail: 成本最低
       effortHigh: 高
       effortLow: 低
+      modelScope: 范围：会话
+      modelRegistryNote: 注册表已同步 · 可用 3 个模型
+      modelFooterFacts: 只读会话 · 租户默认
+      modelReset: 重置
+      modelCurrent: 当前选择
+      modelSelectedTag: 已选中
       checkpointTitle: 已保存检查点
       checkpointBody: 修改主题之前
       checkpointTime: 刚刚

@@ -1139,9 +1139,14 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     id: "ModelSelector",
     category: "ai",
     covers: ["ModelSelector"],
-    tags: ["model", "effort", "popover"],
+    tags: ["model", "effort", "popover", "slots"],
     source: "src/sg/kit/ai.tsx ModelSelector",
     states: ["default"],
+    variants: [
+      { id: "default", labelKey: "preview.variant.default" },
+      { id: "slots", labelKey: "catalog.variant.slots" },
+      { id: "custom", labelKey: "catalog.variant.custom" },
+    ],
   }),
   catalogEntry({
     id: "Checkpoint",
