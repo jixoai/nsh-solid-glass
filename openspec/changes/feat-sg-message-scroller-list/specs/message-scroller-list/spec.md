@@ -72,8 +72,9 @@ contentHeight: number }`.
 
 `MessageScrollerButton` SHALL keep its show-when-not-at-end / `alwaysVisible`
 contract and jump through `ListRef.scrollToEnd({ animated: !reduceMotion() })`
-on the List body (`followToEnd` uses `{ animated: false }`), while the raw
-viewport keeps `scrollTo({ y: 1_000_000, animated })`.
+on the List body (the shared `followToEnd` targets `ListRef.scrollToEnd({ animated: false })`; the List's
+auto-follow is nsh `maintainVisibleContentPosition`), while the raw viewport
+keeps `scrollTo({ y: 1_000_000, animated })`.
 
 #### Scenario: Jump from scrolled-up state
 
@@ -118,7 +119,7 @@ The List body SHALL forward `header`/`footer`/`empty` slots,
 - **WHEN** the contract gate runs
 - **THEN** rule (n) pins the props, the List body, jump wiring, facts callbacks,
   the raw viewport branch, `Chat` on the raw viewport, and no literal hex/i18n
-  import, with 39 negative self-test cases (377 → 416 self-checks).
+  import, with 47 negative self-test cases (377 → 424 self-checks).
 - **WHEN** the gates run with nsh 0.11.0 (`02c8f4f`)
 - **THEN** `nsh check`, `nsh test .` (622 tests in 69 files), `nsh build`, every
   `scripts/check-*.mjs` (+ `--self-test`), `lint-solid-glass.mjs --root .`,
