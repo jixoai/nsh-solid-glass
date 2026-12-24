@@ -40,6 +40,7 @@ function Harness() {
   const slotsEffort = signal("low");
   const slotsEvents = signal<string[]>([]);
   const noteVisible = signal(true);
+  const headerLabel = signal("Scope: session");
 
   const log = (entry: string) => events.update((list) => [...list, entry]);
   const slotsLog = (entry: string) => slotsEvents.update((list) => [...list, entry]);
@@ -104,7 +105,7 @@ function Harness() {
           slots={{
             header: (
               <Text testID="ms-header" style={{ fontSize: 10.5, color: token("muted-foreground") }}>
-                Scope: session
+                {headerLabel()}
               </Text>
             ),
             note: (
@@ -127,6 +128,7 @@ function Harness() {
                   }}
                 />
                 <Action testID="ms-hide-note" label="Hide note" onPress={() => noteVisible.set(!noteVisible())} />
+                <Action testID="ms-swap-header" label="Swap header" onPress={() => headerLabel.set(headerLabel() === "Scope: session" ? "Scope: tenant" : "Scope: session")} />
               </View>
             ),
           }}
@@ -156,6 +158,15 @@ function Harness() {
         models={[]}
         efforts={[]}
         slots={{ empty: <Text testID="ms-empty-slot" style={{ fontSize: 11, color: token("muted-foreground") }}>No models registered</Text> }}
+      />
+
+      <ModelSelector
+        testID="ms-nonempty-slot"
+        label="Non-empty with empty slot"
+        models={MODELS}
+        value="session-a"
+        efforts={[]}
+        slots={{ empty: <Text testID="ms-nonempty-empty-slot" style={{ fontSize: 11, color: token("muted-foreground") }}>No models registered</Text> }}
       />
     </View>
   );

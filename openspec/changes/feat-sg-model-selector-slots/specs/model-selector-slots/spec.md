@@ -97,7 +97,7 @@ where `ModelSelectorOptionState` is
   `catalog.spec.ai.modelScope`/`modelRegistryNote`/`modelFooterFacts`/`modelReset`/
   `modelCurrent`/`modelSelectedTag`).
 - **WHEN** the live tests run
-- **THEN** `model-selector-slots.test.tsx` (5 tests) and the panel's ModelSelector
+- **THEN** `model-selector-slots.test.tsx` (6 tests) and the panel's ModelSelector
   test cover controlled open, slot placement/reactivity, `renderOption` content
   and reactivity, disabled roving, effort keys and the empty slot.
 - **WHEN** the contract gate runs
@@ -105,7 +105,7 @@ where `ModelSelectorOptionState` is
   `renderOption` contract, frozen defaults and no literal hex, with 19 new
   self-test negatives (297 → 316 self-checks).
 - **WHEN** the gates run with nsh 0.11.0 (`02c8f4f`)
-- **THEN** `nsh check`, `nsh test .` (606 tests in 66 files), `nsh build`, every
+- **THEN** `nsh check`, `nsh test .` (607 tests in 66 files), `nsh build`, every
   `scripts/check-*.mjs` (+ `--self-test`), `lint-solid-glass.mjs --root .`,
   `gen-icon-data.mjs --check`, `check-upstream-pin.mjs --local` and
   `git diff --check` pass; `SG_VERSION`, `nsh.json` and the `sg-v2.5.0` pin stay

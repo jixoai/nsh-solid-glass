@@ -20,7 +20,7 @@ Not archived; archived at release.
   `modelRegistryNote`/`modelFooterFacts`/`modelReset`/`modelCurrent`/
   `modelSelectedTag` en + zh-CN keys; `panel.test.tsx` live variant test. (Done.)
 - [x] Live tests: `src/sg/kit/model-selector-slots.fixture.tsx` +
-  `src/sg/kit/model-selector-slots.test.tsx` (5 tests: controlled open reports,
+  `src/sg/kit/model-selector-slots.test.tsx` (6 tests: controlled open reports,
   slot order/reactivity, `renderOption` content + reactive selected A↔B + press,
   disabled roving + Enter + effort keys, empty registry). (Done.)
 - [x] Contract gate: additive ModelSelector probes (props, controlled open,
@@ -29,7 +29,7 @@ Not archived; archived at release.
 - [x] Docs: `AGENTS.md` AI Elements bullet, `INTEGRATION.md` AI elements section
   + next-release migration note (sg-v2.5.0 pin text frozen), `src/preview/README.md`
   counts/variants, README×12 test counts, this OpenSpec change. (Done.)
-- [x] Gates with nsh 0.11.0 (`02c8f4f`): `nsh check`, `nsh test .` (606 tests /
+- [x] Gates with nsh 0.11.0 (`02c8f4f`): `nsh check`, `nsh test .` (607 tests /
   66 files), `nsh build`, every `scripts/check-*.mjs` (+ `--self-test`),
   `lint-solid-glass.mjs --root .`, `gen-icon-data.mjs --check`,
   `check-upstream-pin.mjs --local`, `git diff --check`. (Done.)

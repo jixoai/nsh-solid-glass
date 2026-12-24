@@ -42,7 +42,7 @@ Every image is a live build of this repository.
 - **Progressive blur.** Multi-layer masked backdrop blur for headers, docks and sidebar edges, with scroll-aware auto ramps and an opaque fallback where no backdrop blur exists.
 - **Platform-honest.** macOS, Windows, Linux/GTK, iOS, Android and web; GPUI and TUI are documented embed targets. macOS, Windows and web are measured on real hosts; other platforms are documented only. On Windows 11 the demo opens an opaque framed Mica window (`<Window transparent={false} backdrop="window">` with `capabilities.windows: true`), so nsh draws its native caption buttons and all three shells wash the window material (`windowBackdrop="window"`) with no per-view blur.
 - **Bilingual demo UI.** Every visible string lives in `locales/*.en.yml` and `*.zh-CN.yml`, switched at runtime via `nsh/i18n`.
-- **Quantified gates.** 606 tests in 66 files plus repository gates (corners, motion, i18n, kit coverage, contrast, AI parity, version, consumer lint, upstream pin) run in CI.
+- **Quantified gates.** 607 tests in 66 files plus repository gates (corners, motion, i18n, kit coverage, contrast, AI parity, version, consumer lint, upstream pin) run in CI.
 
 ## At a glance
 
@@ -51,7 +51,7 @@ Every image is a live build of this repository.
 | **Components** | 275 public components in 36 modules · 135 interactive Preview entries |
 | **Pages** | 22 live pages — Components Preview is home |
 | **Shells** | `AppShell` · `NativeShell` · `UnifiedShell` (one shared contract + core) |
-| **Tests** | 606 in 66 files; `nsh check` · `nsh test` · `nsh build` in CI |
+| **Tests** | 607 in 66 files; `nsh check` · `nsh test` · `nsh build` in CI |
 | **Runtime & release** | nsh 0.11.0 (`02c8f4f`) · `sg-v2.5.0` |
 
 ## Run it
