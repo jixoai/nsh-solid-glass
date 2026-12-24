@@ -1,8 +1,8 @@
 # Tasks: feat-sg-ai-chat-attachment-thumbnails
 
 Default attachment thumbnails for the AI Chat View. Additive on top of
-`sg-v2.4.0`; public surface unchanged (no barrel export, no Preview entry, no
-version bump/tag); change left open pending review.
+`sg-v2.4.0`; public surface unchanged (no barrel export, no Preview entry);
+merged via PR #150 and released in `sg-v2.4.1` (archived).
 
 - [x] Pure helper `attachmentThumbnailSource(attachment)` +
   `AttachmentThumbnailSource` type in `src/sg/views/ai-chat/view.tsx`:
@@ -37,5 +37,5 @@ version bump/tag); change left open pending review.
   `check-upstream-pin.mjs --local`, `git diff --check`.
 - [x] Commit explicit paths with the release marker; push branch
   `feat/sg-ai-chat-attachment-thumbnails`; no PR.
-- [ ] Independent review + Owner sign-off before tagging (change left open,
-  not archived).
+- [x] Independent review (PR #150, MERGE) + released in `sg-v2.4.1`
+  (archived).
