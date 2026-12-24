@@ -91,12 +91,12 @@ submit ordering.
 
 ## Contract gate
 
-17 new self-test cases for rule (k): `compositionGate` shape (signal,
+20 new self-test cases for rule (k): `compositionGate` shape (signal,
 pending-end hold/release, timer cleanup, `blocked() = composing || pending`);
 `Composer` builds the gate, wires the raw event, and refuses `blocked()`
 submits; `PromptInput` builds the gate, passes the boolean handler to its
 `InputGroupTextarea`, and refuses `blocked()` submits; `InputSurface` forwards
-the boolean; both prop docs exist. Contract gate 262 → 279 self-checks.
+the boolean; both prop docs exist. Contract gate 262 → 282 self-checks.
 
 ## Limits
 
