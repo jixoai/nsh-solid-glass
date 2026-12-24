@@ -83,6 +83,7 @@ catalog:
     compact: Compact
     slots: With slots
     custom: Custom rows
+    virtual: Virtualized list
   entry:
     GradientText:
       name: Gradient text
@@ -1179,6 +1180,10 @@ catalog:
       inputHostLabel: Host name
       messageFooter: Edited just now
       jumpLatest: Jump to latest
+      virtualHeader: Virtual header
+      virtualFooter: Virtual footer
+      virtualRow: "Virtual row %{value}"
+      scrollerVisible: "Visible rows: %{value} of 240"
       fileNone: No file selected
       composerPlaceholder: Ask about the glass edge…
       composerSend: Send

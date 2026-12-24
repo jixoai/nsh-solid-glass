@@ -146,6 +146,28 @@
  *       Preview entry exists with a `covers: ["AIChatCommandView"]` and the
  *       specimen releases its controller on unmount.
  *
+ *   (n) The MessageScroller virtualized List body (`MessageScroller` family
+ *       in `src/sg/kit/ai.tsx`, additive on `sg-v2.7.0`): `MessageScrollerProps`
+ *       declares `items`/`renderItem`/`keyExtractor`/`estimatedItemSize`/
+ *       `contentStyle`/`header`/`footer`/`empty`/`accessibilityLabel`/
+ *       `onAtEndChange`/`onScroll`/`onViewableItemsChange`/`onLoadMore`/
+ *       `onLoadMoreAtStart` (facts `MessageScrollerScrollFacts` =
+ *       offsetY/viewportHeight/contentHeight); the scroller chooses the
+ *       `MessageScrollerList` body only when `items` is provided (never a
+ *       raw `Scroll` of its own), reports `onAtEndChange` on mount and on
+ *       change (deduped), wires `onScroll` facts, follows/jumps through
+ *       `ListRef.scrollToEnd` (raw fallback `scrollTo` kept), and the List
+ *       body is an `nsh` recycling `List` (`initialScrollAtEnd`,
+ *       `alignment="bottom"`, `maintainVisibleContentPosition` at the follow
+ *       threshold, `onScroll`/`onContentSizeChange`, `onViewableItemsChange`,
+ *       `onLoadMoreAtStart`, `ref` -> `setList`, `role="region"` with the
+ *       `accessibilityLabel ?? "Conversation"` name, content-shrink atEnd
+ *       re-evaluation, `setAtEnd(nearBottom(...))`); the raw
+ *       `MessageScrollerViewport` composition stays unchanged (`Scroll`,
+ *       `setViewport`, scroll-derived `setAtEnd`, `reportScroll`), `Chat`
+ *       keeps the raw viewport (forwards no `items`), and the AI kit carries
+ *       no i18n import and no literal hex.
+ *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
  *
@@ -1305,6 +1327,136 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       }
     }
   }
+  // Rule (n): the MessageScroller virtualized List body (feat-sg-message-scroller-list).
+  if (ai) {
+    if (/from "nsh\/i18n"/.test(ai)) problems.push("src/sg/kit/ai.tsx must not import nsh/i18n (the kit is prop-driven)");
+    const scrollerFacts = block(ai, "export interface MessageScrollerScrollFacts", "interface ScrollerValue");
+    if (!scrollerFacts || !/offsetY: number;/.test(scrollerFacts) || !/viewportHeight: number;/.test(scrollerFacts) || !/contentHeight: number;/.test(scrollerFacts)) {
+      problems.push("MessageScrollerScrollFacts must carry offsetY, viewportHeight and contentHeight");
+    }
+    const scrollerProps = block(ai, "export interface MessageScrollerProps", "export function MessageScroller");
+    if (!scrollerProps) {
+      problems.push("src/sg/kit/ai.tsx: MessageScrollerProps is missing");
+    } else {
+      for (const [needle, label] of [
+        ["items?: readonly T[];", "items"],
+        ["renderItem?: (item: () => T, index: () => number) => JSX.Element;", "renderItem"],
+        ["keyExtractor?: (item: T, index: number) => string;", "keyExtractor"],
+        ["estimatedItemSize?: number;", "estimatedItemSize"],
+        ["contentStyle?: ListContentStyle;", "contentStyle"],
+        ["header?: JSX.Element;", "header"],
+        ["footer?: JSX.Element;", "footer"],
+        ["empty?: JSX.Element;", "empty"],
+        ["accessibilityLabel?: string;", "accessibilityLabel"],
+        ["onAtEndChange?: (atEnd: boolean) => void;", "onAtEndChange"],
+        ["onScroll?: (facts: MessageScrollerScrollFacts) => void;", "onScroll"],
+        ["onViewableItemsChange?: (info: { viewableItems: ViewToken<T>[]; changed: ViewToken<T>[] }) => void;", "onViewableItemsChange"],
+        ["onLoadMore?: () => void;", "onLoadMore"],
+        ["onLoadMoreAtStart?: () => void;", "onLoadMoreAtStart"],
+      ]) {
+        if (!scrollerProps.includes(needle)) problems.push(`MessageScrollerProps must declare the additive virtualized-body prop ${label}`);
+      }
+    }
+    const scroller = functionDefinition(ai, "export function MessageScroller<T = unknown>");
+    if (!scroller) {
+      problems.push("src/sg/kit/ai.tsx: MessageScroller is missing");
+    } else {
+      if (!/<If when=\{props\.items !== undefined\}>/.test(scroller) || !/<MessageScrollerList\b/.test(scroller)) {
+        problems.push("MessageScroller must render the MessageScrollerList body only when items is provided (<If when={props.items !== undefined}>)");
+      }
+      if (/<Scroll\b/.test(scroller)) {
+        problems.push("MessageScroller must not mount a raw Scroll itself; the raw viewport lives in MessageScrollerViewport and the virtualized body in MessageScrollerList");
+      }
+      if (!/effect\(\(\) => \{\s*reportAtEnd\(atEnd\(\)\);\s*\}\);/.test(scroller)) {
+        problems.push("MessageScroller must report the initial follow state once to onAtEndChange (effect(() => reportAtEnd(atEnd())))");
+      }
+      if (!/if \(reportedAtEnd === next\) return;/.test(scroller) || !/props\.onAtEndChange\?\.\(next\);/.test(scroller)) {
+        problems.push("MessageScroller must dedupe onAtEndChange transitions (reportedAtEnd) and call props.onAtEndChange(next)");
+      }
+      if (!/if \(target\) target\.scrollToEnd\(\{ animated: false \}\);/.test(scroller)) {
+        problems.push("MessageScroller followToEnd must scroll the List body through ListRef.scrollToEnd({ animated: false })");
+      }
+      if (!/else viewport\(\)\?\.scrollTo\(\{ y: 1_000_000, animated: false \}\);/.test(scroller)) {
+        problems.push("MessageScroller followToEnd must keep the raw viewport fallback scrollTo({ y: 1_000_000, animated: false })");
+      }
+      if (!/if \(target\) target\.scrollToEnd\(\{ animated: !reduceMotion\(\) \}\);/.test(scroller)) {
+        problems.push("MessageScroller jumpToLatest must jump the List body through ListRef.scrollToEnd({ animated: !reduceMotion() })");
+      }
+      if (!/else viewport\(\)\?\.scrollTo\(\{ y: 1_000_000, animated: true \}\);/.test(scroller)) {
+        problems.push("MessageScroller jumpToLatest must keep the raw viewport fallback scrollTo({ y: 1_000_000, animated: true })");
+      }
+      if (!/reportScroll: \(facts\) => props\.onScroll\?\.\(facts\)/.test(scroller)) {
+        problems.push("MessageScroller must wire reportScroll to the additive onScroll(facts) callback");
+      }
+      if (/#[0-9a-f]{3,8}\b/i.test(scroller + scrollerProps + scrollerFacts)) {
+        problems.push("MessageScroller must carry no literal hex colour");
+      }
+    }
+    const listBody = functionDefinition(ai, "function MessageScrollerList<T = unknown>");
+    if (!listBody) {
+      problems.push("src/sg/kit/ai.tsx: MessageScrollerList is missing");
+    } else {
+      if (!/<List\b/.test(listBody)) problems.push("MessageScrollerList must render the nsh recycling List");
+      if (!/role="region"/.test(listBody)) problems.push('MessageScrollerList must put role="region" on the List landmark');
+      if (!/accessibilityLabel=\{props\.accessibilityLabel \?\? "Conversation"\}/.test(listBody)) {
+        problems.push('MessageScrollerList must name itself from accessibilityLabel ?? "Conversation"');
+      }
+      if (!/initialScrollAtEnd/.test(listBody)) problems.push("MessageScrollerList must open at the end (initialScrollAtEnd)");
+      if (!/alignment="bottom"/.test(listBody)) problems.push('MessageScrollerList must use alignment="bottom" (reading order chat)');
+      if (!/maintainVisibleContentPosition=\{\{ autoscrollToBottomThreshold: threshold\(\) \}\}/.test(listBody)) {
+        problems.push("MessageScrollerList must auto-follow only near the bottom (maintainVisibleContentPosition autoscrollToBottomThreshold at the follow threshold)");
+      }
+      if (!/onScroll=\{onScroll\}/.test(listBody) || !/onContentSizeChange=\{onContentSize\}/.test(listBody)) {
+        problems.push("MessageScrollerList must attach onScroll={onScroll} and onContentSizeChange={onContentSize}");
+      }
+      if (!/onViewableItemsChange=\{props\.onViewableItemsChange\}/.test(listBody)) {
+        problems.push("MessageScrollerList must forward onViewableItemsChange to the List");
+      }
+      if (!/onLoadMoreAtStart=\{props\.onLoadMoreAtStart\}/.test(listBody)) {
+        problems.push("MessageScrollerList must forward onLoadMoreAtStart to the List");
+      }
+      if (!/ref=\{\(node\) => shared\?\.setList\(node\)\}/.test(listBody)) {
+        problems.push("MessageScrollerList must hand its ListRef to the scroller through shared.setList (jump target)");
+      }
+      if (!/shared\.setAtEnd\(nearBottom\(event\.offset\.y, event\.size\.height, event\.contentSize\.height\)\);/.test(listBody)) {
+        problems.push("MessageScrollerList must derive atEnd from List scroll facts: offsetY + viewportHeight >= contentHeight - threshold");
+      }
+      if (!/if \(height < lastContentHeight\)/.test(listBody) || !/shared\.setAtEnd\(nearBottom\(lastScroll\.offsetY, lastScroll\.viewportHeight, height\)\);/.test(listBody)) {
+        problems.push("MessageScrollerList onContentSize must re-evaluate atEnd when content shrinks (height < lastContentHeight + nearBottom)");
+      }
+      if (!/reportScroll\(event\.offset\.y, event\.size\.height, event\.contentSize\.height\);/.test(listBody)) {
+        problems.push("MessageScrollerList onScroll must report the scroll facts through shared.reportScroll");
+      }
+      if (/#[0-9a-f]{3,8}\b/i.test(listBody)) problems.push("MessageScrollerList must carry no literal hex colour");
+    }
+    const rawViewport = functionDefinition(ai, "export function MessageScrollerViewport");
+    if (!rawViewport) {
+      problems.push("src/sg/kit/ai.tsx: MessageScrollerViewport is missing");
+    } else {
+      if (!/<Scroll\b/.test(rawViewport)) problems.push("MessageScrollerViewport must keep its raw Scroll composition");
+      if (!/ref=\{\(node\) => shared\?\.setViewport\(node\)\}/.test(rawViewport)) {
+        problems.push("MessageScrollerViewport must keep the ScrollRef wiring through shared.setViewport");
+      }
+      if (!/shared\.setAtEnd\(event\.offset\.y \+ event\.size\.height >= event\.contentSize\.height - \(props\.threshold \?\? shared\.threshold\(\) \?\? 32\)\);/.test(rawViewport)) {
+        problems.push("MessageScrollerViewport must keep its scroll-derived atEnd rule (threshold ?? shared.threshold() ?? 32)");
+      }
+      if (!/shared\.reportScroll\(\{ offsetY: event\.offset\.y, viewportHeight: event\.size\.height, contentHeight: event\.contentSize\.height \}\);/.test(rawViewport)) {
+        problems.push("MessageScrollerViewport must report scroll facts through shared.reportScroll too");
+      }
+      if (/#[0-9a-f]{3,8}\b/i.test(rawViewport)) problems.push("MessageScrollerViewport must carry no literal hex colour");
+    }
+    const chat = functionDefinition(ai, "export function Chat(props: ChatProps)");
+    if (!chat) {
+      problems.push("src/sg/kit/ai.tsx: Chat is missing");
+    } else {
+      if (!/<MessageScroller style=\{\{ flex: 1 \}\}>/.test(chat) || !/<MessageScrollerViewport\b/.test(chat) || !/<MessageScrollerButton\b/.test(chat)) {
+        problems.push("Chat must keep the raw MessageScroller viewport composition (MessageScroller + Viewport + Button)");
+      }
+      if (/\bitems=\{/.test(chat)) {
+        problems.push("Chat stays on the raw viewport; the MessageScroller List body is additive and Chat forwards no items");
+      }
+    }
+  }
   if (aiChatView) {
     // --- AI Chat View (src/sg/views/ai-chat/view.tsx) ---------------------
     const view = block(aiChatView, "function AIChatTranscriptDefault", "\n/** One row slot");
@@ -1971,8 +2123,7 @@ function selfTest() {
       'export const smallWindowFaceSurface = (inset = 4) => ({ ...corners(concentric(R.floating, inset)), backgroundColor: token("background"), backgroundImage: `linear-gradient(${token("glass-rim")}, ${token("glass-rim")})` });',
     ].join("\n"),
     ai: [
-      'export function InputGroup(props: InputGroupProps) { const orientation = () => props.orientation ?? "stacked"; const inline = () => orientation() === "inline"; return <InputGroupContext.Provider value={value}><View style={[{ ...(inline() ? { flexDirection: "row", alignItems: "center", gap: 8, height: 36, paddingHorizontal: 11 } : { padding: 8, gap: 7 }) }]} /></InputGroupContext.Provider>; }',
-      'export interface InputGroupInputProps { onCompositionChange?: (composing: boolean) => void; }\n' +
+      'export function InputGroup(props: InputGroupProps) { const orientation = () => props.orientation ?? "stacked"; const inline = () => orientation() === "inline"; return <InputGroupContext.Provider value={value}><View style={[{ ...(inline() ? { flexDirection: "row", alignItems: "center", gap: 8, height: 36, paddingHorizontal: 11 } : { padding: 8, gap: 7 }) }]} /></InputGroupContext.Provider>; }',      'export interface InputGroupInputProps { onCompositionChange?: (composing: boolean) => void; }\n' +
       'export function InputGroupInput(props: InputGroupInputProps) { return <InputSurface onCompositionChange={props.onCompositionChange} multiline={false} />; }',
       'function InputSurface(props: any) { const inline = inputGroupOrientation(); const inner = (): InputStyle => { if (props.multiline) return { fontSize: 13.5 }; if (inline() === "inline") return { height: 34, fontSize: 14 }; return { minHeight: 30, fontSize: 13.5 }; }; return <BaseTextInput onCompositionChange={({ composing }) => props.onCompositionChange?.(composing)} onSubmit={({ text }) => props.onSubmit?.(text)} />; }',
       'export interface InputGroupTextareaProps { onCompositionChange?: (composing: boolean) => void; }',
@@ -1987,6 +2138,12 @@ function selfTest() {
       'export interface ModelSelectorOptionState { selected: () => boolean; active: () => boolean; disabled: boolean; }\n' +
       'export interface ModelSelectorProps { open?: boolean; onOpenChange?: (open: boolean) => void; slots?: ModelSelectorSlots; renderOption?: (option: ModelOption, state: ModelSelectorOptionState) => JSX.Element; }',
       'export function ModelSelector(props: ModelSelectorProps) { const internalOpen = signal(false); const open = () => props.open ?? internalOpen(); const slots = (): ModelSelectorSlots => props.slots ?? {}; const headerSlot = computed<JSX.Element | null>(() => slots().header ?? null); const emptySlot = computed<JSX.Element | null>(() => slots().empty ?? null); const noteSlot = computed<JSX.Element | null>(() => slots().note ?? null); const footerSlot = computed<JSX.Element | null>(() => slots().footer ?? null); const setOpen = (next: boolean) => { if (props.open === undefined) internalOpen.set(next); props.onOpenChange?.(next); }; const choose = () => setOpen(false); if (!open() || (!triggerFocused() && !inside())) return; const off = []; off.push(keymap.bind("down", () => move(1), { when: "always", forFocus: true })); off.push(keymap.bind("up", () => move(-1), { when: "always", forFocus: true })); off.push(keymap.bind("home", () => focusId(enabledIds()[0]), { when: "always", forFocus: true })); off.push(keymap.bind("end", () => focusId(enabledIds()[enabledIds().length - 1]), { when: "always", forFocus: true })); off.push(keymap.bind("enter", chooseActive, { when: "always", forFocus: true })); off.push(keymap.bind("space", chooseActive, { when: "always", forFocus: true })); return <Popover open={open()} onOpenChange={setOpen} popupStyle={{ width: 268 }} trigger={<Text style={{ maxWidth: props.compact ? 110 : 170 }}>{props.modelLabel ?? "Model"}</Text>}><View>{headerSlot()}{noteSlot()}{footerSlot()}<If when={props.models.length === 0 && emptySlot() !== null} else={<Each of={props.models}>{(candidate) => { const entry = candidate(); const chosen = () => entry.id === model(); const optionState: ModelSelectorOptionState = { selected: chosen, active: () => active() === entry.id, disabled: Boolean(entry.disabled), }; return <View role="menuitem" testID={props.testID ? `${props.testID}-model-${entry.id}` : undefined} focusable={!entry.disabled}><If when={Boolean(props.renderOption)} else={<ModelOptionContent option={entry} selected={chosen} />}>{props.renderOption ? props.renderOption(entry, optionState) : <ModelOptionContent option={entry} selected={chosen} />}</If></View>; }}</Each>}>{emptySlot()}</If><Text>{props.effortLabel ?? "Effort"}</Text></View></Popover>; }',
+      'export interface MessageScrollerScrollFacts {\n  offsetY: number;\n  viewportHeight: number;\n  contentHeight: number;\n}\ninterface ScrollerValue { atEnd: Accessor<boolean>; }',
+      'export interface MessageScrollerProps<T = unknown> {\n  children?: JSX.Element;\n  items?: readonly T[];\n  renderItem?: (item: () => T, index: () => number) => JSX.Element;\n  keyExtractor?: (item: T, index: number) => string;\n  estimatedItemSize?: number;\n  contentStyle?: ListContentStyle;\n  header?: JSX.Element;\n  footer?: JSX.Element;\n  empty?: JSX.Element;\n  accessibilityLabel?: string;\n  onAtEndChange?: (atEnd: boolean) => void;\n  onScroll?: (facts: MessageScrollerScrollFacts) => void;\n  onViewableItemsChange?: (info: { viewableItems: ViewToken<T>[]; changed: ViewToken<T>[] }) => void;\n  onLoadMore?: () => void;\n  onLoadMoreAtStart?: () => void;\n}',
+      'export function MessageScroller<T = unknown>(props: MessageScrollerProps<T>) {\n  const atEnd = signal(true);\n  const viewport = signal<ScrollRef | null>(null);\n  const list = signal<ListRef | null>(null);\n  let reportedAtEnd: boolean | null = null;\n  const reportAtEnd = (next: boolean) => { if (reportedAtEnd === next) return; reportedAtEnd = next; props.onAtEndChange?.(next); };\n  effect(() => { reportAtEnd(atEnd()); });\n  const value: ScrollerValue = {\n    reportScroll: (facts) => props.onScroll?.(facts),\n    followToEnd: () => {\n      const target = list();\n      if (target) target.scrollToEnd({ animated: false });\n      else viewport()?.scrollTo({ y: 1_000_000, animated: false });\n    },\n    jumpToLatest: () => {\n      const target = list();\n      if (target) target.scrollToEnd({ animated: !reduceMotion() });\n      else viewport()?.scrollTo({ y: 1_000_000, animated: true });\n    },\n  };\n  return <View><If when={props.items !== undefined}><MessageScrollerList items={props.items ?? []} /></If>{props.children}</View>;\n}',
+      'function MessageScrollerList<T = unknown>(props: { items: readonly T[]; renderItem?: (item: () => T, index: () => number) => JSX.Element; keyExtractor?: (item: T, index: number) => string; estimatedItemSize?: number; contentStyle?: ListContentStyle; header?: JSX.Element; footer?: JSX.Element; empty?: JSX.Element; accessibilityLabel?: string; onViewableItemsChange?: (info: { viewableItems: ViewToken<T>[]; changed: ViewToken<T>[] }) => void; onLoadMore?: () => void; onLoadMoreAtStart?: () => void; testID?: string; }) {\n  const shared = ScrollerContext();\n  const threshold = () => shared?.threshold() ?? 32;\n  let lastScroll: { offsetY: number; viewportHeight: number } | null = null;\n  let lastContentHeight = 0;\n  const nearBottom = (offsetY: number, viewportHeight: number, contentHeight: number) => offsetY + viewportHeight >= contentHeight - threshold();\n  const onScroll = (event: ScrollEvent) => { lastScroll = { offsetY: event.offset.y, viewportHeight: event.size.height }; lastContentHeight = event.contentSize.height; if (!shared) return; shared.setAtEnd(nearBottom(event.offset.y, event.size.height, event.contentSize.height)); reportScroll(event.offset.y, event.size.height, event.contentSize.height); };\n  const onContentSize = (event: { size: { height: number } }) => { const height = event.size.height; if (lastScroll && shared) { if (height < lastContentHeight) shared.setAtEnd(nearBottom(lastScroll.offsetY, lastScroll.viewportHeight, height)); } lastContentHeight = height; };\n  return <List role="region" accessibilityLabel={props.accessibilityLabel ?? "Conversation"} each={props.items} initialScrollAtEnd alignment="bottom" maintainVisibleContentPosition={{ autoscrollToBottomThreshold: threshold() }} onScroll={onScroll} onContentSizeChange={onContentSize} onViewableItemsChange={props.onViewableItemsChange} onLoadMoreAtStart={props.onLoadMoreAtStart} ref={(node) => shared?.setList(node)}>{(item, index) => (props.renderItem ? props.renderItem(item, index) : <View />)}</List>;\n}',
+      'export function MessageScrollerViewport(props: MessageScrollerViewportProps) {\n  const shared = ScrollerContext();\n  return <Scroll ref={(node) => shared?.setViewport(node)} onScroll={(event) => { if (!shared) return; shared.setAtEnd(event.offset.y + event.size.height >= event.contentSize.height - (props.threshold ?? shared.threshold() ?? 32)); shared.reportScroll({ offsetY: event.offset.y, viewportHeight: event.size.height, contentHeight: event.contentSize.height }); }}><View onLayout={(event) => shared?.reportScroll({ offsetY: 0, viewportHeight: 0, contentHeight: event.bounds.size.height })}>{props.children}</View></Scroll>;\n}',
+      'export function Chat(props: ChatProps) { return <View><MessageScroller style={{ flex: 1 }}><MessageScrollerViewport testID="chat-viewport"><MessageScrollerContent>{props.children}</MessageScrollerContent></MessageScrollerViewport><MessageScrollerButton label={props.jumpLabel} /></MessageScroller></View>; }',
     ].join("\n"),
     composition: 'export function compositionGate(onChange?: (composing: boolean) => void): CompositionGate { const active = signal(false); let pendingEnd = false; let endTimer: ReturnType<typeof setTimeout> | null = null; const cancelEnd = () => { if (endTimer !== null) { clearTimeout(endTimer); endTimer = null; } pendingEnd = false; }; cleanup(cancelEnd); const handler = (composing: boolean) => { if (composing) { cancelEnd(); active.set(true); return; } if (!active()) return; pendingEnd = true; if (endTimer !== null) clearTimeout(endTimer); endTimer = setTimeout(() => { endTimer = null; pendingEnd = false; }, 0); active.set(false); }; return { composing: () => active(), blocked: () => active() || pendingEnd, handler, eventHandler: (event) => handler(event.composing) }; }',
     solid: [
@@ -2293,6 +2450,47 @@ function selfTest() {
     ["UnifiedShell barFrame titlebar style not getter fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replaceAll('style={style()}', 'style={props.style}') } }).length > 0, true],
     ["UnifiedShell barFrame terminal View style not getter fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace('<View testID={testID} style={style()}>{content}</View>', '<View testID={testID} style={props.style}>{content}</View>') } }).length > 0, true],
     ["UnifiedShell bar frame accessor call missing fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace('{barFrame("unified-main-bar", () => ({ flex: 1, height: barHeight() }), mainBar())}', '') } }).length > 0, true],
+
+    // MessageScroller virtualized List body (rule (n))
+    ["MessageScroller items prop undocumented fails", contractProblems({ ...good, ai: good.ai.replace("  items?: readonly T[];\n", "") }).length > 0, true],
+    ["MessageScroller renderItem prop undocumented fails", contractProblems({ ...good, ai: good.ai.replace("  renderItem?: (item: () => T, index: () => number) => JSX.Element;\n", "") }).length > 0, true],
+    ["MessageScroller onAtEndChange prop undocumented fails", contractProblems({ ...good, ai: good.ai.replace("  onAtEndChange?: (atEnd: boolean) => void;\n", "") }).length > 0, true],
+    ["MessageScroller onScroll prop undocumented fails", contractProblems({ ...good, ai: good.ai.replace("  onScroll?: (facts: MessageScrollerScrollFacts) => void;\n", "") }).length > 0, true],
+    ["MessageScroller viewable prop undocumented fails", contractProblems({ ...good, ai: good.ai.replace("  onViewableItemsChange?: (info: { viewableItems: ViewToken<T>[]; changed: ViewToken<T>[] }) => void;\n", "") }).length > 0, true],
+    ["MessageScroller facts field missing fails", contractProblems({ ...good, ai: good.ai.replace("  viewportHeight: number;\n", "") }).length > 0, true],
+    ["MessageScroller items branch removed fails", contractProblems({ ...good, ai: good.ai.replace("<If when={props.items !== undefined}>", "<If when={true}>") }).length > 0, true],
+    ["MessageScroller list body dropped fails", contractProblems({ ...good, ai: good.ai.replace("<MessageScrollerList items={props.items ?? []} />", "") }).length > 0, true],
+    ["MessageScroller raw Scroll mounted fails", contractProblems({ ...good, ai: good.ai.replace("export function MessageScroller<T = unknown>(props: MessageScrollerProps<T>) {", "export function MessageScroller<T = unknown>(props: MessageScrollerProps<T>) { const stray = <Scroll />;") }).length > 0, true],
+    ["MessageScroller initial atEnd report missing fails", contractProblems({ ...good, ai: good.ai.replace("effect(() => { reportAtEnd(atEnd()); });", "") }).length > 0, true],
+    ["MessageScroller atEnd report dedupe missing fails", contractProblems({ ...good, ai: good.ai.replace("if (reportedAtEnd === next) return; ", "") }).length > 0, true],
+    ["MessageScroller atEnd callback unwired fails", contractProblems({ ...good, ai: good.ai.replace("props.onAtEndChange?.(next);", "") }).length > 0, true],
+    ["MessageScroller follow List scrollToEnd missing fails", contractProblems({ ...good, ai: good.ai.replace("if (target) target.scrollToEnd({ animated: false });", "") }).length > 0, true],
+    ["MessageScroller follow raw fallback missing fails", contractProblems({ ...good, ai: good.ai.replace("else viewport()?.scrollTo({ y: 1_000_000, animated: false });", "") }).length > 0, true],
+    ["MessageScroller jump List scrollToEnd missing fails", contractProblems({ ...good, ai: good.ai.replace("if (target) target.scrollToEnd({ animated: !reduceMotion() });", "") }).length > 0, true],
+    ["MessageScroller jump raw fallback missing fails", contractProblems({ ...good, ai: good.ai.replace("else viewport()?.scrollTo({ y: 1_000_000, animated: true });", "") }).length > 0, true],
+    ["MessageScroller reportScroll unwired fails", contractProblems({ ...good, ai: good.ai.replace("reportScroll: (facts) => props.onScroll?.(facts),", "reportScroll: (facts) => {}, ") }).length > 0, true],
+    ["MessageScrollerList List missing fails", contractProblems({ ...good, ai: good.ai.replace("return <List role=\"region\"", "return <View role=\"region\"") }).length > 0, true],
+    ["MessageScrollerList region missing fails", contractProblems({ ...good, ai: good.ai.replace("<List role=\"region\"", "<List") + '\nconst stray = <View role="region" />;' }).length > 0, true],
+    ["MessageScrollerList label default missing fails", contractProblems({ ...good, ai: good.ai.replace('accessibilityLabel={props.accessibilityLabel ?? "Conversation"}', 'accessibilityLabel={props.accessibilityLabel}') }).length > 0, true],
+    ["MessageScrollerList initialScrollAtEnd missing fails", contractProblems({ ...good, ai: good.ai.replace("initialScrollAtEnd ", "") }).length > 0, true],
+    ["MessageScrollerList alignment bottom missing fails", contractProblems({ ...good, ai: good.ai.replace('alignment="bottom" ', "") }).length > 0, true],
+    ["MessageScrollerList follow threshold missing fails", contractProblems({ ...good, ai: good.ai.replace("maintainVisibleContentPosition={{ autoscrollToBottomThreshold: threshold() }} ", "") }).length > 0, true],
+    ["MessageScrollerList onScroll unwired fails", contractProblems({ ...good, ai: good.ai.replace("onScroll={onScroll} ", "") }).length > 0, true],
+    ["MessageScrollerList onContentSizeChange unwired fails", contractProblems({ ...good, ai: good.ai.replace("onContentSizeChange={onContentSize} ", "") }).length > 0, true],
+    ["MessageScrollerList viewable forwarding missing fails", contractProblems({ ...good, ai: good.ai.replace("onViewableItemsChange={props.onViewableItemsChange} ", "") }).length > 0, true],
+    ["MessageScrollerList loadMoreAtStart forwarding missing fails", contractProblems({ ...good, ai: good.ai.replace("onLoadMoreAtStart={props.onLoadMoreAtStart} ", "") }).length > 0, true],
+    ["MessageScrollerList ref setList missing fails", contractProblems({ ...good, ai: good.ai.replace("ref={(node) => shared?.setList(node)}", "ref={(node) => {}}") }).length > 0, true],
+    ["MessageScrollerList atEnd from scroll missing fails", contractProblems({ ...good, ai: good.ai.replace("shared.setAtEnd(nearBottom(event.offset.y, event.size.height, event.contentSize.height)); ", "") }).length > 0, true],
+    ["MessageScrollerList shrink recheck missing fails", contractProblems({ ...good, ai: good.ai.replace("if (height < lastContentHeight) shared.setAtEnd(nearBottom(lastScroll.offsetY, lastScroll.viewportHeight, height)); ", "") }).length > 0, true],
+    ["MessageScrollerList scroll report missing fails", contractProblems({ ...good, ai: good.ai.replace("reportScroll(event.offset.y, event.size.height, event.contentSize.height); ", "") }).length > 0, true],
+    ["MessageScrollerViewport raw Scroll missing fails", contractProblems({ ...good, ai: good.ai.replace("return <Scroll ref={(node) => shared?.setViewport(node)}", "return <View ref={(node) => shared?.setViewport(node)}") }).length > 0, true],
+    ["MessageScrollerViewport setViewport wiring missing fails", contractProblems({ ...good, ai: good.ai.replace("ref={(node) => shared?.setViewport(node)}", "ref={(node) => {}}") }).length > 0, true],
+    ["MessageScrollerViewport atEnd rule changed fails", contractProblems({ ...good, ai: good.ai.replace("shared.setAtEnd(event.offset.y + event.size.height >= event.contentSize.height - (props.threshold ?? shared.threshold() ?? 32));", "shared.setAtEnd(true);") }).length > 0, true],
+    ["MessageScrollerViewport scroll facts unreported fails", contractProblems({ ...good, ai: good.ai.replace("shared.reportScroll({ offsetY: event.offset.y, viewportHeight: event.size.height, contentHeight: event.contentSize.height });", "0;") }).length > 0, true],
+    ["Chat raw viewport changed fails", contractProblems({ ...good, ai: good.ai.replace("<MessageScrollerViewport testID=\"chat-viewport\">", "<View>") }).length > 0, true],
+    ["Chat virtualized items added fails", contractProblems({ ...good, ai: good.ai.replace("<MessageScroller style={{ flex: 1 }}>", "<MessageScroller style={{ flex: 1 }} items={[]}>") }).length > 0, true],
+    ["MessageScroller literal hex fails", contractProblems({ ...good, ai: good.ai.replace("<If when={props.items !== undefined}>", '<If when={props.items !== undefined}><View style={{ color: "#fff" }} />') }).length > 0, true],
+    ["ai kit i18n import fails", contractProblems({ ...good, ai: 'import { t } from "nsh/i18n";\n' + good.ai }).length > 0, true],
 
     ["AI Chat View missing List fails", contractProblems({ ...good, aiChatView: good.aiChatView.replace("<List testID", "<Scroll testID") }).length > 0, true],
     ["AI Chat View missing keyExtractor fails", contractProblems({ ...good, aiChatView: good.aiChatView.replace("keyExtractor={(message) => message.id}", "") }).length > 0, true],

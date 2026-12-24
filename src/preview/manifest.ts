@@ -931,6 +931,10 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     tags: ["scroll", "transcript", "anchor"],
     source: "src/sg/kit/ai.tsx MessageScroller family",
     states: ["default"],
+    variants: [
+      { id: "default", labelKey: "preview.variant.default" },
+      { id: "virtual", labelKey: "catalog.variant.virtual" },
+    ],
   }),
   catalogEntry({
     id: "Attachment",
