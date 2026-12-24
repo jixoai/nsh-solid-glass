@@ -119,7 +119,7 @@ function InlineConfirmSpecimen(props: PreviewRendererProps): JSX.Element {
       />
       <LiveNote
         tone={outcomes().includes(t("catalog.spec.hud.allow")) ? "ok" : outcomes() ? "bad" : "muted"}
-        text={outcomes() ? t("catalog.spec.hud.confirmOutcome", { value: outcomes() }) : t("catalog.spec.hud.confirmNote")}
+        text={outcomes() ? t("catalog.spec.hud.confirmOutcome", { value: outcomes() }) : focused ? t("catalog.spec.hud.confirmFocusNote") : t("catalog.spec.hud.confirmNote")}
       />
     </View>
   );

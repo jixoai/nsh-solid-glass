@@ -32,7 +32,7 @@ function ButtonSpecimen(props: PreviewRendererProps): JSX.Element {
   const buttonHover = () =>
     props.state === "hover"
       ? kind === "primary"
-        ? { filter: "brightness(1.18)" }
+        ? { opacity: 0.94 }
         : kind === "destructive"
           ? { backgroundColor: `color-mix(in oklab, ${token("destructive")} 18%, transparent)` }
           : { backgroundColor: token("hover") }
@@ -47,7 +47,7 @@ function ButtonSpecimen(props: PreviewRendererProps): JSX.Element {
 
   return (
     <View style={{ gap: 14, alignItems: "flex-start" }}>
-      <View style={buttonRing()}>
+      <View testID="preview-button-ring" style={buttonRing()}>
         <BaseButton
           disabled={disabled || loading}
           busy={loading}

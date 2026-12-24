@@ -24,7 +24,9 @@ function StatesGallery() {
                 {`${cell().id.toUpperCase()} · ${cell().state.toUpperCase()}`}
               </Text>
               <If when={Boolean(Render)}>
-                <Render variantId={cell().variantId} state={cell().state} />
+                <View testID={`preview-state-spec-${cell().id}-${cell().state}`} style={{ width: "100%" }}>
+                  <Render variantId={cell().variantId} state={cell().state} />
+                </View>
               </If>
             </View>
           );
