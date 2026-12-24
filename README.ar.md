@@ -11,7 +11,7 @@
 **اللغات**  
 [English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Español](README.es.md) · العربية · [Português (Brasil)](README.pt-BR.md) · [Italiano](README.it.md)
 
-NSH 0.11.0 (`02c8f4f`) · الإصدار `sg-v2.7.0` · MIT
+NSH 0.11.0 (`02c8f4f`) · الإصدار `sg-v2.8.0` · MIT
 
 </div>
 
@@ -52,7 +52,7 @@ NSH 0.11.0 (`02c8f4f`) · الإصدار `sg-v2.7.0` · MIT
 | **الصفحات** | 22 صفحة حيّة — الصفحة الرئيسية هي Components Preview |
 | **الأغلفة** | `AppShell` · `NativeShell` · `UnifiedShell` |
 | **الاختبارات** | 622 في 69 ملفًا؛ `nsh check` · `nsh test` · `nsh build` في CI |
-| **وقت التشغيل والإصدار** | nsh 0.11.0 (`02c8f4f`) · `sg-v2.7.0` |
+| **وقت التشغيل والإصدار** | nsh 0.11.0 (`02c8f4f`) · `sg-v2.8.0` |
 
 ## تشغيله
 
@@ -62,7 +62,7 @@ nsh run --target web --port 8791
 nsh run --target macos --window-size 1440x900
 ```
 
-يتطلب NSH CLI (`nsh` 0.11.0+). لاستخدام المجموعة، ثبّت هذا المستودع كوحدة git فرعية عند `sg-v2.7.0` واستورد `src/sg/index.ts`. العقد الكامل — التخطيطات، وتجاوزات السمة والعلامة التجارية، وجرد المكوّنات، ومصفوفة المنصات، والبوابات، وملاحظات الترحيل — في [INTEGRATION.md](INTEGRATION.md).
+يتطلب NSH CLI (`nsh` 0.11.0+). لاستخدام المجموعة، ثبّت هذا المستودع كوحدة git فرعية عند `sg-v2.8.0` واستورد `src/sg/index.ts`. العقد الكامل — التخطيطات، وتجاوزات السمة والعلامة التجارية، وجرد المكوّنات، ومصفوفة المنصات، والبوابات، وملاحظات الترحيل — في [INTEGRATION.md](INTEGRATION.md).
 
 ## روابط
 

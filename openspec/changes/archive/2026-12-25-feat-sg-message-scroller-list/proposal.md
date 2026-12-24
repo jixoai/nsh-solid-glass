@@ -8,7 +8,7 @@ Additive public surface on top of `sg-v2.7.0`: `MessageScroller`
 report-only `onAtEndChange` and `onScroll` facts. The change is additive; no
 existing prop, default, look, testID, keymap binding or contract changes, and
 the raw `MessageScrollerViewport` composition is unchanged when `items` is
-absent.
+absent. Merged via PR #156 and released in `sg-v2.8.0`.
 
 ## Why
 

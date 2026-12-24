@@ -3,9 +3,9 @@
 // the shells show this version beside the pinned nsh runtime version.
 
 /** The public Solid Glass release version shown in the shells. */
-export const SG_VERSION = "2.7.0";
+export const SG_VERSION = "2.8.0";
 
-/** The release tag for this version (`sg-v2.7.0`). */
+/** The release tag for this version (`sg-v2.8.0`). */
 export const SG_RELEASE = `sg-v${SG_VERSION}`;
 
 /** Where the published releases live. */

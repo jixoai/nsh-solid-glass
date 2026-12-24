@@ -11,7 +11,7 @@
 **言語**  
 [English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · 日本語 · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Italiano](README.it.md)
 
-NSH 0.11.0 (`02c8f4f`) · リリース `sg-v2.7.0` · MIT
+NSH 0.11.0 (`02c8f4f`) · リリース `sg-v2.8.0` · MIT
 
 </div>
 
@@ -52,7 +52,7 @@ NSH 0.11.0 (`02c8f4f`) · リリース `sg-v2.7.0` · MIT
 | **ページ** | 22 のライブページ — ホームは Components Preview |
 | **シェル** | `AppShell` · `NativeShell` · `UnifiedShell` |
 | **テスト** | 69 ファイルに 622 テスト；CI で `nsh check` · `nsh test` · `nsh build` |
-| **ランタイムとリリース** | nsh 0.11.0 (`02c8f4f`) · `sg-v2.7.0` |
+| **ランタイムとリリース** | nsh 0.11.0 (`02c8f4f`) · `sg-v2.8.0` |
 
 ## 実行
 
@@ -62,7 +62,7 @@ nsh run --target web --port 8791
 nsh run --target macos --window-size 1440x900
 ```
 
-NSH CLI（`nsh` 0.11.0+）が必要。キットを利用するには、このリポジトリを `sg-v2.7.0` の git submodule として固定し、`src/sg/index.ts` をインポートする。完全な契約——レイアウト、テーマとブランドの上書き、コンポーネント一覧、プラットフォームマトリクス、ゲート、移行ノート——は [INTEGRATION.md](INTEGRATION.md) にある。
+NSH CLI（`nsh` 0.11.0+）が必要。キットを利用するには、このリポジトリを `sg-v2.8.0` の git submodule として固定し、`src/sg/index.ts` をインポートする。完全な契約——レイアウト、テーマとブランドの上書き、コンポーネント一覧、プラットフォームマトリクス、ゲート、移行ノート——は [INTEGRATION.md](INTEGRATION.md) にある。
 
 ## リンク
 

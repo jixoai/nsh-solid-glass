@@ -4,8 +4,8 @@ Additive `MessageScroller` virtualized List body on top of `sg-v2.7.0`
 (first-consumer alignment Slice C: a 1,000-message transcript pinned to
 `nsh` `List`'s bounded mounted rows, follow-at-end, paused follow, jump over the
 virtualized offset, scroll/offset/content facts and
-`maintainVisibleContentPosition` semantics). Not archived — the Owner archives
-at release.
+`maintainVisibleContentPosition` semantics). Merged via PR #156 and released
+in `sg-v2.8.0` (archived).
 
 - [x] `src/sg/kit/ai.tsx`: generic `MessageScrollerProps<T>` (`<T = unknown>`)
   with additive `items?`/`renderItem?`/`keyExtractor?`/`estimatedItemSize?`/
@@ -44,5 +44,7 @@ at release.
   `lint-solid-glass.mjs --root .`, `gen-icon-data.mjs --check`,
   `check-upstream-pin.mjs --local`, `git diff --check`. (Done.)
 - [x] Commit explicit paths with the marker
-  (`🤖jixoai/nsh-solid-glass@tube95⌨️`); no push and no PR (Owner does both).
+  (`🤖jixoai/nsh-solid-glass@tube95⌨️`); PR #156 opened, reviewed (MERGE),
+  follow-up `7ecfcbb` (rule (n) 45 probes + 47 self-tests, follow wording);
+  merged and released in `sg-v2.8.0`.
   (Done.)
