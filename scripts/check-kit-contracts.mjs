@@ -160,7 +160,9 @@
  *       body is an `nsh` recycling `List` (`initialScrollAtEnd`,
  *       `alignment="bottom"`, `maintainVisibleContentPosition` at the follow
  *       threshold, `onScroll`/`onContentSizeChange`, `onViewableItemsChange`,
- *       `onLoadMoreAtStart`, `ref` -> `setList`, `role="region"` with the
+ *       `onLoadMore`/`onLoadMoreAtStart`, `keyExtractor`, `estimatedItemSize`
+ *       default 96, `contentStyle` default `{ gap: 24 }`, `header`/`footer`/
+ *       `empty` slots, `ref` -> `setList`, `role="region"` with the
  *       `accessibilityLabel ?? "Conversation"` name, content-shrink atEnd
  *       re-evaluation, `setAtEnd(nearBottom(...))`); the raw
  *       `MessageScrollerViewport` composition stays unchanged (`Scroll`,
@@ -1364,6 +1366,9 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       if (!/<If when=\{props\.items !== undefined\}>/.test(scroller) || !/<MessageScrollerList\b/.test(scroller)) {
         problems.push("MessageScroller must render the MessageScrollerList body only when items is provided (<If when={props.items !== undefined}>)");
       }
+      if (!/<MessageScrollerList[^>]*items=\{props\.items \?\? \[\]\}/.test(scroller)) {
+        problems.push("MessageScroller must pass the items list (defaulting to []) into MessageScrollerList");
+      }
       if (/<Scroll\b/.test(scroller)) {
         problems.push("MessageScroller must not mount a raw Scroll itself; the raw viewport lives in MessageScrollerViewport and the virtualized body in MessageScrollerList");
       }
@@ -1414,6 +1419,21 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       }
       if (!/onLoadMoreAtStart=\{props\.onLoadMoreAtStart\}/.test(listBody)) {
         problems.push("MessageScrollerList must forward onLoadMoreAtStart to the List");
+      }
+      if (!/keyExtractor=\{props\.keyExtractor\}/.test(listBody)) {
+        problems.push("MessageScrollerList must forward keyExtractor to the List");
+      }
+      if (!/estimatedItemSize=\{props\.estimatedItemSize \?\? 96\}/.test(listBody)) {
+        problems.push("MessageScrollerList must default estimatedItemSize to 96");
+      }
+      if (!/contentStyle=\{props\.contentStyle \?\? \{ gap: 24 \}\}/.test(listBody)) {
+        problems.push("MessageScrollerList must default contentStyle to { gap: 24 }");
+      }
+      if (!/onLoadMore=\{props\.onLoadMore\}/.test(listBody)) {
+        problems.push("MessageScrollerList must forward onLoadMore to the List");
+      }
+      if (!/header=\{props\.header\}/.test(listBody) || !/footer=\{props\.footer\}/.test(listBody) || !/empty=\{props\.empty\}/.test(listBody)) {
+        problems.push("MessageScrollerList must forward the header/footer/empty slots to the List");
       }
       if (!/ref=\{\(node\) => shared\?\.setList\(node\)\}/.test(listBody)) {
         problems.push("MessageScrollerList must hand its ListRef to the scroller through shared.setList (jump target)");
@@ -2141,7 +2161,7 @@ function selfTest() {
       'export interface MessageScrollerScrollFacts {\n  offsetY: number;\n  viewportHeight: number;\n  contentHeight: number;\n}\ninterface ScrollerValue { atEnd: Accessor<boolean>; }',
       'export interface MessageScrollerProps<T = unknown> {\n  children?: JSX.Element;\n  items?: readonly T[];\n  renderItem?: (item: () => T, index: () => number) => JSX.Element;\n  keyExtractor?: (item: T, index: number) => string;\n  estimatedItemSize?: number;\n  contentStyle?: ListContentStyle;\n  header?: JSX.Element;\n  footer?: JSX.Element;\n  empty?: JSX.Element;\n  accessibilityLabel?: string;\n  onAtEndChange?: (atEnd: boolean) => void;\n  onScroll?: (facts: MessageScrollerScrollFacts) => void;\n  onViewableItemsChange?: (info: { viewableItems: ViewToken<T>[]; changed: ViewToken<T>[] }) => void;\n  onLoadMore?: () => void;\n  onLoadMoreAtStart?: () => void;\n}',
       'export function MessageScroller<T = unknown>(props: MessageScrollerProps<T>) {\n  const atEnd = signal(true);\n  const viewport = signal<ScrollRef | null>(null);\n  const list = signal<ListRef | null>(null);\n  let reportedAtEnd: boolean | null = null;\n  const reportAtEnd = (next: boolean) => { if (reportedAtEnd === next) return; reportedAtEnd = next; props.onAtEndChange?.(next); };\n  effect(() => { reportAtEnd(atEnd()); });\n  const value: ScrollerValue = {\n    reportScroll: (facts) => props.onScroll?.(facts),\n    followToEnd: () => {\n      const target = list();\n      if (target) target.scrollToEnd({ animated: false });\n      else viewport()?.scrollTo({ y: 1_000_000, animated: false });\n    },\n    jumpToLatest: () => {\n      const target = list();\n      if (target) target.scrollToEnd({ animated: !reduceMotion() });\n      else viewport()?.scrollTo({ y: 1_000_000, animated: true });\n    },\n  };\n  return <View><If when={props.items !== undefined}><MessageScrollerList items={props.items ?? []} /></If>{props.children}</View>;\n}',
-      'function MessageScrollerList<T = unknown>(props: { items: readonly T[]; renderItem?: (item: () => T, index: () => number) => JSX.Element; keyExtractor?: (item: T, index: number) => string; estimatedItemSize?: number; contentStyle?: ListContentStyle; header?: JSX.Element; footer?: JSX.Element; empty?: JSX.Element; accessibilityLabel?: string; onViewableItemsChange?: (info: { viewableItems: ViewToken<T>[]; changed: ViewToken<T>[] }) => void; onLoadMore?: () => void; onLoadMoreAtStart?: () => void; testID?: string; }) {\n  const shared = ScrollerContext();\n  const threshold = () => shared?.threshold() ?? 32;\n  let lastScroll: { offsetY: number; viewportHeight: number } | null = null;\n  let lastContentHeight = 0;\n  const nearBottom = (offsetY: number, viewportHeight: number, contentHeight: number) => offsetY + viewportHeight >= contentHeight - threshold();\n  const onScroll = (event: ScrollEvent) => { lastScroll = { offsetY: event.offset.y, viewportHeight: event.size.height }; lastContentHeight = event.contentSize.height; if (!shared) return; shared.setAtEnd(nearBottom(event.offset.y, event.size.height, event.contentSize.height)); reportScroll(event.offset.y, event.size.height, event.contentSize.height); };\n  const onContentSize = (event: { size: { height: number } }) => { const height = event.size.height; if (lastScroll && shared) { if (height < lastContentHeight) shared.setAtEnd(nearBottom(lastScroll.offsetY, lastScroll.viewportHeight, height)); } lastContentHeight = height; };\n  return <List role="region" accessibilityLabel={props.accessibilityLabel ?? "Conversation"} each={props.items} initialScrollAtEnd alignment="bottom" maintainVisibleContentPosition={{ autoscrollToBottomThreshold: threshold() }} onScroll={onScroll} onContentSizeChange={onContentSize} onViewableItemsChange={props.onViewableItemsChange} onLoadMoreAtStart={props.onLoadMoreAtStart} ref={(node) => shared?.setList(node)}>{(item, index) => (props.renderItem ? props.renderItem(item, index) : <View />)}</List>;\n}',
+      'function MessageScrollerList<T = unknown>(props: { items: readonly T[]; renderItem?: (item: () => T, index: () => number) => JSX.Element; keyExtractor?: (item: T, index: number) => string; estimatedItemSize?: number; contentStyle?: ListContentStyle; header?: JSX.Element; footer?: JSX.Element; empty?: JSX.Element; accessibilityLabel?: string; onViewableItemsChange?: (info: { viewableItems: ViewToken<T>[]; changed: ViewToken<T>[] }) => void; onLoadMore?: () => void; onLoadMoreAtStart?: () => void; testID?: string; }) {\n  const shared = ScrollerContext();\n  const threshold = () => shared?.threshold() ?? 32;\n  let lastScroll: { offsetY: number; viewportHeight: number } | null = null;\n  let lastContentHeight = 0;\n  const nearBottom = (offsetY: number, viewportHeight: number, contentHeight: number) => offsetY + viewportHeight >= contentHeight - threshold();\n  const onScroll = (event: ScrollEvent) => { lastScroll = { offsetY: event.offset.y, viewportHeight: event.size.height }; lastContentHeight = event.contentSize.height; if (!shared) return; shared.setAtEnd(nearBottom(event.offset.y, event.size.height, event.contentSize.height)); reportScroll(event.offset.y, event.size.height, event.contentSize.height); };\n  const onContentSize = (event: { size: { height: number } }) => { const height = event.size.height; if (lastScroll && shared) { if (height < lastContentHeight) shared.setAtEnd(nearBottom(lastScroll.offsetY, lastScroll.viewportHeight, height)); } lastContentHeight = height; };\n  return <List role="region" accessibilityLabel={props.accessibilityLabel ?? "Conversation"} each={props.items} keyExtractor={props.keyExtractor} estimatedItemSize={props.estimatedItemSize ?? 96} initialScrollAtEnd alignment="bottom" maintainVisibleContentPosition={{ autoscrollToBottomThreshold: threshold() }} contentStyle={props.contentStyle ?? { gap: 24 }} onScroll={onScroll} onContentSizeChange={onContentSize} onViewableItemsChange={props.onViewableItemsChange} onLoadMore={props.onLoadMore} onLoadMoreAtStart={props.onLoadMoreAtStart} header={props.header} footer={props.footer} empty={props.empty} ref={(node) => shared?.setList(node)}>{(item, index) => (props.renderItem ? props.renderItem(item, index) : <View />)}</List>;\n}',
       'export function MessageScrollerViewport(props: MessageScrollerViewportProps) {\n  const shared = ScrollerContext();\n  return <Scroll ref={(node) => shared?.setViewport(node)} onScroll={(event) => { if (!shared) return; shared.setAtEnd(event.offset.y + event.size.height >= event.contentSize.height - (props.threshold ?? shared.threshold() ?? 32)); shared.reportScroll({ offsetY: event.offset.y, viewportHeight: event.size.height, contentHeight: event.contentSize.height }); }}><View onLayout={(event) => shared?.reportScroll({ offsetY: 0, viewportHeight: 0, contentHeight: event.bounds.size.height })}>{props.children}</View></Scroll>;\n}',
       'export function Chat(props: ChatProps) { return <View><MessageScroller style={{ flex: 1 }}><MessageScrollerViewport testID="chat-viewport"><MessageScrollerContent>{props.children}</MessageScrollerContent></MessageScrollerViewport><MessageScrollerButton label={props.jumpLabel} /></MessageScroller></View>; }',
     ].join("\n"),
@@ -2479,6 +2499,14 @@ function selfTest() {
     ["MessageScrollerList onContentSizeChange unwired fails", contractProblems({ ...good, ai: good.ai.replace("onContentSizeChange={onContentSize} ", "") }).length > 0, true],
     ["MessageScrollerList viewable forwarding missing fails", contractProblems({ ...good, ai: good.ai.replace("onViewableItemsChange={props.onViewableItemsChange} ", "") }).length > 0, true],
     ["MessageScrollerList loadMoreAtStart forwarding missing fails", contractProblems({ ...good, ai: good.ai.replace("onLoadMoreAtStart={props.onLoadMoreAtStart} ", "") }).length > 0, true],
+    ["MessageScrollerList keyExtractor forwarding missing fails", contractProblems({ ...good, ai: good.ai.replace("keyExtractor={props.keyExtractor} ", "") }).length > 0, true],
+    ["MessageScrollerList estimatedItemSize default missing fails", contractProblems({ ...good, ai: good.ai.replace("estimatedItemSize={props.estimatedItemSize ?? 96} ", "") }).length > 0, true],
+    ["MessageScrollerList contentStyle default missing fails", contractProblems({ ...good, ai: good.ai.replace("contentStyle={props.contentStyle ?? { gap: 24 }} ", "") }).length > 0, true],
+    ["MessageScrollerList onLoadMore forwarding missing fails", contractProblems({ ...good, ai: good.ai.replace("onLoadMore={props.onLoadMore} ", "") }).length > 0, true],
+    ["MessageScrollerList header slot forwarding missing fails", contractProblems({ ...good, ai: good.ai.replace("header={props.header} ", "") }).length > 0, true],
+    ["MessageScrollerList footer slot forwarding missing fails", contractProblems({ ...good, ai: good.ai.replace("footer={props.footer} ", "") }).length > 0, true],
+    ["MessageScrollerList empty slot forwarding missing fails", contractProblems({ ...good, ai: good.ai.replace("empty={props.empty} ", "") }).length > 0, true],
+    ["MessageScroller items default list missing fails", contractProblems({ ...good, ai: good.ai.replace("<MessageScrollerList items={props.items ?? []} />", "<MessageScrollerList items={props.items} />") }).length > 0, true],
     ["MessageScrollerList ref setList missing fails", contractProblems({ ...good, ai: good.ai.replace("ref={(node) => shared?.setList(node)}", "ref={(node) => {}}") }).length > 0, true],
     ["MessageScrollerList atEnd from scroll missing fails", contractProblems({ ...good, ai: good.ai.replace("shared.setAtEnd(nearBottom(event.offset.y, event.size.height, event.contentSize.height)); ", "") }).length > 0, true],
     ["MessageScrollerList shrink recheck missing fails", contractProblems({ ...good, ai: good.ai.replace("if (height < lastContentHeight) shared.setAtEnd(nearBottom(lastScroll.offsetY, lastScroll.viewportHeight, height)); ", "") }).length > 0, true],

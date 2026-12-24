@@ -31,8 +31,8 @@ at release.
   end; scroll-up pause + jump via `scrollToEnd` + `onAtEndChange`; scroll facts;
   header/footer/viewability/load-more-at-start/empty; content growth keeping
   follow). Raw scroller test in `ai.test.tsx` stays green. (Done.)
-- [x] Contract gate: rule (n) 39 probes + 39 self-test negatives → 416
-  self-checks (377 → 416); doc header, AGENTS.md and INTEGRATION.md counts
+- [x] Contract gate: rule (n) 45 probes + 47 self-test negatives → 424
+  self-checks (377 → 424); doc header, AGENTS.md and INTEGRATION.md counts
   updated. (Done.)
 - [x] Docs: `AGENTS.md` AI Elements bullet, `INTEGRATION.md` AI elements
   paragraph + migration notes for the next release (sg-v2.7.0 pin text frozen),

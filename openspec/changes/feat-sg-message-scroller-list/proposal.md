@@ -50,10 +50,12 @@ offset, `onScroll`/offset/content/viewport facts, and
   MessageScrollerScrollFacts) => void` reports `{ offsetY, viewportHeight,
   contentHeight }` from both bodies (a host reads it for a top veil and
   per-session restore).
-- **Jump and follow:** `followToEnd` scrolls the List through
-  `ListRef.scrollToEnd({ animated: false })` and `jumpToLatest` through
-  `ListRef.scrollToEnd({ animated: !reduceMotion() })`; the raw viewport keeps
-  `scrollTo({ y: 1_000_000, animated: false | true })`.
+- **Jump and follow:** `jumpToLatest` scrolls the List through
+  `ListRef.scrollToEnd({ animated: !reduceMotion() })` and the shared
+  `followToEnd` through `ListRef.scrollToEnd({ animated: false })`; the raw
+  viewport keeps `scrollTo({ y: 1_000_000, animated: false | true })`. On the
+  List body the auto-follow is nsh `List`'s `maintainVisibleContentPosition`
+  (the raw viewport keeps its follow timer).
 - **Preview:** `ai` entry `MessageScroller` (covers unchanged) gains variants
   `default` (raw) and `virtual` (240 rows in a 230 pt window, header/footer
   slots, live visible-row readout); new `catalog.variant.virtual` and
@@ -67,7 +69,7 @@ offset, `onScroll`/offset/content/viewport facts, and
   load-more-at-start and the empty slot; content growth keeps the end follow.
   The raw path test in `ai.test.tsx` stays green.
 - **Contract gate (`scripts/check-kit-contracts.mjs`):** new rule (n) with 39
-  probes and 39 self-test negative cases (377 → 416 self-checks), pinning the
+  probes and 47 self-test negative cases (377 → 424 self-checks), pinning the
   additive props, the `items` branch and `MessageScrollerList` List contract,
   `ListRef.scrollToEnd` jump, `onAtEndChange`/`onScroll` wiring, the unchanged
   raw viewport, `Chat` on the raw viewport, no literal hex and no i18n import.
@@ -92,7 +94,7 @@ offset, `onScroll`/offset/content/viewport facts, and
 
 - `nsh check`, `nsh test .` (full; 622 tests in 69 files), `nsh build` on nsh
   0.11.0 (`02c8f4f`).
-- `node scripts/check-kit-contracts.mjs` (+ `--self-test`, 416),
+- `node scripts/check-kit-contracts.mjs` (+ `--self-test`, 424),
   `check-kit-coverage.mjs` (276 components / 136 entries / 36 modules),
   `check-ai-parity.mjs` (112), `check-i18n.mjs`, `check-corners.mjs`,
   `check-contrast.mjs`, `check-motion.mjs`, `check-icon.mjs`, `check-version.mjs`
