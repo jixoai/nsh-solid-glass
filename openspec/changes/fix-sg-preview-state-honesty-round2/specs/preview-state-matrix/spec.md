@@ -16,8 +16,10 @@
 ## Requirement: the declared matrix is pinned
 - **WHEN** the audit runs
 - **THEN** it checks 87 non-default pairs over 55 multi-state entries (142
-  state cells including `default`); a silent inventory shrink fails the floor.
-  No state is added or removed by this change.
+  state cells including `default`) by exact equality — a pinned matrix whose
+  numbers are updated whenever the manifest's declared states change, so both
+  an inventory shrink and growth fail until updated. No state is added or
+  removed by this change.
 
 ## Requirement: `Textarea` empty is empty, default is filled
 - **WHEN** the `Textarea` entry renders its default variant and state
@@ -28,8 +30,10 @@
 - **WHEN** the `InlineConfirm` entry renders `state=focus`
 - **THEN** `initialFocus="confirm"` is passed and the live readout says
   "initial focus on Allow …" (en) / "初始焦点在允许 …" (zh-CN), distinct from the
-  default-deny copy; Enter on the focused default deny button still denies,
-  Enter on the focus cell allows.
+  default-deny copy. Enter on the default deny button still denies, Enter on
+  the focus cell allows: covered at kit level by `src/sg/kit/hud.test.tsx`
+  (`hud-options.fixture.tsx`, around line 371) and at Preview level by the
+  real Preview panel probe in `gallery.test.tsx`.
 
 ## Requirement: style-only states are verified by style
 - **WHEN** a state's difference is visual-only or semantics-only (`Button`

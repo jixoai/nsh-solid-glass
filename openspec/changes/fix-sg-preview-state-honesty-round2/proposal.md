@@ -41,7 +41,7 @@ Dishonest pairs found:
 | Pair | Why it was dishonest | Resolution |
 | --- | --- | --- |
 | `Textarea.empty` | The first variant was `empty` (`value: ""`) and `TextareaSpecimen` starts empty unless `variantId === "filled"`; the bulk fixture renders the first variant, so default and `empty` rendered identical. | **Fixed**: `TEXTAREA_VARIANTS` orders `filled` first (default is filled real text); `state=empty` now clears it. Default variant id changes `empty` → `filled`; variant list unchanged. |
-| `InlineConfirm.focus` | `initialFocus` really is passed (`confirm` vs `deny`), but the live readout always printed the default-deny copy "initial focus on Cancel", so text/accessibility/semantics/views/layout/style were identical. | **Fixed**: the specimen's readout uses a dedicated `catalog.spec.hud.confirmFocusNote` ("Focus · initial focus on Allow · Enter approves, Tab wraps to Cancel, Escape denies.") in en + zh-CN. The initial-focus behavior was already real (panel probe: Enter on default denies, Enter on focus allows). |
+| `InlineConfirm.focus` | `initialFocus` really is passed (`confirm` vs `deny`), but the live readout always printed the default-deny copy "initial focus on Cancel", so text/accessibility/semantics/views/layout/style were identical. | **Fixed**: the specimen's readout uses a dedicated `catalog.spec.hud.confirmFocusNote` ("Focus · initial focus on Allow · Enter approves, Tab wraps to Cancel, Escape denies.") in en + zh-CN. The initial-focus behavior was already real (kit-level `hud.test.tsx` options test on `hud-options.fixture.tsx`, around line 371: Enter on default denies, Enter on `initialFocus="confirm"` allows; the real Preview panel probe in `gallery.test.tsx` pins the same: Enter on `default` denies, Enter on `focus` allows). |
 
 Also hardened in this round (previously "text only" / not measurable):
 
@@ -74,14 +74,15 @@ Result after the fixes: **87 / 87 non-default pairs differ from default** —
   not the cell header.
 - `src/preview/gallery.test.tsx`:
   - `gallery: every declared non-default state measurably changes its specimen (honesty audit)` —
-    the 87-pair audit with a sanity floor (87 pairs / 55 entries) and a report
+    the 87-pair audit with a pinned matrix (exact equality: 87 pairs / 55 entries; update these numbers when the manifest's declared states change) and a report
     naming any identical pair.
   - `gallery: state readouts match the rendered state (focus ring, filled textarea, InlineConfirm focus)` —
     dedicated probes for the focus ring (`preview-button-ring`), the error
-    edge, the filled `Textarea` default vs `empty`, and `InlineConfirm`'s
-    focus copy.
-  - Count comment updated: 142 cells / 55 entries; the mount test still checks
-    every cell.
+    edge, the filled `Textarea` default vs `empty`, `InlineConfirm`'s
+    focus copy (bulk matrix and real Preview panel), and the Preview panel's
+    Enter behavior on both cells (default denies on Cancel, focus allows on Allow).
+  - Count comment updated: 142 state cells (87 non-default pairs) / 55 entries;
+    the mount test still checks every cell.
 - Docs: `AGENTS.md` Components Preview bullet; `INTEGRATION.md` next-release
   migration note; `src/preview/README.md` state honesty section; README ×12
   test counts 589 → 591 tests / 64 files.
