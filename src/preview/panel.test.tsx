@@ -91,24 +91,24 @@ test("panel: search overlays the component rail with progressive blur while scro
   // Filtering after scrolling scrolls the real list back to the top: the
   // matching rows start below the overlay and the ramps agree with the offset.
   await app.type(SEARCH, "Button");
-  await app.waitUntil(() => !app.shows("text:135 of 135"));
+  await app.waitUntil(() => !app.shows("text:136 of 136"));
   expect(app.value(SEARCH)).toBe("Button");
   const firstFiltered = app.layout("label:Button");
   expect(firstFiltered && firstFiltered.y >= (overlay?.y ?? 0) + (overlay?.height ?? 0)).toBe(true);
   expect(app.shows("id:preview-rail-blur-top")).toBe(false);
 
   await app.press("label:Clear");
-  await app.waitUntil(() => app.shows("text:135 of 135"));
+  await app.waitUntil(() => app.shows("text:136 of 136"));
   expect(app.shows("id:preview-rail-blur-top")).toBe(false);
   expect(app.shows("id:preview-rail-blur-bottom")).toBe(true);
 
   // A query with no match shows the zero count and the empty state.
   await app.type(SEARCH, "zzzz-no-such-entry");
-  await app.waitUntil(() => app.shows("text:0 of 135"));
-  expect(app.shows("text:0 of 135")).toBe(true);
+  await app.waitUntil(() => app.shows("text:0 of 136"));
+  expect(app.shows("text:0 of 136")).toBe(true);
   expect(app.shows("role:button[Clear search]")).toBe(true);
   await app.press("label:Clear");
-  await app.waitUntil(() => app.shows("text:135 of 135"));
+  await app.waitUntil(() => app.shows("text:136 of 136"));
 
   await app.scroll("id:preview-rail-scroll", 5000);
   expect(app.shows("id:preview-rail-blur-top")).toBe(true);
@@ -142,12 +142,12 @@ test("panel: narrow layout keeps the search above the component picker", async (
   expect(picker!.y > search!.y + search!.height).toBe(true);
 
   await app.type(SEARCH, "Calendar");
-  await app.waitUntil(() => !app.shows("text:135 of 135"));
+  await app.waitUntil(() => !app.shows("text:136 of 136"));
   expect(app.value(SEARCH)).toBe("Calendar");
   expect(app.shows("id:preview-search-count")).toBe(true);
   await app.press("label:Clear");
-  await app.waitUntil(() => app.shows("text:135 of 135"));
-  expect(app.shows("text:135 of 135")).toBe(true);
+  await app.waitUntil(() => app.shows("text:136 of 136"));
+  expect(app.shows("text:136 of 136")).toBe(true);
 });
 
 test("panel: switch and checkbox own their values", async () => {
@@ -290,7 +290,7 @@ test("panel: the Combobox credential variant commits an unlisted name from its p
   const app = await open("../../App.tsx", { width: 1280, height: 900 });
   await filter(app, "Combobox");
   await app.press("Combobox");
-  await app.waitUntil(() => app.shows("text:1 of 135"));
+  await app.waitUntil(() => app.shows("text:1 of 136"));
   await app.press("id:preview-variant-picker-select");
   await app.waitUntil(() => app.shows("text:Credential"));
   await app.press("text:Credential");
@@ -593,4 +593,54 @@ test("panel: AIChatView empty state renders the empty text with no message rows 
   expect(app.shows("id:preview-ai-chat-error")).toBe(true);
   expect(app.texts()).toContain("The response failed");
   expect(app.texts("id:preview-ai-chat-status").join("")).toBe("Error · 1 message");
+});
+
+test("panel: AIChatCommandView renders the command row and bounded result pane, with honest variants and states", async () => {
+  const app = await open("../../App.tsx", { width: 1280, height: 900 });
+  await filter(app, "AIChatCommandView");
+  await app.press("AI Chat Command View");
+  await app.waitUntil(() => app.shows("id:preview-ai-chat-command-view"));
+  // Default variant: the command row and the latest exchange in the result pane.
+  expect(app.shows("id:preview-ai-chat-command-input")).toBe(true);
+  expect(app.shows("id:preview-ai-chat-command-result-message-cmd-m1")).toBe(true);
+  expect(app.shows("id:preview-ai-chat-command-result-message-cmd-m2")).toBe(true);
+  expect(app.shows("id:preview-ai-chat-command-empty")).toBe(false);
+
+  // Streaming variant: a pending turn shows Stop in the command row.
+  await app.press("id:preview-variant-picker-select");
+  await app.press("text:Streaming");
+  await app.waitUntil(() => app.shows("id:preview-ai-chat-command-stop"));
+  expect(app.shows("id:preview-ai-chat-command-stop")).toBe(true);
+  expect(app.texts("id:preview-ai-chat-command-status").join("")).toBe("Responding · 4 messages");
+
+  // Tools variant: the tool row renders through the controlled kit Tool.
+  await app.press("id:preview-variant-picker-select");
+  await app.press("text:Tools");
+  await app.waitUntil(() => app.shows("id:preview-ai-chat-command-tool-call-1"));
+  expect(app.shows("text:Done")).toBe(true);
+
+  // Approval variant: the pending approval renders in the result pane with
+  // the default-deny card and the waiting status words.
+  await app.press("id:preview-variant-picker-select");
+  await app.press("text:Approval");
+  await app.waitUntil(() => app.shows("id:preview-ai-chat-command-approval-a1"));
+  expect(app.shows("text:Write the theme file?")).toBe(true);
+  expect(app.texts("id:preview-ai-chat-command-status").join("")).toBe("Waiting for approval · 2 messages");
+
+  // state=empty overrides the variant: the empty state renders with no rows.
+  await app.press("id:preview-state-picker-select");
+  await app.press("text:empty");
+  await app.waitUntil(() => app.shows("id:preview-ai-chat-command-empty"));
+  expect(app.shows("id:preview-ai-chat-command-empty")).toBe(true);
+  expect(app.texts()).toContain("No messages yet");
+  expect(app.shows("id:preview-ai-chat-command-result-message-cmd-m1")).toBe(false);
+  expect(app.texts("id:preview-ai-chat-command-status").join("")).toBe("Ready · 0 messages");
+
+  // state=error: the failed turn shows the error banner and error status.
+  await app.press("id:preview-state-picker-select");
+  await app.press("text:error");
+  await app.waitUntil(() => app.shows("id:preview-ai-chat-command-error"));
+  expect(app.shows("id:preview-ai-chat-command-error")).toBe(true);
+  expect(app.texts()).toContain("The response failed");
+  expect(app.texts("id:preview-ai-chat-command-status").join("")).toBe("Error · 1 message");
 });

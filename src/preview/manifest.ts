@@ -1248,6 +1248,28 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
       focus: "catalog.entry.AIChatView.unsupported.focus",
     },
   }),
+  catalogEntry({
+    id: "AIChatCommandView",
+    category: "ai",
+    covers: ["AIChatCommandView"],
+    tags: ["chat", "view", "controller", "command", "result", "composer", "approval"],
+    source: "src/sg/views/ai-chat/command-view.tsx AIChatCommandView · controller.ts createAIChat",
+    states: ["default", "empty", "error"],
+    variants: [
+      { id: "default", labelKey: "preview.variant.default", props: { kind: "default" } },
+      { id: "empty", labelKey: "preview.variant.empty", props: { kind: "empty" } },
+      { id: "streaming", labelKey: "catalog.variant.streaming", props: { kind: "streaming" } },
+      { id: "tools", labelKey: "catalog.variant.tools", props: { kind: "tools" } },
+      { id: "approval", labelKey: "catalog.variant.approval", props: { kind: "approval" } },
+    ],
+    notesKey: "catalog.entry.AIChatCommandView.notes",
+    unsupported: {
+      loading: "catalog.entry.AIChatCommandView.unsupported.loading",
+      disabled: "catalog.entry.AIChatCommandView.unsupported.disabled",
+      hover: "catalog.entry.AIChatCommandView.unsupported.hover",
+      focus: "catalog.entry.AIChatCommandView.unsupported.focus",
+    },
+  }),
 
   // -------------------------------------------------------------------------
   // ReactBits-inspired effects

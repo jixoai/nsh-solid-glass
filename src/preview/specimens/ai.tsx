@@ -3,7 +3,7 @@
 
 import { effect, type JSX, signal, Text, token, View } from "nsh";
 import { t } from "nsh/i18n";
-import { AIChatView, createAIChat } from "../../sg/views/ai-chat";
+import { AIChatCommandView, AIChatView, createAIChat } from "../../sg/views/ai-chat";
 import type { AIChatController, AIChatLabels, AIChatMessage, AIChatMessagePage, AIChatRequest, AIChatRun, AIChatTransport } from "../../sg/views/ai-chat";
 import {
   Attachment,
@@ -1224,6 +1224,98 @@ function AIChatViewSpecimen(props: PreviewRendererProps): JSX.Element {
   );
 }
 
+function AIChatCommandViewSpecimen(props: PreviewRendererProps): JSX.Element {
+  const variant = props.variantId;
+  const empty = variant === "empty" || props.state === "empty";
+  const failed = props.state === "error";
+  // A deterministic scripted transport: a normal send settles at once, the
+  // streaming variant stays pending so Stop is shown, and the error state
+  // throws so Retry/Dismiss appear (no network, no `.test` hosts). The tools
+  // and approval variants seed the latest exchange with a tool row or a
+  // pending approval; the result pane shows the latest exchange only.
+  const transport: AIChatTransport = {
+    capabilities: { tools: true, approvals: true, attachments: true },
+    send(_request: AIChatRequest, run: AIChatRun) {
+      if (failed) return Promise.reject(new Error(t("catalog.spec.aiChat.errorBody")));
+      if (variant === "streaming") return new Promise<void>(() => {});
+      run.emit({ type: "reasoning-delta", delta: t("catalog.spec.aiChat.reasoningLine") });
+      run.emit({ type: "text-delta", delta: t("catalog.spec.aiChat.replyLine") });
+      return Promise.resolve();
+    },
+  };
+  const initialMessages: AIChatMessage[] =
+    empty || failed
+      ? []
+      : variant === "tools"
+        ? [
+            { id: "cmd-m1", role: "user", status: "done", createdAt: 1, parts: [{ kind: "text", id: "cmd-m1-t", text: t("catalog.spec.aiChat.userLine") }] },
+            {
+              id: "cmd-m2",
+              role: "assistant",
+              status: "done",
+              createdAt: 2,
+              parts: [
+                { kind: "tool", id: "call-1", toolName: "read_file", label: t("catalog.spec.aiChat.toolLabel"), status: "done", input: "theme/solid-glass.json", output: t("catalog.spec.aiChat.toolOutputLine") },
+                { kind: "text", id: "cmd-m2-t", text: t("catalog.spec.aiChat.replyLine") },
+              ],
+            },
+          ]
+        : variant === "approval"
+          ? [
+              { id: "cmd-m1", role: "user", status: "done", createdAt: 1, parts: [{ kind: "text", id: "cmd-m1-t", text: t("catalog.spec.aiChat.userLine") }] },
+              {
+                id: "cmd-m2",
+                role: "assistant",
+                status: "streaming",
+                createdAt: 2,
+                parts: [
+                  { kind: "tool", id: "call-1", toolName: "write_file", label: t("catalog.spec.aiChat.approvalTool"), status: "running", input: "theme/solid-glass.json" },
+                  {
+                    kind: "approval",
+                    id: "a1",
+                    toolCallId: "call-1",
+                    toolName: "write_file",
+                    title: t("catalog.spec.aiChat.approvalTitle"),
+                    description: t("catalog.spec.aiChat.approvalBody"),
+                    status: "pending",
+                    details: { deadline: "2026-12-24T12:00:00Z" },
+                  },
+                ],
+              },
+            ]
+          : [
+              { id: "cmd-m1", role: "user", status: "done", createdAt: 1, parts: [{ kind: "text", id: "cmd-m1-t", text: t("catalog.spec.aiChat.userLine") }] },
+              { id: "cmd-m2", role: "assistant", status: "done", createdAt: 2, parts: [{ kind: "text", id: "cmd-m2-t", text: t("catalog.spec.aiChat.replyLine") }] },
+            ];
+  const controller: AIChatController = createAIChat({
+    transport,
+    initialMessages,
+    labels: chatViewLabels(),
+  });
+  // Drive the scripted state through the controller's own actions: a pending
+  // turn shows Stop; a failed turn shows the error banner. Deferred by one
+  // 0 ms task so the first commit (and any sync throw from the scripted
+  // transport's rejection) is handled by the run's own rejection path rather
+  // than during mount. Unmount clears the task and releases the controller.
+  effect(() => {
+    const timer = setTimeout(() => {
+      if (variant === "streaming" || failed) {
+        controller.setDraft(t("catalog.spec.aiChat.userLine"));
+        controller.submit();
+      }
+    }, 0);
+    return () => {
+      clearTimeout(timer);
+      controller.release();
+    };
+  });
+  return (
+    <View testID="preview-ai-chat-command-view" style={{ width: 560, height: 420, backgroundColor: token("background") }}>
+      <AIChatCommandView testID="preview-ai-chat-command" controller={controller} />
+    </View>
+  );
+}
+
 export const aiRenderers: Readonly<Record<string, PreviewRenderer>> = {
   Bubble: BubbleSpecimen,
   Message: MessageSpecimen,
@@ -1263,4 +1355,5 @@ export const aiRenderers: Readonly<Record<string, PreviewRenderer>> = {
   PromptInput: PromptInputSpecimen,
   Chat: ChatSpecimen,
   AIChatView: AIChatViewSpecimen,
+  AIChatCommandView: AIChatCommandViewSpecimen,
 };

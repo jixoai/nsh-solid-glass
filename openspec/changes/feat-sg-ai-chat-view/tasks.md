@@ -82,7 +82,17 @@ export, no tag.
   results, custom-part registry,
   `AIChatLabels` copy trees in `locales/*.en.yml` + `*.zh-CN.yml` for the
   Preview page.
-- [ ] Phase 3: optional second view / presets on the same controller to
-  validate the "View" convention; generalise only after two views.
+- [x] Phase 3 (delivered by the follow-up change
+  `feat-sg-ai-chat-command-view`, 2026-12-25): the second view
+  `AIChatCommandView` over the same headless controller validates the "View"
+  convention — a single-line, IME-gated command row over the kit inline
+  `InputGroup` and a bounded latest-exchange result pane
+  (`aiChatCommandSlice`, `COMMAND_RESULT_LIMIT` 4) rendered with the shared
+  `AIChatMessageRow`/part primitives, slots (`header`/`leading`/`trailing`/
+  `result`/`empty`/`footer`/`error`) and renderers
+  (`AIChatCommandRenderers` = `AIChatRenderers` minus `renderModelPicker`).
+  No preset bundle API in this change; the full transcript stays
+  `AIChatView`'s job. Preview entry `AIChatCommandView`, 9 live tests,
+  contract gate rule (m). Generalising preset bundles waits for a consumer ask.
 - [ ] Independent review of the proposal; Owner sign-off on the open design
   questions before implementation beyond the spike.

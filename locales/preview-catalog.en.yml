@@ -485,6 +485,16 @@ catalog:
         disabled: AIChatView has no disabled state; disable its composer controls through the slots.
         hover: AIChatView is a layout; its buttons, rows and composer own their hover states.
         focus: AIChatView is a region; its controls own their focus rings.
+    AIChatCommandView:
+      name: AI Chat Command View
+      summary: A compact command/result AI chat screen on the same headless controller — one single-line command row and a bounded result pane for the latest exchange.
+      renderedBy: AIChatCommandView over createAIChat() and a deterministic scripted transport; the kit inline InputGroup row sends/stop with IME composition gating, the result pane renders only the latest exchange through the shared AIChatMessageRow/part primitives (tool rows use the controlled kit Tool, approvals the kit Confirmation), and the status line is a polite live region.
+      notes: Slots (header, leading, trailing, result, empty, footer, error); render props (renderMessage, renderMessagePart, renderToolStep, renderApproval, renderAttachment, renderData — the AIChatRenderers seams minus renderModelPicker); the result pane is bounded to the latest exchange (user message + following messages, COMMAND_RESULT_LIMIT 4) and never pages history — use AIChatView for the full transcript; copy comes from labels (English defaults in src/sg, mapped from t() here).
+      unsupported:
+        loading: AIChatCommandView has no whole-view loading state; a running turn shows Stop in the command row.
+        disabled: AIChatCommandView has no disabled state; disable the command row controls through the slots or an external host.
+        hover: AIChatCommandView is a layout; its input row, buttons, rows and result primitives own their hover states.
+        focus: AIChatCommandView is a layout; its command input and buttons own their focus rings.
     Aurora:
       name: Aurora
       summary: A flowing aurora background drawn by a WGSL Shader with a Canvas 2D fallback.
