@@ -6,7 +6,8 @@
 // details, renderMessage, empty slot, renderMessagePart) and the controller
 // ownership lifecycle.
 
-import { expect, open, test } from "nsh/test";
+import { expect, open, test, type LayoutTreeNode } from "nsh/test";
+import { attachmentThumbnailSource } from "./view";
 
 const VIEWPORT = { width: 960, height: 1400, platform: "macos" as const };
 
@@ -323,4 +324,91 @@ test("AIChatView: jump-to-latest appears after scrolling up and returns to the e
   await app.waitUntil(() => !app.shows("id:paged-chat-jump-latest"));
   expect(app.shows("id:paged-chat-jump-latest")).toBe(false);
   expect(app.shows("id:paged-chat-message-h59")).toBe(true);
+});
+
+function findNode(nodes: LayoutTreeNode[], id: string): LayoutTreeNode | null {
+  for (const node of nodes) {
+    if (node.testID === id) return node;
+    const hit = node.children ? findNode(node.children, id) : null;
+    if (hit) return hit;
+  }
+  return null;
+}
+
+function hasCanvas(nodes: LayoutTreeNode[]): boolean {
+  for (const node of nodes) {
+    if (node.type === "canvas") return true;
+    if (node.children && hasCanvas(node.children)) return true;
+  }
+  return false;
+}
+
+/** The AttachmentMedia square is the card root's first child (media, content,
+ *  actions in order); scoping to it keeps the remove icon's Canvas out. */
+function cardMedia(app: Awaited<ReturnType<typeof open>>, id: string): LayoutTreeNode {
+  const card = findNode(app.layoutTree(), `attachments-chat-attachment-${id}`);
+  expect(card).not.toBeNull();
+  const media = card!.children[0];
+  expect(media).not.toBeNull();
+  return media;
+}
+
+test("attachmentThumbnailSource: thumbnailUri first, image uri fallback, spinner wins, icon otherwise", () => {
+  // Uploading and processing win over every URI: the kit spinner shows.
+  expect(attachmentThumbnailSource({ id: "u", name: "u.png", thumbnailUri: "data:image/png;base64,AA", status: "uploading" })).toEqual({ kind: "spinner" });
+  expect(attachmentThumbnailSource({ id: "p", name: "p.png", uri: "data:image/png;base64,AA", mimeType: "image/png", status: "processing" })).toEqual({ kind: "spinner" });
+  // A host thumbnail wins over the full URI regardless of the mime type.
+  expect(attachmentThumbnailSource({ id: "t", name: "doc.pdf", thumbnailUri: "asset:/thumb.png", uri: "asset:/doc.pdf", mimeType: "application/pdf" })).toEqual({ kind: "thumb", src: "asset:/thumb.png" });
+  // No thumbnail: an image-mime URI is the preview; whitespace-only URIs are ignored.
+  expect(attachmentThumbnailSource({ id: "i", name: "scan.png", uri: "  asset:/scan.png  ", mimeType: " image/png " })).toEqual({ kind: "thumb", src: "asset:/scan.png" });
+  expect(attachmentThumbnailSource({ id: "I", name: "scan.png", uri: "https://example.test/scan.png", mimeType: "IMAGE/JPEG" })).toEqual({ kind: "thumb", src: "https://example.test/scan.png" });
+  expect(attachmentThumbnailSource({ id: "w", name: "w.png", thumbnailUri: "   ", uri: "asset:/w.png", mimeType: "image/png" })).toEqual({ kind: "thumb", src: "asset:/w.png" });
+  // Non-image or untyped URIs never become an Image; no URI keeps the icon.
+  expect(attachmentThumbnailSource({ id: "d", name: "notes.md", uri: "asset:/notes.md", mimeType: "text/markdown" })).toEqual({ kind: "icon" });
+  expect(attachmentThumbnailSource({ id: "m", name: "unknown.bin", uri: "asset:/unknown.bin" })).toEqual({ kind: "icon" });
+  expect(attachmentThumbnailSource({ id: "n", name: "plain.txt" })).toEqual({ kind: "icon" });
+});
+
+test("AIChatView: attachment card shows host thumbnails, keeps the uploading spinner and falls back to the icon on image error", async () => {
+  const app = await open("./attachments.fixture.tsx", { width: 640, height: 520, platform: "macos" });
+
+  // Thumbnails: host thumbnailUri, and an image uri when no thumbnail is given.
+  expect(app.shows("id:attachments-chat-attachment-photo-thumb")).toBe(true);
+  expect(app.shows("id:attachments-chat-attachment-scan-thumb")).toBe(true);
+  const tree = app.layoutTree();
+  const photoThumb = findNode(tree, "attachments-chat-attachment-photo-thumb");
+  expect(photoThumb?.type).toBe("image");
+  expect(photoThumb?.frame.width).toBe(28);
+  expect(photoThumb?.frame.height).toBe(28);
+  const scanThumb = findNode(tree, "attachments-chat-attachment-scan-thumb");
+  expect(scanThumb?.type).toBe("image");
+  expect(scanThumb?.frame.width).toBe(28);
+
+  // No usable URI: the type icon, no thumb node, the icon's Canvas present.
+  expect(app.shows("id:attachments-chat-attachment-doc-thumb")).toBe(false);
+  expect(findNode(cardMedia(app, "doc").children, "attachments-chat-attachment-doc-thumb")).toBeNull();
+  expect(hasCanvas(cardMedia(app, "doc").children)).toBe(true);
+
+  // Uploading and processing win over a thumbnailUri: no thumb node, no icon.
+  expect(app.shows("id:attachments-chat-attachment-upload-thumb")).toBe(false);
+  expect(app.shows("id:attachments-chat-attachment-processing-thumb")).toBe(false);
+  const uploadMedia = cardMedia(app, "upload");
+  expect(findNode(uploadMedia.children, "attachments-chat-attachment-upload-thumb")).toBeNull();
+  expect(hasCanvas(uploadMedia.children)).toBe(false);
+  expect(uploadMedia.children.length).toBeGreaterThan(0);
+  const processingMedia = cardMedia(app, "processing");
+  expect(findNode(processingMedia.children, "attachments-chat-attachment-processing-thumb")).toBeNull();
+  expect(hasCanvas(processingMedia.children)).toBe(false);
+
+  // Image load error: every thumbnail card falls back to the type icon (no
+  // broken image box), while the uploading spinner still wins.
+  await app.failImages("data:image/*");
+  await app.waitUntil(() => !app.shows("id:attachments-chat-attachment-photo-thumb"));
+  expect(app.shows("id:attachments-chat-attachment-photo-thumb")).toBe(false);
+  expect(app.shows("id:attachments-chat-attachment-scan-thumb")).toBe(false);
+  expect(app.shows("id:attachments-chat-attachment-doc-thumb")).toBe(false);
+  expect(hasCanvas(cardMedia(app, "photo").children)).toBe(true);
+  expect(hasCanvas(cardMedia(app, "scan").children)).toBe(true);
+  expect(hasCanvas(cardMedia(app, "upload").children)).toBe(false);
+  expect(hasCanvas(cardMedia(app, "processing").children)).toBe(false);
 });

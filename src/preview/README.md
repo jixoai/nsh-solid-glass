@@ -20,7 +20,7 @@ primitives, `Icon`, the progressive ramp, the brand mark, the language switcher,
 the three public layouts (`AppShell` = Glass Shell, `NativeShell` = Native Vibrancy,
 `UnifiedShell` = Unified Toolbar; one shared contract over `src/sg/shell-core.tsx`), the compact native-material
 `SmallWindow` (top/bottom/whole variants, AI Live specimen), the AI Chat View
-(`AIChatView` / `AIChatProvider` over the headless `createAIChat` controller, virtualized transcript) and
+(`AIChatView` / `AIChatProvider` over the headless `createAIChat` controller, virtualized transcript, default attachment thumbnails) and
 `PageStack`. The catalog has 134 entries covering 273 public component exports:
 shell & brand first in the rail, then actions, selection, forms, display,
 feedback, navigation, overlays, motion, effects, AI elements, primitives and HUD. The **effects** and **ai**
