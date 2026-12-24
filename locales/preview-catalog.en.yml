@@ -153,6 +153,10 @@ catalog:
       name: OTP input
       summary: Six code cells in two groups with a focus edge and a caret.
       renderedBy: GlassOtpInput over nsh/base OtpInput cells and groups.
+    ShortcutInput:
+      name: Shortcut input
+      summary: A glass field that records the next keystroke as a shortcut.
+      renderedBy: GlassShortcutInput over nsh/base ShortcutInput, with a live value signal.
     Card:
       name: Card
       summary: A card surface with header, title, description, content and footer.
@@ -710,6 +714,12 @@ catalog:
       error: The code did not match
       note: "Value: %{value} · six cells in two groups, a caret in the next cell."
       noteError: Error · the code is rejected and the error line shows why
+    shortcut:
+      label: Toggle theme shortcut
+      placeholder: Record shortcut
+      note: "Value: %{value} · focus the field, then press the keys to record."
+      noteEmpty: No shortcut · focus the field to record one; Backspace clears it.
+      hint: Focus starts recording; the next key with its modifiers is the shortcut. Escape keeps it, Backspace clears it.
     card:
       title: Production
       description: eu-west-1 · two instances

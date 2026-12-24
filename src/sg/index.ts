@@ -163,7 +163,8 @@ export { GlassMark } from "./brand";
 export { applyLocalePreference, LanguageSwitcher, localePreference, type LocalePreference } from "./language";
 
 // The normalized controls: a switch row, checkbox row, radio/group, field,
-// number input, OTP input, progress and slider built from nsh/base's parts.
+// number input, OTP input, shortcut recorder, progress and slider built from
+// nsh/base's parts.
 export {
   GlassCheckbox,
   GlassField,
@@ -172,6 +173,7 @@ export {
   GlassProgress,
   GlassRadio,
   GlassRadioGroup,
+  GlassShortcutInput,
   GlassSlider,
   GlassSwitch,
   glassFieldStyle,

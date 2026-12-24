@@ -3,7 +3,7 @@
 import { type JSX, signal, Text, token, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Combobox, Input, Select, Spinner, Textarea, ToggleGroup } from "../../sg/kit/base";
-import { GlassField, GlassNumberInput, GlassOtpInput, glassFieldStyle } from "../../sg/controls";
+import { GlassField, GlassNumberInput, GlassOtpInput, GlassShortcutInput, glassFieldStyle } from "../../sg/controls";
 import { PasswordInput } from "../../sg/kit/consumer";
 import { ErrorLine, LiveNote, type PreviewRenderer, type PreviewRendererProps } from "./shared";
 
@@ -316,6 +316,25 @@ function OtpInputSpecimen(props: PreviewRendererProps): JSX.Element {
   );
 }
 
+function ShortcutInputSpecimen(props: PreviewRendererProps): JSX.Element {
+  const value = signal(props.variantId === "empty" ? "" : "ctrl+shift+t");
+  const disabled = props.state === "disabled";
+  return (
+    <View style={{ gap: 10, alignItems: "flex-start" }}>
+      <GlassShortcutInput
+        testID="preview-shortcut"
+        value={value()}
+        onChange={(next) => value.set(next)}
+        placeholder={t("catalog.spec.shortcut.placeholder")}
+        disabled={disabled}
+        accessibilityLabel={t("catalog.spec.shortcut.label")}
+      />
+      <LiveNote text={disabled ? t("catalog.spec.common.disabled") : value() ? t("catalog.spec.shortcut.note", { value: value() }) : t("catalog.spec.shortcut.noteEmpty")} />
+      <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("catalog.spec.shortcut.hint")}</Text>
+    </View>
+  );
+}
+
 function PasswordInputSpecimen(props: PreviewRendererProps): JSX.Element {
   const value = signal(props.variantId === "revealed" ? "correct-horse-battery" : "");
   const disabled = props.state === "disabled";
@@ -352,5 +371,6 @@ export const formRenderers: Readonly<Record<string, PreviewRenderer>> = {
   Combobox: ComboboxSpecimen,
   NumberInput: NumberInputSpecimen,
   OtpInput: OtpInputSpecimen,
+  ShortcutInput: ShortcutInputSpecimen,
   PasswordInput: PasswordInputSpecimen,
 };

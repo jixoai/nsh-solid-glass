@@ -481,6 +481,18 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
       { id: "filled", labelKey: "preview.variant.filled", props: { value: "123456" } },
     ],
   }),
+  catalogEntry({
+    id: "ShortcutInput",
+    category: "form",
+    covers: ["ShortcutInput", "GlassShortcutInput"],
+    tags: ["field", "shortcut", "keyboard"],
+    source: "src/sg/controls.tsx GlassShortcutInput · nsh/base ShortcutInput",
+    states: ["default", "disabled"],
+    variants: [
+      { id: "default", labelKey: "preview.variant.default", props: { value: "ctrl+shift+t" } },
+      { id: "empty", labelKey: "preview.variant.empty", props: { value: "" } },
+    ],
+  }),
 
   // -------------------------------------------------------------------------
   // Display
