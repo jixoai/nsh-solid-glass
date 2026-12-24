@@ -4,7 +4,7 @@
 
 **Solid Glass — a shadcn/ui theme — rebuilt as a native NSH component library.**
 
-One theme, **273 components · 3 window shells · 22 live pages**, rendered with native AppKit / Win32 / GTK / UIKit / Android views and WebAssembly. No webview, no static mock.
+One theme, **275 components · 3 window shells · 22 live pages**, rendered with native AppKit / Win32 / GTK / UIKit / Android views and WebAssembly. No webview, no static mock.
 
 [Live demo](https://nsh-solid-glass.jixoai.com/) · [Downloads](https://github.com/jixoai/nsh-solid-glass/releases/latest) · [Integration](INTEGRATION.md) · [Theme JSON](theme/solid-glass.json)
 
@@ -36,22 +36,22 @@ Every image is a live build of this repository.
 ## Highlights
 
 - **Native materials, one theme.** Colours come from `theme/solid-glass.json` through `token()`; surfaces follow the Solid Glass edge recipe (rim + inner hairline + outer edge + contact + shade), never a gradient across a face. Panel < card < popover by thickness.
-- **Complete component kit.** 273 public components in 36 modules: actions, display, forms (date/time, color picker, emoji, OTP, number), navigation, overlays, data collections, toolbars/menus, AI Elements, effects, HUD primitives, motion pieces and Liquid Glass controls.
+- **Complete component kit.** 275 public components in 36 modules: actions, display, forms (date/time, color picker, emoji, OTP, number), navigation, overlays, data collections, toolbars/menus, AI Elements, effects, HUD primitives, motion pieces and Liquid Glass controls.
 - **Three window shells, one contract.** `AppShell` (Glass Shell / Floating Canvas), `NativeShell` (native vibrancy, grouped sidebar, phone bottom bar) and `UnifiedShell` (unified toolbar, floating native window controls) share one internal core (`src/sg/shell-core.tsx`) and one prop contract: `contentMode: "padded" | "fill"`, `statusLeft`/`statusRight`/`showStatusBar`, `onCollapsedChange`, `sidebarBlur`, `floatingCanvas`/`floatingPanels`. Pick one by product shape — [INTEGRATION.md](INTEGRATION.md) has the decision matrix.
 - **Continuous corners & shared motion.** Every radius carries `borderCurve: "continuous"` (superellipse); nested radii stay concentric. All timings and curves come from `MOTION`; page switches use shared bounds with a paired glass blur.
 - **Progressive blur.** Multi-layer masked backdrop blur for headers, docks and sidebar edges, with scroll-aware auto ramps and an opaque fallback where no backdrop blur exists.
 - **Platform-honest.** macOS, Windows, Linux/GTK, iOS, Android and web; GPUI and TUI are documented embed targets. macOS, Windows and web are measured on real hosts; other platforms are documented only. On Windows 11 the demo opens an opaque framed Mica window (`<Window transparent={false} backdrop="window">` with `capabilities.windows: true`), so nsh draws its native caption buttons and all three shells wash the window material (`windowBackdrop="window"`) with no per-view blur.
 - **Bilingual demo UI.** Every visible string lives in `locales/*.en.yml` and `*.zh-CN.yml`, switched at runtime via `nsh/i18n`.
-- **Quantified gates.** 591 tests in 64 files plus repository gates (corners, motion, i18n, kit coverage, contrast, AI parity, version, consumer lint, upstream pin) run in CI.
+- **Quantified gates.** 599 tests in 65 files plus repository gates (corners, motion, i18n, kit coverage, contrast, AI parity, version, consumer lint, upstream pin) run in CI.
 
 ## At a glance
 
 | | |
 | --- | --- |
-| **Components** | 273 public components in 36 modules · 134 interactive Preview entries |
+| **Components** | 275 public components in 36 modules · 135 interactive Preview entries |
 | **Pages** | 22 live pages — Components Preview is home |
 | **Shells** | `AppShell` · `NativeShell` · `UnifiedShell` (one shared contract + core) |
-| **Tests** | 591 in 64 files; `nsh check` · `nsh test` · `nsh build` in CI |
+| **Tests** | 599 in 65 files; `nsh check` · `nsh test` · `nsh build` in CI |
 | **Runtime & release** | nsh 0.11.0 (`02c8f4f`) · `sg-v2.4.3` |
 
 ## Run it

@@ -11,7 +11,7 @@
 // `concentric()`, and every state change carries a transition.
 
 import { platform, Text, token, View, type JSX, type ViewStyle } from "nsh";
-import { Checkbox, Input, NumberInput, OtpInput, Progress, Radio, RadioGroup, Slider, Switch } from "nsh/base";
+import { Checkbox, Input, NumberInput, OtpInput, Progress, Radio, RadioGroup, ShortcutInput, Slider, Switch } from "nsh/base";
 import { Icon, type IconName } from "./Icon";
 import { control, corners, field, ink, knob, R, well } from "./materials";
 import { concentric, MOTION, motion } from "./motion";
@@ -322,6 +322,62 @@ export function GlassField(props: {
       />
       {props.trailing}
     </View>
+  );
+}
+
+/** A shortcut recorder: the shared glass field around nsh/base's headless
+ * recorder. Focus (a click or Tab) starts recording; the next key with its
+ * modifiers becomes the value, shown as menus show it (`⌃⇧T` on Apple
+ * platforms, `Ctrl+Shift+T` elsewhere); Escape stops recording, Backspace
+ * clears it, and Tab moves on. The base owns that behaviour and suspends the
+ * app's shortcuts while recording; this wrapper draws it with
+ * `glassFieldStyle()` so the edge lights `focus-line` while it records, an
+ * empty value shows the placeholder in muted ink, and a disabled field dims
+ * once at 55%. `onChange` follows the kit's string shape: the keystroke text
+ * `nsh/keymap` writes (`"ctrl+shift+t"`), or `""` when cleared. */
+export function GlassShortcutInput(props: {
+  /** The shortcut (controlled), a keystroke as `nsh/keymap` writes it; `""` for none. */
+  value?: string;
+  /** The shortcut at first, while `value` is not set. */
+  defaultValue?: string;
+  /** A recorded shortcut, or `""` when cleared. */
+  onChange?: (value: string) => void;
+  /** What it shows while it holds no shortcut; "Record shortcut" by default. */
+  placeholder?: string;
+  disabled?: boolean;
+  /** What screen readers say for it: the command the shortcut runs. */
+  accessibilityLabel?: string;
+  onFocus?: () => void;
+  onBlur?: () => void;
+  testID?: string;
+  style?: ViewStyle;
+}) {
+  return (
+    <ShortcutInput
+      testID={props.testID}
+      value={props.value ?? null}
+      defaultValue={props.defaultValue ?? null}
+      placeholder={props.placeholder ?? "Record shortcut"}
+      disabled={props.disabled}
+      accessibilityLabel={props.accessibilityLabel}
+      onChange={({ value }) => props.onChange?.(value)}
+      onFocus={() => props.onFocus?.()}
+      onBlur={() => props.onBlur?.()}
+      class="truncate text-[14px] leading-5 text-foreground data-empty:text-muted-foreground"
+      style={{
+        ...glassFieldStyle(),
+        flexDirection: "row",
+        alignItems: "center",
+        height: 36,
+        paddingHorizontal: 12,
+        opacity: disabledOpacity(props.disabled),
+        ...(props.style ?? {}),
+      }}
+      focusStyle={{
+        ...fieldFocus(false),
+        ...motion(MOTION.base, MOTION.ease, "boxShadow, opacity"),
+      }}
+    />
   );
 }
 

@@ -37,7 +37,7 @@ import {
   Toggle as BaseToggle,
   ToggleGroup as BaseToggleGroup,
 } from "nsh/base";
-import { GlassCheckbox, GlassNumberInput, GlassOtpInput, GlassProgress, GlassRadio, GlassRadioGroup, GlassSlider, GlassSwitch } from "../controls";
+import { GlassCheckbox, GlassNumberInput, GlassOtpInput, GlassProgress, GlassRadio, GlassRadioGroup, GlassShortcutInput, GlassSlider, GlassSwitch } from "../controls";
 import { Icon, type IconName } from "../Icon";
 import { badge, control, corners, field, hovered, pane, panel, popover, primary, R, selected, toneInk, toneToken } from "../materials";
 import { concentric, MOTION, motion, POPUP_EXIT, POPUP_START, popupMotion } from "../motion";
@@ -2095,6 +2095,8 @@ export const RadioGroup = GlassRadioGroup;
 export const NumberInput = GlassNumberInput;
 /** The one-time-code field, aliased under its plain name. */
 export const OtpInput = GlassOtpInput;
+/** The shortcut recorder, aliased under its plain name. */
+export const ShortcutInput = GlassShortcutInput;
 /** The slider, aliased under its plain name. */
 export const Slider = GlassSlider;
 /** The progress track, aliased under its plain name. */

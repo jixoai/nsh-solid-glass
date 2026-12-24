@@ -109,6 +109,23 @@
  *       forward the `onCompositionChange` boolean prop, and the module carries
  *       no literal hex or i18n import.
  *
+ *   (l) The shortcut recorder wrapper (`GlassShortcutInput` in
+ *       `src/sg/controls.tsx`): built on `nsh/base` `ShortcutInput` with the
+ *       shared glass field recipe (`...glassFieldStyle()`), height 36,
+ *       paddingHorizontal 12, the `text-[14px] leading-5` class (the View root
+ *       style has no fontSize) and the single 0.55 disabled fade
+ *       (`disabledOpacity`); its focus edge is the shared `fieldFocus(false)`
+ *       (focus-line) plus `motion(MOTION.base, MOTION.ease, ...)`; the empty
+ *       placeholder uses the `data-empty:text-muted-foreground` class and the
+ *       recorded value `text-foreground` (the root `style` sets no `color` so
+ *       the class owns it); `onChange` forwards the base `{ value }` event as
+ *       the kit's plain string; `value`/`defaultValue` default to `null`,
+ *       `placeholder` defaults to the English "Record shortcut" and
+ *       `accessibilityLabel`/`testID`/`onFocus`/`onBlur` forward; the wrapper
+ *       carries no literal hex; and `src/sg/kit/base.tsx` aliases
+ *       `ShortcutInput = GlassShortcutInput` beside the other normalized
+ *       controls (the barrel exposes both names).
+ *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
  *
@@ -316,6 +333,43 @@ export function contractProblems({ controls, overlays, motionExtras, collections
     if (!/progressIndicatorStyle\(/.test(progress)) problems.push("GlassProgress must consume progressIndicatorStyle()");
     if (!/motion\([^)]*["'][^"']*transform/.test(progress)) problems.push("GlassProgress indicator must transition transform with motion()");
     if (!/overflow:\s*"hidden"/.test(progress)) problems.push("GlassProgress track must clip its indicator (overflow: \"hidden\")");
+  }
+
+  const shortcut = block(controls, "export function GlassShortcutInput", "\nexport function ");
+  if (!shortcut) problems.push("src/sg/controls.tsx: GlassShortcutInput is missing");
+  else {
+    if (!/<ShortcutInput\b/.test(shortcut)) problems.push("GlassShortcutInput must be built on the nsh/base ShortcutInput");
+    if (!/\.\.\.glassFieldStyle\(\)/.test(shortcut)) problems.push("GlassShortcutInput must spread the shared glassFieldStyle() field frame");
+    if (!/height:\s*36\b/.test(shortcut)) problems.push("GlassShortcutInput must be 36 pt tall like GlassField");
+    if (!/paddingHorizontal:\s*12\b/.test(shortcut)) problems.push("GlassShortcutInput must use paddingHorizontal 12");
+    if (!/text-\[14px\]/.test(shortcut)) problems.push("GlassShortcutInput must set 14 pt text (text-[14px] class; the View root style has no fontSize)");
+    if (!/leading-5/.test(shortcut)) problems.push("GlassShortcutInput must keep the 20 pt line (leading-5)");
+    if (!/opacity:\s*disabledOpacity\(props\.disabled\)/.test(shortcut)) problems.push("GlassShortcutInput must dim disabled once at 0.55 through disabledOpacity");
+    if (!/data-empty:text-muted-foreground/.test(shortcut) || !/text-foreground/.test(shortcut)) {
+      problems.push("GlassShortcutInput must colour the empty placeholder with data-empty:text-muted-foreground and the value with text-foreground");
+    }
+    if (/color:\s*token\(/.test(shortcut)) {
+      problems.push("GlassShortcutInput must not set a root color style (it would override the data-empty placeholder ink)");
+    }
+    if (!/\.\.\.fieldFocus\(false\)/.test(shortcut)) problems.push("GlassShortcutInput focus edge must reuse fieldFocus(false) (focus-line)");
+    if (!/motion\(MOTION\.base, MOTION\.ease, "[^"]*boxShadow/.test(shortcut)) problems.push("GlassShortcutInput focus edge must carry motion(MOTION.base, MOTION.ease, ...)");
+    if (!/onChange=\{\(\{ value \}\) => props\.onChange\?\.\(value\)\}/.test(shortcut)) problems.push("GlassShortcutInput onChange must forward the base { value } event as a string");
+    if (!/value=\{props\.value \?\? null\}/.test(shortcut) || !/defaultValue=\{props\.defaultValue \?\? null\}/.test(shortcut)) {
+      problems.push("GlassShortcutInput must forward value/defaultValue, defaulting to null (uncontrolled)");
+    }
+    if (!/placeholder=\{props\.placeholder \?\? "Record shortcut"\}/.test(shortcut)) problems.push('GlassShortcutInput must default the placeholder to English "Record shortcut"');
+    for (const prop of ["testID={props.testID}", "disabled={props.disabled}", "accessibilityLabel={props.accessibilityLabel}", "onFocus={() => props.onFocus?.()}", "onBlur={() => props.onBlur?.()}"]) {
+      if (!shortcut.includes(prop)) problems.push(`GlassShortcutInput must forward ${prop}`);
+    }
+    if (/#[0-9a-f]{3,8}\b/i.test(shortcut)) problems.push("GlassShortcutInput must carry no literal hex colour");
+  }
+  if (base) {
+    if (!/export const ShortcutInput = GlassShortcutInput;/.test(base)) {
+      problems.push("src/sg/kit/base.tsx must alias ShortcutInput = GlassShortcutInput beside the other normalized controls");
+    }
+    if (!/import \{[^}]*\bGlassShortcutInput\b[^}]*\} from "\.\.\/controls"/.test(base)) {
+      problems.push("src/sg/kit/base.tsx must import GlassShortcutInput from ../controls for the ShortcutInput alias");
+    }
   }
 
   const align = block(overlays, "function placementAlignment", "\n}");
@@ -1493,7 +1547,7 @@ function selfTest() {
     aiChatManifest: goodAIChatManifest,
     aiChatIndex: 'export { AIChatProvider, AIChatView, useAIChat } from "./view"; export { DEFAULT_AI_CHAT_LABELS, createAIChat, resolveAIChatLabels } from "./controller";',
     aiChatController: 'export interface AIChatModel { id: string; title: string; data?: unknown; }\nexport interface AIChatApprovalPart { kind: "approval"; details?: unknown; }\nexport interface AIChatDataPart {}\nconst part = { details: call.details, status: "pending" };\nexport interface AIChatApprovalRequest { title: string; details?: unknown; }\nexport type AIChatEvent = {};\nexport interface AIChatOptions { autoLoadInitialPage?: boolean; }\nconst max = 1; const autoLoadInitialPage = options.autoLoadInitialPage !== false;\nconst load = async () => { const items = []; if (items.length === 0) return false; };\nmessageCount: (count: number) => (count === 1 ? "1 message" : `${count} messages`),',
-    controls: 'export function progressIndicatorStyle() { return { width: "100%", transformOrigin: "left center", scale: [ratio(), 1] }; }\nexport function GlassProgress() { const step = progressIndicatorStyle(); const track = { trackStyle: { overflow: "hidden" } }; return { ...step, ...track, ...motion(MOTION.medium, MOTION.float, "transform, backgroundColor") }; }\nexport function Other() {}',
+    controls: 'export function progressIndicatorStyle() { return { width: "100%", transformOrigin: "left center", scale: [ratio(), 1] }; }\nexport function GlassProgress() { const step = progressIndicatorStyle(); const track = { trackStyle: { overflow: "hidden" } }; return { ...step, ...track, ...motion(MOTION.medium, MOTION.float, "transform, backgroundColor") }; }\nexport function GlassShortcutInput(props: { value?: string; defaultValue?: string; onChange?: (value: string) => void; placeholder?: string; disabled?: boolean; accessibilityLabel?: string; onFocus?: () => void; onBlur?: () => void; testID?: string; style?: ViewStyle; }) {\n  return (\n    <ShortcutInput\n      testID={props.testID}\n      value={props.value ?? null}\n      defaultValue={props.defaultValue ?? null}\n      placeholder={props.placeholder ?? "Record shortcut"}\n      disabled={props.disabled}\n      accessibilityLabel={props.accessibilityLabel}\n      onChange={({ value }) => props.onChange?.(value)}\n      onFocus={() => props.onFocus?.()}\n      onBlur={() => props.onBlur?.()}\n      class="truncate text-[14px] leading-5 text-foreground data-empty:text-muted-foreground"\n      style={{ ...glassFieldStyle(), flexDirection: "row", alignItems: "center", height: 36, paddingHorizontal: 12, opacity: disabledOpacity(props.disabled), ...(props.style ?? {}) }}\n      focusStyle={{ ...fieldFocus(false), ...motion(MOTION.base, MOTION.ease, "boxShadow, opacity") }}\n    />\n  );\n}\nexport function Other() {}',
     overlays: [
       'function placementAlignment() { const isLeft = placement.startsWith("left") || placement.endsWith("Left"); const isRight = placement.startsWith("right") || placement.endsWith("Right"); }',
       'export function Dialog(props: DialogProps) { return { ...popover(), margin: "auto" }; }',
@@ -1508,7 +1562,7 @@ function selfTest() {
     ].join('\n'),
     motionExtras: 'export function FluidHighlight() { const s = { paddingTop: 3, paddingBottom: 3, paddingLeft: 3, paddingRight: 3 }; }\nconst x = 1;',
     collections: 'styles={{ headerCell: { paddingHorizontal: 12, color: token("muted-foreground") } }}',
-    base: 'export function Select(props: SelectProps) { const c = <Icon name="chevron-down" />; return c; }\nexport interface ComboboxProps {}\nfunction gradientTextStops(tone: GradientTextTone): string[] { if (tone === "shimmer") return [`${token("muted-foreground")} 35%`, `${token("foreground")} 50%`, `${token("muted-foreground")} 65%`]; return [`${toneInk("brand")} 0%`, `${toneInk("signal")} 100%`]; }\nexport function gradientTextStyle(options?: GradientTextStyleOptions): TextStyle { const stops = gradientTextStops(tone); const angle = 90; return { color: "transparent", backgroundImage: `linear-gradient(${angle}deg, ${stops.join(", ")})`, backgroundClip: "text" }; }\nexport function Other() {}',
+    base: 'export function Select(props: SelectProps) { const c = <Icon name="chevron-down" />; return c; }\nexport interface ComboboxProps {}\nfunction gradientTextStops(tone: GradientTextTone): string[] { if (tone === "shimmer") return [`${token("muted-foreground")} 35%`, `${token("foreground")} 50%`, `${token("muted-foreground")} 65%`]; return [`${toneInk("brand")} 0%`, `${toneInk("signal")} 100%`]; }\nexport function gradientTextStyle(options?: GradientTextStyleOptions): TextStyle { const stops = gradientTextStops(tone); const angle = 90; return { color: "transparent", backgroundImage: `linear-gradient(${angle}deg, ${stops.join(", ")})`, backgroundClip: "text" }; }\nimport { GlassCheckbox, GlassShortcutInput } from "../controls";\nexport const ShortcutInput = GlassShortcutInput;\nexport function Other() {}',
     effects: [
       'function withAlpha(color, alpha) { return color.slice(0, 7) + alpha; }',
       'export function BorderBeam() { const g = cx.createConicGradient(0, 0, 0); return g; }',
@@ -1956,6 +2010,21 @@ function selfTest() {
     ["InputGroupInput composition prop undocumented fails", contractProblems({ ...good, ai: good.ai.replace("export interface InputGroupInputProps { onCompositionChange?: (composing: boolean) => void; }", "export interface InputGroupInputProps {}") }).length > 0, true],
     ["InputGroupInput composition forwarding missing fails", contractProblems({ ...good, ai: good.ai.replace("onCompositionChange={props.onCompositionChange} multiline={false}", "multiline={false}") }).length > 0, true],
     ["InputGroupTextarea composition forwarding missing fails", contractProblems({ ...good, ai: good.ai.replace("onCompositionChange={props.onCompositionChange} multiline", "multiline") }).length > 0, true],
+    ["shortcut wrapper not built on base fails", contractProblems({ ...good, controls: good.controls.replace("<ShortcutInput", "<View") }).length > 0, true],
+    ["shortcut wrapper field recipe missing fails", contractProblems({ ...good, controls: good.controls.replace("...glassFieldStyle(),", "") }).length > 0, true],
+    ["shortcut wrapper height changed fails", contractProblems({ ...good, controls: good.controls.replace("height: 36", "height: 40") }).length > 0, true],
+    ["shortcut wrapper text size missing fails", contractProblems({ ...good, controls: good.controls.replace("text-[14px]", "text-sm") }).length > 0, true],
+    ["shortcut wrapper disabled dim removed fails", contractProblems({ ...good, controls: good.controls.replace("opacity: disabledOpacity(props.disabled),", "") }).length > 0, true],
+    ["shortcut wrapper empty ink missing fails", contractProblems({ ...good, controls: good.controls.replace("data-empty:text-muted-foreground", "data-empty:opacity-70") }).length > 0, true],
+    ["shortcut wrapper root color overrides placeholder fails", contractProblems({ ...good, controls: good.controls.replace("height: 36,", 'height: 36, color: token("foreground"),') }).length > 0, true],
+    ["shortcut wrapper focus edge missing fails", contractProblems({ ...good, controls: good.controls.replace("...fieldFocus(false),", "") }).length > 0, true],
+    ["shortcut wrapper focus motion missing fails", contractProblems({ ...good, controls: good.controls.replace('...motion(MOTION.base, MOTION.ease, "boxShadow, opacity")', "") }).length > 0, true],
+    ["shortcut wrapper onChange event shape fails", contractProblems({ ...good, controls: good.controls.replace("onChange={({ value }) => props.onChange?.(value)}", "onChange={props.onChange}") }).length > 0, true],
+    ["shortcut wrapper placeholder default missing fails", contractProblems({ ...good, controls: good.controls.replace('props.placeholder ?? "Record shortcut"', "props.placeholder") }).length > 0, true],
+    ["shortcut wrapper value default null missing fails", contractProblems({ ...good, controls: good.controls.replace("value={props.value ?? null}", "value={props.value}") }).length > 0, true],
+    ["shortcut wrapper literal hex fails", contractProblems({ ...good, controls: good.controls.replace("height: 36,", 'height: 36, backgroundColor: "#ffffff",') }).length > 0, true],
+    ["shortcut alias missing fails", contractProblems({ ...good, base: good.base.replace("export const ShortcutInput = GlassShortcutInput;", "") }).length > 0, true],
+    ["shortcut alias import missing fails", contractProblems({ ...good, base: good.base.replace("import { GlassCheckbox, GlassShortcutInput } from \"../controls\";", "") }).length > 0, true],
 
   ];
   for (const [name, got, expected] of cases) {

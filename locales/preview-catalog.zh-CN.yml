@@ -153,6 +153,10 @@ catalog:
       name: 验证码输入
       summary: 六个格子分为两组，带聚焦边与光标。
       renderedBy: GlassOtpInput 基于 nsh/base OtpInput 的格子与分组。
+    ShortcutInput:
+      name: 快捷键输入
+      summary: 玻璃输入框，记录下一次按键作为快捷键。
+      renderedBy: GlassShortcutInput 基于 nsh/base ShortcutInput，并带实时值信号。
     Card:
       name: 卡片
       summary: 卡片表面，包含头部、标题、描述、内容与页脚。
@@ -711,6 +715,12 @@ catalog:
       error: 验证码不匹配
       note: "值：%{value} · 六个格子分为两组，光标停在下一格。"
       noteError: 错误 · 验证码被拒绝，错误行说明原因
+    shortcut:
+      label: 切换主题快捷键
+      placeholder: 记录快捷键
+      note: "值：%{value} · 聚焦输入框后按下要记录的按键。"
+      noteEmpty: 无快捷键 · 聚焦输入框即可记录；按退格键清空。
+      hint: 聚焦后开始记录；按下的下一个带修饰键的按键即为快捷键。Esc 保留，退格键清空。
     card:
       title: 生产环境
       description: eu-west-1 · 两个实例
