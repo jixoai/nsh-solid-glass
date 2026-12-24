@@ -2,7 +2,7 @@
 
 IME / CJK composition gating for the kit composers and the AI Chat View
 default composer. Additive on top of `sg-v2.4.1`; no public component or
-Preview entry added; no version bump/tag.
+Preview entry added; merged via PR #151 and released in `sg-v2.4.2` (archived).
 
 - [x] Measure nsh 0.11.0 (`02c8f4f`) headless with a disposable
   `app.compose` probe (removed before commit), recording: composition true
