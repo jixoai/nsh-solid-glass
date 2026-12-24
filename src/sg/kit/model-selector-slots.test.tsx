@@ -83,6 +83,13 @@ test("slots: header, note and footer render inside the popup and stay reactive (
   expect(noteY < effortY).toBe(true);
   expect(effortY < footerY).toBe(true);
 
+  // Swapping the header element while the popup stays open re-renders the slot
+  // (the slot is read through a computed memo over props.slots).
+  await app.press("id:ms-swap-header");
+  await app.waitUntil(() => app.shows("text:Scope: tenant"));
+  expect(app.shows("text:Scope: session")).toBe(false);
+  expect(app.shows("id:ms-slots-model-session-a")).toBe(true);
+
   // The footer action hides the reactive note slot without closing the popup.
   await app.press("id:ms-hide-note");
   await app.waitUntil(() => !app.shows("id:ms-note"));
@@ -158,19 +165,19 @@ test("renderOption: disabled rows stay skipped by arrow roving and refuse choose
   // ArrowDown roves Session A -> Tenant B, skipping the disabled Locked C;
   // the host's active marker follows.
   await app.keyboard.press("down");
-  await app.wait(40);
+  await app.waitUntil(() => app.shows("id:ms-active-session-a"));
   expect(app.shows("id:ms-active-session-a")).toBe(true);
   await app.keyboard.press("down");
-  await app.wait(40);
+  await app.waitUntil(() => app.shows("id:ms-active-tenant-b"));
   expect(app.shows("id:ms-active-session-a")).toBe(false);
   expect(app.shows("id:ms-active-tenant-b")).toBe(true);
 
   // Home returns to the first enabled row, End goes to the last enabled row.
   await app.keyboard.press("home");
-  await app.wait(40);
+  await app.waitUntil(() => app.shows("id:ms-active-session-a"));
   expect(app.shows("id:ms-active-session-a")).toBe(true);
   await app.keyboard.press("end");
-  await app.wait(40);
+  await app.waitUntil(() => app.shows("id:ms-active-tenant-b"));
   expect(app.shows("id:ms-active-tenant-b")).toBe(true);
 
   // Enter chooses the roved row once and closes.
@@ -197,4 +204,13 @@ test("slots.empty: an empty model registry renders the host's empty content and 
   // No model rows and no effort row when both lists are empty.
   expect(app.shows("role:menuitem")).toBe(false);
   expect(app.shows("role:radio")).toBe(false);
+});
+
+test("slots.empty with a non-empty model list renders the rows and not the empty content", async () => {
+  const app = await open("./model-selector-slots.fixture.tsx", VIEWPORT);
+  await app.press("id:ms-nonempty-slot");
+  await app.waitUntil(() => app.shows("id:ms-nonempty-slot-model-session-a"));
+  expect(app.shows("id:ms-nonempty-slot-model-tenant-b")).toBe(true);
+  expect(app.shows("id:ms-nonempty-empty-slot")).toBe(false);
+  expect(app.shows("role:menuitem")).toBe(true);
 });

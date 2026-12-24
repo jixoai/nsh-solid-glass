@@ -64,7 +64,7 @@ state contract.
   `catalog.spec.ai.modelScope`/`modelRegistryNote`/`modelFooterFacts`/`modelReset`/
   `modelCurrent`/`modelSelectedTag` en + zh-CN keys.
 - **Tests:** `src/sg/kit/model-selector-slots.fixture.tsx` +
-  `src/sg/kit/model-selector-slots.test.tsx` (5 live tests): controlled open
+  `src/sg/kit/model-selector-slots.test.tsx` (6 live tests): controlled open
   (external open/close, choose/Escape/trigger/outside press report
   `onOpenChange(false)`, effort row under controlled open); slots render in order
   (header above rows, note between rows and effort, footer below effort), the
@@ -103,7 +103,7 @@ state contract.
 
 ## Verification
 
-- `nsh check`, `nsh test .` (full; new suite 606 tests in 66 files), `nsh build`
+- `nsh check`, `nsh test .` (full; new suite 607 tests in 66 files), `nsh build`
   on nsh 0.11.0 (`02c8f4f`).
 - `node scripts/check-kit-contracts.mjs` (+ `--self-test`, 316),
   `check-kit-coverage.mjs` (275 components / 135 entries / 36 modules),
