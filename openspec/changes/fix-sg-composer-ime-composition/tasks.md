@@ -30,11 +30,11 @@ Preview entry added; no version bump/tag.
   `src/sg/views/ai-chat/ime.test.tsx` + fixture (default composer never
   reaches `controller.submit()`/transport while composing). Full suite 589
   tests in 64 files.
-- [x] Contract gate: 17 IME composition self-test cases (rule (k)) for the
+- [x] Contract gate: 20 IME composition self-test cases (rule (k)) for the
   helper shape, both composers' gate wiring/submit refusal, the
-  `InputSurface` forwarding and both prop docs; 262 -> 279 self-checks.
+  `InputSurface` forwarding and both prop docs; 262 -> 282 self-checks.
 - [x] Docs: `AGENTS.md` AI Chat View + AI Elements bullets, counts 589 tests /
-  64 files, 279 self-checks; `INTEGRATION.md` composer + AI Chat View notes,
+  64 files, 282 self-checks; `INTEGRATION.md` composer + AI Chat View notes,
   current-pin tag-time counts and next-release migration note; README x12
   counts; `src/preview/README.md` AI Chat View line; OpenSpec #8 in
   `feat-sg-ai-chat-view` updated to resolved with a pointer here.

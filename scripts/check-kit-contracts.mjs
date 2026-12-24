@@ -1124,12 +1124,13 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       if (!/onCompositionChange=\{composition\.eventHandler\}/.test(composer)) {
         problems.push("Composer must wire the raw nsh/base onCompositionChange event into the gate");
       }
-      if (!/if \(composition\.blocked\(\)\) return;/.test(composer)) {
-        problems.push("Composer must refuse submit while an IME composition is active or ending");
+      if (!/const submit = \(\) => \{\s*if \(composition\.blocked\(\)\) return;/.test(composer)) {
+        problems.push("Composer must refuse submit (inside submit()) while an IME composition is active or ending");
       }
     }
-    if (!/onCompositionChange\?: \(composing: boolean\) => void;/.test(solid)) {
-      problems.push("ComposerProps/PromptInputProps must document the optional boolean onCompositionChange");
+    const composerProps = block(solid, "export interface ComposerProps", "export function Composer");
+    if (!composerProps || !/onCompositionChange\?: \(composing: boolean\) => void;/.test(composerProps)) {
+      problems.push("ComposerProps must document the optional boolean onCompositionChange");
     }
   }
   if (ai) {
@@ -1142,8 +1143,8 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       if (!/onCompositionChange=\{composition\.handler\}/.test(prompt)) {
         problems.push("PromptInput must pass the gate's boolean handler to its InputGroupTextarea");
       }
-      if (!/if \(composition\.blocked\(\)\) return;/.test(prompt)) {
-        problems.push("PromptInput must refuse submit while an IME composition is active or ending");
+      if (!/const submit = \(\) => \{\s*if \(composition\.blocked\(\)\) return;/.test(prompt)) {
+        problems.push("PromptInput must refuse submit (inside submit()) while an IME composition is active or ending");
       }
       const surface = block(ai, "function InputSurface(props:", "\nexport type InputGroupAddonAlign");
       if (!/onCompositionChange=\{\(\{ composing \}\) => props\.onCompositionChange\?\.\(composing\)\}/.test(surface)) {
@@ -1152,6 +1153,18 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       const textareaProps = block(ai, "export interface InputGroupTextareaProps", "export function InputGroupTextarea");
       if (!/onCompositionChange\?: \(composing: boolean\) => void;/.test(textareaProps)) {
         problems.push("InputGroupTextareaProps must document the optional boolean onCompositionChange");
+      }
+      const inputProps = block(ai, "export interface InputGroupInputProps", "export function InputGroupInput");
+      if (!inputProps || !/onCompositionChange\?: \(composing: boolean\) => void;/.test(inputProps)) {
+        problems.push("InputGroupInputProps must document the optional boolean onCompositionChange");
+      }
+      const inputGroupInput = functionDefinition(ai, "export function InputGroupInput");
+      if (!inputGroupInput || !/onCompositionChange=\{props\.onCompositionChange\}/.test(inputGroupInput)) {
+        problems.push("InputGroupInput must forward the boolean onCompositionChange to its InputSurface");
+      }
+      const inputGroupTextarea = functionDefinition(ai, "export function InputGroupTextarea");
+      if (!inputGroupTextarea || !/onCompositionChange=\{props\.onCompositionChange\}/.test(inputGroupTextarea)) {
+        problems.push("InputGroupTextarea must forward the boolean onCompositionChange to its InputSurface");
       }
     }
   }
@@ -1567,7 +1580,8 @@ function selfTest() {
     ].join("\n"),
     ai: [
       'export function InputGroup(props: InputGroupProps) { const orientation = () => props.orientation ?? "stacked"; const inline = () => orientation() === "inline"; return <InputGroupContext.Provider value={value}><View style={[{ ...(inline() ? { flexDirection: "row", alignItems: "center", gap: 8, height: 36, paddingHorizontal: 11 } : { padding: 8, gap: 7 }) }]} /></InputGroupContext.Provider>; }',
-      'export interface InputGroupInputProps {}',
+      'export interface InputGroupInputProps { onCompositionChange?: (composing: boolean) => void; }\n' +
+      'export function InputGroupInput(props: InputGroupInputProps) { return <InputSurface onCompositionChange={props.onCompositionChange} multiline={false} />; }',
       'function InputSurface(props: any) { const inline = inputGroupOrientation(); const inner = (): InputStyle => { if (props.multiline) return { fontSize: 13.5 }; if (inline() === "inline") return { height: 34, fontSize: 14 }; return { minHeight: 30, fontSize: 13.5 }; }; return <BaseTextInput onCompositionChange={({ composing }) => props.onCompositionChange?.(composing)} onSubmit={({ text }) => props.onSubmit?.(text)} />; }',
       'export interface InputGroupTextareaProps { onCompositionChange?: (composing: boolean) => void; }',
       'export function InputGroupTextarea(props: InputGroupTextareaProps) { return <InputSurface onCompositionChange={props.onCompositionChange} multiline />; }',
@@ -1939,6 +1953,9 @@ function selfTest() {
     ["PromptInput submit gate missing fails", contractProblems({ ...good, ai: good.ai.replace("if (composition.blocked()) return;", "") }).length > 0, true],
     ["InputSurface composition forwarding missing fails", contractProblems({ ...good, ai: good.ai.replace("onCompositionChange={({ composing }) => props.onCompositionChange?.(composing)}", "") }).length > 0, true],
     ["InputGroupTextarea composition prop undocumented fails", contractProblems({ ...good, ai: good.ai.replace("export interface InputGroupTextareaProps { onCompositionChange?: (composing: boolean) => void; }", "export interface InputGroupTextareaProps {}") }).length > 0, true],
+    ["InputGroupInput composition prop undocumented fails", contractProblems({ ...good, ai: good.ai.replace("export interface InputGroupInputProps { onCompositionChange?: (composing: boolean) => void; }", "export interface InputGroupInputProps {}") }).length > 0, true],
+    ["InputGroupInput composition forwarding missing fails", contractProblems({ ...good, ai: good.ai.replace("onCompositionChange={props.onCompositionChange} multiline={false}", "multiline={false}") }).length > 0, true],
+    ["InputGroupTextarea composition forwarding missing fails", contractProblems({ ...good, ai: good.ai.replace("onCompositionChange={props.onCompositionChange} multiline", "multiline") }).length > 0, true],
 
   ];
   for (const [name, got, expected] of cases) {

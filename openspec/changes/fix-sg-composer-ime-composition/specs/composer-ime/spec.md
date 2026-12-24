@@ -47,6 +47,6 @@
 - **THEN** rule (k) pins `compositionGate`'s composing/pending-end/timer
   cleanup/blocked shape, the gate wiring and `blocked()` submit refusal in
   both composers, the `InputSurface` boolean forwarding and both prop docs
-  (17 self-test cases; contract gate 279 self-checks). The live tests use
+  (20 self-test cases; contract gate 282 self-checks). The live tests use
   `app.compose` on nsh 0.11.0 and cover Composer, PromptInput and the
   `AIChatView` default composer (589 tests in 64 files).
