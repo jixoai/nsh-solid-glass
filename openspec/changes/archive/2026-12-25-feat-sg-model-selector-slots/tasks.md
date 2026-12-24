@@ -3,7 +3,7 @@
 Additive `ModelSelector` extensions on top of `sg-v2.5.0` (first-consumer
 alignment Slice C: session vs tenant read-only comparison, reset, facts,
 provider logo via `renderOption`, registry note/empty/error, controlled open).
-Not archived; archived at release.
+Merged via PR #154 and released in `sg-v2.6.0` (archived).
 
 - [x] `src/sg/kit/ai.tsx`: `ModelSelectorSlots` (`header?`/`empty?`/`note?`/`footer?`),
   `ModelSelectorOptionState` (`selected: () => boolean`, `active: () => boolean`,
@@ -34,4 +34,6 @@ Not archived; archived at release.
   `lint-solid-glass.mjs --root .`, `gen-icon-data.mjs --check`,
   `check-upstream-pin.mjs --local`, `git diff --check`. (Done.)
 - [x] Commit explicit paths with the marker
-  (`🤖jixoai/nsh-solid-glass@tube95⌨️`); no push/PR (owner does). (Done.)
+  (`🤖jixoai/nsh-solid-glass@tube95⌨️`); PR #154 opened, reviewed (MERGE),
+  follow-up `d864844` (header swap, non-empty empty-slot branch, no sleep
+  waits); merged and released in `sg-v2.6.0`.

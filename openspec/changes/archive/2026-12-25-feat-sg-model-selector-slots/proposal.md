@@ -4,7 +4,7 @@ Additive public surface on top of `sg-v2.5.0`: `ModelSelector` (`src/sg/kit/ai.t
 gains controlled open (`open`/`onOpenChange`), popup content slots
 (`slots: { header?, empty?, note?, footer? }`) and a `renderOption` row-content
 seam. The change is additive; no existing prop, default, look, testID, keymap
-binding or contract changes.
+binding or contract changes. Merged via PR #154 and released in `sg-v2.6.0`.
 
 ## Why
 
