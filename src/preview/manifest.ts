@@ -209,9 +209,12 @@ const INPUT_VARIANTS: readonly PreviewVariant[] = [
   { id: "password", labelKey: "preview.variant.password", props: { masked: true } },
 ];
 
+// Filled is the default variant: the declared `empty` state clears the text and
+// is visibly distinct from `state=default` (an empty default variant would make
+// `empty` a look-alike default).
 const TEXTAREA_VARIANTS: readonly PreviewVariant[] = [
-  { id: "empty", labelKey: "preview.variant.empty", props: { value: "" } },
   { id: "filled", labelKey: "preview.variant.filled", props: { value: "filled" } },
+  { id: "empty", labelKey: "preview.variant.empty", props: { value: "" } },
 ];
 
 const SELECT_VARIANTS: readonly PreviewVariant[] = [

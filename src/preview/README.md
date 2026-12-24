@@ -128,3 +128,12 @@ non-empty explanations for every unsupported state, the runtime-gap notes, the
 registry inventory, unique `covers`, resolved locale keys, search/grouping, the
 negative fallbacks (unknown ids, empty inventory, no search match), every live
 entry mounting in the headless gallery, and the panel interactions.
+
+**State honesty (issue #33 Batch 3, round 2):** every declared non-default
+`(entry, state)` pair — 87 pairs over 55 multi-state entries (142 state cells) —
+is rendered beside its `state=default` cell in `PreviewStates.fixture.tsx` and
+must measurably differ from it in text, accessibility semantics, keyed views,
+node types, layout or resolved view styles (`viewStyle`); a specimen that
+ignores `props.state` fails `gallery.test.tsx` by name. `Textarea`'s default
+variant is `filled` so `state=empty` clears real text; `InlineConfirm`'s focus
+readout names its real initial focus (`Allow`).

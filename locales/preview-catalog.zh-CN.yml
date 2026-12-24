@@ -1540,6 +1540,7 @@ catalog:
       allow: 允许
       deny: 取消
       confirmNote: "默认拒绝 · 10 秒倒计时 · 初始焦点在取消 · 不绑定回车允许。"
+      confirmFocusNote: "聚焦 · 初始焦点在允许 · 回车批准，Tab 回到取消，Escape 拒绝。"
       confirmOutcome: "结果：%{value}"
       outcomeAllow: 已允许
       outcomeDeny: "已拒绝（%{reason}）"

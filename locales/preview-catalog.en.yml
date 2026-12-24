@@ -1539,6 +1539,7 @@ catalog:
       allow: Allow
       deny: Cancel
       confirmNote: "Default deny · 10 s countdown · initial focus on Cancel · no Enter approval."
+      confirmFocusNote: "Focus · initial focus on Allow · Enter approves, Tab wraps to Cancel, Escape denies."
       confirmOutcome: "Outcome: %{value}"
       outcomeAllow: allowed
       outcomeDeny: "denied (%{reason})"
