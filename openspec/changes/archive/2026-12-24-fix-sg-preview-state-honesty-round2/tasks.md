@@ -2,8 +2,8 @@
 
 Preview state honesty round 2 (issue #33 Batch 3): audit all declared
 non-default states and guard them against regressions. Demo/test only; no
-public API, theme, motion, runtime or version change. PR #152 opened (awaiting
-review/merge; merge/release items are outside this change's scope).
+public API, theme, motion, runtime or version change. Merged via PR #152 and
+released in `sg-v2.4.3` (archived).
 
 - [x] Audit tool: `PreviewStates.fixture.tsx` cell wrapper
   `preview-state-spec-<entry>-<state>` + headless comparison of each
@@ -53,8 +53,7 @@ review/merge; merge/release items are outside this change's scope).
   `lint-solid-glass.mjs --root .`, `gen-icon-data.mjs --check`,
   `check-upstream-pin.mjs --local`, `git diff --check`.
 - [x] Commit explicit paths with the release marker; push branch
-  `fix/sg-preview-state-honesty-round2`; PR #152 opened (awaiting
-  review/merge); no tag.
+  `fix/sg-preview-state-honesty-round2`; PR #152 merged; released in `sg-v2.4.3`.
 
 ## Limits
 
