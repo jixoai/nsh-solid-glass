@@ -81,14 +81,14 @@ views.
   57 multi-state entries / 90 non-default pairs / 147 state cells (pins updated
   in `src/preview/gallery.test.tsx` and docs).
 - **Tests:** `src/sg/views/ai-chat/command-view.fixture.tsx` +
-  `command-view.test.tsx` (8 live tests: empty state + slots + Enter send +
+  `command-view.test.tsx` (7 tests: 6 live — empty state + slots + Enter send +
   status; Stop, error Retry/Dismiss and retry; tool `running -> done` and
   default-deny approval; bounded latest-exchange slice and `renderMessage`;
-  pure slice unit test; reactive slots/empty slot/`renderMessagePart`; owned
-  `options` release on unmount) and `command-view.ime.fixture.tsx` +
-  `command-view.ime.test.tsx` (1 `app.compose` test). Module total 62 tests:
+  reactive slots/empty slot/`renderMessagePart`; owned `options` release on
+  unmount; plus the pure slice unit test) and `command-view.ime.fixture.tsx` +
+  `command-view.ime.test.tsx` (1 `app.compose` test). Module total 61 tests:
   `controller.test.ts` 36 + `view.test.tsx` 11 + `view.features.test.tsx` 5 +
-  `ime.test.tsx` 1 + `command-view.test.tsx` 8 + `command-view.ime.test.tsx` 1;
+  `ime.test.tsx` 1 + `command-view.test.tsx` 7 + `command-view.ime.test.tsx` 1;
   full suite 616 tests in 68 files.
 - **Contract gate (`scripts/check-kit-contracts.mjs`):** new rule (m) probes
   for the command view (module index + barrel exports and types, shared

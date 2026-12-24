@@ -92,7 +92,7 @@ export, no tag.
   `result`/`empty`/`footer`/`error`) and renderers
   (`AIChatCommandRenderers` = `AIChatRenderers` minus `renderModelPicker`).
   No preset bundle API in this change; the full transcript stays
-  `AIChatView`'s job. Preview entry `AIChatCommandView`, 9 live tests,
+  `AIChatView`'s job. Preview entry `AIChatCommandView`, 8 live tests (7 + IME) plus the pure slice unit,
   contract gate rule (m). Generalising preset bundles waits for a consumer ask.
 - [ ] Independent review of the proposal; Owner sign-off on the open design
   questions before implementation beyond the spike.
