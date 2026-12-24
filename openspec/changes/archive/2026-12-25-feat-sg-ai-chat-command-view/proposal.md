@@ -4,8 +4,8 @@ Phase 3 validation of the AI Chat "View" convention: a second, structurally
 different view (`AIChatCommandView`) built on the **same** headless
 `createAIChat` controller and the same context-reading primitives, with a
 command/result surface instead of a full transcript. Additive on top of
-`sg-v2.6.0`; no existing prop, default, testID or contract changes. The
-change is not archived until the release tag.
+`sg-v2.6.0`; no existing prop, default, testID or contract changes. Merged via
+PR #155 and released in `sg-v2.7.0`.
 
 ## Why
 

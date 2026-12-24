@@ -11,7 +11,7 @@ One theme, **276 components · 3 window shells · 22 live pages**, rendered with
 **Languages**  
 English · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Italiano](README.it.md)
 
-NSH 0.11.0 (`02c8f4f`) · release `sg-v2.6.0` · MIT
+NSH 0.11.0 (`02c8f4f`) · release `sg-v2.7.0` · MIT
 
 </div>
 
@@ -52,7 +52,7 @@ Every image is a live build of this repository.
 | **Pages** | 22 live pages — Components Preview is home |
 | **Shells** | `AppShell` · `NativeShell` · `UnifiedShell` (one shared contract + core) |
 | **Tests** | 616 in 68 files; `nsh check` · `nsh test` · `nsh build` in CI |
-| **Runtime & release** | nsh 0.11.0 (`02c8f4f`) · `sg-v2.6.0` |
+| **Runtime & release** | nsh 0.11.0 (`02c8f4f`) · `sg-v2.7.0` |
 
 ## Run it
 
@@ -62,7 +62,7 @@ nsh run --target web --port 8791
 nsh run --target macos --window-size 1440x900
 ```
 
-Requires the NSH CLI (`nsh` 0.11.0+). To consume the kit, pin this repo as a git submodule at `sg-v2.6.0` and import `src/sg/index.ts`. The full contract — layouts, theme and brand overrides, component inventory, platform matrix, gates and migration notes — is in [INTEGRATION.md](INTEGRATION.md).
+Requires the NSH CLI (`nsh` 0.11.0+). To consume the kit, pin this repo as a git submodule at `sg-v2.7.0` and import `src/sg/index.ts`. The full contract — layouts, theme and brand overrides, component inventory, platform matrix, gates and migration notes — is in [INTEGRATION.md](INTEGRATION.md).
 
 ## Links
 

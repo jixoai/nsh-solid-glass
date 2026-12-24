@@ -2,7 +2,8 @@
 
 Additive second view on the same headless AI Chat controller (phase 3 of the
 AI Chat View design: validate the View convention with a command/result view,
-not a controller fork). Based on `sg-v2.6.0`; not archived until release.
+not a controller fork). Based on `sg-v2.6.0`; merged via PR #155 and released
+in `sg-v2.7.0` (archived).
 
 - [x] `src/sg/views/ai-chat/command-view.tsx`: `AIChatCommandView` (shared
   controller ownership: `controller`/`options`/`AIChatProvider`; owned `options`
@@ -56,5 +57,7 @@ not a controller fork). Based on `sg-v2.6.0`; not archived until release.
   `lint-solid-glass.mjs --root .`, `gen-icon-data.mjs --check`,
   `check-upstream-pin.mjs --local`, `git diff --check`. (Done.)
 - [x] Commit explicit paths with the marker
-  (`🤖jixoai/nsh-solid-glass@tube95⌨️`); no push, no PR, no tag (Owner will).
+  (`🤖jixoai/nsh-solid-glass@tube95⌨️`); PR #155 opened, reviewed (MERGE),
+  follow-up `f2dedc8` (test-breakdown counts 7 + 1, module 61); merged and
+  released in `sg-v2.7.0`.
   (Done.)
