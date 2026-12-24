@@ -26,15 +26,33 @@ type LayoutNode = {
   frame: { x: number; y: number; width: number; height: number };
   children?: LayoutNode[];
 };
+/** One node of the camera's accessibility tree: only the fields the audit
+ * reads, all optional so a structurally different node cannot throw. */
+type AccessNode = {
+  role?: string | null;
+  label?: string | null;
+  name?: string;
+  disabled?: boolean;
+  selected?: boolean;
+  busy?: boolean;
+  checked?: string | null;
+  pressed?: string | null;
+  expanded?: boolean | null;
+  value?: string | null;
+  current?: string | null;
+  level?: number | null;
+  description?: string | null;
+  children?: AccessNode[];
+};
 
-function flattenAccess(node: any, out: AccRow[] = []): AccRow[] {
+function flattenAccess(node: AccessNode, out: AccRow[] = []): AccRow[] {
   out.push({
     role: node.role ?? null,
     label: node.label ?? null,
     name: node.name ?? "",
-    disabled: node.disabled,
-    selected: node.selected,
-    busy: node.busy,
+    disabled: node.disabled ?? false,
+    selected: node.selected ?? false,
+    busy: node.busy ?? false,
     checked: node.checked ?? null,
     pressed: node.pressed ?? null,
     expanded: node.expanded ?? null,
@@ -97,9 +115,9 @@ test("gallery: every catalog entry renders a live specimen", async () => {
 });
 
 test("gallery: every declared state of a multi-state entry mounts a live specimen", async () => {
-  // The declared matrix (142 pairs over 55 entries): each state is rendered for
-  // real, not only the entry's first state. A throwing or missing cell fails
-  // the mount or its own testID check.
+  // The declared matrix (142 state cells — 87 non-default pairs — over 55
+  // entries): each state is rendered for real, not only the entry's first
+  // state. A throwing or missing cell fails the mount or its own testID check.
   const app = await open("../../PreviewStates.fixture.tsx", { width: 1000, height: 40000 });
   const missing: string[] = [];
   for (const entry of PREVIEW_ENTRIES) {
@@ -129,6 +147,8 @@ test("gallery: every declared state of a multi-state entry mounts a live specime
 // ---------------------------------------------------------------------------
 
 test("gallery: every declared non-default state measurably changes its specimen (honesty audit)", async () => {
+  // Pinned matrix: any change to the manifest's declared states updates these
+  // numbers with the manifest.
   // The manual clock holds the InlineConfirm countdown at its start so the
   // two state cells compare equal progress values (a live clock would tick
   // between reads and create a false geometry difference).
@@ -145,18 +165,28 @@ test("gallery: every declared non-default state measurably changes its specimen 
       report.push(`${entry.id}: missing default cell`);
       continue;
     }
-    const defaultAcc = flattenAccess(app.accessibility(cell("default")));
+    const defaultAccNode = app.accessibility(cell("default"));
+    if (!defaultAccNode) {
+      report.push(`${entry.id}.default: unreadable accessibility tree`);
+      continue;
+    }
+    const defaultAcc = flattenAccess(defaultAccNode);
     const defaultIDs = [...new Set(collectIDs(defaultNode.children ?? []))];
     const defaultTypes = collectTypes(defaultNode.children ?? []);
     const defaultShape = collectShape(defaultNode.children ?? []);
     const defaultNames = namesProjection(defaultAcc);
     const defaultSem = semanticProjection(defaultAcc);
-    const defaultStyle = new Map<string, string>();
+    const defaultStyle = new Map<string, string | null>();
+    const unreadableDefault = new Set<string>();
     for (const id of defaultIDs) {
       try {
-        defaultStyle.set(id, JSON.stringify(app.viewStyle(`${cell("default")} >> id:${id}`)));
+        const resolved = app.viewStyle(`${cell("default")} >> id:${id}`);
+        // A null result means the view is not on screen (its style cannot be
+        // read); compared as absence, not as an unreadable throw.
+        defaultStyle.set(id, resolved === null ? null : JSON.stringify(resolved));
       } catch {
-        defaultStyle.set(id, "unreadable");
+        unreadableDefault.add(id);
+        report.push(`${entry.id}.default: unreadable style for ${id}`);
       }
     }
     for (const state of entry.states) {
@@ -167,7 +197,12 @@ test("gallery: every declared non-default state measurably changes its specimen 
         report.push(`${entry.id}.${state}: missing cell`);
         continue;
       }
-      const acc = flattenAccess(app.accessibility(cell(state)));
+      const accNode = app.accessibility(cell(state));
+      if (!accNode) {
+        report.push(`${entry.id}.${state}: unreadable accessibility tree`);
+        continue;
+      }
+      const acc = flattenAccess(accNode);
       const ids = [...new Set(collectIDs(node.children ?? []))];
       const signals: string[] = [];
       if (namesProjection(acc) !== defaultNames) signals.push("text");
@@ -177,19 +212,25 @@ test("gallery: every declared non-default state measurably changes its specimen 
       if (JSON.stringify(collectShape(node.children ?? [])) !== JSON.stringify(defaultShape)) signals.push("layout");
       let styleChanged = false;
       for (const id of ids.filter((candidate) => defaultIDs.includes(candidate))) {
+        // Symmetric with the default lookup: an unreadable default id was
+        // reported above and cannot anchor a comparison; an unreadable state
+        // id is reported, never counted as a style difference.
+        if (unreadableDefault.has(id)) continue;
         try {
-          if (JSON.stringify(app.viewStyle(`${cell(state)} >> id:${id}`)) !== defaultStyle.get(id)) styleChanged = true;
+          const resolved = app.viewStyle(`${cell(state)} >> id:${id}`);
+          const compared = resolved === null ? null : JSON.stringify(resolved);
+          if (compared !== defaultStyle.get(id)) styleChanged = true;
         } catch {
-          styleChanged = true;
+          report.push(`${entry.id}.${state}: unreadable style for ${id}`);
         }
       }
       if (styleChanged) signals.push("style");
       if (signals.length === 0) report.push(`${entry.id}.${state}: identical to default (text, semantics, views, layout, style)`);
     }
   }
-  // A sanity floor: the manifest has 55 multi-state entries and 87 non-default
-  // pairs (142 state cells including default); a silent inventory shrink is a
-  // failure too, not a quiet pass.
+  // Pinned matrix: the manifest has 55 multi-state entries and 87 non-default
+  // pairs (142 state cells including default) checked by exact equality; update
+  // these numbers when the manifest's declared states change.
   expect(checked).toBe(87);
   const multi = PREVIEW_ENTRIES.filter((entry) => entry.states.length > 1).length;
   expect(multi).toBe(55);
@@ -197,8 +238,8 @@ test("gallery: every declared non-default state measurably changes its specimen 
 });
 
 // Dedicated live probes for the honesty cases that need proof beyond "the
-// fixture compared differently": the focus ring, the filled textarea and the
-// InlineConfirm focus copy.
+// fixture compared differently": the focus ring, the filled textarea, the
+// InlineConfirm focus copy and the real Preview panel's Enter behavior.
 test("gallery: state readouts match the rendered state (focus ring, filled textarea, InlineConfirm focus)", async () => {
   const app = await open("../../PreviewStates.fixture.tsx", { width: 1000, height: 40000, platform: "macos", clock: {} });
   // Button focus draws the focus-line ring on its wrapper; hover does not.
@@ -221,4 +262,24 @@ test("gallery: state readouts match the rendered state (focus ring, filled texta
   expect(defaultName).toContain("initial focus on Cancel");
   expect(focusName).not.toBe(defaultName);
   expect(focusName).toContain("initial focus on Allow");
+
+  // Real Preview panel probe (the single-specimen panel, not the bulk state
+  // matrix where overlay cells can hold focus): Enter on the default cell
+  // denies on its initial focus (Cancel) and Enter on the focus cell allows
+  // on its initial focus (Allow), proving state=focus passes
+  // initialFocus="confirm". The kit-level hud.test.tsx options test covers
+  // the same behavior on hud-options.fixture.tsx.
+  const panel = await open("../../App.tsx", { width: 1280, height: 900, platform: "macos", clock: {} });
+  await panel.type("label:Search components, tags or notes", "Inline confirm");
+  await panel.wait(100);
+  await panel.press("Inline confirm");
+  await panel.waitUntil(() => panel.shows("id:preview-inline-confirm"));
+  expect(panel.texts()).toContain("Default deny · 10 s countdown · initial focus on Cancel · no Enter approval.");
+  await panel.keyboard.press("enter");
+  await panel.waitUntil(() => panel.texts().some((text) => text.startsWith("Outcome: denied (deny)")));
+  await panel.press("id:preview-state-picker-select");
+  await panel.press("text:focus");
+  await panel.waitUntil(() => panel.shows("id:preview-inline-confirm") && panel.texts().some((text) => text.startsWith("Focus · initial focus on Allow")));
+  await panel.keyboard.press("enter");
+  await panel.waitUntil(() => panel.texts().some((text) => text.startsWith("Outcome: allowed")));
 });

@@ -16,7 +16,7 @@ function ButtonSpecimen(props: PreviewRendererProps): JSX.Element {
   const loading = props.state === "loading";
   const buttonBase = () =>
     kind === "primary"
-      ? primary()
+      ? { ...primary(), ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow, opacity") }
       : kind === "secondary"
         ? control()
         : kind === "outline"
