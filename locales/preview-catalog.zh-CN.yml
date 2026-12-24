@@ -485,6 +485,16 @@ catalog:
         disabled: AIChatView 没有禁用态；请在插槽内禁用输入区控件。
         hover: AIChatView 是布局；按钮、行与输入区各自拥有悬停态。
         focus: AIChatView 是区域；其控件各自拥有焦点环。
+    AIChatCommandView:
+      name: AI 对话命令视图
+      summary: 同一无渲染控制器上的紧凑命令/结果式 AI 对话界面：单行命令输入与只显示最近一轮的有界结果面板。
+      renderedBy: AIChatCommandView 基于 createAIChat() 与确定性的脚本传输；Kit 的内联 InputGroup 行负责发送/停止并带 IME 组合门控，结果面板通过共享的 AIChatMessageRow/部件原语只渲染最近一轮（工具行使用受控 Kit Tool，审批使用 Kit Confirmation），状态行为礼貌的实时区域。
+      notes: 插槽（header、leading、trailing、result、empty、footer、error）；渲染属性（renderMessage、renderMessagePart、renderToolStep、renderApproval、renderAttachment、renderData —— AIChatRenderers 去掉 renderModelPicker）；结果面板只显示最近一轮（用户消息及其后续消息，COMMAND_RESULT_LIMIT 4），不加载历史分页 —— 完整对话使用 AIChatView；文案来自 labels（src/sg 内为英文默认值，此处由 t() 映射）。
+      unsupported:
+        loading: AIChatCommandView 没有整体加载态；运行中的回合在命令行显示 Stop。
+        disabled: AIChatCommandView 没有禁用态；请通过插槽或外部宿主禁用命令行控件。
+        hover: AIChatCommandView 是布局；输入行、按钮、行与结果原语各自拥有悬停态。
+        focus: AIChatCommandView 是布局；命令输入与按钮各自拥有焦点环。
     Aurora:
       name: 极光
       summary: 流动极光背景：WGSL Shader 绘制，Canvas 2D 作为跨平台回退。

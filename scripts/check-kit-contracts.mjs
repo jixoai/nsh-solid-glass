@@ -126,6 +126,26 @@
  *       `ShortcutInput = GlassShortcutInput` beside the other normalized
  *       controls (the barrel exposes both names).
  *
+ *   (m) The AI Chat Command View (`AIChatCommandView` in
+ *       `src/sg/views/ai-chat/command-view.tsx`), the second view on the same
+ *       headless controller: the module index and the barrel export
+ *       `AIChatCommandView` and the pure `aiChatCommandSlice` helper; the
+ *       view reads the controller through the same `AIChatProvider`/context
+ *       (no own transport/state), owns `options` and releases them in an
+ *       `effect` cleanup, and carries no i18n import and no literal hex; its
+ *       command row is the kit inline `InputGroup` + `InputGroupInput` built
+ *       on `compositionGate()` with the submit/Send gate and a Stop mark while
+ *       a turn runs; the result slice is bounded (`COMMAND_RESULT_LIMIT`,
+ *       from the last user message) and its pane never renders the full
+ *       transcript; the status live region is `role="status"` with
+ *       `accessibilityLiveRegion="polite"` and real words from
+ *       `aiChatStatusText` (no `opacity: 0`/1x1 node); every slot and renderer
+ *       in `AIChatCommandViewSlots`/`AIChatCommandRenderers` is read through
+ *       a `computed`/accessor so it stays reactive after mount; row/part
+ *       testIDs derive from the view prefix (default `ai-chat-command`); the
+ *       Preview entry exists with a `covers: ["AIChatCommandView"]` and the
+ *       specimen releases its controller on unmount.
+ *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
  *
@@ -318,7 +338,7 @@ function unifiedBarStyleProblems(code) {
   return problems;
 }
 
-export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, shellCore = "", windowSource = "", shells = {}, kitLayout = "", appSource = "", nshConfig = "", consumer = "", ai = "", solid = "", composition = "", smallWindow = "", aiChatView = "", aiChatIndex = "", aiChatController = "", aiChatSpecimen = "", aiChatManifest = "" }) {
+export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, shellCore = "", windowSource = "", shells = {}, kitLayout = "", appSource = "", nshConfig = "", consumer = "", ai = "", solid = "", composition = "", smallWindow = "", aiChatView = "", aiChatIndex = "", aiChatController = "", aiChatSpecimen = "", aiChatManifest = "", aiChatCommand = "", aiChatCommandSpecimen = "", aiChatCommandManifest = "", aiBarrel = "" }) {
   const problems = [];
   const step = block(controls, "export function progressIndicatorStyle", "\nexport function ");
   if (!step) problems.push("src/sg/controls.tsx: progressIndicatorStyle is missing");
@@ -1567,11 +1587,208 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       }
     }
   }
+  if (aiChatCommand) {
+    // --- AI Chat Command View (src/sg/views/ai-chat/command-view.tsx) ------
+    if (/from "nsh\/i18n"/.test(aiChatCommand)) {
+      problems.push("AIChatCommandView must not import nsh/i18n (the view is prop-driven, copy comes from controller.labels()/props with English defaults)");
+    }
+    if (/#[0-9a-f]{3,8}\b/i.test(aiChatCommand.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, ""))) {
+      problems.push("AIChatCommandView must carry no literal hex colour (theme tokens only)");
+    }
+    if (/createAIChat\(/.test(aiChatCommand) && !/const owned = props\.options && !props\.controller && !parentController \? createAIChat\(props\.options\) : null;/.test(aiChatCommand)) {
+      problems.push("AIChatCommandView must create an owned controller only from options (exactly one of controller/options/provider)");
+    }
+    if (!/if \(owned\) \{\s*effect\(\(\) => \(\) => owned\.release\(\)\);\s*\}/.test(aiChatCommand)) {
+      problems.push("AIChatCommandView must release an owned options controller in an effect cleanup on unmount");
+    }
+    if (!/<AIChatProvider controller=\{controller\(\)!\}>/.test(aiChatCommand)) {
+      problems.push("AIChatCommandView must provide its controller to the shared primitives through AIChatProvider");
+    }
+    if (!/const controller = \(\) => props\.controller \?\? owned \?\? parentController;/.test(aiChatCommand)) {
+      problems.push("AIChatCommandView must read the controller from props.controller, its owned options controller, or the surrounding AIChatProvider (same controller contract as AIChatView)");
+    }
+    // Bounded result slice: pure helper + the view calls it.
+    const slice = functionDefinition(aiChatCommand, "export function aiChatCommandSlice");
+    if (!slice) problems.push("src/sg/views/ai-chat/command-view.tsx: aiChatCommandSlice is missing");
+    else {
+      if (!/if \(messages\.length === 0\) return \[\];/.test(slice)) {
+        problems.push("aiChatCommandSlice must return [] for an empty window");
+      }
+      if (!/for \(let index = messages\.length - 1; index >= 0; index -= 1\)/.test(slice) || !/if \(messages\[index\]\.role === "user"\)/.test(slice)) {
+        problems.push("aiChatCommandSlice must start from the last user message (scanning backwards) so only the latest exchange renders");
+      }
+      if (!/return messages\.slice\(start, start \+ COMMAND_RESULT_LIMIT\);/.test(slice)) {
+        problems.push("aiChatCommandSlice must cap the result at COMMAND_RESULT_LIMIT (bounded latest exchange)");
+      }
+      if (!/if \(start < 0\) return messages\.slice\(-1\);/.test(slice)) {
+        problems.push("aiChatCommandSlice must fall back to the newest message only when no user message is in the window (never the whole history)");
+      }
+    }
+    const limit = /export const COMMAND_RESULT_LIMIT = (\d+);/.exec(aiChatCommand);
+    if (!limit || Number(limit[1]) > 4 || Number(limit[1]) < 2) {
+      problems.push("AIChatCommandView must bound its result slice with COMMAND_RESULT_LIMIT (2..4; the latest exchange)");
+    }
+    if (/messages\(\)\.map\(|controller\.messages\(\)\.slice\(0\)/.test(aiChatCommand)) {
+      problems.push("AIChatCommandView must never render the full controller window; the result pane renders aiChatCommandSlice(...) only (the full transcript is AIChatView's job)");
+    }
+    if (!/const result = computed<AIChatMessage\[\]>\(\(\) => aiChatCommandSlice\(props\.controller\.messages\(\)\)\);/.test(aiChatCommand)) {
+      problems.push("AIChatCommandView result pane must read the bounded slice through computed(() => aiChatCommandSlice(controller.messages()))");
+    }
+    if (/<List\b/.test(aiChatCommand)) {
+      problems.push("AIChatCommandView must not mount a virtualized List (the result pane is a bounded latest exchange, not the full transcript)");
+    }
+    // Command row: single-line kit inline InputGroup + InputGroupInput, IME-gated.
+    if (!/<InputGroup orientation="inline" testID=\{`\$\{props\.prefix\}-input-row`\}>/.test(aiChatCommand)) {
+      problems.push("AIChatCommandView command row must be the kit InputGroup in its inline orientation with the prefixed -input-row testID");
+    }
+    if (!/<InputGroupInput\b/.test(aiChatCommand) || !/testID=\{`\$\{props\.prefix\}-input`\}/.test(aiChatCommand)) {
+      problems.push("AIChatCommandView must render a real single-line InputGroupInput carrying the prefixed -input testID");
+    }
+    if (!/const composition = compositionGate\(\);/.test(aiChatCommand)) {
+      problems.push("AIChatCommandView command row must build a compositionGate() for IME composition");
+    }
+    if (!/onCompositionChange=\{composition\.handler\}/.test(aiChatCommand)) {
+      problems.push("AIChatCommandView InputGroupInput must forward composition.handler to onCompositionChange");
+    }
+    if (!/if \(composition\.blocked\(\)\) return;/.test(aiChatCommand)) {
+      problems.push("AIChatCommandView must refuse submit/Send while composition.blocked() holds");
+    }
+    if (!/onSubmit=\{\(text\) => send\(text\)\}/.test(aiChatCommand)) {
+      problems.push("AIChatCommandView command input must send through its submit handler (Enter sends)");
+    }
+    if (!/testID=\{`\$\{props\.prefix\}-send`\}/.test(aiChatCommand) || !/testID=\{`\$\{props\.prefix\}-stop`\}/.test(aiChatCommand)) {
+      problems.push("AIChatCommandView must render prefixed -send and -stop marks");
+    }
+    if (!/const running = \(\) => controller\(\)\.status\(\) === "streaming" \|\| controller\(\)\.status\(\) === "awaiting-approval";/.test(aiChatCommand)) {
+      problems.push("AIChatCommandView must swap Send for Stop while a turn runs (streaming or awaiting approval)");
+    }
+    if (!/onPress=\{stop\}/.test(aiChatCommand) || !/onPress=\{\(\) => send\(\)\}/.test(aiChatCommand)) {
+      problems.push("AIChatCommandView Stop mark must call controller.stop() and Send must call its gated send");
+    }
+    // Status live region: visible, real words, polite.
+    const statusBlock = block(aiChatCommand, "export function AIChatCommandView(props: AIChatCommandViewProps)", "\nfunction commandRenderersOf");
+    if (!statusBlock) problems.push("src/sg/views/ai-chat/command-view.tsx: AIChatCommandView is missing");
+    else {
+      if (!/role="status"/.test(statusBlock) || !/accessibilityLiveRegion="polite"/.test(statusBlock)) {
+        problems.push("AIChatCommandView status live region must stay role=status with accessibilityLiveRegion=polite");
+      }
+      if (!/\{aiChatStatusText\(controller\(\)!\.labels\(\), controller\(\)!\.status\(\), messages\(\)\.length\)\}/.test(statusBlock)) {
+        problems.push("AIChatCommandView status live region must announce real changing words via aiChatStatusText");
+      }
+      if (!/const prefix = \(\) => testID\(\) \?\? "ai-chat-command";/.test(statusBlock)) {
+        problems.push("AIChatCommandView testID prefix must default to \"ai-chat-command\" (row/part testIDs stay ai-chat-command-* by default)");
+      }
+      if (!/const headerSlot = computed<JSX\.Element \| null>\(\(\) => slots\(\)\.header \?\? null\);/.test(statusBlock)) {
+        problems.push("AIChatCommandView must read the header slot through headerSlot = computed(() => slots().header ?? null)");
+      }
+      if (!/const resultSlot = computed<JSX\.Element \| null>\(\(\) => slots\(\)\.result \?\? null\);/.test(statusBlock)) {
+        problems.push("AIChatCommandView must read the result slot through resultSlot = computed(() => slots().result ?? null)");
+      }
+      if (!/const footerSlot = computed<JSX\.Element \| null>\(\(\) => slots\(\)\.footer \?\? null\);/.test(statusBlock)) {
+        problems.push("AIChatCommandView must read the footer slot through footerSlot = computed(() => slots().footer ?? null)");
+      }
+      if (!/<AIChatErrorSlot slot=\{\(\) => slots\(\)\.error\} testID=\{`\$\{prefix\(\)\}-error`\} \/>/.test(statusBlock)) {
+        problems.push("AIChatCommandView must reuse the shared AIChatErrorSlot with the prefixed -error testID (default banner Retry/Dismiss)");
+      }
+      if (/opacity:\s*0\b/.test(block(statusBlock, "role=\"status\"", "</View>"))) {
+        problems.push("AIChatCommandView status region must not use opacity: 0 (Apple platforms can drop it from the accessibility tree)");
+      }
+    }
+    // Slots + renderers surface.
+    const slotsIface = block(aiChatCommand, "export interface AIChatCommandViewSlots", "export interface AIChatCommandViewProps");
+    for (const field of ["header?:", "leading?:", "trailing?:", "result?:", "empty?:", "footer?:", "error?:"]) {
+      if (!slotsIface.includes(field)) problems.push(`AIChatCommandViewSlots must declare ${field.slice(0, -2)}`);
+    }
+    if (!/export type AIChatCommandRenderers = Omit<AIChatRenderers, "renderModelPicker">;/.test(aiChatCommand)) {
+      problems.push("AIChatCommandRenderers must reuse AIChatRenderers minus renderModelPicker");
+    }
+    if (!/export interface AIChatCommandViewProps extends AIChatCommandRenderers \{/.test(aiChatCommand)) {
+      problems.push("AIChatCommandViewProps must extend AIChatCommandRenderers and accept controller/options/slots/testID/style");
+    }
+    for (const prop of ["controller?: AIChatController;", "options?: AIChatOptions;", "slots?: AIChatCommandViewSlots;", "testID?: string;"]) {
+      if (!aiChatCommand.includes(prop)) problems.push(`AIChatCommandViewProps must expose ${prop}`);
+    }
+    const defaults = functionDefinition(aiChatCommand, "function AIChatCommandMessageSlot");
+    if (!defaults || !/<AIChatMessageRow\b[\s\S]*?layout="compact"/.test(defaults)) {
+      problems.push("AIChatCommandMessageSlot must render the shared AIChatMessageRow in compact density (so tool/approval/notice/data/attachment parts render identically)");
+    }
+    if (!/const custom = computed<JSX\.Element \| null>\(\(\) => \{[\s\S]*?render\(props\.message\)/.test(defaults)) {
+      problems.push("AIChatCommandMessageSlot must read renderMessage through a computed accessor so the seam stays reactive");
+    }
+    const resultDefault = functionDefinition(aiChatCommand, "function AIChatCommandResultDefault");
+    if (!resultDefault) problems.push("src/sg/views/ai-chat/command-view.tsx: AIChatCommandResultDefault is missing");
+    else {
+      if (!/const emptySlot = computed<JSX\.Element \| null>\(\(\) => props\.slots\(\)\.empty \?\? null\);/.test(resultDefault)) {
+        problems.push("AIChatCommandResultDefault must read slots.empty through a computed accessor");
+      }
+      if (!/testID=\{`\$\{props\.prefix\}-empty`\}/.test(resultDefault)) {
+        problems.push("AIChatCommandResultDefault empty state must carry the prefixed -empty testID");
+      }
+      if (!/testID=\{`\$\{props\.prefix\}-result-message-\$\{message\(\)\.id\}`\}/.test(resultDefault)) {
+        problems.push("AIChatCommandResultDefault result rows must derive testIDs from the view prefix (${prefix}-result-message-${id})");
+      }
+    }
+    if (!/const leadingSlot = computed<JSX\.Element \| null>\(\(\) => props\.slots\(\)\.leading \?\? null\);/.test(aiChatCommand) || !/const trailingSlot = computed<JSX\.Element \| null>\(\(\) => props\.slots\(\)\.trailing \?\? null\);/.test(aiChatCommand)) {
+      problems.push("AIChatCommandInput must read the leading/trailing slots through computed accessors (reactive after mount)");
+    }
+    if (!/testID=\{`\$\{prefix\(\)\}-result`\}/.test(statusBlock)) {
+      problems.push("AIChatCommandView must render the prefixed -result pane");
+    }
+    if (!/testID=\{`\$\{prefix\(\)\}-status`\}/.test(statusBlock)) {
+      problems.push("AIChatCommandView must render the prefixed -status line");
+    }
+  }
+  if (aiBarrel) {
+    // The barrel exports the new view + helper beside the existing AI Chat exports.
+    const clean = aiBarrel.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+    for (const name of ["AIChatCommandView", "aiChatCommandSlice"]) {
+      if (!new RegExp(`export\\s*\\{[^}]*\\b${name}\\b[^}]*\\}`).test(clean)) {
+        problems.push(`src/sg/index.ts barrel must export ${name} from an export statement`);
+      }
+    }
+    for (const typeName of ["AIChatCommandRenderers", "AIChatCommandViewProps", "AIChatCommandViewSlots"]) {
+      if (!new RegExp(`type\\s*\\{[^}]*\\b${typeName}\\b[^}]*\\}`).test(clean)) {
+        problems.push(`src/sg/index.ts barrel must export the ${typeName} type`);
+      }
+    }
+  }
+  if (aiChatCommandManifest) {
+    const entry = block(aiChatCommandManifest, 'id: "AIChatCommandView"', "});");
+    if (!entry) problems.push("src/preview/manifest.ts: AIChatCommandView entry is missing");
+    else {
+      if (!/covers: \[\s*"AIChatCommandView"\s*\]/.test(entry)) {
+        problems.push('src/preview/manifest.ts: AIChatCommandView entry must cover ["AIChatCommandView"]');
+      }
+      if (!/states: \["default", "empty", "error"\]/.test(entry)) {
+        problems.push('src/preview/manifest.ts: AIChatCommandView must declare the states it shows (default, empty, error)');
+      }
+    }
+  }
+  if (aiChatCommandSpecimen) {
+    if (!/function AIChatCommandViewSpecimen\(props: PreviewRendererProps\): JSX\.Element \{/.test(aiChatCommandSpecimen)) {
+      problems.push("src/preview/specimens/ai.tsx: AIChatCommandViewSpecimen is missing");
+    }
+    if (!/const empty = variant === "empty" \|\| props\.state === "empty";/.test(aiChatCommandSpecimen)) {
+      problems.push("src/preview/specimens/ai.tsx: AIChatCommandView specimen must treat variant === \"empty\" or state === \"empty\" as the empty window");
+    }
+    if (!/const failed = props\.state === "error";/.test(aiChatCommandSpecimen) || /props\.state === "error" \|\| variant === "error"/.test(aiChatCommandSpecimen)) {
+      problems.push("src/preview/specimens/ai.tsx: AIChatCommandView specimen must fail only on state === \"error\" (no dead variant === \"error\" branch)");
+    }
+    if (!/controller\.release\(\)/.test(aiChatCommandSpecimen)) {
+      problems.push("src/preview/specimens/ai.tsx: AIChatCommandView specimen must release its controller on unmount");
+    }
+    if (!/const timer = setTimeout\(/.test(aiChatCommandSpecimen) || !/clearTimeout\(timer\);/.test(aiChatCommandSpecimen)) {
+      problems.push("src/preview/specimens/ai.tsx: AIChatCommandView specimen must clear its deferred 0 ms action on unmount");
+    }
+    if (!/<AIChatCommandView\b/.test(aiChatCommandSpecimen)) {
+      problems.push("src/preview/specimens/ai.tsx: AIChatCommandView specimen must render the public AIChatCommandView");
+    }
+  }
   if (aiChatIndex) {
     // Anchored to export syntax, not comments: an export list or declaration
     // must name the value.
     const clean = aiChatIndex.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
-    for (const name of ["AIChatView", "AIChatProvider", "useAIChat", "createAIChat", "DEFAULT_AI_CHAT_LABELS", "resolveAIChatLabels"]) {
+    for (const name of ["AIChatView", "AIChatCommandView", "AIChatProvider", "useAIChat", "createAIChat", "DEFAULT_AI_CHAT_LABELS", "resolveAIChatLabels", "aiChatCommandSlice"]) {
       const inExportList = new RegExp(`export\\s*\\{[^}]*\\b${name}\\b[^}]*\\}`).test(clean);
       const declared = new RegExp(`export\\s+(?:async\\s+)?(?:function|const|let|var|class)\\s+${name}\\b`).test(clean);
       if (!inExportList && !declared) problems.push(`src/sg/views/ai-chat/index.ts must export ${name} from an export statement`);
@@ -1604,11 +1821,69 @@ function selfTest() {
   ].join("\n");
   const goodAIChatSpecimen = 'const empty = variant === "empty" || props.state === "empty"; const failed = props.state === "error"; const initialMessages: AIChatMessage[] = empty || variant === "paged" ? [] : rows; createAIChat({ autoLoadInitialPage: variant === "paged" && !empty && !failed }); return () => { clearTimeout(timer); controller.release(); };';
   const goodAIChatManifest = 'catalogEntry({ id: "AIChatView", states: ["default", "empty", "error"] });';
+  const goodAIChatCommand = [
+    '// AIChatCommandView',
+    'export const COMMAND_RESULT_LIMIT = 4;',
+    'export function aiChatCommandSlice(messages: readonly AIChatMessage[]): AIChatMessage[] {',
+    '  if (messages.length === 0) return [];',
+    '  let start = -1;',
+    '  for (let index = messages.length - 1; index >= 0; index -= 1) {',
+    '    if (messages[index].role === "user") { start = index; break; }',
+    '  }',
+    '  if (start < 0) return messages.slice(-1);',
+    '  return messages.slice(start, start + COMMAND_RESULT_LIMIT);',
+    '}',
+    'export type AIChatCommandRenderers = Omit<AIChatRenderers, "renderModelPicker">;',
+    'export interface AIChatCommandViewSlots { header?: JSX.Element; leading?: JSX.Element; trailing?: JSX.Element; result?: JSX.Element; empty?: JSX.Element; footer?: JSX.Element; error?: JSX.Element; }',
+    'export interface AIChatCommandViewProps extends AIChatCommandRenderers { controller?: AIChatController; options?: AIChatOptions; slots?: AIChatCommandViewSlots; testID?: string; style?: ViewStyle; }',
+    'export function AIChatCommandView(props: AIChatCommandViewProps): JSX.Element {',
+    '  const parentController = useAIChat();',
+    '  const owned = props.options && !props.controller && !parentController ? createAIChat(props.options) : null;',
+    '  if (owned) {',
+    '    effect(() => () => owned.release());',
+    '  }',
+    '  const controller = () => props.controller ?? owned ?? parentController;',
+    '  const messages = () => controller()?.messages() ?? [];',
+    '  const slots = (): AIChatCommandViewSlots => props.slots ?? {};',
+    '  const testID = () => props.testID;',
+    '  const prefix = () => testID() ?? "ai-chat-command";',
+    '  const headerSlot = computed<JSX.Element | null>(() => slots().header ?? null);',
+    '  const resultSlot = computed<JSX.Element | null>(() => slots().result ?? null);',
+    '  const footerSlot = computed<JSX.Element | null>(() => slots().footer ?? null);',
+    '  return (<AIChatProvider controller={controller()!}><View testID={testID()}><AIChatCommandInput controller={controller()!} labels={labels} slots={slots} prefix={prefix()} /><AIChatErrorSlot slot={() => slots().error} testID={`${prefix()}-error`} /><View testID={`${prefix()}-result`}><AIChatCommandResultDefault controller={controller()!} labels={labels} renderers={renderers} slots={slots} prefix={prefix()} /></View><View testID={`${prefix()}-status`} role="status" accessibilityLiveRegion="polite" style={{ flexDirection: "row", alignItems: "center", gap: 4 }}><Text>{aiChatStatusText(controller()!.labels(), controller()!.status(), messages().length)}</Text></View></View></AIChatProvider>);',
+    '}',
+    'function AIChatCommandInput(props) {',
+    '  const controller = () => props.controller;',
+    '  const running = () => controller().status() === "streaming" || controller().status() === "awaiting-approval";',
+    '  const composition = compositionGate();',
+    '  const send = (text?: string) => { if (composition.blocked()) return; if (!controller().canSubmit()) return; controller().submit(text); };',
+    '  const stop = () => { controller().stop(); };',
+    '  const leadingSlot = computed<JSX.Element | null>(() => props.slots().leading ?? null);',
+    '  const trailingSlot = computed<JSX.Element | null>(() => props.slots().trailing ?? null);',
+    '  return (<InputGroup orientation="inline" testID={`${props.prefix}-input-row`}><If when={leadingSlot() !== null}><InputGroupAddon align="inline-start">{leadingSlot()}</InputGroupAddon></If><InputGroupInput testID={`${props.prefix}-input`} value={controller().draft()} onChange={(value) => controller().setDraft(value)} onSubmit={(text) => send(text)} onCompositionChange={composition.handler} /><InputGroupAddon align="inline-end"><IconButton testID={`${props.prefix}-send`} onPress={() => send()} /><IconButton testID={`${props.prefix}-stop`} onPress={stop} /></InputGroupAddon></InputGroup>);',
+    '}',
+    'function AIChatCommandResultDefault(props) {',
+    '  const result = computed<AIChatMessage[]>(() => aiChatCommandSlice(props.controller.messages()));',
+    '  const emptySlot = computed<JSX.Element | null>(() => props.slots().empty ?? null);',
+    '  return (<View testID={`${props.prefix}-result-pane`}><If when={result().length === 0}><Empty testID={`${props.prefix}-empty`} /></If><Each of={result()} key={(message) => message.id}>{(message) => (<View testID={`${props.prefix}-result-message-${message().id}`}><AIChatCommandMessageSlot message={message()} /></View>)}</Each></View>);',
+    '}',
+    'function AIChatCommandMessageSlot(props) {',
+    '  const custom = computed<JSX.Element | null>(() => { const render = props.renderers().renderMessage; return render ? render(props.message) : null; });',
+    '  return <If when={custom() !== null} else={<AIChatMessageRow message={props.message} renderers={props.renderers} layout="compact" prefix={props.prefix} />}>{custom() ?? null}</If>;',
+    '}',
+  ].join("\n");
+  const goodAIChatCommandSpecimen = 'function AIChatCommandViewSpecimen(props: PreviewRendererProps): JSX.Element { const empty = variant === "empty" || props.state === "empty"; const failed = props.state === "error"; const timer = setTimeout(() => {}, 0); return () => { clearTimeout(timer); controller.release(); }; return <AIChatCommandView testID="preview-ai-chat-command" controller={controller} />; }';
+  const goodAIChatCommandManifest = 'catalogEntry({ id: "AIChatCommandView", covers: ["AIChatCommandView"], states: ["default", "empty", "error"] });';
+  const goodAIBarrel = 'export { AIChatCommandView, AIChatProvider, AIChatView, aiChatCommandSlice, useAIChat } from "./views/ai-chat/index"; export type { AIChatCommandRenderers, AIChatCommandViewProps, AIChatCommandViewSlots } from "./views/ai-chat/index";';
   const good = {
     aiChatView: goodAIChatView,
     aiChatSpecimen: goodAIChatSpecimen,
     aiChatManifest: goodAIChatManifest,
-    aiChatIndex: 'export { AIChatProvider, AIChatView, useAIChat } from "./view"; export { DEFAULT_AI_CHAT_LABELS, createAIChat, resolveAIChatLabels } from "./controller";',
+    aiChatCommand: goodAIChatCommand,
+    aiChatCommandSpecimen: goodAIChatCommandSpecimen,
+    aiChatCommandManifest: goodAIChatCommandManifest,
+    aiBarrel: goodAIBarrel,
+    aiChatIndex: 'export { AIChatProvider, AIChatView, useAIChat } from "./view"; export { AIChatCommandView, aiChatCommandSlice } from "./command-view"; export { DEFAULT_AI_CHAT_LABELS, createAIChat, resolveAIChatLabels } from "./controller";',
     aiChatController: 'export interface AIChatModel { id: string; title: string; data?: unknown; }\nexport interface AIChatApprovalPart { kind: "approval"; details?: unknown; }\nexport interface AIChatDataPart {}\nconst part = { details: call.details, status: "pending" };\nexport interface AIChatApprovalRequest { title: string; details?: unknown; }\nexport type AIChatEvent = {};\nexport interface AIChatOptions { autoLoadInitialPage?: boolean; }\nconst max = 1; const autoLoadInitialPage = options.autoLoadInitialPage !== false;\nconst load = async () => { const items = []; if (items.length === 0) return false; };\nmessageCount: (count: number) => (count === 1 ? "1 message" : `${count} messages`),',
     controls: 'export function progressIndicatorStyle() { return { width: "100%", transformOrigin: "left center", scale: [ratio(), 1] }; }\nexport function GlassProgress() { const step = progressIndicatorStyle(); const track = { trackStyle: { overflow: "hidden" } }; return { ...step, ...track, ...motion(MOTION.medium, MOTION.float, "transform, backgroundColor") }; }\nexport function GlassShortcutInput(props: { value?: string; defaultValue?: string; onChange?: (value: string) => void; placeholder?: string; disabled?: boolean; accessibilityLabel?: string; onFocus?: () => void; onBlur?: () => void; testID?: string; style?: ViewStyle; }) {\n  return (\n    <ShortcutInput\n      testID={props.testID}\n      value={props.value ?? null}\n      defaultValue={props.defaultValue ?? null}\n      placeholder={props.placeholder ?? "Record shortcut"}\n      disabled={props.disabled}\n      accessibilityLabel={props.accessibilityLabel}\n      onChange={({ value }) => props.onChange?.(value)}\n      onFocus={() => props.onFocus?.()}\n      onBlur={() => props.onBlur?.()}\n      class="truncate text-[14px] leading-5 text-foreground data-empty:text-muted-foreground"\n      style={{ ...glassFieldStyle(), flexDirection: "row", alignItems: "center", height: 36, paddingHorizontal: 12, opacity: disabledOpacity(props.disabled), ...(props.style ?? {}) }}\n      focusStyle={{ ...fieldFocus(false), ...motion(MOTION.base, MOTION.ease, "boxShadow, opacity") }}\n    />\n  );\n}\nexport function Other() {}',
     overlays: [
@@ -2051,6 +2326,67 @@ function selfTest() {
     ["AI Chat controller unused you key fails", contractProblems({ ...good, aiChatController: good.aiChatController.replace("export interface AIChatOptions", "you: string; export interface AIChatOptions") }).length > 0, true],
     ["AI Chat View missing onLoadMoreAtStart fails", contractProblems({ ...good, aiChatView: good.aiChatView.replace("onLoadMoreAtStart={loadOlder}", "") }).length > 0, true],
     ["AI Chat View keyed remount hack fails", contractProblems({ ...good, aiChatView: good.aiChatView.replace("function AIChatToolDefault", "const hack = <Each of={[rowKey()]} />; function AIChatToolDefault") }).length > 0, true],
+    ["AIChatCommandView i18n import fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("// AIChatCommandView", 'import { t } from "nsh/i18n";\n// AIChatCommandView') }).length > 0, true],
+    ["AIChatCommandView literal hex fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("gap: 4", 'gap: 4, color: "#fff"') }).length > 0, true],
+    ["AIChatCommandView owned release missing fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("effect(() => () => owned.release());", "") }).length > 0, true],
+    ["AIChatCommandView own controller factory fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("const owned = props.options && !props.controller && !parentController ? createAIChat(props.options) : null;", "const owned = createAIChat(props.options);") }).length > 0, true],
+    ["AIChatCommandView provider missing fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("<AIChatProvider controller={controller()!}>", "<View>").replace("</AIChatProvider>", "</View>") }).length > 0, true],
+    ["AIChatCommandView slice unbounded fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("return messages.slice(start, start + COMMAND_RESULT_LIMIT);", "return messages.slice(start);") }).length > 0, true],
+    ["AIChatCommandView slice starts at first message fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace('for (let index = messages.length - 1; index >= 0; index -= 1) {', 'for (let index = 0; index < messages.length; index += 1) {') }).length > 0, true],
+    ["AIChatCommandView slice empty guard missing fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("if (messages.length === 0) return [];", "") }).length > 0, true],
+    ["AIChatCommandView slice assistant fallback missing fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("if (start < 0) return messages.slice(-1);", "") }).length > 0, true],
+    ["AIChatCommandView slice helper missing fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("export function aiChatCommandSlice", "function sliceOld") }).length > 0, true],
+    ["AIChatCommandView limit too large fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("export const COMMAND_RESULT_LIMIT = 4;", "export const COMMAND_RESULT_LIMIT = 50;") }).length > 0, true],
+    ["AIChatCommandView result not computed fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("const result = computed<AIChatMessage[]>(() => aiChatCommandSlice(props.controller.messages()));", "const result = () => aiChatCommandSlice(props.controller.messages());") }).length > 0, true],
+    ["AIChatCommandView result not sliced fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("aiChatCommandSlice(props.controller.messages())", "props.controller.messages()") }).length > 0, true],
+    ["AIChatCommandView mounts List fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("function AIChatCommandResultDefault(props) {", "function AIChatCommandResultDefault(props) { const l = <List />;") }).length > 0, true],
+    ["AIChatCommandView inline InputGroup missing fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace('<InputGroup orientation="inline" testID={`${props.prefix}-input-row`}>', "<InputGroup>") }).length > 0, true],
+    ["AIChatCommandView InputGroupInput missing fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("<InputGroupInput testID={`${props.prefix}-input`}", "<View testID={`${props.prefix}-input`}").replace("onCompositionChange={composition.handler} />", " />") }).length > 0, true],
+    ["AIChatCommandView composition gate missing fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("const composition = compositionGate();", "const composition = staleGate();") }).length > 0, true],
+    ["AIChatCommandView composition handler missing fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("onCompositionChange={composition.handler}", "") }).length > 0, true],
+    ["AIChatCommandView composition gate not checked fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("if (composition.blocked()) return;", "") }).length > 0, true],
+    ["AIChatCommandView submit handler missing fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("onSubmit={(text) => send(text)}", "") }).length > 0, true],
+    ["AIChatCommandView send mark testID missing fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("testID={`${props.prefix}-send`}", 'testID="send"') }).length > 0, true],
+    ["AIChatCommandView stop mark testID missing fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("testID={`${props.prefix}-stop`}", 'testID="stop"') }).length > 0, true],
+    ["AIChatCommandView running detect missing fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace('const running = () => controller().status() === "streaming" || controller().status() === "awaiting-approval";', "const running = () => false;") }).length > 0, true],
+    ["AIChatCommandView stop action missing fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("onPress={stop}", "onPress={() => undefined}") }).length > 0, true],
+    ["AIChatCommandView status role missing fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace('role="status" accessibilityLiveRegion="polite"', "") }).length > 0, true],
+    ["AIChatCommandView status live region missing fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace('accessibilityLiveRegion="polite"', "") }).length > 0, true],
+    ["AIChatCommandView status words missing fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("aiChatStatusText(controller()!.labels(), controller()!.status(), messages().length)", "status=${controller()!.status()}") }).length > 0, true],
+    ["AIChatCommandView prefix default missing fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace('const prefix = () => testID() ?? "ai-chat-command";', 'const prefix = () => testID() ?? "ai-chat";') }).length > 0, true],
+    ["AIChatCommandView header slot not computed fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("const headerSlot = computed<JSX.Element | null>(() => slots().header ?? null);", "const headerSlot = () => slots().header ?? null;") }).length > 0, true],
+    ["AIChatCommandView result slot not computed fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("const resultSlot = computed<JSX.Element | null>(() => slots().result ?? null);", "const resultSlot = () => slots().result ?? null;") }).length > 0, true],
+    ["AIChatCommandView footer slot not computed fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("const footerSlot = computed<JSX.Element | null>(() => slots().footer ?? null);", "const footerSlot = () => slots().footer ?? null;") }).length > 0, true],
+    ["AIChatCommandView error slot missing fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("<AIChatErrorSlot slot={() => slots().error} testID={`${prefix()}-error`} />", "") }).length > 0, true],
+    ["AIChatCommandView status opacity 0 fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace('style={{ flexDirection: "row", alignItems: "center", gap: 4 }}', 'style={{ flexDirection: "row", alignItems: "center", gap: 4, opacity: 0 }}') }).length > 0, true],
+    ["AIChatCommandView slots missing leading fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("leading?: JSX.Element; ", "") }).length > 0, true],
+    ["AIChatCommandView slots missing trailing fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("trailing?: JSX.Element; ", "") }).length > 0, true],
+    ["AIChatCommandView slots missing result fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("result?: JSX.Element; ", "") }).length > 0, true],
+    ["AIChatCommandView renderers not Omit fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace('export type AIChatCommandRenderers = Omit<AIChatRenderers, "renderModelPicker">;', "export type AIChatCommandRenderers = AIChatRenderers;") }).length > 0, true],
+    ["AIChatCommandView props missing controller fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("controller?: AIChatController; ", "") }).length > 0, true],
+    ["AIChatCommandView props missing options fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("options?: AIChatOptions; ", "") }).length > 0, true],
+    ["AIChatCommandView row not compact fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace('layout="compact"', 'layout="full"') }).length > 0, true],
+    ["AIChatCommandView renderMessage not computed fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("const custom = computed<JSX.Element | null>(() => { const render = props.renderers().renderMessage; return render ? render(props.message) : null; });", "const custom = () => props.renderers().renderMessage?.(props.message) ?? null;") }).length > 0, true],
+    ["AIChatCommandView empty slot not computed fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("const emptySlot = computed<JSX.Element | null>(() => props.slots().empty ?? null);", "const emptySlot = () => props.slots().empty ?? null;") }).length > 0, true],
+    ["AIChatCommandView empty testID unprefixed fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("testID={`${props.prefix}-empty`}", 'testID="ai-chat-command-empty"') }).length > 0, true],
+    ["AIChatCommandView result row testID unprefixed fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("testID={`${props.prefix}-result-message-${message().id}`}", 'testID="result-row"') }).length > 0, true],
+    ["AIChatCommandView leading slot not computed fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("const leadingSlot = computed<JSX.Element | null>(() => props.slots().leading ?? null);", "const leadingSlot = () => props.slots().leading ?? null;") }).length > 0, true],
+    ["AIChatCommandView trailing slot not computed fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("const trailingSlot = computed<JSX.Element | null>(() => props.slots().trailing ?? null);", "const trailingSlot = () => props.slots().trailing ?? null;") }).length > 0, true],
+    ["AIChatCommandView result pane testID missing fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("testID={`${prefix()}-result`}", 'testID="result"') }).length > 0, true],
+    ["AIChatCommandView status testID missing fails", contractProblems({ ...good, aiChatCommand: good.aiChatCommand.replace("testID={`${prefix()}-status`}", 'testID="status"') }).length > 0, true],
+    ["AIChatCommandView barrel view export missing fails", contractProblems({ ...good, aiBarrel: good.aiBarrel.replace(/AIChatCommandView, /, "") }).length > 0, true],
+    ["AIChatCommandView barrel slice export missing fails", contractProblems({ ...good, aiBarrel: good.aiBarrel.replace(", aiChatCommandSlice", "") }).length > 0, true],
+    ["AIChatCommandView barrel type export missing fails", contractProblems({ ...good, aiBarrel: good.aiBarrel.replace("AIChatCommandViewProps, ", "") }).length > 0, true],
+    ["AIChatCommandView manifest entry missing fails", contractProblems({ ...good, aiChatCommandManifest: good.aiChatCommandManifest.replace('id: "AIChatCommandView"', 'id: "Other"') }).length > 0, true],
+    ["AIChatCommandView manifest covers missing fails", contractProblems({ ...good, aiChatCommandManifest: good.aiChatCommandManifest.replace('covers: ["AIChatCommandView"], ', "") }).length > 0, true],
+    ["AIChatCommandView manifest states missing fails", contractProblems({ ...good, aiChatCommandManifest: good.aiChatCommandManifest.replace('states: ["default", "empty", "error"]', 'states: ["default"]') }).length > 0, true],
+    ["AIChatCommandView specimen empty ignored fails", contractProblems({ ...good, aiChatCommandSpecimen: good.aiChatCommandSpecimen.replace('const empty = variant === "empty" || props.state === "empty";', 'const empty = variant === "empty";') }).length > 0, true],
+    ["AIChatCommandView specimen dead error variant fails", contractProblems({ ...good, aiChatCommandSpecimen: good.aiChatCommandSpecimen.replace('const failed = props.state === "error";', 'const failed = props.state === "error" || variant === "error";') }).length > 0, true],
+    ["AIChatCommandView specimen release missing fails", contractProblems({ ...good, aiChatCommandSpecimen: good.aiChatCommandSpecimen.replace("controller.release();", "") }).length > 0, true],
+    ["AIChatCommandView specimen timer clear missing fails", contractProblems({ ...good, aiChatCommandSpecimen: good.aiChatCommandSpecimen.replace("clearTimeout(timer);", "") }).length > 0, true],
+    ["AIChatCommandView specimen render missing fails", contractProblems({ ...good, aiChatCommandSpecimen: good.aiChatCommandSpecimen.replace("<AIChatCommandView testID=\"preview-ai-chat-command\" controller={controller} />", "<View />") }).length > 0, true],
+    ["AIChatCommandView index export missing fails", contractProblems({ ...good, aiChatIndex: good.aiChatIndex.replace("AIChatCommandView, ", "") }).length > 0, true],
+    ["AIChatCommandView index slice export missing fails", contractProblems({ ...good, aiChatIndex: good.aiChatIndex.replace(", aiChatCommandSlice", "") }).length > 0, true],
     ["AI Chat View skeleton animation fails", contractProblems({ ...good, aiChatView: good.aiChatView.replace('function AIChatLoadingSkeleton(props) {', 'function AIChatLoadingSkeleton(props) { setInterval(() => {}, 10);') }).length > 0, true],
     ["AI Chat View placeholder status fails", contractProblems({ ...good, aiChatView: good.aiChatView.replace("aiChatStatusText(controller()!.labels(), controller()!.status(), messages().length)", "status=${controller()!.status()}") }).length > 0, true],
     ["AI Chat View missing renderTranscript fails", contractProblems({ ...good, aiChatView: good.aiChatView.replace("renderTranscript?: (api: AIChatTranscriptApi) => JSX.Element;", "") }).length > 0, true],
@@ -2172,6 +2508,10 @@ const problems = contractProblems({
   aiChatView: read("src/sg/views/ai-chat/view.tsx"),
   aiChatIndex: read("src/sg/views/ai-chat/index.ts"),
   aiChatController: read("src/sg/views/ai-chat/controller.ts"),
+  aiChatCommand: read("src/sg/views/ai-chat/command-view.tsx"),
+  aiChatCommandSpecimen: read("src/preview/specimens/ai.tsx"),
+  aiChatCommandManifest: read("src/preview/manifest.ts"),
+  aiBarrel: read("src/sg/index.ts"),
 });
 if (problems.length > 0) {
   for (const problem of problems) console.error(`kit contracts: ${problem}`);

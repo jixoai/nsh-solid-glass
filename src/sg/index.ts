@@ -235,9 +235,11 @@ export type {
 export * from "./window";
 
 // The AI Chat View: the headless controller/runtime, context-reading
-// primitives and the slot view with defaults (phase 2 completion). One public
-// module; the view virtualizes the transcript with nsh's recycling `List`.
-export { AIChatProvider, AIChatView, useAIChat } from "./views/ai-chat/index";
+// primitives and the slot view with defaults (`AIChatView`), plus the second
+// command/result view over the same controller (`AIChatCommandView`). One
+// public module; `AIChatView` virtualizes the transcript with nsh's recycling
+// `List`, while `AIChatCommandView` shows only the latest exchange.
+export { AIChatCommandView, AIChatProvider, AIChatView, aiChatCommandSlice, useAIChat } from "./views/ai-chat/index";
 export { DEFAULT_AI_CHAT_LABELS, createAIChat, resolveAIChatLabels } from "./views/ai-chat/index";
 export type {
   AIChatApprovalPart,
@@ -248,6 +250,9 @@ export type {
   AIChatCacheStats,
   AIChatCapabilities,
   AIChatCoalesceOptions,
+  AIChatCommandRenderers,
+  AIChatCommandViewProps,
+  AIChatCommandViewSlots,
   AIChatController,
   AIChatDataPart,
   AIChatError,
