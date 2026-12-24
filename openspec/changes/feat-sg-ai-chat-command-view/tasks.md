@@ -27,7 +27,7 @@ not a controller fork). Based on `sg-v2.6.0`; not archived until release.
   `catalog.entry.AIChatCommandView.*` en + zh-CN keys, `panel.test.tsx` entry
   count 136 + live variant/state panel test. (Done.)
 - [x] Tests: `src/sg/views/ai-chat/command-view.fixture.tsx` +
-  `command-view.test.tsx` (8 live tests: empty state/Enter send/status; Stop +
+  `command-view.test.tsx` (7 tests: 6 live — empty state/Enter send/status; Stop +
   error Retry/Dismiss/retry; tool `running -> done` + default-deny approval;
   bounded latest-exchange slice + `renderMessage`; pure slice unit; reactive
   slots/empty slot/`renderMessagePart`; owned `options` release) and
