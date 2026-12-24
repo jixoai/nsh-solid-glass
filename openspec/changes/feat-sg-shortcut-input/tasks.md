@@ -22,7 +22,7 @@ Solid Glass wrapper for `nsh/base` 0.11.0 `ShortcutInput`. Additive on top of
   in `src/preview/specimens/forms.tsx` + `formRenderers`; en + zh-CN keys
   `catalog.entry.ShortcutInput.*` and `catalog.spec.shortcut.*`.
 - [x] Live tests: `src/sg/controls-shortcut.fixture.tsx` +
-  `src/sg/controls-shortcut.test.tsx` (8 tests: alias identity, menu label /
+  `src/sg/controls-shortcut.test.tsx` (9 tests: alias identity, menu label /
   placeholder ink / frame, focus edge + blur + Tab, disabled 55% + press
   refusal, defaultValue + controlled display, recording / Shift / Escape /
   Backspace, click-to-record, blur on another control); both export names
@@ -30,7 +30,7 @@ Solid Glass wrapper for `nsh/base` 0.11.0 `ShortcutInput`. Additive on top of
 - [x] Contract gate: rule (l) in `scripts/check-kit-contracts.mjs` — 15
   probes + 15 self-test cases, 282 → 297 self-checks; update state-matrix pin
   (56 entries / 88 pairs / 144 cells) and `panel.test.tsx` rail count (135).
-- [x] Docs: `AGENTS.md` Shortcut recorder bullet + counts (275/135/599/65/297),
+- [x] Docs: `AGENTS.md` Shortcut recorder bullet + counts (275/135/600/65/297),
   `INTEGRATION.md` rows/alias recipe/disabled face + next-release migration
   note (leaving `sg-v2.4.3` pin text frozen), `src/preview/README.md` +
   README ×12 counts; OpenSpec change `feat-sg-shortcut-input` (not archived).

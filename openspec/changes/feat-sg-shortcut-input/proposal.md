@@ -57,7 +57,7 @@ plus their plain aliases); the shortcut recorder was the gap.
   placeholder/label/note/hint) registered in `formRenderers`; new en + zh-CN
   keys under `catalog.entry.ShortcutInput.*` and `catalog.spec.shortcut.*`.
 - **Tests**: `src/sg/controls-shortcut.fixture.tsx` +
-  `src/sg/controls-shortcut.test.tsx`, 8 live tests: alias identity; menu
+  `src/sg/controls-shortcut.test.tsx`, 9 live tests: alias identity; menu
   label (`⌃⇧T`/`⌘K` on macOS), placeholder muted ink vs filled ink, custom
   placeholder and the 36 pt / radius 11 / 3-layer frame; focus starts
   recording, lights the `focus-line` edge, blur stops it and Tab moves on;
@@ -79,7 +79,7 @@ plus their plain aliases); the shortcut recorder was the gap.
   literal hex; and `base.tsx` aliases `ShortcutInput = GlassShortcutInput`
   with the import. Self-checks 282 → 297.
 - **Docs / counts**: `AGENTS.md` adds the Shortcut recorder bullet and moves
-  the live counts to 275 public components / 135 Preview entries / 599 tests
+  the live counts to 275 public components / 135 Preview entries / 600 tests
   in 65 files / 297 self-checks; `INTEGRATION.md` updates the controls and
   kit rows, the normalized alias list, the disabled-face and `GlassShortcutInput`
   recipe and adds a next-release migration note (leaving the `sg-v2.4.3` pin
