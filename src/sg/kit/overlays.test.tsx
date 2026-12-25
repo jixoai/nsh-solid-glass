@@ -36,7 +36,6 @@ test("the glass dialog opens, closes from its close control and from its footer"
   expect(app.shows("label:Close")).toBe(true);
 
   // The native modal centers its panel in the window (margin: "auto").
-  await app.wait(80);
   const panel = app.layout("id:overlay-dialog-panel");
   expect(panel).not.toBeNull();
   expect(Math.abs((panel?.x ?? 0) + (panel?.width ?? 0) / 2 - VIEWPORT.width / 2)).toBeLessThanOrEqual(0.5);

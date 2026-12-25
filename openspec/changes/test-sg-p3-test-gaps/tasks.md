@@ -1,7 +1,7 @@
 # Tasks: test-sg-p3-test-gaps
 
 Test/contract/docs-only change on top of `sg-v2.9.4` closing four recorded
-`sg-v1.7.0` P3 test gaps. No theme/motion/runtime/version change.
+`sg-v1.7.0` post-release P3 test gaps. No theme/motion/runtime/version change.
 
 - [x] `src/sg/kit/effects.tsx`: add the additive derived light-layer testID
   (`<testID>-light`, undefined without a testID); nothing else changes.
@@ -9,11 +9,12 @@ Test/contract/docs-only change on top of `sg-v2.9.4` closing four recorded
   equals the viewport center within 0.5 pt.
 - [x] `src/sg/kit/effects.test.tsx`: BlurText stable layout (hidden frame,
   mid-reveal, settled, replay); SpotlightCard `<testID>-light` opacity static
-  + quiet `workCounts()` under reduced motion, and with motion allowed frames
-  run on hover and the opacity fades on leave.
+  + quiet `workCounts()` under reduced motion; with motion allowed and the
+  effects settled, an off-centre hover drives pointer-follow frames
+  (`ops`/`commits`/`mountItems` grow) and leaving fades the opacity to 0.
 - [x] `scripts/check-kit-contracts.mjs`: Combobox `chevron-down` probe +
-  `arrow-down` rejection + self-test negative; update self-check count and
-  docs.
+  `arrow-down` rejection + 2 self-test negatives; update self-check count and
+  docs (490 → 492, 3 probes).
 - [x] Docs: `AGENTS.md`/`INTEGRATION.md` current-tree counts + next-release
   migration note (frozen historical notes verbatim).
 - [x] Gates with nsh 0.11.0 (`02c8f4f`): `nsh check`, `nsh test .`, `nsh build`,

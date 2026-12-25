@@ -1,4 +1,4 @@
-# Recorded sg-v1.7.0 P3 test gaps spec
+# Recorded sg-v1.7.0 post-release P3 test gaps spec
 
 ## Requirement: Dialog centers in the viewport
 - **WHEN** the overlays fixture opens its Dialog at 1280×900 with `platform: "macos"`
@@ -16,15 +16,21 @@
   `reducedMotion: true`, hovering and leaving it keeps the light opacity at
   the static amount (base × strength) and leaves `workCounts()` quiet (no
   follow frames).
-- **WHEN** `SpotlightCard` is hovered then left with motion allowed (web)
-  **THEN** the pointer follow runs frames (work counts grow during hover) and
-  after leaving the light layer's opacity drops toward 0 (the release fade).
+- **WHEN** the effects have settled (BlurText's reveal timers finished) and an
+  off-centre child inside `SpotlightCard` is hovered with motion allowed (web)
+  **THEN** the pointer follow runs frames — `ops`, `commits` and `mountItems`
+  grow over the settled baseline (measured +98/+45/+45) — and after leaving the
+  card (hovering a sibling outside it, 600 ms) the light layer's opacity drops
+  below 0.05 (the release fade). The card's centre is the rest target, so the
+  assertion hovers an off-centre point.
+
+## Requirement: SpotlightCard light-layer testID
+- **WHEN** `src/sg/kit/effects.tsx` gives the light layer a derived testID
+  **THEN** no public prop, look, motion or behaviour changes; the `testID` is
+  only present when the caller passed one.
 
 ## Requirement: Combobox chevron contract
 - **WHEN** `node scripts/check-kit-contracts.mjs` runs
 - **THEN** the `Combobox` block in `src/sg/kit/base.tsx` must use the Lucide
-  `chevron-down` caret and must not use `arrow-down`; a self-test negative
-  proves a reverted caret fails.
-- **WHEN** `src/sg/kit/effects.tsx` gives the light layer a derived testID
-  **THEN** no public prop, look, motion or behaviour changes; the `testID` is
-  only present when the caller passed one.
+  `chevron-down` caret and must not use `arrow-down`; 3 probes + 2 self-test
+  negatives (490 → 492 self-checks) prove a reverted caret fails.
