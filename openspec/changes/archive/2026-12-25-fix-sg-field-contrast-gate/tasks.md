@@ -1,5 +1,7 @@
 # Tasks: fix-sg-field-contrast-gate
 
+Merged via PR #159 and released in `sg-v2.9.2` (archived).
+
 Measure the `field` / OTP cell contrast in `scripts/check-contrast.mjs`
 (issue #33 Batch 3 visual P2 "OTP dark contrast re-verification"). Gate/test
 and docs only; no public API, theme, motion, runtime or version change.

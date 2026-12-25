@@ -9,7 +9,7 @@ links, HUD surfaces and menu rows, but not the `field` pane that `GlassField`,
 `focus:border-focus-line`, and nothing proved those ratios hold in both colour
 schemes on every page surface. The change adds the rows (measured from the
 theme tokens, no hard-coded colour) and self-test negatives that fire when the
-tokens are weakened.
+tokens are weakened. Merged via PR #159 and released in `sg-v2.9.2`.
 
 ## Why
 
