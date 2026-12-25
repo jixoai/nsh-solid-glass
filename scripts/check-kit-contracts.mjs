@@ -198,6 +198,18 @@
  *       The Preview entry covers `["DecisionCard"]` with honest states; the
  *       specimen renders the public component.
  *
+ *   (p) ConfirmDialog initial focus on the safe action (Cancel), fixing the
+ *       #33 recorded limitation from `sg-v2.3.0`: 13 probes + 11 self-test
+ *       negatives. `OverlayButton` accepts an optional `ViewRef` ref
+ *       (`ViewRef | ((node: ViewRef) => void)`) and forwards `ref={props.ref}`
+ *       to the base `Button`; `ConfirmDialog` declares a `cancelRef`, passes
+ *       it to the footer Cancel action through a ref callback, and runs an
+ *       `effect` reading `props.open` that schedules one `queueMicrotask`
+ *       (no timer) to call `cancelRef?.focus()` once per open, guarded by the
+ *       open/pending flags and cleaned up on close/unmount; it never bypasses
+ *       the base dialog's open focus with `autoFocus={false}`. `Dialog`,
+ *       `Sheet` and `ConfirmDialog`'s prop set stay unchanged.
+ *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
  *
@@ -508,6 +520,48 @@ export function contractProblems({ controls, overlays, motionExtras, collections
     else {
       if (!/MenuSeparator/.test(menuRow)) problems.push("MenuActionRow must draw group separators with MenuSeparator");
       if (/borderTopWidth/.test(menuRow)) problems.push("MenuActionRow must not draw a button-like border on the row (use MenuSeparator)");
+    }
+    // Rule (p): ConfirmDialog opens with focus on the safe action (Cancel).
+    const overlayButton = block(overlays, "function OverlayButton(props: {", "\n// ---------------------------------------------------------------------------\n// Popover");
+    if (!overlayButton) problems.push("src/sg/kit/overlays.tsx: OverlayButton is missing");
+    else {
+      if (!/ref\?:\s*ViewRef \| \(\(node: ViewRef\) => void\)/.test(overlayButton)) {
+        problems.push("OverlayButton must accept an optional ViewRef ref (`ref?: ViewRef | ((node: ViewRef) => void)`) for the ConfirmDialog Cancel focus");
+      }
+      if (!/<Button\b[\s\S]{0,500}\bref=\{props\.ref\}/.test(overlayButton)) {
+        problems.push("OverlayButton must forward `ref={props.ref}` to the base Button");
+      }
+    }
+    const confirmDialog = block(overlays, "export function ConfirmDialog(props: ConfirmDialogProps)", "\n/** The glass alert");
+    if (!confirmDialog) problems.push("src/sg/kit/overlays.tsx: ConfirmDialog is missing");
+    else {
+      if (!/let cancelRef: ViewRef \| null = null;/.test(confirmDialog)) {
+        problems.push("ConfirmDialog must keep a `let cancelRef: ViewRef | null = null;` ref for the footer Cancel action");
+      }
+      if (!/ref=\{\(node\) => \{\s*cancelRef = node;\s*\}\}\s*label=\{props\.cancelLabel \?\? "Cancel"\}/.test(confirmDialog)) {
+        problems.push("ConfirmDialog must pass the cancel ref to the footer Cancel OverlayButton (ref callback assigning cancelRef before its label)");
+      }
+      if (!/effect\(\(\) => \{[\s\S]{0,200}const open = props\.open;/.test(confirmDialog)) {
+        problems.push("ConfirmDialog must move initial focus in an effect keyed on `props.open` (the open transition)");
+      }
+      if (!/queueMicrotask\(\(\) => \{/.test(confirmDialog)) {
+        problems.push("ConfirmDialog initial focus must be scheduled with queueMicrotask (no timers) after the dialog opens");
+      }
+      if (!/if \(!focusPending \|\| !focusOpen\) return;/.test(confirmDialog)) {
+        problems.push("ConfirmDialog initial-focus microtask must be guarded by the per-open pending/open flags so it runs once per open and never steals focus later");
+      }
+      if (!/cancelRef\?\.focus\(\);/.test(confirmDialog)) {
+        problems.push("ConfirmDialog initial-focus microtask must focus the footer Cancel action through cancelRef?.focus()");
+      }
+      if (!/return \(\) => \{\s*focusPending = false;\s*\};/.test(confirmDialog)) {
+        problems.push("ConfirmDialog must clear the pending focus move in the effect cleanup (close/unmount cancels the microtask)");
+      }
+      if (/setTimeout\(|setInterval\(/.test(confirmDialog)) {
+        problems.push("ConfirmDialog initial focus must not use timers (queueMicrotask + effect cleanup only)");
+      }
+      if (/autoFocus=\{false\}/.test(confirmDialog)) {
+        problems.push("ConfirmDialog must not bypass the base dialog's open focus with autoFocus={false}; move focus to Cancel after open");
+      }
     }
   }
   if (effects) {
@@ -2408,8 +2462,13 @@ function selfTest() {
     controls: 'export function progressIndicatorStyle() { return { width: "100%", transformOrigin: "left center", scale: [ratio(), 1] }; }\nexport function GlassProgress() { const step = progressIndicatorStyle(); const track = { trackStyle: { overflow: "hidden" } }; return { ...step, ...track, ...motion(MOTION.medium, MOTION.float, "transform, backgroundColor") }; }\nexport function GlassShortcutInput(props: { value?: string; defaultValue?: string; onChange?: (value: string) => void; placeholder?: string; disabled?: boolean; accessibilityLabel?: string; onFocus?: () => void; onBlur?: () => void; testID?: string; style?: ViewStyle; }) {\n  return (\n    <ShortcutInput\n      testID={props.testID}\n      value={props.value ?? null}\n      defaultValue={props.defaultValue ?? null}\n      placeholder={props.placeholder ?? "Record shortcut"}\n      disabled={props.disabled}\n      accessibilityLabel={props.accessibilityLabel}\n      onChange={({ value }) => props.onChange?.(value)}\n      onFocus={() => props.onFocus?.()}\n      onBlur={() => props.onBlur?.()}\n      class="truncate text-[14px] leading-5 text-foreground data-empty:text-muted-foreground"\n      style={{ ...glassFieldStyle(), flexDirection: "row", alignItems: "center", height: 36, paddingHorizontal: 12, opacity: disabledOpacity(props.disabled), ...(props.style ?? {}) }}\n      focusStyle={{ ...fieldFocus(false), ...motion(MOTION.base, MOTION.ease, "boxShadow, opacity") }}\n    />\n  );\n}\nexport function Other() {}',
     overlays: [
       'function placementAlignment() { const isLeft = placement.startsWith("left") || placement.endsWith("Left"); const isRight = placement.startsWith("right") || placement.endsWith("Right"); }',
+      'function OverlayButton(props: { label: string; ref?: ViewRef | ((node: ViewRef) => void); }) {\n  return <Button ref={props.ref}>{props.label}</Button>;\n}',
+      '// ---------------------------------------------------------------------------',
+      '// Popover',
       'export function Dialog(props: DialogProps) { return { ...popover(), margin: "auto" }; }',
       'export interface ConfirmDialogProps {}',
+      'export function ConfirmDialog(props: ConfirmDialogProps) {\n  let cancelRef: ViewRef | null = null;\n  let focusOpen = false;\n  let focusPending = false;\n  effect(() => {\n    const open = props.open;\n    focusOpen = open;\n    if (!open) return;\n    focusPending = true;\n    queueMicrotask(() => {\n      if (!focusPending || !focusOpen) return;\n      focusPending = false;\n      cancelRef?.focus();\n    });\n    return () => {\n      focusPending = false;\n    };\n  });\n  return <Dialog open={props.open}><OverlayButton ref={(node) => {\n    cancelRef = node;\n  }} label={props.cancelLabel ?? "Cancel"} /></Dialog>;\n}',
+      '/** The glass alert: `ConfirmDialog` under the name an app expects. */',
       'function MenuActionRow(props: { item: MenuAction }) { return <MenuSeparator />; }',
       '\nfunction menuPopupStyle() {}',
       'export function Sheet(props: SheetProps) { return { ...popover() }; }',
@@ -3055,6 +3114,19 @@ function selfTest() {
     ["DecisionCard manifest state lies fails", contractProblems({ ...good, decisionManifest: goodDecisionManifest.replace('states: ["default", "disabled", "loading", "error"]', 'states: ["default"]') }).length > 0, true],
     ["DecisionCard specimen dead state branch fails", contractProblems({ ...good, decisionSpecimen: goodDecisionSpecimen.replace('if (state === "error") return { conflict: t("catalog.spec.ai.decisionConflict") };', 'if (variant === "error") return {};') }).length > 0, true],
     ["DecisionCard barrel export missing fails", contractProblems({ ...good, decisionBarrel: 'export type { DecisionCardLabels } from "./kit/consumer";' }).length > 0, true],
+
+    // Rule (p): ConfirmDialog initial focus on Cancel.
+    ["ConfirmDialog OverlayButton ref type missing fails", contractProblems({ ...good, overlays: good.overlays.replace("ref?: ViewRef | ((node: ViewRef) => void);", "ref?: unknown;") }).length > 0, true],
+    ["ConfirmDialog OverlayButton ref not forwarded fails", contractProblems({ ...good, overlays: good.overlays.replace("<Button ref={props.ref}>", "<Button>") }).length > 0, true],
+    ["ConfirmDialog cancelRef missing fails", contractProblems({ ...good, overlays: good.overlays.replace("let cancelRef: ViewRef | null = null;", "let cancelRef = null;") }).length > 0, true],
+    ["ConfirmDialog cancel ref not on Cancel action fails", contractProblems({ ...good, overlays: good.overlays.replace('ref={(node) => {\n    cancelRef = node;\n  }} label={props.cancelLabel ?? "Cancel"}', 'label={props.cancelLabel ?? "Cancel"}') }).length > 0, true],
+    ["ConfirmDialog focus effect not keyed on open fails", contractProblems({ ...good, overlays: good.overlays.replace("const open = props.open;", "const open = true;") }).length > 0, true],
+    ["ConfirmDialog microtask missing fails", contractProblems({ ...good, overlays: good.overlays.replace("queueMicrotask(() => {", "Promise.resolve().then(() => {") }).length > 0, true],
+    ["ConfirmDialog focus guard missing fails", contractProblems({ ...good, overlays: good.overlays.replace("if (!focusPending || !focusOpen) return;", "if (!focusOpen) return;") }).length > 0, true],
+    ["ConfirmDialog focus call missing fails", contractProblems({ ...good, overlays: good.overlays.replace("cancelRef?.focus();", "") }).length > 0, true],
+    ["ConfirmDialog cleanup missing fails", contractProblems({ ...good, overlays: good.overlays.replace("    return () => {\n      focusPending = false;\n    };\n", "") }).length > 0, true],
+    ["ConfirmDialog timer added fails", contractProblems({ ...good, overlays: good.overlays.replace("let cancelRef: ViewRef | null = null;", "let cancelRef: ViewRef | null = null; setTimeout(() => {}, 0);") }).length > 0, true],
+    ["ConfirmDialog autoFocus false bypass fails", contractProblems({ ...good, overlays: good.overlays.replace("<Dialog open={props.open}>", "<Dialog open={props.open} autoFocus={false}>") }).length > 0, true],
 
   ];
   for (const [name, got, expected] of cases) {

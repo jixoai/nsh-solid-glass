@@ -69,7 +69,7 @@ test("Dialog: role, name and description, contained Tab, and Escape returns focu
   expect(focusOf(app)).toBe("dialog-trigger");
 });
 
-test("ConfirmDialog: alertdialog role, focus enters, Escape cancels, Space confirms from the keyboard", async () => {
+test("ConfirmDialog: alertdialog role, Cancel focused on open, Space cancels, Tab to Confirm confirms, Escape cancels, re-open focuses Cancel again", async () => {
   const app = await open("./overlay-a11y.fixture.tsx", VIEWPORT);
   await app.waitFor("id:btn-outside");
 
@@ -83,24 +83,49 @@ test("ConfirmDialog: alertdialog role, focus enters, Escape cancels, Space confi
   expect(app.accessibility("id:a11y-confirm-cancel")?.role).toBe("button");
   // The modal is on top: the page's own trigger is not reachable while it is up.
 
-  // Escape is a cancel, not a confirm.
-  await app.keyboard.press("escape");
+  // First focus is the footer Cancel (the safe default-deny action), not the
+  // header Close: Space right after opening cancels, and never confirms.
+  await app.wait(20);
+  await app.keyboard.press("space");
   await app.waitUntil(() => stateOf(app).includes("confirm=false"));
   expect(stateOf(app)).toContain("cancelled");
   expect(logOf(app)).not.toContain("confirm");
 
-  // Reopen and activate the confirm action from the keyboard: the dialog's
-  // first focus is the Close control in the header, then the footer actions;
-  // Tab twice lands on Delete it and Space confirms.
+  // Reopen: focus is Cancel again, so one Tab reaches the Confirm action and
+  // Space confirms (from the header Close it would take two Tabs to get here).
   await app.press("id:btn-confirm");
   await app.waitUntil(() => stateOf(app).includes("confirm=true"));
-  await app.keyboard.press("tab");
-  await app.wait(30);
+  await app.wait(20);
   await app.keyboard.press("tab");
   await app.wait(30);
   await app.keyboard.press("space");
   await app.waitUntil(() => stateOf(app).includes("confirmed"));
   expect(stateOf(app)).toContain("confirmed");
+  expect(stateOf(app)).toContain("confirm=false");
+
+  // Reopen again: Escape is still a cancel, not a confirm.
+  await app.press("id:btn-confirm");
+  await app.waitUntil(() => stateOf(app).includes("confirm=true"));
+  await app.wait(20);
+  await app.keyboard.press("escape");
+  await app.waitUntil(() => stateOf(app).includes("confirm=false"));
+  expect(stateOf(app)).toContain("cancelled");
+
+  // Reopen again: the focus move is per open, not only on mount — Space on
+  // Cancel cancels again.
+  await app.press("id:btn-confirm");
+  await app.waitUntil(() => stateOf(app).includes("confirm=true"));
+  await app.wait(20);
+  await app.keyboard.press("space");
+  await app.waitUntil(() => stateOf(app).includes("confirm=false"));
+  expect(stateOf(app)).toContain("cancelled");
+
+  // The header Close button still reports a cancel.
+  await app.press("id:btn-confirm");
+  await app.waitUntil(() => stateOf(app).includes("confirm=true"));
+  await app.press("label:Close");
+  await app.waitUntil(() => stateOf(app).includes("confirm=false"));
+  expect(stateOf(app)).toContain("cancelled");
   expect(stateOf(app)).toContain("confirm=false");
 });
 
