@@ -22,7 +22,8 @@ in the next tag (sg-v2.10.0 or patch).
   migration note (historical `sg-v2.3.0` limitation kept frozen), `/33`
   comment at release.
 - [x] Gates with nsh 0.11.0 (`02c8f4f`): `nsh check`, `nsh test .` (643 tests in 70 files, all passed),
-  `nsh build`, all `scripts/check-*.mjs` (+ `--self-test` 470), `lint-solid-glass --root .`,
+  `nsh build`, all `scripts/check-*.mjs` (+ `--self-test` 474), `lint-solid-glass --root .`,
   `gen-icon-data --check`, `check-upstream-pin --local`, `git diff --check` — all clean.
-- [ ] Commit explicit paths with the marker
-  (`🤖jixoai/nsh-solid-glass@tube95⌨️`); push branch; wait for CI.
+- [x] Commit explicit paths with the marker
+  (`🤖jixoai/nsh-solid-glass@tube95⌨️`); push branch; wait for CI (head
+  af7df84 + P3 follow-up commit; CI run 51751528325 passed).

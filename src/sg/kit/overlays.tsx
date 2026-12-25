@@ -392,13 +392,16 @@ export interface ConfirmDialogProps {
  */
 export function ConfirmDialog(props: ConfirmDialogProps) {
   let cancelRef: ViewRef | null = null;
-  // Per-open focus guard: `focusOpen` mirrors the dialog's open state so a
-  // pending microtask cancels itself on close/unmount, `focusPending` is
-  // cleared once the move ran, and `lastOpen` makes the effect act on the
-  // false->true transition only (a re-run while still open, e.g. a parent
-  // expression that reads another signal, must not steal focus back).
+  // Per-open focus guard: `focusOpen` mirrors the dialog's open state (and is
+  // cleared in the effect cleanup) so a pending microtask bails on
+  // close/unmount; `focusPending` is cleared once the move ran; `focusDone`
+  // records that this open's move actually ran, so a re-run while still open
+  // (e.g. a parent expression that reads another signal in the same tick as
+  // opening) reschedules instead of losing the move, and never steals focus
+  // back once it ran; `lastOpen` tracks the false->true transition.
   let focusOpen = false;
   let focusPending = false;
+  let focusDone = false;
   let lastOpen = false;
 
   // A dismissal from the dialog itself (Escape, the backdrop, the close
@@ -418,18 +421,21 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
     focusOpen = open;
     if (!open) {
       lastOpen = false;
+      focusDone = false;
       return;
     }
-    if (lastOpen) return;
+    if (lastOpen && focusDone) return;
     lastOpen = true;
     focusPending = true;
     queueMicrotask(() => {
       if (!focusPending || !focusOpen) return;
       focusPending = false;
+      focusDone = true;
       cancelRef?.focus();
     });
     return () => {
       focusPending = false;
+      focusOpen = false;
     };
   });
 

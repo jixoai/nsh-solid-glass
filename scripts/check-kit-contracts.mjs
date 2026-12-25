@@ -199,16 +199,22 @@
  *       specimen renders the public component.
  *
  *   (p) ConfirmDialog initial focus on the safe action (Cancel), fixing the
- *       #33 recorded limitation from `sg-v2.3.0`: 13 probes + 11 self-test
- *       negatives. `OverlayButton` accepts an optional `ViewRef` ref
- *       (`ViewRef | ((node: ViewRef) => void)`) and forwards `ref={props.ref}`
- *       to the base `Button`; `ConfirmDialog` declares a `cancelRef`, passes
- *       it to the footer Cancel action through a ref callback, and runs an
- *       `effect` reading `props.open` that schedules one `queueMicrotask`
- *       (no timer) to call `cancelRef?.focus()` once per open, guarded by the
- *       open/pending flags and cleaned up on close/unmount; it never bypasses
- *       the base dialog's open focus with `autoFocus={false}`. `Dialog`,
- *       `Sheet` and `ConfirmDialog`'s prop set stay unchanged.
+ *       #33 recorded limitation from `sg-v2.3.0`: 14 probes + 15 self-test
+ *       negatives (459 → 474 self-checks: 470 at the first pass, 474 with the
+ *       focusDone guard). `OverlayButton` accepts an
+ *       optional `ViewRef` ref (`ViewRef | ((node: ViewRef) => void)`) and
+ *       forwards `ref={props.ref}` to the base `Button`; `ConfirmDialog`
+ *       declares a `cancelRef`, passes it to the footer Cancel action
+ *       through a ref callback, and runs an `effect` reading `props.open`
+ *       that schedules one `queueMicrotask` (no timer) to call
+ *       `cancelRef?.focus()` once per open, guarded by the open/pending flags
+ *       and the `focusDone` marker (a re-run while still open reschedules
+ *       until the move ran, then `if (lastOpen && focusDone) return;` never
+ *       steals focus back; close resets `lastOpen`/`focusDone`; the cleanup
+ *       clears `focusPending`/`focusOpen` so close/unmount cancels a pending
+ *       move); it never bypasses the base dialog's open focus with
+ *       `autoFocus={false}`. `Dialog`, `Sheet` and `ConfirmDialog`'s prop
+ *       set stay unchanged.
  *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
@@ -547,14 +553,17 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       if (!/queueMicrotask\(\(\) => \{/.test(confirmDialog)) {
         problems.push("ConfirmDialog initial focus must be scheduled with queueMicrotask (no timers) after the dialog opens");
       }
-      if (!/if \(!focusPending \|\| !focusOpen\) return;/.test(confirmDialog)) {
-        problems.push("ConfirmDialog initial-focus microtask must be guarded by the per-open pending/open flags so it runs once per open and never steals focus later");
+      if (!/if \(!focusPending \|\| !focusOpen\) return;[\s\S]{0,80}focusPending = false;\s*focusDone = true;\s*cancelRef\?\.focus\(\);/.test(confirmDialog)) {
+        problems.push("ConfirmDialog initial-focus microtask must be guarded by the per-open pending/open flags, mark focusDone, and focus the footer Cancel action through cancelRef?.focus()");
       }
-      if (!/cancelRef\?\.focus\(\);/.test(confirmDialog)) {
-        problems.push("ConfirmDialog initial-focus microtask must focus the footer Cancel action through cancelRef?.focus()");
+      if (!/if \(lastOpen && focusDone\) return;/.test(confirmDialog)) {
+        problems.push("ConfirmDialog must reschedule the focus move while open until it ran (if (lastOpen && focusDone) return;) and never steal focus back once it did");
       }
-      if (!/return \(\) => \{\s*focusPending = false;\s*\};/.test(confirmDialog)) {
-        problems.push("ConfirmDialog must clear the pending focus move in the effect cleanup (close/unmount cancels the microtask)");
+      if (!/if \(!open\) \{\s*lastOpen = false;\s*focusDone = false;\s*return;\s*\}/.test(confirmDialog)) {
+        problems.push("ConfirmDialog must reset lastOpen and focusDone on close so the next open moves focus again");
+      }
+      if (!/return \(\) => \{\s*focusPending = false;\s*focusOpen = false;\s*\};/.test(confirmDialog)) {
+        problems.push("ConfirmDialog must clear focusPending and focusOpen in the effect cleanup (close/unmount cancels the pending microtask)");
       }
       if (/setTimeout\(|setInterval\(/.test(confirmDialog)) {
         problems.push("ConfirmDialog initial focus must not use timers (queueMicrotask + effect cleanup only)");
@@ -2467,7 +2476,7 @@ function selfTest() {
       '// Popover',
       'export function Dialog(props: DialogProps) { return { ...popover(), margin: "auto" }; }',
       'export interface ConfirmDialogProps {}',
-      'export function ConfirmDialog(props: ConfirmDialogProps) {\n  let cancelRef: ViewRef | null = null;\n  let focusOpen = false;\n  let focusPending = false;\n  effect(() => {\n    const open = props.open;\n    focusOpen = open;\n    if (!open) return;\n    focusPending = true;\n    queueMicrotask(() => {\n      if (!focusPending || !focusOpen) return;\n      focusPending = false;\n      cancelRef?.focus();\n    });\n    return () => {\n      focusPending = false;\n    };\n  });\n  return <Dialog open={props.open}><OverlayButton ref={(node) => {\n    cancelRef = node;\n  }} label={props.cancelLabel ?? "Cancel"} /></Dialog>;\n}',
+      'export function ConfirmDialog(props: ConfirmDialogProps) {\n  let cancelRef: ViewRef | null = null;\n  let focusOpen = false;\n  let focusPending = false;\n  let focusDone = false;\n  let lastOpen = false;\n  effect(() => {\n    const open = props.open;\n    focusOpen = open;\n    if (!open) {\n      lastOpen = false;\n      focusDone = false;\n      return;\n    }\n    if (lastOpen && focusDone) return;\n    lastOpen = true;\n    focusPending = true;\n    queueMicrotask(() => {\n      if (!focusPending || !focusOpen) return;\n      focusPending = false;\n      focusDone = true;\n      cancelRef?.focus();\n    });\n    return () => {\n      focusPending = false;\n      focusOpen = false;\n    };\n  });\n  return <Dialog open={props.open}><OverlayButton ref={(node) => {\n    cancelRef = node;\n  }} label={props.cancelLabel ?? "Cancel"} /></Dialog>;\n}',
       '/** The glass alert: `ConfirmDialog` under the name an app expects. */',
       'function MenuActionRow(props: { item: MenuAction }) { return <MenuSeparator />; }',
       '\nfunction menuPopupStyle() {}',
@@ -3123,8 +3132,12 @@ function selfTest() {
     ["ConfirmDialog focus effect not keyed on open fails", contractProblems({ ...good, overlays: good.overlays.replace("const open = props.open;", "const open = true;") }).length > 0, true],
     ["ConfirmDialog microtask missing fails", contractProblems({ ...good, overlays: good.overlays.replace("queueMicrotask(() => {", "Promise.resolve().then(() => {") }).length > 0, true],
     ["ConfirmDialog focus guard missing fails", contractProblems({ ...good, overlays: good.overlays.replace("if (!focusPending || !focusOpen) return;", "if (!focusOpen) return;") }).length > 0, true],
+    ["ConfirmDialog focusDone marker missing fails", contractProblems({ ...good, overlays: good.overlays.replace("      focusPending = false;\n      focusDone = true;\n      cancelRef?.focus();", "      focusPending = false;\n      cancelRef?.focus();") }).length > 0, true],
+    ["ConfirmDialog reschedule guard missing fails", contractProblems({ ...good, overlays: good.overlays.replace("if (lastOpen && focusDone) return;", "if (lastOpen) return;") }).length > 0, true],
+    ["ConfirmDialog close reset missing fails", contractProblems({ ...good, overlays: good.overlays.replace("      lastOpen = false;\n      focusDone = false;", "      lastOpen = false;") }).length > 0, true],
     ["ConfirmDialog focus call missing fails", contractProblems({ ...good, overlays: good.overlays.replace("cancelRef?.focus();", "") }).length > 0, true],
-    ["ConfirmDialog cleanup missing fails", contractProblems({ ...good, overlays: good.overlays.replace("    return () => {\n      focusPending = false;\n    };\n", "") }).length > 0, true],
+    ["ConfirmDialog cleanup missing fails", contractProblems({ ...good, overlays: good.overlays.replace("    return () => {\n      focusPending = false;\n      focusOpen = false;\n    };\n", "") }).length > 0, true],
+    ["ConfirmDialog cleanup does not clear focusOpen fails", contractProblems({ ...good, overlays: good.overlays.replace("    return () => {\n      focusPending = false;\n      focusOpen = false;\n    };\n", "    return () => {\n      focusPending = false;\n    };\n") }).length > 0, true],
     ["ConfirmDialog timer added fails", contractProblems({ ...good, overlays: good.overlays.replace("let cancelRef: ViewRef | null = null;", "let cancelRef: ViewRef | null = null; setTimeout(() => {}, 0);") }).length > 0, true],
     ["ConfirmDialog autoFocus false bypass fails", contractProblems({ ...good, overlays: good.overlays.replace("<Dialog open={props.open}>", "<Dialog open={props.open} autoFocus={false}>") }).length > 0, true],
 
