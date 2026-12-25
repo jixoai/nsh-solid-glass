@@ -57,4 +57,6 @@ extended status and answered receipt).
   --root .`, `gen-icon-data.mjs --check`, `check-upstream-pin.mjs --local`,
   `nsh build`, `git diff --check`. (Done.)
 - [x] Commit explicit paths with the marker
-  (`🤖jixoai/nsh-solid-glass@tube95⌨️`). (Done.)
+  (`🤖jixoai/nsh-solid-glass@tube95⌨️`); PR #157 opened, reviewed (BLOCK → fix
+  `55c4acc` → re-review MERGE with P3 follow-ups `089d95d`), state-honesty audit
+  flake fixed in `3f5b9c3`; merged and released in `sg-v2.9.0`. (Done.)

@@ -6,7 +6,7 @@ Additive public surface on top of `sg-v2.8.0`: a new 37th public module
 `DecisionAnswerRecord`, `DecisionReceipt`, `DecisionCardLabels`,
 `DecisionCardProps`). The change is additive; `Confirmation`, `AskCard`, the
 `Questionnaire*` family, the public barrel's existing exports, every theme and
-motion token and the nsh `0.11.0` pin are unchanged.
+motion token and the nsh `0.11.0` pin are unchanged. Merged via PR #157 and released in `sg-v2.9.0`.
 
 ## Why
 
