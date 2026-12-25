@@ -159,6 +159,13 @@ test("gallery: every declared non-default state measurably changes its specimen 
   let checked = 0;
   for (const entry of PREVIEW_ENTRIES) {
     if (entry.states.length <= 1) continue;
+    // Yield back to the runtime once per entry: all reads for one entry run in
+    // one synchronous JS call, and nsh 0.11.0's default call budget (2 s) is
+    // per call — on a slow runner the whole 58-entry audit in one call trips
+    // "a call into JS exceeded its budget of 2000 ms". A zero wait ends the
+    // call without changing the manual clock between an entry's default and
+    // state reads (the InlineConfirm countdown stays aligned).
+    await app.wait(0);
     const cell = (state: string) => `id:preview-state-spec-${entry.id}-${state}`;
     const defaultNode = findNode(tree, `preview-state-spec-${entry.id}-default`);
     if (!defaultNode) {
