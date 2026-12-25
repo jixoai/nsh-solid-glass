@@ -402,7 +402,7 @@ test("DecisionCard: readOnly stops the countdown and never fires onExpire", asyn
   await clock.runFor(10_000);
   expect(app.shows("id:dc-ro-deadline-time-left")).toBe(false);
   expect(readout(app, "dc-ro-deadline-events")).toBe("expired=0 status=open");
-  expect(readout(app, "dc-ro-deadline-state")).toBe("");
+  expect(app.shows("id:dc-ro-deadline-readonly")).toBe(true);
 });
 
 test("DecisionCard: allowFreeText=false renders no free-text input", async () => {
