@@ -11,7 +11,7 @@ of `Tabs` (`tablist`/`tab` + `selected`). Keyboard follows the base RadioGroup
 contract: Tab enters the group once at the checked segment (else the first
 enabled one), Left/Right move the focus and check the segment (wrapping, skipping
 disabled), Space checks the focused segment. A disabled segment refuses presses;
-`accessibilityLabel` names the group; each segment is named by its label.
+`accessibilityLabel` names the group; each segment is named by its label. Merged via PR #161 and released in `sg-v2.9.4`.
 
 ## Why
 

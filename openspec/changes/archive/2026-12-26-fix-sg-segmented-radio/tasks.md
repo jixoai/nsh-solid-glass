@@ -1,5 +1,7 @@
 # Tasks: fix-sg-segmented-radio
 
+Merged via PR #161 and released in `sg-v2.9.4` (archived).
+
 Fix the `sg-v2.3.0` recorded #33 limitation "Segmented exposes tablist/tab roles,
 not radio" on top of `sg-v2.9.3`. No public API/theme/motion/runtime/version
 change.
