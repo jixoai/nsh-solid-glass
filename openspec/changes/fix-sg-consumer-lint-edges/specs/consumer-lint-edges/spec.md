@@ -7,8 +7,15 @@
 
 ## Requirement: namespace imports using the raw primitives are flagged
 - **WHEN** a file has `import * as Base from "nsh/base"` and uses
-  `Base.Select` or `Base.Combobox` in code (outside comments)
+  `Base.Select` or `Base.Combobox` in code (outside comments, string and
+  template literal contents ignored)
   **THEN** `lintSource` reports a `standard-select` problem at the usage.
+- **WHEN** the namespace name starts with `$` (`import * as $B from "nsh/base"`;
+  `$B.Select`)
+  **THEN** `lintSource` reports a `standard-select` problem at the usage.
+- **WHEN** a string or template literal mentions `Base.Select` in a
+  namespace-importing file
+  **THEN** no problem is reported for the literal text.
 - **WHEN** the namespace import never accesses `Select` or `Combobox`
   **THEN** no `standard-select` problem is reported for it.
 
