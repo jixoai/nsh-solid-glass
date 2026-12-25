@@ -674,6 +674,11 @@ test("panel: DecisionCard variants exercise sensitive, deadline, batch and the h
   expect(app.accessibility("id:preview-decision-card-option-hold")?.disabled).toBe(true);
   expect(app.shows("id:preview-decision-card-submit")).toBe(true);
   expect(app.shows("id:preview-decision-card-skip")).toBe(true);
+  // Answering an option settles the card and the reactive receipt renders.
+  await app.press("id:preview-decision-card-option-staging");
+  await app.waitUntil(() => app.shows("id:preview-decision-card-receipt"));
+  expect(app.shows("id:preview-decision-card-receipt")).toBe(true);
+  expect(app.texts("id:preview-decision-card-receipt-answer").join("")).toBe("Production · approved by Ada at 12:04");
 
   // Sensitive variant: masked free text with its reveal toggle and hint.
   await app.press("id:preview-variant-picker-select");

@@ -33,7 +33,13 @@
 //   read-only) the pause is forgotten without a resume write, and unmounting a
 //   settled card calls nothing;
 // - a request while `adjusting` is true is deferred, never dropped; a request
-//   after settle is ignored.
+//   after settle is ignored;
+// - an unmount resume is sent immediately even if an `adjusting` pause write is
+//   still in flight (nothing can retry after unmount), so the host must treat
+//   pause/resume writes as idempotent and ordered;
+// - `readOnly` stops the deadline clock too: no tick, no `onExpire`, and the
+//   header shows neither the countdown nor a paused badge while the card is a
+//   read-only record.
 //
 // Rules kept here, as in the rest of the kit:
 // - colours come from `token()`, surfaces from `../materials`; no hex;
@@ -283,7 +289,9 @@ export interface DecisionCardProps {
   answers?: Record<string, DecisionAnswerRecord>;
 
   // ---- protocol state ----
-  /** The card is read-only: options/input stay visible but disabled. */
+  /** The card is read-only: options/input stay visible but disabled, and the
+   * deadline clock stops (no tick, no `onExpire`; the header hides the
+   * countdown and paused badges). */
   readOnly?: boolean;
   /** The reason copy shown with the read-only notice. */
   readOnlyReason?: string;
@@ -326,8 +334,8 @@ export interface DecisionCardProps {
   /** The host performs the network write for pause/resume. The built-in
    * control and the typing-pause lifecycle call this. */
   onAdjustDeadline?: (mode: "pause" | "resume") => void;
-  /** Called once when the countdown reaches zero (`status === "open"` and not
-   * paused); the host moves `status` to "timeout". */
+  /** Called once when the countdown reaches zero (`status === "open"`, not
+   * paused and not `readOnly`); the host moves `status` to "timeout". */
   onExpire?: () => void;
   /** Formats the visible countdown; `(seconds) => `${seconds} s`` by default. */
   deadlineLabel?: (remainingSeconds: number) => string;
@@ -448,6 +456,9 @@ export function DecisionCard(props: DecisionCardProps) {
   const hasDeadline = () => props.deadline !== undefined && Number.isFinite(props.deadline);
   const interactive = () => status() === "open" && !readOnly() && !busy();
 
+  // ---- focus cursor tracking (cleared when a focused option unmounts) ----
+  let focusedKey: string | null = null;
+
   // ---- draft + sensitive reveal state (cleared when settled) ----
   // The key is the question id, or "" in single-question mode.
   const drafts = signal<Record<string, string>>({});
@@ -471,15 +482,29 @@ export function DecisionCard(props: DecisionCardProps) {
   // Drafts and reveal state clear; nothing is reported.
   effect(() => {
     const st = status();
+    const ro = readOnly();
     const currentDrafts = drafts();
     const currentReveal = reveal();
+    const lockedAnswers = props.answers ?? {};
+    // A focused option row can unmount when the card settles, locks read-only
+    // or its question locks: a removed focused view hears no blur, so report
+    // the cursor leaving here (once) instead of leaving the host cursor stale.
+    if (focusedKey !== null) {
+      const separator = focusedKey.indexOf("::");
+      const qid = focusedKey.slice(0, separator);
+      const gone = st !== "open" || ro || (qid !== "" && lockedAnswers[qid] !== undefined);
+      if (gone) {
+        focusedKey = null;
+        const questionId = qid === "" ? null : qid;
+        untracked(() => props.onActiveOptionChange?.(null, questionId));
+      }
+    }
     if (st !== "open") {
       if (Object.keys(currentDrafts).length > 0) drafts.set({});
       if (Object.keys(currentReveal).length > 0) reveal.set({});
       return;
     }
-    const lockedAnswers = props.answers;
-    if (lockedAnswers === undefined) return;
+    if (props.answers === undefined) return;
     let draftChanged = false;
     const nextDrafts: Record<string, string> = {};
     for (const key of Object.keys(currentDrafts)) {
@@ -528,10 +553,13 @@ export function DecisionCard(props: DecisionCardProps) {
   effect(() => {
     const deadline = props.deadline;
     const st = status();
+    const ro = readOnly();
     const isPaused = paused();
     const pausedAt = props.pausedAt;
     stopTimer();
-    if (deadline === undefined || !Number.isFinite(deadline) || st !== "open") {
+    // A read-only card is a record, not a running protocol: the clock stops
+    // (no tick, no onExpire) and the header hides the countdown.
+    if (deadline === undefined || !Number.isFinite(deadline) || st !== "open" || ro) {
       lastRunning = null;
       lastPropDeadline = null;
       effectiveDeadline = null;
@@ -572,7 +600,9 @@ export function DecisionCard(props: DecisionCardProps) {
         stopTimer();
         if (expiredFor !== deadline) {
           expiredFor = deadline;
-          props.onExpire?.();
+          // untracked: a reactive read inside the host callback must not
+          // become a dependency of the clock effect.
+          untracked(() => props.onExpire?.());
         }
       }
     };
@@ -626,6 +656,10 @@ export function DecisionCard(props: DecisionCardProps) {
     void paused();
     void status();
     void readOnly();
+    // A deferred write also retries when the server capability or handler
+    // changes, so a pendingMode never stays stuck.
+    void props.canAdjust;
+    void props.onAdjustDeadline;
     if (mode === null) return;
     untracked(() => flushPending());
   });
@@ -715,7 +749,6 @@ export function DecisionCard(props: DecisionCardProps) {
     question?.sensitive ?? props.sensitive ?? false;
 
   // ---- focus reporting for a host keyboard cursor ----
-  let focusedKey: string | null = null;
   const reportOptionFocus = (questionId: string | null, optionId: string, entered: boolean) => {
     const key = `${questionId ?? ""}::${optionId}`;
     if (entered) {
@@ -1050,7 +1083,7 @@ export function DecisionCard(props: DecisionCardProps) {
           >
             {props.title}
           </Text>
-          <If when={hasDeadline() && status() === "open"}>
+          <If when={hasDeadline() && status() === "open" && !readOnly()}>
             <View
               testID={`${prefix()}-time-left`}
               role="timer"
@@ -1061,7 +1094,7 @@ export function DecisionCard(props: DecisionCardProps) {
               <Text style={{ fontSize: 10.5, fontWeight: "500", fontVariant: ["tabular-nums"], color: token("foreground") }}>{deadlineText()}</Text>
             </View>
           </If>
-          <If when={paused() && status() === "open"}>
+          <If when={paused() && status() === "open" && !readOnly()}>
             <View testID={`${prefix()}-paused`} accessibilityLabel={labels().paused} style={pill()}>
               <Icon name="pause" size={10} tint={toneInk("warning")} />
               <Text style={{ fontSize: 10.5, fontWeight: "600", color: toneInk("warning") }}>{labels().paused}</Text>

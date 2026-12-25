@@ -3,13 +3,15 @@
 // reduced motion), the typing-pause lifecycle (pause once, resume on blur,
 // app background and unmount, deferred retry while an adjust write is in
 // flight, no resume after settle), batch independent locks + remaining + skip
-// gating, read-only/conflict/submitting faces, the answered receipt, timeout
-// and cancelled statuses, and default-deny keyboard behaviour. Assertions read
-// the live accessibility tree or plain-text readouts.
+// gating, read-only/conflict/submitting faces, readOnly stopping the countdown,
+// free text off with no input, option focus reporting (entry/exit and settle
+// clear), conflict clearing, the answered receipt, timeout and cancelled
+// statuses, and default-deny keyboard behaviour. Assertions read the live
+// accessibility tree or plain-text readouts.
 
 import { expect, open, test } from "nsh/test";
 
-const VIEWPORT = { width: 900, height: 3200, platform: "macos" as const, reducedMotion: true };
+const VIEWPORT = { width: 900, height: 5200, platform: "macos" as const, reducedMotion: true };
 
 type App = Awaited<ReturnType<typeof open>>;
 
@@ -387,4 +389,99 @@ test("DecisionCard: accessible labels, roles and the recommended badge are read 
   // The batch questions are labelled groups named by their prompt.
   expect(app.accessibility("id:dc-batch-question-note")?.role).toBe("group");
   expect(app.accessibility("id:dc-batch-question-note")?.label).toBe("What should the changelog say?");
+});
+
+test("DecisionCard: readOnly stops the countdown and never fires onExpire", async () => {
+  const app = await open("./decision-card.fixture.tsx", { ...VIEWPORT, clock: {} });
+  const clock = app.clock!;
+  // A read-only card is a record: no countdown badge, no paused badge, no tick.
+  expect(app.shows("id:dc-ro-deadline-time-left")).toBe(false);
+  expect(app.shows("id:dc-ro-deadline-paused")).toBe(false);
+  expect(readout(app, "dc-ro-deadline-events")).toBe("expired=0 status=open");
+  // Advancing the clock past the deadline neither ticks nor expires.
+  await clock.runFor(10_000);
+  expect(app.shows("id:dc-ro-deadline-time-left")).toBe(false);
+  expect(readout(app, "dc-ro-deadline-events")).toBe("expired=0 status=open");
+  expect(readout(app, "dc-ro-deadline-state")).toBe("");
+});
+
+test("DecisionCard: allowFreeText=false renders no free-text input", async () => {
+  const app = await open("./decision-card.fixture.tsx", VIEWPORT);
+  expect(app.shows("id:dc-noskip-input")).toBe(false);
+  expect(app.shows("id:dc-noskip-submit")).toBe(false);
+  expect(app.shows("id:dc-noskip-skip")).toBe(false);
+  expect(app.shows("id:dc-noskip-option-a")).toBe(true);
+});
+
+test("DecisionCard: onActiveOptionChange reports focus entering and leaving an option, and clears on settle", async () => {
+  const app = await open("./decision-card.fixture.tsx", VIEWPORT);
+  // Tab through the harness until a focus-reading card reports an option row.
+  let entered = false;
+  for (let i = 0; i < 120; i += 1) {
+    if (readout(app, "dc-focus-events").startsWith("active=staging") || readout(app, "dc-focus-events").startsWith("active=production")) {
+      entered = true;
+      break;
+    }
+    await app.keyboard.press("tab");
+  }
+  expect(entered).toBe(true);
+  const first = readout(app, "dc-focus-events");
+  expect(/^active=(staging|production):single/.test(first)).toBe(true);
+  // Moving focus on to the next row reports the new option (and the previous
+  // row's blur leaves the cursor unset before the next entry).
+  await app.keyboard.press("tab");
+  await app.waitUntil(() => readout(app, "dc-focus-events") !== first);
+  expect(readout(app, "dc-focus-events")).toMatch(/^active=(staging|production):single/);
+  // A tab to a non-option control blurs the option: the cursor reports none.
+  await app.keyboard.press("tab");
+  await app.waitUntil(() => readout(app, "dc-focus-events").startsWith("active=none"));
+  expect(readout(app, "dc-focus-events").startsWith("active=none")).toBe(true);
+});
+
+test("DecisionCard: a focused option that settles unregisters its cursor and reports null", async () => {
+  const app = await open("./decision-card.fixture.tsx", VIEWPORT);
+  // Walk focus onto the cursor card's first option, then press it: the host
+  // settles the card so the focused row unmounts (a removed view hears no
+  // blur), and the card must still report the cursor leaving.
+  let onFocus = false;
+  for (let i = 0; i < 120; i += 1) {
+    if (readout(app, "dc-focus-events").startsWith("active=staging:single")) {
+      onFocus = true;
+      break;
+    }
+    await app.keyboard.press("tab");
+  }
+  expect(onFocus).toBe(true);
+  await app.keyboard.press("space");
+  await app.waitUntil(() => readout(app, "dc-focus-events").includes("status=answered"));
+  expect(readout(app, "dc-focus-events")).toBe("active=none:single selected=staging status=answered");
+  expect(app.shows("id:dc-focus-option-staging")).toBe(false);
+});
+
+test("DecisionCard: a focused batch option that locks its question reports the cursor leaving", async () => {
+  const app = await open("./decision-card.fixture.tsx", VIEWPORT);
+  // Walk focus onto the batch cursor card's first option, then press it: the
+  // host records the answer, the question locks and the focused row unmounts.
+  let onFocus = false;
+  for (let i = 0; i < 140; i += 1) {
+    if (readout(app, "dc-batch-focus-events").startsWith("active=yes:first")) {
+      onFocus = true;
+      break;
+    }
+    await app.keyboard.press("tab");
+  }
+  expect(onFocus).toBe(true);
+  await app.keyboard.press("space");
+  await app.waitUntil(() => readout(app, "dc-batch-focus-events").includes("answers=first"));
+  expect(readout(app, "dc-batch-focus-events")).toBe("active=none:first answers=first");
+  expect(app.shows("id:dc-batch-focus-option-first-yes")).toBe(false);
+  expect(app.shows("id:dc-batch-focus-answer-first")).toBe(true);
+});
+
+test("DecisionCard: clearing a conflict removes the alert", async () => {
+  const app = await open("./decision-card.fixture.tsx", VIEWPORT);
+  expect(app.accessibility("id:dc-conflict-live-conflict")?.role).toBe("alert");
+  await app.press("id:dc-conflict-clear");
+  await app.waitUntil(() => !app.shows("id:dc-conflict-live-conflict"));
+  expect(app.shows("id:dc-conflict-live-conflict")).toBe(false);
 });

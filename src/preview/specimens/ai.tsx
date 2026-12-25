@@ -1480,7 +1480,9 @@ function DecisionCardSpecimen(props: PreviewRendererProps): JSX.Element {
     return {};
   };
 
-  const receipt =
+  // Read through an accessor so the receipt follows the live status (a
+  // one-shot const evaluated at mount would stay undefined while open).
+  const receipt = () =>
     status() === "answered"
       ? {
           answerSummary: t("catalog.spec.ai.decisionReceiptSummary"),
@@ -1500,7 +1502,7 @@ function DecisionCardSpecimen(props: PreviewRendererProps): JSX.Element {
           status={status()}
           questions={batchQuestions}
           answers={answers()}
-          receipt={receipt}
+          receipt={receipt()}
           canSkip
           onSelectOption={onSelectOption}
           onSubmit={onSubmit}
@@ -1552,7 +1554,7 @@ function DecisionCardSpecimen(props: PreviewRendererProps): JSX.Element {
             status.set("timeout");
             lastAction.set("expire");
           }}
-          receipt={receipt}
+          receipt={receipt()}
           canSkip
           onSelectOption={onSelectOption}
           onSubmit={onSubmit}
@@ -1578,7 +1580,7 @@ function DecisionCardSpecimen(props: PreviewRendererProps): JSX.Element {
           sensitive
           skipAllowed
           canSkip
-          receipt={receipt}
+          receipt={receipt()}
           onSelectOption={onSelectOption}
           onSubmit={onSubmit}
           onSkip={onSkip}
@@ -1602,7 +1604,7 @@ function DecisionCardSpecimen(props: PreviewRendererProps): JSX.Element {
         allowFreeText
         skipAllowed
         canSkip
-        receipt={receipt}
+        receipt={receipt()}
         onSelectOption={onSelectOption}
         onSubmit={onSubmit}
         onSkip={onSkip}

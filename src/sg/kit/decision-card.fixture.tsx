@@ -1,10 +1,11 @@
 // The DecisionCard contract fixture: single-question actions, sensitive free
 // text, a deadline card with pause/resume and expiry, a deferred typing-pause
 // retry host, an unmount-resume host, a batch card with independent locks and
-// skip gating, and the static protocol states (read-only, conflict, submitting,
-// answered receipt, timeout, cancelled). Assertions read the live tree and
-// plain-text readouts; each `open` starts a fresh app. A test fixture, not an
-// export.
+// skip gating, a readOnly deadline card (clock stopped), a focus-reporting
+// host, a conflict that clears, and the static protocol states (read-only,
+// conflict, submitting, answered receipt, timeout, cancelled). Assertions read
+// the live tree and plain-text readouts; each `open` starts a fresh app. A test
+// fixture, not an export.
 
 import { effect, keymap, mount, signal, Text, token, View, type JSX } from "nsh";
 import { Input } from "./base";
@@ -333,11 +334,116 @@ function NoSkipCard() {
         title="No-skip card"
         prompt="Pick one"
         options={[{ optionId: "a", label: "Option A" }]}
+        allowFreeText={false}
         skipAllowed
         canSkip={false}
         onSkip={() => skipped.set("yes")}
       />
       <Readout testID="dc-noskip-events" text={`skipped=${skipped()}`} />
+    </View>
+  );
+}
+
+// ---- readOnly + deadline: the clock stops, no badge, no onExpire ----
+function ReadOnlyDeadlineCard() {
+  const expired = signal(0);
+  const status = signal<DecisionCardStatus>("open");
+  const deadline = signal(Date.now() + 5000);
+  return (
+    <View testID="dc-ro-deadline-section" style={{ width: 560, gap: 8 }}>
+      <DecisionCard
+        testID="dc-ro-deadline"
+        title="Read-only deadline"
+        status={status()}
+        prompt="Pick one"
+        options={[{ optionId: "a", label: "Option A" }]}
+        deadline={deadline()}
+        readOnly
+        readOnlyReason="The decision window closed; the card is a record now."
+        onExpire={() => {
+          expired.update((count) => count + 1);
+          status.set("timeout");
+        }}
+      />
+      <Readout testID="dc-ro-deadline-events" text={`expired=${expired()} status=${status()}`} />
+    </View>
+  );
+}
+
+// ---- focus cursor host: reports option focus entry and exit ----
+function FocusCard() {
+  const status = signal<DecisionCardStatus>("open");
+  const active = signal("none");
+  const selected = signal("none");
+  return (
+    <View testID="dc-focus-section" style={{ width: 560, gap: 8 }}>
+      <DecisionCard
+        testID="dc-focus"
+        title="Cursor reporting"
+        status={status()}
+        prompt="Which target?"
+        options={[
+          { optionId: "staging", label: "Staging" },
+          { optionId: "production", label: "Production" },
+        ]}
+        onActiveOptionChange={(optionId, questionId) => active.set(`${optionId ?? "none"}:${questionId ?? "single"}`)}
+        onSelectOption={(optionId) => {
+          selected.set(optionId);
+          status.set("answered");
+        }}
+      />
+      <Readout testID="dc-focus-events" text={`active=${active()} selected=${selected()} status=${status()}`} />
+    </View>
+  );
+}
+
+// ---- batch focus host: a locked question's focused row unmounts too ----
+function BatchFocusCard() {
+  const answers = signal<Record<string, DecisionAnswerRecord>>({});
+  const active = signal("none");
+  const questions: DecisionQuestion[] = [
+    { questionId: "first", prompt: "First question", options: [{ optionId: "yes", label: "Yes" }, { optionId: "no", label: "No" }] },
+    { questionId: "second", prompt: "Second question", options: [{ optionId: "a", label: "Option A" }] },
+  ];
+  return (
+    <View testID="dc-batch-focus-section" style={{ width: 560, gap: 8 }}>
+      <DecisionCard
+        testID="dc-batch-focus"
+        title="Batch cursor"
+        questions={questions}
+        answers={answers()}
+        onActiveOptionChange={(optionId, questionId) => active.set(`${optionId ?? "none"}:${questionId ?? "single"}`)}
+        onSelectOption={(optionId, questionId) => {
+          if (questionId === null) return;
+          answers.set({ ...answers(), [questionId]: { kind: "option", optionId } });
+        }}
+      />
+      <Readout testID="dc-batch-focus-events" text={`active=${active()} answers=${Object.keys(answers()).join(",")}`} />
+    </View>
+  );
+}
+
+// ---- clearing conflict: the alert leaves when the prop goes null ----
+function ConflictCard() {
+  const conflict = signal<string | null>("Someone else answered first. Reload to see the current decision.");
+  return (
+    <View testID="dc-conflict-live-section" style={{ width: 560, gap: 8 }}>
+      <DecisionCard
+        testID="dc-conflict-live"
+        title="Conflict clears"
+        prompt="Pick one"
+        options={[{ optionId: "a", label: "Option A" }]}
+        conflict={conflict()}
+      />
+      <View
+        testID="dc-conflict-clear"
+        role="button"
+        accessibilityLabel="Clear conflict"
+        onPress={() => conflict.set(null)}
+        style={{ alignSelf: "flex-start", paddingHorizontal: 8, paddingVertical: 4, backgroundColor: token("glass-state") }}
+      >
+        <Text style={{ fontSize: 11, color: token("foreground") }}>Clear conflict</Text>
+      </View>
     </View>
   );
 }
@@ -431,6 +537,10 @@ function Harness() {
       <UnmountCard />
       <BatchCard />
       <NoSkipCard />
+      <ReadOnlyDeadlineCard />
+      <FocusCard />
+      <BatchFocusCard />
+      <ConflictCard />
       <StaticStates />
     </View>
   );
