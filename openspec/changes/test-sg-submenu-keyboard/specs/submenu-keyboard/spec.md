@@ -19,9 +19,12 @@
 
 ## Requirement: the verification is pinned in a live test
 - **WHEN** `nsh test` runs `src/sg/kit/overlay-a11y.test.tsx`
-  **THEN** the `Menu, Submenu and MenuSectionHeading` test drives the keyboard
-  path above through the existing fixture's accessibility tree and log
-  readout (no style assertions).
+  **THEN** the sibling test `Menu and Submenu keyboard: arrows reach the
+  submenu trigger, Right/Space opens, Enter picks a child, Left closes the
+  level, Escape closes the menu` (existing `Menu, Submenu and
+  MenuSectionHeading` test unchanged) drives the keyboard path above through
+  the existing fixture's accessibility tree and log readout (no style
+  assertions).
 
 ## Requirement: no public or theme change
 - **WHEN** this change lands
