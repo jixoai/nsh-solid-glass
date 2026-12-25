@@ -42,7 +42,7 @@ Cada imagen es una compilación en vivo de este repositorio.
 - **Desenfoque progresivo.** Desenfoque de fondo enmascarado en varias capas para encabezados, docks y bordes de la barra lateral, con rampas automáticas según el desplazamiento y un respaldo opaco donde no existe desenfoque de fondo.
 - **Honestidad de plataforma.** macOS, Windows, Linux/GTK, iOS, Android y web; GPUI y TUI son objetivos de integración documentados. macOS, Windows y web se midieron en hosts reales; las demás plataformas solo están documentadas. En Windows 11 la demo abre una ventana Mica opaca y enmarcada (`<Window transparent={false} backdrop="window">` con `capabilities.windows: true`), así nsh dibuja sus botones de título nativos y los tres shells tiñen el material de ventana (`windowBackdrop="window"`) sin desenfoque por vista.
 - **Interfaz de demo bilingüe.** Cada cadena visible vive en `locales/*.en.yml` y `*.zh-CN.yml`, y se cambia en tiempo de ejecución mediante `nsh/i18n`.
-- **Puertas cuantificadas.** 643 pruebas en 70 archivos más las puertas del repositorio (esquinas, movimiento, i18n, cobertura del kit, contraste, paridad de IA, versión, lint para consumidores, pin de upstream) se ejecutan en CI.
+- **Puertas cuantificadas.** 644 pruebas en 70 archivos más las puertas del repositorio (esquinas, movimiento, i18n, cobertura del kit, contraste, paridad de IA, versión, lint para consumidores, pin de upstream) se ejecutan en CI.
 
 ## De un vistazo
 
@@ -51,7 +51,7 @@ Cada imagen es una compilación en vivo de este repositorio.
 | **Componentes** | 277 componentes públicos en 37 módulos · 137 entradas interactivas de Preview |
 | **Páginas** | 22 páginas en vivo — Vista previa de componentes es la página de inicio |
 | **Shells** | `AppShell` · `NativeShell` · `UnifiedShell` |
-| **Pruebas** | 643 en 70 archivos; `nsh check` · `nsh test` · `nsh build` en CI |
+| **Pruebas** | 644 en 70 archivos; `nsh check` · `nsh test` · `nsh build` en CI |
 | **Entorno y versión** | nsh 0.11.0 (`02c8f4f`) · `sg-v2.9.2` |
 
 ## Ejecutarlo

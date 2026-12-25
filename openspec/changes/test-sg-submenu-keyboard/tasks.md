@@ -5,16 +5,17 @@ recorded limitation "Submenu arrow roving does not reach headless default-list
 rows" on nsh 0.11.0 and pin the measured keyboard routing. No public API,
 theme, motion, runtime or version change.
 
-- [ ] `src/sg/kit/overlay-a11y.test.tsx`: extend the `Menu, Submenu and
+- [x] `src/sg/kit/overlay-a11y.test.tsx`: extend the `Menu, Submenu and
   MenuSectionHeading` test (or add a sibling test) with the keyboard submenu
   path — Down ×3 to Share (`expanded` false), Right opens (`expanded` true,
-  child rows shown), Down + Enter picks Copy link (`menu:copy`, menu closes),
-  reopen + Down ×3 + Space opens, Left closes only the submenu (menu stays
-  open), Escape closes the menu.
-- [ ] Docs: `INTEGRATION.md` next-release migration note (`sg-v2.9.3`, frozen
+  child rows shown), Enter picks Copy link (`menu:copy`, menu closes) and
+  Right + Down + Enter picks Email (`menu:email`, menu closes), reopen +
+  Down ×3 + Space opens, Left closes only the submenu (menu stays open),
+  Escape closes the menu.
+- [x] Docs: `INTEGRATION.md` next-release migration note (`sg-v2.9.3`, frozen
   `sg-v2.3.0` note stays verbatim); `AGENTS.md` current-tree wording.
-- [ ] Gates with nsh 0.11.0 (`02c8f4f`): `nsh check`, `nsh test .`, `nsh build`,
+- [x] Gates with nsh 0.11.0 (`02c8f4f`): `nsh check`, `nsh test .`, `nsh build`,
   every `scripts/check-*.mjs` (+ `--self-test`), `lint-solid-glass --root .`,
   `gen-icon-data --check`, `check-upstream-pin --local`, `git diff --check`.
-- [ ] Commit explicit paths with the marker
+- [x] Commit explicit paths with the marker
   (`🤖jixoai/nsh-solid-glass@tube95⌨️`); push `test/sg-submenu-keyboard`.
