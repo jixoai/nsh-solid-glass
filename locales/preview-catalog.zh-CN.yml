@@ -211,7 +211,7 @@ catalog:
         error: 网格没有错误态；错误内容放在单元格内部。
     Segmented:
       name: 分段控件
-      summary: 同一凹槽中的三个视图，玻璃面随之移动。
+      summary: 同一凹槽中的三个选项，选中项带清晰玻璃面。
       renderedBy: Segmented，带实时选中值。
     Accordion:
       name: 手风琴
@@ -833,7 +833,7 @@ catalog:
       day: 日
       week: 周
       month: 月
-      note: "已选：%{value} · 一个凹槽，一块移动的玻璃面。"
+      note: "已选：%{value} · 一个凹槽，一块选中的玻璃面。"
     accordion:
       general: 通用
       generalDetail: 日常偏好

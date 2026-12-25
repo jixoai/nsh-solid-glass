@@ -211,7 +211,7 @@ catalog:
         error: The grid has no error state; error content belongs inside a cell.
     Segmented:
       name: Segmented
-      summary: Three adjacent views in one well with a traveling glass pane.
+      summary: Three adjacent choices in one well with a clear-glass selected pane.
       renderedBy: Segmented with a live selected value.
     Accordion:
       name: Accordion
@@ -832,7 +832,7 @@ catalog:
       day: Day
       week: Week
       month: Month
-      note: "Selected: %{value} · one well, one traveling pane."
+      note: "Selected: %{value} · one well, one selected pane."
     accordion:
       general: General
       generalDetail: Everyday preferences

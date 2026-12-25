@@ -10,12 +10,18 @@ change.
   `MOTION.base` colour/opacity transitions) while keeping `SegmentedProps`
   and the look.
 - [x] Tests: update `src/sg/kit/overlay-a11y.test.tsx` Segmented assertions to
-  radiogroup/radio roles, checked state, Left/Right wrap, disabled skip, Space
-  check; check `panel.test.tsx` disabled Segmented still passes; full suite.
-- [x] Contract gate: pin `Segmented` uses RadioGroup/Radio, not Tabs, with a
-  self-test negative.
+  radiogroup/radio roles, checked state, Left/Right wrap, disabled skip, press
+  and disabled refusal; Space check is the base `RadioGroup` contract (verified
+  in review probes; a checked focused radio reports nothing on Space, so the
+  headless live test pins roles/checked/disabled/Left/Right wrap + disabled
+  skip/press); check `panel.test.tsx` disabled Segmented still passes; full
+  suite.
+- [x] Contract gate: rule (q) pins `Segmented` uses RadioGroup/Radio, not Tabs,
+  with 16 self-test negatives (18 probes + 8 look needles, comment-safe Tabs
+  scan).
 - [x] Docs: `AGENTS.md` current-tree wording, `INTEGRATION.md` next-release
-  migration note (frozen `sg-v2.3.0` note verbatim).
+  migration note (frozen `sg-v2.3.0` note verbatim); limits name the Home/End
+  roving change and the TUI base radio marker.
 - [x] Gates with nsh 0.11.0 (`02c8f4f`): `nsh check`, `nsh test .`, `nsh build`,
   every `scripts/check-*.mjs` (+ `--self-test`), `lint-solid-glass --root .`,
   `gen-icon-data --check`, `check-upstream-pin --local`, `git diff --check`.

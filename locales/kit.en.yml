@@ -179,7 +179,7 @@ kit:
     title: Navigation
     detail: "Tabs, disclosures and paths, with the scroll and split views the kit wraps."
     tabsTitle: Tabs and Segmented
-    tabsDetail: "A pill list, an underline list and the same spring in a segmented control."
+    tabsDetail: "A pill list, an underline list and a radio-group segmented control."
     tabOverview: Overview
     tabActivity: Activity
     tabSettings: Settings

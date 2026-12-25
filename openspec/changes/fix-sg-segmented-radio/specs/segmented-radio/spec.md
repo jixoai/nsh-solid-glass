@@ -19,16 +19,19 @@
   **THEN** focus moves to the previous/next enabled segment (wrapping) and
   `onChange` reports its id; disabled segments are skipped.
 - **WHEN** Space is pressed on a focused segment
-  **THEN** that segment is checked.
+  **THEN** that segment is checked (base `RadioGroup` contract, verified in
+  review probes; a checked focused radio reports nothing on Space).
 
 ## Requirement: look and API unchanged, no tab semantics
 - **WHEN** `Segmented` renders
   **THEN** it keeps the glass well and clear-glass selected pane styling
-  (`well()`, `selected()`, concentric corners), the same `SegmentedProps`
-  surface and no `tablist`/`tab` roles.
+  (`well()`, `selected()`, concentric corners) and the look unchanged on
+  desktop/web/mobile (TUI draws the base radio `[●]`/`[ ]` marker), the same
+  `SegmentedProps` surface and no `tablist`/`tab` roles.
 
 ## Requirement: no public API or theme change
 - **WHEN** this change lands
   **THEN** `SegmentedProps` stays unchanged (no new required prop), `theme`,
   motion, runtime pin and version are unchanged; only the navigation module,
-  tests and docs change.
+  contract gate script (`scripts/check-kit-contracts.mjs`), tests and docs
+  change.

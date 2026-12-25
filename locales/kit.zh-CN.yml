@@ -179,7 +179,7 @@ kit:
     title: 导航
     detail: "标签页、展开区与路径，以及组件库封装的滚动与分栏视图。"
     tabsTitle: 标签页与分段控件
-    tabsDetail: "胶囊列表、下划线列表，以及同一个弹簧驱动的分段控件。"
+    tabsDetail: "胶囊列表、下划线列表，以及单选组语义的分段控件。"
     tabOverview: 概览
     tabActivity: 动态
     tabSettings: 设置
