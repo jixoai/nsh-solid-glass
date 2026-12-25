@@ -28,23 +28,27 @@ the lint a real gate for consumers, matching the repo's quantified-gates rule.
 - **`scripts/lint-solid-glass.mjs`:** `standard-select` rule extended:
   - type-only named imports (`import type { ... }`) and inline `type` specifiers
     are skipped (erased at compile time; not a runtime import of the base control);
-  - namespace imports (`import * as NS from "nsh/base"`) are checked: a member
-    access `NS.Select` / `NS.Combobox` in the code (comments stripped) is
-    flagged; a namespace import with no such member access stays clean;
+  - namespace imports (`import * as NS from "nsh/base"`, `$`-leading namespace
+    names included) are checked: a member access `NS.Select` / `NS.Combobox`
+    in the code (comments stripped, string/template literal contents blanked)
+    is flagged; a namespace import with no such member access stays clean;
   - named re-exports `export { Select } from "nsh/base"` (including `as` aliases
     and multiline forms) are flagged; type-only specifiers in a re-export are
     skipped; a wildcard `export * from "nsh/base"` is flagged because it
     re-exports the raw primitives;
   - an ignore comment (`// solid-glass-lint-ignore standard-select`) still opts
     out the whole file, comments are still stripped before scanning, and the
-    self-test grows with cases proving each edge (type-only clean, inline type
-    clean, namespace member flagged, namespace unused clean, named re-export
+    self-test grows 7 → 28 with cases proving each edge (type-only clean, inline
+    type clean, namespace member flagged, `$` namespace flagged, string literal
+    mentioning `Base.Select` clean, namespace unused clean, named re-export
     flagged, aliased re-export flagged, type-only re-export clean, wildcard
     re-export flagged, ignore comment opts out) and the printed total updates.
 - **Docs:** `INTEGRATION.md` consumer-lint paragraph updated (gaps closed; the
-  remaining manual-review boundary is documented if any, e.g. dynamic `require`
-  or computed member access); `AGENTS.md` `lint-solid-glass` gate bullet names
-  the new edges and the self-test count; a next-release migration note (frozen
+  remaining manual-review boundary documented: namespace aliases bound to the
+  namespace object, destructuring from a namespace, re-exporting the whole
+  namespace binding, computed access, non-null assertion, `require` and
+  dynamic `import()`); `AGENTS.md` `lint-solid-glass` gate bullet names the new
+  edges and the self-test count; a next-release migration note (frozen
   historical notes verbatim).
 - **OpenSpec:** this change's proposal/spec/tasks.
 
@@ -52,6 +56,12 @@ No public `src/sg` API, theme, motion, runtime or version change.
 
 ## Limits
 
-- Static source scan only (no module resolution): a computed member access
-  (`Base["Select"]`), a variable alias (`const S = Base.Select`), or a dynamic
-  `import()` is out of scope and remains manual review.
+- Static source scan only (no module resolution). The manual-review boundary:
+  a namespace alias bound to the namespace object (`const S = Base; S.Select`),
+  destructuring from a namespace (`const { Select } = Base`), re-exporting the
+  whole namespace binding (`export { Base }`, `export default Base`),
+  computed member access (`Base["Select"]`), a non-null assertion
+  (`Base!.Select`), `require("nsh/base")` and a dynamic `import("nsh/base")`.
+- Known static-scan limit (pre-existing): a `//` inside a string on the same
+  line before an import (e.g. a `"https://…"` URL) is read as a comment by the
+  line comment stripper and can blind detection for that line.

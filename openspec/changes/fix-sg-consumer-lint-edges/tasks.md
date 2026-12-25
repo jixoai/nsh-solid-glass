@@ -5,10 +5,12 @@ limits (namespace imports, re-exports, type-only imports). No public API, theme,
 motion, runtime or version change.
 
 - [x] `scripts/lint-solid-glass.mjs`: skip type-only imports/specifiers; flag
-  namespace-import member uses (`NS.Select`/`NS.Combobox`, comments stripped),
+  namespace-import member uses (`NS.Select`/`NS.Combobox`, comments stripped,
+  string/template literal contents blanked, `$`-leading namespace names),
   named/aliased re-exports from `nsh/base`, and wildcard `export * from "nsh/base"`;
   keep ignore comment opt-out and comment stripping.
-- [x] Self-tests: add cases for each edge above; update the printed count; run
+- [x] Self-tests: add cases for each edge above including `$` namespace and
+  string literal, 28 checks; update the printed count; run
   `node scripts/lint-solid-glass.mjs --self-test` and `--root .` (clean).
 - [x] Docs: `INTEGRATION.md` consumer-lint paragraph + next-release migration
   note (frozen historical notes verbatim); `AGENTS.md` lint gate bullet + count.

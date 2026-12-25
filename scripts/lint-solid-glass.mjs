@@ -12,13 +12,23 @@
  *     `Select` / `Combobox` from the Solid Glass layer instead (the barrel
  *     `src/sg/index.ts` or the thin local re-export consumers already have).
  *     The rule covers named imports (aliases included), namespace imports
- *     whose namespace accesses `Select`/`Combobox` in code (comments stripped),
+ *     whose namespace accesses `Select`/`Combobox` in code (comments stripped,
+ *     string and template literal contents blanked before the member scan),
  *     named/aliased re-exports and wildcard re-exports from `nsh/base`.
  *     Type-only imports and re-exports are erased at compile time and ignored.
- *     Dynamic/computed access (e.g. `NS["Select"]`, destructuring) is out of
- *     scope — the scan is static source only, with no module resolution.
  *     A file that genuinely needs the base primitive can opt out with
  *     `// solid-glass-lint-ignore standard-select`.
+ *     Static source scan only (no module resolution): the manual-review
+ *     boundary is namespace aliases bound to the namespace object
+ *     (`const S = Base; S.Select`), destructuring from a namespace
+ *     (`const { Select } = Base`), re-exporting the whole namespace binding
+ *     (`export { Base }`, `export default Base`), computed member access
+ *     (`Base["Select"]`), non-null assertions (`Base!.Select`),
+ *     `require("nsh/base")` and dynamic `import("nsh/base")`.
+ *     Known static-scan limit (pre-existing): a `//` inside a string literal
+ *     on the same line as an import (e.g. a `"https://…"` URL before the
+ *     import) is treated as a comment by the line comment stripper and can
+ *     blind detection for that line; write the import on its own line.
  *
  *   node scripts/lint-solid-glass.mjs --root <consumer-root>
  *   node scripts/lint-solid-glass.mjs --root .        # this repo (skips src/sg)
@@ -65,6 +75,85 @@ function rawSpecifiers(body) {
   return names;
 }
 
+/**
+ * Blank string and template literal contents (same length, newlines kept, so
+ * indices and line numbers stay put) for the namespace member scan only — the
+ * import/export regexes must still see `from "nsh/base"`. Double/single-quoted
+ * strings stop at an unescaped matching quote or a raw newline; template
+ * literals blank their quasi text but keep `${…}` expressions as code (so
+ * `` `${Base.Select}` `` still counts as a member access).
+ */
+function blankStrings(src) {
+  const out = src.split("");
+  // Stack of contexts: "template" for a template quasi, a number for the brace
+  // depth of a `${…}` expression. Empty or numeric top = scanning code.
+  const stack = [];
+  const blank = (k) => {
+    if (src[k] !== "\n") out[k] = " ";
+  };
+  let i = 0;
+  while (i < src.length) {
+    const ch = src[i];
+    const inTemplate = stack.length > 0 && stack[stack.length - 1] === "template";
+    if (inTemplate) {
+      if (ch === "\\") {
+        blank(i);
+        if (i + 1 < src.length && src[i + 1] !== "\n") blank(i + 1);
+        i += 2;
+        continue;
+      }
+      if (ch === "`") {
+        stack.pop();
+        i += 1;
+        continue;
+      }
+      if (ch === "$" && src[i + 1] === "{") {
+        stack.push(1);
+        i += 2;
+        continue;
+      }
+      blank(i);
+      i += 1;
+      continue;
+    }
+    // Code mode (top level or inside a `${…}` expression).
+    if (ch === '"' || ch === "'") {
+      const quote = ch;
+      i += 1;
+      while (i < src.length) {
+        if (src[i] === "\\") {
+          blank(i);
+          if (i + 1 < src.length && src[i + 1] !== "\n") blank(i + 1);
+          i += 2;
+          continue;
+        }
+        if (src[i] === quote) {
+          i += 1;
+          break;
+        }
+        if (src[i] === "\n") break;
+        blank(i);
+        i += 1;
+      }
+      continue;
+    }
+    if (ch === "`") {
+      stack.push("template");
+      i += 1;
+      continue;
+    }
+    if (stack.length > 0) {
+      if (ch === "{") stack[stack.length - 1] += 1;
+      else if (ch === "}") {
+        stack[stack.length - 1] -= 1;
+        if (stack[stack.length - 1] === 0) stack.pop();
+      }
+    }
+    i += 1;
+  }
+  return out.join("");
+}
+
 /** Lint one source file. Returns [{file, line, rule, message}]. */
 export function lintSource(text, file) {
   const problems = [];
@@ -83,14 +172,17 @@ export function lintSource(text, file) {
       });
     }
   }
-  // Namespace imports: flag each member access NS.Select / NS.Combobox in code (comments stripped).
+  // Namespace imports: flag each member access NS.Select / NS.Combobox in code
+  // (comments stripped; string/template literal contents blanked before the scan).
   for (const match of code.matchAll(IMPORT_NAMESPACE)) {
     if (match[1]) continue;
     const ns = match[2];
     // `import * as NS` ends at the closing quote; scan the rest of the file for member accesses.
     const from = match.index + match[0].length;
-    const memberRe = new RegExp(`\\b${ns.split("$").join("\\$")}\\s*(?:\\?\\.|\\.)\\s*(Select|Combobox)\\b`, "g");
-    const rest = code.slice(from);
+    // `(?<![\\w$])` so `$B.Select` (a `$`-leading namespace) starts the boundary;
+    // `$` is escaped because it is a regex anchor in a template-built pattern.
+    const memberRe = new RegExp(`(?<![\\w$])${ns.split("$").join("\\$")}\\s*(?:\\?\\.|\\.)\\s*(Select|Combobox)\\b`, "g");
+    const rest = blankStrings(code.slice(from));
     for (const member of rest.matchAll(memberRe)) {
       const line = lineAt(text, from + member.index);
       problems.push({
@@ -159,6 +251,9 @@ function selfTest() {
     // opt-out applies to the new edges too
     ["opt-out comment skips namespace use", lintSource('// solid-glass-lint-ignore standard-select\nimport * as Base from "nsh/base";\nconst x = Base.Select;', "web/App.tsx").length, 0],
     ["opt-out comment skips wildcard re-export", lintSource('// solid-glass-lint-ignore standard-select\nexport * from "nsh/base";', "web/App.tsx").length, 0],
+    // `$`-leading namespace names and string/template literals
+    ["$ namespace $B.Select flagged", lintSource('import * as $B from "nsh/base";\nconst x = $B.Select;', "web/App.tsx").length, 1],
+    ["string literal mentioning Base.Select clean", lintSource('import * as Base from "nsh/base";\nexport const HELP = "Avoid Base.Select; use the Solid Glass Select.";\nconst x = Base.Button;', "web/App.tsx").length, 0],
   ];
   let failed = 0;
   for (const [name, got, expected] of cases) {
