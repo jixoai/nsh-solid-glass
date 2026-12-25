@@ -8,8 +8,9 @@ Test/contract/docs-only change on top of `sg-v2.9.4` closing four recorded
 - [ ] `src/sg/kit/overlays.test.tsx`: assert the open Dialog panel's center
   equals the viewport center within 0.5 pt.
 - [ ] `src/sg/kit/effects.test.tsx`: BlurText stable layout (hidden frame,
-  mid-reveal, settled, replay); SpotlightCard reduced-motion static centered
-  light and pointer-move gradient shift.
+  mid-reveal, settled, replay); SpotlightCard `<testID>-light` opacity static
+  + quiet `workCounts()` under reduced motion, and with motion allowed frames
+  run on hover and the opacity fades on leave.
 - [ ] `scripts/check-kit-contracts.mjs`: Combobox `chevron-down` probe +
   `arrow-down` rejection + self-test negative; update self-check count and
   docs.

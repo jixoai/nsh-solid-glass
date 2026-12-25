@@ -11,12 +11,14 @@
   starting frame, mid-reveal and after settle, and after a replay.
 
 ## Requirement: SpotlightCard reduced motion and pointer trace
-- **WHEN** `SpotlightCard` is hovered with `reducedMotion: true`
-  **THEN** its light layer (`<testID>-light`) uses the centered static radial
-  gradient (50% 50%) at the static amount and does not move.
-- **WHEN** `SpotlightCard` is hovered with motion allowed (web)
-  **THEN** the light layer's radial gradient position moves off-center after
-  the pointer settles and the layer is present.
+- **WHEN** `SpotlightCard` renders with a `testID`
+  **THEN** its light layer carries `testID="<testID>-light"` and, with
+  `reducedMotion: true`, hovering and leaving it keeps the light opacity at
+  the static amount (base × strength) and leaves `workCounts()` quiet (no
+  follow frames).
+- **WHEN** `SpotlightCard` is hovered then left with motion allowed (web)
+  **THEN** the pointer follow runs frames (work counts grow during hover) and
+  after leaving the light layer's opacity drops toward 0 (the release fade).
 
 ## Requirement: Combobox chevron contract
 - **WHEN** `node scripts/check-kit-contracts.mjs` runs
