@@ -26,16 +26,22 @@ open and cheaply measurable headlessly on the pinned nsh 0.11.0 runtime:
 - **`src/sg/kit/effects.tsx`:** `SpotlightCard` gives its inner light layer an
   additive `testID` derived from the passed `testID` (`<testID>-light`,
   `undefined` when no `testID` is passed). No prop, look, motion or behaviour
-  change.
+  change. (Heads-up from the probe: `app.viewStyle` does not report
+  `backgroundImage`, so the test reads the light layer's `opacity` and the
+  app's `workCounts()` rather than the radial gradient position — the light
+  starts at amount 1 at rest, fades to 0 on leave with motion allowed, and
+  stays at the static amount with `reducedMotion: true`.)
 - **Tests:**
   - `src/sg/kit/overlays.test.tsx`: assert the open Dialog panel is centered in
     the viewport (panel center ≈ window center within 0.5 pt) at the fixture
     viewport.
   - `src/sg/kit/effects.test.tsx`: assert `BlurText` keeps the same root layout
     (x/y/width/height) at the hidden starting frame, mid-reveal and after
-    settle, and across replay; assert `SpotlightCard`'s light layer uses the
-    centered static frame under `reducedMotion: true` after a hover, and moves
-    its radial gradient position on a pointer move when motion is allowed.
+    settle, and across replay; assert `SpotlightCard` light layer
+    (`<testID>-light`) opacity stays at the static amount and `workCounts()`
+    stays quiet on hover/leave under `reducedMotion: true`, while with motion
+    allowed the layer fades on leave (opacity drops after a wait) and the
+    pointer follow runs frames.
 - **Contract gate:** `scripts/check-kit-contracts.mjs` adds a Combobox
   `chevron-down` probe (and rejects `arrow-down`) beside the Select probe, with
   a self-test negative; the printed/header self-check count is updated.
@@ -50,5 +56,6 @@ No theme token, motion token, runtime pin, `SG_VERSION` or `nsh.json` change.
 - Headless nsh 0.11.0 (`platform: "web"` for pointer hover, `platform: "macos"`
   for the dialog) as for the rest of the kit tests; native host pixel capture
   is not repeated.
-- Spotlight's pointer trace reads the light layer's style (radial gradient
-  position), not pixels.
+- Spotlight's pointer trace reads the light layer's opacity and the app's
+  work counts, not pixels (the runtime's `viewStyle` does not expose
+  `backgroundImage`).
