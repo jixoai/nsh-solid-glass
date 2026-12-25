@@ -20,6 +20,8 @@ import {
   type AccordionItemProps as BaseAccordionItemProps,
   type AccordionPanelProps as BaseAccordionPanelProps,
   type AccordionTriggerProps as BaseAccordionTriggerProps,
+  Radio as BaseRadio,
+  RadioGroup as BaseRadioGroup,
   ResizablePanel as BaseResizablePanel,
   ResizablePanelGroup as BaseResizablePanelGroup,
   Scrollbar as BaseScrollbar,
@@ -878,21 +880,84 @@ export type SegmentedProps = {
 };
 
 /**
- * A segmented control: the same spring-driven tab list in its well, with the
- * selected glass pane concentric inside the track (12 pt track, 3 pt inset,
- * 9 pt pane). Use it for a small set of views or a filter.
+ * A segmented control: a single-choice set in its well, with the selected
+ * glass pane concentric inside the track (12 pt track, 3 pt inset, 9 pt pane).
+ *
+ * The parts are `nsh/base`'s `RadioGroup`/`Radio`: the group is named by
+ * `accessibilityLabel`, each segment is a radio named by its label, Tab enters
+ * the group at the checked segment, Left/Right move and check (wrapping and
+ * skipping disabled segments) and Space checks the focused one. The clear-glass
+ * selected pane is revealed per checked segment (the base Radio draws no
+ * travelling indicator).
  */
 export function Segmented(props: SegmentedProps) {
+  const segmentStyle = (checked: boolean, disabled?: boolean): ViewStyle => ({
+    height: 30,
+    paddingHorizontal: 12,
+    ...corners(concentric(12, 3)),
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    opacity: disabled ? 0.45 : 1,
+    ...(checked ? selected() : {}),
+    ...motion(MOTION.base, MOTION.ease, "opacity, backgroundColor, boxShadow"),
+  });
   return (
-    <Tabs
-      items={props.items}
-      value={props.value}
-      onChange={props.onChange}
-      variant="pill"
-      accessibilityLabel={props.accessibilityLabel}
-      testID={props.testID}
-      style={props.style}
-    />
+    <View testID={props.testID} style={{ position: "relative", alignSelf: "flex-start", ...(props.style ?? {}) }}>
+      <BaseRadioGroup
+        axis="horizontal"
+        accessibilityLabel={props.accessibilityLabel}
+        style={{ flexDirection: "row", gap: 2, padding: 3, ...corners(12), ...well() }}
+      >
+        <Each of={props.items} key={(item) => item.id}>
+          {(item) => {
+            const active = () => props.value === item().id;
+            return (
+              <BaseRadio
+                checked={active()}
+                disabled={item().disabled}
+                onChange={(event) => {
+                  if (event.checked) props.onChange(item().id);
+                }}
+                accessibilityLabel={item().label}
+                testID={item().testID}
+                hoverStyle={active() || item().disabled ? undefined : hovered()}
+                activeStyle={pressed}
+                style={segmentStyle(active(), item().disabled)}
+              >
+                <If when={Boolean(item().icon)}>
+                  <NavIcon name={item().icon ?? "circle-check"} size={14} active={active()} />
+                </If>
+                <Text
+                  style={{
+                    fontSize: 13,
+                    fontWeight: active() ? "600" : "450",
+                    color: active() ? token("foreground") : token("muted-foreground"),
+                    ...motion(MOTION.base, MOTION.ease, "color"),
+                  }}
+                >
+                  {item().label}
+                </Text>
+                <If when={item().count !== undefined}>
+                  <Text
+                    style={{
+                      fontSize: 11,
+                      fontWeight: "500",
+                      color: token("muted-foreground"),
+                      opacity: active() ? 0.85 : 0.7,
+                      ...motion(MOTION.base, MOTION.ease, "color, opacity"),
+                    }}
+                  >
+                    {item().count ?? 0}
+                  </Text>
+                </If>
+              </BaseRadio>
+            );
+          }}
+        </Each>
+      </BaseRadioGroup>
+    </View>
   );
 }
 

@@ -23,7 +23,10 @@ test("the tab lists and segmented control report the new selection", async () =>
 
   await app.press("label:Week");
   expect(app.shows("text:Segment: week")).toBe(true);
-  expect(app.accessibility("role:tab[Week]")?.selected).toBe(true);
+  expect(app.accessibility("label:Range")?.role).toBe("radiogroup");
+  expect(app.accessibility("role:radio[Day]")?.checked).toBe("false");
+  expect(app.accessibility("role:radio[Week]")?.checked).toBe("true");
+  expect(app.accessibility("role:radio[Month]")?.checked).toBe("false");
 });
 
 test("the accordion and collapsible open and close through their triggers", async () => {

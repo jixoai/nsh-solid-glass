@@ -514,17 +514,17 @@ test("panel: Segmented and Accordion disabled states disable the real controls, 
   const app = await open("../../App.tsx", { width: 1280, height: 900 });
 
   // Segmented: disabled disables every segment, so presses are refused by the
-  // runtime and each tab reports disabled.
+  // runtime and each radio reports disabled.
   await filter(app, "Segmented");
   await app.press("Segmented");
-  await app.waitUntil(() => app.shows("role:tab[Week]"));
-  expect(app.accessibility("role:tab[Day]")?.disabled).toBe(false);
+  await app.waitUntil(() => app.shows("role:radio[Week]"));
+  expect(app.accessibility("role:radio[Day]")?.disabled).toBe(false);
   await app.press("id:preview-state-picker-select");
   await app.press("text:disabled");
-  await app.waitUntil(() => app.accessibility("role:tab[Day]")?.disabled === true);
-  expect(app.accessibility("role:tab[Week]")?.disabled).toBe(true);
+  await app.waitUntil(() => app.accessibility("role:radio[Day]")?.disabled === true);
+  expect(app.accessibility("role:radio[Week]")?.disabled).toBe(true);
   expect(app.texts()).toContain("Disabled · the control refuses presses.");
-  await expect(app.press("role:tab[Day]")).rejects.toMatchObject({ code: "ERR_NSH_TEST_DISABLED" });
+  await expect(app.press("role:radio[Day]")).rejects.toMatchObject({ code: "ERR_NSH_TEST_DISABLED" });
 
   // Accordion: disabled disables every section; the enabled section's trigger
   // reports disabled and refuses presses, while the open section stays readable.

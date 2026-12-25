@@ -216,6 +216,21 @@
  *       `autoFocus={false}`. `Dialog`, `Sheet` and `ConfirmDialog`'s prop
  *       set stay unchanged.
  *
+ *   (q) Segmented renders radio semantics, not tabs (fix-sg-segmented-radio
+ *       over `sg-v2.9.3`, fixing the #33 recorded limitation from `sg-v2.3.0`):
+ *       24 probes + 16 self-test negatives (474 → 490 self-checks). `Segmented`
+ *       in `src/sg/kit/navigation.tsx` imports and renders `nsh/base`
+ *       `RadioGroup` (`BaseRadioGroup`, `axis="horizontal"`, named by
+ *       `props.accessibilityLabel`) with one `Radio` (`BaseRadio`) per
+ *       `NavItem` (`checked={active()}`, `disabled={item().disabled}`,
+ *       `onChange` reporting only `event.checked`), never `Tabs`/`BaseTabs` or
+ *       a `tablist`/`tab` role; the outer wrapper keeps `props.testID`; the
+ *       glass look stays (12 pt well `corners(12)` + `well()`, padding 3, gap 2,
+ *       30 pt segment `corners(concentric(12, 3))`, 0.45 disabled opacity,
+ *       `selected()` pane, `NavIcon`, 13 pt 600/450 label, 11 pt count) and the
+ *       module carries no i18n import and no literal hex. A reverted
+ *       `Segmented` (using `Tabs`) fails.
+ *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
  *
@@ -408,7 +423,7 @@ function unifiedBarStyleProblems(code) {
   return problems;
 }
 
-export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, shellCore = "", windowSource = "", shells = {}, kitLayout = "", appSource = "", nshConfig = "", consumer = "", ai = "", solid = "", composition = "", smallWindow = "", aiChatView = "", aiChatIndex = "", aiChatController = "", aiChatSpecimen = "", aiChatManifest = "", aiChatCommand = "", aiChatCommandSpecimen = "", aiChatCommandManifest = "", aiBarrel = "", decision = "", decisionManifest = "", decisionSpecimen = "", decisionBarrel = "" }) {
+export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, shellCore = "", windowSource = "", shells = {}, kitLayout = "", appSource = "", nshConfig = "", consumer = "", ai = "", solid = "", composition = "", smallWindow = "", aiChatView = "", aiChatIndex = "", aiChatController = "", aiChatSpecimen = "", aiChatManifest = "", aiChatCommand = "", aiChatCommandSpecimen = "", aiChatCommandManifest = "", aiBarrel = "", decision = "", decisionManifest = "", decisionSpecimen = "", decisionBarrel = "", navigation = "" }) {
   const problems = [];
   const step = block(controls, "export function progressIndicatorStyle", "\nexport function ");
   if (!step) problems.push("src/sg/controls.tsx: progressIndicatorStyle is missing");
@@ -2272,6 +2287,72 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       }
     }
   }
+  // Rule (q): Segmented renders a radio group, not tabs (the #33 recorded
+  // limitation from sg-v2.3.0). The named group and its segments come from
+  // nsh/base RadioGroup/Radio; the glass well and selected pane stay.
+  if (navigation) {
+    if (!/\bRadio as BaseRadio\b/.test(navigation) || !/\bRadioGroup as BaseRadioGroup\b/.test(navigation)) {
+      problems.push("src/sg/kit/navigation.tsx must import Radio as BaseRadio and RadioGroup as BaseRadioGroup from nsh/base for Segmented");
+    }
+    const segment = functionDefinition(navigation, "export function Segmented(props: SegmentedProps)");
+    if (!segment) {
+      problems.push("src/sg/kit/navigation.tsx: Segmented is missing");
+    } else {
+      if (!/<BaseRadioGroup\b/.test(segment) || !/<\/BaseRadioGroup>/.test(segment)) {
+        problems.push("Segmented must render its group with the nsh/base RadioGroup (BaseRadioGroup)");
+      }
+      if (!/<BaseRadio\b/.test(segment) || !/<\/BaseRadio>/.test(segment)) {
+        problems.push("Segmented must render each segment with the nsh/base Radio (BaseRadio)");
+      }
+      if (/\b(?:Base)?Tabs?\b/.test(segment)) {
+        problems.push("Segmented must not use Tabs/BaseTabs or Tab/BaseTab (the control is a single-choice radio group, not a tab list)");
+      }
+      if (/role=["']tab(?:list)?["']/.test(segment)) {
+        problems.push("Segmented must not expose tablist/tab roles; the base RadioGroup/Radio own radiogroup/radio semantics");
+      }
+      if (!/axis="horizontal"/.test(segment)) {
+        problems.push("Segmented RadioGroup must set axis=\"horizontal\" for Left/Right roving");
+      }
+      if (!/accessibilityLabel=\{props\.accessibilityLabel\}/.test(segment)) {
+        problems.push("Segmented RadioGroup must be named by props.accessibilityLabel");
+      }
+      if (!/<View testID=\{props\.testID\}/.test(segment)) {
+        problems.push("Segmented testID must stay on the outer wrapper View");
+      }
+      if (!/checked=\{active\(\)\}/.test(segment)) {
+        problems.push("Segmented Radio checked state must read the reactive active() accessor (props.value === item().id)");
+      }
+      if (!/disabled=\{item\(\)\.disabled\}/.test(segment)) {
+        problems.push("Segmented Radio must forward item().disabled to the base Radio");
+      }
+      if (!/if \(event\.checked\) props\.onChange\(item\(\)\.id\);/.test(segment)) {
+        problems.push("Segmented Radio onChange must report only a checked radio (if (event.checked) props.onChange(item().id)); the controlled value follows props.value");
+      }
+      if (!/selected\(\)/.test(segment)) {
+        problems.push("Segmented must keep the clear-glass selected pane (selected()) on the checked segment");
+      }
+      if (!/\.\.\.corners\(concentric\(12, 3\)\)/.test(segment)) {
+        problems.push("Segmented segment radius must be concentric(12, 3) inside the 12 pt well");
+      }
+      if (!/\.\.\.well\(\)/.test(segment) || !/\.\.\.corners\(12\)/.test(segment)) {
+        problems.push("Segmented group must keep the 12 pt glass well (corners(12), well())");
+      }
+      for (const [needle, label] of [
+        ["height: 30", "30 pt segment height"],
+        ["padding: 3", "3 pt well padding"],
+        ["gap: 2", "2 pt segment gap"],
+        ["opacity: disabled ? 0.45 : 1", "0.45 disabled segment opacity"],
+        ["<NavIcon ", "NavIcon active state"],
+        ["fontSize: 13", "13 pt label"],
+        ['fontWeight: active() ? "600" : "450"', "active/resting label weight 600/450"],
+        ["fontSize: 11", "11 pt count"],
+      ]) {
+        if (!segment.includes(needle)) problems.push(`Segmented look changed: ${label}`);
+      }
+      if (/#[0-9a-f]{3,8}\b/i.test(segment)) problems.push("Segmented must carry no literal hex colour");
+    }
+    if (/from "nsh\/i18n"/.test(navigation)) problems.push("src/sg/kit/navigation.tsx must not import nsh/i18n (the kit is prop-driven)");
+  }
   return problems;
 }
 
@@ -2454,7 +2535,32 @@ function selfTest() {
   const goodDecisionManifest = 'catalogEntry({ id: "DecisionCard", covers: ["DecisionCard"], states: ["default", "disabled", "loading", "error"] });';
   const goodDecisionSpecimen = 'function DecisionCardSpecimen(props: PreviewRendererProps): JSX.Element { const stateProps = () => { if (state === "disabled") return { readOnly: true, readOnlyReason: t("catalog.spec.ai.decisionReadOnlyReason") }; if (state === "loading") return { submitting: true }; if (state === "error") return { conflict: t("catalog.spec.ai.decisionConflict") }; return {}; }; return <View testID="preview-decision-default"><DecisionCard /></View>; } function Batch() { return <View testID="preview-decision-batch" />; }';
   const goodDecisionBarrel = 'export { DecisionCard } from "./kit/decision"; export type { DecisionCardLabels, DecisionCardProps } from "./kit/decision";';
+  const goodNavigation = [
+    'import { Radio as BaseRadio, RadioGroup as BaseRadioGroup } from "nsh/base";',
+    'export function Segmented(props: SegmentedProps) {',
+    '  const segmentStyle = (checked: boolean, disabled?: boolean): ViewStyle => ({ height: 30, paddingHorizontal: 12, ...corners(concentric(12, 3)), flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, opacity: disabled ? 0.45 : 1, ...(checked ? selected() : {}), ...motion(MOTION.base, MOTION.ease, "opacity, backgroundColor, boxShadow") });',
+    '  return (',
+    '    <View testID={props.testID} style={{ position: "relative", alignSelf: "flex-start", ...(props.style ?? {}) }}>',
+    '      <BaseRadioGroup axis="horizontal" accessibilityLabel={props.accessibilityLabel} style={{ flexDirection: "row", gap: 2, padding: 3, ...corners(12), ...well() }}>',
+    '        <Each of={props.items} key={(item) => item.id}>',
+    '          {(item) => {',
+    '            const active = () => props.value === item().id;',
+    '            return (',
+    '              <BaseRadio checked={active()} disabled={item().disabled} onChange={(event) => { if (event.checked) props.onChange(item().id); }} accessibilityLabel={item().label} testID={item().testID} style={segmentStyle(active(), item().disabled)}>',
+    '                <If when={Boolean(item().icon)}><NavIcon name={item().icon ?? "circle-check"} size={14} active={active()} /></If>',
+    '                <Text style={{ fontSize: 13, fontWeight: active() ? "600" : "450" }}>{item().label}</Text>',
+    '                <If when={item().count !== undefined}><Text style={{ fontSize: 11, fontWeight: "500" }}>{item().count ?? 0}</Text></If>',
+    '              </BaseRadio>',
+    '            );',
+    '          }}',
+    '        </Each>',
+    '      </BaseRadioGroup>',
+    '    </View>',
+    '  );',
+    '}',
+  ].join("\n");
   const good = {
+    navigation: goodNavigation,
     aiChatView: goodAIChatView,
     aiChatSpecimen: goodAIChatSpecimen,
     aiChatManifest: goodAIChatManifest,
@@ -3141,6 +3247,24 @@ function selfTest() {
     ["ConfirmDialog timer added fails", contractProblems({ ...good, overlays: good.overlays.replace("let cancelRef: ViewRef | null = null;", "let cancelRef: ViewRef | null = null; setTimeout(() => {}, 0);") }).length > 0, true],
     ["ConfirmDialog autoFocus false bypass fails", contractProblems({ ...good, overlays: good.overlays.replace("<Dialog open={props.open}>", "<Dialog open={props.open} autoFocus={false}>") }).length > 0, true],
 
+    // Rule (q): Segmented radio semantics.
+    ["Segmented reverted to Tabs fails", contractProblems({ ...good, navigation: good.navigation.replace(/return \([\s\S]*\n  \);\n\}/, 'return <Tabs items={props.items} value={props.value} onChange={props.onChange} variant="pill" accessibilityLabel={props.accessibilityLabel} testID={props.testID} style={props.style} />;\n}') }).length > 0, true],
+    ["Segmented tablist role added fails", contractProblems({ ...good, navigation: good.navigation.replace("<BaseRadioGroup axis=", 'role="tablist" <BaseRadioGroup axis=') }).length > 0, true],
+    ["Segmented missing RadioGroup fails", contractProblems({ ...good, navigation: good.navigation.replace(/<BaseRadioGroup\b/g, "<View").replace(/<\/BaseRadioGroup>/g, "</View>") }).length > 0, true],
+    ["Segmented missing Radio fails", contractProblems({ ...good, navigation: good.navigation.replace(/<BaseRadio\b/g, "<View").replace(/<\/BaseRadio>/g, "</View>") }).length > 0, true],
+    ["Segmented missing horizontal axis fails", contractProblems({ ...good, navigation: good.navigation.replace(' axis="horizontal"', "") }).length > 0, true],
+    ["Segmented missing accessibilityLabel fails", contractProblems({ ...good, navigation: good.navigation.replace(" accessibilityLabel={props.accessibilityLabel}", "") }).length > 0, true],
+    ["Segmented missing checked fails", contractProblems({ ...good, navigation: good.navigation.replace("checked={active()}", "checked={false}") }).length > 0, true],
+    ["Segmented missing disabled fails", contractProblems({ ...good, navigation: good.navigation.replace(" disabled={item().disabled}", "") }).length > 0, true],
+    ["Segmented ungated onChange fails", contractProblems({ ...good, navigation: good.navigation.replace("if (event.checked) props.onChange(item().id);", "props.onChange(item().id);") }).length > 0, true],
+    ["Segmented missing selected pane fails", contractProblems({ ...good, navigation: good.navigation.replace("...(checked ? selected() : {})", "...(checked ? {} : {})") }).length > 0, true],
+    ["Segmented non-concentric radius fails", contractProblems({ ...good, navigation: good.navigation.replace("concentric(12, 3)", "9") }).length > 0, true],
+    ["Segmented missing well fails", contractProblems({ ...good, navigation: good.navigation.replace("...well()", "") }).length > 0, true],
+    ["Segmented segment height changed fails", contractProblems({ ...good, navigation: good.navigation.replace("height: 30", "height: 28") }).length > 0, true],
+    ["Segmented label weight changed fails", contractProblems({ ...good, navigation: good.navigation.replace('fontWeight: active() ? "600" : "450"', 'fontWeight: "500"') }).length > 0, true],
+    ["Segmented literal hex fails", contractProblems({ ...good, navigation: good.navigation.replace('fontSize: 13,', 'fontSize: 13, color: "#fff",') }).length > 0, true],
+    ["Segmented i18n import fails", contractProblems({ ...good, navigation: 'import { t } from "nsh/i18n";\n' + good.navigation }).length > 0, true],
+
   ];
   for (const [name, got, expected] of cases) {
     if (got !== expected) {
@@ -3210,6 +3334,7 @@ const problems = contractProblems({
   decisionManifest: read("src/preview/manifest.ts"),
   decisionSpecimen: read("src/preview/specimens/ai.tsx"),
   decisionBarrel: read("src/sg/index.ts"),
+  navigation: read("src/sg/kit/navigation.tsx"),
 });
 if (problems.length > 0) {
   for (const problem of problems) console.error(`kit contracts: ${problem}`);
