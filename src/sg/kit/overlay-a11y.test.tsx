@@ -631,13 +631,30 @@ test("Accordion, Collapsible, Tabs, Segmented and Pagination: roles, states and 
   await app.wait(80);
   expect(stateOf(app)).toContain("tab=overview");
 
-  // Segmented: the same tablist semantics with its own selected value.
-  expect(app.accessibility("label:Accessibility segments")?.role).toBe("tablist");
-  expect(app.accessibility("role:tab[Day]")?.selected).toBe(true);
+  // Segmented: a radio group with checked state; arrows move and check,
+  // wrapping around the ends and skipping the disabled segment.
+  expect(app.accessibility("label:Accessibility segments")?.role).toBe("radiogroup");
+  expect(app.accessibility("role:radio[Day]")?.checked).toBe("true");
+  expect(app.accessibility("role:radio[Week]")?.checked).toBe("false");
+  expect(app.accessibility("role:radio[Month]")?.disabled).toBe(true);
   expect(await at(app, "segmented")).toBe(true);
   await app.keyboard.press("right");
   await app.waitUntil(() => stateOf(app).includes("seg=week"));
-  expect(app.accessibility("role:tab[Week]")?.selected).toBe(true);
+  expect(app.accessibility("role:radio[Week]")?.checked).toBe("true");
+  expect(app.accessibility("role:radio[Day]")?.checked).toBe("false");
+  // Right again skips the disabled Month and wraps back to Day.
+  await app.keyboard.press("right");
+  await app.waitUntil(() => stateOf(app).includes("seg=day"));
+  expect(app.accessibility("role:radio[Day]")?.checked).toBe("true");
+  // Left wraps past the disabled Month to Week and checks it.
+  await app.keyboard.press("left");
+  await app.waitUntil(() => stateOf(app).includes("seg=week"));
+  expect(app.accessibility("role:radio[Week]")?.checked).toBe("true");
+  // A press checks a segment through the real Radio; the disabled one refuses.
+  await app.press("role:radio[Day]");
+  await app.waitUntil(() => stateOf(app).includes("seg=day"));
+  expect(app.accessibility("role:radio[Day]")?.checked).toBe("true");
+  await expect(app.press("role:radio[Month]")).rejects.toMatchObject({ code: "ERR_NSH_TEST_DISABLED" });
 
   // Pagination: navigation role, current=page, disabled ends, Space activates.
   expect(app.accessibility("label:Accessibility pages")?.role).toBe("navigation");

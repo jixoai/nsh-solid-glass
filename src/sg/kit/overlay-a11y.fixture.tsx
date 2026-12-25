@@ -413,7 +413,7 @@ function Harness() {
 
       <Track id="segmented">
         <Segmented
-          items={[{ id: "day", label: "Day" }, { id: "week", label: "Week" }]}
+          items={[{ id: "day", label: "Day" }, { id: "week", label: "Week" }, { id: "month", label: "Month", disabled: true }]}
           value={segVal()}
           onChange={segVal.set}
           accessibilityLabel="Accessibility segments"
