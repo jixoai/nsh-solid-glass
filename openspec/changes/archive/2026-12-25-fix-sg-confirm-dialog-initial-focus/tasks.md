@@ -1,5 +1,7 @@
 # Tasks: fix-sg-confirm-dialog-initial-focus
 
+Merged via PR #158 and released in `sg-v2.9.1` (archived).
+
 `ConfirmDialog` initial focus on the safe action (Cancel), not the header
 Close button — the #33 recorded limitation from `sg-v2.3.0`. Additive patch;
 `Dialog`/`Sheet` unchanged; no theme/motion/runtime/version change. Released

@@ -1,5 +1,7 @@
 # Change: ConfirmDialog initial focus on the safe action (Cancel), not the header Close
 
+Merged via PR #158 and released in `sg-v2.9.1`.
+
 Fix on top of `sg-v2.9.0` for the #33 recorded limitation: since `sg-v2.3.0`
 the `ConfirmDialog` / `AlertDialog` modal handed its first keyboard focus to the
 header Close button (the base dialog's first control), so one Space press
