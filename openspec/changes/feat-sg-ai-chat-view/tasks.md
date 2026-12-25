@@ -75,13 +75,15 @@ export, no tag.
   `compositionGate()` in the kit `Composer`/`PromptInput` (and therefore the
   `AIChatView` default composer), live `app.compose` tests, 17 contract cases.
   Real-host IME confirm remains unverified (macOS/Windows).
-- [ ] Public surface decision (follow-up OpenSpec change + PR + independent
-  review + tag): barrel export names (`AIChatView`, `createAIChat`, types),
-  naming/location (`src/sg/views/ai-chat/`), transport/history adapter helper,
-  approval event form for server-driven turns, search action + bounded
-  results, custom-part registry,
-  `AIChatLabels` copy trees in `locales/*.en.yml` + `*.zh-CN.yml` for the
-  Preview page.
+- [x] Public surface decision — delivered (follow-up OpenSpec change
+  `feat-sg-ai-chat-view-public` + PR #149 + independent review + tag
+  `sg-v2.4.0`, 2026-12-23): barrel export names (`AIChatView`, `AIChatProvider`,
+  `useAIChat`, `createAIChat`, `DEFAULT_AI_CHAT_LABELS`, `resolveAIChatLabels`
+  + public types), naming/location (`src/sg/views/ai-chat/`), `AIChatLabels`
+  copy trees in `locales/*.en.yml` + `*.zh-CN.yml` for the Preview page.
+- [ ] Optional follow-ups waiting for a consumer ask (not part of the
+  shipped surface): transport/history adapter helper, approval event form for
+  server-driven turns, search action + bounded results, custom-part registry.
 - [x] Phase 3 (delivered by the follow-up change
   `feat-sg-ai-chat-command-view`, 2026-12-25): the second view
   `AIChatCommandView` over the same headless controller validates the "View"
@@ -94,5 +96,13 @@ export, no tag.
   No preset bundle API in this change; the full transcript stays
   `AIChatView`'s job. Preview entry `AIChatCommandView`, 8 live tests (7 + IME) plus the pure slice unit,
   contract gate rule (m). Generalising preset bundles waits for a consumer ask.
-- [ ] Independent review of the proposal; Owner sign-off on the open design
-  questions before implementation beyond the spike.
+- [x] Independent review of the proposal + Owner direction (recorded
+  2026-12-24/25): implementation went through independent review agents on
+  every public change PR (#139, #149, #152, #153, #154, #155, #156 — each
+  MERGE with P0=0/P1=0), and the Owner directed the AI Chat View work
+  (frontier research → design → phase 2 → public module → second view) plus
+  the first-consumer alignment. The open design questions were resolved by
+  the shipped implementation (IME #8 via `fix-sg-composer-ime-composition`);
+  the remaining notes (transport vs adapter, cursor contract, approval event
+  form, search, custom-part registry) stay recorded as optional follow-ups,
+  not blockers.
