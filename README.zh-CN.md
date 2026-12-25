@@ -4,7 +4,7 @@
 
 **Solid Glass —— 一套 shadcn/ui 主题 —— 以原生 NSH 组件库的形式完整重建。**
 
-一套主题、**276 个组件 · 3 种窗口外壳 · 22 个实时页面**，由原生 AppKit / Win32 / GTK / UIKit / Android 视图与 WebAssembly 渲染。没有 webview，没有静态假控件。
+一套主题、**277 个组件 · 3 种窗口外壳 · 22 个实时页面**，由原生 AppKit / Win32 / GTK / UIKit / Android 视图与 WebAssembly 渲染。没有 webview，没有静态假控件。
 
 [在线演示](https://nsh-solid-glass.jixoai.com/) · [下载](https://github.com/jixoai/nsh-solid-glass/releases/latest) · [集成契约](INTEGRATION.md) · [主题 JSON](theme/solid-glass.json)
 
@@ -36,22 +36,22 @@ NSH 0.11.0 (`02c8f4f`) · 版本 `sg-v2.8.0` · MIT
 ## 亮点
 
 - **原生材质，一套主题。** 颜色全部经 `token()` 来自 `theme/solid-glass.json`；表面采用 Solid Glass 边缘配方（边缘高光 + 内侧细线 + 外边线 + 接触阴影 + 暗部），不在表面铺渐变。按厚度分层：panel < card < popover。
-- **完整组件库。** 36 个模块、276 个公开组件：操作、展示、表单（日期时间、取色器、Emoji、OTP、数字）、导航、浮层、数据集合、工具栏/菜单、AI Elements、Effects、语音 HUD、动效件与 Liquid Glass 控件。
+- **完整组件库。** 37 个模块、277 个公开组件：操作、展示、表单（日期时间、取色器、Emoji、OTP、数字）、导航、浮层、数据集合、工具栏/菜单、AI Elements、Effects、语音 HUD、动效件与 Liquid Glass 控件。
 - **三种窗口外壳，同一套契约。** `AppShell`（Glass Shell / Floating Canvas）、`NativeShell`（原生 vibrancy、分组侧栏、手机底栏）与 `UnifiedShell`（统一工具栏、悬浮原生窗口控件）共用内部核心（`src/sg/shell-core.tsx`）与同一组属性契约：`contentMode: "padded" | "fill"`、`statusLeft`/`statusRight`/`showStatusBar`、`onCollapsedChange`、`sidebarBlur`、`floatingCanvas`/`floatingPanels`。按产品形态三选一——决策矩阵见 [INTEGRATION.md](INTEGRATION.md)。
 - **连续圆角与统一动效。** 每个圆角携带 `borderCurve: "continuous"`（超椭圆）；嵌套圆角保持同心。所有时长与曲线来自 `MOTION`；页面切换使用共享边界与成对玻璃模糊。
 - **渐进式模糊。** 多层遮罩背景模糊，用于头部、Dock 与侧栏边缘；随滚动自动显隐，无背景模糊的平台使用不透明回退。
 - **平台如实呈现。** macOS、Windows、Linux/GTK、iOS、Android 与 Web；GPUI、TUI 为文档化嵌入目标。macOS、Windows 与 Web 已在真实主机实测，其他平台仅文档说明。在 Windows 11 上，演示用不透明带边框的云母（Mica）窗口打开（`<Window transparent={false} backdrop="window">` 与 `capabilities.windows: true`），由 nsh 绘制原生窗口按钮，三个外壳统一以 `windowBackdrop="window"` 在窗口材质上着色，不挂每视图模糊。
 - **双语演示界面。** 所有可见文案位于 `locales/*.en.yml` 与 `*.zh-CN.yml`，运行时经 `nsh/i18n` 切换。
-- **量化门禁。** 69 个测试文件、622 个测试，加上仓库门禁（圆角、动效、i18n、组件覆盖、对比度、AI 一致性、版本、消费方 lint、上游 pin）在 CI 运行。
+- **量化门禁。** 70 个测试文件、637 个测试，加上仓库门禁（圆角、动效、i18n、组件覆盖、对比度、AI 一致性、版本、消费方 lint、上游 pin）在 CI 运行。
 
 ## 速览
 
 | | |
 | --- | --- |
-| **组件** | 36 个模块、276 个公开组件 · 136 个交互式 Preview 条目 |
+| **组件** | 37 个模块、277 个公开组件 · 137 个交互式 Preview 条目 |
 | **页面** | 22 个实时页面 —— 首页为 Components Preview |
 | **外壳** | `AppShell` · `NativeShell` · `UnifiedShell`（同一契约 + 共用核心） |
-| **测试** | 69 个文件、622 个测试；CI 运行 `nsh check` · `nsh test` · `nsh build` |
+| **测试** | 70 个文件、637 个测试；CI 运行 `nsh check` · `nsh test` · `nsh build` |
 | **运行时与版本** | nsh 0.11.0 (`02c8f4f`) · `sg-v2.8.0` |
 
 ## 运行

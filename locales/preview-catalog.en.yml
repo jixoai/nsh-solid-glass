@@ -84,6 +84,7 @@ catalog:
     slots: With slots
     custom: Custom rows
     virtual: Virtualized list
+    time: Timed
   entry:
     GradientText:
       name: Gradient text
@@ -436,6 +437,18 @@ catalog:
       name: Confirmation
       summary: An approval card before acting, with approve/deny and pending/approved/denied states.
       renderedBy: Confirmation manages controlled or internal state and reports the choice.
+    DecisionCard:
+      name: Decision card
+      summary: A server-owned decision card protocol — deadline countdown with pause/resume and typing-pause self-heal, sensitive free text, 56 pt option rows with descriptions, recommended and disabled markers, batch questions with independent answer locks, skip gating, read-only, conflict, submitting, timeout/cancelled and an answered receipt.
+      renderedBy: DecisionCard renders the host-owned protocol state and reports option/free-text/skip/deadline actions; the host owns every status transition and receipt field.
+      notes: Controlled protocol — the host owns status (open/answered/timeout/cancelled), deadline/paused/pausedAt, answers, submitting, conflict, readOnly and the receipt; the card reports onSelectOption/onSubmit/onSkip/onAdjustDeadline/onExpire once. Default deny — no option is auto-focused or auto-selected and no global Enter/Space approve binding exists. Type into a sensitive field to see the masked reveal toggle and the typing-pause call.
+      unsupported:
+        hover: DecisionCard is a card; its option rows and controls own their hover states.
+        focus: DecisionCard is a card; its rows and fields own their focus rings.
+        loading: DecisionCard has no whole-card loading state; use submitting for an in-flight write.
+        disabled: DecisionCard has no whole-card disabled state; use readOnly (with a reason).
+        empty: DecisionCard requires a title; an empty decision is the host's call to unmount.
+        error: DecisionCard has no error state; use conflict for an inline server refusal.
     ModelSelector:
       name: ModelSelector
       summary: Choose a model and reasoning effort from one glass popup.
@@ -1247,6 +1260,53 @@ catalog:
       questionnaireNext: Next
       questionnaireSubmit: Submit
       questionnaireAnswer: "Answer: %{value}"
+      decisionTitle: Deploy the release?
+      decisionBody: The server is waiting for your decision.
+      decisionPrompt: Which target should receive this release?
+      decisionOptionStaging: Staging
+      decisionOptionStagingDetail: Soak test first
+      decisionOptionProduction: Production
+      decisionOptionProductionDetail: Ship to real traffic
+      decisionOptionPaused: Hold for review
+      decisionOptionPausedDetail: Available once review clears
+      decisionRecommended: Recommended
+      decisionPause: Pause timer
+      decisionResume: Resume timer
+      decisionPaused: Paused
+      decisionTimeLeft: "%{seconds} seconds remaining"
+      decisionRemaining: "%{count} remaining"
+      decisionSkip: Skip
+      decisionSubmit: Submit
+      decisionFreeTextPlaceholder: Type your answer
+      decisionFreeTextLabel: Your answer
+      decisionShowSensitive: Show answer
+      decisionHideSensitive: Hide answer
+      decisionSensitiveHint: Masked while you type.
+      decisionSubmitting: Submitting…
+      decisionReadOnly: Read-only
+      decisionReadOnlyReason: The decision window closed; the card is a record now.
+      decisionConflict: Someone else answered first. Reload to see the current decision.
+      decisionAnswered: Answered
+      decisionTimedOut: Timed out
+      decisionCancelled: Cancelled
+      decisionSkipped: Skipped
+      decisionReceipt: Answer recorded
+      decisionAnswer: Answer
+      decisionAnsweredBy: Answered by
+      decisionAnsweredAt: Answered at
+      decisionIrreversible: This answer cannot be changed later.
+      decisionReceiptSummary: Production · approved by Ada at 12:04
+      decisionReceiptBy: Ada
+      decisionReceiptAt: 12:04
+      decisionNote: "Last action: %{value}"
+      decisionBatchTitle: Confirm the rollout checklist
+      decisionQuestionOne: Enable the canary?
+      decisionQuestionOnePrompt: Route 5% of traffic to the release?
+      decisionQuestionTwo: Write a release note
+      decisionQuestionTwoPrompt: What should the changelog say?
+      decisionQuestionThree: Notify the on-call
+      decisionQuestionThreePrompt: Page the on-call engineer?
+      decisionBatchNote: "Answers: %{value} · remaining %{remaining}"
     aiChat:
       transcript: Conversation
       messageInput: Message

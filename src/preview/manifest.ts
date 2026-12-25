@@ -1140,6 +1140,25 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     states: ["default"],
   }),
   catalogEntry({
+    id: "DecisionCard",
+    category: "ai",
+    covers: ["DecisionCard"],
+    tags: ["decision", "approval", "deadline", "protocol", "batch", "sensitive"],
+    source: "src/sg/kit/decision.tsx DecisionCard",
+    states: ["default", "disabled", "loading", "error"],
+    variants: [
+      { id: "default", labelKey: "preview.variant.default", props: { mode: "default" } },
+      { id: "sensitive", labelKey: "catalog.variant.masked", props: { mode: "sensitive" } },
+      { id: "deadline", labelKey: "catalog.variant.time", props: { mode: "deadline" } },
+      { id: "batch", labelKey: "catalog.variant.group", props: { mode: "batch" } },
+    ],
+    notesKey: "catalog.entry.DecisionCard.notes",
+    unsupported: {
+      hover: "catalog.entry.DecisionCard.unsupported.hover",
+      focus: "catalog.entry.DecisionCard.unsupported.focus",
+    },
+  }),
+  catalogEntry({
     id: "ModelSelector",
     category: "ai",
     covers: ["ModelSelector"],

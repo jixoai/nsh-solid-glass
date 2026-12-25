@@ -43,6 +43,19 @@ export * from "./kit/overlays";
 export * from "./kit/liquid";
 export * from "./kit/motion-extras";
 export * from "./kit/ai";
+// The server-owned decision-card protocol (deadline, pause/resume, sensitive
+// free text, 56 pt action rows, batch answers, receipt): additive on sg-v2.8.0.
+export { DecisionCard } from "./kit/decision";
+export type {
+  DecisionAnswer,
+  DecisionAnswerRecord,
+  DecisionCardLabels,
+  DecisionCardProps,
+  DecisionCardStatus,
+  DecisionOption,
+  DecisionQuestion,
+  DecisionReceipt,
+} from "./kit/decision";
 export * from "./kit/solid-ai";
 // Consumer components: the item row family, the inline Listbox, Status, the
 // masked PasswordInput and the responsive PageHeader (issue #135).

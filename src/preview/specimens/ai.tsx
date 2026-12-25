@@ -5,6 +5,8 @@ import { effect, type JSX, signal, Text, token, View } from "nsh";
 import { t } from "nsh/i18n";
 import { AIChatCommandView, AIChatView, createAIChat } from "../../sg/views/ai-chat";
 import type { AIChatController, AIChatLabels, AIChatMessage, AIChatMessagePage, AIChatRequest, AIChatRun, AIChatTransport } from "../../sg/views/ai-chat";
+import { DecisionCard } from "../../sg/kit/decision";
+import type { DecisionAnswer, DecisionAnswerRecord, DecisionCardLabels, DecisionCardStatus, DecisionOption, DecisionQuestion } from "../../sg/kit/decision";
 import {
   Attachment,
   AttachmentAction,
@@ -1360,6 +1362,259 @@ function AIChatCommandViewSpecimen(props: PreviewRendererProps): JSX.Element {
   );
 }
 
+function DecisionCardSpecimen(props: PreviewRendererProps): JSX.Element {
+  const variant = props.variantId;
+  const state = props.state;
+  const deadlineStart = 60_000;
+  // Each scenario mounts fresh (the panel remounts on a variant/state change).
+  const status = signal<DecisionCardStatus>("open");
+  const answers = signal<Record<string, DecisionAnswerRecord>>(
+    variant === "batch" ? { canary: { kind: "option", optionId: "staging" } } : {},
+  );
+  const paused = signal(false);
+  const pausedAt = signal<number | undefined>(undefined);
+  const deadline = signal<number | undefined>(variant === "deadline" ? Date.now() + deadlineStart : undefined);
+  const lastAction = signal("none");
+
+  const decisionLabels = (): Partial<DecisionCardLabels> => ({
+    pause: t("catalog.spec.ai.decisionPause"),
+    resume: t("catalog.spec.ai.decisionResume"),
+    paused: t("catalog.spec.ai.decisionPaused"),
+    timeLeft: (seconds) => t("catalog.spec.ai.decisionTimeLeft", { seconds }),
+    recommended: t("catalog.spec.ai.decisionRecommended"),
+    skip: t("catalog.spec.ai.decisionSkip"),
+    submit: t("catalog.spec.ai.decisionSubmit"),
+    freeTextPlaceholder: t("catalog.spec.ai.decisionFreeTextPlaceholder"),
+    freeTextLabel: t("catalog.spec.ai.decisionFreeTextLabel"),
+    showSensitive: t("catalog.spec.ai.decisionShowSensitive"),
+    hideSensitive: t("catalog.spec.ai.decisionHideSensitive"),
+    sensitiveHint: t("catalog.spec.ai.decisionSensitiveHint"),
+    submitting: t("catalog.spec.ai.decisionSubmitting"),
+    readOnly: t("catalog.spec.ai.decisionReadOnly"),
+    skipped: t("catalog.spec.ai.decisionSkipped"),
+    answered: t("catalog.spec.ai.decisionAnswered"),
+    timedOut: t("catalog.spec.ai.decisionTimedOut"),
+    cancelled: t("catalog.spec.ai.decisionCancelled"),
+    remaining: (count) => t("catalog.spec.ai.decisionRemaining", { count }),
+    receipt: t("catalog.spec.ai.decisionReceipt"),
+    answer: t("catalog.spec.ai.decisionAnswer"),
+    answeredBy: t("catalog.spec.ai.decisionAnsweredBy"),
+    answeredAt: t("catalog.spec.ai.decisionAnsweredAt"),
+  });
+
+  const optionRows: DecisionOption[] = [
+    {
+      optionId: "staging",
+      label: t("catalog.spec.ai.decisionOptionStaging"),
+      description: t("catalog.spec.ai.decisionOptionStagingDetail"),
+      recommended: true,
+    },
+    {
+      optionId: "production",
+      label: t("catalog.spec.ai.decisionOptionProduction"),
+      description: t("catalog.spec.ai.decisionOptionProductionDetail"),
+    },
+    {
+      optionId: "hold",
+      label: t("catalog.spec.ai.decisionOptionPaused"),
+      description: t("catalog.spec.ai.decisionOptionPausedDetail"),
+      disabled: true,
+    },
+  ];
+
+  const batchQuestions: DecisionQuestion[] = [
+    {
+      questionId: "canary",
+      prompt: t("catalog.spec.ai.decisionQuestionOnePrompt"),
+      description: t("catalog.spec.ai.decisionQuestionOne"),
+      options: optionRows.slice(0, 2),
+      skipAllowed: true,
+    },
+    {
+      questionId: "note",
+      prompt: t("catalog.spec.ai.decisionQuestionTwoPrompt"),
+      allowFreeText: true,
+      sensitive: true,
+    },
+    {
+      questionId: "oncall",
+      prompt: t("catalog.spec.ai.decisionQuestionThreePrompt"),
+      options: [
+        { optionId: "page", label: t("catalog.spec.ai.decisionQuestionThree") },
+        { optionId: "wait", label: t("catalog.spec.ai.decisionQuestionOne") },
+      ],
+      allowFreeText: false,
+      skipAllowed: true,
+    },
+  ];
+
+  const lockedCount = () => (variant === "batch" ? Object.keys(answers()).length : 0);
+  const remaining = () => (variant === "batch" ? batchQuestions.length - lockedCount() : 0);
+  const recordAnswer = (questionId: string | null, record: DecisionAnswerRecord, action: string) => {
+    if (questionId === null) {
+      status.set("answered");
+      lastAction.set(action);
+      return;
+    }
+    const next = { ...answers(), [questionId]: record };
+    answers.set(next);
+    if (batchQuestions.every((question) => next[question.questionId] !== undefined)) status.set("answered");
+    lastAction.set(action);
+  };
+  const onSelectOption = (optionId: string, questionId: string | null) => {
+    recordAnswer(questionId, { kind: "option", optionId }, `${questionId ?? "single"}:${optionId}`);
+  };
+  const onSubmit = (answer: DecisionAnswer) => {
+    recordAnswer(answer.questionId, { kind: "text", text: answer.text }, `${answer.questionId ?? "single"}:text`);
+  };
+  const onSkip = (questionId: string | null) => {
+    recordAnswer(questionId, { kind: "skip" }, `${questionId ?? "single"}:skip`);
+  };
+
+  // The honest preview states map onto the card's real protocol faces:
+  // disabled -> readOnly with a reason, loading -> submitting, error -> conflict.
+  const stateProps = () => {
+    if (state === "disabled") return { readOnly: true, readOnlyReason: t("catalog.spec.ai.decisionReadOnlyReason") };
+    if (state === "loading") return { submitting: true };
+    if (state === "error") return { conflict: t("catalog.spec.ai.decisionConflict") };
+    return {};
+  };
+
+  const receipt =
+    status() === "answered"
+      ? {
+          answerSummary: t("catalog.spec.ai.decisionReceiptSummary"),
+          answeredBy: t("catalog.spec.ai.decisionReceiptBy"),
+          answeredAt: t("catalog.spec.ai.decisionReceiptAt"),
+          irreversibleNote: t("catalog.spec.ai.decisionIrreversible"),
+        }
+      : undefined;
+
+  if (variant === "batch") {
+    return (
+      <View testID="preview-decision-batch" style={{ gap: 8, width: "100%", maxWidth: 560 }}>
+        <DecisionCard
+          testID="preview-decision-card-batch"
+          title={t("catalog.spec.ai.decisionBatchTitle")}
+          description={t("catalog.spec.ai.decisionBody")}
+          status={status()}
+          questions={batchQuestions}
+          answers={answers()}
+          receipt={receipt}
+          canSkip
+          onSelectOption={onSelectOption}
+          onSubmit={onSubmit}
+          onSkip={onSkip}
+          labels={decisionLabels()}
+          {...stateProps()}
+        />
+        <LiveNote
+          text={t("catalog.spec.ai.decisionBatchNote", {
+            value: lastAction(),
+            remaining: String(remaining()),
+          })}
+        />
+      </View>
+    );
+  }
+
+  if (variant === "deadline") {
+    return (
+      <View testID="preview-decision-deadline" style={{ gap: 8, width: "100%", maxWidth: 560 }}>
+        <DecisionCard
+          testID="preview-decision-card-deadline"
+          title={t("catalog.spec.ai.decisionTitle")}
+          description={t("catalog.spec.ai.decisionBody")}
+          status={status()}
+          prompt={t("catalog.spec.ai.decisionPrompt")}
+          options={optionRows}
+          allowFreeText
+          skipAllowed
+          deadline={deadline()}
+          paused={paused()}
+          pausedAt={pausedAt()}
+          canAdjust
+          pauseOnTyping
+          onAdjustDeadline={(mode) => {
+            if (mode === "pause") {
+              paused.set(true);
+              pausedAt.set(Date.now());
+            } else {
+              const resumeAt = Date.now();
+              const wasPausedAt = pausedAt();
+              if (wasPausedAt !== undefined) deadline.set((deadline() ?? resumeAt) + (resumeAt - wasPausedAt));
+              paused.set(false);
+              pausedAt.set(undefined);
+            }
+            lastAction.set(mode);
+          }}
+          onExpire={() => {
+            status.set("timeout");
+            lastAction.set("expire");
+          }}
+          receipt={receipt}
+          canSkip
+          onSelectOption={onSelectOption}
+          onSubmit={onSubmit}
+          onSkip={onSkip}
+          labels={decisionLabels()}
+          {...stateProps()}
+        />
+        <LiveNote text={t("catalog.spec.ai.decisionNote", { value: lastAction() })} />
+      </View>
+    );
+  }
+
+  if (variant === "sensitive") {
+    return (
+      <View testID="preview-decision-sensitive" style={{ gap: 8, width: "100%", maxWidth: 560 }}>
+        <DecisionCard
+          testID="preview-decision-card-sensitive"
+          title={t("catalog.spec.ai.decisionTitle")}
+          description={t("catalog.spec.ai.decisionBody")}
+          status={status()}
+          prompt={t("catalog.spec.ai.decisionPrompt")}
+          allowFreeText
+          sensitive
+          skipAllowed
+          canSkip
+          receipt={receipt}
+          onSelectOption={onSelectOption}
+          onSubmit={onSubmit}
+          onSkip={onSkip}
+          labels={decisionLabels()}
+          {...stateProps()}
+        />
+        <LiveNote text={t("catalog.spec.ai.decisionNote", { value: lastAction() })} />
+      </View>
+    );
+  }
+
+  return (
+    <View testID="preview-decision-default" style={{ gap: 8, width: "100%", maxWidth: 560 }}>
+      <DecisionCard
+        testID="preview-decision-card"
+        title={t("catalog.spec.ai.decisionTitle")}
+        description={t("catalog.spec.ai.decisionBody")}
+        status={status()}
+        prompt={t("catalog.spec.ai.decisionPrompt")}
+        options={optionRows}
+        allowFreeText
+        skipAllowed
+        canSkip
+        receipt={receipt}
+        onSelectOption={onSelectOption}
+        onSubmit={onSubmit}
+        onSkip={onSkip}
+        labels={decisionLabels()}
+        {...stateProps()}
+      />
+      <LiveNote text={t("catalog.spec.ai.decisionNote", { value: lastAction() })} />
+    </View>
+  );
+}
+
+
 export const aiRenderers: Readonly<Record<string, PreviewRenderer>> = {
   Bubble: BubbleSpecimen,
   Message: MessageSpecimen,
@@ -1388,6 +1643,7 @@ export const aiRenderers: Readonly<Record<string, PreviewRenderer>> = {
   InlineCitation: InlineCitationSpecimen,
   Context: ContextSpecimen,
   Confirmation: ConfirmationSpecimen,
+  DecisionCard: DecisionCardSpecimen,
   ModelSelector: ModelSelectorSpecimen,
   Checkpoint: CheckpointSpecimen,
   Suggestion: SuggestionSpecimen,
