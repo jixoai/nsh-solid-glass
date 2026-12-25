@@ -36,7 +36,7 @@ import {
   type CommandItem,
   type MenuProps as BaseMenuProps,
 } from "nsh/base";
-import { computed, safeAreaInsets, Scroll, signal, Text, token, View, type JSX, type StyleProp, type TextStyle, type ViewStyle } from "nsh";
+import { computed, effect, safeAreaInsets, Scroll, signal, Text, token, View, type JSX, type StyleProp, type TextStyle, type ViewRef, type ViewStyle } from "nsh";
 import { Icon, type IconName } from "../Icon";
 import { concentric, MOTION, motion, POPUP_EXIT, POPUP_START, popupMotion } from "../motion";
 import { control, corners, hovered, popover, pressed, primary, R, selected, toneInk } from "../materials";
@@ -132,11 +132,13 @@ function OverlayButton(props: {
   disabled?: boolean;
   testID?: string;
   accessibilityLabel?: string;
+  ref?: ViewRef | ((node: ViewRef) => void);
 }) {
   const kind = props.kind ?? "secondary";
   const solid = kind === "primary" || kind === "destructive";
   return (
     <Button
+      ref={props.ref}
       disabled={props.disabled}
       onPress={props.onPress}
       accessibilityLabel={props.accessibilityLabel ?? props.label}
@@ -389,12 +391,48 @@ export interface ConfirmDialogProps {
  * one is the app's glass surface instead of the system alert.
  */
 export function ConfirmDialog(props: ConfirmDialogProps) {
+  let cancelRef: ViewRef | null = null;
+  // Per-open focus guard: `focusOpen` mirrors the dialog's open state so a
+  // pending microtask cancels itself on close/unmount, `focusPending` is
+  // cleared once the move ran, and `lastOpen` makes the effect act on the
+  // false->true transition only (a re-run while still open, e.g. a parent
+  // expression that reads another signal, must not steal focus back).
+  let focusOpen = false;
+  let focusPending = false;
+  let lastOpen = false;
+
   // A dismissal from the dialog itself (Escape, the backdrop, the close
   // control) is a cancel; the footer's confirm calls `onConfirm` directly.
   const closed = (open: boolean) => {
     if (!open) props.onCancel?.();
     props.onOpenChange?.(open);
   };
+
+  // The base dialog focuses its first control (the header Close button);
+  // a confirmation's safe default is the footer Cancel. Move focus there once
+  // per open in a microtask after the dialog is shown, so the dialog's own
+  // open focus has run and the footer's Cancel ref is attached. No timers:
+  // close/unmount cancels any pending move through the effect cleanup.
+  effect(() => {
+    const open = props.open;
+    focusOpen = open;
+    if (!open) {
+      lastOpen = false;
+      return;
+    }
+    if (lastOpen) return;
+    lastOpen = true;
+    focusPending = true;
+    queueMicrotask(() => {
+      if (!focusPending || !focusOpen) return;
+      focusPending = false;
+      cancelRef?.focus();
+    });
+    return () => {
+      focusPending = false;
+    };
+  });
+
   return (
     <Dialog
       open={props.open}
@@ -413,6 +451,9 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
       footer={
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 8 }}>
           <OverlayButton
+            ref={(node) => {
+              cancelRef = node;
+            }}
             label={props.cancelLabel ?? "Cancel"}
             kind="secondary"
             testID={props.testID ? `${props.testID}-cancel` : undefined}
