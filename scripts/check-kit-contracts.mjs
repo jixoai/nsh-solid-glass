@@ -218,7 +218,8 @@
  *
  *   (q) Segmented renders radio semantics, not tabs (fix-sg-segmented-radio
  *       over `sg-v2.9.3`, fixing the #33 recorded limitation from `sg-v2.3.0`):
- *       24 probes + 16 self-test negatives (474 → 490 self-checks). `Segmented`
+ *       18 probes + 8 look needles + 16 self-test negatives (474 → 490
+ *       self-checks). `Segmented`
  *       in `src/sg/kit/navigation.tsx` imports and renders `nsh/base`
  *       `RadioGroup` (`BaseRadioGroup`, `axis="horizontal"`, named by
  *       `props.accessibilityLabel`) with one `Radio` (`BaseRadio`) per
@@ -248,6 +249,52 @@ function block(text, start, next) {
   if (at < 0) return "";
   const end = text.indexOf(next, at + start.length);
   return text.slice(at, end > 0 ? end : text.length);
+}
+
+// Strip line and block comments, keeping line structure. Used where a scan
+// must read code tokens only, so prose in a comment cannot trip a rule.
+function stripComments(text) {
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    const c = text[i];
+    const n = text[i + 1];
+    if (c === "/" && n === "/") {
+      while (i < text.length && text[i] !== "\n") i += 1;
+      continue;
+    }
+    if (c === "/" && n === "*") {
+      i += 2;
+      while (i < text.length && !(text[i] === "*" && text[i + 1] === "/")) {
+        if (text[i] === "\n") out += "\n";
+        i += 1;
+      }
+      i += 2;
+      continue;
+    }
+    if (c === '"' || c === "'" || c === "`") {
+      const quote = c;
+      out += c;
+      i += 1;
+      while (i < text.length) {
+        const ch = text[i];
+        out += ch;
+        i += 1;
+        if (ch === "\\") {
+          if (i < text.length) {
+            out += text[i];
+            i += 1;
+          }
+          continue;
+        }
+        if (ch === quote) break;
+      }
+      continue;
+    }
+    out += c;
+    i += 1;
+  }
+  return out;
 }
 
 // Slice one function definition from its `start` marker to the closing brace
@@ -2304,10 +2351,11 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       if (!/<BaseRadio\b/.test(segment) || !/<\/BaseRadio>/.test(segment)) {
         problems.push("Segmented must render each segment with the nsh/base Radio (BaseRadio)");
       }
-      if (/\b(?:Base)?Tabs?\b/.test(segment)) {
+      const segmentCode = stripComments(segment);
+      if (/<BaseTabs\b|<Tabs\b|\bTabs\s+as\b|<BaseTab\b|<Tab\b/.test(segmentCode)) {
         problems.push("Segmented must not use Tabs/BaseTabs or Tab/BaseTab (the control is a single-choice radio group, not a tab list)");
       }
-      if (/role=["']tab(?:list)?["']/.test(segment)) {
+      if (/role=["']tab(?:list)?["']/.test(segmentCode)) {
         problems.push("Segmented must not expose tablist/tab roles; the base RadioGroup/Radio own radiogroup/radio semantics");
       }
       if (!/axis="horizontal"/.test(segment)) {

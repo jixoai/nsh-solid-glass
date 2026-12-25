@@ -151,7 +151,7 @@ function SegmentedSpecimen(props: PreviewRendererProps): JSX.Element {
     <View style={{ gap: 12, alignItems: "flex-start" }}>
       <Segmented
         // The disabled state disables every segment: the runtime refuses
-        // presses and dims each tab (no dim-only look-alike).
+        // presses and dims each segment (no dim-only look-alike).
         items={segmentOptions.map((option) => ({ id: option.id, label: t(option.key), disabled }))}
         value={picked()}
         onChange={(id) => picked.set(id)}
