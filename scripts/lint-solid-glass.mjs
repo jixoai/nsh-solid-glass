@@ -11,6 +11,12 @@
  *     and drifts in padding/caret/popup to match every demo's taste). Import
  *     `Select` / `Combobox` from the Solid Glass layer instead (the barrel
  *     `src/sg/index.ts` or the thin local re-export consumers already have).
+ *     The rule covers named imports (aliases included), namespace imports
+ *     whose namespace accesses `Select`/`Combobox` in code (comments stripped),
+ *     named/aliased re-exports and wildcard re-exports from `nsh/base`.
+ *     Type-only imports and re-exports are erased at compile time and ignored.
+ *     Dynamic/computed access (e.g. `NS["Select"]`, destructuring) is out of
+ *     scope — the scan is static source only, with no module resolution.
  *     A file that genuinely needs the base primitive can opt out with
  *     `// solid-glass-lint-ignore standard-select`.
  *
@@ -35,26 +41,87 @@ function lineAt(text, index) {
   return line;
 }
 
+const RAW_NAMES = new Set(["Select", "Combobox"]);
+const BASE_FROM = `from\\s*["']nsh\\/base["']`;
+const IMPORT_NAMED = new RegExp(`\\bimport(\\s+type)?\\s*\\{([^}]*)\\}\\s*${BASE_FROM}`, "g");
+const IMPORT_NAMESPACE = new RegExp(`\\bimport(\\s+type)?\\s*\\*\\s*as\\s+([A-Za-z_$][\\w$]*)\\s*${BASE_FROM}`, "g");
+const EXPORT_NAMED = new RegExp(`\\bexport(\\s+type)?\\s*\\{([^}]*)\\}\\s*${BASE_FROM}`, "g");
+const EXPORT_WILDCARD = new RegExp(`\\bexport(\\s+type)?\\s*\\*\\s*(?:as\\s+[A-Za-z_$][\\w$]*\\s*)?${BASE_FROM}`, "g");
+
+/**
+ * Specifiers in an `import { ... }` / `export { ... }` brace list that are
+ * runtime references to the raw base primitives. Inline `type`-prefixed
+ * specifiers are erased at compile time and skipped; aliases (`Select as X`)
+ * resolve to the source name and still count.
+ */
+function rawSpecifiers(body) {
+  const names = [];
+  for (const part of body.split(",")) {
+    const raw = part.trim();
+    if (!raw || /^type\s+/.test(raw)) continue;
+    const name = raw.split(/\s+as\s+/)[0].trim();
+    if (RAW_NAMES.has(name)) names.push(name);
+  }
+  return names;
+}
+
 /** Lint one source file. Returns [{file, line, rule, message}]. */
 export function lintSource(text, file) {
   const problems = [];
+  // The ignore directive is honoured on the raw text (a comment carrying it counts).
   if (IGNORE.test(text)) return problems;
   const code = text.replace(/\/\/[^\n]*/g, (m) => " ".repeat(m.length)).replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "));
-  for (const match of code.matchAll(/\bimport\s*(?:type\s+)?\{([^}]*)\}\s*from\s*["']nsh\/base["']/g)) {
-    const specifiers = match[1]
-      .split(",")
-      .map((part) => part.trim().split(/\s+as\s+/)[0].replace(/^type\s+/, "").trim())
-      .filter(Boolean);
-    for (const name of specifiers) {
-      if (name === "Select" || name === "Combobox") {
-        problems.push({
-          file,
-          line: lineAt(text, match.index),
-          rule: "standard-select",
-          message: `${name} imported from nsh/base; import ${name} from the Solid Glass layer so field padding, caret and popup stay aligned (or add // solid-glass-lint-ignore standard-select)`,
-        });
-      }
+  // Named imports: `import type { ... }` is type-only; inline `type Select` is skipped per specifier.
+  for (const match of code.matchAll(IMPORT_NAMED)) {
+    if (match[1]) continue;
+    for (const name of rawSpecifiers(match[2])) {
+      problems.push({
+        file,
+        line: lineAt(text, match.index),
+        rule: "standard-select",
+        message: `${name} imported from nsh/base; import ${name} from the Solid Glass layer so field padding, caret and popup stay aligned (or add // solid-glass-lint-ignore standard-select)`,
+      });
     }
+  }
+  // Namespace imports: flag each member access NS.Select / NS.Combobox in code (comments stripped).
+  for (const match of code.matchAll(IMPORT_NAMESPACE)) {
+    if (match[1]) continue;
+    const ns = match[2];
+    // `import * as NS` ends at the closing quote; scan the rest of the file for member accesses.
+    const from = match.index + match[0].length;
+    const memberRe = new RegExp(`\\b${ns.split("$").join("\\$")}\\s*(?:\\?\\.|\\.)\\s*(Select|Combobox)\\b`, "g");
+    const rest = code.slice(from);
+    for (const member of rest.matchAll(memberRe)) {
+      const line = lineAt(text, from + member.index);
+      problems.push({
+        file,
+        line,
+        rule: "standard-select",
+        message: `${ns}.${member[1]} accesses the raw nsh/base ${member[1]}; import ${member[1]} from the Solid Glass layer so field padding, caret and popup stay aligned (or add // solid-glass-lint-ignore standard-select)`,
+      });
+    }
+  }
+  // Named / aliased re-exports from nsh/base (type-only forms skipped).
+  for (const match of code.matchAll(EXPORT_NAMED)) {
+    if (match[1]) continue;
+    for (const name of rawSpecifiers(match[2])) {
+      problems.push({
+        file,
+        line: lineAt(text, match.index),
+        rule: "standard-select",
+        message: `${name} re-exported from nsh/base; re-export it from the Solid Glass layer instead so field padding, caret and popup stay aligned (or add // solid-glass-lint-ignore standard-select)`,
+      });
+    }
+  }
+  // Wildcard re-exports (export * / export * as X) re-export the raw primitives.
+  for (const match of code.matchAll(EXPORT_WILDCARD)) {
+    if (match[1]) continue;
+    problems.push({
+      file,
+      line: lineAt(text, match.index),
+      rule: "standard-select",
+      message: `nsh/base is wildcard re-exported; re-export only the Solid Glass layer controls instead so field padding, caret and popup stay aligned (or add // solid-glass-lint-ignore standard-select)`,
+    });
   }
   return problems;
 }
@@ -68,6 +135,30 @@ function selfTest() {
     ["nsh/base non-select fine", lintSource('import { Dialog } from "nsh/base";', "web/App.tsx").length, 0],
     ["opt-out comment honoured", lintSource('// solid-glass-lint-ignore standard-select\nimport { Select } from "nsh/base";', "web/App.tsx").length, 0],
     ["commented import ignored", lintSource('// import { Select } from "nsh/base";', "web/App.tsx").length, 0],
+    // type-only imports are erased at compile time
+    ["import type { Select } clean", lintSource('import type { Select } from "nsh/base";', "web/App.tsx").length, 0],
+    ["import { type Select, Button } clean", lintSource('import { type Select, Button } from "nsh/base";', "web/App.tsx").length, 0],
+    ["inline type Select only skips that specifier", lintSource('import { type Select, Select as SGSelect } from "nsh/base";', "web/App.tsx").length, 1],
+    // namespace imports
+    ["namespace Base.Select flagged", lintSource('import * as Base from "nsh/base";\nconst x = Base.Select;', "web/App.tsx").length, 1],
+    ["namespace Base.Combobox flagged", lintSource('import * as Base from "nsh/base";\nexport const picker = Base.Combobox;', "web/App.tsx").length, 1],
+    ["namespace optional chain Base?.Select flagged", lintSource('import * as Base from "nsh/base";\nconst x = Base?.Select;', "web/App.tsx").length, 1],
+    ["namespace unused clean", lintSource('import * as Base from "nsh/base";\nconst x = Base.Button;', "web/App.tsx").length, 0],
+    ["namespace access inside comment clean", lintSource('import * as Base from "nsh/base";\n// Base.Select\nconst x = 1;', "web/App.tsx").length, 0],
+    ["namespace access line reported", lintSource('import * as Base from "nsh/base";\n\nconst x = Base.Select;', "web/App.tsx")[0]?.line ?? 0, 3],
+    ["namespace import type * as clean", lintSource('import type * as Base from "nsh/base";\nconst t: Base.Select = null as never;', "web/App.tsx").length, 0],
+    // named re-exports
+    ["export { Select } from nsh/base flagged", lintSource('export { Select } from "nsh/base";', "web/App.tsx").length, 1],
+    ["aliased Combobox re-export flagged", lintSource('export { Combobox as Picker } from "nsh/base";', "web/App.tsx").length, 1],
+    ["multiline Select re-export flagged", lintSource('export {\n  Button,\n  Select,\n} from "nsh/base";', "web/App.tsx").length, 1],
+    ["export type { Select } clean", lintSource('export type { Select } from "nsh/base";', "web/App.tsx").length, 0],
+    ["export { type Select } clean", lintSource('export { type Select } from "nsh/base";', "web/App.tsx").length, 0],
+    // wildcard re-exports
+    ["export * from nsh/base flagged", lintSource('export * from "nsh/base";', "web/App.tsx").length, 1],
+    ["export * as NS from nsh/base flagged", lintSource('export * as NS from "nsh/base";', "web/App.tsx").length, 1],
+    // opt-out applies to the new edges too
+    ["opt-out comment skips namespace use", lintSource('// solid-glass-lint-ignore standard-select\nimport * as Base from "nsh/base";\nconst x = Base.Select;', "web/App.tsx").length, 0],
+    ["opt-out comment skips wildcard re-export", lintSource('// solid-glass-lint-ignore standard-select\nexport * from "nsh/base";', "web/App.tsx").length, 0],
   ];
   let failed = 0;
   for (const [name, got, expected] of cases) {
