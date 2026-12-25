@@ -1,15 +1,17 @@
-# Change: close recorded sg-v1.7.0 P3 test gaps (Dialog centering, BlurText layout, Spotlight reduced motion, Combobox chevron)
+# Change: close recorded sg-v1.7.0 post-release P3 test gaps (Dialog centering, BlurText layout, Spotlight reduced motion, Combobox chevron)
 
 Test/contract/docs-only change on top of `sg-v2.9.4` closing four optional P3
-follow-ups recorded in the `sg-v1.7.0` review notes (kept as historical context,
-not a contract): headless Dialog centering geometry, BlurText stable layout
-across reveal/replay, SpotlightCard reduced-motion/pointer light response, and
-a Combobox chevron-down contract probe beside the existing Select one.
+follow-ups from the `sg-v1.7.0` post-release P3 follow-ups (kept as historical
+context, not a contract): headless Dialog centering geometry, BlurText stable
+layout across reveal/replay, SpotlightCard reduced-motion/pointer light
+response, and a Combobox chevron-down contract probe beside the existing
+Select one.
 
 ## Why
 
-The `sg-v1.7.0` review recorded optional P3 test gaps. Four of them are still
-open and cheaply measurable headlessly on the pinned nsh 0.11.0 runtime:
+The `sg-v1.7.0` post-release P3 follow-ups recorded optional test gaps. Four of
+them are still open and cheaply measurable headlessly on the pinned nsh 0.11.0
+runtime:
 
 - `Dialog` centers in the window through `margin: "auto"`; the contract gate
   proves the style string but no live test measures the panel's center.
@@ -39,12 +41,16 @@ open and cheaply measurable headlessly on the pinned nsh 0.11.0 runtime:
     (x/y/width/height) at the hidden starting frame, mid-reveal and after
     settle, and across replay; assert `SpotlightCard` light layer
     (`<testID>-light`) opacity stays at the static amount and `workCounts()`
-    stays quiet on hover/leave under `reducedMotion: true`, while with motion
-    allowed the layer fades on leave (opacity drops after a wait) and the
-    pointer follow runs frames.
+    stays quiet on hover/leave under `reducedMotion: true`; with motion allowed
+    on `platform: "web"` after the effects settle, hovering an off-centre child
+    inside the card drives pointer-follow frames (`ops`/`commits`/`mountItems`
+    grow over the settled baseline, measured +98/+45/+45) and leaving fades the
+    light to 0 within 600 ms. The card's centre is the rest target, so the
+    assertion hovers an off-centre child.
 - **Contract gate:** `scripts/check-kit-contracts.mjs` adds a Combobox
   `chevron-down` probe (and rejects `arrow-down`) beside the Select probe, with
-  a self-test negative; the printed/header self-check count is updated.
+  two self-test negatives; the header comment and printed self-check count are
+  updated (490 → 492, 3 probes).
 - **Docs:** `AGENTS.md`/`INTEGRATION.md` current-tree counts (tests, contract
   self-checks) and a next-release migration note; the frozen per-release
   historical notes stay verbatim.

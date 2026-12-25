@@ -17,12 +17,15 @@ test("all six effects mount and keep their surfaces", async () => {
   expect(app.shows("text:Spotlight content")).toBe(true);
   expect(app.shows("id:spotlight-light")).toBe(true);
 
-  // The light rests at the static amount (base × strength), then follows the
-  // pointer: hovering runs follow frames and leaving fades it toward 0.
+  // Settle first: BlurText's reveal timers finish, so the baseline sees only
+  // the pointer follow. The light rests at centre (the static amount); an
+  // off-centre hover drives follow frames toward the pointer, then leaving
+  // fades the light toward 0.
+  await app.wait(500);
   const rest = app.viewStyle("id:spotlight-light")?.opacity ?? 0;
   expect(rest).toBeGreaterThan(0);
   const quiet = app.workCounts();
-  await app.hover("id:spotlight");
+  await app.hover("text:Move the pointer across the card.");
   await app.wait(200);
   expect(app.shows("text:Spotlight content")).toBe(true);
   const follow = app.workCounts();
@@ -96,7 +99,7 @@ test("BlurText reveals its copy and replays from the start", async () => {
   expect(still.viewStyle("id:blur-text-0")?.opacity).toBe(1);
 });
 
-test("Aurora, Particles and BorderBeam stay visible paused and under reduced motion", async () => {
+test("Aurora, Particles, BorderBeam and Spotlight stay visible paused and under reduced motion", async () => {
   const app = await open("./effects.fixture.tsx", { width: 820, height: 1150, platform: "web", reducedMotion: true, clock: {} });
 
   expect(app.shows("id:aurora")).toBe(true);

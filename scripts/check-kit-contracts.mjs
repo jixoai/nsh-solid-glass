@@ -232,12 +232,12 @@
  *       module carries no i18n import and no literal hex. A reverted
  *       `Segmented` (using `Tabs`) fails.
  *
- *   (r) Combobox chevron contract (recorded sg-v1.7.0 P3 test gap,
- *       `test-sg-p3-test-gaps`): the `Combobox` function in
+ *   (r) Combobox chevron contract (recorded sg-v1.7.0 post-release P3 test
+ *       gap, `test-sg-p3-test-gaps`): the `Combobox` function in
  *       `src/sg/kit/base.tsx` must use the Lucide `chevron-down` caret in its
  *       trigger button and must not use the three-prong `arrow-down` icon,
- *       matching the `Select` trigger contract. 2 probes + 2 self-test
- *       negatives (490 → 492 self-checks).
+ *       matching the `Select` trigger contract. 3 probes (missing, chevron,
+ *       arrow) + 2 self-test negatives (490 → 492 self-checks).
  *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
@@ -572,7 +572,7 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       if (!/name="chevron-down"/.test(select)) problems.push("Select trigger must use the Lucide chevron-down caret");
       if (/name="arrow-down"/.test(select)) problems.push("Select trigger must not use the three-prong arrow-down icon");
     }
-    // Recorded sg-v1.7.0 P3 test gap: the Combobox trigger uses the same
+    // Recorded sg-v1.7.0 post-release P3 test gap: the Combobox trigger uses the same
     // Lucide chevron-down caret as Select.
     const combobox = functionDefinition(base, "export function Combobox(props: ComboboxProps)");
     if (!combobox) problems.push("src/sg/kit/base.tsx: Combobox is missing");
