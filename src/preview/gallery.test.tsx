@@ -229,7 +229,7 @@ test("gallery: every declared non-default state measurably changes its specimen 
     }
   }
   // Pinned matrix: the manifest has 58 multi-state entries and 93 non-default
-  // pairs (147 state cells including default) checked by exact equality; update
+  // pairs (151 state cells including default) checked by exact equality; update
   // these numbers when the manifest's declared states change.
   expect(checked).toBe(93);
   const multi = PREVIEW_ENTRIES.filter((entry) => entry.states.length > 1).length;

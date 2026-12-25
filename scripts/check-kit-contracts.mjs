@@ -171,7 +171,7 @@
  *       no i18n import and no literal hex.
  *
  *   (o) The DecisionCard protocol (`DecisionCard` in `src/sg/kit/decision.tsx`,
- *       additive on `sg-v2.8.0`): 47 probes + 36 self-test negatives; the module is exported from the barrel, has
+ *       additive on `sg-v2.8.0`): 47 probes + 35 self-test negatives; the module is exported from the barrel, has
  *       no i18n import and no literal hex; its props declare the controlled
  *       protocol surface (title/status/prompt/options/allowFreeText/skipAllowed/
  *       questions/answers/readOnly/readOnlyReason/conflict/submitting/receipt/

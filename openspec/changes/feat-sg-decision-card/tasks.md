@@ -13,7 +13,11 @@ extended status and answered receipt).
   deadline clock (pause freeze, resume continuation, reduced motion counts,
   cleanup, one `onExpire`), typing-pause lifecycle (pause once, resume on
   blur/background/submit/skip/unmount, defer + retry while `adjusting`, forget
-  on settle), 56 pt option rows with recommended/disabled/active cursor,
+  on settle; unmount resume is sent immediately even while `adjusting` — the
+  host must treat pause/resume writes as idempotent and ordered; `readOnly`
+  stops the clock and hides the countdown/paused badges), 56 pt option rows
+  with recommended/disabled/active cursor and focused-row clearing on
+  settle/lock,
   sensitive free text through the kit `Input` `masked` + reveal toggle + hint,
   batch independent locks + remaining + per-question testIDs + skip gating,
   readOnly + reason, conflict, submitting, receipt (host-supplied only),
@@ -29,22 +33,26 @@ extended status and answered receipt).
   `gallery.test.tsx` state matrix pins 58/93/151; `panel.test.tsx` entry count
   136 → 137. (Done.)
 - [x] Live tests: `src/sg/kit/decision-card.fixture.tsx` +
-  `src/sg/kit/decision-card.test.tsx` (14 tests: option press + receipt;
+  `src/sg/kit/decision-card.test.tsx` (20 tests: option press + receipt;
   sensitive reveal/submit/skip; settle draft clear; deadline countdown/pause/
   resume/expire; reduced-motion countdown; typing-pause defer + retry;
   background + unmount resume vs settled no-call; manual pause/resume; batch
   locks + remaining + skip gating; canSkip=false; readOnly/conflict/submitting;
-  receipt subsets + timeout/cancelled; cursor + no Enter approve; a11y roles).
-  (Done.)
-- [x] Contract gate: rule (o) 47 probes + 36 self-test cases → 459 self-checks
+  receipt subsets + timeout/cancelled; cursor + no Enter approve; a11y roles;
+  readOnly stops the countdown with no `onExpire`; `allowFreeText=false`
+  renders no input; `onActiveOptionChange` focus entry/exit and settle clear
+  for an unmounted focused option; a focused batch option that locks its question reports the cursor leaving; conflict clearing when the prop goes
+  `null`). (Done.)
+- [x] Contract gate: rule (o) 47 probes + 35 self-test cases → 459 self-checks
   (424 → 459); doc header, AGENTS.md and INTEGRATION.md counts updated.
   (Done.)
 - [x] Docs: `AGENTS.md` AI Elements bullet + `DecisionCard` paragraph,
   `INTEGRATION.md` AI elements paragraph + next-release migration note
-  (`sg-v2.8.0` pin text frozen), `src/preview/README.md`, README×12 counts
-  (277/37/137, 637 tests / 70 files), this OpenSpec change. State matrix
-  58/93/151; catalog 137 entries / 277 components / 37 modules. (Done.)
-- [x] Gates with nsh 0.11.0 (`02c8f4f`): `nsh check`, `nsh test .` (637 tests /
+  (`sg-v2.8.0` pin text and prior-release counts frozen at tag time), `src/preview/README.md`,
+  README×12 counts (277/37/137, 643 tests / 70 files), this OpenSpec change.
+  State matrix 58/93/151; catalog 137 entries / 277 components / 37 modules.
+  (Done.)
+- [x] Gates with nsh 0.11.0 (`02c8f4f`): `nsh check`, `nsh test .` (643 tests /
   70 files), every `scripts/check-*.mjs` (+ `--self-test`), `lint-solid-glass.mjs
   --root .`, `gen-icon-data.mjs --check`, `check-upstream-pin.mjs --local`,
   `nsh build`, `git diff --check`. (Done.)

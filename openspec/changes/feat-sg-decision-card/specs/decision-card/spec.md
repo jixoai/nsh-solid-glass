@@ -53,6 +53,14 @@ per deadline; the timer is cleaned up on unmount.
 - **WHEN** the deadlined card mounts and the clock reaches zero
 - **THEN** the countdown still runs and `onExpire` fires once.
 
+#### Scenario: readOnly stops the clock
+
+- **GIVEN** a card with a `deadline` and `readOnly` true while `status` is
+  `"open"`
+- **WHEN** the clock advances past the deadline
+- **THEN** no countdown badge or paused badge renders, no tick runs and
+  `onExpire` is never called.
+
 ### Requirement: Typing-pause self-heal
 
 With `pauseOnTyping` and `onAdjustDeadline` (and `canAdjust !== false`), the
@@ -77,7 +85,10 @@ with no resume write.
 - **WHEN** `setLifecycle("background")` runs, or the card unmounts
 - **THEN** `onAdjustDeadline("resume")` is called once. For a card settled to
   `cancelled` while still owning the pause (a host-side settle that keeps
-  focus), unmount calls nothing and the pause was forgotten on settle.
+  focus), unmount calls nothing and the pause was forgotten on settle. An
+  unmount resume is sent immediately even if a pause write is still in flight
+  (`adjusting` is not awaited); the host must treat pause/resume writes as
+  idempotent and ordered.
 
 ### Requirement: Sensitive free text
 
@@ -133,6 +144,13 @@ auto-focused or auto-selected; `timeout`/`cancelled` show their labelled
 - **GIVEN** the card mounted with options
 - **WHEN** focus is outside the card and Enter is pressed
 - **THEN** nothing is selected and no action is reported.
+
+#### Scenario: Focus reporting clears when a focused row unmounts
+
+- **GIVEN** an option row holds focus and the host settles the card (or locks
+  the question)
+- **WHEN** the row unmounts without a blur
+- **THEN** `onActiveOptionChange(null, questionId)` is reported once.
 
 #### Scenario: Faces are honest
 
