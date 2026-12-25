@@ -287,6 +287,91 @@ test("Menu, Submenu and MenuSectionHeading: header role, checkable row roles and
   await app.waitUntil(() => stateOf(app).includes("menu=false"));
 });
 
+test("Menu and Submenu keyboard: arrows reach the submenu trigger, Right/Space opens, Enter picks a child, Left closes the level, Escape closes the menu", async () => {
+  const app = await open("./overlay-a11y.fixture.tsx", VIEWPORT);
+  await app.waitFor("id:btn-outside");
+
+  const openMenu = async () => {
+    await app.press("id:btn-native-menu");
+    await app.waitUntil(() => stateOf(app).includes("menu=true"));
+  };
+  const down = async (times: number) => {
+    for (let i = 0; i < times; i += 1) {
+      await app.keyboard.press("down");
+      await app.wait(60);
+    }
+  };
+
+  // Down moves the roving focus through the rows to the default glass Submenu
+  // trigger (collapsed, role="menuitem") and its child rows stay hidden.
+  await openMenu();
+  await down(3);
+  const share = app.accessibility("role:menuitem[Share]");
+  expect(share?.role).toBe("menuitem");
+  expect(share?.expanded).toBe(false);
+  expect(app.shows("text:Copy link")).toBe(false);
+
+  // Right opens the submenu: the trigger reports expanded and the child row shows.
+  await app.keyboard.press("right");
+  await app.waitUntil(() => app.accessibility("role:menuitem[Share]")?.expanded === true);
+  expect(app.shows("text:Copy link")).toBe(true);
+  // Right again keeps the open submenu open.
+  await app.keyboard.press("right");
+  await app.wait(60);
+  expect(app.accessibility("role:menuitem[Share]")?.expanded).toBe(true);
+  expect(app.shows("text:Copy link")).toBe(true);
+
+  // Right leaves focus on the first child; Down moves to the second (Email)
+  // and Enter selects it and closes the menu.
+  await app.keyboard.press("down");
+  await app.wait(120);
+  await app.keyboard.press("enter");
+  await app.waitUntil(() => logOf(app).includes("menu:email"));
+  await app.waitUntil(() => stateOf(app).includes("menu=false"));
+  expect(logOf(app)).toContain("menu:email");
+  expect(app.shows("role:menu")).toBe(false);
+
+  // Reopen, open the submenu with Right, then Enter picks the first child
+  // (Copy link) and closes the menu.
+  await openMenu();
+  await down(3);
+  await app.keyboard.press("right");
+  await app.waitUntil(() => app.accessibility("role:menuitem[Share]")?.expanded === true);
+  await app.keyboard.press("enter");
+  await app.waitUntil(() => logOf(app).includes("menu:copy"));
+  await app.waitUntil(() => stateOf(app).includes("menu=false"));
+  expect(logOf(app)).toContain("menu:copy");
+
+  // Reopen and open the same submenu with Space instead of Right.
+  await openMenu();
+  await down(3);
+  expect(app.accessibility("role:menuitem[Share]")?.expanded).toBe(false);
+  await app.keyboard.press("space");
+  await app.waitUntil(() => app.accessibility("role:menuitem[Share]")?.expanded === true);
+  expect(app.shows("text:Copy link")).toBe(true);
+
+  // Left closes only the submenu level; the parent menu stays open.
+  await app.keyboard.press("left");
+  await app.waitUntil(() => app.accessibility("role:menuitem[Share]")?.expanded === false);
+  expect(app.shows("text:Copy link")).toBe(false);
+  expect(stateOf(app)).toContain("menu=true");
+  expect(app.accessibility("role:menu")?.role).toBe("menu");
+
+  // Escape closes the whole menu.
+  await app.keyboard.press("escape");
+  await app.waitUntil(() => stateOf(app).includes("menu=false"));
+  expect(app.shows("role:menu")).toBe(false);
+
+  // Arrow Down wraps: four presses from the first row return to Rename, and
+  // Enter chooses it.
+  await openMenu();
+  await down(4);
+  await app.keyboard.press("enter");
+  await app.waitUntil(() => logOf(app).includes("menu:rename"));
+  await app.waitUntil(() => stateOf(app).includes("menu=false"));
+  expect(logOf(app)).toContain("menu:rename");
+});
+
 test("Command: listbox/option roles, busy under loading, arrows move the highlight around the disabled row, Enter picks, Escape cancels", async () => {
   const app = await open("./overlay-a11y.fixture.tsx", VIEWPORT);
   await app.waitFor("id:btn-outside");
