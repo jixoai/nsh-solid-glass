@@ -23,6 +23,11 @@
  *   (h) Class scan: demo/kit/preview class strings reject raw brand utilities
  *       (`text-brand`, `bg-brand`, `border-brand`) and low-contrast focus
  *       utilities (`outline-ring`, `ring-ring`, alpha-modified focus-line).
+ *   (i) Field / OTP cell: GlassField/Input/Textarea/Select/OtpInput cells/
+ *       ShortcutInput sit on the composited `field` pane; foreground text,
+ *       muted-foreground text and the focus-line edge clear AA on every page
+ *       surface, and an OTP cell resting on a card (`foreground` over the
+ *       composited `card`) clears AA.
  *
  * It also proves the source still uses `toneInk()` and the measured state
  * recipes: if anyone reverts a Badge, a destructive Button, a Link state
@@ -529,6 +534,18 @@ export function measure(theme, share, linkOpacity = { hover: LINK_HOVER_OPACITY,
         const solidBg = opacity === 1 ? composite(solid, bg) : composite({ ...solid, a: opacity }, bg);
         check(scheme, name, "OverlayButton destructive", state, solidInk, solidBg);
       }
+
+      // Field / OTP cell: GlassField, Input, Textarea, Select, OtpInput cells
+      // and ShortcutInput sit on the translucent `field` fill; text, muted text
+      // and the focus edge must clear AA over the pane composited on each page
+      // surface. An OTP cell resting on a card reads foreground over the
+      // composited card.
+      const fieldPane = composite(tokenColor(theme, scheme, "field"), bg);
+      check(scheme, name, "field foreground", "rest", foreground, fieldPane);
+      check(scheme, name, "field muted", "rest", mutedForeground, fieldPane);
+      check(scheme, name, "field focus edge", "rest", focusLine, fieldPane, MIN_MARK_CONTRAST);
+      const cellPane = composite(tokenColor(theme, scheme, "card"), bg);
+      check(scheme, name, "cell foreground", "rest", foreground, cellPane);
 
       checkHud(name, bg);
     }
@@ -1044,6 +1061,7 @@ const FIXTURE_THEME = {
       "signal-line": "oklch(0.52 0.14 230 / 44%)",
       "hud-fill": "oklch(0.985 0.003 265 / 99%)",
       "hud-edge": "oklch(0.38 0.03 265 / 17%)",
+      field: "oklch(1 0 0 / 60%)",
     },
     dark: {
       background: "oklch(0.16 0 0)",
@@ -1069,6 +1087,7 @@ const FIXTURE_THEME = {
       "signal-line": "oklch(0.78 0.12 215 / 46%)",
       "hud-fill": "oklch(0.22 0 0 / 92%)",
       "hud-edge": "oklch(1 0 0 / 10%)",
+      field: "oklch(1 0 0 / 6%)",
     },
   },
 };
@@ -1223,6 +1242,11 @@ function selfTest() {
     ["HUD source raw countdown bar ink fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud.replace('const barInk = () => toneInk("warning");', 'const barInk = () => token("status-interrupted");') }).length > 0, true],
     ["HUD source countdown bar opacity 0.9 fails", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud.replace("opacity: CONFIRM_BAR_ALPHA,", "opacity: 0.9,") }).length > 0, true],
     ["HUD caret opacity change fails source check", sourceProblems({ ...FIXTURE_SOURCES, hud: FIXTURE_SOURCES.hud.replace('backgroundColor: token("signal"),\n    opacity: 0.9,', 'backgroundColor: token("signal"),\n    opacity: 0.5,') }).length > 0, true],
+    ["valid fixture has no field or cell contrast problems", measure(FIXTURE_THEME, 40).problems.some((p) => p.includes("field ") || p.includes("cell ")), false],
+    ["weakened light field fails field foreground", measure({ cssVars: { ...FIXTURE_THEME.cssVars, light: { ...FIXTURE_THEME.cssVars.light, field: "oklch(0.2 0 0 / 60%)" } } }, 40).problems.some((p) => p.includes("field foreground")), true],
+    ["weakened light field fails field muted", measure({ cssVars: { ...FIXTURE_THEME.cssVars, light: { ...FIXTURE_THEME.cssVars.light, field: "oklch(0.2 0 0 / 60%)" } } }, 40).problems.some((p) => p.includes("field muted")), true],
+    ["weakened light focus-line fails field focus edge", measure({ cssVars: { ...FIXTURE_THEME.cssVars, light: { ...FIXTURE_THEME.cssVars.light, "focus-line": "oklch(0.2 0 0 / 20%)" } } }, 40).problems.some((p) => p.includes("field focus edge")), true],
+    ["too opaque dark card fails cell foreground", measure({ cssVars: { ...FIXTURE_THEME.cssVars, dark: { ...FIXTURE_THEME.cssVars.dark, card: "oklch(0.9 0.004 265 / 90%)" } } }, 40).problems.some((p) => p.includes("cell foreground")), true],
   ];
   for (const [name, got, expected] of cases) {
     if (got !== expected) {
