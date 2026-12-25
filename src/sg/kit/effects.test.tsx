@@ -15,10 +15,26 @@ test("all six effects mount and keep their surfaces", async () => {
   expect(app.texts().some((text) => text.includes("Glass"))).toBe(true);
   expect(app.shows("id:spotlight")).toBe(true);
   expect(app.shows("text:Spotlight content")).toBe(true);
+  expect(app.shows("id:spotlight-light")).toBe(true);
 
-  // A desktop pointer over the card is handled, not thrown.
+  // The light rests at the static amount (base × strength), then follows the
+  // pointer: hovering runs follow frames and leaving fades it toward 0.
+  const rest = app.viewStyle("id:spotlight-light")?.opacity ?? 0;
+  expect(rest).toBeGreaterThan(0);
+  const quiet = app.workCounts();
   await app.hover("id:spotlight");
+  await app.wait(200);
   expect(app.shows("text:Spotlight content")).toBe(true);
+  const follow = app.workCounts();
+  expect(follow.ops - quiet.ops).toBeGreaterThan(0);
+  expect(follow.commits - quiet.commits).toBeGreaterThan(0);
+  expect(follow.mountItems - quiet.mountItems).toBeGreaterThan(0);
+  expect(app.viewStyle("id:spotlight-light")?.opacity).toBe(rest);
+  await app.hover("id:count-up");
+  await app.wait(600);
+  const rested = app.viewStyle("id:spotlight-light")?.opacity ?? 1;
+  expect(rested).toBeLessThan(rest);
+  expect(rested).toBeLessThan(0.05);
 });
 
 test("CountUp tweens to its value and lands at once under reduced motion", async () => {
@@ -48,19 +64,32 @@ test("CountUp tweens to its value and lands at once under reduced motion", async
 test("BlurText reveals its copy and replays from the start", async () => {
   const app = await open("./effects.fixture.tsx", { width: 820, height: 1150, clock: {} });
 
-  await app.wait(500);
+  // The hidden starting frame owns the final box, so blur/travel never move
+  // the paragraph while the units resolve or replay.
+  const box = app.layout("id:blur-text");
+  expect(box).not.toBeNull();
+  expect(app.viewStyle("id:blur-text-0")?.opacity).toBe(0);
+  await app.wait(150);
+  // Mid-reveal: the first unit is shown while the last one is still hidden.
+  expect(app.viewStyle("id:blur-text-0")?.opacity).toBe(1);
+  expect(app.viewStyle("id:blur-text-4")?.opacity).toBe(0);
+  expect(app.layout("id:blur-text")).toEqual(box);
+  await app.wait(350);
   expect(app.texts().some((text) => text.includes("Glass"))).toBe(true);
   expect(app.texts().some((text) => text.includes("word"))).toBe(true);
   expect(app.texts().some((text) => text.includes("\u00A0"))).toBe(false);
   expect(app.viewStyle("id:blur-text-0")?.opacity).toBe(1);
+  expect(app.layout("id:blur-text")).toEqual(box);
 
   await app.press("label:Replay");
   await app.wait(30);
   expect(app.viewStyle("id:blur-text-0")?.opacity).toBe(0);
+  expect(app.layout("id:blur-text")).toEqual(box);
 
   await app.wait(500);
   expect(app.viewStyle("id:blur-text-0")?.opacity).toBe(1);
   expect(app.texts().some((text) => text.includes("Glass"))).toBe(true);
+  expect(app.layout("id:blur-text")).toEqual(box);
 
   const still = await open("./effects.fixture.tsx", { width: 820, height: 1150, reducedMotion: true, clock: {} });
   await still.press("label:Replay");
@@ -68,12 +97,29 @@ test("BlurText reveals its copy and replays from the start", async () => {
 });
 
 test("Aurora, Particles and BorderBeam stay visible paused and under reduced motion", async () => {
-  const app = await open("./effects.fixture.tsx", { width: 820, height: 1150, reducedMotion: true, clock: {} });
+  const app = await open("./effects.fixture.tsx", { width: 820, height: 1150, platform: "web", reducedMotion: true, clock: {} });
 
   expect(app.shows("id:aurora")).toBe(true);
   expect(app.shows("id:particles")).toBe(true);
   expect(app.shows("id:border-beam")).toBe(true);
   expect(app.shows("text:Beam frame")).toBe(true);
+
+  // Reduced motion pins the light at the static amount: hovering and leaving
+  // change neither its opacity nor the app's work counts (no follow frames).
+  const staticLight = app.viewStyle("id:spotlight-light")?.opacity ?? 0;
+  expect(staticLight).toBeGreaterThan(0);
+  const quiet = app.workCounts();
+  await app.hover("id:spotlight");
+  await app.wait(200);
+  expect(app.viewStyle("id:spotlight-light")?.opacity).toBe(staticLight);
+  await app.hover("id:count-up");
+  await app.wait(200);
+  expect(app.viewStyle("id:spotlight-light")?.opacity).toBe(staticLight);
+  const later = app.workCounts();
+  expect(later.ops - quiet.ops).toBe(0);
+  expect(later.commits - quiet.commits).toBe(0);
+  expect(later.mountItems - quiet.mountItems).toBe(0);
+  expect(later.layouts - quiet.layouts).toBe(0);
 });
 
 test("effects unmount and remount without leaving timers or frames behind", async () => {

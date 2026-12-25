@@ -906,7 +906,7 @@ export function SpotlightCard(props: SpotlightCardProps) {
         props.style ?? {},
       ]}
     >
-      <View style={lightStyle()} />
+      <View testID={props.testID ? `${props.testID}-light` : undefined} style={lightStyle()} />
       <View style={{ position: "relative", gap: 8 }}>{props.children}</View>
     </View>
   );
