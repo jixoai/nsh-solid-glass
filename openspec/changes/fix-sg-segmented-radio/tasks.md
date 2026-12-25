@@ -19,5 +19,5 @@ change.
 - [x] Gates with nsh 0.11.0 (`02c8f4f`): `nsh check`, `nsh test .`, `nsh build`,
   every `scripts/check-*.mjs` (+ `--self-test`), `lint-solid-glass --root .`,
   `gen-icon-data --check`, `check-upstream-pin --local`, `git diff --check`.
-- [ ] Commit explicit paths with the marker
+- [x] Commit explicit paths with the marker
   (`🤖jixoai/nsh-solid-glass@tube95⌨️`); push `fix/sg-segmented-radio`.
