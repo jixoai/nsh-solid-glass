@@ -6,7 +6,7 @@ in `scripts/lint-solid-glass.mjs` only matched named `import { ... } from "nsh/b
 statements, so a consumer could bypass it with `import * as Base from "nsh/base"`
 (using `Base.Select`/`Base.Combobox`), `export { Select } from "nsh/base"`, or a
 wildcard re-export; meanwhile it flagged type-only imports (`import type { Select }`,
-`import { type Select }`) that are erased at compile time and harmless.
+`import { type Select }`) that are erased at compile time and harmless. Merged via PR #163 and released in `sg-v2.9.6`.
 
 ## Why
 

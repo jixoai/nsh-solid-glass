@@ -1,5 +1,7 @@
 # Tasks: fix-sg-consumer-lint-edges
 
+Merged via PR #163 and released in `sg-v2.9.6` (archived).
+
 Lint/docs-only change on top of `sg-v2.9.5` closing the recorded consumer-lint
 limits (namespace imports, re-exports, type-only imports). No public API, theme,
 motion, runtime or version change.

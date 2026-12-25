@@ -1,7 +1,7 @@
 {
   "name": "NSH Solid Glass",
   "id": "org.nshsolidglass.demo",
-  "version": "2.9.5",
+  "version": "2.9.6",
   "build": 1,
   "appearance": "dark",
   "theme": "./theme/solid-glass.json",
