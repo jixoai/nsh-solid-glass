@@ -232,6 +232,13 @@
  *       module carries no i18n import and no literal hex. A reverted
  *       `Segmented` (using `Tabs`) fails.
  *
+ *   (r) Combobox chevron contract (recorded sg-v1.7.0 P3 test gap,
+ *       `test-sg-p3-test-gaps`): the `Combobox` function in
+ *       `src/sg/kit/base.tsx` must use the Lucide `chevron-down` caret in its
+ *       trigger button and must not use the three-prong `arrow-down` icon,
+ *       matching the `Select` trigger contract. 2 probes + 2 self-test
+ *       negatives (490 → 492 self-checks).
+ *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
  *
@@ -564,6 +571,14 @@ export function contractProblems({ controls, overlays, motionExtras, collections
     else {
       if (!/name="chevron-down"/.test(select)) problems.push("Select trigger must use the Lucide chevron-down caret");
       if (/name="arrow-down"/.test(select)) problems.push("Select trigger must not use the three-prong arrow-down icon");
+    }
+    // Recorded sg-v1.7.0 P3 test gap: the Combobox trigger uses the same
+    // Lucide chevron-down caret as Select.
+    const combobox = functionDefinition(base, "export function Combobox(props: ComboboxProps)");
+    if (!combobox) problems.push("src/sg/kit/base.tsx: Combobox is missing");
+    else {
+      if (!/name="chevron-down"/.test(combobox)) problems.push("Combobox trigger must use the Lucide chevron-down caret");
+      if (/name="arrow-down"/.test(combobox)) problems.push("Combobox trigger must not use the three-prong arrow-down icon");
     }
   }
   if (overlays) {
@@ -2642,7 +2657,7 @@ function selfTest() {
     ].join('\n'),
     motionExtras: 'export function FluidHighlight() { const s = { paddingTop: 3, paddingBottom: 3, paddingLeft: 3, paddingRight: 3 }; }\nconst x = 1;',
     collections: 'styles={{ headerCell: { paddingHorizontal: 12, color: token("muted-foreground") } }}',
-    base: 'export function Select(props: SelectProps) { const c = <Icon name="chevron-down" />; return c; }\nexport interface ComboboxProps {}\nfunction gradientTextStops(tone: GradientTextTone): string[] { if (tone === "shimmer") return [`${token("muted-foreground")} 35%`, `${token("foreground")} 50%`, `${token("muted-foreground")} 65%`]; return [`${toneInk("brand")} 0%`, `${toneInk("signal")} 100%`]; }\nexport function gradientTextStyle(options?: GradientTextStyleOptions): TextStyle { const stops = gradientTextStops(tone); const angle = 90; return { color: "transparent", backgroundImage: `linear-gradient(${angle}deg, ${stops.join(", ")})`, backgroundClip: "text" }; }\nimport { GlassCheckbox, GlassShortcutInput } from "../controls";\nexport const ShortcutInput = GlassShortcutInput;\nexport function Other() {}',
+    base: 'export function Select(props: SelectProps) { const c = <Icon name="chevron-down" />; return c; }\nexport interface ComboboxProps {}\nexport function Combobox(props: ComboboxProps) { const trigger = <View><Icon name="chevron-down" /></View>; return trigger; }\nfunction gradientTextStops(tone: GradientTextTone): string[] { if (tone === "shimmer") return [`${token("muted-foreground")} 35%`, `${token("foreground")} 50%`, `${token("muted-foreground")} 65%`]; return [`${toneInk("brand")} 0%`, `${toneInk("signal")} 100%`]; }\nexport function gradientTextStyle(options?: GradientTextStyleOptions): TextStyle { const stops = gradientTextStops(tone); const angle = 90; return { color: "transparent", backgroundImage: `linear-gradient(${angle}deg, ${stops.join(", ")})`, backgroundClip: "text" }; }\nimport { GlassCheckbox, GlassShortcutInput } from "../controls";\nexport const ShortcutInput = GlassShortcutInput;\nexport function Other() {}',
     effects: [
       'function withAlpha(color, alpha) { return color.slice(0, 7) + alpha; }',
       'export function BorderBeam() { const g = cx.createConicGradient(0, 0, 0); return g; }',
@@ -2814,6 +2829,8 @@ function selfTest() {
     ["fluid asymmetric padding", contractProblems({ ...good, motionExtras: good.motionExtras.replace("paddingBottom: 3", "paddingBottom: 5") }).length > 0, true],
     ["datatable header missing colour", contractProblems({ ...good, collections: 'styles={{ headerCell: { paddingHorizontal: 12 } }}' }).length > 0, true],
     ["select arrow bug", contractProblems({ ...good, base: good.base.replace('name="chevron-down"', 'name="arrow-down"') }).length > 0, true],
+    ["combobox chevron arrow bug", contractProblems({ ...good, base: good.base.replace('<View><Icon name="chevron-down" /></View>', '<View><Icon name="arrow-down" /></View>') }).length > 0, true],
+    ["combobox chevron missing", contractProblems({ ...good, base: good.base.replace('<View><Icon name="chevron-down" /></View>', '<View />') }).length > 0, true],
     ["dialog off-center", contractProblems({ ...good, overlays: good.overlays.replace(', margin: "auto"', "") }).length > 0, true],
     ["dialog css motion", contractProblems({ ...good, overlays: good.overlays.replace('return { ...popover(), margin: "auto" };', 'return { ...popover(), ...popupMotion(), margin: "auto" };') }).length > 0, true],
     ["sheet css motion", contractProblems({ ...good, overlays: good.overlays.replace("return { ...popover() };", "return { ...popover(), ...popupMotion() };") }).length > 0, true],
