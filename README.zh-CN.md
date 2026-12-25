@@ -11,7 +11,7 @@
 **语言**  
 [English](README.md) · 简体中文 · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Italiano](README.it.md)
 
-NSH 0.11.0 (`02c8f4f`) · 版本 `sg-v2.9.4` · MIT
+NSH 0.11.0 (`02c8f4f`) · 版本 `sg-v2.9.5` · MIT
 
 </div>
 
@@ -52,7 +52,7 @@ NSH 0.11.0 (`02c8f4f`) · 版本 `sg-v2.9.4` · MIT
 | **页面** | 22 个实时页面 —— 首页为 Components Preview |
 | **外壳** | `AppShell` · `NativeShell` · `UnifiedShell`（同一契约 + 共用核心） |
 | **测试** | 70 个文件、644 个测试；CI 运行 `nsh check` · `nsh test` · `nsh build` |
-| **运行时与版本** | nsh 0.11.0 (`02c8f4f`) · `sg-v2.9.4` |
+| **运行时与版本** | nsh 0.11.0 (`02c8f4f`) · `sg-v2.9.5` |
 
 ## 运行
 
@@ -62,7 +62,7 @@ nsh run --target web --port 8791
 nsh run --target macos --window-size 1440x900
 ```
 
-需要 NSH CLI（`nsh` 0.11.0+）。作为库使用时，把本仓库固定在 `sg-v2.9.4` 的 git submodule，并引入 `src/sg/index.ts`。完整契约（布局、主题与品牌覆盖、组件清单、平台矩阵、门禁与迁移说明）见 [INTEGRATION.md](INTEGRATION.md)。
+需要 NSH CLI（`nsh` 0.11.0+）。作为库使用时，把本仓库固定在 `sg-v2.9.5` 的 git submodule，并引入 `src/sg/index.ts`。完整契约（布局、主题与品牌覆盖、组件清单、平台矩阵、门禁与迁移说明）见 [INTEGRATION.md](INTEGRATION.md)。
 
 ## 链接
 

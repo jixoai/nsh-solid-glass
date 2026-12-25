@@ -5,7 +5,7 @@ follow-ups from the `sg-v1.7.0` post-release P3 follow-ups (kept as historical
 context, not a contract): headless Dialog centering geometry, BlurText stable
 layout across reveal/replay, SpotlightCard reduced-motion/pointer light
 response, and a Combobox chevron-down contract probe beside the existing
-Select one.
+Select one. Merged via PR #162 and released in `sg-v2.9.5`.
 
 ## Why
 

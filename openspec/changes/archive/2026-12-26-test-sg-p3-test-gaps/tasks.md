@@ -1,5 +1,7 @@
 # Tasks: test-sg-p3-test-gaps
 
+Merged via PR #162 and released in `sg-v2.9.5` (archived).
+
 Test/contract/docs-only change on top of `sg-v2.9.4` closing four recorded
 `sg-v1.7.0` post-release P3 test gaps. No theme/motion/runtime/version change.
 
