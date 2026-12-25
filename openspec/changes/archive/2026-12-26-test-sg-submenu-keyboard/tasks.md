@@ -1,5 +1,7 @@
 # Tasks: test-sg-submenu-keyboard
 
+Merged via PR #160 and released in `sg-v2.9.3` (archived).
+
 Test/docs-only change on top of `sg-v2.9.2` — re-verify the `sg-v2.3.0`
 recorded limitation "Submenu arrow roving does not reach headless default-list
 rows" on nsh 0.11.0 and pin the measured keyboard routing. No public API,

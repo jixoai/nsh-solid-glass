@@ -11,7 +11,7 @@
 **Языки**  
 [English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · Русский · [Español](README.es.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Italiano](README.it.md)
 
-NSH 0.11.0 (`02c8f4f`) · релиз `sg-v2.9.2` · MIT
+NSH 0.11.0 (`02c8f4f`) · релиз `sg-v2.9.3` · MIT
 
 </div>
 
@@ -52,7 +52,7 @@ NSH 0.11.0 (`02c8f4f`) · релиз `sg-v2.9.2` · MIT
 | **Страницы** | 22 живые страницы — превью компонентов является главной |
 | **Шеллы** | `AppShell` · `NativeShell` · `UnifiedShell` |
 | **Тесты** | 644 в 70 файлах; `nsh check` · `nsh test` · `nsh build` в CI |
-| **Среда выполнения и релиз** | nsh 0.11.0 (`02c8f4f`) · `sg-v2.9.2` |
+| **Среда выполнения и релиз** | nsh 0.11.0 (`02c8f4f`) · `sg-v2.9.3` |
 
 ## Запуск
 
@@ -62,7 +62,7 @@ nsh run --target web --port 8791
 nsh run --target macos --window-size 1440x900
 ```
 
-Требуется NSH CLI (`nsh` 0.11.0+). Чтобы использовать кит, закрепите этот репозиторий как git-сабмодуль на `sg-v2.9.2` и импортируйте `src/sg/index.ts`. Полный контракт — раскладки, переопределения темы и бренда, инвентарь компонентов, матрица платформ, гейты и заметки по миграции — находится в [INTEGRATION.md](INTEGRATION.md).
+Требуется NSH CLI (`nsh` 0.11.0+). Чтобы использовать кит, закрепите этот репозиторий как git-сабмодуль на `sg-v2.9.3` и импортируйте `src/sg/index.ts`. Полный контракт — раскладки, переопределения темы и бренда, инвентарь компонентов, матрица платформ, гейты и заметки по миграции — находится в [INTEGRATION.md](INTEGRATION.md).
 
 ## Ссылки
 

@@ -4,7 +4,7 @@ Test/docs-only change on top of `sg-v2.9.2`: re-verify the `sg-v2.3.0` recorded
 limitation "`Submenu` arrow roving does not reach headless default-list rows"
 on the pinned nsh 0.11.0 runtime (`02c8f4f`), pin the measured keyboard
 routing in a live test, and correct the current limitation statement while
-keeping the historical `sg-v2.3.0` migration note frozen.
+keeping the historical `sg-v2.3.0` migration note frozen. Merged via PR #160 and released in `sg-v2.9.3`.
 
 ## Why
 
