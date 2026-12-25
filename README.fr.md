@@ -4,7 +4,7 @@
 
 **Solid Glass — un thème shadcn/ui — reconstruit comme bibliothèque de composants NSH native.**
 
-Un seul thème, **276 composants · 3 coques de fenêtre · 22 pages en direct**, rendus avec des vues natives AppKit / Win32 / GTK / UIKit / Android et WebAssembly. Pas de webview, pas de maquette statique.
+Un seul thème, **277 composants · 3 coques de fenêtre · 22 pages en direct**, rendus avec des vues natives AppKit / Win32 / GTK / UIKit / Android et WebAssembly. Pas de webview, pas de maquette statique.
 
 [Démo en direct](https://nsh-solid-glass.jixoai.com/) · [Téléchargements](https://github.com/jixoai/nsh-solid-glass/releases/latest) · [Intégration](INTEGRATION.md) · [Thème JSON](theme/solid-glass.json)
 
@@ -36,22 +36,22 @@ Chaque image provient d'une compilation live de ce dépôt.
 ## Points forts
 
 - **Des matériaux natifs, un seul thème.** Les couleurs viennent de `theme/solid-glass.json` via `token()` ; les surfaces suivent la recette de bord Solid Glass (liseré + filet intérieur + bord extérieur + contact + ombre), jamais un dégradé sur toute une face. Panneau < carte < popover par épaisseur.
-- **Une bibliothèque de composants complète.** 276 composants publics répartis en 36 modules : actions, affichage, formulaires (date/heure, sélecteur de couleur, emoji, OTP, nombre), navigation, overlays, collections de données, barres d'outils/menus, AI Elements, effets, primitives HUD, pièces de mouvement et contrôles Liquid Glass.
+- **Une bibliothèque de composants complète.** 277 composants publics répartis en 37 modules : actions, affichage, formulaires (date/heure, sélecteur de couleur, emoji, OTP, nombre), navigation, overlays, collections de données, barres d'outils/menus, AI Elements, effets, primitives HUD, pièces de mouvement et contrôles Liquid Glass.
 - **Trois coques de fenêtre.** `AppShell` (Glass Shell / Floating Canvas), `NativeShell` (vibrancy native, barre latérale groupée, barre inférieure mobile) et `UnifiedShell` (barre d'outils unifiée, contrôles de fenêtre natifs flottants).
 - **Coins continus et mouvement partagé.** Chaque rayon porte `borderCurve: "continuous"` (superellipse) ; les rayons imbriqués restent concentriques. Toutes les durées et courbes proviennent de `MOTION` ; les changements de page utilisent des limites partagées avec un flou de verre apparié.
 - **Flou progressif.** Flou d'arrière-plan masqué multicouche pour les en-têtes, les docks et les bords de barre latérale, avec rampes automatiques conscientes du défilement et un repli opaque là où aucun flou d'arrière-plan n'existe.
 - **Honnête sur les plateformes.** macOS, Windows, Linux/GTK, iOS, Android et web ; GPUI et TUI sont des cibles d'intégration documentées. macOS, Windows et le web sont mesurés sur de vrais hôtes ; les autres plateformes ne sont que documentées. Sous Windows 11, la démo ouvre une fenêtre Mica opaque et encadrée (`<Window transparent={false} backdrop="window">` avec `capabilities.windows: true`) : nsh dessine ses boutons de légende natifs et les trois shells lavent le matériau de la fenêtre (`windowBackdrop="window"`) sans flou par vue.
 - **Interface de démo bilingue.** Chaque chaîne visible vit dans `locales/*.en.yml` et `*.zh-CN.yml`, changée à l'exécution via `nsh/i18n`.
-- **Portes quantifiées.** 622 tests dans 69 fichiers plus les portes du dépôt (coins, mouvement, i18n, couverture de la bibliothèque, contraste, parité IA, version, lint consommateur, épinglage upstream) exécutées en CI.
+- **Portes quantifiées.** 637 tests dans 70 fichiers plus les portes du dépôt (coins, mouvement, i18n, couverture de la bibliothèque, contraste, parité IA, version, lint consommateur, épinglage upstream) exécutées en CI.
 
 ## En un coup d'œil
 
 | | |
 | --- | --- |
-| **Composants** | 276 composants publics en 36 modules · 136 entrées Preview interactives |
+| **Composants** | 277 composants publics en 37 modules · 137 entrées Preview interactives |
 | **Pages** | 22 pages en direct — Components Preview est la page d'accueil |
 | **Coques** | `AppShell` · `NativeShell` · `UnifiedShell` |
-| **Tests** | 622 dans 69 fichiers ; `nsh check` · `nsh test` · `nsh build` en CI |
+| **Tests** | 637 dans 70 fichiers ; `nsh check` · `nsh test` · `nsh build` en CI |
 | **Exécution et version** | nsh 0.11.0 (`02c8f4f`) · `sg-v2.8.0` |
 
 ## Lancer

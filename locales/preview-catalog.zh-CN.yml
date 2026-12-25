@@ -84,6 +84,7 @@ catalog:
     slots: 带插槽
     custom: 自定义行
     virtual: 虚拟化列表
+    time: 倒计时
   entry:
     GradientText:
       name: 渐变文字
@@ -436,6 +437,18 @@ catalog:
       name: 确认
       summary: 执行前确认卡：批准/拒绝按钮及待定、批准、拒绝状态。
       renderedBy: Confirmation 管理受控或内部状态并回报选择。
+    DecisionCard:
+      name: 决策卡
+      summary: 服务端持有的决策卡协议——带暂停/恢复与输入暂停自愈的截止倒计时、敏感明文切换的免费输入、带说明/推荐/禁用标记的 56 pt 选项行、独立答案锁定的批量问题、跳过能力门控、只读、冲突、提交中、超时/取消状态与已作答回执。
+      renderedBy: DecisionCard 渲染宿主持有的协议状态并回报选项/免费输入/跳过/截止调整动作；所有状态流转与回执字段均由宿主提供。
+      notes: 受控协议——宿主持有 status（open/answered/timeout/cancelled）、deadline/paused/pausedAt、answers、submitting、conflict、readOnly 与回执；卡片回报 onSelectOption/onSubmit/onSkip/onAdjustDeadline，onExpire 只触发一次。默认拒绝——没有选项会被自动聚焦或自动选中，也没有全局 Enter/Space 通过绑定。在敏感字段输入可看到掩码切换按钮与输入暂停调用。
+      unsupported:
+        hover: DecisionCard 是卡片；选项行与控件各自拥有悬停状态。
+        focus: DecisionCard 是卡片；选项行与字段各自拥有焦点环。
+        loading: DecisionCard 没有整卡加载状态；进行中的写入请用 submitting。
+        disabled: DecisionCard 没有整卡禁用状态；请用 readOnly（附原因）。
+        empty: DecisionCard 需要标题；空决策应由宿主卸载。
+        error: DecisionCard 没有错误状态；服务端内联拒绝请用 conflict。
     ModelSelector:
       name: 模型选择
       summary: 在一个玻璃弹层中选择模型与推理强度。
@@ -1248,6 +1261,53 @@ catalog:
       questionnaireNext: 下一步
       questionnaireSubmit: 提交
       questionnaireAnswer: "答案：%{value}"
+      decisionTitle: 要发布这个版本吗？
+      decisionBody: 服务端正在等待你的决定。
+      decisionPrompt: 这次发布应发往哪个目标？
+      decisionOptionStaging: 预发布
+      decisionOptionStagingDetail: 先做渗透验证
+      decisionOptionProduction: 生产
+      decisionOptionProductionDetail: 直接面向真实流量
+      decisionOptionPaused: 暂缓以等待评审
+      decisionOptionPausedDetail: 评审通过后可用
+      decisionRecommended: 推荐
+      decisionPause: 暂停计时
+      decisionResume: 恢复计时
+      decisionPaused: 已暂停
+      decisionTimeLeft: "剩余 %{seconds} 秒"
+      decisionRemaining: "剩余 %{count} 个问题"
+      decisionSkip: 跳过
+      decisionSubmit: 提交
+      decisionFreeTextPlaceholder: 输入你的回答
+      decisionFreeTextLabel: 你的回答
+      decisionShowSensitive: 显示回答
+      decisionHideSensitive: 隐藏回答
+      decisionSensitiveHint: 输入时以掩码显示。
+      decisionSubmitting: 提交中…
+      decisionReadOnly: 只读
+      decisionReadOnlyReason: 决策窗口已关闭；此卡片现在是记录。
+      decisionConflict: 已有其他人先作答。刷新以查看当前决策。
+      decisionAnswered: 已作答
+      decisionTimedOut: 已超时
+      decisionCancelled: 已取消
+      decisionSkipped: 已跳过
+      decisionReceipt: 回答已记录
+      decisionAnswer: 回答
+      decisionAnsweredBy: 作答人
+      decisionAnsweredAt: 作答时间
+      decisionIrreversible: 此回答之后无法更改。
+      decisionReceiptSummary: 生产 · Ada 于 12:04 批准
+      decisionReceiptBy: Ada
+      decisionReceiptAt: 12:04
+      decisionNote: "最近动作：%{value}"
+      decisionBatchTitle: 确认发布清单
+      decisionQuestionOne: 启用金丝雀发布？
+      decisionQuestionOnePrompt: 将 5% 的流量路由到本次发布？
+      decisionQuestionTwo: 填写发布说明
+      decisionQuestionTwoPrompt: 变更日志应该写什么？
+      decisionQuestionThree: 通知值班工程师
+      decisionQuestionThreePrompt: 呼叫值班工程师？
+      decisionBatchNote: "回答：%{value} · 剩余 %{remaining}"
     aiChat:
       transcript: 对话
       messageInput: 消息

@@ -170,6 +170,34 @@
  *       keeps the raw viewport (forwards no `items`), and the AI kit carries
  *       no i18n import and no literal hex.
  *
+ *   (o) The DecisionCard protocol (`DecisionCard` in `src/sg/kit/decision.tsx`,
+ *       additive on `sg-v2.8.0`): 47 probes + 36 self-test negatives; the module is exported from the barrel, has
+ *       no i18n import and no literal hex; its props declare the controlled
+ *       protocol surface (title/status/prompt/options/allowFreeText/skipAllowed/
+ *       questions/answers/readOnly/readOnlyReason/conflict/submitting/receipt/
+ *       canSkip/activeOptionId/onActiveOptionChange/deadline/paused/pausedAt/
+ *       adjusting/canAdjust/onAdjustDeadline/onExpire/deadlineLabel/
+ *       deadlineControl/pauseOnTyping/sensitive/onSelectOption/onSubmit/onSkip/
+ *       onSensitiveRevealChange/labels/accessibilityLabel/testID/style); the
+ *       card builds no keymap binding (no global Enter/Return/Space approve),
+ *       never auto-focuses or auto-selects an option, keeps the danger/deny
+ *       default (no auto-approve), marks disabled options disabled, keeps one
+ *       `Date.now()` deadline clock (100 ms refresh, paused freeze, cleanup on
+ *       unmount, reduced motion still counts, `onExpire` once per deadline),
+ *       implements the typing-pause lifecycle (pause on first input, resume on
+ *       blur / app background / submit / skip / unmount, retry while `adjusting`,
+ *       forget on settle with no resume write), uses kit `Input` `masked` with
+ *       a reveal toggle, renders 56 pt option rows with recommended/disabled/
+ *       active-cursor markers, keeps the answered receipt host-supplied only
+ *       (never invents a field), renders the open|answered|timeout|cancelled
+ *       statuses, and derives every testID from the `testID` prefix (default
+ *       `decision-card`): `-option-<id>`, `-question-<id>`, `-skip-<id>`,
+ *       `-submit-<id>`, `-pause`/`-resume`, `-sensitive-toggle`, `-readonly`,
+ *       `-conflict`, `-receipt`, `-remaining`. The root is a labelled
+ *       `role="group"` (never an alertdialog); the conflict is the only alert.
+ *       The Preview entry covers `["DecisionCard"]` with honest states; the
+ *       specimen renders the public component.
+ *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
  *
@@ -362,7 +390,7 @@ function unifiedBarStyleProblems(code) {
   return problems;
 }
 
-export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, shellCore = "", windowSource = "", shells = {}, kitLayout = "", appSource = "", nshConfig = "", consumer = "", ai = "", solid = "", composition = "", smallWindow = "", aiChatView = "", aiChatIndex = "", aiChatController = "", aiChatSpecimen = "", aiChatManifest = "", aiChatCommand = "", aiChatCommandSpecimen = "", aiChatCommandManifest = "", aiBarrel = "" }) {
+export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, shellCore = "", windowSource = "", shells = {}, kitLayout = "", appSource = "", nshConfig = "", consumer = "", ai = "", solid = "", composition = "", smallWindow = "", aiChatView = "", aiChatIndex = "", aiChatController = "", aiChatSpecimen = "", aiChatManifest = "", aiChatCommand = "", aiChatCommandSpecimen = "", aiChatCommandManifest = "", aiBarrel = "", decision = "", decisionManifest = "", decisionSpecimen = "", decisionBarrel = "" }) {
   const problems = [];
   const step = block(controls, "export function progressIndicatorStyle", "\nexport function ");
   if (!step) problems.push("src/sg/controls.tsx: progressIndicatorStyle is missing");
@@ -1966,6 +1994,221 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       if (!inExportList && !declared) problems.push(`src/sg/views/ai-chat/index.ts must export ${name} from an export statement`);
     }
   }
+  if (decisionManifest) {
+    const entry = block(decisionManifest, 'id: "DecisionCard"', "});");
+    if (!entry) problems.push("src/preview/manifest.ts: DecisionCard entry is missing");
+    else {
+      if (!/covers: \[\s*"DecisionCard"\s*\]/.test(entry)) {
+        problems.push('src/preview/manifest.ts: DecisionCard entry must cover ["DecisionCard"]');
+      }
+      if (!/states: \["default", "disabled", "loading", "error"\]/.test(entry)) {
+        problems.push('src/preview/manifest.ts: DecisionCard must declare the honest states it shows (default, disabled, loading, error)');
+      }
+    }
+  }
+  if (decisionSpecimen) {
+    if (!/function DecisionCardSpecimen\(props: PreviewRendererProps\): JSX\.Element \{/.test(decisionSpecimen)) {
+      problems.push("src/preview/specimens/ai.tsx: DecisionCardSpecimen is missing");
+    }
+    if (!/<DecisionCard\b/.test(decisionSpecimen)) {
+      problems.push("src/preview/specimens/ai.tsx: DecisionCard specimen must render the public DecisionCard");
+    }
+    for (const mapping of [
+      'if (state === "disabled") return { readOnly: true, readOnlyReason: t("catalog.spec.ai.decisionReadOnlyReason") };',
+      'if (state === "loading") return { submitting: true };',
+      'if (state === "error") return { conflict: t("catalog.spec.ai.decisionConflict") };',
+    ]) {
+      if (!decisionSpecimen.includes(mapping)) {
+        problems.push("src/preview/specimens/ai.tsx: DecisionCard specimen must map the honest states onto the card's protocol faces (disabled -> readOnly, loading -> submitting, error -> conflict)");
+        break;
+      }
+    }
+    if (!/testID="preview-decision-default"/.test(decisionSpecimen) || !/testID="preview-decision-batch"/.test(decisionSpecimen)) {
+      problems.push("src/preview/specimens/ai.tsx: DecisionCard specimen must key its default and batch surfaces");
+    }
+  }
+  if (decisionBarrel) {
+    const clean = decisionBarrel.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+    if (!/export\s*\{[^}]*\bDecisionCard\b[^}]*\}\s*from\s*["']\.\/kit\/decision["']/.test(clean)) {
+      problems.push("src/sg/index.ts barrel must export DecisionCard from the kit/decision module");
+    }
+    if (!/type\s*\{[^}]*\bDecisionCardProps\b[^}]*\}/.test(clean) || !/type\s*\{[^}]*\bDecisionCardLabels\b[^}]*\}/.test(clean)) {
+      problems.push("src/sg/index.ts barrel must export the DecisionCardProps and DecisionCardLabels types");
+    }
+  }
+  if (decision) {
+    // --- DecisionCard protocol (src/sg/kit/decision.tsx) -------------------
+    if (/from "nsh\/i18n"/.test(decision)) {
+      problems.push("DecisionCard must not import nsh/i18n (the kit is prop-driven; copy comes from props/labels with English defaults)");
+    }
+    if (/#[0-9a-f]{3,8}\b/i.test(decision.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, ""))) {
+      problems.push("DecisionCard must carry no literal hex colour (theme tokens only)");
+    }
+    const propsIface = block(decision, "export interface DecisionCardProps", "// ---------------------------------------------------------------------------\n// Inner free-text field");
+    if (!propsIface) problems.push("src/sg/kit/decision.tsx: DecisionCardProps is missing");
+    else {
+      for (const [needle, label] of [
+        ["title: string;", "title"],
+        ["status?: DecisionCardStatus;", "status"],
+        ["prompt?: string;", "prompt"],
+        ["options?: DecisionOption[];", "options"],
+        ["allowFreeText?: boolean;", "allowFreeText"],
+        ["skipAllowed?: boolean;", "skipAllowed"],
+        ["questions?: DecisionQuestion[];", "questions"],
+        ["answers?: Record<string, DecisionAnswerRecord>;", "answers"],
+        ["readOnly?: boolean;", "readOnly"],
+        ["readOnlyReason?: string;", "readOnlyReason"],
+        ["conflict?: string | null;", "conflict"],
+        ["submitting?: boolean;", "submitting"],
+        ["receipt?: DecisionReceipt;", "receipt"],
+        ["canSkip?: boolean;", "canSkip"],
+        ["activeOptionId?: string | null;", "activeOptionId"],
+        ["onActiveOptionChange?: (optionId: string | null, questionId: string | null) => void;", "onActiveOptionChange"],
+        ["deadline?: number;", "deadline"],
+        ["paused?: boolean;", "paused"],
+        ["pausedAt?: number;", "pausedAt"],
+        ["adjusting?: boolean;", "adjusting"],
+        ["canAdjust?: boolean;", "canAdjust"],
+        ['onAdjustDeadline?: (mode: "pause" | "resume") => void;', "onAdjustDeadline"],
+        ["onExpire?: () => void;", "onExpire"],
+        ["deadlineLabel?: (remainingSeconds: number) => string;", "deadlineLabel"],
+        ["deadlineControl?: JSX.Element;", "deadlineControl"],
+        ["pauseOnTyping?: boolean;", "pauseOnTyping"],
+        ["sensitive?: boolean;", "sensitive"],
+        ["onSelectOption?: (optionId: string, questionId: string | null) => void;", "onSelectOption"],
+        ["onSubmit?: (answer: DecisionAnswer) => void;", "onSubmit"],
+        ["onSkip?: (questionId: string | null) => void;", "onSkip"],
+        ["onSensitiveRevealChange?: (revealed: boolean, questionId: string | null) => void;", "onSensitiveRevealChange"],
+        ["labels?: Partial<DecisionCardLabels>;", "labels"],
+        ["testID?: string;", "testID"],
+      ]) {
+        if (!propsIface.includes(needle)) problems.push(`DecisionCardProps must declare the controlled protocol prop ${label}`);
+      }
+    }
+    if (!/export type DecisionCardStatus = "open" \| "answered" \| "timeout" \| "cancelled";/.test(decision)) {
+      problems.push("DecisionCardStatus must be the open|answered|timeout|cancelled union");
+    }
+    if (/pending|approved|denied/.test(/export type DecisionCardStatus = [^;]+;/.exec(decision)?.[0] ?? "")) {
+      problems.push("DecisionCardStatus must not reuse Confirmation's pending/approved/denied statuses");
+    }
+    // Default deny: no keymap binding, no auto-focus and no auto-selection.
+    const card = functionDefinition(decision, "export function DecisionCard(props: DecisionCardProps)");
+    if (!card) {
+      problems.push("src/sg/kit/decision.tsx: DecisionCard is missing");
+    } else {
+      if (/\bkeymap\.(?:bind|load|onAction)\(/.test(card)) {
+        problems.push("DecisionCard must install no keymap binding (no global Enter/Return/Space approve; rows rely on native press)");
+      }
+      if (/\bautoFocus\b/.test(card) || /\.focus\(\)/.test(card)) {
+        problems.push("DecisionCard must not auto-focus any control (default deny: focus stays where the user put it)");
+      }
+      if (/activeOptionId\s*\?\?\s*|selected\s*[:=]\s*true/.test(card)) {
+        problems.push("DecisionCard must not auto-select an option (no default choice; the host's activeOptionId only highlights)");
+      }
+      if (!/role="group"/.test(card) || /role="alertdialog"/.test(card)) {
+        problems.push('DecisionCard root must be a labelled role="group" (not an alertdialog)');
+      }
+      if (!/accessibilityLabel=\{props\.accessibilityLabel \?\? props\.title\}/.test(card)) {
+        problems.push("DecisionCard root must be named from accessibilityLabel ?? title");
+      }
+      // One deadline clock: Date.now + 100 ms interval, cleanup, reduced motion counts, one onExpire.
+      if (!/setInterval\(tick, 100\)/.test(card)) problems.push("DecisionCard countdown must use one 100 ms interval clock (one deadline, shared digit/badge)");
+      if (!/cleanup\(stopTimer\)/.test(card)) problems.push("DecisionCard must clean its countdown timer up on unmount (cleanup(stopTimer))");
+      if (!/expiredFor !== deadline/.test(card)) problems.push("DecisionCard must report onExpire once per deadline (expiredFor guard)");
+      if (/reduceMotion\(\).*\?\s*0\s*:/.test(card) && !/setInterval\(tick, 100\)/.test(card)) problems.push("DecisionCard must keep the countdown running under reduced motion");
+      if (!/effectiveDeadline = Date.now\(\) \+ frozenRemaining;/.test(card) || !/lastRunning \?\? Math\.max\(0, deadline - Date\.now\(\)\)/.test(card)) {
+        problems.push("DecisionCard must freeze the remaining time while paused (pausedAt or last observed remaining) and continue it on resume");
+      }
+      // Typing-pause lifecycle: pause on first change, resume on blur / background / unmount, retry while adjusting, forget on settle.
+      if (!/const requestTypingPause = \(\) => \{/.test(card) || !/if \(wantPause\(\) \|\| ownedPause \|\| paused\(\)\) return;/.test(card)) {
+        problems.push("DecisionCard typing-pause must request pause once per typing session (wantPause/ownedPause/paused guard)");
+      }
+      if (!/const requestTypingResume = \(\) => \{/.test(card) || !/if \(!wanted && !ownedPause\) return;/.test(card)) {
+        problems.push("DecisionCard typing-pause must resume only what this card paused (ownedPause guard)");
+      }
+      if (!/if \(adjusting\(\)\) return;/.test(card) || !/pendingMode\.set\("resume"\);/.test(card)) {
+        problems.push("DecisionCard typing-pause must defer a write while adjusting and retry it when the write settles (pendingMode)");
+      }
+      if (!/if \(lifecycle\(\) !== "background"\) return;/.test(card)) {
+        problems.push('DecisionCard typing-pause must resume on app background (lifecycle() === "background")');
+      }
+      if (!/effect\(\(\) => \(\) => \{/.test(card) || !/props\.onAdjustDeadline\?\.\("resume"\);/.test(card)) {
+        problems.push("DecisionCard typing-pause must resume on unmount when it still owns an open pause (effect cleanup, not a per-render cleanup())");
+      }
+      if (/\bcleanup\(\(\) => \{\s*if \(!ownedPause\) return;/.test(card)) {
+        problems.push("DecisionCard must not use a plain cleanup() for the unmount resume (it runs before every re-render)");
+      }
+      if (!/if \(status\(\) === "open" && !readOnly\(\)\) return;/.test(card)) {
+        problems.push("DecisionCard typing-pause must forget the pause on settle (status leaves open or readOnly) with no resume write");
+      }
+      // Sensitive input: kit Input masked with a reveal toggle + hint copy.
+      if (!/\bInput\b/.test(decision) || !/masked=\{props\.masked\(\)\}/.test(decision)) {
+        problems.push("DecisionCard sensitive free text must use the kit Input with masked bound to the reveal state");
+      }
+      if (!/showSensitive: "[^"]+"/.test(decision) || !/hideSensitive: "[^"]+"/.test(decision) || !/sensitiveHint: "[^"]+"/.test(decision)) {
+        problems.push("DecisionCard sensitive free text must expose show/hide labels and the hint copy");
+      }
+      // Rows and markers.
+      if (!/const ROW_HEIGHT = 56;/.test(decision) || !/minHeight: ROW_HEIGHT,/.test(card)) {
+        problems.push("DecisionCard option rows must be 56 pt action rows (ROW_HEIGHT = 56)");
+      }
+      if (!/const CARD_PADDING = 6;/.test(decision) || !/const ROW_RADIUS = concentric\(CARD_RADIUS, CARD_PADDING\);/.test(decision)) {
+        problems.push("DecisionCard nested row radius must derive from its card with concentric(CARD_RADIUS, CARD_PADDING)");
+      }
+      if (!/recommended/.test(card) || !/disabled\(\)/.test(card)) {
+        problems.push("DecisionCard option rows must show the recommended badge and the disabled state");
+      }
+      if (!/rowTestID\(\)\}-cursor/.test(card)) {
+        problems.push("DecisionCard must draw the active-option cursor marker from the host-supplied activeOptionId");
+      }
+      // Receipt: host-supplied only, never invented.
+      if (/answeredBy\s*[:=]\s*["'][^"']+["']/.test(card) || /answeredAt\s*[:=]\s*["'][^"']+["']/.test(card)) {
+        problems.push("DecisionCard must never invent receipt values (answeredBy/answeredAt come only from the host)");
+      }
+      if (!/receipt\.answerSummary !== undefined/.test(card) || !/receipt\.answeredBy !== undefined/.test(card) || !/receipt\.answeredAt !== undefined/.test(card) || !/receipt\.irreversibleNote !== undefined/.test(card)) {
+        problems.push("DecisionCard receipt must render each field only when the host supplies it (no invented receipt field)");
+      }
+      // Statuses + testIDs + the batch remaining count.
+      for (const status of ["answered", "timeout", "cancelled"]) {
+        if (!card.includes(`st === "${status}"`) && !card.includes(`status() === "${status}"`)) {
+          problems.push(`DecisionCard must render the ${status} status face`);
+        }
+      }
+      const testIDPrefixes = [
+        '`${prefix()}-time-left`', '`${prefix()}-paused`', '`${prefix()}-remaining`',
+        '`${prefix()}-status`', '`${prefix()}-submitting`', '`${prefix()}-readonly`',
+        '`${prefix()}-conflict`', '`${prefix()}-receipt`', '`${prefix()}-receipt-answer`',
+        '`${prefix()}-receipt-by`', '`${prefix()}-receipt-at`', '`${prefix()}-receipt-irreversible`',
+        '`${prefix()}-question-${qid()}`', '`${prefix()}-answer-${questionId}`',
+        '`${prefix()}-input-${questionId}`', '`${prefix()}-sensitive-toggle-${questionId}`',
+        '`${prefix()}-input`', '`${prefix()}-sensitive-toggle`',
+        '`${prefix()}-skip-${questionId}`', '`${prefix()}-submit-${questionId}`',
+        '`${prefix()}-skip`', '`${prefix()}-submit`', '`${prefix()}-pause`', '`${prefix()}-resume`',
+        '`${prefix()}-option-${option.optionId}`', '`${prefix()}-option-${questionId}-${option.optionId}`',
+      ];
+      for (const check of testIDPrefixes) {
+        if (!decision.includes(check)) {
+          problems.push(`DecisionCard testIDs must derive from the testID prefix (missing ${check})`);
+          break;
+        }
+      }
+      if (/testID=\{`decision-card-/.test(decision)) {
+        problems.push("DecisionCard must not hard-code testIDs; derive them from the testID prefix (default decision-card literal)");
+      }
+      // The remaining count badge counts unanswered batch questions.
+      if (!/const remainingCount = \(\): number => \(props\.questions \?\? \[\]\)\.filter\(\(question\) => answers\(\)\[question\.questionId\] === undefined\)\.length;/.test(card)) {
+        problems.push("DecisionCard batch remaining count must filter unanswered questions from the controlled answers map");
+      }
+      // Skip gating: canSkip false hides every skip action.
+      if (!/const canSkip = \(\) => props\.canSkip !== false;/.test(card) || !/!interactive\(\) \|\| !canSkip\(\) \|\| !props\.onSkip/.test(card)) {
+        problems.push("DecisionCard skip must be gated on canSkip (server capability) and report only through onSkip");
+      }
+      // Locked questions keep their answer; independent locks read the map per id.
+      if (!/const locked = \(\) => record\(\) !== undefined;/.test(card) || !/const answerable = \(\) => !locked\(\) && status\(\) === "open";/.test(card)) {
+        problems.push("DecisionCard batch questions must lock independently from the controlled answers map (locked/answerable per question)");
+      }
+    }
+  }
   return problems;
 }
 
@@ -2047,6 +2290,107 @@ function selfTest() {
   const goodAIChatCommandSpecimen = 'function AIChatCommandViewSpecimen(props: PreviewRendererProps): JSX.Element { const empty = variant === "empty" || props.state === "empty"; const failed = props.state === "error"; const timer = setTimeout(() => {}, 0); return () => { clearTimeout(timer); controller.release(); }; return <AIChatCommandView testID="preview-ai-chat-command" controller={controller} />; }';
   const goodAIChatCommandManifest = 'catalogEntry({ id: "AIChatCommandView", covers: ["AIChatCommandView"], states: ["default", "empty", "error"] });';
   const goodAIBarrel = 'export { AIChatCommandView, AIChatProvider, AIChatView, aiChatCommandSlice, useAIChat } from "./views/ai-chat/index"; export type { AIChatCommandRenderers, AIChatCommandViewProps, AIChatCommandViewSlots } from "./views/ai-chat/index";';
+  const goodDecision = [
+    'const CARD_RADIUS = R.floating;',
+    'const CARD_PADDING = 6;',
+    'const ROW_RADIUS = concentric(CARD_RADIUS, CARD_PADDING);',
+    'const ROW_HEIGHT = 56;',
+    'export type DecisionCardStatus = "open" | "answered" | "timeout" | "cancelled";',
+    'export type DecisionCardLabels = { showSensitive: string; hideSensitive: string; sensitiveHint: string; };',
+    'export interface DecisionCardProps {',
+    '  title: string;',
+    '  description?: string;',
+    '  status?: DecisionCardStatus;',
+    '  prompt?: string;',
+    '  options?: DecisionOption[];',
+    '  allowFreeText?: boolean;',
+    '  skipAllowed?: boolean;',
+    '  questions?: DecisionQuestion[];',
+    '  answers?: Record<string, DecisionAnswerRecord>;',
+    '  readOnly?: boolean;',
+    '  readOnlyReason?: string;',
+    '  conflict?: string | null;',
+    '  submitting?: boolean;',
+    '  receipt?: DecisionReceipt;',
+    '  canSkip?: boolean;',
+    '  activeOptionId?: string | null;',
+    '  onActiveOptionChange?: (optionId: string | null, questionId: string | null) => void;',
+    '  deadline?: number;',
+    '  paused?: boolean;',
+    '  pausedAt?: number;',
+    '  adjusting?: boolean;',
+    '  canAdjust?: boolean;',
+    '  onAdjustDeadline?: (mode: "pause" | "resume") => void;',
+    '  onExpire?: () => void;',
+    '  deadlineLabel?: (remainingSeconds: number) => string;',
+    '  deadlineControl?: JSX.Element;',
+    '  pauseOnTyping?: boolean;',
+    '  sensitive?: boolean;',
+    '  onSelectOption?: (optionId: string, questionId: string | null) => void;',
+    '  onSubmit?: (answer: DecisionAnswer) => void;',
+    '  onSkip?: (questionId: string | null) => void;',
+    '  onSensitiveRevealChange?: (revealed: boolean, questionId: string | null) => void;',
+    '  labels?: Partial<DecisionCardLabels>;',
+    '  accessibilityLabel?: string;',
+    '  testID?: string;',
+    '  style?: ViewStyle;',
+    '}',
+    '// ---------------------------------------------------------------------------',
+    '// Inner free-text field',
+    'export function DecisionCard(props: DecisionCardProps) {',
+    '  const canSkip = () => props.canSkip !== false;',
+    '  const stopTimer = () => {};',
+    '  cleanup(stopTimer);',
+    '  const remainingCount = (): number => (props.questions ?? []).filter((question) => answers()[question.questionId] === undefined).length;',
+    '  const tick = () => { setInterval(tick, 100); if (expiredFor !== deadline) { props.onExpire?.(); } };',
+    '  const flush = () => { if (adjusting()) return; effectiveDeadline = Date.now() + frozenRemaining; const frozen = lastRunning ?? Math.max(0, deadline - Date.now()); pendingMode.set("resume"); };',
+    '  const requestTypingPause = () => { if (wantPause() || ownedPause || paused()) return; };',
+    '  const requestTypingResume = () => { if (!wanted && !ownedPause) return; };',
+    '  effect(() => { if (lifecycle() !== "background") return; });',
+    '  effect(() => { if (status() === "open" && !readOnly()) return; });',
+    '  effect(() => () => { if (!ownedPause) return; pendingMode.set(null); props.onAdjustDeadline?.("resume"); });',
+    '  const selectOption = (optionId: string, questionId: string | null) => { if (!interactive() || !canSkip() || !props.onSkip) return; };',
+    '  const locked = () => record() !== undefined;',
+    '  const answerable = () => !locked() && status() === "open";',
+    '  const disabled = () => !interactive(); const row = <View testID={`${rowTestID()}-cursor`} disabled={disabled()} style={{ minHeight: ROW_HEIGHT, opacity: disabled() ? 0.55 : 1 }}><Text>{option.recommended}</Text><Input masked={props.masked()} /></View>;',
+    '  const receiptBlock = () => receipt.answerSummary !== undefined && receipt.answeredBy !== undefined && receipt.answeredAt !== undefined && receipt.irreversibleNote !== undefined;',
+    '  const statusWord = () => { const st = status(); if (st === "answered") return "a"; if (st === "timeout") return "t"; if (st === "cancelled") return "c"; return ""; };',
+    '  return (',
+    '    <View role="group" accessibilityLabel={props.accessibilityLabel ?? props.title}>',
+    '      <View testID={`${prefix()}-time-left`} />',
+    '      <View testID={`${prefix()}-paused`} />',
+    '      <View testID={`${prefix()}-remaining`} />',
+    '      <View testID={`${prefix()}-status`} />',
+    '      <View testID={`${prefix()}-submitting`} />',
+    '      <View testID={`${prefix()}-readonly`} />',
+    '      <View testID={`${prefix()}-conflict`} />',
+    '      <View testID={`${prefix()}-receipt`} />',
+    '      <View testID={`${prefix()}-receipt-answer`} />',
+    '      <View testID={`${prefix()}-receipt-by`} />',
+    '      <View testID={`${prefix()}-receipt-at`} />',
+    '      <View testID={`${prefix()}-receipt-irreversible`} />',
+    '      <View testID={`${prefix()}-question-${qid()}`} />',
+    '      <View testID={`${prefix()}-answer-${questionId}`} />',
+    '      <View testID={`${prefix()}-input-${questionId}`} />',
+    '      <View testID={`${prefix()}-sensitive-toggle-${questionId}`} />',
+    '      <View testID={`${prefix()}-input`} />',
+    '      <View testID={`${prefix()}-sensitive-toggle`} />',
+    '      <View testID={`${prefix()}-skip-${questionId}`} />',
+    '      <View testID={`${prefix()}-submit-${questionId}`} />',
+    '      <View testID={`${prefix()}-skip`} />',
+    '      <View testID={`${prefix()}-submit`} />',
+    '      <View testID={`${prefix()}-pause`} />',
+    '      <View testID={`${prefix()}-resume`} />',
+    '      <View testID={`${prefix()}-option-${option.optionId}`} />',
+    '      <View testID={`${prefix()}-option-${questionId}-${option.optionId}`} />',
+    '    </View>',
+    '  );',
+    '}',
+    'const labels = () => ({ showSensitive: "Show answer", hideSensitive: "Hide answer", sensitiveHint: "Masked.", pause: "Pause timer", resume: "Resume timer" });',
+  ].join("\n");
+  const goodDecisionManifest = 'catalogEntry({ id: "DecisionCard", covers: ["DecisionCard"], states: ["default", "disabled", "loading", "error"] });';
+  const goodDecisionSpecimen = 'function DecisionCardSpecimen(props: PreviewRendererProps): JSX.Element { const stateProps = () => { if (state === "disabled") return { readOnly: true, readOnlyReason: t("catalog.spec.ai.decisionReadOnlyReason") }; if (state === "loading") return { submitting: true }; if (state === "error") return { conflict: t("catalog.spec.ai.decisionConflict") }; return {}; }; return <View testID="preview-decision-default"><DecisionCard /></View>; } function Batch() { return <View testID="preview-decision-batch" />; }';
+  const goodDecisionBarrel = 'export { DecisionCard } from "./kit/decision"; export type { DecisionCardLabels, DecisionCardProps } from "./kit/decision";';
   const good = {
     aiChatView: goodAIChatView,
     aiChatSpecimen: goodAIChatSpecimen,
@@ -2055,6 +2399,10 @@ function selfTest() {
     aiChatCommandSpecimen: goodAIChatCommandSpecimen,
     aiChatCommandManifest: goodAIChatCommandManifest,
     aiBarrel: goodAIBarrel,
+    decision: goodDecision,
+    decisionManifest: goodDecisionManifest,
+    decisionSpecimen: goodDecisionSpecimen,
+    decisionBarrel: goodDecisionBarrel,
     aiChatIndex: 'export { AIChatProvider, AIChatView, useAIChat } from "./view"; export { AIChatCommandView, aiChatCommandSlice } from "./command-view"; export { DEFAULT_AI_CHAT_LABELS, createAIChat, resolveAIChatLabels } from "./controller";',
     aiChatController: 'export interface AIChatModel { id: string; title: string; data?: unknown; }\nexport interface AIChatApprovalPart { kind: "approval"; details?: unknown; }\nexport interface AIChatDataPart {}\nconst part = { details: call.details, status: "pending" };\nexport interface AIChatApprovalRequest { title: string; details?: unknown; }\nexport type AIChatEvent = {};\nexport interface AIChatOptions { autoLoadInitialPage?: boolean; }\nconst max = 1; const autoLoadInitialPage = options.autoLoadInitialPage !== false;\nconst load = async () => { const items = []; if (items.length === 0) return false; };\nmessageCount: (count: number) => (count === 1 ? "1 message" : `${count} messages`),',
     controls: 'export function progressIndicatorStyle() { return { width: "100%", transformOrigin: "left center", scale: [ratio(), 1] }; }\nexport function GlassProgress() { const step = progressIndicatorStyle(); const track = { trackStyle: { overflow: "hidden" } }; return { ...step, ...track, ...motion(MOTION.medium, MOTION.float, "transform, backgroundColor") }; }\nexport function GlassShortcutInput(props: { value?: string; defaultValue?: string; onChange?: (value: string) => void; placeholder?: string; disabled?: boolean; accessibilityLabel?: string; onFocus?: () => void; onBlur?: () => void; testID?: string; style?: ViewStyle; }) {\n  return (\n    <ShortcutInput\n      testID={props.testID}\n      value={props.value ?? null}\n      defaultValue={props.defaultValue ?? null}\n      placeholder={props.placeholder ?? "Record shortcut"}\n      disabled={props.disabled}\n      accessibilityLabel={props.accessibilityLabel}\n      onChange={({ value }) => props.onChange?.(value)}\n      onFocus={() => props.onFocus?.()}\n      onBlur={() => props.onBlur?.()}\n      class="truncate text-[14px] leading-5 text-foreground data-empty:text-muted-foreground"\n      style={{ ...glassFieldStyle(), flexDirection: "row", alignItems: "center", height: 36, paddingHorizontal: 12, opacity: disabledOpacity(props.disabled), ...(props.style ?? {}) }}\n      focusStyle={{ ...fieldFocus(false), ...motion(MOTION.base, MOTION.ease, "boxShadow, opacity") }}\n    />\n  );\n}\nexport function Other() {}',
@@ -2672,6 +3020,41 @@ function selfTest() {
     ["shortcut wrapper literal hex fails", contractProblems({ ...good, controls: good.controls.replace("height: 36,", 'height: 36, backgroundColor: "#ffffff",') }).length > 0, true],
     ["shortcut alias missing fails", contractProblems({ ...good, base: good.base.replace("export const ShortcutInput = GlassShortcutInput;", "") }).length > 0, true],
     ["shortcut alias import missing fails", contractProblems({ ...good, base: good.base.replace("import { GlassCheckbox, GlassShortcutInput } from \"../controls\";", "") }).length > 0, true],
+    ["DecisionCard keymap binding fails", contractProblems({ ...good, decision: good.decision.replace("const selectOption = (optionId: string, questionId: string | null) => {", "keymap.bind(\"enter\", () => selectOption(\"x\", null)); const selectOption = (optionId: string, questionId: string | null) => {") }).length > 0, true],
+    ["DecisionCard autoFocus fails", contractProblems({ ...good, decision: good.decision.replace("const stopTimer = () => {};", "const stopTimer = () => {}; autoFocus;") }).length > 0, true],
+    ["DecisionCard focus() call fails", contractProblems({ ...good, decision: good.decision.replace("const stopTimer = () => {};", "const stopTimer = () => {}; node.focus();") }).length > 0, true],
+    ["DecisionCard alertdialog root fails", contractProblems({ ...good, decision: good.decision.replace('role="group"', 'role="alertdialog"') }).length > 0, true],
+    ["DecisionCard unlabelled root fails", contractProblems({ ...good, decision: good.decision.replace("accessibilityLabel={props.accessibilityLabel ?? props.title}", "") }).length > 0, true],
+    ["DecisionCard countdown timer missing fails", contractProblems({ ...good, decision: good.decision.replace("setInterval(tick, 100)", "setTimeout(tick, 100)") }).length > 0, true],
+    ["DecisionCard timer cleanup missing fails", contractProblems({ ...good, decision: good.decision.replace("cleanup(stopTimer);", "") }).length > 0, true],
+    ["DecisionCard expire guard missing fails", contractProblems({ ...good, decision: good.decision.replace(/if \(expiredFor !== deadline\)/, "if (true)") }).length > 0, true],
+    ["DecisionCard paused freeze missing fails", contractProblems({ ...good, decision: good.decision.replace("effectiveDeadline = Date.now() + frozenRemaining;", "") }).length > 0, true],
+    ["DecisionCard typing pause guard missing fails", contractProblems({ ...good, decision: good.decision.replace("if (wantPause() || ownedPause || paused()) return;", "") }).length > 0, true],
+    ["DecisionCard typing resume ownership guard missing fails", contractProblems({ ...good, decision: good.decision.replace("if (!wanted && !ownedPause) return;", "") }).length > 0, true],
+    ["DecisionCard adjusting defer missing fails", contractProblems({ ...good, decision: good.decision.replace("if (adjusting()) return;", "") }).length > 0, true],
+    ["DecisionCard background resume missing fails", contractProblems({ ...good, decision: good.decision.replace('if (lifecycle() !== "background") return;', "") }).length > 0, true],
+    ["DecisionCard unmount resume missing fails", contractProblems({ ...good, decision: good.decision.replace('effect(() => () => { if (!ownedPause) return; pendingMode.set(null); props.onAdjustDeadline?.("resume"); });', "") }).length > 0, true],
+    ["DecisionCard settle forget missing fails", contractProblems({ ...good, decision: good.decision.replace('if (status() === "open" && !readOnly()) return;', "") }).length > 0, true],
+    ["DecisionCard sensitive masked missing fails", contractProblems({ ...good, decision: good.decision.replace("masked={props.masked()}", "") }).length > 0, true],
+    ["DecisionCard sensitive labels missing fails", contractProblems({ ...good, decision: good.decision.replace("showSensitive: \"Show answer\", hideSensitive: \"Hide answer\", sensitiveHint: \"Masked.\", ", "") }).length > 0, true],
+    ["DecisionCard row height changed fails", contractProblems({ ...good, decision: good.decision.replace("const ROW_HEIGHT = 56;", "const ROW_HEIGHT = 44;") }).length > 0, true],
+    ["DecisionCard row radius not concentric fails", contractProblems({ ...good, decision: good.decision.replace("const ROW_RADIUS = concentric(CARD_RADIUS, CARD_PADDING);", "const ROW_RADIUS = 12;") }).length > 0, true],
+    ["DecisionCard recommended marker missing fails", contractProblems({ ...good, decision: good.decision.replace("<Text>{option.recommended}</Text>", "") }).length > 0, true],
+    ["DecisionCard cursor marker missing fails", contractProblems({ ...good, decision: good.decision.replace("`${rowTestID()}-cursor`", "`${rowTestID()}`") }).length > 0, true],
+    ["DecisionCard receipt invented field fails", contractProblems({ ...good, decision: good.decision.replace("const stopTimer = () => {};", 'const stopTimer = () => {}; const invented = { answeredBy: "Ada" };') }).length > 0, true],
+    ["DecisionCard receipt conditional missing fails", contractProblems({ ...good, decision: good.decision.replace("receipt.answeredBy !== undefined", "true") }).length > 0, true],
+    ["DecisionCard cancel status missing fails", contractProblems({ ...good, decision: good.decision.replace('if (st === "cancelled") return "c";', "") }).length > 0, true],
+    ["DecisionCard option testID missing fails", contractProblems({ ...good, decision: good.decision.replace("      <View testID={`${prefix()}-option-${option.optionId}`} />\n", "") }).length > 0, true],
+    ["DecisionCard hard-coded testID fails", contractProblems({ ...good, decision: good.decision.replace("testID={`${prefix()}-conflict`}", 'testID="decision-card-conflict"') }).length > 0, true],
+    ["DecisionCard remaining count wrong fails", contractProblems({ ...good, decision: good.decision.replace("const remainingCount = (): number => (props.questions ?? []).filter((question) => answers()[question.questionId] === undefined).length;", "const remainingCount = (): number => (props.questions ?? []).length;") }).length > 0, true],
+    ["DecisionCard skip capability gate missing fails", contractProblems({ ...good, decision: good.decision.replace("const canSkip = () => props.canSkip !== false;", "const canSkip = () => true;") }).length > 0, true],
+    ["DecisionCard independent lock missing fails", contractProblems({ ...good, decision: good.decision.replace("const answerable = () => !locked() && status() === \"open\";", "const answerable = () => status() === \"open\";") }).length > 0, true],
+    ["DecisionCard i18n import fails", contractProblems({ ...good, decision: 'import { t } from "nsh/i18n";\n' + good.decision }).length > 0, true],
+    ["DecisionCard literal hex fails", contractProblems({ ...good, decision: good.decision.replace("const CARD_RADIUS = R.floating;", 'const CARD_RADIUS = "#fff";') }).length > 0, true],
+    ["DecisionCard status union wrong fails", contractProblems({ ...good, decision: good.decision.replace('export type DecisionCardStatus = "open" | "answered" | "timeout" | "cancelled";', 'export type DecisionCardStatus = "pending" | "approved" | "denied";') }).length > 0, true],
+    ["DecisionCard manifest state lies fails", contractProblems({ ...good, decisionManifest: goodDecisionManifest.replace('states: ["default", "disabled", "loading", "error"]', 'states: ["default"]') }).length > 0, true],
+    ["DecisionCard specimen dead state branch fails", contractProblems({ ...good, decisionSpecimen: goodDecisionSpecimen.replace('if (state === "error") return { conflict: t("catalog.spec.ai.decisionConflict") };', 'if (variant === "error") return {};') }).length > 0, true],
+    ["DecisionCard barrel export missing fails", contractProblems({ ...good, decisionBarrel: 'export type { DecisionCardLabels } from "./kit/consumer";' }).length > 0, true],
 
   ];
   for (const [name, got, expected] of cases) {
@@ -2738,6 +3121,10 @@ const problems = contractProblems({
   aiChatCommandSpecimen: read("src/preview/specimens/ai.tsx"),
   aiChatCommandManifest: read("src/preview/manifest.ts"),
   aiBarrel: read("src/sg/index.ts"),
+  decision: read("src/sg/kit/decision.tsx"),
+  decisionManifest: read("src/preview/manifest.ts"),
+  decisionSpecimen: read("src/preview/specimens/ai.tsx"),
+  decisionBarrel: read("src/sg/index.ts"),
 });
 if (problems.length > 0) {
   for (const problem of problems) console.error(`kit contracts: ${problem}`);

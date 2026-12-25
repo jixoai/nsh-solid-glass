@@ -91,24 +91,24 @@ test("panel: search overlays the component rail with progressive blur while scro
   // Filtering after scrolling scrolls the real list back to the top: the
   // matching rows start below the overlay and the ramps agree with the offset.
   await app.type(SEARCH, "Button");
-  await app.waitUntil(() => !app.shows("text:136 of 136"));
+  await app.waitUntil(() => !app.shows("text:137 of 137"));
   expect(app.value(SEARCH)).toBe("Button");
   const firstFiltered = app.layout("label:Button");
   expect(firstFiltered && firstFiltered.y >= (overlay?.y ?? 0) + (overlay?.height ?? 0)).toBe(true);
   expect(app.shows("id:preview-rail-blur-top")).toBe(false);
 
   await app.press("label:Clear");
-  await app.waitUntil(() => app.shows("text:136 of 136"));
+  await app.waitUntil(() => app.shows("text:137 of 137"));
   expect(app.shows("id:preview-rail-blur-top")).toBe(false);
   expect(app.shows("id:preview-rail-blur-bottom")).toBe(true);
 
   // A query with no match shows the zero count and the empty state.
   await app.type(SEARCH, "zzzz-no-such-entry");
-  await app.waitUntil(() => app.shows("text:0 of 136"));
-  expect(app.shows("text:0 of 136")).toBe(true);
+  await app.waitUntil(() => app.shows("text:0 of 137"));
+  expect(app.shows("text:0 of 137")).toBe(true);
   expect(app.shows("role:button[Clear search]")).toBe(true);
   await app.press("label:Clear");
-  await app.waitUntil(() => app.shows("text:136 of 136"));
+  await app.waitUntil(() => app.shows("text:137 of 137"));
 
   await app.scroll("id:preview-rail-scroll", 5000);
   expect(app.shows("id:preview-rail-blur-top")).toBe(true);
@@ -142,12 +142,12 @@ test("panel: narrow layout keeps the search above the component picker", async (
   expect(picker!.y > search!.y + search!.height).toBe(true);
 
   await app.type(SEARCH, "Calendar");
-  await app.waitUntil(() => !app.shows("text:136 of 136"));
+  await app.waitUntil(() => !app.shows("text:137 of 137"));
   expect(app.value(SEARCH)).toBe("Calendar");
   expect(app.shows("id:preview-search-count")).toBe(true);
   await app.press("label:Clear");
-  await app.waitUntil(() => app.shows("text:136 of 136"));
-  expect(app.shows("text:136 of 136")).toBe(true);
+  await app.waitUntil(() => app.shows("text:137 of 137"));
+  expect(app.shows("text:137 of 137")).toBe(true);
 });
 
 test("panel: switch and checkbox own their values", async () => {
@@ -290,7 +290,7 @@ test("panel: the Combobox credential variant commits an unlisted name from its p
   const app = await open("../../App.tsx", { width: 1280, height: 900 });
   await filter(app, "Combobox");
   await app.press("Combobox");
-  await app.waitUntil(() => app.shows("text:1 of 136"));
+  await app.waitUntil(() => app.shows("text:1 of 137"));
   await app.press("id:preview-variant-picker-select");
   await app.waitUntil(() => app.shows("text:Credential"));
   await app.press("text:Credential");
@@ -661,4 +661,57 @@ test("panel: AIChatCommandView renders the command row and bounded result pane, 
   expect(app.shows("id:preview-ai-chat-command-error")).toBe(true);
   expect(app.texts()).toContain("The response failed");
   expect(app.texts("id:preview-ai-chat-command-status").join("")).toBe("Error · 1 message");
+});
+
+test("panel: DecisionCard variants exercise sensitive, deadline, batch and the honest states", async () => {
+  const app = await open("../../App.tsx", { width: 1280, height: 900 });
+  await filter(app, "Decision card");
+  await app.press("Decision card");
+  await app.waitUntil(() => app.shows("id:preview-decision-default"));
+  // Default variant: the 56 pt option rows, free text and Skip.
+  expect(app.shows("id:preview-decision-card-option-staging")).toBe(true);
+  expect(app.shows("id:preview-decision-card-option-production")).toBe(true);
+  expect(app.accessibility("id:preview-decision-card-option-hold")?.disabled).toBe(true);
+  expect(app.shows("id:preview-decision-card-submit")).toBe(true);
+  expect(app.shows("id:preview-decision-card-skip")).toBe(true);
+
+  // Sensitive variant: masked free text with its reveal toggle and hint.
+  await app.press("id:preview-variant-picker-select");
+  await app.press("text:Masked");
+  await app.waitUntil(() => app.shows("id:preview-decision-card-sensitive-sensitive-toggle"));
+  expect(app.shows("id:preview-decision-card-sensitive-sensitive-hint")).toBe(true);
+  expect(app.accessibility("id:preview-decision-card-sensitive-sensitive-toggle")?.label).toBe("Show answer");
+
+  // Deadline variant: countdown badge, pause control and pause/resume calls.
+  await app.press("id:preview-variant-picker-select");
+  await app.press("text:Timed");
+  await app.waitUntil(() => app.shows("id:preview-decision-card-deadline-pause"));
+  expect(app.shows("id:preview-decision-card-deadline-time-left")).toBe(true);
+  await app.press("id:preview-decision-card-deadline-pause");
+  await app.waitUntil(() => app.shows("id:preview-decision-card-deadline-resume"));
+  expect(app.texts("id:preview-decision-deadline").join("")).toContain("Last action: pause");
+
+  // Batch variant: one locked question, two answerable, remaining count 2.
+  await app.press("id:preview-variant-picker-select");
+  await app.press("text:Group");
+  await app.waitUntil(() => app.shows("id:preview-decision-batch"));
+  expect(app.shows("id:preview-decision-card-batch-answer-canary")).toBe(true);
+  expect(app.texts("id:preview-decision-card-batch-remaining").join("")).toBe("2 remaining");
+
+  // Honest states: disabled -> readOnly with a reason, loading -> submitting,
+  // error -> the inline conflict alert.
+  await app.press("id:preview-variant-picker-select");
+  await app.press("text:Default");
+  await app.press("id:preview-state-picker-select");
+  await app.press("text:disabled");
+  await app.waitUntil(() => app.shows("id:preview-decision-card-readonly"));
+  expect(app.shows("id:preview-decision-card-readonly-reason")).toBe(true);
+  await app.press("id:preview-state-picker-select");
+  await app.press("text:loading");
+  await app.waitUntil(() => app.shows("id:preview-decision-card-submitting"));
+  expect(app.texts("id:preview-decision-card-submitting").join("")).toContain("Submitting…");
+  await app.press("id:preview-state-picker-select");
+  await app.press("text:error");
+  await app.waitUntil(() => app.shows("id:preview-decision-card-conflict"));
+  expect(app.accessibility("id:preview-decision-card-conflict")?.role).toBe("alert");
 });
