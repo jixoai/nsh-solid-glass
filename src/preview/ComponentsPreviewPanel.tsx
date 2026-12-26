@@ -75,6 +75,7 @@ export function ComponentsPreviewPanel(): JSX.Element {
     noRenderer: (id: string) => t("preview.panel.noRenderer", { id }),
     registryDisagrees: t("preview.panel.registryDisagrees"),
     unsupportedGeneric: t("preview.unsupported.generic"),
+    otherCategory: t("preview.panel.otherCategory"),
   }));
   return <PreviewPanel entries={entries()} renderers={previewRenderers} categories={categories()} labels={labels()} />;
 }

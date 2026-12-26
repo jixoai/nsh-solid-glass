@@ -1089,7 +1089,6 @@ catalog:
       revenueEmptyDetail: Connect a billing source to see the first month.
       revenueAction: Open billing
       revenueNotes: The empty state replaces the metric face instead of showing a fake zero.
-      revenueHover: A billing widget declares no hover, focus, disabled, loading or error state.
       moreState: The private widget does not declare this state; the host decides how it looks.
       activityName: Recent activity
       activityTitle: Recent activity
@@ -1098,12 +1097,32 @@ catalog:
       activityFirst: Invoice INV-2041 was paid
       activitySecond: Plan upgraded to Studio
       activityRuntimeNote: The runtime note icon in the rail marks entries with extra host caveats.
-      activityEmpty: n/a
       variantStandard: Standard card
       variantFull: Full feed
       variantCompact: Compact feed
       emptyNote: Empty catalog · no selection, the no-match state and no crash.
       note: "Host-owned catalog: %{shown} of %{total} private entries over the public PreviewPanel; no demo manifest involved."
+      label:
+        clear: Clear
+        component: Component
+        noVariants: No variants
+        unsupported: unsupported
+        noMatches: No component matches
+        noMatchesFor: "No component matches “%{query}”"
+        clearSearch: Clear search
+        statesDeclared: "%{count} states declared"
+        source: Source
+        renderedBy: Rendered by
+        summary: Summary
+        tags: TAGS
+        covers: Covers
+        runtimeNote: Runtime note
+        declaredLive: "%{state} is declared and rendered live."
+        unsupportedDetail: "%{name} · %{state} · nothing is replaced with a default look"
+        noRenderer: "No renderer for %{id}"
+        registryDisagrees: The manifest and registry disagree; this is a visible failure, not a blank bay.
+        unsupportedGeneric: This component does not declare this state; the preview does not substitute a default look.
+        otherCategory: Other
     ai:
       assistantName: Nova
       userName: Ada

@@ -137,6 +137,9 @@ export type PreviewPanelLabels = {
   readonly registryDisagrees: string;
   /** The generic refusal reason when an entry supplies no explanation. */
   readonly unsupportedGeneric: string;
+  /** Label for the synthetic group holding entries with an unknown category
+   * (defaults to "Other"); the panel and hosts pass their localized copy. */
+  readonly otherCategory: string;
 };
 
 /** The English defaults for `PreviewPanelLabels`. */
@@ -167,6 +170,7 @@ export const DEFAULT_PREVIEW_PANEL_LABELS: PreviewPanelLabels = {
   noRenderer: (id) => `No renderer for ${id}`,
   registryDisagrees: "The manifest and registry disagree; this is a visible failure, not a blank bay.",
   unsupportedGeneric: "This component does not declare this state; the preview does not substitute a default look.",
+  otherCategory: "Other",
 };
 
 /** Resolve host overrides over the English defaults field by field. */
@@ -277,10 +281,13 @@ export function previewFilterEntries(
 
 /** Entries grouped by category in the host's category order, empty groups
  * omitted. Entries whose category is not in `categories` are appended in one
- * deterministic synthetic group (`PREVIEW_OTHER_CATEGORY`), in input order. */
+ * deterministic synthetic group (`PREVIEW_OTHER_CATEGORY`), in input order;
+ * `otherLabel` overrides its visible label (default `PREVIEW_OTHER_CATEGORY.label`,
+ * "Other"), so a host can localize the group through `labels.otherCategory`. */
 export function previewGroupEntries(
   entries: readonly PreviewCatalogEntry[],
   categories: readonly PreviewCatalogCategory[],
+  otherLabel: string = PREVIEW_OTHER_CATEGORY.label,
 ): PreviewCatalogGroup[] {
   const groups: PreviewCatalogGroup[] = [];
   const known = new Set<string>();
@@ -296,7 +303,7 @@ export function previewGroupEntries(
   if (leftovers.length > 0) {
     groups.push({
       category: PREVIEW_OTHER_CATEGORY.id,
-      label: PREVIEW_OTHER_CATEGORY.label,
+      label: otherLabel,
       icon: PREVIEW_OTHER_CATEGORY.icon,
       entries: leftovers,
       synthetic: true,

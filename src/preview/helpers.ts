@@ -55,11 +55,6 @@ export type PreviewStateOption = {
   readonly supported: boolean;
 };
 
-/** True for one of the seven state ids, whether or not a given entry declares it. */
-export function isPreviewStateId(value: string | null | undefined): value is PreviewStateId {
-  return value !== null && value !== undefined && (PREVIEW_STATES as readonly string[]).includes(value);
-}
-
 /** Convert one manifest entry into the public plain-string catalog shape. A
  * missing support record is refused with the generic reason, never treated as
  * supported. */

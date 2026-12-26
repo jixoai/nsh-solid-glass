@@ -5,9 +5,9 @@
 // is installed through a module stand-in for `nsh`'s UrlScheme, and a
 // `globalThis.location` is not needed.
 //
-// Signals drive the runtime swaps: `entriesSignal` / `categoriesSignal` /
-// `labelsSignal` / `renderersSignal` replace the props while the panel stays
-// mounted; `swap` presses a real button so the test drives it like a user.
+// Signals drive the runtime swaps: `entries` / `categories` / `labels` /
+// `renderers` replace the props while the panel stays mounted; `swap` presses
+// a real button so the test drives it like a user.
 
 import { colorScheme, mount, signal, Text, token, View } from "nsh";
 import { PreviewPanel, type PreviewCatalogCategory, type PreviewCatalogEntry, type PreviewPanelLabels, type PreviewRenderer } from "../preview";

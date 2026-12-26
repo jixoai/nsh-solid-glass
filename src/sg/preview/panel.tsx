@@ -7,14 +7,16 @@
 // 520 pt the Variant/State pickers stack.
 //
 // Every piece of data comes from props (entries, renderers, categories,
-// labels), read through accessors so a host can swap them while mounted. Copy
+// labels), read through accessors so a host can swap any of them while mounted:
+// a catalog swap keeps the selection valid and a renderer swap remounts the
+// specimen bay (the scenario key carries the renderer's stable identity). Copy
 // is prop-driven with English defaults in `DEFAULT_PREVIEW_PANEL_LABELS`; the
 // module carries no i18n import, no literal hex and no demo catalog.
 // `?entry`, `?variant`, `?state` and `?theme` make a reviewed scenario
 // reproducible in a browser; the query is read from the runtime address, with
 // the browser location as a fallback.
 
-import { batch, colorScheme, effect, locale, type JSX, Scroll, type ScrollRef, setColorScheme, signal, Text, token, UrlScheme, View } from "nsh";
+import { batch, colorScheme, effect, locale, type JSX, Scroll, type ScrollRef, setColorScheme, signal, Text, token, UrlScheme, View, type ViewStyle } from "nsh";
 import { Select } from "../kit/base";
 import { Icon, type IconName } from "../Icon";
 import { GlassField } from "../controls";
@@ -24,7 +26,6 @@ import { MOTION, motion } from "../motion";
 import { containerQuery } from "../container";
 import { buildRows, nativeMode, ProgressiveBlur, sidebarRampFor } from "../progressive-blur";
 import {
-  DEFAULT_PREVIEW_PANEL_LABELS,
   PREVIEW_OTHER_CATEGORY,
   previewExplanationFor,
   previewFilterEntries,
@@ -35,7 +36,6 @@ import {
   previewResolveState,
   previewResolveVariant,
   previewStateOptions,
-  previewSupportFor,
   resolvePreviewPanelLabels,
   type PreviewCatalogCategory,
   type PreviewCatalogEntry,
@@ -65,9 +65,27 @@ const RAIL_BOTTOM_BLUR_MAX = 2;
 const RAIL_BOTTOM_BLUR_COUNT = 3;
 const FALLBACK_ICON: IconName = "blocks";
 
+// A stable numeric identity per host renderer function. The specimen bay's
+// scenario key carries it, so swapping a renderer for the same
+// (entry, variant, state, locale) remounts the specimen instead of leaving the
+// previous renderer on screen; an absent renderer is identity 0.
+const RENDERER_IDS = new WeakMap<PreviewRenderer, number>();
+let nextRendererId = 1;
+function rendererId(renderer: PreviewRenderer | undefined): number {
+  if (!renderer) return 0;
+  let id = RENDERER_IDS.get(renderer);
+  if (id === undefined) {
+    id = nextRendererId;
+    nextRendererId += 1;
+    RENDERER_IDS.set(renderer, id);
+  }
+  return id;
+}
+
 /** What `PreviewPanel` takes: a host-owned catalog, one renderer per entry id
  * and optional categories, labels, testID prefix and style. Every prop is read
- * through an accessor so swapping any of them while mounted re-renders. */
+ * through an accessor so swapping any of them while mounted re-renders; a
+ * renderer swap remounts the specimen bay. */
 export type PreviewPanelProps = {
   readonly entries: readonly PreviewCatalogEntry[];
   readonly renderers: Readonly<Record<string, PreviewRenderer>>;
@@ -79,7 +97,7 @@ export type PreviewPanelProps = {
   readonly labels?: Partial<PreviewPanelLabels>;
   /** The testID prefix for every internal node (default `"preview"`). */
   readonly testID?: string;
-  readonly style?: object;
+  readonly style?: ViewStyle;
 };
 
 /** A labelled Solid Glass Select used by the panel's pickers: one standard
@@ -190,7 +208,7 @@ export function PreviewPanel(props: PreviewPanelProps): JSX.Element {
   };
   const categoryFor = (entry: PreviewCatalogEntry): PreviewCatalogCategory => {
     const found = categories().find((category) => category.id === entry.category);
-    return found ?? PREVIEW_OTHER_CATEGORY;
+    return found ?? { ...PREVIEW_OTHER_CATEGORY, label: labels().otherCategory };
   };
 
   // The address can be installed a moment after the module first runs (the web
@@ -299,7 +317,7 @@ export function PreviewPanel(props: PreviewPanelProps): JSX.Element {
     return current ? previewExplanationFor(current, state(), labels().unsupportedGeneric) : "";
   };
   const filtered = (): PreviewCatalogEntry[] => previewFilterEntries(entries(), search());
-  const grouped = (): PreviewCatalogGroup[] => previewGroupEntries(filtered(), categories());
+  const grouped = (): PreviewCatalogGroup[] => previewGroupEntries(filtered(), categories(), labels().otherCategory);
   const narrow = (): boolean => q.narrow(NARROW_WIDTH);
   const compact = (): boolean => q.narrow(520);
   // The rail's search is an overlay on its scroll list; the progressive edge
@@ -430,6 +448,10 @@ export function PreviewPanel(props: PreviewPanelProps): JSX.Element {
     }
     return <Render variantId={variant()?.id ?? ""} state={state()} />;
   };
+  // The scenario key includes the renderer's stable identity, so a host swap of
+  // `renderers` for the same (entry, variant, state, locale) remounts the bay
+  // and the new renderer is drawn.
+  const scenarioKey = (): string => `${entry()?.id ?? ""}:${variant()?.id ?? ""}:${state()}:${locale()}:${rendererId(renderer())}`;
   const emptyMatches = () => (
     <View style={{ gap: 6, alignItems: "center", paddingVertical: 24 }}>
       <Icon name="search" size={16} tint={token("muted-foreground")} />
@@ -594,7 +616,7 @@ export function PreviewPanel(props: PreviewPanelProps): JSX.Element {
               <View style={{ padding: 18, minHeight: 220, alignItems: "center", justifyContent: "center" }}>
                 <View style={{ ...well(), width: "100%", minHeight: 170, ...corners(10), padding: 24, alignItems: "center", justifyContent: "center" }} testID={`${prefix()}-bay`}>
                   {isSupported() ? (
-                    <Each of={[`${entry()?.id ?? ""}:${variant()?.id ?? ""}:${state()}:${locale()}`]}>{(scenario) => <Specimen />}</Each>
+                    <Each of={[scenarioKey()]}>{(scenario) => <Specimen />}</Each>
                   ) : (
                     <View style={{ gap: 8, maxWidth: 520, alignItems: "center" }}>
                       <Icon name="circle-x" size={20} tint={token("status-interrupted")} />

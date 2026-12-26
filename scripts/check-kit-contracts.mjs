@@ -240,32 +240,46 @@
  *       arrow) + 2 self-test negatives (490 → 492 self-checks).
  *
  *   (s) The public PreviewPanel boundary (`feat-sg-preview-panel-public`,
- *       additive minor on `sg-v2.9.6`): `src/sg/preview/{catalog,panel,index}.ts(x)`
- *       import only `nsh` and `src/sg` public modules (no `nsh/i18n`, no
- *       `src/preview/**`, `src/pages/**`, `src/shell/**`), carry no literal hex
- *       and never reference the demo manifest/registry (`PREVIEW_ENTRIES`,
- *       `previewRenderers`, `rendererFor`, `PREVIEW_CATEGORY_ORDER`,
- *       `PREVIEW_CATEGORY_KEYS`, `CATEGORY_ICONS`); the catalog declares the
- *       plain-string types, the seven `PREVIEW_STATES`, the English label
- *       defaults/resolver and every pure helper; `PreviewPanel` reads
- *       `entries`/`renderers`/`categories`/`labels` through accessors, derives
- *       every testID from `testID` (default `preview`: `-rail`, `-rail-panel`,
- *       `-rail-scroll`, `-rail-content`, `-rail-search`, `-search-count`,
- *       `-rail-blur-top`, `-rail-blur-bottom`, `-component-picker`,
- *       `-variant-picker`, `-state-picker`, `-bay`), keeps the 820 pt narrow
- *       and 520 pt compact container queries, the scenario remount
- *       (`entry:variant:state:locale`), the visible no-renderer failure and the
+ *       additive minor on `sg-v2.9.6`): every non-test/non-fixture file under
+ *       `src/sg/preview/**` (not a fixed list: a 4th module is scanned too) may
+ *       import only `nsh`, `nsh/<subpath>` (never `nsh/i18n`, static, side-effect
+ *       `import "…"`, re-export or dynamic `import("…")`) and local `./…`/
+ *       `../…` specifiers that stay inside `src/sg` and never name a
+ *       preview/pages/shell tree (`../preview`, `../pages`, `../shell`,
+ *       `../../preview`, `src/preview`, `src/pages`, `src/shell`); it carries
+ *       no literal hex and never references the demo manifest/registry
+ *       (`PREVIEW_ENTRIES`, `previewRenderers`, `rendererFor`,
+ *       `PREVIEW_CATEGORY_ORDER`, `PREVIEW_CATEGORY_KEYS`, `CATEGORY_ICONS`);
+ *       the catalog declares the plain-string types, the seven
+ *       `PREVIEW_STATES`, the English label defaults/resolver (including
+ *       `otherCategory`, passed to `previewGroupEntries` for the synthetic
+ *       group) and every pure helper; `PreviewPanelProps.style` is `ViewStyle`
+ *       (applied to the root); `PreviewPanel` reads `entries`/`renderers`/
+ *       `categories`/`labels` through accessors, derives every testID from
+ *       `testID` (default `preview`: `-rail`, `-rail-panel`, `-rail-scroll`,
+ *       `-rail-content`, `-rail-search`, `-search-count`, `-rail-blur-top`,
+ *       `-rail-blur-bottom`, `-component-picker`, `-variant-picker`,
+ *       `-state-picker`, `-bay`), keeps the 820 pt narrow and 520 pt compact
+ *       container queries, the scenario remount per (entry, variant, state,
+ *       locale, renderer identity — a module-level WeakMap assigns each host
+ *       renderer function a stable id, so swapping `renderers` while mounted
+ *       remounts the bay), the visible no-renderer failure and the
  *       unsupported-state explanation (host reason or generic), and syncs a
  *       host catalog swap (empty -> no selection, missing id -> new first
  *       entry); the module index and the barrel export `PreviewPanel` and its
  *       helpers/types; the Preview entry covers `["PreviewPanel"]` with a
  *       private mini-catalog specimen; the demo `ComponentsPreviewPanel` is a
  *       thin wrapper over the public panel and the demo helpers delegate to the
- *       public helpers (one implementation). Self-test negatives prove a hex
- *       literal, an i18n import, a demo import, a hardcoded demo catalog
- *       reference, a non-prop catalog read, a missing testID prefix, a missing
- *       no-renderer failure, a missing barrel export, a manifest cover lie, a
- *       reverted demo panel and a bypassing demo helper all fail.
+ *       public helpers (one implementation). 59 probes + 34 self-test negatives
+ *       (512 → 526 self-checks, with the renderer-identity, fourth-file and
+ *       otherCategory probes): a hex literal, an i18n import (static or
+ *       side-effect), a demo import (static, side-effect or dynamic), an
+ *       external package import, a fourth-file boundary/i18n leak, a hardcoded
+ *       demo catalog reference, a non-prop catalog read, a missing testID
+ *       prefix, a missing no-renderer failure, a missing renderer identity in
+ *       the scenario key, a missing otherCategory label/grouping pass, a
+ *       missing barrel export, a manifest cover lie, a reverted demo panel and
+ *       a bypassing demo helper all fail.
  *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
@@ -273,8 +287,8 @@
  * Exit codes: 0 clean, 1 hits, 2 not a git repository.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -505,7 +519,7 @@ function unifiedBarStyleProblems(code) {
   return problems;
 }
 
-export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, shellCore = "", windowSource = "", shells = {}, kitLayout = "", appSource = "", nshConfig = "", consumer = "", ai = "", solid = "", composition = "", smallWindow = "", aiChatView = "", aiChatIndex = "", aiChatController = "", aiChatSpecimen = "", aiChatManifest = "", aiChatCommand = "", aiChatCommandSpecimen = "", aiChatCommandManifest = "", aiBarrel = "", decision = "", decisionManifest = "", decisionSpecimen = "", decisionBarrel = "", navigation = "", previewCatalog = "", previewPanel = "", previewIndex = "", previewBarrel = "", previewManifest = "", previewSpecimen = "", previewDemoPanel = "", previewDemoHelpers = "" }) {
+export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, shellCore = "", windowSource = "", shells = {}, kitLayout = "", appSource = "", nshConfig = "", consumer = "", ai = "", solid = "", composition = "", smallWindow = "", aiChatView = "", aiChatIndex = "", aiChatController = "", aiChatSpecimen = "", aiChatManifest = "", aiChatCommand = "", aiChatCommandSpecimen = "", aiChatCommandManifest = "", aiBarrel = "", decision = "", decisionManifest = "", decisionSpecimen = "", decisionBarrel = "", navigation = "", previewCatalog = "", previewPanel = "", previewIndex = "", previewFiles = null, previewBarrel = "", previewManifest = "", previewSpecimen = "", previewDemoPanel = "", previewDemoHelpers = "" }) {
   const problems = [];
   const step = block(controls, "export function progressIndicatorStyle", "\nexport function ");
   if (!step) problems.push("src/sg/controls.tsx: progressIndicatorStyle is missing");
@@ -2449,29 +2463,57 @@ export function contractProblems({ controls, overlays, motionExtras, collections
   // types, prop-driven English labels and pure helpers, plus the panel itself.
   // It never imports nsh/i18n, demo code or literal hex, and never references
   // the demo manifest/registry. The demo is a thin consumer.
-  if (previewCatalog || previewPanel || previewIndex) {
-    const moduleSources = [
-      ["catalog", "src/sg/preview/catalog.ts", previewCatalog],
-      ["panel", "src/sg/preview/panel.tsx", previewPanel],
-      ["index", "src/sg/preview/index.ts", previewIndex],
-    ];
-    for (const [name, label, source] of moduleSources) {
-      if (!source) continue;
-      const clean = stripComments(source);
-      if (/from\s+["']nsh\/i18n["']/.test(source)) {
+  // Rule (s) boundary scan: every non-test/fixture file under src/sg/preview/
+  // is scanned (a new module cannot slip past a fixed file list). All import
+  // forms count: static named/default, side-effect (`import "…"`), re-exports
+  // (`export … from "…"`) and dynamic `import("…")` / `import(`…`)`. The module
+  // may import only `nsh`, `nsh/<subpath>` (never `nsh/i18n`), and local
+  // `./…` or `../…` specifiers that stay inside src/sg and never name a
+  // preview/pages/shell tree (the demo `../preview` included).
+  const boundarySources = new Map(previewFiles && typeof previewFiles === "object" ? Object.entries(previewFiles) : []);
+  if (previewCatalog) boundarySources.set("src/sg/preview/catalog.ts", previewCatalog);
+  if (previewPanel) boundarySources.set("src/sg/preview/panel.tsx", previewPanel);
+  if (previewIndex) boundarySources.set("src/sg/preview/index.ts", previewIndex);
+  const specifiersOf = (text) => {
+    const found = [];
+    // Static import/export-from (multiline allowed, never across a statement)
+    // and side-effect `import "…"`; `[^;"'`]` keeps one statement at a time.
+    for (const match of text.matchAll(/\b(?:import|export)\s+(?:type\s+)?(?:[^;"'`]*?\s+from\s+)?["']([^"']+)["']/g)) found.push(match[1]);
+    // Dynamic import("…") / import(`…`).
+    for (const match of text.matchAll(/\bimport\s*\(\s*["'`]([^"'`]+)["'`]\s*\)/g)) found.push(match[1]);
+    return found;
+  };
+  for (const [rel, source] of boundarySources) {
+    if (!source) continue;
+    const name = rel.replace(/^src\/sg\/preview\//, "");
+    const label = name;
+    const clean = stripComments(source);
+    for (const specifier of specifiersOf(clean)) {
+      if (specifier === "nsh/i18n" || specifier.startsWith("nsh/i18n/")) {
         problems.push(`src/sg/preview/${name}: ${label} must not import nsh/i18n (copy is prop-driven with English defaults)`);
+        continue;
       }
-      const demoImport = /from\s+["'][^"']*(?:\.\.\/preview\/|\.\.\/pages\/|\.\.\/shell\/|\/preview\/(?:manifest|helpers|registry|ComponentsPreviewPanel|specimens)|\/pages\/|\/shell\/)[^"']*["']/.test(source)
-        || /from\s+["'](?:src\/|\.\.\/\.\.\/)/.test(source);
-      if (demoImport) {
-        problems.push(`src/sg/preview/${name}: ${label} must import only src/sg public modules (no src/preview, src/pages or src/shell imports)`);
+      if (specifier === "nsh" || specifier.startsWith("nsh/")) continue;
+      if (!specifier.startsWith(".")) {
+        problems.push(`src/sg/preview/${name}: ${label} must import only src/sg public modules (bad import "${specifier}")`);
+        continue;
       }
-      if (/#[0-9a-f]{3,8}\b/i.test(clean)) {
-        problems.push(`src/sg/preview/${name}: ${label} must carry no literal hex colour (theme tokens only)`);
+      const normalized = posix.normalize(posix.join(posix.dirname(rel), specifier));
+      const demoPath = /(?:^|\/)(?:preview|pages|shell)(?:\/|$)/.test(specifier.replace(/^\.\//, ""))
+        || normalized.startsWith("src/preview")
+        || normalized.startsWith("src/pages")
+        || normalized.startsWith("src/shell")
+        || normalized.startsWith("..")
+        || (rel.startsWith("src/sg/preview/") && !normalized.startsWith("src/sg/"));
+      if (demoPath) {
+        problems.push(`src/sg/preview/${name}: ${label} must import only src/sg public modules (no src/preview, src/pages or src/shell imports; bad import "${specifier}")`);
       }
-      if (/\b(?:PREVIEW_ENTRIES|previewRenderers|rendererFor|PREVIEW_CATEGORY_ORDER|PREVIEW_CATEGORY_KEYS|CATEGORY_ICONS)\b/.test(clean) || /preview\/manifest/.test(clean)) {
-        problems.push(`src/sg/preview/${name}: ${label} must not reference the demo manifest/registry (the panel is catalog-driven from props)`);
-      }
+    }
+    if (/#[0-9a-f]{3,8}\b/i.test(clean)) {
+      problems.push(`src/sg/preview/${name}: ${label} must carry no literal hex colour (theme tokens only)`);
+    }
+    if (/\b(?:PREVIEW_ENTRIES|previewRenderers|rendererFor|PREVIEW_CATEGORY_ORDER|PREVIEW_CATEGORY_KEYS|CATEGORY_ICONS)\b/.test(clean) || /preview\/manifest/.test(clean)) {
+      problems.push(`src/sg/preview/${name}: ${label} must not reference the demo manifest/registry (the panel is catalog-driven from props)`);
     }
   }
   if (previewCatalog) {
@@ -2520,6 +2562,12 @@ export function contractProblems({ controls, overlays, motionExtras, collections
     if (!/PREVIEW_OTHER_CATEGORY/.test(clean) || !/synthetic: true/.test(clean)) {
       problems.push("previewGroupEntries must append entries with an unknown category in one documented synthetic group (PREVIEW_OTHER_CATEGORY, synthetic: true)");
     }
+    if (!/otherLabel: string = PREVIEW_OTHER_CATEGORY\.label/.test(clean) || !/label: otherLabel,/.test(clean)) {
+      problems.push("previewGroupEntries must accept an otherLabel override for the synthetic group label (default PREVIEW_OTHER_CATEGORY.label)");
+    }
+    if (!/readonly otherCategory: string;/.test(clean) || !/otherCategory: "Other",/.test(clean)) {
+      problems.push("PreviewPanelLabels must expose otherCategory with the English default \"Other\"");
+    }
     if (!/theme === "light" \|\| theme === "dark" \? theme : null/.test(clean)) {
       problems.push("previewParseSelection must honour theme only as light or dark");
     }
@@ -2535,7 +2583,7 @@ export function contractProblems({ controls, overlays, motionExtras, collections
         ["readonly categories?: readonly PreviewCatalogCategory[];", "categories"],
         ["readonly labels?: Partial<PreviewPanelLabels>;", "labels"],
         ["readonly testID?: string;", "testID"],
-        ["readonly style?: object;", "style"],
+        ["readonly style?: ViewStyle;", "style (ViewStyle)"],
       ]) {
         if (!propsBlock.includes(needle)) problems.push(`PreviewPanelProps must declare ${label} (${needle})`);
       }
@@ -2579,8 +2627,8 @@ export function contractProblems({ controls, overlays, motionExtras, collections
     if (!/if \(!first\) \{/.test(clean) || !/entryId\.set\(first\.id\);/.test(clean) || !/stateId\.set\(previewResolveState\(first, "default"\)\);/.test(clean)) {
       problems.push("PreviewPanel must resolve an empty catalog to no selection and a missing selected entry to the new first entry (no stale id)");
     }
-    if (!previewPanel.includes("Each of={[`") || !previewPanel.includes("}:${state()}:${locale()}`]}>") || !/variantId=\{variant\(\)\?\.id \?\? ""\} state=\{state\(\)\}/.test(clean)) {
-      problems.push("PreviewPanel must remount the specimen bay per (entry, variant, state, locale) scenario and pass variantId/state to the host renderer");
+    if (!/const RENDERER_IDS = new WeakMap<PreviewRenderer, number>/.test(clean) || !/function rendererId\(renderer: PreviewRenderer \| undefined\): number/.test(clean) || !/const scenarioKey = \(\): string => `\$\{entry\(\)\?\.id \?\? ""\}:\$\{variant\(\)\?\.id \?\? ""\}:\$\{state\(\)\}:\$\{locale\(\)\}:\$\{rendererId\(renderer\(\)\)\}`/.test(clean) || !previewPanel.includes("<Each of={[scenarioKey()]}>") || !/variantId=\{variant\(\)\?\.id \?\? ""\} state=\{state\(\)\}/.test(clean)) {
+      problems.push("PreviewPanel must remount the specimen bay per (entry, variant, state, locale, renderer identity) scenario and pass variantId/state to the host renderer");
     }
     if (!/labels\(\)\.noRenderer\(current\.id\)/.test(clean) || !/labels\(\)\.registryDisagrees/.test(clean)) {
       problems.push("PreviewPanel must show the visible noRenderer failure (and registryDisagrees copy) when an entry has no renderer, never a blank bay");
@@ -2590,6 +2638,9 @@ export function contractProblems({ controls, overlays, motionExtras, collections
     }
     if (!/previewStateOptions\(current\)/.test(clean) || !/labels\(\)\.noVariants/.test(clean)) {
       problems.push("PreviewPanel must mark undeclared states in the state picker and show noVariants for an empty variants list");
+    }
+    if (!/previewGroupEntries\(filtered\(\), categories\(\), labels\(\)\.otherCategory\)/.test(clean) || !/label: labels\(\)\.otherCategory/.test(clean)) {
+      problems.push("PreviewPanel must pass labels().otherCategory to previewGroupEntries and to the synthetic category fallback");
     }
     for (const [needle, label] of [
       [/entry\(\)\?\.source/, "source"],
@@ -2942,8 +2993,8 @@ function selfTest() {
     'export type PreviewRendererProps = { readonly variantId: string; readonly state: PreviewStateId; };',
     'export type PreviewRenderer = (props: PreviewRendererProps) => JSX.Element;',
     'export const PREVIEW_OTHER_CATEGORY = { id: "__other", label: "Other" };',
-    'export type PreviewPanelLabels = { readonly search: string; };',
-    'export const DEFAULT_PREVIEW_PANEL_LABELS: PreviewPanelLabels = { search: "Search" };',
+    'export type PreviewPanelLabels = { readonly search: string; readonly otherCategory: string; };',
+    'export const DEFAULT_PREVIEW_PANEL_LABELS: PreviewPanelLabels = { search: "Search", otherCategory: "Other", };',
     'export function resolvePreviewPanelLabels(partial?: Partial<PreviewPanelLabels>): PreviewPanelLabels {',
     '  return partial ? { ...DEFAULT_PREVIEW_PANEL_LABELS, ...partial } : DEFAULT_PREVIEW_PANEL_LABELS;',
     '}',
@@ -2970,8 +3021,8 @@ function selfTest() {
     '  const terms = query.trim().toLowerCase().split(/\\s+/).filter(Boolean);',
     '  return entries.filter((entry) => terms.every((term) => true));',
     '}',
-    'export function previewGroupEntries(entries: readonly PreviewCatalogEntry[], categories: readonly PreviewCatalogCategory[]) {',
-    '  return [{ synthetic: true }];',
+    'export function previewGroupEntries(entries: readonly PreviewCatalogEntry[], categories: readonly PreviewCatalogCategory[], otherLabel: string = PREVIEW_OTHER_CATEGORY.label) {',
+    '  return [{ synthetic: true, label: otherLabel, }];',
     '}',
     'export function previewParseSelection(entries: readonly PreviewCatalogEntry[], search: string) {',
     '  const theme = search;',
@@ -2979,13 +3030,21 @@ function selfTest() {
     '}',
   ].join("\n");
   const goodPreviewPanel = [
+    'const RENDERER_IDS = new WeakMap<PreviewRenderer, number>();',
+    'let nextRendererId = 1;',
+    'function rendererId(renderer: PreviewRenderer | undefined): number {',
+    '  if (!renderer) return 0;',
+    '  let id = RENDERER_IDS.get(renderer);',
+    '  if (id === undefined) { id = nextRendererId; nextRendererId += 1; RENDERER_IDS.set(renderer, id); }',
+    '  return id;',
+    '}',
     'export type PreviewPanelProps = {',
     '  readonly entries: readonly PreviewCatalogEntry[];',
     '  readonly renderers: Readonly<Record<string, PreviewRenderer>>;',
     '  readonly categories?: readonly PreviewCatalogCategory[];',
     '  readonly labels?: Partial<PreviewPanelLabels>;',
     '  readonly testID?: string;',
-    '  readonly style?: object;',
+    '  readonly style?: ViewStyle;',
     '};',
     'export function PreviewPanel(props: PreviewPanelProps): JSX.Element {',
     '  const entries = (): readonly PreviewCatalogEntry[] => props.entries ?? [];',
@@ -3023,7 +3082,10 @@ function selfTest() {
     '  const supportNote = (): string => previewExplanationFor(current, state(), labels().unsupportedGeneric);',
     '  const states = previewStateOptions(current);',
     '  const ramps = () => sidebarRampFor({ mode: "auto", offsetY: 0 });',
+    '  const grouped = (): PreviewCatalogGroup[] => previewGroupEntries(filtered(), categories(), labels().otherCategory);',
+    '  const otherCategory = (): PreviewCatalogCategory => ({ id: "__other", label: labels().otherCategory });',
     '  const variantLabel = variant()?.label ?? labels().noVariants;',
+    '  const scenarioKey = (): string => `${entry()?.id ?? ""}:${variant()?.id ?? ""}:${state()}:${locale()}:${rendererId(renderer())}`;',
     '  return (',
     '    <View testID={prefix()} onLayout={q.onLayout}>',
     '      <Panel testID={`${prefix()}-rail-panel`}>',
@@ -3039,7 +3101,7 @@ function selfTest() {
     '      <Picker testID={`${prefix()}-state-picker`} />',
     '      <Select items={[]} />',
     '      <View testID={`${prefix()}-bay`} style={{ ...well(), ...corners(10), ...motion(MOTION.base, MOTION.ease, "backgroundColor") }}>',
-    '        <Each of={[`${current?.id ?? ""}:${variant()?.id ?? ""}:${state()}:${locale()}`]}>{(scenario) => <Specimen />}</Each>',
+    '        <Each of={[scenarioKey()]}>{(scenario) => <Specimen />}</Each>',
     '        <Render variantId={variant()?.id ?? ""} state={state()} />',
     '        <Text>{labels().noRenderer(current.id)}</Text>',
     '        <Text>{labels().registryDisagrees}</Text>',
@@ -3060,6 +3122,7 @@ function selfTest() {
     previewCatalog: goodPreviewCatalog,
     previewPanel: goodPreviewPanel,
     previewIndex: goodPreviewIndex,
+    previewFiles: { "src/sg/preview/catalog.ts": goodPreviewCatalog, "src/sg/preview/panel.tsx": goodPreviewPanel, "src/sg/preview/index.ts": goodPreviewIndex },
     previewBarrel: goodPreviewBarrel,
     previewManifest: goodPreviewManifest,
     previewSpecimen: goodPreviewSpecimen,
@@ -3785,7 +3848,7 @@ function selfTest() {
     ["PreviewPanel missing catalog sync fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('const key = catalogKey();', 'const key = "fixed";').replace('if (key === lastCatalogKey) return;', 'if (key === lastCatalogKey) { entryId.set("stale"); return; }') }).length > 0, true],
     ["PreviewPanel missing explicit support check fails", contractProblems({ ...good, previewCatalog: good.previewCatalog.replace('return entry.states.includes(state);', 'return true;') }).length > 0, true],
     ["PreviewPanel missing generic explanation fallback fails", contractProblems({ ...good, previewCatalog: good.previewCatalog.replace('return entry.explanations?.[state] ?? generic;', 'return entry.explanations?.[state] ?? "";') }).length > 0, true],
-    ["PreviewPanel missing synthetic group fails", contractProblems({ ...good, previewCatalog: good.previewCatalog.replace('return [{ synthetic: true }];', 'return [];') }).length > 0, true],
+    ["PreviewPanel missing synthetic group fails", contractProblems({ ...good, previewCatalog: good.previewCatalog.replace('return [{ synthetic: true, label: otherLabel, }];', 'return [];') }).length > 0, true],
     ["PreviewPanel missing theme guard fails", contractProblems({ ...good, previewCatalog: good.previewCatalog.replace('return theme === "light" || theme === "dark" ? theme : null;', 'return theme;') }).length > 0, true],
     ["PreviewPanel index missing export fails", contractProblems({ ...good, previewIndex: good.previewIndex.replace(' export { PreviewPanel } from "./panel";', '') }).length > 0, true],
     ["PreviewPanel barrel export missing fails", contractProblems({ ...good, previewBarrel: good.previewBarrel.replace('PreviewPanel, ', '') }).length > 0, true],
@@ -3793,6 +3856,20 @@ function selfTest() {
     ["PreviewPanel specimen missing empty catalog fails", contractProblems({ ...good, previewSpecimen: goodPreviewSpecimen.replace('entries={[]}', 'entries={hostEntries}') }).length > 0, true],
     ["PreviewPanel demo panel bypass fails", contractProblems({ ...good, previewDemoPanel: goodPreviewDemoPanel.replace('<PreviewPanel entries={entries()} renderers={previewRenderers} categories={categories()} labels={labels()} />', '<View testID="preview-rail-panel" />') }).length > 0, true],
     ["PreviewPanel demo helper bypass fails", contractProblems({ ...good, previewDemoHelpers: goodPreviewDemoHelpers.replace('return previewFilterEntries(entries, query);', 'const searchText = () => ""; return entries;') }).length > 0, true],
+    ["PreviewPanel side-effect i18n import fails", contractProblems({ ...good, previewPanel: 'import "nsh/i18n";\n' + good.previewPanel }).length > 0, true],
+    ["PreviewPanel dynamic i18n import fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('const scenarioKey =', 'const localePack = import("nsh/i18n"); const scenarioKey =') }).length > 0, true],
+    ["PreviewPanel side-effect demo import fails", contractProblems({ ...good, previewPanel: 'import "../../preview/manifest";\n' + good.previewPanel }).length > 0, true],
+    ["PreviewPanel ../preview import fails", contractProblems({ ...good, previewPanel: 'import { helper } from "../preview/helpers";\n' + good.previewPanel }).length > 0, true],
+    ["PreviewPanel ../pages import fails", contractProblems({ ...good, previewPanel: 'import { page } from "../pages/registry";\n' + good.previewPanel }).length > 0, true],
+    ["PreviewPanel dynamic demo import fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('const scenarioKey =', 'const demo = import("../../preview/manifest"); const scenarioKey =') }).length > 0, true],
+    ["PreviewPanel external package import fails", contractProblems({ ...good, previewPanel: 'import { x } from "lodash";\n' + good.previewPanel }).length > 0, true],
+    ["PreviewPanel fourth-file boundary leak fails", contractProblems({ ...good, previewFiles: { ...good.previewFiles, "src/sg/preview/extra.ts": 'import { manifest } from "../../preview/manifest";\n' + good.previewPanel } }).length > 0, true],
+    ["PreviewPanel fourth-file i18n leak fails", contractProblems({ ...good, previewFiles: { ...good.previewFiles, "src/sg/preview/extra.ts": 'import { t } from "nsh/i18n";\nexport const x = t;' } }).length > 0, true],
+    ["PreviewPanel fourth-file valid public import passes", contractProblems({ ...good, previewFiles: { ...good.previewFiles, "src/sg/preview/extra.ts": 'import { Icon } from "../Icon";\nimport { token } from "nsh";\nexport const x = Icon;' } }).length === 0, true],
+    ["PreviewPanel renderer identity missing fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('const scenarioKey = (): string => `${entry()?.id ?? ""}:${variant()?.id ?? ""}:${state()}:${locale()}:${rendererId(renderer())}`;', 'const scenarioKey = (): string => `${entry()?.id ?? ""}:${variant()?.id ?? ""}:${state()}:${locale()}`;') }).length > 0, true],
+    ["PreviewPanel otherCategory not passed to grouping fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('previewGroupEntries(filtered(), categories(), labels().otherCategory)', 'previewGroupEntries(filtered(), categories())').replace('label: labels().otherCategory', 'label: "Other"') }).length > 0, true],
+    ["PreviewPanel otherCategory label missing from catalog fails", contractProblems({ ...good, previewCatalog: good.previewCatalog.replace('readonly otherCategory: string;', '') }).length > 0, true],
+    ["PreviewPanel otherLabel override missing fails", contractProblems({ ...good, previewCatalog: good.previewCatalog.replace(', otherLabel: string = PREVIEW_OTHER_CATEGORY.label', '') }).length > 0, true],
 
   ];
   for (const [name, got, expected] of cases) {
@@ -3820,6 +3897,19 @@ try {
   console.error("kit contracts: not a git repository");
   process.exit(2);
 }
+// Every non-test/non-fixture TypeScript file under src/sg/preview/, keyed by
+// repo-relative posix path, so rule (s) scans the whole module (a 4th file is
+// not missed by a fixed list).
+const previewModuleFiles = (repo) => {
+  const dir = "src/sg/preview";
+  const files = {};
+  for (const name of readdirSync(resolve(repo, dir)).sort()) {
+    if (!/\.(?:ts|tsx)$/.test(name)) continue;
+    if (/\.test\.(?:ts|tsx)$/.test(name) || /\.fixture\.(?:ts|tsx)$/.test(name)) continue;
+    files[`${dir}/${name}`] = readFileSync(resolve(repo, dir, name), "utf8");
+  }
+  return files;
+};
 const read = (rel) => {
   const path = resolve(repo, rel);
   if (!existsSync(path)) {
@@ -3867,6 +3957,7 @@ const problems = contractProblems({
   previewCatalog: read("src/sg/preview/catalog.ts"),
   previewPanel: read("src/sg/preview/panel.tsx"),
   previewIndex: read("src/sg/preview/index.ts"),
+  previewFiles: previewModuleFiles(repo),
   previewBarrel: read("src/sg/index.ts"),
   previewManifest: read("src/preview/manifest.ts"),
   previewSpecimen: read("src/preview/specimens/preview.tsx"),

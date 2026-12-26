@@ -113,13 +113,33 @@ function catalog(): { entries: PreviewCatalogEntry[]; categories: PreviewCatalog
   ];
   const categories: PreviewCatalogCategory[] = [{ id: "billing", label: t("catalog.spec.preview.categoryBilling"), icon: "activity" }];
   const labels: Partial<PreviewPanelLabels> = {
+    count: (shown, total) => t("catalog.spec.preview.count", { shown: String(shown), total: String(total) }),
     search: t("catalog.spec.preview.search"),
     searchShort: t("catalog.spec.preview.searchShort"),
-    count: (shown, total) => t("catalog.spec.preview.count", { shown: String(shown), total: String(total) }),
+    clear: t("catalog.spec.preview.label.clear"),
+    component: t("catalog.spec.preview.label.component"),
     variant: (count) => t("catalog.spec.preview.variant", { count: String(count) }),
     state: (count) => t("catalog.spec.preview.state", { count: String(count) }),
+    noVariants: t("catalog.spec.preview.label.noVariants"),
+    unsupported: t("catalog.spec.preview.label.unsupported"),
+    noMatches: t("catalog.spec.preview.label.noMatches"),
+    noMatchesFor: (query) => t("catalog.spec.preview.label.noMatchesFor", { query }),
+    clearSearch: t("catalog.spec.preview.label.clearSearch"),
     metadata: t("catalog.spec.preview.metadata"),
+    statesDeclared: (count) => t("catalog.spec.preview.label.statesDeclared", { count: String(count) }),
+    source: t("catalog.spec.preview.label.source"),
+    renderedBy: t("catalog.spec.preview.label.renderedBy"),
+    summary: t("catalog.spec.preview.label.summary"),
+    tags: t("catalog.spec.preview.label.tags"),
+    covers: t("catalog.spec.preview.label.covers"),
+    runtimeNote: t("catalog.spec.preview.label.runtimeNote"),
+    declaredLive: (state) => t("catalog.spec.preview.label.declaredLive", { state }),
     unsupportedTitle: t("catalog.spec.preview.unsupportedTitle"),
+    unsupportedDetail: (name, state) => t("catalog.spec.preview.label.unsupportedDetail", { name, state }),
+    noRenderer: (id) => t("catalog.spec.preview.label.noRenderer", { id }),
+    registryDisagrees: t("catalog.spec.preview.label.registryDisagrees"),
+    unsupportedGeneric: t("catalog.spec.preview.label.unsupportedGeneric"),
+    otherCategory: t("catalog.spec.preview.label.otherCategory"),
   };
   return { entries, categories, labels };
 }
@@ -128,7 +148,7 @@ function PrivateShowcase(): JSX.Element {
   const data = catalog();
   return (
     <View style={{ width: "100%", gap: 10 }}>
-      <View style={{ height: 540, width: "100%", ...corners(R.card), overflow: "hidden", backgroundColor: token("background") }}>
+      <View style={{ width: "100%", ...corners(R.card), backgroundColor: token("background") }}>
         <PreviewPanel
           testID="preview-private"
           entries={data.entries}
@@ -147,7 +167,7 @@ function PreviewPanelSpecimen(props: PreviewRendererProps): JSX.Element {
     const data = catalog();
     return (
       <View style={{ width: "100%", gap: 10 }}>
-        <View style={{ height: 260, width: "100%", ...corners(R.card), overflow: "hidden", backgroundColor: token("background") }}>
+        <View style={{ width: "100%", ...corners(R.card), overflow: "hidden", backgroundColor: token("background") }}>
           <PreviewPanel testID="preview-private-empty" entries={[]} renderers={{}} labels={data.labels} />
         </View>
         <LiveNote text={t("catalog.spec.preview.emptyNote")} />
