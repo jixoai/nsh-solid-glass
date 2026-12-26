@@ -247,6 +247,16 @@ function Gallery() {
           </BubbleContent>
         </Bubble>
         <Text testID="bubble-top-sibling" style={{ fontSize: 10.5, color: token("muted-foreground") }}>Next sibling after the bubble</Text>
+        <Bubble align="end" testID="bubble-top-end">
+          <BubbleReactions
+            testID="bubble-reactions-top-end"
+            side="top"
+            reactions={[{ id: "top-end", label: "Top end vote", count: 2 }]}
+          />
+          <BubbleContent variant="secondary" testID="bubble-top-end-content">
+            <Text style={{ fontSize: 13, lineHeight: 19, color: token("foreground") }}>A side top row without align inside an end-aligned bubble.</Text>
+          </BubbleContent>
+        </Bubble>
         <Bubble align="end" testID="bubble-end-reactions">
           <BubbleContent variant="secondary" align="end" testID="bubble-end-content">
             <Text style={{ fontSize: 13, lineHeight: 19, color: token("foreground") }}>An end bubble with an end-aligned row.</Text>
@@ -257,6 +267,27 @@ function Gallery() {
             reactions={[{ id: "end", label: "End vote", count: 0 }]}
           />
         </Bubble>
+        <Bubble align="end" testID="bubble-short-end">
+          <BubbleContent variant="secondary" testID="bubble-short-content">
+            <Text style={{ fontSize: 13, lineHeight: 19, color: token("foreground") }}>Short</Text>
+          </BubbleContent>
+          <BubbleReactions
+            testID="bubble-reactions-short"
+            reactions={[
+              { id: "wide-a", label: "A much wider reaction label", count: 12 },
+              { id: "wide-b", label: "Second wider reaction", count: 4 },
+            ]}
+          />
+        </Bubble>
+        <View testID="bubble-narrow" style={{ width: 120, alignSelf: "flex-start", flexDirection: "column", alignItems: "flex-start" }}>
+          <BubbleReactions
+            testID="bubble-reactions-narrow"
+            reactions={[
+              { id: "narrow-a", label: "Very helpful reaction", count: 12 },
+              { id: "narrow-b", label: "Not quite reaction", count: 3 },
+            ]}
+          />
+        </View>
       </Block>
 
       <Block title="REASONING + TRACE">

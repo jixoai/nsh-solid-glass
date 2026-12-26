@@ -337,12 +337,18 @@
  *       `paddingHorizontal: 8`, `paddingVertical: 4`, `gap: 4`, 13 pt label,
  *       13 pt tabular `muted-foreground` count) and the active vote wears the
  *       shared `selected()` pane without a second ring/contact shadow; hover,
- *       press (`opacity: 0.72`) and the focus ring stay. `side="top"` sets the
- *       upper-edge row's default `align` to `start` but never leaves flow.
- *       No literal hex in the function. 22 probes + 14 self-test cases
- *       (539 → 553 self-checks). A reverted absolute/translate overlay, a
- *       nested padding (6 + 14 pt / px 4) pill, a missing 28 pt button, a
- *       missing tabular count or a missing flat edge fails.
+ *       press (`opacity: 0.72`) and the focus ring stay. `side="top"` only
+ *       marks the upper-edge row in flow and never changes alignment: a row
+ *       without `align` follows the Bubble like `side="bottom"`; `Bubble`
+ *       provides its align to `BubbleContent` through `BubbleAlignContext`
+ *       (`const parentAlign = BubbleAlignContext(); const align = () => props.align ?? parentAlign();`).
+ *       The row wraps (`flexWrap: "wrap"`) and its buttons shrink (`maxWidth: "100%"`,
+ *       `minWidth: 0`, `flexShrink: 1`) inside the clamped pane. No literal hex
+ *       in the function. 30 probes + 19 self-test cases (539 → 558 self-checks).
+ *       A reverted absolute/array-or-string translate overlay, side-derived
+ *       alignment, a missing wrap/shrink, a nested padding (6 + 14 pt / px 4)
+ *       pill, a missing 28 pt button, a missing tabular count, a missing flat
+ *       edge or a missing align context fails.
  *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
@@ -2137,7 +2143,7 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       if (/position:\s*["']absolute["']/.test(reactions)) {
         problems.push("BubbleReactions must stay in flow inside the Bubble column (no position: absolute overlay)");
       }
-      if (/transform:\s*\[\{\s*translateY|translate:/i.test(reactions)) {
+      if (/transform:\s*(?:\[\s*\{\s*translateY|["'`])|translate:/i.test(reactions)) {
         problems.push("BubbleReactions must not translate its row over the bubble edge or a sibling");
       }
       if (/\b(?:top|bottom|left|right):\s*(?:0|\d)/.test(reactions)) {
@@ -2148,6 +2154,9 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       }
       if (!/padding: 2,/.test(reactions) || !/width: "fit-content",/.test(reactions) || !/maxWidth: "100%",/.test(reactions)) {
         problems.push("BubbleReactions outer pane must be a fit-content row with 2 pt padding (single flat pane, no nested double padding)");
+      }
+      if (!/flexWrap: "wrap"/.test(reactions)) {
+        problems.push("BubbleReactions row must wrap its pills inside the clamped pane (flexWrap: wrap)");
       }
       if (!/gap: 4,/.test(reactions)) problems.push("BubbleReactions row keeps gap 4 between pills");
       if (!/\.\.\.corners\(R\.pill\)/.test(reactions)) problems.push("BubbleReactions must use continuous pill corners (corners(R.pill))");
@@ -2165,6 +2174,9 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       }
       if (!/minHeight: 28,/.test(reactions) || !/paddingHorizontal: 8,/.test(reactions) || !/paddingVertical: 4,/.test(reactions)) {
         problems.push("BubbleReactions buttons own their padding (minHeight 28, paddingHorizontal 8, paddingVertical 4)");
+      }
+      if (!/maxWidth: "100%",/.test(reactions) || !/minWidth: 0,/.test(reactions) || !/flexShrink: 1,/.test(reactions)) {
+        problems.push("BubbleReactions buttons must shrink inside the pane (maxWidth 100%, minWidth 0, flexShrink 1)");
       }
       if (!/fontSize: 13, lineHeight: 18, color: token\("foreground"\) \}\}>\{reaction\(\)\.label\}/.test(reactions)) {
         problems.push("BubbleReactions label must be 13 pt / lineHeight 18 (readable, no 14 pt in flat 2 pt padding)");
@@ -2187,8 +2199,29 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       if (!/onPress=\{\(\) => props\.onToggle\?\.\(reaction\(\)\.id\)\}/.test(reactions)) {
         problems.push("BubbleReactions must call onToggle(id) on press");
       }
-            if (!/const side = \(\) => props\.side \?\? "bottom";/.test(reactions)) {
-        problems.push('BubbleReactions side defaults to "bottom" and stays on flow order (API compatible)');
+      if (!/const align = \(\) => props\.align;/.test(reactions)) {
+        problems.push("BubbleReactions alignment follows align only (const align = () => props.align)");
+      }
+      if (/side\(\)\s*(?:===|!==)|props\.side\s*\?\?\s*\(?\s*side\(\)/.test(reactions)) {
+        problems.push("BubbleReactions must not default alignment from side (side only marks the edge)");
+      }
+      const reactionProps = block(ai, "export interface BubbleReactionsProps", "export function BubbleReactions");
+      if (!/align\?: BubbleAlign;/.test(reactionProps) || !/side\?: BubbleReactionSide;/.test(reactionProps)) {
+        problems.push("BubbleReactionsProps must keep side?: BubbleReactionSide and align?: BubbleAlign (API compatibility)");
+      }
+      if (!/const BubbleAlignContext = createContext<\(\) => BubbleAlign>\(\(\) => "start"\);/.test(ai)) {
+        problems.push("Bubble must provide its align to BubbleContent through BubbleAlignContext");
+      }
+      const bubbleFn = functionDefinition(ai, "export function Bubble(props: BubbleProps)");
+      if (!/<BubbleAlignContext\.Provider value=\{align\}>/.test(bubbleFn)) {
+        problems.push("Bubble must wrap its column in BubbleAlignContext.Provider value={align}");
+      }
+      const contentFn = functionDefinition(ai, "export function BubbleContent(props: BubbleContentProps)");
+      if (!/const parentAlign = BubbleAlignContext\(\);/ .test(contentFn) || !/const align = \(\) => props\.align \?\? parentAlign\(\);/.test(contentFn)) {
+        problems.push("BubbleContent must default its align to the enclosing Bubble's align through BubbleAlignContext");
+      }
+      if (!/alignSelf: align\(\) === "end" \? "flex-end" : "flex-start"/.test(contentFn)) {
+        problems.push("BubbleContent alignSelf must follow its resolved align (props.align or the Bubble's align)");
       }
       if (/#[0-9a-f]{3,8}\b/i.test(reactions)) problems.push("BubbleReactions must carry no literal hex colour");
     }
@@ -3878,9 +3911,12 @@ function selfTest() {
       'export interface ModelSelectorOptionState { selected: () => boolean; active: () => boolean; disabled: boolean; }\n' +
       'export interface ModelSelectorProps { open?: boolean; onOpenChange?: (open: boolean) => void; slots?: ModelSelectorSlots; renderOption?: (option: ModelOption, state: ModelSelectorOptionState) => JSX.Element; }',
       'export function ModelSelector(props: ModelSelectorProps) { const internalOpen = signal(false); const open = () => props.open ?? internalOpen(); const slots = (): ModelSelectorSlots => props.slots ?? {}; const headerSlot = computed<JSX.Element | null>(() => slots().header ?? null); const emptySlot = computed<JSX.Element | null>(() => slots().empty ?? null); const noteSlot = computed<JSX.Element | null>(() => slots().note ?? null); const footerSlot = computed<JSX.Element | null>(() => slots().footer ?? null); const setOpen = (next: boolean) => { if (props.open === undefined) internalOpen.set(next); props.onOpenChange?.(next); }; const choose = () => setOpen(false); if (!open() || (!triggerFocused() && !inside())) return; const off = []; off.push(keymap.bind("down", () => move(1), { when: "always", forFocus: true })); off.push(keymap.bind("up", () => move(-1), { when: "always", forFocus: true })); off.push(keymap.bind("home", () => focusId(enabledIds()[0]), { when: "always", forFocus: true })); off.push(keymap.bind("end", () => focusId(enabledIds()[enabledIds().length - 1]), { when: "always", forFocus: true })); off.push(keymap.bind("enter", chooseActive, { when: "always", forFocus: true })); off.push(keymap.bind("space", chooseActive, { when: "always", forFocus: true })); return <Popover open={open()} onOpenChange={setOpen} popupStyle={{ width: 268 }} trigger={<Text style={{ maxWidth: props.compact ? 110 : 170 }}>{props.modelLabel ?? "Model"}</Text>}><View>{headerSlot()}{noteSlot()}{footerSlot()}<If when={props.models.length === 0 && emptySlot() !== null} else={<Each of={props.models}>{(candidate) => { const entry = candidate(); const chosen = () => entry.id === model(); const optionState: ModelSelectorOptionState = { selected: chosen, active: () => active() === entry.id, disabled: Boolean(entry.disabled), }; return <View role="menuitem" testID={props.testID ? `${props.testID}-model-${entry.id}` : undefined} focusable={!entry.disabled}><If when={Boolean(props.renderOption)} else={<ModelOptionContent option={entry} selected={chosen} />}>{props.renderOption ? props.renderOption(entry, optionState) : <ModelOptionContent option={entry} selected={chosen} />}</If></View>; }}</Each>}>{emptySlot()}</If><Text>{props.effortLabel ?? "Effort"}</Text></View></Popover>; }',
-      'export interface MessageScrollerScrollFacts {\n  offsetY: number;\n  viewportHeight: number;\n  contentHeight: number;\n}\ninterface ScrollerValue { atEnd: Accessor<boolean>; }',,
+      'export interface MessageScrollerScrollFacts {\n  offsetY: number;\n  viewportHeight: number;\n  contentHeight: number;\n}\ninterface ScrollerValue { atEnd: Accessor<boolean>; }',
       'export interface BubbleReactionsProps { reactions: BubbleReaction[]; onToggle?: (id: string) => void; align?: BubbleAlign; side?: BubbleReactionSide; testID?: string; }\n' +
-      'export function BubbleReactions(props: BubbleReactionsProps) { const side = () => props.side ?? "bottom"; const align = () => props.align ?? (side() === "top" ? "start" : undefined); return <View testID={props.testID} style={{ flexDirection: "row", alignItems: "center", gap: 4, padding: 2, width: "fit-content", maxWidth: "100%", alignSelf: align() === "end" ? "flex-end" : align() === "start" ? "flex-start" : undefined, ...corners(R.pill), backgroundColor: token("popover"), backdropFilter: BLUR.pane, boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 -1px 0 ${token("popover-under")}, 0 0 0 1px ${token("popover-edge")}, 0 1px 2px ${token("glass-contact")}`, ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"), }}><Each of={props.reactions}>{(reaction) => (<View role="button" accessibilityLabel={`${reaction().label}${reaction().count !== undefined ? `, ${reaction().count}` : ""}`} accessibilityState={{ selected: Boolean(reaction().active) }} hoverStyle={hovered()} activeStyle={{ opacity: 0.72 }} focusVisibleStyle={focusRing()} onPress={() => props.onToggle?.(reaction().id)} style={[{ flexDirection: "row", alignItems: "center", gap: 4, minHeight: 28, paddingHorizontal: 8, paddingVertical: 4, ...corners(R.pill), ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"), }, reaction().active ? selected() : {}]}><If when={Boolean(reaction().icon)}><Icon name={reaction().icon ?? "sparkles"} size={13} tint={token("muted-foreground")} /></If><Text style={{ fontSize: 13, lineHeight: 18, color: token("foreground") }}>{reaction().label}</Text><If when={reaction().count !== undefined}><Text style={{ fontSize: 13, lineHeight: 18, fontVariant: ["tabular-nums"], color: token("muted-foreground") }}>{String(reaction().count ?? 0)}</Text></If></View>)}</Each></View>; }\n' +
+      'export function BubbleReactions(props: BubbleReactionsProps) { const align = () => props.align; return <View testID={props.testID} style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 4, padding: 2, width: "fit-content", maxWidth: "100%", alignSelf: align() === "end" ? "flex-end" : align() === "start" ? "flex-start" : undefined, ...corners(R.pill), backgroundColor: token("popover"), backdropFilter: BLUR.pane, boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 -1px 0 ${token("popover-under")}, 0 0 0 1px ${token("popover-edge")}, 0 1px 2px ${token("glass-contact")}`, ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"), }}><Each of={props.reactions}>{(reaction) => (<View role="button" accessibilityLabel={`${reaction().label}${reaction().count !== undefined ? `, ${reaction().count}` : ""}`} accessibilityState={{ selected: Boolean(reaction().active) }} hoverStyle={hovered()} activeStyle={{ opacity: 0.72 }} focusVisibleStyle={focusRing()} onPress={() => props.onToggle?.(reaction().id)} style={[{ flexDirection: "row", alignItems: "center", gap: 4, minHeight: 28, paddingHorizontal: 8, paddingVertical: 4, maxWidth: "100%", minWidth: 0, flexShrink: 1, ...corners(R.pill), ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"), }, reaction().active ? selected() : {}]}><If when={Boolean(reaction().icon)}><Icon name={reaction().icon ?? "sparkles"} size={13} tint={token("muted-foreground")} /></If><Text style={{ fontSize: 13, lineHeight: 18, color: token("foreground") }}>{reaction().label}</Text><If when={reaction().count !== undefined}><Text style={{ fontSize: 13, lineHeight: 18, fontVariant: ["tabular-nums"], color: token("muted-foreground") }}>{String(reaction().count ?? 0)}</Text></If></View>)}</Each></View>; }\n',
+      'const BubbleAlignContext = createContext<() => BubbleAlign>(() => "start");\n' +
+      'export function Bubble(props: BubbleProps) { const align = () => props.align ?? "start"; const ghost = () => props.variant === "ghost"; return <BubbleAlignContext.Provider value={align}><View testID={props.testID} style={{ position: "relative", flexDirection: "column", alignItems: align() === "end" ? "flex-end" : "flex-start", alignSelf: align() === "end" ? "flex-end" : "flex-start", gap: 4, minWidth: 0, width: "fit-content", maxWidth: ghost() ? "100%" : "80%" }}>{props.children}</View></BubbleAlignContext.Provider>; }\n' +
+      'export function BubbleContent(props: BubbleContentProps) { const variant = () => props.variant ?? "default"; const parentAlign = BubbleAlignContext(); const align = () => props.align ?? parentAlign(); return <View testID={props.testID} style={[bubbleSurface(variant()), { minWidth: 0, maxWidth: "100%", width: "fit-content", alignSelf: align() === "end" ? "flex-end" : "flex-start", paddingHorizontal: variant() === "ghost" ? 0 : 12, paddingVertical: variant() === "ghost" ? 0 : 8 }]}>{props.children}</View>; }\n' +
       'export interface MessageScrollerProps<T = unknown> {\n  children?: JSX.Element;\n  items?: readonly T[];\n  renderItem?: (item: () => T, index: () => number) => JSX.Element;\n  keyExtractor?: (item: T, index: number) => string;\n  estimatedItemSize?: number;\n  contentStyle?: ListContentStyle;\n  header?: JSX.Element;\n  footer?: JSX.Element;\n  empty?: JSX.Element;\n  accessibilityLabel?: string;\n  onAtEndChange?: (atEnd: boolean) => void;\n  onScroll?: (facts: MessageScrollerScrollFacts) => void;\n  onViewableItemsChange?: (info: { viewableItems: ViewToken<T>[]; changed: ViewToken<T>[] }) => void;\n  onLoadMore?: () => void;\n  onLoadMoreAtStart?: () => void;\n}',
       'export function MessageScroller<T = unknown>(props: MessageScrollerProps<T>) {\n  const atEnd = signal(true);\n  const viewport = signal<ScrollRef | null>(null);\n  const list = signal<ListRef | null>(null);\n  let reportedAtEnd: boolean | null = null;\n  const reportAtEnd = (next: boolean) => { if (reportedAtEnd === next) return; reportedAtEnd = next; props.onAtEndChange?.(next); };\n  effect(() => { reportAtEnd(atEnd()); });\n  const value: ScrollerValue = {\n    reportScroll: (facts) => props.onScroll?.(facts),\n    followToEnd: () => {\n      const target = list();\n      if (target) target.scrollToEnd({ animated: false });\n      else viewport()?.scrollTo({ y: 1_000_000, animated: false });\n    },\n    jumpToLatest: () => {\n      const target = list();\n      if (target) target.scrollToEnd({ animated: !reduceMotion() });\n      else viewport()?.scrollTo({ y: 1_000_000, animated: true });\n    },\n  };\n  return <View><If when={props.items !== undefined}><MessageScrollerList items={props.items ?? []} /></If>{props.children}</View>;\n}',
       'function MessageScrollerList<T = unknown>(props: { items: readonly T[]; renderItem?: (item: () => T, index: () => number) => JSX.Element; keyExtractor?: (item: T, index: number) => string; estimatedItemSize?: number; contentStyle?: ListContentStyle; header?: JSX.Element; footer?: JSX.Element; empty?: JSX.Element; accessibilityLabel?: string; onViewableItemsChange?: (info: { viewableItems: ViewToken<T>[]; changed: ViewToken<T>[] }) => void; onLoadMore?: () => void; onLoadMoreAtStart?: () => void; testID?: string; }) {\n  const shared = ScrollerContext();\n  const threshold = () => shared?.threshold() ?? 32;\n  let lastScroll: { offsetY: number; viewportHeight: number } | null = null;\n  let lastContentHeight = 0;\n  const nearBottom = (offsetY: number, viewportHeight: number, contentHeight: number) => offsetY + viewportHeight >= contentHeight - threshold();\n  const onScroll = (event: ScrollEvent) => { lastScroll = { offsetY: event.offset.y, viewportHeight: event.size.height }; lastContentHeight = event.contentSize.height; if (!shared) return; shared.setAtEnd(nearBottom(event.offset.y, event.size.height, event.contentSize.height)); reportScroll(event.offset.y, event.size.height, event.contentSize.height); };\n  const onContentSize = (event: { size: { height: number } }) => { const height = event.size.height; if (lastScroll && shared) { if (height < lastContentHeight) shared.setAtEnd(nearBottom(lastScroll.offsetY, lastScroll.viewportHeight, height)); } lastContentHeight = height; };\n  return <List role="region" accessibilityLabel={props.accessibilityLabel ?? "Conversation"} each={props.items} keyExtractor={props.keyExtractor} estimatedItemSize={props.estimatedItemSize ?? 96} initialScrollAtEnd alignment="bottom" maintainVisibleContentPosition={{ autoscrollToBottomThreshold: threshold() }} contentStyle={props.contentStyle ?? { gap: 24 }} onScroll={onScroll} onContentSizeChange={onContentSize} onViewableItemsChange={props.onViewableItemsChange} onLoadMore={props.onLoadMore} onLoadMoreAtStart={props.onLoadMoreAtStart} header={props.header} footer={props.footer} empty={props.empty} ref={(node) => shared?.setList(node)}>{(item, index) => (props.renderItem ? props.renderItem(item, index) : <View />)}</List>;\n}',
@@ -4544,19 +4580,24 @@ function selfTest() {
     ["PreviewPanel select intent missing fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('props.onEntryIntent?.(next.id);\n', '') }).length > 0, true],
     ["PreviewPanel demo onEntryIntent missing fails", contractProblems({ ...good, previewDemoPanel: goodPreviewDemoPanel.replace(' onEntryIntent={(id) => void preloadSpecimen(id)}', '') }).length > 0, true],
     // BubbleReactions in-flow (rule (u))
-    ["BubbleReactions absolute overlay fails", contractProblems({ ...good, ai: good.ai.replace('return <View testID={props.testID} style={{ flexDirection: "row", alignItems: "center", gap: 4, padding: 2,', 'return <View testID={props.testID} style={{ position: "absolute", flexDirection: "row", alignItems: "center", gap: 4, padding: 2,') }).length > 0, true],
-    ["BubbleReactions translate fails", contractProblems({ ...good, ai: good.ai.replace('const side = () => props.side ?? "bottom";', 'const side = () => props.side ?? "bottom"; const lift = { transform: [{ translateY: 20 }] };') }).length > 0, true],
+    ["BubbleReactions absolute overlay fails", contractProblems({ ...good, ai: good.ai.replace('return <View testID={props.testID} style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 4, padding: 2,', 'return <View testID={props.testID} style={{ position: "absolute", flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 4, padding: 2,') }).length > 0, true],
+    ["BubbleReactions translate fails", contractProblems({ ...good, ai: good.ai.replace('const align = () => props.align;', 'const align = () => props.align; const lift = { transform: [{ translateY: 20 }] };') }).length > 0, true],
+    ["BubbleReactions string translate fails", contractProblems({ ...good, ai: good.ai.replace('const align = () => props.align;', 'const align = () => props.align; const lift = { transform: "translateY(20px)" };') }).length > 0, true],
     ["BubbleReactions edge pin fails", contractProblems({ ...good, ai: good.ai.replace('padding: 2, width: "fit-content"', 'padding: 2, bottom: 0, left: 12, width: "fit-content"') }).length > 0, true],
     ["BubbleReactions float zIndex fails", contractProblems({ ...good, ai: good.ai.replace('padding: 2, width: "fit-content"', 'padding: 2, zIndex: 10, width: "fit-content"') }).length > 0, true],
     ["BubbleReactions nested padding fails", contractProblems({ ...good, ai: good.ai.replace('padding: 2, width: "fit-content"', 'paddingHorizontal: 6, paddingVertical: 2, width: "fit-content"') }).length > 0, true],
+    ["BubbleReactions missing wrap fails", contractProblems({ ...good, ai: good.ai.replace('flexWrap: "wrap", ', '') }).length > 0, true],
     ["BubbleReactions small button fails", contractProblems({ ...good, ai: good.ai.replace('minHeight: 28, paddingHorizontal: 8, paddingVertical: 4,', 'minHeight: 24, paddingHorizontal: 4, paddingVertical: 2,') }).length > 0, true],
+    ["BubbleReactions missing button shrink fails", contractProblems({ ...good, ai: good.ai.replace('maxWidth: "100%", minWidth: 0, flexShrink: 1, ', '') }).length > 0, true],
     ["BubbleReactions 14 pt label fails", contractProblems({ ...good, ai: good.ai.replace('fontSize: 13, lineHeight: 18, color: token("foreground")', 'fontSize: 14, lineHeight: 20, color: token("foreground")') }).length > 0, true],
     ["BubbleReactions non-tabular count fails", contractProblems({ ...good, ai: good.ai.replace('fontVariant: ["tabular-nums"], color: token("muted-foreground")', 'color: token("muted-foreground")') }).length > 0, true],
     ["BubbleReactions dropped selected pane fails", contractProblems({ ...good, ai: good.ai.replace('reaction().active ? selected() : {}', '{}') }).length > 0, true],
     ["BubbleReactions dropped label/count name fails", contractProblems({ ...good, ai: good.ai.replace('accessibilityLabel={`${reaction().label}${reaction().count !== undefined ? `, ${reaction().count}` : ""}`}', 'accessibilityLabel={reaction().label}') }).length > 0, true],
-    ["BubbleReactions dropped side default fails", contractProblems({ ...good, ai: good.ai.replace('const side = () => props.side ?? "bottom";', 'const side = () => props.side;') }).length > 0, true],
+    ["BubbleReactions side-based alignment default fails", contractProblems({ ...good, ai: good.ai.replace('const align = () => props.align;', 'const side = () => props.side ?? "bottom"; const align = () => props.align ?? (side() === "top" ? "start" : undefined);') }).length > 0, true],
     ["BubbleReactions dropped edge recipe fails", contractProblems({ ...good, ai: good.ai.replace('boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 -1px 0 ${token("popover-under")}, 0 0 0 1px ${token("popover-edge")}, 0 1px 2px ${token("glass-contact")}`', 'boxShadow: `0 24px 60px -18px ${token("glass-shade")}, 0 6px 16px -6px ${token("glass-lift")}`') }).length > 0, true],
     ["BubbleReactions literal hex fails", contractProblems({ ...good, ai: good.ai.replace('backgroundColor: token("popover")', 'backgroundColor: "#ffffff"') }).length > 0, true],
+    ["Bubble align context missing fails", contractProblems({ ...good, ai: good.ai.replace('<BubbleAlignContext.Provider value={align}>', '<View>').replace('</BubbleAlignContext.Provider>', '</View>') }).length > 0, true],
+    ["BubbleContent align context default missing fails", contractProblems({ ...good, ai: good.ai.replace('const parentAlign = BubbleAlignContext(); const align = () => props.align ?? parentAlign();', 'const align = () => props.align ?? "start";') }).length > 0, true],
     ["BubbleReactions valid fixture passes", contractProblems(good).length, 0],
 
   ];

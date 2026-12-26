@@ -48,8 +48,11 @@ export const PROBES = [
   // pill; the kit's outer pane is a 2 pt-inset flat popover pane and each
   // button owns its padding: min 28 pt, px 8, py 4, 13 pt label, tabular
   // muted count). The function must not leave the flow (no absolute position
-  // or translate) and must keep that flat single-pane recipe.
-  { file: "ai", pattern: /export function BubbleReactions\(props: BubbleReactionsProps\) \{(?:(?!position: "absolute"|transform: \[\{ translateY)[\s\S])*?export interface BubbleProps/, bad: 'export function BubbleReactions(props: BubbleReactionsProps) { position: "absolute"; transform: [{ translateY: 20 }]; export interface BubbleProps', why: "BubbleReactions in-flow row (no absolute/translate; documented divergence from upstream's overlay)" },
+  // or translate — array or string form — and no side-derived alignment
+  // default) and must keep that flat single-pane recipe.
+  { file: "ai", pattern: /export function BubbleReactions\(props: BubbleReactionsProps\) \{(?:(?!position: "absolute"|transform:\s*\[\s*\{\s*translateY|transform:\s*["'`]|translate:)[\s\S])*?export interface BubbleProps/, bad: 'export function BubbleReactions(props: BubbleReactionsProps) { position: "absolute"; transform: [{ translateY: 20 }]; export interface BubbleProps', why: "BubbleReactions in-flow row (no absolute/translate; documented divergence from upstream's overlay)" },
+  { file: "ai", pattern: /export function BubbleReactions\(props: BubbleReactionsProps\) \{(?:(?!transform:\s*["'`])[\s\S])*?export interface BubbleProps/, bad: 'export function BubbleReactions(props: BubbleReactionsProps) { transform: "translateY(20px)"; export interface BubbleProps', why: "BubbleReactions string translate form is in flow (no string transform)" },
+  { file: "ai", pattern: /const align = \(\) => props\.align;/, bad: 'const align = () => props.align ?? (side() === "top" ? "start" : undefined);', why: "BubbleReactions alignment follows align or the Bubble only (side never defaults alignment)" },
   { file: "ai", pattern: /padding: 2,\n\s*width: "fit-content",[\s\S]*?minHeight: 28,\n\s*paddingHorizontal: 8,\n\s*paddingVertical: 4,[\s\S]*?fontSize: 13, lineHeight: 18, color: token\("foreground"\) \}\}>\{reaction\(\)\.label\}[\s\S]*?fontVariant: \["tabular-nums"\], color: token\("muted-foreground"\)/, bad: "padding: 6", why: "BubbleReactions flat single-pane row (padding 2, fit-content) with 28 pt buttons (px 8, py 4), 13 pt label and tabular muted count" },
   { file: "ai", pattern: /"tinted" \| "accent"/, bad: '"tinted"', why: "legacy accent stays an alias of tinted" },
 

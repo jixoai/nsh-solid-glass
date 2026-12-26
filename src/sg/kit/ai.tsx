@@ -159,9 +159,10 @@ export function TraceDescription(props: { children?: JSX.Element; style?: TextSt
 /** Which side a message sits on. */
 export type BubbleAlign = "start" | "end";
 
-/** Which edge the in-flow reaction row anchors on: `bottom` (default) after
- * the bubble content; `top` marks the row as the upper-edge row (render it as
- * the Bubble's first child to sit above the bubble content). */
+/** Which edge the in-flow reaction row marks: `bottom` (default) after the
+ * bubble content; `top` marks the upper-edge row (render it as the Bubble's
+ * first child to sit above the bubble content). Flow order decides where the
+ * row sits; `side` never changes alignment. */
 export type BubbleReactionSide = "top" | "bottom";
 
 /** The Solid Glass surfaces a bubble can wear. The names and their paints are
@@ -244,9 +245,10 @@ export interface BubbleReactionsProps {
   reactions: BubbleReaction[];
   onToggle?: (id: string) => void;
   align?: BubbleAlign;
-  /** The bubble edge the row anchors to, in flow: `bottom` (default) renders
-   * after the bubble content; `top` marks the upper-edge row (render it as
-   * the Bubble's first child to sit above the bubble content). */
+  /** The bubble edge the row marks, in flow: `bottom` (default) renders after
+   * the bubble content; `top` marks the upper-edge row (render it as the
+   * Bubble's first child to sit above the bubble content). `side` only
+   * documents that placement — alignment follows `align` or the Bubble. */
   side?: BubbleReactionSide;
   testID?: string;
 }
@@ -259,26 +261,36 @@ export interface BubbleReactionsProps {
  * flat edge recipe (rim, under-rim, edge, contact — no floating drop shade)
  * at `corners(R.pill)`, with 2 pt of padding so the pills sit inside one thin
  * ring. `align` pins the row to the start or end of the column; omitted, the
- * Bubble's own alignment decides. `side` is kept for API compatibility and
- * stays in flow: `side="top"` is the upper-edge row — render it as the
- * Bubble's first child and it sits above the bubble content, aligned to the
- * column's start unless `align` says otherwise; `side="bottom"` (default)
- * renders after the bubble content and follows the Bubble's alignment. A
- * `side="top"` row placed after the content stays in flow below it (flow
- * order wins; the row never leaves the flow to overlap the bubble or a
- * sibling). Each reaction button owns its padding (8 pt horizontal, 4 pt
- * vertical, 28 pt minimum height, a 13 pt label and a tabular muted count);
- * the active vote wears the shared `selected()` pane inside the row's 2 pt
- * inset, and hover, press and the focus ring stay as they were. */
+ * row follows the Bubble's own alignment exactly like a `side="bottom"` row
+ * (no asymmetric default). `side` is kept for API compatibility and only
+ * marks the edge: `side="top"` is the upper-edge row — render it as the
+ * Bubble's first child and it sits above the bubble content; `side="bottom"`
+ * (default) renders after the bubble content. A `side="top"` row placed after
+ * the content stays in flow below it (flow order wins; the row never leaves
+ * the flow to overlap the bubble or a sibling).
+ *
+ * Because the row is in flow, a row wider than the bubble content widens the
+ * Bubble column (up to its 80% max width); a short end-aligned bubble should
+ * pass the same `align` to `BubbleContent` — `BubbleContent` now defaults its
+ * own `align` to the Bubble's `align` through `BubbleAlignContext`, so its
+ * pane stays at the bubble's end when the reactions row is wider. The pills
+ * wrap inside the pane (`flexWrap: "wrap"`, buttons `maxWidth: "100%"` with
+ * `minWidth: 0`/`flexShrink: 1`) so a long reaction set stays inside the
+ * clamped pane instead of running past it; a pill whose label is longer than
+ * the pane can become multi-line (acceptable: it is contained, not clipped).
+ * Each reaction button owns its padding (8 pt horizontal, 4 pt vertical,
+ * 28 pt minimum height, a 13 pt label and a tabular muted count); the active
+ * vote wears the shared `selected()` pane inside the row's 2 pt inset, and
+ * hover, press and the focus ring stay as they were. */
 export function BubbleReactions(props: BubbleReactionsProps) {
-  const side = () => props.side ?? "bottom";
-  const align = () => props.align ?? (side() === "top" ? "start" : undefined);
+  const align = () => props.align;
   return (
     <View
       testID={props.testID}
       style={{
         flexDirection: "row",
         alignItems: "center",
+        flexWrap: "wrap",
         gap: 4,
         padding: 2,
         width: "fit-content",
@@ -309,6 +321,9 @@ export function BubbleReactions(props: BubbleReactionsProps) {
                 minHeight: 28,
                 paddingHorizontal: 8,
                 paddingVertical: 4,
+                maxWidth: "100%",
+                minWidth: 0,
+                flexShrink: 1,
                 ...corners(R.pill),
                 ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
               },
@@ -337,29 +352,36 @@ export interface BubbleProps {
   testID?: string;
 }
 
+/** The column alignment of the enclosing `Bubble`, read by `BubbleContent`
+ * so a content pane without its own `align` follows the Bubble's align. */
+const BubbleAlignContext = createContext<() => BubbleAlign>(() => "start");
+
 /** The column a bubble and its reactions sit in: upstream's
  * `relative flex w-fit max-w-[80%] min-w-0 flex-col gap-1`, self-aligned by
- * `align`; a ghost bubble may use the full width. */
+ * `align`; a ghost bubble may use the full width. The Bubble provides its
+ * `align` to `BubbleContent` through `BubbleAlignContext`. */
 export function Bubble(props: BubbleProps) {
   const align = () => props.align ?? "start";
   const ghost = () => props.variant === "ghost";
   return (
-    <View
-      testID={props.testID}
-      style={{
-        position: "relative",
-        flexDirection: "column",
-        alignItems: align() === "end" ? "flex-end" : "flex-start",
-        alignSelf: align() === "end" ? "flex-end" : "flex-start",
-        gap: 4,
-        minWidth: 0,
-        width: "fit-content",
-        maxWidth: ghost() ? "100%" : "80%",
-        ...(props.style ?? {}),
-      }}
-    >
-      {props.children}
-    </View>
+    <BubbleAlignContext.Provider value={align}>
+      <View
+        testID={props.testID}
+        style={{
+          position: "relative",
+          flexDirection: "column",
+          alignItems: align() === "end" ? "flex-end" : "flex-start",
+          alignSelf: align() === "end" ? "flex-end" : "flex-start",
+          gap: 4,
+          minWidth: 0,
+          width: "fit-content",
+          maxWidth: ghost() ? "100%" : "80%",
+          ...(props.style ?? {}),
+        }}
+      >
+        {props.children}
+      </View>
+    </BubbleAlignContext.Provider>
   );
 }
 
@@ -375,9 +397,15 @@ export interface BubbleContentProps {
 
 /** The pane of a message: upstream's `w-fit max-w-full min-w-0
  * rounded-xl px-3 py-2 text-sm leading-relaxed`; the page supplies the 14 px
- * text through its own `Text` so both languages share one role. */
+ * text through its own `Text` so both languages share one role. `align`
+ * defaults to the enclosing `Bubble`'s `align` (via `BubbleAlignContext`), so
+ * a short end-aligned bubble keeps its pane at the end even when an in-flow
+ * reactions row is wider than the content; pass `align` explicitly to
+ * override it. */
 export function BubbleContent(props: BubbleContentProps) {
   const variant = () => props.variant ?? "default";
+  const parentAlign = BubbleAlignContext();
+  const align = () => props.align ?? parentAlign();
   return (
     <View
       testID={props.testID}
@@ -392,7 +420,7 @@ export function BubbleContent(props: BubbleContentProps) {
           minWidth: 0,
           maxWidth: "100%",
           width: "fit-content",
-          alignSelf: props.align === "end" ? "flex-end" : "flex-start",
+          alignSelf: align() === "end" ? "flex-end" : "flex-start",
           paddingHorizontal: variant() === "ghost" ? 0 : 12,
           paddingVertical: variant() === "ghost" ? 0 : 8,
           ...(props.style ?? {}),
