@@ -1245,7 +1245,7 @@ catalog:
       codeTitle: tokens.ts
       codeCopy: 复制代码
       codeCopied: 已复制
-      codeFooter: 固定到 nsh 0.11.0
+      codeFooter: 固定到 nsh 0.11.1
       codeLineOne: "const card = token(\"card\");"
       codeLineTwo: "const r = corners(14);"
       traceTitle: 追踪行

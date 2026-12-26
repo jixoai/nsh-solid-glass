@@ -3,7 +3,7 @@ ai:
   intro: "AI Elements rebuilt as native Solid Glass components: a real transcript, composer, reasoning, tool calls, plans, sources, confirmations, files, tests and terminal lines. No web view, no HTML island."
   chips:
     patterns: 28 live patterns
-    runtime: nsh 0.11.0
+    runtime: nsh 0.11.1
     bilingual: en + zh-CN
     native: "Canvas · Shader · Views"
   transcript:
@@ -127,7 +127,7 @@ ai:
   codeTitle: edge.ts
   codeCopy: Copy code
   codeCopied: Copied
-  codeFooter: Pinned to nsh 0.11.0
+  codeFooter: Pinned to nsh 0.11.1
   codeLineOne: "const card = token(\"card\");"
   codeLineTwo: "const edge = corners(14);"
   codeLineThree: "const rim = token(\"glass-rim\");"

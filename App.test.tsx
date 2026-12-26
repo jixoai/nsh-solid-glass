@@ -21,7 +21,7 @@ test("renders the shell with Components Preview as the home page", async () => {
   expect(texts).toContain("Showcase · Store");
 
   // The header: runtime pin and the preview's own detail line.
-  expect(texts).toContain("NSH 0.11.0");
+  expect(texts).toContain("NSH 0.11.1");
   expect(texts).toContain("Live entries across variants, states and themes");
 
   // The page body: the live catalog, not the prose overview.

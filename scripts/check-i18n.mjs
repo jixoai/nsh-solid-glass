@@ -329,7 +329,7 @@ function skipRegexLiteral(code, i) {
 const TECHNICAL = [
   /^\s*$/,
   /^[\s\d\p{P}\p{S}]+$/u,
-  /^(?:Solid Glass|NSH 0\.11\.0|nsh 0\.11\.0 · live|⌘K|nsh|nsh\/base|nsh\.dev|web|Web|macOS|Windows|Linux|iOS|Android|GTK|GPUI|TUI|AppKit|UIKit|CSS|HTML|JSON|TSX|WASM|URL|API|ISO|oklch|light|dark|system|esc|B|I)$/,
+  /^(?:Solid Glass|NSH 0\.11\.1|nsh 0\.11\.1 · live|⌘K|nsh|nsh\/base|nsh\.dev|web|Web|macOS|Windows|Linux|iOS|Android|GTK|GPUI|TUI|AppKit|UIKit|CSS|HTML|JSON|TSX|WASM|URL|API|ISO|oklch|light|dark|system|esc|B|I)$/,
   // Design/material token names and code identifiers shown as labels in specs.
   /^(?:panel|card|popover|primary|control|selected|ink|field \/ well|default|secondary|outline|destructive|trackStyle|indicatorStyle|renderPanel|onMessage|postMessage|message|\[data-slot=…\]|::before|::after|Ln \d+, Col \d+)$/,
   /^≥\s*\d+\s*pt$/, 
@@ -985,7 +985,7 @@ function selfTest() {
   check("bare label prop flagged", checkAppSource('<Btn label="Install" />', "src/pages/A.tsx").length === 1);
   check("translated label allowed", checkAppSource('<Btn label={t("a.b")} />', "src/pages/A.tsx").length === 0);
   check("expression bare string flagged", checkAppSource('<Chip label={ready ? "Ready" : "Idle"} />', "src/pages/A.tsx").length === 2);
-  check("technical literal allowed", checkAppSource('<Chip label="NSH 0.11.0" /><Text>nsh/base</Text>', "src/pages/A.tsx").length === 0);
+  check("technical literal allowed", checkAppSource('<Chip label="NSH 0.11.1" /><Text>nsh/base</Text>', "src/pages/A.tsx").length === 0);
   check("component name label allowed", checkAppSource('<Chip label="Popover" />', "src/pages/A.tsx").length === 0);
   check("mixed JSX text flagged", checkAppSource('<Text>Release {version} now</Text>', "src/pages/A.tsx").length === 2);
   check("mixed JSX text with parentheses flagged", checkAppSource('<Text>Release {version} (beta)</Text>', "src/pages/A.tsx").length === 2);
