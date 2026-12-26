@@ -183,6 +183,7 @@ function ScrollerDemo() {
               </Text>
             </BubbleContent>
             <BubbleReactions
+              testID="bubble-reactions"
               reactions={[
                 { id: "up", label: "Helpful", count: reactionCount(), active: true },
                 { id: "down", label: "Not quite", count: 0 },
@@ -231,6 +232,31 @@ function Gallery() {
       <Block title="MESSAGE + SCROLLER">
         <ScrollerDemo />
         <Text testID="reaction-count" style={{ fontSize: 10.5, color: token("muted-foreground") }}>{`Reactions: ${reactionCount()}`}</Text>
+      </Block>
+
+      <Block title="BUBBLE REACTIONS LAYOUT">
+        <Bubble align="start" testID="bubble-top-reactions">
+          <BubbleReactions
+            testID="bubble-reactions-top"
+            side="top"
+            align="start"
+            reactions={[{ id: "top", label: "Top vote", count: 1, active: true }]}
+          />
+          <BubbleContent variant="default" align="start" testID="bubble-top-content">
+            <Text style={{ fontSize: 13, lineHeight: 19, color: token("foreground") }}>Reactions above the content, still in flow.</Text>
+          </BubbleContent>
+        </Bubble>
+        <Text testID="bubble-top-sibling" style={{ fontSize: 10.5, color: token("muted-foreground") }}>Next sibling after the bubble</Text>
+        <Bubble align="end" testID="bubble-end-reactions">
+          <BubbleContent variant="secondary" align="end" testID="bubble-end-content">
+            <Text style={{ fontSize: 13, lineHeight: 19, color: token("foreground") }}>An end bubble with an end-aligned row.</Text>
+          </BubbleContent>
+          <BubbleReactions
+            testID="bubble-reactions-end"
+            align="end"
+            reactions={[{ id: "end", label: "End vote", count: 0 }]}
+          />
+        </Bubble>
       </Block>
 
       <Block title="REASONING + TRACE">

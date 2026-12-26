@@ -159,7 +159,9 @@ export function TraceDescription(props: { children?: JSX.Element; style?: TextSt
 /** Which side a message sits on. */
 export type BubbleAlign = "start" | "end";
 
-/** Which edge the reaction pill floats on. */
+/** Which edge the in-flow reaction row anchors on: `bottom` (default) after
+ * the bubble content; `top` marks the row as the upper-edge row (render it as
+ * the Bubble's first child to sit above the bubble content). */
 export type BubbleReactionSide = "top" | "bottom";
 
 /** The Solid Glass surfaces a bubble can wear. The names and their paints are
@@ -242,35 +244,51 @@ export interface BubbleReactionsProps {
   reactions: BubbleReaction[];
   onToggle?: (id: string) => void;
   align?: BubbleAlign;
-  /** The edge of the bubble it floats over; bottom by default. */
+  /** The bubble edge the row anchors to, in flow: `bottom` (default) renders
+   * after the bubble content; `top` marks the upper-edge row (render it as
+   * the Bubble's first child to sit above the bubble content). */
   side?: BubbleReactionSide;
   testID?: string;
 }
 
-/** The reaction pills, as upstream draws them: one small pane of the thickest
- * glass floating on the bubble's corner (left for a start bubble, right for an
- * end one), not a row in the flow. */
+/** The reaction pills as one flat pane of popover glass that fits its pills.
+ * The row is in flow inside the Bubble column (no absolute positioning and no
+ * translate), so the bubble's measured height includes it and a following
+ * sibling (`Sources`, `MessageFooter`) starts below it instead of sitting
+ * under the pills. The outer pane is the `popover()` fill and blur with the
+ * flat edge recipe (rim, under-rim, edge, contact — no floating drop shade)
+ * at `corners(R.pill)`, with 2 pt of padding so the pills sit inside one thin
+ * ring. `align` pins the row to the start or end of the column; omitted, the
+ * Bubble's own alignment decides. `side` is kept for API compatibility and
+ * stays in flow: `side="top"` is the upper-edge row — render it as the
+ * Bubble's first child and it sits above the bubble content, aligned to the
+ * column's start unless `align` says otherwise; `side="bottom"` (default)
+ * renders after the bubble content and follows the Bubble's alignment. A
+ * `side="top"` row placed after the content stays in flow below it (flow
+ * order wins; the row never leaves the flow to overlap the bubble or a
+ * sibling). Each reaction button owns its padding (8 pt horizontal, 4 pt
+ * vertical, 28 pt minimum height, a 13 pt label and a tabular muted count);
+ * the active vote wears the shared `selected()` pane inside the row's 2 pt
+ * inset, and hover, press and the focus ring stay as they were. */
 export function BubbleReactions(props: BubbleReactionsProps) {
   const side = () => props.side ?? "bottom";
+  const align = () => props.align ?? (side() === "top" ? "start" : undefined);
   return (
     <View
       testID={props.testID}
       style={{
-        position: "absolute",
-        zIndex: 10,
         flexDirection: "row",
         alignItems: "center",
         gap: 4,
-        paddingHorizontal: 6,
-        paddingVertical: 2,
+        padding: 2,
+        width: "fit-content",
+        maxWidth: "100%",
+        alignSelf: align() === "end" ? "flex-end" : align() === "start" ? "flex-start" : undefined,
         ...corners(R.pill),
         backgroundColor: token("popover"),
-        boxShadow: `inset 0 1px 0 ${token("glass-rim")}, 0 0 0 1px ${token("glass-edge")}, 0 3px 8px -3px ${token("glass-lift")}`,
-        top: side() === "top" ? 0 : undefined,
-        bottom: side() === "bottom" ? 0 : undefined,
-        left: props.align === "start" ? 12 : undefined,
-        right: props.align === "end" ? 12 : undefined,
-        transform: [{ translateY: side() === "top" ? -20 : 20 }],
+        backdropFilter: BLUR.pane,
+        boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 -1px 0 ${token("popover-under")}, 0 0 0 1px ${token("popover-edge")}, 0 1px 2px ${token("glass-contact")}`,
+        ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
       }}
     >
       <Each of={props.reactions}>
@@ -288,8 +306,9 @@ export function BubbleReactions(props: BubbleReactionsProps) {
                 flexDirection: "row",
                 alignItems: "center",
                 gap: 4,
-                paddingHorizontal: 4,
-                paddingVertical: 2,
+                minHeight: 28,
+                paddingHorizontal: 8,
+                paddingVertical: 4,
                 ...corners(R.pill),
                 ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
               },
@@ -299,9 +318,9 @@ export function BubbleReactions(props: BubbleReactionsProps) {
             <If when={Boolean(reaction().icon)}>
               <Icon name={reaction().icon ?? "sparkles"} size={13} tint={token("muted-foreground")} />
             </If>
-            <Text style={{ fontSize: 14, lineHeight: 20, color: token("foreground") }}>{reaction().label}</Text>
+            <Text style={{ fontSize: 13, lineHeight: 18, color: token("foreground") }}>{reaction().label}</Text>
             <If when={reaction().count !== undefined}>
-              <Text style={{ fontSize: 14, lineHeight: 20, color: token("muted-foreground") }}>{String(reaction().count ?? 0)}</Text>
+              <Text style={{ fontSize: 13, lineHeight: 18, fontVariant: ["tabular-nums"], color: token("muted-foreground") }}>{String(reaction().count ?? 0)}</Text>
             </If>
           </View>
         )}

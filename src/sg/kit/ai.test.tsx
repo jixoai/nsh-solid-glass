@@ -35,6 +35,63 @@ test("a bubble reaction counts and a bubble wears the card radius (BubbleGroup)"
   const bubble = app.viewStyle("id:bubble-assistant");
   expect(bubble?.backgroundColor).toBeDefined();
   expect(bubble?.cornerRadii?.map((radius) => Math.round(Number(radius)))).toEqual([20, 20, 20, 20]);
+
+  // In-flow layout: the reaction row sits inside the Bubble column, below the
+  // bubble content and above the following sibling (MessageFooter). The
+  // bubble content's bottom edge is the bubble box's bottom edge; the row
+  // starts below it, and the footer starts below the row — no overlap.
+  const rowBox = app.layout("id:bubble-reactions");
+  const helpful = app.layout("label:Helpful, 3");
+  const notQuite = app.layout("id:bubble-reactions >> label:Not quite, 0");
+  const contentBox = app.layout("id:bubble-assistant");
+  const footer = app.layout("id:message-footer");
+  expect(rowBox && helpful && notQuite && contentBox && footer).toBeTruthy();
+  expect(rowBox!.y).toBeGreaterThanOrEqual(contentBox!.y + contentBox!.height);
+  expect(footer!.y).toBeGreaterThanOrEqual(rowBox!.y + rowBox!.height);
+  // The row is measured inside the bubble's column and the footer is below the
+  // bubble; the row is not clipped and does not sit over either sibling.
+  expect(app.layout("id:chat-viewport >> id:bubble-reactions")).not.toBeNull();
+  expect(rowBox!.clipped).toBe(false);
+  // The pills are inside the row's horizontal span and each pill is at least
+  // the 28 pt touch height with a 13 pt label that fits (18 pt line + 2 × 4 pt
+  // padding = 26, floored at 28), so the label is not clipped.
+  const helpText = app.layout("id:bubble-reactions >> text:Helpful");
+  const countText = app.layout("id:bubble-reactions >> text:3");
+  expect(helpText && countText).toBeTruthy();
+  expect(helpful!.height).toBeGreaterThanOrEqual(28);
+  expect(notQuite!.height).toBeGreaterThanOrEqual(28);
+  expect(helpful!.x).toBeGreaterThanOrEqual(rowBox!.x);
+  expect(notQuite!.x + notQuite!.width).toBeLessThanOrEqual(rowBox!.x + rowBox!.width);
+  expect(helpText!.y).toBeGreaterThanOrEqual(helpful!.y);
+  expect(helpText!.y + helpText!.height).toBeLessThanOrEqual(helpful!.y + helpful!.height);
+  expect(countText!.y).toBeGreaterThanOrEqual(helpful!.y);
+  expect(countText!.y + countText!.height).toBeLessThanOrEqual(helpful!.y + helpful!.height);
+  expect(app.spanStyle("id:bubble-reactions >> text:Helpful")?.fontSize).toBe(13);
+  expect(app.spanStyle("id:bubble-reactions >> text:3")?.fontSize).toBe(13);
+  // The row is one flat pane: popover fill, pill corners, no nested ring shadow.
+  const rowStyle = app.viewStyle("id:bubble-reactions");
+  expect(rowStyle?.cornerRadii).toEqual([999, 999, 999, 999]);
+  expect(rowStyle?.backgroundColor).toBeDefined();
+  // The active pill wears the shared selected pane; the inactive one stays flat.
+  const active = app.viewStyle("id:bubble-reactions >> label:Helpful, 3");
+  const inactive = app.viewStyle("id:bubble-reactions >> label:Not quite, 0");
+  expect(active?.boxShadow?.length ?? 0).toBeGreaterThan(0);
+  expect(inactive?.boxShadow ?? []).toEqual([]);
+
+  // side="top" keeps the row in flow: as the Bubble's first child it sits above
+  // the bubble content and the following sibling starts below the bubble.
+  const topBubble = app.layout("id:bubble-top-reactions");
+  const topRow = app.layout("id:bubble-reactions-top");
+  const topContent = app.layout("id:bubble-top-content");
+  const topSibling = app.layout("id:bubble-top-sibling");
+  expect(topBubble && topRow && topContent && topSibling).toBeTruthy();
+  expect(topRow!.y + topRow!.height).toBeLessThanOrEqual(topContent!.y);
+  expect(topSibling!.y).toBeGreaterThanOrEqual(topBubble!.y + topBubble!.height);
+  // align="end" pins the row to the end of its bubble column.
+  const endBubble = app.layout("id:bubble-end-reactions");
+  const endRow = app.layout("id:bubble-reactions-end");
+  expect(endBubble && endRow).toBeTruthy();
+  expect(endRow!.x + endRow!.width).toBe(endBubble!.x + endBubble!.width);
 });
 
 test("the prompt composer types, sends with its attachments, stops and removes a file", async () => {
