@@ -125,7 +125,10 @@ test("panel: an entry with no variants shows noVariants and renders with an empt
   expect(app.texts()).toContain("NoVariantWidget:—:default");
 });
 
-test("panel: swapping entries, categories, renderers and labels re-renders in place and keeps the selection valid", async () => {
+test("panel: swapping the whole catalog (entries, categories, renderers and labels together) re-renders in place and keeps the selection valid", async () => {
+  // The isolated renderer swap is pinned by the two dedicated tests below; this
+  // one swaps all four props at once, so the bay change here comes from the
+  // new entry id.
   const app = await open("./preview.fixture.tsx", VIEWPORT);
   // Up to now the panel uses the default English labels.
   expect(app.texts()).toContain("Private notes for the billing card.");
@@ -207,6 +210,35 @@ test("panel: deep links select the scenario, keep an undeclared state, apply the
   await late.waitUntil(() => late.shows("text:Recent activity") && late.texts().join(" ").includes("RecentActivity:full:error"));
   expect(late.texts("id:late-scheme").join("")).toBe("dark");
   expect(late.shows("text:This state has no preview")).toBe(true);
+});
+
+test("panel: swapping a renderer for the same selected entry remounts the bay", async () => {
+  const app = await open("./preview-renderer-swap.fixture.tsx", VIEWPORT);
+  // Widget starts on RenderA; the bay shows it.
+  await app.waitUntil(() => app.shows("id:probe-render-a"));
+  expect(app.shows("id:probe-render-a")).toBe(true);
+  expect(app.shows("id:probe-render-b")).toBe(false);
+  // Swap the renderers signal to RenderB without changing the selected entry.
+  await app.press("label:Swap renderer");
+  await app.waitUntil(() => app.shows("id:probe-render-b"));
+  expect(app.shows("id:probe-render-b")).toBe(true);
+  expect(app.shows("id:probe-render-a")).toBe(false);
+  expect(app.texts()).toContain("Render B · default · default");
+});
+
+test("panel: adding a renderer for the selected entry that had none replaces the no-renderer failure", async () => {
+  const app = await open("./preview-renderer-swap.fixture.tsx", VIEWPORT);
+  // Bare has no renderer in the initial map: the visible no-renderer failure.
+  await app.press("label:Bare");
+  await app.waitUntil(() => app.shows("text:No renderer for Bare"));
+  expect(app.shows("text:No renderer for Bare")).toBe(true);
+  expect(app.shows("id:swap-bay")).toBe(true);
+  // Add a renderer for Bare while Bare stays selected.
+  await app.press("label:Add renderer");
+  await app.waitUntil(() => app.shows("id:probe-bare-render"));
+  expect(app.shows("id:probe-bare-render")).toBe(true);
+  expect(app.shows("text:No renderer for Bare")).toBe(false);
+  expect(app.texts()).toContain("Bare render · default · default");
 });
 
 test("panel: omitting testID uses the public default prefix and labels default to English", async () => {

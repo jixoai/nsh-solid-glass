@@ -6,18 +6,30 @@
 - **THEN** the panel shows the same fused Solid Glass layout as the demo: a
   searchable grouped rail (overlaid search field, progressive edge blur on
   overflow), Variant and State `Select` pickers, one live specimen bay that
-  remounts per `(entry, variant, state, locale)` scenario, and the metadata
-  card (source, rendered by, summary, tags, covers, notes, runtime note).
+  remounts per `(entry, variant, state, locale, renderer identity)` scenario,
+  and the metadata card (source, rendered by, summary, tags, covers, notes,
+  runtime note).
 - **WHEN** the host swaps `entries`, `categories`, `renderers` or `labels`
   while mounted
-- **THEN** the panel re-renders with the new values (props read through
-  accessors/`computed`).
+- **THEN** the panel re-renders with the new values (all four props are
+  reactive: read through accessors); a catalog swap keeps the selection valid,
+  labels re-label in place, and a renderer swap remounts the specimen bay — a
+  module-level `WeakMap` assigns each renderer function a stable id carried in
+  the scenario key, so `{ Widget: RenderA }` → `{ Widget: RenderB }` for the
+  same selected entry redraws the bay and adding a renderer for a selected
+  no-renderer entry replaces the failure.
 - **WHEN** an entry has no renderer registered for its id
 - **THEN** the bay shows the visible `noRenderer` failure message (not a blank
   bay).
 - **WHEN** the panel is narrower than its narrow threshold (820 pt)
   **THEN** the rail becomes the component `Select` picker and the layout
   stacks; below 520 pt the Variant/State pickers stack.
+
+- **WHEN** an entry's `category` is not in the host's `categories` list
+  **THEN** it is appended in one synthetic group (`PREVIEW_OTHER_CATEGORY`)
+  whose visible label is `labels.otherCategory` (English default `"Other"`,
+  passed through `previewGroupEntries(entries, categories, otherLabel)`), so
+  the demo and the specimen can localize it.
 
 ## Requirement: states and support are explicit, never faked
 - **WHEN** an entry declares `states` (a subset of `PREVIEW_STATES`)
@@ -57,10 +69,23 @@
 
 ## Requirement: public layer boundary, no new tokens
 - **WHEN** `src/sg/preview/**` is built
-- **THEN** it imports only `src/sg/**` public modules (no `src/preview/**`,
-  `src/pages/**`, `src/shell/**`, no `nsh/i18n`), contains no literal hex and
-  adds no theme/motion token; the contract gate proves the boundary with
-  self-test negatives.
+- **THEN** every non-test/non-fixture file under `src/sg/preview/**` (not a
+  fixed list) imports only `nsh`/`nsh/<subpath>` (never `nsh/i18n`, in static,
+  side-effect, re-export or dynamic import form) and local `./…`/`../…`
+  specifiers that stay inside `src/sg` (never `src/preview/**`, `src/pages/**`,
+  `src/shell/**`), contains no literal hex and adds no theme/motion token; the
+  contract gate proves the boundary with self-test negatives (incl. a fourth
+  file, side-effect and dynamic imports).
+
+## Requirement: the demo and the Preview specimen localize every label
+- **WHEN** the demo route mounts `ComponentsPreviewPanel`
+- **THEN** it adapts `PREVIEW_ENTRIES`/`previewRenderers`/categories/labels into
+  the public `PreviewPanel`; every `PreviewPanelLabels` field goes through
+  `t()`, so a language switch relabels the panel in place (pinned by a test).
+- **WHEN** the Preview `PreviewPanel` specimen mounts
+- **THEN** every `PreviewPanelLabels` field goes through `t()` under
+  `catalog.spec.preview.*` (`label.*` for the generic panel copy), so a zh-CN
+  switch shows Chinese panel copy, and its container does not clip the panel.
 
 ## Requirement: the demo is the first consumer and one implementation
 - **WHEN** the demo route mounts `ComponentsPreviewPanel`

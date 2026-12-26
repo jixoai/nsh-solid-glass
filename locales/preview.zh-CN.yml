@@ -190,6 +190,7 @@ preview:
     unsupportedDetail: "%{name} · %{state} · 不会用默认外观顶替"
     noRenderer: 没有 %{id} 的渲染器
     registryDisagrees: 清单与注册表不一致；这是一次可见的失败，而不是空白展位。
+    otherCategory: 其他
   spec:
     button:
       installing: 正在安装…

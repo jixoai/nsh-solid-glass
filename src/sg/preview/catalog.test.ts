@@ -193,6 +193,14 @@ test("catalog: previewGroupEntries follows the host category order and appends u
   expect(withOther[2].synthetic).toBe(true);
   expect(withOther[2].entries.map((entry) => entry.id).join(",")).toBe("MiscWidget");
 
+  // A host can localize the synthetic group label through `otherLabel`
+  // (the panel passes `labels().otherCategory`, default "Other").
+  expect(DEFAULT_PREVIEW_PANEL_LABELS.otherCategory).toBe("Other");
+  const localizedOther = previewGroupEntries([...entries, misc], categories, "其他");
+  expect(localizedOther[2].label).toBe("其他");
+  expect(localizedOther[2].synthetic).toBe(true);
+  expect(resolvePreviewPanelLabels({ otherCategory: "Other things" }).otherCategory).toBe("Other things");
+
   // Empty groups are omitted; no entries is no groups; a duplicate category id
   // is not duplicated.
   expect(previewGroupEntries([card], categories).map((group) => group.category).join(",")).toBe("billing");

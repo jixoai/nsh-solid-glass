@@ -286,6 +286,44 @@ test("panel: Batch 1 specimens follow a live language switch", async () => {
   expect(app.shows("label:上个月")).toBe(true);
 });
 
+test("panel: switching to zh-CN relabels the panel and the private PreviewPanel specimen", async () => {
+  const app = await open("../../App.tsx", { width: 1280, height: 900 });
+  expect(app.texts()).toContain("VARIANTS (5)");
+  expect(app.texts()).toContain("Metadata");
+  await app.press("label:Language");
+  await app.press("id:sg-lang-zh-CN");
+  await app.waitUntil(() => app.shows("label:搜索组件、标签或说明"));
+  // Every panel label field follows the language switch in place: picker
+  // labels, metadata headings and the metadata row labels are Chinese.
+  expect(app.texts()).toContain("变体（5）");
+  expect(app.texts()).toContain("状态（7）");
+  expect(app.texts()).toContain("元数据");
+  expect(app.texts()).toContain("来源");
+  expect(app.texts()).toContain("渲染方式");
+  expect(app.texts()).not.toContain("VARIANTS (5)");
+  expect(app.texts()).not.toContain("Metadata");
+  // Filter to the PreviewPanel entry and press it: the private mini catalog
+  // specimen passes every PreviewPanelLabels field through `t()` too, so its
+  // own search field, metadata heading, category and rows are Chinese (the
+  // specimen sits in the narrow layout, where the rail is the component Select).
+  await app.type("label:搜索组件、标签或说明", "PreviewPanel");
+  await app.waitUntil(() => app.shows("label:预览面板"));
+  await app.press("label:预览面板");
+  await app.waitUntil(() => app.shows("label:搜索私有目录"));
+  expect(app.shows("label:搜索私有目录")).toBe(true);
+  expect(app.texts()).toContain("私有元数据");
+  expect(app.texts()).toContain("账单组件");
+  expect(app.texts()).toContain("营收卡片");
+  expect(app.texts()).toContain("来源");
+  expect(app.texts()).toContain("渲染方式");
+  expect(app.texts()).toContain("已声明 2 个状态");
+  expect(app.texts()).toContain("2 / 2");
+  expect(app.texts()).toContain("default 已声明并实时渲染。");
+  expect(app.texts()).not.toContain("Search the private catalog");
+  expect(app.texts()).not.toContain("Private metadata");
+  expect(app.texts()).not.toContain("2 of 2");
+});
+
 test("panel: the Combobox credential variant commits an unlisted name from its prefix kind control", async () => {
   const app = await open("../../App.tsx", { width: 1280, height: 900 });
   await filter(app, "Combobox");
