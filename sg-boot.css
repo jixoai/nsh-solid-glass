@@ -1,0 +1,16 @@
+/* Solid Glass boot screen for the packaged web page (scripts/web-boot.mjs).
+   A site file loaded after nsh-page.*.css; colours come from theme/solid-glass.json,
+   the spinner geometry from the kit Spinner (22 pt, 2 pt ring, 720 ms ease-in-out).
+   Appearance: dark (follows nsh.json appearance; a fixed app emits only its scheme). */
+html, body { background: oklch(0.16 0 0); color: oklch(0.985 0 0); }
+.sg-spinner {
+  width: 22px;
+  height: 22px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid oklch(1 0 0 / 11%);
+  border-top-color: oklch(0.72 0 0);
+  animation: sg-spin 720ms ease-in-out infinite, sg-appear .4s .4s both;
+}
+@keyframes sg-spin { to { transform: rotate(360deg); } }
+@keyframes sg-appear { from { opacity: 0; } }
