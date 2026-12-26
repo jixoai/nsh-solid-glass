@@ -23,7 +23,10 @@ theme/motion token or runtime change.
   testID prefix, narrow layout, no-renderer failure); demo panel/gallery/helpers
   tests updated; full suite.
 - [x] Contract gate: public preview boundary probes (no i18n/hex/demo imports,
-  catalog-driven) + self-test negatives; self-check count updated.
+  catalog-driven) + 41 self-test cases (39 negatives + 2 positives) covering
+  the recursive `src/sg/preview/**` walk, string/template literals, regex
+  literals with `//`, query/malformed/`require`/non-literal dynamic imports;
+  self-check count updated (533 self-checks).
 - [x] Docs: `INTEGRATION.md` private-showcase section + pin/current-tree counts +
   next-release migration note (frozen historical notes verbatim); `AGENTS.md`
   current-tree bullet + counts; README ×12; `src/preview/README.md`.

@@ -241,12 +241,19 @@
  *
  *   (s) The public PreviewPanel boundary (`feat-sg-preview-panel-public`,
  *       additive minor on `sg-v2.9.6`): every non-test/non-fixture file under
- *       `src/sg/preview/**` (not a fixed list: a 4th module is scanned too) may
- *       import only `nsh`, `nsh/<subpath>` (never `nsh/i18n`, static, side-effect
- *       `import "…"`, re-export or dynamic `import("…")`) and local `./…`/
- *       `../…` specifiers that stay inside `src/sg` and never name a
- *       preview/pages/shell tree (`../preview`, `../pages`, `../shell`,
- *       `../../preview`, `src/preview`, `src/pages`, `src/shell`); it carries
+ *       `src/sg/preview/**` at any depth (recursive walk, no fixed list: a 4th
+ *       module or a nested module is scanned too; only `*.test.*` / `*.fixture.*`
+ *       basenames are skipped, and tooling dot-directories such as `.nsh` are
+ *       not sources) may import only `nsh`, `nsh/<subpath>` (never `nsh/i18n`,
+ *       including `nsh/i18n?raw`/`nsh/i18n/...` and malformed `nsh/../i18n`;
+ *       static, side-effect `import "…"`, re-export, dynamic `import("…")`,
+ *       `require("nsh/i18n")` or non-literal dynamic `import(\`nsh/${name}\`)`)
+ *       and local `./…`/`../…` specifiers that stay inside `src/sg` and never
+ *       name a preview/pages/shell tree (`../preview`, `../pages`, `../shell`,
+ *       `../../preview`, `src/preview`, `src/pages`, `src/shell`); import
+ *       specifiers are read from code tokens, so import-looking text inside a
+ *       string or template literal is ignored and a regex literal containing
+ *       `//` (e.g. `/\/\//`) does not mask the import after it; it carries
  *       no literal hex and never references the demo manifest/registry
  *       (`PREVIEW_ENTRIES`, `previewRenderers`, `rendererFor`,
  *       `PREVIEW_CATEGORY_ORDER`, `PREVIEW_CATEGORY_KEYS`, `CATEGORY_ICONS`);
@@ -270,16 +277,17 @@
  *       helpers/types; the Preview entry covers `["PreviewPanel"]` with a
  *       private mini-catalog specimen; the demo `ComponentsPreviewPanel` is a
  *       thin wrapper over the public panel and the demo helpers delegate to the
- *       public helpers (one implementation). 59 probes + 34 self-test negatives
- *       (512 → 526 self-checks, with the renderer-identity, fourth-file and
- *       otherCategory probes): a hex literal, an i18n import (static or
- *       side-effect), a demo import (static, side-effect or dynamic), an
- *       external package import, a fourth-file boundary/i18n leak, a hardcoded
- *       demo catalog reference, a non-prop catalog read, a missing testID
- *       prefix, a missing no-renderer failure, a missing renderer identity in
- *       the scenario key, a missing otherCategory label/grouping pass, a
- *       missing barrel export, a manifest cover lie, a reverted demo panel and
- *       a bypassing demo helper all fail.
+ *       public helpers (one implementation). 59 probes + 41 self-test cases
+ *       (39 negatives + 2 positives; 512 → 533 self-checks, with the
+ *       renderer-identity, fourth-file/nested-file and otherCategory probes):
+ *       a hex literal, an i18n import (static, side-effect, query/malformed
+ *       specifier, `require` or non-literal dynamic), a demo import (static,
+ *       side-effect or dynamic), an external package import, a fourth-file/
+ *       nested boundary or i18n leak, a hardcoded demo catalog reference, a
+ *       non-prop catalog read, a missing testID prefix, a missing no-renderer
+ *       failure, a missing renderer identity in the scenario key, a missing
+ *       otherCategory label/grouping pass, a missing barrel export, a manifest
+ *       cover lie, a reverted demo panel and a bypassing demo helper all fail.
  *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
@@ -300,8 +308,83 @@ function block(text, start, next) {
   return text.slice(at, end > 0 ? end : text.length);
 }
 
+// Skip a JS regex literal starting at `i`, returning the index after its
+// flags, or -1 when `/` is division or a comment rather than a regex. A regex
+// may start where a value can begin (after an operator, delimiter or keyword)
+// but not after an operand end: identifier/number (unless a keyword), `)`,
+// `]`, `}`, a closing quote, a postfix `++`/`--` or a TypeScript non-null `!`
+// (`total! / 2`). The same heuristic as `scripts/check-i18n.mjs`.
+function skipRegexLiteral(code, i) {
+  if (code[i] !== "/") return -1;
+  const next = code[i + 1];
+  if (next === "/" || next === "*") return -1;
+  // JSX closing (`</Tag>`) slash: a self-closing `/>` is consumed by the tag
+  // parser, so a regex can legitimately start `/>/`.
+  if (i > 0 && code[i - 1] === "<") return -1;
+  const KEYWORDS = /^(?:return|yield|await|case|throw|typeof|void|in|of|instanceof|new|delete|else|do|default)$/;
+  const prevIndex = (pos) => {
+    let p = pos - 1;
+    while (p >= 0 && /\s/.test(code[p])) p -= 1;
+    return p;
+  };
+  const wordAt = (q) => {
+    const w = /([A-Za-z_$][\w$]*)$/.exec(code.slice(Math.max(0, q - 20), q + 1))?.[1] ?? "";
+    const before = q - w.length;
+    return { word: w, member: before >= 0 && /[.$\w]/.test(code[before]) };
+  };
+  const operandEnd = (pos) => {
+    if (pos < 0) return false;
+    const c = code[pos];
+    if (c === "}" || c === ")" || c === "]" || c === '"' || c === "'" || c === "`") return true;
+    if (c === "!") return true; // `a!! / 2` (postfix chain)
+    if ((c === "+" || c === "-") && code[prevIndex(pos)] === c && operandEnd(prevIndex(prevIndex(pos)))) return true;
+    if (/[\w$]/.test(c)) {
+      const { word, member } = wordAt(pos);
+      if (word && KEYWORDS.test(word) && !member) return false;
+      return true;
+    }
+    return false;
+  };
+  const q = prevIndex(i);
+  if (q >= 0) {
+    const prev = code[q];
+    if (prev === "!") {
+      const p = prevIndex(q);
+      if (operandEnd(p) && !(p >= 0 && code[p] === "!" && !operandEnd(prevIndex(p)))) return -1;
+    } else if (prev === ")" || prev === "]" || prev === "}" || prev === '"' || prev === "'" || prev === "`") {
+      return -1;
+    } else if (prev === "+" || prev === "-") {
+      const before = prevIndex(q);
+      if (before >= 0 && code[before] === prev && operandEnd(prevIndex(before))) return -1;
+    } else if (/[\w$]/.test(prev)) {
+      const { word, member } = wordAt(q);
+      if (!word || !KEYWORDS.test(word) || member) return -1;
+    }
+  }
+  let k = i + 1;
+  let inClass = false;
+  while (k < code.length) {
+    const c = code[k];
+    if (c === "\\") {
+      k += 2;
+      continue;
+    }
+    if (c === "[") inClass = true;
+    else if (c === "]") inClass = false;
+    else if (c === "/" && !inClass) {
+      k += 1;
+      while (k < code.length && /[a-z]/i.test(code[k])) k += 1;
+      return k;
+    } else if (c === "\n") return -1;
+    k += 1;
+  }
+  return -1;
+}
+
 // Strip line and block comments, keeping line structure. Used where a scan
-// must read code tokens only, so prose in a comment cannot trip a rule.
+// must read code tokens only, so prose in a comment cannot trip a rule. Regex
+// literals are kept verbatim (a regex may contain `//`, e.g. `/\/\//`, which
+// must not be read as a line comment that masks the rest of the line).
 function stripComments(text) {
   let out = "";
   let i = 0;
@@ -320,6 +403,14 @@ function stripComments(text) {
       }
       i += 2;
       continue;
+    }
+    if (c === "/") {
+      const k = skipRegexLiteral(text, i);
+      if (k > i) {
+        out += text.slice(i, k);
+        i = k;
+        continue;
+      }
     }
     if (c === '"' || c === "'" || c === "`") {
       const quote = c;
@@ -344,6 +435,228 @@ function stripComments(text) {
     i += 1;
   }
   return out;
+}
+
+// Lex source code into code tokens, skipping comments and keeping string /
+// template literal contents as single tokens. Import/export declarations are
+// then read from tokens, so import-looking text inside a string or template
+// literal is never a specifier, and a regex literal (even one containing
+// `//`) cannot hide the statement after it. A template literal carrying an
+// interpolation (`\`nsh/${name}\``) is marked `dynamic` (not a literal
+// specifier). Returns tokens: { type: "word" | "string" | "template" |
+// "regex" | "number" | "punct", value, dynamic? }.
+function codeTokens(text) {
+  const tokens = [];
+  let i = 0;
+  while (i < text.length) {
+    const c = text[i];
+    if (c === "/" && text[i + 1] === "/") {
+      while (i < text.length && text[i] !== "\n") i += 1;
+      continue;
+    }
+    if (c === "/" && text[i + 1] === "*") {
+      i += 2;
+      while (i < text.length && !(text[i] === "*" && text[i + 1] === "/")) i += 1;
+      i += 2;
+      continue;
+    }
+    if (c === "/") {
+      const k = skipRegexLiteral(text, i);
+      if (k > i) {
+        tokens.push({ type: "regex", value: text.slice(i, k) });
+        i = k;
+        continue;
+      }
+    }
+    if (c === '"' || c === "'") {
+      let j = i + 1;
+      let value = "";
+      while (j < text.length) {
+        if (text[j] === "\\") {
+          value += text[j + 1] ?? "";
+          j += 2;
+          continue;
+        }
+        if (text[j] === c || text[j] === "\n") break;
+        value += text[j];
+        j += 1;
+      }
+      tokens.push({ type: "string", value });
+      i = j < text.length && text[j] === c ? j + 1 : j;
+      continue;
+    }
+    if (c === "`") {
+      let j = i + 1;
+      let value = "";
+      let dynamic = false;
+      let depth = 0;
+      while (j < text.length) {
+        const ch = text[j];
+        if (depth === 0) {
+          if (ch === "\\") {
+            value += text[j + 1] ?? "";
+            j += 2;
+            continue;
+          }
+          if (ch === "`") {
+            j += 1;
+            break;
+          }
+          if (ch === "$" && text[j + 1] === "{") {
+            dynamic = true;
+            depth = 1;
+            j += 2;
+            continue;
+          }
+          value += ch;
+          j += 1;
+          continue;
+        }
+        if (ch === "{") {
+          depth += 1;
+          j += 1;
+          continue;
+        }
+        if (ch === "}") {
+          depth -= 1;
+          j += 1;
+          continue;
+        }
+        if (ch === "\\") {
+          j += 2;
+          continue;
+        }
+        if (ch === '"' || ch === "'" || ch === "`") {
+          const q = ch;
+          j += 1;
+          while (j < text.length) {
+            if (text[j] === "\\") {
+              j += 2;
+              continue;
+            }
+            if (text[j] === q) {
+              j += 1;
+              break;
+            }
+            j += 1;
+          }
+          continue;
+        }
+        if (ch === "/" && text[j + 1] === "/") {
+          while (j < text.length && text[j] !== "\n") j += 1;
+          continue;
+        }
+        if (ch === "/" && text[j + 1] === "*") {
+          j += 2;
+          while (j < text.length && !(text[j] === "*" && text[j + 1] === "/")) j += 1;
+          j += 2;
+          continue;
+        }
+        j += 1;
+      }
+      tokens.push({ type: "template", value, dynamic });
+      i = j;
+      continue;
+    }
+    if (/[A-Za-z_$]/.test(c)) {
+      let j = i + 1;
+      while (j < text.length && /[\w$]/.test(text[j])) j += 1;
+      tokens.push({ type: "word", value: text.slice(i, j) });
+      i = j;
+      continue;
+    }
+    if (/[0-9]/.test(c)) {
+      let j = i + 1;
+      while (j < text.length && /[\w.]/.test(text[j])) j += 1;
+      tokens.push({ type: "number", value: text.slice(i, j) });
+      i = j;
+      continue;
+    }
+    if (/\s/.test(c)) {
+      i += 1;
+      continue;
+    }
+    tokens.push({ type: "punct", value: c });
+    i += 1;
+  }
+  return tokens;
+}
+
+// Import/export/require specifiers found in code tokens. Literal specifiers
+// are returned as strings; a non-literal dynamic import (or a template with an
+// interpolation) is returned as { dynamic: true } so the boundary rejects it.
+function importSpecifiersOf(source) {
+  const tokens = codeTokens(source);
+  const found = [];
+  const isPunct = (token, value) => Boolean(token) && token.type === "punct" && token.value === value;
+  const literalOf = (token) => {
+    if (!token) return null;
+    if (token.type === "string") return token.value;
+    if (token.type === "template" && !token.dynamic) return token.value;
+    return null;
+  };
+  for (let i = 0; i < tokens.length; i += 1) {
+    const token = tokens[i];
+    if (token.type !== "word") continue;
+    if (token.value === "require" && isPunct(tokens[i + 1], "(")) {
+      const arg = tokens[i + 2];
+      const literal = literalOf(arg);
+      if (literal !== null) found.push(literal);
+      else if (arg && (arg.type === "template" && arg.dynamic || arg.type === "string")) found.push({ dynamic: true });
+      continue;
+    }
+    if (token.value === "import") {
+      const next = tokens[i + 1];
+      if (isPunct(next, ".")) continue;
+      if (isPunct(next, "(")) {
+        const arg = tokens[i + 2];
+        const literal = literalOf(arg);
+        if (literal !== null) found.push(literal);
+        else found.push({ dynamic: true });
+        continue;
+      }
+      const sideEffect = literalOf(next);
+      if (sideEffect !== null) {
+        found.push(sideEffect);
+        continue;
+      }
+      // Declaration: scan to `from "…"` (bounded, never across a statement).
+      // Start at the token after `import` so a `{ … }` list is depth-counted.
+      let depth = 0;
+      for (let j = i + 1; j < tokens.length && j < i + 400; j += 1) {
+        const k = tokens[j];
+        if (isPunct(k, "{")) depth += 1;
+        else if (isPunct(k, "}")) depth -= 1;
+        if (depth === 0 && j > i + 1 && k.type === "word" && k.value === "from") {
+          const specifier = literalOf(tokens[j + 1]);
+          if (specifier !== null) found.push(specifier);
+          break;
+        }
+        if (depth === 0 && (isPunct(k, ";") || isPunct(k, "="))) break;
+        if (depth === 0 && j > i + 1 && k.type === "word" && (k.value === "import" || k.value === "export")) break;
+      }
+      continue;
+    }
+    if (token.value === "export") {
+      let j = i + 1;
+      if (tokens[j] && tokens[j].type === "word" && tokens[j].value === "type") j += 1;
+      const next = tokens[j];
+      if (!next || next.type !== "punct" || (next.value !== "*" && next.value !== "{")) continue;
+      let depth = 0;
+      for (; j < tokens.length && j < i + 400; j += 1) {
+        const k = tokens[j];
+        if (isPunct(k, "{")) depth += 1;
+        else if (isPunct(k, "}")) depth -= 1;
+        if (depth === 0 && k.type === "word" && k.value === "from") {
+          const specifier = literalOf(tokens[j + 1]);
+          if (specifier !== null) found.push(specifier);
+          break;
+        }
+        if (depth === 0 && isPunct(k, ";")) break;
+      }
+    }
+  }
+  return found;
 }
 
 // Slice one function definition from its `start` marker to the closing brace
@@ -2464,47 +2777,62 @@ export function contractProblems({ controls, overlays, motionExtras, collections
   // It never imports nsh/i18n, demo code or literal hex, and never references
   // the demo manifest/registry. The demo is a thin consumer.
   // Rule (s) boundary scan: every non-test/fixture file under src/sg/preview/
-  // is scanned (a new module cannot slip past a fixed file list). All import
-  // forms count: static named/default, side-effect (`import "…"`), re-exports
-  // (`export … from "…"`) and dynamic `import("…")` / `import(`…`)`. The module
-  // may import only `nsh`, `nsh/<subpath>` (never `nsh/i18n`), and local
-  // `./…` or `../…` specifiers that stay inside src/sg and never name a
+  // is scanned recursively (a new module at any depth cannot slip past a fixed
+  // file list). All import forms count: static named/default, side-effect
+  // (`import "…"`), re-exports (`export … from "…"`), dynamic `import("…")` /
+  // `import(`…`)`, `require("…")` and non-literal dynamic imports. Specifiers
+  // are read from code tokens (comments stripped, string/template literal
+  // interiors never treated as import declarations, regex literals skipped
+  // with the `skipRegexLiteral` heuristic). Query/hash suffixes are dropped
+  // and paths normalized before checking: `nsh/i18n`, `nsh/i18n/*`,
+  // `nsh/i18n?raw` and malformed `nsh/../…` specifiers are rejected; the
+  // module may import only `nsh`, `nsh/<subpath>` (never `nsh/i18n`), and
+  // local `./…` or `../…` specifiers that stay inside src/sg and never name a
   // preview/pages/shell tree (the demo `../preview` included).
   const boundarySources = new Map(previewFiles && typeof previewFiles === "object" ? Object.entries(previewFiles) : []);
   if (previewCatalog) boundarySources.set("src/sg/preview/catalog.ts", previewCatalog);
   if (previewPanel) boundarySources.set("src/sg/preview/panel.tsx", previewPanel);
   if (previewIndex) boundarySources.set("src/sg/preview/index.ts", previewIndex);
-  const specifiersOf = (text) => {
-    const found = [];
-    // Static import/export-from (multiline allowed, never across a statement)
-    // and side-effect `import "…"`; `[^;"'`]` keeps one statement at a time.
-    for (const match of text.matchAll(/\b(?:import|export)\s+(?:type\s+)?(?:[^;"'`]*?\s+from\s+)?["']([^"']+)["']/g)) found.push(match[1]);
-    // Dynamic import("…") / import(`…`).
-    for (const match of text.matchAll(/\bimport\s*\(\s*["'`]([^"'`]+)["'`]\s*\)/g)) found.push(match[1]);
-    return found;
-  };
   for (const [rel, source] of boundarySources) {
     if (!source) continue;
     const name = rel.replace(/^src\/sg\/preview\//, "");
     const label = name;
     const clean = stripComments(source);
-    for (const specifier of specifiersOf(clean)) {
-      if (specifier === "nsh/i18n" || specifier.startsWith("nsh/i18n/")) {
+    for (const specifier of importSpecifiersOf(source)) {
+      if (typeof specifier !== "string") {
+        problems.push(`src/sg/preview/${name}: ${label} must not use a non-literal dynamic import or require (bad import)`);
+        continue;
+      }
+      const bare = specifier.split(/[?#]/)[0];
+      const normalized = posix.normalize(bare);
+      const nshRelative = bare.startsWith("nsh/") ? posix.normalize(bare.slice(4)) : null;
+      if (
+        normalized === "nsh/i18n"
+        || normalized.startsWith("nsh/i18n/")
+        || (nshRelative !== null && (nshRelative === "i18n" || nshRelative.startsWith("i18n/")))
+      ) {
         problems.push(`src/sg/preview/${name}: ${label} must not import nsh/i18n (copy is prop-driven with English defaults)`);
         continue;
       }
-      if (specifier === "nsh" || specifier.startsWith("nsh/")) continue;
-      if (!specifier.startsWith(".")) {
+      if (bare === "nsh") continue;
+      if (bare.startsWith("nsh/")) {
+        if (bare.split("/").includes("..") || nshRelative === "." || nshRelative.startsWith("..")) {
+          problems.push(`src/sg/preview/${name}: ${label} must import only nsh, nsh/<subpath> (malformed specifier "${specifier}")`);
+          continue;
+        }
+        continue;
+      }
+      if (!bare.startsWith(".")) {
         problems.push(`src/sg/preview/${name}: ${label} must import only src/sg public modules (bad import "${specifier}")`);
         continue;
       }
-      const normalized = posix.normalize(posix.join(posix.dirname(rel), specifier));
-      const demoPath = /(?:^|\/)(?:preview|pages|shell)(?:\/|$)/.test(specifier.replace(/^\.\//, ""))
-        || normalized.startsWith("src/preview")
-        || normalized.startsWith("src/pages")
-        || normalized.startsWith("src/shell")
-        || normalized.startsWith("..")
-        || (rel.startsWith("src/sg/preview/") && !normalized.startsWith("src/sg/"));
+      const normalizedPath = posix.normalize(posix.join(posix.dirname(rel), bare));
+      const demoPath = /(?:^|\/)(?:preview|pages|shell)(?:\/|$)/.test(bare.replace(/^\.\//, ""))
+        || normalizedPath.startsWith("src/preview")
+        || normalizedPath.startsWith("src/pages")
+        || normalizedPath.startsWith("src/shell")
+        || normalizedPath.startsWith("..")
+        || (rel.startsWith("src/sg/preview/") && !normalizedPath.startsWith("src/sg/"));
       if (demoPath) {
         problems.push(`src/sg/preview/${name}: ${label} must import only src/sg public modules (no src/preview, src/pages or src/shell imports; bad import "${specifier}")`);
       }
@@ -3865,7 +4193,14 @@ function selfTest() {
     ["PreviewPanel external package import fails", contractProblems({ ...good, previewPanel: 'import { x } from "lodash";\n' + good.previewPanel }).length > 0, true],
     ["PreviewPanel fourth-file boundary leak fails", contractProblems({ ...good, previewFiles: { ...good.previewFiles, "src/sg/preview/extra.ts": 'import { manifest } from "../../preview/manifest";\n' + good.previewPanel } }).length > 0, true],
     ["PreviewPanel fourth-file i18n leak fails", contractProblems({ ...good, previewFiles: { ...good.previewFiles, "src/sg/preview/extra.ts": 'import { t } from "nsh/i18n";\nexport const x = t;' } }).length > 0, true],
+    ["PreviewPanel nested fourth-file i18n leak fails", contractProblems({ ...good, previewFiles: { ...good.previewFiles, "src/sg/preview/nested/leak.ts": 'import { t } from "nsh/i18n";\nexport const x = t;' } }).length > 0, true],
     ["PreviewPanel fourth-file valid public import passes", contractProblems({ ...good, previewFiles: { ...good.previewFiles, "src/sg/preview/extra.ts": 'import { Icon } from "../Icon";\nimport { token } from "nsh";\nexport const x = Icon;' } }).length === 0, true],
+    ["PreviewPanel string literal import-looking text passes", contractProblems({ ...good, previewPanel: 'export const z = "export { t } from \'nsh/i18n\'";\nexport const y = "import \'something\'";\n' + good.previewPanel }).length === 0, true],
+    ["PreviewPanel regex literal with slashes does not mask i18n import fails", contractProblems({ ...good, previewPanel: 'const re = /\\/\\//; import { t } from "nsh/i18n";\n' + good.previewPanel }).length > 0, true],
+    ["PreviewPanel nsh/i18n query specifier fails", contractProblems({ ...good, previewPanel: 'import { t } from "nsh/i18n?raw";\n' + good.previewPanel }).length > 0, true],
+    ["PreviewPanel nsh/../i18n malformed specifier fails", contractProblems({ ...good, previewPanel: 'import { t } from "nsh/../i18n";\n' + good.previewPanel }).length > 0, true],
+    ["PreviewPanel require i18n fails", contractProblems({ ...good, previewPanel: 'const pack = require("nsh/i18n");\n' + good.previewPanel }).length > 0, true],
+    ["PreviewPanel non-literal dynamic i18n import fails", contractProblems({ ...good, previewPanel: 'const name = "i18n"; const pack = import(`nsh/${name}`);\n' + good.previewPanel }).length > 0, true],
     ["PreviewPanel renderer identity missing fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('const scenarioKey = (): string => `${entry()?.id ?? ""}:${variant()?.id ?? ""}:${state()}:${locale()}:${rendererId(renderer())}`;', 'const scenarioKey = (): string => `${entry()?.id ?? ""}:${variant()?.id ?? ""}:${state()}:${locale()}`;') }).length > 0, true],
     ["PreviewPanel otherCategory not passed to grouping fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('previewGroupEntries(filtered(), categories(), labels().otherCategory)', 'previewGroupEntries(filtered(), categories())').replace('label: labels().otherCategory', 'label: "Other"') }).length > 0, true],
     ["PreviewPanel otherCategory label missing from catalog fails", contractProblems({ ...good, previewCatalog: good.previewCatalog.replace('readonly otherCategory: string;', '') }).length > 0, true],
@@ -3897,17 +4232,27 @@ try {
   console.error("kit contracts: not a git repository");
   process.exit(2);
 }
-// Every non-test/non-fixture TypeScript file under src/sg/preview/, keyed by
-// repo-relative posix path, so rule (s) scans the whole module (a 4th file is
-// not missed by a fixed list).
+// Every non-test/non-fixture TypeScript file under src/sg/preview/ at any
+// depth, keyed by repo-relative posix path, so rule (s) scans the whole module
+// recursively (a 4th file, or a nested module, is not missed by a flat read or
+// a fixed list).
 const previewModuleFiles = (repo) => {
   const dir = "src/sg/preview";
   const files = {};
-  for (const name of readdirSync(resolve(repo, dir)).sort()) {
-    if (!/\.(?:ts|tsx)$/.test(name)) continue;
-    if (/\.test\.(?:ts|tsx)$/.test(name) || /\.fixture\.(?:ts|tsx)$/.test(name)) continue;
-    files[`${dir}/${name}`] = readFileSync(resolve(repo, dir, name), "utf8");
-  }
+  const walk = (rel) => {
+    for (const name of readdirSync(resolve(repo, rel), { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const childRel = `${rel}/${name.name}`;
+      if (name.isDirectory()) {
+        // Skip generated/tooling dot-directories (`.nsh` type output, `.git`, …).
+        if (!name.name.startsWith(".") && name.name !== "node_modules") walk(childRel);
+        continue;
+      }
+      if (!name.isFile() || !/\.(?:ts|tsx)$/.test(name.name)) continue;
+      if (/\.test\.(?:ts|tsx)$/.test(name.name) || /\.fixture\.(?:ts|tsx)$/.test(name.name)) continue;
+      files[childRel] = readFileSync(resolve(repo, childRel), "utf8");
+    }
+  };
+  walk(dir);
   return files;
 };
 const read = (rel) => {
