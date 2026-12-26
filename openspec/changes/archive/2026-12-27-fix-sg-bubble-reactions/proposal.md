@@ -1,6 +1,6 @@
 # Change: BubbleReactions pill style and layout fix (Owner screenshot, 2026-12-26)
 
-Patch on top of `sg-v2.9.9`: the `BubbleReactions` vote row (AI page and Preview `Bubble` specimen; used by consumers) has broken style and layout — the Owner screenshot shows `有帮助 4` / `不太对 0` as a cramped, double-outlined dark capsule that clips its 14 pt label, overlapping both the bubble's bottom edge and the following `Sources` block ("来源" label sits under the pill).
+Patch on top of `sg-v2.9.9`: the `BubbleReactions` vote row (AI page and Preview `Bubble` specimen; used by consumers) has broken style and layout — the Owner screenshot shows `有帮助 4` / `不太对 0` as a cramped, double-outlined dark capsule that clips its 14 pt label, overlapping both the bubble's bottom edge and the following `Sources` block ("来源" label sits under the pill). Merged via PR #168 and released in `sg-v2.9.10`.
 
 ## Why
 

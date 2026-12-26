@@ -1,5 +1,7 @@
 # Tasks: fix-sg-sheet-native-dialog
 
+Merged via PR #169 and released in `sg-v2.9.10` (archived).
+
 Patch on top of `sg-v2.9.9` (issue #167, Owner direction 2026-12-26). No theme/motion/runtime change.
 
 - [x] `src/sg/kit/overlays.tsx` `Sheet`: render on `nsh/base` `Dialog` (DialogProps open/onOpenChange/animation/role/accessibilityLabel/accessibilityDescription/backdropStyle/style/testID), full-window layer container; `fullscreen` fills the window; side panels anchored at their edge (left/right width `props.width ?? 360`, top/bottom full width); `grabber` handled; controlled `open`/`defaultOpen`/`onOpenChange` preserved; Dialog `onOpenChange` reason handled; no CSS popup motion; close control still calls `onOpenChange(false)`.

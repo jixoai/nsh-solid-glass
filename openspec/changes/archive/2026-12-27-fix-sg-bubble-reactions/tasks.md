@@ -1,5 +1,7 @@
 # Tasks: fix-sg-bubble-reactions
 
+Merged via PR #168 and released in `sg-v2.9.10` (archived).
+
 Patch on top of `sg-v2.9.9` (Owner screenshot 2026-12-26). No theme/motion/runtime change.
 
 - [x] `src/sg/kit/ai.tsx` `BubbleReactions`: in-flow layout (no absolute/translate overlap), single-pane pill with buttons owning their padding, readable label (13 pt, padding 8/4, min height 28), selected pane without ring clipping; keep `side`/`align`/`onToggle`/accessibility/testIDs.
