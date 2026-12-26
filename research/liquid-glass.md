@@ -12,7 +12,7 @@ implement for `sg-v1.5.0`.
 - **Runtime authority:** the installed types under `.nsh/types/nsh/` for
   `nsh 0.11.1 (9b9260c)`, as pinned by this repository. The study was written
   against 0.10.1; the `glassEffect`/`glassTintColor` surface and its accessors are
-  unchanged in 0.11.0. `nsh build` remains the compile authority; no probe app was
+  unchanged in 0.11.0–0.11.1. `nsh build` remains the compile authority; no probe app was
   built for this note.
 - **Host:** macOS 27.2.1 (Darwin 27.2.0) is this note's host; macOS, Windows 11
   and web have since been measured on real hosts (`research/platform-matrix-0.10.md`).
