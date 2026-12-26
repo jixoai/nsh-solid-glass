@@ -1,5 +1,7 @@
 # Tasks: feat-sg-preview-panel-public
 
+Merged via PR #164 and released in `sg-v2.9.7` (archived).
+
 Additive minor on top of `sg-v2.9.6`: a public `PreviewPanel` over a host-owned
 plain-string catalog (private Components Preview for consumer projects). No
 theme/motion token or runtime change.

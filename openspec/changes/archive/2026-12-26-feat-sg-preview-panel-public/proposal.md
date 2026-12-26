@@ -4,7 +4,7 @@ Additive minor change on top of `sg-v2.9.6`: the Components Preview panel
 itself becomes a public Solid Glass component with a plain-string, host-owned
 catalog, so other projects can embed a private showcase of their own components
 and business composites in the same Solid Glass panel — no demo imports, no
-hard-coded catalog.
+hard-coded catalog. Merged via PR #164 and released in `sg-v2.9.7`.
 
 ## Why
 
