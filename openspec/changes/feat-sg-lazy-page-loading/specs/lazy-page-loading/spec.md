@@ -2,19 +2,19 @@
 
 ## Requirement: demo pages load as dynamic-import chunks
 - **WHEN** the demo builds for web (`nsh package --target web`)
-  **THEN** each page module (`src/pages/*.tsx`, `src/pages/showcase/*.tsx`) is reached only through a dynamic `import()` from the page registry; the main bundle carries the shell and home page only, and page chunks are `*.js` files listed in `#nsh-app` `chunks`.
+  **THEN** each page module (`src/pages/*.tsx`, `src/pages/showcase/*.tsx`) is reached only through a dynamic `import()` from the page registry; the main bundle carries the shell only (every page is a chunk), and page chunks are `*.js` files listed in `#nsh-app` `chunks`.
 - **WHEN** a page's chunk has not loaded yet and the page is selected
   **THEN** the content area shows the Solid Glass loading pane (kit `Spinner` 22 pt + localized label, `role="status"` polite, delayed so an instant load does not flash, reduced motion static), and once the chunk resolves the page replaces it inside the same `PageStack` shared wrapper.
 - **WHEN** the same page is selected again
   **THEN** the cached component renders with no loading pane.
-- **WHEN** a chunk import fails
-  **THEN** the loading pane switches to a localized error face (`shell.loadingFailed`) with a kit `Btn` Retry (`shell.retry`) whose press starts a fresh import attempt; the next intent/render also retries (no permanently stuck loader).
+- **WHEN** a chunk import fails or the loader throws synchronously
+  **THEN** the loading pane switches to a localized error face (`shell.loadingFailed`) with a kit `Btn` Retry (`shell.retry`) whose press starts a fresh import attempt; the next intent/render also retries (no permanently stuck loader), and `preload()` never throws or rejects.
 
-## Requirement: preload on intent and after first paint
+## Requirement: preload on intent and once the active import starts
 - **WHEN** a nav item in AppShell / NativeShell / UnifiedShell is hovered or focused and the shell has `onItemIntent`
   **THEN** the shell calls `onItemIntent(item.id)`; its look and behavior are unchanged when the prop is omitted.
 - **WHEN** a page is selected in the demo
-  **THEN** `nav.go` starts its preload immediately; the demo shells also pass `onItemIntent` to preload; after first paint an idle warm-up preloads the active page group's remaining pages one per idle slot and can be cancelled (`warmPageGroup` / `cancelPageWarmup`).
+  **THEN** `nav.go` starts its preload immediately; the demo shells also pass `onItemIntent` to preload; once the active page's import starts an idle warm-up preloads the active page group's remaining pages one per idle slot and can be cancelled (`warmPageGroup` / `cancelPageWarmup`).
 - **WHEN** `PreviewPanel` receives `onEntryIntent`
   **THEN** it calls it for the hovered/focused rail entry, when the narrow component picker opens, and on selection change; omitted, behaviour is unchanged.
 
@@ -34,6 +34,6 @@
 
 ## Requirement: gate and no public visual change
 - **WHEN** `node scripts/check-lazy-loading.mjs` runs
-  **THEN** it proves (with a token-based scanner: string/template interiors and regex literals ignored) the registries have no static page/specimen imports or static re-exports (type-only forms allowed), every page has a loader, only plain relative literal dynamic imports are used, the preview group table covers the manifest exactly once, and the publish script invokes `web-boot.mjs`; `--self-test` proves each rule fails on a bad input.
+  **THEN** it proves (with a token-based scanner: string/template interiors and regex literals ignored, including a regex literal after an `if`/`while`/`for`/`with` header; a binding literally named `type` and `import type, { X }` count as value bindings) the registries have no static page/specimen imports or static re-exports (type-only forms allowed), every page has a loader, only plain relative literal dynamic imports are used, the preview group table covers the manifest exactly once, and the publish script invokes `web-boot.mjs`; `--self-test` proves each rule fails on a bad input. The scanner functions are exported for unit probes and the gate runs only when invoked as the main module.
 - **WHEN** this change lands
   **THEN** no theme/motion token changes, no runtime pin change; the only public API additions are the optional `onItemIntent` on the three shells, optional `onEntryIntent` on `PreviewPanel`, and optional `onMouseEnter`/`onFocusIn`/`testID` on `Btn`.

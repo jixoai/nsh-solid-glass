@@ -277,7 +277,7 @@
  *       helpers/types; the Preview entry covers `["PreviewPanel"]` with a
  *       private mini-catalog specimen; the demo `ComponentsPreviewPanel` is a
  *       thin wrapper over the public panel and the demo helpers delegate to the
- *       public helpers (one implementation). this change adds the onEntryIntent probes — 5 probes + 6 self-test cases
+ *       public helpers (one implementation). this change adds the onEntryIntent probes — 6 probes + 6 self-test cases
  *       (45 negatives + 2 positives) on top of rule (s)'s 59 probes + 41 cases —
  *       taking the gate from 533 to 539 self-checks (512 → 533 with the
  *       renderer-identity, fourth-file/nested-file and otherCategory probes):

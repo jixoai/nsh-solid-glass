@@ -79,6 +79,28 @@ test("lazy fixture: a failed import shows the error face with Retry, the next re
   expect(app.texts().some((text) => text.startsWith("Recovered after") && !text.endsWith("1"))).toBe(true);
 });
 
+test("lazy fixture: a synchronous loader throw enters the error face (never rejects) and Retry recovers", async () => {
+  const app = await open("./lazy.fixture.tsx", { width: 900, height: 1600, platform: "macos", reducedMotion: true });
+  // The loader threw synchronously on its first call: the resource turns that
+  // into the failure state, so the pane shows the error face (not a spinner and
+  // no crash) and `preload()` never rejects.
+  await app.waitUntil(() => app.shows("id:sg-page-loading-sync-error"));
+  expect(app.shows("id:sg-page-loading-sync-spinner")).toBe(false);
+  expect(app.shows("id:lazy-sync-content")).toBe(false);
+  expect(app.texts()).toContain("Retry");
+
+  // Retry starts a fresh attempt (now a deferred promise): the loading face
+  // returns while it is in flight, then resolving mounts the content.
+  await app.press("id:sg-page-loading-sync-retry");
+  await app.wait(20);
+  expect(app.shows("id:sg-page-loading-sync-error")).toBe(false);
+  expect(app.shows("id:sg-page-loading-sync-spinner")).toBe(true);
+  await app.press("Resolve sync");
+  await app.waitUntil(() => app.shows("id:lazy-sync-content"));
+  expect(app.shows("id:sg-page-loading-sync")).toBe(false);
+  expect(app.texts()).toContain("Sync page");
+});
+
 test("page registry: pageReady flips after preload, warmPageGroup loads one per idle slot, cancelPageWarmup stops further slots, prototype names resolve safely", async () => {
   // Prototype names never resolve to an inherited member or throw.
   expect(await preloadPage("toString")).toBe(undefined);

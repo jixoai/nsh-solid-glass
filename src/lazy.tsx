@@ -58,20 +58,25 @@ export function createLazyResource<T>(load: () => Promise<T>): LazyResource<T> {
     // A new attempt starts clean: a previous failure message clears while the
     // retry is in flight, so the pane goes back to the loading face.
     failure.set("");
-    const attempt = load().then(
-      (loaded) => {
-        value = loaded;
-        inflight = undefined;
-        failure.set("");
-        ready.set(true);
-        return loaded;
-      },
-      (error) => {
-        inflight = undefined;
-        failure.set(String(error));
-        return undefined;
-      },
-    );
+    // A loader can throw synchronously (a bundler runtime error, a malformed
+    // module): turn that into a rejected promise so it enters the same failure
+    // path below and `preload()` never throws or rejects.
+    const attempt = Promise.resolve()
+      .then(load)
+      .then(
+        (loaded) => {
+          value = loaded;
+          inflight = undefined;
+          failure.set("");
+          ready.set(true);
+          return loaded;
+        },
+        (error) => {
+          inflight = undefined;
+          failure.set(String(error));
+          return undefined;
+        },
+      );
     inflight = attempt;
     return attempt;
   };

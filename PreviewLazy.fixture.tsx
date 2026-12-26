@@ -11,7 +11,7 @@
 //     again after a re-render and after preload, plus the preload state read
 //     through `specimenReady`.
 
-import { mount, signal, Text, token, View } from "nsh";
+import { computed, mount, signal, Text, token, View } from "nsh";
 import type { JSX } from "nsh";
 import { Btn } from "./src/sg/ui";
 import { createLazyResource, lazyComponent } from "./src/lazy";
@@ -47,17 +47,20 @@ const LazyAction = lazyComponent(
 
 const probe = signal("");
 const rerenders = signal(0);
-// Recomputed at render time: after a re-render this readout proves the
-// identity read now is the same function captured before mount.
-const identityNow = () =>
-  baselineRenderer !== undefined && rendererFor("Button") === baselineRenderer && previewRenderers.Button === baselineRegistry
+// Recomputed through a computed at render time: the rerender signal invalidates
+// the memo, so after a re-render this readout proves the identity read now is
+// the same function captured before mount.
+const identityReadout = computed(() => {
+  rerenders();
+  return baselineRenderer !== undefined && rendererFor("Button") === baselineRenderer && previewRenderers.Button === baselineRegistry
     ? "identity:stable"
     : "identity:churn";
+});
 
 function Harness() {
   return (
     <View style={{ width: 900, padding: 20, gap: 12, backgroundColor: token("background") }}>
-      <Text testID="probe-identity">{identityNow()}</Text>
+      <Text testID="probe-identity">{identityReadout()}</Text>
       <Text testID="probe-rerenders">{`rerenders:${rerenders()}`}</Text>
       <Text testID="probe-registry-ready">{`registry-ready:${specimenReady("Button")}`}</Text>
       <Text testID="probe-probe">{probe()}</Text>
