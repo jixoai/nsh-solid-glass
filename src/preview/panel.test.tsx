@@ -243,6 +243,28 @@ test("panel: the theme toggle re-reads tokens for live styles", async () => {
   expect(lightPopoverAgain?.backgroundColor).toBe(lightPopover?.backgroundColor);
 });
 
+test("panel: Bubble reaction row sits in flow above its siblings", async () => {
+  const app = await open("../../App.tsx", { width: 1280, height: 900 });
+  await filter(app, "Bubble");
+  await app.press("Bubble");
+  await app.waitUntil(() => app.shows("id:preview-bubble-reactions"));
+  const bubble = app.layout("id:preview-bubble");
+  const row = app.layout("id:preview-bubble-reactions");
+  const helpful = app.layout("id:preview-bubble-reactions >> label:Helpful, 2");
+  const followUp = app.layout("id:preview-bubble-follow-up");
+  const note = app.layout("id:preview-bubble-note");
+  expect(bubble && row && helpful && followUp && note).toBeTruthy();
+  // The row is measured inside the bubble column (its height includes the row),
+  // the next bubble starts below the row and the note below that — no overlap.
+  expect(row!.y + row!.height).toBeLessThanOrEqual(followUp!.y);
+  expect(followUp!.y + followUp!.height).toBeLessThanOrEqual(note!.y);
+  expect(helpful!.height).toBeGreaterThanOrEqual(28);
+  // Pressing the active pill still increments the count and relabels the button.
+  await app.press("id:preview-bubble-reactions >> label:Helpful, 2");
+  await app.waitUntil(() => app.shows("id:preview-bubble-reactions >> label:Helpful, 3"));
+  expect(app.shows("id:preview-bubble-reactions >> label:Helpful, 3")).toBe(true);
+});
+
 test("panel: Badge exposes the info tone variant live", async () => {
   const app = await open("../../App.tsx", { width: 1280, height: 900 });
   await filter(app, "Badge");

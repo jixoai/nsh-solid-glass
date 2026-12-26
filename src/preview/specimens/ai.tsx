@@ -121,11 +121,12 @@ function BubbleSpecimen(): JSX.Element {
   const helpful = signal(2);
   return (
     <View style={{ gap: 12, alignItems: "flex-start" }}>
-      <Bubble align="start">
+      <Bubble align="start" testID="preview-bubble">
         <BubbleContent variant="default" align="start">
           <Text style={{ fontSize: 14, lineHeight: 22.75, color: token("foreground") }}>{t("catalog.spec.ai.reply")}</Text>
         </BubbleContent>
         <BubbleReactions
+          testID="preview-bubble-reactions"
           reactions={[
             { id: "up", label: t("catalog.spec.ai.helpful"), count: helpful(), active: true },
             { id: "down", label: t("catalog.spec.ai.notQuite"), count: 0 },
@@ -133,12 +134,14 @@ function BubbleSpecimen(): JSX.Element {
           onToggle={(id) => helpful.set(id === "up" ? helpful() + 1 : helpful())}
         />
       </Bubble>
-      <Bubble align="end">
+      <Bubble align="end" testID="preview-bubble-follow-up">
         <BubbleContent variant="secondary" align="end">
           <Text style={{ fontSize: 14, lineHeight: 22.75, color: token("foreground") }}>{t("catalog.spec.ai.followUp")}</Text>
         </BubbleContent>
       </Bubble>
-      <LiveNote text={t("catalog.spec.ai.suggestionTitle")} />
+      <View testID="preview-bubble-note">
+        <LiveNote text={t("catalog.spec.ai.suggestionTitle")} />
+      </View>
     </View>
   );
 }

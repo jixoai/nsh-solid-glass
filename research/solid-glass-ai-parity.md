@@ -56,7 +56,7 @@ patch parser, token compaction) are re-expressed against nsh primitives. Attribu
 | Tinted | `oklch(from primary 0.93 c*0.4 h)` / dark 0.3 | new `bubble-tinted` theme token: `oklch(0.93 0 0)` / `oklch(0.3 0 0)` |
 | Destructive | `bg-destructive/10`, destructive ink, 30%/16% inset edges | same through `token("destructive")` and `color-mix` |
 | Ghost | no pane, no radius, no padding, full width | same (`corners(0)`, no padding) |
-| Reactions | absolute pill, `gap-1`, `px-1.5 py-0.5`, `text-sm`, popover paint, top/bottom ±75%, left/right 12 | absolute popover pill, padding 6/2, 14 pt, `left/right 12`, translate ±20 |
+| Reactions | absolute pill, `gap-1`, `px-1.5 py-0.5`, `text-sm`, `bg-muted`, `ring-3 ring-card`, `has-[button]:p-0`, top/bottom ±75%, left/right 12 | **in-flow** flat popover pane (intentional divergence: the row stays in the Bubble column so a following sibling never sits under the pills; upstream's overlay needs a larger row gap), 2 pt inset, `corners(R.pill)`, rim/under-rim/edge/contact edge recipe, no absolute/translate; buttons own their padding (min 28 pt, px 8 / py 4, gap 4), 13 pt label, 13 pt tabular muted count, `selected()` pane when active; `side`/`align` kept (flow order decides where a `side="top"` row sits) |
 | `Message` row | `flex w-full gap-2 text-sm`, end reverses | `gap: 8`, `row-reverse` for end |
 | `MessageAvatar` | `min-w-8 self-end rounded-full bg-muted`, lifted 32 with footer | 32 pt tile, `alignSelf: "flex-end"`, optional `footer` lift −32 |
 | `MessageContent` | `gap-2.5` (10) | `gap: 10` |
