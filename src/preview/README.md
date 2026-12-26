@@ -21,7 +21,7 @@ the three public layouts (`AppShell` = Glass Shell, `NativeShell` = Native Vibra
 `UnifiedShell` = Unified Toolbar; one shared contract over `src/sg/shell-core.tsx`), the compact native-material
 `SmallWindow` (top/bottom/whole variants, AI Live specimen), the AI Chat View
 (`AIChatView` / `AIChatProvider` over the headless `createAIChat` controller, virtualized transcript, default attachment thumbnails, IME composition gating in the default composer, and the second view `AIChatCommandView` — single-line command row + bounded latest-exchange result pane on the same controller; `DecisionCard` variants `default`/`sensitive`/`deadline`/`batch` for the server-owned decision-card protocol; `ModelSelector` variants `default`/`slots`/`custom` for the popup slots, `renderOption` and controlled open; `MessageScroller` variants `default`/`virtual` for the raw viewport and the virtualized `nsh` List body) and
-`PageStack`. The catalog has 137 entries covering 277 public component exports:
+`PageStack`, plus the public `PreviewPanel` over a host-owned private mini catalog shown in `specimens/preview.tsx`. The catalog has 138 entries covering 278 public component exports:
 shell & brand first in the rail, then actions, selection, forms, display,
 feedback, navigation, overlays, motion, effects, AI elements, primitives and HUD. The **effects** and **ai**
 groups render the ReactBits-inspired effects and the shadcn AI Elements patterns
@@ -46,7 +46,8 @@ narrow layout make a reviewed scenario reproducible.
 | `helpers.ts` | Pure search, grouping, selection resolution and safe fallbacks. No nsh imports. |
 | `registry.tsx` | Assembles one live renderer per entry from `specimens/*`. |
 | `specimens/` | The renderers: actions, selection, forms, display, feedback, navigation, overlays, motion, effects, ai, hud, families, liquid, primitives/shell. Every colour is a `token()`, every surface a material, every radius `corners()`. Consumer components live in their category files (`Item`/`Status` in `display.tsx`, `Listbox` in `selection.tsx`, `PasswordInput` in `forms.tsx`, `PageHeader` in `navigation.tsx`, `MenuSectionHeading` in `batch2.tsx`, the InputGroup inline form in `ai.tsx`). |
-| `ComponentsPreviewPanel.tsx` | The embeddable panel: grouped rail with the search overlaid on its scroll list (progressive edge blur while scrolling), variant/state pickers, light/dark toggle, live bay, coverage/source readout. Responsive by its own measured width. |
+| `ComponentsPreviewPanel.tsx` | The demo's thin consumer of the public `PreviewPanel` (`src/sg/preview/`): it adapts `PREVIEW_ENTRIES`, `previewRenderers`, categories and `t()` copy into the panel's props. The fused layout lives in the public component. |
+| `specimens/preview.tsx` | The `PreviewPanel` specimen: a fictional two-entry private catalog (`RevenueCard`, `RecentActivity`) rendered by the public panel, with `state=empty` showing an empty catalog. |
 | `App.tsx` | Standalone mount. It is also why `nsh test src/preview` treats the directory as an app root (the CLI requires an `App.tsx` there). |
 | `*.test.ts(x)` | Manifest contract, helper logic, live panel interactions and a headless mount of every entry. |
 | `../../PreviewGallery.fixture.tsx` | Root-level test entry that mounts every entry; it lives at the root so the brand SVG under `src/sg/assets` is inside the app directory. |
@@ -74,10 +75,13 @@ src/sg/materials.ts ──► src/sg/ui.tsx ──► src/sg/Icon.tsx
 
 - `src/preview/**` may read production primitives and materials. It must not be
   read by them.
-- `src/sg/**` and `src/shell/**` MUST NOT import `src/preview/**`.
+- `src/sg/**` and `src/shell/**` MUST NOT import `src/preview/**`. The public
+  `src/sg/preview/**` module is catalog-driven from props and never references
+  the demo manifest, helpers, registry or pages (contract gate rule (s)).
 - The only production edge is the page registry: `src/pages/registry.ts` imports
-  `src/pages/ComponentsPreview.tsx`, which imports the panel. The panel itself
-  does not import the registry, the shell, any page or any external kit file.
+  `src/pages/ComponentsPreview.tsx`, which imports `ComponentsPreviewPanel`; the
+  demo wrapper imports the public `PreviewPanel` from `src/sg/preview`. The public
+  panel imports only `nsh` and `src/sg` modules.
 - No external kit paths, tokens, manifest or generator is imported.
 
 Boundary check (run from the repository root). The first command must print
@@ -130,7 +134,7 @@ negative fallbacks (unknown ids, empty inventory, no search match), every live
 entry mounting in the headless gallery, and the panel interactions.
 
 **State honesty (issue #33 Batch 3, round 2):** every declared non-default
-`(entry, state)` pair — 93 pairs over 58 multi-state entries (151 state cells) —
+`(entry, state)` pair — 94 pairs over 59 multi-state entries (153 state cells) —
 is rendered beside its `state=default` cell in `PreviewStates.fixture.tsx` and
 must measurably differ from it in text, accessibility semantics, keyed views,
 node types, layout or resolved view styles (`viewStyle`); a specimen that

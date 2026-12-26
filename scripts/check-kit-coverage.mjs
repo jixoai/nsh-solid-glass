@@ -80,6 +80,10 @@ export const ALLOWLIST = new Set([
   "localePreference", "applyLocalePreference",
   // AI Chat View: controller factory, context hook, label defaults/resolver and the command-result slice helper (not components)
   "createAIChat", "useAIChat", "DEFAULT_AI_CHAT_LABELS", "resolveAIChatLabels", "aiChatCommandSlice",
+  // Preview panel: state vocabulary, catalog types' values, label defaults/resolver and the pure selection/search/support helpers (not components)
+  "PREVIEW_STATES", "PREVIEW_OTHER_CATEGORY", "DEFAULT_PREVIEW_PANEL_LABELS", "resolvePreviewPanelLabels",
+  "previewResolveEntry", "previewResolveVariant", "previewResolveState", "previewSupportFor", "previewIsStateSupported",
+  "previewStateOptions", "previewExplanationFor", "previewFilterEntries", "previewGroupEntries", "previewParseSelection",
 ]);
 
 /** The text a failure names, so the fix is obvious. */

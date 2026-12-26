@@ -239,6 +239,34 @@
  *       matching the `Select` trigger contract. 3 probes (missing, chevron,
  *       arrow) + 2 self-test negatives (490 → 492 self-checks).
  *
+ *   (s) The public PreviewPanel boundary (`feat-sg-preview-panel-public`,
+ *       additive minor on `sg-v2.9.6`): `src/sg/preview/{catalog,panel,index}.ts(x)`
+ *       import only `nsh` and `src/sg` public modules (no `nsh/i18n`, no
+ *       `src/preview/**`, `src/pages/**`, `src/shell/**`), carry no literal hex
+ *       and never reference the demo manifest/registry (`PREVIEW_ENTRIES`,
+ *       `previewRenderers`, `rendererFor`, `PREVIEW_CATEGORY_ORDER`,
+ *       `PREVIEW_CATEGORY_KEYS`, `CATEGORY_ICONS`); the catalog declares the
+ *       plain-string types, the seven `PREVIEW_STATES`, the English label
+ *       defaults/resolver and every pure helper; `PreviewPanel` reads
+ *       `entries`/`renderers`/`categories`/`labels` through accessors, derives
+ *       every testID from `testID` (default `preview`: `-rail`, `-rail-panel`,
+ *       `-rail-scroll`, `-rail-content`, `-rail-search`, `-search-count`,
+ *       `-rail-blur-top`, `-rail-blur-bottom`, `-component-picker`,
+ *       `-variant-picker`, `-state-picker`, `-bay`), keeps the 820 pt narrow
+ *       and 520 pt compact container queries, the scenario remount
+ *       (`entry:variant:state:locale`), the visible no-renderer failure and the
+ *       unsupported-state explanation (host reason or generic), and syncs a
+ *       host catalog swap (empty -> no selection, missing id -> new first
+ *       entry); the module index and the barrel export `PreviewPanel` and its
+ *       helpers/types; the Preview entry covers `["PreviewPanel"]` with a
+ *       private mini-catalog specimen; the demo `ComponentsPreviewPanel` is a
+ *       thin wrapper over the public panel and the demo helpers delegate to the
+ *       public helpers (one implementation). Self-test negatives prove a hex
+ *       literal, an i18n import, a demo import, a hardcoded demo catalog
+ *       reference, a non-prop catalog read, a missing testID prefix, a missing
+ *       no-renderer failure, a missing barrel export, a manifest cover lie, a
+ *       reverted demo panel and a bypassing demo helper all fail.
+ *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
  *
@@ -477,7 +505,7 @@ function unifiedBarStyleProblems(code) {
   return problems;
 }
 
-export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, shellCore = "", windowSource = "", shells = {}, kitLayout = "", appSource = "", nshConfig = "", consumer = "", ai = "", solid = "", composition = "", smallWindow = "", aiChatView = "", aiChatIndex = "", aiChatController = "", aiChatSpecimen = "", aiChatManifest = "", aiChatCommand = "", aiChatCommandSpecimen = "", aiChatCommandManifest = "", aiBarrel = "", decision = "", decisionManifest = "", decisionSpecimen = "", decisionBarrel = "", navigation = "" }) {
+export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, shellCore = "", windowSource = "", shells = {}, kitLayout = "", appSource = "", nshConfig = "", consumer = "", ai = "", solid = "", composition = "", smallWindow = "", aiChatView = "", aiChatIndex = "", aiChatController = "", aiChatSpecimen = "", aiChatManifest = "", aiChatCommand = "", aiChatCommandSpecimen = "", aiChatCommandManifest = "", aiBarrel = "", decision = "", decisionManifest = "", decisionSpecimen = "", decisionBarrel = "", navigation = "", previewCatalog = "", previewPanel = "", previewIndex = "", previewBarrel = "", previewManifest = "", previewSpecimen = "", previewDemoPanel = "", previewDemoHelpers = "" }) {
   const problems = [];
   const step = block(controls, "export function progressIndicatorStyle", "\nexport function ");
   if (!step) problems.push("src/sg/controls.tsx: progressIndicatorStyle is missing");
@@ -2416,6 +2444,280 @@ export function contractProblems({ controls, overlays, motionExtras, collections
     }
     if (/from "nsh\/i18n"/.test(navigation)) problems.push("src/sg/kit/navigation.tsx must not import nsh/i18n (the kit is prop-driven)");
   }
+  // Rule (s): the public PreviewPanel boundary (feat-sg-preview-panel-public).
+  // src/sg/preview/** is a self-contained public module: plain-string catalog
+  // types, prop-driven English labels and pure helpers, plus the panel itself.
+  // It never imports nsh/i18n, demo code or literal hex, and never references
+  // the demo manifest/registry. The demo is a thin consumer.
+  if (previewCatalog || previewPanel || previewIndex) {
+    const moduleSources = [
+      ["catalog", "src/sg/preview/catalog.ts", previewCatalog],
+      ["panel", "src/sg/preview/panel.tsx", previewPanel],
+      ["index", "src/sg/preview/index.ts", previewIndex],
+    ];
+    for (const [name, label, source] of moduleSources) {
+      if (!source) continue;
+      const clean = stripComments(source);
+      if (/from\s+["']nsh\/i18n["']/.test(source)) {
+        problems.push(`src/sg/preview/${name}: ${label} must not import nsh/i18n (copy is prop-driven with English defaults)`);
+      }
+      const demoImport = /from\s+["'][^"']*(?:\.\.\/preview\/|\.\.\/pages\/|\.\.\/shell\/|\/preview\/(?:manifest|helpers|registry|ComponentsPreviewPanel|specimens)|\/pages\/|\/shell\/)[^"']*["']/.test(source)
+        || /from\s+["'](?:src\/|\.\.\/\.\.\/)/.test(source);
+      if (demoImport) {
+        problems.push(`src/sg/preview/${name}: ${label} must import only src/sg public modules (no src/preview, src/pages or src/shell imports)`);
+      }
+      if (/#[0-9a-f]{3,8}\b/i.test(clean)) {
+        problems.push(`src/sg/preview/${name}: ${label} must carry no literal hex colour (theme tokens only)`);
+      }
+      if (/\b(?:PREVIEW_ENTRIES|previewRenderers|rendererFor|PREVIEW_CATEGORY_ORDER|PREVIEW_CATEGORY_KEYS|CATEGORY_ICONS)\b/.test(clean) || /preview\/manifest/.test(clean)) {
+        problems.push(`src/sg/preview/${name}: ${label} must not reference the demo manifest/registry (the panel is catalog-driven from props)`);
+      }
+    }
+  }
+  if (previewCatalog) {
+    const clean = stripComments(previewCatalog);
+    if (!/export const PREVIEW_STATES = \["default", "hover", "focus", "disabled", "loading", "empty", "error"\] as const;/.test(clean)) {
+      problems.push("src/sg/preview/catalog.ts must export the seven-state PREVIEW_STATES vocabulary (default, hover, focus, disabled, loading, empty, error)");
+    }
+    for (const [pattern, label] of [
+      [/export type PreviewStateId = \(typeof PREVIEW_STATES\)\[number\];/, "PreviewStateId"],
+      [/export type PreviewCatalogEntry = \{[^}]*readonly id: string;[^}]*readonly name: string;[^}]*readonly category: string;[^}]*readonly variants: readonly PreviewCatalogVariant\[\];[^}]*readonly states: readonly PreviewStateId\[\];[^}]*readonly explanations\?: Partial<Record<PreviewStateId, string>>;[^}]*\};/, "PreviewCatalogEntry (id/name/category/variants/states/explanations)"],
+      [/export type PreviewCatalogCategory = \{[^}]*readonly id: string;[^}]*readonly label: string;[^}]*readonly icon\?: IconName;[^}]*\};/, "PreviewCatalogCategory (id/label/icon)"],
+      [/export type PreviewRendererProps = \{\s*readonly variantId: string;\s*readonly state: PreviewStateId;\s*\};/, "PreviewRendererProps { variantId, state }"],
+      [/export type PreviewRenderer = \(props: PreviewRendererProps\) => JSX\.Element;/, "PreviewRenderer"],
+      [/export type PreviewPanelLabels = \{/, "PreviewPanelLabels"],
+      [/export const DEFAULT_PREVIEW_PANEL_LABELS: PreviewPanelLabels = \{/, "DEFAULT_PREVIEW_PANEL_LABELS"],
+      [/export function resolvePreviewPanelLabels\(partial\?: Partial<PreviewPanelLabels>\): PreviewPanelLabels \{[\s\S]{0,160}\.\.\.DEFAULT_PREVIEW_PANEL_LABELS, \.\.\.partial/, "resolvePreviewPanelLabels(partial) merges over the defaults"],
+    ]) {
+      if (!pattern.test(clean)) problems.push(`src/sg/preview/catalog.ts must declare ${label}`);
+    }
+    for (const name of [
+      "previewResolveEntry", "previewResolveVariant", "previewResolveState", "previewSupportFor",
+      "previewIsStateSupported", "previewStateOptions", "previewExplanationFor", "previewFilterEntries",
+      "previewGroupEntries", "previewParseSelection",
+    ]) {
+      if (!new RegExp(`export function ${name}\\(`).test(clean)) {
+        problems.push(`src/sg/preview/catalog.ts must export the pure helper ${name}()`);
+      }
+    }
+    // Explicit support: only declared states are supported; an undeclared one
+    // explains itself from explanations[state] or the generic reason.
+    if (!/return entry\.states\.includes\(state\);/.test(clean)) {
+      problems.push("previewIsStateSupported must read entry.states (support is explicit, never inferred)");
+    }
+    if (!/entry\.explanations\?\.\[state\] \?\? generic/.test(clean)) {
+      problems.push("previewSupportFor must use explanations[state] when supplied, else the generic reason");
+    }
+    if (!/if \(isPreviewStateId\(id\)\) return id;/.test(clean) || !/if \(entry\.states\.includes\("default"\)\) return "default";/.test(clean)) {
+      problems.push("previewResolveState must keep a valid undeclared state and fall back to default/first/declared safely");
+    }
+    if (!/return found \?\? entries\[0\];/.test(clean)) {
+      problems.push("previewResolveEntry must fall back to the first entry for an unknown id (undefined for an empty catalog)");
+    }
+    if (!/query\.trim\(\)\.toLowerCase\(\)\.split\(\/\\s\+\/\)/.test(clean) || !/terms\.every\(/.test(clean)) {
+      problems.push("previewFilterEntries must split the query into all-required whitespace terms over the lowercased haystack");
+    }
+    if (!/PREVIEW_OTHER_CATEGORY/.test(clean) || !/synthetic: true/.test(clean)) {
+      problems.push("previewGroupEntries must append entries with an unknown category in one documented synthetic group (PREVIEW_OTHER_CATEGORY, synthetic: true)");
+    }
+    if (!/theme === "light" \|\| theme === "dark" \? theme : null/.test(clean)) {
+      problems.push("previewParseSelection must honour theme only as light or dark");
+    }
+  }
+  if (previewPanel) {
+    const clean = stripComments(previewPanel);
+    const propsBlock = block(previewPanel, "export type PreviewPanelProps = {", "};");
+    if (!propsBlock) problems.push("src/sg/preview/panel.tsx: PreviewPanelProps is missing");
+    else {
+      for (const [needle, label] of [
+        ["readonly entries: readonly PreviewCatalogEntry[];", "entries"],
+        ["readonly renderers: Readonly<Record<string, PreviewRenderer>>;", "renderers"],
+        ["readonly categories?: readonly PreviewCatalogCategory[];", "categories"],
+        ["readonly labels?: Partial<PreviewPanelLabels>;", "labels"],
+        ["readonly testID?: string;", "testID"],
+        ["readonly style?: object;", "style"],
+      ]) {
+        if (!propsBlock.includes(needle)) problems.push(`PreviewPanelProps must declare ${label} (${needle})`);
+      }
+    }
+    for (const [needle, label] of [
+      ["const entries = (): readonly PreviewCatalogEntry[] => props.entries ?? [];", "props.entries read through an accessor"],
+      ["const renderers = (): Readonly<Record<string, PreviewRenderer>> => props.renderers ?? {};", "props.renderers read through an accessor"],
+      ["const labels = (): PreviewPanelLabels => resolvePreviewPanelLabels(props.labels);", "props.labels resolved through resolvePreviewPanelLabels"],
+      ["const givenCategories = (): readonly PreviewCatalogCategory[] | undefined => props.categories;", "props.categories read through an accessor"],
+      ["const prefix = (): string => props.testID ?? \"preview\";", "testID prefix defaulting to \"preview\""],
+    ]) {
+      if (!clean.includes(needle)) problems.push(`PreviewPanel must read ${label}`);
+    }
+    if (!/const NARROW_WIDTH = 820;/.test(clean) || !/q\.narrow\(NARROW_WIDTH\)/.test(clean) || !/q\.narrow\(520\)/.test(clean) || !/const q = containerQuery\(\);/.test(clean)) {
+      problems.push("PreviewPanel must keep the measured container queries: rail under 820 pt and Variant/State stacking under 520 pt");
+    }
+    for (const suffix of [
+      "-rail-panel", "-rail", "-rail-scroll", "-rail-content", "-rail-search", "-search-count",
+      "-rail-blur-top", "-rail-blur-bottom", "-component-picker", "-variant-picker", "-state-picker", "-bay",
+    ]) {
+      if (!previewPanel.includes("`${prefix()}" + suffix + "`")) {
+        problems.push(`PreviewPanel testIDs must derive from the testID prefix (missing \`\${prefix()}${suffix}\`)`);
+        break;
+      }
+    }
+    if (/testID="preview-/.test(clean)) {
+      problems.push("PreviewPanel must not hard-code preview-* testIDs; derive them from the testID prefix");
+    }
+    if (!/previewParseSelection\(entries\(\), previewSearch\(\)\)/.test(clean) || !/if \(initial\?\.scheme\) setColorScheme\(initial\.scheme\);/.test(clean) || !/if \(requested\.scheme\) setColorScheme\(requested\.scheme\);/.test(clean)) {
+      problems.push("PreviewPanel must read ?entry/?variant/?state/?theme deep links from the address query and apply a light/dark theme");
+    }
+    if (!/function previewSearch\(\): string \{[\s\S]*UrlScheme\.url\(\)/.test(previewPanel) || !/globalThis as \{ location\?: \{ search\?: string \} \}\)/ .test(clean)) {
+      problems.push("PreviewPanel must read the address from UrlScheme.url() with a globalThis.location fallback");
+    }
+    if (!/if \(touched\) return;/.test(clean) || !/setTimeout\(\(\) => \{/.test(clean)) {
+      problems.push("PreviewPanel must re-apply a late address after mount without overriding a user pick (touched guard)");
+    }
+    if (!/const key = catalogKey\(\);/.test(clean) || !/let lastCatalogKey: string \| null = null;/.test(clean) || !/effect\(\(\) => \{/.test(clean)) {
+      problems.push("PreviewPanel must sync entries/categories/labels swaps in an effect (catalogKey + lastCatalogKey)");
+    }
+    if (!/if \(!first\) \{/.test(clean) || !/entryId\.set\(first\.id\);/.test(clean) || !/stateId\.set\(previewResolveState\(first, "default"\)\);/.test(clean)) {
+      problems.push("PreviewPanel must resolve an empty catalog to no selection and a missing selected entry to the new first entry (no stale id)");
+    }
+    if (!previewPanel.includes("Each of={[`") || !previewPanel.includes("}:${state()}:${locale()}`]}>") || !/variantId=\{variant\(\)\?\.id \?\? ""\} state=\{state\(\)\}/.test(clean)) {
+      problems.push("PreviewPanel must remount the specimen bay per (entry, variant, state, locale) scenario and pass variantId/state to the host renderer");
+    }
+    if (!/labels\(\)\.noRenderer\(current\.id\)/.test(clean) || !/labels\(\)\.registryDisagrees/.test(clean)) {
+      problems.push("PreviewPanel must show the visible noRenderer failure (and registryDisagrees copy) when an entry has no renderer, never a blank bay");
+    }
+    if (!/previewIsStateSupported\(current, state\(\)\)/.test(clean) || !/previewExplanationFor\(current, state\(\), labels\(\)\.unsupportedGeneric\)/.test(clean)) {
+      problems.push("PreviewPanel must show the unsupported explanation (host explanations[state] or the generic reason) for an undeclared state instead of rendering a default");
+    }
+    if (!/previewStateOptions\(current\)/.test(clean) || !/labels\(\)\.noVariants/.test(clean)) {
+      problems.push("PreviewPanel must mark undeclared states in the state picker and show noVariants for an empty variants list");
+    }
+    for (const [needle, label] of [
+      [/entry\(\)\?\.source/, "source"],
+      [/entry\(\)\?\.renderedBy/, "renderedBy"],
+      [/entry\(\)\?\.summary/, "summary"],
+      [/entry\(\)\?\.tags/, "tags"],
+      [/entry\(\)\?\.covers/, "covers"],
+      [/entry\(\)\?\.notes/, "notes"],
+      [/entry\(\)\?\.runtimeNote/, "runtimeNote"],
+    ]) {
+      if (!needle.test(clean)) problems.push(`PreviewPanel metadata card must render the entry's ${label}`);
+    }
+    for (const [needle, label] of [
+      [/<Select\b/, "kit Select pickers"],
+      [/<GlassField\b/, "GlassField search overlay"],
+      [/<ProgressiveBlur\b/, "progressive edge blur"],
+      [/sidebarRampFor\(/, "sidebarRampFor overflow ramps"],
+      [/buildRows\(/, "buildRows fallback/native ramp rows"],
+      [/\.\.\.corners\(/, "continuous corners"],
+      [/\.\.\.well\(\)/, "glass well bay"],
+      [/motion\(MOTION\.base, MOTION\.ease,/, "shared motion()"],
+    ]) {
+      if (!needle.test(clean)) problems.push(`PreviewPanel must keep the fused Solid Glass layout (missing ${label})`);
+    }
+    if (/from "nsh\/i18n"/.test(previewPanel)) problems.push("PreviewPanel must not import nsh/i18n");
+  }
+  if (previewIndex) {
+    const clean = stripComments(previewIndex);
+    if (!/export\s*\{[^}]*\bPreviewPanel\b[^}]*\}\s*from\s*["']\.\/panel["']/.test(clean)) {
+      problems.push("src/sg/preview/index.ts must export PreviewPanel from ./panel");
+    }
+    for (const name of [
+      "PREVIEW_STATES", "DEFAULT_PREVIEW_PANEL_LABELS", "resolvePreviewPanelLabels",
+      "previewResolveEntry", "previewResolveVariant", "previewResolveState", "previewSupportFor",
+      "previewIsStateSupported", "previewStateOptions", "previewExplanationFor", "previewFilterEntries",
+      "previewGroupEntries", "previewParseSelection",
+    ]) {
+      if (!new RegExp(`export\\s*\\{[^}]*\\b${name}\\b[^}]*\\}`).test(clean)) {
+        problems.push(`src/sg/preview/index.ts must export ${name}`);
+      }
+    }
+    for (const typeName of ["PreviewCatalogEntry", "PreviewCatalogCategory", "PreviewRenderer", "PreviewRendererProps", "PreviewPanelLabels", "PreviewPanelProps", "PreviewStateId"]) {
+      if (!new RegExp(`type\\s*\\{[^}]*\\b${typeName}\\b[^}]*\\}`).test(clean)) {
+        problems.push(`src/sg/preview/index.ts must export the ${typeName} type`);
+      }
+    }
+  }
+  if (previewBarrel) {
+    const clean = previewBarrel.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+    if (!/export\s*\{[^}]*\bPreviewPanel\b[^}]*\}\s*from\s*["']\.\/preview\/index["']/.test(clean)) {
+      problems.push("src/sg/index.ts barrel must export PreviewPanel from ./preview/index");
+    }
+    for (const name of ["PREVIEW_STATES", "DEFAULT_PREVIEW_PANEL_LABELS", "resolvePreviewPanelLabels", "previewResolveEntry", "previewParseSelection"]) {
+      if (!new RegExp(`export\\s*\\{[^}]*\\b${name}\\b[^}]*\\}`).test(clean)) {
+        problems.push(`src/sg/index.ts barrel must export ${name} from ./preview/index`);
+      }
+    }
+    for (const typeName of ["PreviewCatalogEntry", "PreviewPanelLabels", "PreviewPanelProps", "PreviewRenderer", "PreviewStateId"]) {
+      if (!new RegExp(`type\\s*\\{[^}]*\\b${typeName}\\b[^}]*\\}`).test(clean)) {
+        problems.push(`src/sg/index.ts barrel must export the ${typeName} type`);
+      }
+    }
+  }
+  if (previewManifest) {
+    const entry = block(previewManifest, 'id: "PreviewPanel"', "});");
+    if (!entry) problems.push("src/preview/manifest.ts: PreviewPanel entry is missing");
+    else {
+      if (!/category: "shell"/.test(entry)) problems.push('src/preview/manifest.ts: PreviewPanel entry must live in the shell category');
+      if (!/covers: \[\s*"PreviewPanel"\s*\]/.test(entry)) problems.push('src/preview/manifest.ts: PreviewPanel entry must cover ["PreviewPanel"]');
+      if (!/states: \["default", "empty"\]/.test(entry)) problems.push('src/preview/manifest.ts: PreviewPanel must declare the honest states it shows (default, empty)');
+      if (!/src\/sg\/preview\/panel\.tsx/.test(entry)) problems.push("src/preview/manifest.ts: PreviewPanel source must name src/sg/preview/panel.tsx");
+    }
+  }
+  if (previewSpecimen) {
+    if (!/function PreviewPanelSpecimen\(props: PreviewRendererProps\): JSX\.Element \{/.test(previewSpecimen)) {
+      problems.push("src/preview/specimens/preview.tsx: PreviewPanelSpecimen is missing");
+    }
+    if (!/<PreviewPanel\b/.test(previewSpecimen)) {
+      problems.push("src/preview/specimens/preview.tsx: PreviewPanel specimen must render the public PreviewPanel");
+    }
+    if (!/entries=\{\[\]\}/.test(previewSpecimen) || !/props\.state === "empty"/.test(previewSpecimen)) {
+      problems.push("src/preview/specimens/preview.tsx: PreviewPanel specimen must render the empty catalog for state=empty");
+    }
+    if (!/RevenueCard|RecentActivity/.test(previewSpecimen) || /\b(?:PREVIEW_ENTRIES|previewRenderers|rendererFor)\b/.test(stripComments(previewSpecimen))) {
+      problems.push("src/preview/specimens/preview.tsx: PreviewPanel specimen must carry a private host-owned mini catalog (no demo manifest/registry)");
+    }
+  }
+  if (previewDemoPanel) {
+    const clean = stripComments(previewDemoPanel);
+    if (!/import \{[^}]*\bPreviewPanel\b[^}]*\} from "\.\.\/sg\/preview"/.test(previewDemoPanel)) {
+      problems.push("src/preview/ComponentsPreviewPanel.tsx must mount the public PreviewPanel from ../sg/preview");
+    }
+    if (!/<PreviewPanel\b[\s\S]{0,500}entries=\{entries\(\)\}[\s\S]{0,200}renderers=\{previewRenderers\}[\s\S]{0,200}categories=\{categories\(\)\}[\s\S]{0,200}labels=\{labels\(\)\}/.test(clean)) {
+      problems.push("src/preview/ComponentsPreviewPanel.tsx must pass the demo entries, previewRenderers, categories and labels props into the public PreviewPanel");
+    }
+    if (!/demoCatalog\(translate\)/.test(clean) || !/demoCategories\(translate\)/.test(clean)) {
+      problems.push("src/preview/ComponentsPreviewPanel.tsx must build its catalog/categories through the demo helpers (translated copy)");
+    }
+    for (const key of [
+      "preview.panel.search", "preview.panel.count", "preview.panel.variant", "preview.panel.state",
+      "preview.panel.noRenderer", "preview.panel.registryDisagrees", "preview.unsupported.generic", "catalog.panel.covers",
+    ]) {
+      if (!previewDemoPanel.includes(`t("${key}"`)) {
+        problems.push(`src/preview/ComponentsPreviewPanel.tsx must pass the ${key} copy through t() into the public panel labels`);
+      }
+    }
+    if (/preview-rail-panel|preview-rail-scroll|preview-state-picker-select|preview-bay/.test(clean)) {
+      problems.push("src/preview/ComponentsPreviewPanel.tsx must not keep the old panel layout; the fused layout lives in the public PreviewPanel");
+    }
+  }
+  if (previewDemoHelpers) {
+    const clean = stripComments(previewDemoHelpers);
+    if (!/from "\.\.\/sg\/preview"/.test(previewDemoHelpers)) {
+      problems.push("src/preview/helpers.ts must delegate to the public preview helpers (import from ../sg/preview)");
+    }
+    for (const name of [
+      "previewResolveEntry", "previewResolveVariant", "previewResolveState", "previewIsStateSupported",
+      "previewStateOptions", "previewExplanationFor", "previewFilterEntries", "previewGroupEntries",
+      "previewParseSelection",
+    ]) {
+      if (!new RegExp(`\\b${name}\\(`).test(clean)) {
+        problems.push(`src/preview/helpers.ts must delegate to the public helper ${name}() (one implementation)`);
+      }
+    }
+    if (/function searchText\(/.test(clean)) {
+      problems.push("src/preview/helpers.ts must not keep its own searchText implementation (delegate to previewFilterEntries)");
+    }
+  }
   return problems;
 }
 
@@ -2622,7 +2924,147 @@ function selfTest() {
     '  );',
     '}',
   ].join("\n");
+
+  const goodPreviewCatalog = [
+    'export const PREVIEW_STATES = ["default", "hover", "focus", "disabled", "loading", "empty", "error"] as const;',
+    'export type PreviewStateId = (typeof PREVIEW_STATES)[number];',
+    'export type PreviewCatalogVariant = { readonly id: string; readonly label: string; };',
+    'export type PreviewCatalogEntry = {',
+    '  readonly id: string;',
+    '  readonly name: string;',
+    '  readonly category: string;',
+    '  readonly tags?: readonly string[];',
+    '  readonly variants: readonly PreviewCatalogVariant[];',
+    '  readonly states: readonly PreviewStateId[];',
+    '  readonly explanations?: Partial<Record<PreviewStateId, string>>;',
+    '};',
+    'export type PreviewCatalogCategory = { readonly id: string; readonly label: string; readonly icon?: IconName; };',
+    'export type PreviewRendererProps = { readonly variantId: string; readonly state: PreviewStateId; };',
+    'export type PreviewRenderer = (props: PreviewRendererProps) => JSX.Element;',
+    'export const PREVIEW_OTHER_CATEGORY = { id: "__other", label: "Other" };',
+    'export type PreviewPanelLabels = { readonly search: string; };',
+    'export const DEFAULT_PREVIEW_PANEL_LABELS: PreviewPanelLabels = { search: "Search" };',
+    'export function resolvePreviewPanelLabels(partial?: Partial<PreviewPanelLabels>): PreviewPanelLabels {',
+    '  return partial ? { ...DEFAULT_PREVIEW_PANEL_LABELS, ...partial } : DEFAULT_PREVIEW_PANEL_LABELS;',
+    '}',
+    'function isPreviewStateId(value: string | null | undefined): value is PreviewStateId { return value === "default"; }',
+    'export function previewResolveEntry(entries: readonly PreviewCatalogEntry[], id: string | null | undefined): PreviewCatalogEntry | undefined {',
+    '  const found = id ? entries.find((entry) => entry.id === id) : undefined;',
+    '  return found ?? entries[0];',
+    '}',
+    'export function previewResolveVariant(entry: PreviewCatalogEntry, id: string | null | undefined): PreviewCatalogVariant | undefined { return entry.variants[0]; }',
+    'export function previewResolveState(entry: PreviewCatalogEntry, id: string | null | undefined): PreviewStateId {',
+    '  if (isPreviewStateId(id)) return id;',
+    '  if (entry.states.includes("default")) return "default";',
+    '  return entry.states[0] ?? "default";',
+    '}',
+    'export function previewIsStateSupported(entry: PreviewCatalogEntry, state: PreviewStateId): boolean {',
+    '  return entry.states.includes(state);',
+    '}',
+    'export function previewSupportFor(entry: PreviewCatalogEntry, state: PreviewStateId, generic: string = "Generic") {',
+    '  return entry.explanations?.[state] ?? generic;',
+    '}',
+    'export function previewStateOptions(entry: PreviewCatalogEntry): PreviewStateOption[] { return []; }',
+    'export function previewExplanationFor(entry: PreviewCatalogEntry, state: PreviewStateId): string { return ""; }',
+    'export function previewFilterEntries(entries: readonly PreviewCatalogEntry[], query: string) {',
+    '  const terms = query.trim().toLowerCase().split(/\\s+/).filter(Boolean);',
+    '  return entries.filter((entry) => terms.every((term) => true));',
+    '}',
+    'export function previewGroupEntries(entries: readonly PreviewCatalogEntry[], categories: readonly PreviewCatalogCategory[]) {',
+    '  return [{ synthetic: true }];',
+    '}',
+    'export function previewParseSelection(entries: readonly PreviewCatalogEntry[], search: string) {',
+    '  const theme = search;',
+    '  return theme === "light" || theme === "dark" ? theme : null;',
+    '}',
+  ].join("\n");
+  const goodPreviewPanel = [
+    'export type PreviewPanelProps = {',
+    '  readonly entries: readonly PreviewCatalogEntry[];',
+    '  readonly renderers: Readonly<Record<string, PreviewRenderer>>;',
+    '  readonly categories?: readonly PreviewCatalogCategory[];',
+    '  readonly labels?: Partial<PreviewPanelLabels>;',
+    '  readonly testID?: string;',
+    '  readonly style?: object;',
+    '};',
+    'export function PreviewPanel(props: PreviewPanelProps): JSX.Element {',
+    '  const entries = (): readonly PreviewCatalogEntry[] => props.entries ?? [];',
+    '  const renderers = (): Readonly<Record<string, PreviewRenderer>> => props.renderers ?? {};',
+    '  const labels = (): PreviewPanelLabels => resolvePreviewPanelLabels(props.labels);',
+    '  const givenCategories = (): readonly PreviewCatalogCategory[] | undefined => props.categories;',
+    '  const prefix = (): string => props.testID ?? "preview";',
+    '  const NARROW_WIDTH = 820;',
+    '  const q = containerQuery();',
+    '  const narrow = (): boolean => q.narrow(NARROW_WIDTH);',
+    '  const compact = (): boolean => q.narrow(520);',
+    '  const initial = previewParseSelection(entries(), previewSearch());',
+    '  if (initial?.scheme) setColorScheme(initial.scheme);',
+    '  let touched = false;',
+    '  setTimeout(() => { if (touched) return; const requested = previewParseSelection(entries(), previewSearch()); if (requested.scheme) setColorScheme(requested.scheme); }, 0);',
+    '  function previewSearch(): string { const url = UrlScheme.url(); return url ? new URL(url, "http://local").search : ((globalThis as { location?: { search?: string } }).location?.search ?? ""); }',
+    '  const catalogKey = (): string => entries().map((item) => item.id).join("|");',
+    '  let lastCatalogKey: string | null = null;',
+    '  effect(() => {',
+    '    const key = catalogKey();',
+    '    if (key === lastCatalogKey) return;',
+    '    lastCatalogKey = key;',
+    '    const list = entries();',
+    '    const first = list[0];',
+    '    if (!first) {',
+    '      entryId.set("");',
+    '      stateId.set("default");',
+    '      return;',
+    '    }',
+    '    entryId.set(first.id);',
+    '    stateId.set(previewResolveState(first, "default"));',
+    '  });',
+    '  const current = entry();',
+    '  const isSupported = (): boolean => previewIsStateSupported(current, state());',
+    '  const supportNote = (): string => previewExplanationFor(current, state(), labels().unsupportedGeneric);',
+    '  const states = previewStateOptions(current);',
+    '  const ramps = () => sidebarRampFor({ mode: "auto", offsetY: 0 });',
+    '  const variantLabel = variant()?.label ?? labels().noVariants;',
+    '  return (',
+    '    <View testID={prefix()} onLayout={q.onLayout}>',
+    '      <Panel testID={`${prefix()}-rail-panel`}>',
+    '        <View testID={`${prefix()}-rail`}>',
+    '          <Scroll testID={`${prefix()}-rail-scroll`}><View testID={`${prefix()}-rail-content`} /></Scroll>',
+    '          <ProgressiveBlur rows={buildRows({ mode: nativeMode() })} testID={`${prefix()}-rail-blur-top`} />',
+    '          <ProgressiveBlur rows={buildRows({ mode: nativeMode() })} testID={`${prefix()}-rail-blur-bottom`} />',
+    '          <View testID={`${prefix()}-rail-search`}><GlassField /><Text testID={`${prefix()}-search-count`} /></View>',
+    '        </View>',
+    '      </Panel>',
+    '      <Picker testID={`${prefix()}-component-picker`} />',
+    '      <Picker testID={`${prefix()}-variant-picker`} />',
+    '      <Picker testID={`${prefix()}-state-picker`} />',
+    '      <Select items={[]} />',
+    '      <View testID={`${prefix()}-bay`} style={{ ...well(), ...corners(10), ...motion(MOTION.base, MOTION.ease, "backgroundColor") }}>',
+    '        <Each of={[`${current?.id ?? ""}:${variant()?.id ?? ""}:${state()}:${locale()}`]}>{(scenario) => <Specimen />}</Each>',
+    '        <Render variantId={variant()?.id ?? ""} state={state()} />',
+    '        <Text>{labels().noRenderer(current.id)}</Text>',
+    '        <Text>{labels().registryDisagrees}</Text>',
+    '        <Text>{entry()?.source ?? ""}{entry()?.renderedBy ?? ""}{entry()?.summary ?? ""}{entry()?.tags ?? ""}{entry()?.covers ?? ""}{entry()?.notes ?? ""}{entry()?.runtimeNote ?? ""}</Text>',
+    '      </View>',
+    '    </View>',
+    '  );',
+    '}',
+  ].join("\n");
+  const goodPreviewIndex = 'export { DEFAULT_PREVIEW_PANEL_LABELS, PREVIEW_OTHER_CATEGORY, PREVIEW_STATES, previewExplanationFor, previewFilterEntries, previewGroupEntries, previewIsStateSupported, previewParseSelection, previewResolveEntry, previewResolveState, previewResolveVariant, previewStateOptions, previewSupportFor, resolvePreviewPanelLabels } from "./catalog"; export type { PreviewCatalogCategory, PreviewCatalogEntry, PreviewCatalogGroup, PreviewCatalogVariant, PreviewPanelLabels, PreviewRenderer, PreviewRendererProps, PreviewSelection, PreviewStateId, PreviewStateOption } from "./catalog"; export { PreviewPanel } from "./panel"; export type { PreviewPanelProps } from "./panel";';
+  const goodPreviewBarrel = 'export { DEFAULT_PREVIEW_PANEL_LABELS, PREVIEW_OTHER_CATEGORY, PREVIEW_STATES, PreviewPanel, previewExplanationFor, previewFilterEntries, previewGroupEntries, previewIsStateSupported, previewParseSelection, previewResolveEntry, previewResolveState, previewResolveVariant, previewStateOptions, previewSupportFor, resolvePreviewPanelLabels } from "./preview/index"; export type { PreviewCatalogCategory, PreviewCatalogEntry, PreviewCatalogGroup, PreviewCatalogVariant, PreviewPanelLabels, PreviewPanelProps, PreviewRenderer, PreviewRendererProps, PreviewSelection, PreviewStateId, PreviewStateOption } from "./preview/index";';
+  const goodPreviewManifest = 'catalogEntry({ id: "PreviewPanel", category: "shell", covers: ["PreviewPanel"], source: "src/sg/preview/panel.tsx PreviewPanel · src/sg/preview/catalog.ts", states: ["default", "empty"], variants: [{ id: "mini", label: "Mini showcase" }] });';
+  const goodPreviewSpecimen = 'function PreviewPanelSpecimen(props: PreviewRendererProps): JSX.Element { function RevenueCard() { return <View />; } function RecentActivity() { return <View />; } if (props.state === "empty") return <PreviewPanel entries={[]} renderers={{}} />; return <PreviewPanel entries={[RevenueCard, RecentActivity]} renderers={renderers} />; }';
+  const goodPreviewDemoPanel = 'import { t } from "nsh/i18n"; import { PreviewPanel } from "../sg/preview"; import { demoCatalog, demoCategories } from "./helpers"; export function ComponentsPreviewPanel() { const entries = computed(() => demoCatalog(translate)); const categories = computed(() => demoCategories(translate)); const labels = computed(() => ({ search: t("preview.panel.search"), count: t("preview.panel.count"), variant: t("preview.panel.variant"), state: t("preview.panel.state"), noRenderer: t("preview.panel.noRenderer"), registryDisagrees: t("preview.panel.registryDisagrees"), unsupportedGeneric: t("preview.unsupported.generic"), covers: t("catalog.panel.covers") })); return <PreviewPanel entries={entries()} renderers={previewRenderers} categories={categories()} labels={labels()} />; }';
+  const goodPreviewDemoHelpers = 'import { previewResolveEntry, previewResolveVariant, previewResolveState, previewIsStateSupported, previewStateOptions, previewExplanationFor, previewFilterEntries, previewGroupEntries, previewParseSelection } from "../sg/preview"; export function resolveEntry(entries, id) { return previewResolveEntry(entries, id); } export function resolveVariant(entry, id) { return previewResolveVariant(entry, id); } export function resolveState(entry, id) { return previewResolveState(entry, id); } export function isStateSupported(entry, state) { return previewIsStateSupported(entry, state); } export function stateOptions(entry) { return previewStateOptions(entry); } export function explanationFor(entry, state, translate) { return previewExplanationFor(entry, state, translate("preview.unsupported.generic")); } export function filterEntries(entries, query, translate) { return previewFilterEntries(entries, query); } export function groupEntries(entries) { return previewGroupEntries(entries, []); } export function parsePreviewSelection(entries, search) { return previewParseSelection(entries, search); }';
+
   const good = {
+    previewCatalog: goodPreviewCatalog,
+    previewPanel: goodPreviewPanel,
+    previewIndex: goodPreviewIndex,
+    previewBarrel: goodPreviewBarrel,
+    previewManifest: goodPreviewManifest,
+    previewSpecimen: goodPreviewSpecimen,
+    previewDemoPanel: goodPreviewDemoPanel,
+    previewDemoHelpers: goodPreviewDemoHelpers,
     navigation: goodNavigation,
     aiChatView: goodAIChatView,
     aiChatSpecimen: goodAIChatSpecimen,
@@ -3330,6 +3772,28 @@ function selfTest() {
     ["Segmented literal hex fails", contractProblems({ ...good, navigation: good.navigation.replace('fontSize: 13,', 'fontSize: 13, color: "#fff",') }).length > 0, true],
     ["Segmented i18n import fails", contractProblems({ ...good, navigation: 'import { t } from "nsh/i18n";\n' + good.navigation }).length > 0, true],
 
+    // Rule (s): the public PreviewPanel boundary.
+    ["PreviewPanel hex literal fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('const narrow = (): boolean => q.narrow(NARROW_WIDTH);', 'const narrow = (): boolean => q.narrow(NARROW_WIDTH); const bad = "#fff";') }).length > 0, true],
+    ["PreviewPanel i18n import fails", contractProblems({ ...good, previewPanel: 'import { t } from "nsh/i18n";\n' + good.previewPanel }).length > 0, true],
+    ["PreviewPanel demo import fails", contractProblems({ ...good, previewPanel: 'import { PREVIEW_ENTRIES } from "../../preview/manifest";\n' + good.previewPanel }).length > 0, true],
+    ["PreviewPanel demo catalog reference fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('const entries = (): readonly PreviewCatalogEntry[] => props.entries ?? [];', 'const entries = (): readonly PreviewCatalogEntry[] => PREVIEW_ENTRIES;') }).length > 0, true],
+    ["PreviewPanel non-prop catalog read fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('const entries = (): readonly PreviewCatalogEntry[] => props.entries ?? [];', 'const entries = (): readonly PreviewCatalogEntry[] => [];') }).length > 0, true],
+    ["PreviewPanel hardcoded testID fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('testID={`${prefix()}-bay`}', 'testID="preview-bay"') }).length > 0, true],
+    ["PreviewPanel missing no-renderer failure fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('<Text>{labels().noRenderer(current.id)}</Text>', '') }).length > 0, true],
+    ["PreviewPanel missing narrow breakpoint fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('const NARROW_WIDTH = 820;', 'const NARROW_WIDTH = 640;') }).length > 0, true],
+    ["PreviewPanel missing search fallback fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('const url = UrlScheme.url();', 'const url = null;').replace('((globalThis as { location?: { search?: string } }).location?.search ?? "")', '""') }).length > 0, true],
+    ["PreviewPanel missing catalog sync fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('const key = catalogKey();', 'const key = "fixed";').replace('if (key === lastCatalogKey) return;', 'if (key === lastCatalogKey) { entryId.set("stale"); return; }') }).length > 0, true],
+    ["PreviewPanel missing explicit support check fails", contractProblems({ ...good, previewCatalog: good.previewCatalog.replace('return entry.states.includes(state);', 'return true;') }).length > 0, true],
+    ["PreviewPanel missing generic explanation fallback fails", contractProblems({ ...good, previewCatalog: good.previewCatalog.replace('return entry.explanations?.[state] ?? generic;', 'return entry.explanations?.[state] ?? "";') }).length > 0, true],
+    ["PreviewPanel missing synthetic group fails", contractProblems({ ...good, previewCatalog: good.previewCatalog.replace('return [{ synthetic: true }];', 'return [];') }).length > 0, true],
+    ["PreviewPanel missing theme guard fails", contractProblems({ ...good, previewCatalog: good.previewCatalog.replace('return theme === "light" || theme === "dark" ? theme : null;', 'return theme;') }).length > 0, true],
+    ["PreviewPanel index missing export fails", contractProblems({ ...good, previewIndex: good.previewIndex.replace(' export { PreviewPanel } from "./panel";', '') }).length > 0, true],
+    ["PreviewPanel barrel export missing fails", contractProblems({ ...good, previewBarrel: good.previewBarrel.replace('PreviewPanel, ', '') }).length > 0, true],
+    ["PreviewPanel manifest cover lie fails", contractProblems({ ...good, previewManifest: goodPreviewManifest.replace('covers: ["PreviewPanel"]', 'covers: ["Other"]') }).length > 0, true],
+    ["PreviewPanel specimen missing empty catalog fails", contractProblems({ ...good, previewSpecimen: goodPreviewSpecimen.replace('entries={[]}', 'entries={hostEntries}') }).length > 0, true],
+    ["PreviewPanel demo panel bypass fails", contractProblems({ ...good, previewDemoPanel: goodPreviewDemoPanel.replace('<PreviewPanel entries={entries()} renderers={previewRenderers} categories={categories()} labels={labels()} />', '<View testID="preview-rail-panel" />') }).length > 0, true],
+    ["PreviewPanel demo helper bypass fails", contractProblems({ ...good, previewDemoHelpers: goodPreviewDemoHelpers.replace('return previewFilterEntries(entries, query);', 'const searchText = () => ""; return entries;') }).length > 0, true],
+
   ];
   for (const [name, got, expected] of cases) {
     if (got !== expected) {
@@ -3400,6 +3864,14 @@ const problems = contractProblems({
   decisionSpecimen: read("src/preview/specimens/ai.tsx"),
   decisionBarrel: read("src/sg/index.ts"),
   navigation: read("src/sg/kit/navigation.tsx"),
+  previewCatalog: read("src/sg/preview/catalog.ts"),
+  previewPanel: read("src/sg/preview/panel.tsx"),
+  previewIndex: read("src/sg/preview/index.ts"),
+  previewBarrel: read("src/sg/index.ts"),
+  previewManifest: read("src/preview/manifest.ts"),
+  previewSpecimen: read("src/preview/specimens/preview.tsx"),
+  previewDemoPanel: read("src/preview/ComponentsPreviewPanel.tsx"),
+  previewDemoHelpers: read("src/preview/helpers.ts"),
 });
 if (problems.length > 0) {
   for (const problem of problems) console.error(`kit contracts: ${problem}`);

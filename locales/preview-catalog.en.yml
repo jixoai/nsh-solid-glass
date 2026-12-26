@@ -63,6 +63,7 @@ catalog:
     pills: Pills
     rows: Touch rows
     singleLine: Single-line form
+    mini: Mini showcase
     ok: OK
     warn: Warning
     bad: Bad
@@ -359,6 +360,17 @@ catalog:
       name: Page stack
       summary: The shared-bounds route transition with BlurIn and BlurOut.
       renderedBy: PageStack switching two real pages with a live active id.
+    PreviewPanel:
+      name: Preview panel
+      summary: The Components Preview panel as a public component over a host-owned plain-string catalog, so a consumer project can embed a private showcase of its own composites.
+      renderedBy: PreviewPanel renders host entries, categories, labels and one renderer per entry id in the fused rail/pickers/bay/metadata layout; the demo is the first consumer.
+      notes: 'Host-owned catalog: pass entries, renderers, categories and optional labels; deep links (?entry=&variant=&state=&theme=) and unsupported-state explanations work as in the demo. The mini catalog here is a fictional private showcase, not the demo manifest.'
+      unsupported:
+        hover: PreviewPanel is a panel; its rows, pickers and buttons own their hover states.
+        focus: PreviewPanel is a panel; its rows, fields and pickers own their focus rings.
+        disabled: PreviewPanel has no whole-panel disabled state; individual entries declare their own states.
+        loading: PreviewPanel renders synchronously; loading empty or pending catalogs belongs to the host.
+        error: PreviewPanel has no whole-panel error state; an entry missing a renderer shows the visible noRenderer failure.
     Bubble:
       name: Bubble
       summary: Chat bubbles with start/end alignment, seven glass variants and a reaction row.
@@ -1057,6 +1069,41 @@ catalog:
       body: The new page resolves from blur and travel while the old one defocuses.
       switch: Switch page
       note: "Active page: %{value} · shared bounds plus BlurIn and BlurOut."
+    preview:
+      search: Search the private catalog
+      searchShort: Filter
+      count: "%{shown} of %{total}"
+      variant: "Variants (%{count})"
+      state: "States (%{count})"
+      metadata: Private metadata
+      unsupportedTitle: No preview for this private state
+      categoryBilling: Billing widgets
+      privateTag: Private
+      revenueName: Revenue card
+      revenueTitle: Monthly recurring revenue
+      revenueValue: $48,200
+      revenueDetail: "+12.4% vs last month"
+      revenueSummary: A private billing widget with a metric face and an empty state.
+      revenueRenderedBy: The host's own RevenueCard renderer passes variantId and state to its Pane.
+      revenueEmpty: No revenue yet
+      revenueEmptyDetail: Connect a billing source to see the first month.
+      revenueAction: Open billing
+      revenueNotes: The empty state replaces the metric face instead of showing a fake zero.
+      revenueHover: A billing widget declares no hover, focus, disabled, loading or error state.
+      moreState: The private widget does not declare this state; the host decides how it looks.
+      activityName: Recent activity
+      activityTitle: Recent activity
+      activitySummary: A private feed widget with full and compact variants and a runtime note.
+      activityRenderedBy: The host's own RecentActivity renderer reads the variant id to pick full or compact rows.
+      activityFirst: Invoice INV-2041 was paid
+      activitySecond: Plan upgraded to Studio
+      activityRuntimeNote: The runtime note icon in the rail marks entries with extra host caveats.
+      activityEmpty: n/a
+      variantStandard: Standard card
+      variantFull: Full feed
+      variantCompact: Compact feed
+      emptyNote: Empty catalog · no selection, the no-match state and no crash.
+      note: "Host-owned catalog: %{shown} of %{total} private entries over the public PreviewPanel; no demo manifest involved."
     ai:
       assistantName: Nova
       userName: Ada
