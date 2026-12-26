@@ -191,6 +191,7 @@ preview:
     noRenderer: 没有 %{id} 的渲染器
     registryDisagrees: 清单与注册表不一致；这是一次可见的失败，而不是空白展位。
     otherCategory: 其他
+    loadingSpecimen: 正在加载示例…
   spec:
     button:
       installing: 正在安装…

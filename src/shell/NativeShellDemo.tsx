@@ -7,7 +7,7 @@
 import { platform, setColorScheme, token, UrlScheme, View } from "nsh";
 import { t } from "nsh/i18n";
 import process from "process";
-import { nav, pageDetail, pageTitle, pages } from "../pages/registry";
+import { nav, pageDetail, pageTitle, pages, preloadPage, usePageWarmup } from "../pages/registry";
 import type { ShellItem, ShellLabels } from "../sg/layout";
 import { LanguageSwitcher } from "../sg/language";
 import { SG_VERSION } from "../sg/version";
@@ -71,6 +71,7 @@ try {
 if (appearance === "light" || appearance === "dark") setColorScheme(appearance);
 
 export function NativeShellDemo() {
+  usePageWarmup();
   return (
     <NativeShell
       floatingCanvas
@@ -78,6 +79,7 @@ export function NativeShellDemo() {
       items={items()}
       activeId={nav.route()}
       onNavigate={(id) => nav.go(id)}
+      onItemIntent={(id) => void preloadPage(id)}
       brand={brand()}
       renderPage={(id) => (pages.find((page) => page.id === id) ?? pages[0]).render()}
       title={pageTitle(nav.page())}

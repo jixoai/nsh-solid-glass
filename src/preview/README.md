@@ -44,7 +44,7 @@ narrow layout make a reviewed scenario reproducible.
 | --- | --- |
 | `manifest.ts` | Typed inventory: id, name, category, tags, `covers`, variants, declared states, per-state support, source and rendering notes. Data only. |
 | `helpers.ts` | Pure search, grouping, selection resolution and safe fallbacks. No nsh imports. |
-| `registry.tsx` | Assembles one live renderer per entry from `specimens/*`. |
+| `registry.tsx` | The lazy specimen registry: `PREVIEW_RENDERER_GROUPS` maps each of the 17 `specimens/*` modules (actions, selection, forms, display, feedback, navigation, overlays, motion, effects, liquid, ai, shell, families, editors, batch2, hud, preview) to its entry ids and a literal dynamic `import()` loader; `previewRenderers`/`rendererFor` stay synchronous with one stable lazy renderer per entry that shows the Solid Glass loading pane until its group resolves, then calls the real specimen; `preloadSpecimen(entryId)`/`preloadSpecimenGroup(name)` start a group on intent. `src/lazy.tsx` holds the shared resource and loading pane; `previewRenderers` must not statically import a specimen module other than `specimens/shared` types (`check-lazy-loading.mjs` enforces it; `manifest.test.ts` checks the group table against the manifest and each specimen module's renderer map). |
 | `specimens/` | The renderers: actions, selection, forms, display, feedback, navigation, overlays, motion, effects, ai, hud, families, liquid, primitives/shell. Every colour is a `token()`, every surface a material, every radius `corners()`. Consumer components live in their category files (`Item`/`Status` in `display.tsx`, `Listbox` in `selection.tsx`, `PasswordInput` in `forms.tsx`, `PageHeader` in `navigation.tsx`, `MenuSectionHeading` in `batch2.tsx`, the InputGroup inline form in `ai.tsx`). |
 | `ComponentsPreviewPanel.tsx` | The demo's thin consumer of the public `PreviewPanel` (`src/sg/preview/`): it adapts `PREVIEW_ENTRIES`, `previewRenderers`, categories and `t()` copy into the panel's props. The fused layout lives in the public component. |
 | `specimens/preview.tsx` | The `PreviewPanel` specimen: a fictional two-entry private catalog (`RevenueCard`, `RecentActivity`) rendered by the public panel, with `state=empty` showing an empty catalog. |
@@ -53,6 +53,8 @@ narrow layout make a reviewed scenario reproducible.
 | `../../PreviewGallery.fixture.tsx` | Root-level test entry that mounts every entry; it lives at the root so the brand SVG under `src/sg/assets` is inside the app directory. |
 | `../../PreviewStates.fixture.tsx` | Root-level test entry that mounts every declared state of every multi-state entry (same root placement reason). |
 | `../../scripts/check-kit-coverage.mjs` | The gate: public barrel (`src/sg/index.ts`) exports resolved against module sources ↔ `covers` ↔ `INTEGRATION.md` ↔ tests, with `--self-test`. |
+| `../../scripts/check-lazy-loading.mjs` | The lazy loading gate: no static specimen/page imports in the registries, every page has a dynamic loader, the group table covers the manifest exactly once, literal-only dynamic imports, publish/CI wiring; `--self-test`. |
+| `../../PreviewLazy.fixture.tsx` | Root-level test entry for the lazy specimen path (a deferred group shows the pane then the specimen; stable renderer identity; preload). |
 
 ## Dependency direction
 
@@ -70,7 +72,7 @@ src/sg/materials.ts ──► src/sg/ui.tsx ──► src/sg/Icon.tsx
         src/pages/ComponentsPreview.tsx    (thin page wrapper)
                        │
                        ▼
-              src/pages/registry.ts        (the one route entry that imports preview)
+              src/pages/registry.tsx       (the lazy route entry that imports preview via import())
 ```
 
 - `src/preview/**` may read production primitives and materials. It must not be
@@ -78,10 +80,11 @@ src/sg/materials.ts ──► src/sg/ui.tsx ──► src/sg/Icon.tsx
 - `src/sg/**` and `src/shell/**` MUST NOT import `src/preview/**`. The public
   `src/sg/preview/**` module is catalog-driven from props and never references
   the demo manifest, helpers, registry or pages (contract gate rule (s)).
-- The only production edge is the page registry: `src/pages/registry.ts` imports
-  `src/pages/ComponentsPreview.tsx`, which imports `ComponentsPreviewPanel`; the
-  demo wrapper imports the public `PreviewPanel` from `src/sg/preview`. The public
-  panel imports only `nsh` and `src/sg` modules.
+- The only production edge is the page registry: `src/pages/registry.tsx` reaches
+  `src/pages/ComponentsPreview.tsx` through its lazy dynamic `import()`, which imports
+  `ComponentsPreviewPanel`; the demo wrapper imports the public `PreviewPanel` from
+  `src/sg/preview`. The public panel imports only `nsh` and `src/sg` modules. The
+  panel itself does not import the registry, the shell, any page or any external kit file.
 - No external kit paths, tokens, manifest or generator is imported.
 
 Boundary check (run from the repository root). The first command must print
@@ -98,7 +101,7 @@ grep -rn "^import .* from" src/preview --include='*.ts' --include='*.tsx' --excl
 - Home: Components Preview is the default route (first Start item). Overview is
   the second Start item and stays available.
 - Web entry: `?page=preview` (also `#preview`) and `?page=overview` for the old
-  home, through the initial-route logic in `src/pages/registry.ts`.
+  home, through the initial-route logic in `src/pages/registry.tsx`.
 - Native entry: `NSH_SG_PAGE=preview`, as used by `scripts/capture-macos.sh`.
   The web runtime has no `process.env`, so the environment variable is not a web
   mechanism; use the query there.
@@ -116,7 +119,7 @@ grep -rn "^import .* from" src/preview --include='*.ts' --include='*.tsx' --excl
    `catalog.entry.<id>` in `locales/preview-catalog.en.yml` and
    `.zh-CN.yml`. Keep `covers` a literal single-line array: the gate reads it.
 4. Add a renderer to `src/preview/specimens/` and spread its map in
-   `src/preview/registry.tsx`.
+   `src/preview/registry.tsx` — add the entry id to its `PREVIEW_RENDERER_GROUPS` group's `ids` list (and keep the group's `load` a literal dynamic import).
 5. Name each export in a test file (the kit's own live test is ideal).
 6. Run `node scripts/check-kit-coverage.mjs` and `node scripts/check-kit-coverage.mjs --self-test`.
 

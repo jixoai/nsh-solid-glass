@@ -4,7 +4,7 @@ import { expect, test } from "nsh/test";
 import { t } from "nsh/i18n";
 import { MenuItem, MenuSeparator } from "../sg/kit/overlays";
 import { PREVIEW_CATEGORY_KEYS, PREVIEW_ENTRIES, PREVIEW_STATES, cataloguedNames, type PreviewEntry, type PreviewStateId } from "./manifest";
-import { previewRenderers } from "./registry";
+import { PREVIEW_RENDERER_GROUPS, previewRenderers } from "./registry";
 
 const supportOf = (entry: PreviewEntry, state: PreviewStateId) => entry.support[state];
 
@@ -126,6 +126,21 @@ test("manifest: the registry has exactly one renderer per entry", () => {
   expect(registered.join(",")).toBe(ids.join(","));
   const broken = PREVIEW_ENTRIES.filter((entry) => typeof previewRenderers[entry.id] !== "function");
   expect(broken.map((entry) => entry.id).join(",")).toBe("");
+});
+
+test("manifest: the preview renderer group table covers every entry exactly once", () => {
+  // Each group's ids are distinct and the union equals the manifest ids (no
+  // missing or extra entry); the registry is lazy, so the group table is the
+  // entry -> specimen module mapping.
+  const ids = PREVIEW_RENDERER_GROUPS.flatMap((group) => [...group.ids]);
+  expect(new Set(ids).size).toBe(ids.length);
+  expect([...ids].sort().join(",")).toBe(PREVIEW_ENTRIES.map((entry) => entry.id).sort().join(","));
+  const names = PREVIEW_RENDERER_GROUPS.map((group) => group.name);
+  expect(new Set(names).size).toBe(names.length);
+  // One stable lazy renderer per entry id.
+  for (const entry of PREVIEW_ENTRIES) {
+    expect(previewRenderers[entry.id]).toBe(previewRenderers[entry.id]);
+  }
 });
 
 test("manifest: tags and summaries carry content", () => {

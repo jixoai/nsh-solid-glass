@@ -98,6 +98,7 @@ shell:
   restoreWindow: 还原窗口
   closeWindow: 关闭窗口
   search: 搜索
+  loadingPage: 正在加载页面…
 language:
   title: 语言
   system: 跟随系统

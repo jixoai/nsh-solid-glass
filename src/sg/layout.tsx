@@ -70,6 +70,11 @@ export type AppShellProps = {
   activeId: string;
   /** Called with an item id when a rail row is pressed. */
   onNavigate: (id: string) => void;
+  /** Intent preload: called with an item id when a rail/drawer row is hovered
+   * (`onMouseEnter`) or takes keyboard focus (`onFocusIn`). The app owns the
+   * effect (e.g. lazily loading the page chunk); the look and behaviour are
+   * unchanged when omitted. */
+  onItemIntent?: (id: string) => void;
   /** Brand name/subtitle/mark. Defaults to the theme's own name and glyph. */
   brand?: ShellBrand;
   /** Header title; defaults to the active item's title. */
@@ -303,6 +308,8 @@ export function AppShell(props: AppShellProps) {
         kind="ghost"
         selected={active()}
         onPress={() => go(item().id)}
+        onMouseEnter={props.onItemIntent ? () => props.onItemIntent?.(item().id) : undefined}
+        onFocusIn={props.onItemIntent ? () => props.onItemIntent?.(item().id) : undefined}
         accessibilityLabel={item().title}
         style={{
           width: "100%",

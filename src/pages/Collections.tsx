@@ -220,7 +220,7 @@ const projectTree: TreeItem[] = [
         children: [
           { id: "src/pages/Collections.tsx", label: "Collections.tsx" },
           { id: "src/pages/Editors.tsx", label: "Editors.tsx" },
-          { id: "src/pages/registry.ts", label: "registry.ts" },
+          { id: "src/pages/registry.tsx", label: "registry.ts" },
         ],
       },
       {
@@ -245,7 +245,7 @@ const projectFolders = ["src", "src/pages", "src/sg", "src/shell", "theme"];
 const projectSizes: Record<string, string> = {
   "src/pages/Collections.tsx": "18.4 KB",
   "src/pages/Editors.tsx": "11.2 KB",
-  "src/pages/registry.ts": "2.6 KB",
+  "src/pages/registry.tsx": "2.6 KB",
   "src/sg/materials.ts": "5.8 KB",
   "src/sg/ui.tsx": "7.4 KB",
   "src/sg/Icon.tsx": "1.9 KB",
