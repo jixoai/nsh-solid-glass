@@ -2,7 +2,11 @@
 // UnifiedShell) with an `onItemIntent` log, so a test proves hover and
 // keyboard focus on a nav row fire the callback on each shell. The shell is
 // chosen with `NSH_SG_INTENT_SHELL` (`native` / `unified`, else the glass
-// shell). A test fixture, not an export.
+// shell); NativeShell can be asked for its phone layout on any engine with
+// `NSH_SG_INTENT_MOBILE=1` (`forceMobile`), because a headless iOS/Android
+// phone has no mouse to hover with and moves no keyboard focus, while the
+// phone idiom's press path stays available at 420×850. A test fixture, not an
+// export.
 
 import { mount, signal, Text, View } from "nsh";
 import process from "process";
@@ -24,8 +28,10 @@ const content = () => <Text testID="harness-content">Content of {route()}</Text>
 const brand = { name: "Northwind", subtitle: "Mail", glyph: "N" };
 
 let shellName = "";
+let forceMobile = false;
 try {
   shellName = process.env?.NSH_SG_INTENT_SHELL ?? "";
+  forceMobile = process.env?.NSH_SG_INTENT_MOBILE === "1";
 } catch {
   // no environment in an embedded build: the glass shell applies
 }
@@ -33,7 +39,14 @@ try {
 function Harness() {
   if (shellName === "native") {
     return (
-      <NativeShell items={items} activeId={route()} onNavigate={(id) => route.set(id)} onItemIntent={onIntent} brand={brand}>
+      <NativeShell
+        items={items}
+        activeId={route()}
+        onNavigate={(id) => route.set(id)}
+        onItemIntent={onIntent}
+        brand={brand}
+        forceMobile={forceMobile ? true : undefined}
+      >
         {content()}
       </NativeShell>
     );
