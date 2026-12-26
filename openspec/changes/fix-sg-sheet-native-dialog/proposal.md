@@ -1,6 +1,6 @@
-# Change: fullscreen Sheet on the native Dialog layer with window title-bar inset (issue #167, Owner via Keel #657)
+# Change: fullscreen Sheet on the native Dialog layer with window title-bar inset (issue #167)
 
-Patch on top of `sg-v2.9.9`: `Sheet` (`src/sg/kit/overlays.tsx`) currently wraps `nsh/base` `Sheet` (an in-tree popup layer over the app root). Its `fullscreen` panel pads only by `safeAreaInsets()`, which is 0 on the desktops (`safe_area = Edges::default()` on macOS and Windows), so a fullscreen Sheet puts its title and close control at y=0 over the window title-bar controls: on Windows a native/Acrylic caption strip (minimize/maximize/close in the top-right 138 × 44 pt), on macOS the traffic lights (top-left `titleBar().left`), and the app's own title bar / `WindowCaptionControls`. Owner reported it for Keel's Windows desktop build (sandbox authorization drawer at compact width ≤767 → fullscreen Sheet); Keel #657, sg issue #167.
+Patch on top of `sg-v2.9.9`: `Sheet` (`src/sg/kit/overlays.tsx`) currently wraps `nsh/base` `Sheet` (an in-tree popup layer over the app root). Its `fullscreen` panel pads only by `safeAreaInsets()`, which is 0 on the desktops (`safe_area = Edges::default()` on macOS and Windows), so a fullscreen Sheet puts its title and close control at y=0 over the window title-bar controls: on Windows a native/Acrylic caption strip (minimize/maximize/close in the top-right 138 × 44 pt), on macOS the traffic lights (top-left `titleBar().left`), and the app's own title bar / `WindowCaptionControls`. Owner reported it for a Windows desktop build (a sandbox authorization drawer at compact width ≤767 → fullscreen Sheet) as issue #167.
 
 ## Owner direction
 
@@ -21,6 +21,6 @@ Patch on top of `sg-v2.9.9`: `Sheet` (`src/sg/kit/overlays.tsx`) currently wraps
 
 ## Limits
 
-- Headless verification on nsh 0.11.0 (`titleBar()` mocked through `modules` as the shell tests do); real-host Windows/macOS screenshots are Keel's before/after acceptance (Keel #657) after pin bump.
+- Headless verification on nsh 0.11.0 (`titleBar()` mocked through `modules` as the shell tests do); real-host Windows/macOS screenshots are the consumer's before/after acceptance after a pin bump.
 - iOS keeps native sheet presentation (`pageSheet`) for bottom sheets as nsh Dialog defines; Android back closes via Dialog.
-- No theme/motion/runtime pin change; no new public export; `SmallDialog` remains a naming note on issue #167.
+- No theme/motion/runtime pin change; the new pure `sheetWindowInset` is exported from the existing `src/sg/window.ts` module (the barrel already `export * from "./window"`); `SmallDialog` remains a naming note on issue #167.

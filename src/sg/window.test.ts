@@ -14,6 +14,7 @@ import {
   nativeToolbarBrandShown,
   railModeFor,
   railWidthFor,
+  sheetWindowInset,
   systemGlassAvailable,
   titleBarRoom,
   toolbarControlInset,
@@ -53,6 +54,23 @@ test("title-bar room reports system control insets only on the desktops", () => 
   expect(titleBarRoom(true, { height: 44, left: 78, right: 0 }, 0)).toEqual({ height: 44, left: 78, right: 0 });
   expect(titleBarRoom(true, { height: 44, left: 0, right: 138 }, 0)).toEqual({ height: 44, left: 0, right: 138 });
   expect(titleBarRoom(false, { height: 0, left: 0, right: 0 }, 47)).toEqual({ height: APP_BAR_HEIGHT + 47, left: 0, right: 0 });
+});
+
+test("the sheet's window inset clears the desktop title-bar band and keeps the safe top off the desktops", () => {
+  // Desktops: the title bar's 44 pt band (or a taller native bar) at the top edge.
+  expect(sheetWindowInset({ desktop: true, titleBarHeight: 44, safeTop: 0, topEdge: true })).toEqual({ top: 44 });
+  expect(sheetWindowInset({ desktop: true, titleBarHeight: 52, safeTop: 0, topEdge: true })).toEqual({ top: 52 });
+  // A desktop that reports no native height still reserves APP_BAR_HEIGHT.
+  expect(sheetWindowInset({ desktop: true, titleBarHeight: 0, safeTop: 0, topEdge: true })).toEqual({ top: APP_BAR_HEIGHT });
+  // Off the desktops: no band, only the safe-area top (notch/status bar).
+  expect(sheetWindowInset({ desktop: false, titleBarHeight: 0, safeTop: 47, topEdge: true })).toEqual({ top: 47 });
+  expect(sheetWindowInset({ desktop: false, titleBarHeight: 0, safeTop: 0, topEdge: true })).toEqual({ top: 0 });
+  // A side or bottom panel keeps its own edge.
+  expect(sheetWindowInset({ desktop: true, titleBarHeight: 44, safeTop: 0, topEdge: false })).toEqual({ top: 0 });
+  expect(sheetWindowInset({ desktop: false, titleBarHeight: 0, safeTop: 47, topEdge: false })).toEqual({ top: 0 });
+  // Non-finite measurements fall back to 0 instead of poisoning the layout.
+  expect(sheetWindowInset({ desktop: true, titleBarHeight: Number.NaN, safeTop: Number.NaN, topEdge: true })).toEqual({ top: APP_BAR_HEIGHT });
+  expect(sheetWindowInset({ desktop: false, titleBarHeight: 0, safeTop: Number.NaN, topEdge: true })).toEqual({ top: 0 });
 });
 
 test("the toolbar pane keeps its right room and takes the left only without a sidebar", () => {

@@ -133,7 +133,8 @@ test("Sheet and Drawer: dialog role, focus lands inside, Tab is trapped, Escape 
   const app = await open("./overlay-a11y.fixture.tsx", VIEWPORT);
   await app.waitFor("id:btn-outside");
 
-  // Sheet: open by keyboard, focus inside, trapped between body and footer.
+  // Sheet: open by keyboard, focus lands on the native Dialog's first control
+  // (the header Close button), Tab is trapped between body and footer.
   expect(await at(app, "sheet-trigger")).toBe(true);
   await app.keyboard.press("space");
   await app.waitUntil(() => stateOf(app).includes("sheet=true"));
@@ -141,7 +142,16 @@ test("Sheet and Drawer: dialog role, focus lands inside, Tab is trapped, Escape 
   expect(sheet?.role).toBe("dialog");
   expect(sheet?.label).toBe("Accessibility sheet");
   expect(sheet?.children?.some((child) => child.label === "Sheet inner") && sheet?.children?.some((child) => child.label === "Sheet apply")).toBe(true);
-  expect(focusOf(app)).not.toBe("sheet-trigger");
+  // The Dialog layer gives the initial focus to the header Close control, so
+  // Space right after opening dismisses the sheet (and returns the trigger).
+  await app.keyboard.press("space");
+  await app.waitUntil(() => stateOf(app).includes("sheet=false"));
+  expect(focusOf(app)).toBe("sheet-trigger");
+
+  // Reopen from the restored trigger and Tab round the panel: only body and
+  // footer stops are reachable (the header Close is not a tracked stop).
+  await app.keyboard.press("space");
+  await app.waitUntil(() => stateOf(app).includes("sheet=true"));
   const seen = new Set<string>();
   for (let i = 0; i < 6; i += 1) {
     await app.keyboard.press("tab");
