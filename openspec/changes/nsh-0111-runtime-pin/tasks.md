@@ -24,9 +24,10 @@ Test/docs/chip-only patch on top of `sg-v2.9.10`.
   the historical "New in 0.11.0" note), `research/liquid-glass.md`,
   `research/reactbits.md`, `research/solid-glass-ai-parity.md`.
 - [x] `src/sg/**` current-runtime comments only where the version is used as
-  "the pinned runtime" (follow the `f86ea51` convention: e.g. `window.ts`,
-  `container.ts`, `small-window.tsx`, `liquid.tsx`, `page-transition.tsx`,
-  `progressive-blur.tsx`, `materials.ts`, `kit/ai.tsx`); do NOT change
+  "the pinned runtime" (follow the `f86ea51` convention: `container.ts`,
+  `window.ts`, `kit/liquid.tsx`, `page-transition.tsx`, `small-window.tsx` were
+  changed; family-only wording in `progressive-blur.tsx` and measurements in
+  `materials.ts`/`kit/ai.tsx` were left alone); do NOT change
   comments that record a measurement made on 0.11.0 (`composition.ts`,
   `composer-ime*`, `gallery.test.tsx`, `intent.test.tsx`, `native-shell.test.tsx`,
   `small-window.test.tsx` historical notes) or `sg-v2.3.0` recorded-limitation text.

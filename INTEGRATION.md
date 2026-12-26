@@ -1605,7 +1605,7 @@ on real hosts.
 ## 4. Component inventory and what consumers still own
 
 `nsh/base` 0.11.1 is a headless behaviour layer: 86 component exports — 81 const JSX components
-(including the new `ShortcutInput`), 4 function JSX components (`Dialog`, `Input`, `NavPage`, `NavStack`)
+(including `ShortcutInput`, new in 0.11.0), 4 function JSX components (`Dialog`, `Input`, `NavPage`, `NavStack`)
 and the `AlertDialog` module — plus
 the rich-text utilities. It includes Button, Input, Switch, Checkbox, Radio, Select, Combobox, Slider,
 Tabs, Accordion, Dialog, Popover, Menu, Sheet, Toast, Tooltip, Table, DataTable, RichEditor, Editor,

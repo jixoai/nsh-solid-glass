@@ -36,7 +36,7 @@ packages. Android is supported from Android 8+ (API 26+); backdrop blur is a sys
 | **GPUI embed** | **None**: `filter: blur()`, `backdropFilter` and `mixBlendMode` are not drawn (`gpui.md` §Limits). | `borderCurve: "continuous"` falls back to circular corners. — `gpui.md` §Limits | The hosting GPUI app owns the window, chrome and menus; NSH draws only the view. A plain TSX root opens in the host's implicit first window. — `gpui.md` | 0; the host view decides. — `tui.md`/`device-and-environment.md` §Safe areas | `progressive-blur.tsx` `mode="fallback"` opaque tint (GPUI also drops `maskImage`, so a masked ramp has a hard edge). | Documented only |
 | **TUI (terminal)** | None: cells, no blur, no shadows, no radii. — `tui.md` | Not drawn; boxes use line characters. — `tui.md` | No window chrome; leave app-drawn title bars out for `platform.idiom === "terminal"`. — `tui.md` §Platform differences | Safe area and keyboard height are 0. — `tui.md` | Text labels, state in characters/attributes; the opaque `fallbackRows` tint still applies. | Documented only |
 
-## Gradient text (`backgroundClip: "text"`, nsh 0.11.1)
+## Gradient text (`backgroundClip: "text"`, nsh 0.11.0)
 
 Set `color: "transparent"`, `backgroundImage: "linear-gradient(…)"` and `backgroundClip: "text"` on the
 `Text` itself (not on a container); the background — colour and gradient layers — is then drawn inside the
