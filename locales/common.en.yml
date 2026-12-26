@@ -98,6 +98,7 @@ shell:
   restoreWindow: Restore window
   closeWindow: Close window
   search: Search
+  loadingPage: Loading page…
 language:
   title: Language
   system: Follow system

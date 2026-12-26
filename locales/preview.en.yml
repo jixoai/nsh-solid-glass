@@ -191,6 +191,7 @@ preview:
     noRenderer: No renderer for %{id}
     registryDisagrees: The manifest and registry disagree; this is a visible failure, not a blank bay.
     otherCategory: Other
+    loadingSpecimen: Loading specimen…
   spec:
     button:
       installing: Installing…

@@ -187,6 +187,14 @@ find "$wt" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 ( cd "$site" && tar -cf - . ) | ( cd "$wt" && tar -xf - )
 find "$wt" -type f -name .DS_Store -delete
 
+# Solid Glass boot screen + packaged-site layout guard: verifies the packaged
+# runtime references a non-empty browser.<digest>/runtime.js that exists in the
+# site (nsh's browser host JS comes from ~/.nsh/runtime/web/browser), writes
+# sg-boot.css from theme/solid-glass.json and links it after nsh-page.*.css.
+echo "==> Applying the Solid Glass boot screen (scripts/web-boot.mjs)"
+command -v node >/dev/null 2>&1 || die "node not found; scripts/web-boot.mjs needs node"
+node "$root/scripts/web-boot.mjs" "$wt" || die "web-boot failed; the staged site is incomplete or its boot screen could not be written"
+
 printf '%s\n' "$cname" > "$wt/CNAME"
 : > "$wt/.nojekyll"
 

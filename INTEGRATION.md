@@ -110,11 +110,14 @@ The shared contract — identical name and meaning in `AppShell`, `NativeShell` 
 
 - **Nav and chrome slots:** `items` (`ShellItem`: `id`, `title`, `icon`, `group`, optional `detail`,
   `badge`, `count` — `count` now renders in all three sidebars/rails), `activeId`, `onNavigate`,
-  `brand` (`ShellBrand`: `name`, optional `subtitle`, `glyph`, `logo`), `title`/`subtitle` (default to
-  the active item), `headerActions`, `headerMeta`, `children`, `renderPage`, `labels`
-  (`Partial<ShellLabels>`; `DEFAULT_SHELL_LABELS` is one shared set), `languageControl`, `railFooter`,
-  `appearanceToggle`, `onAppearanceChange`, `ambientLight`, `contentMaxWidth`, `nativeGlass`,
-  `sidebarSearch`, `toolbarLeading`.
+  `onItemIntent?: (id: string) => void` (optional intent preload: fired with the item id when a nav
+  row is hovered (`onMouseEnter`) or takes keyboard focus (`onFocusIn`) — rail/sidebar rows, NativeShell's
+  Windows nav strip and phone tabs; report-only, look and behaviour unchanged when omitted; e.g. a
+  consumer preloads a lazy page chunk there), `brand` (`ShellBrand`: `name`, optional `subtitle`, `glyph`,
+  `logo`), `title`/`subtitle` (default to the active item), `headerActions`, `headerMeta`, `children`,
+  `renderPage`, `labels` (`Partial<ShellLabels>`; `DEFAULT_SHELL_LABELS` is one shared set),
+  `languageControl`, `railFooter`, `appearanceToggle`, `onAppearanceChange`, `ambientLight`,
+  `contentMaxWidth`, `nativeGlass`, `sidebarSearch`, `toolbarLeading`.
 - **Content mode:** `contentMode?: "padded" | "fill"` (`ShellContentMode`, default `"padded"`).
   `"padded"` keeps the shell-owned scrolling, padded, `contentMaxWidth`-capped page area. `"fill"`
   renders no outer `Scroll`, no page padding and no width cap; the page fills the content region
@@ -1372,7 +1375,7 @@ and previews only:
 
 | Switch | Where | What it does |
 | --- | --- | --- |
-| `NSH_SG_PAGE`, `?page=` | `src/pages/registry.ts` | The initial page id (`overview`, `layout`, …). |
+| `NSH_SG_PAGE`, `?page=` | `src/pages/registry.tsx` | The initial page id (`overview`, `layout`, …). |
 | `NSH_SG_APPEARANCE`, `?appearance=` | `App.tsx`, `NativeShellDemo.tsx` | `light` or `dark` at launch. |
 | `NSH_SG_SHELL`, `?shell=` | `App.tsx` | `native` mounts `NativeShellDemo`, `unified` mounts `UnifiedShellDemo`, anything else mounts the glass demo; all go through the main entry so `nsh.json`'s hidden title bar still applies. |
 | `NSH_SG_RAIL`, `?rail=` | `NativeShellDemo.tsx` | `compact` starts `NativeShell` collapsed. |
@@ -1402,6 +1405,25 @@ The web package is a self-contained static site; the macOS package is ad-hoc sig
 and Linux packages must be built on those hosts — this macOS host cannot cross-build them. Maintainers publish
 the demo to GitHub Pages with `scripts/publish-pages.sh` (`--dry-run`, `--no-push`, or plain to build, commit and
 push `gh-pages` in a temporary worktree); GitHub Releases carry the web zip, macOS app zip and `SHA256SUMS.txt`.
+
+The demo's pages and preview specimens load lazily (demo-only, `src/pages/registry.tsx` + `src/preview/registry.tsx`
+over the shared `src/lazy.tsx`): each page module and each of the 16 specimen groups is reached only through a
+literal relative dynamic `import()` (on native targets `nsh` inlines every module, so the import resolves at once;
+`nsh package --target web` splits each into `<Name>.<digest>.js` chunks plus the side modules its chunk needs). A
+pending load shows the Solid Glass loading pane (kit `Spinner` 22 pt + localized label, `role="status"` polite,
+140 ms reveal delay so an instant load never flashes, reduced motion static); a resolved module stays cached so a
+revisit (including `PageStack`'s outgoing clone) renders immediately; a failed import resets so the next
+render/intent retries. The demo shells pass `onItemIntent={(id) => preloadPage(id)}`, `nav.go` preloads before the
+route swap, and after the first paint an idle warm-up preloads the rest of the active page's group one per idle
+slot (`requestIdleCallback` when present, else a `setTimeout` chain, cancelled on route change/unmount). The
+Components Preview panel preloads a specimen group on rail hover/focus and on selection change. `scripts/publish-pages.sh`
+runs `scripts/web-boot.mjs` on the staged site: it guards that the packaged runtime references a non-empty
+`browser.<digest>/runtime.js` present in the site (nsh's browser host JS comes from `~/.nsh/runtime/web/browser`;
+an empty digest `e3b0c44298` fails the publish), writes `sg-boot.css` from `theme/solid-glass.json` dark tokens with
+the kit `Spinner` geometry, links it after `nsh-page.*.css` and swaps the hard-coded `#status` spinner markup for
+the Solid Glass one (CSP-safe site file, no inline style/script; nsh's failure screen keeps working).
+`node scripts/web-boot.mjs <site-dir>` applies it by hand. `node scripts/check-lazy-loading.mjs` guards the
+registries, the group table and the publish/CI wiring. `nsh run --target web` keeps nsh's own dev boot screen.
 
 ## 3. Theme and brand overrides
 
@@ -1699,6 +1721,7 @@ non-null assertions (`Base!.Select`), `require("nsh/base")` and dynamic `import(
   switch and shell labels; `sg-v1.1.1` added the native sidebar material and `sg-v1.1.0` added the two layouts
   (`AppShell`, `NativeShell`). `src/pages/**`, `src/shell/**`, `src/preview/**` and `App.tsx` are demo code and
   are never part of the version.
+- **Next-release migration note (lazy page/specimen loading, preload-on-intent, Solid Glass boot spinner, `feat-sg-lazy-page-loading`, additive on top of `sg-v2.9.6`; no theme, motion, runtime pin or `SG_VERSION` change):** the only public API addition is the optional `onItemIntent?: (id: string) => void` prop on `AppShell`, `NativeShell` and `UnifiedShell` (fired on `onMouseEnter` and keyboard focus of a nav row — rail/sidebar rows, NativeShell's Windows nav strip and phone tabs; report-only, unchanged when omitted; `src/sg/ui.tsx` `Btn` forwards optional `onMouseEnter`/`onFocusIn` to the base `Button`). No public component or value export was added; the `PreviewPanel.onEntryIntent` prop named in the change's proposal is NOT in this tree (it lands with the PR #164 follow-up on the public PreviewPanel; the demo's own `ComponentsPreviewPanel` preloads on rail intent directly). Demo-only: `src/pages/registry.ts` became `src/pages/registry.tsx` over the shared `src/lazy.tsx`; every page module and the 16 preview specimen groups are reached only through literal relative dynamic `import()` calls (a lazy renderer per page/specimen with the Solid Glass loading pane, cached resolve, retry on failure; `preloadPage`, `preloadSpecimen`, `preloadSpecimenGroup`, `PREVIEW_RENDERER_GROUPS` are demo exports, not in `src/sg/index.ts`); `src/preview/registry.tsx` keeps `previewRenderers`/`rendererFor` synchronously with one stable function per entry. The demo shells pass `onItemIntent`, `nav.go` preloads, and an idle warm-up preloads the active page group. The published web site adds `scripts/web-boot.mjs` (site-level `sg-boot.css` + `#status` spinner swap from `theme/solid-glass.json`, CSP-safe, idempotent, with the packaged-runtime browser-host guard: non-empty `browser.<digest>/runtime.js` present in the site — nsh's browser host JS is `~/.nsh/runtime/web/browser`; `~/.nsh/runtime/web/browser` missing produced the empty digest `e3b0c44298` and a 404 at runtime on the published site, now a failed publish) wired into `scripts/publish-pages.sh`, CI and `scripts/check-lazy-loading.mjs`. On `nsh package --target web` the main runtime wasm drops 12.23 MB → 4.77 MB (12 230 872 → 4 764 337 bytes), the app JS 1.70 MB → 0.74 MB (1 740 943 → 740 001 bytes; 57 chunks incl. page/specimen chunks); side modules are `onDemand` with `chunkSides`; native targets inline `import()` as before. Tests: `src/pages/lazy.fixture.tsx` + `src/pages/lazy.test.tsx` (6), `src/preview/lazy.test.tsx` + `PreviewLazy.fixture.tsx` (3), `src/sg/intent.fixture.tsx` + `src/sg/intent.test.tsx` (3, headless `platform: "macos"` hover + Tab focus measured in all three shells), one manifest group-table test (13 in `manifest.test.ts`); full suite 657 tests in 73 files (644 / 70 → 657 / 73); gates: `scripts/check-lazy-loading.mjs` 19 self-test checks; `scripts/web-boot.mjs --self-test` 22 checks; existing gates unchanged (contract self-checks 492). `SG_VERSION` and `nsh.json` stay `2.9.6` (bump at release).
 - **Migration notes for `sg-v1.5.0`:** `floatingCanvas`/`floatingPanels` and `LiquidButton`/`LiquidMenu` are additive; the classic layout structure, fills and testIDs are unchanged when `floatingCanvas` is absent, but the shared dock/phone edge ramps are tightened in this release (`DOCK_RAMP_HEIGHT` 52→16, three layers with ≤2 px blur) so the last visible row stays readable. `sidebarBlur` defaults to `"auto"`, so existing layouts gain progressive edge ramps only when the sidebar content overflows; pass `sidebarBlur="off"` to keep the prior look. Liquid controls fall back to the existing Solid Glass Button/DropdownMenu on unsupported backends; `webGlass` defaults to `"off"`.
 - **Migration notes for `sg-v1.5.1`:** additive icon-name patch (`filter`, `eye`, `eye-off`); no component, prop, token, layout or runtime change.
 - **Migration notes for `sg-v1.5.2`:** additive contrast patch — brand and running-status text/marks now route through the accessible ink helper (light/dark hue preserved, WCAG AA), and the icon gate checks every asset-import form + CI runs the inline-icon data check; no API or theme change.
@@ -1786,6 +1809,9 @@ node scripts/check-version.mjs
 node scripts/check-version.mjs --self-test
 node scripts/check-kit-contracts.mjs
 node scripts/check-kit-contracts.mjs --self-test
+node scripts/check-lazy-loading.mjs
+node scripts/check-lazy-loading.mjs --self-test
+node scripts/web-boot.mjs --self-test
 node scripts/lint-solid-glass.mjs --root .
 node scripts/lint-solid-glass.mjs --self-test
 node scripts/check-upstream-pin.mjs --check   # network; --local is the offline sanity check

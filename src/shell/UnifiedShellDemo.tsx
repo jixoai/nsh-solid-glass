@@ -5,7 +5,7 @@
 
 import { platform } from "nsh";
 import { t } from "nsh/i18n";
-import { nav, pageDetail, pageTitle, pages } from "../pages/registry";
+import { nav, pageDetail, pageTitle, pages, preloadPage, usePageWarmup } from "../pages/registry";
 import type { ShellItem, ShellLabels } from "../sg/layout";
 import { LanguageSwitcher } from "../sg/language";
 import { SG_VERSION } from "../sg/version";
@@ -43,12 +43,14 @@ const labels = (): Partial<ShellLabels> => ({
 });
 
 export function UnifiedShellDemo() {
+  usePageWarmup();
   return (
     <UnifiedShell
       windowBackdrop={platform.os === "windows" ? "window" : undefined}
       items={items()}
       activeId={nav.route()}
       onNavigate={(id) => nav.go(id)}
+      onItemIntent={(id) => void preloadPage(id)}
       brand={brand()}
       renderPage={(id) => (pages.find((page) => page.id === id) ?? pages[0]).render()}
       title={pageTitle(nav.page())}

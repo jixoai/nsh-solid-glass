@@ -69,3 +69,9 @@ jobs:
         run: node scripts/check-contrast.mjs --self-test
       - name: upstream theme pin
         run: node scripts/check-upstream-pin.mjs --check
+      - name: lazy loading gate
+        run: node scripts/check-lazy-loading.mjs
+      - name: lazy loading self-test
+        run: node scripts/check-lazy-loading.mjs --self-test
+      - name: web boot self-test
+        run: node scripts/web-boot.mjs --self-test

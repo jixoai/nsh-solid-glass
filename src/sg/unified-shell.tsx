@@ -96,6 +96,10 @@ export type UnifiedShellProps = {
   activeId: string;
   /** Called with an item id when a sidebar row is pressed. */
   onNavigate: (id: string) => void;
+  /** Intent preload: called with an item id when a sidebar row is hovered
+   * (`onMouseEnter`) or takes keyboard focus (`onFocusIn`). The app owns the
+   * effect; the look and behaviour are unchanged when omitted. */
+  onItemIntent?: (id: string) => void;
   /** Brand name/subtitle/mark. Defaults to the theme's own name and glyph. */
   brand?: ShellBrand;
   /** Main-header title; defaults to the active item's title. */
@@ -307,6 +311,8 @@ export function UnifiedShell(props: UnifiedShellProps) {
         kind="ghost"
         selected={active()}
         onPress={() => go(item().id)}
+        onMouseEnter={props.onItemIntent ? () => props.onItemIntent?.(item().id) : undefined}
+        onFocusIn={props.onItemIntent ? () => props.onItemIntent?.(item().id) : undefined}
         accessibilityLabel={item().title}
         style={{
           width: "100%",

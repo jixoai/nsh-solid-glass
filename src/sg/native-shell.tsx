@@ -148,6 +148,11 @@ export type NativeShellProps = {
   activeId: string;
   /** Called with an item id when a row, strip item or phone tab is pressed. */
   onNavigate: (id: string) => void;
+  /** Intent preload: called with an item id when a sidebar row, Windows nav
+   * strip item or phone tab is hovered (`onMouseEnter`) or takes keyboard focus
+   * (`onFocusIn`). The app owns the effect; the look and behaviour are
+   * unchanged when omitted. */
+  onItemIntent?: (id: string) => void;
   /** Brand name/subtitle/mark. Defaults to the theme's own name and glyph. */
   brand?: ShellBrand;
   /** Toolbar title; defaults to the active item's title. */
@@ -436,6 +441,8 @@ export function NativeShell(props: NativeShellProps) {
         kind="ghost"
         selected={active()}
         onPress={() => go(item().id)}
+        onMouseEnter={props.onItemIntent ? () => props.onItemIntent?.(item().id) : undefined}
+        onFocusIn={props.onItemIntent ? () => props.onItemIntent?.(item().id) : undefined}
         accessibilityLabel={item().title}
         style={{
           width: "100%",
@@ -932,6 +939,8 @@ export function NativeShell(props: NativeShellProps) {
         selected={active()}
         accessibilityLabel={item().title}
         onPress={() => go(item().id)}
+        onMouseEnter={props.onItemIntent ? () => props.onItemIntent?.(item().id) : undefined}
+        onFocusIn={props.onItemIntent ? () => props.onItemIntent?.(item().id) : undefined}
         style={{ gap: 6, paddingHorizontal: 9, paddingVertical: 4, ...corners(7), ...(active() ? selectedPane() : {}) }}
       >
         <Icon name={item().icon} size={14} tint={active() ? token("foreground") : token("muted-foreground")} />
@@ -972,6 +981,8 @@ export function NativeShell(props: NativeShellProps) {
         selected={active()}
         accessibilityLabel={item().title}
         onPress={() => go(item().id)}
+        onMouseEnter={props.onItemIntent ? () => props.onItemIntent?.(item().id) : undefined}
+        onFocusIn={props.onItemIntent ? () => props.onItemIntent?.(item().id) : undefined}
         style={{ flex: 1, flexDirection: "column", gap: 3, paddingHorizontal: 2, paddingVertical: 5, ...corners(10), ...(active() ? selectedPane() : {}) }}
       >
         <Icon name={item().icon} size={17} tint={active() ? token("foreground") : token("muted-foreground")} />

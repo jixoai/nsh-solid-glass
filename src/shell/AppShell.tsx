@@ -4,7 +4,7 @@ import { AppShell as SgAppShell, type ShellItem, type ShellLabels } from "../sg/
 import { Btn, Chip, Kbd } from "../sg/ui";
 import { LanguageSwitcher } from "../sg/language";
 import { SG_VERSION } from "../sg/version";
-import { nav, pageDetail, pageTitle, pages } from "../pages/registry";
+import { nav, pageDetail, pageTitle, pages, preloadPage, usePageWarmup } from "../pages/registry";
 import { shellCollapsed } from "./state";
 
 // The demo's gallery, projected onto the public layout's nav contract. Groups
@@ -46,6 +46,7 @@ const labels = (): Partial<ShellLabels> => ({
  * `src/sg/layout.tsx`, which is the code consumer apps import.
  */
 export function AppShell() {
+  usePageWarmup();
   return (
     <SgAppShell
       floatingCanvas
@@ -53,6 +54,7 @@ export function AppShell() {
       items={items()}
       activeId={nav.route()}
       onNavigate={(id) => nav.go(id)}
+      onItemIntent={(id) => void preloadPage(id)}
       brand={brand()}
       renderPage={(id) => (pages.find((page) => page.id === id) ?? pages[0]).render()}
       title={pageTitle(nav.page())}

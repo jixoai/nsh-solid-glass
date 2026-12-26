@@ -34,6 +34,11 @@ export function Btn(props: {
   disabled?: boolean;
   selected?: boolean;
   onPress?: () => void;
+  /** Pointer intent: the mouse came over the button (a shell rail row uses it
+   * to preload a page chunk). No look or behaviour change. */
+  onMouseEnter?: () => void;
+  /** Keyboard-focus intent: the button or a view inside it took focus. */
+  onFocusIn?: () => void;
   style?: object;
   children?: JSX.Element;
 }) {
@@ -46,6 +51,8 @@ export function Btn(props: {
       disabled={props.disabled}
       selected={props.selected}
       onPress={props.onPress}
+      onMouseEnter={props.onMouseEnter ? () => props.onMouseEnter?.() : undefined}
+      onFocusIn={props.onFocusIn}
       accessibilityLabel={props.accessibilityLabel ?? props.label}
       class={kind() === "ghost" ? "hover:bg-hover active:opacity-60 disabled:opacity-40" : "active:opacity-75 disabled:opacity-40"}
       style={[
