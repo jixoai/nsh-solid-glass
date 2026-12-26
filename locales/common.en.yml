@@ -99,6 +99,8 @@ shell:
   closeWindow: Close window
   search: Search
   loadingPage: Loading page…
+  loadingFailed: Could not load this page.
+  retry: Retry
 language:
   title: Language
   system: Follow system

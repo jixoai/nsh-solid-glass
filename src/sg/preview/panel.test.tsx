@@ -258,3 +258,28 @@ test("panel: omitting testID uses the public default prefix and labels default t
   expect(app.texts()).toContain("Covers");
   expect(app.shows("text:Default prefix widget")).toBe(true);
 });
+
+test("panel: onEntryIntent fires on rail hover, keyboard focus and selection; omitted, it is a no-op", async () => {
+  const app = await open("./preview-intent.fixture.tsx", { width: 1100, height: 900, platform: "macos" as const, reducedMotion: true });
+  // Hover a rail row: the intent callback reports that entry id.
+  await app.hover("id:pi-rail >> role:button[Beta widget]");
+  await app.waitUntil(() => app.texts().some((text) => text === "Beta"));
+
+  // Keyboard focus reaches the rail rows (the toggle button is the first tab
+  // stop) and fires the same callback on focus-in.
+  await app.keyboard.press("tab");
+  await app.keyboard.press("tab");
+  await app.waitUntil(() => app.texts().some((text) => text.includes(",")));
+
+  // Selecting a row (press) reports the entry before the bay swaps.
+  await app.press("label:Alpha widget");
+  await app.waitUntil(() => app.texts().some((text) => text.endsWith(",Alpha")));
+  expect(app.shows("id:intent-alpha")).toBe(true);
+
+  // Omitting the callback leaves the panel fully working (no error, bay swaps).
+  await app.press("id:intent-toggle");
+  await app.press("label:Beta widget");
+  await app.waitUntil(() => app.shows("id:intent-beta"));
+  expect(app.shows("id:pi-bay")).toBe(true);
+  expect(app.texts().some((text) => text.endsWith(",Beta,Beta"))).toBe(false);
+});

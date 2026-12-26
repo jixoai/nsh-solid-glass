@@ -277,8 +277,9 @@
  *       helpers/types; the Preview entry covers `["PreviewPanel"]` with a
  *       private mini-catalog specimen; the demo `ComponentsPreviewPanel` is a
  *       thin wrapper over the public panel and the demo helpers delegate to the
- *       public helpers (one implementation). 59 probes + 41 self-test cases
- *       (39 negatives + 2 positives; 512 → 533 self-checks, with the
+ *       public helpers (one implementation). this change adds the onEntryIntent probes — 5 probes + 6 self-test cases
+ *       (45 negatives + 2 positives) on top of rule (s)'s 59 probes + 41 cases —
+ *       taking the gate from 533 to 539 self-checks (512 → 533 with the
  *       renderer-identity, fourth-file/nested-file and otherCategory probes):
  *       a hex literal, an i18n import (static, side-effect, query/malformed
  *       specifier, `require` or non-literal dynamic), a demo import (static,
@@ -2958,6 +2959,23 @@ export function contractProblems({ controls, overlays, motionExtras, collections
     if (!/const RENDERER_IDS = new WeakMap<PreviewRenderer, number>/.test(clean) || !/function rendererId\(renderer: PreviewRenderer \| undefined\): number/.test(clean) || !/const scenarioKey = \(\): string => `\$\{entry\(\)\?\.id \?\? ""\}:\$\{variant\(\)\?\.id \?\? ""\}:\$\{state\(\)\}:\$\{locale\(\)\}:\$\{rendererId\(renderer\(\)\)\}`/.test(clean) || !previewPanel.includes("<Each of={[scenarioKey()]}>") || !/variantId=\{variant\(\)\?\.id \?\? ""\} state=\{state\(\)\}/.test(clean)) {
       problems.push("PreviewPanel must remount the specimen bay per (entry, variant, state, locale, renderer identity) scenario and pass variantId/state to the host renderer");
     }
+    // Optional entry-intent preload: declared as an optional prop, fired on rail
+    // row hover/focus, on the narrow component picker opening and on selection.
+    if (!/readonly onEntryIntent\?: \(entryId: string\) => void;/.test(propsBlock)) {
+      problems.push("PreviewPanelProps must declare the optional onEntryIntent?: (entryId: string) => void prop");
+    }
+    if (!/onMouseEnter=\{props\.onIntent\}/.test(clean) || !/onFocusIn=\{props\.onIntent\}/.test(clean)) {
+      problems.push("PreviewPanel rail rows must report intent on hover (onMouseEnter) and focus (onFocusIn)");
+    }
+    if (!/onIntent=\{props\.onEntryIntent \? \(\) => props\.onEntryIntent\?\.\(item\(\)\.id\) : undefined\}/.test(clean)) {
+      problems.push("PreviewPanel rail rows must wire onEntryIntent to the row entry id");
+    }
+    if (!/onOpenChange=\{\(open\) => \{[^}]*if \(open && current\) props\.onEntryIntent\?\.\(current\.id\);/.test(clean)) {
+      problems.push("PreviewPanel narrow component picker must report the selected entry when it opens");
+    }
+    if (!/const selectEntry = \(id: string\) => \{[^}]*props\.onEntryIntent\?\.\(next\.id\);/.test(clean)) {
+      problems.push("PreviewPanel selection (selectEntry) must report onEntryIntent with the chosen entry id");
+    }
     if (!/labels\(\)\.noRenderer\(current\.id\)/.test(clean) || !/labels\(\)\.registryDisagrees/.test(clean)) {
       problems.push("PreviewPanel must show the visible noRenderer failure (and registryDisagrees copy) when an entry has no renderer, never a blank bay");
     }
@@ -3074,6 +3092,9 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       if (!previewDemoPanel.includes(`t("${key}"`)) {
         problems.push(`src/preview/ComponentsPreviewPanel.tsx must pass the ${key} copy through t() into the public panel labels`);
       }
+    }
+    if (!/onEntryIntent=\{\(id\) => void preloadSpecimen\(id\)\}/.test(clean) || !/import \{[^}]*\bpreloadSpecimen\b[^}]*\} from "\.\/registry"/.test(clean)) {
+      problems.push("src/preview/ComponentsPreviewPanel.tsx must pass onEntryIntent={(id) => void preloadSpecimen(id)} to the public panel");
     }
     if (/preview-rail-panel|preview-rail-scroll|preview-state-picker-select|preview-bay/.test(clean)) {
       problems.push("src/preview/ComponentsPreviewPanel.tsx must not keep the old panel layout; the fused layout lives in the public PreviewPanel");
@@ -3358,6 +3379,9 @@ function selfTest() {
     '}',
   ].join("\n");
   const goodPreviewPanel = [
+    'function EntryRow(props: { entry: PreviewCatalogEntry; active: boolean; onPress: () => void; onIntent?: () => void }) {',
+    '  return <View role="button" onPress={props.onPress} onMouseEnter={props.onIntent} onFocusIn={props.onIntent} />;',
+    '}',
     'const RENDERER_IDS = new WeakMap<PreviewRenderer, number>();',
     'let nextRendererId = 1;',
     'function rendererId(renderer: PreviewRenderer | undefined): number {',
@@ -3372,6 +3396,7 @@ function selfTest() {
     '  readonly categories?: readonly PreviewCatalogCategory[];',
     '  readonly labels?: Partial<PreviewPanelLabels>;',
     '  readonly testID?: string;',
+    '  readonly onEntryIntent?: (entryId: string) => void;',
     '  readonly style?: ViewStyle;',
     '};',
     'export function PreviewPanel(props: PreviewPanelProps): JSX.Element {',
@@ -3406,6 +3431,15 @@ function selfTest() {
     '    stateId.set(previewResolveState(first, "default"));',
     '  });',
     '  const current = entry();',
+    '  const selectEntry = (id: string) => {',
+    '    touched = true;',
+    '    const next = previewResolveEntry(entries(), id);',
+    '    if (!next) return;',
+    '    props.onEntryIntent?.(next.id);',
+    '    batch(() => {',
+    '      entryId.set(next.id);',
+    '    });',
+    '  };',
     '  const isSupported = (): boolean => previewIsStateSupported(current, state());',
     '  const supportNote = (): string => previewExplanationFor(current, state(), labels().unsupportedGeneric);',
     '  const states = previewStateOptions(current);',
@@ -3424,12 +3458,16 @@ function selfTest() {
     '          <View testID={`${prefix()}-rail-search`}><GlassField /><Text testID={`${prefix()}-search-count`} /></View>',
     '        </View>',
     '      </Panel>',
-    '      <Picker testID={`${prefix()}-component-picker`} />',
+    '      <Picker testID={`${prefix()}-component-picker`} items={entryItems()} onChange={selectEntry} onOpenChange={(open) => {',
+    '        const current = entry();',
+    '        if (open && current) props.onEntryIntent?.(current.id);',
+    '      }} />',
     '      <Picker testID={`${prefix()}-variant-picker`} />',
     '      <Picker testID={`${prefix()}-state-picker`} />',
     '      <Select items={[]} />',
     '      <View testID={`${prefix()}-bay`} style={{ ...well(), ...corners(10), ...motion(MOTION.base, MOTION.ease, "backgroundColor") }}>',
     '        <Each of={[scenarioKey()]}>{(scenario) => <Specimen />}</Each>',
+    '        <Each of={[current.id]}>{(item) => <EntryRow entry={item()} active={entry()?.id === item().id} onPress={() => selectEntry(item().id)} onIntent={props.onEntryIntent ? () => props.onEntryIntent?.(item().id) : undefined} />}</Each>',
     '        <Render variantId={variant()?.id ?? ""} state={state()} />',
     '        <Text>{labels().noRenderer(current.id)}</Text>',
     '        <Text>{labels().registryDisagrees}</Text>',
@@ -3443,7 +3481,7 @@ function selfTest() {
   const goodPreviewBarrel = 'export { DEFAULT_PREVIEW_PANEL_LABELS, PREVIEW_OTHER_CATEGORY, PREVIEW_STATES, PreviewPanel, previewExplanationFor, previewFilterEntries, previewGroupEntries, previewIsStateSupported, previewParseSelection, previewResolveEntry, previewResolveState, previewResolveVariant, previewStateOptions, previewSupportFor, resolvePreviewPanelLabels } from "./preview/index"; export type { PreviewCatalogCategory, PreviewCatalogEntry, PreviewCatalogGroup, PreviewCatalogVariant, PreviewPanelLabels, PreviewPanelProps, PreviewRenderer, PreviewRendererProps, PreviewSelection, PreviewStateId, PreviewStateOption } from "./preview/index";';
   const goodPreviewManifest = 'catalogEntry({ id: "PreviewPanel", category: "shell", covers: ["PreviewPanel"], source: "src/sg/preview/panel.tsx PreviewPanel · src/sg/preview/catalog.ts", states: ["default", "empty"], variants: [{ id: "mini", label: "Mini showcase" }] });';
   const goodPreviewSpecimen = 'function PreviewPanelSpecimen(props: PreviewRendererProps): JSX.Element { function RevenueCard() { return <View />; } function RecentActivity() { return <View />; } if (props.state === "empty") return <PreviewPanel entries={[]} renderers={{}} />; return <PreviewPanel entries={[RevenueCard, RecentActivity]} renderers={renderers} />; }';
-  const goodPreviewDemoPanel = 'import { t } from "nsh/i18n"; import { PreviewPanel } from "../sg/preview"; import { demoCatalog, demoCategories } from "./helpers"; export function ComponentsPreviewPanel() { const entries = computed(() => demoCatalog(translate)); const categories = computed(() => demoCategories(translate)); const labels = computed(() => ({ search: t("preview.panel.search"), count: t("preview.panel.count"), variant: t("preview.panel.variant"), state: t("preview.panel.state"), noRenderer: t("preview.panel.noRenderer"), registryDisagrees: t("preview.panel.registryDisagrees"), unsupportedGeneric: t("preview.unsupported.generic"), covers: t("catalog.panel.covers") })); return <PreviewPanel entries={entries()} renderers={previewRenderers} categories={categories()} labels={labels()} />; }';
+  const goodPreviewDemoPanel = 'import { t } from "nsh/i18n"; import { PreviewPanel } from "../sg/preview"; import { demoCatalog, demoCategories } from "./helpers"; import { preloadSpecimen, previewRenderers } from "./registry"; export function ComponentsPreviewPanel() { const entries = computed(() => demoCatalog(translate)); const categories = computed(() => demoCategories(translate)); const labels = computed(() => ({ search: t("preview.panel.search"), count: t("preview.panel.count"), variant: t("preview.panel.variant"), state: t("preview.panel.state"), noRenderer: t("preview.panel.noRenderer"), registryDisagrees: t("preview.panel.registryDisagrees"), unsupportedGeneric: t("preview.unsupported.generic"), covers: t("catalog.panel.covers") })); return <PreviewPanel entries={entries()} renderers={previewRenderers} categories={categories()} labels={labels()} onEntryIntent={(id) => void preloadSpecimen(id)} />; }';
   const goodPreviewDemoHelpers = 'import { previewResolveEntry, previewResolveVariant, previewResolveState, previewIsStateSupported, previewStateOptions, previewExplanationFor, previewFilterEntries, previewGroupEntries, previewParseSelection } from "../sg/preview"; export function resolveEntry(entries, id) { return previewResolveEntry(entries, id); } export function resolveVariant(entry, id) { return previewResolveVariant(entry, id); } export function resolveState(entry, id) { return previewResolveState(entry, id); } export function isStateSupported(entry, state) { return previewIsStateSupported(entry, state); } export function stateOptions(entry) { return previewStateOptions(entry); } export function explanationFor(entry, state, translate) { return previewExplanationFor(entry, state, translate("preview.unsupported.generic")); } export function filterEntries(entries, query, translate) { return previewFilterEntries(entries, query); } export function groupEntries(entries) { return previewGroupEntries(entries, []); } export function parsePreviewSelection(entries, search) { return previewParseSelection(entries, search); }';
 
   const good = {
@@ -4182,7 +4220,7 @@ function selfTest() {
     ["PreviewPanel barrel export missing fails", contractProblems({ ...good, previewBarrel: good.previewBarrel.replace('PreviewPanel, ', '') }).length > 0, true],
     ["PreviewPanel manifest cover lie fails", contractProblems({ ...good, previewManifest: goodPreviewManifest.replace('covers: ["PreviewPanel"]', 'covers: ["Other"]') }).length > 0, true],
     ["PreviewPanel specimen missing empty catalog fails", contractProblems({ ...good, previewSpecimen: goodPreviewSpecimen.replace('entries={[]}', 'entries={hostEntries}') }).length > 0, true],
-    ["PreviewPanel demo panel bypass fails", contractProblems({ ...good, previewDemoPanel: goodPreviewDemoPanel.replace('<PreviewPanel entries={entries()} renderers={previewRenderers} categories={categories()} labels={labels()} />', '<View testID="preview-rail-panel" />') }).length > 0, true],
+    ["PreviewPanel demo panel bypass fails", contractProblems({ ...good, previewDemoPanel: goodPreviewDemoPanel.replace(/<PreviewPanel[\s\S]*?\/>/, '<View testID="preview-rail-panel" />') }).length > 0, true],
     ["PreviewPanel demo helper bypass fails", contractProblems({ ...good, previewDemoHelpers: goodPreviewDemoHelpers.replace('return previewFilterEntries(entries, query);', 'const searchText = () => ""; return entries;') }).length > 0, true],
     ["PreviewPanel side-effect i18n import fails", contractProblems({ ...good, previewPanel: 'import "nsh/i18n";\n' + good.previewPanel }).length > 0, true],
     ["PreviewPanel dynamic i18n import fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('const scenarioKey =', 'const localePack = import("nsh/i18n"); const scenarioKey =') }).length > 0, true],
@@ -4205,6 +4243,12 @@ function selfTest() {
     ["PreviewPanel otherCategory not passed to grouping fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('previewGroupEntries(filtered(), categories(), labels().otherCategory)', 'previewGroupEntries(filtered(), categories())').replace('label: labels().otherCategory', 'label: "Other"') }).length > 0, true],
     ["PreviewPanel otherCategory label missing from catalog fails", contractProblems({ ...good, previewCatalog: good.previewCatalog.replace('readonly otherCategory: string;', '') }).length > 0, true],
     ["PreviewPanel otherLabel override missing fails", contractProblems({ ...good, previewCatalog: good.previewCatalog.replace(', otherLabel: string = PREVIEW_OTHER_CATEGORY.label', '') }).length > 0, true],
+    ["PreviewPanel onEntryIntent prop missing fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('readonly onEntryIntent?: (entryId: string) => void;\n', '') }).length > 0, true],
+    ["PreviewPanel rail hover intent missing fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('onMouseEnter={props.onIntent} onFocusIn={props.onIntent}', '') }).length > 0, true],
+    ["PreviewPanel rail row intent wiring missing fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('onIntent={props.onEntryIntent ? () => props.onEntryIntent?.(item().id) : undefined}', 'onIntent={undefined}') }).length > 0, true],
+    ["PreviewPanel picker open intent missing fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('if (open && current) props.onEntryIntent?.(current.id);', '') }).length > 0, true],
+    ["PreviewPanel select intent missing fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('props.onEntryIntent?.(next.id);\n', '') }).length > 0, true],
+    ["PreviewPanel demo onEntryIntent missing fails", contractProblems({ ...good, previewDemoPanel: goodPreviewDemoPanel.replace(' onEntryIntent={(id) => void preloadSpecimen(id)}', '') }).length > 0, true],
 
   ];
   for (const [name, got, expected] of cases) {

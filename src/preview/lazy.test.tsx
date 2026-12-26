@@ -5,8 +5,14 @@
 // lives in manifest.test.ts.
 
 import { expect, open, test } from "nsh/test";
-import { preloadSpecimen, previewRenderers, rendererFor, PREVIEW_RENDERER_GROUPS, specimenReady } from "./registry";
+import { preloadSpecimen, preloadSpecimenGroup, previewRenderers, rendererFor, PREVIEW_RENDERER_GROUPS, specimenReady } from "./registry";
 import { PREVIEW_ENTRIES } from "./manifest";
+
+// Captured at module load, before any test/mount runs: the functions must be
+// the same objects afterwards.
+const firstButton = rendererFor("Button");
+const firstRegistry = previewRenderers.Button;
+const firstDialog = rendererFor("Dialog");
 
 test("preview registry: the group table equals each module's renderer keys and the manifest ids", async () => {
   // Every group's ids are exactly the keys of the module its loader resolves.
@@ -18,13 +24,28 @@ test("preview registry: the group table equals each module's renderer keys and t
   const ids = PREVIEW_RENDERER_GROUPS.flatMap((group) => [...group.ids]);
   expect(new Set(ids).size).toBe(ids.length);
   expect([...ids].sort().join(",")).toBe(PREVIEW_ENTRIES.map((entry) => entry.id).sort().join(","));
-  // One stable renderer function per entry, identical through rendererFor.
-  expect(previewRenderers.Button).toBe(rendererFor("Button"));
-  expect(previewRenderers.Button).toBe(previewRenderers.Button);
-  expect(typeof previewRenderers.Button).toBe("function");
+  // One stable renderer function per entry: the function read at load time is
+  // still the function rendererFor returns now and after every group loader
+  // has run above.
+  expect(typeof firstButton).toBe("function");
+  expect(rendererFor("Button")).toBe(firstButton);
+  expect(previewRenderers.Button).toBe(firstButton);
+  expect(rendererFor("Dialog")).toBe(firstDialog);
+  for (const entry of PREVIEW_ENTRIES) {
+    expect(typeof previewRenderers[entry.id]).toBe("function");
+    expect(rendererFor(entry.id)).toBe(previewRenderers[entry.id]);
+  }
 });
 
-test("preview registry: preloadSpecimen resolves a group once and specimenReady reports it", async () => {
+test("preview registry: preloadSpecimen resolves a group once, specimenReady reports it, prototype names resolve safely, and prevention keeps renderer identity", async () => {
+  // Prototype names never resolve to an inherited member or throw.
+  expect(await preloadSpecimen("toString")).toBe(undefined);
+  expect(await preloadSpecimen("__proto__")).toBe(undefined);
+  expect(await preloadSpecimenGroup("constructor")).toBe(undefined);
+  expect(await preloadSpecimenGroup("hasOwnProperty")).toBe(undefined);
+  expect(specimenReady("toString")).toBe(false);
+  expect(rendererFor("toString")).toBe(undefined);
+
   // Preloading the same entry twice shares the resolved group; the state is
   // ready afterwards and an unknown id resolves to undefined without throwing.
   await preloadSpecimen("Dialog");
@@ -32,14 +53,23 @@ test("preview registry: preloadSpecimen resolves a group once and specimenReady 
   expect(specimenReady("Dialog")).toBe(true);
   expect(await preloadSpecimen("NoSuchEntry")).toBe(undefined);
   expect(specimenReady("NoSuchEntry")).toBe(false);
+
+  // Preload changed no renderer's identity: the function for Button and Dialog
+  // is still the one captured before any preload or mount.
+  expect(rendererFor("Button")).toBe(firstButton);
+  expect(previewRenderers.Button).toBe(firstRegistry);
+  expect(rendererFor("Dialog")).toBe(firstDialog);
 });
 
 test("preview fixture: the loading pane shows while the group is pending and the specimen mounts once resolved", async () => {
   const app = await open("../../PreviewLazy.fixture.tsx", { width: 900, height: 600, platform: "macos", reducedMotion: true });
-  // Stable identity is reported at mount; the registry group is pending until
-  // preloaded (the fixture starts no registry preload at mount).
-  expect(app.shows("text:identity:stable")).toBe(true);
-  expect(app.shows("text:registry-ready:false")).toBe(true);
+  // The render-time identity readout compares against the module-load baseline;
+  // the registry group is pending until preloaded (the fixture starts no
+  // registry preload at mount).
+  expect(app.shows("id:probe-identity")).toBe(true);
+  expect(app.texts()).toContain("identity:stable");
+  expect(app.texts()).toContain("rerenders:0");
+  expect(app.accessibility("id:probe-registry-ready")?.name).toBe("registry-ready:false");
 
   // Pending specimen: the Solid Glass loading pane (kit Spinner + label) sits
   // in the specimen slot; the real specimen is absent.
@@ -60,8 +90,17 @@ test("preview fixture: the loading pane shows while the group is pending and the
   await app.press("id:probe-lazy-specimen >> label:Install component");
   expect(app.texts()).toContain("Presses: 1");
 
-  // Preload the real registry group: `specimenReady` becomes true and the
-  // deferred fixture's own resource was not resolved by it (separate).
+  // Re-render the fixture: the render-time identity readout still reports the
+  // same function (no churn across a re-render).
+  await app.press("Rerender");
+  await app.waitUntil(() => app.texts().includes("rerenders:1"));
+  expect(app.texts()).toContain("identity:stable");
+
+  // Preload the real registry group: `specimenReady` becomes true, identity
+  // stays stable after the group resolved, and the deferred fixture's own
+  // resource was not resolved by it (separate).
   await app.press("Preload registry group");
   await app.waitUntil(() => app.texts().some((text) => text.startsWith("preload:true:")));
+  expect(app.texts()).toContain("identity:stable");
+  expect(app.accessibility("id:probe-registry-ready")?.name).toBe("registry-ready:true");
 });

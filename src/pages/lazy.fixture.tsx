@@ -51,7 +51,12 @@ const flaky = createLazyResource<Comp>(() => {
   });
 });
 const FlakyContent = () => <Text testID="lazy-flaky-content">Recovered after {failCount()}</Text>;
-const LazyFlaky = lazyView(flaky, () => <FlakyContent />, { label: () => "Loading flaky page", testID: "sg-page-loading-flaky" });
+const LazyFlaky = lazyView(flaky, () => <FlakyContent />, {
+  label: () => "Loading flaky page",
+  errorLabel: () => "Could not load this page.",
+  retryLabel: () => "Retry",
+  testID: "sg-page-loading-flaky",
+});
 
 // 3. Default delay view (no reduced motion): starts at opacity 0.
 let delayedResolve: ((value: Comp) => void) | undefined;

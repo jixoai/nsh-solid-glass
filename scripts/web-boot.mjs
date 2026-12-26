@@ -16,29 +16,40 @@
  *      input) means nsh's runtime was installed without its browser host JS
  *      (`~/.nsh/runtime/web/browser`); the publish fails instead of shipping a
  *      site that 404s its browser runtime.
- *   2. Writes `sg-boot.css` derived from `theme/solid-glass.json` dark tokens
- *      (page background/foreground) and the kit `Spinner` geometry: a 22 pt,
- *      2 pt ring in the theme `border` token with one lit quadrant in
- *      `muted-foreground`, rotating over 720 ms (MOTION.slow × 3) on
- *      ease-in-out, with a 0.4 s appear delay so a fast load never flashes.
+ *   2. Writes `sg-boot.css` matching the app's fixed appearance in `nsh.json`
+ *      (`appearance: "dark"` here — the packaged `nsh-page.*.css` is dark only):
+ *      a dark app emits the dark theme values only (no `prefers-color-scheme`
+ *      light override, which would flash a light page in a dark app); a light
+ *      app emits the light values only; a `system` app (or no appearance) emits
+ *      dark defaults plus a `@media (prefers-color-scheme: light)` block. The
+ *      spinner keeps the kit `Spinner` geometry: 22 pt, 2 pt ring in the theme
+ *      `border` token with one lit quadrant in `muted-foreground`, rotating over
+ *      720 ms (MOTION.slow × 3) on ease-in-out, with a 0.4 s appear delay so a
+ *      fast load never flashes.
  *   3. Links `sg-boot.css` in `index.html` right after the `nsh-page.*.css`
  *      stylesheet, and swaps the `#status` inner spinner for
  *      `<div class="sg-spinner" aria-label="Loading"></div>` (keeping `#status`,
  *      its role/aria-live and nsh's `.failed` error screen).
+ *   4. Recompresses the packaged `index.html.br` / `index.html.gz` copies (when
+ *      the package carries them) from the transformed HTML with Node's zlib, so
+ *      a precompressed copy cannot serve the old boot screen. A stale compressed
+ *      copy whose base is missing (or that cannot be rewritten) is deleted and
+ *      reported.
  *
  * The transform is idempotent and adds no inline `<style>`, `style=` or inline
  * script.
  *
  *   node scripts/web-boot.mjs <site-dir>
- *   node scripts/web-boot.mjs <site-dir> --theme <theme.json>
+ *   node scripts/web-boot.mjs <site-dir> --theme <theme.json> [--appearance dark|light|system]
  *   node scripts/web-boot.mjs --self-test
  *
  * Exit codes: 0 clean, 1 error, 2 usage.
  */
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { brotliCompressSync, brotliDecompressSync, gunzipSync, gzipSync } from "node:zlib";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, "..");
@@ -47,9 +58,25 @@ const repo = resolve(here, "..");
  * means nsh's browser host modules were missing when the package ran. */
 const EMPTY_CONTENT_DIGEST = "e3b0c44298";
 
-/** The theme tokens the boot screen reads (the page is `appearance: dark` in
- * nsh.json; light is a `prefers-color-scheme: light` override). */
+/** The theme tokens the boot screen reads. The boot screen follows the app's
+ * own appearance (`nsh.json` `appearance`): the packaged page stylesheet is
+ * fixed to that appearance, so the splash must be too. */
 const REQUIRED_TOKENS = ["background", "foreground", "border", "muted-foreground"];
+
+/** The supported fixed appearances. An absent or `"system"` appearance emits
+ * both schemes (dark default, light under `prefers-color-scheme: light`);
+ * `"dark"`/`"light"` emit only that scheme. */
+export function normalizeAppearance(appearance) {
+  const value = typeof appearance === "string" ? appearance.trim().toLowerCase() : "";
+  if (value === "dark" || value === "light") return value;
+  return "system";
+}
+
+/** Read `appearance` from a parsed `nsh.json` (`"dark"`, `"light"`, `"system"`,
+ * or absent → `"system"`). */
+export function appearanceFromConfig(config) {
+  return normalizeAppearance(config?.appearance);
+}
 
 /** Read the boot tokens from a theme JSON (cssVars.dark / cssVars.light). */
 export function bootTokens(theme) {
@@ -65,28 +92,44 @@ export function bootTokens(theme) {
   };
 }
 
-/** The site-level Solid Glass boot stylesheet. */
-export function bootCss(theme) {
+/** The site-level Solid Glass boot stylesheet for the app appearance. */
+export function bootCss(theme, appearance = "system") {
   const { dark, light } = bootTokens(theme);
+  const kind = normalizeAppearance(appearance);
+  const page = (tokens) => `html, body { background: ${tokens.background}; color: ${tokens.foreground}; }`;
+  const spinner = (tokens, indent = "") => [
+    `${indent}.sg-spinner {`,
+    `${indent}  width: 22px;`,
+    `${indent}  height: 22px;`,
+    `${indent}  box-sizing: border-box;`,
+    `${indent}  border-radius: 50%;`,
+    `${indent}  border: 2px solid ${tokens.border};`,
+    `${indent}  border-top-color: ${tokens["muted-foreground"]};`,
+    `${indent}  animation: sg-spin 720ms ease-in-out infinite, sg-appear .4s .4s both;`,
+    `${indent}}`,
+  ].join("\n");
+  const rules = [];
+  if (kind === "dark") {
+    rules.push(page(dark), spinner(dark));
+  } else if (kind === "light") {
+    rules.push(page(light), spinner(light));
+  } else {
+    rules.push(
+      page(dark),
+      "@media (prefers-color-scheme: light) {",
+      `  ${page(light)}`,
+      "}",
+      spinner(dark),
+      "@media (prefers-color-scheme: light) {",
+      `  .sg-spinner { border-color: ${light.border}; border-top-color: ${light["muted-foreground"]}; }`,
+      "}",
+    );
+  }
   return `/* Solid Glass boot screen for the packaged web page (scripts/web-boot.mjs).
    A site file loaded after nsh-page.*.css; colours come from theme/solid-glass.json,
-   the spinner geometry from the kit Spinner (22 pt, 2 pt ring, 720 ms ease-in-out). */
-html, body { background: ${dark.background}; color: ${dark.foreground}; }
-@media (prefers-color-scheme: light) {
-  html, body { background: ${light.background}; color: ${light.foreground}; }
-}
-.sg-spinner {
-  width: 22px;
-  height: 22px;
-  box-sizing: border-box;
-  border-radius: 50%;
-  border: 2px solid ${dark.border};
-  border-top-color: ${dark["muted-foreground"]};
-  animation: sg-spin 720ms ease-in-out infinite, sg-appear .4s .4s both;
-}
-@media (prefers-color-scheme: light) {
-  .sg-spinner { border-color: ${light.border}; border-top-color: ${light["muted-foreground"]}; }
-}
+   the spinner geometry from the kit Spinner (22 pt, 2 pt ring, 720 ms ease-in-out).
+   Appearance: ${kind} (follows nsh.json appearance; a fixed app emits only its scheme). */
+${rules.join("\n")}
 @keyframes sg-spin { to { transform: rotate(360deg); } }
 @keyframes sg-appear { from { opacity: 0; } }
 `;
@@ -146,12 +189,19 @@ export function browserRuntimeProblems(siteDir) {
   return problems;
 }
 
-/** Rewrite `index.html` and write `sg-boot.css`. Returns the generated CSS and
- * what changed; throws with every problem found (the site is not touched on an
- * error). Idempotent: a converted page yields the same bytes. */
-export function applyBoot({ siteDir, theme, css = bootCss(theme) }) {
+/** Rewrite `index.html`, write `sg-boot.css` and recompress any packaged
+ * `index.html.br` / `index.html.gz`. Returns the generated CSS and what
+ * changed; throws with every problem found (the site is not touched on an
+ * error, except that a stale compressed copy whose base is missing is deleted).
+ * Idempotent: a converted page yields the same bytes. */
+export function applyBoot({ siteDir, theme, appearance = "system", css = bootCss(theme, appearance) }) {
   const index = join(siteDir, "index.html");
-  if (!existsSync(index)) throw new Error(`no index.html in ${siteDir}`);
+  if (!existsSync(index)) {
+    const stale = ["index.html.br", "index.html.gz"].filter((name) => existsSync(join(siteDir, name)));
+    for (const name of stale) rmSync(join(siteDir, name), { force: true });
+    const removed = stale.length > 0 ? `; removed stale compressed copy ${stale.join(", ")} (no index.html to decompress from)` : "";
+    throw new Error(`no index.html in ${siteDir}${removed}`);
+  }
   const html = readFileSync(index, "utf8");
   const problems = [];
   // The packaged page's stylesheet link, e.g. `<link rel="stylesheet" href="nsh-page.2a71dc2b3e.css">`.
@@ -201,7 +251,26 @@ export function applyBoot({ siteDir, theme, css = bootCss(theme) }) {
 
   writeFileSync(join(siteDir, "sg-boot.css"), css);
   if (out !== html) writeFileSync(index, out);
-  return { css, changed: out !== html };
+  // The packaged site carries precompressed copies next to index.html; the
+  // transformed HTML must replace them or a server would keep serving the old
+  // boot screen from the stale compressed copy.
+  const recompressed = [];
+  const removedStale = [];
+  for (const [suffix, compress] of [
+    ["br", brotliCompressSync],
+    ["gz", gzipSync],
+  ]) {
+    const file = join(siteDir, `index.html.${suffix}`);
+    if (!existsSync(file)) continue;
+    try {
+      writeFileSync(file, compress(Buffer.from(out, "utf8")));
+      recompressed.push(`index.html.${suffix}`);
+    } catch (error) {
+      rmSync(file, { force: true });
+      removedStale.push(`index.html.${suffix} (${String(error.message ?? error)})`);
+    }
+  }
+  return { css, changed: out !== html, recompressed, removedStale };
 }
 
 /** Run over a site directory, printing the result. */
@@ -209,16 +278,20 @@ function runCli(argv) {
   const args = argv.slice(2);
   let site = "";
   let themePath = join(repo, "theme", "solid-glass.json");
+  let appearance; // undefined → read nsh.json
   for (let i = 0; i < args.length; i += 1) {
     if (args[i] === "--theme") {
       i += 1;
       themePath = args[i] ?? "";
+    } else if (args[i] === "--appearance") {
+      i += 1;
+      appearance = args[i] ?? "";
     } else if (!site) {
       site = args[i];
     }
   }
   if (!site) {
-    console.error("usage: node scripts/web-boot.mjs <site-dir> [--theme <theme.json>]");
+    console.error("usage: node scripts/web-boot.mjs <site-dir> [--theme <theme.json>] [--appearance dark|light|system]");
     return 2;
   }
   let theme;
@@ -228,9 +301,25 @@ function runCli(argv) {
     console.error(`web-boot: cannot read theme ${themePath}: ${error.message}`);
     return 1;
   }
+  if (appearance === undefined) {
+    try {
+      appearance = appearanceFromConfig(JSON.parse(readFileSync(join(repo, "nsh.json"), "utf8")));
+    } catch (error) {
+      console.error(`web-boot: cannot read nsh.json for the app appearance: ${error.message}`);
+      return 1;
+    }
+  }
   try {
-    const result = applyBoot({ siteDir: resolve(site), theme });
-    console.log(`web-boot: ${result.changed ? "applied" : "already applied"} — sg-boot.css written, linked after nsh-page CSS, #status spinner replaced`);
+    const result = applyBoot({ siteDir: resolve(site), theme, appearance });
+    const extras = [
+      result.recompressed.length > 0 ? `recompressed ${result.recompressed.join(", ")}` : "",
+      result.removedStale.length > 0 ? `removed stale ${result.removedStale.join(", ")}` : "",
+    ]
+      .filter(Boolean)
+      .join("; ");
+    console.log(
+      `web-boot: ${result.changed ? "applied" : "already applied"} — sg-boot.css written (appearance ${normalizeAppearance(appearance)}), linked after nsh-page CSS, #status spinner replaced${extras ? `; ${extras}` : ""}`,
+    );
     return 0;
   } catch (error) {
     console.error(`web-boot: ${String(error.message ?? error).split("\n").join("\nweb-boot: ")}`);
@@ -239,15 +328,20 @@ function runCli(argv) {
 }
 
 /** Write a tiny packaged-site fixture for the self-test. */
-function fixture(dir, { withStatus = true, withPageCss = true, browserDigest = "81f6cef1c8", withBrowserDir = true, withRuntimeJs = true } = {}) {
+const PAGE_CSS =
+  "html, body { background: #000000; color: #f2f2f7; }\n#status.failed { pointer-events: auto; }\n#status button { border-radius: 8px; }\n#status pre { max-height: 50vh; }\n";
+
+function fixture(dir, { withStatus = true, withPageCss = true, browserDigest = "81f6cef1c8", withBrowserDir = true, withRuntimeJs = true, withCompressed = false, onlyCompressed = false } = {}) {
   mkdirSync(dir, { recursive: true });
   const links = withPageCss ? `<link rel="stylesheet" href="nsh-page.2a71dc2b3e.css">\n` : "";
   const status = withStatus ? `<div id="status" role="status" aria-live="polite"><div class="spinner" aria-label="Loading"></div></div>\n` : "";
-  writeFileSync(
-    join(dir, "index.html"),
-    `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>Fixture</title>\n${links}</head>\n<body>\n<div id="app"></div>\n${status}<script type="module" src="nsh-start.abc.js"></script>\n</body>\n</html>\n`,
-  );
-  writeFileSync(join(dir, "nsh-page.2a71dc2b3e.css"), "html, body { background: #000000; color: #f2f2f7; }\n");
+  const html = `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>Fixture</title>\n${links}</head>\n<body>\n<div id="app"></div>\n${status}<script type="module" src="nsh-start.abc.js"></script>\n</body>\n</html>\n`;
+  if (!onlyCompressed) writeFileSync(join(dir, "index.html"), html);
+  if (withCompressed || onlyCompressed) {
+    writeFileSync(join(dir, "index.html.br"), brotliCompressSync(Buffer.from(html, "utf8")));
+    writeFileSync(join(dir, "index.html.gz"), gzipSync(Buffer.from(html, "utf8")));
+  }
+  writeFileSync(join(dir, "nsh-page.2a71dc2b3e.css"), PAGE_CSS);
   writeFileSync(
     join(dir, "nsh.abcdef1234.js"),
     `const createPlayer = async () => ({ createBrowserHost: awaiting });\nconst awaiting = await import(\`./browser.${browserDigest}/runtime.js\`);\n`,
@@ -298,17 +392,23 @@ function selfTest() {
     }
   };
   try {
-    // Real theme file tokens match the fixture theme.
+    // Real theme file tokens match the fixture theme, and the real app is dark.
     const realTheme = JSON.parse(readFileSync(join(repo, "theme", "solid-glass.json"), "utf8"));
     const realTokens = bootTokens(realTheme);
     check("real theme exposes dark/light boot tokens", realTokens.dark.background === "oklch(0.16 0 0)" && realTokens.light.background === "oklch(0.925 0.007 265)");
+    const realConfig = JSON.parse(readFileSync(join(repo, "nsh.json"), "utf8"));
+    check("real nsh.json appearance is dark (the app launches dark)", appearanceFromConfig(realConfig) === "dark", String(realConfig.appearance));
 
+    // P1: the boot CSS follows the app appearance. A dark app emits only the
+    // dark values — no prefers-color-scheme light block that would flash a
+    // light page in the dark app.
     const site = fresh("good");
-    const result = applyBoot({ siteDir: site, theme: FIXTURE_THEME });
+    const result = applyBoot({ siteDir: site, theme: FIXTURE_THEME, appearance: "dark" });
     const html = readFileSync(join(site, "index.html"), "utf8");
     const css = readFileSync(join(site, "sg-boot.css"), "utf8");
-    check("boot css written with dark background/foreground", css.includes("background: oklch(0.16 0 0)") && css.includes("color: oklch(0.985 0 0)"));
-    check("boot css carries the light prefers-color-scheme block", css.includes("@media (prefers-color-scheme: light)") && css.includes("oklch(0.925 0.007 265)"));
+    check("dark app boot css has the dark background/foreground", css.includes("html, body { background: oklch(0.16 0 0); color: oklch(0.985 0 0); }"));
+    check("dark app boot css has no prefers-color-scheme light block", !css.includes("prefers-color-scheme: light") && !css.includes("oklch(0.925 0.007 265)"));
+    check("dark app boot css uses the dark spinner tokens", css.includes("border: 2px solid oklch(1 0 0 / 11%)") && css.includes("border-top-color: oklch(0.72 0 0)"));
     check("boot css uses the spinner geometry (22 pt, 2 pt ring, 720ms ease-in-out, 0.4s delay)", css.includes("width: 22px") && css.includes("border: 2px solid oklch(1 0 0 / 11%)") && css.includes("border-top-color: oklch(0.72 0 0)") && css.includes("720ms ease-in-out") && css.includes(".4s .4s both"));
     check("sg-boot link inserted after the page stylesheet", /href="nsh-page\.2a71dc2b3e\.css"[^\n]*\n\s*<link rel="stylesheet" href="sg-boot\.css">/.test(html), html);
     check("spinner class replaced with sg-spinner, #status semantics kept", html.includes('<div id="status" role="status" aria-live="polite"><div class="sg-spinner" aria-label="Loading"></div></div>') && !html.includes('class="spinner"'));
@@ -318,39 +418,78 @@ function selfTest() {
     check("no inline script added", (html.match(/<script\b/g) ?? []).length === 1);
     check("first run reports changed", result.changed === true);
 
-    const second = applyBoot({ siteDir: site, theme: FIXTURE_THEME });
+    // The failure screen: nsh's own page CSS keeps its #status.failed / button
+    // / pre rules and the transformed markup keeps #status role/aria-live; the
+    // boot CSS adds no rule that would hide or break that screen.
+    const pageCss = readFileSync(join(site, "nsh-page.2a71dc2b3e.css"), "utf8");
+    check("nsh-page failure rules survive (failed/button/pre)", pageCss.includes("#status.failed") && pageCss.includes("#status button") && pageCss.includes("#status pre"));
+    check("boot css does not hide #status.failed or override #status button/pre", !/#status\.failed\s*\{[^}]*display\s*:\s*none/.test(css) && !/#status\s+button\s*\{/.test(css) && !/#status\s+pre\s*\{/.test(css) && !/#status\{?\s*\{[^}]*display\s*:\s*none/.test(css));
+    check("transformed html keeps #status role/aria-live (the failure screen target)", /<div id="status" role="status" aria-live="polite">/.test(html) && !/id="status"[^>]*hidden/.test(html));
+
+    // System appearance: dark default plus the light prefers-color-scheme block.
+    const systemSite = fresh("system");
+    applyBoot({ siteDir: systemSite, theme: FIXTURE_THEME, appearance: "system" });
+    const systemCss = readFileSync(join(systemSite, "sg-boot.css"), "utf8");
+    check("system app emits dark defaults and a light prefers-color-scheme block", systemCss.includes("html, body { background: oklch(0.16 0 0); color: oklch(0.985 0 0); }") && systemCss.includes("@media (prefers-color-scheme: light)") && systemCss.includes("html, body { background: oklch(0.925 0.007 265); color: oklch(0.16 0 0); }"));
+    check("system app light block also carries the light spinner tokens", systemCss.includes("border-color: oklch(0.3 0.02 265 / 13%); border-top-color: oklch(0.47 0 0);"));
+
+    // Absent appearance = system; light app emits light only.
+    check("absent appearance resolves to system", normalizeAppearance(undefined) === "system" && appearanceFromConfig({}) === "system");
+    const lightSite = fresh("light");
+    applyBoot({ siteDir: lightSite, theme: FIXTURE_THEME, appearance: "light" });
+    const lightCss = readFileSync(join(lightSite, "sg-boot.css"), "utf8");
+    check("light app emits only the light scheme (no dark values, no media query)", lightCss.includes("html, body { background: oklch(0.925 0.007 265); color: oklch(0.16 0 0); }") && !lightCss.includes("oklch(0.16 0 0); color: oklch(0.985 0 0)") && !lightCss.includes("prefers-color-scheme"));
+
+    const second = applyBoot({ siteDir: site, theme: FIXTURE_THEME, appearance: "dark" });
     const html2 = readFileSync(join(site, "index.html"), "utf8");
     const css2 = readFileSync(join(site, "sg-boot.css"), "utf8");
     check("idempotent: second run changes nothing", second.changed === false && html2 === html && css2 === css);
     check("idempotent: one sg-boot link only", (html2.match(/sg-boot\.css/g) ?? []).length === 1);
 
+    // P2-1: precompressed index.html.br / .gz are recompressed from the
+    // transformed HTML, so a server never serves the old boot screen from them.
+    const compressedSite = fresh("compressed", { withCompressed: true });
+    const beforeBr = readFileSync(join(compressedSite, "index.html.br"));
+    const beforeGz = readFileSync(join(compressedSite, "index.html.gz"));
+    check("compressed fixture starts with the pre-transform HTML", decompressBr(beforeBr) === decompressGz(beforeGz) && decompressBr(beforeBr) === readFileSync(join(compressedSite, "index.html"), "utf8"));
+    const compressedResult = applyBoot({ siteDir: compressedSite, theme: FIXTURE_THEME, appearance: "dark" });
+    const transformed = readFileSync(join(compressedSite, "index.html"), "utf8");
+    check("compressed copies are recompressed", compressedResult.recompressed.join(",") === "index.html.br,index.html.gz", compressedResult.recompressed.join(","));
+    check("index.html.br decodes to the transformed HTML", decompressBr(readFileSync(join(compressedSite, "index.html.br"))) === transformed);
+    check("index.html.gz decodes to the transformed HTML", decompressGz(readFileSync(join(compressedSite, "index.html.gz"))) === transformed);
+    check("recompressed copies carry the sg-boot link and sg-spinner", decompressBr(readFileSync(join(compressedSite, "index.html.br"))).includes('href="sg-boot.css"') && decompressGz(readFileSync(join(compressedSite, "index.html.gz"))).includes('class="sg-spinner"'));
+    const compressedSecond = applyBoot({ siteDir: compressedSite, theme: FIXTURE_THEME, appearance: "dark" });
+    check("recompression is idempotent (same decoded bytes, changed false)", compressedSecond.changed === false && decompressBr(readFileSync(join(compressedSite, "index.html.br"))) === transformed && decompressGz(readFileSync(join(compressedSite, "index.html.gz"))) === transformed);
+
+    // A compressed copy without its base is removed and reported.
+    const orphanSite = fresh("orphan-compressed", { onlyCompressed: true });
+    check("compressed copy without index.html is rejected naming the removal", throwsMessage(() => applyBoot({ siteDir: orphanSite, theme: FIXTURE_THEME, appearance: "dark" }), "removed stale compressed copy index.html.br, index.html.gz"));
+    check("orphan compressed copies are deleted", !existsSync(join(orphanSite, "index.html.br")) && !existsSync(join(orphanSite, "index.html.gz")));
+
     // Negative cases.
     const noStatus = fresh("no-status", { withStatus: false });
     const noStatusBefore = readFileSync(join(noStatus, "index.html"), "utf8");
-    check("missing #status is rejected", throwsMessage(() => applyBoot({ siteDir: noStatus, theme: FIXTURE_THEME }), "no <div id=\"status\""));
+    check("missing #status is rejected", throwsMessage(() => applyBoot({ siteDir: noStatus, theme: FIXTURE_THEME, appearance: "dark" }), "no <div id=\"status\""));
     check("missing #status leaves the site untouched", readFileSync(join(noStatus, "index.html"), "utf8") === noStatusBefore && !existsSync(join(noStatus, "sg-boot.css")));
 
     const noPageCss = fresh("no-page-css", { withPageCss: false });
-    check("missing nsh-page stylesheet link is rejected", throwsMessage(() => applyBoot({ siteDir: noPageCss, theme: FIXTURE_THEME }), "no nsh-page.<hash>.css"));
+    check("missing nsh-page stylesheet link is rejected", throwsMessage(() => applyBoot({ siteDir: noPageCss, theme: FIXTURE_THEME, appearance: "dark" }), "no nsh-page.<hash>.css"));
 
     const emptyDigest = fresh("empty-digest", { browserDigest: EMPTY_CONTENT_DIGEST, withBrowserDir: true, withRuntimeJs: true });
-    check("empty-content browser digest is rejected", throwsMessage(() => applyBoot({ siteDir: emptyDigest, theme: FIXTURE_THEME }), "empty-content digest"));
-    check("empty digest failure names the runtime piece", throwsMessage(() => applyBoot({ siteDir: emptyDigest, theme: FIXTURE_THEME }), "~/.nsh/runtime/web/browser"));
+    check("empty-content browser digest is rejected", throwsMessage(() => applyBoot({ siteDir: emptyDigest, theme: FIXTURE_THEME, appearance: "dark" }), "empty-content digest"));
+    check("empty digest failure names the runtime piece", throwsMessage(() => applyBoot({ siteDir: emptyDigest, theme: FIXTURE_THEME, appearance: "dark" }), "~/.nsh/runtime/web/browser"));
 
     const missingDir = fresh("missing-browser-dir", { withBrowserDir: false });
-    check("missing browser directory is rejected", throwsMessage(() => applyBoot({ siteDir: missingDir, theme: FIXTURE_THEME }), "does not exist in the site"));
-    check("missing browser dir failure names the runtime piece", throwsMessage(() => applyBoot({ siteDir: missingDir, theme: FIXTURE_THEME }), "~/.nsh/runtime/web/browser"));
+    check("missing browser directory is rejected", throwsMessage(() => applyBoot({ siteDir: missingDir, theme: FIXTURE_THEME, appearance: "dark" }), "does not exist in the site"));
+    check("missing browser dir failure names the runtime piece", throwsMessage(() => applyBoot({ siteDir: missingDir, theme: FIXTURE_THEME, appearance: "dark" }), "~/.nsh/runtime/web/browser"));
 
     const missingRuntime = fresh("missing-runtime-js", { withRuntimeJs: false });
-    check("missing browser/runtime.js is rejected", throwsMessage(() => applyBoot({ siteDir: missingRuntime, theme: FIXTURE_THEME }), "runtime.js is missing"));
+    check("missing browser/runtime.js is rejected", throwsMessage(() => applyBoot({ siteDir: missingRuntime, theme: FIXTURE_THEME, appearance: "dark" }), "runtime.js is missing"));
 
     const noRuntimeModule = join(root, "no-runtime");
     mkdirSync(noRuntimeModule, { recursive: true });
     writeFileSync(join(noRuntimeModule, "index.html"), readFileSync(join(site, "index.html"), "utf8"));
-    check("missing nsh.<digest>.js runtime module is rejected", throwsMessage(() => applyBoot({ siteDir: noRuntimeModule, theme: FIXTURE_THEME }), "no packaged runtime module"));
-
-    // A failure screen still has its styles: nsh-page CSS keeps `.failed` rules.
-    check("nsh-page failure styles are untouched by the boot css", !css.includes("#status.failed") && readFileSync(join(site, "nsh-page.2a71dc2b3e.css"), "utf8").includes("html, body"));
+    check("missing nsh.<digest>.js runtime module is rejected", throwsMessage(() => applyBoot({ siteDir: noRuntimeModule, theme: FIXTURE_THEME, appearance: "dark" }), "no packaged runtime module"));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -360,6 +499,14 @@ function selfTest() {
   }
   console.log(`web-boot self-test: ${total} checks passed`);
   return 0;
+}
+
+function decompressBr(buffer) {
+  return brotliDecompressSync(buffer).toString("utf8");
+}
+
+function decompressGz(buffer) {
+  return gunzipSync(buffer).toString("utf8");
 }
 
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);

@@ -105,6 +105,8 @@ export const PREVIEW_RENDERER_GROUPS: readonly PreviewRendererGroup[] = [
 ];
 
 const loadingLabel = () => t("preview.panel.loadingSpecimen");
+const loadingErrorLabel = () => t("shell.loadingFailed");
+const retryLabel = () => t("shell.retry");
 
 // One lazy resource per group, created once at module init: each loader is
 // stored, never evaluated here, so the web bundler keeps every group in its
@@ -133,6 +135,8 @@ for (const group of PREVIEW_RENDERER_GROUPS) {
     };
     registry[id] = lazyComponent(resource, select, {
       label: loadingLabel,
+      errorLabel: loadingErrorLabel,
+      retryLabel,
       testID: `${PREVIEW_LOADING_TESTID}-${id}`,
     });
   }
@@ -141,27 +145,32 @@ for (const group of PREVIEW_RENDERER_GROUPS) {
 /** The full inventory: one live (lazy) renderer per manifest entry. */
 export const previewRenderers: Readonly<Record<string, PreviewRenderer>> = registry;
 
+// Own-property lookup only: prototype names such as "toString" or "__proto__"
+// resolve to undefined instead of an inherited member.
+const own = <T,>(table: Record<string, T>, key: string): T | undefined =>
+  Object.prototype.hasOwnProperty.call(table, key) ? table[key] : undefined;
+
 /** The renderer for a manifest entry, or undefined when the two inventories disagree. */
 export function rendererFor(entryId: string): PreviewRenderer | undefined {
-  return previewRenderers[entryId];
+  return own(previewRenderers as Record<string, PreviewRenderer>, entryId);
 }
 
 /** Start the group's import for an entry id (rail hover/focus intent, or a
  * selection change). Repeated calls share one in-flight promise; a resolved
  * group is cached; a failed import retries on the next call. */
 export function preloadSpecimen(entryId: string): Promise<unknown> {
-  const group = groupOfEntry[entryId];
+  const group = own(groupOfEntry, entryId);
   return group ? preloadSpecimenGroup(group) : Promise.resolve(undefined);
 }
 
 /** Start a group's import by module name (the name in the group table). */
 export function preloadSpecimenGroup(name: string): Promise<unknown> {
-  const resource = groupResources[name];
+  const resource = own(groupResources, name);
   return resource ? resource.preload() : Promise.resolve(undefined);
 }
 
 /** Whether an entry's specimen group has resolved (tests read this). */
 export function specimenReady(entryId: string): boolean {
-  const group = groupOfEntry[entryId];
-  return group ? Boolean(groupResources[group]?.ready()) : false;
+  const group = own(groupOfEntry, entryId);
+  return group ? Boolean(own(groupResources, group)?.ready()) : false;
 }

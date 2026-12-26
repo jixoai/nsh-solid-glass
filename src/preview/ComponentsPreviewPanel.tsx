@@ -17,7 +17,7 @@ import { type IconName } from "../sg/Icon";
 import { PreviewPanel } from "../sg/preview";
 import { demoCatalog, demoCategories } from "./helpers";
 import { type PreviewCategory } from "./manifest";
-import { previewRenderers } from "./registry";
+import { preloadSpecimen, previewRenderers } from "./registry";
 
 /** The demo category icons: one Lucide name per manifest category. */
 const CATEGORY_ICONS: Record<PreviewCategory, IconName> = {
@@ -77,5 +77,5 @@ export function ComponentsPreviewPanel(): JSX.Element {
     unsupportedGeneric: t("preview.unsupported.generic"),
     otherCategory: t("preview.panel.otherCategory"),
   }));
-  return <PreviewPanel entries={entries()} renderers={previewRenderers} categories={categories()} labels={labels()} />;
+  return <PreviewPanel entries={entries()} renderers={previewRenderers} categories={categories()} labels={labels()} onEntryIntent={(id) => void preloadSpecimen(id)} />;
 }

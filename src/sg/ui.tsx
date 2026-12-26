@@ -39,6 +39,8 @@ export function Btn(props: {
   onMouseEnter?: () => void;
   /** Keyboard-focus intent: the button or a view inside it took focus. */
   onFocusIn?: () => void;
+  /** Test id for the button view (a lazy pane's Retry button). */
+  testID?: string;
   style?: object;
   children?: JSX.Element;
 }) {
@@ -51,6 +53,7 @@ export function Btn(props: {
       disabled={props.disabled}
       selected={props.selected}
       onPress={props.onPress}
+      testID={props.testID}
       onMouseEnter={props.onMouseEnter ? () => props.onMouseEnter?.() : undefined}
       onFocusIn={props.onFocusIn}
       accessibilityLabel={props.accessibilityLabel ?? props.label}

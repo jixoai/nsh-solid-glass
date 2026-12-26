@@ -99,6 +99,8 @@ shell:
   closeWindow: 关闭窗口
   search: 搜索
   loadingPage: 正在加载页面…
+  loadingFailed: 页面加载失败。
+  retry: 重试
 language:
   title: 语言
   system: 跟随系统
