@@ -43,6 +43,8 @@ function pageResource(loader: () => Promise<PageComponent>): LazyResource<PageCo
 }
 
 const loadingLabel = () => t("shell.loadingPage");
+const loadingErrorLabel = () => t("shell.loadingFailed");
+const retryLabel = () => t("shell.retry");
 
 const page = (id: string, titleKey: TranslationKey, detailKey: TranslationKey, groupKey: TranslationKey, icon: IconName, resource: LazyResource<PageComponent>): PageDef => ({
   id,
@@ -50,7 +52,7 @@ const page = (id: string, titleKey: TranslationKey, detailKey: TranslationKey, g
   detailKey,
   groupKey,
   icon,
-  render: lazyView(resource, (Component) => <Component />, { label: loadingLabel, testID: "sg-page-loading" }),
+  render: lazyView(resource, (Component) => <Component />, { label: loadingLabel, errorLabel: loadingErrorLabel, retryLabel, testID: "sg-page-loading" }),
 });
 
 // The page resources, one per id: the dynamic imports are literal relative
@@ -110,15 +112,21 @@ export const pages: PageDef[] = [
  * share one in-flight promise; a known id resolves to its promise, an unknown
  * id resolves to undefined. A previously loaded page resolves synchronously
  * cached. */
+function pageResourceOf(id: string): LazyResource<PageComponent> | undefined {
+  // Own-property lookup only: a prototype name such as "toString" or
+  // "__proto__" resolves to undefined instead of an object on Object.prototype.
+  return Object.prototype.hasOwnProperty.call(resources, id) ? resources[id] : undefined;
+}
+
 export function preloadPage(id: string): Promise<unknown> {
-  const resource = resources[id];
+  const resource = pageResourceOf(id);
   if (!resource) return Promise.resolve(undefined);
   return resource.preload();
 }
 
 /** Whether a page's module has resolved (tests and the gate read this). */
 export function pageReady(id: string): boolean {
-  return Boolean(resources[id]?.ready());
+  return Boolean(pageResourceOf(id)?.ready());
 }
 
 /** The page a launch asks for: the environment first, then the address the

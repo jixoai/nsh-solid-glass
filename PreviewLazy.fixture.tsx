@@ -6,9 +6,10 @@
 //     (the headless test bundler inlines dynamic imports, so the registry's own
 //     imports resolve at the microtask and a pending state cannot be observed
 //     there).
-//   - The real registry's stable renderer identity readout and the preload
-//     state, read through `rendererFor` / `specimenReady` (the registry is
-//     resolved once at module init via `preloadSpecimen`).
+//   - The real registry's renderer identity readout: a baseline captured before
+//     mount is compared against `rendererFor("Button")` at render time and
+//     again after a re-render and after preload, plus the preload state read
+//     through `specimenReady`.
 
 import { mount, signal, Text, token, View } from "nsh";
 import type { JSX } from "nsh";
@@ -18,7 +19,15 @@ import type { PreviewRenderer, PreviewRendererProps } from "./src/preview/specim
 import { actionRenderers } from "./src/preview/specimens/actions";
 import { preloadSpecimen, previewRenderers, rendererFor, specimenReady } from "./src/preview/registry";
 
-// Deferred group: resolves to the real actions map on the press of a button.
+// Renderer identity baseline captured at module load, before any mount: the
+// renderer for "Button" must stay the same function across renders and after
+// preload (the public PreviewPanel keys the bay on renderer identity, so churn
+// would remount the specimen).
+const baselineRenderer = rendererFor("Button");
+const baselineRegistry = previewRenderers.Button;
+
+// Deferred fixture group (the test bundler inlines dynamic imports, so a
+// controllable promise is the only way to observe the pending pane).
 let resolveDeferred: ((value: Readonly<Record<string, PreviewRenderer>>) => void) | undefined;
 let deferredResolveCount = 0;
 const deferred = createLazyResource<Readonly<Record<string, PreviewRenderer>>>(() => {
@@ -37,14 +46,22 @@ const LazyAction = lazyComponent(
 );
 
 const probe = signal("");
-const identityStable = previewRenderers.Button === rendererFor("Button") && previewRenderers.Button === previewRenderers.Button;
+const rerenders = signal(0);
+// Recomputed at render time: after a re-render this readout proves the
+// identity read now is the same function captured before mount.
+const identityNow = () =>
+  baselineRenderer !== undefined && rendererFor("Button") === baselineRenderer && previewRenderers.Button === baselineRegistry
+    ? "identity:stable"
+    : "identity:churn";
 
 function Harness() {
   return (
     <View style={{ width: 900, padding: 20, gap: 12, backgroundColor: token("background") }}>
-      <Text testID="probe-identity">{identityStable ? "identity:stable" : "identity:churn"}</Text>
+      <Text testID="probe-identity">{identityNow()}</Text>
+      <Text testID="probe-rerenders">{`rerenders:${rerenders()}`}</Text>
       <Text testID="probe-registry-ready">{`registry-ready:${specimenReady("Button")}`}</Text>
       <Text testID="probe-probe">{probe()}</Text>
+      <Btn label="Rerender" onPress={() => rerenders.update((count) => count + 1)} />
       <View testID="probe-lazy-specimen">
         <LazyAction variantId="primary" state="default" />
       </View>

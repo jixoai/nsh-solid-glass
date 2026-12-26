@@ -33,14 +33,14 @@ try {
 function Harness() {
   if (shellName === "native") {
     return (
-      <NativeShell items={items} activeId={route()} onNavigate={(id) => route.set(id)} onItemIntent={onIntent} brand={brand} statusRight={log()}>
+      <NativeShell items={items} activeId={route()} onNavigate={(id) => route.set(id)} onItemIntent={onIntent} brand={brand}>
         {content()}
       </NativeShell>
     );
   }
   if (shellName === "unified") {
     return (
-      <UnifiedShell items={items} activeId={route()} onNavigate={(id) => route.set(id)} onItemIntent={onIntent} brand={brand} statusRight={log()}>
+      <UnifiedShell items={items} activeId={route()} onNavigate={(id) => route.set(id)} onItemIntent={onIntent} brand={brand}>
         {content()}
       </UnifiedShell>
     );
@@ -52,12 +52,15 @@ function Harness() {
       onNavigate={(id) => route.set(id)}
       onItemIntent={onIntent}
       brand={brand}
-      statusRight={log()}
-      showStatusBar
     >
       {content()}
     </AppShell>
   );
 }
 
-mount(() => <View style={{ flex: 1 }}><Harness /></View>);
+mount(() => (
+  <View style={{ flex: 1 }}>
+    <View style={{ flex: 1 }}><Harness /></View>
+    {log()}
+  </View>
+));

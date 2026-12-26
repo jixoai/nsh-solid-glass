@@ -53,8 +53,8 @@ narrow layout make a reviewed scenario reproducible.
 | `../../PreviewGallery.fixture.tsx` | Root-level test entry that mounts every entry; it lives at the root so the brand SVG under `src/sg/assets` is inside the app directory. |
 | `../../PreviewStates.fixture.tsx` | Root-level test entry that mounts every declared state of every multi-state entry (same root placement reason). |
 | `../../scripts/check-kit-coverage.mjs` | The gate: public barrel (`src/sg/index.ts`) exports resolved against module sources ↔ `covers` ↔ `INTEGRATION.md` ↔ tests, with `--self-test`. |
-| `../../scripts/check-lazy-loading.mjs` | The lazy loading gate: no static specimen/page imports in the registries, every page has a dynamic loader, the group table covers the manifest exactly once, literal-only dynamic imports, publish/CI wiring; `--self-test`. |
-| `../../PreviewLazy.fixture.tsx` | Root-level test entry for the lazy specimen path (a deferred group shows the pane then the specimen; stable renderer identity; preload). |
+| `../../scripts/check-lazy-loading.mjs` | The lazy loading gate (enforces the rules below): no static specimen/page imports or static re-exports (`export … from`) in the registries, type-only forms allowed, every page has a dynamic loader, the group table covers the manifest exactly once, plain relative literal dynamic imports only (token-based scanner; string/template interiors and regex literals ignored), publish/CI wiring; `--self-test`. |
+| `../../PreviewLazy.fixture.tsx` | Root-level test entry for the lazy specimen path (a deferred group shows the pane then the specimen; renderer identity compared against a module-load baseline across re-render and preload; preload). |
 
 ## Dependency direction
 

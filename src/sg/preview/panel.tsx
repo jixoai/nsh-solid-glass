@@ -97,6 +97,12 @@ export type PreviewPanelProps = {
   readonly labels?: Partial<PreviewPanelLabels>;
   /** The testID prefix for every internal node (default `"preview"`). */
   readonly testID?: string;
+  /** Optional intent preload: called with an entry id when a rail row is hovered
+   * (`onMouseEnter`) or takes keyboard focus (`onFocusIn`), when the narrow
+   * component picker opens, and when the selection changes. The host owns the
+   * effect (e.g. loading a specimen chunk); look and behaviour are unchanged
+   * when omitted. */
+  readonly onEntryIntent?: (entryId: string) => void;
   readonly style?: ViewStyle;
 };
 
@@ -108,6 +114,7 @@ function Picker(props: {
   valueLabel?: string;
   items: { value: string; title: string }[];
   onChange: (value: string) => void;
+  onOpenChange?: (open: boolean) => void;
   empty?: JSX.Element;
   grow?: number;
   vertical?: boolean;
@@ -122,6 +129,7 @@ function Picker(props: {
         onChange={(value) => {
           if (value) props.onChange(value);
         }}
+        onOpenChange={props.onOpenChange}
         accessibilityLabel={props.label}
         placeholder={props.valueLabel}
         empty={props.empty}
@@ -131,13 +139,15 @@ function Picker(props: {
   );
 }
 
-function EntryRow(props: { entry: PreviewCatalogEntry; icon: IconName; active: boolean; onPress: () => void }) {
+function EntryRow(props: { entry: PreviewCatalogEntry; icon: IconName; active: boolean; onPress: () => void; onIntent?: () => void }) {
   return (
     <View
       role="button"
       accessibilityLabel={props.entry.name}
       accessibilityState={{ selected: props.active }}
       onPress={props.onPress}
+      onMouseEnter={props.onIntent}
+      onFocusIn={props.onIntent}
       hoverStyle={props.active ? undefined : hovered()}
       activeStyle={pressed}
       style={{
@@ -407,6 +417,8 @@ export function PreviewPanel(props: PreviewPanelProps): JSX.Element {
     touched = true;
     const next = previewResolveEntry(entries(), id);
     if (!next) return;
+    // Selection is intent: report the chosen entry before the bay re-renders.
+    props.onEntryIntent?.(next.id);
     batch(() => {
       entryId.set(next.id);
       variantId.set(next.variants[0]?.id ?? "");
@@ -513,6 +525,7 @@ export function PreviewPanel(props: PreviewPanelProps): JSX.Element {
                               icon={categoryFor(item()).icon ?? FALLBACK_ICON}
                               active={entry()?.id === item().id}
                               onPress={() => selectEntry(item().id)}
+                              onIntent={props.onEntryIntent ? () => props.onEntryIntent?.(item().id) : undefined}
                             />
                           )}
                         </Each>
@@ -570,6 +583,12 @@ export function PreviewPanel(props: PreviewPanelProps): JSX.Element {
               valueLabel={entry()?.name ?? labels().noMatches}
               items={entryItems()}
               onChange={selectEntry}
+              onOpenChange={(open) => {
+                // Opening the narrow picker preloads the selected entry's group;
+                // choosing an entry goes through selectEntry (which also reports).
+                const current = entry();
+                if (open && current) props.onEntryIntent?.(current.id);
+              }}
               empty={<Text style={{ paddingVertical: 16, textAlign: "center", fontSize: 12.5, color: token("muted-foreground") }}>{labels().noMatches}</Text>}
             />
           </View>

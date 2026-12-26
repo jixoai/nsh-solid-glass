@@ -6,6 +6,7 @@
 // the pending/ready transitions are deterministic on any engine.
 
 import { expect, open, test } from "nsh/test";
+import { cancelPageWarmup, pageReady, pages, preloadPage, warmPageGroup } from "./registry";
 
 const VIEWPORT = { width: 900, height: 720 };
 
@@ -42,28 +43,81 @@ test("lazy fixture: the loading pane shows while pending and the content replace
   expect(app.texts().some((text) => text === "Loaded page 2")).toBe(false);
 });
 
-test("lazy fixture: a failed import leaves the pane, the next retry runs the import again, and the recovered content mounts", async () => {
+test("lazy fixture: a failed import shows the error face with Retry, the next retry runs the import again, and the recovered content mounts", async () => {
   const app = await open("./lazy.fixture.tsx", { ...VIEWPORT, platform: "macos", reducedMotion: true });
   expect(app.shows("id:sg-page-loading-flaky")).toBe(true);
   expect(app.shows("id:lazy-flaky-content")).toBe(false);
+  expect(app.shows("id:sg-page-loading-flaky-spinner")).toBe(true);
 
-  // Fail the import: the pane stays (the eventually loadable view is pending
-  // again; the resource reset, so Retry starts a fresh import).
+  // Fail the import: the spinner does not stay forever — the pane switches to
+  // the localized error face with the Retry action.
   await app.press("Fail flaky");
   await app.wait(20);
   expect(app.shows("id:lazy-flaky-content")).toBe(false);
   expect(app.shows("id:sg-page-loading-flaky")).toBe(true);
+  expect(app.shows("id:sg-page-loading-flaky-error")).toBe(true);
+  expect(app.shows("id:sg-page-loading-flaky-retry")).toBe(true);
+  expect(app.texts()).toContain("Could not load this page.");
+  expect(app.texts()).toContain("Retry");
+  expect(app.shows("id:sg-page-loading-flaky-spinner")).toBe(false);
+  expect(app.accessibility("id:sg-page-loading-flaky")?.role).toBe("status");
+  expect(app.accessibility("id:sg-page-loading-flaky")?.label).toBe("Could not load this page.");
 
-  // Retry: a new in-flight import attempt, then resolve it.
-  await app.press("Retry flaky");
+  // Pressing Retry starts a fresh import attempt: the pane returns to the
+  // loading face while the new attempt is in flight, then resolving it mounts
+  // the recovered content.
+  await app.press("id:sg-page-loading-flaky-retry");
   await app.wait(20);
   expect(app.shows("id:lazy-flaky-content")).toBe(false);
+  expect(app.shows("id:sg-page-loading-flaky-spinner")).toBe(true);
+  expect(app.shows("id:sg-page-loading-flaky-error")).toBe(false);
   await app.press("Recover flaky");
   await app.waitUntil(() => app.shows("id:lazy-flaky-content"));
   expect(app.shows("id:sg-page-loading-flaky")).toBe(false);
   // The recovered content reports a later attempt count (the import ran again
   // after the failure rather than reusing a stale in-flight promise).
   expect(app.texts().some((text) => text.startsWith("Recovered after") && !text.endsWith("1"))).toBe(true);
+});
+
+test("page registry: pageReady flips after preload, warmPageGroup loads one per idle slot, cancelPageWarmup stops further slots, prototype names resolve safely", async () => {
+  // Prototype names never resolve to an inherited member or throw.
+  expect(await preloadPage("toString")).toBe(undefined);
+  expect(await preloadPage("__proto__")).toBe(undefined);
+  expect(await preloadPage("hasOwnProperty")).toBe(undefined);
+  expect(pageReady("toString")).toBe(false);
+  expect(pages.some((p) => p.id === "toString")).toBe(false);
+
+  // A cancelled warm-up loads nothing.
+  expect(pageReady("overview")).toBe(false);
+  warmPageGroup("preview");
+  cancelPageWarmup();
+  await new Promise((resolve) => setTimeout(resolve, 160));
+  expect(pageReady("overview")).toBe(false);
+
+  // The Start group has two pages: warming from the home page preloads the
+  // remaining one through the idle timer chain.
+  warmPageGroup("preview");
+  const started = Date.now();
+  while (!pageReady("overview") && Date.now() - started < 2000) await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(pageReady("overview")).toBe(true);
+
+  // A multi-page group loads one page per idle slot; cancelling after the
+  // first slot stops the remaining pages.
+  warmPageGroup("controls");
+  const firstSlot = Date.now();
+  while (!pageReady("kit") && Date.now() - firstSlot < 2000) await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(pageReady("kit")).toBe(true);
+  cancelPageWarmup();
+  const cancelledAt = Date.now();
+  await new Promise((resolve) => setTimeout(resolve, 160));
+  expect(pageReady("forms")).toBe(false);
+  expect(Date.now() - cancelledAt >= 120).toBe(true);
+  expect(pageReady("kit")).toBe(true);
+
+  // Direct preload: false → true.
+  expect(pageReady("text")).toBe(false);
+  await preloadPage("text");
+  expect(pageReady("text")).toBe(true);
 });
 
 test("lazy fixture: the loading pane is delayed by default and reduced motion shows it at once", async () => {

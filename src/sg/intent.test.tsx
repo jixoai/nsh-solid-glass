@@ -18,7 +18,8 @@ for (const [name, rail] of [
       ...VIEWPORT,
       modules: name === "AppShell" ? undefined : ({ process: { default: { env: { NSH_SG_INTENT_SHELL: name === "NativeShell" ? "native" : "unified" } } } } as any),
     });
-    expect(app.shows("text:intent-log")).toBe(false);
+    expect(app.shows("id:intent-log")).toBe(true);
+    expect(app.accessibility("id:intent-log")?.name ?? "").toBe("");
     expect(app.texts().some((text) => text.startsWith("alpha,beta"))).toBe(false);
 
     // Hover: the pointer enters the row and the shell reports the item id.

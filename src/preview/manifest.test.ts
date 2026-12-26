@@ -4,7 +4,7 @@ import { expect, test } from "nsh/test";
 import { t } from "nsh/i18n";
 import { MenuItem, MenuSeparator } from "../sg/kit/overlays";
 import { PREVIEW_CATEGORY_KEYS, PREVIEW_ENTRIES, PREVIEW_STATES, cataloguedNames, type PreviewEntry, type PreviewStateId } from "./manifest";
-import { PREVIEW_RENDERER_GROUPS, previewRenderers } from "./registry";
+import { PREVIEW_RENDERER_GROUPS, previewRenderers, rendererFor } from "./registry";
 
 const supportOf = (entry: PreviewEntry, state: PreviewStateId) => entry.support[state];
 
@@ -137,9 +137,13 @@ test("manifest: the preview renderer group table covers every entry exactly once
   expect([...ids].sort().join(",")).toBe(PREVIEW_ENTRIES.map((entry) => entry.id).sort().join(","));
   const names = PREVIEW_RENDERER_GROUPS.map((group) => group.name);
   expect(new Set(names).size).toBe(names.length);
-  // One stable lazy renderer per entry id.
+  // Every entry id resolves to the same function through both reads; the
+  // stability across time is pinned in lazy.test.tsx against a module-load
+  // baseline (a tautological same-expression read here would prove nothing).
   for (const entry of PREVIEW_ENTRIES) {
-    expect(previewRenderers[entry.id]).toBe(previewRenderers[entry.id]);
+    const renderer = previewRenderers[entry.id];
+    expect(typeof renderer).toBe("function");
+    expect(rendererFor(entry.id)).toBe(renderer);
   }
 });
 
