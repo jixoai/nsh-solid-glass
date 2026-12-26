@@ -68,8 +68,13 @@ test("onItemIntent fires on hover and keyboard focus in the NativeShell Windows 
   await app.waitUntil(() => log() === "beta,gamma");
 
   // Tab reaches the strip's rows and fires the same callback; the first Tab
-  // stop is the appearance toggle (no intent), then Alpha, Beta, Gamma.
+  // stop is the appearance toggle (no intent), then Alpha, Beta, Gamma. Space
+  // only toggles the scheme if that stop really is the toggle (its label
+  // flips), so the identity is measured, not just the stop count.
   await app.keyboard.press("tab");
+  expect(app.accessibility("label:Switch to light appearance")?.role).toBe("button");
+  await app.keyboard.press("space");
+  await app.waitUntil(() => app.shows("label:Switch to dark appearance"));
   expect(log()).toBe("beta,gamma");
   await app.keyboard.press("tab");
   await app.waitUntil(() => log() === "beta,gamma,alpha");
@@ -107,8 +112,12 @@ test("onItemIntent fires on hover and keyboard focus in the NativeShell phone bo
   await app.waitUntil(() => log() === "beta,gamma");
 
   // Tab reaches the tabs and fires the same callback; the first Tab stop is
-  // the appearance toggle (no intent), then Alpha, Beta, Gamma.
+  // the appearance toggle (no intent), then Alpha, Beta, Gamma. Space toggles
+  // the scheme only from that toggle (its label flips), pinning its identity.
   await app.keyboard.press("tab");
+  expect(app.accessibility("label:Switch to light appearance")?.role).toBe("button");
+  await app.keyboard.press("space");
+  await app.waitUntil(() => app.shows("label:Switch to dark appearance"));
   expect(log()).toBe("beta,gamma");
   await app.keyboard.press("tab");
   await app.waitUntil(() => log() === "beta,gamma,alpha");
