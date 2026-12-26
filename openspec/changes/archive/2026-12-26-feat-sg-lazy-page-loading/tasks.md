@@ -1,5 +1,7 @@
 # Tasks: feat-sg-lazy-page-loading
 
+Merged via PR #165 and released in `sg-v2.9.8` (archived).
+
 Additive minor on top of `sg-v2.9.7` (demo, publish script, additive shell and `PreviewPanel` props). No theme/motion token or runtime change.
 
 - [x] `src/pages/registry.tsx` (replaces `registry.ts`): 22 page imports become dynamic `import()` loaders in the `resources` table wrapped in a stable lazy view over `src/lazy.tsx` (`createLazyResource`, `lazyView`, `LazyLoading`); loading pane (kit `Spinner` `size="lg"` 22 pt, `t("shell.loadingPage")`, role status polite, 140 ms delayed reveal, reduced-motion static, `MOTION.base` fade, cleanup); error face on a failed import (`t("shell.loadingFailed")` + kit `Btn` Retry `t("shell.retry")`, `testID` `-error`/`-retry`, Retry calls `resource.start()`); `preloadPage` (own-property lookups); `nav.go` preloads; deep-link re-read preloads; `usePageWarmup()` idle warm-up of the active group's remaining pages (`requestIdleCallback` else 40 ms `setTimeout` chain, cancelled on route change/unmount); `pageReady` readout.
@@ -13,4 +15,4 @@ Additive minor on top of `sg-v2.9.7` (demo, publish script, additive shell and `
 - [x] Gates with nsh 0.11.0 (`02c8f4f`): `nsh check`, `nsh test .`, `nsh build`, every `scripts/check-*.mjs` (+ `--self-test`), `lint-solid-glass --root .`, `gen-icon-data --check`, `gen-lucide --check`, `check-upstream-pin --local`, `git diff --check`; `nsh package --target web` measurement on the rebased tree: main wasm 12 230 872 → 4 764 337 bytes, `app.*.js` 1 740 943 → 747 205 bytes, 60 chunks (`preview.*.js` present), lazy sides `onDemand` with `chunkSides`; `web-boot.mjs` applied twice on the packaged site (idempotent) with `index.html.br`/`.gz` decoding to the transformed HTML.
 - [x] Docs: `INTEGRATION.md` (`onItemIntent`, `PreviewPanel.onEntryIntent`, `Btn` optional forwarding, lazy loading + error face + boot script section, gates, next-release migration note; frozen notes verbatim), `AGENTS.md` current-tree bullet + `registry.tsx` references + build gate, README ×12 test counts (685/75), `src/preview/README.md`; OpenSpec change docs (proposal/spec) updated to match what is implemented and tested.
 - [x] Commit explicit paths with the marker (`🤖jixoai/nsh-solid-glass@tube95⌨️`); push `feat/sg-lazy-page-loading`.
-- [ ] Release step (not in this change): `SG_VERSION`/`nsh.json` bump + tag + archive the OpenSpec change.
+- [x] Release step (not in this change): `SG_VERSION`/`nsh.json` bump + tag + archive the OpenSpec change.
