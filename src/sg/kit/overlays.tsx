@@ -756,16 +756,24 @@ function SheetPane(props: {
   testID?: string;
 }) {
   const horizontal = () => props.side === "left" || props.side === "right";
+  const topEdge = () => props.fullscreen() || props.side !== "bottom";
   const insets = safeAreaInsets();
-  // The desktop title-bar band sits at the window's top edge; a full-window
-  // or top-edge panel starts there, so its header clears the traffic lights
-  // and captions. Off the desktops only the safe-area top applies (as before).
+  // The title-bar band sits at the window's top edge: a panel that starts
+  // there (fullscreen, top, left or right) clears it, so its header never
+  // sits under the traffic lights or the captions (a right panel's Close
+  // used to land in the 138 × 44 caption zone; a left panel's icon tile under
+  // the traffic lights). A bottom panel sits at the bottom edge and keeps
+  // none. Web and terminals report `platform.desktop` true but have no
+  // native title bar (`titleBar()` is 0), so only a real desktop OS (macOS,
+  // Windows, Linux, not a terminal) carries the band; elsewhere only the
+  // safe-area top applies (as before).
+  const desktopChrome = platform.desktop && platform.os !== "web" && platform.idiom !== "terminal";
   const topInset = () =>
     sheetWindowInset({
-      desktop: platform.desktop,
-      titleBarHeight: platform.desktop ? titleBar().height : 0,
+      desktop: desktopChrome,
+      titleBarHeight: desktopChrome ? titleBar().height : 0,
       safeTop: insets().top,
-      topEdge: props.fullscreen() || props.side === "top",
+      topEdge: topEdge(),
     }).top;
   return (
     <View
@@ -792,16 +800,14 @@ function SheetPane(props: {
         style={{
           ...(horizontal() || props.fullscreen() ? { flex: 1 } : {}),
           padding: 20,
+          ...(topEdge() ? { paddingTop: 20 + topInset() } : {}),
           ...(props.fullscreen()
             ? {
-                paddingTop: 20 + topInset(),
                 paddingBottom: 20 + insets().bottom,
                 paddingLeft: 20 + insets().left,
                 paddingRight: 20 + insets().right,
               }
-            : props.side === "top"
-              ? { paddingTop: 20 + topInset() }
-              : {}),
+            : {}),
           gap: 14,
         }}
       >
@@ -832,12 +838,16 @@ function SheetPane(props: {
  * A glass panel at an edge or filling the window, presented on `nsh/base`'s
  * native `Dialog` layer: the platform's own window layer, focus trap, Escape /
  * back / backdrop close and iOS sheet presentation, with the Solid Glass
- * popover pane as the content. A fullscreen (or top-edge) panel clears the
- * desktop native title-bar band (`titleBar().height`) as well as the safe
- * area, so its header sits below the traffic lights and caption controls.
- * Controlled (`open`/`onOpenChange`) and uncontrolled (`defaultOpen`) opening
- * both work. Side panels fade in; bottom, top and fullscreen panels use the
- * native slide; the pane carries no CSS popup motion.
+ * popover pane as the content. Every panel that starts at the window's top
+ * edge (fullscreen, top, left and right) clears the desktop native title-bar
+ * band (`titleBar().height`, on macOS/Windows/Linux but not web or terminals)
+ * as well as the safe area, so its header sits below the traffic lights and
+ * caption controls; a bottom panel sits at the bottom edge and keeps none. A
+ * fullscreen panel also keeps the bottom/left/right safe insets around its
+ * content and footer. Controlled (`open`/`onOpenChange`) and uncontrolled
+ * (`defaultOpen`) opening both work. Left, right and top panels fade in;
+ * bottom and fullscreen panels use the native slide; the pane carries no CSS
+ * popup motion.
  */
 export function Sheet(props: SheetProps) {
   const side = (): OverlayPlacement => props.side ?? "bottom";
@@ -859,7 +869,7 @@ export function Sheet(props: SheetProps) {
         openState.set(event.open);
         props.onOpenChange?.(event.open);
       }}
-      animation={fullscreen() || !horizontal() ? "slide" : "fade"}
+      animation={fullscreen() || side() === "bottom" ? "slide" : "fade"}
       role="dialog"
       accessibilityLabel={props.accessibilityLabel ?? props.title ?? props.closeLabel ?? "Sheet"}
       accessibilityDescription={props.description}

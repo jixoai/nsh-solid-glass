@@ -913,7 +913,7 @@ catalog:
     sheet:
       title: Filters
       description: Narrow the list without leaving the page.
-      body: The sheet keeps the popover material and the native edge slide.
+      body: "The sheet keeps the popover material on the native dialog layer: bottom/fullscreen slide, side/top fade in."
       close: Close sheet
       apply: Apply
       open: Open sheet

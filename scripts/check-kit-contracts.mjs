@@ -294,26 +294,32 @@
  *       #167 / issue #167): `Sheet` renders on `nsh/base` `Dialog` (`BaseDialog`,
  *       never `nsh/base` `Sheet` / `BaseSheet`), keeps its own popover pane
  *       (`...popover()` with no `popupSurface()`/`popupMotion()` — the native
- *       Dialog animation owns the motion: `"slide"` for bottom/top/fullscreen,
- *       `"fade"` for left/right), passes a full-window `pointerEvents:
+ *       Dialog animation owns the motion: `"slide"` for bottom/fullscreen,
+ *       `"fade"` for left/right/top), passes a full-window `pointerEvents:
  *       "box-none"` layer so presses outside the panel reach the native
- *       backdrop, uses `animation={fullscreen() || !horizontal() ? "slide" :
- *       "fade"}`, preserves controlled `open`/uncontrolled `defaultOpen`
- *       (`props.open ?? openState()`), passes the open state to `open={isOpen()}`,
- *       wires `onOpenChange` to `openState.set(event.open)` and
- *       `props.onOpenChange?.(event.open)`, derives `backdropTestID` from
+ *       backdrop, uses `animation={fullscreen() || side() === "bottom" ?
+ *       "slide" : "fade"}`, preserves controlled `open`/uncontrolled
+ *       `defaultOpen` (`props.open ?? openState()`), passes the open state to
+ *       `open={isOpen()}`, wires `onOpenChange` to `openState.set(event.open)`
+ *       and `props.onOpenChange?.(event.open)`, derives `backdropTestID` from
  *       `testID` (`-backdrop`), wires the pane's close control to the close
  *       handler that calls `onPress={props.onClose}` and reports
  *       `onOpenChange(false)` (and closes an uncontrolled sheet with
  *       `openState.set(false)`), keeps every `SheetProps` field, clears the
- *       desktop title-bar band for fullscreen/top panels through
- *       `sheetWindowInset({ desktop, titleBarHeight: platform.desktop ?
- *       titleBar().height : 0, safeTop, topEdge: fullscreen || side === "top"
- *       })`. `src/sg/window.ts` `sheetWindowInset`: 0 for side/bottom panels
- *       (`!opts.topEdge`), the desktop band from `windowBarHeight(true, native,
- *       0)` and nothing off the desktops, plus the safe-area top, with
- *       non-finite measurements as 0. 37 probes + 22 self-test negatives
- *       (539 → 561 self-checks).
+ *       desktop title-bar band for every panel that starts at the window's
+ *       top edge (`fullscreen || side !== "bottom"`: fullscreen, top, left and
+ *       right; a bottom panel keeps none) through `sheetWindowInset({ desktop:
+ *       desktopChrome, titleBarHeight: desktopChrome ? titleBar().height : 0,
+ *       safeTop, topEdge: topEdge() })` where `desktopChrome` is
+ *       `platform.desktop && platform.os !== "web" && platform.idiom !==
+ *       "terminal"` (web and terminals report `platform.desktop` true but have
+ *       no native title bar) and the body's `paddingTop: 20 + topInset()` is
+ *       applied through the `topEdge()` routing. `src/sg/window.ts`
+ *       `sheetWindowInset`: 0 when the top edge is not at the window's top
+ *       (`!opts.topEdge`, bottom panels), the desktop band from
+ *       `windowBarHeight(true, native, 0)` and nothing off the desktops, plus
+ *       the safe-area top, with non-finite measurements as 0. 42 probes + 28
+ *       self-test negatives (539 → 567 self-checks).
  *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
@@ -985,16 +991,31 @@ export function contractProblems({ controls, overlays, motionExtras, collections
         problems.push("Sheet must let the native Dialog animation own its motion (no CSS popupMotion on the pane)");
       }
       if (!/sheetWindowInset\(/.test(sheetBlock)) {
-        problems.push("Sheet must clear the desktop title-bar band through sheetWindowInset() for fullscreen/top panels");
+        problems.push("Sheet must clear the desktop title-bar band through sheetWindowInset() for every top-edge panel");
       }
       if (!/titleBar\(\)\.height/.test(sheetBlock)) {
         problems.push("Sheet must read titleBar().height for the desktop band inset");
       }
+      if (!/const topEdge = \(\) => props\.fullscreen\(\) \|\| props\.side !== "bottom";/.test(sheetBlock)) {
+        problems.push("Sheet must route every panel that starts at the window's top edge through the band (fullscreen || side !== \"bottom\": fullscreen, top, left, right; bottom panels keep none)");
+      }
+      if (!/const desktopChrome = platform\.desktop && platform\.os !== "web" && platform\.idiom !== "terminal";/.test(sheetBlock)) {
+        problems.push("Sheet must apply the desktop title-bar band only on a real desktop OS (desktopChrome = platform.desktop && platform.os !== \"web\" && platform.idiom !== \"terminal\")");
+      }
+      if (!/desktop: desktopChrome,/.test(sheetBlock) || !/titleBarHeight: desktopChrome \? titleBar\(\)\.height : 0,/.test(sheetBlock)) {
+        problems.push("Sheet must pass desktopChrome (not platform.desktop) as the desktop band flag and titleBar height");
+      }
+      if (!/topEdge: topEdge\(\),/.test(sheetBlock)) {
+        problems.push("Sheet must pass topEdge() to sheetWindowInset");
+      }
+      if (!/\.\.\.\(topEdge\(\) \? \{ paddingTop: 20 \+ topInset\(\) \} : \{\}\),/.test(sheetBlock)) {
+        problems.push("Sheet must pad every topEdge() panel's top by 20 + topInset()");
+      }
       if (!/pointerEvents:\s*"box-none"/.test(sheetBlock)) {
         problems.push("Sheet's Dialog layer must be pointerEvents box-none so presses outside the panel reach the backdrop");
       }
-      if (!/animation=\{[^}]*!horizontal\(\)[^}]*\?\s*"slide"\s*:\s*"fade"\s*\}/.test(sheetBlock)) {
-        problems.push("Sheet must use Dialog animation slide (bottom/top/fullscreen) or fade (side panels)");
+      if (!/animation=\{fullscreen\(\) \|\| side\(\) === "bottom" \? "slide" : "fade"\}/.test(sheetBlock)) {
+        problems.push("Sheet must use Dialog animation slide for bottom/fullscreen and fade for left/right/top");
       }
       if (!/props\.open \?\? openState\(\)/.test(sheetBlock)) {
         problems.push("Sheet must preserve controlled open and uncontrolled defaultOpen (open ?? openState)");
@@ -3626,14 +3647,16 @@ function selfTest() {
       '}',
       'function SheetPane(props: { side: OverlayPlacement; fullscreen: () => boolean; closeLabel?: string; onClose: () => void; testID?: string }) {',
       '  const horizontal = () => props.side === "left" || props.side === "right";',
+      '  const topEdge = () => props.fullscreen() || props.side !== "bottom";',
+      '  const desktopChrome = platform.desktop && platform.os !== "web" && platform.idiom !== "terminal";',
       '  const topInset = () =>',
       '    sheetWindowInset({',
-      '      desktop: platform.desktop,',
-      '      titleBarHeight: platform.desktop ? titleBar().height : 0,',
+      '      desktop: desktopChrome,',
+      '      titleBarHeight: desktopChrome ? titleBar().height : 0,',
       '      safeTop: insets().top,',
-      '      topEdge: props.fullscreen() || props.side === "top",',
+      '      topEdge: topEdge(),',
       '    }).top;',
-      '  return <View testID={props.testID ? `${props.testID}-panel` : undefined} style={{ ...popover(), padding: 0, gap: 0, ...(props.fullscreen() ? { width: "100%", height: "100%" } : horizontal() ? { width: 360, height: "100%" } : { width: "100%" }) }}><CloseButton label={props.closeLabel ?? "Close"} onPress={props.onClose} /></View>;',
+      '  return <View testID={props.testID ? `${props.testID}-panel` : undefined} style={{ ...popover(), padding: 0, gap: 0, ...(props.fullscreen() ? { width: "100%", height: "100%" } : horizontal() ? { width: 360, height: "100%" } : { width: "100%" }) }}><View style={{ padding: 20, ...(topEdge() ? { paddingTop: 20 + topInset() } : {}), gap: 14 }}><CloseButton label={props.closeLabel ?? "Close"} onPress={props.onClose} /></View></View>;',
       '}',
       'export function Sheet(props: SheetProps) {',
       '  const side = (): OverlayPlacement => props.side ?? "bottom";',
@@ -3652,7 +3675,7 @@ function selfTest() {
       '        openState.set(event.open);',
       '        props.onOpenChange?.(event.open);',
       '      }}',
-      '      animation={fullscreen() || !horizontal() ? "slide" : "fade"}',
+      '      animation={fullscreen() || side() === "bottom" ? "slide" : "fade"}',
       '      role="dialog"',
       '      accessibilityLabel={props.accessibilityLabel ?? props.title ?? props.closeLabel ?? "Sheet"}',
       '      accessibilityDescription={props.description}',
@@ -3866,8 +3889,14 @@ function selfTest() {
     ["sheet missing window inset", contractProblems({ ...good, overlays: good.overlays.replace("sheetWindowInset({", "noInset({") }).length > 0, true],
     ["sheet missing titleBar height read", contractProblems({ ...good, overlays: good.overlays.replace("titleBar().height", "0") }).length > 0, true],
     ["sheet layer intercepts backdrop presses", contractProblems({ ...good, overlays: good.overlays.replace('pointerEvents: "box-none"', 'pointerEvents: "auto"') }).length > 0, true],
-    ["sheet dialog animation missing", contractProblems({ ...good, overlays: good.overlays.replace('animation={fullscreen() || !horizontal() ? "slide" : "fade"}', "") }).length > 0, true],
+    ["sheet dialog animation missing", contractProblems({ ...good, overlays: good.overlays.replace('animation={fullscreen() || side() === "bottom" ? "slide" : "fade"}', "") }).length > 0, true],
     ["sheet animation side branch wrong", contractProblems({ ...good, overlays: good.overlays.replace('"slide" : "fade"', '"fade" : "slide"') }).length > 0, true],
+    ["sheet top panel animation slide regression", contractProblems({ ...good, overlays: good.overlays.replace('animation={fullscreen() || side() === "bottom" ? "slide" : "fade"}', 'animation={fullscreen() || !horizontal() ? "slide" : "fade"}') }).length > 0, true],
+    ["sheet side panels skip title-bar band", contractProblems({ ...good, overlays: good.overlays.replace('const topEdge = () => props.fullscreen() || props.side !== "bottom";', 'const topEdge = () => props.fullscreen() || props.side === "top";') }).length > 0, true],
+    ["sheet topEdge param hardcoded false", contractProblems({ ...good, overlays: good.overlays.replace("topEdge: topEdge(),", "topEdge: false,") }).length > 0, true],
+    ["sheet desktop band on web regression", contractProblems({ ...good, overlays: good.overlays.replace('const desktopChrome = platform.desktop && platform.os !== "web" && platform.idiom !== "terminal";', "const desktopChrome = platform.desktop;") }).length > 0, true],
+    ["sheet desktop flag missing web/terminal exclusion", contractProblems({ ...good, overlays: good.overlays.replace("desktop: desktopChrome,", "desktop: platform.desktop,").replace("titleBarHeight: desktopChrome ? titleBar().height : 0,", "titleBarHeight: platform.desktop ? titleBar().height : 0,") }).length > 0, true],
+    ["sheet topEdge padding routing dropped", contractProblems({ ...good, overlays: good.overlays.replace("...(topEdge() ? { paddingTop: 20 + topInset() } : {}),", "") }).length > 0, true],
     ["sheet controlled open not authoritative", contractProblems({ ...good, overlays: good.overlays.replace("const isOpen = () => props.open ?? openState();", "const isOpen = () => openState();") }).length > 0, true],
     ["sheet missing backdrop test id", contractProblems({ ...good, overlays: good.overlays.replace('backdropTestID={props.testID ? `${props.testID}-backdrop` : undefined}', "") }).length > 0, true],
     ["sheet close control drops onOpenChange(false)", contractProblems({ ...good, overlays: good.overlays.replace("props.onOpenChange?.(false);", "") }).length > 0, true],
