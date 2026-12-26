@@ -7,8 +7,8 @@
 ## Requirement: Phone bottom bar fires `onItemIntent`
 - **WHEN** `NativeShell` renders at phone width (420×850) with `onItemIntent` and a tab in `id:native-mobile-nav` is hovered or takes keyboard focus
   **THEN** `onItemIntent(id)` fires with that item's id, and pressing the tab still navigates.
-- **WHEN** headless phone hover is unsupported by the runtime
-  **THEN** the test uses the supported interaction (keyboard focus/press) and the docs record that boundary instead of claiming hover coverage.
+- **WHEN** headless phone hover (and keyboard focus, which nsh 0.11.0 does not move on a touch idiom) is unsupported by the runtime
+  **THEN** the test forces the same phone bottom bar on a desktop engine (`forceMobile` at 420×850) for the hover/focus wiring, pins the phone idiom's press navigation, and the docs record that boundary instead of claiming hover/focus coverage on the phone idiom.
 
 ## Requirement: docs match measured coverage
 - **WHEN** this change lands
