@@ -914,7 +914,7 @@ catalog:
     sheet:
       title: 筛选
       description: 不离开页面即可缩小列表。
-      body: 面板沿用浮层材质与原生边缘滑动。
+      body: 面板沿用浮层材质并置于原生对话框层：底部/全屏滑动，侧边/顶部淡入。
       close: 关闭面板
       apply: 应用
       open: 打开面板

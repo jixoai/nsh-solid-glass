@@ -121,22 +121,26 @@ export function windowBarHeight(desktop: boolean, nativeHeight: number, safeTop:
   return APP_BAR_HEIGHT + Math.max(0, safeTop);
 }
 
-/** The room a full-window sheet keeps clear at the window's top: on the
- * desktops the title-bar band (`windowBarHeight`: the runtime's
- * `titleBar().height`, at least `APP_BAR_HEIGHT`), because the platform's
- * title-bar controls sit at y=0 over the window layer and `safeAreaInsets()`
- * reports 0 on macOS/Windows; off the desktops the safe-area top (notch/status
- * bar) and no band, as a fullscreen or top-edge sheet has no app title bar
- * there. A side or bottom panel keeps its own edge (0). `Sheet` adds the top
- * to its body's own 20 pt padding. */
+/** The room a sheet pane keeps clear at the window's top: when the panel
+ * starts at the window's top edge (`topEdge`: fullscreen, top, left or right
+ * — not a bottom panel, which sits at the bottom edge), the desktop title-bar
+ * band (`windowBarHeight`: the runtime's `titleBar().height`, at least
+ * `APP_BAR_HEIGHT`) because the platform's title-bar controls sit at y=0 over
+ * the window layer and `safeAreaInsets()` reports 0 on macOS/Windows; off the
+ * desktops the safe-area top (notch/status bar) and no band. The caller
+ * passes `desktop: true` only for a real desktop OS (macOS, Windows, Linux;
+ * web and terminals report `platform.desktop` true but have no native title
+ * bar, so they pass `false`). A bottom panel or any panel whose top edge is
+ * not at y=0 returns 0. `Sheet` adds the top to its body's own 20 pt padding. */
 export function sheetWindowInset(opts: {
   desktop: boolean;
-  /** `titleBar().height` from `nsh/desktop` (0 off the desktops). */
+  /** `titleBar().height` from `nsh/desktop` (0 for web, terminals). */
   titleBarHeight: number;
   /** `safeAreaInsets().top`. */
   safeTop: number;
-  /** The panel is a full-window sheet or a top-edge panel (it starts at the
-   * window's top edge). A left/right/bottom panel keeps its own edge. */
+  /** The panel starts at the window's top edge: fullscreen, top, left or
+   * right (`fullscreen || side !== "bottom"`). A bottom panel sits at the
+   * bottom edge and keeps its own edge (0). */
   topEdge: boolean;
 }): { top: number } {
   if (!opts.topEdge) return { top: 0 };
