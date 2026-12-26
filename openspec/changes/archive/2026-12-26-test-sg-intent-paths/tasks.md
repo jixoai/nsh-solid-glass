@@ -1,5 +1,7 @@
 # Tasks: test-sg-intent-paths
 
+Merged via PR #166 and released in `sg-v2.9.9` (archived).
+
 Test/docs-only patch on top of `sg-v2.9.8` closing the recorded `onItemIntent` platform-path gap. No production code, theme/motion/runtime/version change.
 
 - [x] Extend `src/sg/intent.fixture.tsx` so a test can render `NativeShell` for the Windows strip and phone-tab paths without changing the existing rail/sidebar tests. The fixture keeps `NSH_SG_INTENT_SHELL=native` and gains `NSH_SG_INTENT_MOBILE=1` → `forceMobile` on `NativeShell`, because a headless iOS/Android phone has no mouse to hover with and moves no Tab focus; the phone idiom still opens at 420×850 with no extra switch.

@@ -11,7 +11,7 @@ Um tema, **278 componentes · 3 shells de janela · 22 páginas ao vivo**, rende
 **Idiomas**  
 [English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Español](README.es.md) · [العربية](README.ar.md) · Português (Brasil) · [Italiano](README.it.md)
 
-NSH 0.11.0 (`02c8f4f`) · versão `sg-v2.9.8` · MIT
+NSH 0.11.0 (`02c8f4f`) · versão `sg-v2.9.9` · MIT
 
 </div>
 
@@ -52,7 +52,7 @@ Cada imagem é um build ao vivo deste repositório.
 | **Páginas** | 22 páginas ao vivo — o Components Preview é a página inicial |
 | **Shells** | `AppShell` · `NativeShell` · `UnifiedShell` |
 | **Testes** | 688 em 75 arquivos; `nsh check` · `nsh test` · `nsh build` no CI |
-| **Runtime e versão** | nsh 0.11.0 (`02c8f4f`) · `sg-v2.9.8` |
+| **Runtime e versão** | nsh 0.11.0 (`02c8f4f`) · `sg-v2.9.9` |
 
 ## Executar
 
@@ -62,7 +62,7 @@ nsh run --target web --port 8791
 nsh run --target macos --window-size 1440x900
 ```
 
-Requer a NSH CLI (`nsh` 0.11.0+). Para consumir o kit, fixe este repositório como submódulo git em `sg-v2.9.8` e importe `src/sg/index.ts`. O contrato completo — layouts, sobrescritas de tema e marca, inventário de componentes, matriz de plataformas, gates e notas de migração — está em [INTEGRATION.md](INTEGRATION.md).
+Requer a NSH CLI (`nsh` 0.11.0+). Para consumir o kit, fixe este repositório como submódulo git em `sg-v2.9.9` e importe `src/sg/index.ts`. O contrato completo — layouts, sobrescritas de tema e marca, inventário de componentes, matriz de plataformas, gates e notas de migração — está em [INTEGRATION.md](INTEGRATION.md).
 
 ## Links
 

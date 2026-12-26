@@ -1,6 +1,6 @@
 # Change: close the recorded `onItemIntent` platform-path test gap (Windows strip + phone tabs)
 
-Test/docs-only patch on top of `sg-v2.9.8`: the `feat-sg-lazy-page-loading` limits record says "Windows nav strip / phone-tab intent paths are wired in `native-shell.tsx` but the live test covers the rail/sidebar rows (hover + Tab focus) only". This change adds the missing live headless coverage so the claim narrows to physical-host-only.
+Test/docs-only patch on top of `sg-v2.9.8`: the `feat-sg-lazy-page-loading` limits record says "Windows nav strip / phone-tab intent paths are wired in `native-shell.tsx` but the live test covers the rail/sidebar rows (hover + Tab focus) only". This change adds the missing live headless coverage so the claim narrows to physical-host-only. Merged via PR #166 and released in `sg-v2.9.9`.
 
 ## Why
 
