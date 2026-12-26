@@ -1468,6 +1468,25 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     source: "src/sg/page-transition.tsx PageStack",
     states: ["default"],
   }),
+  catalogEntry({
+    id: "PreviewPanel",
+    category: "shell",
+    covers: ["PreviewPanel"],
+    tags: ["preview", "catalog", "private", "showcase", "panel"],
+    source: "src/sg/preview/panel.tsx PreviewPanel · src/sg/preview/catalog.ts",
+    states: ["default", "empty"],
+    variants: [
+      { id: "mini", labelKey: "catalog.variant.mini", props: { entries: 2 } },
+    ],
+    notesKey: "catalog.entry.PreviewPanel.notes",
+    unsupported: {
+      hover: "catalog.entry.PreviewPanel.unsupported.hover",
+      focus: "catalog.entry.PreviewPanel.unsupported.focus",
+      disabled: "catalog.entry.PreviewPanel.unsupported.disabled",
+      loading: "catalog.entry.PreviewPanel.unsupported.loading",
+      error: "catalog.entry.PreviewPanel.unsupported.error",
+    },
+  }),
   // -------------------------------------------------------------------------
   // Batch 1 families: date/time, color, emoji, carousel, data collections, toolbar and layout helpers
   catalogEntry({

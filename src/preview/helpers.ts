@@ -1,15 +1,16 @@
-// Pure selection, filtering and support helpers for the preview panel.
+// Demo-side wrappers over the public preview helpers (`src/sg/preview`).
 //
-// Everything here is a function over plain manifest data: no nsh runtime, no
-// signals, no rendering. Copy is translated by the caller through
-// `PreviewText`, so this module stays testable without a locale bundle.
-// The panel and the tests call the same functions, so a broken fallback fails a
-// test before it can confuse a reviewer.
+// The public module works on plain-string catalog entries; the demo manifest
+// keeps translation keys and the support matrix. These wrappers convert the
+// manifest shape once per call and delegate to the public helpers, so there is
+// one implementation of selection, filtering, grouping, support and deep-link
+// parsing. Copy is translated by the caller through `PreviewText`.
 
 import type { TranslationKey } from "nsh/i18n";
 import {
   PREVIEW_CATEGORY_KEYS,
   PREVIEW_CATEGORY_ORDER,
+  PREVIEW_ENTRIES,
   PREVIEW_STATES,
   type PreviewCategory,
   type PreviewEntry,
@@ -17,6 +18,20 @@ import {
   type PreviewSupport,
   type PreviewVariant,
 } from "./manifest";
+import {
+  previewExplanationFor,
+  previewFilterEntries,
+  previewGroupEntries,
+  previewIsStateSupported,
+  previewParseSelection,
+  previewResolveEntry,
+  previewResolveState,
+  previewResolveVariant,
+  previewStateOptions,
+  type PreviewCatalogCategory,
+  type PreviewCatalogEntry,
+  type PreviewSelection as PublicPreviewSelection,
+} from "../sg/preview";
 
 /** Resolves a manifest key to the current language. The panel passes `t`. */
 export type PreviewText = (key: TranslationKey) => string;
@@ -45,19 +60,73 @@ export function isPreviewStateId(value: string | null | undefined): value is Pre
   return value !== null && value !== undefined && (PREVIEW_STATES as readonly string[]).includes(value);
 }
 
+/** Convert one manifest entry into the public plain-string catalog shape. A
+ * missing support record is refused with the generic reason, never treated as
+ * supported. */
+export function toCatalogEntry(entry: PreviewEntry, translate: PreviewText): PreviewCatalogEntry {
+  const explanations: Partial<Record<PreviewStateId, string>> = {};
+  for (const state of PREVIEW_STATES) {
+    const support = entry.support[state];
+    if (!support || !support.supported) {
+      explanations[state] = translate(support?.explanationKey ?? "preview.unsupported.generic");
+    }
+  }
+  return {
+    id: entry.id,
+    name: translate(entry.nameKey),
+    category: entry.category,
+    tags: entry.tags,
+    summary: translate(entry.summaryKey),
+    source: entry.source,
+    renderedBy: translate(entry.renderedByKey),
+    covers: entry.covers,
+    variants: entry.variants.map((variant) => ({ id: variant.id, label: translate(variant.labelKey), props: variant.props })),
+    // A declared state without a supported support record is refused, never
+    // rendered as supported (the demo helpers' documented safety rule).
+    states: entry.states.filter((state) => entry.support?.[state]?.supported === true),
+    explanations,
+    notes: entry.notesKey ? translate(entry.notesKey) : undefined,
+    runtimeNote: entry.runtimeNoteKey ? translate(entry.runtimeNoteKey) : undefined,
+  };
+}
+
+/** The demo manifest converted to the public catalog shape for the panel. */
+export function demoCatalog(translate: PreviewText): PreviewCatalogEntry[] {
+  return PREVIEW_ENTRIES.map((entry) => toCatalogEntry(entry, translate));
+}
+
+/** The demo categories in the manifest's fixed order, translated. */
+export function demoCategories(translate: PreviewText): PreviewCatalogCategory[] {
+  return PREVIEW_CATEGORY_ORDER.map((category) => ({ id: category, label: translate(PREVIEW_CATEGORY_KEYS[category]) }));
+}
+
+/** Convert `entries` and keep the original manifest entry for each catalog entry. */
+function mapped(entries: readonly PreviewEntry[], translate: PreviewText) {
+  return entries.map((entry) => ({ entry, catalog: toCatalogEntry(entry, translate) }));
+}
+
 /**
  * The entry with `id`, else the first entry. An empty list has no entry at all:
  * callers get `undefined`, not a fabricated one.
  */
 export function resolveEntry(entries: readonly PreviewEntry[], id: string | null | undefined): PreviewEntry | undefined {
-  const found = id ? entries.find((entry) => entry.id === id) : undefined;
-  return found ?? entries[0];
+  const pair = mapped(entries, translateId);
+  const hit = previewResolveEntry(pair.map((item) => item.catalog), id);
+  if (!hit) return undefined;
+  return pair.find((item) => item.catalog.id === hit.id)?.entry;
+}
+
+/** `translateId` maps keys to themselves for the key-free helpers (selection
+ * resolution) where copy is never read. */
+function translateId(key: TranslationKey): string {
+  return key;
 }
 
 /** The variant with `id`, else the entry's first variant. Empty variants: `undefined`. */
 export function resolveVariant(entry: PreviewEntry, id: string | null | undefined): PreviewVariant | undefined {
-  const found = id ? entry.variants.find((variant) => variant.id === id) : undefined;
-  return found ?? entry.variants[0];
+  const catalog = toCatalogEntry(entry, translateId);
+  const hit = previewResolveVariant(catalog, id);
+  return hit ? entry.variants.find((variant) => variant.id === hit.id) : undefined;
 }
 
 /**
@@ -67,9 +136,7 @@ export function resolveVariant(entry: PreviewEntry, id: string | null | undefine
  * declared state, else `default`.
  */
 export function resolveState(entry: PreviewEntry, id: string | null | undefined): PreviewStateId {
-  if (isPreviewStateId(id)) return id;
-  if (entry.states.includes("default")) return "default";
-  return entry.states[0] ?? "default";
+  return previewResolveState(toCatalogEntry(entry, translateId), id);
 }
 
 /** The support record for a state; a missing record is refused, never treated as supported. */
@@ -82,33 +149,16 @@ export function supportFor(entry: PreviewEntry, state: PreviewStateId): PreviewS
 
 /** The user-visible explanation of a refused state: the state id, then the reason. */
 export function explanationFor(entry: PreviewEntry, state: PreviewStateId, translate: PreviewText): string {
-  const support = supportFor(entry, state);
-  return support.supported ? "" : `${state} · ${translate(support.explanationKey)}`;
+  return previewExplanationFor(toCatalogEntry(entry, translate), state, translate("preview.unsupported.generic"));
 }
 
 export function isStateSupported(entry: PreviewEntry, state: PreviewStateId): boolean {
-  return supportFor(entry, state).supported;
+  return previewIsStateSupported(toCatalogEntry(entry, translateId), state);
 }
 
 /** Every state with its support, in PREVIEW_STATES order (for the state picker). */
 export function stateOptions(entry: PreviewEntry): PreviewStateOption[] {
-  return PREVIEW_STATES.map((id) => ({ id, supported: isStateSupported(entry, id) }));
-}
-
-/** The one haystack a search query is matched against: id, name, category, tags, summary, notes, variants. */
-function searchText(entry: PreviewEntry, translate: PreviewText): string {
-  return [
-    entry.id,
-    translate(entry.nameKey),
-    entry.category,
-    translate(entry.summaryKey),
-    entry.notesKey ? translate(entry.notesKey) : "",
-    entry.runtimeNoteKey ? translate(entry.runtimeNoteKey) : "",
-    ...entry.tags,
-    ...entry.variants.map((variant) => `${variant.id} ${translate(variant.labelKey)}`),
-  ]
-    .join(" ")
-    .toLowerCase();
+  return previewStateOptions(toCatalogEntry(entry, translateId));
 }
 
 /**
@@ -118,40 +168,38 @@ function searchText(entry: PreviewEntry, translate: PreviewText): string {
  * entry (in manifest order); no match returns an empty list.
  */
 export function filterEntries(entries: readonly PreviewEntry[], query: string, translate: PreviewText): PreviewEntry[] {
-  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  if (terms.length === 0) return [...entries];
-  return entries.filter((entry) => {
-    const haystack = searchText(entry, translate);
-    return terms.every((term) => haystack.includes(term));
-  });
+  const pair = mapped(entries, translate);
+  const hits = previewFilterEntries(pair.map((item) => item.catalog), query);
+  const ids = new Set(hits.map((hit) => hit.id));
+  return pair.filter((item) => ids.has(item.catalog.id)).map((item) => item.entry);
 }
 
 /** Entries grouped by category, in the fixed category order, empty groups omitted. */
 export function groupEntries(entries: readonly PreviewEntry[]): PreviewCategoryGroup[] {
-  const groups: PreviewCategoryGroup[] = [];
-  for (const category of PREVIEW_CATEGORY_ORDER) {
-    const members = entries.filter((entry) => entry.category === category);
-    if (members.length > 0) groups.push({ category, labelKey: PREVIEW_CATEGORY_KEYS[category], entries: members });
-  }
-  return groups;
+  const pair = mapped(entries, translateId);
+  const categories: PreviewCatalogCategory[] = PREVIEW_CATEGORY_ORDER.map((category) => ({
+    id: category,
+    label: category,
+  }));
+  const groups = previewGroupEntries(pair.map((item) => item.catalog), categories);
+  return groups.map((group) => ({
+    category: group.category as PreviewCategory,
+    labelKey: PREVIEW_CATEGORY_KEYS[group.category as PreviewCategory] ?? "catalog.category.display",
+    entries: pair.filter((item) => item.catalog.category === group.category).map((item) => item.entry),
+  }));
 }
 
 /**
- * Read `entry` / `variant` / `state` / `theme` from a location search, resolving
- * every value against the manifest. Unknown entry, variant and state ids fall
- * back safely; an empty inventory returns null. `theme` is only honoured as
- * `light` or `dark`, so a stray value cannot change the app's appearance.
+ * Read `entry` / `variant` / `state` / `theme` from a location search,
+ * resolving every value against the manifest. Unknown entry, variant and state
+ * ids fall back safely; an empty inventory returns null. `theme` is only
+ * honoured as `light` or `dark`, so a stray value cannot change the app's
+ * appearance.
  */
 export function parsePreviewSelection(entries: readonly PreviewEntry[], search: string): PreviewSelection | null {
-  const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
-  const entry = resolveEntry(entries, params.get("entry"));
-  if (!entry) return null;
-  const variant = resolveVariant(entry, params.get("variant"));
-  const theme = params.get("theme");
-  return {
-    entryId: entry.id,
-    variantId: variant?.id ?? "",
-    stateId: resolveState(entry, params.get("state")),
-    scheme: theme === "light" || theme === "dark" ? theme : null,
-  };
+  const selection: PublicPreviewSelection | null = previewParseSelection(
+    entries.map((entry) => toCatalogEntry(entry, translateId)),
+    search,
+  );
+  return selection ? { ...selection } : null;
 }

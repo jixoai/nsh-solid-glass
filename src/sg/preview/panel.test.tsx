@@ -1,0 +1,228 @@
+// Live interaction tests for the public PreviewPanel over host-owned private
+// catalogs: plain-string entries, host renderers, categories, labels, reactive
+// prop swaps, the honest state matrix, no-renderer failure, testID prefix, the
+// narrow/compact layout and deep links from the address query.
+
+import { expect, open, test } from "nsh/test";
+
+const VIEWPORT = { width: 1100, height: 900, platform: "macos" as const, reducedMotion: true };
+
+test("panel: a host-owned private catalog renders the fused layout, groups, bay and metadata", async () => {
+  const app = await open("./preview.fixture.tsx", VIEWPORT);
+  // Default English labels and the count from the host catalog (6 entries).
+  expect(app.texts()).toContain("6 of 6");
+  expect(app.shows("id:x-search-count")).toBe(true);
+  // Categories in host order, then the synthetic Other group for unknown ids.
+  const texts = app.texts();
+  expect(texts.join(" ")).toContain("BILLING WIDGETS");
+  expect(texts.join(" ")).toContain("OPERATIONS");
+  expect(texts.join(" ")).toContain("OTHER");
+  // The rail, search overlay, pickers and bay exist under the custom prefix.
+  for (const id of ["x", "x-rail", "x-rail-panel", "x-rail-scroll", "x-rail-content", "x-rail-search", "x-variant-picker", "x-state-picker", "x-bay"]) {
+    expect(`${id}:${app.shows(`id:${id}`)}`).toBe(`${id}:true`);
+  }
+  // The first entry is selected by default; its renderer receives the variant
+  // and state; the metadata card shows source, rendered by, summary, tags,
+  // covers, declared-live line and notes.
+  expect(app.shows("text:Monthly revenue")).toBe(true);
+  expect(app.shows("text:$48,200")).toBe(true);
+  expect(app.texts()).toContain("VARIANTS (2)");
+  expect(app.texts()).toContain("STATES (7)");
+  expect(app.texts()).toContain("src/app/billing/RevenueCard.tsx");
+  expect(app.texts()).toContain("The host's RevenueCard renderer reads variantId and state.");
+  expect(app.texts()).toContain("A private billing card with a full and a compact variant.");
+  expect(app.texts()).toContain("Private notes for the billing card.");
+  expect(app.texts()).toContain("default is declared and rendered live.");
+  expect(app.shows("text:RevenueCard")).toBe(true);
+  // No demo manifest entry name leaks into the host catalog.
+  expect(app.shows("text:Button")).toBe(false);
+});
+
+test("panel: search filters the rail, counts, shows the no-match state with the query and clears", async () => {
+  const app = await open("./preview.fixture.tsx", VIEWPORT);
+  const SEARCH = "label:Search components, tags or notes";
+  await app.type(SEARCH, "billing");
+  await app.waitUntil(() => app.shows("text:2 of 6"));
+  expect(app.shows("label:Revenue card")).toBe(true);
+  expect(app.shows("label:Recent activity")).toBe(true);
+  expect(app.shows("label:Incident banner")).toBe(false);
+
+  await app.clear(SEARCH);
+  await app.type(SEARCH, "zzzz-no-match");
+  await app.waitUntil(() => app.shows("text:0 of 6"));
+  expect(app.shows("text:No component matches “zzzz-no-match”")).toBe(true);
+  expect(app.shows("role:button[Clear search]")).toBe(true);
+  await app.press("role:button[Clear search]");
+  await app.waitUntil(() => app.shows("text:6 of 6"));
+  expect(app.shows("label:Revenue card")).toBe(true);
+  expect(app.shows("label:No renderer widget")).toBe(true);
+});
+
+test("panel: selecting entries swaps the bay and pickers pass variantId/state to the host renderer", async () => {
+  const app = await open("./preview.fixture.tsx", VIEWPORT);
+  await app.press("label:Recent activity");
+  await app.waitUntil(() => app.shows("id:fixture-activity"));
+  expect(app.shows("text:Activity · full · default")).toBe(true);
+  // The runtime note appears in the metadata card and the info icon marks the row.
+  expect(app.texts()).toContain("Runtime note");
+  expect(app.texts()).toContain("Reads the host's activity stream; no demo registry involved.");
+
+  await app.press("label:Revenue card");
+  await app.waitUntil(() => app.shows("id:fixture-revenue"));
+  await app.press("id:x-variant-picker-select");
+  await app.press("text:Compact card");
+  await app.waitUntil(() => app.shows("text:Compact revenue"));
+  expect(app.shows("text:Compact revenue")).toBe(true);
+
+  await app.press("id:x-state-picker-select");
+  await app.press("text:empty");
+  await app.waitUntil(() => app.shows("id:fixture-revenue-empty"));
+  expect(app.shows("text:No revenue yet")).toBe(true);
+  expect(app.shows("text:Connect a source to begin.")).toBe(true);
+  // Scenario remount: the renderer received state="empty" and variantId="compact".
+  expect(app.texts()).toContain("RevenueCard:compact:empty");
+  expect(app.texts()).toContain("empty is declared and rendered live.");
+});
+
+test("panel: an undeclared state shows the host explanation or the generic reason, never a fake default", async () => {
+  const app = await open("./preview.fixture.tsx", VIEWPORT);
+  await app.press("id:x-state-picker-select");
+  await app.press("text:error · unsupported");
+  await app.waitUntil(() => app.shows("text:This state has no preview"));
+  expect(app.texts()).toContain("error · Billing cards do not declare an error state.");
+  expect(app.texts()).toContain("Revenue card · error · nothing is replaced with a default look");
+  expect(app.shows("id:fixture-revenue")).toBe(false);
+  // The state picker's chosen label marks the state unsupported.
+  expect(app.texts()).toContain("error · unsupported");
+  // The declared-live metadata line is replaced by the same explanation.
+  expect(app.texts()).not.toContain("error is declared and rendered live.");
+
+  // IncidentBanner has no explanations map: the generic reason is used.
+  await app.press("label:Incident banner");
+  await app.waitUntil(() => app.shows("id:fixture-incident"));
+  await app.press("id:x-state-picker-select");
+  await app.press("text:error · unsupported");
+  await app.waitUntil(() => app.shows("text:This state has no preview"));
+  expect(app.texts()).toContain("error · This component does not declare this state; the preview does not substitute a default look.");
+});
+
+test("panel: an entry without a renderer shows the visible no-renderer failure (not a blank bay)", async () => {
+  const app = await open("./preview.fixture.tsx", VIEWPORT);
+  await app.press("label:No renderer widget");
+  await app.waitUntil(() => app.shows("text:No renderer for NoRendererWidget"));
+  expect(app.shows("text:The manifest and registry disagree; this is a visible failure, not a blank bay.")).toBe(true);
+  // The bay itself stays mounted with the failure inside it.
+  expect(app.shows("id:x-bay")).toBe(true);
+});
+
+test("panel: an entry with no variants shows noVariants and renders with an empty variantId", async () => {
+  const app = await open("./preview.fixture.tsx", VIEWPORT);
+  await app.press("label:No variant widget");
+  await app.waitUntil(() => app.shows("id:fixture-logo"));
+  expect(app.texts()).toContain("VARIANTS (0)");
+  expect(app.texts()).toContain("No variants");
+  expect(app.texts()).toContain("No variants · default");
+  expect(app.texts()).toContain("NoVariantWidget:—:default");
+});
+
+test("panel: swapping entries, categories, renderers and labels re-renders in place and keeps the selection valid", async () => {
+  const app = await open("./preview.fixture.tsx", VIEWPORT);
+  // Up to now the panel uses the default English labels.
+  expect(app.texts()).toContain("Private notes for the billing card.");
+  expect(app.texts()).toContain("Metadata");
+  await app.press("label:Swap catalog");
+  await app.waitUntil(() => app.shows("id:fixture-grown"));
+  // The new catalog replaces the old one; the selection fell back to its first
+  // entry instead of keeping the stale RevenueCard id.
+  expect(app.texts()).toContain("Grown widget");
+  expect(app.texts()).toContain("1 of 1");
+  expect(app.texts()).toContain("GROWTH WIDGETS");
+  expect(app.shows("label:Revenue card")).toBe(false);
+  expect(app.texts()).toContain("GrownWidget:default:default");
+  // The partial labels override renamed only the named fields.
+  expect(app.texts()).toContain("LABELS");
+  expect(app.texts()).toContain("Details");
+  expect(app.texts()).toContain("default is declared and rendered live.");
+  // The search field's accessibility label follows the override too, and it
+  // filters the swapped entry: a match keeps it, a miss shows the no-match state.
+  await app.type("label:Find a widget", "grown");
+  await app.waitUntil(() => app.shows("text:1 of 1"));
+  expect(app.value("label:Find a widget")).toBe("grown");
+  expect(app.shows("text:Grown widget")).toBe(true);
+
+  // Clearing the entries resolves to no selection instead of crashing.
+  await app.press("label:Clear entries");
+  await app.waitUntil(() => app.shows("text:0 of 0"));
+  expect(app.shows("text:No component matches “grown”")).toBe(true);
+  expect(app.shows("role:button[Clear search]")).toBe(true);
+  await app.press("role:button[Clear search]");
+  await app.waitUntil(() => app.shows("text:No component matches"));
+  expect(app.shows("role:button[Clear search]")).toBe(false);
+  expect(app.shows("id:x-variant-picker")).toBe(false);
+  expect(app.shows("id:x-state-picker")).toBe(false);
+  expect(app.shows("id:x-bay")).toBe(false);
+});
+
+test("panel: the narrow layout replaces the rail with the component picker; compact stacks Variant/State", async () => {
+  const app = await open("./preview.fixture.tsx", { width: 700, height: 900, platform: "macos", reducedMotion: true });
+  expect(app.shows("id:x-rail")).toBe(false);
+  expect(app.shows("id:x-rail-panel")).toBe(false);
+  expect(app.shows("id:x-component-picker-select")).toBe(true);
+  const search = app.layout("label:Search components, tags or notes");
+  const picker = app.layout("id:x-component-picker-select");
+  expect(search && picker).toBeTruthy();
+  expect((picker?.y ?? 0) > (search?.y ?? 0) + (search?.height ?? 0)).toBe(true);
+  // Selecting through the component picker still swaps the bay.
+  await app.press("id:x-component-picker-select");
+  await app.press("text:Incident banner");
+  await app.waitUntil(() => app.shows("id:fixture-incident"));
+
+  // Below 520 pt the Variant and State pickers stack vertically.
+  const compact = await open("./preview.fixture.tsx", { width: 500, height: 900, platform: "macos", reducedMotion: true });
+  const variant = compact.layout("id:x-variant-picker-select");
+  const state = compact.layout("id:x-state-picker-select");
+  expect(variant && state).toBeTruthy();
+  expect((state?.y ?? 0) > (variant?.y ?? 0) + (variant?.height ?? 0)).toBe(true);
+  expect(state?.x).toBe(variant?.x);
+});
+
+test("panel: deep links select the scenario, keep an undeclared state, apply the theme and fall back safely", async () => {
+  // A full scenario: RecentActivity + state=error (valid, undeclared) + dark.
+  const app = await open("./preview-deep-link.fixture.tsx", { width: 1100, height: 800, colorScheme: "light", platform: "macos", reducedMotion: true });
+  expect(app.texts("id:dl-scheme").join("")).toBe("dark");
+  expect(app.texts().join(" ")).toContain("RecentActivity:full:error");
+  expect(app.shows("text:This state has no preview")).toBe(true);
+  expect(app.shows("text:error · This component does not declare this state; the preview does not substitute a default look.")).toBe(true);
+
+  // Every query value invalid: first entry/first variant/default state, and the
+  // stray `theme=neon` is ignored (the app's initial light scheme stays light;
+  // the previous test's `theme=dark` does not leak into a fresh app).
+  const fallback = await open("./preview-deep-link-fallback.fixture.tsx", { width: 1100, height: 800, colorScheme: "light", platform: "macos", reducedMotion: true });
+  expect(fallback.texts("id:fb-scheme").join("")).toBe("light");
+  expect(fallback.texts().join(" ")).toContain("RevenueCard:full:default");
+  expect(fallback.shows("text:Card · full · default")).toBe(true);
+
+  // A late address settles after mount and is re-applied (dark theme too).
+  const late = await open("./preview-deep-link-late.fixture.tsx", { width: 1100, height: 800, colorScheme: "light", platform: "macos", reducedMotion: true });
+  await late.waitUntil(() => late.shows("text:Recent activity") && late.texts().join(" ").includes("RecentActivity:full:error"));
+  expect(late.texts("id:late-scheme").join("")).toBe("dark");
+  expect(late.shows("text:This state has no preview")).toBe(true);
+});
+
+test("panel: omitting testID uses the public default prefix and labels default to English", async () => {
+  const app = await open("./preview-default.fixture.tsx", { width: 1000, height: 800, platform: "macos", reducedMotion: true });
+  expect(app.shows("id:preview")).toBe(true);
+  expect(app.shows("id:preview-rail")).toBe(true);
+  expect(app.shows("id:preview-rail-panel")).toBe(true);
+  expect(app.shows("id:preview-rail-scroll")).toBe(true);
+  expect(app.shows("id:preview-rail-content")).toBe(true);
+  expect(app.shows("id:preview-rail-search")).toBe(true);
+  expect(app.shows("id:preview-search-count")).toBe(true);
+  expect(app.shows("id:preview-variant-picker")).toBe(true);
+  expect(app.shows("id:preview-state-picker")).toBe(true);
+  expect(app.shows("id:preview-bay")).toBe(true);
+  expect(app.texts()).toContain("1 of 1");
+  expect(app.texts()).toContain("Metadata");
+  expect(app.texts()).toContain("Covers");
+  expect(app.shows("text:Default prefix widget")).toBe(true);
+});

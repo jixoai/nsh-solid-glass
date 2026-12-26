@@ -479,6 +479,34 @@ test("the barrel exports the complete component kit", () => {
   }
 });
 
+test("the barrel exports the public preview panel and its catalog helpers", () => {
+  expect(typeof sg.PreviewPanel).toBe("function");
+  expect(sg.PREVIEW_STATES.join(",")).toBe("default,hover,focus,disabled,loading,empty,error");
+  expect(sg.DEFAULT_PREVIEW_PANEL_LABELS.count(2, 6)).toBe("2 of 6");
+  expect(sg.resolvePreviewPanelLabels({ search: "Find" }).search).toBe("Find");
+  expect(sg.resolvePreviewPanelLabels({ search: "Find" }).tags).toBe(sg.DEFAULT_PREVIEW_PANEL_LABELS.tags);
+  const entry = {
+    id: "Widget",
+    name: "Widget",
+    category: "misc",
+    variants: [{ id: "full", label: "Full" }],
+    states: ["default"] as const,
+    explanations: { error: "No error." },
+  };
+  expect(sg.previewResolveEntry([entry], "Nope")?.id).toBe("Widget");
+  expect(sg.previewResolveEntry([], "Widget")).toBe(undefined);
+  expect(sg.previewResolveVariant(entry, "nope")?.id).toBe("full");
+  expect(sg.previewResolveState(entry, "error")).toBe("error");
+  expect(sg.previewIsStateSupported(entry, "default")).toBe(true);
+  expect(sg.previewIsStateSupported(entry, "empty")).toBe(false);
+  expect(sg.previewSupportFor(entry, "error").supported).toBe(false);
+  expect(sg.previewStateOptions(entry).length).toBe(7);
+  expect(sg.previewExplanationFor(entry, "error")).toBe("error · No error.");
+  expect(sg.previewFilterEntries([entry], "wid").length).toBe(1);
+  expect(sg.previewGroupEntries([entry], [{ id: "misc", label: "Misc" }])[0].entries.length).toBe(1);
+  expect(sg.previewParseSelection([entry], "?entry=Widget&state=error&theme=dark")?.scheme).toBe("dark");
+  expect(sg.PREVIEW_OTHER_CATEGORY.id).toBe("__other");
+});
 test("the barrel exports the AI Elements kit and effects", () => {
   const names = [
     "TraceIcon",

@@ -296,3 +296,39 @@ export type {
   AIChatViewProps,
   AIChatViewSlots,
 } from "./views/ai-chat/index";
+
+// The Components Preview panel as a public component over a host-owned
+// plain-string catalog (`PreviewPanel`, `src/sg/preview/`): the panel, the
+// catalog types, the seven states, the English label defaults/resolver and the
+// pure helpers hosts and tests share. The demo Components Preview is the first
+// consumer; private catalogs stay in the consumer's app.
+export {
+  DEFAULT_PREVIEW_PANEL_LABELS,
+  PREVIEW_OTHER_CATEGORY,
+  PREVIEW_STATES,
+  PreviewPanel,
+  previewExplanationFor,
+  previewFilterEntries,
+  previewGroupEntries,
+  previewIsStateSupported,
+  previewParseSelection,
+  previewResolveEntry,
+  previewResolveState,
+  previewResolveVariant,
+  previewStateOptions,
+  previewSupportFor,
+  resolvePreviewPanelLabels,
+} from "./preview/index";
+export type {
+  PreviewCatalogCategory,
+  PreviewCatalogEntry,
+  PreviewCatalogGroup,
+  PreviewCatalogVariant,
+  PreviewPanelLabels,
+  PreviewPanelProps,
+  PreviewRenderer,
+  PreviewRendererProps,
+  PreviewSelection,
+  PreviewStateId,
+  PreviewStateOption,
+} from "./preview/index";

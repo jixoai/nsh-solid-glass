@@ -115,7 +115,7 @@ test("gallery: every catalog entry renders a live specimen", async () => {
 });
 
 test("gallery: every declared state of a multi-state entry mounts a live specimen", async () => {
-  // The declared matrix (151 state cells — 93 non-default pairs — over 58
+  // The declared matrix (153 state cells — 94 non-default pairs — over 59
   // entries): each state is rendered for real, not only the entry's first
   // state. A throwing or missing cell fails the mount or its own testID check.
   const app = await open("../../PreviewStates.fixture.tsx", { width: 1000, height: 40000 });
@@ -133,7 +133,7 @@ test("gallery: every declared state of a multi-state entry mounts a live specime
 // Preview state honesty (issue #33 Batch 3): every declared non-default state
 // must visibly or measurably change the specimen versus `state=default`.
 //
-// The audit (93 pairs over 58 multi-state entries) compares each state cell
+// The audit (94 pairs over 59 multi-state entries) compares each state cell
 // against its `default` cell through the same camera points a reviewer sees:
 // text/accessibility names, accessibility semantics (role, disabled, busy,
 // checked, expanded, value, current), presence of views (keyed testIDs, node
@@ -235,12 +235,12 @@ test("gallery: every declared non-default state measurably changes its specimen 
       if (signals.length === 0) report.push(`${entry.id}.${state}: identical to default (text, semantics, views, layout, style)`);
     }
   }
-  // Pinned matrix: the manifest has 58 multi-state entries and 93 non-default
-  // pairs (151 state cells including default) checked by exact equality; update
+  // Pinned matrix: the manifest has 59 multi-state entries and 94 non-default
+  // pairs (153 state cells including default) checked by exact equality; update
   // these numbers when the manifest's declared states change.
-  expect(checked).toBe(93);
+  expect(checked).toBe(94);
   const multi = PREVIEW_ENTRIES.filter((entry) => entry.states.length > 1).length;
-  expect(multi).toBe(58);
+  expect(multi).toBe(59);
   expect(report.join("\n")).toBe("");
 });
 

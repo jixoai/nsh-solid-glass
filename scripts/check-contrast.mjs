@@ -878,7 +878,9 @@ const DEMO_RULES = [
   { path: "src/pages/ProgressiveBlur.tsx", count: 1, require: /toneInk\("brand"\)/, forbid: /tint=\{[^}]*token\("brand"\)/ },
   { path: "src/pages/Collections.tsx", count: 3, require: /toneInk\("brand"\)/, forbid: /token\("brand"\)/ },
   { path: "src/pages/AI.tsx", count: 1, require: /toneInk\("brand"\)/, forbid: /token\("brand"\)/ },
-  { path: "src/preview/ComponentsPreviewPanel.tsx", count: 1, require: /toneInk\("brand"\)/, forbid: /token\("brand"\)/ },
+  // The runtime-note icon's brand ink moved with the panel into the public
+  // PreviewPanel module; the demo wrapper is layout-free now.
+  { path: "src/sg/preview/panel.tsx", count: 1, require: /toneInk\("brand"\)/, forbid: /token\("brand"\)/ },
   { path: "src/preview/specimens/ai.tsx", count: 1, require: /toneInk\("brand"\)/, forbid: /token\("brand"\)/ },
 ];
 
@@ -1156,7 +1158,7 @@ const FIXTURE_DEMO = {
   "src/pages/ProgressiveBlur.tsx": 'toneInk("brand")',
   "src/pages/Collections.tsx": 'toneInk("brand") toneInk("brand") toneInk("brand")',
   "src/pages/AI.tsx": 'toneInk("brand")',
-  "src/preview/ComponentsPreviewPanel.tsx": 'toneInk("brand")',
+  "src/sg/preview/panel.tsx": 'toneInk("brand")',
   "src/preview/specimens/ai.tsx": 'toneInk("brand")',
 };
 
