@@ -122,7 +122,7 @@ function BubbleSpecimen(): JSX.Element {
   return (
     <View style={{ gap: 12, alignItems: "flex-start" }}>
       <Bubble align="start" testID="preview-bubble">
-        <BubbleContent variant="default" align="start">
+        <BubbleContent variant="default" align="start" testID="preview-bubble-content">
           <Text style={{ fontSize: 14, lineHeight: 22.75, color: token("foreground") }}>{t("catalog.spec.ai.reply")}</Text>
         </BubbleContent>
         <BubbleReactions

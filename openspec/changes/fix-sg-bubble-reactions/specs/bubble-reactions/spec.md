@@ -11,3 +11,9 @@
 ## Requirement: behaviour unchanged
 - **WHEN** a reaction is pressed
   **THEN** `onToggle(id)` fires, accessibility name stays `"<label>, <count>"`, `selected` reflects `active`, and existing page/specimen interactions still pass.
+
+## Requirement: alignment and wrapping follow the Bubble
+- **WHEN** a `BubbleReactions` row has no `align` (including `side="top"`) inside a `Bubble align="end"`
+  **THEN** the row aligns to the bubble's end, `side` only marks the upper-edge row and never changes alignment, and a `BubbleContent` without `align` follows the bubble's `align` when a wider reaction row widens the bubble column.
+- **WHEN** a reaction row is wider than its clamped container
+  **THEN** the pills wrap inside the row pane (buttons shrink, `flexWrap: "wrap"`) without running past the pane.

@@ -249,13 +249,19 @@ test("panel: Bubble reaction row sits in flow above its siblings", async () => {
   await app.press("Bubble");
   await app.waitUntil(() => app.shows("id:preview-bubble-reactions"));
   const bubble = app.layout("id:preview-bubble");
+  const content = app.layout("id:preview-bubble-content");
   const row = app.layout("id:preview-bubble-reactions");
   const helpful = app.layout("id:preview-bubble-reactions >> label:Helpful, 2");
   const followUp = app.layout("id:preview-bubble-follow-up");
   const note = app.layout("id:preview-bubble-note");
-  expect(bubble && row && helpful && followUp && note).toBeTruthy();
-  // The row is measured inside the bubble column (its height includes the row),
-  // the next bubble starts below the row and the note below that — no overlap.
+  expect(bubble && content && row && helpful && followUp && note).toBeTruthy();
+  // In flow: the bubble column's box grows to hold its content and the row
+  // (the old absolute/translate overlay left the bubble at the content's
+  // height), the row starts at/below the content's bottom, the next bubble
+  // starts below the row and the note below that — no overlap. `app.layout`
+  // reports pre-transform frames, so the container height discriminates.
+  expect(bubble!.height).toBeGreaterThanOrEqual(content!.height + row!.height);
+  expect(row!.y).toBeGreaterThanOrEqual(content!.y + content!.height);
   expect(row!.y + row!.height).toBeLessThanOrEqual(followUp!.y);
   expect(followUp!.y + followUp!.height).toBeLessThanOrEqual(note!.y);
   expect(helpful!.height).toBeGreaterThanOrEqual(28);

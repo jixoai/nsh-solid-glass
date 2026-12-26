@@ -36,7 +36,7 @@ patch parser, token compaction) are re-expressed against nsh primitives. Attribu
 | `src/components/ui/input-group.tsx` | existing `src/sg/kit/ai.tsx` `InputGroup*` (kept; upstream metrics already close) |
 | `src/components/ui/marker.tsx` | `src/sg/kit/ai.tsx` `Marker`, `MarkerIcon`, `MarkerContent` |
 
-`scripts/check-ai-parity.mjs` holds 112 probes over these two native modules and the demo page;
+`scripts/check-ai-parity.mjs` holds 114 probes over these two native modules and the demo page;
 `--self-test` proves each probe fires. The gate is wired into CI.
 
 ## Metrics that are checked
@@ -56,7 +56,7 @@ patch parser, token compaction) are re-expressed against nsh primitives. Attribu
 | Tinted | `oklch(from primary 0.93 c*0.4 h)` / dark 0.3 | new `bubble-tinted` theme token: `oklch(0.93 0 0)` / `oklch(0.3 0 0)` |
 | Destructive | `bg-destructive/10`, destructive ink, 30%/16% inset edges | same through `token("destructive")` and `color-mix` |
 | Ghost | no pane, no radius, no padding, full width | same (`corners(0)`, no padding) |
-| Reactions | absolute pill, `gap-1`, `px-1.5 py-0.5`, `text-sm`, `bg-muted`, `ring-3 ring-card`, `has-[button]:p-0`, top/bottom ±75%, left/right 12 | **in-flow** flat popover pane (intentional divergence: the row stays in the Bubble column so a following sibling never sits under the pills; upstream's overlay needs a larger row gap), 2 pt inset, `corners(R.pill)`, rim/under-rim/edge/contact edge recipe, no absolute/translate; buttons own their padding (min 28 pt, px 8 / py 4, gap 4), 13 pt label, 13 pt tabular muted count, `selected()` pane when active; `side`/`align` kept (flow order decides where a `side="top"` row sits) |
+| Reactions | absolute `z-10` pill, `gap-1`, `px-1.5 py-0.5`, `text-sm`, `bg-muted`, `ring-3 ring-card`, `has-[button]:p-0`, `align` defaultVariants `"end"`, top/bottom ±75%, left/right 12 | **in-flow** flat popover pane (intentional divergence: the row stays in the Bubble column so a following sibling never sits under the pills; upstream's overlay needs a larger row gap), 2 pt inset, `corners(R.pill)`, rim/under-rim/edge/contact edge recipe, no absolute/translate; buttons own their padding (min 28 pt, px 8 / py 4, gap 4), 13 pt label, 13 pt tabular muted count, `selected()` pane when active; row `flexWrap: "wrap"` + shrinking buttons; `side`/`align` kept (flow order decides where a `side="top"` row sits; alignment follows `align` or the Bubble, never `side`) |
 | `Message` row | `flex w-full gap-2 text-sm`, end reverses | `gap: 8`, `row-reverse` for end |
 | `MessageAvatar` | `min-w-8 self-end rounded-full bg-muted`, lifted 32 with footer | 32 pt tile, `alignSelf: "flex-end"`, optional `footer` lift −32 |
 | `MessageContent` | `gap-2.5` (10) | `gap: 10` |
@@ -237,7 +237,7 @@ upstream parity component.
 
 ## Verification
 
-- `node scripts/check-ai-parity.mjs` and `--self-test` (112 probes): radii, paddings, gaps, font
+- `node scripts/check-ai-parity.mjs` and `--self-test` (114 probes): radii, paddings, gaps, font
   sizes, line heights, variant names and the exports above.
 - `src/sg/kit/solid-ai.test.tsx` drives the live gallery: composer send/stop and pick, status
   disclosure and rolling tokens, step lists and diff disclosure, ask/context, notices/loader/tag,

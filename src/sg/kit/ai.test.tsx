@@ -37,9 +37,10 @@ test("a bubble reaction counts and a bubble wears the card radius (BubbleGroup)"
   expect(bubble?.cornerRadii?.map((radius) => Math.round(Number(radius)))).toEqual([20, 20, 20, 20]);
 
   // In-flow layout: the reaction row sits inside the Bubble column, below the
-  // bubble content and above the following sibling (MessageFooter). The
-  // bubble content's bottom edge is the bubble box's bottom edge; the row
-  // starts below it, and the footer starts below the row — no overlap.
+  // bubble content and above the following sibling (MessageFooter). The bubble
+  // column's height includes both the content and the row; the row starts at or
+  // below the content's bottom edge, and the footer starts below the row — no
+  // overlap.
   const rowBox = app.layout("id:bubble-reactions");
   const helpful = app.layout("label:Helpful, 3");
   const notQuite = app.layout("id:bubble-reactions >> label:Not quite, 0");
@@ -87,11 +88,44 @@ test("a bubble reaction counts and a bubble wears the card radius (BubbleGroup)"
   expect(topBubble && topRow && topContent && topSibling).toBeTruthy();
   expect(topRow!.y + topRow!.height).toBeLessThanOrEqual(topContent!.y);
   expect(topSibling!.y).toBeGreaterThanOrEqual(topBubble!.y + topBubble!.height);
+  // side="top" alone does not change alignment: a side="top" row without align
+  // inside an end-aligned bubble follows the bubble's end (no start default),
+  // and the bubble content follows the bubble's end through the align context.
+  const topEndBubble = app.layout("id:bubble-top-end");
+  const topEndRow = app.layout("id:bubble-reactions-top-end");
+  const topEndContent = app.layout("id:bubble-top-end-content");
+  expect(topEndBubble && topEndRow && topEndContent).toBeTruthy();
+  expect(topEndRow!.x + topEndRow!.width).toBe(topEndBubble!.x + topEndBubble!.width);
+  expect(topEndContent!.x + topEndContent!.width).toBe(topEndBubble!.x + topEndBubble!.width);
   // align="end" pins the row to the end of its bubble column.
   const endBubble = app.layout("id:bubble-end-reactions");
   const endRow = app.layout("id:bubble-reactions-end");
   expect(endBubble && endRow).toBeTruthy();
   expect(endRow!.x + endRow!.width).toBe(endBubble!.x + endBubble!.width);
+  // A short end-aligned bubble whose reaction row is wider than its content:
+  // the bubble column widens to the row, and BubbleContent without an explicit
+  // align still sits at the end (it reads the Bubble's align from context).
+  const shortBubble = app.layout("id:bubble-short-end");
+  const shortContent = app.layout("id:bubble-short-content");
+  const shortRow = app.layout("id:bubble-reactions-short");
+  expect(shortBubble && shortContent && shortRow).toBeTruthy();
+  expect(shortContent!.width).toBeLessThan(shortRow!.width);
+  expect(shortContent!.x + shortContent!.width).toBe(shortBubble!.x + shortBubble!.width);
+  expect(shortRow!.x + shortRow!.width).toBe(shortBubble!.x + shortBubble!.width);
+  // A reaction row in a narrow 120 pt container wraps its pills inside the
+  // pane instead of running past it: both pills stay inside the pane's bounds
+  // and the second pill lands on a lower line.
+  const narrowPane = app.layout("id:bubble-narrow");
+  const narrowRow = app.layout("id:bubble-reactions-narrow");
+  const narrowFirst = app.layout("id:bubble-reactions-narrow >> label:Very helpful reaction, 12");
+  const narrowSecond = app.layout("id:bubble-reactions-narrow >> label:Not quite reaction, 3");
+  expect(narrowPane && narrowRow && narrowFirst && narrowSecond).toBeTruthy();
+  expect(narrowRow!.width).toBeLessThanOrEqual(narrowPane!.width);
+  expect(narrowFirst!.x).toBeGreaterThanOrEqual(narrowRow!.x);
+  expect(narrowFirst!.x + narrowFirst!.width).toBeLessThanOrEqual(narrowRow!.x + narrowRow!.width);
+  expect(narrowSecond!.x).toBeGreaterThanOrEqual(narrowRow!.x);
+  expect(narrowSecond!.x + narrowSecond!.width).toBeLessThanOrEqual(narrowRow!.x + narrowRow!.width);
+  expect(narrowSecond!.y).toBeGreaterThanOrEqual(narrowFirst!.y + narrowFirst!.height);
 });
 
 test("the prompt composer types, sends with its attachments, stops and removes a file", async () => {
