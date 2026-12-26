@@ -1,5 +1,7 @@
 # Tasks: nsh-0111-runtime-pin
 
+Merged via PR #170 (archived; pin bump, rides the next `sg-v…` release — not tagged on its own).
+
 Test/docs/chip-only patch on top of `sg-v2.9.10`.
 
 - [x] Pre-probe (done before dispatch, on a clone at `f489391`): the published
