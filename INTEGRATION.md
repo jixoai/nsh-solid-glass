@@ -1057,14 +1057,14 @@ is mounted (no virtualization), so the caller decides how expensive views live.
   page through `PageStack`, pairing leaving/entering views with `sharedBounds="sg-page"` + `sharedTransition` and a
   280ms BlurIn/BlurOut (14px blur, 14pt travel, alternating down/up). Without `renderPage` the content still
   resolves in, but there is no outgoing clone. The outgoing clone is a **fresh `renderPage(previous)` instance**:
-  nsh 0.11.0 has no live-tree snapshot, so its state starts fresh, its own scroll starts at 0, and its mount effects
+  nsh 0.11.1 has no live-tree snapshot, so its state starts fresh, its own scroll starts at 0, and its mount effects
   run once more for the ~280 ms exit; the live page is authoritative as soon as the swap commits. In classic
   scroll mode the layouts feed the content `Scroll`'s offset to `PageStack` as the additive `scrollY` prop and
   `PageStack` latches it at the navigation start, offsetting the clone from the top by that amount so the leaving
   page stays visually anchored while the outer scroll resets to 0; a page that owns its own scroll (fill mode)
   starts the clone at its top. Reduced motion skips the clone and the timers: the new page is placed and the
   scroll reset at once; the effect tracks `reduceMotion()`, so switching it on mid-transition settles entering/
-  outgoing immediately (`settleSelection()` is the pure unit-tested rule — nsh 0.11.0's test API exposes
+  outgoing immediately (`settleSelection()` is the pure unit-tested rule — nsh 0.11.1's test API exposes
   `reducedMotion` only at `open()`, has no runtime setter, and `modules` stubs do not override the runtime's `nsh`
   accessor). Custom chrome can spread `pageMotion(direction, phase)` or use
   `cloneTop(scrollY)`; `nextDirection()` supplies the alternating direction.
@@ -1309,14 +1309,14 @@ const attrs = smallWindowWindow({ variant: "top" });
 | Linux/GTK, GPUI, TUI, Android < 31, `nativeGlass={false}` | opaque `token("background")` | 1 | no `backdropFilter`, no `glassEffect` | none |
 
 - **Host `<Window>` wiring** (`smallWindowWindow({ variant, os?, ... })`, pure and tested): the result
-  carries only real nsh 0.11.0 `WindowAttributes` fields (`transparent`, `backdrop`, `frame`,
+  carries only real nsh 0.11.1 `WindowAttributes` fields (`transparent`, `backdrop`, `frame`,
   `titleBar`) — the layout derives the iOS grabber row and web simulated close from the host OS, so
   those are not window attributes. top/whole → macOS `{ transparent: true, titleBar: { style:
   "hidden", height: 44 } }`; Windows Acrylic `{ transparent: true, backdrop: "popover", frame:
   "none", titleBar: … }`; Windows Mica `{ transparent: false, backdrop: "window", titleBar: … }`;
   iOS/web/Android/Linux `{ titleBar }`; bottom → `{ titleBar: { style: "hidden", height: 44,
   controls: "app" } }` on every platform (no traffic lights, no caption strip, `titleBar()` reports
-  0/0; a `titleBar` height of 0 is not representable in nsh 0.11.0, so the platform's height is kept).
+  0/0; a `titleBar` height of 0 is not representable in nsh 0.11.1, so the platform's height is kept).
   `nativeGlass={false}` (or a terminal) only changes the content material to opaque — the window
   chrome stays the platform's: macOS keeps `{ transparent: true, titleBar }` (the runtime's traffic
   lights), Windows returns `{ titleBar }` only (no frameless transparent Acrylic override, so the
@@ -1389,7 +1389,7 @@ const renderers: Record<string, PreviewRenderer> = {
 - **Labels:** prop-driven with English defaults (`DEFAULT_PREVIEW_PANEL_LABELS`, every field incl. `otherCategory`); a partial `labels` object overrides only the named fields through `resolvePreviewPanelLabels`. The public module carries no `nsh/i18n` import; the demo passes every field through `t("preview.panel.*")` (`covers` via `catalog.panel.covers`, `unsupportedGeneric` via `preview.unsupported.generic`), and the Preview specimen passes every field through `t("catalog.spec.preview.*")` (its label copy lives under `catalog.spec.preview.label.*`), so a language switch relabels both in place.
 - **Pure helpers (exported, allowlisted):** `previewResolveEntry`, `previewResolveVariant`, `previewResolveState`, `previewSupportFor`, `previewIsStateSupported`, `previewStateOptions`, `previewExplanationFor`, `previewFilterEntries`, `previewGroupEntries` (optional `otherLabel`, default `PREVIEW_OTHER_CATEGORY.label`; the panel passes `labels().otherCategory`), `previewParseSelection`.
 - **Preview:** `shell` entry `PreviewPanel` (`states: ["default", "empty"]`, variant `mini`) with a private two-entry mini catalog (`RevenueCard`, `RecentActivity`) rendered by the public panel in `src/preview/specimens/preview.tsx`; the specimen bay has no fixed height clip (it grows to the panel), and `state=empty` renders an empty catalog (`0 of 0`, no selection).
-- **Limits:** the host owns its entries, copy and renderers; the panel never ships a consumer's catalog, exports or fetches anything. Deep links only read the address query (no router dependency, no history writes). Headless verification on nsh 0.11.0; real-host visual capture stays at the demo's existing evidence level.
+- **Limits:** the host owns its entries, copy and renderers; the panel never ships a consumer's catalog, exports or fetches anything. Deep links only read the address query (no router dependency, no history writes). Headless verification on nsh 0.11.1; real-host visual capture stays at the demo's existing evidence level.
 
 ### Demo and harness switches
 
@@ -1414,7 +1414,7 @@ the submodule's files are covered by `nsh check` through that include.
 
 ### Run and publish the demo
 
-This demo needs the NSH CLI (`nsh` 0.11.0+) and Xcode for native macOS builds:
+This demo needs the NSH CLI (`nsh` 0.11.1+) and Xcode for native macOS builds:
 
 ```sh
 nsh build
@@ -1530,7 +1530,7 @@ families. A consumer that needs them reads its own theme file.
 
 ### Liquid Glass controls (sg-v1.5.0 surface)
 
-`LiquidButton` and `LiquidMenu` are additive exports in `src/sg/kit/liquid.tsx`. They draw nsh 0.11.0's
+`LiquidButton` and `LiquidMenu` are additive exports in `src/sg/kit/liquid.tsx`. They draw nsh 0.11.1's
 native `glassEffect` / `glassTintColor` where the platform has it and return the existing Solid Glass
 controls everywhere else. No theme token, dependency or asset is added; the tint and ink come from
 `token()` and a consumer's brand override keeps working.
@@ -1604,7 +1604,7 @@ on real hosts.
 
 ## 4. Component inventory and what consumers still own
 
-`nsh/base` 0.11.0 is a headless behaviour layer: 86 component exports — 81 const JSX components
+`nsh/base` 0.11.1 is a headless behaviour layer: 86 component exports — 81 const JSX components
 (including the new `ShortcutInput`), 4 function JSX components (`Dialog`, `Input`, `NavPage`, `NavStack`)
 and the `AlertDialog` module — plus
 the rich-text utilities. It includes Button, Input, Switch, Checkbox, Radio, Select, Combobox, Slider,
@@ -1631,7 +1631,7 @@ and a tag — never a copy from `src/pages/**`.
 
 ## 5. Platform matrix
 
-Measured on real hosts: **macOS, Windows 11 and web**. Documented-only from the generated nsh 0.11.0 types
+Measured on real hosts: **macOS, Windows 11 and web**. Documented-only from the generated nsh 0.11.1 types
 and docs: Linux/GTK, iOS, Android, GPUI, TUI. Do not mark a platform verified without a run on that host.
 
 **HUD platform material.** `hudSurface()` + `hudBackdrop()` are the only HUD surface source (the live host shares `backdropBlurAvailable()` for the Linux/terminal baseline, with the Android API 31 gate kept as an explicit version check). macOS gets the
@@ -1677,7 +1677,7 @@ Linux/GTK and a terminal. A GPUI embed reports its host OS but draws neither bac
 passes `sidebarBlurMode="fallback"` (as it passes `mode: "fallback"` to a bare `ProgressiveBlur`). The ramps add
 no fill, so a native sidebar material stays visible; `"off"` is the low-end escape hatch.
 
-**Web fit rule.** nsh 0.11.0 web draws a continuous corner only when
+**Web fit rule.** nsh 0.11.1 web draws a continuous corner only when
 `radius × 1.528 <= min(width, height) / 2`. A pill (`R.pill`, 999), or any view constrained by that
 rule, falls back to a circular corner; a clip over `backdrop-filter`ed children can also keep the
 circular shape (`nsh-curve-clip`). Do not claim that every web view is visibly superelliptical — the
@@ -1811,7 +1811,7 @@ non-null assertions (`Base!.Select`), `require("nsh/base")` and dynamic `import(
   an independent review and a new tag; breaking changes are called out in this document's migration notes.
   `sg-v1.2.1` is additive: `GlassMark` keeps its component API (`size`, `testID`) and now renders the bundled SVG
   asset; `sg-v1.2.0` added optional props (`renderPage`, `labels`, `languageControl`) and the kit exports.
-- **nsh runtime:** pinned to **0.11.0 (`02c8f4f`, the `v0.11.0` tag)**. `nsh check`, `nsh test` and
+- **nsh runtime:** pinned to **0.11.1 (`9b9260c`, the `v0.11.1` tag)**. `nsh check`, `nsh test` and
   `nsh build` are the gate. nsh releases roughly weekly: run `node scripts/check-nsh-release.mjs`,
   re-test on an isolated branch with all gates and visual evidence, then bump the pin and the tag.
 - **Upstream theme:** `theme/solid-glass.json` is transcribed from upstream at the commit in
@@ -1849,7 +1849,7 @@ node scripts/lint-solid-glass.mjs --self-test
 node scripts/check-upstream-pin.mjs --check   # network; --local is the offline sanity check
 ```
 
-`.github/workflows/ci.yml` runs the same commands on `nsh` 0.11.0. GitHub Actions on the repository
+`.github/workflows/ci.yml` runs the same commands on `nsh` 0.11.1. GitHub Actions on the repository
 owner's account currently cannot execute (a billing annotation), so the local runs and the evidence
 under `.agents/reports/` are the record; the workflow is kept in sync for when it can run.
 

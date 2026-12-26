@@ -207,7 +207,7 @@ upstream parity component.
 
 1. **Status glyph morph.** The three points switch figures at once; the 450 ms blend between figures
    is not implemented. Every figure's geometry and timing is ported.
-2. **Status shimmer.** nsh 0.11.0's `backgroundClip: "text"` now clips the gradient to the glyphs, so
+2. **Status shimmer.** nsh 0.11.1's `backgroundClip: "text"` now clips the gradient to the glyphs, so
    the label carries upstream's exact `muted-foreground 35% → foreground 50% → muted-foreground 65%`
    palette at 100°. The sweep itself is not animated: nsh has no `backgroundPosition` /
    `backgroundSize` and no custom keyframes, and `transitionProperty` does not animate

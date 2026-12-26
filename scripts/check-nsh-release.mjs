@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
  * Reports the latest longbridge/nsh GitHub release, so the demo's pinned
- * runtime (0.11.0, 02c8f4f) can be re-tested when a newer release lands.
+ * runtime (0.11.1, 9b9260c) can be re-tested when a newer release lands.
  *
  * Usage: node scripts/check-nsh-release.mjs [pinnedVersion]
  * Exit code 0 always (informational); prints a one-line verdict.
  * Needs network access to api.github.com.
  */
-const pinned = process.argv[2] ?? "0.11.0";
+const pinned = process.argv[2] ?? "0.11.1";
 
 async function main() {
   const res = await fetch("https://api.github.com/repos/longbridge/nsh/releases/latest", {
@@ -22,7 +22,7 @@ async function main() {
   const at = release.published_at ?? "?";
   const notes = (release.body ?? "").replace(/\s+/g, " ").slice(0, 160);
   console.log(`latest release: ${tag} (${at})`);
-  console.log(`pinned:         nsh ${pinned} (02c8f4f)`);
+  console.log(`pinned:         nsh ${pinned} (9b9260c)`);
   console.log(`action:         when the release moves past the pin, re-run \`nsh build\` + \`nsh check\` + \`nsh test\` against it before updating README/AGENTS and the runtime chips.`);
   if (notes) console.log(`release notes:  ${notes}`);
 }

@@ -16,7 +16,7 @@ jobs:
           node-version: 20
       - uses: native-shell/setup-nsh@v1
         with:
-          version: "0.11.0"
+          version: "0.11.1"
       - name: nsh check
         run: nsh check
       - name: nsh test

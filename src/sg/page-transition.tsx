@@ -20,7 +20,7 @@
 // arbitrary pages correspond, so the wrapper pairing above is the shell's own
 // shared element.
 //
-// The outgoing clone is a fresh `renderPage(previous)` instance: nsh 0.11.0
+// The outgoing clone is a fresh `renderPage(previous)` instance: nsh 0.11.1
 // has no live-tree snapshot, so the clone's component state starts fresh and
 // its mount effects run once more for the ~280 ms exit; the live page is
 // authoritative as soon as the swap commits. In classic scroll mode the
@@ -33,7 +33,7 @@
 // Reduced motion skips the clone and the timers entirely: the new page is
 // placed, and the caller resets the scroll, at once. The effect tracks
 // `reduceMotion()`, so switching it on mid-transition clears the timers and
-// settles entering/outgoing at once. (nsh 0.11.0's test API exposes
+// settles entering/outgoing at once. (nsh 0.11.1's test API exposes
 // `reducedMotion` only at `open()`, so the settle rules live in the pure
 // `settleSelection()` helper for unit tests.)
 

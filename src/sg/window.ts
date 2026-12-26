@@ -31,7 +31,7 @@ export type WindowControlsDecision = {
 
 /**
  * Whether a shell must draw the Windows caption buttons (minimize, maximize,
- * close) itself. In nsh 0.11.0 a transparent window (`nsh.json` `"transparent":
+ * close) itself. In nsh 0.11.1 a transparent window (`nsh.json` `"transparent":
  * true`, needed for the glass materials) is frameless on Windows
  * (`Attrs::frameless()`), so nsh draws no caption buttons and `titleBar()`
  * reports zeros. Views marked `desktop={{ windowControl }}` are hit-tested by

@@ -3,7 +3,7 @@ effects:
   sectionTitle: 实时特效
   intro: "六个受 ReactBits 启发的特效，全部用 nsh 原生重写：Canvas 2D、WGSL Shader 与共享动效。每个特效都可暂停、遵守减少动态效果，并在卸载时清理计时器。"
   chips:
-    runtime: nsh 0.11.0
+    runtime: nsh 0.11.1
     canvas: Canvas 2D
     shader: WGSL Shader
     fallback: 不透明回退

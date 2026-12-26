@@ -1,17 +1,17 @@
-# Platform matrix — NSH 0.11.0
+# Platform matrix — NSH 0.11.1
 
-Scope: every platform NSH 0.11.0 supports, with the facts this demo relies on for material, corners,
+Scope: every platform NSH 0.11.1 supports, with the facts this demo relies on for material, corners,
 window chrome/title bars, safe areas and gradient text. GPUI and TUI are embedding targets, not app
 packages. Android is supported from Android 8+ (API 26+); backdrop blur is a system material from API 31
 (Android 12+), with opaque Solid Glass below API 31.
 
 ## Sources and verification boundary
 
-- **Runtime**: pinned `nsh 0.11.0` (`02c8f4f`, the `v0.11.0` tag). The type stubs under `.nsh/types/nsh/` are the
+- **Runtime**: pinned `nsh 0.11.1` (`9b9260c`, the `v0.11.1` tag). The type stubs under `.nsh/types/nsh/` are the
   API authority; `nsh build` is the compile authority.
-- **Docs**: the `longbridge/nsh` checkout at `v0.11.0` (`02c8f4fbae450c705340178e1ce34e49a44961c8`,
+- **Docs**: the `longbridge/nsh` checkout at `v0.11.1` (`9b9260cd8ce04e797729e424c6188f79715bce85`,
   website/docs), because the released CLI ships no docs. Every API below was also checked in the installed
-  0.11.0 stubs; a doc/API mismatch would be resolved by the stubs and `nsh build`.
+  0.11.1 stubs; a doc/API mismatch would be resolved by the stubs and `nsh build`.
 - **New in 0.11.0**: `backgroundClip: "border-box" | "text"` (gradient text), `clipPath` and
   `fontVariationSettings` style keys, the `ShortcutInput` base component, and the gradient-text drawing
   work in the platform backends. The gradient-text truth below is from `styling.md` §Gradient text and the
@@ -36,7 +36,7 @@ packages. Android is supported from Android 8+ (API 26+); backdrop blur is a sys
 | **GPUI embed** | **None**: `filter: blur()`, `backdropFilter` and `mixBlendMode` are not drawn (`gpui.md` §Limits). | `borderCurve: "continuous"` falls back to circular corners. — `gpui.md` §Limits | The hosting GPUI app owns the window, chrome and menus; NSH draws only the view. A plain TSX root opens in the host's implicit first window. — `gpui.md` | 0; the host view decides. — `tui.md`/`device-and-environment.md` §Safe areas | `progressive-blur.tsx` `mode="fallback"` opaque tint (GPUI also drops `maskImage`, so a masked ramp has a hard edge). | Documented only |
 | **TUI (terminal)** | None: cells, no blur, no shadows, no radii. — `tui.md` | Not drawn; boxes use line characters. — `tui.md` | No window chrome; leave app-drawn title bars out for `platform.idiom === "terminal"`. — `tui.md` §Platform differences | Safe area and keyboard height are 0. — `tui.md` | Text labels, state in characters/attributes; the opaque `fallbackRows` tint still applies. | Documented only |
 
-## Gradient text (`backgroundClip: "text"`, nsh 0.11.0)
+## Gradient text (`backgroundClip: "text"`, nsh 0.11.1)
 
 Set `color: "transparent"`, `backgroundImage: "linear-gradient(…)"` and `backgroundClip: "text"` on the
 `Text` itself (not on a container); the background — colour and gradient layers — is then drawn inside the
@@ -54,7 +54,7 @@ layer of any stack. Platform truth, from `styling.md` §Gradient text and the re
 | **GPUI** | No box behind the text; the glyphs take the **first visible stop's colour**. |
 | **TUI** | Each character takes the gradient colour at its place. |
 
-The kit's `GradientText` is static: nsh 0.11.0 has no `backgroundPosition` / `backgroundSize`, no custom
+The kit's `GradientText` is static: nsh 0.11.1 has no `backgroundPosition` / `backgroundSize`, no custom
 keyframes (only `spin`/`ping`/`pulse`/`bounce`) and `transitionProperty` does not animate
 `backgroundImage`, so upstream's sweeping `.status-shimmer` cannot be expressed; `maskImage` masks the
 whole view (glyphs included), not just the paint, so it is not a substitute. The gradient's stops are
