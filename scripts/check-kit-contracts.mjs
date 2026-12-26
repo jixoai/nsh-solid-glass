@@ -344,7 +344,7 @@
  *       (`const parentAlign = BubbleAlignContext(); const align = () => props.align ?? parentAlign();`).
  *       The row wraps (`flexWrap: "wrap"`) and its buttons shrink (`maxWidth: "100%"`,
  *       `minWidth: 0`, `flexShrink: 1`) inside the clamped pane. No literal hex
- *       in the function. 30 probes + 19 self-test cases (539 → 558 self-checks).
+ *       in the function. 30 probes + 19 self-test cases (with rule (t) above: 539 → 567 → 586 self-checks; rule (u) adds 19 self-test cases to rule (t)'s 28).
  *       A reverted absolute/array-or-string translate overlay, side-derived
  *       alignment, a missing wrap/shrink, a nested padding (6 + 14 pt / px 4)
  *       pill, a missing 28 pt button, a missing tabular count, a missing flat
