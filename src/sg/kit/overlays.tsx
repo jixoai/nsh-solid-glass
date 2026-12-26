@@ -29,18 +29,19 @@ import {
   MenuItem,
   MenuSeparator,
   Popover as BasePopover,
-  Sheet as BaseSheet,
   Toast as BaseToast,
   ToastStack as BaseToastStack,
   type CommandEntry,
   type CommandItem,
   type MenuProps as BaseMenuProps,
 } from "nsh/base";
-import { computed, effect, safeAreaInsets, Scroll, signal, Text, token, View, type JSX, type StyleProp, type TextStyle, type ViewRef, type ViewStyle } from "nsh";
+import { computed, effect, platform, safeAreaInsets, Scroll, signal, Text, token, View, type JSX, type StyleProp, type TextStyle, type ViewRef, type ViewStyle } from "nsh";
+import { titleBar } from "nsh/desktop";
 import { Icon, type IconName } from "../Icon";
 import { concentric, MOTION, motion, POPUP_EXIT, POPUP_START, popupMotion } from "../motion";
 import { control, corners, hovered, popover, pressed, primary, R, selected, toneInk } from "../materials";
 import { glassTooltipBubble } from "../tooltip-bubble";
+import { sheetWindowInset } from "../window";
 
 /** The four sides an anchored overlay may take. */
 export type OverlayPlacement = "top" | "bottom" | "left" | "right";
@@ -681,8 +682,9 @@ export interface SheetProps {
   /** Show the drag handle above the content. */
   grabber?: boolean;
   /** Fill the window: the panel takes the whole window on every side and
-   * keeps safe-area insets around its content. Overrides `width` and the
-   * side's own sizing; `side` still picks the edge it slides from. */
+   * keeps safe-area insets around its content, plus the desktop title-bar
+   * band so the panel clears the window controls. Overrides `width` and the
+   * side's own sizing; `side` still picks the edge it animates from. */
   fullscreen?: boolean;
   /** The panel's width on a left or right edge; 360 by default. */
   width?: number;
@@ -736,61 +738,70 @@ function SheetFooter(props: { children?: JSX.Element; fullscreen: () => boolean 
   );
 }
 
-/** A glass panel at an edge: nsh's native sheet slide, in the popover pane. */
-export function Sheet(props: SheetProps) {
-  const horizontal = props.side === "left" || props.side === "right";
-  const fullscreen = () => Boolean(props.fullscreen);
+/** The glass pane of the sheet, in the native dialog's full-window layer:
+ * the pane owns the header, body and footer, so only the layer positions it. */
+function SheetPane(props: {
+  side: OverlayPlacement;
+  fullscreen: () => boolean;
+  width?: number;
+  popupStyle?: ViewStyle;
+  icon?: IconName;
+  title?: string;
+  description?: string;
+  closeLabel?: string;
+  grabber?: boolean;
+  onClose: () => void;
+  children?: JSX.Element;
+  footer?: JSX.Element;
+  testID?: string;
+}) {
+  const horizontal = () => props.side === "left" || props.side === "right";
   const insets = safeAreaInsets();
-  // BaseSheet reads its footer eagerly even while closed, so the footer prop
-  // itself is gated: controlled sheets follow `props.open`, uncontrolled ones
-  // follow BaseSheet's own open change events (issue 111).
-  const openState = signal(Boolean(props.defaultOpen) || Boolean(props.open));
-  const isOpen = () => props.open ?? openState();
+  // The desktop title-bar band sits at the window's top edge; a full-window
+  // or top-edge panel starts there, so its header clears the traffic lights
+  // and captions. Off the desktops only the safe-area top applies (as before).
+  const topInset = () =>
+    sheetWindowInset({
+      desktop: platform.desktop,
+      titleBarHeight: platform.desktop ? titleBar().height : 0,
+      safeTop: insets().top,
+      topEdge: props.fullscreen() || props.side === "top",
+    }).top;
   return (
-    <BaseSheet
-      open={props.open ?? null}
-      defaultOpen={props.defaultOpen}
-      onOpenChange={(event) => {
-        openState.set(event.open);
-        props.onOpenChange?.(event.open);
-      }}
-      side={props.side}
-      accessibilityLabel={props.accessibilityLabel ?? props.title ?? props.closeLabel ?? "Sheet"}
-      grabber={props.grabber ?? false}
-      grabberStyle={{ paddingVertical: 8, alignItems: "center", justifyContent: "center" }}
-      grabberContent={<View style={{ width: 36, height: 4, ...corners(R.pill), backgroundColor: token("border") }} />}
-      backdropStyle={backdropStyle(props.backdropStyle)}
-      testID={props.testID}
-      popupStyle={{
+    <View
+      testID={props.testID ? `${props.testID}-panel` : undefined}
+      style={{
         ...popover(),
         padding: 0,
         gap: 0,
-        ...(fullscreen()
+        ...(props.fullscreen()
           ? { width: "100%", height: "100%", maxWidth: "100%", maxHeight: "100%" }
-          : horizontal
-            ? { width: props.width ?? 360 }
-            : {}),
+          : horizontal()
+            ? { width: props.width ?? 360, height: "100%" }
+            : { width: "100%" }),
         ...(props.popupStyle ?? {}),
       }}
-      footer={
-        isOpen() ? (
-          <SheetFooter fullscreen={fullscreen}>{props.footer}</SheetFooter>
-        ) : undefined
-      }
     >
+      <If when={Boolean(props.grabber)}>
+        <View style={{ paddingVertical: 8, alignItems: "center", justifyContent: "center" }}>
+          <View style={{ width: 36, height: 4, ...corners(R.pill), backgroundColor: token("border") }} />
+        </View>
+      </If>
       <View
         testID={props.testID ? `${props.testID}-body` : undefined}
         style={{
-          ...(horizontal || fullscreen() ? { flex: 1 } : {}),
+          ...(horizontal() || props.fullscreen() ? { flex: 1 } : {}),
           padding: 20,
-          ...(fullscreen()
+          ...(props.fullscreen()
             ? {
-                paddingTop: 20 + insets().top,
+                paddingTop: 20 + topInset(),
                 paddingBottom: 20 + insets().bottom,
                 paddingLeft: 20 + insets().left,
                 paddingRight: 20 + insets().right,
               }
-            : {}),
+            : props.side === "top"
+              ? { paddingTop: 20 + topInset() }
+              : {}),
           gap: 14,
         }}
       >
@@ -808,11 +819,78 @@ export function Sheet(props: SheetProps) {
               <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{props.description ?? ""}</Text>
             </If>
           </View>
-          <CloseButton label={props.closeLabel ?? "Close"} onPress={() => props.onOpenChange?.(false)} />
+          <CloseButton label={props.closeLabel ?? "Close"} onPress={props.onClose} />
         </View>
         <SheetBody>{props.children}</SheetBody>
       </View>
-    </BaseSheet>
+      <SheetFooter fullscreen={props.fullscreen}>{props.footer}</SheetFooter>
+    </View>
+  );
+}
+
+/**
+ * A glass panel at an edge or filling the window, presented on `nsh/base`'s
+ * native `Dialog` layer: the platform's own window layer, focus trap, Escape /
+ * back / backdrop close and iOS sheet presentation, with the Solid Glass
+ * popover pane as the content. A fullscreen (or top-edge) panel clears the
+ * desktop native title-bar band (`titleBar().height`) as well as the safe
+ * area, so its header sits below the traffic lights and caption controls.
+ * Controlled (`open`/`onOpenChange`) and uncontrolled (`defaultOpen`) opening
+ * both work. Side panels fade in; bottom, top and fullscreen panels use the
+ * native slide; the pane carries no CSS popup motion.
+ */
+export function Sheet(props: SheetProps) {
+  const side = (): OverlayPlacement => props.side ?? "bottom";
+  const horizontal = () => side() === "left" || side() === "right";
+  const fullscreen = () => Boolean(props.fullscreen);
+  // `Dialog` reads its children only while shown, and `openState` tracks an
+  // uncontrolled sheet's own open state so its Close control and the native
+  // close events close it; a controlled `open` stays authoritative.
+  const openState = signal(Boolean(props.defaultOpen) || Boolean(props.open));
+  const isOpen = () => props.open ?? openState();
+  const close = () => {
+    if (props.open === undefined) openState.set(false);
+    props.onOpenChange?.(false);
+  };
+  return (
+    <BaseDialog
+      open={isOpen()}
+      onOpenChange={(event) => {
+        openState.set(event.open);
+        props.onOpenChange?.(event.open);
+      }}
+      animation={fullscreen() || !horizontal() ? "slide" : "fade"}
+      role="dialog"
+      accessibilityLabel={props.accessibilityLabel ?? props.title ?? props.closeLabel ?? "Sheet"}
+      accessibilityDescription={props.description}
+      backdropStyle={backdropStyle(props.backdropStyle)}
+      backdropTestID={props.testID ? `${props.testID}-backdrop` : undefined}
+      testID={props.testID}
+      style={{
+        width: "100%",
+        height: "100%",
+        pointerEvents: "box-none",
+        flexDirection: horizontal() ? "row" : "column",
+        justifyContent: fullscreen() || side() === "left" || side() === "top" ? "flex-start" : "flex-end",
+      }}
+    >
+      <SheetPane
+        side={side()}
+        fullscreen={fullscreen}
+        width={props.width}
+        popupStyle={props.popupStyle}
+        icon={props.icon}
+        title={props.title}
+        description={props.description}
+        closeLabel={props.closeLabel}
+        grabber={props.grabber}
+        onClose={close}
+        testID={props.testID}
+        footer={props.footer}
+      >
+        {props.children}
+      </SheetPane>
+    </BaseDialog>
   );
 }
 

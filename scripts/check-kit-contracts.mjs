@@ -290,6 +290,31 @@
  *       otherCategory label/grouping pass, a missing barrel export, a manifest
  *       cover lie, a reverted demo panel and a bypassing demo helper all fail.
  *
+ *   (t) Sheet on the native Dialog layer (`fix-sg-sheet-native-dialog`, issue
+ *       #167 / issue #167): `Sheet` renders on `nsh/base` `Dialog` (`BaseDialog`,
+ *       never `nsh/base` `Sheet` / `BaseSheet`), keeps its own popover pane
+ *       (`...popover()` with no `popupSurface()`/`popupMotion()` — the native
+ *       Dialog animation owns the motion: `"slide"` for bottom/top/fullscreen,
+ *       `"fade"` for left/right), passes a full-window `pointerEvents:
+ *       "box-none"` layer so presses outside the panel reach the native
+ *       backdrop, uses `animation={fullscreen() || !horizontal() ? "slide" :
+ *       "fade"}`, preserves controlled `open`/uncontrolled `defaultOpen`
+ *       (`props.open ?? openState()`), passes the open state to `open={isOpen()}`,
+ *       wires `onOpenChange` to `openState.set(event.open)` and
+ *       `props.onOpenChange?.(event.open)`, derives `backdropTestID` from
+ *       `testID` (`-backdrop`), wires the pane's close control to the close
+ *       handler that calls `onPress={props.onClose}` and reports
+ *       `onOpenChange(false)` (and closes an uncontrolled sheet with
+ *       `openState.set(false)`), keeps every `SheetProps` field, clears the
+ *       desktop title-bar band for fullscreen/top panels through
+ *       `sheetWindowInset({ desktop, titleBarHeight: platform.desktop ?
+ *       titleBar().height : 0, safeTop, topEdge: fullscreen || side === "top"
+ *       })`. `src/sg/window.ts` `sheetWindowInset`: 0 for side/bottom panels
+ *       (`!opts.topEdge`), the desktop band from `windowBarHeight(true, native,
+ *       0)` and nothing off the desktops, plus the safe-area top, with
+ *       non-finite measurements as 0. 37 probes + 22 self-test negatives
+ *       (539 → 561 self-checks).
+ *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
  *
@@ -946,12 +971,54 @@ export function contractProblems({ controls, overlays, motionExtras, collections
         problems.push("Dialog must let the native modal animation own its entrance (no CSS popupMotion on the popup)");
       }
     }
-    const sheetBlock = block(overlays, "export function Sheet(props: SheetProps)", "\n// ---------------------------------------------------------------------------\n// HoverCard and Tooltip");
+    const sheetBlock = block(overlays, "export interface SheetProps {", "\n// ---------------------------------------------------------------------------\n// HoverCard and Tooltip");
     if (!sheetBlock) problems.push("src/sg/kit/overlays.tsx: Sheet is missing");
     else {
+      // Rule (t): the Sheet is presented on the native Dialog layer (issue
+      // #167); it owns the popover pane and clears the desktop title-bar band.
+      if (!/<BaseDialog\b/.test(sheetBlock)) problems.push("Sheet must render on nsh/base Dialog (BaseDialog) for the native layer");
+      if (/<BaseSheet\b/.test(sheetBlock) || /Sheet as BaseSheet/.test(overlays)) {
+        problems.push("Sheet must not use nsh/base Sheet (the in-tree popup layer); use Dialog");
+      }
       if (!/popover\(\)/.test(sheetBlock)) problems.push("Sheet popupStyle must use the plain popover() surface");
       if (/popupSurface\(/.test(sheetBlock) || /popupMotion\(/.test(sheetBlock)) {
-        problems.push("Sheet must let the native sheet slide own its motion (no CSS popupMotion on popupStyle)");
+        problems.push("Sheet must let the native Dialog animation own its motion (no CSS popupMotion on the pane)");
+      }
+      if (!/sheetWindowInset\(/.test(sheetBlock)) {
+        problems.push("Sheet must clear the desktop title-bar band through sheetWindowInset() for fullscreen/top panels");
+      }
+      if (!/titleBar\(\)\.height/.test(sheetBlock)) {
+        problems.push("Sheet must read titleBar().height for the desktop band inset");
+      }
+      if (!/pointerEvents:\s*"box-none"/.test(sheetBlock)) {
+        problems.push("Sheet's Dialog layer must be pointerEvents box-none so presses outside the panel reach the backdrop");
+      }
+      if (!/animation=\{[^}]*!horizontal\(\)[^}]*\?\s*"slide"\s*:\s*"fade"\s*\}/.test(sheetBlock)) {
+        problems.push("Sheet must use Dialog animation slide (bottom/top/fullscreen) or fade (side panels)");
+      }
+      if (!/props\.open \?\? openState\(\)/.test(sheetBlock)) {
+        problems.push("Sheet must preserve controlled open and uncontrolled defaultOpen (open ?? openState)");
+      }
+      if (!/backdropTestID=/.test(sheetBlock) || !/props\.testID \? `\$\{props\.testID\}-backdrop`/.test(sheetBlock)) {
+        problems.push("Sheet must derive its backdropTestID from testID (-backdrop)");
+      }
+      if (!/onPress=\{props\.onClose\}/.test(sheetBlock) || !/props\.onOpenChange\?\.\(false\)/.test(sheetBlock)) {
+        problems.push("Sheet's close control must call the close handler that reports onOpenChange(false)");
+      }
+      if (!/if \(props\.open === undefined\) openState\.set\(false\);/.test(sheetBlock)) {
+        problems.push("Sheet's close handler must close an uncontrolled sheet (openState.set(false))");
+      }
+      if (!/onOpenChange=\{\(event\) => \{[\s\S]{0,160}openState\.set\(event\.open\);\s*props\.onOpenChange\?\.\(event\.open\);/.test(sheetBlock)) {
+        problems.push("Sheet must wire Dialog onOpenChange to openState and onOpenChange");
+      }
+      if (!/open=\{isOpen\(\)\}/.test(sheetBlock)) {
+        problems.push("Sheet must pass the controlled/uncontrolled open state to Dialog open");
+      }
+      // The public prop set stays compatible (no consumer call-site change).
+      const propsEnd = sheetBlock.indexOf("\n}\n");
+      const sheetProps = propsEnd > 0 ? sheetBlock.slice(0, propsEnd) : sheetBlock;
+      for (const prop of ["open?: boolean;", "onOpenChange?: (open: boolean) => void;", "defaultOpen?: boolean;", "side?: OverlayPlacement;", "title?: string;", "description?: string;", "icon?: IconName;", "children?: JSX.Element;", "footer?: JSX.Element;", "grabber?: boolean;", "fullscreen?: boolean;", "width?: number;", "closeLabel?: string;", "accessibilityLabel?: string;", "popupStyle?: ViewStyle;", "backdropStyle?: ViewStyle;", "testID?: string;"]) {
+        if (!sheetProps.includes(prop)) problems.push(`SheetProps must keep ${prop}`);
       }
     }
     const menuRow = block(overlays, "function MenuActionRow(props: { item: MenuAction })", "\nfunction menuPopupStyle");
@@ -1412,6 +1479,24 @@ export function contractProblems({ controls, overlays, motionExtras, collections
     }
     if (!/export const WINDOW_CAPTION_BUTTON = 46;/.test(windowSource) || !/export const WINDOW_CAPTION_WIDTH = WINDOW_CAPTION_BUTTON \* 3;/.test(windowSource)) {
       problems.push("src/sg/window.ts: WINDOW_CAPTION_BUTTON must be 46 and WINDOW_CAPTION_WIDTH 3 × 46");
+    }
+    {
+      const inset = block(windowSource, "export function sheetWindowInset(", "\n}\n");
+      if (!inset) problems.push("src/sg/window.ts: sheetWindowInset is missing");
+      else {
+        if (!/if \(!opts\.topEdge\) return \{ top: 0 \};/.test(inset)) {
+          problems.push("sheetWindowInset must return 0 for a side or bottom panel (only top-edge panels clear the band)");
+        }
+        if (!/opts\.desktop \? windowBarHeight\(true, native, 0\) : 0/.test(inset)) {
+          problems.push("sheetWindowInset must take the desktop band from windowBarHeight(true, …) and nothing off the desktops");
+        }
+        if (!/return \{ top: desktopBand \+ safe \}/.test(inset)) {
+          problems.push("sheetWindowInset must add the safe-area top to the desktop band");
+        }
+        if (!/Number\.isFinite\(opts\.safeTop\)/.test(inset) || !/Number\.isFinite\(opts\.titleBarHeight\)/.test(inset)) {
+          problems.push("sheetWindowInset must treat non-finite measurements as 0");
+        }
+      }
     }
   }
   if (shellCore) {
@@ -3520,7 +3605,65 @@ function selfTest() {
       '/** The glass alert: `ConfirmDialog` under the name an app expects. */',
       'function MenuActionRow(props: { item: MenuAction }) { return <MenuSeparator />; }',
       '\nfunction menuPopupStyle() {}',
-      'export function Sheet(props: SheetProps) { return { ...popover() }; }',
+      'export interface SheetProps {',
+      '  open?: boolean;',
+      '  onOpenChange?: (open: boolean) => void;',
+      '  defaultOpen?: boolean;',
+      '  side?: OverlayPlacement;',
+      '  title?: string;',
+      '  description?: string;',
+      '  icon?: IconName;',
+      '  children?: JSX.Element;',
+      '  footer?: JSX.Element;',
+      '  grabber?: boolean;',
+      '  fullscreen?: boolean;',
+      '  width?: number;',
+      '  closeLabel?: string;',
+      '  accessibilityLabel?: string;',
+      '  popupStyle?: ViewStyle;',
+      '  backdropStyle?: ViewStyle;',
+      '  testID?: string;',
+      '}',
+      'function SheetPane(props: { side: OverlayPlacement; fullscreen: () => boolean; closeLabel?: string; onClose: () => void; testID?: string }) {',
+      '  const horizontal = () => props.side === "left" || props.side === "right";',
+      '  const topInset = () =>',
+      '    sheetWindowInset({',
+      '      desktop: platform.desktop,',
+      '      titleBarHeight: platform.desktop ? titleBar().height : 0,',
+      '      safeTop: insets().top,',
+      '      topEdge: props.fullscreen() || props.side === "top",',
+      '    }).top;',
+      '  return <View testID={props.testID ? `${props.testID}-panel` : undefined} style={{ ...popover(), padding: 0, gap: 0, ...(props.fullscreen() ? { width: "100%", height: "100%" } : horizontal() ? { width: 360, height: "100%" } : { width: "100%" }) }}><CloseButton label={props.closeLabel ?? "Close"} onPress={props.onClose} /></View>;',
+      '}',
+      'export function Sheet(props: SheetProps) {',
+      '  const side = (): OverlayPlacement => props.side ?? "bottom";',
+      '  const horizontal = () => side() === "left" || side() === "right";',
+      '  const fullscreen = () => Boolean(props.fullscreen);',
+      '  const openState = signal(Boolean(props.defaultOpen) || Boolean(props.open));',
+      '  const isOpen = () => props.open ?? openState();',
+      '  const close = () => {',
+      '    if (props.open === undefined) openState.set(false);',
+      '    props.onOpenChange?.(false);',
+      '  };',
+      '  return (',
+      '    <BaseDialog',
+      '      open={isOpen()}',
+      '      onOpenChange={(event) => {',
+      '        openState.set(event.open);',
+      '        props.onOpenChange?.(event.open);',
+      '      }}',
+      '      animation={fullscreen() || !horizontal() ? "slide" : "fade"}',
+      '      role="dialog"',
+      '      accessibilityLabel={props.accessibilityLabel ?? props.title ?? props.closeLabel ?? "Sheet"}',
+      '      accessibilityDescription={props.description}',
+      '      backdropTestID={props.testID ? `${props.testID}-backdrop` : undefined}',
+      '      testID={props.testID}',
+      '      style={{ width: "100%", height: "100%", pointerEvents: "box-none", flexDirection: horizontal() ? "row" : "column" }}',
+      '    >',
+      '      <SheetPane side={side()} fullscreen={fullscreen} closeLabel={props.closeLabel} onClose={close} testID={props.testID} />',
+      '    </BaseDialog>',
+      '  );',
+      '}',
       'export function ToastViewport(props) { const placement = () => props.placement ?? "bottomRight"; return null; }',
       'export const ToastStack = ToastViewport;',
       'export function MenuSectionHeading(props: MenuSectionHeadingProps) { return <View testID={props.testID} role="header" accessibilityLevel={3} style={{ paddingHorizontal: 9 }}><Text style={{ fontSize: 10.5, fontWeight: "600", letterSpacing: 0.5, color: token("muted-foreground"), ...(props.style ?? {}) }}>{props.label}</Text></View>; }',
@@ -3543,6 +3686,18 @@ function selfTest() {
       'export const WINDOW_CAPTION_BUTTON = 46;',
       'export const WINDOW_CAPTION_WIDTH = WINDOW_CAPTION_BUTTON * 3;',
       'export function appWindowControls(opts) { const nativeRight = opts.nativeRight; const shown = opts.os === "windows" && opts.desktop && opts.idiom !== "terminal" && nativeRight <= 0 && !opts.fullScreen; return { shown, right: shown ? WINDOW_CAPTION_WIDTH : nativeRight }; }',
+      'export function sheetWindowInset(opts: {',
+      '  desktop: boolean;',
+      '  titleBarHeight: number;',
+      '  safeTop: number;',
+      '  topEdge: boolean;',
+      '}): { top: number } {',
+      '  if (!opts.topEdge) return { top: 0 };',
+      '  const safe = Number.isFinite(opts.safeTop) ? Math.max(0, opts.safeTop) : 0;',
+      '  const native = Number.isFinite(opts.titleBarHeight) ? opts.titleBarHeight : 0;',
+      '  const desktopBand = opts.desktop ? windowBarHeight(true, native, 0) : 0;',
+      '  return { top: desktopBand + safe };',
+      '}',
     ].join("\n"),
     shells: {
       appShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : barSurface(); windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;',
@@ -3704,7 +3859,29 @@ function selfTest() {
     ["combobox chevron missing", contractProblems({ ...good, base: good.base.replace('<View><Icon name="chevron-down" /></View>', '<View />') }).length > 0, true],
     ["dialog off-center", contractProblems({ ...good, overlays: good.overlays.replace(', margin: "auto"', "") }).length > 0, true],
     ["dialog css motion", contractProblems({ ...good, overlays: good.overlays.replace('return { ...popover(), margin: "auto" };', 'return { ...popover(), ...popupMotion(), margin: "auto" };') }).length > 0, true],
-    ["sheet css motion", contractProblems({ ...good, overlays: good.overlays.replace("return { ...popover() };", "return { ...popover(), ...popupMotion() };") }).length > 0, true],
+    ["sheet css motion", contractProblems({ ...good, overlays: good.overlays.replace("return <View testID={props.testID ? `${props.testID}-panel` : undefined} style={{ ...popover(), padding: 0, gap: 0,", "return <View testID={props.testID ? `${props.testID}-panel` : undefined} style={{ ...popover(), ...popupMotion(), padding: 0, gap: 0,") }).length > 0, true],
+    ["sheet in-tree popup layer reverted", contractProblems({ ...good, overlays: good.overlays.replace("<BaseDialog", "<BaseSheet").replace("</BaseDialog>", "</BaseSheet>").replace("import { CloseButton", "import { Sheet as BaseSheet, CloseButton") }).length > 0, true],
+    ["sheet missing native dialog", contractProblems({ ...good, overlays: good.overlays.replace("<BaseDialog", "<View").replace("</BaseDialog>", "</View>") }).length > 0, true],
+    ["sheet pane drops popover surface", contractProblems({ ...good, overlays: good.overlays.replace("style={{ ...popover(), padding: 0, gap: 0,", "style={{ ...popupSurface(), padding: 0, gap: 0,") }).length > 0, true],
+    ["sheet missing window inset", contractProblems({ ...good, overlays: good.overlays.replace("sheetWindowInset({", "noInset({") }).length > 0, true],
+    ["sheet missing titleBar height read", contractProblems({ ...good, overlays: good.overlays.replace("titleBar().height", "0") }).length > 0, true],
+    ["sheet layer intercepts backdrop presses", contractProblems({ ...good, overlays: good.overlays.replace('pointerEvents: "box-none"', 'pointerEvents: "auto"') }).length > 0, true],
+    ["sheet dialog animation missing", contractProblems({ ...good, overlays: good.overlays.replace('animation={fullscreen() || !horizontal() ? "slide" : "fade"}', "") }).length > 0, true],
+    ["sheet animation side branch wrong", contractProblems({ ...good, overlays: good.overlays.replace('"slide" : "fade"', '"fade" : "slide"') }).length > 0, true],
+    ["sheet controlled open not authoritative", contractProblems({ ...good, overlays: good.overlays.replace("const isOpen = () => props.open ?? openState();", "const isOpen = () => openState();") }).length > 0, true],
+    ["sheet missing backdrop test id", contractProblems({ ...good, overlays: good.overlays.replace('backdropTestID={props.testID ? `${props.testID}-backdrop` : undefined}', "") }).length > 0, true],
+    ["sheet close control drops onOpenChange(false)", contractProblems({ ...good, overlays: good.overlays.replace("props.onOpenChange?.(false);", "") }).length > 0, true],
+    ["sheet close control does not close uncontrolled sheet", contractProblems({ ...good, overlays: good.overlays.replace("if (props.open === undefined) openState.set(false);", "") }).length > 0, true],
+    ["sheet onOpenChange not wired", contractProblems({ ...good, overlays: good.overlays.replace("openState.set(event.open);", "openState.set(true);").replace("props.onOpenChange?.(event.open);", "") }).length > 0, true],
+    ["sheet open prop missing", contractProblems({ ...good, overlays: good.overlays.replace("open={isOpen()}", "") }).length > 0, true],
+    ["sheet SheetProps prop dropped", contractProblems({ ...good, overlays: good.overlays.replace("  onOpenChange?: (open: boolean) => void;\n", "") }).length > 0, true],
+    ["sheet SheetProps fullscreen dropped", contractProblems({ ...good, overlays: good.overlays.replace("  fullscreen?: boolean;\n", "") }).length > 0, true],
+    ["window inset side panel clears band", contractProblems({ ...good, windowSource: good.windowSource.replace("if (!opts.topEdge) return { top: 0 };", "") }).length > 0, true],
+    ["window inset ignores desktop band", contractProblems({ ...good, windowSource: good.windowSource.replace("opts.desktop ? windowBarHeight(true, native, 0) : 0", "native") }).length > 0, true],
+    ["window inset adds band off desktops", contractProblems({ ...good, windowSource: good.windowSource.replace("opts.desktop ? windowBarHeight(true, native, 0) : 0", "windowBarHeight(true, native, 0)") }).length > 0, true],
+    ["window inset drops safe top", contractProblems({ ...good, windowSource: good.windowSource.replace("return { top: desktopBand + safe };", "return { top: desktopBand };") }).length > 0, true],
+    ["window inset non-finite titleBar not guarded", contractProblems({ ...good, windowSource: good.windowSource.replace("const native = Number.isFinite(opts.titleBarHeight) ? opts.titleBarHeight : 0;", "const native = opts.titleBarHeight;") }).length > 0, true],
+    ["window inset non-finite safe top not guarded", contractProblems({ ...good, windowSource: good.windowSource.replace("const safe = Number.isFinite(opts.safeTop) ? Math.max(0, opts.safeTop) : 0;", "const safe = opts.safeTop;") }).length > 0, true],
     ["menu row button border", contractProblems({ ...good, overlays: good.overlays.replace("return <MenuSeparator />;", "return <View style={{ borderTopWidth: 1 }} />;") }).length > 0, true],
     ["border beam dashed", contractProblems({ ...good, effects: good.effects.replace("createConicGradient(0, 0, 0)", "setLineDash([4, 4])") }).length > 0, true],
     ["border beam alpha ignored", contractProblems({ ...good, effects: good.effects.replace("color.slice(0, 7)", "color") }).length > 0, true],

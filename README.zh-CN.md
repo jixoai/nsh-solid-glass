@@ -42,7 +42,7 @@ NSH 0.11.0 (`02c8f4f`) · 版本 `sg-v2.9.9` · MIT
 - **渐进式模糊。** 多层遮罩背景模糊，用于头部、Dock 与侧栏边缘；随滚动自动显隐，无背景模糊的平台使用不透明回退。
 - **平台如实呈现。** macOS、Windows、Linux/GTK、iOS、Android 与 Web；GPUI、TUI 为文档化嵌入目标。macOS、Windows 与 Web 已在真实主机实测，其他平台仅文档说明。在 Windows 11 上，演示用不透明带边框的云母（Mica）窗口打开（`<Window transparent={false} backdrop="window">` 与 `capabilities.windows: true`），由 nsh 绘制原生窗口按钮，三个外壳统一以 `windowBackdrop="window"` 在窗口材质上着色，不挂每视图模糊。
 - **双语演示界面。** 所有可见文案位于 `locales/*.en.yml` 与 `*.zh-CN.yml`，运行时经 `nsh/i18n` 切换。
-- **量化门禁。** 75 个测试文件、688 个测试，加上仓库门禁（圆角、动效、i18n、组件覆盖、对比度、AI 一致性、版本、消费方 lint、上游 pin）在 CI 运行。
+- **量化门禁。** 76 个测试文件、697 个测试，加上仓库门禁（圆角、动效、i18n、组件覆盖、对比度、AI 一致性、版本、消费方 lint、上游 pin）在 CI 运行。
 
 ## 速览
 
@@ -51,7 +51,7 @@ NSH 0.11.0 (`02c8f4f`) · 版本 `sg-v2.9.9` · MIT
 | **组件** | 38 个模块、278 个公开组件 · 138 个交互式 Preview 条目 |
 | **页面** | 22 个实时页面 —— 首页为 Components Preview |
 | **外壳** | `AppShell` · `NativeShell` · `UnifiedShell`（同一契约 + 共用核心） |
-| **测试** | 75 个文件、688 个测试；CI 运行 `nsh check` · `nsh test` · `nsh build` |
+| **测试** | 76 个文件、697 个测试；CI 运行 `nsh check` · `nsh test` · `nsh build` |
 | **运行时与版本** | nsh 0.11.0 (`02c8f4f`) · `sg-v2.9.9` |
 
 ## 运行

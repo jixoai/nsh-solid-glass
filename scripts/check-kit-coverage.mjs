@@ -58,7 +58,7 @@ export const ALLOWLIST = new Set([
   // window measurements and decisions
   "APP_BAR_HEIGHT", "RAIL_FULL_WIDTH", "RAIL_ICON_WIDTH", "RAIL_DRAWER_WIDTH", "RAIL_COMPACT_BREAKPOINT",
   "RAIL_DRAWER_BREAKPOINT", "DOCK_HEIGHT", "DOCK_RAMP_HEIGHT", "systemGlassAvailable", "railModeFor",
-  "railWidthFor", "windowBarHeight", "titleBarRoom", "toolbarControlInset", "nativeToolbarBrandShown",
+  "railWidthFor", "windowBarHeight", "sheetWindowInset", "titleBarRoom", "toolbarControlInset", "nativeToolbarBrandShown",
   "insetsLabel", "contentPaddingFor", "hudWindow",
   "WINDOW_CAPTION_BUTTON", "WINDOW_CAPTION_WIDTH", "appWindowControls",
   // page transition timings and helpers

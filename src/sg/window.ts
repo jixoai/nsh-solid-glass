@@ -121,6 +121,31 @@ export function windowBarHeight(desktop: boolean, nativeHeight: number, safeTop:
   return APP_BAR_HEIGHT + Math.max(0, safeTop);
 }
 
+/** The room a full-window sheet keeps clear at the window's top: on the
+ * desktops the title-bar band (`windowBarHeight`: the runtime's
+ * `titleBar().height`, at least `APP_BAR_HEIGHT`), because the platform's
+ * title-bar controls sit at y=0 over the window layer and `safeAreaInsets()`
+ * reports 0 on macOS/Windows; off the desktops the safe-area top (notch/status
+ * bar) and no band, as a fullscreen or top-edge sheet has no app title bar
+ * there. A side or bottom panel keeps its own edge (0). `Sheet` adds the top
+ * to its body's own 20 pt padding. */
+export function sheetWindowInset(opts: {
+  desktop: boolean;
+  /** `titleBar().height` from `nsh/desktop` (0 off the desktops). */
+  titleBarHeight: number;
+  /** `safeAreaInsets().top`. */
+  safeTop: number;
+  /** The panel is a full-window sheet or a top-edge panel (it starts at the
+   * window's top edge). A left/right/bottom panel keeps its own edge. */
+  topEdge: boolean;
+}): { top: number } {
+  if (!opts.topEdge) return { top: 0 };
+  const safe = Number.isFinite(opts.safeTop) ? Math.max(0, opts.safeTop) : 0;
+  const native = Number.isFinite(opts.titleBarHeight) ? opts.titleBarHeight : 0;
+  const desktopBand = opts.desktop ? windowBarHeight(true, native, 0) : 0;
+  return { top: desktopBand + safe };
+}
+
 /** Where the system window controls sit, for readouts and manual insets:
  * `left` is macOS's traffic lights, `right` Windows/GTK buttons. */
 export function titleBarRoom(
