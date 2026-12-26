@@ -1,6 +1,7 @@
 // The demo's page inventory: 22 page modules, each reached only through a
 // dynamic `import()` so `nsh package --target web` splits them into chunks
-// (the main bundle carries the shell and the home page only). Every page
+// (the main bundle carries the shell only; every page, home included, is its
+// own chunk). Every page
 // renderer is a stable lazy component: the first render starts its import and
 // shows the Solid Glass loading pane until the module resolves; the loaded
 // component is cached, so a second visit (including PageStack's outgoing
@@ -186,12 +187,12 @@ try {
   // no timers in this realm; the module-time read stands
 }
 
-// After the first page is shown, warm the other pages of the active page's
-// group one per idle slot, so the common neighbouring routes resolve without a
-// visible loading pane. `requestIdleCallback` when the host has it, else a
-// short `setTimeout` chain; both are cleared when the warm-up is cancelled by
-// a route change or unmount. Demo-only: the warm-up never blocks the first
-// paint and is harmless in a headless realm without idle callbacks.
+// After the active page's import starts, warm the other pages of its group one
+// per idle slot, so the common neighbouring routes resolve without a visible
+// loading pane. `requestIdleCallback` when the host has it, else a short
+// `setTimeout` chain; both are cleared when the warm-up is cancelled by a
+// route change or unmount. Demo-only: the warm-up never blocks the first paint
+// and is harmless in a headless realm without idle callbacks.
 let warmTimer: ReturnType<typeof setTimeout> | undefined;
 let warmHandle: number | undefined;
 let warmToken = 0;
@@ -248,8 +249,9 @@ export function warmPageGroup(activeId: string): void {
 }
 
 /** Demo shell hook: preload the active page on a route change and warm the
- * rest of its group one per idle slot after the first paint; a route change
- * cancels a pending warm-up and the shell's unmount cancels it too. */
+ * rest of its group one per idle slot after the active page's import starts; a
+ * route change cancels a pending warm-up and the shell's unmount cancels it
+ * too. */
 export function usePageWarmup(): void {
   effect(() => {
     const id = route();

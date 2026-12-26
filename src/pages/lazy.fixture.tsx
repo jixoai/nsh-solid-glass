@@ -64,6 +64,26 @@ const slow = createLazyResource<Comp>(() => new Promise<Comp>((resolve) => (dela
 const SlowContent = () => <Text testID="lazy-slow-content">Slow page</Text>;
 const LazySlow = lazyView(slow, () => <SlowContent />, { label: () => "Loading slow page", testID: "sg-page-loading-slow" });
 
+// 4. Synchronous-throw resource: the loader throws synchronously on the first
+// attempt (a bundler runtime error); the retry returns a deferred promise and
+// resolves. The pane must enter the error face instead of throwing.
+let throwOnce = true;
+let syncResolve: ((value: Comp) => void) | undefined;
+const syncThrow = createLazyResource<Comp>(() => {
+  if (throwOnce) {
+    throwOnce = false;
+    throw new Error("sync boom");
+  }
+  return new Promise<Comp>((resolve) => (syncResolve = resolve));
+});
+const SyncContent = () => <Text testID="lazy-sync-content">Sync page</Text>;
+const LazySync = lazyView(syncThrow, () => <SyncContent />, {
+  label: () => "Loading sync page",
+  errorLabel: () => "Could not load this page.",
+  retryLabel: () => "Retry",
+  testID: "sg-page-loading-sync",
+});
+
 function Harness() {
   return (
     <View style={{ width: 900, padding: 20, gap: 12, backgroundColor: token("background") }}>
@@ -79,6 +99,8 @@ function Harness() {
       <Btn label="Recover flaky" onPress={() => failResolve?.(FlakyContent)} />
       <LazySlow />
       <Btn label="Resolve slow" onPress={() => delayedResolve?.(SlowContent)} />
+      <LazySync />
+      <Btn label="Resolve sync" onPress={() => syncResolve?.(SyncContent)} />
     </View>
   );
 }

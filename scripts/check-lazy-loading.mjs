@@ -27,7 +27,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -67,13 +67,39 @@ function skipRegexLiteral(code, i) {
     }
     return false;
   };
+  /** Whether `end` is the `)` closing an `if`/`while`/`for`/`with` header: a
+   * statement (`if (ready) /re/.test(s)`) can start there, so the slash is a
+   * regex literal rather than division. Other closing operands (`(a) / 2`)
+   * stay division. */
+  const closesControlParen = (end) => {
+    let depth = 0;
+    let p = end;
+    for (; p >= 0; p -= 1) {
+      const c = code[p];
+      if (c === ")") depth += 1;
+      else if (c === "(") {
+        depth -= 1;
+        if (depth === 0) break;
+      }
+    }
+    if (p <= 0) return false;
+    const b = prevIndex(p);
+    if (b < 0) return false;
+    const w = /([A-Za-z_$][\w$]*)$/.exec(code.slice(0, b + 1))?.[1] ?? "";
+    if (!w) return false;
+    const before = b - w.length;
+    if (before >= 0 && /[.$\w]/.test(code[before])) return false;
+    return w === "if" || w === "while" || w === "for" || w === "with";
+  };
   const q = prevIndex(i);
   if (q >= 0) {
     const prev = code[q];
     if (prev === "!") {
       const p = prevIndex(q);
       if (operandEnd(p) && !(p >= 0 && code[p] === "!" && !operandEnd(prevIndex(p)))) return -1;
-    } else if (prev === ")" || prev === "]" || prev === "}" || prev === '"' || prev === "'" || prev === "`") {
+    } else if (prev === ")") {
+      if (!closesControlParen(q)) return -1;
+    } else if (prev === "]" || prev === "}" || prev === '"' || prev === "'" || prev === "`") {
       return -1;
     } else if (prev === "+" || prev === "-") {
       const before = prevIndex(q);
@@ -320,9 +346,10 @@ function clauseSpecifiers(tokens, open, close) {
 }
 
 /** Whether a `{ … }` named import/export clause is fully type-only: every
- * specifier is `type X` (or `type X as Y`) and not the binding named `type`
- * aliased (`type as Y` is a value named `type`). Inline type specifiers in a
- * mixed clause are erased, while the value specifiers still count, so only an
+ * specifier is an inline `type X` (or `type X as Y`) marker. A binding
+ * literally named `type` (`{ type }`, `{ type as Y }`) is a value binding, not
+ * a type specifier, so it is not type-only. Inline type specifiers in a mixed
+ * clause are erased, while the value specifiers still count, so only an
  * all-type clause is skipped as type-only. */
 function clauseTypeOnly(tokens, open, close) {
   const groups = clauseSpecifiers(tokens, open, close);
@@ -331,7 +358,9 @@ function clauseTypeOnly(tokens, open, close) {
     const first = group[0];
     if (!first || first.type !== "word" || first.value !== "type") return false;
     const second = group[1];
-    return !(second && second.type === "word" && second.value === "as");
+    // `type X` has a binding name after the marker; `type` alone or
+    // `type as Y` is the binding named `type`.
+    return Boolean(second && second.type === "word" && second.value !== "as");
   });
 }
 
@@ -353,6 +382,15 @@ export function moduleRefs(source) {
   const refs = [];
   const isPunct = (token, value) => Boolean(token) && token.type === "punct" && token.value === value;
   const isWord = (token, value) => Boolean(token) && token.type === "word" && token.value === value;
+  /** `type` directly after `import`/`export` is the type-only keyword only
+   * when a binding clause follows it (`{`, `*`, or a name other than `from`).
+   * `import type, { X }` / `import type from "…"` have a binding named `type`
+   * (a value binding), not a type-only marker. */
+  const typeKeywordForm = (next) => {
+    if (!next) return false;
+    if (isPunct(next, "{") || isPunct(next, "*")) return true;
+    return next.type === "word" && next.value !== "from";
+  };
   const literalOf = (token) => {
     if (!token) return null;
     if (token.type === "string") return token.value;
@@ -433,7 +471,7 @@ export function moduleRefs(source) {
       // `import [type] name, { … } from "…"` / `import [type] * as ns from "…"`
       let clauseStart = i + 1;
       let typeOnly = false;
-      if (isWord(tokens[clauseStart], "type")) {
+      if (isWord(tokens[clauseStart], "type") && typeKeywordForm(tokens[clauseStart + 1])) {
         typeOnly = true;
         clauseStart += 1;
       }
@@ -451,7 +489,7 @@ export function moduleRefs(source) {
     if (token.value === "export") {
       let clauseStart = i + 1;
       let typeOnly = false;
-      if (isWord(tokens[clauseStart], "type")) {
+      if (isWord(tokens[clauseStart], "type") && typeKeywordForm(tokens[clauseStart + 1])) {
         typeOnly = true;
         clauseStart += 1;
       }
@@ -723,6 +761,27 @@ const lazyViewUsed = lazyView;
     "mixed type/value import from a page is caught",
     pageRegistryProblems(`${goodPages}\nimport { type Foo, Overview } from "./Overview";`).some((p) => p.rule === "static-page-import"),
   );
+  // A binding literally named `type` is a value binding, not a type-only marker.
+  check(
+    "binding named 'type' import from a page is caught",
+    pageRegistryProblems(`${goodPages}\nimport { type } from "./Overview";`).some((p) => p.rule === "static-page-import"),
+  );
+  check(
+    "binding named 'type' re-export from a page is caught",
+    pageRegistryProblems(`${goodPages}\nexport { type } from "./Overview";`).some((p) => p.rule === "static-page-import"),
+  );
+  check(
+    "aliased binding named 'type' import from a page is caught",
+    pageRegistryProblems(`${goodPages}\nimport { type as Value } from "./Overview";`).some((p) => p.rule === "static-page-import"),
+  );
+  check(
+    "default import named 'type' with a named clause from a page is caught",
+    pageRegistryProblems(`${goodPages}\nimport type, { Overview } from "./Overview";`).some((p) => p.rule === "static-page-import"),
+  );
+  check(
+    "default import named 'type' from a page is caught",
+    pageRegistryProblems(`${goodPages}\nimport type from "./Overview";`).some((p) => p.rule === "static-page-import"),
+  );
   // Non-literal dynamic import forms: concatenation, interpolation, identifier.
   check(
     "concatenated dynamic import is caught",
@@ -753,6 +812,22 @@ const lazyViewUsed = lazyView;
   check(
     "regex literal containing slashes is not itself flagged",
     pageRegistryProblems(`${goodPages}\nconst re = /\/\//;`).length === 0,
+  );
+  check(
+    "regex literal after an if header is not a dynamic import",
+    pageRegistryProblems(`${goodPages}\nif (ready) /import(path)/.test(s);`).length === 0,
+  );
+  check(
+    "regex literal after an if header does not hide a real dynamic import",
+    pageRegistryProblems(`${goodPages}\nif (ready) /import(path)/.test(s);\nconst x = import(path);`).some((p) => p.rule === "non-literal-import"),
+  );
+  check(
+    "regex literal after a while header is not a static import",
+    pageRegistryProblems(`${goodPages}\nwhile (ready) /import("./Overview")/.test(s);`).length === 0,
+  );
+  check(
+    "division after a call paren is not a regex literal",
+    pageRegistryProblems(`${goodPages}\nconst half = count() / 2;\nconst x = import(path);`).some((p) => p.rule === "non-literal-import"),
   );
   check(
     "comment containing a dynamic import is not flagged",
@@ -851,32 +926,36 @@ const lazyComponentUsed = lazyComponent;
   return 0;
 }
 
-if (process.argv.includes("--self-test")) process.exit(selfTest());
-if (process.argv.includes("--help")) {
-  console.log("usage: node scripts/check-lazy-loading.mjs [--self-test]");
+const invoked =
+  process.argv[1] !== undefined && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
+if (invoked) {
+  if (process.argv.includes("--self-test")) process.exit(selfTest());
+  if (process.argv.includes("--help")) {
+    console.log("usage: node scripts/check-lazy-loading.mjs [--self-test]");
+    process.exit(0);
+  }
+
+  let repo;
+  try {
+    repo = execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: here, encoding: "utf8" }).trim();
+  } catch {
+    console.error("lazy loading: not a git repository");
+    process.exit(2);
+  }
+  const read = (rel) => {
+    const path = resolve(repo, rel);
+    return existsSync(path) ? readFileSync(path, "utf8") : "";
+  };
+  const problems = [
+    ...pageRegistryProblems(read("src/pages/registry.tsx")).map((p) => ({ file: "src/pages/registry.tsx", ...p })),
+    ...previewRegistryProblems(read("src/preview/registry.tsx"), read("src/preview/manifest.ts")).map((p) => ({ file: "src/preview/registry.tsx", ...p })),
+    ...publishProblems(read("scripts/publish-pages.sh"), read(".github/workflows/ci.yml")).map((p) => ({ file: "scripts", ...p })),
+  ];
+  if (problems.length > 0) {
+    for (const problem of problems) console.error(`${problem.file}:${problem.line}: [lazy-loading] ${problem.message}`);
+    console.error(`lazy loading: ${problems.length} hit(s)`);
+    process.exit(1);
+  }
+  console.log("lazy loading: clean — page and specimen registries import only via literal dynamic imports, the group table covers the manifest, publish runs the boot script");
   process.exit(0);
 }
-
-let repo;
-try {
-  repo = execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: here, encoding: "utf8" }).trim();
-} catch {
-  console.error("lazy loading: not a git repository");
-  process.exit(2);
-}
-const read = (rel) => {
-  const path = resolve(repo, rel);
-  return existsSync(path) ? readFileSync(path, "utf8") : "";
-};
-const problems = [
-  ...pageRegistryProblems(read("src/pages/registry.tsx")).map((p) => ({ file: "src/pages/registry.tsx", ...p })),
-  ...previewRegistryProblems(read("src/preview/registry.tsx"), read("src/preview/manifest.ts")).map((p) => ({ file: "src/preview/registry.tsx", ...p })),
-  ...publishProblems(read("scripts/publish-pages.sh"), read(".github/workflows/ci.yml")).map((p) => ({ file: "scripts", ...p })),
-];
-if (problems.length > 0) {
-  for (const problem of problems) console.error(`${problem.file}:${problem.line}: [lazy-loading] ${problem.message}`);
-  console.error(`lazy loading: ${problems.length} hit(s)`);
-  process.exit(1);
-}
-console.log("lazy loading: clean — page and specimen registries import only via literal dynamic imports, the group table covers the manifest, publish runs the boot script");
-process.exit(0);
