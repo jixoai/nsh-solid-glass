@@ -69,13 +69,18 @@
 
 ## Requirement: public layer boundary, no new tokens
 - **WHEN** `src/sg/preview/**` is built
-- **THEN** every non-test/non-fixture file under `src/sg/preview/**` (not a
-  fixed list) imports only `nsh`/`nsh/<subpath>` (never `nsh/i18n`, in static,
-  side-effect, re-export or dynamic import form) and local `./…`/`../…`
-  specifiers that stay inside `src/sg` (never `src/preview/**`, `src/pages/**`,
-  `src/shell/**`), contains no literal hex and adds no theme/motion token; the
-  contract gate proves the boundary with self-test negatives (incl. a fourth
-  file, side-effect and dynamic imports).
+- **THEN** every non-test/non-fixture file under `src/sg/preview/**` at any
+  depth (recursive scan of every `.ts`/`.tsx`, not a fixed or flat list; only
+  `*.test.*`/`*.fixture.*` basenames skipped) imports only `nsh`/`nsh/<subpath>`
+  (never `nsh/i18n` in static, side-effect, re-export, `require` or dynamic
+  import form, including `nsh/i18n?raw`/malformed `nsh/../i18n` specifiers and
+  non-literal dynamic imports) and local `./…`/`../…` specifiers that stay
+  inside `src/sg` (never `src/preview/**`, `src/pages/**`, `src/shell/**`),
+  contains no literal hex and adds no theme/motion token; the contract gate
+  proves the boundary with 41 self-test cases (39 negatives + 2 positives,
+  incl. a nested fourth file, string/template literals containing import-looking
+  text, a regex literal containing `//` before an import, query/malformed
+  specifiers, `require`, and a non-literal dynamic import).
 
 ## Requirement: the demo and the Preview specimen localize every label
 - **WHEN** the demo route mounts `ComponentsPreviewPanel`
