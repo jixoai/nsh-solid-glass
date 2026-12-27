@@ -19,5 +19,5 @@
   `--self-test`, `check-kit-coverage` + `--self-test`, `check-ai-parity` +
   `--self-test`, `check-contrast` + `--self-test`, `check-upstream-pin --check`,
   `check-lazy-loading` + `--self-test`, `web-boot --self-test`).
-- [ ] Independent review (pending).
-- [ ] Merge + archive this change (pending).
+- [x] Independent review: PR #172 comment 8126574973 — code P0=0/P1=0; identity marker + AGENTS current-tree counts fixed in 2be7617; CI run 52147898613 SUCCESS; rebase-merged bb2fa55.
+- [x] Merge + archive this change (rebase merge `bb2fa55`, archived 2026-12-28).
