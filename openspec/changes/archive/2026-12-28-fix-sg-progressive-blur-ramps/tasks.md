@@ -12,4 +12,4 @@ Patch on top of `sg-v2.9.11` (Owner report 2026-12-27: dark-mode ramp white haze
 - [x] Gates: `nsh check`, `nsh test .` (701 tests / 76 files baseline), `nsh build`, every `scripts/check-*.mjs` + `--self-test`, `lint-solid-glass --root .`, `git diff --check`; commit explicit paths with `🤖jixoai/nsh-solid-glass@tube95⌨️`, push branch `fix/sg-progressive-blur-ramps`; no PR, no tag.
 
 - [x] Independent review: PR #173 comment 8128526065 — round 1 NEEDS FIX (P1 `"translate, opacity"` → `"transform, opacity"`; P2 AppShell/NativeShell base skip blur-less fallback; P3 dead railRamps + counts/rule (w) sentence/research stale plan) fixed in `85f0e44`/`a3a33d6`; delta re-review MERGE (P0/P1=0/P2=0); CI run 52159061375 SUCCESS; rebase-merged `a3a33d6` (main `a3a33d6`).
-- [x] Merge + archive this change + release `sg-v2.9.12` (with SearchField #172) on 2026-12-28.
+- [x] Merge + archive this change + released in `sg-v2.9.12` (with SearchField #172) on 2026-12-28.
