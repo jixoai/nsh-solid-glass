@@ -352,7 +352,8 @@
  *
  *   (v) SearchField (src/sg/kit/consumer.tsx) builds on the kit Input with the
  *       leading `search` icon, `role={props.role ?? "search"}`, the
- *       accessibilityLabel fallback (props, placeholder, "Search"), the busy
+ *       accessibilityLabel fallback (props, placeholder, "Search"; empty and
+ *       whitespace-only values fall through), the busy
  *       `accessibilityState` while loading, a clear `IconButton` (x icon,
  *       "Clear search" default) only when clearable + enabled + non-empty, a
  *       `Spinner` ("Searching" default) while loading, and an Escape `keymap`
@@ -1454,7 +1455,7 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       if (!/<Input\b/.test(searchField)) problems.push("SearchField must be built on the kit Input");
       if (!/icon="search"/.test(searchField)) problems.push('SearchField must use the leading search icon');
       if (!/role=\{props\.role \?\? "search"\}/.test(searchField)) problems.push('SearchField must default role to "search"');
-      if (!/accessibilityLabel=\{props\.accessibilityLabel \?\? props\.placeholder \?\? "Search"\}/.test(searchField)) problems.push('SearchField must name itself from accessibilityLabel, placeholder then "Search"');
+      if (!/const fieldLabel = \(\) => props\.accessibilityLabel\?\.trim\(\) \|\| props\.placeholder\?\.trim\(\) \|\| "Search"/.test(searchField) || !/accessibilityLabel=\{fieldLabel\(\)\}/.test(searchField)) problems.push('SearchField must name itself from accessibilityLabel, placeholder then "Search" (empty/whitespace falls through)');
       if (!/accessibilityState=\{isLoading\(\) \? \{ busy: true \} : undefined\}/.test(searchField)) problems.push("SearchField must report accessibilityState busy while loading");
       if (!/keymap\.bind\(\s*"escape"/.test(searchField) || !/forFocus: true/.test(searchField) || !/overFocused: true/.test(searchField)) problems.push("SearchField must bind Escape with forFocus and overFocused while focused");
       if (!/clearable\(\) && !isDisabled\(\) && query\(\)\.length > 0/.test(searchField)) problems.push("SearchField clear control must show only when clearable, enabled and non-empty");
@@ -4266,12 +4267,13 @@ function selfTest() {
       '  const isLoading = () => Boolean(props.loading);',
       '  const clearable = () => props.clearable !== false;',
       '  const showClear = () => clearable() && !isDisabled() && query().length > 0;',
+      '  const fieldLabel = () => props.accessibilityLabel?.trim() || props.placeholder?.trim() || "Search";',
       '  effect(() => {',
       '    if (!focused() || !showClear()) return;',
       '    const off = keymap.bind("escape", () => clearFromEscape(), { when: "always", overFocused: true, forFocus: true });',
       '    return () => { off(); };',
       '  });',
-      '  return <Input icon="search" role={props.role ?? "search"} accessibilityLabel={props.accessibilityLabel ?? props.placeholder ?? "Search"} accessibilityState={isLoading() ? { busy: true } : undefined} trailing={<If when={hasTrailing()}><View><If when={isLoading()}><Spinner accessibilityLabel={props.labels?.loading ?? "Searching"} /></If><If when={showClear()}><IconButton icon="x" accessibilityLabel={props.labels?.clear ?? "Clear search"} onPress={clear} /></If></View></If>} />;',
+      '  return <Input icon="search" role={props.role ?? "search"} accessibilityLabel={fieldLabel()} accessibilityState={isLoading() ? { busy: true } : undefined} trailing={<If when={hasTrailing()}><View><If when={isLoading()}><Spinner accessibilityLabel={props.labels?.loading ?? "Searching"} /></If><If when={showClear()}><IconButton icon="x" accessibilityLabel={props.labels?.clear ?? "Clear search"} onPress={clear} /></If></View></If>} />;',
       '}',
     ].join("\n"),
     hud: [
@@ -4498,7 +4500,7 @@ function selfTest() {
     ["consumer PageHeader missing header role fails", contractProblems({ ...good, consumer: good.consumer.replace('role="header"', "") }).length > 0, true],
     ["consumer SearchField missing Input fails", contractProblems({ ...good, consumer: good.consumer.replace("<Input icon=\"search\"", "<View icon=\"search\"") }).length > 0, true],
     ["consumer SearchField wrong default role fails", contractProblems({ ...good, consumer: good.consumer.replace('role={props.role ?? "search"}', 'role={props.role ?? "textbox"}') }).length > 0, true],
-    ["consumer SearchField label fallback missing fails", contractProblems({ ...good, consumer: good.consumer.replace('accessibilityLabel={props.accessibilityLabel ?? props.placeholder ?? "Search"}', 'accessibilityLabel={props.accessibilityLabel}') }).length > 0, true],
+    ["consumer SearchField label fallback missing fails", contractProblems({ ...good, consumer: good.consumer.replace('accessibilityLabel={fieldLabel()}', 'accessibilityLabel={props.accessibilityLabel}') }).length > 0 && contractProblems({ ...good, consumer: good.consumer.replace('props.accessibilityLabel?.trim() || props.placeholder?.trim() || "Search"', 'props.accessibilityLabel ?? props.placeholder ?? "Search"') }).length > 0, true],
     ["consumer SearchField busy state missing fails", contractProblems({ ...good, consumer: good.consumer.replace("accessibilityState={isLoading() ? { busy: true } : undefined}", "") }).length > 0, true],
     ["consumer SearchField missing escape binding fails", contractProblems({ ...good, consumer: good.consumer.replace('keymap.bind("escape"', 'keymap.bindUp("escape"') }).length > 0, true],
     ["consumer SearchField escape missing forFocus fails", contractProblems({ ...good, consumer: good.consumer.replace("overFocused: true, forFocus: true", "overFocused: true") }).length > 0, true],

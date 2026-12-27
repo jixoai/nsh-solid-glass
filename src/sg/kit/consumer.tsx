@@ -642,7 +642,8 @@ export interface SearchFieldProps {
  * clear `IconButton` while the query is non-empty (Escape does the same while
  * the input is focused and `clearable`) and a trailing `Spinner` while
  * `loading`. The input exposes `role="search"` (a searchbox) by default,
- * names itself from `accessibilityLabel` (then the placeholder, then "Search")
+ * names itself from `accessibilityLabel` (then the placeholder, then "Search";
+ * an empty or whitespace-only label or placeholder counts as absent)
  * and reports `accessibilityState.busy` while loading. Clear and submit report
  * through `onChange("")` and `onSubmit(query)`. Copy is prop-driven with
  * English defaults; the field carries no state or copy of its own beyond the
@@ -656,6 +657,9 @@ export function SearchField(props: SearchFieldProps) {
   const isLoading = () => Boolean(props.loading);
   const clearable = () => props.clearable !== false;
   const showClear = () => clearable() && !isDisabled() && query().length > 0;
+  // Empty and whitespace-only labels/placeholders count as absent, so the
+  // input never ends up with an empty accessible name.
+  const fieldLabel = () => props.accessibilityLabel?.trim() || props.placeholder?.trim() || "Search";
   const hasTrailing = () => showClear() || isLoading();
   const clear = () => {
     if (isDisabled()) return;
@@ -717,7 +721,7 @@ export function SearchField(props: SearchFieldProps) {
       submitBehavior="submit"
       returnKeyType="search"
       role={props.role ?? "search"}
-      accessibilityLabel={props.accessibilityLabel ?? props.placeholder ?? "Search"}
+      accessibilityLabel={fieldLabel()}
       accessibilityState={isLoading() ? { busy: true } : undefined}
       onFocus={() => {
         focused.set(true);
