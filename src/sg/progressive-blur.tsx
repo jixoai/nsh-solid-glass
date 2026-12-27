@@ -18,7 +18,7 @@
 // content continues past the viewport → 0 within `height` of the end). The
 // stack stays mounted while the content overflows (the host's `rampMounted`
 // predicate) and slides along its edge (`translate` + `motion(MOTION.base,
-// MOTION.ease, "translate, opacity")`); reduced motion snaps because
+// MOTION.ease, "transform, opacity")`); reduced motion snaps because
 // `motion()` zeroes the duration. The stack keeps opacity 1: in Chromium an
 // opacity below 1 on an ancestor of a `backdrop-filter` layer turns the
 // ancestor into a backdrop root and the blur stops sampling what is behind it
@@ -343,7 +343,7 @@ export type ProgressiveBlurProps = {
   testID?: string;
   /** Scroll-driven reveal: a 0..1 progress accessor. The stack slides along
    * `dir` from outside its box (0) to rest (1) with `motion(MOTION.base,
-   * MOTION.ease, "translate, opacity")`. Omitted: static at rest (no
+   * MOTION.ease, "transform, opacity")`. Omitted: static at rest (no
    * transition), as before. The root opacity stays 1 — an opacity below 1
    * would stop nested masked backdrop blurs sampling what is behind them. */
   reveal?: () => number;
@@ -385,7 +385,7 @@ export function ProgressiveBlur(props: ProgressiveBlurProps): JSX.Element {
           ...(props.reveal
             ? {
                 translate: revealTranslate(dir(), progress()),
-                ...motion(MOTION.base, MOTION.ease, "translate, opacity"),
+                ...motion(MOTION.base, MOTION.ease, "transform, opacity"),
               }
             : {}),
         }}

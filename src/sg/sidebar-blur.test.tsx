@@ -438,4 +438,17 @@ test("the sidebar ramp base is an opaque underlay only on the in-app token-fill 
   await unifiedWeb.press("label:Long nav");
   await unifiedWeb.waitUntil(() => unifiedWeb.shows("id:unified-sidebar-blur-base-top"));
   expect(unifiedWeb.viewStyle("id:unified-sidebar-blur-base-top")?.backgroundColor).toBeDefined();
+
+  // A blur-less backend (Linux/GTK) paints the opaque fallback tint alone: no
+  // opaque base underlay on that path (it is already opaque).
+  const linux = await open(APP, { width: 1280, height: 900, platform: "linux" });
+  await linux.press("label:Long nav");
+  await linux.wait(40);
+  expect(linux.shows("id:sg-sidebar-blur-base-top")).toBe(false);
+  expect(linux.shows("id:sg-sidebar-blur-base-bottom")).toBe(false);
+  const nativeLinux = await open(NATIVE, { width: 1280, height: 900, platform: "linux" });
+  await nativeLinux.press("label:Long nav");
+  await nativeLinux.wait(40);
+  expect(nativeLinux.shows("id:native-sidebar-blur-base-top")).toBe(false);
+  expect(nativeLinux.shows("id:native-sidebar-blur-base-bottom")).toBe(false);
 });

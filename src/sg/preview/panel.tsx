@@ -24,7 +24,7 @@ import { Btn, Chip, Divider, Panel, Pane } from "../ui";
 import { corners, hovered, pressed, selected, toneInk, well } from "../materials";
 import { MOTION, motion } from "../motion";
 import { containerQuery } from "../container";
-import { buildRows, nativeMode, ProgressiveBlur, rampBaseStyle, rampMounted, rampProgress, sidebarRampFor } from "../progressive-blur";
+import { buildRows, nativeMode, ProgressiveBlur, rampBaseStyle, rampMounted, rampProgress } from "../progressive-blur";
 import {
   PREVIEW_OTHER_CATEGORY,
   previewExplanationFor,
@@ -341,7 +341,6 @@ export function PreviewPanel(props: PreviewPanelProps): JSX.Element {
     contentHeight: railContent(),
     viewportHeight: railViewport(),
   });
-  const railRamps = () => sidebarRampFor(railState());
   // The stacks stay mounted while the rail overflows and slide in and out
   // with the scroll (reveal progress), instead of toggling on a boolean.
   const railMounted = () => rampMounted(railState());
