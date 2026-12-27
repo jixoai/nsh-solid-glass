@@ -59,8 +59,8 @@ export type {
 export * from "./kit/solid-ai";
 // Consumer components: the item row family, the inline Listbox, Status, the
 // masked PasswordInput and the responsive PageHeader (issue #135).
-export { Item, ItemGroup, ItemSeparator, Listbox, PageHeader, PasswordInput, Status } from "./kit/consumer";
-export type { ItemGroupProps, ItemProps, ItemSeparatorProps, ListboxItem, ListboxProps, PageHeaderProps, PasswordInputLabels, PasswordInputProps, StatusProps, StatusTone } from "./kit/consumer";
+export { Item, ItemGroup, ItemSeparator, Listbox, PageHeader, PasswordInput, SearchField, Status } from "./kit/consumer";
+export type { ItemGroupProps, ItemProps, ItemSeparatorProps, ListboxItem, ListboxProps, PageHeaderProps, PasswordInputLabels, PasswordInputProps, SearchFieldLabels, SearchFieldProps, StatusProps, StatusTone } from "./kit/consumer";
 export * from "./kit/effects";
 // HUD primitives: the voice waveform (with the pure AudioLevel helpers), the
 // live transcript line, the default-deny inline consent bar and the direction-B

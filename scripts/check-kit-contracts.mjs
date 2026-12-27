@@ -350,6 +350,15 @@
  *       pill, a missing 28 pt button, a missing tabular count, a missing flat
  *       edge or a missing align context fails.
  *
+ *       SearchField (src/sg/kit/consumer.tsx) builds on the kit Input with the
+ *       leading `search` icon, `role={props.role ?? "search"}`, the
+ *       accessibilityLabel fallback (props, placeholder, "Search"), the busy
+ *       `accessibilityState` while loading, a clear `IconButton` (x icon,
+ *       "Clear search" default) only when clearable + enabled + non-empty, a
+ *       `Spinner` ("Searching" default) while loading, and an Escape `keymap`
+ *       binding with `forFocus`/`overFocused` while focused; the consumer
+ *       module imports no i18n and carries no literal hex.
+ *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
  *
@@ -1363,6 +1372,7 @@ export function contractProblems({ controls, overlays, motionExtras, collections
     }
   }
   if (consumer) {
+    if (/from "nsh\/i18n"/.test(consumer)) problems.push("src/sg/kit/consumer.tsx must not import nsh/i18n (copy is prop-driven)");
     const item = block(consumer, "export function Item(props: ItemProps)", "\nexport interface ItemGroupProps");
     if (!item) problems.push("src/sg/kit/consumer.tsx: Item is missing");
     else {
@@ -1401,13 +1411,28 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       if (!/selected=\{revealed\(\)\}/.test(password)) problems.push("PasswordInput toggle must report selected while revealed");
       if (!/<Input\b/.test(password)) problems.push("PasswordInput must be built on the kit Input");
     }
-    const pageHeader = block(consumer, "export function PageHeader(props: PageHeaderProps)", "\n// End of file marker that never appears");
+    const pageHeader = block(consumer, "export function PageHeader(props: PageHeaderProps)", "\n// ---------------------------------------------------------------------------\n// SearchField");
     if (!pageHeader) problems.push("src/sg/kit/consumer.tsx: PageHeader is missing");
     else {
       if (!/containerQuery\(\)/.test(pageHeader)) problems.push("PageHeader must measure its own width with containerQuery()");
       if (!/q\.narrow\(520\)/.test(pageHeader)) problems.push("PageHeader must stack below 520 pt (q.narrow(520))");
       if (!/onLayout=\{q\.onLayout\}/.test(pageHeader)) problems.push("PageHeader must attach q.onLayout to its root");
       if (!/role="header"/.test(pageHeader)) problems.push('PageHeader title must expose role="header"');
+    }
+    const searchField = block(consumer, "export function SearchField(props: SearchFieldProps)", "\n// End of file marker that never appears");
+    if (!searchField) problems.push("src/sg/kit/consumer.tsx: SearchField is missing");
+    else {
+      if (!/<Input\b/.test(searchField)) problems.push("SearchField must be built on the kit Input");
+      if (!/icon="search"/.test(searchField)) problems.push('SearchField must use the leading search icon');
+      if (!/role=\{props\.role \?\? "search"\}/.test(searchField)) problems.push('SearchField must default role to "search"');
+      if (!/accessibilityLabel=\{props\.accessibilityLabel \?\? props\.placeholder \?\? "Search"\}/.test(searchField)) problems.push('SearchField must name itself from accessibilityLabel, placeholder then "Search"');
+      if (!/accessibilityState=\{isLoading\(\) \? \{ busy: true \} : undefined\}/.test(searchField)) problems.push("SearchField must report accessibilityState busy while loading");
+      if (!/keymap\.bind\(\s*"escape"/.test(searchField) || !/forFocus: true/.test(searchField) || !/overFocused: true/.test(searchField)) problems.push("SearchField must bind Escape with forFocus and overFocused while focused");
+      if (!/clearable\(\) && !isDisabled\(\) && query\(\)\.length > 0/.test(searchField)) problems.push("SearchField clear control must show only when clearable, enabled and non-empty");
+      if (!/<IconButton\b/.test(searchField) || !/icon="x"/.test(searchField)) problems.push('SearchField clear control must be an IconButton with the x icon');
+      if (!/Clear search/.test(searchField)) problems.push('SearchField must default the clear label to "Clear search"');
+      if (!/<Spinner\b/.test(searchField) || !/Searching/.test(searchField)) problems.push('SearchField must show a Spinner with "Searching" while loading');
+      if (/#[0-9a-f]{3,8}\b/i.test(searchField)) problems.push("SearchField must carry no literal hex colour");
     }
   }
   if (ai) {
@@ -3945,6 +3970,21 @@ function selfTest() {
       '// ---------------------------------------------------------------------------',
       '// PageHeader',
       'export function PageHeader(props: PageHeaderProps) { const q = containerQuery(); const stacked = () => q.narrow(520); return <View onLayout={q.onLayout}><Text role="header" accessibilityLevel={1} /></View>; }',
+      '// ---------------------------------------------------------------------------',
+      '// SearchField',
+      'export function SearchField(props: SearchFieldProps) {',
+      '  const query = () => props.value ?? internal();',
+      '  const isDisabled = () => Boolean(props.disabled);',
+      '  const isLoading = () => Boolean(props.loading);',
+      '  const clearable = () => props.clearable !== false;',
+      '  const showClear = () => clearable() && !isDisabled() && query().length > 0;',
+      '  effect(() => {',
+      '    if (!focused() || !showClear()) return;',
+      '    const off = keymap.bind("escape", () => clearFromEscape(), { when: "always", overFocused: true, forFocus: true });',
+      '    return () => { off(); };',
+      '  });',
+      '  return <Input icon="search" role={props.role ?? "search"} accessibilityLabel={props.accessibilityLabel ?? props.placeholder ?? "Search"} accessibilityState={isLoading() ? { busy: true } : undefined} trailing={<If when={hasTrailing()}><View><If when={isLoading()}><Spinner accessibilityLabel={props.labels?.loading ?? "Searching"} /></If><If when={showClear()}><IconButton icon="x" accessibilityLabel={props.labels?.clear ?? "Clear search"} onPress={clear} /></If></View></If>} />;',
+      '}',
     ].join("\n"),
     hud: [
       'export const AudioLevel = { rms() {}, level() {}, normalize() {}, smooth() {}, envelope() {}, staticLevel() {}, bars() {} };',
@@ -4168,6 +4208,18 @@ function selfTest() {
     ["consumer PageHeader wrong threshold fails", contractProblems({ ...good, consumer: good.consumer.replace("q.narrow(520)", "q.narrow(400)") }).length > 0, true],
     ["consumer PageHeader missing onLayout fails", contractProblems({ ...good, consumer: good.consumer.replace("onLayout={q.onLayout}", "") }).length > 0, true],
     ["consumer PageHeader missing header role fails", contractProblems({ ...good, consumer: good.consumer.replace('role="header"', "") }).length > 0, true],
+    ["consumer SearchField missing Input fails", contractProblems({ ...good, consumer: good.consumer.replace("<Input icon=\"search\"", "<View icon=\"search\"") }).length > 0, true],
+    ["consumer SearchField wrong default role fails", contractProblems({ ...good, consumer: good.consumer.replace('role={props.role ?? "search"}', 'role={props.role ?? "textbox"}') }).length > 0, true],
+    ["consumer SearchField label fallback missing fails", contractProblems({ ...good, consumer: good.consumer.replace('accessibilityLabel={props.accessibilityLabel ?? props.placeholder ?? "Search"}', 'accessibilityLabel={props.accessibilityLabel}') }).length > 0, true],
+    ["consumer SearchField busy state missing fails", contractProblems({ ...good, consumer: good.consumer.replace("accessibilityState={isLoading() ? { busy: true } : undefined}", "") }).length > 0, true],
+    ["consumer SearchField missing escape binding fails", contractProblems({ ...good, consumer: good.consumer.replace('keymap.bind("escape"', 'keymap.bindUp("escape"') }).length > 0, true],
+    ["consumer SearchField escape missing forFocus fails", contractProblems({ ...good, consumer: good.consumer.replace("overFocused: true, forFocus: true", "overFocused: true") }).length > 0, true],
+    ["consumer SearchField clear visibility lax fails", contractProblems({ ...good, consumer: good.consumer.replace("clearable() && !isDisabled() && query().length > 0", "query().length > 0") }).length > 0, true],
+    ["consumer SearchField clear icon not x fails", contractProblems({ ...good, consumer: good.consumer.replace('icon="x"', 'icon="circle-x"') }).length > 0, true],
+    ["consumer SearchField clear label default missing fails", contractProblems({ ...good, consumer: good.consumer.replace('?? "Clear search"', '?? "Clear"') }).length > 0, true],
+    ["consumer SearchField spinner missing fails", contractProblems({ ...good, consumer: good.consumer.replace('<Spinner accessibilityLabel={props.labels?.loading ?? "Searching"} />', '<View />') }).length > 0, true],
+    ["consumer SearchField literal hex fails", contractProblems({ ...good, consumer: good.consumer.replace('trailing={<If', 'style={{ backgroundColor: "#ffffff" }} trailing={<If') }).length > 0, true],
+    ["consumer i18n import fails", contractProblems({ ...good, consumer: 'import { t } from "nsh/i18n";\n' + good.consumer }).length > 0, true],
     ["ai InputGroup default orientation changed fails", contractProblems({ ...good, ai: good.ai.replace('props.orientation ?? "stacked"', 'props.orientation ?? "inline"') }).length > 0, true],
     ["ai InputGroup inline frame changed fails", contractProblems({ ...good, ai: good.ai.replace("flexDirection: \"row\", alignItems: \"center\", gap: 8, height: 36, paddingHorizontal: 11", "flexDirection: \"row\", gap: 6, height: 32, paddingHorizontal: 8") }).length > 0, true],
     ["ai InputGroup context provider missing fails", contractProblems({ ...good, ai: good.ai.replace(/InputGroupContext\.Provider/g, "Fragment") }).length > 0, true],

@@ -91,24 +91,24 @@ test("panel: search overlays the component rail with progressive blur while scro
   // Filtering after scrolling scrolls the real list back to the top: the
   // matching rows start below the overlay and the ramps agree with the offset.
   await app.type(SEARCH, "Button");
-  await app.waitUntil(() => !app.shows("text:138 of 138"));
+  await app.waitUntil(() => !app.shows("text:139 of 139"));
   expect(app.value(SEARCH)).toBe("Button");
   const firstFiltered = app.layout("label:Button");
   expect(firstFiltered && firstFiltered.y >= (overlay?.y ?? 0) + (overlay?.height ?? 0)).toBe(true);
   expect(app.shows("id:preview-rail-blur-top")).toBe(false);
 
   await app.press("label:Clear");
-  await app.waitUntil(() => app.shows("text:138 of 138"));
+  await app.waitUntil(() => app.shows("text:139 of 139"));
   expect(app.shows("id:preview-rail-blur-top")).toBe(false);
   expect(app.shows("id:preview-rail-blur-bottom")).toBe(true);
 
   // A query with no match shows the zero count and the empty state.
   await app.type(SEARCH, "zzzz-no-such-entry");
-  await app.waitUntil(() => app.shows("text:0 of 138"));
-  expect(app.shows("text:0 of 138")).toBe(true);
+  await app.waitUntil(() => app.shows("text:0 of 139"));
+  expect(app.shows("text:0 of 139")).toBe(true);
   expect(app.shows("role:button[Clear search]")).toBe(true);
   await app.press("label:Clear");
-  await app.waitUntil(() => app.shows("text:138 of 138"));
+  await app.waitUntil(() => app.shows("text:139 of 139"));
 
   await app.scroll("id:preview-rail-scroll", 5000);
   expect(app.shows("id:preview-rail-blur-top")).toBe(true);
@@ -142,12 +142,12 @@ test("panel: narrow layout keeps the search above the component picker", async (
   expect(picker!.y > search!.y + search!.height).toBe(true);
 
   await app.type(SEARCH, "Calendar");
-  await app.waitUntil(() => !app.shows("text:138 of 138"));
+  await app.waitUntil(() => !app.shows("text:139 of 139"));
   expect(app.value(SEARCH)).toBe("Calendar");
   expect(app.shows("id:preview-search-count")).toBe(true);
   await app.press("label:Clear");
-  await app.waitUntil(() => app.shows("text:138 of 138"));
-  expect(app.shows("text:138 of 138")).toBe(true);
+  await app.waitUntil(() => app.shows("text:139 of 139"));
+  expect(app.shows("text:139 of 139")).toBe(true);
 });
 
 test("panel: switch and checkbox own their values", async () => {
@@ -356,7 +356,7 @@ test("panel: the Combobox credential variant commits an unlisted name from its p
   const app = await open("../../App.tsx", { width: 1280, height: 900 });
   await filter(app, "Combobox");
   await app.press("Combobox");
-  await app.waitUntil(() => app.shows("text:1 of 138"));
+  await app.waitUntil(() => app.shows("text:1 of 139"));
   await app.press("id:preview-variant-picker-select");
   await app.waitUntil(() => app.shows("text:Credential"));
   await app.press("text:Credential");
@@ -785,4 +785,33 @@ test("panel: DecisionCard variants exercise sensitive, deadline, batch and the h
   await app.press("text:error");
   await app.waitUntil(() => app.shows("id:preview-decision-card-conflict"));
   expect(app.accessibility("id:preview-decision-card-conflict")?.role).toBe("alert");
+});
+
+test("panel: SearchField variants and states drive the live field (md/sm, loading, clear)", async () => {
+  const app = await open("../../App.tsx", { width: 1280, height: 900 });
+  await filter(app, "SearchField");
+  await app.press("Search field");
+  await app.waitUntil(() => app.shows("id:preview-search-field"));
+  expect(app.layout("id:preview-search-field-field")?.height).toBe(36);
+  // Default md filled specimen: a query with a clear control and a submit readout.
+  expect(app.value("id:preview-search-field")).not.toBe("");
+  expect(app.shows("id:preview-search-field-clear")).toBe(true);
+  // Compact variant: 30 pt sm frame.
+  await app.press("id:preview-variant-picker-select");
+  await app.press("text:Compact");
+  await app.waitUntil(() => app.layout("id:preview-search-field-field")?.height === 30);
+  expect(app.layout("id:preview-search-field-field")?.height).toBe(30);
+  // Loading state: busy + spinner, and the clear control stays, so the field
+  // still shows its trailing slot.
+  await app.press("id:preview-state-picker-select");
+  await app.press("text:loading");
+  await app.waitUntil(() => app.shows("id:preview-search-field-spinner"));
+  expect(app.accessibility("id:preview-search-field")?.busy).toBe(true);
+  expect(app.shows("id:preview-search-field-clear")).toBe(true);
+  // Empty state: no trailing slot and no clear control.
+  await app.press("id:preview-state-picker-select");
+  await app.press("text:empty");
+  await app.waitUntil(() => !app.shows("id:preview-search-field-trailing"));
+  expect(app.value("id:preview-search-field")).toBe("");
+  expect(app.shows("id:preview-search-field-clear")).toBe(false);
 });

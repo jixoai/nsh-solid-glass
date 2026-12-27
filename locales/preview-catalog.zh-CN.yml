@@ -674,6 +674,13 @@ catalog:
         focus: PasswordInput 聚焦时点亮边线；预览不强置字段焦点。
         loading: PasswordInput 没有加载态；验证期间请禁用它。
         empty: 空密码框就是输入框本身，没有单独空态。
+    SearchField:
+      name: 搜索框
+      summary: 玻璃搜索框：可清除按钮、Escape 清空、提交、加载指示与 searchbox 语义。
+      renderedBy: SearchField 基于组件库 Input，尾部带清除 IconButton 与 Spinner；Escape 清空聚焦中的查询，回车提交。
+      unsupported:
+        hover: SearchField 的输入框自带指针状态；预览不强置悬停。
+        error: SearchField 没有错误态；请在旁边渲染校验信息。
     PageHeader:
       name: 页面标题
       summary: 响应式页头：眉标、标题、描述、前置节点与操作；低于 520 pt 时操作堆叠到标题下方。
@@ -1659,6 +1666,15 @@ catalog:
       note: "值长度：%{count} · 眼睛按钮切换掩码或明文。"
       noteMasked: 已掩码 · 点击眼睛按钮显示明文。
       noteRevealed: 已明文 · 再次点击眼睛按钮恢复掩码。
+    searchField:
+      label: 搜索文件
+      placeholder: 搜索文件
+      clear: 清除搜索
+      loading: 搜索中
+      defaultValue: 发布说明
+      none: 无
+      note: "查询：%{value} · 已提交：%{submitted}"
+      hint: 查询非空时显示清除按钮；Escape 清空聚焦中的输入框；回车提交。
     pageHeader:
       eyebrow: 工作区
       title: 发布流水线
