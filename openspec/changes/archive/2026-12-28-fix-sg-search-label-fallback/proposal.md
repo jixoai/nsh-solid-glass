@@ -17,8 +17,9 @@ of the documented "Search" default.
 - `SearchField` (`src/sg/kit/consumer.tsx`) computes its accessible name with
   `fieldLabel()`: `props.accessibilityLabel?.trim() || props.placeholder?.trim()
   || "Search"`. Empty and whitespace-only strings count as absent and fall
-  through to the next source; non-empty labels and placeholders behave exactly
-  as before.
+  through to the next source; non-empty labels and placeholders keep the same
+  precedence and are trimmed at their ends (leading/trailing whitespace is
+  removed).
 - Tests: `src/sg/kit/search-field.fixture.tsx` adds an empty-placeholder and a
   whitespace-only-placeholder field; the existing live test in
   `src/sg/kit/search-field.test.tsx` asserts both name themselves `"Search"`
