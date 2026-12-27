@@ -24,7 +24,7 @@ import { PageStack } from "./page-transition";
 import { Btn, Dot } from "./ui";
 import { BLUR, barSurface, corners, FLOATING_COMPACT_INSET, FLOATING_INSET, FLOATING_PANEL_GAP, floatingChrome, floatingPanel, floatingSurface, floatingWindowChrome } from "./materials";
 import { MOTION, motion } from "./motion";
-import { backdropBlurAvailable, buildRows, clampSidebarBlurHeight, nativeMode, ProgressiveBlur, sidebarRampFor, type PBMode, type PBRow, type SidebarBlur } from "./progressive-blur";
+import { backdropBlurAvailable, buildRows, clampSidebarBlurHeight, nativeMode, ProgressiveBlur, rampBaseStyle, rampMounted, rampProgress, sidebarRampFor, type PBMode, type PBRow, type SidebarBlur } from "./progressive-blur";
 import { DOCK_HEIGHT, DOCK_RAMP_HEIGHT, WINDOW_CAPTION_BUTTON, systemGlassAvailable } from "./window";
 
 /** One navigation entry: the id the caller routes on, plus its sidebar/rail row. */
@@ -268,6 +268,11 @@ export type SidebarBlurBindings = {
   height: () => number;
   rampMode: () => PBMode;
   ramps: () => { top: boolean; bottom: boolean };
+  /** Whether the ramp stacks stay mounted: the nav overflows (or `always`
+   * with content). A fit and `off` stay unmounted. */
+  mounted: () => boolean;
+  /** The scroll-driven reveal progress for one edge, over the ramp's depth. */
+  progress: (dir: "top" | "bottom", height: number) => number;
   rows: (dir: "top" | "bottom") => () => PBRow[];
   fallbackTint: () => string;
   scrollLayout: (measure: boolean) => ((event: { bounds: { size: { height: number } } }) => void) | undefined;
@@ -291,13 +296,15 @@ export function useSidebarBlur(opts: {
   const setting = (): SidebarBlur => opts.sidebarBlur() ?? "auto";
   const height = () => clampSidebarBlurHeight(opts.sidebarBlurHeight());
   const rampMode = (): PBMode => rampModeFor(opts.sidebarBlurMode());
-  const ramps = () =>
-    sidebarRampFor({
-      mode: setting(),
-      offsetY: offsetY(),
-      contentHeight: contentHeight(),
-      viewportHeight: viewportHeight(),
-    });
+  const state = (): { mode: SidebarBlur; offsetY: number; contentHeight: number; viewportHeight: number } => ({
+    mode: setting(),
+    offsetY: offsetY(),
+    contentHeight: contentHeight(),
+    viewportHeight: viewportHeight(),
+  });
+  const ramps = () => sidebarRampFor(state());
+  const mounted = () => rampMounted(state());
+  const progress = (dir: "top" | "bottom", edgeHeight: number) => rampProgress({ ...state(), height: edgeHeight, dir });
   const fallbackTint = () => sidebarFallbackTintFor();
   // Three layers, matching the tightened dock and phone ramps.
   const rows = (dir: "top" | "bottom") => () =>
@@ -332,31 +339,55 @@ export function useSidebarBlur(opts: {
           if (offset !== offsetY()) offsetY.set(offset);
         }
       : undefined;
-  return { setting, height, rampMode, ramps, rows, fallbackTint, scrollLayout, contentLayout, scrollEvent };
+  return { setting, height, rampMode, ramps, mounted, progress, rows, fallbackTint, scrollLayout, contentLayout, scrollEvent };
+}
+
+/** The opaque base under a sidebar's edge ramps: rendered BEFORE the nav
+ * Scroll inside the sidebar's relative wrapper, so it sits behind the rows
+ * and the masked blur samples a flat surface instead of the sidebar pane's
+ * translucent fill pulled in by the nested backdrop-filter group. */
+export function SidebarBlurBase(props: { idPrefix: string; blur: SidebarBlurBindings; headerHeight?: () => number; base?: () => readonly string[] | undefined }) {
+  const layers = (): readonly string[] | undefined => props.base?.();
+  const topHeight = (): number => Math.max(props.blur.height(), props.headerHeight?.() ?? 0);
+  return (
+    <If when={props.blur.mounted() && layers() !== undefined}>
+      <View
+        testID={`${props.idPrefix}-sidebar-blur-base-top`}
+        style={{ position: "absolute", top: 0, left: 0, right: 0, height: topHeight(), pointerEvents: "none", ...rampBaseStyle(layers() ?? []) }}
+      />
+      <View
+        testID={`${props.idPrefix}-sidebar-blur-base-bottom`}
+        style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: props.blur.height(), pointerEvents: "none", ...rampBaseStyle(layers() ?? []) }}
+      />
+    </If>
+  );
 }
 
 /** The top and bottom edge ramps of a sidebar's scrolling nav. `headerHeight`
  * is the overlaid header's height the top ramp must cover; a shell without an
  * overlaid header passes `() => 0` so the top ramp stays `sidebarBlurHeight`
- * deep. */
+ * deep. Both ramps stay mounted while the nav overflows (or `always`) and
+ * slide in and out with the scroll-driven reveal (`progress` + `translate`);
+ * a fit and `off` stay unmounted. */
 export function SidebarBlurRamps(props: { idPrefix: string; blur: SidebarBlurBindings; headerHeight?: () => number }) {
+  const topHeight = (): number => Math.max(props.blur.height(), props.headerHeight?.() ?? 0);
   return (
-    <>
-      <If when={props.blur.ramps().top}>
-        <ProgressiveBlur
-          testID={`${props.idPrefix}-sidebar-blur-top`}
-          rows={props.blur.rows("top")}
-          style={{ top: 0, left: 0, right: 0, height: Math.max(props.blur.height(), props.headerHeight?.() ?? 0) }}
-        />
-      </If>
-      <If when={props.blur.ramps().bottom}>
-        <ProgressiveBlur
-          testID={`${props.idPrefix}-sidebar-blur-bottom`}
-          rows={props.blur.rows("bottom")}
-          style={{ bottom: 0, left: 0, right: 0, height: props.blur.height() }}
-        />
-      </If>
-    </>
+    <If when={props.blur.mounted()}>
+      <ProgressiveBlur
+        testID={`${props.idPrefix}-sidebar-blur-top`}
+        rows={props.blur.rows("top")}
+        dir="top"
+        reveal={() => props.blur.progress("top", topHeight())}
+        style={{ top: 0, left: 0, right: 0, height: topHeight() }}
+      />
+      <ProgressiveBlur
+        testID={`${props.idPrefix}-sidebar-blur-bottom`}
+        rows={props.blur.rows("bottom")}
+        dir="bottom"
+        reveal={() => props.blur.progress("bottom", props.blur.height())}
+        style={{ bottom: 0, left: 0, right: 0, height: props.blur.height() }}
+      />
+    </If>
   );
 }
 

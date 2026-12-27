@@ -88,13 +88,15 @@ test("the barrel exports Icon and the IconName union", () => {
 });
 
 test("the barrel exports the progressive-blur helpers", () => {
-  for (const helper of [sg.ProgressiveBlur, sg.buildRows, sg.fallbackRows, sg.nativeMode, sg.backdropBlurAvailable, sg.sidebarRampFor, sg.clampSidebarBlurHeight]) {
+  for (const helper of [sg.ProgressiveBlur, sg.buildRows, sg.fallbackRows, sg.nativeMode, sg.backdropBlurAvailable, sg.sidebarRampFor, sg.clampSidebarBlurHeight, sg.rampMounted, sg.rampProgress, sg.rampBaseStyle]) {
     expect(typeof helper).toBe("function");
   }
   const rows = sg.buildRows({ count: 3, maxBlur: 8, dir: "top", mode: "blur", onMask: -1 });
   expect(rows.length).toBe(3);
   expect(rows.map((row) => row.meta.blur)).toEqual([2, 4, 8]);
   expect(rows.map((row) => row.id)).toEqual(["top:blur:3:0", "top:blur:3:1", "top:blur:3:2"]);
+  // The band-mask recipe is public: the last layer clips at the strong edge.
+  expect((rows[2].style as { maskImage?: string }).maskImage).toBe("linear-gradient(to top, transparent 66.67%, black 100%)");
 
   // The sidebar decision is public: an overflowed nav at the top shows only
   // the bottom ramp, and the height is clamped to the documented range.
@@ -102,6 +104,11 @@ test("the barrel exports the progressive-blur helpers", () => {
   expect(sg.sidebarRampFor({ mode: blur, offsetY: 0, contentHeight: 1000, viewportHeight: 500 })).toEqual({ top: false, bottom: true });
   expect(sg.clampSidebarBlurHeight(undefined)).toBe(18);
   expect(sg.clampSidebarBlurHeight(200)).toBe(48);
+  // The reveal helpers are public: mount predicate, progress and base style.
+  expect(sg.rampMounted({ mode: blur, offsetY: 0, contentHeight: 1000, viewportHeight: 500 })).toBe(true);
+  expect(sg.rampProgress({ mode: blur, offsetY: 0, contentHeight: 1000, viewportHeight: 500, height: 18, dir: "top" })).toBe(0);
+  expect(sg.rampProgress({ mode: blur, offsetY: 0, contentHeight: 1000, viewportHeight: 500, height: 18, dir: "bottom" })).toBe(1);
+  expect(sg.rampBaseStyle(["#2a2a2a"]).backgroundImage).toContain("linear-gradient(#2a2a2a, #2a2a2a)");
 });
 
 test("the barrel exports the public layout", () => {

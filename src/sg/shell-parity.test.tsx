@@ -124,6 +124,7 @@ test("UnifiedShell supports floatingCanvas, panels and the shared status slots",
 
 test("UnifiedShell sidebarBlur follows the measured nav and honors the unified contentMode", async () => {
   const app = await open("./unified-shell-sidebar-blur.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
+  const progress = (id: string): number => Number(app.accessibility(`id:${id}`)?.value ?? Number.NaN);
   expect(app.shows("id:unified-sidebar-blur-top")).toBe(false);
   expect(app.shows("id:unified-sidebar-blur-bottom")).toBe(false);
   expect(app.shows("id:unified-main-scroll")).toBe(true);
@@ -131,17 +132,23 @@ test("UnifiedShell sidebarBlur follows the measured nav and honors the unified c
   expect(app.shows("id:unified-status-bar")).toBe(true);
 
   await app.press("label:Long nav");
-  expect(app.shows("id:unified-sidebar-blur-top")).toBe(false);
+  // Both stacks stay mounted while the nav overflows; the top is translated
+  // out (progress 0), the bottom rests (progress 1).
+  expect(app.shows("id:unified-sidebar-blur-top")).toBe(true);
   expect(app.shows("id:unified-sidebar-blur-bottom")).toBe(true);
+  expect(progress("unified-sidebar-blur-top")).toBe(0);
+  expect(progress("unified-sidebar-blur-bottom")).toBe(1);
   expect(app.layout("id:unified-sidebar-blur-bottom")?.height).toBe(18);
+  // Native macOS sidebar material: no opaque ramp base.
+  expect(app.shows("id:unified-sidebar-blur-base-top")).toBe(false);
 
   await app.scroll("id:unified-sidebar-scroll", 120);
-  expect(app.shows("id:unified-sidebar-blur-top")).toBe(true);
-  expect(app.shows("id:unified-sidebar-blur-bottom")).toBe(true);
+  expect(progress("unified-sidebar-blur-top")).toBe(1);
+  expect(progress("unified-sidebar-blur-bottom")).toBe(1);
 
   await app.scroll("id:unified-sidebar-scroll", 5000);
-  expect(app.shows("id:unified-sidebar-blur-top")).toBe(true);
-  expect(app.shows("id:unified-sidebar-blur-bottom")).toBe(false);
+  expect(progress("unified-sidebar-blur-top")).toBe(1);
+  expect(progress("unified-sidebar-blur-bottom")).toBe(0);
 
   await app.press("label:Off blur");
   expect(app.shows("id:unified-sidebar-blur-top")).toBe(false);
@@ -151,6 +158,9 @@ test("UnifiedShell sidebarBlur follows the measured nav and honors the unified c
   await app.press("label:Always blur");
   expect(app.shows("id:unified-sidebar-blur-top")).toBe(true);
   expect(app.shows("id:unified-sidebar-blur-bottom")).toBe(true);
+  // `always` is at rest: both stacks at progress 1.
+  expect(progress("unified-sidebar-blur-top")).toBe(1);
+  expect(progress("unified-sidebar-blur-bottom")).toBe(1);
 
   // contentMode="fill" drops the outer Scroll and fills the main column while
   // the status row keeps its own height below it.

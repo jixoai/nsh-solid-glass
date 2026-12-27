@@ -6,6 +6,11 @@ import { expect, open, test } from "nsh/test";
 
 const SEARCH = "label:Search components, tags or notes";
 
+/** The rail ramp's reveal progress: its root `accessibilityValue.text` (0.00
+ * .. 1.00). Headless frames in `app.layout` are pre-transform and
+ * `app.viewStyle` has no `translate`, so this is the readable reveal state. */
+const progress = (app: Awaited<ReturnType<typeof open>>, id: string): number => Number(app.accessibility(`id:${id}`)?.value ?? Number.NaN);
+
 /** Replace the rail's search with `term` (the clear control is only shown while
  * a query is present, so the first query types directly). */
 async function filter(app: Awaited<ReturnType<typeof open>>, term: string, previous = false) {
@@ -46,8 +51,14 @@ test("panel: the app opens on the preview and the Button counts presses", async 
 test("panel: search overlays the component rail with progressive blur while scrolling", async () => {
   const app = await open("../../App.tsx", { width: 1280, height: 900 });
   await app.waitUntil(() => app.shows("id:preview-rail-blur-bottom"));
-  expect(app.shows("id:preview-rail-blur-top")).toBe(false);
-  expect(app.shows("id:preview-rail-blur-bottom")).toBe(true);
+  // Overflow keeps both stacks mounted: the top is translated out (progress
+  // 0) and the bottom rests (progress 1).
+  expect(app.shows("id:preview-rail-blur-top")).toBe(true);
+  expect(progress(app, "preview-rail-blur-top")).toBe(0);
+  expect(progress(app, "preview-rail-blur-bottom")).toBe(1);
+  // The opaque band bases sit behind the rail's rows (the non-native path).
+  expect(app.viewStyle("id:preview-rail-blur-base-top")?.backgroundColor).toBeDefined();
+  expect(app.viewStyle("id:preview-rail-blur-base-bottom")?.backgroundColor).toBeDefined();
 
   const rail = app.layout("id:preview-rail");
   const scroll = app.layout("id:preview-rail-scroll");
@@ -70,8 +81,8 @@ test("panel: search overlays the component rail with progressive blur while scro
   expect((bottom?.y ?? 0) + (bottom?.height ?? 0)).toBe((rail?.y ?? 0) + (rail?.height ?? 0));
 
   await app.scroll("id:preview-rail-scroll", 120);
-  expect(app.shows("id:preview-rail-blur-top")).toBe(true);
-  expect(app.shows("id:preview-rail-blur-bottom")).toBe(true);
+  expect(progress(app, "preview-rail-blur-top")).toBe(1);
+  expect(progress(app, "preview-rail-blur-bottom")).toBe(1);
   const top = app.layout("id:preview-rail-blur-top");
   const overlay = app.layout("id:preview-rail-search");
   expect(top?.y).toBe(rail?.y);
@@ -95,12 +106,16 @@ test("panel: search overlays the component rail with progressive blur while scro
   expect(app.value(SEARCH)).toBe("Button");
   const firstFiltered = app.layout("label:Button");
   expect(firstFiltered && firstFiltered.y >= (overlay?.y ?? 0) + (overlay?.height ?? 0)).toBe(true);
-  expect(app.shows("id:preview-rail-blur-top")).toBe(false);
+  // A filtered list that fits unmounts the ramps; if it still overflows the
+  // top slides back to 0 at the scroll reset.
+  if (app.shows("id:preview-rail-blur-top")) expect(progress(app, "preview-rail-blur-top")).toBe(0);
+  else expect(app.shows("id:preview-rail-blur-bottom")).toBe(false);
 
   await app.press("label:Clear");
   await app.waitUntil(() => app.shows("text:139 of 139"));
-  expect(app.shows("id:preview-rail-blur-top")).toBe(false);
-  expect(app.shows("id:preview-rail-blur-bottom")).toBe(true);
+  expect(app.shows("id:preview-rail-blur-top")).toBe(true);
+  expect(progress(app, "preview-rail-blur-top")).toBe(0);
+  expect(progress(app, "preview-rail-blur-bottom")).toBe(1);
 
   // A query with no match shows the zero count and the empty state.
   await app.type(SEARCH, "zzzz-no-such-entry");
@@ -111,8 +126,8 @@ test("panel: search overlays the component rail with progressive blur while scro
   await app.waitUntil(() => app.shows("text:139 of 139"));
 
   await app.scroll("id:preview-rail-scroll", 5000);
-  expect(app.shows("id:preview-rail-blur-top")).toBe(true);
-  expect(app.shows("id:preview-rail-blur-bottom")).toBe(false);
+  expect(progress(app, "preview-rail-blur-top")).toBe(1);
+  expect(progress(app, "preview-rail-blur-bottom")).toBe(0);
 });
 
 test("panel: Linux fallback ramps still follow the rail scroll", async () => {
@@ -128,9 +143,13 @@ test("panel: Linux fallback ramps still follow the rail scroll", async () => {
   expect(top?.x).toBe(rail?.x);
   expect(top?.width).toBe(rail?.width);
   expect(app.viewStyle("id:preview-rail-panel")?.cornerRadii).toEqual([14, 14, 14, 14]);
+  // The fallback backend has no masked blur to lift: no opaque band base is
+  // drawn (the fallback tint itself covers the band).
+  expect(app.shows("id:preview-rail-blur-base-top")).toBe(false);
+  expect(app.shows("id:preview-rail-blur-base-bottom")).toBe(false);
   await app.scroll("id:preview-rail-scroll", 5000);
-  expect(app.shows("id:preview-rail-blur-top")).toBe(true);
-  expect(app.shows("id:preview-rail-blur-bottom")).toBe(false);
+  expect(progress(app, "preview-rail-blur-top")).toBe(1);
+  expect(progress(app, "preview-rail-blur-bottom")).toBe(0);
 });
 
 test("panel: narrow layout keeps the search above the component picker", async () => {
