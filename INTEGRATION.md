@@ -1633,6 +1633,9 @@ and a tag — never a copy from `src/pages/**`.
 
 Measured on real hosts: **macOS, Windows 11 and web**. Documented-only from the generated nsh 0.11.1 types
 and docs: Linux/GTK, iOS, Android, GPUI, TUI. Do not mark a platform verified without a run on that host.
+The 12 README screenshots (`docs/screenshots/*.webp`) were re-captured 2026-12-27 from the native macOS
+AppKit host at 1440×900 with `scripts/capture-macos.sh` on `sg-v2.9.11` / nsh `0.11.1` (`9b9260c`); web,
+Windows and narrow layouts remain the previously recorded evidence boundary.
 
 **HUD platform material.** `hudSurface()` + `hudBackdrop()` are the only HUD surface source (the live host shares `backdropBlurAvailable()` for the Linux/terminal baseline, with the Android API 31 gate kept as an explicit version check). macOS gets the
 transparent window's `hudWindow` vibrancy (`behindWindow`), Windows the transparent window's per-view `blur`
