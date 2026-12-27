@@ -1757,7 +1757,7 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
   }),
   // -------------------------------------------------------------------------
   // Consumer components (issue #135): Item family, Listbox, Status,
-  // PasswordInput, PageHeader and the InputGroup inline form.
+  // PasswordInput, SearchField, PageHeader and the InputGroup inline form.
   // -------------------------------------------------------------------------
   catalogEntry({
     id: "Item",
@@ -1837,6 +1837,22 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
       focus: "catalog.entry.PasswordInput.unsupported.focus",
       loading: "catalog.entry.PasswordInput.unsupported.loading",
       empty: "catalog.entry.PasswordInput.unsupported.empty",
+    },
+  }),
+  catalogEntry({
+    id: "SearchField",
+    category: "form",
+    covers: ["SearchField"],
+    tags: ["search", "input", "filter", "clear"],
+    source: "src/sg/kit/consumer.tsx SearchField · Input + clear IconButton + Spinner",
+    states: ["default", "focus", "disabled", "loading", "empty"],
+    variants: [
+      { id: "filled", labelKey: "preview.variant.filled", props: { size: "md" } },
+      { id: "compact", labelKey: "catalog.variant.compact", props: { size: "sm" } },
+    ],
+    unsupported: {
+      hover: "catalog.entry.SearchField.unsupported.hover",
+      error: "catalog.entry.SearchField.unsupported.error",
     },
   }),
   catalogEntry({

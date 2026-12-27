@@ -42,7 +42,7 @@ export type PreviewRendererGroup = {
 export const PREVIEW_RENDERER_GROUPS: readonly PreviewRendererGroup[] = [
   { name: "actions", ids: ["Button", "IconButton", "Link", "Toggle"], load: () => import("./specimens/actions").then((m) => m.actionRenderers) },
   { name: "selection", ids: ["Switch", "Checkbox", "Radio", "Slider", "Listbox"], load: () => import("./specimens/selection").then((m) => m.selectionRenderers) },
-  { name: "forms", ids: ["GlassField", "Input", "Textarea", "Select", "Combobox", "NumberInput", "OtpInput", "ShortcutInput", "PasswordInput"], load: () => import("./specimens/forms").then((m) => m.formRenderers) },
+  { name: "forms", ids: ["GlassField", "Input", "Textarea", "Select", "Combobox", "NumberInput", "OtpInput", "ShortcutInput", "PasswordInput", "SearchField"], load: () => import("./specimens/forms").then((m) => m.formRenderers) },
   { name: "display", ids: ["Badge", "Card", "Table", "Avatar", "Separator", "GradientText", "Loading", "TileGrid", "Item", "Status"], load: () => import("./specimens/display").then((m) => m.displayRenderers) },
   { name: "feedback", ids: ["Alert", "Empty", "Progress"], load: () => import("./specimens/feedback").then((m) => m.feedbackRenderers) },
   { name: "navigation", ids: ["Tabs", "PanelTabs", "Segmented", "Accordion", "Collapsible", "Breadcrumb", "Pagination", "ScrollArea", "Resizable", "PageHeader"], load: () => import("./specimens/navigation").then((m) => m.navigationRenderers) },

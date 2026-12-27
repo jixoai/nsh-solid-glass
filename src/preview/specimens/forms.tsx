@@ -4,7 +4,7 @@ import { type JSX, signal, Text, token, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Combobox, Input, Select, Spinner, Textarea, ToggleGroup } from "../../sg/kit/base";
 import { GlassField, GlassNumberInput, GlassOtpInput, GlassShortcutInput, glassFieldStyle } from "../../sg/controls";
-import { PasswordInput } from "../../sg/kit/consumer";
+import { PasswordInput, SearchField } from "../../sg/kit/consumer";
 import { ErrorLine, LiveNote, type PreviewRenderer, type PreviewRendererProps } from "./shared";
 
 function GlassFieldSpecimen(props: PreviewRendererProps): JSX.Element {
@@ -363,6 +363,36 @@ function PasswordInputSpecimen(props: PreviewRendererProps): JSX.Element {
   );
 }
 
+
+function SearchFieldSpecimen(props: PreviewRendererProps): JSX.Element {
+  const filled = props.state !== "empty";
+  const value = signal(filled ? t("catalog.spec.searchField.defaultValue") : "");
+  const submitted = signal(t("catalog.spec.searchField.none"));
+  const compact = props.variantId === "compact";
+  const disabled = props.state === "disabled";
+  const loading = props.state === "loading";
+  const focus = props.state === "focus";
+  return (
+    <View style={{ gap: 10, width: "100%", maxWidth: 360 }}>
+      <SearchField
+        testID="preview-search-field"
+        value={value()}
+        onChange={(next) => value.set(next)}
+        onSubmit={(text) => submitted.set(text)}
+        placeholder={t("catalog.spec.searchField.placeholder")}
+        size={compact ? "sm" : "md"}
+        disabled={disabled}
+        loading={loading}
+        autoFocus={focus}
+        labels={{ clear: t("catalog.spec.searchField.clear"), loading: t("catalog.spec.searchField.loading") }}
+        accessibilityLabel={t("catalog.spec.searchField.label")}
+      />
+      <LiveNote text={disabled ? t("catalog.spec.common.disabled") : t("catalog.spec.searchField.note", { value: value() || t("catalog.spec.common.empty"), submitted: submitted() })} />
+      <Text style={{ fontSize: 11.5, color: token("muted-foreground") }}>{t("catalog.spec.searchField.hint")}</Text>
+    </View>
+  );
+}
+
 export const formRenderers: Readonly<Record<string, PreviewRenderer>> = {
   GlassField: GlassFieldSpecimen,
   Input: InputSpecimen,
@@ -373,4 +403,5 @@ export const formRenderers: Readonly<Record<string, PreviewRenderer>> = {
   OtpInput: OtpInputSpecimen,
   ShortcutInput: ShortcutInputSpecimen,
   PasswordInput: PasswordInputSpecimen,
+  SearchField: SearchFieldSpecimen,
 };

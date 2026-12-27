@@ -23,8 +23,11 @@
 //   eye-off `IconButton` in its trailing slot.
 // - `PageHeader` is a pure layout wrapper (eyebrow, title, description,
 //   leading, actions) that stacks its actions under the title below 520 pt.
+// - `SearchField` is the kit `Input` with a leading search mark, a clear
+//   `IconButton` (while the query is non-empty) and a `Spinner` while loading.
 
 import {
+  cleanup,
   context as createContext,
   effect,
   keymap,
@@ -42,7 +45,7 @@ import { containerQuery } from "../container";
 import { corners, hovered, pressed, R, selected, toneInk } from "../materials";
 import { concentric, MOTION, motion } from "../motion";
 import { Dot } from "../ui";
-import { IconButton, Input } from "./base";
+import { IconButton, Input, Spinner } from "./base";
 
 // ---------------------------------------------------------------------------
 // Item family
@@ -593,5 +596,161 @@ export function PageHeader(props: PageHeaderProps) {
         </If>
       </View>
     </View>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// SearchField
+// ---------------------------------------------------------------------------
+
+export interface SearchFieldLabels {
+  /** The clear control's accessible label; "Clear search" by default. */
+  clear?: string;
+  /** The busy spinner's accessible label; "Searching" by default. */
+  loading?: string;
+}
+
+export interface SearchFieldProps {
+  /** The query (controlled). Omit it and use `defaultValue` for an uncontrolled field. */
+  value?: string;
+  /** The query at first while `value` is not set. */
+  defaultValue?: string;
+  placeholder?: string;
+  /** Every edit, including the clear control and Escape. */
+  onChange?: (value: string) => void;
+  /** Return pressed: the current query. The field keeps its focus. */
+  onSubmit?: (value: string) => void;
+  /** Show the clear control and let Escape clear the query while non-empty (default true). */
+  clearable?: boolean;
+  disabled?: boolean;
+  /** A search is under way: a trailing spinner and `accessibilityState.busy`. */
+  loading?: boolean;
+  /** The editable field's role: a searchbox by default, a plain textbox on request. */
+  role?: "search" | "textbox";
+  size?: "sm" | "md";
+  /** Focus the field when it appears. */
+  autoFocus?: boolean;
+  labels?: SearchFieldLabels;
+  accessibilityLabel?: string;
+  onFocus?: () => void;
+  onBlur?: () => void;
+  testID?: string;
+  style?: ViewStyle;
+}
+
+/** A glass search field: the kit `Input` with a leading search mark, a trailing
+ * clear `IconButton` while the query is non-empty (Escape does the same while
+ * the input is focused and `clearable`) and a trailing `Spinner` while
+ * `loading`. The input exposes `role="search"` (a searchbox) by default,
+ * names itself from `accessibilityLabel` (then the placeholder, then "Search")
+ * and reports `accessibilityState.busy` while loading. Clear and submit report
+ * through `onChange("")` and `onSubmit(query)`. Copy is prop-driven with
+ * English defaults; the field carries no state or copy of its own beyond the
+ * uncontrolled query. */
+export function SearchField(props: SearchFieldProps) {
+  const internal = signal(props.defaultValue ?? "");
+  const focused = signal(false);
+  let inputRef: ViewRef | null = null;
+  const query = () => props.value ?? internal();
+  const isDisabled = () => Boolean(props.disabled);
+  const isLoading = () => Boolean(props.loading);
+  const clearable = () => props.clearable !== false;
+  const showClear = () => clearable() && !isDisabled() && query().length > 0;
+  const hasTrailing = () => showClear() || isLoading();
+  const clear = () => {
+    if (isDisabled()) return;
+    if (props.value === undefined) internal.set("");
+    props.onChange?.("");
+    inputRef?.focus();
+  };
+  // Escape is the native cancel gesture: the platform blurs a focused input
+  // after the binding runs, so clearing from Escape (not the clear button)
+  // re-focuses the field on the next turn to keep the caret where it was. The
+  // timer is owned by the component and cancelled on unmount.
+  let refocusTimer: ReturnType<typeof setTimeout> | null = null;
+  cleanup(() => {
+    if (refocusTimer !== null) {
+      clearTimeout(refocusTimer);
+      refocusTimer = null;
+    }
+  });
+  const clearFromEscape = () => {
+    clear();
+    if (refocusTimer !== null) clearTimeout(refocusTimer);
+    refocusTimer = setTimeout(() => {
+      refocusTimer = null;
+      if (!isDisabled()) inputRef?.focus();
+    }, 0);
+  };
+  // Escape clears while the field has focus and a non-empty query; with an
+  // empty query (or clearable={false}, or disabled) nothing is bound, so
+  // Escape still reaches a surrounding dialog. The binding belongs to this
+  // effect and is removed when focus leaves or the query empties.
+  effect(() => {
+    if (!focused() || !showClear()) return;
+    const off = keymap.bind(
+      "escape",
+      () => clearFromEscape(),
+      { when: "always", overFocused: true, forFocus: true },
+    );
+    return () => {
+      off();
+    };
+  });
+  return (
+    <Input
+      ref={(node) => {
+        inputRef = node;
+      }}
+      testID={props.testID}
+      value={query()}
+      onChange={(next) => {
+        if (props.value === undefined) internal.set(next);
+        props.onChange?.(next);
+      }}
+      onSubmit={(text) => props.onSubmit?.(text)}
+      placeholder={props.placeholder}
+      icon="search"
+      size={props.size}
+      disabled={props.disabled}
+      autoFocus={props.autoFocus}
+      submitBehavior="submit"
+      returnKeyType="search"
+      role={props.role ?? "search"}
+      accessibilityLabel={props.accessibilityLabel ?? props.placeholder ?? "Search"}
+      accessibilityState={isLoading() ? { busy: true } : undefined}
+      onFocus={() => {
+        focused.set(true);
+        props.onFocus?.();
+      }}
+      onBlur={() => {
+        focused.set(false);
+        props.onBlur?.();
+      }}
+      trailing={
+        <If when={hasTrailing()}>
+          <View testID={props.testID ? `${props.testID}-trailing` : undefined} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+            <If when={isLoading()}>
+              <Spinner
+                testID={props.testID ? `${props.testID}-spinner` : undefined}
+                size="sm"
+                accessibilityLabel={props.labels?.loading ?? "Searching"}
+              />
+            </If>
+            <If when={showClear()}>
+              <IconButton
+                testID={props.testID ? `${props.testID}-clear` : undefined}
+                icon="x"
+                accessibilityLabel={props.labels?.clear ?? "Clear search"}
+                variant="ghost"
+                size="sm"
+                onPress={clear}
+              />
+            </If>
+          </View>
+        </If>
+      }
+      style={props.style}
+    />
   );
 }

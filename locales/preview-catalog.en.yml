@@ -673,6 +673,13 @@ catalog:
         focus: PasswordInput lights its edge while focused; the preview does not force focus into the field.
         loading: PasswordInput has no loading state; disable it while authenticating.
         empty: An empty password field is just the field; the empty state is not separate.
+    SearchField:
+      name: Search field
+      summary: A glass search field with a clear control, Escape-to-clear, submit, a loading spinner and searchbox semantics.
+      renderedBy: SearchField over the kit Input with a trailing clear IconButton and Spinner; Escape clears the focused query and Return submits.
+      unsupported:
+        hover: SearchField's input owns its pointer states; the preview does not force a hovered field.
+        error: SearchField has no error state; render a validation message beside it.
     PageHeader:
       name: Page header
       summary: A responsive page header with eyebrow, title, description, leading node and actions that stack under 520 pt.
@@ -1658,6 +1665,15 @@ catalog:
       note: "Value length: %{count} · the eye toggle masks or reveals the field."
       noteMasked: Masked · the eye toggle reveals it.
       noteRevealed: Revealed · the eye toggle masks it again.
+    searchField:
+      label: Search files
+      placeholder: Search files
+      clear: Clear search
+      loading: Searching
+      defaultValue: release notes
+      none: none
+      note: "Query: %{value} · Submitted: %{submitted}"
+      hint: The clear control shows while the query is non-empty; Escape clears the focused field; Return submits.
     pageHeader:
       eyebrow: Workspace
       title: Release pipeline
