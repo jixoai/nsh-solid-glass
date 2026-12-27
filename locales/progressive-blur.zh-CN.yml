@@ -13,7 +13,7 @@ progressiveBlur:
     native: "%{count} 层 · 最大 %{blur}px"
   stack:
     title: 模糊栈
-    nativeDetail: "每一层都是覆盖整个区域的背景模糊；遮罩让最强的一层在边缘淡入，最弱的一层伸得最远。"
+    nativeDetail: "每一层都是覆盖整个区域的背景模糊，并带一条带状遮罩：在自身波段淡入、下一段保持不透明、再下一段淡出——波段彼此重叠，总和形成平滑的渐变。"
     fallbackDetail: "这里没有背景：一层不透明色从边缘向外淡出，让装饰层下的文字保持可读。"
     specimen: 样本
     nativeSpecimenDetail: "原生遮罩模糊：每层覆盖整个区域，遮罩让模糊从边缘渐变进入。"
@@ -43,7 +43,7 @@ progressiveBlur:
     none: 无
     all: 全部
     toggleAll: 切换所有切片
-    sliceNote: "关掉一个切片：渐变中的那一段消失，接缝就会出现。"
+    sliceNote: "关掉一个切片：渐变中的那一段消失，接缝就会出现；其余波段仍然重叠。"
     rowOpaque: 不透明色
     rowNoBackdrop: 无背景
     rowBlur: "模糊 %{blur}px"
@@ -67,7 +67,7 @@ progressiveBlur:
   slices:
     title: 每个切片是什么
     detail: "把页眉栈展开：半径向边缘翻倍，遮罩向边缘收缩，重叠完成其余部分。"
-    info: "切片 1 最弱、伸得最远；最后一个切片最强，只限于边缘带。每层遮罩都在前一层已经不透明的位置淡入，因此总和是渐变而不是台阶。"
+    info: "切片 1 最弱、伸得最远；最后一个切片最强，只限于边缘带。每层遮罩在自身波段淡入、下一段保持不透明、再下一段淡出（最后一层在边缘截断），重叠的波段相加形成平滑渐变而不是台阶。"
     rowOpaque: 不透明色
     rowGradient: 单层渐变
     rowReach: "延伸 %{reach}%"

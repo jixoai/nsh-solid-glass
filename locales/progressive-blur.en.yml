@@ -13,7 +13,7 @@ progressiveBlur:
     native: "%{count} layers · max %{blur}px"
   stack:
     title: The stack
-    nativeDetail: "Every layer is a full-region backdrop blur; its mask fades the strongest layer in at the edge and lets the weakest reach the furthest."
+    nativeDetail: "Every layer is a full-region backdrop blur with a band mask: it fades in over its band, stays opaque over the next and clears over the one after — the bands overlap so the sum ramps smoothly."
     fallbackDetail: "No backdrop here: one opaque tint fades out from the edge, so the text under the chrome stays readable."
     specimen: Specimen
     nativeSpecimenDetail: "Native masked blur: each layer covers the whole region and its mask ramps the blur in from the edge."
@@ -43,7 +43,7 @@ progressiveBlur:
     none: None
     all: All
     toggleAll: Toggle all slices
-    sliceNote: "Turn a slice off: its band of the ramp disappears and a seam shows."
+    sliceNote: "Turn a slice off: its band of the ramp disappears and a seam shows; the remaining bands still overlap."
     rowOpaque: opaque tint
     rowNoBackdrop: no backdrop
     rowBlur: "blur %{blur}px"
@@ -67,7 +67,7 @@ progressiveBlur:
   slices:
     title: What each slice is
     detail: "The header stack, unrolled: the radius doubles toward the edge, the mask shrinks toward it, and the overlap does the rest."
-    info: "Slice 1 is the weakest and reaches the furthest in; the last slice is the strongest and is confined to the edge band. Each mask fades in where the previous one is already opaque, so the sum ramps instead of stepping."
+    info: "Slice 1 is the weakest and reaches the furthest in; the last slice is the strongest and is confined to the edge band. Each mask fades in over its band, stays opaque over the next and clears over the one after (the last slice clips at the edge), and the overlapping bands add up to a smooth ramp instead of steps."
     rowOpaque: opaque tint
     rowGradient: one gradient
     rowReach: "reach %{reach}%"

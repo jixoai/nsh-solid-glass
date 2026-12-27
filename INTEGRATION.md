@@ -48,7 +48,7 @@ that pass this repository's registry to the public layouts.
 | `src/sg/kit/consumer.tsx` | `Item`, `ItemGroup`, `ItemSeparator`, `Listbox`, `Status`, `PasswordInput`, `SearchField`, `PageHeader` and their prop/item/tone/label types (`ItemProps`, `ItemGroupProps`, `ItemSeparatorProps`, `ListboxItem`, `ListboxProps`, `StatusProps`, `StatusTone`, `PasswordInputProps`, `PasswordInputLabels`, `SearchFieldProps`, `SearchFieldLabels`, `PageHeaderProps`) |
 | `src/sg/kit/motion-extras.tsx` | `NumberFlow`, `BlurReveal`, `FluidHighlight`, `MorphSwitch`, `formatFixed` |
 | `src/sg/Icon.tsx` | `Icon`, `IconName` |
-| `src/sg/progressive-blur.tsx` | `ProgressiveBlur`, `buildRows`, `fallbackRows`, `nativeMode`, `backdropBlurAvailable`, `sidebarRampFor`, `clampSidebarBlurHeight`, `PBDirection`, `PBMode`, `PBRow`, `BuildOptions`, `SidebarBlur`, `SidebarRampInput` |
+| `src/sg/progressive-blur.tsx` | `ProgressiveBlur`, `buildRows`, `fallbackRows`, `nativeMode`, `backdropBlurAvailable`, `sidebarRampFor`, `rampMounted`, `rampProgress`, `rampBaseStyle`, `clampSidebarBlurHeight`, `PBDirection`, `PBMode`, `PBRow`, `BuildOptions`, `SidebarBlur`, `SidebarRampInput`, `RampProgressInput`, `ProgressiveBlurProps` |
 | `src/sg/version.ts` | `SG_VERSION`, `SG_RELEASE`, `SG_RELEASES_URL` (shown in the shell headers alongside the nsh runtime version) |
 | `src/sg/shell-core.tsx` | Internal shared shell core (not re-exported from the barrel): `selectedPane`, `shellBrandMark`, `ShellAppearanceButton`, `ShellAppearanceCircle`, `WindowCaptionControls`/`CaptionButton`/`captionButtons`, `useSidebarBlur`/`SidebarBlurRamps`, `useContentScroll`, `AmbientLight`, `PagedContent`/`FilledContent`, `FloatingChromeLayer`, `FloatingCard`, `StatusDock`, `SlimStatusBar`, `floatingChromeStyle`, `useFloatingPanels`, `groupItems`, `DEFAULT_SHELL_LABELS`, `shellLabel`, `DEFAULT_BRAND`, `resolveNativeGlass`, and the `ShellItem`/`ShellBrand`/`ShellLabels`/`ShellStatus`/`ShellContentMode`/`FloatingPanels`/`CaptionButtonSpec` types |
 | `src/sg/layout.tsx` | `AppShell`, `AppShellProps`; re-exports `DEFAULT_SHELL_LABELS`, `groupItems`, `FloatingPanels`, `ShellBrand`, `ShellContentMode`, `ShellGroup`, `ShellItem`, `ShellLabels`, `ShellStatus` from the shared shell core |
@@ -408,9 +408,15 @@ rather than reading as raw text through the logo. UnifiedShell's sidebar scroll 
 panel carries no overlay header; its `sidebarBlur` ramps measure the scroll and span the sidebar's true edges.
 
 Each ramp is three layers (the same restrained stack the dock and phone bars use, drawn over the sidebar band) of the same masked
-`backdropFilter` stack: the bottom ramp is `sidebarBlurHeight` deep (18 pt, clamped 8–48) and the top ramp is
-`max(sidebarBlurHeight, overlay header height)` so it covers the brand/search header; there is no app fill, no gradient tint over the material and no
-transition, so it is static under reduced motion. On macOS/iOS the masked blur draws alone over the native
+`backdropFilter` stack (MagicUI band masks per layer, the last layer clipped at the strong edge; blur
+`maxBlur / 2 ** (N - 1 - k)`): the bottom ramp is `sidebarBlurHeight` deep (18 pt, clamped 8–48) and the top ramp is
+`max(sidebarBlurHeight, overlay header height)` so it covers the brand/search header. While the nav overflows the stacks stay
+mounted and slide along their edge by a pure 0..1 `rampProgress` (`translate` + `motion(MOTION.base, MOTION.ease,
+"translate, opacity")`; reduced motion snaps), instead of toggling on a boolean; fits and `off` unmount them. On the
+in-app token-fill + blur path (non-native, non-Mica, non-floating) an opaque `rampBaseStyle` base (`token("background")`
+plus the sidebar fill as flat gradient layers) sits behind the rows under each band so the masked blur samples a flat
+surface instead of the sidebar pane's translucent fill pulled in by the nested backdrop-filter group; the native
+material paths and the floating canvas paint none. On macOS/iOS the masked blur draws alone over the native
 sidebar material (the drawer keeps `withinWindow`); on web/Windows it is the same CSS stack. `"fallback"` (selected
 by `nativeMode()` on Linux/GTK and in a terminal, passed explicitly by a GPUI host) paints the opaque
 `fallbackRows` tint in the sidebar's own fill colour. The pure `sidebarRampFor` decision and the height clamp are
@@ -1906,3 +1912,46 @@ props, and per-corner radii; comments and prose are not styles. Do not repeat `b
    palette, TUI view) so contributions can be compared.
 5. Gaps as issues on this repository with an `owner/repo#` reference; reusable pieces are then added to
    the public layer through the change/tag process described above.
+
+## Migration notes for the next release (`fix-sg-progressive-blur-ramps`)
+
+Patch on top of `sg-v2.9.11`. Public `ProgressiveBlur`/`buildRows`/`sidebarRampFor` keep their names and the
+fallback rows are unchanged; what changes is the ramp look, the mask recipe, the reveal and the demo/Preview
+ramp hosts.
+
+- **Band masks (MagicUI gradient-blur).** `buildRows` emits, for layer k of count N (0-based, weakest first,
+  blur `maxBlur / 2 ** (N - 1 - k)`): `linear-gradient(STRONG_EDGE, transparent k/N·100%, black (k+1)/N·100%,
+  black (k+2)/N·100%, transparent (k+3)/N·100%)`; the last layer (k = N-1) drops the final stop
+  (`transparent (N-1)/N·100%, black 100%`). Ids `dir:blur:count:k`, off layers (`blur(0px)`) and the
+  fallback tint are unchanged. Example, N=8 `to top`: layer 0
+  `linear-gradient(to top, transparent 0%, black 12.5%, black 25%, transparent 37.5%)`, layer 7
+  `linear-gradient(to top, transparent 87.5%, black 100%)`.
+- **Scroll-driven translate reveal.** `ProgressiveBlur` gains optional `reveal?: () => number` and
+  `dir?: PBDirection`: the stack slides along its edge by pure `rampProgress` (top: `offsetY / height`
+  clamped; bottom: `(contentHeight - offsetY - viewportHeight) / height` clamped; `always` → 1; fits/off/empty
+  → 0) with `translate` and `motion(MOTION.base, MOTION.ease, "translate, opacity")` (reduced motion snaps).
+  The root opacity stays 1 — an opacity below 1 on an ancestor of masked `backdrop-filter` layers turns it
+  into a backdrop root and the blur stops sampling behind it. The reveal progress is exposed as
+  `accessibilityValue.text` (`0.00`..`1.00`) on the ramp root; headless `app.layout` frames are pre-transform
+  and `app.viewStyle` has no `translate`, so that text (or the pure helper) is the readable state.
+- **Mounting.** New pure `rampMounted(input)` says whether the host keeps its stacks mounted: while the content
+  overflows (`contentHeight > viewportHeight + 1`), or `always` with content; a fit, unmeasured host and `off`
+  stay unmounted. `sidebarRampFor` still returns the boolean `{ top, bottom }` predicate. Shell sidebars
+  (`useSidebarBlur` gains `mounted()`/`progress(dir, height)`; `SidebarBlurRamps` stays mounted while
+  overflowing and slides by progress) and the PreviewPanel rail now keep both stacks mounted while the rail
+  overflows: tests that asserted `shows(...) === false` at offset 0 / end should read the reveal progress
+  (`app.accessibility("id:<ramp>").value`) at 0 / 1 instead; fits and `off` still unmount.
+- **Opaque ramp base.** A child `backdrop-filter` inside a translucent, backdrop-filtered parent (a `panel()`
+  pane, `token("sidebar") + BLUR.pane`, `token("field")`) pulls the parent group's pale fill into every ramp
+  layer and compounds it into a white haze (measured in Chromium: rail top band 185–202 vs 29–39 plain). New
+  `rampBaseStyle(layers)` paints the band's opaque base (`backgroundColor: token("background")` + one flat
+  `linear-gradient(token, token)` layer per surface token) on a View behind the scrolling rows, before the
+  ramp stacks. Hosts with the in-app fill + blur (`preview-rail-blur-base-top/-bottom`, the three shells'
+  `SidebarBlurBase` `*-sidebar-blur-base-top/-bottom`, the ProgressiveBlur page stages, the Layout page panels
+  and the Preview `ProgressiveBlur` specimen) paint it while overflowing on the masked-blur backend; floating
+  canvas, Mica, native materials and the opaque fallback take none (the native path is untouched). `panel()`'s
+  own look between the bands is unchanged.
+- **Limits.** The base is a token composite, so a host's surface tokens must match the measurable band; the
+  after-probe Chromium numbers live in `research/liquid-glass.md` (§4.3). Windows draws the top `backgroundImage`
+  gradient layer only for gradient text; on Windows web the base stacks under the masked blur as CSS layers.
+  Headless macOS + Chromium probes only; macOS AppKit re-capture is the reviewer's visual check.
