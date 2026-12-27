@@ -137,7 +137,7 @@ Firefox and Electron look the same.
 - `GlassGroup` melts nearby surfaces into one piece at a default spacing of
   7.33 px.
 - `GlassProgressiveBlur` is made of five `backdrop-filter` layers — the same
-  idea as this repository's `ProgressiveBlur` stack.
+  idea as this repository's `ProgressiveBlur` stack (now MagicUI band masks).
 
 **Interaction**
 
@@ -526,17 +526,40 @@ sidebarBlurMode?: PBMode;        // default nativeMode(); GPUI passes "fallback"
   requiring overflow or a scroll position. **Off:** no ramp and no measurement
   work.
 - The ramps are the existing `ProgressiveBlur` stack: three layers by default
-  (fewer than the dock's five, because the sidebar is narrow), masked
-  `backdropFilter` only, no app background fill. On iOS/macOS the masked blur
-  draws the blur alone; the system sidebar material underneath is untouched. On
-  web/Windows/Android the same stack is CSS/system blur; on Linux/GTK, GPUI and
-  TUI `sidebarBlurMode: "fallback"` (or `nativeMode()`) paints the opaque
-  `fallbackRows` tint, using the sidebar's own fill colour so it matches the
-  surface, and text stays readable. No fake blur is claimed there.
-- **Reduced motion:** the ramp is a static image, so nothing needs to animate;
-  render it without transitions and with three layers. There is no
-  reduced-transparency accessor in 0.11.1, so do not invent one; the opaque
-  fallback is selected by backend, not by a guessed preference.
+  (fewer than the dock's layers, because the sidebar is narrow), masked
+  `backdropFilter` only, no app background fill. Layer k of N wears the MagicUI
+  band mask (`transparent k/N, black (k+1)/N, black (k+2)/N, transparent (k+3)/N`;
+  the last layer clips at the strong edge, `transparent (N-1)/N, black 100%`),
+  blur `maxBlur / 2 ** (N-1-k)` — see `fix-sg-progressive-blur-ramps`.
+  On iOS/macOS the masked blur draws the blur alone; the system sidebar material
+  underneath is untouched. On web/Windows/Android the same stack is CSS/system
+  blur; on Linux/GTK, GPUI and TUI `sidebarBlurMode: "fallback"` (or
+  `nativeMode()`) paints the opaque `fallbackRows` tint, using the sidebar's
+  own fill colour so it matches the surface, and text stays readable. No fake
+  blur is claimed there.
+- **Scroll-driven reveal:** the stacks stay mounted while the nav overflows (or
+  `always`) and slide along their edge by a pure 0..1 `rampProgress` (top:
+  offset / height, bottom: remaining / height, clamped; fits/off → unmounted)
+  with `translate` + `motion(MOTION.base, MOTION.ease, "translate, opacity")`;
+  reduced motion snaps (motion() zeroes the duration). The stack keeps opacity
+  1: measured in Chromium, an opacity below 1 on an ancestor of masked
+  `backdrop-filter` layers turns the ancestor into a backdrop root and the blur
+  stops sampling behind it, while a translate keeps the blur working.
+- **Opaque band base (the white-haze fix):** a child `backdrop-filter` inside a
+  parent that is both translucent and backdrop-filtered composites over the
+  parent's group and pulls its pale fill (dark `panel` 4.3 % white) into every
+  layer; measured in Chromium on the Preview rail: dark top band 189→35–37 and
+  light 219–246→240–243 once `rampBaseStyle` paints `token("background")` plus
+  one flat gradient layer per host token behind the rows (first child of the
+  rail, under the Scroll). The base is painted only where the app draws a token
+  surface + in-app `backdropFilter`; native sidebars/materials, the Mica wash,
+  the floating canvas and the opaque fallback take none. The floating canvas
+  and classic content column were measured opaque — the phone ramp band already
+  read flat 38 dark / 242 light — so they keep no base.
+- **Reduced motion:** the ramp is a static image, so nothing needs to animate; a
+  reveal snaps (motion() zeroes the duration) and the layers draw as before.
+  There is no reduced-transparency accessor in 0.11.1, so do not invent one;
+  the opaque fallback is selected by backend, not by a guessed preference.
 - **Native material preserved:** on native glass the rail/sidebar keeps no app
   fill, and the ramp adds no tint; on fallback it overlays the token fill. A
   drawer uses the same rules with `withinWindow`.
@@ -607,7 +630,7 @@ platform is described as transparent when its backend has no transparency.
 | No native menu morph | The reference's neck/morph is not available from `nsh/base` `Menu`. | Scale/translate from the trigger with `transformOrigin`; call it expansion, not a morph; no fake shader on Apple. |
 | Web shader cost | `ShaderEffect` samples the backdrop per frame; WebGL2 context loss/refusal; stale refraction while scrolling. | Off by default; only small controls/popups; `shadersAvailable()` + `onError` fallback; pause when idle; test scroll/popup; ship `"css"` first, `"shader"` only after a measured probe. |
 | Full-window chrome blur | A full-window `backdropFilter` is expensive on web and unnecessary where the card covers most of it. | Native platforms use the OS material; fallback uses a static tint + blur only in the opt-in floating mode; measure on web; document the cost. |
-| Ten backdrop layers in the sidebar | Two ramps × five layers is a lot for a narrow area, especially Android. | Three layers, 18 pt height, only the visible edges, only on overflow, no transitions; `off` available for low-end hosts. |
+| Ten backdrop layers in the sidebar | Two ramps × five layers is a lot for a narrow area, especially Android. | Three layers, 18 pt height, mounted only on overflow, sliding by translate reveal (150 ms) with reduced motion snapping; `off` available for low-end hosts. |
 | Overflow measurement | Content can change after first layout; sub-pixel sizes can flicker. | `onLayout` viewport + content, `onScroll` sizes, 1 pt hysteresis; recompute when the nav item list changes; tests for short/long lists. |
 | Version drift | `glassEffect` interactive semantics may change in a later nsh release. | Pin 0.11.1; `scripts/check-nsh-release.mjs`; re-test the tier helper and screenshots before moving. |
 | Trademark/naming | "Liquid Glass" is Apple's term. | Descriptive use only, no Apple assets/affiliation, no claim of API parity. |
