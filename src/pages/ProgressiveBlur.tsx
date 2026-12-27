@@ -4,7 +4,7 @@ import { Icon, type IconName } from "../sg/Icon";
 import { Btn, Chip, Demo, Divider, Pane, Section } from "../sg/ui";
 import { control, corners, field, panel, primary, R, selected, toneInk } from "../sg/materials";
 import { MOTION, motion } from "../sg/motion";
-import { buildRows, nativeMode, ProgressiveBlur, type PBDirection, type PBMode } from "../sg/progressive-blur";
+import { buildRows, nativeMode, ProgressiveBlur, rampBaseStyle, type PBDirection, type PBMode } from "../sg/progressive-blur";
 import { containerQuery } from "../sg/container";
 
 /** Monospace, for the readouts. */
@@ -87,6 +87,14 @@ const stage = () => ({
   overflow: "hidden" as const,
 });
 
+/** The opaque base under a stage's ramp bands: the stage's own `field` fill
+ * composited over the demo card and the page background, so the masked blur
+ * layers sample a flat surface instead of the translucent stage fill pulled in
+ * by the card's backdrop-filter group. `stageBase()` spreads on a View sitting
+ * behind the stage's Scroll; only a backend that draws the masked blur gets it
+ * (the opaque fallback tint already covers its band). */
+const stageBase = () => rampBaseStyle([token("card"), token("field")]);
+
 /** A row of options; `isOn` and `press` come from the page's signals. A host
  * View, not a component, so the selected style is a binding that follows the
  * signal (a component's props are captured once). */
@@ -125,8 +133,8 @@ export function ProgressiveBlurPage() {
   const q = containerQuery();
   const stacked = () => q.narrow(760);
   // One set of controls drives the specimen and both scenarios.
-  const count = signal(5);
-  const maxBlur = signal(16);
+  const count = signal(8);
+  const maxBlur = signal(64);
   const dir = signal<PBDirection>("top");
   // Native masked blur where the backend draws it; the opaque tint on
   // Linux/GTK and GPUI. The toggle shows either on any platform.
@@ -225,6 +233,9 @@ export function ProgressiveBlurPage() {
             </If>
 
             <View style={{ height: 300, ...stage() }}>
+              <If when={!fallback()}>
+                <View testID="pb-stage-base" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, pointerEvents: "none", ...stageBase() }} />
+              </If>
               <Scroll style={{ flex: 1 }}>
                 <Body />
               </Scroll>
@@ -250,6 +261,10 @@ export function ProgressiveBlurPage() {
         <Demo title={t("progressiveBlur.edges.demoTitle")} detail={t("progressiveBlur.edges.demoDetail")}>
           <View style={{ flexDirection: stacked() ? "column" : "row", gap: 14, alignItems: "stretch" }}>
             <View style={{ flex: 1, height: 440, ...stage() }}>
+              <If when={!fallback()}>
+                <View testID="pb-edges-base-top" style={{ position: "absolute", top: 0, left: 0, right: 0, height: HEADER_DEPTH, pointerEvents: "none", ...stageBase() }} />
+                <View testID="pb-edges-base-bottom" style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: DOCK_DEPTH, pointerEvents: "none", ...stageBase() }} />
+              </If>
               <Scroll style={{ flex: 1 }}>
                 <Body plain />
               </Scroll>

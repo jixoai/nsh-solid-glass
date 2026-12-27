@@ -8,32 +8,42 @@ import { expect, open, test } from "nsh/test";
 const APP = "./layout-sidebar-blur.fixture.tsx";
 const NATIVE = "./native-shell-sidebar-blur.fixture.tsx";
 
-test("AppShell auto: no ramp when the nav fits, bottom at the top of overflow", async () => {
+// The reveal progress is the ramp root's `accessibilityValue.text` (`0.00` ..
+// `1.00`): headless frames in `app.layout` are pre-transform and
+// `app.viewStyle` has no `translate`, so this is the readable reveal state.
+const progress = (app: Awaited<ReturnType<typeof open>>, id: string): number => Number(app.accessibility(`id:${id}`)?.value ?? Number.NaN);
+
+test("AppShell auto: no ramp when the nav fits; both stay mounted while overflow and slide by progress", async () => {
   const app = await open(APP, { width: 1280, height: 900 });
 
+  // A fit stays unmounted (no ramp work).
   expect(app.shows("id:sg-sidebar-blur-top")).toBe(false);
   expect(app.shows("id:sg-sidebar-blur-bottom")).toBe(false);
 
   await app.press("label:Long nav");
 
-  // The nav now overflows and its scroll sits at the top: only the bottom
-  // edge needs the ramp.
-  expect(app.shows("id:sg-sidebar-blur-top")).toBe(false);
+  // The nav now overflows: both stacks stay mounted; the top is translated
+  // out (progress 0) and the bottom rests at the edge (progress 1).
+  expect(app.shows("id:sg-sidebar-blur-top")).toBe(true);
   expect(app.shows("id:sg-sidebar-blur-bottom")).toBe(true);
+  expect(progress(app, "sg-sidebar-blur-top")).toBe(0);
+  expect(progress(app, "sg-sidebar-blur-bottom")).toBe(1);
   // The ramp is the documented depth, not the dock's.
   expect(app.layout("id:sg-sidebar-blur-bottom")?.height).toBe(18);
 
   await app.scroll("id:sg-shell-rail-nav", 120);
 
-  expect(app.shows("id:sg-sidebar-blur-top")).toBe(true);
-  expect(app.shows("id:sg-sidebar-blur-bottom")).toBe(true);
+  // Past the ramp depth the top has slid fully in; the bottom is still out.
+  expect(progress(app, "sg-sidebar-blur-top")).toBe(1);
+  expect(progress(app, "sg-sidebar-blur-bottom")).toBe(1);
 
   await app.scroll("id:sg-shell-rail-nav", 5000);
 
-  expect(app.shows("id:sg-sidebar-blur-top")).toBe(true);
-  expect(app.shows("id:sg-sidebar-blur-bottom")).toBe(false);
+  // At the end the bottom has slid away (progress 0); the top stays in.
+  expect(progress(app, "sg-sidebar-blur-top")).toBe(1);
+  expect(progress(app, "sg-sidebar-blur-bottom")).toBe(0);
 
-  // Shrinking the nav unmounts the ramp again.
+  // Shrinking the nav unmounts both stacks again.
   await app.press("label:Short nav");
   expect(app.shows("id:sg-sidebar-blur-top")).toBe(false);
   expect(app.shows("id:sg-sidebar-blur-bottom")).toBe(false);
@@ -109,16 +119,18 @@ test("NativeShell auto follows the sidebar nav and stops when it is collapsed", 
 
   await app.press("label:Long nav");
 
-  expect(app.shows("id:native-sidebar-blur-top")).toBe(false);
+  expect(app.shows("id:native-sidebar-blur-top")).toBe(true);
   expect(app.shows("id:native-sidebar-blur-bottom")).toBe(true);
+  expect(progress(app, "native-sidebar-blur-top")).toBe(0);
+  expect(progress(app, "native-sidebar-blur-bottom")).toBe(1);
 
   await app.scroll("id:native-sidebar-nav", 120);
-  expect(app.shows("id:native-sidebar-blur-top")).toBe(true);
-  expect(app.shows("id:native-sidebar-blur-bottom")).toBe(true);
+  expect(progress(app, "native-sidebar-blur-top")).toBe(1);
+  expect(progress(app, "native-sidebar-blur-bottom")).toBe(1);
 
   await app.scroll("id:native-sidebar-nav", 5000);
-  expect(app.shows("id:native-sidebar-blur-top")).toBe(true);
-  expect(app.shows("id:native-sidebar-blur-bottom")).toBe(false);
+  expect(progress(app, "native-sidebar-blur-top")).toBe(1);
+  expect(progress(app, "native-sidebar-blur-bottom")).toBe(0);
 
   // A collapsed sidebar is not in the layout: no ramp and no measurement.
   await app.press("label:Collapse sidebar");
@@ -187,9 +199,11 @@ test("AppShell rail: the nav scroll spans from the panel top under the overlaid 
   // At offset 0 the first nav row rests below the overlay header.
   expect(firstRow?.y).toBeGreaterThanOrEqual((header?.y ?? 0) + (header?.height ?? 0));
 
-  // At the top only the bottom ramp shows; it ends above the footer and
-  // spans the rail's true width (the panel has no padding of its own).
-  expect(app.shows("id:sg-sidebar-blur-top")).toBe(false);
+  // Both stacks are mounted while the nav overflows: at the top the top ramp
+  // is translated out (progress 0) and the bottom rests (progress 1); the
+  // bottom ramp ends above the footer and spans the rail's true width.
+  expect(progress(app, "sg-sidebar-blur-top")).toBe(0);
+  expect(progress(app, "sg-sidebar-blur-bottom")).toBe(1);
   const bottomRamp = app.layout("id:sg-sidebar-blur-bottom");
   expect(bottomRamp).not.toBeNull();
   expect(bottomRamp?.x).toBe(rail?.x);
@@ -200,7 +214,7 @@ test("AppShell rail: the nav scroll spans from the panel top under the overlaid 
   // panel's top edge instead of below the brand row.
   const offsetZero = firstRow?.y ?? 0;
   await app.scroll("id:sg-shell-rail-nav", 120);
-  expect(app.shows("id:sg-sidebar-blur-top")).toBe(true);
+  expect(progress(app, "sg-sidebar-blur-top")).toBe(1);
   const topRamp = app.layout("id:sg-sidebar-blur-top");
   expect(topRamp?.y).toBe(rail?.y);
   expect(topRamp?.y).toBe(scroll?.y);
@@ -330,7 +344,7 @@ test("NativeShell drawer keeps the overlaid header and full-height scroll", asyn
   expect(firstRow?.y).toBeGreaterThanOrEqual((header?.y ?? 0) + (header?.height ?? 0));
 
   await app.scroll("id:native-drawer-sidebar-nav", 120);
-  expect(app.shows("id:native-sidebar-blur-top")).toBe(true);
+  expect(progress(app, "native-sidebar-blur-top")).toBe(1);
   expect(app.layout("id:native-sidebar-blur-top")?.y).toBe(panel?.y);
   expect(app.layout("id:native-sidebar-blur-top")?.x).toBe(panel?.x);
   expect(app.layout("id:native-sidebar-blur-top")?.width).toBe(panel?.width);
@@ -347,10 +361,18 @@ function findRampNode(nodes: RampNode[], id: string): RampNode | null {
   return null;
 }
 
+/** The layer count inside a ramp root: the reveal stack wrapper holds the
+ * layer Views as its children. */
+function rampLayerCount(nodes: RampNode[], id: string): number {
+  const root = findRampNode(nodes, id);
+  const stack = root?.children?.[0];
+  return stack?.children?.length ?? 0;
+}
+
 test("the dock ramp and the phone ramp follow sidebarBlurMode and the backend", async () => {
   // Web draws backdrop blur: the dock ramp is the three-layer masked stack.
   const web = await open(APP, { width: 1280, height: 900, platform: "web" });
-  expect(findRampNode(web.layoutTree() as RampNode[], "sg-shell-dock-ramp")?.children?.length).toBe(3);
+  expect(rampLayerCount(web.layoutTree() as RampNode[], "sg-shell-dock-ramp")).toBe(3);
   // The dock ramp spans the content column edge to edge (no padded ancestor).
   const content = web.layout("id:sg-shell-content");
   const dockRamp = web.layout("id:sg-shell-dock-ramp");
@@ -359,24 +381,61 @@ test("the dock ramp and the phone ramp follow sidebarBlurMode and the backend", 
 
   // An explicit fallback (GPUI host) swaps it for the one opaque fallback row.
   await web.press("label:Ramp fallback");
-  expect(findRampNode(web.layoutTree() as RampNode[], "sg-shell-dock-ramp")?.children?.length).toBe(1);
+  expect(rampLayerCount(web.layoutTree() as RampNode[], "sg-shell-dock-ramp")).toBe(1);
 
   // Linux/GTK picks the fallback automatically, also for the dock ramp.
   const linux = await open(APP, { width: 1280, height: 900, platform: "linux" });
-  expect(findRampNode(linux.layoutTree() as RampNode[], "sg-shell-dock-ramp")?.children?.length).toBe(1);
+  expect(rampLayerCount(linux.layoutTree() as RampNode[], "sg-shell-dock-ramp")).toBe(1);
 
   // NativeShell's phone bottom-bar ramp follows the same mode and spans the
   // content column's full width.
   const phone = await open(NATIVE, { width: 420, height: 850, platform: "ios" });
-  expect(findRampNode(phone.layoutTree() as RampNode[], "native-mobile-ramp")?.children?.length).toBe(3);
+  expect(rampLayerCount(phone.layoutTree() as RampNode[], "native-mobile-ramp")).toBe(3);
   const phoneContent = phone.layout("id:native-content");
   const phoneRamp = phone.layout("id:native-mobile-ramp");
   expect(phoneRamp?.x).toBe(phoneContent?.x);
   expect(phoneRamp?.width).toBe(phoneContent?.width);
   await phone.press("label:Ramp fallback");
-  expect(findRampNode(phone.layoutTree() as RampNode[], "native-mobile-ramp")?.children?.length).toBe(1);
+  expect(rampLayerCount(phone.layoutTree() as RampNode[], "native-mobile-ramp")).toBe(1);
   // A blur-less backend (Linux) gets the fallback ramp without asking.
   const phoneLinux = await open(NATIVE, { width: 420, height: 850, platform: "linux" });
   await phoneLinux.press("label:Mobile shell");
-  expect(findRampNode(phoneLinux.layoutTree() as RampNode[], "native-mobile-ramp")?.children?.length).toBe(1);
+  expect(rampLayerCount(phoneLinux.layoutTree() as RampNode[], "native-mobile-ramp")).toBe(1);
+});
+
+test("the sidebar ramp base is an opaque underlay only on the in-app token-fill + blur path", async () => {
+  // Web AppShell draws the token sidebar fill + in-app BLUR.pane: the base
+  // View is an opaque layer behind the nav rows (its backgroundColor set).
+  const web = await open(APP, { width: 1280, height: 900, platform: "web" });
+  await web.press("label:Long nav");
+  await web.waitUntil(() => web.shows("id:sg-sidebar-blur-base-top"));
+  expect(web.shows("id:sg-sidebar-blur-base-bottom")).toBe(true);
+  expect(web.viewStyle("id:sg-sidebar-blur-base-top")?.backgroundColor).toBeDefined();
+  expect(web.viewStyle("id:sg-sidebar-blur-base-bottom")?.backgroundColor).toBeDefined();
+  // The base spans the same rail box as the ramps.
+  const rail = web.layout("id:sg-shell-rail");
+  const base = web.layout("id:sg-sidebar-blur-base-top");
+  expect(base?.x).toBe(rail?.x);
+  expect(base?.width).toBe(rail?.width);
+  // A fit unmounts the base with the stacks.
+  await web.press("label:Short nav");
+  expect(web.shows("id:sg-sidebar-blur-base-top")).toBe(false);
+
+  // Native macOS draws the system sidebar material: no solid underlay.
+  const mac = await open(APP, { width: 1280, height: 900, platform: "macos" });
+  await mac.press("label:Long nav");
+  expect(mac.shows("id:sg-sidebar-blur-base-top")).toBe(false);
+  expect(mac.shows("id:sg-sidebar-blur-base-bottom")).toBe(false);
+
+  // NativeShell web draws its token sidebar fill + blur: the base exists there.
+  const nativeWeb = await open(NATIVE, { width: 1280, height: 900, platform: "web" });
+  await nativeWeb.press("label:Long nav");
+  await nativeWeb.waitUntil(() => nativeWeb.shows("id:native-sidebar-blur-base-top"));
+  expect(nativeWeb.viewStyle("id:native-sidebar-blur-base-top")?.backgroundColor).toBeDefined();
+
+  // UnifiedShell web (its non-native sidebar path) has its own base.
+  const unifiedWeb = await open("./unified-shell-sidebar-blur.fixture.tsx", { width: 1280, height: 900, platform: "web" });
+  await unifiedWeb.press("label:Long nav");
+  await unifiedWeb.waitUntil(() => unifiedWeb.shows("id:unified-sidebar-blur-base-top"));
+  expect(unifiedWeb.viewStyle("id:unified-sidebar-blur-base-top")?.backgroundColor).toBeDefined();
 });

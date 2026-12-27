@@ -35,6 +35,7 @@ import {
   ShellAppearanceButton,
   SlimStatusBar,
   WindowCaptionControls,
+  SidebarBlurBase,
   SidebarBlurRamps,
   chromeWindowsBlur,
   contentFillFor,
@@ -710,6 +711,16 @@ export function NativeShell(props: NativeShellProps) {
     </View>
   );
 
+  // The transparent ramp base: only where the sidebar draws a token fill plus
+  // an in-app backdropFilter (non-native, non-Mica, non-floating). Native
+  // materials, the Mica wash, the floating canvas (the chrome/canvas owns the
+  // surface) and the opaque fallback keep their band without a solid underlay.
+  const sidebarBlurBase = (inDrawer: boolean): string[] | undefined => {
+    if (floating() && !inDrawer) return undefined;
+    if (mica() || nativeGlass) return undefined;
+    return [sidebarFill()];
+  };
+
   const sidebarPanel = (full: () => boolean, inDrawer = false) => (
     <View
       testID={inDrawer ? "native-drawer-sidebar" : "native-sidebar"}
@@ -747,6 +758,12 @@ export function NativeShell(props: NativeShellProps) {
       }}
     >
       <View style={{ flex: 1, minHeight: 0, position: "relative" }}>
+        <SidebarBlurBase
+          idPrefix="native"
+          blur={blur}
+          headerHeight={() => nativeHeaderHeight(full(), full() && Boolean(props.sidebarSearch))}
+          base={() => sidebarBlurBase(inDrawer)}
+        />
         {sidebarHeaderOverlay(full, inDrawer)}
         <If when={blur.setting() === "off"}>{sidebarNavScroll(full, inDrawer, false)}</If>
         <If when={blur.setting() !== "off"}>{sidebarNavScroll(full, inDrawer, true)}</If>

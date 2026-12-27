@@ -24,7 +24,7 @@ import { Btn, Chip, Divider, Panel, Pane } from "../ui";
 import { corners, hovered, pressed, selected, toneInk, well } from "../materials";
 import { MOTION, motion } from "../motion";
 import { containerQuery } from "../container";
-import { buildRows, nativeMode, ProgressiveBlur, sidebarRampFor } from "../progressive-blur";
+import { buildRows, nativeMode, ProgressiveBlur, rampBaseStyle, rampMounted, rampProgress, sidebarRampFor } from "../progressive-blur";
 import {
   PREVIEW_OTHER_CATEGORY,
   previewExplanationFor,
@@ -335,13 +335,26 @@ export function PreviewPanel(props: PreviewPanelProps): JSX.Element {
   // fallback tint must be opaque (a translucent panel token would let rows
   // show through where no blur is drawn), so it composes the panel-like fill
   // over the page background like the shell sidebars do.
-  const railRamps = () =>
-    sidebarRampFor({
-      mode: "auto",
-      offsetY: railOffset(),
-      contentHeight: railContent(),
-      viewportHeight: railViewport(),
-    });
+  const railState = () => ({
+    mode: "auto" as const,
+    offsetY: railOffset(),
+    contentHeight: railContent(),
+    viewportHeight: railViewport(),
+  });
+  const railRamps = () => sidebarRampFor(railState());
+  // The stacks stay mounted while the rail overflows and slide in and out
+  // with the scroll (reveal progress), instead of toggling on a boolean.
+  const railMounted = () => rampMounted(railState());
+  const railTopHeight = RAIL_SEARCH_HEIGHT;
+  const railProgress = (dir: "top" | "bottom") => rampProgress({ ...railState(), height: dir === "top" ? railTopHeight : RAIL_BLUR_HEIGHT, dir });
+  // The opaque base behind the ramp bands: the panel's surface composited to
+  // opaque (background + card + panel layers) so the masked blur samples a
+  // flat surface instead of the panel's translucent fill pulled in by the
+  // nested backdrop-filter group. The panel body keeps its look between bands.
+  const railBaseLayers = (): readonly string[] => {
+    if (nativeMode() !== "blur") return [];
+    return [token("card"), token("panel")];
+  };
   const railFallbackTint = () =>
     `color-mix(in oklab, ${token("foreground")} ${colorScheme() === "dark" ? 6 : 4}%, ${token("background")})`;
   const railRampRows = (dir: "top" | "bottom") => () =>
@@ -484,6 +497,20 @@ export function PreviewPanel(props: PreviewPanelProps): JSX.Element {
         <If when={narrow()} else={
           <Panel testID={`${prefix()}-rail-panel`} style={{ width: RAIL_WIDTH, padding: 0, gap: 0, overflow: "hidden" }}>
             <View testID={`${prefix()}-rail`} style={{ position: "relative", maxHeight: RAIL_MAX_HEIGHT, minHeight: 0 }}>
+              {/* The opaque band bases sit behind the scrolling rows (and the
+                  stacks above them), only while the rail overflows and only
+                  on a backend that draws the native masked blur; the fallback
+                  tint and the opaque panel floor need none. */}
+              <If when={railMounted() && nativeMode() === "blur"}>
+                <View
+                  testID={`${prefix()}-rail-blur-base-top`}
+                  style={{ position: "absolute", top: 0, left: 0, right: 0, height: railTopHeight, pointerEvents: "none", ...rampBaseStyle(railBaseLayers()) }}
+                />
+                <View
+                  testID={`${prefix()}-rail-blur-base-bottom`}
+                  style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: RAIL_BLUR_HEIGHT, pointerEvents: "none", ...rampBaseStyle(railBaseLayers()) }}
+                />
+              </If>
               <Scroll
                 ref={(view) => {
                   // The rail's Scroll mounts only in the wide branch; the
@@ -538,17 +565,19 @@ export function PreviewPanel(props: PreviewPanelProps): JSX.Element {
               {/* The ramps anchor at the rail's true edge (the rounded panel
                   clips them); the search overlay sits above them so its
                   field never has a row drawn over it. */}
-              <If when={railRamps().top}>
+              <If when={railMounted()}>
                 <ProgressiveBlur
                   testID={`${prefix()}-rail-blur-top`}
                   rows={railRampRows("top")}
-                  style={{ top: 0, left: 0, right: 0, height: RAIL_SEARCH_HEIGHT, zIndex: 1 }}
+                  dir="top"
+                  reveal={() => railProgress("top")}
+                  style={{ top: 0, left: 0, right: 0, height: railTopHeight, zIndex: 1 }}
                 />
-              </If>
-              <If when={railRamps().bottom}>
                 <ProgressiveBlur
                   testID={`${prefix()}-rail-blur-bottom`}
                   rows={railRampRows("bottom")}
+                  dir="bottom"
+                  reveal={() => railProgress("bottom")}
                   style={{ bottom: 0, left: 0, right: 0, height: RAIL_BLUR_HEIGHT, zIndex: 1 }}
                 />
               </If>

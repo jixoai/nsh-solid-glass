@@ -65,6 +65,7 @@ export const ALLOWLIST = new Set([
   "PAGE_MOTION_MS", "PAGE_EXIT_MS", "PAGE_TRAVEL", "PAGE_BLUR", "PAGE_SHARED", "nextDirection", "pageMotion", "cloneTop", "settleSelection",
   // progressive blur ramps
   "backdropBlurAvailable", "nativeMode", "fallbackRows", "buildRows",
+  "rampBaseStyle", "rampMounted", "rampProgress",
   // sidebar edge blur decisions
   "sidebarRampFor", "clampSidebarBlurHeight",
   // Liquid Glass tier helper, surfaces and tone ink

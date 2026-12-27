@@ -1,5 +1,5 @@
 import { expect, test } from "nsh/test";
-import { buildRows, clampSidebarBlurHeight, sidebarRampFor, type SidebarRampInput } from "./progressive-blur";
+import { buildRows, clampSidebarBlurHeight, rampBaseStyle, rampMounted, rampProgress, sidebarRampFor, type SidebarRampInput } from "./progressive-blur";
 
 // The sidebar edge decision is pure: these assertions are the contract the two
 // layouts mount. `overflow` is derived from the measured heights unless a
@@ -77,4 +77,136 @@ test("the fallback ramp paints an opaque tint and the native stack has three lay
   expect(native.map((row) => row.id)).toEqual(["bottom:blur:3:0", "bottom:blur:3:1", "bottom:blur:3:2"]);
   // Static output: the layers carry no transition, so reduced motion needs none.
   for (const row of native) expect((row.style as { transitionDuration?: unknown }).transitionDuration).toBeUndefined();
+});
+
+// The MagicUI band-mask recipe: layer k of N (0-based) has blur
+// maxBlur / 2**(N-1-k) and the four-stop plateau mask; the last layer clips
+// at the strong edge (`transparent (N-1)/N, black 100%`).
+
+const maskOf = (rows: ReturnType<typeof buildRows>, k: number) =>
+  (rows[k].style as { maskImage?: string; backdropFilter?: string }).maskImage;
+const blurOf = (rows: ReturnType<typeof buildRows>, k: number) =>
+  (rows[k].style as { backdropFilter?: string }).backdropFilter;
+
+test("band masks: N=3 exact stops and blur doubling (weakest first, strongest on the edge)", () => {
+  const rows = buildRows({ count: 3, maxBlur: 18, dir: "bottom", mode: "blur" });
+  expect(rows.map((row) => row.id)).toEqual(["bottom:blur:3:0", "bottom:blur:3:1", "bottom:blur:3:2"]);
+  expect(rows.map((row) => row.meta.blur)).toEqual([4.5, 9, 18]);
+  expect(rows.map((row) => blurOf(rows, rows.indexOf(row)))).toEqual(["blur(4.5px)", "blur(9px)", "blur(18px)"]);
+  expect(rows.map((row, k) => maskOf(rows, k))).toEqual([
+    "linear-gradient(to bottom, transparent 0%, black 33.33%, black 66.67%, transparent 100%)",
+    "linear-gradient(to bottom, transparent 33.33%, black 66.67%, black 100%, transparent 133.33%)",
+    "linear-gradient(to bottom, transparent 66.67%, black 100%)",
+  ]);
+  // reach: how deep the mask starts from the strong edge, in percent.
+  expect(rows.map((row) => row.meta.reach)).toEqual([100, 66.67, 33.33]);
+});
+
+test("band masks: N=5 and N=8 exact stops, directions read in the strong-edge axis", () => {
+  const top = buildRows({ count: 5, maxBlur: 16, dir: "top", mode: "blur" });
+  expect(top.map((row, k) => maskOf(top, k))).toEqual([
+    "linear-gradient(to top, transparent 0%, black 20%, black 40%, transparent 60%)",
+    "linear-gradient(to top, transparent 20%, black 40%, black 60%, transparent 80%)",
+    "linear-gradient(to top, transparent 40%, black 60%, black 80%, transparent 100%)",
+    "linear-gradient(to top, transparent 60%, black 80%, black 100%, transparent 120%)",
+    "linear-gradient(to top, transparent 80%, black 100%)",
+  ]);
+  expect(top.map((row) => row.meta.blur)).toEqual([1, 2, 4, 8, 16]);
+
+  const eight = buildRows({ count: 8, maxBlur: 64, dir: "left", mode: "blur" });
+  expect(eight.length).toBe(8);
+  expect(eight.map((row) => row.id)).toEqual(Array.from({ length: 8 }, (_, k) => `left:blur:8:${k}`));
+  expect(eight.map((row) => row.meta.blur)).toEqual([0.5, 1, 2, 4, 8, 16, 32, 64]);
+  expect(eight.map((row, k) => maskOf(eight, k))).toEqual([
+    "linear-gradient(to left, transparent 0%, black 12.5%, black 25%, transparent 37.5%)",
+    "linear-gradient(to left, transparent 12.5%, black 25%, black 37.5%, transparent 50%)",
+    "linear-gradient(to left, transparent 25%, black 37.5%, black 50%, transparent 62.5%)",
+    "linear-gradient(to left, transparent 37.5%, black 50%, black 62.5%, transparent 75%)",
+    "linear-gradient(to left, transparent 50%, black 62.5%, black 75%, transparent 87.5%)",
+    "linear-gradient(to left, transparent 62.5%, black 75%, black 87.5%, transparent 100%)",
+    "linear-gradient(to left, transparent 75%, black 87.5%, black 100%, transparent 112.5%)",
+    "linear-gradient(to left, transparent 87.5%, black 100%)",
+  ]);
+  // right reads to right; bottom reads to bottom.
+  expect(maskOf(buildRows({ count: 4, maxBlur: 8, dir: "right", mode: "blur" }), 0)).toBe(
+    "linear-gradient(to right, transparent 0%, black 25%, black 50%, transparent 75%)",
+  );
+  expect(maskOf(buildRows({ count: 4, maxBlur: 8, dir: "bottom", mode: "blur" }), 0)).toBe(
+    "linear-gradient(to bottom, transparent 0%, black 25%, black 50%, transparent 75%)",
+  );
+});
+
+test("band masks: off layers stay in the tree with blur(0px) and the same mask; ids are unique", () => {
+  const rows = buildRows({ count: 4, maxBlur: 16, dir: "top", mode: "blur", onMask: 0b0101 });
+  expect(rows.map((row) => row.meta.on)).toEqual([true, false, true, false]);
+  expect(rows.map((row, k) => blurOf(rows, k))).toEqual(["blur(2px)", "blur(0px)", "blur(8px)", "blur(0px)"]);
+  expect(new Set(rows.map((row) => row.id)).size).toBe(4);
+  expect(rows.map((row) => row.meta.layer)).toEqual([1, 2, 3, 4]);
+});
+
+test("fallback rows stay one opaque tint with no mask and no transition", () => {
+  const rows = buildRows({ count: 8, maxBlur: 64, dir: "top", mode: "fallback", tint: "#101010" });
+  expect(rows.length).toBe(1);
+  expect(rows[0].id).toBe("fallback:top");
+  const style = rows[0].style as { backgroundImage?: string; maskImage?: string; backdropFilter?: string; transitionDuration?: unknown };
+  expect(style.maskImage).toBeUndefined();
+  expect(style.backdropFilter).toBeUndefined();
+  expect(style.backgroundImage).toBe("linear-gradient(to bottom, #101010 0%, color-mix(in oklab, #101010 82%, transparent) 38%, transparent 100%)");
+  expect(style.transitionDuration).toBeUndefined();
+  expect(rows[0].meta.fallback).toBe(true);
+  expect(rows[0].meta.blur).toBe(0);
+});
+
+test("rampMounted: overflows, always with content, fits/off/unmeasured unmounted", () => {
+  expect(rampMounted({ mode: "auto", offsetY: 0, contentHeight: 502, viewportHeight: 500 })).toBe(true);
+  expect(rampMounted({ mode: "auto", offsetY: 0, contentHeight: 501, viewportHeight: 500 })).toBe(false);
+  expect(rampMounted({ mode: "auto", offsetY: 0, contentHeight: 0, viewportHeight: 500 })).toBe(false);
+  expect(rampMounted({ mode: "auto", offsetY: 0, contentHeight: 0, viewportHeight: 0 })).toBe(false);
+  expect(rampMounted({ mode: "always", offsetY: 0, contentHeight: 40, viewportHeight: 500 })).toBe(true);
+  expect(rampMounted({ mode: "always", offsetY: 0, contentHeight: 0, viewportHeight: 0 })).toBe(false);
+  expect(rampMounted({ mode: "off", offsetY: 0, contentHeight: 1000, viewportHeight: 500 })).toBe(false);
+  // An explicit overflow override still decides.
+  expect(rampMounted({ mode: "auto", overflow: true, offsetY: 0, contentHeight: 100, viewportHeight: 500 })).toBe(true);
+  expect(rampMounted({ mode: "auto", overflow: false, offsetY: 0, contentHeight: 1000, viewportHeight: 500 })).toBe(false);
+});
+
+test("rampProgress: top 0→1 over height, bottom 1→0 near the end, clamped, fits/off/empty 0", () => {
+  const base = { mode: "auto" as const, contentHeight: 1000, viewportHeight: 500, height: 18 };
+  // top: 0 at the top, linear over `height`, 1 once offsetY >= height.
+  expect(rampProgress({ ...base, offsetY: 0, dir: "top" })).toBe(0);
+  expect(rampProgress({ ...base, offsetY: 9, dir: "top" })).toBe(0.5);
+  expect(rampProgress({ ...base, offsetY: 18, dir: "top" })).toBe(1);
+  expect(rampProgress({ ...base, offsetY: 400, dir: "top" })).toBe(1);
+  expect(rampProgress({ ...base, offsetY: -12, dir: "top" })).toBe(0);
+  // bottom: 1 while more than `height` remains below, 0 within `height` of the end.
+  expect(rampProgress({ ...base, offsetY: 0, dir: "bottom" })).toBe(1);
+  expect(rampProgress({ ...base, offsetY: 300, dir: "bottom" })).toBe(1); // 700 remain
+  expect(rampProgress({ ...base, offsetY: 491, dir: "bottom" })).toBe(0.5); // 9 remain
+  expect(rampProgress({ ...base, offsetY: 500, dir: "bottom" })).toBe(0);
+  expect(rampProgress({ ...base, offsetY: 900, dir: "bottom" })).toBe(0);
+  // left/right follow the same idea as top/bottom.
+  expect(rampProgress({ ...base, offsetY: 9, dir: "left" })).toBe(0.5);
+  expect(rampProgress({ ...base, offsetY: 500, dir: "right" })).toBe(0);
+  // fits / unmeasured / empty / off / bad height: 0.
+  expect(rampProgress({ mode: "auto", offsetY: 20, contentHeight: 500, viewportHeight: 500, height: 18, dir: "top" })).toBe(0);
+  expect(rampProgress({ mode: "auto", offsetY: 20, contentHeight: 0, viewportHeight: 0, height: 18, dir: "top" })).toBe(0);
+  expect(rampProgress({ mode: "auto", offsetY: 0, contentHeight: 1000, viewportHeight: 0, height: 18, dir: "bottom" })).toBe(0);
+  expect(rampProgress({ mode: "off", offsetY: 20, contentHeight: 1000, viewportHeight: 500, height: 18, dir: "top" })).toBe(0);
+  expect(rampProgress({ mode: "always", offsetY: 0, contentHeight: 40, viewportHeight: 500, height: 18, dir: "top" })).toBe(1);
+  expect(rampProgress({ mode: "auto", offsetY: 20, contentHeight: 1000, viewportHeight: 500, height: 0, dir: "top" })).toBe(0);
+  expect(rampProgress({ mode: "auto", offsetY: 20, contentHeight: 1000, viewportHeight: 500, height: Number.NaN, dir: "top" })).toBe(0);
+  // 0.001 rounding keeps style diffs stable.
+  expect(rampProgress({ ...base, offsetY: 5, dir: "top" })).toBe(0.278);
+  expect(rampProgress({ ...base, offsetY: 1, dir: "top" })).toBe(0.056);
+});
+
+test("rampBaseStyle: opaque background with one flat gradient per layer, background only when empty", () => {
+  const two = rampBaseStyle(["#2a2a2a", "#ffffff"]);
+  expect(two.backgroundColor).toBeDefined();
+  expect(two.backgroundImage).toBe("linear-gradient(#2a2a2a, #2a2a2a), linear-gradient(#ffffff, #ffffff)");
+  const one = rampBaseStyle(["#2a2a2a"]);
+  expect(one.backgroundImage).toBe("linear-gradient(#2a2a2a, #2a2a2a)");
+  const empty = rampBaseStyle([]);
+  expect(empty.backgroundImage).toBeUndefined();
+  expect(empty.backgroundColor).toBeDefined();
 });

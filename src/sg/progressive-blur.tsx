@@ -1,16 +1,39 @@
 // Progressive blur, the nsh 0.11 way: a stack of full-region Views whose
-// `backdropFilter` radius doubles toward the strong edge, each masked in with a
-// `maskImage` linear gradient (the official five-layer recipe from the nsh
-// styling guide). A masked `backdropFilter` draws the blur alone, at its exact
-// radius — no system material tint — on iOS and macOS; the web and Windows
-// draw the same stack as CSS. Content scrolling under a header, a dock or an
-// edge therefore softens gradually instead of at a hard line.
+// `backdropFilter` radius doubles toward the strong edge, each masked with a
+// `maskImage` linear gradient. The mask follows MagicUI's gradient-blur
+// algorithm: N layers, blur `maxBlur / 2 ** (N - 1 - k)` (weakest first,
+// strongest to the edge), and layer k wears a four-stop plateau band —
+// transparent over its fade-in band, black over its plateau band, then clear
+// again — read in the direction's strong-edge orientation. The last layer
+// drops the trailing transparent stop (`transparent (N-1)/N, black 100%`), so
+// the strongest radius sits on the strong edge. The overlapping bands sum to a
+// smooth ramp instead of a set of hard steps. A masked `backdropFilter` draws
+// the blur alone, at its exact radius — no system material tint — on iOS and
+// macOS; the web and Windows draw the same stack as CSS. Content scrolling
+// under a header, a dock or an edge therefore softens gradually instead of at
+// a hard line.
 //
-// Layers are ordered weakest first, strongest last. Layer k carries
-// `blur(maxBlur / 2 ** (count - 1 - k))`; its mask is opaque from
-// `(k + 1) / count` of the region to the strong edge, so the weakest layer
-// reaches furthest in and the strongest stays on the edge. The overlapping
-// alpha ramps add up to a smooth ramp.
+// Reveal: a host can drive the stack's slide with a pure 0..1 `rampProgress`
+// (top: 0 at the top edge → 1 after `height` pt of scroll; bottom: 1 while
+// content continues past the viewport → 0 within `height` of the end). The
+// stack stays mounted while the content overflows (the host's `rampMounted`
+// predicate) and slides along its edge (`translate` + `motion(MOTION.base,
+// MOTION.ease, "translate, opacity")`); reduced motion snaps because
+// `motion()` zeroes the duration. The stack keeps opacity 1: in Chromium an
+// opacity below 1 on an ancestor of a `backdrop-filter` layer turns the
+// ancestor into a backdrop root and the blur stops sampling what is behind it
+// (measured: a checkerboard behind stayed sharp under opacity 0.5), while a
+// translate keeps the blur working.
+//
+// White haze: a child `backdrop-filter` inside a parent that is both
+// translucent and itself backdrop-filtered (a `panel()` pane, `token("sidebar")
+// + BLUR.pane`, `token("field")`) composites over the parent's group — the
+// parent's pale fill is pulled into every ramp layer's backdrop and compounds
+// into a haze. A host whose surface is a token fill plus an in-app blur paints
+// its band's opaque base (`rampBaseStyle`) behind the scrolling content, so
+// the masked layers blur a flat surface. Native system-material paths (macOS
+// sidebar/titlebar material, Windows Mica/per-view blur, iOS material) and
+// opaque hosts (the floating card, the classic content column) take no base.
 //
 // Platforms without a backdrop blur (Linux/GTK and GPUI; GPUI also drops
 // `maskImage`) must not pretend: `mode: "fallback"` (or `fallbackRows`) paints
@@ -20,12 +43,14 @@
 // `mode: "fallback"` itself. The ProgressiveBlur page has a live toggle.
 //
 // Reactivity: the component runs once, so everything that can change — the
-// layer list, the direction, the mode — arrives as an accessor read inside a
-// binding (`<Each of={…}>`). Each layer's id encodes the structural choices,
-// so changing the layer count rebuilds the rows instead of trying to unset a
-// style key; changing the radius only updates the style in place.
+// layer list, the direction, the mode, the reveal progress — arrives as an
+// accessor read inside a binding (`<Each of={…}>`, style expressions). Each
+// layer's id encodes the structural choices, so changing the layer count
+// rebuilds the rows instead of trying to unset a style key; changing the radius
+// only updates the style in place.
 
 import { platform, token, type JSX, View } from "nsh";
+import { MOTION, motion } from "./motion";
 
 /** The four linear edges. The blur is strongest on `top`, `bottom`, `left` or
  * `right` and clears toward the opposite edge. */
@@ -54,8 +79,11 @@ export type SidebarRampInput = {
   viewportHeight: number;
 };
 
-/** Which sidebar edge ramps are visible. Pure, so the decision is testable
- * without a renderer. */
+/** Whether each sidebar edge ramp is visible now. Pure, so the decision is
+ * testable without a renderer. With the scroll-driven reveal the host keeps a
+ * ramp mounted while the content overflows (`rampMounted`) and slides it with
+ * `rampProgress`; this predicate still answers the boolean "is the edge lit"
+ * question (at the top only the bottom edge is, at the end only the top). */
 export function sidebarRampFor(input: SidebarRampInput): { top: boolean; bottom: boolean } {
   if (input.mode === "off") return { top: false, bottom: false };
   // `always` is the consumer's explicit "draw the chrome" choice: no overflow
@@ -77,6 +105,53 @@ export function sidebarRampFor(input: SidebarRampInput): { top: boolean; bottom:
   const atTop = offset <= 1;
   const atEnd = offset + input.viewportHeight >= input.contentHeight - 1;
   return { top: !atTop, bottom: !atEnd };
+}
+
+/** Whether the ramp host keeps its stacks mounted: while the content overflows
+ * its viewport, or (`mode: "always"`) while there is content to sit over. A
+ * fit, an unmeasured host and `off` stay unmounted, so no work is done for a
+ * ramp that could never show. Pure, like `sidebarRampFor`. */
+export function rampMounted(input: SidebarRampInput): boolean {
+  if (input.mode === "off") return false;
+  if (!(input.contentHeight > 0)) return false;
+  if (input.mode === "always") return true;
+  if (input.viewportHeight <= 0) return false;
+  const overflow = input.overflow ?? input.contentHeight > input.viewportHeight + 1;
+  return overflow;
+}
+
+/** The input for one edge's reveal progress: the sidebar measurement plus the
+ * ramp depth and which edge it is. */
+export type RampProgressInput = SidebarRampInput & {
+  /** The ramp depth in points: the scroll distance that completes a reveal. */
+  height: number;
+  /** The edge the ramp belongs to. `top`/`left` reveal with the scroll offset
+   * from the start; `bottom`/`right` reveal while content continues past the
+   * viewport. */
+  dir: PBDirection;
+};
+
+/** The pure 0..1 reveal progress for one ramp edge, clamped and rounded to
+ * 0.001 so a re-render sends no needless style diff:
+ * - `top` (and `left`): 0 at the start edge → 1 once `offsetY >= height`;
+ * - `bottom` (and `right`): 1 while at least `height` of content remains below
+ *   the viewport → 0 at the end; linear in between;
+ * - `always` with content: 1; `off`, an unmeasured host, a fit, a non-finite
+ *   height or a negative offset: 0. */
+export function rampProgress(input: RampProgressInput): number {
+  if (input.mode === "off") return 0;
+  if (!Number.isFinite(input.height) || input.height <= 0) return 0;
+  if (!(input.contentHeight > 0)) return 0;
+  if (input.mode === "always") return 1;
+  if (!(input.viewportHeight > 0)) return 0;
+  const overflow = input.overflow ?? input.contentHeight > input.viewportHeight + 1;
+  if (!overflow) return 0;
+  const offset = Math.max(0, Number.isFinite(input.offsetY) ? input.offsetY : 0);
+  const raw =
+    input.dir === "bottom" || input.dir === "right"
+      ? (input.contentHeight - (offset + input.viewportHeight)) / input.height
+      : offset / input.height;
+  return Math.round(Math.min(1, Math.max(0, raw)) * 1000) / 1000;
 }
 
 /** The default sidebar ramp depth, and the range a consumer may ask for. */
@@ -167,6 +242,20 @@ export function fallbackRows(opts: { dir: PBDirection; tint?: string }): PBRow[]
   ];
 }
 
+/** The opaque base under a ramp band: `layers` painted over the page
+ * background in CSS order (first is topmost), each as a flat gradient. The
+ * host passes its own surface tokens (`token("panel")`, `token("card")`,
+ * `token("sidebar")`, `token("field")`, …) so the band reads as the host
+ * surface composited to opaque instead of a nested `backdrop-filter` pulling
+ * the host group's translucent fill into the blur. Returns a style to spread
+ * on a View that sits behind the scrolling content inside the band. */
+export function rampBaseStyle(layers: readonly string[]): { backgroundColor: string; backgroundImage?: string } {
+  return {
+    backgroundColor: token("background"),
+    ...(layers.length > 0 ? { backgroundImage: layers.map((layer) => `linear-gradient(${layer}, ${layer})`).join(", ") } : {}),
+  };
+}
+
 export type BuildOptions = {
   /** Number of layers; the radius doubles toward the strong edge. */
   count: number;
@@ -185,6 +274,11 @@ export type BuildOptions = {
 /**
  * The layer stack for one direction. Layer 1 is the weakest and reaches
  * furthest; the last layer is the strongest and is confined to the edge band.
+ * Layer k (0-based of `count`) wears the MagicUI band mask: clear over
+ * `k/N..(k+1)/N` fading to black, black over `(k+1)/N..(k+2)/N`, then clear
+ * over `(k+2)/N..(k+3)/N`; the last layer stops at the strong edge
+ * (`transparent (N-1)/N, black 100%`). Positions read in the strong-edge
+ * orientation (`STRONG_EDGE[dir]`), so the last layer sits on the edge.
  */
 export function buildRows(opts: BuildOptions): PBRow[] {
   const mode = opts.mode ?? nativeMode();
@@ -200,13 +294,16 @@ export function buildRows(opts: BuildOptions): PBRow[] {
 
   for (let k = 0; k < count; k++) {
     const on = onOf(k);
-    // Weakest first: 2 ** (count - 1 - k) is 16 at count 5, down to 1 last.
+    // Weakest first: 2 ** (count - 1 - k) is 128 at count 8, down to 1 last.
     const blur = p2(maxBlur / 2 ** (count - 1 - k));
     const start = p2(k * band);
-    const end = p2((k + 1) * band);
-    // Opaque from `end` to the strong edge, fading in from `start`: the
-    // strongest layer's ramp lies wholly on the edge, the weakest reaches in.
-    const mask = `linear-gradient(${axis}, transparent ${start}%, black ${end}%)`;
+    // The four-stop plateau; the last layer clips at the strong edge. A stop
+    // past 100% is clamped by CSS, so every lower layer fades out into the
+    // band where a stronger layer is already opaque.
+    const mask =
+      k === count - 1
+        ? `linear-gradient(${axis}, transparent ${start}%, black 100%)`
+        : `linear-gradient(${axis}, transparent ${start}%, black ${p2((k + 1) * band)}%, black ${p2((k + 2) * band)}%, transparent ${p2((k + 3) * band)}%)`;
     rows.push({
       id: `${opts.dir}:blur:${count}:${k}`,
       style: {
@@ -226,17 +323,77 @@ export function buildRows(opts: BuildOptions): PBRow[] {
   return rows;
 }
 
+/** The box the stack slides inside, per edge: at progress 0 it sits one full
+ * box outside its edge, at progress 1 it rests in place. Percentages are of
+ * the stack's own box, which nsh lowers to CSS translate. */
+function revealTranslate(dir: PBDirection, progress: number): string {
+  const off = Math.round((1 - progress) * 1000) / 10;
+  if (dir === "top") return `0 ${-off}%`;
+  if (dir === "bottom") return `0 ${off}%`;
+  if (dir === "left") return `${-off}% 0`;
+  return `${off}% 0`;
+}
+
+export type ProgressiveBlurProps = {
+  /** The layer stack; read inside `<Each>`, so a caller may pass a plain
+   * function over its own signals and the stack follows them. */
+  rows: () => PBRow[];
+  /** The box the component is given: size it to the edge depth. */
+  style?: object;
+  testID?: string;
+  /** Scroll-driven reveal: a 0..1 progress accessor. The stack slides along
+   * `dir` from outside its box (0) to rest (1) with `motion(MOTION.base,
+   * MOTION.ease, "translate, opacity")`. Omitted: static at rest (no
+   * transition), as before. The root opacity stays 1 — an opacity below 1
+   * would stop nested masked backdrop blurs sampling what is behind them. */
+  reveal?: () => number;
+  /** The edge the stack slides in from for the reveal (default `"top"`). */
+  dir?: PBDirection;
+};
+
 /**
  * The stack. `rows` is read inside `<Each>`, so a caller may pass a plain
  * function over its own signals and the stack follows them. The box the
  * component is given is the ramp's extent: size it to the edge depth.
+ *
+ * The root carries the reveal progress as `accessibilityValue.text` (`0.00` ..
+ * `1.00`): headless `app.layout` frames are pre-transform and `app.viewStyle`
+ * has no `translate`, so that text is how a test reads the reveal state. The
+ * root has no role, so a screen reader does not announce it.
  */
-export function ProgressiveBlur(props: { rows: () => PBRow[]; style?: object; testID?: string }) {
+export function ProgressiveBlur(props: ProgressiveBlurProps): JSX.Element {
+  const progress = (): number => {
+    if (!props.reveal) return 1;
+    const raw = Number(props.reveal());
+    if (!Number.isFinite(raw)) return 1;
+    return Math.min(1, Math.max(0, raw));
+  };
+  const dir = (): PBDirection => props.dir ?? "top";
   return (
-    <View testID={props.testID} style={{ position: "absolute", overflow: "hidden", pointerEvents: "none", ...(props.style ?? {}) }}>
-      <Each of={props.rows()} key={(row) => (row as PBRow).id}>
-        {(row) => <View style={row().style} />}
-      </Each>
+    <View
+      testID={props.testID}
+      accessibilityValue={props.reveal ? { text: progress().toFixed(2) } : undefined}
+      style={{ position: "absolute", overflow: "hidden", pointerEvents: "none", ...(props.style ?? {}) }}
+    >
+      <View
+        style={{
+          position: "absolute",
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          ...(props.reveal
+            ? {
+                translate: revealTranslate(dir(), progress()),
+                ...motion(MOTION.base, MOTION.ease, "translate, opacity"),
+              }
+            : {}),
+        }}
+      >
+        <Each of={props.rows()} key={(row) => (row as PBRow).id}>
+          {(row) => <View style={row().style} />}
+        </Each>
+      </View>
     </View>
   );
 }

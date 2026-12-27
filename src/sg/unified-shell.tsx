@@ -34,6 +34,7 @@ import {
   PagedContent,
   ShellAppearanceButton,
   ShellAppearanceCircle,
+  SidebarBlurBase,
   SidebarBlurRamps,
   SlimStatusBar,
   WindowCaptionControls,
@@ -378,6 +379,16 @@ export function UnifiedShell(props: UnifiedShellProps) {
     </Scroll>
   );
 
+  // The transparent ramp base: the sidebar paints a token fill plus an
+  // in-app backdropFilter only on `sidebarCanBlur()` (non-native, non-Mica,
+  // non-floating). Every other path sits on an opaque fill or a system
+  // material and takes no solid underlay.
+  const sidebarBlurBase = (): string[] | undefined => {
+    if (floating() && !overlay()) return undefined;
+    if (mica() || nativeGlass || !sidebarCanBlur()) return undefined;
+    return [sidebarFill(false)];
+  };
+
   const sidebarPanel = () => (
     <View
       testID="unified-sidebar"
@@ -446,6 +457,7 @@ export function UnifiedShell(props: UnifiedShellProps) {
         </View>
       </If>
       <View style={{ flex: 1, minHeight: 0, position: "relative" }}>
+        <SidebarBlurBase idPrefix="unified" blur={blur} base={sidebarBlurBase} />
         <If when={blur.setting() === "off"}>{sidebarNavScroll(false)}</If>
         <If when={blur.setting() !== "off"}>{sidebarNavScroll(true)}</If>
         <SidebarBlurRamps idPrefix="unified" blur={blur} />

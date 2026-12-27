@@ -34,6 +34,7 @@ import {
   FloatingChromeLayer,
   PagedContent,
   ShellAppearanceButton,
+  SidebarBlurBase,
   SidebarBlurRamps,
   WindowCaptionControls,
   StatusDock,
@@ -519,6 +520,16 @@ export function AppShell(props: AppShellProps) {
     </View>
   );
 
+  // The transparent ramp base: only where the rail draws a token fill plus an
+  // in-app backdropFilter (the non-native, non-Mica, non-floating path). On
+  // native materials, the Mica wash, the floating canvas and the opaque
+  // fallback the band already sits on an opaque or system-material surface.
+  const railBlurBase = (inDrawer: boolean): string[] | undefined => {
+    if (floating() && !inDrawer) return undefined;
+    if (mica() || nativeGlass) return undefined;
+    return [token("sidebar")];
+  };
+
   const railPanel = (full: () => boolean, inDrawer = false) => (
     <View
       testID={inDrawer ? "sg-shell-drawer" : "sg-shell-rail"}
@@ -558,6 +569,12 @@ export function AppShell(props: AppShellProps) {
       }}
     >
       <View style={{ flex: 1, minHeight: 0, position: "relative" }}>
+        <SidebarBlurBase
+          idPrefix="sg"
+          blur={blur}
+          headerHeight={() => railHeaderHeight(full(), hasSidebarSearch(full))}
+          base={() => railBlurBase(inDrawer)}
+        />
         {railHeader(full, inDrawer)}
         <If when={blur.setting() === "off"}>{sidebarNavScroll(full, inDrawer, false)}</If>
         <If when={blur.setting() !== "off"}>{sidebarNavScroll(full, inDrawer, true)}</If>

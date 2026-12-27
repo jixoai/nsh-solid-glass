@@ -5,7 +5,7 @@
 import { type JSX, signal, Text, token, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Icon, type IconName } from "../../sg/Icon";
-import { buildRows, ProgressiveBlur } from "../../sg/progressive-blur";
+import { buildRows, nativeMode, ProgressiveBlur, rampBaseStyle } from "../../sg/progressive-blur";
 import { GlassMark } from "../../sg/brand";
 import { LanguageSwitcher } from "../../sg/language";
 import { AppShell, type ShellItem } from "../../sg/layout";
@@ -103,6 +103,9 @@ function ProgressiveBlurSpecimen(props: PreviewRendererProps): JSX.Element {
   return (
     <View style={{ gap: 12, width: "100%" }}>
       <View style={{ position: "relative", height: 170, ...corners(R.card), overflow: "hidden", backgroundColor: token("field") }}>
+        <If when={nativeMode() === "blur"}>
+          <View testID="preview-blur-base" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "55%", pointerEvents: "none", ...rampBaseStyle([token("card"), token("field")]) }} />
+        </If>
         <View style={{ padding: 16, gap: 8 }}>
           <Text style={{ fontSize: 13, fontWeight: "600", color: token("foreground") }}>{t("catalog.spec.progressiveBlur.label")}</Text>
           <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{t("catalog.spec.progressiveBlur.under")}</Text>
