@@ -1,5 +1,7 @@
 # Tasks: sg-readme-screenshots
 
+Merged via PR #171 (archived; docs/assets-only patch — ships with the next `sg-v…` release).
+
 Docs/assets-only patch on top of `sg-v2.9.11`.
 
 - [x] Capture all 12 README views from the native macOS host with the 0.11.1 CLI extracted to `/tmp` (`NSH_BIN=/tmp/nsh-0111-probe/extract/nsh/bin/nsh scripts/capture-macos.sh /tmp/sg-shots <page...>` with `NSH_SG_APPEARANCE=light|dark` and `NSH_SG_SHELL=native|unified` for the two shell views), 2880×1800 PNG each; verify each image visually (title chips `Solid Glass v2.9.11` / `NSH 0.11.1`, content not loading/empty) and kill the macOS host after the run.
