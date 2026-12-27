@@ -540,7 +540,7 @@ sidebarBlurMode?: PBMode;        // default nativeMode(); GPUI passes "fallback"
 - **Scroll-driven reveal:** the stacks stay mounted while the nav overflows (or
   `always`) and slide along their edge by a pure 0..1 `rampProgress` (top:
   offset / height, bottom: remaining / height, clamped; fits/off → unmounted)
-  with `translate` + `motion(MOTION.base, MOTION.ease, "translate, opacity")`;
+  with `translate` + `motion(MOTION.base, MOTION.ease, "transform, opacity")`;
   reduced motion snaps (motion() zeroes the duration). The stack keeps opacity
   1: measured in Chromium, an opacity below 1 on an ancestor of masked
   `backdrop-filter` layers turns the ancestor into a backdrop root and the blur
@@ -630,7 +630,7 @@ platform is described as transparent when its backend has no transparency.
 | No native menu morph | The reference's neck/morph is not available from `nsh/base` `Menu`. | Scale/translate from the trigger with `transformOrigin`; call it expansion, not a morph; no fake shader on Apple. |
 | Web shader cost | `ShaderEffect` samples the backdrop per frame; WebGL2 context loss/refusal; stale refraction while scrolling. | Off by default; only small controls/popups; `shadersAvailable()` + `onError` fallback; pause when idle; test scroll/popup; ship `"css"` first, `"shader"` only after a measured probe. |
 | Full-window chrome blur | A full-window `backdropFilter` is expensive on web and unnecessary where the card covers most of it. | Native platforms use the OS material; fallback uses a static tint + blur only in the opt-in floating mode; measure on web; document the cost. |
-| Ten backdrop layers in the sidebar | Two ramps × five layers is a lot for a narrow area, especially Android. | Three layers, 18 pt height, mounted only on overflow, sliding by translate reveal (150 ms) with reduced motion snapping; `off` available for low-end hosts. |
+| Ten backdrop layers in the sidebar | Two ramps × several layers is a lot for a narrow area, especially Android. | Three layers, 18 pt height, mounted only on overflow, sliding by translate reveal (150 ms) with reduced motion snapping; `off` available for low-end hosts. |
 | Overflow measurement | Content can change after first layout; sub-pixel sizes can flicker. | `onLayout` viewport + content, `onScroll` sizes, 1 pt hysteresis; recompute when the nav item list changes; tests for short/long lists. |
 | Version drift | `glassEffect` interactive semantics may change in a later nsh release. | Pin 0.11.1; `scripts/check-nsh-release.mjs`; re-test the tier helper and screenshots before moving. |
 | Trademark/naming | "Liquid Glass" is Apple's term. | Descriptive use only, no Apple assets/affiliation, no claim of API parity. |
@@ -656,9 +656,12 @@ platform is described as transparent when its backend has no transparency.
   drawer/mobile keep the card and bottom bar; `nativeGlass={false}` still
   opaque.
 - Sidebar: `sidebarRampFor` for auto/always/off, short/long content, top/end
-  offsets, 1 pt hysteresis; layout mounts zero ramps when short, bottom only at
-  top, both while scrolling, top only at end; fallback mode paints the opaque
-  tint; reduced motion uses three layers and no transition.
+  offsets, 1 pt hysteresis; layout mounts no ramps when short (or `off`), both
+  while overflowing, sliding in and out with the pure 0..1 `rampProgress`
+  (`translate` + `motion(MOTION.base, MOTION.ease, "transform, opacity")`, top
+  0 at the top edge, bottom 1 at the top edge; reduced motion snaps); fallback
+  mode paints the opaque tint; the in-app blur path paints the opaque
+  `rampBaseStyle` base behind the rows, the native material paths none.
 - Existing tests for `AppShell`/`NativeShell` continue to pass without changes
   to their default branches.
 

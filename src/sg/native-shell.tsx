@@ -22,7 +22,7 @@ import { titleBar, windowState } from "nsh/desktop";
 import { Icon, type IconName } from "./Icon";
 import { Btn, Chip } from "./ui";
 import { BLUR, corners, floatingWindowChrome } from "./materials";
-import { buildRows, ProgressiveBlur, type PBMode, type SidebarBlur } from "./progressive-blur";
+import { backdropBlurAvailable, buildRows, ProgressiveBlur, type PBMode, type SidebarBlur } from "./progressive-blur";
 import { APP_BAR_HEIGHT, RAIL_COMPACT_BREAKPOINT, appWindowControls, nativeToolbarBrandShown, toolbarControlInset, windowBarHeight } from "./window";
 import {
   AmbientLight,
@@ -717,7 +717,7 @@ export function NativeShell(props: NativeShellProps) {
   // surface) and the opaque fallback keep their band without a solid underlay.
   const sidebarBlurBase = (inDrawer: boolean): string[] | undefined => {
     if (floating() && !inDrawer) return undefined;
-    if (mica() || nativeGlass) return undefined;
+    if (mica() || nativeGlass || !backdropBlurAvailable()) return undefined;
     return [sidebarFill()];
   };
 

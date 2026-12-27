@@ -24,7 +24,7 @@ import { Icon } from "./Icon";
 import { Btn, Chip } from "./ui";
 import { BLUR, barSurface, corners, floatingWindowChrome, popover } from "./materials";
 import { POPUP_EXIT, POPUP_START, popupMotion } from "./motion";
-import { buildRows, type PBMode, type SidebarBlur } from "./progressive-blur";
+import { backdropBlurAvailable, buildRows, type PBMode, type SidebarBlur } from "./progressive-blur";
 import { APP_BAR_HEIGHT, DOCK_HEIGHT, DOCK_RAMP_HEIGHT, RAIL_COMPACT_BREAKPOINT, RAIL_DRAWER_WIDTH, appWindowControls, contentPaddingFor, railModeFor, railWidthFor, windowBarHeight } from "./window";
 import {
   AmbientLight,
@@ -526,7 +526,7 @@ export function AppShell(props: AppShellProps) {
   // fallback the band already sits on an opaque or system-material surface.
   const railBlurBase = (inDrawer: boolean): string[] | undefined => {
     if (floating() && !inDrawer) return undefined;
-    if (mica() || nativeGlass) return undefined;
+    if (mica() || nativeGlass || !backdropBlurAvailable()) return undefined;
     return [token("sidebar")];
   };
 

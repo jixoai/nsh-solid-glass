@@ -15,7 +15,7 @@
 
 ## Requirement: scroll-driven translate reveal
 - **WHEN** a ramp host's content overflows (or `sidebarBlur: "always"`)
-  **THEN** the ramp stays mounted and its `translate` follows a pure 0..1 progress derived from scroll offset (top ramp: 0 at the top edge → 1 after `height` pt of scroll; bottom ramp: 1 while more content remains → 0 within `height` pt of the end), sliding in/out along its edge with `motion(MOTION.base, MOTION.ease, "translate, opacity")`; reduced motion snaps (duration zero via `motion()`).
+  **THEN** the ramp stays mounted and its `translate` follows a pure 0..1 progress derived from scroll offset (top ramp: 0 at the top edge → 1 after `height` pt of scroll; bottom ramp: 1 while more content remains → 0 within `height` pt of the end), sliding in/out along its edge with `motion(MOTION.base, MOTION.ease, "transform, opacity")`; reduced motion snaps (duration zero via `motion()`).
 - **WHEN** the content fits or `sidebarBlur: "off"`
   **THEN** the ramps stay unmounted as before.
 - **WHEN** a test reads the reveal state

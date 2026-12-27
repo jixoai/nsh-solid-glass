@@ -412,7 +412,7 @@ Each ramp is three layers (the same restrained stack the dock and phone bars use
 `maxBlur / 2 ** (N - 1 - k)`): the bottom ramp is `sidebarBlurHeight` deep (18 pt, clamped 8–48) and the top ramp is
 `max(sidebarBlurHeight, overlay header height)` so it covers the brand/search header. While the nav overflows the stacks stay
 mounted and slide along their edge by a pure 0..1 `rampProgress` (`translate` + `motion(MOTION.base, MOTION.ease,
-"translate, opacity")`; reduced motion snaps), instead of toggling on a boolean; fits and `off` unmount them. On the
+"transform, opacity")`; reduced motion snaps), instead of toggling on a boolean; fits and `off` unmount them. On the
 in-app token-fill + blur path (non-native, non-Mica, non-floating) an opaque `rampBaseStyle` base (`token("background")`
 plus the sidebar fill as flat gradient layers) sits behind the rows under each band so the masked blur samples a flat
 surface instead of the sidebar pane's translucent fill pulled in by the nested backdrop-filter group; the native
@@ -1929,7 +1929,7 @@ ramp hosts.
 - **Scroll-driven translate reveal.** `ProgressiveBlur` gains optional `reveal?: () => number` and
   `dir?: PBDirection`: the stack slides along its edge by pure `rampProgress` (top: `offsetY / height`
   clamped; bottom: `(contentHeight - offsetY - viewportHeight) / height` clamped; `always` → 1; fits/off/empty
-  → 0) with `translate` and `motion(MOTION.base, MOTION.ease, "translate, opacity")` (reduced motion snaps).
+  → 0) with `translate` and `motion(MOTION.base, MOTION.ease, "transform, opacity")` (reduced motion snaps).
   The root opacity stays 1 — an opacity below 1 on an ancestor of masked `backdrop-filter` layers turns it
   into a backdrop root and the blur stops sampling behind it. The reveal progress is exposed as
   `accessibilityValue.text` (`0.00`..`1.00`) on the ramp root; headless `app.layout` frames are pre-transform

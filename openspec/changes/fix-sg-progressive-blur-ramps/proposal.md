@@ -60,7 +60,7 @@ demo/Preview ramp hosts.
   - `ProgressiveBlur` gains an optional reveal prop (additive optional, e.g.
     `reveal?: () => { top?: number; bottom?: number }` or per-instance
     `progress?: () => number` with a `dir`) that applies `translate` and
-    `motion(MOTION.base, MOTION.ease, "translate, opacity")` (check what CSS
+    `motion(MOTION.base, MOTION.ease, "transform, opacity")` (check what CSS
     property nsh emits for `translate` so the transition property matches;
     `motion()` zeroes the duration under reduced motion). No new public export
     required beyond the helper (add it to the coverage allowlist if exported
