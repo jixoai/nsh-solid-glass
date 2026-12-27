@@ -116,4 +116,9 @@ test("SearchField: empty field has no trailing slot and 36 pt md frame with the 
   expect(app.shows("id:search-empty-trailing")).toBe(false);
   expect(app.shows("id:search-empty-clear")).toBe(false);
   expect(app.accessibility("id:search-empty")?.label).toBe("Nothing typed");
+
+  // An empty-string or whitespace-only placeholder is treated as absent: the
+  // field still names itself "Search" instead of carrying an empty name.
+  expect(app.accessibility("id:search-empty-placeholder")?.label).toBe("Search");
+  expect(app.accessibility("id:search-blank-placeholder")?.label).toBe("Search");
 });

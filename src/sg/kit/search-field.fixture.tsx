@@ -56,6 +56,8 @@ function Harness() {
         <SearchField testID="search-empty" value="" onChange={() => undefined} placeholder="Nothing typed" />
         <SearchField testID="search-disabled" value="locked" onChange={() => undefined} disabled placeholder="Disabled" />
         <SearchField testID="search-loading" value="deploy" onChange={() => undefined} loading placeholder="Searching" />
+        <SearchField testID="search-empty-placeholder" value="" onChange={() => undefined} placeholder="" />
+        <SearchField testID="search-blank-placeholder" value="" onChange={() => undefined} placeholder="   " />
         <SearchField
           testID="search-custom"
           value=""
