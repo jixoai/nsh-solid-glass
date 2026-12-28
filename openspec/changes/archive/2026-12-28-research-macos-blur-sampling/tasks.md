@@ -8,4 +8,4 @@ Research/docs-only on top of `sg-v2.9.13` (Owner question 2026-12-28). No produc
 - [x] Verify the shader alternative: `sample_backdrop` is a window-root `renderInContext:` picture at backing scale (cap 4096), retaken on the frame after a change (per scroll step), no desktop/native backdrop/video/web in it, one picture mip level and LOD-0 sampling.
 - [x] Write `research/liquid-glass.md` §2.2.1 and §4.3.1 + the §7 risk row; qualifier in `research/platform-matrix-0.10.md`; current-limit note in `research/README.md`.
 - [x] Gates: `nsh check`, `nsh test .` (715 tests / 77 files), `nsh build`, every `scripts/check-*.mjs` (+ `--self-test`), `lint-solid-glass --root .`, `git diff --check`.
-- [ ] Open the PR against `main` (`20b322d`) with the identity marker; no tag, no merge.
+- [x] Open the PR against `main` (`20b322d`) with the identity marker; no tag, no merge. (PR #177 merged `82a9bd2` after independent review MERGE.)
