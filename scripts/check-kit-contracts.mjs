@@ -442,18 +442,33 @@
  *       material and Mica paths stay untouched. 41 probes + 36 self-test cases
  *       (676 self-checks). The Android docs guard scans current-tree docs
  *       (AGENTS.md, INTEGRATION.md, research/liquid-glass.md,
- *       research/platform-matrix-0.10.md, research/reactbits.md; frozen
- *       pre-sg-v2.10.0 migration notes and the nsh type-doc quote stay verbatim)
- *       for stale Android blur/glass claims (`Android API 31`, `Android below
- *       API 31`, `blur from API 31`, `Android 13+`, `Android API 33`,
- *       `web/Windows/Android`, `Windows/Android`, `web/Android`) unless the line
- *       (or its wrapped next line) cites `8715` or blur-less/fallback/opaque
- *       wording: 1 docs probe + 2 self-test cases (705 → 707 self-checks). A
- *       reverted Android API-level gate (allowing API 31+ blur), a reverted
- *       every-API-level policy, a missing opaque flag/fill, a drawer that keeps
- *       blur/ramps, a missing onBack prop or BackHandler listener, a listener
- *       that ignores the overlay/onBack result, or a stale Android blur/glass
- *       claim in a current-tree doc fails.
+ *       research/platform-matrix-0.10.md, research/reactbits.md) for stale
+ *       Android blur/glass claims (`Android API 31`, `Android below API 31`,
+ *       `blur from API 31`, `Android 12`, `Android 13`, `Android API 33`,
+ *       `web/Windows/Android`, `Windows/Android`, `web/Android`) unless the same
+ *       line carries an allowed marker (`8715`, blur-less/blurless, fallback,
+ *       opaque, no blur, no host, not drawn, no backdrop, no glassEffect, no
+ *       system, superseded) within 200 characters of the match; a wrapped next
+ *       line is NOT consulted (a line such as `Android API 31+ keeps the
+ *       surface blur.` followed by an unrelated `The card is opaque.` fails).
+ *       Exempt verbatim passages: a frozen pre-sg-v2.10.0 `INTEGRATION.md`
+ *       migration-note paragraph (`- **Migration notes for `sg-v…`` heading
+ *       line through its indented continuation lines, ending at the next
+ *       top-level bullet/heading/content line) and the nsh type-doc quote
+ *       block in `research/liquid-glass.md` §2.1 (between `The type
+ *       documentation is explicit:` and `There is **no `glassEffect`
+ *       availability accessor**`). Known boundary: a stale claim split across
+ *       lines (`Android` / `API 31`, `Android API` / `31+`, or a platform list
+ *       wrapped before `Android`) is not detected — the guard is a line-level
+ *       prose check; the self-test pins the common single-line forms, the
+ *       next-line non-exemption, the `Android 12`/`Android 13`/`web/Android`
+ *       forms and the frozen-note/type-doc exemptions. 1 docs probe + 8
+ *       self-test cases (705 → 713 self-checks). A reverted Android API-level
+ *       gate (allowing API 31+ blur), a reverted every-API-level policy, a
+ *       missing opaque flag/fill, a drawer that keeps blur/ramps, a missing
+ *       onBack prop or BackHandler listener, a listener that ignores the
+ *       overlay/onBack result, or a stale Android blur/glass claim in a
+ *       current-tree doc fails.
  *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
@@ -3772,15 +3787,26 @@ export function contractProblems({ controls, overlays, motionExtras, collections
     }
   }
   // Rule (x) docs guard: current-tree docs must not repeat the pre-#179
-  // Android claims. Frozen pre-sg-v2.10.0 migration notes and the nsh type-doc
-  // quote (attributed to the nsh docs in liquid-glass.md §2.1) stay verbatim.
+  // Android claims. Frozen pre-sg-v2.10.0 migration-note paragraphs and the
+  // nsh type-doc quote (attributed to the nsh docs in liquid-glass.md §2.1)
+  // stay verbatim and are skipped as passages. The allowed marker must be on
+  // the same line within 200 chars of the match; a wrapped next line is not
+  // consulted, and a stale phrase split across lines is outside the line-level
+  // guard (documented in rule (x)'s header comment).
   if (docs) {
-    const stale = /Android API 31|Android below API 31|blur from API 31|Android 13\+|Android API 33|web\/Windows\/Android|Windows\/Android/;
-    const allowed = /8715|blur-less|blurless|fallback|opaque|no blur|no host|not drawn|no backdrop|no glassEffect|no system/;
+    const stale = /Android API 31|Android below API 31|blur from API 31|Android 13\b|Android 12\b|Android API 33|web\/Windows\/Android|Windows\/Android|web\/Android/g;
+    const allowed = /8715|blur-less|blurless|fallback|opaque|no blur|no host|not drawn|no backdrop|no glassEffect|no system|superseded/g;
+    const nearAllowed = (line, at) => {
+      for (const m of line.matchAll(allowed)) {
+        if (Math.abs(m.index - at) <= 200) return true;
+      }
+      return false;
+    };
     for (const [file, text] of Object.entries(docs)) {
       if (typeof text !== "string") continue;
       const lines = text.split("\n");
       let inTypeDocQuote = false;
+      let inFrozenNote = false;
       for (let i = 0; i < lines.length; i += 1) {
         const line = lines[i];
         if (file === "research/liquid-glass.md") {
@@ -3794,11 +3820,27 @@ export function contractProblems({ controls, overlays, motionExtras, collections
           }
           if (inTypeDocQuote) continue;
         }
-        if (file === "INTEGRATION.md" && /^- \*\*Migration notes for `sg-v(?!2\.10\.0)/.test(line)) continue;
-        const hit = stale.exec(line);
-        if (!hit) continue;
-        if (allowed.test(line) || allowed.test(lines[i + 1] ?? "")) continue;
-        problems.push(`${file}:${i + 1} stale Android blur/glass claim (${hit[0]}) — Android is blur-less at every API level in nsh 0.11.1, longbridge/nsh#8715`);
+        if (file === "INTEGRATION.md") {
+          if (inFrozenNote) {
+            // Continuation lines of a frozen migration-note paragraph (indented
+            // wrap lines and nested sub-bullets, and blank lines inside it);
+            // any top-level line ends the paragraph and is checked normally.
+            if (line === "" || /^\s{2,}/.test(line)) continue;
+            inFrozenNote = false;
+          }
+          const note = /^- \*\*Migration notes for `(sg-v[^`]*?)`/.exec(line);
+          if (note && note[1] !== "sg-v2.10.0") {
+            inFrozenNote = true;
+            continue;
+          }
+        }
+        let reported = false;
+        for (const hit of line.matchAll(stale)) {
+          if (nearAllowed(line, hit.index)) continue;
+          problems.push(`${file}:${i + 1} stale Android blur/glass claim (${hit[0]}) — Android is blur-less at every API level in nsh 0.11.1, longbridge/nsh#8715`);
+          reported = true;
+        }
+        if (reported) continue;
       }
     }
   }
@@ -5514,6 +5556,12 @@ function selfTest() {
     ["UnifiedShell back listener does not report onCollapsedChange fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace('pinned.set(false); props.onCollapsedChange?.(true); return true;', 'pinned.set(false); return true;') } }).length > 0, true],
     ["Android docs guard stale HUD API 31 line fails", contractProblems({ ...good, docs: { ...good.docs, "AGENTS.md": `${good.docs["AGENTS.md"]}\nAndroid API 31+ keeps the surface blur.\n` } }).length > 0, true],
     ["Android docs guard stale liquid tier row fails", contractProblems({ ...good, docs: { ...good.docs, "INTEGRATION.md": `${good.docs["INTEGRATION.md"]}\n| Android 13+ (API 33+) | \`interactive\`: native material and press swell |\n` } }).length > 0, true],
+    ["Android docs guard next-line opaque does not exempt fails", contractProblems({ ...good, docs: { ...good.docs, "AGENTS.md": `${good.docs["AGENTS.md"]}\nAndroid API 31+ keeps the surface blur.\nThe card is opaque.\n` } }).length > 0, true],
+    ["Android docs guard web/Android claim fails", contractProblems({ ...good, docs: { ...good.docs, "research/liquid-glass.md": `${good.docs["research/liquid-glass.md"]}\nweb/Android draw it.\n` } }).length > 0, true],
+    ["Android docs guard Android 12 claim fails", contractProblems({ ...good, docs: { ...good.docs, "research/liquid-glass.md": `${good.docs["research/liquid-glass.md"]}\nAndroid 12 draws the blur.\n` } }).length > 0, true],
+    ["Android docs guard Android 13 claim fails", contractProblems({ ...good, docs: { ...good.docs, "research/liquid-glass.md": `${good.docs["research/liquid-glass.md"]}\n| Android 13 | system blur material |\n` } }).length > 0, true],
+    ["Android docs guard frozen note continuation passes", contractProblems({ ...good, docs: { ...good.docs, "INTEGRATION.md": `${good.docs["INTEGRATION.md"]}\n- **Migration notes for \`sg-v1.10.1\`:** additive.\n  Android platform facts now state Android 8+ support with blur from API 31.\n` } }).length, 0],
+    ["Android docs guard type-doc quote passes", contractProblems({ ...good, docs: { ...good.docs, "research/liquid-glass.md": `${good.docs["research/liquid-glass.md"]}\nThe type documentation is explicit:\n\n- Drawn on Android 13+.\n\nThere is **no \`glassEffect\` availability accessor** in 0.11.1.\n` } }).length, 0],
     ["preview good fixture passes", contractProblems(good).length, 0],
 
   ];

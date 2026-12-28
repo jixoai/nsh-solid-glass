@@ -420,7 +420,7 @@ Geometry and material names:
 | `FLOATING_COMPACT_INSET` | `8` pt when the shell is compact (below 760 pt or a compact size class) and on phones. |
 | `FLOATING_PANEL_GAP` | `10` pt between the page and an inner bottom/right slot. |
 | `floatingSurface()` | The one content surface: `token("card")` at high opacity, `backdropFilter: BLUR.pane`, `corners(R.floating)`, rim + inner hairline + edge + contact + a deeper ambient shade. |
-| `floatingChrome()` | The one full-window chrome fallback layer: a `background` tint at ~78% and `BLUR.pane`; native platforms use the system material instead. |
+| `floatingChrome()` | The one full-window chrome fallback layer: on a blur-capable fallback host a `background` tint at ~78% and `BLUR.pane`; `floatingChrome(true)` (selected by the shell when `liveBlurBlocked()`, i.e. Linux/GTK, Android at every API level in nsh 0.11.1 — longbridge/nsh#8715 — a terminal) paints the opaque `background` with no blur; native platforms use the system material instead. |
 | `floatingPanel()` | An inner slot pane: `panel()` fill, `corners(concentric(R.floating, FLOATING_PANEL_GAP))`, a hairline separator. |
 
 **Layout language**
@@ -429,7 +429,7 @@ Geometry and material names:
   sits behind everything. On native glass it is the platform material
   (`macos` sidebar/window material with `behindWindow`, `windows` blur, `ios`
   backdrop material + a positive blur radius). On fallback backends it is
-  `floatingChrome()`. There is **no separate opaque top bar or left container**:
+  `floatingChrome()`, which paints opaque `background` with no blur on a blur-less host. There is **no separate opaque top bar or left container**:
   `TitleBar`, rail/sidebar and nav strip are transparent over this layer.
 - The content is one floating card (`sg-shell-canvas` / `native-canvas`) with
   `floatingSurface()`, inset by `FLOATING_INSET` from the chrome edges (top
@@ -764,8 +764,8 @@ platform is described as transparent when its backend has no transparency.
 
 **Headless tests (`nsh test`)**
 
-- `liquidTier()`: iOS 26/25, macOS 26/27, Android API 33/32/35/unreadable (all
-  `fallback` — blur-less in nsh 0.11.1, longbridge/nsh#8715), Windows, Linux, web
+- `liquidTier()`: iOS 26/25, macOS 26/27, Android API 33/32/35/unreadable all `fallback`
+  (blur-less in nsh 0.11.1, longbridge/nsh#8715), Windows, Linux, web
   with `webGlass` off/css/shader and `shadersAvailable` true/false; `glass:
   "off"` always fallback.
 - `LiquidButton`: supported tier renders `glassEffect` + `glassTintColor` and

@@ -36,7 +36,7 @@ explicit version check"). Frozen historical notes stay verbatim.
 ## What changes
 
 Docs/comment-only, no `src/sg/**` code, no theme/motion/runtime/version change,
-no test-count change (715 tests / 77 files, contract gate 707 self-checks: 705 + 1 docs probe + 2 self-test cases).
+no test-count change (715 tests / 77 files, contract gate 713 self-checks: 705 + 1 docs probe + 8 self-test cases; the guard was tightened in review round 1).
 
 - Correct every **current-tree** Android blur/glass statement to the shipped
   policy: Android is blur-less and glass-less at every API level in nsh 0.11.1
