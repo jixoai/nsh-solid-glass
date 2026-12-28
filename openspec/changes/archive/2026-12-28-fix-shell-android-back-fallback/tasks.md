@@ -15,3 +15,4 @@ Patch on top of `sg-v2.9.13` (Owner/consumer report 2026-12-28). No theme/motion
 - [x] Gates: `nsh check`, `nsh test .` (715/715 in 77 files), `nsh build`, every `node scripts/check-*.mjs` (+ `--self-test`), `node scripts/lint-solid-glass.mjs --root .` (+ `--self-test`), `git diff --check`.
 - [x] Commit(s) with `🤖jixoai/nsh-solid-glass@tube95⌨️`, push branch `fix/shell-android-fallback`, open PR against `main` (base `20b322d`); do NOT merge/tag/release.
 - [x] Review follow-up: wire `blurGate` and `liquid` into the real `check-kit-contracts.mjs` invocation (rule (x) probes now run in repo mode; mutation-checked), remove dead helper/code, document `SmallWindowTier` narrowing as a public type change and the PR #180 rebase ordering.
+- [x] Independent review MERGE (three rounds; final delta on `16819a1`) and rebase-merge PR #179 → `5728e36`; archive `2026-12-28-fix-shell-android-back-fallback`.
