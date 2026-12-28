@@ -18,8 +18,9 @@
       `node scripts/lint-solid-glass.mjs --root .`, `git diff --check`.
 - [x] Commit `284a233`, push `feat-sg-github-link`, PR #178 against main (base
       `20b322d`); review fixes applied in follow-up commits.
-- [ ] Independent review approval (review returned NEEDS FIX on P2/P3; fixes
-      pushed for delta re-review).
-- [ ] Merge by MainAgent (rebase/squash onto main; tick here in the archive
-      commit) and assign the additive release/tag for the `IconName` union
-      member `github`.
+- [x] Independent review approval (review round 1 NEEDS FIX on P2/P3; fixes
+      `0973f7f` → delta re-review MERGE, P0/P1/P2 = 0).
+- [x] Merge by MainAgent (rebase-merge `d244ae5` onto main; archived
+      `2026-12-28-feat-sg-github-link`) and assign the additive release/tag for
+      the `IconName` union member `github` (next additive release on top of
+      `sg-v2.9.13`).

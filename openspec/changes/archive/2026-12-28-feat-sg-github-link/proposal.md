@@ -2,8 +2,8 @@
 
 Demo-only chrome addition plus an additive `IconName` union member (`github` in
 `src/sg/lucide.ts`, the one public-surface widening); no component or consumer
-behaviour change, no theme/motion/runtime/version change. Patch on top of
-`sg-v2.9.13`.
+behaviour change, no theme/motion/runtime/version change. An additive
+release/tag on top of `sg-v2.9.13` (not a no-public-change patch).
 
 ## Why
 
