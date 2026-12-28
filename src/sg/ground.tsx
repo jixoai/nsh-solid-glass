@@ -2,9 +2,9 @@
 //
 // Internal helper (not exported from the barrel): `src/sg/page-transition.tsx`
 // (it wraps the rendered page and the outgoing clone in `PageGroundProvider`),
-// `src/sg/shell-core.tsx`, `src/sg/shell-core`'s `PagedContent`/`FilledContent`
-// ground prop, the three shells, `src/sg/preview/panel.tsx` and the demo pages
-// import it directly.
+// `src/sg/shell-core.tsx` (the `GroundLayers` type and the
+// `PagedContent`/`FilledContent` ground pass-through), the three shells,
+// `src/sg/preview/panel.tsx` and the demo pages import it directly.
 //
 // Why it exists: a masked `backdrop-filter` ramp child samples its host pane's
 // group. When the host pane paints a translucent fill and also draws a

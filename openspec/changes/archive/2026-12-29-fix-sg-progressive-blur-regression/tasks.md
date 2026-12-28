@@ -10,3 +10,4 @@ Patch on top of `sg-v2.9.13` (Owner report 2026-12-29: remove the injected base 
 - [x] Docs: `AGENTS.md`, `INTEGRATION.md`, `research/liquid-glass.md`, `research/platform-matrix-0.10.md`.
 - [x] Gates: `nsh check`, `nsh test .`, `nsh build`, every `scripts/check-*.mjs` + `--self-test`, `lint-solid-glass --root .`, `git diff --check`; Chromium pixel probes on the packaged web build.
 - [x] Commit + push branch `fix-pb-magicui-parity`, open PR against main with the marker. No merge, tag or release.
+- [x] Independent review: round 1 NEEDS FIX (`PageGroundProvider` dead code as `PageStack` child, docs overclaim, gate wiring, migration note/breaking classification) → fix `53602d6` → delta MERGE (P0/P1/P2 = 0) → rebase-merge PR #181 `53c568c` (`53d9dde` + `53c568c`); archived `2026-12-29-fix-sg-progressive-blur-regression`.
