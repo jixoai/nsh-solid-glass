@@ -121,4 +121,10 @@ test("SearchField: empty field has no trailing slot and 36 pt md frame with the 
   // field still names itself "Search" instead of carrying an empty name.
   expect(app.accessibility("id:search-empty-placeholder")?.label).toBe("Search");
   expect(app.accessibility("id:search-blank-placeholder")?.label).toBe("Search");
+
+  // A blank label falls through to a non-empty placeholder (the precedence
+  // path), and a non-empty label/placeholder is trimmed before it is used.
+  expect(app.accessibility("id:search-blank-label")?.label).toBe("Filter rows");
+  expect(app.accessibility("id:search-padded-label")?.label).toBe("Search files");
+  expect(app.accessibility("id:search-padded-placeholder")?.label).toBe("Find");
 });

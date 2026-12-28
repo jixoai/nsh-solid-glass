@@ -58,6 +58,9 @@ function Harness() {
         <SearchField testID="search-loading" value="deploy" onChange={() => undefined} loading placeholder="Searching" />
         <SearchField testID="search-empty-placeholder" value="" onChange={() => undefined} placeholder="" />
         <SearchField testID="search-blank-placeholder" value="" onChange={() => undefined} placeholder="   " />
+        <SearchField testID="search-blank-label" value="" onChange={() => undefined} accessibilityLabel="   " placeholder="Filter rows" />
+        <SearchField testID="search-padded-label" value="" onChange={() => undefined} accessibilityLabel="  Search files  " placeholder="Ignored" />
+        <SearchField testID="search-padded-placeholder" value="" onChange={() => undefined} placeholder="  Find  " />
         <SearchField
           testID="search-custom"
           value=""
