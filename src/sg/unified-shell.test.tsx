@@ -144,9 +144,10 @@ test("web fallback paints the sidebar and main surfaces", async () => {
   expect(app.viewStyle("id:unified-main")?.backgroundColor).toBeDefined();
   const sidebar = app.viewStyle("id:unified-sidebar");
   expect(sidebar?.backgroundColor).toBeDefined();
-  // Web can draw backdrop blur, so the sidebar uses the translucent tint.
-  expect(alphaOf(sidebar?.backgroundColor)).toBeLessThan(1);
-  expect(alphaOf(sidebar?.backgroundColor)).toBeGreaterThan(0);
+  // Web can draw backdrop blur, so the sidebar keeps its translucent tint over
+  // the opaque background ground (the fill rides as a backgroundImage layer,
+  // never a translucent backgroundColor under a masked child blur).
+  expect(alphaOf(sidebar?.backgroundColor)).toBe(1);
 });
 
 test("Linux/no-blur fallback paints an opaque sidebar even as an overlay", async () => {

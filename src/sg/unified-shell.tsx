@@ -24,6 +24,7 @@ import { BackHandler } from "nsh/mobile";
 import { Icon } from "./Icon";
 import { Btn, Chip } from "./ui";
 import { liveBlurBlocked } from "./blur-gate";
+import { groundedSurface } from "./ground";
 import { BLUR, corners, floatingWindowChrome } from "./materials";
 import { type PBMode, type SidebarBlur } from "./progressive-blur";
 import { APP_BAR_HEIGHT, appWindowControls, windowBarHeight } from "./window";
@@ -36,7 +37,6 @@ import {
   PagedContent,
   ShellAppearanceButton,
   ShellAppearanceCircle,
-  SidebarBlurBase,
   SidebarBlurRamps,
   SlimStatusBar,
   WindowCaptionControls,
@@ -416,17 +416,6 @@ export function UnifiedShell(props: UnifiedShellProps) {
     </Scroll>
   );
 
-  // The transparent ramp base: the sidebar paints a token fill plus an
-  // in-app backdropFilter only on `sidebarCanBlur()` (non-native, non-Mica,
-  // non-floating). Every other path sits on an opaque fill or a system
-  // material and takes no solid underlay.
-  const sidebarBlurBase = (): string[] | undefined => {
-    if (floating() && !overlay()) return undefined;
-    if (overlayOpaque()) return undefined;
-    if (mica() || nativeGlass || !sidebarCanBlur()) return undefined;
-    return [sidebarFill(false)];
-  };
-
   const sidebarPanel = () => (
     <View
       testID="unified-sidebar"
@@ -469,7 +458,7 @@ export function UnifiedShell(props: UnifiedShellProps) {
               : overlayOpaque()
                 ? { backgroundColor: sidebarFill(true) }
                 : sidebarCanBlur()
-                  ? { backgroundColor: sidebarFill(false), backdropFilter: BLUR.pane }
+                  ? { ...groundedSurface(sidebarFill(false), BLUR.pane, []) }
                   : { backgroundColor: sidebarFill(true) }),
         boxShadow: floating() && !overlay()
           ? undefined
@@ -497,7 +486,6 @@ export function UnifiedShell(props: UnifiedShellProps) {
         </View>
       </If>
       <View style={{ flex: 1, minHeight: 0, position: "relative" }}>
-        <SidebarBlurBase idPrefix="unified" blur={blur} base={sidebarBlurBase} />
         <If when={blur.setting() === "off"}>{sidebarNavScroll(false)}</If>
         <If when={blur.setting() !== "off"}>{sidebarNavScroll(true)}</If>
         <SidebarBlurRamps idPrefix="unified" blur={blur} />
@@ -521,6 +509,7 @@ export function UnifiedShell(props: UnifiedShellProps) {
           activeId={() => props.activeId}
           renderPage={() => props.renderPage}
           body={() => props.children}
+          ground={() => (floating() ? [token("card")] : [contentFillFor()])}
         />
       </If>
       <If when={!fillContent()}>
@@ -530,6 +519,7 @@ export function UnifiedShell(props: UnifiedShellProps) {
           activeId={() => props.activeId}
           renderPage={() => props.renderPage}
           body={() => props.children}
+          ground={() => (floating() ? [token("card")] : [contentFillFor()])}
           // Inside the floating card the outer inset owns the sides; subtract
           // it so the padded page keeps the classic grid at every breakpoint.
           paddingLeft={() => (narrow() ? 16 : 24) - (floating() ? floatingInset() : 0)}

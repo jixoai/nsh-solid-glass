@@ -606,17 +606,19 @@ sidebarBlurMode?: PBMode;        // default nativeMode(); GPUI passes "fallback"
   1: measured in Chromium, an opacity below 1 on an ancestor of masked
   `backdrop-filter` layers turns the ancestor into a backdrop root and the blur
   stops sampling behind it, while a translate keeps the blur working.
-- **Opaque band base (the white-haze fix):** a child `backdrop-filter` inside a
-  parent that is both translucent and backdrop-filtered composites over the
-  parent's group and pulls its pale fill (dark `panel` 4.3 % white) into every
-  layer; measured in Chromium on the Preview rail: dark top band 189→35–37 and
-  light 219–246→240–243 once `rampBaseStyle` paints `token("background")` plus
-  one flat gradient layer per host token behind the rows (first child of the
-  rail, under the Scroll). The base is painted only where the app draws a token
-  surface + in-app `backdropFilter`; native sidebars/materials, the Mica wash,
-  the floating canvas and the opaque fallback take none. The floating canvas
-  and classic content column were measured opaque — the phone ramp band already
-  read flat 38 dark / 242 light — so they keep no base.
+- **Host-surface grounding (the white-haze fix):** a child `backdrop-filter`
+  inside a parent that is both translucent and backdrop-filtered composites over
+  the parent's group and pulls its pale fill (dark `panel` 4.3 % white) into
+  every layer. The finish is fixed at the host surface itself (`src/sg/ground.tsx`:
+  `groundedFill(fill, ground)` = opaque `token("background")` + one flat gradient
+  layer per fill/ground layer; `groundedSurface` adds `blurStyle(blur)` through
+  the blur gate; `PageGroundProvider`/`pageGround()` carry the floating card's
+  `card` fill behind a page) — never with injected overlay base Views. Measured
+  in Chromium: Preview rail dark top band 185–202→31–40, body 23 (classic) / 39–40
+  (floating) matching the old sg-v2.9.11 look; light 235–247→229–236; the
+  UnifiedShell sidebar dark stays 27, light 219–226. The floating canvas and
+  classic content column were measured opaque, so page-scoped panes ground
+  against the card fill or nothing.
 - **Reduced motion:** the ramp is a static image, so nothing needs to animate; a
   reveal snaps (motion() zeroes the duration) and the layers draw as before.
   There is no reduced-transparency accessor in 0.11.1, so do not invent one;
@@ -769,8 +771,9 @@ platform is described as transparent when its backend has no transparency.
   while overflowing, sliding in and out with the pure 0..1 `rampProgress`
   (`translate` + `motion(MOTION.base, MOTION.ease, "transform, opacity")`, top
   0 at the top edge, bottom 1 at the top edge; reduced motion snaps); fallback
-  mode paints the opaque tint; the in-app blur path paints the opaque
-  `rampBaseStyle` base behind the rows, the native material paths none.
+  mode paints the opaque tint; the in-app blur path grounds the host sidebar
+  surface itself (`groundedSurface`), the native material paths keep the system
+  material; no overlay base Views exist.
 - Existing tests for `AppShell`/`NativeShell` continue to pass without changes
   to their default branches.
 

@@ -554,8 +554,9 @@ test("the sidebar top band paints the fallback fill only where no system materia
   const webSidebar = web.viewStyle("id:native-sidebar");
   expect(webBar?.backgroundColor).toBeDefined();
   expect(webBar?.backgroundColor).toBe(webSidebar?.backgroundColor);
-  expect(alphaOf(webBar?.backgroundColor)).toBeGreaterThan(0);
-  expect(alphaOf(webBar?.backgroundColor)).toBeLessThan(1);
+  // Web grounds the sidebar fill over the opaque background (the fill rides as
+  // a backgroundImage layer), so the reported color is the opaque ground.
+  expect(alphaOf(webBar?.backgroundColor)).toBe(1);
   expect((webBar?.boxShadow ?? []).some((layer) => layer.inset && layer.x === -1 && layer.y === 0 && layer.blur === 0)).toBe(true);
 
   const linux = await open("./native-shell.fixture.tsx", { width: 1280, height: 900, platform: "linux" });

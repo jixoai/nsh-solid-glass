@@ -1,5 +1,5 @@
 import { expect, test } from "nsh/test";
-import { buildRows, clampSidebarBlurHeight, rampBaseStyle, rampMounted, rampProgress, sidebarRampFor, type SidebarRampInput } from "./progressive-blur";
+import { buildRows, clampSidebarBlurHeight, rampMounted, rampProgress, sidebarRampFor, type SidebarRampInput } from "./progressive-blur";
 
 // The sidebar edge decision is pure: these assertions are the contract the two
 // layouts mount. `overflow` is derived from the measured heights unless a
@@ -200,13 +200,23 @@ test("rampProgress: top 0→1 over height, bottom 1→0 near the end, clamped, f
   expect(rampProgress({ ...base, offsetY: 1, dir: "top" })).toBe(0.056);
 });
 
-test("rampBaseStyle: opaque background with one flat gradient per layer, background only when empty", () => {
-  const two = rampBaseStyle(["#2a2a2a", "#ffffff"]);
-  expect(two.backgroundColor).toBeDefined();
-  expect(two.backgroundImage).toBe("linear-gradient(#2a2a2a, #2a2a2a), linear-gradient(#ffffff, #ffffff)");
-  const one = rampBaseStyle(["#2a2a2a"]);
-  expect(one.backgroundImage).toBe("linear-gradient(#2a2a2a, #2a2a2a)");
-  const empty = rampBaseStyle([]);
-  expect(empty.backgroundImage).toBeUndefined();
-  expect(empty.backgroundColor).toBeDefined();
+test("buildRows at count 8 matches the MagicUI gradient-blur reference (blur 0.5..64, 4-stop band masks)", () => {
+  // /tmp/magicui-pb.tsx defaults: blurLevels [0.5, 1, 2, 4, 8, 16, 32, 64],
+  // lastStart 87.5, layer k start = k * 12.5, mask (k last):
+  //   linear-gradient(to position, transparent lastStart%, black 100%)
+  //   else (to position, transparent start%, black start+12.5%, black start+25%, transparent start+37.5%)
+  const rows = buildRows({ count: 8, maxBlur: 64, dir: "bottom", mode: "blur" });
+  expect(rows.length).toBe(8);
+  expect(rows.map((row) => row.meta.blur)).toEqual([0.5, 1, 2, 4, 8, 16, 32, 64]);
+  expect(rows.map((row) => (row.style as { backdropFilter?: string }).backdropFilter)).toEqual([
+    "blur(0.5px)", "blur(1px)", "blur(2px)", "blur(4px)", "blur(8px)", "blur(16px)", "blur(32px)", "blur(64px)",
+  ]);
+  const masks = rows.map((row) => (row.style as { maskImage?: string }).maskImage);
+  expect(masks[0]).toBe("linear-gradient(to bottom, transparent 0%, black 12.5%, black 25%, transparent 37.5%)");
+  expect(masks[3]).toBe("linear-gradient(to bottom, transparent 37.5%, black 50%, black 62.5%, transparent 75%)");
+  expect(masks[6]).toBe("linear-gradient(to bottom, transparent 75%, black 87.5%, black 100%, transparent 112.5%)");
+  expect(masks[7]).toBe("linear-gradient(to bottom, transparent 87.5%, black 100%)");
+  // Top direction reads the same bands toward the top edge.
+  const top = buildRows({ count: 8, maxBlur: 64, dir: "top", mode: "blur" });
+  expect((top[7].style as { maskImage?: string }).maskImage).toBe("linear-gradient(to top, transparent 87.5%, black 100%)");
 });

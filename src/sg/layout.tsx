@@ -24,6 +24,7 @@ import { BackHandler } from "nsh/mobile";
 import { Icon } from "./Icon";
 import { Btn, Chip } from "./ui";
 import { liveBlurBlocked, surfaceStyle } from "./blur-gate";
+import { groundedSurface } from "./ground";
 import { BLUR, barSurface, corners, floatingWindowChrome, popover } from "./materials";
 import { POPUP_EXIT, POPUP_START, popupMotion } from "./motion";
 import { buildRows, type PBMode, type SidebarBlur } from "./progressive-blur";
@@ -36,7 +37,6 @@ import {
   FloatingChromeLayer,
   PagedContent,
   ShellAppearanceButton,
-  SidebarBlurBase,
   SidebarBlurRamps,
   WindowCaptionControls,
   StatusDock,
@@ -555,17 +555,6 @@ export function AppShell(props: AppShellProps) {
     </View>
   );
 
-  // The transparent ramp base: only where the rail draws a token fill plus an
-  // in-app backdropFilter (the non-native, non-Mica, non-floating path). On
-  // native materials, the Mica wash, the floating canvas and the opaque
-  // fallback the band already sits on an opaque or system-material surface.
-  const railBlurBase = (inDrawer: boolean): string[] | undefined => {
-    if (floating() && !inDrawer) return undefined;
-    if (inDrawer && drawerOpaque()) return undefined;
-    if (mica() || nativeGlass || !sidebarBlurCapable(props.nativeGlass)) return undefined;
-    return [token("sidebar")];
-  };
-
   const railPanel = (full: () => boolean, inDrawer = false) => (
     <View
       testID={inDrawer ? "sg-shell-drawer" : "sg-shell-rail"}
@@ -603,18 +592,12 @@ export function AppShell(props: AppShellProps) {
               : inDrawer && drawerOpaque()
                 ? { backgroundColor: nativeSidebarTint(true) }
                 : sidebarBlurCapable(props.nativeGlass)
-                  ? { backgroundColor: token("sidebar"), backdropFilter: BLUR.pane }
+                  ? { ...groundedSurface(token("sidebar"), BLUR.pane, []) }
                   : { backgroundColor: nativeSidebarTint(true) }),
         boxShadow: floating() && !inDrawer ? undefined : `inset -1px 0 0 ${token("sidebar-border")}, inset 0 1px 0 ${token("glass-inner")}`,
       }}
     >
       <View style={{ flex: 1, minHeight: 0, position: "relative" }}>
-        <SidebarBlurBase
-          idPrefix="sg"
-          blur={blur}
-          headerHeight={() => railHeaderHeight(full(), hasSidebarSearch(full))}
-          base={() => railBlurBase(inDrawer)}
-        />
         {railHeader(full, inDrawer)}
         <If when={blur.setting() === "off"}>{sidebarNavScroll(full, inDrawer, false)}</If>
         <If when={blur.setting() !== "off"}>{sidebarNavScroll(full, inDrawer, true)}</If>
@@ -747,6 +730,7 @@ export function AppShell(props: AppShellProps) {
           activeId={() => props.activeId}
           renderPage={() => props.renderPage}
           body={() => props.children}
+          ground={() => (floating() ? [token("card")] : [])}
         />
       </If>
       <If when={!fillContent()}>
@@ -756,6 +740,7 @@ export function AppShell(props: AppShellProps) {
           activeId={() => props.activeId}
           renderPage={() => props.renderPage}
           body={() => props.children}
+          ground={() => (floating() ? [token("card")] : [])}
           paddingLeft={() =>
             (floating() ? contentPaddingFor(mode()) - floatingInset() : contentPaddingFor(mode())) + (!floating() && isDrawer() ? insets().left : 0)
           }
