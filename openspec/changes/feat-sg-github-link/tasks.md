@@ -17,4 +17,9 @@
       `node scripts/check-*.mjs` (+ `--self-test`),
       `node scripts/lint-solid-glass.mjs --root .`, `git diff --check`.
 - [x] Commit `284a233`, push `feat-sg-github-link`, PR #178 against main (base
-      `20b322d`); independent review and merge by MainAgent.
+      `20b322d`); review fixes applied in follow-up commits.
+- [ ] Independent review approval (review returned NEEDS FIX on P2/P3; fixes
+      pushed for delta re-review).
+- [ ] Merge by MainAgent (rebase/squash onto main; tick here in the archive
+      commit) and assign the additive release/tag for the `IconName` union
+      member `github`.

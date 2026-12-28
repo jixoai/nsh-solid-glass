@@ -1,7 +1,9 @@
 # Change: demo GitHub link in the top-right chrome
 
-Demo-only chrome addition; no public kit API, theme, motion, runtime or version
-change. Patch on top of `sg-v2.9.13`.
+Demo-only chrome addition plus an additive `IconName` union member (`github` in
+`src/sg/lucide.ts`, the one public-surface widening); no component or consumer
+behaviour change, no theme/motion/runtime/version change. Patch on top of
+`sg-v2.9.13`.
 
 ## Why
 
@@ -37,10 +39,13 @@ the top-right of the site.
   repository link can open in the platform's browser on every target; the
   default narrow scheme list grants only `https`.
 - Icon table: `github` added to `scripts/gen-lucide.mjs` and
-  `src/sg/lucide.ts`. lucide-static 1.61.0 dropped the brand glyph, so the
-  generator reads it from the pinned legacy `lucide-static@1.0.0` tarball
-  (SHA-256 verified) with a new `--legacy-package` option; the generated table
-  header and docs record the split (`github: 1.0.0`). No hand-written path data.
+  `src/sg/lucide.ts` (additive `IconName` union member `github`; no component
+  or consumer behaviour change; classify as an additive public-surface
+  widening, e.g. patch/minor release, not a demo-only patch). lucide-static
+  1.0.1 onward dropped brand glyphs (including 1.61.0), so the generator reads
+  it from the pinned `lucide-static@1.0.0` tarball (SHA-256 verified) with a new
+  `--legacy-package` option; the generated table header and docs record the
+  split (`github: 1.0.0`). No hand-written path data.
 - Locales: `shell.openGitHub` in `locales/common.en.yml` and
   `locales/common.zh-CN.yml` (identical key tree).
 - Tests (existing files extended, suite stays 715 tests / 77 files): `App.test.tsx`
@@ -51,10 +56,14 @@ the top-right of the site.
   fallbacks are reachable; `src/sg/Icon.test.tsx` pins the `github` glyph's two
   path elements and the icon fixture renders it through the Canvas path.
 - Docs: current-tree notes in AGENTS.md and INTEGRATION.md; README counts stay
-  715 tests / 77 files (no count change).
+  715 tests / 77 files (no count change). Release classification: additive
+  `IconName` union member (`github`) -> next additive release/tag on top of
+  `sg-v2.9.13`, not a no-public-change patch.
 
 ## Non-goals
 
-- No public shell prop or component for a GitHub link: consumers pass their own
-  `headerActions` (demo chrome only).
-- No version bump, tag or release in this change.
+- No new public shell prop or component for a GitHub link: consumers pass their
+  own `headerActions` (demo chrome only; the only public-surface change is the
+  additive `IconName` union member `github`).
+- No version bump, tag or release in this change (MainAgent assigns the
+  additive release/tag).

@@ -10,7 +10,7 @@ import { token } from "nsh";
 import { Link as BaseLink } from "nsh/base";
 import { t } from "nsh/i18n";
 import { Icon } from "../sg/Icon";
-import { control, corners, selected } from "../sg/materials";
+import { control, corners, pressed, selected } from "../sg/materials";
 import { MOTION, motion } from "../sg/motion";
 
 /** The canonical repository URL (same as README.md and SG_RELEASES_URL). */
@@ -24,6 +24,7 @@ export function GitHubLink(props: { compact?: boolean; style?: object }) {
       testID="sg-github-link"
       href={GITHUB_URL}
       accessibilityLabel={t("shell.openGitHub")}
+      hitSlop={props.compact ? { top: 8, bottom: 8, left: 8, right: 8 } : undefined}
       style={{
         ...control(),
         width: size(),
@@ -38,7 +39,7 @@ export function GitHubLink(props: { compact?: boolean; style?: object }) {
         ...(props.style ?? {}),
       }}
       hoverStyle={selected()}
-      activeStyle={{ opacity: 0.72 }}
+      activeStyle={pressed}
       focusVisibleStyle={{ outlineWidth: 2, outlineColor: token("focus-line"), outlineOffset: 1 }}
     >
       <Icon name="github" size={icon()} tint={token("foreground")} />

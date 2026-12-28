@@ -4,7 +4,7 @@
 // shares the main entry's `nsh.json` hidden title bar. Consumers import
 // `NativeShell` from `src/sg/index.ts`, not this file.
 
-import { platform, setColorScheme, token, UrlScheme, View, windowSize } from "nsh";
+import { horizontalSizeClass, platform, setColorScheme, token, UrlScheme, View, windowSize } from "nsh";
 import { t } from "nsh/i18n";
 import process from "process";
 import { nav, pageDetail, pageTitle, pages, preloadPage, usePageWarmup } from "../pages/registry";
@@ -13,6 +13,7 @@ import { LanguageSwitcher } from "../sg/language";
 import { SG_VERSION } from "../sg/version";
 import { NativeShell } from "../sg/native-shell";
 import { Btn, Chip, Kbd } from "../sg/ui";
+import { RAIL_DRAWER_BREAKPOINT } from "../sg/window";
 import { GitHubLink } from "./GitHubLink";
 
 const items = (): ShellItem[] =>
@@ -71,6 +72,9 @@ try {
 
 if (appearance === "light" || appearance === "dark") setColorScheme(appearance);
 
+/** The narrow toolbar breakpoint: same as the public shell's drawer width. */
+const narrowToolbar = () => windowSize().width < RAIL_DRAWER_BREAKPOINT || horizontalSizeClass() === "compact";
+
 export function NativeShellDemo() {
   usePageWarmup();
   return (
@@ -95,13 +99,13 @@ export function NativeShellDemo() {
           <Chip label="NSH 0.11.1" tone="outline" />
           {/* On a phone the toolbar drops meta; the More sheet keeps the
               GitHub entry reachable instead of crowding the page title. */}
-          <If when={windowSize().width < 600}>
+          <If when={narrowToolbar()}>
             <GitHubLink compact />
           </If>
         </>
       }
       headerActions={
-        <If when={windowSize().width >= 600}>
+        <If when={!narrowToolbar()}>
           <GitHubLink />
         </If>
       }
