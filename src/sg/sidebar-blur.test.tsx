@@ -179,6 +179,20 @@ test("NativeShell off/always and the drawer/mobile modes", async () => {
   expect(drawer.shows("id:native-drawer-sidebar-nav")).toBe(true);
   expect(drawer.shows("id:native-sidebar-blur-bottom")).toBe(true);
 
+  // Opening the drawer at a narrow width and then widening the window back to
+  // a docked sidebar re-enables the ramps: the blur-off state belongs to the
+  // drawer, not to a stale `drawer` signal after `mode()` leaves "drawer".
+  const resize = await open(NATIVE, { width: 700, height: 800, platform: "web" });
+  await resize.press("label:Long nav");
+  await resize.press("label:Open menu");
+  expect(resize.shows("id:native-drawer")).toBe(true);
+  await resize.setViewport(1280, 900);
+  await resize.waitUntil(() => resize.shows("id:native-sidebar"));
+  expect(resize.shows("id:native-sidebar-blur-top")).toBe(true);
+  expect(resize.shows("id:native-sidebar-blur-bottom")).toBe(true);
+  await resize.waitUntil(() => resize.shows("id:native-sidebar-blur-base-top"));
+  expect(resize.viewStyle("id:native-sidebar-blur-base-top")?.backgroundColor).toBeDefined();
+
   // A phone has no sidebar at all.
   const phone = await open(NATIVE, { width: 420, height: 850 });
   await phone.press("label:Long nav");
@@ -463,9 +477,9 @@ test("the sidebar ramp base is an opaque underlay only on the in-app token-fill 
   expect(nativeLinux.shows("id:native-sidebar-blur-base-top")).toBe(false);
   expect(nativeLinux.shows("id:native-sidebar-blur-base-bottom")).toBe(false);
 
-  // Android draws no backdrop blur below API 31 (headless reports API 0), so
-  // the docked sidebars take the opaque fallback: the ramps switch to the
-  // one-layer opaque tint and mount no base underlay.
+  // Android draws no backdrop blur at any API level in nsh 0.11.1
+  // (longbridge/nsh issue 8715), so the docked sidebars take the opaque fallback:
+  // the ramps switch to the one-layer opaque tint and mount no base underlay.
   const android = await open(APP, { width: 1280, height: 900, platform: "android" });
   await android.press("label:Long nav");
   expect(rampLayerCount(android.layoutTree() as RampNode[], "sg-shell-dock-ramp")).toBe(1);
@@ -482,17 +496,18 @@ test("the sidebar ramp base is an opaque underlay only on the in-app token-fill 
   await androidUnified.press("label:Long nav");
   expect(alphaOf(androidUnified.viewStyle("id:unified-sidebar")?.backgroundColor)).toBe(1);
 
-  // Android API 31+ draws its system blur: the ramps are the three-layer
-  // masked stack again and the docked rail is translucent + blurred (with its
-  // opaque base under the band). The Android phone's mobile layout needs
-  // `forceMobile`; the tablet/desktop-like width is set through `forceMobile`
-  // only where needed, 1280 pt is already a non-mobile width on the phone
-  // idiom (NativeShell's phone path checks width < 600).
+  // Android is blur-less at every API level in nsh 0.11.1 (backdrop blur
+  // leaks native heap, longbridge/nsh issue 8715): API 31+ docked sidebars take the
+  // same one-layer opaque fallback ramp and opaque fill with no base, and an
+  // explicit sidebarBlurMode="blur" is ignored on the blur-less host.
   const androidModules = { nsh: { platform: { name: "android", os: "android", version: "33", idiom: "phone", desktop: false, catalyst: false } } } as any;
-  const android31 = await open(APP, { width: 1280, height: 900, platform: "android", modules: androidModules });
-  await android31.press("label:Long nav");
-  expect(rampLayerCount(android31.layoutTree() as RampNode[], "sg-shell-dock-ramp")).toBe(3);
-  expect(alphaOf(android31.viewStyle("id:sg-shell-rail")?.backgroundColor)).toBeLessThan(1);
-  await android31.waitUntil(() => android31.shows("id:sg-sidebar-blur-base-top"));
-  expect(android31.viewStyle("id:sg-sidebar-blur-base-top")?.backgroundColor).toBeDefined();
+  const android33 = await open(APP, { width: 1280, height: 900, platform: "android", modules: androidModules });
+  await android33.press("label:Long nav");
+  expect(rampLayerCount(android33.layoutTree() as RampNode[], "sg-shell-dock-ramp")).toBe(1);
+  expect(alphaOf(android33.viewStyle("id:sg-shell-rail")?.backgroundColor)).toBe(1);
+  expect(android33.shows("id:sg-sidebar-blur-base-top")).toBe(false);
+  expect(android33.shows("id:sg-sidebar-blur-base-bottom")).toBe(false);
+  await android33.press("label:Ramp blur");
+  expect(rampLayerCount(android33.layoutTree() as RampNode[], "sg-shell-dock-ramp")).toBe(1);
+  expect(android33.shows("id:sg-sidebar-blur-base-top")).toBe(false);
 });

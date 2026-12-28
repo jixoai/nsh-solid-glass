@@ -22,6 +22,7 @@ import { titleBar, windowState } from "nsh/desktop";
 import { BackHandler } from "nsh/mobile";
 import { Icon, type IconName } from "./Icon";
 import { Btn, Chip } from "./ui";
+import { blurStyle, liveBlurBlocked, surfaceStyle } from "./blur-gate";
 import { BLUR, corners, floatingWindowChrome } from "./materials";
 import { buildRows, ProgressiveBlur, type PBMode, type SidebarBlur } from "./progressive-blur";
 import { APP_BAR_HEIGHT, RAIL_COMPACT_BREAKPOINT, appWindowControls, nativeToolbarBrandShown, toolbarControlInset, windowBarHeight } from "./window";
@@ -380,7 +381,7 @@ export function NativeShell(props: NativeShellProps) {
   // fallback drawer draws no blur or ramps, so it takes `off` (no measurement
   // handlers, no stacks).
   const blur = useSidebarBlur({
-    sidebarBlur: () => (drawer() && drawerOpaque() ? "off" : props.sidebarBlur),
+    sidebarBlur: () => (mode() === "drawer" && drawer() && drawerOpaque() ? "off" : props.sidebarBlur),
     sidebarBlurHeight: () => props.sidebarBlurHeight,
     sidebarBlurMode: () => props.sidebarBlurMode,
     resetKey: () => `${mode()}:${drawer()}`,
@@ -445,7 +446,7 @@ export function NativeShell(props: NativeShellProps) {
         ...corners(999),
         backgroundColor: token("glass-control"),
         backgroundImage: `linear-gradient(${token("glass-control")}, ${token("glass-control")})`,
-        backdropFilter: BLUR.control,
+        ...blurStyle(BLUR.control),
         boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 0 0 1px ${token("glass-inner")}, 0 0 0 1px ${token("glass-edge")}, 0 1px 2px ${token("glass-contact")}`,
       }}
     >
@@ -463,7 +464,7 @@ export function NativeShell(props: NativeShellProps) {
         ...corners(999),
         backgroundColor: token("glass-control"),
         backgroundImage: `linear-gradient(180deg, ${token("glass-rim")}, transparent)`,
-        backdropFilter: BLUR.control,
+        ...blurStyle(BLUR.control),
         boxShadow: `inset 0 0 0 1px ${token("glass-edge")}, 0 1px 2px ${token("glass-contact")}`,
       }}
     >
@@ -787,10 +788,10 @@ export function NativeShell(props: NativeShellProps) {
               ? { backgroundColor: nativeSidebarTint(true) }
               : floatingWindowChrome()
             : nativeGlass
-              ? platform.os === "ios"
+              ? platform.os === "ios" && !liveBlurBlocked()
                 ? { backdropFilter: BLUR.pane }
                 : {}
-              : inDrawer
+              : inDrawer && drawerOpaque()
                 ? { backgroundColor: nativeSidebarTint(true) }
                 : sidebarBlurCapable(props.nativeGlass)
                   ? { backgroundColor: sidebarFill(), backdropFilter: BLUR.pane }
@@ -841,8 +842,7 @@ export function NativeShell(props: NativeShellProps) {
           : mica()
             ? {}
             : {
-                backgroundColor: toolbarFill(),
-                backdropFilter: BLUR.pane,
+                ...surfaceStyle(toolbarFill(), BLUR.pane),
                 boxShadow: `inset 0 -1px 0 ${token("border")}`,
               }),
       }}
@@ -956,7 +956,7 @@ export function NativeShell(props: NativeShellProps) {
       : mica()
         ? floatingWindowChrome()
         : nativeGlass
-          ? platform.os === "ios"
+          ? platform.os === "ios" && !liveBlurBlocked()
             ? { backdropFilter: BLUR.pane }
             : {}
           : sidebarBlurCapable(props.nativeGlass)
@@ -977,8 +977,7 @@ export function NativeShell(props: NativeShellProps) {
         // box); a second wash on the inner toolbar would double the tint.
         ? { ...floatingWindowChrome(), boxShadow: `inset 0 -1px 0 ${token("border")}` }
         : {
-            backgroundColor: toolbarFill(),
-            backdropFilter: BLUR.pane,
+            ...surfaceStyle(toolbarFill(), BLUR.pane),
             boxShadow: `inset 0 -1px 0 ${token("border")}`,
           }),
   });
@@ -1140,8 +1139,7 @@ export function NativeShell(props: NativeShellProps) {
               flexDirection: "row",
               alignItems: "center",
               gap: 4,
-              backgroundColor: toolbarFill(),
-              backdropFilter: BLUR.pane,
+              ...surfaceStyle(toolbarFill(), BLUR.pane),
               boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 -1px 0 ${token("border")}`,
             }}
           >
@@ -1214,8 +1212,12 @@ export function NativeShell(props: NativeShellProps) {
                 width: RAIL_DRAWER + insets().left,
                 paddingLeft: insets().left,
                 paddingBottom: insets().bottom,
-                // One surface only: the panel inside carries the material (or
-                // the opaque fallback fill), so this wrapper stays clear.
+                // On native glass the panel inside carries the material, so the
+                // wrapper stays clear. On the non-native fallback the wrapper
+                // pads the content clear of the safe areas: it paints the same
+                // opaque fill as the inner panel so those strips are not raw
+                // page content.
+                ...(nativeGlass ? {} : { backgroundColor: nativeSidebarTint(true) }),
                 boxShadow: `inset -1px 0 0 ${token("sidebar-border")}, 8px 0 30px -16px ${token("glass-shade")}`,
               }}
             >
@@ -1274,8 +1276,7 @@ export function NativeShell(props: NativeShellProps) {
 /** The sheet panel: the thickest glass, with a 22 pt top radius. */
 function popoverSurface() {
   return {
-    backgroundColor: token("popover"),
-    backdropFilter: BLUR.pane,
+    ...surfaceStyle(token("popover"), BLUR.pane),
     ...corners(22),
     boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 -1px 0 ${token("popover-under")}, 0 0 0 1px ${token("popover-edge")}, 0 24px 60px -18px ${token("glass-shade")}`,
   };

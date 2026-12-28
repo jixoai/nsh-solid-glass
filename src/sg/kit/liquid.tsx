@@ -1,22 +1,27 @@
 // Liquid Glass controls on nsh, with an honest Solid Glass fallback.
 //
 // nsh 0.11.1 exposes the platform's own Liquid Glass material through
-// `glassEffect` / `glassTintColor` on iOS 26+, macOS 26+ and Android 13+. It
-// reports no availability accessor, so the only truthful gate is
-// `platform.os` + `platform.version` plus an explicit opt-out for embedding
-// hosts (`glass: "off"`, the same escape hatch as `nativeGlass={false}`).
+// `glassEffect` / `glassTintColor` on iOS 26+ and macOS 26+. On Android the
+// material is never used in nsh 0.11.1: a glass material or backdrop blur
+// there allocates hundreds of MB of native heap and lowmemorykiller kills the
+// app (longbridge/nsh issue 8715), so Android stays on the Solid Glass fallback at
+// every API level. It reports no availability accessor, so the only truthful
+// gate is `platform.os` + `platform.version` plus an explicit opt-out for
+// embedding hosts (`glass: "off"`, the same escape hatch as
+// `nativeGlass={false}`).
 //
 // Tiers, in the order `liquidTier()` returns them:
 //
 //   interactive — the native material plus the platform's press swell
-//                 (iOS 26+, macOS 27+, Android API 33+);
+//                 (iOS 26+, macOS 27+);
 //   material    — the native material without press interaction (macOS 26);
 //   css         — the opt-in web surface: backdrop blur + a Canvas rim,
 //                 with no refraction;
 //   shader      — reserved for a measured web `ShaderEffect` probe; never
 //                 returned until that probe is enabled (see `liquidTier`);
-//   fallback    — Windows, Linux/GTK, GPUI, TUI, older OS versions, web
-//                 without an opt-in, or `glass: "off"`.
+//   fallback    — Windows, Linux/GTK, Android (every API level in nsh 0.11.1),
+//                 GPUI, TUI, older OS versions, web without an opt-in, or
+//                 `glass: "off"`.
 //
 // On a fallback tier the components return the existing Solid Glass controls
 // (`Button`, `DropdownMenu`) unchanged: never a fake glass, never a shader on
@@ -48,6 +53,7 @@ import { Icon } from "../Icon";
 import { glassTooltipBubble } from "../tooltip-bubble";
 import { Button, Spinner, type ButtonProps, type ButtonVariant, type ControlSize } from "./base";
 import { DropdownMenu, type MenuAction, type OverlayAlign, type OverlayPlacement } from "./overlays";
+import { liveBlurBlocked, surfaceStyle } from "../blur-gate";
 import { BLUR, corners, R, selected as selectedMaterial, toneInk, toneToken } from "../materials";
 import { concentric, MOTION, motion, POPUP_EXIT, POPUP_START, popupMotion } from "../motion";
 
@@ -73,7 +79,7 @@ export type LiquidTier = "interactive" | "material" | "shader" | "css" | "fallba
  * escape hatches a GPUI or terminal host passes. */
 export type LiquidTierOptions = {
   os?: OS;
-  /** iOS/macOS OS version (`"26.1"`), Android API level (`"33"`), or `"0.0"`. */
+  /** iOS/macOS OS version (`"26.1"`), or `"0.0"`. */
   version?: string;
   webGlass?: WebLiquidMode;
   /** `shadersAvailable()`; pass it explicitly in a pure test. */
@@ -126,10 +132,9 @@ function nativeMaterialTier(os: OS, version: string): LiquidTier | null {
     if (major >= 26) return "material";
     return null;
   }
-  if (os === "android") {
-    // `platform.version` is the API level on Android; 33 is Android 13.
-    return majorVersion(version) >= 33 ? "interactive" : null;
-  }
+  // Android is blur-less and glass-less in nsh 0.11.1: a backdrop blur or
+  // `glassEffect` there allocates hundreds of MB of native heap and gets the
+  // app killed (longbridge/nsh issue 8715), so every API level stays on the fallback.
   return null;
 }
 
@@ -137,7 +142,8 @@ function nativeMaterialTier(os: OS, version: string): LiquidTier | null {
  * The truthful tier for a host. Native material tiers are gated on the OS and
  * its version; web is Solid Glass unless `webGlass` opts in; `"shader"` stays
  * on the `"css"` surface until a measured probe sets `shaderReady`; Windows,
- * Linux, a terminal, `glass: "off"` and older versions are `"fallback"`.
+ * Linux, Android (every API level in nsh 0.11.1), a terminal, `glass: "off"`
+ * and older versions are `"fallback"`.
  */
 export function liquidTier(opts: LiquidTierOptions = {}): LiquidTier {
   if (opts.glass === "off" || opts.terminal) return "fallback";
@@ -203,8 +209,10 @@ function liquidRadius(shape: LiquidShape): number {
 
 /**
  * The surface of a Liquid Glass control. Native tiers carry `glassEffect` and
- * `glassTintColor`; every tier keeps the `backdropFilter` and token fill as
- * the truthful fallback, the Solid Glass rim/hairline/edge/contact shadow and
+ * `glassTintColor`; every tier keeps the token fill and, where the live host
+ * draws backdrop blur, `backdropFilter` as the truthful fallback (on a
+ * blur-less host such as Android in nsh 0.11.1 the fill is composited opaque
+ * with no blur/glass), the Solid Glass rim/hairline/edge/contact shadow and
  * the continuous corners. No Canvas or shader is stacked on a native tier.
  */
 export function liquidControl(opts: {
@@ -221,9 +229,9 @@ export function liquidControl(opts: {
   const radius = liquidRadius(opts.shape ?? "capsule");
   const tint = opts.selected ? token("glass-state") : liquidTint(tone, opts.tint);
   const effect = liquidGlassEffect(opts.tier, opts.material, opts.interactive);
+  const blocked = liveBlurBlocked();
   const base: ViewStyle = {
-    backgroundColor: tint,
-    backdropFilter: BLUR.pane,
+    ...surfaceStyle(tint, BLUR.pane),
     ...corners(radius),
     boxShadow: opts.selected
       ? `inset 0 1px 0 ${token("glass-state-rim")}, inset 0 0 0 1px color-mix(in oklab, ${token("foreground")} 16%, transparent), 0 1px 2px ${token("glass-contact")}`
@@ -233,7 +241,7 @@ export function liquidControl(opts: {
     ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow, opacity, transform"),
     ...(opts.style ?? {}),
   };
-  if (effect) {
+  if (effect && !blocked) {
     base.glassEffect = effect;
     base.glassTintColor = tint;
   }
@@ -253,15 +261,15 @@ export function liquidPopover(opts: {
   style?: ViewStyle;
 }): ViewStyle {
   const effect = liquidGlassEffect(opts.tier, opts.material, true);
+  const blocked = liveBlurBlocked();
   const base: ViewStyle = {
-    backgroundColor: token("popover"),
-    backdropFilter: BLUR.pane,
+    ...surfaceStyle(token("popover"), BLUR.pane),
     ...corners(R.card),
     boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 -1px 0 ${token("popover-under")}, 0 0 0 1px ${token("popover-edge")}, 0 24px 60px -18px ${token("glass-shade")}, 0 6px 16px -6px ${token("glass-lift")}`,
     ...popupMotion(),
     ...(opts.style ?? {}),
   };
-  if (effect) {
+  if (effect && !blocked) {
     base.glassEffect = effect;
     base.glassTintColor = opts.tint ?? token("glass-control");
   }
@@ -376,9 +384,9 @@ export interface LiquidButtonProps extends Omit<ButtonProps, "variant"> {
 
 /**
  * A Liquid Glass button: the platform's native material on iOS 26+ / macOS
- * 26+ / Android 13+ (with the native press swell on iOS 26, macOS 27 and
- * Android 13+), and the existing Solid Glass `Button` everywhere else and when
- * `glass="off"`. Labels, icons, loading, disabled, selected, tooltip,
+ * 26+ (with the native press swell on iOS 26 and macOS 27+), and the existing
+ * Solid Glass `Button` everywhere else — including Android at every API level
+ * in nsh 0.11.1 (longbridge/nsh issue 8715) — and when `glass="off"`. Labels, icons, loading, disabled, selected, tooltip,
  * accessibility and press behaviour match `Button`.
  *
  * An icon-only button needs `accessibilityLabel` (or `label`); the icon is

@@ -433,16 +433,15 @@ test("a Mica AppShell drawer floats over the page with an opaque readable fill",
 });
 
 test("the AppShell drawer paints the fallback fill only where no system material exists", async () => {
-  // The drawer's outer wrapper carries no testID, so its own
-  // `nativeGlass ? {} : token("sidebar")` fill cannot be read with viewStyle;
-  // what is asserted here is the inner panel (`id:sg-shell-drawer`,
-  // `railPanel(inDrawer=true)`): on native glass (macOS/Windows/iOS) it leaves
-  // the system material alone; the fallback platforms and `nativeGlass={false}`
-  // paint the token `sidebar` fill. `viewStyle` cannot read `backdropFilter` or
-  // host backdrop props, so the blur radius and the macOS `withinWindow`
-  // blending are asserted only through the absence of an app fill (screenshot
-  // evidence covers the blur half). The Mica drawer's opaque tint is asserted
-  // in the Mica drawer test above.
+  // The outer band (`id:sg-shell-drawer-band`) and the inner panel
+  // (`id:sg-shell-drawer`, `railPanel(inDrawer=true)`) are both checked below:
+  // on native glass (macOS/Windows/iOS) the panel leaves the system material
+  // alone (no app fill) and the band stays clear; the fallback platforms and
+  // `nativeGlass={false}` paint the opaque readable fill on both. `viewStyle`
+  // cannot read `backdropFilter` or host backdrop props, so the blur radius and
+  // the macOS `withinWindow` blending are asserted only through the absence
+  // of an app fill (screenshot evidence covers the blur half). The Mica
+  // drawer's opaque tint is asserted in the Mica drawer test above.
   const mac = await open("./layout.fixture.tsx", { width: 520, height: 800, platform: "macos" });
   await mac.press("label:Open menu");
   const macDrawer = mac.viewStyle("id:sg-shell-drawer");
@@ -481,8 +480,9 @@ test("the AppShell drawer paints the fallback fill only where no system material
   expect(android.viewStyle("id:sg-shell-drawer-band")?.backgroundColor).toBeDefined();
   expect(alphaOf(android.viewStyle("id:sg-shell-drawer-band")?.backgroundColor)).toBe(1);
 
-  // Android API 31+ reports backdrop blur (progressive-blur), but the drawer
-  // floats over page content and stays opaque with no ramps regardless.
+  // Android API 31+ is blur-less in nsh 0.11.1 too (longbridge/nsh issue 8715), so
+  // the drawer floats over page content and stays opaque with no ramps
+  // regardless of its API level.
   const android31 = await open("./layout-sidebar-blur.fixture.tsx", {
     width: 520,
     height: 800,
@@ -494,6 +494,24 @@ test("the AppShell drawer paints the fallback fill only where no system material
   expect(alphaOf(android31.viewStyle("id:sg-shell-drawer")?.backgroundColor)).toBe(1);
   expect(android31.shows("id:sg-sidebar-blur-top")).toBe(false);
   expect(android31.shows("id:sg-sidebar-blur-bottom")).toBe(false);
+
+  // Android is blur-less at every API level in nsh 0.11.1 (backdrop blur
+  // leaks native heap, longbridge/nsh issue 8715): every material recipe omits
+  // backdropFilter/glassEffect, composites an opaque fill, and every ramp and
+  // liquid tier takes the fallback — API 33 included. Web keeps its blur.
+  const androidGate = await open("./blur-gate.fixture.tsx", {
+    width: 400,
+    height: 300,
+    platform: "android",
+    modules: { nsh: { platform: { name: "android", os: "android", version: "33", idiom: "phone", desktop: false, catalyst: false } } } as any,
+  });
+  expect(androidGate.texts("id:blur-readout").join("")).toBe(
+    "avail=false;mode=fallback;pane=false;panel=false;popover=false;field=false;control=false;bar=false;floating=false;chrome=false;primary=false;hud=false;paneComposite=true;panelComposite=true;popoverComposite=true;floatingComposite=true;rampLayers=1;smallTier=fallback;smallBlur=none;smallGlass=none;liquidTier=fallback;liquidBlur=false;liquidGlass=false;liquidComposite=true",
+  );
+  const webGate = await open("./blur-gate.fixture.tsx", { width: 400, height: 300, platform: "web" });
+  expect(webGate.texts("id:blur-readout").join("")).toBe(
+    "avail=true;mode=blur;pane=true;panel=true;popover=true;field=true;control=true;bar=true;floating=true;chrome=true;primary=true;hud=true;paneComposite=false;panelComposite=false;popoverComposite=false;floatingComposite=true;rampLayers=3;smallTier=web;smallBlur=blur(26px);smallGlass=none;liquidTier=fallback;liquidBlur=true;liquidGlass=false;liquidComposite=false",
+  );
 
   // explicit nativeGlass={false} on macOS: the fallback fill is painted over the
   // page (the GPUI/embed path).

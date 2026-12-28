@@ -32,7 +32,9 @@
 //   iOS        `backdropMaterial: "regular"` + positive `backdropFilter`,
 //              0.80/0.78 wash (prototype choice) and an app-drawn safe-area +
 //              36 × 5 grabber row (nsh 0.11.1 has no sheet window kind).
-//   Android    API 31+ system blur material; older opaque.
+//   Android    opaque `background` fallback at every API level: in nsh 0.11.1
+//              a backdrop blur or `glassEffect` there allocates hundreds of MB
+//              of native heap and gets the app killed (longbridge/nsh issue 8715).
 //   web        CSS blur fallback + 0.80 wash + a simulated close (the default;
 //              `webGlass: "off"` selects the opaque fallback).
 //   Linux/GTK, GPUI, TUI, `nativeGlass={false}`: opaque `background` fallback,
@@ -75,6 +77,7 @@ import {
 import { titleBar, windowState } from "nsh/desktop";
 import { Icon } from "./Icon";
 import { GlassMark } from "./brand";
+import { blurStyle, liveBlurBlocked } from "./blur-gate";
 import { corners, R, smallWindowFaceSurface, smallWindowFrameSurface } from "./materials";
 import { concentric, MOTION, motion } from "./motion";
 import { WindowCaptionControls, chromeWindowsBlur } from "./shell-core";
@@ -135,7 +138,7 @@ const GRIP_HEIGHT = 2;
 export type SmallWindowVariant = "top" | "bottom" | "whole";
 
 /** The platform material recipe `SmallWindow` renders. */
-export type SmallWindowTier = "mac26" | "macpre" | "windows-acrylic" | "windows-mica" | "ios" | "android" | "web" | "fallback";
+export type SmallWindowTier = "mac26" | "macpre" | "windows-acrylic" | "windows-mica" | "ios" | "web" | "fallback";
 
 /** Explicit web opt-in: `"css"` is the CSS blur fallback (the default for the
  * prototype's web platform); `"off"` paints the opaque fallback. */
@@ -150,7 +153,7 @@ export type SmallWindowTierOptions = {
   /** Override for the host OS (`platform.os`). */
   os?: OS;
   /** Override for the host OS version (`platform.version`): macOS `"15.0"` /
-   * `"26.0"`, Android API level `"31"` / `"30"`. */
+   * `"26.0"`. */
   version?: string;
   /** Override for `platform.idiom`; `"terminal"` forces the opaque fallback. */
   idiom?: string;
@@ -205,7 +208,9 @@ function majorVersion(version: string | undefined): number {
  *   caller, a GPUI host or a host without system blur passes
  *   `nativeGlass: false` and gets the opaque fallback content + the framed
  *   native window (same documented-only boundary as the shells and HUD).
- * - iOS → `ios`; Android API 31+ → `android`; Android below API 31 → fallback.
+ * - iOS → `ios`; Android at every API level → `fallback` (nsh 0.11.1 Android
+ *   backdrop blur / `glassEffect` leaks hundreds of MB of native heap,
+ *   longbridge/nsh issue 8715).
  * - Web → `web` (CSS blur + 0.80 wash) unless `webGlass="off"` → fallback.
  * - Linux/GTK, a terminal, `nativeGlass={false}` → `fallback` (opaque
  *   `background`, no `backdropFilter`).
@@ -216,7 +221,8 @@ export function smallWindowTier(opts: SmallWindowTierOptions = {}): SmallWindowT
   if (host.os === "macos") return majorVersion(host.version) >= 26 ? "mac26" : "macpre";
   if (host.os === "windows") return opts.windowBackdrop === "window" ? "windows-mica" : "windows-acrylic";
   if (host.os === "ios") return "ios";
-  if (host.os === "android") return majorVersion(host.version) >= 31 ? "android" : "fallback";
+  // Android is blur-less at every API level in nsh 0.11.1 (longbridge/nsh issue 8715).
+  if (host.os === "android") return "fallback";
   if (host.os === "web") return opts.webGlass === "off" ? "fallback" : "web";
   return "fallback";
 }
@@ -227,8 +233,8 @@ export type SmallWindowMaterial = {
   readonly tier: SmallWindowTier;
   /** The ground wash alpha over the material (0..1): mac26 0.56 light / 0.66
    * dark, macpre 0.80, windows-acrylic 0.84, windows-mica 0.86 (prototype
-   * choice), ios 0.80 light / 0.78 dark (prototype), android 0.80, web 0.80
-   * (prototype), fallback 1. */
+   * choice), ios 0.80 light / 0.78 dark (prototype), web 0.80 (prototype),
+   * fallback 1 (Android, Linux/GTK, terminals, `nativeGlass={false}`). */
   readonly washAlpha: number;
   /** The Liquid Glass tint share for macOS 26+ (0.28 light / 0.65 dark);
    * 0 off mac26. */
@@ -248,10 +254,10 @@ export type SmallWindowMaterial = {
   readonly opaque: boolean;
   /** The tier's ground blur radius in points (prototype CSS values): mac26 30,
    * macpre 28, windows-acrylic 30, windows-mica 80 (never drawn per view),
-   * ios 26, android 26, web 26, fallback 0. */
+   * ios 26, web 26, fallback 0. */
   readonly blurRadius: number;
   /** The saturation boost of the fallback blur (mac26/windows-acrylic light
-   * 180%, windows-mica 130%, ios/android/web light 180%; dark 100% = none). */
+   * 180%, windows-mica 130%, ios/web light 180%; dark 100% = none). */
   readonly saturation: number;
   /** Whether the tier uses the native `glassEffect` material (macOS 26+). */
   readonly usesGlassEffect: boolean;
@@ -306,11 +312,6 @@ export function smallWindowMaterial(opts: SmallWindowTierOptions & { dark?: bool
     const saturation = dark ? 100 : 180;
     return { tier, washAlpha: dark ? 0.78 : 0.8, tintAlpha: 0, glassEffect: undefined, blur: blurOf(radius, saturation), windowsBlur: false, opaque: false, blurRadius: radius, saturation, usesGlassEffect: false };
   }
-  if (tier === "android") {
-    const radius = 26;
-    const saturation = dark ? 100 : 180;
-    return { tier, washAlpha: 0.8, tintAlpha: 0, glassEffect: undefined, blur: blurOf(radius, saturation), windowsBlur: false, opaque: false, blurRadius: radius, saturation, usesGlassEffect: false };
-  }
   if (tier === "web") {
     const radius = 26;
     const saturation = dark ? 100 : 180;
@@ -329,8 +330,9 @@ function pct(share: number): number {
  * `color-mix(in oklab, <background> <wash>%, transparent)` (the prototype's
  * platform ground fill expressed as a theme token — the effective alpha is
  * the Nex wash figure: 0.56/0.66 mac26, 0.80 macpre, 0.84 Windows Acrylic,
- * 0.86 Mica, 0.80/0.78 iOS, 0.80 Android/web). The opaque fallback is the
- * solid `background` token.
+ * 0.86 Mica, 0.80/0.78 iOS, 0.80 web). The opaque fallback is the solid
+ * `background` token (Android at every API level, Linux/GTK, terminals,
+ * `nativeGlass={false}`).
  */
 export function smallWindowWash(opts: SmallWindowTierOptions & { dark?: boolean } = {}): string {
   const material = smallWindowMaterial(opts);
@@ -639,8 +641,8 @@ function windowFrameStyle(opts: { tier: SmallWindowTierOptions; dark: boolean; i
     backgroundColor: solid ? token("background") : smallWindowWash({ ...opts.tier, dark: opts.dark }),
   };
   if (!solid) {
-    if (material.blur) style.backdropFilter = material.blur;
-    if (material.usesGlassEffect) {
+    Object.assign(style, blurStyle(material.blur));
+    if (material.usesGlassEffect && !liveBlurBlocked()) {
       style.glassEffect = material.glassEffect;
       const tint = smallWindowTint({ ...opts.tier, dark: opts.dark });
       if (tint) style.glassTintColor = tint as ColorValue;

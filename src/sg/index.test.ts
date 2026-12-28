@@ -248,8 +248,10 @@ test("the barrel exports the HUD primitives and surface helpers", () => {
   expect(iosBand.ios?.backdropMaterial).toBe("regular");
   expect(sg.hudSurface({ os: "ios" }).backdropFilter).toBe(sg.HUD_BLUR);
 
-  // Linux, terminal, nativeGlass:false and opaque:true take the opaque
-  // fallback: no backdropFilter, a background fill plus the hud-fill face.
+  // Linux, Android (every API level: nsh 0.11.1 backdrop blur / glassEffect
+  // there leaks native heap, longbridge/nsh issue 8715), terminal, nativeGlass:false
+  // and opaque:true take the opaque fallback: no backdropFilter, a background
+  // fill plus the hud-fill face.
   for (const opts of [
     { os: "linux" as const },
     { os: "macos" as const, terminal: true },
@@ -259,6 +261,10 @@ test("the barrel exports the HUD primitives and surface helpers", () => {
     { os: "android" as const, version: "26" },
     { os: "android" as const, version: "" },
     { os: "android" as const, version: "not-a-version" },
+    { os: "android" as const, version: "31" },
+    { os: "android" as const, version: "33" },
+    { os: "android" as const, version: "35" },
+    { os: "android" as const },
     { os: "windows" as const, version: "10.0", opaque: true },
   ]) {
     const face = sg.hudSurface(opts);
@@ -266,14 +272,6 @@ test("the barrel exports the HUD primitives and surface helpers", () => {
     expect(face.backgroundColor).toBeDefined();
     expect(String(face.backgroundImage)).toContain("linear-gradient");
     expect(sg.hudBackdrop(opts)).toEqual({});
-  }
-
-  // Android from API 31 (Android 12+) draws the system blur material; the
-  // version check is the platform.version API level; no host material band.
-  for (const version of ["31", "33", "35"]) {
-    const face = sg.hudSurface({ os: "android", version });
-    expect(face.backdropFilter).toBe(sg.HUD_BLUR);
-    expect(sg.hudBackdrop({ os: "android", version })).toEqual({});
   }
   // Windows 10/11 both report platform.version "10.0": the Windows 10 no-blur
   // host is an explicit opt-out (opaque / nativeGlass:false); a GPUI embed

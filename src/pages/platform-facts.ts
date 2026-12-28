@@ -64,7 +64,7 @@ export const PLATFORM_FACTS: PlatformFact[] = [
   row("windows", "Windows", "app", "secondary", "measured"),
   row("linux", "Linux", "app", "destructive", "documented"),
   row("ios", "iOS", "app", "default", "documented"),
-  row("android", "Android", "app", "secondary", "documented"),
+  row("android", "Android", "app", "destructive", "documented"),
   row("web", "Web", "app", "default", "measured"),
   row("gpui", "GPUI", "embed", "destructive", "documented"),
   row("tui", "TUI", "embed", "destructive", "documented"),

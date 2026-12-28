@@ -39,6 +39,7 @@ import {
 } from "nsh";
 import { Input as BaseTextInput } from "nsh/base";
 import { Icon, type IconName } from "../Icon";
+import { surfaceStyle } from "../blur-gate";
 import { BLUR, corners, hovered, pane, R, selected, toneInk } from "../materials";
 import { concentric, MOTION, motion } from "../motion";
 import { Button, GradientText, Spinner } from "./base";
@@ -58,8 +59,7 @@ const RADIUS_SM = 8.4;
 
 /** Upstream's `.glass-panel`: the thinnest pane. */
 const glassPanelSurface = (style?: ViewStyle): ViewStyle => ({
-  backgroundColor: token("panel"),
-  backdropFilter: BLUR.pane,
+  ...surfaceStyle(token("panel"), BLUR.pane),
   ...corners(RADIUS_MD),
   boxShadow: `inset 0 1px 0 ${token("glass-rim")}, 0 0 0 1px ${token("glass-edge")}, 0 1px 2px ${token("glass-contact")}`,
   ...motion(MOTION.slow, MOTION.ease, "backgroundColor, boxShadow"),

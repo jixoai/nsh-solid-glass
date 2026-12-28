@@ -29,8 +29,8 @@ platform:
     chrome: "Native window chrome: hidden title bar + TitleBar + safe areas"
   fallback:
     title: What needs the opaque fallback
-    detail: "Linux/GTK and GPUI cannot draw the blur; Windows keeps circular corners."
-    blur: "Backdrop blur (frosted glass) on Linux/GTK and GPUI"
+    detail: "Linux/GTK, Android (nsh 0.11.1, longbridge/nsh#8715) and GPUI cannot draw the blur; Windows keeps circular corners."
+    blur: "Backdrop blur (frosted glass) on Linux/GTK, Android in nsh 0.11.1 and GPUI"
     blend: "Blend modes and the ambient light vignette where they are not drawn"
     corners: "Continuous corners on Windows and GPUI (circular of the same radius)"
     float: "The sense that a pane floats over content without a blur behind it"
@@ -53,7 +53,7 @@ platform:
   recommendation:
     title: Recommendation for a native app
     detail: "A rewrite decision, not a style decision."
-    body: "The visual foundation is portable to every nsh platform: masked blur on macOS and iOS, CSS on the web and Windows, a system material on Android, and an opaque variant with the same edge recipe on Linux/GTK and GPUI. The window chrome is native too — hidden title bar, TitleBar drag and system-control room, safe-area-aware layout, and a rail that collapses instead of disappearing. The cost is not the theme: it is the headless component layer plus the shell APIs (tray, auto-launch, updater, deep links, IPC), which are a separate feasibility track."
+    body: "The visual foundation is portable to every nsh platform: masked blur on macOS and iOS, CSS on the web and Windows, and an opaque variant with the same edge recipe on Android (blur-less in nsh 0.11.1: backdrop blur leaks native heap, longbridge/nsh#8715), Linux/GTK and GPUI. The window chrome is native too — hidden title bar, TitleBar drag and system-control room, safe-area-aware layout, and a rail that collapses instead of disappearing. The cost is not the theme: it is the headless component layer plus the shell APIs (tray, auto-launch, updater, deep links, IPC), which are a separate feasibility track."
     feasible: "style: feasible"
     platforms: all nsh platforms
     linux: "Linux/GPUI: opaque fallback"
@@ -100,14 +100,14 @@ platform:
       verdict: "Ship; documented only here."
       evidence: "nsh 0.11 types (BackdropMaterial) + styling.md/ios.md; not runnable on this host."
     android:
-      name: Android 8+ (blur from API 31)
-      blur: System material
-      blurDetail: "backdropFilter from API 31 (Android 12+) is a system blur material (the radius is approximated); colour filters only below 31."
+      name: Android 8+ (no blur in nsh 0.11.1)
+      blur: None
+      blurDetail: "No backdropFilter and no glassEffect at any API level in nsh 0.11.1: backdrop blur there allocates hundreds of MB of native heap on release builds (longbridge/nsh#8715). Solid Glass paints opaque token surfaces instead; blur returns only after nsh fixes the bug and the pin moves."
       corners: Continuous
       chrome: "No system title bar in the app: the app bar adds the status-bar inset; system bars are edge-to-edge from API 35."
       safe: "Status bar, navigation bar, display cutout and keyboard via safeAreaInsets(); hosts may add more."
-      fallback: "Opaque Solid Glass surface below API 31."
-      verdict: "Runs on Android 8+; blur from API 31. Documented only here."
+      fallback: "Opaque Solid Glass surfaces at every API level (blur-less in nsh 0.11.1)."
+      verdict: "Runs on Android 8+; blur-less in nsh 0.11.1 (longbridge/nsh#8715). Documented only here."
       evidence: "nsh 0.11 website/docs/android.md + styling.md; not runnable on this host."
     web:
       name: Web (WASM in a browser)
