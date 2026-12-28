@@ -27,6 +27,21 @@ test("renders the shell with Components Preview as the home page", async () => {
   // The page body: the live catalog, not the prose overview.
   expect(texts).toContain("Presses: 0");
   expect(texts).toContain("Install component");
+
+  // The GitHub entry sits at the top-right of the bar: a real link role with a
+  // localized name; pressing it opens the repository through `openUrl`.
+  const bar = app.layout("id:sg-shell-bar");
+  const github = app.layout("id:sg-github-link");
+  expect(bar).not.toBeNull();
+  expect(github).not.toBeNull();
+  expect(github!.x).toBeGreaterThan(bar!.x + bar!.width / 2);
+  expect(github!.x + github!.width).toBeLessThanOrEqual(bar!.x + bar!.width);
+  expect(github!.y).toBeGreaterThanOrEqual(bar!.y);
+  expect(github!.y + github!.height).toBeLessThanOrEqual(bar!.y + bar!.height);
+  expect(app.accessibility("id:sg-github-link")?.role).toBe("link");
+  expect(app.accessibility("id:sg-github-link")?.name).toBe("Open GitHub repository");
+  await app.press("id:sg-github-link");
+  expect(app.openedUrls()).toEqual(["https://github.com/jixoai/nsh-solid-glass"]);
 });
 
 test("the unified shell launches from the runtime environment", async () => {
@@ -203,11 +218,14 @@ test("the rail collapses to icons and the drawer opens when the window narrows",
 
   await app.setViewport(420, 850);
 
-  // Drawer: the rail leaves the layout behind a menu button.
+  // Drawer: the rail leaves the layout behind a menu button. The GitHub entry
+  // moves off the narrow top bar into the drawer footer.
   expect(app.shows("label:Open menu")).toBe(true);
   expect(app.shows("text:COMPONENTS")).toBe(false);
+  expect(app.shows("id:sg-shell-bar >> id:sg-github-link")).toBe(false);
   await app.press("label:Open menu");
   expect(app.shows("label:Close menu")).toBe(true);
+  expect(app.shows("id:sg-shell-drawer-footer >> label:Open GitHub repository")).toBe(true);
   expect(app.shows("text:NSH · Theme demo")).toBe(true);
   expect(app.shows("text:COMPONENTS")).toBe(true);
   await app.press("id:sg-shell-drawer >> label:Controls");
@@ -339,6 +357,7 @@ test("opens in the device language: Simplified Chinese", async () => {
   expect(texts).toContain("组件预览");
   expect(texts).toContain("跨变体、状态与主题的实时条目");
   expect(app.accessibility("id:sg-shell-title")?.name).toBe("组件预览");
+  expect(app.accessibility("id:sg-github-link")?.name).toBe("打开 GitHub 仓库");
 });
 
 test("the language switcher changes the shell and page metadata without a reload", async () => {
@@ -487,6 +506,13 @@ test("the native and unified demo shells launch over the same Windows Mica windo
   expect(native.shows("id:native-shell")).toBe(true);
   expect(native.viewStyle("id:native-chrome")?.backgroundColor).toBeDefined();
   expect(native.shows("id:window-controls")).toBe(false);
+  const nativeBar = native.layout("id:native-toolbar");
+  const nativeGithub = native.layout("id:sg-github-link");
+  expect(nativeGithub).not.toBeNull();
+  expect(nativeGithub!.x).toBeGreaterThan(nativeBar!.x + nativeBar!.width / 2);
+  expect(native.accessibility("id:sg-github-link")?.role).toBe("link");
+  await native.press("id:sg-github-link");
+  expect(native.openedUrls()).toEqual(["https://github.com/jixoai/nsh-solid-glass"]);
 
   const unified = await open("./App.tsx", {
     width: 1280,
@@ -501,6 +527,38 @@ test("the native and unified demo shells launch over the same Windows Mica windo
   // Classic UnifiedShell (no floatingCanvas): the docked sidebar wears the wash.
   expect(unified.viewStyle("id:unified-sidebar")?.backgroundColor).toBeDefined();
   expect(unified.shows("id:window-controls")).toBe(false);
+  const unifiedBar = unified.layout("id:unified-main-bar");
+  const unifiedGithub = unified.layout("id:sg-github-link");
+  expect(unifiedGithub).not.toBeNull();
+  expect(unifiedGithub!.x).toBeGreaterThan(unifiedBar!.x + unifiedBar!.width / 2);
+  expect(unified.accessibility("id:sg-github-link")?.role).toBe("link");
+  await unified.press("id:sg-github-link");
+  expect(unified.openedUrls()).toEqual(["https://github.com/jixoai/nsh-solid-glass"]);
+
+  // Narrow widths keep the entry reachable: NativeShell's compact toolbar
+  // overflow holds it, and UnifiedShell's expanded overlay sidebar shows it in
+  // the sidebar footer instead of the top bar.
+  const nativeNarrow = await open("./App.tsx", {
+    width: 420,
+    height: 850,
+    platform: "macos",
+    modules: { process: { default: { env: { NSH_SG_SHELL: "native" } } } } as any,
+  });
+  expect(nativeNarrow.shows("id:native-toolbar >> label:Open GitHub repository")).toBe(false);
+  await nativeNarrow.press("label:More toolbar actions");
+  await nativeNarrow.wait(100);
+  expect(nativeNarrow.shows("label:Open GitHub repository")).toBe(true);
+
+  const unifiedNarrow = await open("./App.tsx", {
+    width: 320,
+    height: 844,
+    platform: "macos",
+    modules: { process: { default: { env: { NSH_SG_SHELL: "unified" } } } } as any,
+  });
+  expect(unifiedNarrow.shows("label:Open GitHub repository")).toBe(false);
+  await unifiedNarrow.press("label:Expand sidebar");
+  await unifiedNarrow.wait(100);
+  expect(unifiedNarrow.shows("id:unified-sidebar >> label:Open GitHub repository")).toBe(true);
 });
 
 test("closing the demo window quits the app on Windows and macOS", async () => {

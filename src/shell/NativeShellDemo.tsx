@@ -4,7 +4,7 @@
 // shares the main entry's `nsh.json` hidden title bar. Consumers import
 // `NativeShell` from `src/sg/index.ts`, not this file.
 
-import { platform, setColorScheme, token, UrlScheme, View } from "nsh";
+import { platform, setColorScheme, token, UrlScheme, View, windowSize } from "nsh";
 import { t } from "nsh/i18n";
 import process from "process";
 import { nav, pageDetail, pageTitle, pages, preloadPage, usePageWarmup } from "../pages/registry";
@@ -13,6 +13,7 @@ import { LanguageSwitcher } from "../sg/language";
 import { SG_VERSION } from "../sg/version";
 import { NativeShell } from "../sg/native-shell";
 import { Btn, Chip, Kbd } from "../sg/ui";
+import { GitHubLink } from "./GitHubLink";
 
 const items = (): ShellItem[] =>
   pages.map((page) => ({
@@ -92,7 +93,17 @@ export function NativeShellDemo() {
         <>
           <Chip label={t("brand.version", { version: SG_VERSION })} tone="secondary" />
           <Chip label="NSH 0.11.1" tone="outline" />
+          {/* On a phone the toolbar drops meta; the More sheet keeps the
+              GitHub entry reachable instead of crowding the page title. */}
+          <If when={windowSize().width < 600}>
+            <GitHubLink compact />
+          </If>
         </>
+      }
+      headerActions={
+        <If when={windowSize().width >= 600}>
+          <GitHubLink />
+        </If>
       }
       toolbarActions={
         <>

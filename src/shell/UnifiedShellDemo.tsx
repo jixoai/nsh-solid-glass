@@ -3,7 +3,7 @@
 // launches with `NSH_SG_SHELL=unified` (or `?shell=unified` on the web).
 // Consumers import `UnifiedShell` from `src/sg/index.ts`, not this file.
 
-import { platform } from "nsh";
+import { platform, windowSize } from "nsh";
 import { t } from "nsh/i18n";
 import { nav, pageDetail, pageTitle, pages, preloadPage, usePageWarmup } from "../pages/registry";
 import type { ShellItem, ShellLabels } from "../sg/layout";
@@ -11,6 +11,7 @@ import { LanguageSwitcher } from "../sg/language";
 import { SG_VERSION } from "../sg/version";
 import { UnifiedShell } from "../sg/unified-shell";
 import { Btn, Chip } from "../sg/ui";
+import { GitHubLink } from "./GitHubLink";
 
 const items = (): ShellItem[] =>
   pages.map((page) => ({
@@ -65,9 +66,19 @@ export function UnifiedShellDemo() {
       }
       headerActions={
         <>
+          {/* Top-right when the main bar has room; on narrow widths the entry
+              moves into the sidebar footer so the title keeps its width. */}
+          <If when={windowSize().width >= 600}>
+            <GitHubLink />
+          </If>
           <Btn kind="ghost" size="sm" icon="refresh-cw" accessibilityLabel={t("shell.refresh")} />
           <Btn kind="ghost" size="sm" icon="ellipsis" accessibilityLabel={t("shell.moreActions")} />
         </>
+      }
+      railFooter={
+        <If when={windowSize().width < 600}>
+          <GitHubLink compact />
+        </If>
       }
     />
   );

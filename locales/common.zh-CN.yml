@@ -98,6 +98,7 @@ shell:
   restoreWindow: 还原窗口
   closeWindow: 关闭窗口
   search: 搜索
+  openGitHub: 打开 GitHub 仓库
   loadingPage: 正在加载页面…
   loadingFailed: 页面加载失败。
   retry: 重试

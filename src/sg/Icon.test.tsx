@@ -70,6 +70,8 @@ test("the 26 consumer icon names exist in the generated table", () => {
       expect(["path", "circle", "ellipse", "rect", "line", "polyline", "polygon"]).toContain(element.tag);
     }
   }
+  // The github brand glyph (lucide-static 1.0.0, two paths) is in the table.
+  expect(table.github?.map((element) => element.tag)).toEqual(["path", "path"]);
 });
 
 test("the v1.5.1 icon names exist in the generated table", () => {
