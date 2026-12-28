@@ -623,19 +623,40 @@ test("the native drawer wrapper paints the fallback fill only without native gla
   expect((mac.viewStyle("id:native-drawer-sidebar")?.boxShadow ?? []).some((layer) => layer.inset && layer.x === -1)).toBe(true);
 
   // A non-native drawer floats over the page: one opaque readable surface on
-  // the inner panel only (the wrapper stays clear), no translucent layer.
+  // the inner panel, and the wrapper paints the same opaque fill so the
+  // safe-area strips (paddingLeft/paddingBottom) are not raw page content.
   const web = await open("./native-shell.fixture.tsx", { width: 700, height: 800, platform: "web" });
   await web.press("label:Open menu");
   const webOuter = web.viewStyle("id:native-drawer");
   const webInner = web.viewStyle("id:native-drawer-sidebar");
-  expect(webOuter?.backgroundColor).toBeUndefined();
+  expect(webOuter?.backgroundColor).toBeDefined();
+  expect(alphaOf(webOuter?.backgroundColor)).toBe(1);
   expect(webInner?.backgroundColor).toBeDefined();
   expect(alphaOf(webInner?.backgroundColor)).toBe(1);
 
-  // explicit nativeGlass={false} on macOS: the same opaque inner fill.
+  // Android/web with a landscape notch: the wrapper's left/bottom safe-area
+  // strips carry the same opaque fill as the inner panel (not page content).
+  for (const platform of ["android", "web"] as const) {
+    const notch = await open("./native-shell.fixture.tsx", {
+      width: 700,
+      height: 390,
+      platform,
+      safeArea: { top: 0, left: 47, right: 47, bottom: 21 },
+    });
+    await notch.press("label:Open menu");
+    const notchOuter = notch.viewStyle("id:native-drawer");
+    const notchInner = notch.viewStyle("id:native-drawer-sidebar");
+    expect(notchOuter?.backgroundColor).toBeDefined();
+    expect(alphaOf(notchOuter?.backgroundColor)).toBe(1);
+    expect(alphaOf(notchInner?.backgroundColor)).toBe(1);
+    expect(notchOuter?.backgroundColor).toBe(notchInner?.backgroundColor);
+  }
+
+  // explicit nativeGlass={false} on macOS: the same opaque fill on wrapper and panel.
   const fallback = await open("./native-shell-fallback.fixture.tsx", { width: 700, height: 800, platform: "macos" });
   await fallback.press("label:Open menu");
-  expect(fallback.viewStyle("id:native-drawer")?.backgroundColor).toBeUndefined();
+  expect(fallback.viewStyle("id:native-drawer")?.backgroundColor).toBeDefined();
+  expect(alphaOf(fallback.viewStyle("id:native-drawer")?.backgroundColor)).toBe(1);
   expect(fallback.viewStyle("id:native-drawer-sidebar")?.backgroundColor).toBeDefined();
   expect(alphaOf(fallback.viewStyle("id:native-drawer-sidebar")?.backgroundColor)).toBe(1);
 
@@ -666,7 +687,8 @@ test("the native drawer wrapper paints the fallback fill only without native gla
   expect(floatMac.viewStyle("id:native-drawer-sidebar")?.backgroundColor).toBeUndefined();
   const floatFallback = await open("./native-shell-floating-fallback.fixture.tsx", { width: 700, height: 800, platform: "macos" });
   await floatFallback.press("label:Open menu");
-  expect(floatFallback.viewStyle("id:native-drawer")?.backgroundColor).toBeUndefined();
+  expect(floatFallback.viewStyle("id:native-drawer")?.backgroundColor).toBeDefined();
+  expect(alphaOf(floatFallback.viewStyle("id:native-drawer")?.backgroundColor)).toBe(1);
   expect(floatFallback.viewStyle("id:native-drawer-sidebar")?.backgroundColor).toBeDefined();
   expect(alphaOf(floatFallback.viewStyle("id:native-drawer-sidebar")?.backgroundColor)).toBe(1);
 

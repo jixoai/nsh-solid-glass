@@ -178,23 +178,23 @@ test("Linux/no-blur fallback paints an opaque sidebar even as an overlay", async
   expect(webNarrow.shows("id:unified-sidebar-blur-base-top")).toBe(false);
   expect(webNarrow.shows("id:unified-sidebar-blur-base-bottom")).toBe(false);
 
-  // Android (nativeGlass=false, headless API 0): the docked sidebar is opaque
-  // and the narrow overlay is opaque too with no ramps. Android API 31+ keeps
-  // the docked translucent + blur, while the overlay stays opaque.
+  // Android is blur-less at every API level in nsh 0.11.1 (backdrop blur
+  // leaks native heap, longbridge/nsh issue 8715): the docked sidebar stays opaque
+  // with no base even on API 33, and the narrow overlay is opaque too.
   const android = await open("./unified-shell-sidebar-blur.fixture.tsx", { width: 1280, height: 900, platform: "android" });
   await android.press("label:Long nav");
   expect(alphaOf(android.viewStyle("id:unified-sidebar")?.backgroundColor)).toBe(1);
   expect(android.shows("id:unified-sidebar-blur-base-top")).toBe(false);
-  const android31Modules = { nsh: { platform: { name: "android", os: "android", version: "33", idiom: "phone", desktop: false, catalyst: false } } } as any;
-  const android31 = await open("./unified-shell-sidebar-blur.fixture.tsx", { width: 1280, height: 900, platform: "android", modules: android31Modules });
-  await android31.press("label:Long nav");
-  expect(alphaOf(android31.viewStyle("id:unified-sidebar")?.backgroundColor)).toBeLessThan(1);
-  await android31.waitUntil(() => android31.shows("id:unified-sidebar-blur-base-top"));
-  const android31Narrow = await open("./unified-shell-sidebar-blur.fixture.tsx", { width: 700, height: 800, platform: "android", modules: android31Modules });
-  await android31Narrow.press("label:Long nav");
-  await android31Narrow.press("label:Expand sidebar");
-  expect(alphaOf(android31Narrow.viewStyle("id:unified-sidebar")?.backgroundColor)).toBe(1);
-  expect(android31Narrow.shows("id:unified-sidebar-blur-top")).toBe(false);
+  const android33Modules = { nsh: { platform: { name: "android", os: "android", version: "33", idiom: "phone", desktop: false, catalyst: false } } } as any;
+  const android33 = await open("./unified-shell-sidebar-blur.fixture.tsx", { width: 1280, height: 900, platform: "android", modules: android33Modules });
+  await android33.press("label:Long nav");
+  expect(alphaOf(android33.viewStyle("id:unified-sidebar")?.backgroundColor)).toBe(1);
+  expect(android33.shows("id:unified-sidebar-blur-base-top")).toBe(false);
+  const android33Narrow = await open("./unified-shell-sidebar-blur.fixture.tsx", { width: 700, height: 800, platform: "android", modules: android33Modules });
+  await android33Narrow.press("label:Long nav");
+  await android33Narrow.press("label:Expand sidebar");
+  expect(alphaOf(android33Narrow.viewStyle("id:unified-sidebar")?.backgroundColor)).toBe(1);
+  expect(android33Narrow.shows("id:unified-sidebar-blur-top")).toBe(false);
 });
 
 test("labels and the appearance callback follow the shell contract", async () => {

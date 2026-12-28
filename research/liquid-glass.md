@@ -243,17 +243,21 @@ The type documentation is explicit:
   It has no effect without glass; the blur fallback is unchanged.
 
 There is **no `glassEffect` availability accessor** in 0.11.1. The only
-truthful gate is `platform.os` + `platform.version` (macOS/iOS OS version,
-Android API level) plus an explicit opt-out for embedding hosts. This is the
-same boundary style as `systemGlassAvailable()` and `nativeMode()`.
+truthful gate is `platform.os` + `platform.version` (macOS/iOS OS version)
+plus an explicit opt-out for embedding hosts. This is the same boundary style
+as `systemGlassAvailable()` and `nativeMode()`. Android is never given a
+native tier: `glassEffect` (and `backdropFilter`) there allocates hundreds of
+MB of native heap on nsh 0.11.1 release builds (longbridge/nsh#8715), so
+`liquidTier()` returns `"fallback"` at every Android API level until nsh fixes
+it and the pin moves.
 
 ### 2.2 Blur, masks and materials
 
 - `backdropFilter` and `maskImage` are CSS-shaped native style props. A masked
   `backdropFilter` draws the blur alone, at its exact radius, on iOS and macOS;
-  web and Windows draw the same stack as CSS; Android uses a system material
-  and approximates the radius; Linux/GTK draws no backdrop blur; GPUI draws
-  neither backdrop nor mask.
+  web and Windows draw the same stack as CSS; Android draws no backdrop blur or
+  glass at any API level in nsh 0.11.1 (longbridge/nsh#8715: native heap leak);
+  Linux/GTK draws no backdrop blur; GPUI draws neither backdrop nor mask.
 - macOS also has `macos={{ backdrop: { material, blending, state } }}` with
   `NSVisualEffectView` materials (`titlebar`, `sidebar`, `windowBackground`,
   `underWindowBackground`, `hudWindow`, …). `behindWindow` needs a transparent

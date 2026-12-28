@@ -24,6 +24,7 @@ import { PageStack } from "./page-transition";
 import { Btn, Dot } from "./ui";
 import { BLUR, barSurface, corners, FLOATING_COMPACT_INSET, FLOATING_INSET, FLOATING_PANEL_GAP, floatingChrome, floatingPanel, floatingSurface, floatingWindowChrome } from "./materials";
 import { MOTION, motion } from "./motion";
+import { liveBlurBlocked } from "./blur-gate";
 import { backdropBlurAvailable, buildRows, clampSidebarBlurHeight, nativeMode, ProgressiveBlur, rampBaseStyle, rampMounted, rampProgress, sidebarRampFor, type PBMode, type PBRow, type SidebarBlur } from "./progressive-blur";
 import { DOCK_HEIGHT, DOCK_RAMP_HEIGHT, WINDOW_CAPTION_BUTTON, systemGlassAvailable } from "./window";
 
@@ -226,15 +227,19 @@ export function ShellAppearanceCircle(props: { label: (key: keyof ShellLabels) =
 }
 
 /** The effective ramp mode shared by sidebar ramps and dock/phone ramps: an
- * explicit `sidebarBlurMode` wins, otherwise the backend decides. */
+ * explicit `sidebarBlurMode` wins, otherwise the backend decides. A blur-less
+ * live host (Android at every API level in nsh 0.11.1, Linux/GTK, a terminal)
+ * always takes the fallback, even when a caller passes `"blur"` — Android
+ * backdrop blur allocates hundreds of MB of native heap (longbridge/nsh issue 8715). */
 export function rampModeFor(explicit?: PBMode): PBMode {
+  if (liveBlurBlocked()) return "fallback";
   return explicit === "fallback" ? "fallback" : explicit === "blur" ? "blur" : nativeMode();
 }
 
 /** Whether the host can draw an in-app backdrop blur for a sidebar: the
- * backend must really draw `backdropFilter` (Linux/GTK draws none; Android
- * draws its system blur material only from API 31 / Android 12 — below that
- * the filter is not drawn; a terminal draws cells), and an explicit
+ * backend must really draw `backdropFilter` (Linux/GTK and Android at every
+ * API level in nsh 0.11.1 — backdrop blur there leaks native heap,
+ * longbridge/nsh issue 8715 — draw none; a terminal draws cells), and an explicit
  * `nativeGlass={false}` host (a GPUI embed) opts out because it draws no
  * filters either. A drawer/overlay over content never asks: its fallback is
  * an opaque readable fill with no blur. */
@@ -555,7 +560,7 @@ export function floatingChromeStyle(opts: {
   windowBackdrop?: "blur" | "window";
 }): object {
   if (micaChrome(opts.floating, opts.nativeGlass, opts.windowBackdrop)) return floatingWindowChrome();
-  if (opts.nativeGlass) return platform.os === "ios" ? { backdropFilter: BLUR.pane } : {};
+  if (opts.nativeGlass) return platform.os === "ios" && !liveBlurBlocked() ? { backdropFilter: BLUR.pane } : {};
   if (opts.explicitNativeGlass === false || platform.idiom === "terminal" || !backdropBlurAvailable()) return floatingChrome(true);
   return floatingChrome();
 }

@@ -35,12 +35,15 @@
 // sidebar/titlebar material, Windows Mica/per-view blur, iOS material) and
 // opaque hosts (the floating card, the classic content column) take no base.
 //
-// Platforms without a backdrop blur (Linux/GTK and GPUI; GPUI also drops
+// Platforms without a backdrop blur (Linux/GTK, Android at every API level in
+// nsh 0.11.1 — backdropFilter there leaks hundreds of MB of native heap and
+// gets the app killed, longbridge/nsh issue 8715 — and terminals; GPUI also drops
 // `maskImage`) must not pretend: `mode: "fallback"` (or `fallbackRows`) paints
 // one opaque `backgroundImage` tint that fades out from the same edge, so text
-// over it stays readable. `nativeMode()` picks that fallback for Linux and
-// terminals; an embedding host such as GPUI reports its host OS, so it passes
-// `mode: "fallback"` itself. The ProgressiveBlur page has a live toggle.
+// over it stays readable. `nativeMode()` picks that fallback for Linux,
+// Android and terminals; an embedding host such as GPUI reports its host OS, so
+// it passes `mode: "fallback"` itself. The ProgressiveBlur page has a live
+// toggle.
 //
 // Reactivity: the component runs once, so everything that can change — the
 // layer list, the direction, the mode, the reveal progress — arrives as an
@@ -50,6 +53,7 @@
 // only updates the style in place.
 
 import { platform, token, type JSX, View } from "nsh";
+import { liveBlurBlocked } from "./blur-gate";
 import { MOTION, motion } from "./motion";
 
 /** The four linear edges. The blur is strongest on `top`, `bottom`, `left` or
@@ -206,25 +210,15 @@ const FADE_AXIS: Record<PBDirection, string> = {
 /** Round to a stable precision, so a re-render sends no needless style diff. */
 const p2 = (n: number) => Math.round(n * 100) / 100;
 
-/** The Android API level from `platform.version` (`"31"`.. on Android), or 0
- * when unreadable or outside a mounted host. */
-function androidApiLevel(): number {
-  try {
-    const major = Number.parseInt(String(platform.version ?? "").split(".")[0] ?? "", 10);
-    return Number.isFinite(major) && major > 0 ? major : 0;
-  } catch {
-    return 0;
-  }
-}
-
 /** Whether this backend draws a `backdropFilter` at all. Linux/GTK draws none;
- * a terminal draws in cells; Android draws it only from API 31 (Android 12+,
- * its system blur material — below 31 the filter is not drawn). GPUI is an
- * embedding host and reports its host OS, so it is not detectable here — pass
- * `mode: "fallback"` there. */
+ * a terminal draws in cells; Android is blur-less at every API level in
+ * nsh 0.11.1 — a backdrop blur there allocates hundreds of MB of native heap
+ * and lowmemorykiller kills the app (longbridge/nsh issue 8715), so Solid Glass
+ * draws no blur or glass material there until nsh fixes it and the pin moves.
+ * GPUI is an embedding host and reports its host OS, so it is not detectable
+ * here — pass `mode: "fallback"` there. */
 export function backdropBlurAvailable(): boolean {
-  if (platform.os === "linux" || platform.idiom === "terminal") return false;
-  if (platform.os === "android") return androidApiLevel() >= 31;
+  if (platform.os === "linux" || platform.os === "android" || platform.idiom === "terminal") return false;
   return true;
 }
 
@@ -296,7 +290,10 @@ export type BuildOptions = {
  * orientation (`STRONG_EDGE[dir]`), so the last layer sits on the edge.
  */
 export function buildRows(opts: BuildOptions): PBRow[] {
-  const mode = opts.mode ?? nativeMode();
+  // Android (and every other blur-less live host) never gets blur rows, even
+  // when a caller passes `mode: "blur"`: the style would allocate native heap
+  // on Android 0.11.1 (longbridge/nsh issue 8715).
+  const mode: PBMode = liveBlurBlocked() ? "fallback" : (opts.mode ?? nativeMode());
   if (mode === "fallback") return fallbackRows({ dir: opts.dir, tint: opts.tint });
 
   const count = Math.min(16, Math.max(1, Math.round(opts.count)));

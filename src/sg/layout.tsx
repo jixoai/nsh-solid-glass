@@ -23,6 +23,7 @@ import { titleBar, windowState } from "nsh/desktop";
 import { BackHandler } from "nsh/mobile";
 import { Icon } from "./Icon";
 import { Btn, Chip } from "./ui";
+import { liveBlurBlocked, surfaceStyle } from "./blur-gate";
 import { BLUR, barSurface, corners, floatingWindowChrome, popover } from "./materials";
 import { POPUP_EXIT, POPUP_START, popupMotion } from "./motion";
 import { buildRows, type PBMode, type SidebarBlur } from "./progressive-blur";
@@ -596,7 +597,7 @@ export function AppShell(props: AppShellProps) {
               ? { backgroundColor: nativeSidebarTint(true) }
               : floatingWindowChrome()
             : nativeGlass
-              ? platform.os === "ios"
+              ? platform.os === "ios" && !liveBlurBlocked()
                 ? { backdropFilter: BLUR.pane }
                 : {}
               : inDrawer && drawerOpaque()
@@ -716,8 +717,7 @@ export function AppShell(props: AppShellProps) {
       : mica()
         ? { ...floatingWindowChrome(), boxShadow: barSurface("bottom").boxShadow }
         : {
-            backgroundColor: barSurface("bottom").backgroundColor,
-            backdropFilter: BLUR.pane,
+            ...surfaceStyle(barSurface("bottom").backgroundColor, BLUR.pane),
             boxShadow: barSurface("bottom").boxShadow,
           }),
   });

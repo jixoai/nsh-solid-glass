@@ -10,6 +10,7 @@
 
 import { colorScheme, platform, token, type IOSProps, type MacOSProps, type OS, type ViewStyle, type WindowsProps } from "nsh";
 import { MOTION, concentric, motion } from "./motion";
+import { blurBlocked, blurStyle, liveBlurBlocked, surfaceStyle } from "./blur-gate";
 import { backdropBlurAvailable } from "./progressive-blur";
 
 /** Corner radii, matching the theme's `radius` and `radius-control`. The
@@ -80,11 +81,12 @@ export type HudSurfaceOptions = {
   radius?: number;
   /** The host OS (`platform.os`); a GPUI/TUI host passes its own. */
   os?: OS;
-  /** The host OS version (`platform.version`): iOS/macOS version or Android
-   * API level (Android needs API 31+ for a backdrop blur). Windows reports
-   * `"10.0"` on both Windows 10 and 11, so it cannot discriminate Windows 11's
-   * per-view blur: a Windows 10 caller, a GPUI host or a host whose system blur
-   * is unavailable passes `opaque: true` / `nativeGlass: false`. */
+  /** The host OS version (`platform.version`): iOS/macOS version. Windows
+   * reports `"10.0"` on both Windows 10 and 11, so it cannot discriminate
+   * Windows 11's per-view blur: a Windows 10 caller, a GPUI host or a host
+   * whose system blur is unavailable passes `opaque: true` /
+   * `nativeGlass: false`. Android is blur-less at every API level in nsh
+   * 0.11.1 (backdrop blur leaks native heap, longbridge/nsh issue 8715). */
   version?: string;
   /** A terminal draws cells, not glass: forces the opaque fallback. */
   terminal?: boolean;
@@ -117,48 +119,28 @@ function hostTerminal(given?: boolean): boolean {
   }
 }
 
-/** The host OS version without failing outside a mounted app; an unreadable
- * host returns `""` (Android then conservatively takes the opaque fallback). */
-function hostVersion(given?: string): string {
-  if (given !== undefined) return given;
-  try {
-    return platform.version;
-  } catch {
-    return "";
-  }
-}
-
-/** The leading numeric part of an OS/API version string, or 0 when unreadable. */
-function majorVersion(version: string | undefined): number {
-  const major = Number.parseInt((version ?? "").split(".")[0] ?? "", 10);
-  return Number.isFinite(major) && major > 0 ? major : 0;
-}
-
-/** Whether the HUD face can draw a backdrop blur: Linux/GTK draws none, a
- * terminal draws cells, Android draws a system blur material only from API 31
- * (Android 12+), and `nativeGlass: false`/`opaque: true` force the readable
- * fallback. The Linux/terminal baseline is shared with
- * `backdropBlurAvailable()` from `progressive-blur.tsx` when the live host is
- * read; explicit `os`/`terminal` options stay pure for tests and embedders.
- * Windows 10/11 both report `"10.0"`, so the Windows 10 case is an explicit
- * caller opt-out (`opaque`/`nativeGlass: false`); GPUI embeds pass
+/** Whether the HUD face can draw a backdrop blur: Linux/GTK and Android draw
+ * none (Android is blur-less at every API level in nsh 0.11.1 — backdrop blur
+ * leaks native heap, longbridge/nsh issue 8715), a terminal draws cells, and
+ * `nativeGlass: false`/`opaque: true` force the readable fallback. The
+ * blur-less baseline is shared with `backdropBlurAvailable()` when the live
+ * host is read; explicit `os`/`terminal` options stay pure for tests and
+ * embedders. Windows 10/11 both report `"10.0"`, so the Windows 10 case is an
+ * explicit caller opt-out (`opaque`/`nativeGlass: false`); GPUI embeds pass
  * `nativeGlass: false` because they draw no filters either. */
 function hudBlurAvailable(opts: HudSurfaceOptions, os: OS): boolean {
   if (opts.nativeGlass === false || opts.opaque) return false;
   if (opts.os === undefined && opts.terminal === undefined) {
-    // Live host: share the progressive-blur baseline (Linux/GTK and terminals
-    // draw no backdrop filter). Pure option overrides stay deterministic.
+    // Live host: share the progressive-blur baseline (Linux/GTK, Android and
+    // terminals draw no backdrop filter). Pure option overrides stay deterministic.
     try {
       if (!backdropBlurAvailable()) return false;
     } catch {
       // Outside a mounted host: keep the authored geometry.
     }
-  } else if (hostTerminal(opts.terminal) || os === "linux") {
+  } else if (blurBlocked(os, hostTerminal(opts.terminal) ? "terminal" : undefined)) {
     return false;
   }
-  // Android needs API 31+ (Android 12+): backdropBlurAvailable() is OS/idiom
-  // only and has no version input, so the API level check stays explicit here.
-  if (os === "android" && majorVersion(hostVersion(opts.version)) < 31) return false;
   return true;
 }
 
@@ -219,9 +201,10 @@ function shadowLayerStyle(layer: { x: number; y: number; blur: number; spread: n
  * opaque fallback covers no-blur/opaque hosts. The edge and soft shade still
  * read as a thick pane of glass.
  *
- * On a backend that draws no blur (Linux/GTK, a terminal, Android below API
- * 31, a Windows 10 host or a GPUI embed that passes `nativeGlass: false`, or
- * `opaque: true` for reduce-transparency) the face paints the opaque
+ * On a backend that draws no blur (Linux/GTK, Android at every API level in
+ * nsh 0.11.1 — backdrop blur leaks native heap, longbridge/nsh issue 8715 — a
+ * terminal, a Windows 10 host or a GPUI embed that passes `nativeGlass:
+ * false`, or `opaque: true` for reduce-transparency) the face paints the opaque
  * `background` with `hud-fill` layered over it and no `backdropFilter`;
  * nothing pretends a blur exists there. Spread `hudBackdrop()` beside this
  * style for the platform material band.
@@ -256,8 +239,8 @@ export const hudSurface = (opts: HudSurfaceOptions = {}): ViewStyle => {
  * windows, not a floating HUD); iOS gets the regular system material paired
  * with the positive blur radius `hudSurface()` sets. Linux, terminals,
  * `nativeGlass: false` and `opaque: true` get no host props: only the opaque
- * fallback face is drawn. Android has no host HUD material band in any API
- * level (its backdrop blur from API 31 is the surface's `backdropFilter`).
+ * fallback face is drawn. Android gets no host HUD material band at any API
+ * level and is blur-less in nsh 0.11.1 (longbridge/nsh issue 8715).
  */
 export const hudBackdrop = (opts: HudSurfaceOptions = {}): { macos?: MacOSProps; windows?: WindowsProps; ios?: IOSProps } => {
   const os = hostOs(opts.os);
@@ -269,8 +252,7 @@ export const hudBackdrop = (opts: HudSurfaceOptions = {}): { macos?: MacOSProps;
 
 /** A card: the rim on top, the hairline all round, the shadow below. */
 export const pane = () => ({
-  backgroundColor: token("card"),
-  backdropFilter: BLUR.pane,
+  ...surfaceStyle(token("card"), BLUR.pane),
   ...corners(R.card),
   boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 0 0 1px ${token("glass-inner")}, 0 0 0 1px ${token("glass-edge")}, 0 1px 2px ${token("glass-contact")}, 0 12px 32px -14px ${token("glass-shade")}`,
   ...motion(MOTION.slow, MOTION.ease, "backgroundColor, boxShadow"),
@@ -278,8 +260,7 @@ export const pane = () => ({
 
 /** The thinnest pane: a column a page is laid out in. */
 export const panel = () => ({
-  backgroundColor: token("panel"),
-  backdropFilter: BLUR.pane,
+  ...surfaceStyle(token("panel"), BLUR.pane),
   ...corners(R.card),
   boxShadow: `inset 0 1px 0 ${token("glass-rim")}, 0 0 0 1px ${token("glass-edge")}, 0 1px 2px ${token("glass-contact")}`,
   ...motion(MOTION.slow, MOTION.ease, "backgroundColor, boxShadow"),
@@ -322,8 +303,7 @@ export const smallWindowFaceSurface = (inset = 4, dark?: boolean) => {
 
 /** The thickest pane: menus, popovers and dialogs, lifted further off the page. */
 export const popover = () => ({
-  backgroundColor: token("popover"),
-  backdropFilter: BLUR.pane,
+  ...surfaceStyle(token("popover"), BLUR.pane),
   ...corners(R.card),
   boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 -1px 0 ${token("popover-under")}, 0 0 0 1px ${token("popover-edge")}, 0 24px 60px -18px ${token("glass-shade")}, 0 6px 16px -6px ${token("glass-lift")}`,
   ...motion(MOTION.slow, MOTION.ease, "backgroundColor, boxShadow"),
@@ -336,7 +316,7 @@ export const popover = () => ({
 export const floatingSurface = () => ({
   backgroundColor: token("background"),
   backgroundImage: `linear-gradient(${token("card")}, ${token("card")})`,
-  backdropFilter: BLUR.pane,
+  ...blurStyle(BLUR.pane),
   ...corners(R.floating),
   boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 0 0 1px ${token("glass-inner")}, 0 0 0 1px ${token("glass-edge")}, 0 2px 4px ${token("glass-contact")}, 0 24px 60px -18px ${token("glass-shade")}, 0 8px 24px -10px ${token("glass-lift")}`,
   ...motion(MOTION.slow, MOTION.ease, "backgroundColor, boxShadow"),
@@ -347,7 +327,7 @@ export const floatingSurface = () => ({
  * blur; `opaque` paints the background solid instead, for Linux/GTK, GPUI and
  * a terminal, where a transparent window or backdrop blur would be a lie. */
 export const floatingChrome = (opaque = false) =>
-  opaque
+  opaque || liveBlurBlocked()
     ? {
         backgroundColor: token("background"),
         ...motion(MOTION.slow, MOTION.ease, "backgroundColor"),
@@ -380,8 +360,7 @@ export const floatingPanel = () => ({
 
 /** A small thing made of clear glass: a glass button, a message bubble. */
 export const control = () => ({
-  backgroundColor: token("glass-control"),
-  backdropFilter: BLUR.control,
+  ...surfaceStyle(token("glass-control"), BLUR.control),
   ...corners(R.control),
   boxShadow: `inset 0 1px 0 ${token("glass-rim")}, 0 0 0 1px ${token("glass-edge")}, 0 1px 2px ${token("glass-contact")}`,
   ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
@@ -391,8 +370,7 @@ export const control = () => ({
  * blur to read as glass. `panel`'s 4.5% dark fill lets the blurred text
  * through and the bar looks flat; this is the bar's own thickness. */
 export const barSurface = (edge: "bottom" | "top" = "bottom") => ({
-  backgroundColor: `color-mix(in oklab, ${token("background")} 84%, transparent)`,
-  backdropFilter: BLUR.pane,
+  ...surfaceStyle(liveBlurBlocked() ? token("background") : `color-mix(in oklab, ${token("background")} 84%, transparent)`, BLUR.pane),
   boxShadow:
     edge === "bottom"
       ? `inset 0 1px 0 ${token("glass-rim")}, inset 0 -1px 0 ${token("border")}`
@@ -402,8 +380,7 @@ export const barSurface = (edge: "bottom" | "top" = "bottom") => ({
 
 /** A field: a pane of clear glass to type on. */
 export const field = () => ({
-  backgroundColor: token("field"),
-  backdropFilter: BLUR.control,
+  ...surfaceStyle(token("field"), BLUR.control),
   ...corners(R.control),
   boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("field-edge")}, 0 1px 2px ${token("glass-contact")}`,
   ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
@@ -411,8 +388,7 @@ export const field = () => ({
 
 /** The button that asks to be pressed: a solid pane the colour of the ink. */
 export const primary = () => ({
-  backgroundColor: token("primary").slice(0, 7) + "e0",
-  backdropFilter: BLUR.control,
+  ...surfaceStyle(token("primary").slice(0, 7) + "e0", BLUR.control),
   ...corners(R.control),
   boxShadow: `inset 0 1px 0 ${token("primary-rim")}, inset 0 -1px 0 ${token("primary-under")}, inset 0 0 0 1px ${token("primary-inner")}, 0 1px 2px ${token("glass-contact")}, 0 8px 18px -9px ${token("glass-shade")}`,
   ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),

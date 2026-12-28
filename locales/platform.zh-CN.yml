@@ -30,7 +30,7 @@ platform:
   fallback:
     title: 需要不透明回退的部分
     detail: "Linux/GTK 与 GPUI 无法绘制模糊；Windows 保留圆形圆角。"
-    blur: "Linux/GTK 与 GPUI 上的背景模糊（毛玻璃）"
+    blur: "Linux/GTK、Android（nsh 0.11.1）与 GPUI 上的背景模糊（毛玻璃）"
     blend: "无法绘制时的混合模式与环境光晕"
     corners: "Windows 与 GPUI 上的连续圆角（同半径的圆形）"
     float: "没有背后模糊时，窗格浮在内容之上的感觉"
@@ -53,7 +53,7 @@ platform:
   recommendation:
     title: 对原生应用的建议
     detail: "这是重写决策，不是样式决策。"
-    body: "视觉基础可以移植到每个 nsh 平台：macOS 与 iOS 的遮罩模糊、Web 与 Windows 的 CSS、Android 的系统材质，以及 Linux/GTK 与 GPUI 上沿用同一套边缘配方的不透明变体。窗口装饰也是原生的——隐藏标题栏、TitleBar 拖拽与系统控件空间、感知安全区的布局，以及折叠而非消失的侧栏。代价不在主题：而在无头组件层加上外壳 API（托盘、开机自启、更新器、深链、IPC），后者是一条独立的可行性轨道。"
+    body: "视觉基础可以移植到每个 nsh 平台：macOS 与 iOS 的遮罩模糊、Web 与 Windows 的 CSS，以及 Android（nsh 0.11.1 中全程不绘制模糊：背景模糊会泄漏原生堆内存，longbridge/nsh#8715）、Linux/GTK 与 GPUI 上沿用同一套边缘配方的不透明变体。窗口装饰也是原生的——隐藏标题栏、TitleBar 拖拽与系统控件空间、感知安全区的布局，以及折叠而非消失的侧栏。代价不在主题：而在无头组件层加上外壳 API（托盘、开机自启、更新器、深链、IPC），后者是一条独立的可行性轨道。"
     feasible: "样式：可行"
     platforms: 覆盖所有 nsh 平台
     linux: "Linux/GPUI：不透明回退"
@@ -100,14 +100,14 @@ platform:
       verdict: "可发布；此处仅为文档记录。"
       evidence: "nsh 0.11 类型（BackdropMaterial）+ styling.md/ios.md；无法在本机运行。"
     android:
-      name: Android 8+（API 31 起提供模糊）
-      blur: 系统材质
-      blurDetail: "API 31（Android 12+）起的 backdropFilter 是系统模糊材质（半径近似）；31 以下只有颜色滤镜。"
+      name: Android 8+（nsh 0.11.1 中无模糊）
+      blur: 无
+      blurDetail: "nsh 0.11.1 中任何 API 级别都不会绘制 backdropFilter 或 glassEffect：Android 上的背景模糊会在发布构建中分配数百 MB 原生堆内存（longbridge/nsh#8715）。Solid Glass 改用不透明 token 表面；仅在 nsh 修复该缺陷并升级固定版本后才恢复模糊。"
       corners: 连续
       chrome: "应用内没有系统标题栏：应用栏加入状态栏 inset；API 35 起系统栏边到边。"
       safe: "通过 safeAreaInsets() 处理状态栏、导航栏、显示挖孔与键盘；宿主可追加更多。"
-      fallback: "API 31 以下使用不透明 Solid Glass 表面。"
-      verdict: "Android 8+ 可运行；API 31 起提供模糊。此处仅为文档记录。"
+      fallback: "所有 API 级别使用不透明 Solid Glass 表面（nsh 0.11.1 中无模糊）。"
+      verdict: "Android 8+ 可运行；nsh 0.11.1 中无模糊（longbridge/nsh#8715）。此处仅为文档记录。"
       evidence: "nsh 0.11 website/docs/android.md + styling.md；无法在本机运行。"
     web:
       name: Web（浏览器中的 WASM）

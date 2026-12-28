@@ -21,8 +21,10 @@ test("the module exports the public controls", () => {
 });
 
 test("liquidTier gates the native material by OS and version", () => {
-  // iOS 26+, macOS 27+ and Android 13+ (API 33) react to presses; macOS 26 is
-  // the plain material; every older version falls back.
+  // iOS 26+ and macOS 27+ react to presses; macOS 26 is the plain material;
+  // every older version falls back. Android is blur-less and glass-less at
+  // every API level in nsh 0.11.1 (longbridge/nsh issue 8715), so it always falls
+  // back — no glassEffect, no backdropFilter.
   expect(liquidTier({ os: "ios", version: "26.0" })).toBe("interactive");
   expect(liquidTier({ os: "ios", version: "26.4.1" })).toBe("interactive");
   expect(liquidTier({ os: "ios", version: "25.6" })).toBe("fallback");
@@ -30,9 +32,10 @@ test("liquidTier gates the native material by OS and version", () => {
   expect(liquidTier({ os: "macos", version: "27.0" })).toBe("interactive");
   expect(liquidTier({ os: "macos", version: "27.2.1" })).toBe("interactive");
   expect(liquidTier({ os: "macos", version: "25.4" })).toBe("fallback");
-  expect(liquidTier({ os: "android", version: "33" })).toBe("interactive");
-  expect(liquidTier({ os: "android", version: "35" })).toBe("interactive");
+  expect(liquidTier({ os: "android", version: "33" })).toBe("fallback");
+  expect(liquidTier({ os: "android", version: "35" })).toBe("fallback");
   expect(liquidTier({ os: "android", version: "32" })).toBe("fallback");
+  expect(liquidTier({ os: "android", version: "31" })).toBe("fallback");
   // No native material: Windows, Linux and an unreadable version.
   for (const os of ["windows", "linux"] as const) {
     expect(liquidTier({ os, version: "11" })).toBe("fallback");

@@ -48,6 +48,7 @@ import { Input as BaseTextInput } from "nsh/base";
 import { Avatar, Button, GradientText, IconButton, Progress, Spinner } from "./base";
 import { compositionGate } from "./composition";
 import { Icon, type IconName } from "../Icon";
+import { surfaceStyle } from "../blur-gate";
 import { BLUR, corners, hovered, pane, R, selected, toneInk } from "../materials";
 import { concentric, MOTION, motion } from "../motion";
 import { Popover } from "./overlays";
@@ -197,8 +198,7 @@ function bubbleSurface(variant: BubbleVariant): ViewStyle {
     // Upstream paints both kinds with `--panel`; `outline`'s own border is
     // cancelled by the glass pane rules (`border-width: 0`).
     return {
-      backgroundColor: token("panel"),
-      backdropFilter: BLUR.pane,
+      ...surfaceStyle(token("panel"), BLUR.pane),
       ...corners(BUBBLE_RADIUS),
       boxShadow: bubbleEdge,
       ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
@@ -215,8 +215,7 @@ function bubbleSurface(variant: BubbleVariant): ViewStyle {
   // `default` and `secondary`: a small pane of clear glass over the secondary
   // fill. Upstream's CSS turns the default's primary ink back into this pane.
   return {
-    backgroundColor: token("secondary"),
-    backdropFilter: BLUR.control,
+    ...surfaceStyle(token("secondary"), BLUR.control),
     ...corners(BUBBLE_RADIUS),
     boxShadow: bubbleEdge,
     ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
@@ -297,8 +296,7 @@ export function BubbleReactions(props: BubbleReactionsProps) {
         maxWidth: "100%",
         alignSelf: align() === "end" ? "flex-end" : align() === "start" ? "flex-start" : undefined,
         ...corners(R.pill),
-        backgroundColor: token("popover"),
-        backdropFilter: BLUR.pane,
+        ...surfaceStyle(token("popover"), BLUR.pane),
         boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 -1px 0 ${token("popover-under")}, 0 0 0 1px ${token("popover-edge")}, 0 1px 2px ${token("glass-contact")}`,
         ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow"),
       }}
@@ -1289,8 +1287,7 @@ export function InputGroup(props: InputGroupProps) {
         testID={props.testID}
         style={[
           {
-            backgroundColor: token("field"),
-            backdropFilter: BLUR.control,
+            ...surfaceStyle(token("field"), BLUR.control),
             ...corners(R.control),
             boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("field-edge")}, 0 1px 2px ${token("glass-contact")}`,
             ...(inline()

@@ -127,10 +127,21 @@ for (const [name, rail] of [
       await nativeDrawer.waitUntil(() => Number(nativeDrawer.texts("id:back-calls").join("")) === 1);
 
       // iOS keeps BackHandler listeners registered but never calls them on a
-      // device; the headless iOS engine routes the root event the same way,
-      // so only the native macOS/iOS host difference is out of scope here.
+      // device; the headless iOS engine dispatches the root back event to the
+      // listener like the desktop engines, and onBack returning true handles.
       const ios = await open("./intent.fixture.tsx", { width: 700, height: 800, platform: "ios" });
       expect(ios.texts("id:back-stack-routes").join("")).toBe("home,detail");
+      await ios.back();
+      await ios.waitUntil(() => Number(ios.texts("id:back-calls").join("")) === 1);
+      expect(ios.texts("id:back-stack-routes").join("")).toBe("home,detail");
+
+      // Unmounting the shell removes its BackHandler listener: a back press
+      // after unmount neither calls the old onBack nor throws.
+      const unmounted = await open("./intent.fixture.tsx", { width: 700, height: 800, platform: "android" });
+      await unmounted.press("label:Toggle shell");
+      expect(unmounted.shows("id:back-stack-routes")).toBe(false);
+      await unmounted.back().catch(() => undefined);
+      expect(Number(unmounted.texts("id:back-calls").join(""))).toBe(0);
     }
   });
 }

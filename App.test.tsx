@@ -169,7 +169,7 @@ test("the Platform page states every target and the verification boundary", asyn
   expect(texts).toContain("Windows 10 1809+ / 11");
   expect(texts).toContain("Linux GTK 4.14+");
   expect(texts).toContain("iOS 15+ (UIKit)");
-  expect(texts).toContain("Android 8+ (blur from API 31)");
+  expect(texts).toContain("Android 8+ (no blur in nsh 0.11.1)");
   expect(texts).toContain("GPUI embed");
   expect(texts).toContain("TUI (terminal)");
   expect(texts).toContain("Verification boundary");

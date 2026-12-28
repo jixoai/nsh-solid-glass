@@ -32,6 +32,7 @@ const stack = createNavStack(["home", "detail"]);
 const backHandled = signal(true);
 const backCalls = signal(0);
 const collapses = signal(0);
+const mounted = signal(true);
 const onBack = () => {
   backCalls.update((n) => n + 1);
   return backHandled();
@@ -84,14 +85,14 @@ function Harness() {
   if (shellName === "unified") {
     return (
       <UnifiedShell
-      items={items}
-      activeId={route()}
-      onNavigate={(id) => route.set(id)}
-      onItemIntent={onIntent}
-      onBack={backProp()}
-      onCollapsedChange={() => collapses.update((n) => n + 1)}
-      brand={brand}
-    >
+        items={items}
+        activeId={route()}
+        onNavigate={(id) => route.set(id)}
+        onItemIntent={onIntent}
+        onBack={backProp()}
+        onCollapsedChange={() => collapses.update((n) => n + 1)}
+        brand={brand}
+      >
         {content()}
       </UnifiedShell>
     );
@@ -112,10 +113,11 @@ function Harness() {
 
 mount(() => (
   <View style={{ flex: 1 }}>
-    <View style={{ flex: 1 }}><Harness /></View>
+    <View style={{ flex: 1 }}><If when={mounted()}><Harness /></If></View>
     <View style={{ flexDirection: "row", alignItems: "center", gap: 6, padding: 4 }}>
       <Btn label="Handle back" size="sm" kind="secondary" onPress={() => backHandled.set(true)} />
       <Btn label="Pass back" size="sm" kind="secondary" onPress={() => backHandled.set(false)} />
+      <Btn label="Toggle shell" size="sm" kind="secondary" onPress={() => mounted.set(!mounted())} />
       <Text testID="back-calls">{String(backCalls())}</Text>
       <Text testID="back-handled">{String(backHandled())}</Text>
       <Text testID="back-collapses">{String(collapses())}</Text>

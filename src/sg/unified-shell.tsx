@@ -23,6 +23,7 @@ import { titleBar, windowState } from "nsh/desktop";
 import { BackHandler } from "nsh/mobile";
 import { Icon } from "./Icon";
 import { Btn, Chip } from "./ui";
+import { liveBlurBlocked } from "./blur-gate";
 import { BLUR, corners, floatingWindowChrome } from "./materials";
 import { type PBMode, type SidebarBlur } from "./progressive-blur";
 import { APP_BAR_HEIGHT, appWindowControls, windowBarHeight } from "./window";
@@ -250,7 +251,7 @@ export function UnifiedShell(props: UnifiedShellProps) {
         };
 
   // The sidebar's fallback is translucent + blurred only where the backend can
-  // actually draw the backdrop; on Linux/GTK, Android below API 31, a terminal,
+  // actually draw the backdrop; on Linux/GTK, Android (every API level in 0.11.1, nsh issue 8715), a terminal,
   // a GPUI embed (`nativeGlass={false}`) and any host without backdrop blur it
   // becomes an opaque composite tint, so the overlay sidebar never lets the
   // page show through its text.
@@ -462,7 +463,7 @@ export function UnifiedShell(props: UnifiedShellProps) {
               ? { backgroundColor: sidebarFill(true) }
               : floatingWindowChrome()
             : nativeGlass
-              ? platform.os === "ios"
+              ? platform.os === "ios" && !liveBlurBlocked()
                 ? { backdropFilter: BLUR.pane }
                 : {}
               : overlayOpaque()

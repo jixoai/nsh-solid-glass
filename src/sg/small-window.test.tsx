@@ -60,11 +60,13 @@ test("smallWindowTier: Windows Acrylic by default, Mica only with windowBackdrop
   expect(smallWindowTier({ os: "windows", desktop: true, windowBackdrop: "window", nativeGlass: false })).toBe("fallback");
 });
 
-test("smallWindowTier: iOS, Android 31+, web and the opaque fallbacks", () => {
+test("smallWindowTier: iOS, Android (always opaque fallback), web and the opaque fallbacks", () => {
   expect(smallWindowTier({ os: "ios", version: "18.0" })).toBe("ios");
-  expect(smallWindowTier({ os: "android", version: "31" })).toBe("android");
-  expect(smallWindowTier({ os: "android", version: "35" })).toBe("android");
-  // Android below API 31 (Android 12), and an unreadable version, are opaque.
+  // nsh 0.11.1 Android backdrop blur / glassEffect leaks native heap
+  // (longbridge/nsh issue 8715): Android is opaque at every API level.
+  expect(smallWindowTier({ os: "android", version: "31" })).toBe("fallback");
+  expect(smallWindowTier({ os: "android", version: "33" })).toBe("fallback");
+  expect(smallWindowTier({ os: "android", version: "35" })).toBe("fallback");
   expect(smallWindowTier({ os: "android", version: "30" })).toBe("fallback");
   expect(smallWindowTier({ os: "android", version: "26" })).toBe("fallback");
   expect(smallWindowTier({ os: "android", version: "" })).toBe("fallback");
@@ -127,8 +129,12 @@ test("smallWindowMaterial: wash/tint/blur recipes match the spec values", () => 
   expect(web.windowsBlur).toBe(false);
 
   const android = smallWindowMaterial({ os: "android", version: "33", dark: false });
-  expect(android.tier).toBe("android");
-  expect(Math.abs(android.washAlpha - 0.8) < 0.005).toBe(true);
+  expect(android.tier).toBe("fallback");
+  expect(android.opaque).toBe(true);
+  expect(android.washAlpha).toBe(1);
+  expect(android.blur).toBeUndefined();
+  expect(android.glassEffect).toBeUndefined();
+  expect(android.usesGlassEffect).toBe(false);
 
   const fallback = smallWindowMaterial({ os: "linux", desktop: true });
   expect(fallback.tier).toBe("fallback");
