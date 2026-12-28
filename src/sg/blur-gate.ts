@@ -10,7 +10,7 @@
 // cells). Surfaces composited to opaque tokens stay readable on every
 // blur-less host.
 
-import { platform, token, type ViewStyle } from "nsh";
+import { platform, token } from "nsh";
 
 /** Whether `os`/`idiom` cannot draw a backdrop blur: Linux/GTK, Android at
  * every API level in nsh 0.11.1 (longbridge/nsh issue 8715), or a terminal. Pure,
@@ -42,11 +42,3 @@ export function surfaceStyle(fill: string, blur?: string): { backgroundColor: st
   if (liveBlurBlocked()) return { backgroundColor: token("background"), backgroundImage: `linear-gradient(${fill}, ${fill})` };
   return { backgroundColor: fill, ...(blur ? { backdropFilter: blur } : {}) };
 }
-
-/** An opaque solid fill on a blur-less host, the authored color otherwise. */
-export function opaqueOr<T>(blocked: T, authored: T): T {
-  return liveBlurBlocked() ? blocked : authored;
-}
-
-/** Type-only re-export guard: keeps `ViewStyle` in the public typings. */
-export type _BlurGatedStyle = ViewStyle;

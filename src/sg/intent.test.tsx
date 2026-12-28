@@ -135,8 +135,10 @@ for (const [name, rail] of [
       await ios.waitUntil(() => Number(ios.texts("id:back-calls").join("")) === 1);
       expect(ios.texts("id:back-stack-routes").join("")).toBe("home,detail");
 
-      // Unmounting the shell removes its BackHandler listener: a back press
-      // after unmount neither calls the old onBack nor throws.
+      // Unmounting the shell removes its BackHandler listener: each shell
+      // registers it in an effect and returns the stop function (owner-scoped,
+      // also auto-removed on unmount by nsh); a back press after unmount
+      // neither calls the old onBack nor throws.
       const unmounted = await open("./intent.fixture.tsx", { width: 700, height: 800, platform: "android" });
       await unmounted.press("label:Toggle shell");
       expect(unmounted.shows("id:back-stack-routes")).toBe(false);

@@ -3628,7 +3628,6 @@ export function contractProblems({ controls, overlays, motionExtras, collections
     if (!/export function blurStyle\(/.test(code) || !/export function surfaceStyle\(/.test(code) || !/export function liveBlurBlocked\(/.test(code)) {
       problems.push("blur-gate: liveBlurBlocked/blurStyle/surfaceStyle are the single blur gate for every material recipe");
     }
-    if (!/placeholder/.test("placeholder") && false) problems.push("unused");
   }
   if (progressiveBlur) {
     const clean = stripComments(progressiveBlur);
@@ -5327,6 +5326,8 @@ const problems = contractProblems({
   effects: read("src/sg/kit/effects.tsx"),
   hud: read("src/sg/kit/hud.tsx"),
   materials: read("src/sg/materials.ts"),
+  blurGate: read("src/sg/blur-gate.ts"),
+  liquid: read("src/sg/kit/liquid.tsx"),
   shellCore: read("src/sg/shell-core.tsx"),
   windowSource: read("src/sg/window.ts"),
   smallWindow: read("src/sg/small-window.tsx"),
