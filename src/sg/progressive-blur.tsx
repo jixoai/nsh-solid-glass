@@ -206,11 +206,26 @@ const FADE_AXIS: Record<PBDirection, string> = {
 /** Round to a stable precision, so a re-render sends no needless style diff. */
 const p2 = (n: number) => Math.round(n * 100) / 100;
 
+/** The Android API level from `platform.version` (`"31"`.. on Android), or 0
+ * when unreadable or outside a mounted host. */
+function androidApiLevel(): number {
+  try {
+    const major = Number.parseInt(String(platform.version ?? "").split(".")[0] ?? "", 10);
+    return Number.isFinite(major) && major > 0 ? major : 0;
+  } catch {
+    return 0;
+  }
+}
+
 /** Whether this backend draws a `backdropFilter` at all. Linux/GTK draws none;
- * a terminal draws in cells. GPUI is an embedding host and reports its host
- * OS, so it is not detectable here — pass `mode: "fallback"` there. */
+ * a terminal draws in cells; Android draws it only from API 31 (Android 12+,
+ * its system blur material — below 31 the filter is not drawn). GPUI is an
+ * embedding host and reports its host OS, so it is not detectable here — pass
+ * `mode: "fallback"` there. */
 export function backdropBlurAvailable(): boolean {
-  return platform.os !== "linux" && platform.idiom !== "terminal";
+  if (platform.os === "linux" || platform.idiom === "terminal") return false;
+  if (platform.os === "android") return androidApiLevel() >= 31;
+  return true;
 }
 
 /** The truthful mode for this backend. Callers on GPUI pass `"fallback"`

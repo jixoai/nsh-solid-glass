@@ -17,13 +17,14 @@
 // Reactivity matches the other shells: this body runs once, so `props.activeId`,
 // `windowSize()` and tokens are read inside the bindings that use them.
 
-import { horizontalSizeClass, platform, safeAreaInsets, Scroll, signal, Text, token, View, windowSize, type JSX } from "nsh";
+import { effect, horizontalSizeClass, platform, safeAreaInsets, Scroll, signal, Text, token, View, windowSize, type JSX } from "nsh";
 import { TitleBar } from "nsh/base";
 import { titleBar, windowState } from "nsh/desktop";
+import { BackHandler } from "nsh/mobile";
 import { Icon } from "./Icon";
 import { Btn, Chip } from "./ui";
 import { BLUR, corners, floatingWindowChrome } from "./materials";
-import { backdropBlurAvailable, type PBMode, type SidebarBlur } from "./progressive-blur";
+import { type PBMode, type SidebarBlur } from "./progressive-blur";
 import { APP_BAR_HEIGHT, appWindowControls, windowBarHeight } from "./window";
 import {
   AmbientLight,
@@ -49,6 +50,7 @@ import {
   shellBrandMark,
   shellLabel,
   shellToggleAppearance,
+  sidebarBlurCapable,
   sidebarInkFor,
   useContentScroll,
   useFloatingPanels,
@@ -101,6 +103,19 @@ export type UnifiedShellProps = {
    * (`onMouseEnter`) or takes keyboard focus (`onFocusIn`). The app owns the
    * effect; the look and behaviour are unchanged when omitted. */
   onItemIntent?: (id: string) => void;
+  /** Back routing (Android's back button/gesture via `nsh/mobile`'s
+   * `BackHandler`; the desktops' back action): when the shell does not handle
+   * the press itself, this runs at press time (so a closure over signals follows
+   * its state) and returns `true` to
+   * handle it (e.g. step your own in-page history) or `false` to fall through
+   * to nsh's default back (the top navigation stack pops, else the app exits).
+   * An open overlay sidebar (below 760 pt or a compact size class) is closed by
+   * the shell first and returns handled without calling this callback; a
+   * docked sidebar is not an overlay and falls through. The shell registers one
+   * listener while mounted (newest listeners run first; iOS keeps listeners but
+   * never calls them on a device). Omitted: overlays still close, everything
+   * else falls through. */
+  onBack?: () => boolean;
   /** Brand name/subtitle/mark. Defaults to the theme's own name and glyph. */
   brand?: ShellBrand;
   /** Main-header title; defaults to the active item's title. */
@@ -235,11 +250,16 @@ export function UnifiedShell(props: UnifiedShellProps) {
         };
 
   // The sidebar's fallback is translucent + blurred only where the backend can
-  // actually draw the backdrop; on Linux/GTK, a terminal, a GPUI embed
-  // (`nativeGlass={false}`) and any host without backdrop blur it becomes an
-  // opaque composite tint, so the overlay sidebar never lets the page show
-  // through its text.
-  const sidebarCanBlur = () => platform.idiom !== "terminal" && backdropBlurAvailable() && props.nativeGlass !== false;
+  // actually draw the backdrop; on Linux/GTK, Android below API 31, a terminal,
+  // a GPUI embed (`nativeGlass={false}`) and any host without backdrop blur it
+  // becomes an opaque composite tint, so the overlay sidebar never lets the
+  // page show through its text.
+  const sidebarCanBlur = () => sidebarBlurCapable(props.nativeGlass);
+  // A non-native overlay sidebar floats over the page content, not the window:
+  // it always takes the opaque readable fill (no blur, no ramps), even where
+  // the backend can blur, so page text never shows through it. Mica and native
+  // materials keep their own branches.
+  const overlayOpaque = () => overlay() && !nativeGlass;
   const sidebarFill = (opaque: boolean) => nativeSidebarTint(opaque);
   const contentSurface = () => contentSurfaceFor(nativeGlass);
   const sidebarInk = () => sidebarInkFor();
@@ -255,11 +275,27 @@ export function UnifiedShell(props: UnifiedShellProps) {
   const maxWidth = () => props.contentMaxWidth ?? 1120;
   const fillContent = () => props.contentMode === "fill";
 
+  // An opaque overlay sidebar draws no blur or ramps, so it takes `off`.
   const blur = useSidebarBlur({
-    sidebarBlur: () => props.sidebarBlur,
+    sidebarBlur: () => (overlayOpaque() ? "off" : props.sidebarBlur),
     sidebarBlurHeight: () => props.sidebarBlurHeight,
     sidebarBlurMode: () => props.sidebarBlurMode,
     resetKey: () => `${sidebarShown()}:${overlay()}`,
+  });
+
+  // Android's back button (and a desktop back action): close the shell's own
+  // overlay sidebar first; otherwise let the consumer route. Registered once
+  // for the mounted shell and removed by the effect cleanup.
+  effect(() => {
+    const stop = BackHandler.on("press", () => {
+      if (overlay() && pinned()) {
+        pinned.set(false);
+        props.onCollapsedChange?.(true);
+        return true;
+      }
+      return props.onBack?.() === true;
+    });
+    return stop;
   });
 
   const go = (id: string) => {
@@ -385,6 +421,7 @@ export function UnifiedShell(props: UnifiedShellProps) {
   // material and takes no solid underlay.
   const sidebarBlurBase = (): string[] | undefined => {
     if (floating() && !overlay()) return undefined;
+    if (overlayOpaque()) return undefined;
     if (mica() || nativeGlass || !sidebarCanBlur()) return undefined;
     return [sidebarFill(false)];
   };
@@ -428,9 +465,11 @@ export function UnifiedShell(props: UnifiedShellProps) {
               ? platform.os === "ios"
                 ? { backdropFilter: BLUR.pane }
                 : {}
-              : sidebarCanBlur()
-                ? { backgroundColor: sidebarFill(false), backdropFilter: BLUR.pane }
-                : { backgroundColor: sidebarFill(true) }),
+              : overlayOpaque()
+                ? { backgroundColor: sidebarFill(true) }
+                : sidebarCanBlur()
+                  ? { backgroundColor: sidebarFill(false), backdropFilter: BLUR.pane }
+                  : { backgroundColor: sidebarFill(true) }),
         boxShadow: floating() && !overlay()
           ? undefined
           : overlay()

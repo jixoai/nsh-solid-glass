@@ -389,6 +389,30 @@
  *       doubling, an unclamped/unsplit progress, a dropped base, a boolean
  *       toggle, an opacity fade or a missing progress readout fails.
  *
+ *   (x) Opaque non-native drawer/overlay fallback + Android API-level blur +
+ *       shell back routing (fix-shell-android-back-fallback). A drawer/overlay
+ *       floating over page content on a non-native backend (`!nativeGlass`)
+ *       paints one opaque readable fill (`nativeSidebarTint(true)` /
+ *       `sidebarFill(true)`), with no backdrop blur and no edge ramps while it
+ *       is open (`useSidebarBlur` forced to "off": no measurement handlers, no
+ *       stacks, no base); AppShell's band is `sg-shell-drawer-band` and
+ *       NativeShell's wrapper `native-drawer` stays clear (inner
+ *       `native-drawer-sidebar` opaque). `backdropBlurAvailable` returns false
+ *       on Android below API 31 (the system blur material starts there);
+ *       `sidebarBlurCapable(explicitNativeGlass)` combines that with
+ *       `explicitNativeGlass !== false`. Each shell declares
+ *       `onBack?: () => boolean`, imports `BackHandler` from `nsh/mobile`,
+ *       registers ONE `BackHandler.on("press")` listener in an `effect` and
+ *       returns its stop function; the listener closes the shell's own overlay
+ *       first (returning true, without calling onBack; UnifiedShell also
+ *       reports `onCollapsedChange(true)`), otherwise returns
+ *       `props.onBack?.() === true` so false/omitted falls through. Native
+ *       material and Mica paths stay untouched. 14 probes + 20 self-test cases
+ *       (640 → 660 self-checks). A reverted Android API gate, a missing opaque
+ *       flag/fill, a drawer that keeps blur/ramps, a missing onBack prop or
+ *       BackHandler listener, or a listener that ignores the overlay/onBack
+ *       result fails.
+ *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
  *
@@ -3553,8 +3577,8 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       if (!/mica\(\)/.test(baseBlock) || !/nativeGlass/.test(baseBlock)) {
         problems.push(`${name}: ${baseFnName} must skip the Mica and native-material paths (no solid underlay over system material)`);
       }
-      if (!/backdropBlurAvailable\(\)/.test(baseBlock) && !/sidebarCanBlur\(\)/.test(baseBlock)) {
-        problems.push(`${name}: ${baseFnName} must skip the opaque fallback (blur-less backend) paths (backdropBlurAvailable / sidebarCanBlur)`);
+      if (!/backdropBlurAvailable\(\)/.test(baseBlock) && !/sidebarCanBlur\(\)/.test(baseBlock) && !/sidebarBlurCapable\(/.test(baseBlock)) {
+        problems.push(`${name}: ${baseFnName} must skip the opaque fallback (blur-less backend) paths (backdropBlurAvailable / sidebarCanBlur / sidebarBlurCapable)`);
       }
       if (!/return \[/.test(baseBlock)) {
         problems.push(`${name}: ${baseFnName} must return the token layer(s) for the in-app fill + blur path`);
@@ -3581,6 +3605,72 @@ export function contractProblems({ controls, overlays, motionExtras, collections
     }
     if (!/reveal=\{\(\) => railProgress\("top"\)\}/.test(clean) || !/reveal=\{\(\) => railProgress\("bottom"\)\}/.test(clean)) {
       problems.push("PreviewPanel rail stacks must pass reveal={() => railProgress(dir)} with dir=\"top\"/\"bottom\"");
+    }
+  }
+  // Rule (x): opaque non-native drawer/overlay fallback + Android API-level
+  // backdrop blur + shell back routing (fix-shell-android-back-fallback).
+  // A drawer/overlay floating over page content on a non-native backend is an
+  // opaque readable fill (`nativeSidebarTint(true)`) with no backdrop blur and
+  // no edge ramps; Android draws `backdropFilter` only from API 31; each shell
+  // registers one `BackHandler.on("press")` listener that closes its own
+  // overlay first, then reports `props.onBack?.() === true` (`onBack?: () =>
+  // boolean`). Native material and Mica paths stay untouched.
+  if (progressiveBlur) {
+    const clean = stripComments(progressiveBlur);
+    const blur = functionDefinition(clean, "export function backdropBlurAvailable(");
+    if (!blur) problems.push("progressive-blur: backdropBlurAvailable is missing");
+    else {
+      if (!/platform\.os === "android"/.test(blur) || !/>=\s*31/.test(blur)) {
+        problems.push("backdropBlurAvailable must gate Android on API 31+ (platform.os === \"android\" and the API level >= 31)");
+      }
+      if (!/platform\.os === "linux"/.test(blur) || !/platform\.idiom === "terminal"/.test(blur)) {
+        problems.push("backdropBlurAvailable must keep Linux/GTK and terminal as no-blur backends");
+      }
+    }
+  }
+  if (shellCore) {
+    const clean = stripComments(shellCore);
+    const capable = functionDefinition(clean, "export function sidebarBlurCapable(");
+    if (!capable) problems.push("shell-core: sidebarBlurCapable is missing");
+    else {
+      if (!/backdropBlurAvailable\(\)/.test(capable) || !/explicitNativeGlass !== false/.test(capable)) {
+        problems.push("sidebarBlurCapable must combine backdropBlurAvailable() with explicitNativeGlass !== false");
+      }
+    }
+  }
+  for (const [name, source, opaqueFlag, blurExpr, drawerFlag] of [
+    ["AppShell", shells.appShell || layoutSource, "const drawerOpaque = () => !nativeGlass;", "isDrawer() && drawer() && drawerOpaque() ? \"off\" : props.sidebarBlur", "isDrawer() && drawer()"],
+    ["NativeShell", shells.nativeShell || nativeShellSource, "const drawerOpaque = () => !nativeGlass;", "drawer() && drawerOpaque() ? \"off\" : props.sidebarBlur", "mode() === \"drawer\" && drawer()"],
+    ["UnifiedShell", shells.unifiedShell || unifiedShellSource, "const overlayOpaque = () => overlay() && !nativeGlass;", "overlayOpaque() ? \"off\" : props.sidebarBlur", "overlay() && pinned()"],
+  ]) {
+    if (!source) continue;
+    const code = stripComments(source);
+    if (!/onBack\?: \(\) => boolean;/.test(code)) {
+      problems.push(`${name}Props must declare the optional onBack?: () => boolean prop`);
+    }
+    if (!/import \{ BackHandler \} from "nsh\/mobile";/.test(code)) {
+      problems.push(`${name} must import BackHandler from \"nsh/mobile\"`);
+    }
+    if (!/effect\(\(\) => \{\s*const stop = BackHandler\.on\("press", \(\) => \{/.test(code) || !/return stop;\s*\}\);/.test(code)) {
+      problems.push(`${name} must register one BackHandler.on(\"press\") listener in an effect and return its stop function`);
+    }
+    if (!code.includes(opaqueFlag)) {
+      problems.push(`${name} must derive its opaque fallback flag (${opaqueFlag})`);
+    }
+    if (!code.includes(blurExpr)) {
+      problems.push(`${name} must disable the sidebar ramps while its non-native fallback overlay is open (${blurExpr})`);
+    }
+    if (!new RegExp(`if \\(${drawerFlag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\) \\{[^}]*return true;`).test(code)) {
+      problems.push(`${name} must close its own overlay in the back listener before calling onBack (${drawerFlag})`);
+    }
+    if (!/return props\.onBack\?\.\(\) === true;/.test(code)) {
+      problems.push(`${name} back listener must return props.onBack?.() === true so false falls through`);
+    }
+    if (name === "UnifiedShell" && !/pinned\.set\(false\);\s*props\.onCollapsedChange\?\.\(true\);/.test(code)) {
+      problems.push(`${name} overlay close on back must report onCollapsedChange(true)`);
+    }
+    if (!/nativeSidebarTint\(true\)|sidebarFill\(true\)/.test(code)) {
+      problems.push(`${name} non-native drawer/overlay fallback must paint the opaque nativeSidebarTint(true) fill`);
     }
   }
   return problems;
@@ -3983,6 +4073,7 @@ function selfTest() {
     '  const raw = input.dir === "bottom" || input.dir === "right" ? (input.contentHeight - (offset + input.viewportHeight)) / input.height : offset / input.height;',
     '  return Math.round(Math.min(1, Math.max(0, raw)) * 1000) / 1000;',
     '}',
+    'export function backdropBlurAvailable(): boolean { if (platform.os === "linux" || platform.idiom === "terminal") return false; if (platform.os === "android") return androidApiLevel() >= 31; return true; }',
     'export function rampBaseStyle(layers: readonly string[]): { backgroundColor: string; backgroundImage?: string } {',
     '  return {',
     '    backgroundColor: token("background"),',
@@ -4152,13 +4243,14 @@ function selfTest() {
       '}',
     ].join("\n"),
     shells: {
-      appShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : barSurface(); windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;  const railBlurBase = (inDrawer: boolean): string[] | undefined => { if (floating() && !inDrawer) return undefined; if (mica() || nativeGlass || !backdropBlurAvailable()) return undefined; return [token("sidebar")]; };\n  const side = (<SidebarBlurBase idPrefix="sg" blur={blur} base={() => railBlurBase(inDrawer)} />);',
-      nativeShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : toolbarFill(); windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const sidebarBlurBase = (inDrawer: boolean): string[] | undefined => { if (floating() && !inDrawer) return undefined; if (mica() || nativeGlass || !backdropBlurAvailable()) return undefined; return [sidebarFill()]; };\n  const side = (<SidebarBlurBase idPrefix="native" blur={blur} base={() => sidebarBlurBase(inDrawer)} />);\n  const barFrame = (testID: string, style: () => object, content: JSX.Element, sidebar = false) =>\n    platform.idiom === "terminal" ? (<View testID={testID} style={style()}>{content}</View>) : (<TitleBar testID={testID} style={style()} macos={floating() ? undefined : { backdrop: { material: sidebar ? "sidebar" : "titlebar", blending: "behindWindow" } }} windows={floating() ? undefined : chromeWindowsBlur(mica())}>{content}</TitleBar>);\n  const sidebarBarStyle = () => ({});\n  const toolbarBarStyle = () => ({});\n  const topRow = (<View style={{ flexDirection: "row", minWidth: 0 }}><If when={railShown()}>{barFrame("native-sidebar-bar", sidebarBarStyle, sidebarHeaderBar, true)}</If>{barFrame("native-toolbar-bar", toolbarBarStyle, toolbar)}</View>);',
-      unifiedShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const side = () => mica() ? floatingWindowChrome() : {}; windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const sidebarBlurBase = (): string[] | undefined => { if (floating() && !overlay()) return undefined; if (mica() || nativeGlass || !sidebarCanBlur()) return undefined; return [sidebarFill(false)]; };\n  const sideBase = (<SidebarBlurBase idPrefix="unified" blur={blur} base={sidebarBlurBase} />);\n  const barFrame = (testID: string, style: () => object, content: JSX.Element) =>\n    platform.idiom === "terminal" ? (<View testID={testID} style={style()}>{content}</View>) : (<TitleBar testID={testID} style={style()}>{content}</TitleBar>);\n  const controls = (<View testID="unified-controls"><If when={sidebarShown()}>{barFrame("unified-sidebar-bar", () => ({ width: sidebarWidth(), height: barHeight() }), sidebarBar())}</If>{barFrame("unified-main-bar", () => ({ flex: 1, height: barHeight() }), mainBar())}</View>);',
+      appShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : barSurface(); windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;  const railBlurBase = (inDrawer: boolean): string[] | undefined => { if (floating() && !inDrawer) return undefined; if (mica() || nativeGlass || !sidebarBlurCapable(props.nativeGlass)) return undefined; return [token("sidebar")]; };\n  const side = (<SidebarBlurBase idPrefix="sg" blur={blur} base={() => railBlurBase(inDrawer)} />);\n  const drawerOpaque = () => !nativeGlass; const blurStyle = { backgroundColor: nativeSidebarTint(true) }; onBack?: () => boolean; import { BackHandler } from "nsh/mobile"; effect(() => { const stop = BackHandler.on("press", () => { if (isDrawer() && drawer()) { drawer.set(false); return true; } return props.onBack?.() === true; }); return stop; }); blur sidebarBlur: () => (isDrawer() && drawer() && drawerOpaque() ? "off" : props.sidebarBlur);',
+      nativeShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : toolbarFill(); windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const sidebarBlurBase = (inDrawer: boolean): string[] | undefined => { if (floating() && !inDrawer) return undefined; if (mica() || nativeGlass || !sidebarBlurCapable(props.nativeGlass)) return undefined; return [sidebarFill()]; };\n  const side = (<SidebarBlurBase idPrefix="native" blur={blur} base={() => sidebarBlurBase(inDrawer)} />);\n  const drawerOpaque = () => !nativeGlass; const blurStyle = { backgroundColor: nativeSidebarTint(true) }; onBack?: () => boolean; import { BackHandler } from "nsh/mobile"; effect(() => { const stop = BackHandler.on("press", () => { if (mode() === "drawer" && drawer()) { drawer.set(false); return true; } return props.onBack?.() === true; }); return stop; }); blur sidebarBlur: () => (drawer() && drawerOpaque() ? "off" : props.sidebarBlur);\n  const barFrame = (testID: string, style: () => object, content: JSX.Element, sidebar = false) =>\n    platform.idiom === "terminal" ? (<View testID={testID} style={style()}>{content}</View>) : (<TitleBar testID={testID} style={style()} macos={floating() ? undefined : { backdrop: { material: sidebar ? "sidebar" : "titlebar", blending: "behindWindow" } }} windows={floating() ? undefined : chromeWindowsBlur(mica())}>{content}</TitleBar>);\n  const sidebarBarStyle = () => ({});\n  const toolbarBarStyle = () => ({});\n  const topRow = (<View style={{ flexDirection: "row", minWidth: 0 }}><If when={railShown()}>{barFrame("native-sidebar-bar", sidebarBarStyle, sidebarHeaderBar, true)}</If>{barFrame("native-toolbar-bar", toolbarBarStyle, toolbar)}</View>);',
+      unifiedShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const side = () => mica() ? floatingWindowChrome() : {}; windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const sidebarBlurBase = (): string[] | undefined => { if (floating() && !overlay()) return undefined; if (mica() || nativeGlass || !sidebarCanBlur()) return undefined; return [sidebarFill(false)]; };\n  const sideBase = (<SidebarBlurBase idPrefix="unified" blur={blur} base={sidebarBlurBase} />);\n  const overlayOpaque = () => overlay() && !nativeGlass; const blurStyle = { backgroundColor: nativeSidebarTint(true) }; onBack?: () => boolean; import { BackHandler } from "nsh/mobile"; effect(() => { const stop = BackHandler.on("press", () => { if (overlay() && pinned()) { pinned.set(false); props.onCollapsedChange?.(true); return true; } return props.onBack?.() === true; }); return stop; }); blur sidebarBlur: () => (overlayOpaque() ? "off" : props.sidebarBlur);\n  const barFrame = (testID: string, style: () => object, content: JSX.Element) =>\n    platform.idiom === "terminal" ? (<View testID={testID} style={style()}>{content}</View>) : (<TitleBar testID={testID} style={style()}>{content}</TitleBar>);\n  const controls = (<View testID="unified-controls"><If when={sidebarShown()}>{barFrame("unified-sidebar-bar", () => ({ width: sidebarWidth(), height: barHeight() }), sidebarBar())}</If>{barFrame("unified-main-bar", () => ({ flex: 1, height: barHeight() }), mainBar())}</View>);',
     },
     kitLayout: 'const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, safeAreaInsets()().top);\n  const barHeight = () => barHeightInitial; style={[titleBarStyle(barHeight()), props.style ?? {}]}',
     shellCore: [
       'export function micaWindow(nativeGlass: boolean, windowBackdrop?: "blur" | "window", os: string = platform.os): boolean { return nativeGlass && os === "windows" && (windowBackdrop ?? "blur") === "window"; }',
+      'export function sidebarBlurCapable(explicitNativeGlass?: boolean): boolean { return backdropBlurAvailable() && explicitNativeGlass !== false; }',
       'export function micaChrome(floating: boolean, nativeGlass: boolean, windowBackdrop?: "blur" | "window"): boolean { return floating && micaWindow(nativeGlass, windowBackdrop); }',
       'export function chromeWindowsBlur(mica: boolean): { backdrop: { material: "blur" } } | undefined {',
       '  return mica ? undefined : { backdrop: { material: "blur" } };',
@@ -4976,14 +5068,35 @@ function selfTest() {
     ["useSidebarBlur mounted missing fails", contractProblems({ ...good, shellCore: good.shellCore.replace("const mounted = () => rampMounted(state());", "const mounted = () => true;").replace("ramps, mounted, progress, rows", "ramps, rows") }).length > 0, true],
     ["shell missing SidebarBlurBase fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace("<SidebarBlurBase idPrefix=\"sg\"", "<View idPrefix=\"sg\"") } }).length > 0, true],
     ["shell base skips floating fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace("if (floating() && !inDrawer) return undefined;", "") } }).length > 0, true],
-    ["shell base skips mica fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace("if (mica() || nativeGlass || !backdropBlurAvailable()) return undefined;", "if (nativeGlass || !backdropBlurAvailable()) return undefined;") } }).length > 0, true],
+    ["shell base skips mica fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace("if (mica() || nativeGlass || !sidebarBlurCapable(props.nativeGlass)) return undefined;", "if (nativeGlass || !sidebarBlurCapable(props.nativeGlass)) return undefined;") } }).length > 0, true],
     ["shell base skips nativeGlass fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace("if (mica() || nativeGlass || !sidebarCanBlur()) return undefined;", "if (!sidebarCanBlur()) return undefined;") } }).length > 0, true],
     ["rail base not gated on blur mode fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('railMounted() && nativeMode() === "blur"', "railMounted()") }).length > 0, true],
     ["rail base testIDs not derived fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace("testID={`${prefix()}-rail-blur-base-top`}", 'testID="preview-rail-blur-base-top"') }).length > 0, true],
     ["rail base rampBaseStyle dropped fails", contractProblems({ ...good, previewPanel: good.previewPanel.replaceAll("...rampBaseStyle(railBaseLayers())", "...{}") }).length > 0, true],
-    ["shell base skips fallback fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace("if (mica() || nativeGlass || !backdropBlurAvailable()) return undefined;", "if (mica() || nativeGlass) return undefined;") } }).length > 0, true],
+    ["shell base skips fallback fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace("if (mica() || nativeGlass || !sidebarBlurCapable(props.nativeGlass)) return undefined;", "if (mica() || nativeGlass) return undefined;") } }).length > 0, true],
     ["rail reveal dropped fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('reveal={() => railProgress("top")}', "") }).length > 0, true],
     ["rail initial reveal progress wrong fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('reveal={() => railProgress("bottom")}', 'reveal={() => 0}') }).length > 0, true],
+    // Rule (x): opaque non-native drawer/overlay fallback, Android API 31 blur, back routing.
+    ["backdropBlurAvailable drops Android API 31 gate fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace('if (platform.os === "android") return androidApiLevel() >= 31;', '') }).length > 0, true],
+    ["backdropBlurAvailable Android gate wrong API fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace('androidApiLevel() >= 31', 'androidApiLevel() >= 26') }).length > 0, true],
+    ["backdropBlurAvailable drops Linux fallback fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace('if (platform.os === "linux" || platform.idiom === "terminal") return false;', '').replace('if (platform.os === "android") return androidApiLevel() >= 31;', 'if (platform.os === "android") return androidApiLevel() >= 31; if (platform.os === "linux") return false;') }).length > 0, true],
+    ["shell-core sidebarBlurCapable missing fails", contractProblems({ ...good, shellCore: good.shellCore.replace('export function sidebarBlurCapable(explicitNativeGlass?: boolean): boolean { return backdropBlurAvailable() && explicitNativeGlass !== false; }', '') }).length > 0, true],
+    ["sidebarBlurCapable drops nativeGlass opt-out fails", contractProblems({ ...good, shellCore: good.shellCore.replace('backdropBlurAvailable() && explicitNativeGlass !== false', 'backdropBlurAvailable()') }).length > 0, true],
+    ["AppShell drawerOpaque missing fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace('const drawerOpaque = () => !nativeGlass;', '') } }).length > 0, true],
+    ["AppShell drawer blur stays on fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace('isDrawer() && drawer() && drawerOpaque() ? "off" : props.sidebarBlur', 'props.sidebarBlur') } }).length > 0, true],
+    ["AppShell back listener does not close drawer fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace('if (isDrawer() && drawer()) { drawer.set(false); return true; }', '') } }).length > 0, true],
+    ["AppShell back listener ignores onBack return fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace('return props.onBack?.() === true;', 'return false;') } }).length > 0, true],
+    ["AppShell onBack prop missing fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace('onBack?: () => boolean;', '') } }).length > 0, true],
+    ["AppShell BackHandler import missing fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace('import { BackHandler } from "nsh/mobile";', '') } }).length > 0, true],
+    ["AppShell opaque drawer fill missing fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace('nativeSidebarTint(true)', 'nativeSidebarTint(false)') } }).length > 0, true],
+    ["UnifiedShell opaque overlay fill missing fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace('nativeSidebarTint(true)', 'nativeSidebarTint(false)') } }).length > 0, true],
+    ["NativeShell drawerOpaque missing fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('const drawerOpaque = () => !nativeGlass;', '') } }).length > 0, true],
+    ["NativeShell drawer blur stays on fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('drawer() && drawerOpaque() ? "off" : props.sidebarBlur', 'props.sidebarBlur') } }).length > 0, true],
+    ["NativeShell back listener does not close drawer fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('if (mode() === "drawer" && drawer()) { drawer.set(false); return true; }', '') } }).length > 0, true],
+    ["UnifiedShell overlayOpaque missing fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace('const overlayOpaque = () => overlay() && !nativeGlass;', '') } }).length > 0, true],
+    ["UnifiedShell overlay blur stays on fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace('overlayOpaque() ? "off" : props.sidebarBlur', 'props.sidebarBlur') } }).length > 0, true],
+    ["UnifiedShell back listener does not close overlay fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace('if (overlay() && pinned()) { pinned.set(false); props.onCollapsedChange?.(true); return true; }', '') } }).length > 0, true],
+    ["UnifiedShell back listener does not report onCollapsedChange fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace('pinned.set(false); props.onCollapsedChange?.(true); return true;', 'pinned.set(false); return true;') } }).length > 0, true],
     ["preview good fixture passes", contractProblems(good).length, 0],
 
   ];

@@ -103,6 +103,11 @@ are mixed toward `foreground` with the shared `toneInk()` recipe).
 - Linux/GTK and GPUI: no backdrop blur, so `src/sg/progressive-blur.tsx` switches to a fading opaque
   `backgroundImage` (`fallbackRows`); surfaces keep Solid Glass's edge treatment.
 - Windows/GPUI: circular corners; the radius is unchanged, so the shapes still line up.
+- Android: `backdropBlurAvailable()` is true only from API 31 (Android 12+; its
+  system blur material), false below API 31 — the shells' docked sidebars take
+  the opaque tint there, and a non-native drawer/overlay floating over page
+  content is always one opaque readable fill with no blur and no ramp stacks
+  (the same rule as Mica's opaque drawer), so page text never ghosts through.
 - All platforms: colors only from `theme/solid-glass.json` via `token()`; no per-platform hex forks.
 - macOS masked-blur sampling (measured 2026-12-28): nsh 0.11.1 implements a
   masked `backdropFilter` as `PlainBlur`, an `NSVisualEffectView` whose private

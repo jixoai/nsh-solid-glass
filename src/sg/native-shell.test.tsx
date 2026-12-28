@@ -622,21 +622,35 @@ test("the native drawer wrapper paints the fallback fill only without native gla
   expect(mac.viewStyle("id:native-drawer-sidebar")?.backgroundColor).toBeUndefined();
   expect((mac.viewStyle("id:native-drawer-sidebar")?.boxShadow ?? []).some((layer) => layer.inset && layer.x === -1)).toBe(true);
 
+  // A non-native drawer floats over the page: one opaque readable surface on
+  // the inner panel only (the wrapper stays clear), no translucent layer.
   const web = await open("./native-shell.fixture.tsx", { width: 700, height: 800, platform: "web" });
   await web.press("label:Open menu");
   const webOuter = web.viewStyle("id:native-drawer");
   const webInner = web.viewStyle("id:native-drawer-sidebar");
-  expect(webOuter?.backgroundColor).toBeDefined();
+  expect(webOuter?.backgroundColor).toBeUndefined();
   expect(webInner?.backgroundColor).toBeDefined();
-  expect(webOuter?.backgroundColor).toBe(webInner?.backgroundColor);
-  expect(alphaOf(webOuter?.backgroundColor)).toBeGreaterThan(0);
-  expect(alphaOf(webOuter?.backgroundColor)).toBeLessThan(1);
+  expect(alphaOf(webInner?.backgroundColor)).toBe(1);
 
-  // explicit nativeGlass={false} on macOS: the wrapper paints the fallback fill.
+  // explicit nativeGlass={false} on macOS: the same opaque inner fill.
   const fallback = await open("./native-shell-fallback.fixture.tsx", { width: 700, height: 800, platform: "macos" });
   await fallback.press("label:Open menu");
-  expect(fallback.viewStyle("id:native-drawer")?.backgroundColor).toBeDefined();
-  expect(fallback.viewStyle("id:native-drawer")?.backgroundColor).toBe(fallback.viewStyle("id:native-drawer-sidebar")?.backgroundColor);
+  expect(fallback.viewStyle("id:native-drawer")?.backgroundColor).toBeUndefined();
+  expect(fallback.viewStyle("id:native-drawer-sidebar")?.backgroundColor).toBeDefined();
+  expect(alphaOf(fallback.viewStyle("id:native-drawer-sidebar")?.backgroundColor)).toBe(1);
+
+  // Android (nativeGlass=false) with an overflowing nav: the drawer stays an
+  // opaque fill and mounts no edge ramps or ramp base.
+  const android = await open("./native-shell-sidebar-blur.fixture.tsx", { width: 700, height: 800, platform: "android" });
+  await android.press("label:Long nav");
+  await android.press("label:Open menu");
+  const androidInner = android.viewStyle("id:native-drawer-sidebar");
+  expect(androidInner?.backgroundColor).toBeDefined();
+  expect(alphaOf(androidInner?.backgroundColor)).toBe(1);
+  expect(android.shows("id:native-sidebar-blur-top")).toBe(false);
+  expect(android.shows("id:native-sidebar-blur-bottom")).toBe(false);
+  expect(android.shows("id:native-sidebar-blur-base-top")).toBe(false);
+  expect(android.shows("id:native-sidebar-blur-base-bottom")).toBe(false);
 
   // The iOS drawer keeps the material only (no app fill; blur not observable).
   const ios = await open("./native-shell.fixture.tsx", { width: 700, height: 800, platform: "ios" });
@@ -652,8 +666,9 @@ test("the native drawer wrapper paints the fallback fill only without native gla
   expect(floatMac.viewStyle("id:native-drawer-sidebar")?.backgroundColor).toBeUndefined();
   const floatFallback = await open("./native-shell-floating-fallback.fixture.tsx", { width: 700, height: 800, platform: "macos" });
   await floatFallback.press("label:Open menu");
-  expect(floatFallback.viewStyle("id:native-drawer")?.backgroundColor).toBeDefined();
+  expect(floatFallback.viewStyle("id:native-drawer")?.backgroundColor).toBeUndefined();
   expect(floatFallback.viewStyle("id:native-drawer-sidebar")?.backgroundColor).toBeDefined();
+  expect(alphaOf(floatFallback.viewStyle("id:native-drawer-sidebar")?.backgroundColor)).toBe(1);
 
   // Windows always uses the horizontal nav strip, so the drawer (and its Mica
   // opaque-fill branch) never mounts there; no "Open menu" control exists.

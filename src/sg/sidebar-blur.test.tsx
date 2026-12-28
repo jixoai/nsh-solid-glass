@@ -13,6 +13,17 @@ const NATIVE = "./native-shell-sidebar-blur.fixture.tsx";
 // `app.viewStyle` has no `translate`, so this is the readable reveal state.
 const progress = (app: Awaited<ReturnType<typeof open>>, id: string): number => Number(app.accessibility(`id:${id}`)?.value ?? Number.NaN);
 
+// The alpha of a viewStyle colour (`#rrggbbaa`): 1 an opaque fill, below 1 a
+// translucent fill composited over what is behind it.
+function alphaOf(color: string | null | undefined): number {
+  if (!color) return Number.NaN;
+  const hex8 = /^#([0-9a-f]{6})([0-9a-f]{2})$/i.exec(color);
+  if (hex8) return parseInt(hex8[2], 16) / 255;
+  if (/^#[0-9a-f]{6}$/i.test(color)) return 1;
+  const rgba = /^rgba?\([^)]*,\s*([0-9.]+)\)$/i.exec(color);
+  return rgba ? Number(rgba[1]) : Number.NaN;
+}
+
 test("AppShell auto: no ramp when the nav fits; both stay mounted while overflow and slide by progress", async () => {
   const app = await open(APP, { width: 1280, height: 900 });
 
@@ -451,4 +462,37 @@ test("the sidebar ramp base is an opaque underlay only on the in-app token-fill 
   await nativeLinux.wait(40);
   expect(nativeLinux.shows("id:native-sidebar-blur-base-top")).toBe(false);
   expect(nativeLinux.shows("id:native-sidebar-blur-base-bottom")).toBe(false);
+
+  // Android draws no backdrop blur below API 31 (headless reports API 0), so
+  // the docked sidebars take the opaque fallback: the ramps switch to the
+  // one-layer opaque tint and mount no base underlay.
+  const android = await open(APP, { width: 1280, height: 900, platform: "android" });
+  await android.press("label:Long nav");
+  expect(rampLayerCount(android.layoutTree() as RampNode[], "sg-shell-dock-ramp")).toBe(1);
+  expect(android.viewStyle("id:sg-shell-rail")?.backgroundColor).toBeDefined();
+  expect(android.shows("id:sg-sidebar-blur-base-top")).toBe(false);
+  expect(android.shows("id:sg-sidebar-blur-base-bottom")).toBe(false);
+  // The docked rail paints the opaque tint (alpha 1), not a translucent fill.
+  expect(alphaOf(android.viewStyle("id:sg-shell-rail")?.backgroundColor)).toBe(1);
+  const androidNative = await open(NATIVE, { width: 1280, height: 900, platform: "android" });
+  await androidNative.press("label:Long nav");
+  expect(rampLayerCount(androidNative.layoutTree() as RampNode[], "native-sidebar-blur-bottom")).toBe(1);
+  expect(alphaOf(androidNative.viewStyle("id:native-sidebar")?.backgroundColor)).toBe(1);
+  const androidUnified = await open("./unified-shell-sidebar-blur.fixture.tsx", { width: 1280, height: 900, platform: "android" });
+  await androidUnified.press("label:Long nav");
+  expect(alphaOf(androidUnified.viewStyle("id:unified-sidebar")?.backgroundColor)).toBe(1);
+
+  // Android API 31+ draws its system blur: the ramps are the three-layer
+  // masked stack again and the docked rail is translucent + blurred (with its
+  // opaque base under the band). The Android phone's mobile layout needs
+  // `forceMobile`; the tablet/desktop-like width is set through `forceMobile`
+  // only where needed, 1280 pt is already a non-mobile width on the phone
+  // idiom (NativeShell's phone path checks width < 600).
+  const androidModules = { nsh: { platform: { name: "android", os: "android", version: "33", idiom: "phone", desktop: false, catalyst: false } } } as any;
+  const android31 = await open(APP, { width: 1280, height: 900, platform: "android", modules: androidModules });
+  await android31.press("label:Long nav");
+  expect(rampLayerCount(android31.layoutTree() as RampNode[], "sg-shell-dock-ramp")).toBe(3);
+  expect(alphaOf(android31.viewStyle("id:sg-shell-rail")?.backgroundColor)).toBeLessThan(1);
+  await android31.waitUntil(() => android31.shows("id:sg-sidebar-blur-base-top"));
+  expect(android31.viewStyle("id:sg-sidebar-blur-base-top")?.backgroundColor).toBeDefined();
 });
