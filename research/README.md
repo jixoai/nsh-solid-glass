@@ -18,3 +18,10 @@ Platform notes that survive: Windows and GPUI still draw circular corners of the
 same radius, and GPUI drops `maskImage` too. Linux/GTK and GPUI draw no backdrop
 at all, so the progressive blur uses its explicit opaque fallback there
 (`mode: "fallback"` / `fallbackRows`).
+
+Current measured limit (2026-12-28): on macOS, nsh 0.11.1's masked
+`backdropFilter` (`PlainBlur`) leaves AppKit's `CABackdropLayer.scale` at 0.125
+on a 2× display, so a progressive blur is sampled below device resolution and
+upscaled. It is nsh/AppKit-side, not a style sg controls; the layer-tree
+measurements, the shader alternative's limits and the upstream fix path are in
+`liquid-glass.md` §2.2.1 and §4.3.1.
