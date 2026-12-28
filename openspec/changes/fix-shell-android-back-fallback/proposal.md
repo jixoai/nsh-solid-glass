@@ -1,9 +1,18 @@
 # Change: opaque non-native drawer/overlay fallback, Android always blur-less (nsh#8715) and Android back routing in all three shells
 
-Additive on top of `sg-v2.9.13`. No breaking change, no API/default-value change,
-no theme/motion/runtime/version change. Intentional visual change on non-native
-drawers/overlays (web included). Android becomes blur-less at every API level
-until nsh fixes longbridge/nsh#8715.
+Additive on top of `sg-v2.9.13`. No breaking runtime API change, no
+theme/motion/runtime/version change. Intentional visual change on non-native
+drawers/overlays (web included). Public type change: the exported
+`SmallWindowTier` union narrows and drops its `"android"` member (consumers
+annotating or exhaustively switching on `SmallWindowTier` must remove the
+`android` branch; `smallWindowTier()` returns `"fallback"` for Android at every
+API level). Android becomes blur-less at every API level until nsh fixes
+longbridge/nsh#8715.
+
+Coordination: PR #180 (`fix-sg-small-window-material`) keeps an `"android"` tier
+with API 31+ blur in its rule (h) fixture; it must rebase after this PR and drop
+the Android tier/blur — Android blur-less is owned by this change, and rule (x)
+pins the post-#179 state.
 
 ## Why
 
