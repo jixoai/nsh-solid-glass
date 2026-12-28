@@ -262,6 +262,63 @@ same boundary style as `systemGlassAvailable()` and `nativeMode()`.
   (`ultraThin`/`thin`/`regular`/`thick`/`chrome`) paired with a positive
   `backdropFilter` radius.
 
+### 2.2.1 macOS masked-blur sampling (measured 2026-12-28)
+
+nsh 0.11.1 (`9b9260c`, the pinned tag) draws a masked `backdropFilter` as
+`PlainBlur`: an `NSVisualEffectView` with the default popover material,
+`withinWindow` blending and `active` state whose private `CABackdropLayer`
+keeps only its `gaussianBlur` filter, with `inputRadius` set from the CSS blur
+radius (nsh passes the point value without multiplying by the backing scale;
+`crates/nsh-platform-macos/src/visual.rs`: `PlainBlur` 205–277,
+`strip_material` 364–409, `set_backdrop` 1426–1550 (Plain arm 1456–1460),
+`new_backdrop` 1554–1633 (Plain arm 1580–1597); material defaults are
+`popover`/`withinWindow`/`active` in `crates/nsh-core/src/effects.rs`
+1151–1238 (struct 1168–1177; `Popover` 1192–1193, `WithinWindow` 1220–1221,
+`Active` 1234–1235). The radius is applied; whether
+Core Animation treats `inputRadius` in points or device pixels changes the
+strength, not the sampling defect below.
+
+A layer-tree probe on a real macOS 27.2.1 host at backing scale 2.0,
+reproducing `PlainBlur`'s configuration (popover, withinWindow, active;
+`gaussianBlur` only; radius 24), measured:
+
+- `CABackdropLayer.scale = 0.125`, `contentsScale = 1.0`, while the window's
+  backing scale is 2.0. Every `NSVisualEffectView` material measured
+  (popover, sidebar, hudWindow, menu, underWindowBackground, titlebar) had
+  the same 0.125 backdrop scale; their filters were the material's usual
+  `sdrNormalize` + `gaussianBlur r=30` + `colorSaturate`, except titlebar
+  (`sdrNormalize` + `gaussianBlur r=30` only) and `gaussianBlur 2` variants
+  on sidebar/underWindowBackground. The probe window was never ordered
+  front; a re-measure on a shown window gave the same 0.125.
+- After reproducing nsh's strip and radius write the scale is still 0.125
+  (`filters=[gaussianBlur r=24]`).
+- Setting the private `scale` key to `window.backingScaleFactor` (2.0) takes
+  effect and survives a layout pass (`scale = 2`); `contentsScale` stays 1.0.
+
+The backdrop is therefore sampled far below device resolution and upscaled,
+which is the Owner-reported "very low sampling / low-resolution blur"
+(2026-12-28). The radius, the number of layers, the MagicUI band masks and
+`maxBlur` cannot raise that sampling; they only shape a blur computed from
+the low-resolution backdrop. `macos={{ backdrop }}` uses the same
+`NSVisualEffectView` backdrop (same measured 0.125 scale) and adds the
+material's tint; `glassEffect` is `NSGlassEffectView` with its own
+SwiftUI/SDF layers, not a masked, radius-controlled progressive blur.
+
+This is nsh/AppKit-side: no public `ViewStyle` property or sg component can
+reach the backdrop layer's scale. The retina fix used by VariableBlur (an
+iOS/UIKit reference: `UIVisualEffectView`,
+`window.traitCollection.displayScale`) is
+the same private key — `backdropLayer.setValue(window.traitCollection.displayScale,
+forKey: "scale")` in `didMoveToWindow`, whose comment calls it the fix for
+"visible pixelization at unblurred edge"
+(`nikstar/VariableBlur`, `Sources/VariableBlur/VariableBlur.swift`); the macOS
+equivalent is `window.backingScaleFactor`. The
+smallest correct nsh change is in `PlainBlur`: set the backdrop layer's
+`scale` to the window's backing scale and re-apply it when the window or
+backing changes, then check whether `inputRadius` must be multiplied by that
+scale. No pixel capture was taken (the Owner may be using the screen); the
+numbers above are in-process layer-tree measurements.
+
 ### 2.3 Shaders and Canvas
 
 - `ShaderEffect` is a GPU view whose WGSL `shade` reads its children with
@@ -578,6 +635,53 @@ export function sidebarRampFor(input: {
 `off` returns `{ top: false, bottom: false }`; `always` returns both true
 whenever `contentHeight > 0`; `auto` applies the overflow and edge rules above.
 
+#### 4.3.1 Native progressive blur / shader alternative (measured 2026-12-28)
+
+There is no public macOS progressive-blur API. Two implementations exist, and
+nsh 0.11.1 exposes neither:
+
+- Core Image `CIMaskedVariableBlur` exists on macOS 27.2.1 (public, measured),
+  and the private `CAFilter` named `variableBlur` (`inputMaskImage`,
+  `inputRadius`, `inputNormalizeEdges`) exists too (measured on the macOS
+  host). The public VariableBlur reference is an iOS/UIKit implementation
+  (`UIVisualEffectView`), not a macOS API.
+  `CALayer.backgroundFilters` do nothing in AppKit windows (nsh
+  `docs/dev/pitfalls.md` lines 1348–1351), and the archived `macos-ci-backdrop`
+  patches 0002/0003 measured the failures: a layer mask kills the backdrop
+  capture, a child layer's backdrop is its parent's offscreen buffer, an
+  own-layer filter blurs the window and takes the subtree's drawing with it,
+  and transform-based scrolling stops the capture. That is why nsh kept the
+  `NSVisualEffectView`/`PlainBlur` stack and why the public recipe is the
+  layered masked `backdropFilter` (`docs/dev/styles.md` line 335).
+- A `ShaderEffect` reads the content behind it with `sample_backdrop`. On
+  macOS that picture is the window root's layer tree rendered with
+  `renderInContext:` at the backing scale, capped at 4096 px a side
+  (`crates/nsh-platform-macos/src/shader.rs`: `picture_size` 811–830,
+  `backdrop_picture` 859–884, `Canvas::draw` 1244–1279; `MAX_SIDE` 4096 in
+  `nsh-engine/src/shader_frame.rs`), so it can be a true high-resolution
+  blur of in-window content. But:
+  - the picture is the window's own layers only. A transparent window's
+    desktop is not in it, and `renderInContext:` draws no video, web page,
+    native backdrop blur or glass (`docs/dev/shaders.md` 260–261 macOS,
+    275–276 iOS), so a
+    `ShaderEffect` cannot replace behind-window vibrancy and would drop a
+    native material behind the band;
+  - a picture is retaken on the frame after the core or UI marks a change;
+    layer-transform scrolling calls `shader::ui_changed` on every scroll step
+    (`scroll.rs` `apply_offset` 1337–1339, function 1315–1340), and a frame
+    shows one or two display frames after it renders (`shader.rs` header,
+    `docs/dev/shaders.md`), so the blur can lag the content while scrolling;
+  - picture textures have one mip level
+    (`nsh-engine/src/shader.rs` 959–972) and the built-ins sample LOD 0
+    (`nsh-core/src/shader.rs` 128–131), so there is no mip pyramid: a
+    variable-radius Gaussian needs many taps, and a full-width band pays
+    `renderInContext:` plus those taps on every scroll frame.
+
+A shader tier is therefore plausible for small in-window ramps only, not as
+a drop-in replacement for the mask stack; it needs a real-host quality and
+frame-cost probe before it ships. The default stays the mask stack until nsh
+fixes the backdrop sampling.
+
 ## 5. Tokens and materials: change vs derive
 
 **No change to `theme/solid-glass.json`.** It is hash-pinned upstream; the new
@@ -631,6 +735,7 @@ platform is described as transparent when its backend has no transparency.
 | Web shader cost | `ShaderEffect` samples the backdrop per frame; WebGL2 context loss/refusal; stale refraction while scrolling. | Off by default; only small controls/popups; `shadersAvailable()` + `onError` fallback; pause when idle; test scroll/popup; ship `"css"` first, `"shader"` only after a measured probe. |
 | Full-window chrome blur | A full-window `backdropFilter` is expensive on web and unnecessary where the card covers most of it. | Native platforms use the OS material; fallback uses a static tint + blur only in the opt-in floating mode; measure on web; document the cost. |
 | Ten backdrop layers in the sidebar | Two ramps × several layers is a lot for a narrow area, especially Android. | Three layers, 18 pt height, mounted only on overflow, sliding by translate reveal (150 ms) with reduced motion snapping; `off` available for low-end hosts. |
+| macOS backdrop sampling | nsh 0.11.1 leaves AppKit's `CABackdropLayer.scale` at 0.125 on a 2× display, so a masked blur is sampled below device resolution and upscaled (measured 2026-12-28; §2.2.1). Radius or layer tuning cannot fix it. | Document it; keep the radius/layer recipe; ask nsh to set the backdrop scale to the window backing scale; do not add a shader tier before a measured quality/cost probe. |
 | Overflow measurement | Content can change after first layout; sub-pixel sizes can flicker. | `onLayout` viewport + content, `onScroll` sizes, 1 pt hysteresis; recompute when the nav item list changes; tests for short/long lists. |
 | Version drift | `glassEffect` interactive semantics may change in a later nsh release. | Pin 0.11.1; `scripts/check-nsh-release.mjs`; re-test the tier helper and screenshots before moving. |
 | Trademark/naming | "Liquid Glass" is Apple's term. | Descriptive use only, no Apple assets/affiliation, no claim of API parity. |
