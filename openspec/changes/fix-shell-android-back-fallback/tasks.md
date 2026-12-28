@@ -12,4 +12,4 @@ Patch on top of `sg-v2.9.13` (Owner/consumer report 2026-12-28). No theme/motion
 - [x] Contract gate rule (x): 14 probes + 20 self-test cases (640 → 660 self-checks), fixing rule (w) base checks to accept `sidebarBlurCapable` and updating old fixtures.
 - [x] Docs: `AGENTS.md`, `INTEGRATION.md` shared contract + next-release migration note + current-tree counts, `research/platform-matrix-0.10.md` fallback rules; OpenSpec `fix-shell-android-back-fallback`.
 - [x] Gates: `nsh check`, `nsh test .` (715/715 in 77 files), `nsh build`, every `node scripts/check-*.mjs` (+ `--self-test`), `node scripts/lint-solid-glass.mjs --root .` (+ `--self-test`), `git diff --check`.
-- [ ] Commit(s) with `🤖jixoai/nsh-solid-glass@tube95⌨️`, push branch `fix/shell-android-fallback`, open PR against `main` (base `20b322d`); do NOT merge/tag/release.
+- [x] Commit(s) with `🤖jixoai/nsh-solid-glass@tube95⌨️`, push branch `fix/shell-android-fallback`, open PR against `main` (base `20b322d`); do NOT merge/tag/release.
