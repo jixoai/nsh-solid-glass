@@ -1,7 +1,11 @@
 # Tasks: feat-sg-ai-chat-view
 
 Stage 1 design proposal + unexported spike only. No merge, no PR, no public
-export, no tag.
+export, no tag. Archived 2026-12-28: all deliverables shipped through the
+follow-up changes `feat-sg-ai-chat-view-public` (sg-v2.4.0),
+`feat-sg-ai-chat-attachment-thumbnails` (sg-v2.4.1) and
+`feat-sg-ai-chat-command-view` (sg-v2.6.0); the one unchecked line is the
+optional follow-ups waiting for a consumer ask.
 
 - [x] Design proposal: `proposal.md` (problem framing, decision matrix,
   frontier findings, chosen hybrid, memory & infinite-context invariants,

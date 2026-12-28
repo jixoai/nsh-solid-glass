@@ -1,5 +1,11 @@
 # Change: Solid Glass Views — AI Chat View (design proposal, stage 1)
 
+> Archived 2026-12-28: stage-1 deliverables shipped; the public surface landed
+> in `feat-sg-ai-chat-view-public` (sg-v2.4.0), attachment thumbnails in
+> `feat-sg-ai-chat-attachment-thumbnails` (sg-v2.4.1) and the second view in
+> `feat-sg-ai-chat-command-view` (sg-v2.6.0). Optional follow-ups stay listed
+> in `tasks.md` waiting for a consumer ask.
+
 Design proposal (stage 1, not a final API) for the first **View** in the Solid
 Glass layer: an out-of-the-box `AI-Chat-View` built as a recommended
 architecture of **headless controller/runtime + context-reading primitives +
