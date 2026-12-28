@@ -415,16 +415,22 @@
  *       base View, an ungrounded host surface, a boolean toggle, an opacity
  *       fade or a missing progress readout fails.
  *
- *   (x) Opaque non-native drawer/overlay fallback + Android API-level blur +
- *       shell back routing (fix-shell-android-back-fallback). A drawer/overlay
- *       floating over page content on a non-native backend (`!nativeGlass`)
- *       paints one opaque readable fill (`nativeSidebarTint(true)` /
- *       `sidebarFill(true)`), with no backdrop blur and no edge ramps while it
+ *   (x) Opaque non-native drawer/overlay fallback + Android always blur-less
+ *       (nsh#8715) + shell back routing (fix-shell-android-back-fallback). A
+ *       drawer/overlay floating over page content on a non-native backend
+ *       (`!nativeGlass`) paints one opaque readable fill (`nativeSidebarTint(true)`
+ *       / `sidebarFill(true)`), with no backdrop blur and no edge ramps while it
  *       is open (`useSidebarBlur` forced to "off": no measurement handlers, no
  *       stacks, no base); AppShell's band is `sg-shell-drawer-band` and
  *       NativeShell's wrapper `native-drawer` stays clear (inner
- *       `native-drawer-sidebar` opaque). `backdropBlurAvailable` returns false
- *       on Android below API 31 (the system blur material starts there);
+ *       `native-drawer-sidebar` opaque). Android is blur-less at every API level
+ *       in nsh 0.11.1 (longbridge/nsh#8715: every `backdropFilter`/`glassEffect`
+ *       allocates hundreds of MB of native heap on release builds and the app is
+ *       killed): `blurBlocked(os, idiom)` names Android/Linux/terminal,
+ *       `backdropBlurAvailable()` returns false on Android (no API-level parse;
+ *       `nativeMode()`/`buildRows`/`rampModeFor`/`sidebarBlurCapable` fall back
+ *       there), `hudBlurAvailable` delegates to the shared gate, and
+ *       `smallWindowTier`/`liquidTier` have no Android native tier.
  *       `sidebarBlurCapable(explicitNativeGlass)` combines that with
  *       `explicitNativeGlass !== false`. Each shell declares
  *       `onBack?: () => boolean`, imports `BackHandler` from `nsh/mobile`,
@@ -433,11 +439,21 @@
  *       first (returning true, without calling onBack; UnifiedShell also
  *       reports `onCollapsedChange(true)`), otherwise returns
  *       `props.onBack?.() === true` so false/omitted falls through. Native
- *       material and Mica paths stay untouched. 14 probes + 20 self-test cases
- *       (640 → 660 self-checks). A reverted Android API gate, a missing opaque
- *       flag/fill, a drawer that keeps blur/ramps, a missing onBack prop or
- *       BackHandler listener, or a listener that ignores the overlay/onBack
- *       result fails.
+ *       material and Mica paths stay untouched. 41 probes + 36 self-test cases
+ *       (676 self-checks). The Android docs guard scans current-tree docs
+ *       (AGENTS.md, INTEGRATION.md, research/liquid-glass.md,
+ *       research/platform-matrix-0.10.md, research/reactbits.md; frozen
+ *       pre-sg-v2.10.0 migration notes and the nsh type-doc quote stay verbatim)
+ *       for stale Android blur/glass claims (`Android API 31`, `Android below
+ *       API 31`, `blur from API 31`, `Android 13+`, `Android API 33`,
+ *       `web/Windows/Android`, `Windows/Android`, `web/Android`) unless the line
+ *       (or its wrapped next line) cites `8715` or blur-less/fallback/opaque
+ *       wording: 1 docs probe + 2 self-test cases (705 → 707 self-checks). A
+ *       reverted Android API-level gate (allowing API 31+ blur), a reverted
+ *       every-API-level policy, a missing opaque flag/fill, a drawer that keeps
+ *       blur/ramps, a missing onBack prop or BackHandler listener, a listener
+ *       that ignores the overlay/onBack result, or a stale Android blur/glass
+ *       claim in a current-tree doc fails.
  *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
@@ -982,7 +998,7 @@ function unifiedBarStyleProblems(code) {
   return problems;
 }
 
-export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, blurGate = "", liquid = "", shellCore = "", windowSource = "", shells = {}, kitLayout = "", appSource = "", nshConfig = "", consumer = "", ai = "", solid = "", composition = "", smallWindow = "", aiChatView = "", aiChatIndex = "", aiChatController = "", aiChatSpecimen = "", aiChatManifest = "", aiChatCommand = "", aiChatCommandSpecimen = "", aiChatCommandManifest = "", aiBarrel = "", decision = "", decisionManifest = "", decisionSpecimen = "", decisionBarrel = "", navigation = "", previewCatalog = "", previewPanel = "", previewIndex = "", previewFiles = null, previewBarrel = "", previewManifest = "", previewSpecimen = "", previewDemoPanel = "", previewDemoHelpers = "", progressiveBlur = "", layoutSource = "", nativeShellSource = "", unifiedShellSource = "", shellSpecimen = "", ground = "", pbPage = "", layoutPage = "", pageTransition = "" }) {
+export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, blurGate = "", liquid = "", shellCore = "", windowSource = "", shells = {}, kitLayout = "", appSource = "", nshConfig = "", consumer = "", ai = "", solid = "", composition = "", smallWindow = "", aiChatView = "", aiChatIndex = "", aiChatController = "", aiChatSpecimen = "", aiChatManifest = "", aiChatCommand = "", aiChatCommandSpecimen = "", aiChatCommandManifest = "", aiBarrel = "", decision = "", decisionManifest = "", decisionSpecimen = "", decisionBarrel = "", navigation = "", previewCatalog = "", previewPanel = "", previewIndex = "", previewFiles = null, previewBarrel = "", previewManifest = "", previewSpecimen = "", previewDemoPanel = "", previewDemoHelpers = "", progressiveBlur = "", layoutSource = "", nativeShellSource = "", unifiedShellSource = "", shellSpecimen = "", ground = "", pbPage = "", layoutPage = "", pageTransition = "", docs = null }) {
   const problems = [];
   const step = block(controls, "export function progressIndicatorStyle", "\nexport function ");
   if (!step) problems.push("src/sg/controls.tsx: progressIndicatorStyle is missing");
@@ -3755,6 +3771,37 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       problems.push("blur-gate: liveBlurBlocked/blurStyle/surfaceStyle are the single blur gate for every material recipe");
     }
   }
+  // Rule (x) docs guard: current-tree docs must not repeat the pre-#179
+  // Android claims. Frozen pre-sg-v2.10.0 migration notes and the nsh type-doc
+  // quote (attributed to the nsh docs in liquid-glass.md §2.1) stay verbatim.
+  if (docs) {
+    const stale = /Android API 31|Android below API 31|blur from API 31|Android 13\+|Android API 33|web\/Windows\/Android|Windows\/Android/;
+    const allowed = /8715|blur-less|blurless|fallback|opaque|no blur|no host|not drawn|no backdrop|no glassEffect|no system/;
+    for (const [file, text] of Object.entries(docs)) {
+      if (typeof text !== "string") continue;
+      const lines = text.split("\n");
+      let inTypeDocQuote = false;
+      for (let i = 0; i < lines.length; i += 1) {
+        const line = lines[i];
+        if (file === "research/liquid-glass.md") {
+          if (/The type documentation is explicit:/.test(line)) {
+            inTypeDocQuote = true;
+            continue;
+          }
+          if (/There is \*\*no `glassEffect` availability accessor\*\*/.test(line)) {
+            inTypeDocQuote = false;
+            continue;
+          }
+          if (inTypeDocQuote) continue;
+        }
+        if (file === "INTEGRATION.md" && /^- \*\*Migration notes for `sg-v(?!2\.10\.0)/.test(line)) continue;
+        const hit = stale.exec(line);
+        if (!hit) continue;
+        if (allowed.test(line) || allowed.test(lines[i + 1] ?? "")) continue;
+        problems.push(`${file}:${i + 1} stale Android blur/glass claim (${hit[0]}) — Android is blur-less at every API level in nsh 0.11.1, longbridge/nsh#8715`);
+      }
+    }
+  }
   if (progressiveBlur) {
     const clean = stripComments(progressiveBlur);
     const blur = functionDefinition(clean, "export function backdropBlurAvailable(");
@@ -4398,6 +4445,16 @@ function selfTest() {
   ].join("\n");
   const goodBlurGate = 'export function blurBlocked(os: string | undefined, idiom?: string): boolean { return os === "linux" || os === "android" || idiom === "terminal"; }\nexport function liveBlurBlocked(): boolean { try { return blurBlocked(platform.os, platform.idiom); } catch { return false; } }\nexport function blurStyle(blur: string | undefined): { backdropFilter?: string } { return blur && !liveBlurBlocked() ? { backdropFilter: blur } : {}; }\nexport function surfaceStyle(fill: string, blur?: string): { backgroundColor: string; backgroundImage?: string; backdropFilter?: string } { if (liveBlurBlocked()) return { backgroundColor: token("background"), backgroundImage: `linear-gradient(${fill}, ${fill})` }; return { backgroundColor: fill, ...(blur ? { backdropFilter: blur } : {}) }; }';
   const goodLiquid = 'function nativeMaterialTier(os: OS, version: string): LiquidTier | null { if (os === "ios") { const major = majorVersion(version); if (major >= 26) return "interactive"; return null; } if (os === "macos") { const major = majorVersion(version); if (major >= 27) return "interactive"; if (major >= 26) return "material"; return null; } return null; }\nexport function liquidControl(opts) { const blocked = liveBlurBlocked(); const base: ViewStyle = { ...surfaceStyle(tint, BLUR.pane), ...corners(radius) }; if (effect && !blocked) { base.glassEffect = effect; } return base; }\nexport function liquidPopover(opts) { const blocked = liveBlurBlocked(); const base: ViewStyle = { ...surfaceStyle(token("popover"), BLUR.pane) }; if (effect && !blocked) { base.glassEffect = effect; } return base; }';
+  // Docs fixture: current-tree wording, one frozen pre-sg-v2.10.0 migration
+  // note carrying the old API 31 claim and the nsh type-doc quote carry
+  // Android 13+ — both exempt, so the valid fixture proves the exemptions.
+  const goodDocs = {
+    "AGENTS.md": "Linux/terminal/Android at every API level in nsh 0.11.1 (longbridge/nsh#8715)/Windows 10 opt-outs = opaque `background` + `hud-fill`, no `backdropFilter`, no host band.",
+    "INTEGRATION.md": "- **Migration notes for `sg-v1.10.1`:** Android platform facts now state Android 8+ support with blur from API 31.\n| Android 8+ (blur-less in nsh 0.11.1) | none: no `backdropFilter` or `glassEffect` at every API level (longbridge/nsh#8715) |",
+    "research/liquid-glass.md": "The type documentation is explicit:\n\n- Drawn on **iOS 26+**, **macOS 26+**, and as a matching glass material on **Android 13+**.\n- `glassTintColor` tints the material on iOS 26, macOS 26 and Android 13+; `null`\n\nThere is **no `glassEffect` availability accessor** in 0.11.1. Android draws no backdrop blur or glass at any API level (longbridge/nsh#8715).",
+    "research/platform-matrix-0.10.md": "| **Android 8+ (blur-less in nsh 0.11.1)** | no `backdropFilter` or `glassEffect` at every API level (longbridge/nsh#8715) |",
+    "research/reactbits.md": "| **Android 8+** | no backdrop/filter blur drawn in nsh 0.11.1 (longbridge/nsh#8715; opaque fallback) |",
+  };
   const good = {
     progressiveBlur: goodProgressiveBlur,
     ground: goodGround,
@@ -4405,6 +4462,7 @@ function selfTest() {
     pbPage: 'const stage = () => ({ ...groundedFill(token("field"), [token("card")]), overflow: "hidden" }); const ramp = <ProgressiveBlur rows={specRows} style={{ top: 0 }} />;',
     layoutPage: 'const p = <View style={{ ...panel(), ...groundedFill(token("panel"), [token("card")]), overflow: "hidden" }}><ProgressiveBlur rows={rows} /></View>;',
     blurGate: goodBlurGate,
+    docs: goodDocs,
     liquid: goodLiquid,
     previewCatalog: goodPreviewCatalog,
     previewPanel: goodPreviewPanel,
@@ -5454,6 +5512,8 @@ function selfTest() {
     ["UnifiedShell overlay blur stays on fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace('overlayOpaque() ? "off" : props.sidebarBlur', 'props.sidebarBlur') } }).length > 0, true],
     ["UnifiedShell back listener does not close overlay fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace('if (overlay() && pinned()) { pinned.set(false); props.onCollapsedChange?.(true); return true; }', '') } }).length > 0, true],
     ["UnifiedShell back listener does not report onCollapsedChange fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace('pinned.set(false); props.onCollapsedChange?.(true); return true;', 'pinned.set(false); return true;') } }).length > 0, true],
+    ["Android docs guard stale HUD API 31 line fails", contractProblems({ ...good, docs: { ...good.docs, "AGENTS.md": `${good.docs["AGENTS.md"]}\nAndroid API 31+ keeps the surface blur.\n` } }).length > 0, true],
+    ["Android docs guard stale liquid tier row fails", contractProblems({ ...good, docs: { ...good.docs, "INTEGRATION.md": `${good.docs["INTEGRATION.md"]}\n| Android 13+ (API 33+) | \`interactive\`: native material and press swell |\n` } }).length > 0, true],
     ["preview good fixture passes", contractProblems(good).length, 0],
 
   ];
@@ -5566,6 +5626,13 @@ const problems = contractProblems({
   pageTransition: read("src/sg/page-transition.tsx"),
   pbPage: read("src/pages/ProgressiveBlur.tsx"),
   layoutPage: read("src/pages/Layout.tsx"),
+  docs: {
+    "AGENTS.md": read("AGENTS.md"),
+    "INTEGRATION.md": read("INTEGRATION.md"),
+    "research/liquid-glass.md": read("research/liquid-glass.md"),
+    "research/platform-matrix-0.10.md": read("research/platform-matrix-0.10.md"),
+    "research/reactbits.md": read("research/reactbits.md"),
+  },
 });
 if (problems.length > 0) {
   for (const problem of problems) console.error(`kit contracts: ${problem}`);

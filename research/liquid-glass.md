@@ -369,9 +369,9 @@ numbers above are in-process layer-tree measurements.
 
 | Tier | Where | What is real | What is not |
 | --- | --- | --- | --- |
-| **A. Native glass** | iOS 26+, macOS 26+, Android 13+ | The platform's Liquid Glass material, tinted from theme tokens. `interactive` adds press swell/highlight on iOS 26, macOS 27, Android 13+. Real backdrop optics drawn by the OS. | No custom refraction control; no chromatic aberration control; no luma-adaptive label tone exposed. |
+| **A. Native glass** | iOS 26+, macOS 26+ | The platform's Liquid Glass material, tinted from theme tokens. `interactive` adds press swell/highlight on iOS 26 and macOS 27. Real backdrop optics drawn by the OS. Android is never given a native tier in nsh 0.11.1: `glassEffect`/`backdropFilter` there allocates hundreds of MB of native heap on release builds (longbridge/nsh#8715), so `liquidTier()` returns `"fallback"` at every Android API level until nsh fixes it and the pin moves. | No custom refraction control; no chromatic aberration control; no luma-adaptive label tone exposed. |
 | **B. Opt-in shader lens** | Web with WebGL2 (`webGlass: "shader"`), where the probe proves `sample_backdrop` works | WGSL `ShaderEffect`: edge refraction, specular rim, press uniforms. Canvas rim overlay as the always-present fallback. | Not allowed by default; no fake claim on Windows/Linux; performance and stale-backdrop risk; no platform material sampling guarantee. |
-| **C. Solid Glass fallback** | Windows, Linux/GTK, older iOS/macOS/Android, GPUI, TUI, web without opt-in | Existing `Button`, `DropdownMenu`, `control()`, `popover()`, `panel()`, `pane()`, solid materials and motion. | No refraction, no native glass; this is a deliberate, documented downgrade — not a look-alike. |
+| **C. Solid Glass fallback** | Windows, Linux/GTK, Android at every API level in nsh 0.11.1 (longbridge/nsh#8715), older iOS/macOS, GPUI, TUI, web without opt-in | Existing `Button`, `DropdownMenu`, `control()`, `popover()`, `panel()`, `pane()`, solid materials and motion. | No refraction, no native glass; this is a deliberate, documented downgrade — not a look-alike. |
 
 **Why Windows is Tier C even though it has shaders.** Issue #58 explicitly
 requires automatic fallback to Solid Glass on Windows/unsupported backends.
@@ -517,7 +517,8 @@ export interface LiquidMenuProps {
 
 - `liquidTier()` reads platform + version:
   - iOS ≥ 26 → `"interactive"`; macOS ≥ 27 → `"interactive"`; macOS 26 →
-    `"material"`; Android API ≥ 33 → `"interactive"`; otherwise `"fallback"`.
+    `"material"`; Android at every API level in nsh 0.11.1 → `"fallback"`
+    (no native tier: backdrop blur/`glassEffect` leaks native heap, longbridge/nsh#8715); otherwise `"fallback"`.
   - Web with `webGlass: "shader"` and `shadersAvailable()` → `"shader"`; with
     `webGlass: "css"` → `"css"`; otherwise `"fallback"`.
   - `glass: "off"` overrides any tier to `"fallback"`.
@@ -530,7 +531,7 @@ export interface LiquidMenuProps {
   the optics; no Canvas imitation is stacked on top.
 - **Tier C** returns the existing `Button` (`variant` mapped from `tone`) or
   `DropdownMenu` with the same props. There is no shader and no glassEffect on
-  Windows/Linux/GPUI/TUI; the fallback is the existing, tested control.
+  Windows/Linux/Android/GPUI/TUI; the fallback is the existing, tested control.
 - **Tier B (web opt-in)**:
   - `"css"`: `backdropFilter` + a Canvas-drawn specular rim/hairline; explicitly
     **no refraction** (honest "frosted rim" variant).
@@ -593,8 +594,10 @@ sidebarBlurMode?: PBMode;        // default nativeMode(); GPUI passes "fallback"
   the last layer clips at the strong edge, `transparent (N-1)/N, black 100%`),
   blur `maxBlur / 2 ** (N-1-k)` — see `fix-sg-progressive-blur-ramps`.
   On iOS/macOS the masked blur draws the blur alone; the system sidebar material
-  underneath is untouched. On web/Windows/Android the same stack is CSS/system
-  blur; on Linux/GTK, GPUI and TUI `sidebarBlurMode: "fallback"` (or
+  underneath is untouched. On web and Windows the same stack is CSS blur;
+  Android draws no backdrop blur or mask material at any API level in nsh 0.11.1
+  (longbridge/nsh#8715; `buildRows` forces fallback), and on Linux/GTK, Android,
+  GPUI and TUI `sidebarBlurMode: "fallback"` (or
   `nativeMode()`) paints the opaque `fallbackRows` tint, using the sidebar's
   own fill colour so it matches the surface, and text stays readable. No fake
   blur is claimed there.
@@ -731,7 +734,7 @@ light/dark switch keep working.
 | **macOS 26** | System material behind chrome; one high-opacity card. `glassEffect` = material (no press swell until macOS 27). | Tier A (`material`): native glass, app press scale for feedback. | Masked native blur; 3 layers; native material untouched. |
 | **macOS 27+** (this host) | Same. | Tier A (`interactive`): native press swell/highlight and clipping. | Same. |
 | **iOS 26+** | System material + card; safe areas; drawer over card. | Tier A (`interactive`). | Masked native blur; native material untouched. |
-| **Android 13+** | System blur/material behind chrome; card. | Tier A (`interactive`); `glassEffect` system material. | System blur; 3 layers, narrow area; CSS-less fallback if material unavailable. |
+| **Android 8+** (blur-less in nsh 0.11.1, longbridge/nsh#8715) | No backdrop blur or glass material; opaque token chrome behind a readable opaque card. | Tier C: existing Solid Glass Button/DropdownMenu (`liquidTier()` returns `fallback` at every API level; no `glassEffect`). | Opaque `fallbackRows` tint (no blur; `buildRows` forces fallback). |
 | **Windows 10/11** | `backdropFilter` + tint behind chrome (transparent window for system blur); circular corners. | Tier C: existing Solid Glass Button/DropdownMenu. No fake glass. | CSS `backdropFilter`; opaque tint if the window/backend cannot blur. |
 | **Linux/GTK** | No backdrop; `floatingChrome()` opaque tint behind chrome; card stays readable. | Tier C: Solid Glass. | Opaque `fallbackRows` tint (no blur). |
 | **Web (Chromium)** | CSS `backdrop-filter` behind chrome, card; floating is opt-in. | Tier C by default; `webGlass: "css"` (blur + Canvas rim, no refraction) or `"shader"` (WGSL `ShaderEffect` + Canvas fallback) opt-in. | CSS masked stack; fallback tint if the browser drops it. |
@@ -761,11 +764,12 @@ platform is described as transparent when its backend has no transparency.
 
 **Headless tests (`nsh test`)**
 
-- `liquidTier()`: iOS 26/25, macOS 26/27, Android API 33/32, Windows, Linux, web
+- `liquidTier()`: iOS 26/25, macOS 26/27, Android API 33/32/35/unreadable (all
+  `fallback` — blur-less in nsh 0.11.1, longbridge/nsh#8715), Windows, Linux, web
   with `webGlass` off/css/shader and `shadersAvailable` true/false; `glass:
   "off"` always fallback.
 - `LiquidButton`: supported tier renders `glassEffect` + `glassTintColor` and
-  the right material/interactive string; Windows/Linux render the Solid Glass
+  the right material/interactive string; Windows/Linux/Android render the Solid Glass
   `Button`; icon-only requires a label; loading/disabled; reduced motion skips
   the scale; `webGlass` is ignored on native tiers.
 - `LiquidMenu`: supported tier uses `nsh/base` `Menu` with `popupStyle`,
