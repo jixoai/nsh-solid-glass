@@ -228,10 +228,10 @@ The Solid Glass design system, read from this repo's own `theme/solid-glass.json
 | `--sg-glass-fill-web-dark` | 78% `floatingChrome()` wash | dark scheme · HTML prototype value was 0.80; the kit uses the shared 78% wash + `BLUR.pane` |
 | `--sg-blur-mac26-dark` | none | dark scheme · the kit draws no per-view blur on macOS |
 | `--sg-blur-macpre-dark` | none | dark scheme · the kit draws no per-view blur on macOS |
-| `--sg-blur-win-dark` | `blur(30px)` | dark scheme · Windows 11 Acrylic blur |
-| `--sg-blur-win-mica-dark` | `blur(80px)` | dark scheme · Windows 11 Mica blur |
-| `--sg-blur-ios-dark` | `blur(26px)` | dark scheme · iOS material blur |
-| `--sg-blur-web-dark` | `blur(26px)` | dark scheme · web CSS blur |
+| `--sg-blur-win-dark` | `blur(30px) saturate(180%)` | dark scheme · Windows 11 Acrylic host blur (`BLUR.pane` on web) |
+| `--sg-blur-win-mica-dark` | `none` | dark scheme · the kit draws no per-view blur on Mica (window material) |
+| `--sg-blur-ios-dark` | `blur(26px) saturate(180%)` | dark scheme · iOS `regular` material + `BLUR.pane` |
+| `--sg-blur-web-dark` | `blur(26px) saturate(180%)` | dark scheme · web CSS blur (`BLUR.pane`) |
 | `--sg-caption-press-dark` | `rgba(255, 255, 255, 0.14)` | dark scheme · Windows caption pressed fill |
 | `--sg-grabber-dark` | `rgba(255, 255, 255, 0.30)` | dark scheme · iOS app-drawn grabber pill |
 | `--sg-grip-dark` | `rgba(255, 255, 255, 0.40)` | dark scheme · drag-region grip indicator |

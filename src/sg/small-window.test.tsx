@@ -646,7 +646,8 @@ test("smallWindow face card and root keep continuous corners and the 4 pt inset"
   // The root 18, face 14 (concentric 18 − 4), web close 30 (pill 999).
   const app = await open("./small-window.fixture.tsx", { width: 420, height: 360, platform: "web" });
   // The root frame finish is inset-only: no wide outer drop shade/lift layers
-  // (they were clipped by overflow hidden; the host window owns its shadow).
+  // (nsh moves a view's outside drawing to a child container; the full-window
+  // root's outer shadow would sit at the host window bounds, so it is dropped).
   const layers = app.viewStyle("id:sw")?.boxShadow ?? [];
   expect(layers.length).toBe(3);
   expect(layers.every((layer) => layer.inset)).toBe(true);

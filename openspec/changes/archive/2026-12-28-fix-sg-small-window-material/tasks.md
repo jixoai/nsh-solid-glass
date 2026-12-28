@@ -13,3 +13,4 @@ Owner report 2026-12-28: (1) SmallWindow material is not the native frosted glas
 - [x] P3s: `active (nsh default)` wording (`state` omitted), outer-shadow bounds wording (nsh outside drawing to child container, not `overflow: hidden`), reactive `windowDrag` accessor, stale design-system rows, fixture comment, unused `ColorValue` import removed.
 - [x] Gates: `nsh check`, `nsh test .` (715 tests / 77 files), `nsh build`, all `node scripts/check-*.mjs` (+ `--self-test`), `lint-solid-glass --root .`, `git diff --check`.
 - [x] Commit with `🤖jixoai/nsh-solid-glass@tube95⌨️`, push branch `fix-sg-small-window-material` (rebased on `1a23f19`), update PR #180; do not merge/tag/release.
+- [x] Independent review MERGE (delta on `3a18868`, P0/P1/P2 = 0) and rebase-merge PR #180 → `60f7e0d` (commits `5cc7bc0`, `60f7e0d`); archive `2026-12-28-fix-sg-small-window-material`; P3 wording residuals fixed in the archive commit.

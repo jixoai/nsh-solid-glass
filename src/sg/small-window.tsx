@@ -900,9 +900,8 @@ export function SmallWindow(props: SmallWindowProps) {
   // canvas reference): macOS sidebar behindWindow vibrancy on every version,
   // the Windows per-view blur (Acrylic path; `chromeWindowsBlur(false)`), and
   // the iOS regular material paired with the positive blur radius. Neither
-  // macOS tier passes `state` (active is the host default, as in
-  // `floatingChromeStyle()`), and the material follows the window's active
-  // state as the system does.
+  // macOS tier passes `state` — nsh's `Active` default applies (the material
+  // stays active while the window is inactive, same as `floatingChromeStyle()`).
   const hostProps = () => {
     const tier = material().tier;
     const host: { macos?: MacOSProps; windows?: WindowsProps; ios?: IOSProps } = {};
