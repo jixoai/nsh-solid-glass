@@ -6,7 +6,7 @@ import { control, corners, field, panel, primary, R, selected, toneInk } from ".
 import { MOTION, motion } from "../sg/motion";
 import { buildRows, nativeMode, ProgressiveBlur, type PBDirection, type PBMode } from "../sg/progressive-blur";
 import { containerQuery } from "../sg/container";
-import { groundedFill } from "../sg/ground";
+import { groundedFill, pageGround } from "../sg/ground";
 
 /** Monospace, for the readouts. */
 const mono = "monospace";
@@ -82,7 +82,7 @@ function Body(props: { rows?: number; plain?: boolean }) {
 
 /** A framed stage: a fixed frame the body scrolls inside. */
 const stage = () => ({
-  ...groundedFill(token("field"), [token("card")]),
+  ...groundedFill(token("field"), pageGround()),
   boxShadow: `inset 0 1px 0 ${token("field-rim")}, 0 0 0 1px ${token("border")}`,
   ...corners(R.control),
   overflow: "hidden" as const,

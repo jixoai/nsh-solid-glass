@@ -409,7 +409,7 @@
  *       their own host surface; the shell sidebars (`shell-core.tsx`
  *       `SidebarBlurRamps` and `useSidebarBlur`) and PreviewPanel rail keep the
  *       stacks mounted while the content overflows and slide them by the reveal
- *       progress. 55 probes + 50 self-test cases (691 → 699 self-checks).
+ *       progress. 61 probes + 55 self-test cases (691 → 705 self-checks).
  *       A reverted old ramp mask, a dropped last-layer clip, a broken blur
  *       doubling, an unclamped/unsplit progress, a resurrected base style or
  *       base View, an ungrounded host surface, a boolean toggle, an opacity
@@ -982,7 +982,7 @@ function unifiedBarStyleProblems(code) {
   return problems;
 }
 
-export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, blurGate = "", liquid = "", shellCore = "", windowSource = "", shells = {}, kitLayout = "", appSource = "", nshConfig = "", consumer = "", ai = "", solid = "", composition = "", smallWindow = "", aiChatView = "", aiChatIndex = "", aiChatController = "", aiChatSpecimen = "", aiChatManifest = "", aiChatCommand = "", aiChatCommandSpecimen = "", aiChatCommandManifest = "", aiBarrel = "", decision = "", decisionManifest = "", decisionSpecimen = "", decisionBarrel = "", navigation = "", previewCatalog = "", previewPanel = "", previewIndex = "", previewFiles = null, previewBarrel = "", previewManifest = "", previewSpecimen = "", previewDemoPanel = "", previewDemoHelpers = "", progressiveBlur = "", layoutSource = "", nativeShellSource = "", unifiedShellSource = "", shellSpecimen = "", ground = "", pbPage = "", layoutPage = "" }) {
+export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, blurGate = "", liquid = "", shellCore = "", windowSource = "", shells = {}, kitLayout = "", appSource = "", nshConfig = "", consumer = "", ai = "", solid = "", composition = "", smallWindow = "", aiChatView = "", aiChatIndex = "", aiChatController = "", aiChatSpecimen = "", aiChatManifest = "", aiChatCommand = "", aiChatCommandSpecimen = "", aiChatCommandManifest = "", aiBarrel = "", decision = "", decisionManifest = "", decisionSpecimen = "", decisionBarrel = "", navigation = "", previewCatalog = "", previewPanel = "", previewIndex = "", previewFiles = null, previewBarrel = "", previewManifest = "", previewSpecimen = "", previewDemoPanel = "", previewDemoHelpers = "", progressiveBlur = "", layoutSource = "", nativeShellSource = "", unifiedShellSource = "", shellSpecimen = "", ground = "", pbPage = "", layoutPage = "", pageTransition = "" }) {
   const problems = [];
   const step = block(controls, "export function progressIndicatorStyle", "\nexport function ");
   if (!step) problems.push("src/sg/controls.tsx: progressIndicatorStyle is missing");
@@ -3534,8 +3534,8 @@ export function contractProblems({ controls, overlays, motionExtras, collections
   // stages, the Layout page panels and the Preview specimen ground their own
   // host surface; the shell sidebars (`shell-core.tsx` `SidebarBlurRamps` and
   // `useSidebarBlur`) and PreviewPanel rail keep the stacks mounted while the
-  // content overflows and slide them by the reveal progress. 55 probes + 50
-  // self-test cases (691 → 699 self-checks; rule (x) adds its own probes and
+  // content overflows and slide them by the reveal progress. 61 probes + 55
+  // self-test cases (691 → 705 self-checks; rule (x) adds its own probes and
   // cases on top).
   if (progressiveBlur) {
     const clean = stripComments(progressiveBlur);
@@ -3659,8 +3659,29 @@ export function contractProblems({ controls, overlays, motionExtras, collections
         problems.push("useSidebarBlur must return mounted and progress alongside the existing bindings");
       }
     }
-    if (!/<PageGroundProvider layers=\{props\.ground \?\? \(\(\) => \[\]\)\}>/.test(clean)) {
-      problems.push("shell-core must wrap PagedContent/FilledContent bodies in PageGroundProvider (ground prop)");
+    if (/PageGroundProvider\b/.test(clean)) {
+      problems.push("shell-core must not mount PageGroundProvider as PageStack children (PageStack ignores children when renderPage is given; the provider belongs inside PageStack around renderPage)");
+    }
+    if ((clean.match(/ground=\{props\.ground \?\? \(\(\) => \[\]\)\}/g) ?? []).length < 2) {
+      problems.push("shell-core PagedContent and FilledContent must pass ground={props.ground ?? (() => [])} to PageStack");
+    }
+  }
+  if (pageTransition) {
+    const clean = stripComments(pageTransition);
+    if (!/ground\?: \(\) => readonly string\[\];/.test(clean)) {
+      problems.push("PageStackProps must declare the optional ground?: () => readonly string[] prop");
+    }
+    if (!/<PageGroundProvider layers=\{props\.ground\}>/.test(clean)) {
+      problems.push("PageStack must wrap the rendered page in <PageGroundProvider layers={props.ground}>");
+    }
+    if (!/const groundWrapped = \(id: string\): JSX\.Element => \{/.test(clean)) {
+      problems.push("PageStack must route both the live page and the outgoing clone through groundWrapped(id)");
+    }
+    if (!/groundWrapped\(id\(\)\)/.test(clean) || !/groundWrapped\(outgoing\(/.test(clean)) {
+      problems.push("PageStack must call groundWrapped() for both the live page and the outgoing clone");
+    }
+    if (!/\{\(\) => \(props\.renderPage \? props\.renderPage\(id\) : props\.children\)\}/.test(clean)) {
+      problems.push("PageStack must pass a lazy function child to PageGroundProvider (an eager element created in the component body is evaluated in the parent context and reads pageGround() as [])");
     }
   }
   for (const [name, source, label] of [
@@ -4351,11 +4372,36 @@ function selfTest() {
     '  return { ...groundedFill(fill, ground), ...blurStyle(blur) };',
     '}',
   ].join("\n");
+  const goodPageTransition = [
+    'export type PageStackProps = {',
+    '  activeId: string;',
+    '  renderPage?: (id: string) => JSX.Element;',
+    '  children?: JSX.Element;',
+    '  ground?: () => readonly string[];',
+    '};',
+    'export function PageStack(props: PageStackProps) {',
+    '  const groundWrapped = (id: string): JSX.Element => {',
+    '    if (!props.ground) return props.renderPage ? props.renderPage(id) : props.children;',
+    '    return (',
+    '      <PageGroundProvider layers={props.ground}>',
+    '        {() => (props.renderPage ? props.renderPage(id) : props.children)}',
+    '      </PageGroundProvider>',
+    '    );',
+    '  };',
+    '  return (',
+    '    <View>',
+    '      <View testID="sg-page-shared">{groundWrapped(id())}</View>',
+    '      {outgoing() !== null ? groundWrapped(outgoing() as string) : null}',
+    '    </View>',
+    '  );',
+    '}',
+  ].join("\n");
   const goodBlurGate = 'export function blurBlocked(os: string | undefined, idiom?: string): boolean { return os === "linux" || os === "android" || idiom === "terminal"; }\nexport function liveBlurBlocked(): boolean { try { return blurBlocked(platform.os, platform.idiom); } catch { return false; } }\nexport function blurStyle(blur: string | undefined): { backdropFilter?: string } { return blur && !liveBlurBlocked() ? { backdropFilter: blur } : {}; }\nexport function surfaceStyle(fill: string, blur?: string): { backgroundColor: string; backgroundImage?: string; backdropFilter?: string } { if (liveBlurBlocked()) return { backgroundColor: token("background"), backgroundImage: `linear-gradient(${fill}, ${fill})` }; return { backgroundColor: fill, ...(blur ? { backdropFilter: blur } : {}) }; }';
   const goodLiquid = 'function nativeMaterialTier(os: OS, version: string): LiquidTier | null { if (os === "ios") { const major = majorVersion(version); if (major >= 26) return "interactive"; return null; } if (os === "macos") { const major = majorVersion(version); if (major >= 27) return "interactive"; if (major >= 26) return "material"; return null; } return null; }\nexport function liquidControl(opts) { const blocked = liveBlurBlocked(); const base: ViewStyle = { ...surfaceStyle(tint, BLUR.pane), ...corners(radius) }; if (effect && !blocked) { base.glassEffect = effect; } return base; }\nexport function liquidPopover(opts) { const blocked = liveBlurBlocked(); const base: ViewStyle = { ...surfaceStyle(token("popover"), BLUR.pane) }; if (effect && !blocked) { base.glassEffect = effect; } return base; }';
   const good = {
     progressiveBlur: goodProgressiveBlur,
     ground: goodGround,
+    pageTransition: goodPageTransition,
     pbPage: 'const stage = () => ({ ...groundedFill(token("field"), [token("card")]), overflow: "hidden" }); const ramp = <ProgressiveBlur rows={specRows} style={{ top: 0 }} />;',
     layoutPage: 'const p = <View style={{ ...panel(), ...groundedFill(token("panel"), [token("card")]), overflow: "hidden" }}><ProgressiveBlur rows={rows} /></View>;',
     blurGate: goodBlurGate,
@@ -4514,7 +4560,8 @@ function selfTest() {
       'export function SidebarBlurRamps(props) { const topHeight = () => Math.max(props.blur.height(), props.headerHeight?.() ?? 0); return <If when={props.blur.mounted()}><ProgressiveBlur rows={props.blur.rows("top")} dir="top" reveal={() => props.blur.progress("top", topHeight())} style={{ top: 0, height: topHeight() }} /><ProgressiveBlur rows={props.blur.rows("bottom")} dir="bottom" reveal={() => props.blur.progress("bottom", props.blur.height())} style={{ bottom: 0, height: props.blur.height() }} /></If>; }',
       'export function useSidebarBlur(opts) { const state = () => ({ mode: setting(), offsetY: offsetY(), contentHeight: contentHeight(), viewportHeight: viewportHeight() }); const mounted = () => rampMounted(state()); const progress = (dir: "top" | "bottom", edgeHeight: number) => rampProgress({ ...state(), height: edgeHeight, dir }); return { setting, height, rampMode, ramps, mounted, progress, rows, fallbackTint, scrollLayout, contentLayout, scrollEvent }; }',
       'import { rampMounted, rampProgress } from "./progressive-blur";',
-      'export function PagedContent(props) { return <Scroll><View><PageStack><PageGroundProvider layers={props.ground ?? (() => [])}>{props.body()}</PageGroundProvider></PageStack></View></Scroll>; }',
+      'export function PagedContent(props) { return <Scroll><View><PageStack activeId={props.activeId()} renderPage={props.renderPage()} ground={props.ground ?? (() => [])}>{props.body()}</PageStack></View></Scroll>; }',
+      'export function FilledContent(props) { return <View><PageStack fill activeId={props.activeId()} renderPage={props.renderPage()} ground={props.ground ?? (() => [])}>{props.body()}</PageStack></View>; }',
       '/** The three caption buttons\' controls, icons and label keys, in Windows 11\'s',
       '/** The three app-drawn Windows caption buttons',
       'export function WindowCaptionControls(props) {',
@@ -5350,7 +5397,13 @@ function selfTest() {
     ["PageGroundProvider missing fails", contractProblems({ ...good, ground: good.ground.replace("<PageGroundContext.Provider value={props.layers}>", "<View>") }).length > 0, true],
     ["progressive-blur rampBaseStyle resurrected fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur + '\nexport function rampBaseStyle(layers) { return { backgroundColor: token("background") }; }' }).length > 0, true],
     ["shell-core SidebarBlurBase resurrected fails", contractProblems({ ...good, shellCore: good.shellCore.replace('export function PagedContent', 'export function SidebarBlurBase(props) { return <View />; }\nexport function PagedContent') }).length > 0, true],
-    ["shell-core page ground provider missing fails", contractProblems({ ...good, shellCore: good.shellCore.replace("<PageGroundProvider layers={props.ground ?? (() => [])}>", "{props.body()}") }).length > 0, true],
+    ["shell-core dead PageGroundProvider child fails", contractProblems({ ...good, shellCore: good.shellCore.replace("ground={props.ground ?? (() => [])}>{props.body()}</PageStack>", "><PageGroundProvider layers={props.ground ?? (() => [])}>{props.body()}</PageGroundProvider></PageStack>") }).length > 0, true],
+    ["shell-core PageStack ground prop dropped fails", contractProblems({ ...good, shellCore: good.shellCore.replaceAll(" ground={props.ground ?? (() => [])}", "") }).length > 0, true],
+    ["PageStack ground prop missing fails", contractProblems({ ...good, pageTransition: good.pageTransition.replace("  ground?: () => readonly string[];\n", "") }).length > 0, true],
+    ["PageStack provider outside renderPage fails", contractProblems({ ...good, pageTransition: good.pageTransition.replace("<PageGroundProvider layers={props.ground}>\n        {() => (props.renderPage ? props.renderPage(id) : props.children)}\n      </PageGroundProvider>", "() => (props.renderPage ? props.renderPage(id) : props.children)") }).length > 0, true],
+    ["PageStack eager provider child fails", contractProblems({ ...good, pageTransition: good.pageTransition.replace("{() => (props.renderPage ? props.renderPage(id) : props.children)}", "{props.renderPage ? props.renderPage(id) : props.children}") }).length > 0, true],
+    ["PageStack clone not grounded fails", contractProblems({ ...good, pageTransition: good.pageTransition.replace("{outgoing() !== null ? groundWrapped(outgoing() as string) : null}", "{outgoing() !== null ? props.renderPage?.(outgoing() as string) : null}") }).length > 0, true],
+    ["PageStack live page not grounded fails", contractProblems({ ...good, pageTransition: good.pageTransition.replace('<View testID="sg-page-shared">{groundWrapped(id())}</View>', '<View testID="sg-page-shared">{props.renderPage ? props.renderPage(id()) : props.children}</View>') }).length > 0, true],
     ["AppShell overlay base View resurrected fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell + '\nconst x = <SidebarBlurBase idPrefix="sg" />;' } }).length > 0, true],
     ["NativeShell rampBaseStyle resurrected fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell + '\nconst x = rampBaseStyle([token("sidebar")]);' } }).length > 0, true],
     ["UnifiedShell grounded surface dropped fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace('{ ...groundedSurface(sidebarFill(false), BLUR.pane, []) }', '{ backgroundColor: sidebarFill(false), backdropFilter: BLUR.pane }') } }).length > 0, true],
@@ -5510,6 +5563,7 @@ const problems = contractProblems({
   previewDemoHelpers: read("src/preview/helpers.ts"),
   progressiveBlur: read("src/sg/progressive-blur.tsx"),
   ground: read("src/sg/ground.tsx"),
+  pageTransition: read("src/sg/page-transition.tsx"),
   pbPage: read("src/pages/ProgressiveBlur.tsx"),
   layoutPage: read("src/pages/Layout.tsx"),
 });

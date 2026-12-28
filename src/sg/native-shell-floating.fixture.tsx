@@ -6,6 +6,7 @@
 import { mount, signal, Text } from "nsh";
 import type { ShellItem } from "./layout";
 import { NativeShell } from "./native-shell";
+import { pageGround } from "./ground";
 
 const items: ShellItem[] = [
   { id: "inbox", title: "Inbox", icon: "inbox", group: "Mailbox", detail: "12 unread", count: 12 },
@@ -15,6 +16,10 @@ const items: ShellItem[] = [
 ];
 
 const route = signal("inbox");
+
+function GroundReadout() {
+  return <Text testID="ground-readout">{`ground=${pageGround().length}`}</Text>;
+}
 
 function Harness() {
   return (
@@ -31,7 +36,12 @@ function Harness() {
         bottomHeight: 140,
         rightWidth: 220,
       }}
-      renderPage={(id) => <Text testID="floating-page">Page of {id}</Text>}
+      renderPage={(id) => (
+        <>
+          <Text testID="floating-page">Page of {id}</Text>
+          <GroundReadout />
+        </>
+      )}
     />
   );
 }

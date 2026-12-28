@@ -1,8 +1,10 @@
 // Surface grounding for panes that host masked progressive-blur ramps.
 //
-// Internal helper (not exported from the barrel): `src/sg/ui.tsx`,
-// `src/sg/layout.tsx`, the shells, `src/sg/preview/panel.tsx` and the demo
-// pages import it directly.
+// Internal helper (not exported from the barrel): `src/sg/page-transition.tsx`
+// (it wraps the rendered page and the outgoing clone in `PageGroundProvider`),
+// `src/sg/shell-core.tsx`, `src/sg/shell-core`'s `PagedContent`/`FilledContent`
+// ground prop, the three shells, `src/sg/preview/panel.tsx` and the demo pages
+// import it directly.
 //
 // Why it exists: a masked `backdrop-filter` ramp child samples its host pane's
 // group. When the host pane paints a translucent fill and also draws a
@@ -14,10 +16,13 @@
 // element, so a child blur samples a flat opaque composite while the host
 // keeps the same visual fill.
 //
-// `PageGround` tells a page-scoped pane what sits behind the page content:
-// the floating canvas card fill (`card`) or nothing on the classic opaque
-// content column. The shells wrap their page area with it; `groundedFill` and
-// `groundedSurface` read it when building a host pane's grounded background.
+// `PageGroundProvider` tells a page-scoped pane what sits behind the page
+// content: the floating canvas card fill (`card`) or the classic content
+// column fill (`contentFillFor()`), passed from the shells through
+// `PagedContent`/`FilledContent` → `PageStack`'s `ground` prop, which wraps
+// both the live page and the outgoing clone. `groundedFill` and
+// `groundedSurface` read `pageGround()` when building a host pane's grounded
+// background.
 
 import { context as createContext, token, type JSX } from "nsh";
 import { blurStyle } from "./blur-gate";

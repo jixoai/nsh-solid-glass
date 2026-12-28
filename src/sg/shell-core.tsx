@@ -27,7 +27,7 @@ import { MOTION, motion } from "./motion";
 import { liveBlurBlocked } from "./blur-gate";
 import { backdropBlurAvailable, buildRows, clampSidebarBlurHeight, nativeMode, ProgressiveBlur, rampMounted, rampProgress, sidebarRampFor, type PBMode, type PBRow, type SidebarBlur } from "./progressive-blur";
 import { DOCK_HEIGHT, DOCK_RAMP_HEIGHT, WINDOW_CAPTION_BUTTON, systemGlassAvailable } from "./window";
-import { PageGroundProvider, type GroundLayers } from "./ground";
+import { type GroundLayers } from "./ground";
 
 /** One navigation entry: the id the caller routes on, plus its sidebar/rail row. */
 export type ShellItem = {
@@ -457,8 +457,8 @@ export function PagedContent(props: {
         }}
       >
         <View style={{ width: "100%", maxWidth: props.maxWidth() }}>
-          <PageStack activeId={props.activeId()} renderPage={props.renderPage()} scrollY={props.scroll.offset()}>
-            <PageGroundProvider layers={props.ground ?? (() => [])}>{props.body()}</PageGroundProvider>
+          <PageStack activeId={props.activeId()} renderPage={props.renderPage()} scrollY={props.scroll.offset()} ground={props.ground ?? (() => [])}>
+            {props.body()}
           </PageStack>
         </View>
       </View>
@@ -479,8 +479,8 @@ export function FilledContent(props: {
 }) {
   return (
     <View testID={props.testID} style={{ flex: 1, minHeight: 0, ...props.style() }}>
-      <PageStack fill activeId={props.activeId()} renderPage={props.renderPage()}>
-        <PageGroundProvider layers={props.ground ?? (() => [])}>{props.body()}</PageGroundProvider>
+      <PageStack fill activeId={props.activeId()} renderPage={props.renderPage()} ground={props.ground ?? (() => [])}>
+        {props.body()}
       </PageStack>
     </View>
   );

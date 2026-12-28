@@ -7,7 +7,7 @@ import { Btn, Chip, Demo, Divider, Dot, Pane, Section } from "../sg/ui";
 import { barSurface, control, corners, field, panel, pane, R, selected, toneInk } from "../sg/materials";
 import { concentric, MOTION, motion } from "../sg/motion";
 import { containerQuery } from "../sg/container";
-import { groundedFill } from "../sg/ground";
+import { groundedFill, pageGround } from "../sg/ground";
 import { buildRows, ProgressiveBlur } from "../sg/progressive-blur";
 import {
   APP_BAR_HEIGHT,
@@ -761,7 +761,7 @@ export function LayoutPage() {
       <Section title={t("layout.glass.title")} detail={t("layout.glass.detail")}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14, alignItems: "flex-start" }}>
           <Demo title={t("layout.glass.headerTitle")} detail={t("layout.glass.headerDetail")} right={<Chip label={t("layout.glass.offset", { offset: Math.round(offset()) })} tone="outline" />} style={{ flex: stacked() ? undefined : 1.2, flexBasis: stacked() ? "100%" : undefined, minWidth: stacked() ? 0 : 320 }}>
-            <View style={{ height: 300, ...panel(), ...groundedFill(token("panel"), [token("card")]), ...corners(R.control), overflow: "hidden" }}>
+            <View style={{ height: 300, ...panel(), ...groundedFill(token("panel"), pageGround()), ...corners(R.control), overflow: "hidden" }}>
               <Scroll style={{ flex: 1 }} scrollEventThrottle={60} onScroll={(e) => offset.set(e.offset.y)}>
                 <View style={{ paddingTop: 56, paddingHorizontal: 12, paddingBottom: 10 }}>
                   <Each of={LOG}>
@@ -787,7 +787,7 @@ export function LayoutPage() {
           </Demo>
 
           <Demo title={t("layout.glass.dockTitle")} detail={t("layout.glass.dockDetail")} right={<Chip label={t("layout.glass.tokens", { count: TOKENS.length })} tone="outline" />} style={{ flex: stacked() ? undefined : 1, flexBasis: stacked() ? "100%" : undefined, minWidth: stacked() ? 0 : 300 }}>
-            <View style={{ height: 300, ...panel(), ...groundedFill(token("panel"), [token("card")]), ...corners(R.control), overflow: "hidden" }}>
+            <View style={{ height: 300, ...panel(), ...groundedFill(token("panel"), pageGround()), ...corners(R.control), overflow: "hidden" }}>
               <Scroll style={{ flex: 1 }}>
                 <View style={{ padding: 12, paddingBottom: 60, gap: 1 }}>
                   <Each of={TOKENS}>

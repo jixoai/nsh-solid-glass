@@ -6,6 +6,7 @@
 import { mount, signal, Text } from "nsh";
 import type { ShellItem } from "./layout";
 import { NativeShell } from "./native-shell";
+import { pageGround } from "./ground";
 import { Btn, Chip, Kbd } from "./ui";
 
 const items: ShellItem[] = [
@@ -18,6 +19,10 @@ const items: ShellItem[] = [
 ];
 
 const route = signal("inbox");
+
+function GroundReadout() {
+  return <Text testID="ground-readout">{`ground=${pageGround().length}`}</Text>;
+}
 
 function Harness() {
   return (
@@ -34,6 +39,7 @@ function Harness() {
       headerMeta={<Chip label="Northwind 2.0" tone="secondary" />}
     >
       <Text testID="native-content-text">Content of {route()}</Text>
+      <GroundReadout />
     </NativeShell>
   );
 }

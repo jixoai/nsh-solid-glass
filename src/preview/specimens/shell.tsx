@@ -20,7 +20,7 @@ import { Alert } from "../../sg/kit/base";
 import { PageStack } from "../../sg/page-transition";
 import { Btn, Chip, Demo, Divider, Dot, Field, Pane, Panel, PopoverPane, Row, Section, Swatch } from "../../sg/ui";
 import { corners, R } from "../../sg/materials";
-import { groundedFill } from "../../sg/ground";
+import { groundedFill, pageGround } from "../../sg/ground";
 import { LiveNote, type PreviewRenderer, type PreviewRendererProps } from "./shared";
 
 function PrimitivesSpecimen(): JSX.Element {
@@ -104,7 +104,7 @@ function ProgressiveBlurSpecimen(props: PreviewRendererProps): JSX.Element {
   const rows = () => buildRows({ dir: dir(), count: 5, maxBlur: 16 });
   return (
     <View style={{ gap: 12, width: "100%" }}>
-      <View style={{ position: "relative", height: 170, ...corners(R.card), overflow: "hidden", ...groundedFill(token("field"), [token("card")]) }}>
+      <View style={{ position: "relative", height: 170, ...corners(R.card), overflow: "hidden", ...groundedFill(token("field"), pageGround()) }}>
         <View style={{ padding: 16, gap: 8 }}>
           <Text style={{ fontSize: 13, fontWeight: "600", color: token("foreground") }}>{t("catalog.spec.progressiveBlur.label")}</Text>
           <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{t("catalog.spec.progressiveBlur.under")}</Text>

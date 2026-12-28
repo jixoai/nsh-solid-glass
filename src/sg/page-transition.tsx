@@ -39,6 +39,7 @@
 
 import { effect, reduceMotion, signal, untracked, View, type JSX } from "nsh";
 import { MOTION, motion } from "./motion";
+import { PageGroundProvider } from "./ground";
 
 /** How long the entering panel takes to resolve, in ms. */
 export const PAGE_MOTION_MS = 280;
@@ -138,6 +139,10 @@ export type PageStackProps = {
    * in fill mode, where pages own their scroll and the clone starts at its
    * top. Changes after the navigation starts are ignored. */
   scrollY?: number;
+  /** The layers painted behind the page content (the floating canvas's `card`
+   * fill), provided to every rendered page — the live page and the outgoing
+   * clone — through `PageGroundProvider`. Omitted: the bare background. */
+  ground?: () => readonly string[];
 };
 
 /**
@@ -230,7 +235,23 @@ export function PageStack(props: PageStackProps) {
     return clearTimers;
   });
 
-  const body = (id: string) => (props.renderPage ? props.renderPage(id) : props.children);
+  // Both the live page(s) and the outgoing clone go through the same ground
+  // provider: `renderPage` returns the page element, which is a child of the
+  // provider here, so `pageGround()` reads the shell's layers inside every
+  // rendered page (a provider mounted as `children` beside a `renderPage` is
+  // ignored by PageStack and would be dead code).
+  // The child is a lazy function: nsh evaluates a JSX element created in this
+  // function body in the surrounding context, but a function child inside the
+  // provider runs under the provider's context (measured: an eager page element
+  // reads pageGround() as [] while `() => render(...)` reads the layers).
+  const groundWrapped = (id: string): JSX.Element => {
+    if (!props.ground) return props.renderPage ? props.renderPage(id) : props.children;
+    return (
+      <PageGroundProvider layers={props.ground}>
+        {() => (props.renderPage ? props.renderPage(id) : props.children)}
+      </PageGroundProvider>
+    );
+  };
   // A fresh array per read so Each sees the old key leave and the new arrive.
   const shownPages = () => [shown()];
 
@@ -256,7 +277,7 @@ export function PageStack(props: PageStackProps) {
         <Each of={shownPages()} key={(id: string) => id}>
           {(id) => (
             <View testID="sg-page-shared" sharedBounds="sg-page" sharedTransition={PAGE_SHARED} style={{ width: "100%", ...(stretch() ? { flex: 1, minHeight: 0 } : {}) }}>
-              {body(id())}
+              {groundWrapped(id())}
             </View>
           )}
         </Each>
@@ -284,7 +305,7 @@ export function PageStack(props: PageStackProps) {
             ...pageMotion(currentDirection, leaving() ? "exit" : "rest"),
           }}
         >
-          {props.renderPage ? props.renderPage(outgoing() as string) : null}
+          {outgoing() !== null ? groundWrapped(outgoing() as string) : null}
         </View>
       </If>
     </View>

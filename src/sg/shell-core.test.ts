@@ -20,6 +20,7 @@ import {
   sidebarFallbackTintFor,
   useFloatingPanels,
 } from "./shell-core";
+import { groundedFill, groundedSurface } from "./ground";
 import type { ShellItem } from "./shell-core";
 
 const item = (id: string, group: string, extra: Partial<ShellItem> = {}): ShellItem => ({ id, title: id, icon: "check", group, ...extra });
@@ -78,6 +79,17 @@ test("the floating canvas geometry helpers state the documented insets", () => {
   expect(floatingInsetFor(false)).toBe(12);
   expect(floatingInsetFor(true)).toBe(8);
   expect(floatingPaddingFor(12)).toEqual({ paddingTop: 12, paddingBottom: 12, paddingLeft: 12, paddingRight: 12 });
+  // The host-surface grounding recipe: opaque background under the fill over
+  // the page ground layers (one flat gradient per layer, topmost first).
+  const grounded = groundedFill("#ffffff", ["#111111"]);
+  expect(grounded.backgroundColor).toBeDefined();
+  expect(grounded.backgroundImage).toBe("linear-gradient(#ffffff, #ffffff), linear-gradient(#111111, #111111)");
+  expect(grounded.backgroundImage.match(/linear-gradient/g)?.length).toBe(2);
+  const bare = groundedFill("#ffffff", []);
+  expect(bare.backgroundImage.match(/linear-gradient/g)?.length).toBe(1);
+  const surface = groundedSurface("#ffffff", "blur(26px)", ["#111111"]);
+  expect(surface.backgroundImage.match(/linear-gradient/g)?.length).toBe(2);
+  expect(surface.backgroundColor).toBeDefined();
   // Extra top/left reserved (floating controls, drawer safe area) and right safe area.
   expect(floatingPaddingFor(8, { topExtra: 44, leftExtra: 47, rightInset: 47 })).toEqual({
     paddingTop: 52,

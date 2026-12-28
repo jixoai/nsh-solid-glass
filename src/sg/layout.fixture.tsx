@@ -4,6 +4,7 @@
 
 import { mount, signal, Text } from "nsh";
 import { AppShell, type ShellItem } from "./layout";
+import { pageGround } from "./ground";
 
 const items: ShellItem[] = [
   { id: "alpha", title: "Alpha", icon: "check", group: "First", detail: "Alpha detail" },
@@ -13,10 +14,15 @@ const items: ShellItem[] = [
 
 const route = signal("alpha");
 
+function GroundReadout() {
+  return <Text testID="ground-readout">{`ground=${pageGround().length}`}</Text>;
+}
+
 function Harness() {
   return (
     <AppShell items={items} activeId={route()} onNavigate={(id) => route.set(id)}>
       <Text testID="harness-content">Content of {route()}</Text>
+      <GroundReadout />
     </AppShell>
   );
 }
