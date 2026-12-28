@@ -190,8 +190,10 @@ test("NativeShell off/always and the drawer/mobile modes", async () => {
   await resize.waitUntil(() => resize.shows("id:native-sidebar"));
   expect(resize.shows("id:native-sidebar-blur-top")).toBe(true);
   expect(resize.shows("id:native-sidebar-blur-bottom")).toBe(true);
-  await resize.waitUntil(() => resize.shows("id:native-sidebar-blur-base-top"));
-  expect(resize.viewStyle("id:native-sidebar-blur-base-top")?.backgroundColor).toBeDefined();
+  // No band base overlay exists: the sidebar itself is grounded over the
+  // opaque background on the in-app blur path.
+  expect(resize.shows("id:native-sidebar-blur-base-top")).toBe(false);
+  expect(alphaOf(resize.viewStyle("id:native-sidebar")?.backgroundColor)).toBe(1);
 
   // A phone has no sidebar at all.
   const phone = await open(NATIVE, { width: 420, height: 850 });
@@ -428,44 +430,46 @@ test("the dock ramp and the phone ramp follow sidebarBlurMode and the backend", 
   expect(rampLayerCount(phoneLinux.layoutTree() as RampNode[], "native-mobile-ramp")).toBe(1);
 });
 
-test("the sidebar ramp base is an opaque underlay only on the in-app token-fill + blur path", async () => {
-  // Web AppShell draws the token sidebar fill + in-app BLUR.pane: the base
-  // View is an opaque layer behind the nav rows (its backgroundColor set).
+test("the sidebar ramps sit on grounded host surfaces, never on overlay base views", async () => {
+  // Web AppShell draws the token sidebar fill + in-app BLUR.pane: the host
+  // panel itself is grounded (an opaque background color under the fill
+  // gradient) and no band base View exists anywhere.
   const web = await open(APP, { width: 1280, height: 900, platform: "web" });
   await web.press("label:Long nav");
-  await web.waitUntil(() => web.shows("id:sg-sidebar-blur-base-top"));
-  expect(web.shows("id:sg-sidebar-blur-base-bottom")).toBe(true);
-  expect(web.viewStyle("id:sg-sidebar-blur-base-top")?.backgroundColor).toBeDefined();
-  expect(web.viewStyle("id:sg-sidebar-blur-base-bottom")?.backgroundColor).toBeDefined();
-  // The base spans the same rail box as the ramps.
-  const rail = web.layout("id:sg-shell-rail");
-  const base = web.layout("id:sg-sidebar-blur-base-top");
-  expect(base?.x).toBe(rail?.x);
-  expect(base?.width).toBe(rail?.width);
-  // A fit unmounts the base with the stacks.
+  await web.waitUntil(() => web.shows("id:sg-sidebar-blur-top"));
+  expect(web.shows("id:sg-sidebar-blur-base-top")).toBe(false);
+  expect(web.shows("id:sg-sidebar-blur-base-bottom")).toBe(false);
+  expect(alphaOf(web.viewStyle("id:sg-shell-rail")?.backgroundColor)).toBe(1);
+
+  // A fit unmounts the stacks and still draws no base.
   await web.press("label:Short nav");
+  expect(web.shows("id:sg-sidebar-blur-top")).toBe(false);
+  expect(web.shows("id:sg-sidebar-blur-bottom")).toBe(false);
   expect(web.shows("id:sg-sidebar-blur-base-top")).toBe(false);
 
-  // Native macOS draws the system sidebar material: no solid underlay.
+  // Native macOS draws the system sidebar material: no app fill and no base.
   const mac = await open(APP, { width: 1280, height: 900, platform: "macos" });
   await mac.press("label:Long nav");
   expect(mac.shows("id:sg-sidebar-blur-base-top")).toBe(false);
   expect(mac.shows("id:sg-sidebar-blur-base-bottom")).toBe(false);
+  expect(mac.viewStyle("id:sg-shell-rail")?.backgroundColor).toBeUndefined();
 
-  // NativeShell web draws its token sidebar fill + blur: the base exists there.
+  // NativeShell web draws its token sidebar fill + blur: grounded host, no base.
   const nativeWeb = await open(NATIVE, { width: 1280, height: 900, platform: "web" });
   await nativeWeb.press("label:Long nav");
-  await nativeWeb.waitUntil(() => nativeWeb.shows("id:native-sidebar-blur-base-top"));
-  expect(nativeWeb.viewStyle("id:native-sidebar-blur-base-top")?.backgroundColor).toBeDefined();
+  await nativeWeb.waitUntil(() => nativeWeb.shows("id:native-sidebar-blur-top"));
+  expect(nativeWeb.shows("id:native-sidebar-blur-base-top")).toBe(false);
+  expect(alphaOf(nativeWeb.viewStyle("id:native-sidebar")?.backgroundColor)).toBe(1);
 
-  // UnifiedShell web (its non-native sidebar path) has its own base.
+  // UnifiedShell web (its non-native sidebar path) is grounded the same way.
   const unifiedWeb = await open("./unified-shell-sidebar-blur.fixture.tsx", { width: 1280, height: 900, platform: "web" });
   await unifiedWeb.press("label:Long nav");
-  await unifiedWeb.waitUntil(() => unifiedWeb.shows("id:unified-sidebar-blur-base-top"));
-  expect(unifiedWeb.viewStyle("id:unified-sidebar-blur-base-top")?.backgroundColor).toBeDefined();
+  await unifiedWeb.waitUntil(() => unifiedWeb.shows("id:unified-sidebar-blur-top"));
+  expect(unifiedWeb.shows("id:unified-sidebar-blur-base-top")).toBe(false);
+  expect(alphaOf(unifiedWeb.viewStyle("id:unified-sidebar")?.backgroundColor)).toBe(1);
 
-  // A blur-less backend (Linux/GTK) paints the opaque fallback tint alone: no
-  // opaque base underlay on that path (it is already opaque).
+  // A blur-less backend (Linux/GTK) paints the opaque fallback tint alone: the
+  // fill is already opaque and no band base exists.
   const linux = await open(APP, { width: 1280, height: 900, platform: "linux" });
   await linux.press("label:Long nav");
   await linux.wait(40);
@@ -486,7 +490,6 @@ test("the sidebar ramp base is an opaque underlay only on the in-app token-fill 
   expect(android.viewStyle("id:sg-shell-rail")?.backgroundColor).toBeDefined();
   expect(android.shows("id:sg-sidebar-blur-base-top")).toBe(false);
   expect(android.shows("id:sg-sidebar-blur-base-bottom")).toBe(false);
-  // The docked rail paints the opaque tint (alpha 1), not a translucent fill.
   expect(alphaOf(android.viewStyle("id:sg-shell-rail")?.backgroundColor)).toBe(1);
   const androidNative = await open(NATIVE, { width: 1280, height: 900, platform: "android" });
   await androidNative.press("label:Long nav");

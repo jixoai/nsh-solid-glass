@@ -100,8 +100,9 @@ are mixed toward `foreground` with the shared `toneInk()` recipe).
 
 - Windows/macOS/iOS/web: the native masked stack uses MagicUI band masks (4-stop plateau per layer,
   the last layer clipped at the strong edge) and a scroll-driven translate reveal (reduced motion snaps);
-  the sidebars/rail paint an opaque token base behind the band only on the in-app fill + blur path, never
-  over native materials (see `research/liquid-glass.md` §4.3).
+  on the in-app fill + blur path the host sidebar/rail/stage surface itself is grounded (`groundedFill`/
+  `groundedSurface`: opaque `background` ground + the fill as flat gradient layers) with no overlay base
+  Views; native materials keep their system material (see `research/liquid-glass.md` §4.3).
 - Linux/GTK and GPUI: no backdrop blur, so `src/sg/progressive-blur.tsx` switches to a fading opaque
   `backgroundImage` (`fallbackRows`); surfaces keep Solid Glass's edge treatment.
 - Windows/GPUI: circular corners; the radius is unchanged, so the shapes still line up.

@@ -23,6 +23,7 @@ import { BackHandler } from "nsh/mobile";
 import { Icon, type IconName } from "./Icon";
 import { Btn, Chip } from "./ui";
 import { blurStyle, liveBlurBlocked, surfaceStyle } from "./blur-gate";
+import { groundedSurface } from "./ground";
 import { BLUR, corners, floatingWindowChrome } from "./materials";
 import { buildRows, ProgressiveBlur, type PBMode, type SidebarBlur } from "./progressive-blur";
 import { APP_BAR_HEIGHT, RAIL_COMPACT_BREAKPOINT, appWindowControls, nativeToolbarBrandShown, toolbarControlInset, windowBarHeight } from "./window";
@@ -37,7 +38,6 @@ import {
   ShellAppearanceButton,
   SlimStatusBar,
   WindowCaptionControls,
-  SidebarBlurBase,
   SidebarBlurRamps,
   chromeWindowsBlur,
   contentFillFor,
@@ -748,17 +748,6 @@ export function NativeShell(props: NativeShellProps) {
     </View>
   );
 
-  // The transparent ramp base: only where the sidebar draws a token fill plus
-  // an in-app backdropFilter (non-native, non-Mica, non-floating). Native
-  // materials, the Mica wash, the floating canvas (the chrome/canvas owns the
-  // surface) and the opaque fallback keep their band without a solid underlay.
-  const sidebarBlurBase = (inDrawer: boolean): string[] | undefined => {
-    if (floating() && !inDrawer) return undefined;
-    if (inDrawer && drawerOpaque()) return undefined;
-    if (mica() || nativeGlass || !sidebarBlurCapable(props.nativeGlass)) return undefined;
-    return [sidebarFill()];
-  };
-
   const sidebarPanel = (full: () => boolean, inDrawer = false) => (
     <View
       testID={inDrawer ? "native-drawer-sidebar" : "native-sidebar"}
@@ -794,18 +783,12 @@ export function NativeShell(props: NativeShellProps) {
               : inDrawer && drawerOpaque()
                 ? { backgroundColor: nativeSidebarTint(true) }
                 : sidebarBlurCapable(props.nativeGlass)
-                  ? { backgroundColor: sidebarFill(), backdropFilter: BLUR.pane }
+                  ? { ...groundedSurface(sidebarFill(), BLUR.pane, []) }
                   : { backgroundColor: nativeSidebarTint(true) }),
         boxShadow: floating() && !inDrawer ? undefined : `inset -1px 0 0 ${token("sidebar-border")}, inset 0 1px 0 ${token("glass-inner")}`,
       }}
     >
       <View style={{ flex: 1, minHeight: 0, position: "relative" }}>
-        <SidebarBlurBase
-          idPrefix="native"
-          blur={blur}
-          headerHeight={() => nativeHeaderHeight(full(), full() && Boolean(props.sidebarSearch))}
-          base={() => sidebarBlurBase(inDrawer)}
-        />
         {sidebarHeaderOverlay(full, inDrawer)}
         <If when={blur.setting() === "off"}>{sidebarNavScroll(full, inDrawer, false)}</If>
         <If when={blur.setting() !== "off"}>{sidebarNavScroll(full, inDrawer, true)}</If>
@@ -960,7 +943,7 @@ export function NativeShell(props: NativeShellProps) {
             ? { backdropFilter: BLUR.pane }
             : {}
           : sidebarBlurCapable(props.nativeGlass)
-            ? { backgroundColor: sidebarFill(), backdropFilter: BLUR.pane }
+            ? { ...groundedSurface(sidebarFill(), BLUR.pane, []) }
             : { backgroundColor: nativeSidebarTint(true) }),
     boxShadow: floating() ? undefined : `inset -1px 0 0 ${token("sidebar-border")}`,
   });
@@ -1089,6 +1072,7 @@ export function NativeShell(props: NativeShellProps) {
           activeId={() => props.activeId}
           renderPage={() => props.renderPage}
           body={() => props.children}
+          ground={() => (floating() ? [token("card")] : [contentFillFor()])}
         />
       </If>
       <If when={!fillContent()}>
@@ -1098,6 +1082,7 @@ export function NativeShell(props: NativeShellProps) {
           activeId={() => props.activeId}
           renderPage={() => props.renderPage}
           body={() => props.children}
+          ground={() => (floating() ? [token("card")] : [contentFillFor()])}
           paddingLeft={() => (floating() ? contentPadding() - floatingInset() : contentPadding()) + (!floating() && !railShown() ? insets().left : 0)}
           paddingRight={() => (floating() ? contentPadding() - floatingInset() : contentPadding()) + (floating() ? 0 : insets().right)}
           paddingTop={() => 24}

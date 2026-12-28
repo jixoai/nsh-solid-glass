@@ -382,32 +382,38 @@
  *
  *
  *   (w) Progressive-blur ramps: MagicUI band masks, scroll-driven translate
- *       reveal and the opaque band base (fix-sg-progressive-blur-ramps; rule (v)
- *       is SearchField from PR #172). `buildRows`
- *       emits the four-stop plateau mask per layer and clips the last layer at
- *       the strong edge (`transparent (N-1)/N%, black 100%`), blur doubling
- *       `maxBlur / 2 ** (count - 1 - k)` unchanged, fallback one opaque tint;
- *       `rampMounted` / `rampProgress` are pure reveal helpers (top:
+ *       reveal and host-surface grounding (fix-sg-progressive-blur-ramps, then
+ *       the regression fix fix-sg-progressive-blur-regression; rule (v) is
+ *       SearchField from PR #172). `buildRows` emits MagicUI's four-stop
+ *       plateau mask per layer (at count 8, band = 100 / count = 12.5, the
+ *       stops at k*12.5, (k+1)*12.5, (k+2)*12.5, (k+3)*12.5) and clips the last
+ *       layer at the strong edge (`transparent (N-1)/N%, black 100%`); blur
+ *       doubles `maxBlur / 2 ** (count - 1 - k)`; the fallback is one opaque
+ *       tint. `rampMounted` / `rampProgress` are pure reveal helpers (top:
  *       offset / height, bottom: (contentHeight - offset - viewportHeight) /
- *       height, clamped, 0 on fits/off/empty, 1 on always); `rampBaseStyle`
- *       paints the opaque `token("background")` base with one flat
- *       `linear-gradient(token, token)` layer per host surface token;
- *       `ProgressiveBlur` gains optional `reveal?: () => number` + `dir?`, slides
- *       its stack through `revealTranslate(dir, progress)` with
- *       `motion(MOTION.base, MOTION.ease, "transform, opacity")` and exposes the
- *       progress as `accessibilityValue.text` (never an opacity below 1 on an
- *       ancestor of masked backdrop-filter layers: it turns the ancestor into
- *       a backdrop root and the blur stops sampling behind it). `shell-core`
- *       `SidebarBlurBase`/`SidebarBlurRamps`/`useSidebarBlur` (mounted() +
- *       progress(dir, height)) and the PreviewPanel rail keep the stacks mounted
- *       while overflowing, slide them by progress, and paint the opaque base
- *       behind the rows only on the in-app token-fill + blur path (never on
- *       floating, Mica or native material paths); each shell mounts
- *       `SidebarBlurBase` and decides its base through `railBlurBase` /
- *       `sidebarBlurBase`. 54 probes + 42 self-test cases (598 → 640 self-checks).
- *       A reverted old ramp mask, a dropped last-layer clip, a broken blow
- *       doubling, an unclamped/unsplit progress, a dropped base, a boolean
- *       toggle, an opacity fade or a missing progress readout fails.
+ *       height, clamped, 0 on fits/off/empty, 1 on always). `ProgressiveBlur`
+ *       gains optional `reveal?: () => number` + `dir?`, slides its stack
+ *       through `revealTranslate(dir, progress)` with `motion(MOTION.base,
+ *       MOTION.ease, "transform, opacity")` and exposes the progress as
+ *       `accessibilityValue.text` (never an opacity below 1 on an ancestor of
+ *       masked backdrop-filter layers: it turns the ancestor into a backdrop
+ *       root and the blur stops sampling behind it). No `rampBaseStyle`,
+ *       `SidebarBlurBase` or injected band-base Views exist: the white haze is
+ *       fixed at the host surface itself through `src/sg/ground.tsx`
+ *       (`groundedFill` paints an opaque `token("background")` ground with one
+ *       flat `linear-gradient(token, token)` layer per fill/ground layer;
+ *       `groundedSurface` adds `blurStyle(blur)`; `PageGroundProvider` /
+ *       `pageGround()` pass the layers behind a page = the floating card's
+ *       `card` fill). PreviewPanel rail, shell sidebars, the ProgressiveBlur
+ *       page stages, the Layout page panels and the Preview specimen ground
+ *       their own host surface; the shell sidebars (`shell-core.tsx`
+ *       `SidebarBlurRamps` and `useSidebarBlur`) and PreviewPanel rail keep the
+ *       stacks mounted while the content overflows and slide them by the reveal
+ *       progress. 55 probes + 50 self-test cases (691 → 699 self-checks).
+ *       A reverted old ramp mask, a dropped last-layer clip, a broken blur
+ *       doubling, an unclamped/unsplit progress, a resurrected base style or
+ *       base View, an ungrounded host surface, a boolean toggle, an opacity
+ *       fade or a missing progress readout fails.
  *
  *   (x) Opaque non-native drawer/overlay fallback + Android API-level blur +
  *       shell back routing (fix-shell-android-back-fallback). A drawer/overlay
@@ -976,7 +982,7 @@ function unifiedBarStyleProblems(code) {
   return problems;
 }
 
-export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, blurGate = "", liquid = "", shellCore = "", windowSource = "", shells = {}, kitLayout = "", appSource = "", nshConfig = "", consumer = "", ai = "", solid = "", composition = "", smallWindow = "", aiChatView = "", aiChatIndex = "", aiChatController = "", aiChatSpecimen = "", aiChatManifest = "", aiChatCommand = "", aiChatCommandSpecimen = "", aiChatCommandManifest = "", aiBarrel = "", decision = "", decisionManifest = "", decisionSpecimen = "", decisionBarrel = "", navigation = "", previewCatalog = "", previewPanel = "", previewIndex = "", previewFiles = null, previewBarrel = "", previewManifest = "", previewSpecimen = "", previewDemoPanel = "", previewDemoHelpers = "", progressiveBlur = "", layoutSource = "", nativeShellSource = "", unifiedShellSource = "", shellSpecimen = "" }) {
+export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, blurGate = "", liquid = "", shellCore = "", windowSource = "", shells = {}, kitLayout = "", appSource = "", nshConfig = "", consumer = "", ai = "", solid = "", composition = "", smallWindow = "", aiChatView = "", aiChatIndex = "", aiChatController = "", aiChatSpecimen = "", aiChatManifest = "", aiChatCommand = "", aiChatCommandSpecimen = "", aiChatCommandManifest = "", aiBarrel = "", decision = "", decisionManifest = "", decisionSpecimen = "", decisionBarrel = "", navigation = "", previewCatalog = "", previewPanel = "", previewIndex = "", previewFiles = null, previewBarrel = "", previewManifest = "", previewSpecimen = "", previewDemoPanel = "", previewDemoHelpers = "", progressiveBlur = "", layoutSource = "", nativeShellSource = "", unifiedShellSource = "", shellSpecimen = "", ground = "", pbPage = "", layoutPage = "" }) {
   const problems = [];
   const step = block(controls, "export function progressIndicatorStyle", "\nexport function ");
   if (!step) problems.push("src/sg/controls.tsx: progressIndicatorStyle is missing");
@@ -3507,25 +3513,37 @@ export function contractProblems({ controls, overlays, motionExtras, collections
     }
   }
   // Rule (w): progressive-blur ramps — MagicUI band masks, scroll-driven
-  // translate reveal and the opaque band base (fix-sg-progressive-blur-ramps).
-  // src/sg/progressive-blur.tsx: buildRows emits the four-stop plateau mask per
-  // layer and clips the last layer at the strong edge; blur doubles toward the
-  // edge (`maxBlur / 2 ** (count - 1 - k)`); the fallback stays one opaque
-  // tint; `rampMounted` / `rampProgress` are pure 0..1 reveal helpers and
-  // `rampBaseStyle` paints the opaque host base; `ProgressiveBlur` slides a
-  // stack by `translate` with `motion(MOTION.base, MOTION.ease, "transform,
-  // opacity")` — never an opacity below 1 on an ancestor of masked
-  // backdrop-filter layers (it turns the ancestor into a backdrop root and the
-  // blur stops sampling behind it). The shell sidebars (`shell-core.tsx`
-  // `SidebarBlurBase`/`SidebarBlurRamps` and `useSidebarBlur`) and the
-  // PreviewPanel rail keep the stacks mounted while the content overflows and
-  // paint the opaque base only on the in-app token-fill + blur path; the demo
-  // page stages (`ProgressiveBlur.tsx`, `Layout.tsx`, the Preview specimen)
-  // carry the base too.
+  // translate reveal and host-surface grounding (fix-sg-progressive-blur-ramps
+  // + fix-sg-progressive-blur-regression). src/sg/progressive-blur.tsx:
+  // buildRows emits the four-stop plateau mask per layer (MagicUI's
+  // `start = k * 12.5`, `start + 12.5/25/37.5` stops, at count 8 the band
+  // equals 100 / count), clips the last layer at the strong edge, doubles the
+  // blur toward the edge (`maxBlur / 2 ** (count - 1 - k)`) and keeps the
+  // fallback as one opaque tint; `rampMounted` / `rampProgress` are pure 0..1
+  // reveal helpers; `ProgressiveBlur` slides a stack by `translate` with
+  // `motion(MOTION.base, MOTION.ease, "transform, opacity")` — never an opacity
+  // below 1 on an ancestor of masked backdrop-filter layers (it turns the
+  // ancestor into a backdrop root and the blur stops sampling behind it). No
+  // `rampBaseStyle` / `SidebarBlurBase` / injected band-base Views exist: the
+  // white haze is fixed at the host surface itself through
+  // `src/sg/ground.tsx` (`groundedFill` paints an opaque `token("background")`
+  // ground with one flat `linear-gradient(token, token)` layer per fill/ground
+  // layer; `groundedSurface` adds `blurStyle(blur)`; `PageGroundProvider` /
+  // `pageGround()` supply the layers behind a page = the floating card's
+  // `card` fill). PreviewPanel rail, shell sidebars, the ProgressiveBlur page
+  // stages, the Layout page panels and the Preview specimen ground their own
+  // host surface; the shell sidebars (`shell-core.tsx` `SidebarBlurRamps` and
+  // `useSidebarBlur`) and PreviewPanel rail keep the stacks mounted while the
+  // content overflows and slide them by the reveal progress. 55 probes + 50
+  // self-test cases (691 → 699 self-checks; rule (x) adds its own probes and
+  // cases on top).
   if (progressiveBlur) {
     const clean = stripComments(progressiveBlur);
     if (!/export function sidebarRampFor\(input: SidebarRampInput\): \{ top: boolean; bottom: boolean \}/.test(clean)) {
       problems.push("progressive-blur: sidebarRampFor must keep its boolean { top, bottom } contract");
+    }
+    if (/export function rampBaseStyle\b/.test(clean)) {
+      problems.push("progressive-blur: rampBaseStyle must be removed (host surfaces ground themselves through ground.tsx, never an injected base style)");
     }
     const mountedFn = functionDefinition(clean, "export function rampMounted(");
     if (!mountedFn) problems.push("progressive-blur: rampMounted is missing");
@@ -3549,14 +3567,6 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       if (!/Math\.min\(1, Math\.max\(0, raw\)\)/.test(progressFn)) problems.push("rampProgress must clamp to 0..1");
       if (!/if \(input\.mode === "always"\) return 1;/.test(progressFn) || !/if \(input\.mode === "off"\) return 0;/.test(progressFn)) {
         problems.push("rampProgress must return 1 for always with content and 0 for off");
-      }
-    }
-    const baseFn = functionDefinition(clean, "export function rampBaseStyle(");
-    if (!baseFn) problems.push("progressive-blur: rampBaseStyle is missing");
-    else {
-      if (!/backgroundColor: token\("background"\)/.test(baseFn)) problems.push('rampBaseStyle must set an opaque backgroundColor: token("background")');
-      if (!/\.map\(\(layer\) => `linear-gradient\(\$\{layer\}, \$\{layer\}\)`\)\.join\(\", \"\)/.test(baseFn)) {
-        problems.push("rampBaseStyle must paint each token layer as a flat linear-gradient over the opaque background");
       }
     }
     const buildFn = functionDefinition(clean, "export function buildRows(");
@@ -3595,20 +3605,35 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       }
     }
   }
+  if (ground) {
+    const clean = stripComments(ground);
+    const fillFn = functionDefinition(clean, "export function groundedFill(");
+    if (!fillFn) problems.push("ground: groundedFill is missing");
+    else {
+      if (!/backgroundColor: token\("background"\)/.test(fillFn)) problems.push('groundedFill must set an opaque backgroundColor: token("background")');
+      if (!/\.map\(\(layer\) => `linear-gradient\(\$\{layer\}, \$\{layer\}\)`\)\.join\(\", \"\)/.test(fillFn)) {
+        problems.push("groundedFill must paint each fill/ground layer as a flat linear-gradient over the opaque background");
+      }
+      if (!/const layers = \[fill, \.\.\.ground\];/.test(fillFn)) problems.push("groundedFill must put the fill over the ground layers");
+    }
+    const surfaceFn = functionDefinition(clean, "export function groundedSurface(");
+    if (!surfaceFn) problems.push("ground: groundedSurface is missing");
+    else {
+      if (!/\.\.\.groundedFill\(fill, ground\)/.test(surfaceFn) || !/\.\.\.blurStyle\(blur\)/.test(surfaceFn)) {
+        problems.push("groundedSurface must combine groundedFill(fill, ground) with blurStyle(blur)");
+      }
+    }
+    if (!/<PageGroundContext\.Provider value=\{props\.layers\}>/.test(clean) || !/return PageGroundContext\(\)\(\);/.test(clean)) {
+      problems.push("ground: PageGroundProvider/pageGround must provide and read the page ground layers through PageGroundContext");
+    }
+  }
   if (shellCore) {
     const clean = stripComments(shellCore);
-    const baseFn = functionDefinition(clean, "export function SidebarBlurBase(");
-    if (!baseFn) problems.push("shell-core: SidebarBlurBase is missing");
-    else {
-      if (!/props\.blur\.mounted\(\) && layers\(\) !== undefined/.test(baseFn)) {
-        problems.push("SidebarBlurBase must mount with blur.mounted() and only when the shell passes base layers (layers() !== undefined)");
-      }
-      if (!/\.\.\.rampBaseStyle\(layers\(\) \?\? \[\]\)/.test(baseFn)) {
-        problems.push("SidebarBlurBase must paint the opaque rampBaseStyle layers");
-      }
-      if ((baseFn.match(/position: "absolute"/g) ?? []).length < 2) {
-        problems.push("SidebarBlurBase must paint two absolute band bases (top and bottom)");
-      }
+    if (/SidebarBlurBase\b/.test(clean)) {
+      problems.push("shell-core: SidebarBlurBase must be removed (the host sidebar panel grounds itself; no overlay base Views)");
+    }
+    if (/rampBaseStyle\b/.test(clean)) {
+      problems.push("shell-core: rampBaseStyle must be removed (no injected base styles)");
     }
     const rampsFn = functionDefinition(clean, "export function SidebarBlurRamps(");
     if (!rampsFn) problems.push("shell-core: SidebarBlurRamps is missing");
@@ -3634,39 +3659,22 @@ export function contractProblems({ controls, overlays, motionExtras, collections
         problems.push("useSidebarBlur must return mounted and progress alongside the existing bindings");
       }
     }
-    if (/SidebarBlurBase\b/.test(clean) && !/\.\.\/\.\.\/progressive-blur/.test(clean) && !/from "\.\/progressive-blur"/.test(clean)) {
-      problems.push("shell-core must import the ramp helpers from ./progressive-blur");
+    if (!/<PageGroundProvider layers=\{props\.ground \?\? \(\(\) => \[\]\)\}>/.test(clean)) {
+      problems.push("shell-core must wrap PagedContent/FilledContent bodies in PageGroundProvider (ground prop)");
     }
   }
-  for (const [name, source, idPrefix, baseFnName] of [
-    ["AppShell", shells.appShell || layoutSource, "sg", "railBlurBase"],
-    ["NativeShell", shells.nativeShell || nativeShellSource, "native", "sidebarBlurBase"],
-    ["UnifiedShell", shells.unifiedShell || unifiedShellSource, "unified", "sidebarBlurBase"],
+  for (const [name, source, label] of [
+    ["AppShell", shells.appShell || layoutSource, "sg"],
+    ["NativeShell", shells.nativeShell || nativeShellSource, "native"],
+    ["UnifiedShell", shells.unifiedShell || unifiedShellSource, "unified"],
   ]) {
     if (!source) continue;
     const code = stripComments(source);
-    if (!new RegExp(`<SidebarBlurBase\\b[\\s\\S]{0,260}idPrefix="${idPrefix}"`).test(code)) {
-      problems.push(`${name} must mount SidebarBlurBase with idPrefix="${idPrefix}" before its nav scroll`);
-    }
-    if (!new RegExp(`${baseFnName}\\b`).test(code)) {
-      problems.push(`${name} must decide its ramp base through ${baseFnName}()`);
-    }
-    const baseBlock = functionDefinition(code, `const ${baseFnName} =`);
-    if (!baseBlock) {
-      problems.push(`${name}: ${baseFnName} is missing`);
-    } else {
-      if (!/floating\(\)/.test(baseBlock)) {
-        problems.push(`${name}: ${baseFnName} must skip the floating-canvas path (the chrome/canvas owns the surface)`);
-      }
-      if (!/mica\(\)/.test(baseBlock) || !/nativeGlass/.test(baseBlock)) {
-        problems.push(`${name}: ${baseFnName} must skip the Mica and native-material paths (no solid underlay over system material)`);
-      }
-      if (!/backdropBlurAvailable\(\)/.test(baseBlock) && !/sidebarCanBlur\(\)/.test(baseBlock) && !/sidebarBlurCapable\(/.test(baseBlock)) {
-        problems.push(`${name}: ${baseFnName} must skip the opaque fallback (blur-less backend) paths (backdropBlurAvailable / sidebarCanBlur / sidebarBlurCapable)`);
-      }
-      if (!/return \[/.test(baseBlock)) {
-        problems.push(`${name}: ${baseFnName} must return the token layer(s) for the in-app fill + blur path`);
-      }
+    if (/SidebarBlurBase\b/.test(code)) problems.push(`${name} must not mount SidebarBlurBase (no overlay base Views)`);
+    if (/rampBaseStyle\b/.test(code)) problems.push(`${name} must not use rampBaseStyle`);
+    if (!/groundedSurface\(/.test(code)) problems.push(`${name} must ground its in-app sidebar surface through groundedSurface()`);
+    if (!/ground=\{\(\) => \(floating\(\) \? \[token\("card"\)\]/.test(code)) {
+      problems.push(`${name} must pass the page ground to PagedContent/FilledContent (floating canvas = card fill)`);
     }
   }
   if (previewPanel) {
@@ -3676,19 +3684,32 @@ export function contractProblems({ controls, overlays, motionExtras, collections
     if (!/const railProgress = \(dir: "top" \| "bottom"\) => rampProgress\(\{ \.\.\.railState\(\), height: dir === "top" \? railTopHeight : RAIL_BLUR_HEIGHT, dir \}\);/.test(clean)) {
       problems.push("PreviewPanel rail must drive each stack's reveal from rampProgress over the per-edge height");
     }
-    if (!/<If when=\{railMounted\(\) && nativeMode\(\) === "blur"\}>/.test(clean)) {
-      problems.push("PreviewPanel rail must paint its opaque base only while overflowing and on the native masked-blur backend");
+    if (/railBaseLayers|rail-blur-base|rampBaseStyle/.test(clean)) {
+      problems.push("PreviewPanel rail must not inject base overlay Views or rampBaseStyle (ground the rail Panel itself)");
     }
-    if (!/testID=\{`\$\{prefix\(\)\}-rail-blur-base-top`\}/.test(clean) || !/testID=\{`\$\{prefix\(\)\}-rail-blur-base-bottom`\}/.test(clean)) {
-      problems.push("PreviewPanel rail must derive the base testIDs from the prefix (-rail-blur-base-top/-rail-blur-base-bottom)");
+    if (!/groundedSurface\(token\("panel"\), BLUR\.pane, pageGround\(\)\)/.test(clean)) {
+      problems.push("PreviewPanel rail Panel must ground its own surface through groundedSurface(token(\"panel\"), BLUR.pane, pageGround())");
     }
-    if (!/\.\.\.rampBaseStyle\(railBaseLayers\(\)\)/.test(clean)) problems.push("PreviewPanel rail must paint the base through rampBaseStyle(railBaseLayers())");
     if (!/<If when=\{railMounted\(\)\}>/.test(clean)) problems.push("PreviewPanel rail must keep both stacks mounted through <If when={railMounted()}>");
     if (/<If when=\{railRamps\(\)\.(top|bottom)\}\)>/.test(clean)) {
       problems.push("PreviewPanel rail must not toggle the stacks on the boolean railRamps().top/bottom");
     }
     if (!/reveal=\{\(\) => railProgress\("top"\)\}/.test(clean) || !/reveal=\{\(\) => railProgress\("bottom"\)\}/.test(clean)) {
       problems.push("PreviewPanel rail stacks must pass reveal={() => railProgress(dir)} with dir=\"top\"/\"bottom\"");
+    }
+  }
+  for (const [name, source, fillPattern] of [
+    ["ProgressiveBlur page", pbPage, null],
+    ["Layout page", layoutPage, null],
+    ["shell specimen", shellSpecimen, null],
+  ]) {
+    if (!source) continue;
+    const code = stripComments(source);
+    if (/rampBaseStyle|pb-stage-base|pb-edges-base|layout-blur-base|preview-blur-base/.test(code)) {
+      problems.push(`${name} must not inject base overlay Views or rampBaseStyle`);
+    }
+    if (!/groundedFill\(/.test(code)) {
+      problems.push(`${name} must ground its ramp host surface through groundedFill()`);
     }
   }
   // Rule (x): opaque non-native drawer/overlay fallback + Android always
@@ -4213,19 +4234,14 @@ function selfTest() {
     '  const railMounted = () => rampMounted(railState());',
     '  const railTopHeight = RAIL_SEARCH_HEIGHT;',
     '  const railProgress = (dir: "top" | "bottom") => rampProgress({ ...railState(), height: dir === "top" ? railTopHeight : RAIL_BLUR_HEIGHT, dir });',
-    '  const railBaseLayers = (): readonly string[] => [token("card"), token("panel")];',
     '  const grouped = (): PreviewCatalogGroup[] => previewGroupEntries(filtered(), categories(), labels().otherCategory);',
     '  const otherCategory = (): PreviewCatalogCategory => ({ id: "__other", label: labels().otherCategory });',
     '  const variantLabel = variant()?.label ?? labels().noVariants;',
     '  const scenarioKey = (): string => `${entry()?.id ?? ""}:${variant()?.id ?? ""}:${state()}:${locale()}:${rendererId(renderer())}`;',
     '  return (',
     '    <View testID={prefix()} onLayout={q.onLayout}>',
-    '      <Panel testID={`${prefix()}-rail-panel`}>',
+    '      <Panel testID={`${prefix()}-rail-panel`} style={{ ...groundedSurface(token("panel"), BLUR.pane, pageGround()) }}>',
     '        <View testID={`${prefix()}-rail`}>',
-    '          <If when={railMounted() && nativeMode() === "blur"}>',
-    '            <View testID={`${prefix()}-rail-blur-base-top`} style={{ position: "absolute", top: 0, ...rampBaseStyle(railBaseLayers()) }} />',
-    '            <View testID={`${prefix()}-rail-blur-base-bottom`} style={{ position: "absolute", bottom: 0, ...rampBaseStyle(railBaseLayers()) }} />',
-    '          </If>',
     '          <Scroll testID={`${prefix()}-rail-scroll`}><View testID={`${prefix()}-rail-content`} /></Scroll>',
     '          <If when={railMounted()}>',
     '            <ProgressiveBlur rows={buildRows({ mode: nativeMode() })} dir="top" reveal={() => railProgress("top")} testID={`${prefix()}-rail-blur-top`} />',
@@ -4285,12 +4301,6 @@ function selfTest() {
     '  return Math.round(Math.min(1, Math.max(0, raw)) * 1000) / 1000;',
     '}',
     'export function backdropBlurAvailable(): boolean { if (platform.os === "linux" || platform.os === "android" || platform.idiom === "terminal") return false; return true; }',
-    'export function rampBaseStyle(layers: readonly string[]): { backgroundColor: string; backgroundImage?: string } {',
-    '  return {',
-    '    backgroundColor: token("background"),',
-    '    ...(layers.length > 0 ? { backgroundImage: layers.map((layer) => `linear-gradient(${layer}, ${layer})`).join(", ") } : {}),',
-    '  };',
-    '}',
     'function revealTranslate(dir: PBDirection, progress: number): string {',
     '  const off = Math.round((1 - progress) * 1000) / 10;',
     '  return `0 ${-off}%`;',
@@ -4322,10 +4332,32 @@ function selfTest() {
     '  );',
     '}',
   ].join("\n");
+  const goodGround = [
+    'export const PageGroundContext = createContext<GroundLayers>(() => []);',
+    'export function pageGround(): readonly string[] {',
+    '  return PageGroundContext()();',
+    '}',
+    'export function PageGroundProvider(props: { layers: GroundLayers; children?: JSX.Element }) {',
+    '  return <PageGroundContext.Provider value={props.layers}>{props.children}</PageGroundContext.Provider>;',
+    '}',
+    'export function groundedFill(fill: string, ground: readonly string[] = pageGround()): { backgroundColor: string; backgroundImage: string } {',
+    '  const layers = [fill, ...ground];',
+    '  return {',
+    '    backgroundColor: token("background"),',
+    '    backgroundImage: layers.map((layer) => `linear-gradient(${layer}, ${layer})`).join(", "),',
+    '  };',
+    '}',
+    'export function groundedSurface(fill: string, blur: string, ground: readonly string[] = pageGround()): { backgroundColor: string; backgroundImage: string; backdropFilter?: string } {',
+    '  return { ...groundedFill(fill, ground), ...blurStyle(blur) };',
+    '}',
+  ].join("\n");
   const goodBlurGate = 'export function blurBlocked(os: string | undefined, idiom?: string): boolean { return os === "linux" || os === "android" || idiom === "terminal"; }\nexport function liveBlurBlocked(): boolean { try { return blurBlocked(platform.os, platform.idiom); } catch { return false; } }\nexport function blurStyle(blur: string | undefined): { backdropFilter?: string } { return blur && !liveBlurBlocked() ? { backdropFilter: blur } : {}; }\nexport function surfaceStyle(fill: string, blur?: string): { backgroundColor: string; backgroundImage?: string; backdropFilter?: string } { if (liveBlurBlocked()) return { backgroundColor: token("background"), backgroundImage: `linear-gradient(${fill}, ${fill})` }; return { backgroundColor: fill, ...(blur ? { backdropFilter: blur } : {}) }; }';
   const goodLiquid = 'function nativeMaterialTier(os: OS, version: string): LiquidTier | null { if (os === "ios") { const major = majorVersion(version); if (major >= 26) return "interactive"; return null; } if (os === "macos") { const major = majorVersion(version); if (major >= 27) return "interactive"; if (major >= 26) return "material"; return null; } return null; }\nexport function liquidControl(opts) { const blocked = liveBlurBlocked(); const base: ViewStyle = { ...surfaceStyle(tint, BLUR.pane), ...corners(radius) }; if (effect && !blocked) { base.glassEffect = effect; } return base; }\nexport function liquidPopover(opts) { const blocked = liveBlurBlocked(); const base: ViewStyle = { ...surfaceStyle(token("popover"), BLUR.pane) }; if (effect && !blocked) { base.glassEffect = effect; } return base; }';
   const good = {
     progressiveBlur: goodProgressiveBlur,
+    ground: goodGround,
+    pbPage: 'const stage = () => ({ ...groundedFill(token("field"), [token("card")]), overflow: "hidden" }); const ramp = <ProgressiveBlur rows={specRows} style={{ top: 0 }} />;',
+    layoutPage: 'const p = <View style={{ ...panel(), ...groundedFill(token("panel"), [token("card")]), overflow: "hidden" }}><ProgressiveBlur rows={rows} /></View>;',
     blurGate: goodBlurGate,
     liquid: goodLiquid,
     previewCatalog: goodPreviewCatalog,
@@ -4335,7 +4367,7 @@ function selfTest() {
     previewBarrel: goodPreviewBarrel,
     previewManifest: goodPreviewManifest,
     previewSpecimen: goodPreviewSpecimen,
-    shellSpecimen: 'function SmallWindowSpecimen(props) { const openNative = () => { Window.open(() => <SmallWindow windowDrag={false} />, { ...(nativeVariant === "bottom" ? { transparent: true } : {}) }); }; return <SmallWindow windowDrag={false} variant="top" />; }',
+    shellSpecimen: 'function SmallWindowSpecimen(props) { const openNative = () => { Window.open(() => <SmallWindow windowDrag={false} />, { ...(nativeVariant === "bottom" ? { transparent: true } : {}) }); }; return <SmallWindow windowDrag={false} variant="top" />; } function ProgressiveBlurSpecimen() { return <View style={{ ...groundedFill(token("field"), [token("card")]) }}><ProgressiveBlur rows={rows} /></View>; }',
     previewDemoPanel: goodPreviewDemoPanel,
     previewDemoHelpers: goodPreviewDemoHelpers,
     navigation: goodNavigation,
@@ -4461,9 +4493,9 @@ function selfTest() {
       '}',
     ].join("\n"),
     shells: {
-      appShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : barSurface(); windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;  const railBlurBase = (inDrawer: boolean): string[] | undefined => { if (floating() && !inDrawer) return undefined; if (mica() || nativeGlass || !sidebarBlurCapable(props.nativeGlass)) return undefined; return [token("sidebar")]; };\n  const side = (<SidebarBlurBase idPrefix="sg" blur={blur} base={() => railBlurBase(inDrawer)} />);\n  const drawerOpaque = () => !nativeGlass; const blurStyle = { backgroundColor: nativeSidebarTint(true) }; onBack?: () => boolean; import { BackHandler } from "nsh/mobile"; effect(() => { const stop = BackHandler.on("press", () => { if (isDrawer() && drawer()) { drawer.set(false); return true; } return props.onBack?.() === true; }); return stop; }); inDrawer && drawerOpaque() ? { backgroundColor: nativeSidebarTint(true) } : sidebarBlurCapable(props.nativeGlass) ? { backgroundColor: token("sidebar"), backdropFilter: BLUR.pane } : { backgroundColor: nativeSidebarTint(true) }; ...surfaceStyle(barSurface("bottom").backgroundColor, BLUR.pane); blur sidebarBlur: () => (isDrawer() && drawer() && drawerOpaque() ? "off" : props.sidebarBlur);',
-      nativeShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : toolbarFill(); windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const sidebarBlurBase = (inDrawer: boolean): string[] | undefined => { if (floating() && !inDrawer) return undefined; if (mica() || nativeGlass || !sidebarBlurCapable(props.nativeGlass)) return undefined; return [sidebarFill()]; };\n  const side = (<SidebarBlurBase idPrefix="native" blur={blur} base={() => sidebarBlurBase(inDrawer)} />);\n  const drawerOpaque = () => !nativeGlass; const blurStyle = { backgroundColor: nativeSidebarTint(true) }; onBack?: () => boolean; import { BackHandler } from "nsh/mobile"; effect(() => { const stop = BackHandler.on("press", () => { if (mode() === "drawer" && drawer()) { drawer.set(false); return true; } return props.onBack?.() === true; }); return stop; }); ...blurStyle(BLUR.pane); const drawWrap = { ...(nativeGlass ? {} : { backgroundColor: nativeSidebarTint(true) }) }; blur sidebarBlur: () => (mode() === "drawer" && drawer() && drawerOpaque() ? "off" : props.sidebarBlur); const panel = (inDrawer = false) => (inDrawer && drawerOpaque() ? { backgroundColor: nativeSidebarTint(true) } : sidebarBlurCapable(props.nativeGlass) ? { backgroundColor: sidebarFill(), backdropFilter: BLUR.pane } : { backgroundColor: nativeSidebarTint(true) });\n  const barFrame = (testID: string, style: () => object, content: JSX.Element, sidebar = false) =>\n    platform.idiom === "terminal" ? (<View testID={testID} style={style()}>{content}</View>) : (<TitleBar testID={testID} style={style()} macos={floating() ? undefined : { backdrop: { material: sidebar ? "sidebar" : "titlebar", blending: "behindWindow" } }} windows={floating() ? undefined : chromeWindowsBlur(mica())}>{content}</TitleBar>);\n  const sidebarBarStyle = () => ({});\n  const toolbarBarStyle = () => ({});\n  const topRow = (<View style={{ flexDirection: "row", minWidth: 0 }}><If when={railShown()}>{barFrame("native-sidebar-bar", sidebarBarStyle, sidebarHeaderBar, true)}</If>{barFrame("native-toolbar-bar", toolbarBarStyle, toolbar)}</View>);',
-      unifiedShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const side = () => mica() ? floatingWindowChrome() : {}; windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const sidebarBlurBase = (): string[] | undefined => { if (floating() && !overlay()) return undefined; if (mica() || nativeGlass || !sidebarCanBlur()) return undefined; return [sidebarFill(false)]; };\n  const sideBase = (<SidebarBlurBase idPrefix="unified" blur={blur} base={sidebarBlurBase} />);\n  const overlayOpaque = () => overlay() && !nativeGlass; const blurStyle = { backgroundColor: nativeSidebarTint(true) }; onBack?: () => boolean; import { BackHandler } from "nsh/mobile"; effect(() => { const stop = BackHandler.on("press", () => { if (overlay() && pinned()) { pinned.set(false); props.onCollapsedChange?.(true); return true; } return props.onBack?.() === true; }); return stop; }); overlayOpaque() ? { backgroundColor: sidebarFill(true) } : sidebarBlurCapable(props.nativeGlass) ? { backgroundColor: sidebarFill(false), backdropFilter: BLUR.pane } : { backgroundColor: sidebarFill(true) }; blur sidebarBlur: () => (overlayOpaque() ? "off" : props.sidebarBlur);\n  const barFrame = (testID: string, style: () => object, content: JSX.Element) =>\n    platform.idiom === "terminal" ? (<View testID={testID} style={style()}>{content}</View>) : (<TitleBar testID={testID} style={style()}>{content}</TitleBar>);\n  const controls = (<View testID="unified-controls"><If when={sidebarShown()}>{barFrame("unified-sidebar-bar", () => ({ width: sidebarWidth(), height: barHeight() }), sidebarBar())}</If>{barFrame("unified-main-bar", () => ({ flex: 1, height: barHeight() }), mainBar())}</View>);',
+      appShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : barSurface(); windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const drawerOpaque = () => !nativeGlass; const blurStyle = { backgroundColor: nativeSidebarTint(true) }; onBack?: () => boolean; import { BackHandler } from "nsh/mobile"; effect(() => { const stop = BackHandler.on("press", () => { if (isDrawer() && drawer()) { drawer.set(false); return true; } return props.onBack?.() === true; }); return stop; }); inDrawer && drawerOpaque() ? { backgroundColor: nativeSidebarTint(true) } : sidebarBlurCapable(props.nativeGlass) ? { ...groundedSurface(token("sidebar"), BLUR.pane, []) } : { backgroundColor: nativeSidebarTint(true) }; ...surfaceStyle(barSurface("bottom").backgroundColor, BLUR.pane); blur sidebarBlur: () => (isDrawer() && drawer() && drawerOpaque() ? "off" : props.sidebarBlur); <PagedContent ground={() => (floating() ? [token("card")] : [])} />',
+      nativeShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : toolbarFill(); windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const drawerOpaque = () => !nativeGlass; const blurStyle = { backgroundColor: nativeSidebarTint(true) }; onBack?: () => boolean; import { BackHandler } from "nsh/mobile"; effect(() => { const stop = BackHandler.on("press", () => { if (mode() === "drawer" && drawer()) { drawer.set(false); return true; } return props.onBack?.() === true; }); return stop; }); ...blurStyle(BLUR.pane); const drawWrap = { ...(nativeGlass ? {} : { backgroundColor: nativeSidebarTint(true) }) }; blur sidebarBlur: () => (mode() === "drawer" && drawer() && drawerOpaque() ? "off" : props.sidebarBlur); const panel = (inDrawer = false) => (inDrawer && drawerOpaque() ? { backgroundColor: nativeSidebarTint(true) } : sidebarBlurCapable(props.nativeGlass) ? { ...groundedSurface(sidebarFill(), BLUR.pane, []) } : { backgroundColor: nativeSidebarTint(true) });\n  const barFrame = (testID: string, style: () => object, content: JSX.Element, sidebar = false) =>\n    platform.idiom === "terminal" ? (<View testID={testID} style={style()}>{content}</View>) : (<TitleBar testID={testID} style={style()} macos={floating() ? undefined : { backdrop: { material: sidebar ? "sidebar" : "titlebar", blending: "behindWindow" } }} windows={floating() ? undefined : chromeWindowsBlur(mica())}>{content}</TitleBar>);\n  const sidebarBarStyle = () => ({});\n  const toolbarBarStyle = () => ({});\n  const topRow = (<View style={{ flexDirection: "row", minWidth: 0 }}><If when={railShown()}>{barFrame("native-sidebar-bar", sidebarBarStyle, sidebarHeaderBar, true)}</If>{barFrame("native-toolbar-bar", toolbarBarStyle, toolbar)}</View>); <PagedContent ground={() => (floating() ? [token("card")] : [contentFillFor()])} />',
+      unifiedShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const side = () => mica() ? floatingWindowChrome() : {}; windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const overlayOpaque = () => overlay() && !nativeGlass; const blurStyle = { backgroundColor: nativeSidebarTint(true) }; onBack?: () => boolean; import { BackHandler } from "nsh/mobile"; effect(() => { const stop = BackHandler.on("press", () => { if (overlay() && pinned()) { pinned.set(false); props.onCollapsedChange?.(true); return true; } return props.onBack?.() === true; }); return stop; }); overlayOpaque() ? { backgroundColor: sidebarFill(true) } : sidebarBlurCapable(props.nativeGlass) ? { ...groundedSurface(sidebarFill(false), BLUR.pane, []) } : { backgroundColor: sidebarFill(true) }; blur sidebarBlur: () => (overlayOpaque() ? "off" : props.sidebarBlur);\n  const barFrame = (testID: string, style: () => object, content: JSX.Element) =>\n    platform.idiom === "terminal" ? (<View testID={testID} style={style()}>{content}</View>) : (<TitleBar testID={testID} style={style()}>{content}</TitleBar>);\n  const controls = (<View testID="unified-controls"><If when={sidebarShown()}>{barFrame("unified-sidebar-bar", () => ({ width: sidebarWidth(), height: barHeight() }), sidebarBar())}</If>{barFrame("unified-main-bar", () => ({ flex: 1, height: barHeight() }), mainBar())}</View>); <PagedContent ground={() => (floating() ? [token("card")] : [contentFillFor()])} />',
     },
     kitLayout: 'const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, safeAreaInsets()().top);\n  const barHeight = () => barHeightInitial; style={[titleBarStyle(barHeight()), props.style ?? {}]}',
     shellCore: [
@@ -4479,10 +4511,10 @@ function selfTest() {
       '  const glyph = () => (close && over() ? token("primary-foreground") : token("foreground"));',
       '  return <View desktop={{ windowControl: props.control }} onMouseEnter={() => over.set(true)} onMouseLeave={() => over.set(false)} hoverStyle={{ ...(close ? { backgroundColor: token("destructive") } : { backgroundColor: token("hover") }), ...motion(MOTION.fast, MOTION.ease, "background-color") }} style={{ width: WINDOW_CAPTION_BUTTON, height: props.height }} />;',
       '}',
-      'export function SidebarBlurBase(props) { const layers = () => props.base?.(); return <If when={props.blur.mounted() && layers() !== undefined}><View style={{ position: "absolute", top: 0, ...rampBaseStyle(layers() ?? []) }} /><View style={{ position: "absolute", bottom: 0, ...rampBaseStyle(layers() ?? []) }} /></If>; }',
       'export function SidebarBlurRamps(props) { const topHeight = () => Math.max(props.blur.height(), props.headerHeight?.() ?? 0); return <If when={props.blur.mounted()}><ProgressiveBlur rows={props.blur.rows("top")} dir="top" reveal={() => props.blur.progress("top", topHeight())} style={{ top: 0, height: topHeight() }} /><ProgressiveBlur rows={props.blur.rows("bottom")} dir="bottom" reveal={() => props.blur.progress("bottom", props.blur.height())} style={{ bottom: 0, height: props.blur.height() }} /></If>; }',
       'export function useSidebarBlur(opts) { const state = () => ({ mode: setting(), offsetY: offsetY(), contentHeight: contentHeight(), viewportHeight: viewportHeight() }); const mounted = () => rampMounted(state()); const progress = (dir: "top" | "bottom", edgeHeight: number) => rampProgress({ ...state(), height: edgeHeight, dir }); return { setting, height, rampMode, ramps, mounted, progress, rows, fallbackTint, scrollLayout, contentLayout, scrollEvent }; }',
-      'import { rampBaseStyle, rampMounted, rampProgress } from "./progressive-blur";',
+      'import { rampMounted, rampProgress } from "./progressive-blur";',
+      'export function PagedContent(props) { return <Scroll><View><PageStack><PageGroundProvider layers={props.ground ?? (() => [])}>{props.body()}</PageGroundProvider></PageStack></View></Scroll>; }',
       '/** The three caption buttons\' controls, icons and label keys, in Windows 11\'s',
       '/** The three app-drawn Windows caption buttons',
       'export function WindowCaptionControls(props) {',
@@ -5294,8 +5326,6 @@ function selfTest() {
     ["rampMounted always unmounted fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace('if (input.mode === "always") return true;', 'if (input.mode === "always") return false;') }).length > 0, true],
     ["rampMounted off mounted fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace(/export function rampMounted([\s\S]*?)if \(input\.mode === "off"\) return false;/, "export function rampMounted$1if (input.mode === \"off\") return true;") }).length > 0, true],
     ["rampMounted slack dropped fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace(/export function rampMounted([\s\S]*?)\+ 1/, "export function rampMounted$1") }).length > 0, true],
-    ["rampBaseStyle opaque background dropped fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace('backgroundColor: token("background"),', "backgroundColor: undefined,") }).length > 0, true],
-    ["rampBaseStyle flat gradients dropped fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace("backgroundImage: layers.map((layer) => `linear-gradient(${layer}, ${layer})`).join(\", \")", "backgroundImage: layers.join(\", \")") }).length > 0, true],
     ["ProgressiveBlur reveal prop missing fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace("reveal?: () => number;", "") }).length > 0, true],
     ["ProgressiveBlur dir prop missing fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace("dir?: PBDirection; ", "").replace("dir?: PBDirection };", "};") }).length > 0, true],
     ["ProgressiveBlur translate reveal missing fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace("translate: revealTranslate(dir(), progress())", "opacity: progress()") }).length > 0, true],
@@ -5305,24 +5335,35 @@ function selfTest() {
     ["ProgressiveBlur revealTranslate missing fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace("function revealTranslate(dir: PBDirection, progress: number): string {", "function translateFor(dir: PBDirection, progress: number): string {").replace("revealTranslate(dir(), progress())", "translateFor(dir(), progress())") }).length > 0, true],
     ["sidebarRampFor boolean contract broken fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace("export function sidebarRampFor(input: SidebarRampInput): { top: boolean; bottom: boolean } {", "export function sidebarRampFor(input: SidebarRampInput): number {") }).length > 0, true],
     // shell-core + shells + PreviewPanel rail
-    ["SidebarBlurBase missing fails", contractProblems({ ...good, shellCore: good.shellCore.replace("export function SidebarBlurBase(props)", "function SidebarBlurBaseGone(props)") }).length > 0, true],
-    ["SidebarBlurBase mounted guard dropped fails", contractProblems({ ...good, shellCore: good.shellCore.replace("props.blur.mounted() && layers() !== undefined", "layers() !== undefined") }).length > 0, true],
-    ["SidebarBlurBase base layers dropped fails", contractProblems({ ...good, shellCore: good.shellCore.replaceAll("...rampBaseStyle(layers() ?? [])", "...{}") }).length > 0, true],
-    ["SidebarBlurBase single band fails", contractProblems({ ...good, shellCore: good.shellCore.replace('<View style={{ position: "absolute", bottom: 0, ...rampBaseStyle(layers() ?? []) }} />', "") }).length > 0, true],
     ["SidebarBlurRamps boolean toggle fails", contractProblems({ ...good, shellCore: good.shellCore.replace("<If when={props.blur.mounted()}>", "<If when={props.blur.ramps().top}>") }).length > 0, true],
     ["SidebarBlurRamps dir missing fails", contractProblems({ ...good, shellCore: good.shellCore.replace(' dir="top"', '') }).length > 0, true],
     ["SidebarBlurRamps progress reveal dropped fails", contractProblems({ ...good, shellCore: good.shellCore.replace('reveal={() => props.blur.progress("top", topHeight())}', 'reveal={() => 1}') }).length > 0, true],
     ["useSidebarBlur mounted missing fails", contractProblems({ ...good, shellCore: good.shellCore.replace("const mounted = () => rampMounted(state());", "const mounted = () => true;").replace("ramps, mounted, progress, rows", "ramps, rows") }).length > 0, true],
-    ["shell missing SidebarBlurBase fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace("<SidebarBlurBase idPrefix=\"sg\"", "<View idPrefix=\"sg\"") } }).length > 0, true],
-    ["shell base skips floating fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace("if (floating() && !inDrawer) return undefined;", "") } }).length > 0, true],
-    ["shell base skips mica fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace("if (mica() || nativeGlass || !sidebarBlurCapable(props.nativeGlass)) return undefined;", "if (nativeGlass || !sidebarBlurCapable(props.nativeGlass)) return undefined;") } }).length > 0, true],
-    ["shell base skips nativeGlass fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace("if (mica() || nativeGlass || !sidebarCanBlur()) return undefined;", "if (!sidebarCanBlur()) return undefined;") } }).length > 0, true],
-    ["rail base not gated on blur mode fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('railMounted() && nativeMode() === "blur"', "railMounted()") }).length > 0, true],
-    ["rail base testIDs not derived fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace("testID={`${prefix()}-rail-blur-base-top`}", 'testID="preview-rail-blur-base-top"') }).length > 0, true],
-    ["rail base rampBaseStyle dropped fails", contractProblems({ ...good, previewPanel: good.previewPanel.replaceAll("...rampBaseStyle(railBaseLayers())", "...{}") }).length > 0, true],
-    ["shell base skips fallback fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace("if (mica() || nativeGlass || !sidebarBlurCapable(props.nativeGlass)) return undefined;", "if (mica() || nativeGlass) return undefined;") } }).length > 0, true],
     ["rail reveal dropped fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('reveal={() => railProgress("top")}', "") }).length > 0, true],
     ["rail initial reveal progress wrong fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('reveal={() => railProgress("bottom")}', 'reveal={() => 0}') }).length > 0, true],
+    // Rule (w) regression: host-surface grounding, no injected base Views.
+    ["groundedFill opaque background dropped fails", contractProblems({ ...good, ground: good.ground.replace('backgroundColor: token("background"),', "backgroundColor: undefined,") }).length > 0, true],
+    ["groundedFill flat gradients dropped fails", contractProblems({ ...good, ground: good.ground.replace('backgroundImage: layers.map((layer) => `linear-gradient(${layer}, ${layer})`).join(", ")', "backgroundImage: layers.join(\", \")") }).length > 0, true],
+    ["groundedFill fill-under-ground order fails", contractProblems({ ...good, ground: good.ground.replace("const layers = [fill, ...ground];", "const layers = [...ground, fill];") }).length > 0, true],
+    ["groundedSurface blur gate dropped fails", contractProblems({ ...good, ground: good.ground.replace("return { ...groundedFill(fill, ground), ...blurStyle(blur) };", "return { ...groundedFill(fill, ground) };") }).length > 0, true],
+    ["groundedSurface grounded fill dropped fails", contractProblems({ ...good, ground: good.ground.replace("return { ...groundedFill(fill, ground), ...blurStyle(blur) };", "return { ...blurStyle(blur) };") }).length > 0, true],
+    ["PageGroundProvider missing fails", contractProblems({ ...good, ground: good.ground.replace("<PageGroundContext.Provider value={props.layers}>", "<View>") }).length > 0, true],
+    ["progressive-blur rampBaseStyle resurrected fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur + '\nexport function rampBaseStyle(layers) { return { backgroundColor: token("background") }; }' }).length > 0, true],
+    ["shell-core SidebarBlurBase resurrected fails", contractProblems({ ...good, shellCore: good.shellCore.replace('export function PagedContent', 'export function SidebarBlurBase(props) { return <View />; }\nexport function PagedContent') }).length > 0, true],
+    ["shell-core page ground provider missing fails", contractProblems({ ...good, shellCore: good.shellCore.replace("<PageGroundProvider layers={props.ground ?? (() => [])}>", "{props.body()}") }).length > 0, true],
+    ["AppShell overlay base View resurrected fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell + '\nconst x = <SidebarBlurBase idPrefix="sg" />;' } }).length > 0, true],
+    ["NativeShell rampBaseStyle resurrected fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell + '\nconst x = rampBaseStyle([token("sidebar")]);' } }).length > 0, true],
+    ["UnifiedShell grounded surface dropped fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace('{ ...groundedSurface(sidebarFill(false), BLUR.pane, []) }', '{ backgroundColor: sidebarFill(false), backdropFilter: BLUR.pane }') } }).length > 0, true],
+    ["AppShell page ground dropped fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace('<PagedContent ground={() => (floating() ? [token("card")] : [])} />', '') } }).length > 0, true],
+    ["NativeShell page ground dropped fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('<PagedContent ground={() => (floating() ? [token("card")] : [contentFillFor()])} />', '') } }).length > 0, true],
+    ["UnifiedShell page ground dropped fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace('<PagedContent ground={() => (floating() ? [token("card")] : [contentFillFor()])} />', '') } }).length > 0, true],
+    ["PreviewPanel rail base View resurrected fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('<Panel testID={`${prefix()}-rail-panel`}', 'const railBaseLayers = () => [token("card")];\n      <View testID={`${prefix()}-rail-blur-base-top`} style={rampBaseStyle(railBaseLayers())} />\n      <Panel testID={`${prefix()}-rail-panel`}') }).length > 0, true],
+    ["PreviewPanel rail grounded surface dropped fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('style={{ ...groundedSurface(token("panel"), BLUR.pane, pageGround()) }}', '') }).length > 0, true],
+    ["ProgressiveBlur page base View resurrected fails", contractProblems({ ...good, pbPage: good.pbPage + '\nconst x = <View testID="pb-stage-base" style={rampBaseStyle([token("card")])} />;' }).length > 0, true],
+    ["ProgressiveBlur page groundedFill dropped fails", contractProblems({ ...good, pbPage: good.pbPage.replace('...groundedFill(token("field"), [token("card")]), ', '') }).length > 0, true],
+    ["Layout page groundedFill dropped fails", contractProblems({ ...good, layoutPage: good.layoutPage.replace('...groundedFill(token("panel"), [token("card")]), ', '') }).length > 0, true],
+    ["shell specimen base View resurrected fails", contractProblems({ ...good, shellSpecimen: good.shellSpecimen + '\nconst x = <View testID="preview-blur-base" style={rampBaseStyle([token("card")])} />;' }).length > 0, true],
+    ["shell specimen groundedFill dropped fails", contractProblems({ ...good, shellSpecimen: good.shellSpecimen.replace('...groundedFill(token("field"), [token("card")])', 'backgroundColor: token("field")') }).length > 0, true],
     // Rule (x): opaque non-native drawer/overlay fallback, Android always blur-less (nsh#8715), back routing.
     ["backdropBlurAvailable drops Android no-blur fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace('if (platform.os === "linux" || platform.os === "android" || platform.idiom === "terminal") return false;', 'if (platform.os === "linux" || platform.idiom === "terminal") return false;') }).length > 0, true],
     ["backdropBlurAvailable keeps Android API 31 gate fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace('if (platform.os === "linux" || platform.os === "android" || platform.idiom === "terminal") return false;', 'if (platform.os === "linux" || platform.idiom === "terminal") return false; if (platform.os === "android") return androidApiLevel() >= 31;') }).length > 0, true],
@@ -5468,6 +5509,9 @@ const problems = contractProblems({
   previewDemoPanel: read("src/preview/ComponentsPreviewPanel.tsx"),
   previewDemoHelpers: read("src/preview/helpers.ts"),
   progressiveBlur: read("src/sg/progressive-blur.tsx"),
+  ground: read("src/sg/ground.tsx"),
+  pbPage: read("src/pages/ProgressiveBlur.tsx"),
+  layoutPage: read("src/pages/Layout.tsx"),
 });
 if (problems.length > 0) {
   for (const problem of problems) console.error(`kit contracts: ${problem}`);

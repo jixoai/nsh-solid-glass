@@ -56,9 +56,11 @@ test("panel: search overlays the component rail with progressive blur while scro
   expect(app.shows("id:preview-rail-blur-top")).toBe(true);
   expect(progress(app, "preview-rail-blur-top")).toBe(0);
   expect(progress(app, "preview-rail-blur-bottom")).toBe(1);
-  // The opaque band bases sit behind the rail's rows (the non-native path).
-  expect(app.viewStyle("id:preview-rail-blur-base-top")?.backgroundColor).toBeDefined();
-  expect(app.viewStyle("id:preview-rail-blur-base-bottom")?.backgroundColor).toBeDefined();
+  // The rail is grounded at its own host surface (an opaque background ground
+  // under the panel fill gradient), never with extra band base Views.
+  expect(app.shows("id:preview-rail-blur-base-top")).toBe(false);
+  expect(app.shows("id:preview-rail-blur-base-bottom")).toBe(false);
+  expect(app.viewStyle("id:preview-rail-panel")?.backgroundColor).toBeDefined();
 
   const rail = app.layout("id:preview-rail");
   const scroll = app.layout("id:preview-rail-scroll");
@@ -143,8 +145,8 @@ test("panel: Linux fallback ramps still follow the rail scroll", async () => {
   expect(top?.x).toBe(rail?.x);
   expect(top?.width).toBe(rail?.width);
   expect(app.viewStyle("id:preview-rail-panel")?.cornerRadii).toEqual([14, 14, 14, 14]);
-  // The fallback backend has no masked blur to lift: no opaque band base is
-  // drawn (the fallback tint itself covers the band).
+  // No band base overlays exist on any path: the rail's own surface is
+  // grounded and the fallback tint covers the band.
   expect(app.shows("id:preview-rail-blur-base-top")).toBe(false);
   expect(app.shows("id:preview-rail-blur-base-bottom")).toBe(false);
   await app.scroll("id:preview-rail-scroll", 5000);

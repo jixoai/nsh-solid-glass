@@ -25,8 +25,9 @@ import { Btn, Dot } from "./ui";
 import { BLUR, barSurface, corners, FLOATING_COMPACT_INSET, FLOATING_INSET, FLOATING_PANEL_GAP, floatingChrome, floatingPanel, floatingSurface, floatingWindowChrome } from "./materials";
 import { MOTION, motion } from "./motion";
 import { liveBlurBlocked } from "./blur-gate";
-import { backdropBlurAvailable, buildRows, clampSidebarBlurHeight, nativeMode, ProgressiveBlur, rampBaseStyle, rampMounted, rampProgress, sidebarRampFor, type PBMode, type PBRow, type SidebarBlur } from "./progressive-blur";
+import { backdropBlurAvailable, buildRows, clampSidebarBlurHeight, nativeMode, ProgressiveBlur, rampMounted, rampProgress, sidebarRampFor, type PBMode, type PBRow, type SidebarBlur } from "./progressive-blur";
 import { DOCK_HEIGHT, DOCK_RAMP_HEIGHT, WINDOW_CAPTION_BUTTON, systemGlassAvailable } from "./window";
+import { PageGroundProvider, type GroundLayers } from "./ground";
 
 /** One navigation entry: the id the caller routes on, plus its sidebar/rail row. */
 export type ShellItem = {
@@ -358,27 +359,6 @@ export function useSidebarBlur(opts: {
   return { setting, height, rampMode, ramps, mounted, progress, rows, fallbackTint, scrollLayout, contentLayout, scrollEvent };
 }
 
-/** The opaque base under a sidebar's edge ramps: rendered BEFORE the nav
- * Scroll inside the sidebar's relative wrapper, so it sits behind the rows
- * and the masked blur samples a flat surface instead of the sidebar pane's
- * translucent fill pulled in by the nested backdrop-filter group. */
-export function SidebarBlurBase(props: { idPrefix: string; blur: SidebarBlurBindings; headerHeight?: () => number; base?: () => readonly string[] | undefined }) {
-  const layers = (): readonly string[] | undefined => props.base?.();
-  const topHeight = (): number => Math.max(props.blur.height(), props.headerHeight?.() ?? 0);
-  return (
-    <If when={props.blur.mounted() && layers() !== undefined}>
-      <View
-        testID={`${props.idPrefix}-sidebar-blur-base-top`}
-        style={{ position: "absolute", top: 0, left: 0, right: 0, height: topHeight(), pointerEvents: "none", ...rampBaseStyle(layers() ?? []) }}
-      />
-      <View
-        testID={`${props.idPrefix}-sidebar-blur-base-bottom`}
-        style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: props.blur.height(), pointerEvents: "none", ...rampBaseStyle(layers() ?? []) }}
-      />
-    </If>
-  );
-}
-
 /** The top and bottom edge ramps of a sidebar's scrolling nav. `headerHeight`
  * is the overlaid header's height the top ramp must cover; a shell without an
  * overlaid header passes `() => 0` so the top ramp stays `sidebarBlurHeight`
@@ -461,6 +441,9 @@ export function PagedContent(props: {
   paddingTop: () => number;
   paddingBottom: () => number;
   maxWidth: () => number;
+  /** The layers painted behind the page content (the floating card's fill), so
+   * page-scoped panes can ground their own surface over the opaque background. */
+  ground?: GroundLayers;
 }) {
   return (
     <Scroll testID={props.testID} ref={props.scroll.attach} onScroll={props.scroll.onScroll} style={{ flex: 1 }}>
@@ -475,7 +458,7 @@ export function PagedContent(props: {
       >
         <View style={{ width: "100%", maxWidth: props.maxWidth() }}>
           <PageStack activeId={props.activeId()} renderPage={props.renderPage()} scrollY={props.scroll.offset()}>
-            {props.body()}
+            <PageGroundProvider layers={props.ground ?? (() => [])}>{props.body()}</PageGroundProvider>
           </PageStack>
         </View>
       </View>
@@ -491,11 +474,13 @@ export function FilledContent(props: {
   activeId: () => string;
   renderPage: () => ((id: string) => JSX.Element) | undefined;
   body: () => JSX.Element | undefined;
+  /** The layers painted behind the page content (the floating card's fill). */
+  ground?: GroundLayers;
 }) {
   return (
     <View testID={props.testID} style={{ flex: 1, minHeight: 0, ...props.style() }}>
       <PageStack fill activeId={props.activeId()} renderPage={props.renderPage()}>
-        {props.body()}
+        <PageGroundProvider layers={props.ground ?? (() => [])}>{props.body()}</PageGroundProvider>
       </PageStack>
     </View>
   );

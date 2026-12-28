@@ -25,15 +25,17 @@
 // (measured: a checkerboard behind stayed sharp under opacity 0.5), while a
 // translate keeps the blur working.
 //
-// White haze: a child `backdrop-filter` inside a parent that is both
-// translucent and itself backdrop-filtered (a `panel()` pane, `token("sidebar")
-// + BLUR.pane`, `token("field")`) composites over the parent's group — the
-// parent's pale fill is pulled into every ramp layer's backdrop and compounds
-// into a haze. A host whose surface is a token fill plus an in-app blur paints
-// its band's opaque base (`rampBaseStyle`) behind the scrolling content, so
-// the masked layers blur a flat surface. Native system-material paths (macOS
-// sidebar/titlebar material, Windows Mica/per-view blur, iOS material) and
-// opaque hosts (the floating card, the classic content column) take no base.
+// Surface grounding: a child `backdrop-filter` inside a parent that is both
+// translucent and itself backdrop-filtered composites over the parent's group
+// — the parent's pale fill is pulled into every ramp layer's backdrop and
+// compounds into a haze. Fixed at the host surface, never with overlay Views:
+// the host pane paints its opaque ground (`token("background")`) with the pale
+// token fill as a `backgroundImage` layer on the same element
+// (`groundedFill()`/`groundedSurface()` in `ground.tsx`), so the masked layers
+// sample a flat surface and the host keeps its translucent look. Native system-material
+// paths (macOS sidebar/titlebar material, Windows Mica/per-view blur, iOS
+// material), the floating card, the classic content column and the opaque
+// fallback already sit on an opaque or system-material surface.
 //
 // Platforms without a backdrop blur (Linux/GTK, Android at every API level in
 // nsh 0.11.1 — backdropFilter there leaks hundreds of MB of native heap and
@@ -249,20 +251,6 @@ export function fallbackRows(opts: { dir: PBDirection; tint?: string }): PBRow[]
       meta: { layer: 1, blur: 0, reach: 100, on: true, fallback: true },
     },
   ];
-}
-
-/** The opaque base under a ramp band: `layers` painted over the page
- * background in CSS order (first is topmost), each as a flat gradient. The
- * host passes its own surface tokens (`token("panel")`, `token("card")`,
- * `token("sidebar")`, `token("field")`, …) so the band reads as the host
- * surface composited to opaque instead of a nested `backdrop-filter` pulling
- * the host group's translucent fill into the blur. Returns a style to spread
- * on a View that sits behind the scrolling content inside the band. */
-export function rampBaseStyle(layers: readonly string[]): { backgroundColor: string; backgroundImage?: string } {
-  return {
-    backgroundColor: token("background"),
-    ...(layers.length > 0 ? { backgroundImage: layers.map((layer) => `linear-gradient(${layer}, ${layer})`).join(", ") } : {}),
-  };
 }
 
 export type BuildOptions = {
