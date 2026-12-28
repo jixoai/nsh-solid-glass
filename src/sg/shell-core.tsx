@@ -231,6 +231,17 @@ export function rampModeFor(explicit?: PBMode): PBMode {
   return explicit === "fallback" ? "fallback" : explicit === "blur" ? "blur" : nativeMode();
 }
 
+/** Whether the host can draw an in-app backdrop blur for a sidebar: the
+ * backend must really draw `backdropFilter` (Linux/GTK draws none; Android
+ * draws its system blur material only from API 31 / Android 12 — below that
+ * the filter is not drawn; a terminal draws cells), and an explicit
+ * `nativeGlass={false}` host (a GPUI embed) opts out because it draws no
+ * filters either. A drawer/overlay over content never asks: its fallback is
+ * an opaque readable fill with no blur. */
+export function sidebarBlurCapable(explicitNativeGlass?: boolean): boolean {
+  return backdropBlurAvailable() && explicitNativeGlass !== false;
+}
+
 /** The opaque sidebar ramp tint: the sidebar fill composited over the page
  * background, so the fallback has no translucent hole text could show through. */
 export function sidebarFallbackTintFor(): string {

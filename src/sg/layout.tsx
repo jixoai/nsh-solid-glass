@@ -17,14 +17,15 @@
 // window size inside `mode()`, tokens inside style objects. A consumer passes
 // a getter (`activeId={route()}`) and the layout follows it.
 
-import { horizontalSizeClass, platform, safeAreaInsets, Scroll, signal, Text, token, View, windowSize, type JSX } from "nsh";
+import { effect, horizontalSizeClass, platform, safeAreaInsets, Scroll, signal, Text, token, View, windowSize, type JSX } from "nsh";
 import { Popover, TitleBar } from "nsh/base";
 import { titleBar, windowState } from "nsh/desktop";
+import { BackHandler } from "nsh/mobile";
 import { Icon } from "./Icon";
 import { Btn, Chip } from "./ui";
 import { BLUR, barSurface, corners, floatingWindowChrome, popover } from "./materials";
 import { POPUP_EXIT, POPUP_START, popupMotion } from "./motion";
-import { backdropBlurAvailable, buildRows, type PBMode, type SidebarBlur } from "./progressive-blur";
+import { buildRows, type PBMode, type SidebarBlur } from "./progressive-blur";
 import { APP_BAR_HEIGHT, DOCK_HEIGHT, DOCK_RAMP_HEIGHT, RAIL_COMPACT_BREAKPOINT, RAIL_DRAWER_WIDTH, appWindowControls, contentPaddingFor, railModeFor, railWidthFor, windowBarHeight } from "./window";
 import {
   AmbientLight,
@@ -48,6 +49,7 @@ import {
   shellBrandMark,
   shellLabel,
   shellToggleAppearance,
+  sidebarBlurCapable,
   useContentScroll,
   useFloatingPanels,
   useSidebarBlur,
@@ -76,6 +78,17 @@ export type AppShellProps = {
    * effect (e.g. lazily loading the page chunk); the look and behaviour are
    * unchanged when omitted. */
   onItemIntent?: (id: string) => void;
+  /** Back routing (Android's back button/gesture via `nsh/mobile`'s
+   * `BackHandler`; the desktops' back action): when the shell does not handle
+   * the press itself, this runs at press time (so a closure over signals follows
+   * its state) and returns `true` to
+   * handle it (e.g. step your own in-page history) or `false` to fall through
+   * to nsh's default back (the top navigation stack pops, else the app exits).
+   * An open drawer is closed by the shell first and returns handled without
+   * calling this callback. The shell registers one listener while mounted
+   * (newest listeners run first; iOS keeps listeners but never calls them on a
+   * device). Omitted: overlays still close, everything else falls through. */
+  onBack?: () => boolean;
   /** Brand name/subtitle/mark. Defaults to the theme's own name and glyph. */
   brand?: ShellBrand;
   /** Header title; defaults to the active item's title. */
@@ -216,6 +229,11 @@ export function AppShell(props: AppShellProps) {
   // and blur are the fallback for backends without one. A terminal reports the
   // machine's OS but draws cells, so it always takes the fallback.
   const nativeGlass = resolveNativeGlass(props.nativeGlass);
+  // A non-native drawer floats over the page (not the window): its token fill
+  // plus blur lets the page show through and its layers read grey. It paints
+  // one opaque readable fill (the same tint the Mica drawer uses) with no
+  // backdrop blur and no edge ramps; native materials and Mica are unchanged.
+  const drawerOpaque = () => !nativeGlass;
   // Windows 11 Mica: the window's own material is behind the client area, so
   // no per-view `windows={{ backdrop: { material: "blur" } }}` may paint and
   // the chrome/navigation surfaces wear the 40% wash instead of a fill.
@@ -275,12 +293,28 @@ export function AppShell(props: AppShellProps) {
   const maxWidth = () => props.contentMaxWidth ?? 1120;
 
   // Sidebar edge blur. `auto` follows the measured nav; `always` needs no
-  // measurement but shares the same path; `off` returns no ramps.
+  // measurement but shares the same path; `off` returns no ramps. An opaque
+  // fallback drawer has no blur or ramps to draw, so it takes `off` (no
+  // measurement handlers, no stacks).
   const blur = useSidebarBlur({
-    sidebarBlur: () => props.sidebarBlur,
+    sidebarBlur: () => (isDrawer() && drawer() && drawerOpaque() ? "off" : props.sidebarBlur),
     sidebarBlurHeight: () => props.sidebarBlurHeight,
     sidebarBlurMode: () => props.sidebarBlurMode,
     resetKey: () => `${mode()}:${drawer()}`,
+  });
+
+  // Android's back button (and a desktop back action): close the shell's own
+  // drawer first; otherwise let the consumer route. Registered once for the
+  // mounted shell and removed by the effect cleanup.
+  effect(() => {
+    const stop = BackHandler.on("press", () => {
+      if (isDrawer() && drawer()) {
+        drawer.set(false);
+        return true;
+      }
+      return props.onBack?.() === true;
+    });
+    return stop;
   });
 
   const go = (id: string) => {
@@ -526,7 +560,8 @@ export function AppShell(props: AppShellProps) {
   // fallback the band already sits on an opaque or system-material surface.
   const railBlurBase = (inDrawer: boolean): string[] | undefined => {
     if (floating() && !inDrawer) return undefined;
-    if (mica() || nativeGlass || !backdropBlurAvailable()) return undefined;
+    if (inDrawer && drawerOpaque()) return undefined;
+    if (mica() || nativeGlass || !sidebarBlurCapable(props.nativeGlass)) return undefined;
     return [token("sidebar")];
   };
 
@@ -564,7 +599,11 @@ export function AppShell(props: AppShellProps) {
               ? platform.os === "ios"
                 ? { backdropFilter: BLUR.pane }
                 : {}
-              : { backgroundColor: token("sidebar"), backdropFilter: BLUR.pane }),
+              : inDrawer && drawerOpaque()
+                ? { backgroundColor: nativeSidebarTint(true) }
+                : sidebarBlurCapable(props.nativeGlass)
+                  ? { backgroundColor: token("sidebar"), backdropFilter: BLUR.pane }
+                  : { backgroundColor: nativeSidebarTint(true) }),
         boxShadow: floating() && !inDrawer ? undefined : `inset -1px 0 0 ${token("sidebar-border")}, inset 0 1px 0 ${token("glass-inner")}`,
       }}
     >
@@ -797,6 +836,7 @@ export function AppShell(props: AppShellProps) {
         <If when={isDrawer() && drawer()}>
           <View style={{ position: "absolute", top: barHeight(), left: 0, right: 0, bottom: 0, flexDirection: "row" }}>
             <View
+              testID="sg-shell-drawer-band"
               style={{
                 // A landscape notch sits over the drawer's edge: widen the
                 // band and pad the content clear of it.
@@ -804,9 +844,10 @@ export function AppShell(props: AppShellProps) {
                 paddingLeft: insets().left,
                 paddingBottom: insets().bottom,
                 // The drawer's own pane is transparent on native glass: the
-                // rail inside carries the material. The fallback keeps the
-                // token fill so the drawer stays readable over the page.
-                ...(nativeGlass ? {} : { backgroundColor: token("sidebar") }),
+                // rail inside carries the material. The fallback keeps an
+                // opaque readable fill (the rail panel carries the same fill)
+                // so the page never shows through over content.
+                ...(nativeGlass ? {} : { backgroundColor: nativeSidebarTint(true) }),
                 boxShadow: `inset -1px 0 0 ${token("sidebar-border")}, 8px 0 30px -16px ${token("glass-shade")}`,
               }}
             >

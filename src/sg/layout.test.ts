@@ -451,20 +451,49 @@ test("the AppShell drawer paints the fallback fill only where no system material
   expect((macDrawer?.boxShadow ?? []).some((layer) => layer.inset && layer.x === -1 && layer.y === 0 && layer.blur === 0)).toBe(true);
   expect((macDrawer?.boxShadow ?? []).some((layer) => layer.inset && layer.x === 0 && layer.y === 1 && layer.blur === 0)).toBe(true);
 
-  // web and Linux (no system material): the drawer paints the token `sidebar`
-  // fill with a non-zero alpha (the same token `railPanel` uses for the docked
-  // rail; at 520 pt only the drawer is mounted here, so the equality is
-  // asserted for NativeShell in native-shell.test.tsx).
+  // web and Linux (no system material): the drawer floats over the page, so it
+  // is an OPAQUE readable fill (the Mica drawer's tint, `nativeSidebarTint(true)`),
+  // not the translucent `sidebar` token — page text never shows through it.
   const web = await open("./layout.fixture.tsx", { width: 520, height: 800, platform: "web" });
   await web.press("label:Open menu");
   const webDrawer = web.viewStyle("id:sg-shell-drawer");
   expect(webDrawer?.backgroundColor).toBeDefined();
-  expect(alphaOf(webDrawer?.backgroundColor)).toBeGreaterThan(0);
-  expect(alphaOf(webDrawer?.backgroundColor)).toBeLessThan(1);
+  expect(alphaOf(webDrawer?.backgroundColor)).toBe(1);
   const linux = await open("./layout.fixture.tsx", { width: 520, height: 800, platform: "linux" });
   await linux.press("label:Open menu");
   expect(linux.viewStyle("id:sg-shell-drawer")?.backgroundColor).toBeDefined();
-  expect(alphaOf(linux.viewStyle("id:sg-shell-drawer")?.backgroundColor)).toBeGreaterThan(0);
+  expect(alphaOf(linux.viewStyle("id:sg-shell-drawer")?.backgroundColor)).toBe(1);
+
+  // Android (nativeGlass=false, headless reports API level 0): the drawer is
+  // the same opaque fill, with no edge ramps or ramp base even when the nav
+  // overflows.
+  const android = await open("./layout-sidebar-blur.fixture.tsx", { width: 520, height: 800, platform: "android" });
+  await android.press("label:Long nav");
+  await android.press("label:Open menu");
+  const androidDrawer = android.viewStyle("id:sg-shell-drawer");
+  expect(androidDrawer?.backgroundColor).toBeDefined();
+  expect(alphaOf(androidDrawer?.backgroundColor)).toBe(1);
+  expect(android.shows("id:sg-sidebar-blur-top")).toBe(false);
+  expect(android.shows("id:sg-sidebar-blur-bottom")).toBe(false);
+  expect(android.shows("id:sg-sidebar-blur-base-top")).toBe(false);
+  expect(android.shows("id:sg-sidebar-blur-base-bottom")).toBe(false);
+  // The outer band carries the same opaque fill (no translucent layer over it).
+  expect(android.viewStyle("id:sg-shell-drawer-band")?.backgroundColor).toBeDefined();
+  expect(alphaOf(android.viewStyle("id:sg-shell-drawer-band")?.backgroundColor)).toBe(1);
+
+  // Android API 31+ reports backdrop blur (progressive-blur), but the drawer
+  // floats over page content and stays opaque with no ramps regardless.
+  const android31 = await open("./layout-sidebar-blur.fixture.tsx", {
+    width: 520,
+    height: 800,
+    platform: "android",
+    modules: { nsh: { platform: { name: "android", os: "android", version: "33", idiom: "phone", desktop: false, catalyst: false } } } as any,
+  });
+  await android31.press("label:Long nav");
+  await android31.press("label:Open menu");
+  expect(alphaOf(android31.viewStyle("id:sg-shell-drawer")?.backgroundColor)).toBe(1);
+  expect(android31.shows("id:sg-sidebar-blur-top")).toBe(false);
+  expect(android31.shows("id:sg-sidebar-blur-bottom")).toBe(false);
 
   // explicit nativeGlass={false} on macOS: the fallback fill is painted over the
   // page (the GPUI/embed path).
@@ -472,7 +501,7 @@ test("the AppShell drawer paints the fallback fill only where no system material
   await fallback.press("label:Open menu");
   const fallbackDrawer = fallback.viewStyle("id:sg-shell-drawer");
   expect(fallbackDrawer?.backgroundColor).toBeDefined();
-  expect(alphaOf(fallbackDrawer?.backgroundColor)).toBeGreaterThan(0);
+  expect(alphaOf(fallbackDrawer?.backgroundColor)).toBe(1);
 
   // iOS has the system material: no app fill / no token fill in the drawer.
   const ios = await open("./layout.fixture.tsx", { width: 520, height: 800, platform: "ios" });

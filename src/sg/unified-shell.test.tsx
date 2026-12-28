@@ -163,6 +163,38 @@ test("Linux/no-blur fallback paints an opaque sidebar even as an overlay", async
   const overlaySidebar = narrow.viewStyle("id:unified-sidebar");
   expect(overlaySidebar?.backgroundColor).toBeDefined();
   expect(alphaOf(overlaySidebar?.backgroundColor)).toBe(1);
+
+  // Web can draw backdrop blur, but the narrow overlay sidebar floats over
+  // main and is still the opaque fill, with no edge ramps or ramp base even
+  // when the sidebar nav overflows.
+  const webNarrow = await open("./unified-shell-sidebar-blur.fixture.tsx", { width: 700, height: 800, platform: "web" });
+  await webNarrow.press("label:Long nav");
+  await webNarrow.press("label:Expand sidebar");
+  const webOverlay = webNarrow.viewStyle("id:unified-sidebar");
+  expect(webOverlay?.backgroundColor).toBeDefined();
+  expect(alphaOf(webOverlay?.backgroundColor)).toBe(1);
+  expect(webNarrow.shows("id:unified-sidebar-blur-top")).toBe(false);
+  expect(webNarrow.shows("id:unified-sidebar-blur-bottom")).toBe(false);
+  expect(webNarrow.shows("id:unified-sidebar-blur-base-top")).toBe(false);
+  expect(webNarrow.shows("id:unified-sidebar-blur-base-bottom")).toBe(false);
+
+  // Android (nativeGlass=false, headless API 0): the docked sidebar is opaque
+  // and the narrow overlay is opaque too with no ramps. Android API 31+ keeps
+  // the docked translucent + blur, while the overlay stays opaque.
+  const android = await open("./unified-shell-sidebar-blur.fixture.tsx", { width: 1280, height: 900, platform: "android" });
+  await android.press("label:Long nav");
+  expect(alphaOf(android.viewStyle("id:unified-sidebar")?.backgroundColor)).toBe(1);
+  expect(android.shows("id:unified-sidebar-blur-base-top")).toBe(false);
+  const android31Modules = { nsh: { platform: { name: "android", os: "android", version: "33", idiom: "phone", desktop: false, catalyst: false } } } as any;
+  const android31 = await open("./unified-shell-sidebar-blur.fixture.tsx", { width: 1280, height: 900, platform: "android", modules: android31Modules });
+  await android31.press("label:Long nav");
+  expect(alphaOf(android31.viewStyle("id:unified-sidebar")?.backgroundColor)).toBeLessThan(1);
+  await android31.waitUntil(() => android31.shows("id:unified-sidebar-blur-base-top"));
+  const android31Narrow = await open("./unified-shell-sidebar-blur.fixture.tsx", { width: 700, height: 800, platform: "android", modules: android31Modules });
+  await android31Narrow.press("label:Long nav");
+  await android31Narrow.press("label:Expand sidebar");
+  expect(alphaOf(android31Narrow.viewStyle("id:unified-sidebar")?.backgroundColor)).toBe(1);
+  expect(android31Narrow.shows("id:unified-sidebar-blur-top")).toBe(false);
 });
 
 test("labels and the appearance callback follow the shell contract", async () => {
