@@ -42,7 +42,7 @@ function closeAlpha(color: string | null | undefined, expected: number): boolean
 // Pure helpers: the tier truth table
 // ---------------------------------------------------------------------------
 
-test("smallWindowTier: macOS 26+ is Liquid Glass, macOS < 26 is underWindowBackground", () => {
+test("smallWindowTier: macOS 26+ → mac26, macOS < 26 → macpre (same sidebar material recipe)", () => {
   expect(smallWindowTier({ os: "macos", version: "26.0", desktop: true })).toBe("mac26");
   expect(smallWindowTier({ os: "macos", version: "26.4", desktop: true })).toBe("mac26");
   expect(smallWindowTier({ os: "macos", version: "15.6", desktop: true })).toBe("macpre");
@@ -80,51 +80,55 @@ test("smallWindowTier: iOS, Android (always opaque fallback), web and the opaque
   expect(smallWindowTier({ os: "macos", version: "26.0", desktop: true, nativeGlass: false })).toBe("fallback");
 });
 
-test("smallWindowMaterial: wash/tint/blur recipes match the spec values", () => {
+test("smallWindowMaterial: the floating-canvas recipes (no app wash on native materials)", () => {
+  // macOS 26+ keeps the mac26 tier id but draws the same sidebar material as
+  // the floating canvas: no app wash, no per-view blur, no Liquid Glass.
   const mac26Light = smallWindowMaterial({ os: "macos", version: "26.0", dark: false });
   expect(mac26Light.tier).toBe("mac26");
-  expect(Math.abs(mac26Light.washAlpha - 0.56) < 0.005).toBe(true);
-  expect(Math.abs(mac26Light.tintAlpha - 0.28) < 0.005).toBe(true);
-  expect(mac26Light.glassEffect).toBe("regular");
-  expect(mac26Light.usesGlassEffect).toBe(true);
-  expect(mac26Light.blur).toBe("blur(30px) saturate(180%)");
-  const mac26Dark = smallWindowMaterial({ os: "macos", version: "26.0", dark: true });
-  expect(Math.abs(mac26Dark.washAlpha - 0.66) < 0.005).toBe(true);
-  expect(Math.abs(mac26Dark.tintAlpha - 0.65) < 0.005).toBe(true);
-  expect(mac26Dark.blur).toBe("blur(30px)");
+  expect(mac26Light.washAlpha).toBe(0);
+  expect(mac26Light.tintAlpha).toBe(0);
+  expect(mac26Light.glassEffect).toBeUndefined();
+  expect(mac26Light.usesGlassEffect).toBe(false);
+  expect(mac26Light.blur).toBeUndefined();
+  expect(mac26Light.blurRadius).toBe(0);
+  expect(mac26Light.opaque).toBe(false);
+  expect(smallWindowMaterial({ os: "macos", version: "26.0", dark: true }).washAlpha).toBe(0);
 
   const macpre = smallWindowMaterial({ os: "macos", version: "15.6", dark: false });
   expect(macpre.tier).toBe("macpre");
-  expect(Math.abs(macpre.washAlpha - 0.8) < 0.005).toBe(true);
-  expect(macpre.glassEffect).toBeUndefined();
-  // The 28 pt fallback blur matches blurRadius (drawn beside underWindowBackground).
-  expect(macpre.blur).toBe("blur(28px)");
-  expect(macpre.blurRadius).toBe(28);
+  expect(macpre.washAlpha).toBe(0);
+  expect(macpre.blur).toBeUndefined();
+  expect(macpre.blurRadius).toBe(0);
   expect(macpre.windowsBlur).toBe(false);
+  expect(macpre.opaque).toBe(false);
 
+  // Windows Acrylic: the per-view host blur, no app wash.
   const win = smallWindowMaterial({ os: "windows", desktop: true, dark: false });
   expect(win.tier).toBe("windows-acrylic");
-  expect(Math.abs(win.washAlpha - 0.84) < 0.005).toBe(true);
+  expect(win.washAlpha).toBe(0);
   expect(win.windowsBlur).toBe(true);
-  expect(win.blur).toBe("blur(30px) saturate(180%)");
+  expect(win.blur).toBeUndefined();
 
+  // Mica: the shared 40% floatingWindowChrome() wash over the window's own
+  // material; no per-view blur, no host blur.
   const mica = smallWindowMaterial({ os: "windows", desktop: true, windowBackdrop: "window", dark: false });
   expect(mica.tier).toBe("windows-mica");
-  expect(Math.abs(mica.washAlpha - 0.86) < 0.005).toBe(true);
-  // Mica's material is the window's own: no per-view blur, no host blur.
+  expect(Math.abs(mica.washAlpha - 0.4) < 0.005).toBe(true);
   expect(mica.windowsBlur).toBe(false);
   expect(mica.blur).toBeUndefined();
 
+  // iOS: the regular system material with a positive pane blur beside it, no wash.
   const ios = smallWindowMaterial({ os: "ios", dark: false });
   expect(ios.tier).toBe("ios");
-  expect(Math.abs(ios.washAlpha - 0.8) < 0.005).toBe(true);
+  expect(ios.washAlpha).toBe(0);
   expect(ios.blur).toBe("blur(26px) saturate(180%)");
-  expect(Math.abs(smallWindowMaterial({ os: "ios", dark: true }).washAlpha - 0.78) < 0.005).toBe(true);
-  expect(smallWindowMaterial({ os: "ios", dark: true }).blur).toBe("blur(26px)");
+  expect(smallWindowMaterial({ os: "ios", dark: true }).washAlpha).toBe(0);
 
+  // Web: the shared 78% floatingChrome() wash + pane blur. Android is opaque
+  // at every API level (nsh 0.11.1 Android blur leaks native heap, nsh#8715).
   const web = smallWindowMaterial({ os: "web", dark: false });
   expect(web.tier).toBe("web");
-  expect(Math.abs(web.washAlpha - 0.8) < 0.005).toBe(true);
+  expect(Math.abs(web.washAlpha - 0.78) < 0.005).toBe(true);
   expect(web.blur).toBe("blur(26px) saturate(180%)");
   expect(web.windowsBlur).toBe(false);
 
@@ -147,26 +151,28 @@ test("smallWindowMaterial: wash/tint/blur recipes match the spec values", () => 
   expect(explicit.tier).toBe("mac26");
 });
 
-test("smallWindowWash and smallWindowTint are token-derived, never literal hex", () => {
-  const mac26 = smallWindowWash({ os: "macos", version: "26.0", dark: false });
-  expect(mac26).toContain("color-mix(in oklab");
-  expect(mac26).toContain("56%");
-  expect(mac26).toContain("transparent");
-  expect(mac26.endsWith(" 56%, transparent)")).toBe(true);
-  const mac26Dark = smallWindowWash({ os: "macos", version: "26.0", dark: true });
-  expect(mac26Dark).toContain("66%");
+test("smallWindowWash and smallWindowTint are token-derived (or transparent), never literal hex", () => {
+  // Native materials carry their own tint: no app ground wash.
+  expect(smallWindowWash({ os: "macos", version: "26.0", dark: false })).toBe("transparent");
+  expect(smallWindowWash({ os: "macos", version: "15.6", dark: false })).toBe("transparent");
+  expect(smallWindowWash({ os: "windows", desktop: true, dark: false })).toBe("transparent");
+  expect(smallWindowWash({ os: "ios", dark: false })).toBe("transparent");
   const mica = smallWindowWash({ os: "windows", desktop: true, windowBackdrop: "window", dark: false });
-  expect(mica).toContain("86%");
-  const acrylic = smallWindowWash({ os: "windows", desktop: true, dark: false });
-  expect(acrylic).toContain("84%");
+  expect(mica).toContain("color-mix(in oklab");
+  expect(mica).toContain("40%");
+  expect(mica).toContain("transparent");
   const web = smallWindowWash({ os: "web", dark: false });
-  expect(web).toContain("80%");
+  expect(web).toContain("color-mix(in oklab");
+  expect(web).toContain("78%");
+  // Android is the opaque fallback at every API level (nsh#8715): no wash mix.
+  const android = smallWindowWash({ os: "android", version: "33", dark: false });
+  expect(android).not.toContain("transparent");
   const fallback = smallWindowWash({ os: "linux", desktop: true });
   expect(fallback).not.toContain("transparent");
-  // The Liquid Glass tint exists only on mac26: 28% light / 65% dark.
-  expect(smallWindowTint({ os: "macos", version: "26.0", dark: false })).toContain("28%");
-  expect(smallWindowTint({ os: "macos", version: "26.0", dark: true })).toContain("65%");
-  expect(smallWindowTint({ os: "macos", version: "15.6", dark: false })).toBeUndefined();
+  // The Liquid Glass tint is gone everywere: the API helper stays for
+  // compatibility and always returns undefined.
+  expect(smallWindowTint({ os: "macos", version: "26.0", dark: false })).toBeUndefined();
+  expect(smallWindowTint({ os: "macos", version: "26.0", dark: true })).toBeUndefined();
   expect(smallWindowTint({ os: "windows", desktop: true, dark: false })).toBeUndefined();
 });
 
@@ -449,10 +455,10 @@ test("top variant on Windows Mica keeps native captions: no app-drawn controls, 
   const kind = app.layout("id:small-window-kind");
   // The kind label stops at least 138 pt from the right edge (native room).
   expect((kind?.x ?? 0) + (kind?.width ?? 0)).toBeLessThanOrEqual(420 - 138);
-  // The Mica wash (0.86) on the root with no per-view host blur.
+  // The shared 40% floatingWindowChrome() wash on the root; no per-view host blur.
   const root = app.viewStyle("id:sw");
   expect(root?.backgroundColor).toBeDefined();
-  expect(closeAlpha(root?.backgroundColor, 0.86)).toBe(true);
+  expect(closeAlpha(root?.backgroundColor, 0.4)).toBe(true);
 });
 
 test("top variant on iOS draws the app-drawn safe-area + grabber row and no window buttons", async () => {
@@ -487,9 +493,9 @@ test("top variant on web draws the simulated close and calls onClose; webGlass='
   expect(close?.width).toBe(30);
   expect(close?.height).toBe(30);
 
-  // The web default root paints the 0.80 wash and the CSS blur.
+  // The web default root paints the shared 78% wash and the CSS pane blur.
   const webRoot = app.viewStyle("id:sw");
-  expect(closeAlpha(webRoot?.backgroundColor, 0.8)).toBe(true);
+  expect(closeAlpha(webRoot?.backgroundColor, 0.78)).toBe(true);
   // The web default material recipe asks for a blur; webGlass="off" is the
   // opaque fallback (no blur) and the rendered root paints the solid background.
   expect(smallWindowMaterial({ os: "web", dark: false }).blur).toBe("blur(26px) saturate(180%)");
@@ -565,12 +571,11 @@ test("whole variant: content on the material (no face card), top band and 58 pt 
   expect(app.shows("id:small-window-top")).toBe(true);
   expect(app.layout("id:small-window-top")?.height).toBe(44);
   expect(app.shows("id:small-window-copy")).toBe(true);
-  // Whole-glass root exposes the material: 0.56 wash on macOS default (version 0.0
-  // in headless → pre-26 0.80; the tier is proved above and the material style
-  // is proved here on the resolved root).
+  // Whole-glass root over the macOS sidebar material: no app wash (no
+  // background fill; the material shows through the transparent window).
   const root = app.viewStyle("id:sw");
-  expect(root?.backgroundColor).toBeDefined();
-  expect(closeAlpha(root?.backgroundColor, 0.8)).toBe(true);
+  expect(root?.backgroundColor).toBeUndefined();
+  expect(root?.cornerRadii).toEqual([18, 18, 18, 18]);
   const footerBand = app.layout("id:small-window-footer-band");
   expect(footerBand?.height ?? 0).toBeGreaterThanOrEqual(58);
   // The footer band sits above the bottom edge with 14 pt padding.
@@ -581,29 +586,28 @@ test("whole variant: content on the material (no face card), top band and 58 pt 
   expect(win.viewStyle("id:sw")?.cornerRadii).toEqual([18, 18, 18, 18]);
 });
 
-test("macOS 26+ root uses glassEffect/tint and the 0.56 wash; inactive window opaque", async () => {
-  // Light scheme (fixture switches the scheme at mount): 0.56 wash.
-  const app = await open("./small-window-light.fixture.tsx", {
+test("macOS 26+ and macOS 15 roots draw the floating-canvas sidebar material: no app wash in either scheme", async () => {
+  // Light scheme (fixture switches the scheme at mount).
+  const light = await open("./small-window-light.fixture.tsx", {
     width: 420,
     height: 360,
     platform: "macos",
     modules: { nsh: { platform: { name: "macos", os: "macos", version: "26.0", idiom: "desktop", desktop: true, catalyst: false } } } as any,
   });
-  const root = app.viewStyle("id:sw");
-  expect(root?.backgroundColor).toBeDefined();
-  expect(closeAlpha(root?.backgroundColor, 0.56)).toBe(true);
-  expect(app.shows("id:small-window-copy")).toBe(true);
+  const root = light.viewStyle("id:sw");
+  expect(root?.backgroundColor).toBeUndefined();
+  expect(light.shows("id:small-window-copy")).toBe(true);
 
-  // Dark macOS 26 (headless default): 0.66 wash.
-  const darkApp = await open("./small-window.fixture.tsx", {
+  // Dark macOS 26 (headless default): same — the sidebar material carries the tint.
+  const dark = await open("./small-window.fixture.tsx", {
     width: 420,
     height: 360,
     platform: "macos",
     modules: { nsh: { platform: { name: "macos", os: "macos", version: "26.0", idiom: "desktop", desktop: true, catalyst: false } } } as any,
   });
-  expect(closeAlpha(darkApp.viewStyle("id:sw")?.backgroundColor, 0.66)).toBe(true);
+  expect(dark.viewStyle("id:sw")?.backgroundColor).toBeUndefined();
 
-  // Inactive window (windowState().focused false): opaque background.
+  // Inactive window (windowState().focused false): same material, no opaque swap.
   const inactive = await open("./small-window.fixture.tsx", {
     width: 420,
     height: 360,
@@ -613,21 +617,18 @@ test("macOS 26+ root uses glassEffect/tint and the 0.56 wash; inactive window op
       "nsh/desktop": { windowState: { mode: "normal", minimized: false, visible: true, focused: false } },
     } as any,
   });
-  const inactiveRoot = inactive.viewStyle("id:sw");
-  expect(inactiveRoot?.backgroundColor).toBeDefined();
-  expect(closeAlpha(inactiveRoot?.backgroundColor, 1)).toBe(true);
-});
+  expect(inactive.viewStyle("id:sw")?.backgroundColor).toBeUndefined();
 
-test("macOS 15 root draws the 0.80 wash (pre-26 underWindowBackground)", async () => {
-  const app = await open("./small-window.fixture.tsx", {
+  // macOS 15: the same sidebar material (no underWindowBackground/wash tier).
+  const pre = await open("./small-window.fixture.tsx", {
     width: 420,
     height: 360,
     platform: "macos",
     modules: { nsh: { platform: { name: "macos", os: "macos", version: "15.6", idiom: "desktop", desktop: true, catalyst: false } } } as any,
   });
-  const root = app.viewStyle("id:sw");
-  expect(root?.backgroundColor).toBeDefined();
-  expect(closeAlpha(root?.backgroundColor, 0.8)).toBe(true);
+  const preRoot = pre.viewStyle("id:sw");
+  expect(preRoot?.backgroundColor).toBeUndefined();
+  expect(preRoot?.cornerRadii).toEqual([18, 18, 18, 18]);
 });
 
 test("custom header slot replaces the default row and the footer stays live", async () => {
@@ -644,6 +645,12 @@ test("custom header slot replaces the default row and the footer stays live", as
 test("smallWindow face card and root keep continuous corners and the 4 pt inset", async () => {
   // The root 18, face 14 (concentric 18 − 4), web close 30 (pill 999).
   const app = await open("./small-window.fixture.tsx", { width: 420, height: 360, platform: "web" });
+  // The root frame finish is inset-only: no wide outer drop shade/lift layers
+  // (they were clipped by overflow hidden; the host window owns its shadow).
+  const layers = app.viewStyle("id:sw")?.boxShadow ?? [];
+  expect(layers.length).toBe(3);
+  expect(layers.every((layer) => layer.inset)).toBe(true);
+  expect(layers.every((layer) => layer.blur === 0)).toBe(true);
   expect(app.viewStyle("id:sw")?.cornerRadii).toEqual([18, 18, 18, 18]);
   expect(app.viewStyle("id:small-window-face")?.cornerRadii).toEqual([14, 14, 14, 14]);
   expect(app.viewStyle("id:small-window-web-close")?.cornerRadii).toEqual([999, 999, 999, 999]);

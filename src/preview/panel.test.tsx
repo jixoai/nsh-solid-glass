@@ -262,6 +262,39 @@ test("panel: the theme toggle re-reads tokens for live styles", async () => {
   expect(lightPopoverAgain?.backgroundColor).toBe(lightPopover?.backgroundColor);
 });
 
+test("panel: SmallWindow opens the native window specimen on a desktop host", async () => {
+  const app = await open("../../App.tsx", { width: 1280, height: 900, platform: "macos" });
+  await filter(app, "SmallWindow");
+  await app.press("label:Small window");
+  await app.waitUntil(() => app.shows("id:preview-small-window"));
+  expect(app.shows("id:preview-small-window-native")).toBe(true);
+  // Top variant: 420 × 392 native window with the SmallWindow view.
+  await app.press("id:preview-small-window-native");
+  await app.waitUntil(() => app.window("sg-small-window-preview").state() !== null);
+  const state = app.window("sg-small-window-preview").state()!;
+  expect(state.bounds.size.width).toBe(420);
+  expect(state.bounds.size.height).toBe(392);
+  expect(app.shows("id:preview-small-window-native-view")).toBe(true);
+  await app.window("sg-small-window-preview").pressClose();
+  await app.waitUntil(() => app.window("sg-small-window-preview").state() === null);
+  expect(app.shows("id:preview-small-window-native")).toBe(true);
+
+  // Bottom variant: 420 × 372, opened with `transparent: true` so its exposed
+  // bottom glass band can show the desktop material (Window.open does not
+  // inherit nsh.json's window options).
+  await app.press("id:preview-variant-picker-select");
+  await app.press("text:Bottom");
+  await app.waitUntil(() => app.shows("id:preview-small-window-native"));
+  await app.press("id:preview-small-window-native");
+  await app.waitUntil(() => app.window("sg-small-window-preview").state() !== null);
+  const bottomState = app.window("sg-small-window-preview").state()!;
+  expect(bottomState.bounds.size.width).toBe(420);
+  expect(bottomState.bounds.size.height).toBe(372);
+  expect(app.shows("id:preview-small-window-native-view")).toBe(true);
+  await app.window("sg-small-window-preview").pressClose();
+  await app.waitUntil(() => app.window("sg-small-window-preview").state() === null);
+});
+
 test("panel: Bubble reaction row sits in flow above its siblings", async () => {
   const app = await open("../../App.tsx", { width: 1280, height: 900 });
   await filter(app, "Bubble");

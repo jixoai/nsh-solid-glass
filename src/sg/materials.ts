@@ -267,13 +267,23 @@ export const panel = () => ({
 });
 
 /** The SmallWindow root pane's finish: the Solid Glass edge recipe at the
- * 18 pt continuous window radius (rim, inner hairline, under-rim, outer edge,
- * contact, shade/lift) and the shared colour/shadow transition. The platform
- * ground fill (wash/blur/glassEffect or the opaque fallback) stays with the
- * caller (`smallWindowWash()`/`smallWindowTint()` in `small-window.tsx`). */
+ * 18 pt continuous window radius — rim, inner hairline and under-rim, all
+ * inset — and the shared colour/shadow transition. Outer shadow layers are
+ * deliberately absent. The root fills its host window, so an outer shadow
+ * would sit outside the window's bounds where nsh pushes outside drawing to a
+ * child container (the host window owns its shadow: nsh's window shadow or
+ * the host app's, drawn at the window bounds); and, on macOS, a masked outer
+ * shadow is re-composited/re-blurred by the window server for every frame
+ * the window moves (nsh `visual.rs`), which made dragging the window lag the
+ * pointer. This full-window-root finish is the exception to the usual outer
+ * edge/contact/shade finish: kept inset-only, it stays a single
+ * rounded-bounds clip at no per-frame cost. The platform ground material
+ * (macOS sidebar / Windows host blur / iOS material, the shared Mica/web
+ * wash + blur or the opaque fallback) stays with `smallWindowMaterial()` /
+ * `smallWindowWash()` in `small-window.tsx`. */
 export const smallWindowFrameSurface = () => ({
   ...corners(R.floating),
-  boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 0 0 1px ${token("glass-inner")}, inset 0 -1px 0 ${token("popover-under")}, 0 0 0 1px ${token("popover-edge")}, 0 1px 2px ${token("glass-contact")}, 0 24px 60px -18px ${token("glass-shade")}, 0 6px 16px -6px ${token("glass-lift")}`,
+  boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 0 0 1px ${token("glass-inner")}, inset 0 -1px 0 ${token("popover-under")}`,
   ...motion(MOTION.slow, MOTION.ease, "backgroundColor, boxShadow"),
 });
 

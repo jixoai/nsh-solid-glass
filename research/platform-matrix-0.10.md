@@ -119,6 +119,20 @@ are mixed toward `foreground` with the shared `toneInk()` recipe).
   drawer), so page text never ghosts through. Blur returns only after an nsh fix
   for #8715 and a pin bump.
 - All platforms: colors only from `theme/solid-glass.json` via `token()`; no per-platform hex forks.
+- SmallWindow material (Owner report 2026-12-28) follows the floating canvas: macOS
+  `sidebar` behindWindow material on every version (no Liquid Glass `glassEffect`/tint,
+  no app wash, no `state` field — active is the nsh default), Windows Acrylic per-view
+  host blur (no wash), Mica 40% wash, iOS `regular` + `BLUR.pane` (no wash), web 78% wash
+  + `BLUR.pane`, opaque fallback (Android at every API level is `fallback` — no `android`
+  tier member, nsh#8715). Its root is one drag region (`desktop={{ windowDrag: windowDrag() }}`,
+  reactive accessor) with the Windows caption wrapper excluded (`desktop={{ windowDrag: false }}`),
+  and its frame finish is inset-only: the root fills its host window, so an outer shadow
+  sits at the window bounds (nsh moves outside drawing to a child container; the host window
+  owns its shadow) and masked outer drop shadows are re-composited/re-blurred per frame the
+  window moves (`nsh` `visual.rs`), which made dragging lag. nsh 0.11.1 does not include the
+  macOS late-press drag catch-up (#8527, unmerged branch only): a press that lands while the
+  main thread is busy can still start the drag from the current pointer position.
+
 - macOS masked-blur sampling (measured 2026-12-28): nsh 0.11.1 implements a
   masked `backdropFilter` as `PlainBlur`, an `NSVisualEffectView` whose private
   `CABackdropLayer` it edits for the `gaussianBlur` radius only. AppKit leaves

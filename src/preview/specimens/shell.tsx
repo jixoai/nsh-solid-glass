@@ -3,6 +3,7 @@
 // and the page stack.
 
 import { type JSX, signal, Text, token, View } from "nsh";
+import { isAvailable as windowsAvailable, Window } from "nsh/desktop";
 import { t } from "nsh/i18n";
 import { Icon, type IconName } from "../../sg/Icon";
 import { buildRows, nativeMode, ProgressiveBlur, rampBaseStyle } from "../../sg/progressive-blur";
@@ -10,7 +11,7 @@ import { GlassMark } from "../../sg/brand";
 import { LanguageSwitcher } from "../../sg/language";
 import { AppShell, type ShellItem } from "../../sg/layout";
 import { NativeShell } from "../../sg/native-shell";
-import { SmallWindow, type SmallWindowVariant } from "../../sg/small-window";
+import { SmallWindow, smallWindowWindow, type SmallWindowVariant } from "../../sg/small-window";
 import { UnifiedShell } from "../../sg/unified-shell";
 import { Button } from "../../sg/kit/base";
 import { GlassField, GlassSwitch } from "../../sg/controls";
@@ -446,6 +447,44 @@ function SmallWindowSpecimen(props: PreviewRendererProps): JSX.Element {
   const kindLabel = ai ? t("catalog.spec.smallWindow.kindWhole") : variant === "bottom" ? t("catalog.spec.smallWindow.kindBottom") : t("catalog.spec.smallWindow.kindTop");
   const windowBody = () => (ai ? aiBody() : variant === "bottom" ? confirmBody() : loginBody());
   const windowFooter = () => (ai ? aiFooter() : variant === "bottom" ? confirmFooter() : loginFooter());
+  // The specimen lives inside the app's main window, so the native behind-window
+  // material cannot show through here: open the real `SmallWindow` in a window
+  // of its own (desktop hosts) to judge the sidebar material and window drag.
+  // `Window.open` does not inherit nsh.json's window options (a fresh Normal
+  // window is opaque), so the bottom variant passes `transparent: true` here
+  // to let its exposed bottom glass band show the desktop material; top/whole
+  // get their transparent/backdrop/frame wiring from `smallWindowWindow()`.
+  // The native window always carries the login body (the variant's own
+  // structure decides where the material shows); the Preview `error` state is
+  // the in-app specimen's, not a native-window state.
+  const openNative = () => {
+    if (!windowsAvailable) return;
+    const nativeVariant: SmallWindowVariant = variant;
+    const nativeLabels = labels();
+    const windowAttrs = smallWindowWindow({ variant: nativeVariant });
+    Window.open(
+      () => (
+        <SmallWindow
+          variant={nativeVariant}
+          testID="preview-small-window-native-view"
+          brand={brand}
+          title={title}
+          kindLabel={kindLabel}
+          labels={nativeLabels}
+          footer={<Button testID="preview-small-window-native-action" variant="primary" size="sm" label={t("catalog.spec.smallWindow.signIn")} onPress={() => {}} />}
+        >
+          <Text style={{ fontSize: 13, lineHeight: 20, color: token("muted-foreground") }}>{t("catalog.spec.smallWindow.bodyLogin")}</Text>
+        </SmallWindow>
+      ),
+      {
+        id: "sg-small-window-preview",
+        title: title,
+        defaultSize: { width: 420, height: nativeVariant === "bottom" ? 372 : 392 },
+        ...(nativeVariant === "bottom" ? { transparent: true } : {}),
+        ...windowAttrs,
+      },
+    );
+  };
   const note = () =>
     error
       ? t("catalog.spec.smallWindow.noteError")
@@ -459,10 +498,21 @@ function SmallWindowSpecimen(props: PreviewRendererProps): JSX.Element {
 
   return (
     <Wallpaper>
+      <If when={windowsAvailable}>
+        <Button
+          testID="preview-small-window-native"
+          variant="secondary"
+          size="sm"
+          icon="external-link"
+          label={t("catalog.spec.smallWindow.openNative")}
+          onPress={openNative}
+        />
+      </If>
       <View testID="preview-small-window" style={{ width: "100%", maxWidth: 430, height: variant === "bottom" ? 372 : 392 }}>
         <SmallWindow
           testID="preview-small-window-view"
           variant={variant}
+          windowDrag={false}
           brand={brand}
           title={title}
           kindLabel={kindLabel}
