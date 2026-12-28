@@ -98,6 +98,7 @@ shell:
   restoreWindow: Restore window
   closeWindow: Close window
   search: Search
+  openGitHub: Open GitHub repository
   loadingPage: Loading page…
   loadingFailed: Could not load this page.
   retry: Retry

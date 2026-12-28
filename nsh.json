@@ -33,6 +33,9 @@
   "capabilities": {
     "windows": true,
     "clipboard": true,
+    "openUrl": {
+      "schemes": ["https"]
+    },
     "process": {
       "env": [
         "NSH_SG_PAGE",

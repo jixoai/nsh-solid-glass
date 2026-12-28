@@ -18,6 +18,7 @@ const names: IconName[] = [
   "eye-off",
   "file",
   "filter",
+  "github",
   "key",
   "keyboard",
   "log-out",

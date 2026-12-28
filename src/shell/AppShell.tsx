@@ -1,11 +1,13 @@
-import { colorScheme, platform, setColorScheme } from "nsh";
+import { colorScheme, horizontalSizeClass, platform, setColorScheme, windowSize } from "nsh";
 import { t } from "nsh/i18n";
 import { AppShell as SgAppShell, type ShellItem, type ShellLabels } from "../sg/layout";
 import { Btn, Chip, Kbd } from "../sg/ui";
 import { LanguageSwitcher } from "../sg/language";
 import { SG_VERSION } from "../sg/version";
 import { nav, pageDetail, pageTitle, pages, preloadPage, usePageWarmup } from "../pages/registry";
+import { RAIL_DRAWER_BREAKPOINT } from "../sg/window";
 import { shellCollapsed } from "./state";
+import { GitHubLink } from "./GitHubLink";
 
 // The demo's gallery, projected onto the public layout's nav contract. Groups
 // and active state are the layout's job; this file only says what the demo has.
@@ -37,6 +39,10 @@ const labels = (): Partial<ShellLabels> => ({
   restoreWindow: t("shell.restoreWindow"),
   closeWindow: t("shell.closeWindow"),
 });
+
+/** The drawer widths where the top bar gives up the GitHub entry (same
+ * breakpoints as `railModeFor`: narrow windows and a compact size class). */
+const drawerWidth = () => windowSize().width < RAIL_DRAWER_BREAKPOINT || horizontalSizeClass() === "compact";
 
 /**
  * The demo shell: the public `AppShell` plus this gallery's nav, copy, chips
@@ -70,13 +76,26 @@ export function AppShell() {
         </>
       }
       headerActions={
-        <Btn
-          kind="ghost"
-          size="sm"
-          icon={colorScheme() === "dark" ? "sun" : "moon"}
-          accessibilityLabel={colorScheme() === "dark" ? t("shell.switchToLight") : t("shell.switchToDark")}
-          onPress={() => setColorScheme(colorScheme() === "dark" ? "light" : "dark")}
-        />
+        <>
+          {/* The GitHub entry is top-right when the bar has room; in drawer
+              widths it moves to the rail footer so the phone bar keeps the page
+              title's width. */}
+          <If when={!drawerWidth()}>
+            <GitHubLink />
+          </If>
+          <Btn
+            kind="ghost"
+            size="sm"
+            icon={colorScheme() === "dark" ? "sun" : "moon"}
+            accessibilityLabel={colorScheme() === "dark" ? t("shell.switchToLight") : t("shell.switchToDark")}
+            onPress={() => setColorScheme(colorScheme() === "dark" ? "light" : "dark")}
+          />
+        </>
+      }
+      railFooter={
+        <If when={drawerWidth()}>
+          <GitHubLink compact />
+        </If>
       }
       showStatusBar={false}
       defaultCollapsed={shellCollapsed()}
