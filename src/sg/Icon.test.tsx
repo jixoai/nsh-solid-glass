@@ -112,7 +112,7 @@ test("short names resolve to their Lucide source drawing", () => {
 
 test("Icon renders every listed consumer name", async () => {
   const app = await open("./icon.fixture.tsx", { width: 360, height: 240 });
-  for (const name of [...CONSUMER_ICONS, ...PATCH_ICONS, ...NEXT_ICONS]) {
+  for (const name of [...CONSUMER_ICONS, ...PATCH_ICONS, ...NEXT_ICONS, "github" as const]) {
     expect(app.shows(`id:icon-${name}`)).toBe(true);
     const box = app.layout(`id:icon-${name}`);
     expect(box?.width).toBe(20);

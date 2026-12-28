@@ -226,6 +226,9 @@ test("the rail collapses to icons and the drawer opens when the window narrows",
   await app.press("label:Open menu");
   expect(app.shows("label:Close menu")).toBe(true);
   expect(app.shows("id:sg-shell-drawer-footer >> label:Open GitHub repository")).toBe(true);
+  expect(app.count("label:Open GitHub repository")).toBe(1);
+  await app.press("id:sg-shell-drawer-footer >> label:Open GitHub repository");
+  expect(app.openedUrls()).toEqual(["https://github.com/jixoai/nsh-solid-glass"]);
   expect(app.shows("text:NSH · Theme demo")).toBe(true);
   expect(app.shows("text:COMPONENTS")).toBe(true);
   await app.press("id:sg-shell-drawer >> label:Controls");
@@ -364,6 +367,8 @@ test("the language switcher changes the shell and page metadata without a reload
   const app = await open("./App.tsx", { width: 1280, height: 900 });
   expect(app.accessibility("id:sg-shell-title")?.name).toBe("Components Preview");
 
+  expect(app.accessibility("id:sg-github-link")?.name).toBe("Open GitHub repository");
+
   await app.press("label:Language");
   expect(app.shows("id:sg-lang-zh-CN")).toBe(true);
   await app.press("id:sg-lang-zh-CN");
@@ -371,11 +376,13 @@ test("the language switcher changes the shell and page metadata without a reload
   expect(app.accessibility("id:sg-shell-title")?.name).toBe("组件预览");
   expect(app.texts()).toContain("控件");
   expect(app.texts()).toContain("跨变体、状态与主题的实时条目");
+  expect(app.accessibility("id:sg-github-link")?.name).toBe("打开 GitHub 仓库");
 
   await app.press("label:语言");
   await app.press("id:sg-lang-en");
   expect(app.accessibility("id:sg-shell-title")?.name).toBe("Components Preview");
   expect(app.texts()).toContain("Components Preview");
+  expect(app.accessibility("id:sg-github-link")?.name).toBe("Open GitHub repository");
 });
 
 test("every page renders in zh-CN without missing-key fallbacks", async () => {
@@ -548,6 +555,9 @@ test("the native and unified demo shells launch over the same Windows Mica windo
   await nativeNarrow.press("label:More toolbar actions");
   await nativeNarrow.wait(100);
   expect(nativeNarrow.shows("label:Open GitHub repository")).toBe(true);
+  expect(nativeNarrow.count("label:Open GitHub repository")).toBe(1);
+  await nativeNarrow.press("label:Open GitHub repository");
+  expect(nativeNarrow.openedUrls()).toEqual(["https://github.com/jixoai/nsh-solid-glass"]);
 
   const unifiedNarrow = await open("./App.tsx", {
     width: 320,
@@ -559,6 +569,23 @@ test("the native and unified demo shells launch over the same Windows Mica windo
   await unifiedNarrow.press("label:Expand sidebar");
   await unifiedNarrow.wait(100);
   expect(unifiedNarrow.shows("id:unified-sidebar >> label:Open GitHub repository")).toBe(true);
+  expect(unifiedNarrow.count("label:Open GitHub repository")).toBe(1);
+  await unifiedNarrow.press("id:unified-sidebar >> label:Open GitHub repository");
+  expect(unifiedNarrow.openedUrls()).toEqual(["https://github.com/jixoai/nsh-solid-glass"]);
+
+  // Phone idiom: the More sheet carries the compact entry on a phone layout.
+  const phone = await open("./App.tsx", {
+    width: 320,
+    height: 844,
+    modules: { process: { default: { env: { NSH_SG_SHELL: "native", NSH_SG_MOBILE: "1" } } } } as any,
+  });
+  expect(phone.shows("id:native-mobile-nav")).toBe(true);
+  await phone.press("label:More");
+  await phone.wait(100);
+  expect(phone.shows("id:native-more-panel >> label:Open GitHub repository")).toBe(true);
+  expect(phone.count("label:Open GitHub repository")).toBe(1);
+  await phone.press("id:native-more-panel >> label:Open GitHub repository");
+  expect(phone.openedUrls()).toEqual(["https://github.com/jixoai/nsh-solid-glass"]);
 });
 
 test("closing the demo window quits the app on Windows and macOS", async () => {

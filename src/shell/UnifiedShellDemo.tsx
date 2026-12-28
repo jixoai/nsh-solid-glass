@@ -3,7 +3,7 @@
 // launches with `NSH_SG_SHELL=unified` (or `?shell=unified` on the web).
 // Consumers import `UnifiedShell` from `src/sg/index.ts`, not this file.
 
-import { platform, windowSize } from "nsh";
+import { horizontalSizeClass, platform, windowSize } from "nsh";
 import { t } from "nsh/i18n";
 import { nav, pageDetail, pageTitle, pages, preloadPage, usePageWarmup } from "../pages/registry";
 import type { ShellItem, ShellLabels } from "../sg/layout";
@@ -11,6 +11,7 @@ import { LanguageSwitcher } from "../sg/language";
 import { SG_VERSION } from "../sg/version";
 import { UnifiedShell } from "../sg/unified-shell";
 import { Btn, Chip } from "../sg/ui";
+import { RAIL_DRAWER_BREAKPOINT } from "../sg/window";
 import { GitHubLink } from "./GitHubLink";
 
 const items = (): ShellItem[] =>
@@ -43,6 +44,9 @@ const labels = (): Partial<ShellLabels> => ({
   closeWindow: t("shell.closeWindow"),
 });
 
+/** The narrow main-bar breakpoint: same as the public shell's drawer width. */
+const narrowToolbar = () => windowSize().width < RAIL_DRAWER_BREAKPOINT || horizontalSizeClass() === "compact";
+
 export function UnifiedShellDemo() {
   usePageWarmup();
   return (
@@ -68,7 +72,7 @@ export function UnifiedShellDemo() {
         <>
           {/* Top-right when the main bar has room; on narrow widths the entry
               moves into the sidebar footer so the title keeps its width. */}
-          <If when={windowSize().width >= 600}>
+          <If when={!narrowToolbar()}>
             <GitHubLink />
           </If>
           <Btn kind="ghost" size="sm" icon="refresh-cw" accessibilityLabel={t("shell.refresh")} />
@@ -76,7 +80,7 @@ export function UnifiedShellDemo() {
         </>
       }
       railFooter={
-        <If when={windowSize().width < 600}>
+        <If when={narrowToolbar()}>
           <GitHubLink compact />
         </If>
       }

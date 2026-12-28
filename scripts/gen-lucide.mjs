@@ -15,9 +15,10 @@
  * Copyright (c) Lucide Contributors.
  *
  * The six table row/column glyphs are drawn here on Lucide's 24 × 24 grid
- * (DRAWN): lucide-static has no icon for them. `github` is read from the last
- * lucide-static release that carried the brand glyph (1.0.0, LEGACY_ICONS):
- * 1.61.0 dropped it. Everything else is read from the package's SVG files,
+ * (DRAWN): lucide-static has no icon for them. `github` is read from
+ * lucide-static 1.0.0 (LEGACY_ICONS), the last 1.x release that carried the
+ * brand glyph (1.0.1 onward dropped brand glyphs, including 1.61.0).
+ * Everything else is read from the package's SVG files,
  * so no path data is hand-written. Short consumer names that Lucide spells
  * differently are materialized as copies of their source icon (ALIASES);
  * they are not invented drawings.
@@ -33,8 +34,8 @@ const VERSION = "1.61.0";
 const TARBALL = `https://registry.npmjs.org/lucide-static/-/lucide-static-${VERSION}.tgz`;
 const TARBALL_SHA256 = "62773cd2ee411ad2e37c1973d1e4c4b49f9a6c57da6b5d5d0abca08756ba75f1";
 
-// lucide-static 1.61.0 removed the brand glyphs; `github` comes from the last
-// release that carried it (1.0.0), pinned by the same digest check.
+// Brand glyphs left lucide-static after 1.0.0 (1.0.1 onward, including 1.61.0);
+// `github` comes from 1.0.0, pinned by the same digest check.
 const LEGACY_VERSION = "1.0.0";
 const LEGACY_TARBALL = `https://registry.npmjs.org/lucide-static/-/lucide-static-${LEGACY_VERSION}.tgz`;
 const LEGACY_TARBALL_SHA256 = "7ce4dfe46866c13c6560379a5b3e33c1ac67fd010f4190127f92a73d191644db";
@@ -411,17 +412,17 @@ async function main() {
     if (!value) fail("--legacy-package needs a directory");
     legacySource = resolve(value);
   }
-  if (!source) {
-    const downloaded = await downloadPackage(TARBALL, TARBALL_SHA256, VERSION, "primary");
-    source = downloaded.dir;
-    cleanups.push(downloaded.cleanup);
-  }
-  if (!legacySource) {
-    const downloaded = await downloadPackage(LEGACY_TARBALL, LEGACY_TARBALL_SHA256, LEGACY_VERSION, "legacy");
-    legacySource = downloaded.dir;
-    cleanups.push(downloaded.cleanup);
-  }
   try {
+    if (!source) {
+      const downloaded = await downloadPackage(TARBALL, TARBALL_SHA256, VERSION, "primary");
+      source = downloaded.dir;
+      cleanups.push(downloaded.cleanup);
+    }
+    if (!legacySource) {
+      const downloaded = await downloadPackage(LEGACY_TARBALL, LEGACY_TARBALL_SHA256, LEGACY_VERSION, "legacy");
+      legacySource = downloaded.dir;
+      cleanups.push(downloaded.cleanup);
+    }
     verifyPackage(source, VERSION);
     verifyPackage(legacySource, LEGACY_VERSION, "--legacy-package");
     const generated = buildFile(source, legacySource);

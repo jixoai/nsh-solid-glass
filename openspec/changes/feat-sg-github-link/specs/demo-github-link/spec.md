@@ -7,7 +7,8 @@
   `role="link"`) with the localized accessible name `shell.openGitHub`
   (`Open GitHub repository` in en, `打开 GitHub 仓库` in zh-CN), placed in the
   right half of the top bar before the appearance/language controls, sized as
-  the 31 pt glass circle control with the Lucide `github` icon.
+  the 31 pt glass circle control with the Lucide `github` icon (compact 26 pt
+  carries `hitSlop` 8 pt for touch).
 - **WHEN** the link is pressed
 - **THEN** `nsh/base` `Link` opens `https://github.com/jixoai/nsh-solid-glass`
   through `openUrl` (granted by `nsh.json` `capabilities.openUrl.schemes`
@@ -27,7 +28,13 @@
   the pinned legacy Lucide package and `check-i18n`, `check-corners`,
   `check-motion`, `check-icon` and `check-kit-contracts` pass.
 
-## Requirement: no public API change
+## Requirement: public surface classification
 - **WHEN** consumers import `src/sg/**`
 - **THEN** no public component, prop, theme token or runtime pin changes; the
-  link lives in demo-only `src/shell/**`.
+  link lives in demo-only `src/shell/**`, and the only public-surface change is
+  the additive `IconName` union member `github` in `src/sg/lucide.ts` (no
+  component or consumer behaviour change; classify the release/tag as
+  additive on top of `sg-v2.9.13`, not a demo-only no-public-change patch).
+- **WHEN** the narrow fallbacks are used
+- **THEN** pressing them opens the same repository URL through `openUrl` and
+  only one GitHub entry is visible at a time.
