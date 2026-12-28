@@ -13,8 +13,8 @@
 - [x] Tests: extend `App.test.tsx` and `src/sg/Icon.test.tsx` (+ icon fixture);
       suite stays 715 tests / 77 files.
 - [x] Docs: AGENTS.md + INTEGRATION.md current-tree notes, OpenSpec change.
-- [ ] Gates: `nsh check`, `nsh test .`, `nsh build`, `node scripts/check-*.mjs`
-      (+ `--self-test`), `node scripts/lint-solid-glass.mjs --root .`,
-      `git diff --check`.
-- [ ] Commit, push branch, open PR against main (base `20b322d`); independent
-      review and merge by MainAgent.
+- [x] Gates: `nsh check`, `nsh test .` (715/715 in 77 files), `nsh build`,
+      `node scripts/check-*.mjs` (+ `--self-test`),
+      `node scripts/lint-solid-glass.mjs --root .`, `git diff --check`.
+- [x] Commit `284a233`, push `feat-sg-github-link`, PR #178 against main (base
+      `20b322d`); independent review and merge by MainAgent.
