@@ -11,5 +11,5 @@ Owner report 2026-12-28: (1) SmallWindow material is not the native frosted glas
 - [x] Contract gate rule (h) probes + self-test updated, rebased atop rule (x) (676 → 691 self-checks); caption-wrapper drag exclusion probe + self-test negative, Preview bottom transparency probe + negative, tightened material probes.
 - [x] Docs: `AGENTS.md`, `INTEGRATION.md` (material table, drag, Preview, frame exception, migration note with helper-value behavioural change), `research/platform-matrix-0.10.md`, `design-system/solid-glass.md`, `src/sg/small-window-light.fixture.tsx`, OpenSpec proposal/spec/tasks.
 - [x] P3s: `active (nsh default)` wording (`state` omitted), outer-shadow bounds wording (nsh outside drawing to child container, not `overflow: hidden`), reactive `windowDrag` accessor, stale design-system rows, fixture comment, unused `ColorValue` import removed.
-- [ ] Gates: `nsh check`, `nsh test .` (715 tests / 77 files), `nsh build`, all `node scripts/check-*.mjs` (+ `--self-test`), `lint-solid-glass --root .`, `git diff --check`.
-- [ ] Commit with `🤖jixoai/nsh-solid-glass@tube95⌨️`, push branch `fix-sg-small-window-material`, update PR #180; do not merge/tag/release.
+- [x] Gates: `nsh check`, `nsh test .` (715 tests / 77 files), `nsh build`, all `node scripts/check-*.mjs` (+ `--self-test`), `lint-solid-glass --root .`, `git diff --check`.
+- [x] Commit with `🤖jixoai/nsh-solid-glass@tube95⌨️`, push branch `fix-sg-small-window-material` (rebased on `1a23f19`), update PR #180; do not merge/tag/release.
