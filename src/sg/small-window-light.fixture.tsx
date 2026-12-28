@@ -1,5 +1,6 @@
-// SmallWindow in the light scheme: the macOS 26 Liquid Glass wash is 0.56
-// light (0.66 dark). Headless opens in dark, so this fixture switches the
+// SmallWindow in the light scheme: the floating-canvas material carries no
+// app wash in either scheme; this fixture opens in light so the root's fill
+// and edges are checked there. Headless opens in dark, so it switches the
 // scheme at mount. Test fixture, not an export.
 
 import { mount, setColorScheme, Text, token } from "nsh";

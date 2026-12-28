@@ -60,15 +60,35 @@
  *       orientation context and inline addon slots; MenuSectionHeading is a
  *       muted header row (10.5 pt / 0.5 letterSpacing, muted-foreground).
  *
- *   (h) The SmallWindow layout: pure helpers (tier/material/wash/tint/
- *       window-attributes/band) follow the Owner tiers (macOS 26 Liquid Glass,
- *       pre-26 underWindowBackground, Windows Acrylic frameless vs Mica,
- *       iOS/Android/web/fallback), `smallWindowWindow()` returns only real
- *       `WindowAttributes` fields (no dead keys) and keeps the native framed
- *       window when `nativeGlass=false`, only the Windows Acrylic frameless
- *       path reserves its own 138 pt, the surface recipes live in
- *       `materials.ts` (`smallWindowFrameSurface`/`smallWindowFaceSurface`),
- *       and the module carries no literal hex.
+ *   (h) The SmallWindow layout (fix-sg-small-window-material material + drag
+ *       follow-up): the window material is the AppShell floating canvas's
+ *       (`FloatingChromeLayer` / `floatingChromeStyle()`): macOS uses the
+ *       `sidebar` behindWindow NSVisualEffectView on every version (`mac26` /
+ *       `macpre` tiers, no `glassEffect`/`glassTintColor`/wash, transparent
+ *       window), Windows Acrylic keeps the per-view host blur via
+ *       `chromeWindowsBlur(false)` (no app wash), Windows Mica uses the shared
+ *       40% `floatingWindowChrome()` wash, iOS pairs `backdropMaterial:
+ *       "regular"` with `BLUR.pane` (no wash), web uses the shared 78%
+ *       `floatingChrome()` wash + `BLUR.pane`, and the fallback is opaque
+ *       `background` (Android at every API level per nsh#8715 — no android
+ *       member/tier — Linux/GTK, terminals, `nativeGlass=false`); the root
+ *       frame finish is inset-only (`smallWindowFrameSurface()`: rim, inner
+ *       hairline, under-rim; no 24/60 wide outer shade or outer edge ring);
+ *       `smallWindowWindow()` returns only real `WindowAttributes` fields (no
+ *       dead keys) and keeps the native framed window when `nativeGlass=false`;
+ *       only the Windows Acrylic frameless path reserves its own 138 pt; the
+ *       root is the drag region (`desktop={{ windowDrag: windowDrag() }}` on
+ *       both roots, the `windowDrag = (): boolean => props.windowDrag !==
+ *       false` accessor, so the whole non-interactive surface drags while
+ *       inputs/press handlers stay clickable; the Windows caption wrapper is
+ *       excluded with `desktop={{ windowDrag: false }}`; the Preview specimen
+ *       opts out with `windowDrag={false}` and opens its native window with
+ *       `transparent: true` on the bottom variant); the surface recipes live
+ *       in `materials.ts` (`smallWindowFrameSurface`/`smallWindowFaceSurface`);
+ *       and the module carries no literal hex. The rule pins those tiers,
+ *       inset-only finish, root/caption drag wiring and Preview opt-out;
+ *       self-checks 676 → 691 total after this rule's updated probes and
+ *       self-test cases.
  *
  *   (i) The native title-bar height snapshot (issue #141): every shell
  *       (`AppShell`, `NativeShell`, `UnifiedShell`) and the kit `TitleBar`
@@ -956,7 +976,7 @@ function unifiedBarStyleProblems(code) {
   return problems;
 }
 
-export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, blurGate = "", liquid = "", shellCore = "", windowSource = "", shells = {}, kitLayout = "", appSource = "", nshConfig = "", consumer = "", ai = "", solid = "", composition = "", smallWindow = "", aiChatView = "", aiChatIndex = "", aiChatController = "", aiChatSpecimen = "", aiChatManifest = "", aiChatCommand = "", aiChatCommandSpecimen = "", aiChatCommandManifest = "", aiBarrel = "", decision = "", decisionManifest = "", decisionSpecimen = "", decisionBarrel = "", navigation = "", previewCatalog = "", previewPanel = "", previewIndex = "", previewFiles = null, previewBarrel = "", previewManifest = "", previewSpecimen = "", previewDemoPanel = "", previewDemoHelpers = "", progressiveBlur = "", layoutSource = "", nativeShellSource = "", unifiedShellSource = "" }) {
+export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, blurGate = "", liquid = "", shellCore = "", windowSource = "", shells = {}, kitLayout = "", appSource = "", nshConfig = "", consumer = "", ai = "", solid = "", composition = "", smallWindow = "", aiChatView = "", aiChatIndex = "", aiChatController = "", aiChatSpecimen = "", aiChatManifest = "", aiChatCommand = "", aiChatCommandSpecimen = "", aiChatCommandManifest = "", aiBarrel = "", decision = "", decisionManifest = "", decisionSpecimen = "", decisionBarrel = "", navigation = "", previewCatalog = "", previewPanel = "", previewIndex = "", previewFiles = null, previewBarrel = "", previewManifest = "", previewSpecimen = "", previewDemoPanel = "", previewDemoHelpers = "", progressiveBlur = "", layoutSource = "", nativeShellSource = "", unifiedShellSource = "", shellSpecimen = "" }) {
   const problems = [];
   const step = block(controls, "export function progressIndicatorStyle", "\nexport function ");
   if (!step) problems.push("src/sg/controls.tsx: progressIndicatorStyle is missing");
@@ -1816,7 +1836,8 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       if (!frameSurface) problems.push("src/sg/materials.ts: smallWindowFrameSurface is missing");
       else {
         if (!/\.\.\.corners\(R\.floating\)/.test(frameSurface)) problems.push("smallWindowFrameSurface must use corners(R.floating) (18 pt continuous)");
-        if (!/token\("popover-edge"\)/.test(frameSurface) || !/token\("glass-shade"\)/.test(frameSurface)) problems.push("smallWindowFrameSurface must build the edge finish from tokens (popover-edge, glass-shade)");
+        if (!/token\("glass-rim"\)/.test(frameSurface) || !/token\("popover-under"\)/.test(frameSurface)) problems.push("smallWindowFrameSurface must build the inset edge finish from tokens (glass-rim, popover-under)");
+        if (/0 24px 60px/.test(frameSurface) || /0 0 0 1px \$\{token\("popover-edge"\)\}/.test(frameSurface) || /0 6px 16px/.test(frameSurface)) problems.push("smallWindowFrameSurface must be inset-only (no outer shadow/ring layers on the full-window root)");
       }
       if (!faceSurface) problems.push("src/sg/materials.ts: smallWindowFaceSurface is missing");
       else {
@@ -1824,20 +1845,83 @@ export function contractProblems({ controls, overlays, motionExtras, collections
         if (!/token\("background"\)/.test(faceSurface) || !/token\("glass-rim"\)/.test(faceSurface)) problems.push("smallWindowFaceSurface must build the lifted face from tokens (background, glass-rim)");
       }
     }
-    if (!/backdrop:.{0,20}material: "underWindowBackground"/.test(smallWindow) || !/blending: "behindWindow"/.test(smallWindow) || !/state: "active"/.test(smallWindow)) {
-      problems.push("SmallWindow must apply the macOS < 26 underWindowBackground behindWindow active material");
+    // Material follows the AppShell floating canvas (FloatingChromeLayer):
+    // macOS sidebar behindWindow on every version, no Liquid Glass tier, iOS
+    // regular material + pane blur, Windows host blur via chromeWindowsBlur(false),
+    // Mica shared 40% wash, web 78% wash + pane blur, Android/fallback opaque.
+    if (!/material: "sidebar"/.test(smallWindow) || !/blending: "behindWindow"/.test(smallWindow)) {
+      problems.push("SmallWindow must use the macOS sidebar behindWindow material (floating canvas reference)");
+    }
+    if (/underWindowBackground/.test(swCode) || /glassEffect: "regular"/.test(swCode.replace(/readonly glassEffect: "regular" \| undefined;/g, "")) || /glassTintColor/.test(swCode)) {
+      problems.push("SmallWindow must not use the old underWindowBackground / glassEffect / glassTintColor material tiers");
+    }
+    if (!/tier === "mac26" \|\| tier === "macpre"\) host\.macos = \{ backdrop: \{ material: "sidebar", blending: "behindWindow" \} \}/.test(smallWindow)) {
+      problems.push("SmallWindow must route both macOS tiers to the sidebar behindWindow host material");
     }
     if (!/backdropMaterial: "regular"/.test(smallWindow)) {
       problems.push("SmallWindow iOS tier must pair backdropMaterial: \"regular\" with the positive backdropFilter");
     }
-    if (!/glassEffect/.test(smallWindow) || !/glassTintColor/.test(smallWindow)) {
-      problems.push("SmallWindow macOS 26+ tier must set glassEffect and glassTintColor");
+    const materialFn = block(smallWindow, "export function smallWindowMaterial(", "\n}\n");
+    if (!materialFn) problems.push("src/sg/small-window.tsx: smallWindowMaterial is missing");
+    else {
+      if (/tier === "android"/.test(materialFn) || /tier: "android"/.test(materialFn)) {
+        problems.push("smallWindowMaterial must not keep an android tier (Android is blur-less in nsh 0.11.1, nsh#8715)");
+      }
+      if (!/glassEffect: undefined/.test(materialFn) || !/tintAlpha: 0/.test(materialFn)) {
+        problems.push("smallWindowMaterial must keep the glassEffect/tint fields compatibly empty");
+      }
+      if (/\.usesGlassEffect:\s*true/.test(materialFn) || /glassEffect: "regular"/.test(materialFn)) {
+        problems.push("smallWindowMaterial must not revive a glassEffect tier");
+      }
+      if (!/tier === "ios"[\s\S]{0,260}blur: BLUR\.pane/.test(materialFn)) {
+        problems.push("smallWindowMaterial must give the iOS tier the positive BLUR.pane blur with no wash");
+      }
+      if (!/tier === "web"[\s\S]{0,260}washAlpha: 0\.78[\s\S]{0,260}blur: BLUR\.pane/.test(materialFn)) {
+        problems.push("smallWindowMaterial web tier must use the shared 78% floatingChrome() wash and BLUR.pane");
+      }
+      if (/tier === "web"[\s\S]{0,260}washAlpha: dark/.test(materialFn)) {
+        problems.push("smallWindowMaterial web tier must use the fixed 0.78 wash (no dark fork)");
+      }
+      if (!/tier === "windows-mica"[\s\S]{0,260}washAlpha: 0\.4/.test(materialFn)) {
+        problems.push("smallWindowMaterial Windows Mica tier must use the shared 40% floatingWindowChrome() wash");
+      }
+      if (!/tier: "fallback", washAlpha: 1, tintAlpha: 0, glassEffect: undefined, blur: undefined, windowsBlur: false, opaque: true, blurRadius: 0, saturation: 100, usesGlassEffect: false/.test(materialFn)) {
+        problems.push("smallWindowMaterial fallback (incl. Android) must be opaque background with no blur");
+      }
     }
     if (!/titleBar\(\)/.test(smallWindow) || !/windowState\(\)/.test(smallWindow)) {
       problems.push("SmallWindow must read the runtime titleBar() and windowState() accessors");
     }
     if (!/smallWindowBand\(/.test(smallWindow) && !/smallWindowBand\(\{/.test(swCode)) {
       problems.push("SmallWindow render must derive its band reserves from smallWindowBand()");
+    }
+    // Root drag region: the whole non-interactive window surface drags; the
+    // accessor keeps it reactive and the caption wrapper opts out so pressing
+    // a windowControl never drags the window.
+    if (!/const windowDrag = \(\): boolean => props\.windowDrag !== false;/.test(smallWindow)) {
+      problems.push("SmallWindow must default windowDrag on through the reactive accessor (const windowDrag = (): boolean => props.windowDrag !== false)");
+    }
+    if (!/desktop=\{\{ windowDrag: windowDrag\(\) \}\}/.test(smallWindow)) {
+      problems.push("SmallWindow must mark its root desktop={{ windowDrag: windowDrag() }} so the whole surface drags");
+    }
+    if ((swCode.match(/desktop=\{\{ windowDrag: windowDrag\(\) \}\}/g) ?? []).length < 2) {
+      problems.push("SmallWindow must mark both the top/whole and bottom roots with desktop={{ windowDrag: windowDrag() }}");
+    }
+    if (!/testID="small-window-controls-wrap" desktop=\{\{ windowDrag: false \}\}/.test(smallWindow)) {
+      problems.push("SmallWindow caption wrapper must exclude window drag (desktop={{ windowDrag: false }}) so windowControl buttons press instead of dragging");
+    }
+    if (/desktop=\{\{ windowDrag: true \}\}/.test(swCode)) {
+      problems.push("SmallWindow must not mark only the band desktop={{ windowDrag: true }} (root owns the drag region)");
+    }
+    // The Preview specimen is in-app content: it must opt out of the window drag
+    // and open its native window with transparent: true on the bottom variant.
+    if (shellSpecimen) {
+      if (!/windowDrag=\{false\}/.test(shellSpecimen)) {
+        problems.push("Preview SmallWindow specimen must pass windowDrag={false} (it is in-app content, not a native window)");
+      }
+      if (!/nativeVariant === "bottom" \? \{ transparent: true \} : \{\}/.test(shellSpecimen)) {
+        problems.push("Preview SmallWindow native window must pass transparent: true on the bottom variant (Window.open does not inherit nsh.json window options)");
+      }
     }
   }
   // GradientText (nsh 0.11 backgroundClip "text"): a transparent, token-built
@@ -4251,6 +4335,7 @@ function selfTest() {
     previewBarrel: goodPreviewBarrel,
     previewManifest: goodPreviewManifest,
     previewSpecimen: goodPreviewSpecimen,
+    shellSpecimen: 'function SmallWindowSpecimen(props) { const openNative = () => { Window.open(() => <SmallWindow windowDrag={false} />, { ...(nativeVariant === "bottom" ? { transparent: true } : {}) }); }; return <SmallWindow windowDrag={false} variant="top" />; }',
     previewDemoPanel: goodPreviewDemoPanel,
     previewDemoHelpers: goodPreviewDemoHelpers,
     navigation: goodNavigation,
@@ -4407,11 +4492,13 @@ function selfTest() {
     ].join("\n"),
     smallWindow: [
       'export function smallWindowTier(opts) { const host = hostFacts(opts); if (opts.nativeGlass === false || host.idiom === "terminal") return "fallback"; if (host.os === "macos") return majorVersion(host.version) >= 26 ? "mac26" : "macpre"; if (host.os === "windows") return opts.windowBackdrop === "window" ? "windows-mica" : "windows-acrylic"; if (host.os === "android") return "fallback"; return "web"; }',
-      'export function smallWindowWindow(opts) { const variant = opts.variant ?? "top"; if (variant === "bottom") return { titleBar: { style: "hidden", height: SMALL_WINDOW_TOP_BAND, controls: "app" } }; if (host.idiom === "terminal") { return { titleBar }; } if (opts.nativeGlass === false) { return host.os === "macos" ? { transparent: true, titleBar } : { titleBar }; } if (host.os === "macos") return { transparent: true, titleBar }; if (tier === "windows-mica") return { transparent: false, backdrop: "window", titleBar }; return { transparent: true, backdrop: "popover", frame: "none", titleBar: { style: "hidden", height: SMALL_WINDOW_TOP_BAND, controls: "system" } }; }',
+      'export function smallWindowWindow(opts) { const variant = opts.variant ?? "top"; if (variant === "bottom") return { titleBar: { style: "hidden", height: SMALL_WINDOW_TOP_BAND, controls: "app" } }; const titleBar = { style: "hidden", height: SMALL_WINDOW_TOP_BAND, controls: "system" }; if (host.idiom === "terminal") { return { titleBar }; } if (opts.nativeGlass === false) { return host.os === "macos" ? { transparent: true, titleBar } : { titleBar }; } if (host.os === "macos") return { transparent: true, titleBar }; if (tier === "windows-mica") return { transparent: false, backdrop: "window", titleBar }; return { transparent: true, backdrop: "popover", frame: "none", titleBar }; }',
       'export function smallWindowBand(opts) { const caption = isBottom || !nativeGlass ? { shown: false, right: isBottom ? 0 : nativeRight } : appWindowControls({ os: host.os, desktop: host.desktop, idiom: host.idiom, nativeRight, fullScreen: opts.fullScreen }); const left = isBottom ? BAND_INSET : Math.max(BAND_INSET, nativeLeft); const right = isBottom ? BAND_INSET : caption.shown ? caption.right || WINDOW_CAPTION_WIDTH : 16; return { left, right, captionControls: caption.shown }; }',
-      'export function windowFrameStyle(opts) { const style = { ...smallWindowFrameSurface() }; Object.assign(style, blurStyle(material.blur)); if (material.usesGlassEffect && !liveBlurBlocked()) { style.glassEffect = material.glassEffect; } return style; }',
-      'export function SmallWindow(props) { const frame = windowFrameStyle(); const root = { ...smallWindowFrameSurface() }; const face = { ...smallWindowFaceSurface(SMALL_WINDOW_FACE_INSET) }; const host = { macos: { backdrop: { material: "underWindowBackground", blending: "behindWindow", state: "active" } }, windows: chromeWindowsBlur(false), ios: { backdropMaterial: "regular" } }; const style = { glassEffect: "regular", glassTintColor: tint }; const band = () => smallWindowBand({ ...tierOptions() }); const bar = titleBar(); const st = windowState(); const controls = <If when={band().captionControls}><WindowCaptionControls /></If>; return <View testID="x" />; }',
-      '<If when={band().captionControls}><WindowCaptionControls /></If>',
+      'function windowFrameStyle(opts) { const material = smallWindowMaterial({ ...opts.tier, dark: opts.dark }); const style = { ...smallWindowFrameSurface() }; if (material.opaque) style.backgroundColor = token("background"); else { if (material.washAlpha > 0) style.backgroundColor = smallWindowWash(opts); Object.assign(style, blurStyle(material.blur)); if (material.usesGlassEffect && !liveBlurBlocked()) { style.glassEffect = material.glassEffect; } } return style; }',
+      'export function smallWindowMaterial(opts) { const tier = smallWindowTier(opts); if (tier === "mac26" || tier === "macpre") return { tier, washAlpha: 0, tintAlpha: 0, glassEffect: undefined, blur: undefined, windowsBlur: false, opaque: false, blurRadius: 0, saturation: 100, usesGlassEffect: false }; if (tier === "windows-acrylic") return { tier, washAlpha: 0, tintAlpha: 0, glassEffect: undefined, blur: undefined, windowsBlur: true, opaque: false, blurRadius: 0, saturation: 100, usesGlassEffect: false }; if (tier === "windows-mica") return { tier, washAlpha: 0.4, tintAlpha: 0, glassEffect: undefined, blur: undefined, windowsBlur: false, opaque: false, blurRadius: 0, saturation: 100, usesGlassEffect: false }; if (tier === "ios") return { tier, washAlpha: 0, tintAlpha: 0, glassEffect: undefined, blur: BLUR.pane, windowsBlur: false, opaque: false, blurRadius: 26, saturation: 180, usesGlassEffect: false }; if (tier === "web") return { tier, washAlpha: 0.78, tintAlpha: 0, glassEffect: undefined, blur: BLUR.pane, windowsBlur: false, opaque: false, blurRadius: 26, saturation: 180, usesGlassEffect: false }; return { tier: "fallback", washAlpha: 1, tintAlpha: 0, glassEffect: undefined, blur: undefined, windowsBlur: false, opaque: true, blurRadius: 0, saturation: 100, usesGlassEffect: false }; }',
+      'export function SmallWindow(props) { const frame = windowFrameStyle(); const root = { ...smallWindowFrameSurface() }; const face = { ...smallWindowFaceSurface(SMALL_WINDOW_FACE_INSET) }; const windowDrag = (): boolean => props.windowDrag !== false; const host = { macos: { backdrop: { material: "sidebar", blending: "behindWindow" } }, windows: chromeWindowsBlur(false), ios: { backdropMaterial: "regular" } }; if (tier === "mac26" || tier === "macpre") host.macos = { backdrop: { material: "sidebar", blending: "behindWindow" } }; const band = () => smallWindowBand({ ...tierOptions() }); const bar = titleBar(); const st = windowState(); const controls = <If when={band().captionControls}><WindowCaptionControls /></If>; const bottom = <View desktop={{ windowDrag: windowDrag() }} />; return <View testID="x" desktop={{ windowDrag: windowDrag() }} />; }',
+      '<If when={band().captionControls}><View testID="small-window-controls-wrap" desktop={{ windowDrag: false }}><WindowCaptionControls /></View></If>',
+      'export function smallWindowWash() { return "transparent"; }',
     ].join("\n"),
     appSource: [
       'const windowsMica = platform.desktop && platform.os === "windows" && platform.idiom !== "terminal";',
@@ -4442,7 +4529,7 @@ function selfTest() {
       '] as const;',
       '// 3σ Gaussian tail bound',
       'export function shadowLayerReach(layer) { return Math.max(0, 1.5 * layer.blur + layer.spread + Math.abs(layer.x), 1.5 * layer.blur + layer.spread + Math.abs(layer.y)); }',
-      'export const smallWindowFrameSurface = () => ({ ...corners(R.floating), boxShadow: `inset 0 0 0 1px ${token("popover-edge")}, 0 24px 60px -18px ${token("glass-shade")}` });',
+      'export const smallWindowFrameSurface = () => ({ ...corners(R.floating), boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 0 0 1px ${token("glass-inner")}, inset 0 -1px 0 ${token("popover-under")}` });',
       'export const smallWindowFaceSurface = (inset = 4) => ({ ...corners(concentric(R.floating, inset)), backgroundColor: token("background"), backgroundImage: `linear-gradient(${token("glass-rim")}, ${token("glass-rim")})` });',
     ].join("\n"),
     ai: [
@@ -4766,17 +4853,32 @@ function selfTest() {
     ["SmallWindow Acrylic path not popover fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace('backdrop: "popover", frame: "none"', 'backdrop: "none"') }).length > 0, true],
     ["SmallWindow Mica path transparent fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace("transparent: false, backdrop: \"window\"", "transparent: true, backdrop: \"window\"") }).length > 0, true],
     ["SmallWindow hard-coded Windows blur fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace("chromeWindowsBlur(false)", 'windows={{ backdrop: { material: "blur" } }}') }).length > 0, true],
-    ["SmallWindow caption controls gated on the band fails", contractProblems({ ...good, smallWindow: good.smallWindow.split("<If when={band().captionControls}><WindowCaptionControls /></If>").join("<WindowCaptionControls />") }).length > 0, true],
+    ["SmallWindow caption controls gated on the band fails", contractProblems({ ...good, smallWindow: good.smallWindow.split('<If when={band().captionControls}><View testID="small-window-controls-wrap" desktop={{ windowDrag: false }}><WindowCaptionControls /></View></If>').join("<WindowCaptionControls />") }).length > 0, true],
     ["SmallWindow hard-coded 80 reserve fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace("Math.max(BAND_INSET, nativeLeft)", "80") }).length > 0, true],
     ["SmallWindow bottom draws captions fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace("isBottom || !nativeGlass", "!nativeGlass") }).length > 0, true],
     ["SmallWindow face card not composed from materials fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace("smallWindowFaceSurface(SMALL_WINDOW_FACE_INSET)", "R.floating") }).length > 0, true],
     ["SmallWindow materials frame surface missing fails", contractProblems({ ...good, materials: good.materials.replace("export const smallWindowFrameSurface", "export const moved") }).length > 0, true],
-    ["SmallWindow materials frame surface not continuous fails", contractProblems({ ...good, materials: good.materials.replace("...corners(R.floating), boxShadow: `inset 0 0 0 1px ${token(\"popover-edge\")}", "boxShadow: `inset 0 0 0 1px ${token(\"popover-edge\")}") }).length > 0, true],
+    ["SmallWindow materials frame surface not continuous fails", contractProblems({ ...good, materials: good.materials.replace("...corners(R.floating), boxShadow: `inset 0 1px 0 ${token(\"glass-rim\")}", "boxShadow: `inset 0 1px 0 ${token(\"glass-rim\")}") }).length > 0, true],
+    ["SmallWindow frame outer shade revived fails", contractProblems({ ...good, materials: good.materials.replace('inset 0 -1px 0 ${token("popover-under")}` });', 'inset 0 -1px 0 ${token("popover-under")}, 0 24px 60px -18px ${token("glass-shade")}` });') }).length > 0, true],
+    ["SmallWindow frame outer ring revived fails", contractProblems({ ...good, materials: good.materials.replace('inset 0 -1px 0 ${token("popover-under")}` });', 'inset 0 -1px 0 ${token("popover-under")}, 0 0 0 1px ${token("popover-edge")}` });') }).length > 0, true],
     ["SmallWindow materials face surface not concentric fails", contractProblems({ ...good, materials: good.materials.replace("concentric(R.floating, inset)", "R.floating") }).length > 0, true],
     ["SmallWindow materials face surface raw colour fails", contractProblems({ ...good, materials: good.materials.replace('...corners(concentric(R.floating, inset)), backgroundColor: token("background")', '...corners(concentric(R.floating, inset)), backgroundColor: "#fff"') }).length > 0, true],
     ["SmallWindow window attrs dead key fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace("export function smallWindowWindow(opts) {", "export function smallWindowWindow(opts) { const extra = { iosSheetChrome: true }; return extra;") }).length > 0, true],
     ["SmallWindow iOS material missing fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace('backdropMaterial: "regular"', "{}") }).length > 0, true],
-    ["SmallWindow glassEffect missing fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace('glassEffect: "regular", ', "").replace("style.glassEffect = material.glassEffect;", "") }).length > 0, true],
+    ["SmallWindow sidebar material dropped fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace('material: "sidebar", blending: "behindWindow"', 'material: "underWindowBackground", blending: "behindWindow"') }).length > 0, true],
+    ["SmallWindow macOS 26 tier glassEffect revived fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace('if (tier === "windows-mica")', 'if (tier === "mac26") return { tier, glassEffect: "regular", glassTintColor: tint }; if (tier === "windows-mica")') }).length > 0, true],
+    ["SmallWindow Mica wash dropped fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace("washAlpha: 0.4", "washAlpha: 0.86") }).length > 0, true],
+    ["SmallWindow web wash dropped fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace("washAlpha: 0.78", "washAlpha: 0.8") }).length > 0, true],
+    ["SmallWindow web dark wash fork revived fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace("washAlpha: 0.78", "washAlpha: dark ? 0.78 : 0.8") }).length > 0, true],
+    ["SmallWindow Android material tier revived fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace('if (tier === "web")', 'if (tier === "android" || tier === "web")') }).length > 0, true],
+    ["SmallWindow fallback blur revived fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace('opaque: true, blurRadius: 0', 'opaque: true, blur: "blur(26px)", blurRadius: 26') }).length > 0, true],
+    ["SmallWindow root windowDrag dropped fails", contractProblems({ ...good, smallWindow: good.smallWindow.replaceAll("desktop={{ windowDrag: windowDrag() }}", "") }).length > 0, true],
+    ["SmallWindow root windowDrag hard-coded true fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace("const windowDrag = (): boolean => props.windowDrag !== false;", "const windowDrag = (): boolean => true;") }).length > 0, true],
+    ["SmallWindow non-reactive windowDrag revived fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace("const windowDrag = (): boolean => props.windowDrag !== false;", "const windowDrag = props.windowDrag !== false;") }).length > 0, true],
+    ["SmallWindow band-only drag revived fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace('return <View testID="x" desktop={{ windowDrag: windowDrag() }} />;', 'return <View testID="x" desktop={{ windowDrag: true }} />;') }).length > 0, true],
+    ["SmallWindow caption wrapper drag exclusion dropped fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace('testID="small-window-controls-wrap" desktop={{ windowDrag: false }}', 'testID="small-window-controls-wrap"') }).length > 0, true],
+    ["SmallWindow preview specimen drag not disabled fails", contractProblems({ ...good, shellSpecimen: good.shellSpecimen.replaceAll(" windowDrag={false}", "") }).length > 0, true],
+    ["SmallWindow preview bottom native transparency dropped fails", contractProblems({ ...good, shellSpecimen: good.shellSpecimen.replace('...(nativeVariant === "bottom" ? { transparent: true } : {})', "{}") }).length > 0, true],
     ["SmallWindow no runtime titleBar fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace("const bar = titleBar();", "const bar = { left: 80 };") }).length > 0, true],
     ["GradientText without backgroundClip text fails", contractProblems({ ...good, base: good.base.replace('backgroundClip: "text"', 'backgroundClip: "border-box"') }).length > 0, true],
     ["GradientText without transparent colour fails", contractProblems({ ...good, base: good.base.replace('color: "transparent"', 'color: "foreground"') }).length > 0, true],
@@ -5362,6 +5464,7 @@ const problems = contractProblems({
   previewBarrel: read("src/sg/index.ts"),
   previewManifest: read("src/preview/manifest.ts"),
   previewSpecimen: read("src/preview/specimens/preview.tsx"),
+  shellSpecimen: read("src/preview/specimens/shell.tsx"),
   previewDemoPanel: read("src/preview/ComponentsPreviewPanel.tsx"),
   previewDemoHelpers: read("src/preview/helpers.ts"),
   progressiveBlur: read("src/sg/progressive-blur.tsx"),

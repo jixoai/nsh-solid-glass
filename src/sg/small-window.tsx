@@ -15,28 +15,34 @@
 //   whole  — the whole-window material carries the content (no face card);
 //            top band like `top`, footer in a 58 pt minimum glass band.
 //
-// Platform material tiers follow the Owner decisions in
-// `openspec/changes/feat-sg-small-window/proposal.md` (Nex where Nex defines
-// the value; prototype design choices are flagged in comments):
-//   macOS 26+  Liquid Glass `glassEffect: "regular"` + `glassTintColor`
-//              (0.28 light / 0.65 dark) over a transparent window, 0.56/0.66
-//              wash; inactive window opaque.
-//   macOS < 26 `underWindowBackground` behindWindow active backdrop + 0.80
-//              wash.
+// Platform material follows the AppShell floating canvas (`FloatingChromeLayer`
+// + `floatingChromeStyle()` in `shell-core.tsx`) — the Owner's reference for
+// "native frosted glass" (2026-12-28):
+//   macOS      `macos={{ backdrop: { material: "sidebar", blending:
+//              "behindWindow" } }}` on the transparent window (NSVisualEffectView
+//              sidebar vibrancy, like `FloatingChromeLayer`), no app wash and no
+//              per-view blur; every macOS version uses it (the tier stays
+//              `mac26`/`macpre` for API compatibility, the recipe is the same
+//              — no Liquid Glass `glassEffect`/`glassTintColor`).
 //   Windows 11 default Acrylic: transparent frameless window
 //              (`backdrop: "popover"`), app-drawn `windowControl` captions,
-//              0.84 wash; optional Mica path (`windowBackdrop="window"`):
-//              opaque `backdrop: "window"` window, hidden title bar, nsh's
-//              native captions (`titleBar().right` 138), 0.86 wash (prototype
-//              choice), no per-view blur.
-//   iOS        `backdropMaterial: "regular"` + positive `backdropFilter`,
-//              0.80/0.78 wash (prototype choice) and an app-drawn safe-area +
-//              36 × 5 grabber row (nsh 0.11.1 has no sheet window kind).
-//   Android    opaque `background` fallback at every API level: in nsh 0.11.1
-//              a backdrop blur or `glassEffect` there allocates hundreds of MB
-//              of native heap and gets the app killed (longbridge/nsh issue 8715).
-//   web        CSS blur fallback + 0.80 wash + a simulated close (the default;
-//              `webGlass: "off"` selects the opaque fallback).
+//              per-view `windows={{ backdrop: { material: "blur" } }}` via
+//              `chromeWindowsBlur(false)` and no app wash; optional Mica path
+//              (`windowBackdrop="window"`): opaque `backdrop: "window"`
+//              window, hidden title bar, nsh's native captions
+//              (`titleBar().right` 138), the shared 40% `floatingWindowChrome()`
+//              wash and no per-view blur.
+//   iOS        `ios={{ backdropMaterial: "regular" }}` + positive
+//              `backdropFilter: BLUR.pane` (the system material needs the blur
+//              radius), no wash, and an app-drawn safe-area + 36 × 5 grabber
+//              row (nsh 0.11.1 has no sheet window kind).
+//   Android    opaque `background` fallback at every API level, blur/wash-less:
+//              in nsh 0.11.1 a backdrop blur or `glassEffect` there allocates
+//              hundreds of MB of native heap and gets the app killed
+//              (longbridge/nsh issue 8715); the floating canvas's
+//              `floatingChromeStyle()` is opaque on Android too.
+//   web        CSS blur + the shared 78% `floatingChrome()` wash + a simulated
+//              close (the default; `webGlass: "off"` selects the opaque fallback).
 //   Linux/GTK, GPUI, TUI, `nativeGlass={false}`: opaque `background` fallback,
 //              no backdropFilter, no fake glass.
 //
@@ -47,13 +53,22 @@
 // The layout is slots only:
 //   `header?`, `children`, `footer` plus `brand` / `title` / `kindLabel`; no
 //   OTP/confirm/progress presets are baked in (Preview specimens only).
-// The chrome is an app-drawn 44 pt band with `desktop={{ windowDrag: true }}`
-// that consumes the runtime's `titleBar().left` (macOS traffic lights; ≈77 pt
-// on macOS 27.2, never a hard-coded 80) and `titleBar().right` (Windows Mica
-// captions, 138) as its content reserves — it does not nest the native
-// `TitleBar`, whose automatic control padding would reserve the same room a
-// second time. Only the Windows Acrylic frameless path reserves 138 pt itself
-// (`WINDOW_CAPTION_WIDTH`) for its own `windowControl` views.
+// The root is the drag region (`desktop={{ windowDrag: windowDrag() }}`, on by
+// default): the whole non-interactive surface — glass bands, material frame,
+// face card, header, footer — drags the window like a native frosted panel
+// while every input, switch, button or press-handling view stays clickable
+// (nsh's `window_drag` walk stops at `Input`, press and touch handlers). The
+// Windows caption wrapper opts out (`desktop={{ windowDrag: false }}`) so
+// pressing a caption button never drags the window. A host embedding
+// `SmallWindow` as in-app content (the Preview specimen) passes
+// `windowDrag={false}` so dragging the card never moves the host window.
+// The chrome is an app-drawn 44 pt band that consumes the runtime's
+// `titleBar().left` (macOS traffic lights; ≈77 pt on macOS 27.2, never a
+// hard-coded 80) and `titleBar().right` (Windows Mica captions, 138) as its
+// content reserves — it does not nest the native `TitleBar`, whose automatic
+// control padding would reserve the same room a second time. Only the Windows
+// Acrylic frameless path reserves 138 pt itself (`WINDOW_CAPTION_WIDTH`) for
+// its own `windowControl` views.
 //
 // Rules kept here, for the public layer: colours come from `token()` (no hex),
 // surfaces from `materials.ts`, every radius is continuous through `corners()`
@@ -66,7 +81,6 @@ import {
   Text,
   token,
   View,
-  type ColorValue,
   type IOSProps,
   type JSX,
   type MacOSProps,
@@ -78,7 +92,7 @@ import { titleBar, windowState } from "nsh/desktop";
 import { Icon } from "./Icon";
 import { GlassMark } from "./brand";
 import { blurStyle, liveBlurBlocked } from "./blur-gate";
-import { corners, R, smallWindowFaceSurface, smallWindowFrameSurface } from "./materials";
+import { BLUR, corners, R, smallWindowFaceSurface, smallWindowFrameSurface } from "./materials";
 import { concentric, MOTION, motion } from "./motion";
 import { WindowCaptionControls, chromeWindowsBlur } from "./shell-core";
 import type { ShellBrand, ShellLabels } from "./shell-core";
@@ -197,12 +211,12 @@ function majorVersion(version: string | undefined): number {
  * `SmallWindow` recipe; the render and the pure `smallWindowMaterial()` /
  * `smallWindowWindow()` / `smallWindowBand()` helpers all derive from it.
  *
- * - macOS 26+ → `mac26` (Liquid Glass); macOS < 26 → `macpre`
- *   (`underWindowBackground`).
+ * - macOS 26+ → `mac26`, macOS < 26 → `macpre` (both draw the floating canvas's
+ *   `sidebar` behindWindow material; the two ids stay for API compatibility).
  * - Windows with `windowBackdrop="window"` and native glass → `windows-mica`
- *   (opaque window material, nsh captions, 0.86 wash); otherwise Windows →
- *   `windows-acrylic` (frameless transparent Acrylic, 0.84 wash, app-drawn
- *   `windowControl` captions). Windows 10 and 11 both report `platform.version`
+ *   (opaque window material, nsh captions, 40% `floatingWindowChrome()` wash);
+ *   otherwise Windows → `windows-acrylic` (frameless transparent Acrylic, per-view
+ *   host blur, app-drawn `windowControl` captions). Windows 10 and 11 both report `platform.version`
  *   `"10.0"`, so the host cannot be told apart here: Windows 10 lacks both the
  *   Mica and Acrylic system backdrops (needs Windows 11 22H2), so a Windows 10
  *   caller, a GPUI host or a host without system blur passes
@@ -211,7 +225,8 @@ function majorVersion(version: string | undefined): number {
  * - iOS → `ios`; Android at every API level → `fallback` (nsh 0.11.1 Android
  *   backdrop blur / `glassEffect` leaks hundreds of MB of native heap,
  *   longbridge/nsh issue 8715).
- * - Web → `web` (CSS blur + 0.80 wash) unless `webGlass="off"` → fallback.
+ * - Web → `web` (CSS blur + 78% `floatingChrome()` wash) unless `webGlass="off"`
+ *   → fallback.
  * - Linux/GTK, a terminal, `nativeGlass={false}` → `fallback` (opaque
  *   `background`, no `backdropFilter`).
  */
@@ -231,19 +246,21 @@ export function smallWindowTier(opts: SmallWindowTierOptions = {}): SmallWindowT
 export type SmallWindowMaterial = {
   /** The active tier. */
   readonly tier: SmallWindowTier;
-  /** The ground wash alpha over the material (0..1): mac26 0.56 light / 0.66
-   * dark, macpre 0.80, windows-acrylic 0.84, windows-mica 0.86 (prototype
-   * choice), ios 0.80 light / 0.78 dark (prototype), web 0.80 (prototype),
-   * fallback 1 (Android, Linux/GTK, terminals, `nativeGlass={false}`). */
+  /** The ground wash alpha over the material (0..1), matching the floating
+   * canvas: 0 on the native materials that carry their own tint (mac26,
+   * macpre, windows-acrylic host blur, ios), 0.4 on windows-mica
+   * (`floatingWindowChrome()`), 0.78 on web (`floatingChrome()`), 1 on the
+   * opaque fallback (Android at every API level, Linux/GTK, terminals,
+   * `nativeGlass={false}`). */
   readonly washAlpha: number;
-  /** The Liquid Glass tint share for macOS 26+ (0.28 light / 0.65 dark);
-   * 0 off mac26. */
+  /** Always 0/`undefined`/`false` now (kept for API compatibility): the macOS
+   * sidebar material replaced the Liquid Glass `glassEffect` tier. */
   readonly tintAlpha: number;
-  /** The `glassEffect` value on macOS 26+; `undefined` elsewhere. */
+  /** Always `undefined` now (kept for API compatibility). */
   readonly glassEffect: "regular" | undefined;
-  /** The backdrop blur the tier draws (`blur(r) [saturate(s)]`), or
-   * `undefined` where no CSS/native per-view blur is applied (the Mica window
-   * material and the opaque fallback). */
+  /** The backdrop blur the tier draws (`BLUR.pane` on iOS/web; `undefined` on
+   * macOS/Windows — their system material or host blur draws it — and on the
+   * opaque fallback). */
   readonly blur: string | undefined;
   /** Whether a per-view Windows host blur (`windows={{ backdrop }}`) applies:
    * true on Windows Acrylic; false on the Mica path (the window's material is
@@ -252,14 +269,14 @@ export type SmallWindowMaterial = {
   /** Whether the surface paints the opaque `background` fallback instead of a
    * translucent wash (no `backdropFilter`, no glass). */
   readonly opaque: boolean;
-  /** The tier's ground blur radius in points (prototype CSS values): mac26 30,
-   * macpre 28, windows-acrylic 30, windows-mica 80 (never drawn per view),
-   * ios 26, web 26, fallback 0. */
+  /** The tier's app-drawn blur radius in points: 26 when `blur` is `BLUR.pane`
+   * (iOS/web), 0 where the system material or host blur draws it and on the
+   * opaque fallback. */
   readonly blurRadius: number;
-  /** The saturation boost of the fallback blur (mac26/windows-acrylic light
-   * 180%, windows-mica 130%, ios/web light 180%; dark 100% = none). */
+  /** The saturation of the app-drawn blur (180% when `BLUR.pane` is drawn,
+   * 100 otherwise). */
   readonly saturation: number;
-  /** Whether the tier uses the native `glassEffect` material (macOS 26+). */
+  /** Always false now (kept for API compatibility). */
   readonly usesGlassEffect: boolean;
 };
 
@@ -267,56 +284,35 @@ export type SmallWindowMaterial = {
  * `dark` (defaults to the live `colorScheme()`; tests pass `dark`). */
 export function smallWindowMaterial(opts: SmallWindowTierOptions & { dark?: boolean } = {}): SmallWindowMaterial {
   const tier = smallWindowTier(opts);
-  let dark = opts.dark;
-  if (dark === undefined) {
-    try {
-      dark = colorScheme() === "dark";
-    } catch {
-      dark = false;
-    }
-  }
-  const blurOf = (radius: number, saturation: number) => (radius > 0 ? (saturation > 100 ? `blur(${radius}px) saturate(${saturation}%)` : `blur(${radius}px)`) : undefined);
-  if (tier === "mac26") {
-    const radius = 30;
-    const saturation = dark ? 100 : 180;
-    return {
-      tier,
-      washAlpha: dark ? 0.66 : 0.56,
-      tintAlpha: dark ? 0.65 : 0.28,
-      glassEffect: "regular",
-      blur: blurOf(radius, saturation),
-      windowsBlur: false,
-      opaque: false,
-      blurRadius: radius,
-      saturation,
-      usesGlassEffect: true,
-    };
-  }
-  if (tier === "macpre") {
-    // macOS < 26 draws the `underWindowBackground` system material behind the
-    // surface (host prop) AND the prototype's 28 pt fallback blur beside it, so
-    // the wash stays readable where the material is absent (the fallback tier
-    // remains the only no-blur path).
-    return { tier, washAlpha: 0.8, tintAlpha: 0, glassEffect: undefined, blur: blurOf(28, 100), windowsBlur: false, opaque: false, blurRadius: 28, saturation: 100, usesGlassEffect: false };
+  if (tier === "mac26" || tier === "macpre") {
+    // The floating canvas's material (`FloatingChromeLayer`): the macOS
+    // `sidebar` NSVisualEffectView behindWindow, with no app wash and no
+    // per-view blur — the window must be transparent (`smallWindowWindow()`).
+    return { tier, washAlpha: 0, tintAlpha: 0, glassEffect: undefined, blur: undefined, windowsBlur: false, opaque: false, blurRadius: 0, saturation: 100, usesGlassEffect: false };
   }
   if (tier === "windows-acrylic") {
-    const radius = 30;
-    const saturation = dark ? 100 : 180;
-    return { tier, washAlpha: 0.84, tintAlpha: 0, glassEffect: undefined, blur: blurOf(radius, saturation), windowsBlur: true, opaque: false, blurRadius: radius, saturation, usesGlassEffect: false };
+    // Transparent frameless window with `backdrop: "popover"` (Acrylic) and the
+    // per-view `windows={{ backdrop: { material: "blur" } }}` host blur; no
+    // app wash (matches the shells' default Windows blur path).
+    return { tier, washAlpha: 0, tintAlpha: 0, glassEffect: undefined, blur: undefined, windowsBlur: true, opaque: false, blurRadius: 0, saturation: 100, usesGlassEffect: false };
   }
   if (tier === "windows-mica") {
-    return { tier, washAlpha: 0.86, tintAlpha: 0, glassEffect: undefined, blur: undefined, windowsBlur: false, opaque: false, blurRadius: 80, saturation: 130, usesGlassEffect: false };
+    // Opaque `backdrop: "window"` window: the shared 40% `floatingWindowChrome()`
+    // wash over the window's own Mica, no per-view blur.
+    return { tier, washAlpha: 0.4, tintAlpha: 0, glassEffect: undefined, blur: undefined, windowsBlur: false, opaque: false, blurRadius: 0, saturation: 100, usesGlassEffect: false };
   }
   if (tier === "ios") {
-    const radius = 26;
-    const saturation = dark ? 100 : 180;
-    return { tier, washAlpha: dark ? 0.78 : 0.8, tintAlpha: 0, glassEffect: undefined, blur: blurOf(radius, saturation), windowsBlur: false, opaque: false, blurRadius: radius, saturation, usesGlassEffect: false };
+    // `ios={{ backdropMaterial: "regular" }}` needs a positive `backdropFilter`
+    // radius to draw (`BLUR.pane`), with no app wash (matches the floating canvas).
+    return { tier, washAlpha: 0, tintAlpha: 0, glassEffect: undefined, blur: BLUR.pane, windowsBlur: false, opaque: false, blurRadius: 26, saturation: 180, usesGlassEffect: false };
   }
   if (tier === "web") {
-    const radius = 26;
-    const saturation = dark ? 100 : 180;
-    return { tier, washAlpha: 0.8, tintAlpha: 0, glassEffect: undefined, blur: blurOf(radius, saturation), windowsBlur: false, opaque: false, blurRadius: radius, saturation, usesGlassEffect: false };
+    // No system material on this path: the shared `floatingChrome()` 78% wash
+    // plus the 26 pt pane blur.
+    return { tier, washAlpha: 0.78, tintAlpha: 0, glassEffect: undefined, blur: BLUR.pane, windowsBlur: false, opaque: false, blurRadius: 26, saturation: 180, usesGlassEffect: false };
   }
+  // Android at every API level, Linux/GTK, terminals, `nativeGlass={false}`:
+  // opaque background, no blur, no wash.
   return { tier: "fallback", washAlpha: 1, tintAlpha: 0, glassEffect: undefined, blur: undefined, windowsBlur: false, opaque: true, blurRadius: 0, saturation: 100, usesGlassEffect: false };
 }
 
@@ -327,26 +323,25 @@ function pct(share: number): number {
 
 /**
  * The ground wash colour for the tier, built only from tokens:
- * `color-mix(in oklab, <background> <wash>%, transparent)` (the prototype's
- * platform ground fill expressed as a theme token — the effective alpha is
- * the Nex wash figure: 0.56/0.66 mac26, 0.80 macpre, 0.84 Windows Acrylic,
- * 0.86 Mica, 0.80/0.78 iOS, 0.80 web). The opaque fallback is the solid
- * `background` token (Android at every API level, Linux/GTK, terminals,
- * `nativeGlass={false}`).
+ * `color-mix(in oklab, <background> <wash>%, transparent)`. Matches the
+ * floating canvas: transparent where the native material carries its own tint
+ * (macOS sidebar, Windows Acrylic host blur, iOS material), the shared 40%
+ * `floatingWindowChrome()` wash on Mica, the shared 78% `floatingChrome()`
+ * wash on web, and the solid `background` token on the opaque fallback
+ * (Android at every API level, Linux/GTK, terminals, `nativeGlass={false}`).
  */
 export function smallWindowWash(opts: SmallWindowTierOptions & { dark?: boolean } = {}): string {
   const material = smallWindowMaterial(opts);
   if (material.opaque) return token("background");
+  if (material.washAlpha <= 0) return "transparent";
   return `color-mix(in oklab, ${token("background")} ${pct(material.washAlpha)}%, transparent)`;
 }
 
-/** The Liquid Glass tint for macOS 26+: a token tint of `background` at the
- * tier's tint share (0.28 light / 0.65 dark), or `undefined` off mac26. It is
- * the `glassTintColor` paired with `glassEffect: "regular"`. */
-export function smallWindowTint(opts: SmallWindowTierOptions & { dark?: boolean } = {}): string | undefined {
-  const material = smallWindowMaterial(opts);
-  if (!material.usesGlassEffect) return undefined;
-  return `color-mix(in oklab, ${token("background")} ${pct(material.tintAlpha)}%, transparent)`;
+/** Kept for API compatibility: the macOS sidebar material replaced the Liquid
+ * Glass `glassEffect`/`glassTintColor` tier, so no tint exists any more —
+ * always `undefined`. */
+export function smallWindowTint(_opts: SmallWindowTierOptions & { dark?: boolean } = {}): string | undefined {
+  return undefined;
 }
 
 // ---------------------------------------------------------------------------
@@ -610,6 +605,15 @@ export type SmallWindowProps = {
    * app-drawn captions; `"window"` is the opaque Mica window whose material is
    * behind the surface (`smallWindowWindow()` returns `backdrop: "window"`). */
   windowBackdrop?: "blur" | "window";
+  /** Whether the whole non-interactive window surface drags the window
+   * (`desktop={{ windowDrag: windowDrag() }}`, default `true`): the material
+   * frame, glass bands, face card and header drag like a native frosted panel
+   * while inputs, switches, buttons and press-handling views stay clickable
+   * (nsh's `window_drag` stops at press/touch handlers and inputs). The
+   * Windows caption wrapper opts out (`desktop={{ windowDrag: false }}`). An
+   * in-app host embedding `SmallWindow` as content (the Preview specimen)
+   * passes `false` so dragging the card never moves the host window. */
+  windowDrag?: boolean;
   /** Called when the web simulated close button is pressed (a no-op when
    * omitted). */
   onClose?: () => void;
@@ -625,27 +629,33 @@ export type SmallWindowProps = {
 // Styles
 // ---------------------------------------------------------------------------
 
-/** The root window pane: the Solid Glass finish at the edge (rim, inner
- * hairline, under-rim, outer edge, contact, shade) at the 18 pt continuous
- * window radius, and the platform ground material (wash, fallback blur,
- * glassEffect/tint, opaque fallback when inactive or on no-blur backends). */
-function windowFrameStyle(opts: { tier: SmallWindowTierOptions; dark: boolean; inactive: boolean }): ViewStyle {
+/** The root window pane: the Solid Glass edge finish at the 18 pt continuous
+ * window radius (rim, inner hairline and under-rim only — inset; the host
+ * window owns its outer shadow, and a masked outer drop shadow is re-blurred
+ * by macOS for every move frame; see `smallWindowFrameSurface()` in
+ * `materials.ts`) plus the floating-canvas ground material (see
+ * `smallWindowMaterial()`): no fill on the native macOS sidebar, Windows
+ * Acrylic host blur and iOS material, the shared 40% Mica wash, the shared
+ * 78% web wash + blur, or the opaque fallback (Android, Linux/GTK, terminals,
+ * `nativeGlass={false}`). The blur/glassEffect gate goes through `blurStyle`
+ * and `liveBlurBlocked()` so blur-less hosts (Android at every API level in
+ * nsh 0.11.1) never draw a filter. */
+function windowFrameStyle(opts: { tier: SmallWindowTierOptions; dark: boolean }): ViewStyle {
   const material = smallWindowMaterial({ ...opts.tier, dark: opts.dark });
-  const solid = material.opaque || opts.inactive;
   const style: ViewStyle = {
     position: "relative",
     flex: 1,
     flexDirection: "column",
     overflow: "hidden",
     ...smallWindowFrameSurface(),
-    backgroundColor: solid ? token("background") : smallWindowWash({ ...opts.tier, dark: opts.dark }),
   };
-  if (!solid) {
+  if (material.opaque) {
+    style.backgroundColor = token("background");
+  } else {
+    if (material.washAlpha > 0) style.backgroundColor = smallWindowWash({ ...opts.tier, dark: opts.dark });
     Object.assign(style, blurStyle(material.blur));
     if (material.usesGlassEffect && !liveBlurBlocked()) {
       style.glassEffect = material.glassEffect;
-      const tint = smallWindowTint({ ...opts.tier, dark: opts.dark });
-      if (tint) style.glassTintColor = tint as ColorValue;
     }
   }
   return style;
@@ -854,16 +864,10 @@ export function SmallWindow(props: SmallWindowProps) {
   const kind = () => props.kindLabel ?? "";
   const label = <K extends keyof SmallWindowLabels>(key: K): string => smallWindowLabel(props.labels, key);
   const dark = () => colorScheme() === "dark";
-  // Inactive window: the macOS 26 Liquid Glass rule (prototype): an inactive
-  // window is opaque rather than letting the desktop material bleed through.
-  const inactive = () => {
-    if (material().tier !== "mac26") return false;
-    try {
-      return windowState()?.focused === false;
-    } catch {
-      return false;
-    }
-  };
+  // The whole non-interactive window surface drags the window; an in-app host
+  // (the Preview specimen) opts out with windowDrag={false}. Kept as an
+  // accessor so a host can toggle it without re-binding the expression.
+  const windowDrag = (): boolean => props.windowDrag !== false;
 
   const topControls = (
     <>
@@ -879,7 +883,7 @@ export function SmallWindow(props: SmallWindowProps) {
         <WebCloseButton label={label("close")} onPress={props.onClose} />
       </If>
       <If when={band().captionControls}>
-        <View testID="small-window-controls-wrap" style={{ position: "absolute", top: 0, right: 0, zIndex: 7 }}>
+        <View testID="small-window-controls-wrap" desktop={{ windowDrag: false }} style={{ position: "absolute", top: 0, right: 0, zIndex: 7 }}>
           <WindowCaptionControls
             label={(key) => smallWindowLabel(props.labels, key as keyof SmallWindowLabels)}
             height={() => SMALL_WINDOW_TOP_BAND}
@@ -892,29 +896,34 @@ export function SmallWindow(props: SmallWindowProps) {
 
   const defaultHeader = (testID: string) => <DefaultHeader brand={brand} title={title} kind={kind} testID={testID} />;
 
+  // The same host material recipe as `FloatingChromeLayer` (the floating
+  // canvas reference): macOS sidebar behindWindow vibrancy on every version,
+  // the Windows per-view blur (Acrylic path; `chromeWindowsBlur(false)`), and
+  // the iOS regular material paired with the positive blur radius. Neither
+  // macOS tier passes `state` (active is the host default, as in
+  // `floatingChromeStyle()`), and the material follows the window's active
+  // state as the system does.
   const hostProps = () => {
     const tier = material().tier;
-    if (inactive()) return {};
     const host: { macos?: MacOSProps; windows?: WindowsProps; ios?: IOSProps } = {};
-    if (tier === "macpre") host.macos = { backdrop: { material: "underWindowBackground", blending: "behindWindow", state: "active" } };
+    if (tier === "mac26" || tier === "macpre") host.macos = { backdrop: { material: "sidebar", blending: "behindWindow" } };
     if (tier === "windows-acrylic") host.windows = chromeWindowsBlur(false);
     if (tier === "ios") host.ios = { backdropMaterial: "regular" };
     return host;
   };
 
   const rootStyle = (): ViewStyle => ({
-    ...windowFrameStyle({ tier: tierOptions(), dark: dark(), inactive: inactive() }),
+    ...windowFrameStyle({ tier: tierOptions(), dark: dark() }),
     ...(props.style ?? {}),
   });
 
   // ---------- bottom: solid face card inset 4 pt top/sides + exposed bottom band
   if (variant() === "bottom") {
     return (
-      <View testID={props.testID ?? "small-window"} accessibilityLabel={props.accessibilityLabel} style={rootStyle()} {...hostProps()}>
+      <View testID={props.testID ?? "small-window"} accessibilityLabel={props.accessibilityLabel} desktop={{ windowDrag: windowDrag() }} style={rootStyle()} {...hostProps()}>
         <View testID="small-window-face" style={{ ...faceCardStyle({ top: SMALL_WINDOW_FACE_INSET, horizontal: SMALL_WINDOW_FACE_INSET, bottom: 0 }, dark()), flex: 1, minHeight: 0 }}>
           <View
             testID="small-window-header"
-            desktop={{ windowDrag: true }}
             style={{ height: BOTTOM_HEADER_HEIGHT, flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: BODY_INSET, paddingRight: BODY_INSET, paddingTop: 2 }}
           >
             {props.header ?? defaultHeader("small-window-header-default")}
@@ -935,11 +944,10 @@ export function SmallWindow(props: SmallWindowProps) {
   // ---------- top / whole: top band (+ controls), face card (top) or material body (whole), footer
   const isWhole = variant() === "whole";
   return (
-    <View testID={props.testID ?? "small-window"} accessibilityLabel={props.accessibilityLabel} style={rootStyle()} {...hostProps()}>
+    <View testID={props.testID ?? "small-window"} accessibilityLabel={props.accessibilityLabel} desktop={{ windowDrag: windowDrag() }} style={rootStyle()} {...hostProps()}>
       {topControls}
       <View
         testID="small-window-top"
-        desktop={{ windowDrag: true }}
         style={{
           height: band().topBandHeight,
           paddingTop: band().iosGrabberRow ? insets().top + IOS_GRABBER_ROW : 0,

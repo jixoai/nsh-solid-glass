@@ -1069,6 +1069,7 @@ catalog:
       noteBottom: "Bottom band · face card inset 4 pt and a 64 pt minimum glass action band, no window controls."
       noteWhole: "Whole pane · content directly on the material with a 58 pt minimum footer band."
       noteAi: "AI Live · whole-glass non-form specimen on the Kit Waveform and LiveTranscript."
+      openNative: Open as a native window
       noteError: "Error · the form keeps its value and shows the failure inline."
     pageStack:
       first: First page

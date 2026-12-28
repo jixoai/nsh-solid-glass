@@ -1,0 +1,15 @@
+# Tasks: fix-sg-small-window-material
+
+Owner report 2026-12-28: (1) SmallWindow material is not the native frosted glass of AppShell+floatingCanvas; (2) dragging does not follow the hand. Rebased on `sg-v2.9.13` + main's `fix-shell-android-back-fallback` (Android blur-less at every API level, nsh#8715); no theme/motion/runtime/version change.
+
+- [x] Investigate: compare `FloatingChromeLayer`/`floatingChromeStyle()` with `smallWindowMaterial()`/`windowFrameStyle()`/`hostProps()`; inspect nsh 0.11.1 `window_drag` walk, `performWindowDragWithEvent`, `visual.rs` masked-shadow cost and #8527 catch-up.
+- [x] `src/sg/small-window.tsx`: floating-canvas material tiers (macOS `sidebar` behindWindow, Windows Acrylic host blur, Mica 40%, iOS `regular` + `BLUR.pane`, web 78% + `BLUR.pane`, opaque fallback incl. Android at every API level); drop `glassEffect`/tint/inactive-opaque; `smallWindowWash` transparent on natives; `smallWindowTint` compat `undefined`; `hostProps()` host materials; no `android` tier in `smallWindowMaterial`.
+- [x] Drag: additive `windowDrag?: boolean` (default true) through reactive accessor `const windowDrag = (): boolean => props.windowDrag !== false`, `desktop={{ windowDrag: windowDrag() }}` on both roots, caption wrapper `desktop={{ windowDrag: false }}`, remove band-only markers.
+- [x] `src/sg/materials.ts`: `smallWindowFrameSurface()` inset-only (rim, inner hairline, under-rim), comment records the full-window-root exception and corrected bounds wording.
+- [x] Preview: in-app specimen `windowDrag={false}`; desktop `Open as a native window` (`Window.open`, `sg-small-window-preview`, 420 × 392 top / 372 bottom, bottom `transparent: true`); en + zh-CN locale copy; native window note (login body always).
+- [x] Tests: `src/sg/small-window.test.tsx` updated (24 tests; Android fallback/no blur, web 78%, native no wash, root inset boxShadow); `src/preview/panel.test.tsx` extended to top + bottom native open/close; full suite 715 tests / 77 files.
+- [x] Contract gate rule (h) probes + self-test updated, rebased atop rule (x) (676 → 691 self-checks); caption-wrapper drag exclusion probe + self-test negative, Preview bottom transparency probe + negative, tightened material probes.
+- [x] Docs: `AGENTS.md`, `INTEGRATION.md` (material table, drag, Preview, frame exception, migration note with helper-value behavioural change), `research/platform-matrix-0.10.md`, `design-system/solid-glass.md`, `src/sg/small-window-light.fixture.tsx`, OpenSpec proposal/spec/tasks.
+- [x] P3s: `active (nsh default)` wording (`state` omitted), outer-shadow bounds wording (nsh outside drawing to child container, not `overflow: hidden`), reactive `windowDrag` accessor, stale design-system rows, fixture comment, unused `ColorValue` import removed.
+- [ ] Gates: `nsh check`, `nsh test .` (715 tests / 77 files), `nsh build`, all `node scripts/check-*.mjs` (+ `--self-test`), `lint-solid-glass --root .`, `git diff --check`.
+- [ ] Commit with `🤖jixoai/nsh-solid-glass@tube95⌨️`, push branch `fix-sg-small-window-material`, update PR #180; do not merge/tag/release.

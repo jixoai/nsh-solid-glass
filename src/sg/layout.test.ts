@@ -510,7 +510,7 @@ test("the AppShell drawer paints the fallback fill only where no system material
   );
   const webGate = await open("./blur-gate.fixture.tsx", { width: 400, height: 300, platform: "web" });
   expect(webGate.texts("id:blur-readout").join("")).toBe(
-    "avail=true;mode=blur;pane=true;panel=true;popover=true;field=true;control=true;bar=true;floating=true;chrome=true;primary=true;hud=true;paneComposite=false;panelComposite=false;popoverComposite=false;floatingComposite=true;rampLayers=3;smallTier=web;smallBlur=blur(26px);smallGlass=none;liquidTier=fallback;liquidBlur=true;liquidGlass=false;liquidComposite=false",
+    "avail=true;mode=blur;pane=true;panel=true;popover=true;field=true;control=true;bar=true;floating=true;chrome=true;primary=true;hud=true;paneComposite=false;panelComposite=false;popoverComposite=false;floatingComposite=true;rampLayers=3;smallTier=web;smallBlur=blur(26px) saturate(180%);smallGlass=none;liquidTier=fallback;liquidBlur=true;liquidGlass=false;liquidComposite=false",
   );
 
   // explicit nativeGlass={false} on macOS: the fallback fill is painted over the

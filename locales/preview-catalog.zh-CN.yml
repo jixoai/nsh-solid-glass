@@ -1070,6 +1070,7 @@ catalog:
       noteBottom: 底部玻璃 · 面板卡上左右内缩 4 pt，底部为至少 64 pt 的玻璃操作带，顶部没有窗口控件。
       noteWhole: 整窗玻璃 · 内容直接落在材质上，底部为至少 58 pt 的操作带。
       noteAi: AI 实时 · 基于 Kit Waveform 与 LiveTranscript 的整窗无表单样例。
+      openNative: 以原生窗口打开
       noteError: 错误 · 表单保留输入并就地展示失败原因。
     pageStack:
       first: 第一页

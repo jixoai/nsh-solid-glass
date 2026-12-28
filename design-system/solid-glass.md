@@ -74,19 +74,19 @@ The Solid Glass design system, read from this repo's own `theme/solid-glass.json
 | `--sg-success-ink` | `#1a3d25` | toneInk(success) |
 | `--sg-link-on-glass` | `#12427c` | link ink on light glass: link 65% + fg 35% |
 | `--sg-focus` | `rgba(13, 13, 13, 0.62)` | focus ring (solid composite, >=3.5:1 on faces and glass) |
-| `--sg-glass-fill-mac26` | `rgba(237, 238, 241, 0.683)` | macOS 26 Liquid Glass effective wash: Nex 0.56 wash of `mix(bg, #fff, .55)` over a 0.28 tint of bg |
-| `--sg-glass-fill-macpre` | `rgba(228, 230, 235, 0.80)` | macOS < 26 `underWindowBackground` behindWindow + 0.80 wash (Nex ground) |
-| `--sg-glass-fill-win` | `rgba(228, 230, 235, 0.84)` | Windows 11 Acrylic `backdrop: "popover"` + 0.84 wash (Nex ground, non-mac) |
-| `--sg-glass-fill-win-mica` | `rgba(228, 230, 235, 0.86)` | Windows 11 optional Mica path + 0.86 wash (prototype choice; Nex has no Mica branch) |
-| `--sg-glass-fill-ios` | `rgba(228, 230, 235, 0.80)` | iOS regular material + 0.80 wash (prototype choice; Nex has no iOS branch) |
-| `--sg-glass-fill-web` | `rgba(228, 230, 235, 0.80)` | Web CSS blur fallback + 0.80 wash (prototype choice; Nex has no web-blur branch) |
+| `--sg-glass-fill-mac26` | `transparent` (`smallWindowWash()` returns `transparent`) | HTML prototype value was the macOS 26 Liquid Glass 0.56 wash + 0.28 tint; the kit now follows the floating canvas's `sidebar` behindWindow material with no app wash |
+| `--sg-glass-fill-macpre` | `transparent` | HTML prototype value was macOS < 26 `underWindowBackground` + 0.80 wash; the kit draws the same `sidebar` behindWindow material as macOS 26+, no wash |
+| `--sg-glass-fill-win` | `transparent` | HTML prototype value was the Windows 11 Acrylic 0.84 wash; the kit keeps the Acrylic per-view host blur with no app wash |
+| `--sg-glass-fill-win-mica` | 40% `floatingWindowChrome()` wash | HTML prototype value was 0.86; the kit uses the shared floating-canvas 40% wash |
+| `--sg-glass-fill-ios` | `transparent` | HTML prototype value was 0.80; the kit pairs `backdropMaterial: "regular"` with `BLUR.pane` and no wash |
+| `--sg-glass-fill-web` | 78% `floatingChrome()` wash | HTML prototype value was 0.80; the kit uses the shared floating-canvas 78% wash + `BLUR.pane` |
 | `--sg-glass-fill` | `var(--sg-glass-fill-mac26)` | active platform fill (set by `data-platform`) |
-| `--sg-blur-mac26` | `blur(30px) saturate(180%)` | macOS 26 fallback blur (prototype CSS value) |
-| `--sg-blur-macpre` | `blur(28px)` | macOS < 26 underWindowBackground blur (prototype CSS value) |
-| `--sg-blur-win` | `blur(30px) saturate(180%)` | Windows 11 Acrylic blur (prototype CSS value; Acrylic itself is the Win32 material) |
-| `--sg-blur-win-mica` | `blur(80px) saturate(130%)` | Windows 11 Mica blur (prototype CSS value) |
-| `--sg-blur-ios` | `blur(26px) saturate(180%)` | iOS material blur (prototype CSS value) |
-| `--sg-blur-web` | `blur(26px) saturate(180%)` | web CSS blur (dark: `blur(26px)`) (prototype CSS value) |
+| `--sg-blur-mac26` | none | HTML prototype value was `blur(30px) saturate(180%)`; the kit draws no per-view blur on macOS (the sidebar material is the window's) |
+| `--sg-blur-macpre` | none | HTML prototype value was `blur(28px)`; the kit draws no per-view blur on macOS |
+| `--sg-blur-win` | none | HTML prototype value was `blur(30px) saturate(180%)`; the kit uses the per-view Windows host blur (`windows={{ backdrop: { material: "blur" } }}`) |
+| `--sg-blur-win-mica` | none | HTML prototype value was `blur(80px) saturate(130%)`; the kit draws no per-view blur on Mica |
+| `--sg-blur-ios` | `blur(26px) saturate(180%)` | iOS `backdropFilter: BLUR.pane` beside the regular material |
+| `--sg-blur-web` | `blur(26px) saturate(180%)` | web `backdropFilter: BLUR.pane` (fixed, no dark fork) |
 | `--sg-link-whole-mac26` | `#0c2f60` | AA link ink on mac26 0.683 whole-glass / bottom band (5.20:1 incl. black/white stress) |
 | `--sg-dest-ink-whole-mac26` | `#481611` | AA destructive ink on mac26 0.683, 12/18% tint (4.68:1 incl. black/white stress) |
 | `--sg-ok-ink-whole-mac26` | `#13301b` | AA success ink on mac26 0.683, 12% tint (5.26:1 incl. black/white stress) |
@@ -220,14 +220,14 @@ The Solid Glass design system, read from this repo's own `theme/solid-glass.json
 | `--sg-success-ink-dark` | `#bbe7c6` | dark scheme · toneInk(success) |
 | `--sg-link-on-glass-dark` | `#73b6fa` | dark scheme · link ink on light glass: link 65% + fg 35% |
 | `--sg-focus-dark` | `rgba(250, 250, 250, 0.68)` | dark scheme · focus ring (solid composite, >=3.5:1 on faces and glass) |
-| `--sg-glass-fill-mac26-dark` | `rgba(13, 13, 13, 0.881)` | dark scheme · macOS 26 Liquid Glass 0.66 wash + 0.65 tint |
-| `--sg-glass-fill-macpre-dark` | `rgba(13, 13, 13, 0.80)` | dark scheme · macOS < 26 0.80 wash |
-| `--sg-glass-fill-win-dark` | `rgba(13, 13, 13, 0.84)` | dark scheme · Windows 11 Acrylic 0.84 wash |
-| `--sg-glass-fill-win-mica-dark` | `rgba(13, 13, 13, 0.86)` | dark scheme · Windows 11 Mica 0.86 wash |
-| `--sg-glass-fill-ios-dark` | `rgba(13, 13, 13, 0.78)` | dark scheme · iOS material 0.78 wash |
-| `--sg-glass-fill-web-dark` | `rgba(13, 13, 13, 0.80)` | dark scheme · web CSS blur 0.80 wash |
-| `--sg-blur-mac26-dark` | `blur(30px)` | dark scheme · macOS 26 fallback blur |
-| `--sg-blur-macpre-dark` | `blur(28px)` | dark scheme · macOS < 26 blur |
+| `--sg-glass-fill-mac26-dark` | `transparent` | dark scheme · HTML prototype value was Liquid Glass 0.66 wash + 0.65 tint; the kit draws the sidebar material with no wash |
+| `--sg-glass-fill-macpre-dark` | `transparent` | dark scheme · HTML prototype value was 0.80; the kit draws the sidebar material with no wash |
+| `--sg-glass-fill-win-dark` | `transparent` | dark scheme · HTML prototype value was 0.84; the kit keeps the per-view host blur with no wash |
+| `--sg-glass-fill-win-mica-dark` | 40% `floatingWindowChrome()` wash | dark scheme · HTML prototype value was 0.86; the kit uses the shared 40% wash |
+| `--sg-glass-fill-ios-dark` | `transparent` | dark scheme · HTML prototype value was 0.78; the kit draws the regular material + `BLUR.pane` with no wash |
+| `--sg-glass-fill-web-dark` | 78% `floatingChrome()` wash | dark scheme · HTML prototype value was 0.80; the kit uses the shared 78% wash + `BLUR.pane` |
+| `--sg-blur-mac26-dark` | none | dark scheme · the kit draws no per-view blur on macOS |
+| `--sg-blur-macpre-dark` | none | dark scheme · the kit draws no per-view blur on macOS |
 | `--sg-blur-win-dark` | `blur(30px)` | dark scheme · Windows 11 Acrylic blur |
 | `--sg-blur-win-mica-dark` | `blur(80px)` | dark scheme · Windows 11 Mica blur |
 | `--sg-blur-ios-dark` | `blur(26px)` | dark scheme · iOS material blur |
