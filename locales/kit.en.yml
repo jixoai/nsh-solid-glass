@@ -201,7 +201,7 @@ kit:
     accThemeBody: "Colours come from theme tokens; a brand override replaces the accent without touching a component."
     accPlatformTitle: Platforms
     accPlatformDetail: "Where the blur is real"
-    accPlatformBody: "macOS, Windows 11 and iOS draw the system material; web draws the same stack as CSS; Linux falls back to an opaque tint."
+    accPlatformBody: "macOS, Windows 11 and iOS draw the system material; web draws the same stack as CSS; Linux and Android (blur-less in nsh 0.11.1) fall back to an opaque tint."
     accordionLabel: Kit sections
     collapseTitle: Advanced options
     collapseDescription: "Rarely needed, kept out of the way"

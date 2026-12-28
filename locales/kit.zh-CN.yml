@@ -201,7 +201,7 @@ kit:
     accThemeBody: "颜色全部来自主题令牌；品牌覆盖只替换强调色，不触碰任何组件。"
     accPlatformTitle: 平台
     accPlatformDetail: "模糊在哪些平台真实存在"
-    accPlatformBody: "macOS、Windows 11 与 iOS 绘制系统材质；Web 以 CSS 绘制同一套叠层；Linux 回退到不透明色调。"
+    accPlatformBody: "macOS、Windows 11 与 iOS 绘制系统材质；Web 以 CSS 绘制同一套叠层；Linux 与 Android（nsh 0.11.1 中无模糊）回退到不透明色调。"
     accordionLabel: 组件库分区
     collapseTitle: 高级选项
     collapseDescription: "很少用到，收在一边"
