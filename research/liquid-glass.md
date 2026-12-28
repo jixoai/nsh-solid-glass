@@ -614,11 +614,22 @@ sidebarBlurMode?: PBMode;        // default nativeMode(); GPUI passes "fallback"
   layer per fill/ground layer; `groundedSurface` adds `blurStyle(blur)` through
   the blur gate; `PageGroundProvider`/`pageGround()` carry the floating card's
   `card` fill behind a page) — never with injected overlay base Views. Measured
-  in Chromium: Preview rail dark top band 185–202→31–40, body 23 (classic) / 39–40
-  (floating) matching the old sg-v2.9.11 look; light 235–247→229–236; the
-  UnifiedShell sidebar dark stays 27, light 219–226. The floating canvas and
-  classic content column were measured opaque, so page-scoped panes ground
-  against the card fill or nothing.
+  in Chromium on the shipped web package (old = sg-v2.9.11): float Preview rail
+  dark top band 185→46 (top8), 127→39 (top20), body 39–54→40 (matches old
+  39–40 over the card); classic UnifiedShell 181→31, 118→23, body 23; light
+  floating top20 247→242, body 236–241→243–248, classic top20 247→241, body
+  241–242; UnifiedShell sidebar dark stays 27, light 219–226. The floating
+  canvas card fill reaches the page through `PageStack`'s `ground` prop (the
+  provider wraps both the live `renderPage` page and the outgoing clone with a
+  lazy function child); the classic content column grounds against
+  `contentFillFor()`.
+- **MagicUI gradient-blur reference:** `blurLevels = [0.5, 1, 2, 4, 8, 16,
+  32, 64]`, `lastStart = 87.5`; layer k (0-based) `start = k * 12.5`, mask
+  `linear-gradient(to position, transparent start%, black start+12.5%, black
+  start+25%, transparent start+37.5%)`, last layer `linear-gradient(to
+  position, transparent 87.5%, black 100%)`, blur `level`, zIndex index+1;
+  `position` is `top`/`bottom`/`both`; our `buildRows` at N=8 / maxBlur 64
+  matches these strings exactly (pinned by the count-8 test).
 - **Reduced motion:** the ramp is a static image, so nothing needs to animate; a
   reveal snaps (motion() zeroes the duration) and the layers draw as before.
   There is no reduced-transparency accessor in 0.11.1, so do not invent one;

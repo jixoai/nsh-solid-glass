@@ -171,16 +171,21 @@ test("floatingCanvas draws one chrome layer and one inset card", async () => {
   const page = mac.layout("id:sg-page");
   expect(page?.x).toBe(258);
   expect(page?.width).toBe(996);
-  // The page is still live and navigable inside the card.
+  // The page is still live and navigable inside the card. The floating canvas
+  // passes its card fill as the page ground: the rendered page reads
+  // ground=1 (the card layer) while the classic column reads ground=0.
   expect(mac.shows("text:Content of alpha")).toBe(true);
+  expect(mac.texts("id:ground-readout").join("")).toBe("ground=1");
   await mac.press("id:sg-shell-rail >> label:Beta");
   expect(mac.shows("text:Content of beta")).toBe(true);
+  expect(mac.texts("id:ground-readout").join("")).toBe("ground=1");
 
   // The default layout is unchanged: no chrome/card, one content column.
   const classic = await open("./layout.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
   expect(classic.shows("id:sg-shell-chrome")).toBe(false);
   expect(classic.shows("id:sg-shell-canvas")).toBe(false);
   expect(classic.shows("id:sg-shell-content")).toBe(true);
+  expect(classic.texts("id:ground-readout").join("")).toBe("ground=0");
 });
 
 test("floating panels are absent by default and unmount below the threshold", async () => {

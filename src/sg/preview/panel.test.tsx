@@ -36,6 +36,13 @@ test("panel: a host-owned private catalog renders the fused layout, groups, bay 
   expect(app.shows("text:RevenueCard")).toBe(true);
   // No demo manifest entry name leaks into the host catalog.
   expect(app.shows("text:Button")).toBe(false);
+
+  // The rail reads pageGround() from the enclosing PageGroundProvider: inside
+  // a provider with the floating card's layer the readout sees 1 layer (the
+  // rail's grounded surface then carries fill + ground = 2 flat gradients).
+  const grounded = await open("./preview-ground.fixture.tsx", VIEWPORT);
+  expect(grounded.texts("id:preview-ground-readout").join("")).toBe("ground=1");
+  expect(grounded.shows("id:pg-rail-panel")).toBe(true);
 });
 
 test("panel: search filters the rail, counts, shows the no-match state with the query and clears", async () => {

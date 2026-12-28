@@ -357,6 +357,10 @@ test("floatingCanvas draws one chrome layer, one card and keeps navigation", asy
   expect(app.shows("id:native-canvas")).toBe(true);
   expect(app.shows("id:native-content")).toBe(true);
   expect(app.shows("text:Page of inbox")).toBe(true);
+  // The floating canvas passes its card fill as the page ground (ground=1);
+  // the classic shell passes contentFillFor() as its column ground (ground=1)
+  // on the renderPage path too.
+  expect(app.texts("id:ground-readout").join("")).toBe("ground=1");
   // The status bar lives inside the card, not in a separate opaque container.
   expect(app.shows("id:native-status-bar")).toBe(true);
   expect(app.shows("text:Ready")).toBe(true);
@@ -378,6 +382,7 @@ test("floatingCanvas draws one chrome layer, one card and keeps navigation", asy
   expect(classic.shows("id:native-chrome")).toBe(false);
   expect(classic.shows("id:native-canvas")).toBe(false);
   expect(classic.shows("id:native-content")).toBe(true);
+  expect(classic.texts("id:ground-readout").join("")).toBe("ground=1");
   expect(classic.viewStyle("id:native-toolbar")?.backgroundColor).toBeDefined();
 });
 

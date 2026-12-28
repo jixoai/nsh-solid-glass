@@ -5,6 +5,7 @@
 import { mount, signal, Text } from "nsh";
 import type { ShellItem } from "./layout";
 import { UnifiedShell } from "./unified-shell";
+import { pageGround } from "./ground";
 
 const items: ShellItem[] = [
   { id: "inbox", title: "Inbox", icon: "inbox", group: "Mailbox", count: 12 },
@@ -14,6 +15,10 @@ const items: ShellItem[] = [
 ];
 
 const route = signal("inbox");
+
+function GroundReadout() {
+  return <Text testID="ground-readout">{`ground=${pageGround().length}`}</Text>;
+}
 
 function Harness() {
   return (
@@ -33,9 +38,12 @@ function Harness() {
       }}
       sidebarSearch={<Text testID="unified-search-slot">Quick search</Text>}
       renderPage={(id) => (
-        <Text testID="unified-floating-page" style={{ color: "#123456" }}>
-          Page of {id}
-        </Text>
+        <>
+          <Text testID="unified-floating-page" style={{ color: "#123456" }}>
+            Page of {id}
+          </Text>
+          <GroundReadout />
+        </>
       )}
     />
   );

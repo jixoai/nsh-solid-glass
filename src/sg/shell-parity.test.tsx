@@ -105,10 +105,16 @@ test("UnifiedShell supports floatingCanvas, panels and the shared status slots",
   expect(wide.shows("id:unified-status-bar")).toBe(true);
   expect(wide.shows("text:Ready")).toBe(true);
   expect(wide.shows("text:40 items")).toBe(true);
-  // Navigation and page transitions keep working inside the card.
+  // Navigation and page transitions keep working inside the card; the page
+  // ground reaches the renderPage path (floating = the card fill, ground=1).
   expect(wide.shows("text:Page of inbox")).toBe(true);
+  expect(wide.texts("id:ground-readout").join("")).toBe("ground=1");
   await wide.press("id:unified-sidebar >> label:Sent");
   expect(wide.shows("text:Page of sent")).toBe(true);
+  // During the transition both the live page and the outgoing clone read the
+  // same page ground (both are wrapped by PageGroundProvider in PageStack).
+  expect(wide.texts("id:ground-readout").every((text) => text === "ground=1")).toBe(true);
+  expect(wide.texts("id:ground-readout").length).toBeGreaterThanOrEqual(1);
 
   // Below collapseBelow (1100) both panels unmount; the card takes the space.
   const narrow = await open("./unified-shell-floating.fixture.tsx", { width: 1000, height: 800, platform: "macos" });
