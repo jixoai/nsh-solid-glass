@@ -869,3 +869,27 @@ test("panel: SearchField variants and states drive the live field (md/sm, loadin
   expect(app.value("id:preview-search-field")).toBe("");
   expect(app.shows("id:preview-search-field-clear")).toBe(false);
 });
+
+test("panel: Collapsible variants switch the framed face for a bare row inside a host Card", async () => {
+  const app = await open("../../App.tsx", { width: 1280, height: 900 });
+  await filter(app, "Collapsible");
+  await app.press("Collapsible");
+  await app.waitUntil(() => app.shows("id:preview-collapsible"));
+  // Framed (default): the specimen itself is the panel — one face, row concentric.
+  expect(app.shows("id:preview-collapsible-host-card")).toBe(false);
+  const framedRoot = app.viewStyle("id:preview-collapsible");
+  expect(framedRoot?.cornerRadii).toEqual([14, 14, 14, 14]);
+  expect((framedRoot?.boxShadow ?? []).length).toBe(3);
+  // Bare: the specimen sits inside the host Card and the root adds no face.
+  await app.press("id:preview-variant-picker-select");
+  await app.press("text:Bare");
+  await app.waitUntil(() => app.shows("id:preview-collapsible-host-card"));
+  const bareRoot = app.viewStyle("id:preview-collapsible");
+  expect(bareRoot?.backgroundColor).toBeUndefined();
+  expect(bareRoot?.boxShadow ?? []).toEqual([]);
+  expect(bareRoot?.cornerRadii ?? null).toBeNull();
+  const hostCard = app.viewStyle("id:preview-collapsible-host-card");
+  expect(hostCard?.cornerRadii).toEqual([14, 14, 14, 14]);
+  // Card uses the heavier pane() finish (5 layers) — the only outer face.
+  expect((hostCard?.boxShadow ?? []).length).toBe(5);
+});

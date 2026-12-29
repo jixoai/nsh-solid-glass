@@ -691,6 +691,10 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     tags: ["disclosure", "details", "compact"],
     source: "src/sg/kit/navigation.tsx Collapsible",
     states: ["default", "disabled"],
+    variants: [
+      { id: "framed", labelKey: "catalog.variant.framed", props: { variant: "framed" } },
+      { id: "bare", labelKey: "catalog.variant.bare", props: { variant: "bare" } },
+    ],
   }),
   catalogEntry({
     id: "Breadcrumb",

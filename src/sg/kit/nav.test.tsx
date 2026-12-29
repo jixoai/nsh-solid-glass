@@ -55,6 +55,47 @@ test("the accordion and collapsible open and close through their triggers", asyn
   expect(app.accessibility("role:button[Details]")?.expanded).toBe(false);
 });
 
+test("Collapsible framed is one face and bare adds none: panel/row radii concentric, bare row uses the control radius", async () => {
+  const app = await open("./nav.fixture.tsx", { width: 1000, height: 900 });
+
+  // Framed (default) root: one panel() face — 14 pt continuous corners and the
+  // panel finish layers — with the row inset 6 pt at concentric(14, 6) = 8.
+  const framedRoot = app.viewStyle("id:collapsible");
+  expect(framedRoot?.cornerRadii).toEqual([14, 14, 14, 14]);
+  expect((framedRoot?.boxShadow ?? []).length).toBe(3);
+  const framedRow = app.viewStyle("id:collapsible >> role:button[Details]");
+  expect(framedRow?.cornerRadii).toEqual([8, 8, 8, 8]);
+  // The row itself paints no ring (no second border layer inside the panel).
+  expect(framedRow?.boxShadow ?? []).toEqual([]);
+  expect(framedRow?.borderWidths ?? []).toEqual([]);
+  expect(framedRow?.backgroundColor).toBeUndefined();
+
+  // Bare root: no panel face — no fill, no shadow, no rounded corners.
+  const bareRoot = app.viewStyle("id:collapsible-bare");
+  expect(bareRoot?.backgroundColor).toBeUndefined();
+  expect(bareRoot?.boxShadow ?? []).toEqual([]);
+  expect(bareRoot?.cornerRadii ?? null).toBeNull();
+  // The host card provides the only outer face.
+  const hostRoot = app.viewStyle("id:collapsible-bare-host");
+  expect(hostRoot?.cornerRadii).toEqual([14, 14, 14, 14]);
+  expect((hostRoot?.boxShadow ?? []).length).toBe(3);
+
+  // The bare row takes the control radius (11) and paints no ring of its own.
+  const bareRow = app.viewStyle("id:collapsible-bare >> role:button[Bare details]");
+  expect(bareRow?.cornerRadii).toEqual([11, 11, 11, 11]);
+  expect(bareRow?.boxShadow ?? []).toEqual([]);
+  expect(bareRow?.borderWidths ?? []).toEqual([]);
+  expect(bareRow?.backgroundColor).toBeUndefined();
+
+  // Both variants toggle through their real triggers and stay expanded in AT.
+  expect(app.accessibility("role:button[Bare details]")?.expanded).toBe(false);
+  await app.press("label:Bare details");
+  expect(app.accessibility("role:button[Bare details]")?.expanded).toBe(true);
+  expect(app.shows("text:Bare collapsible body")).toBe(true);
+  await app.press("label:Bare details");
+  expect(app.accessibility("role:button[Bare details]")?.expanded).toBe(false);
+});
+
 test("the breadcrumb presses earlier steps and marks the last as current", async () => {
   const app = await open("./nav.fixture.tsx", { width: 1000, height: 900 });
 

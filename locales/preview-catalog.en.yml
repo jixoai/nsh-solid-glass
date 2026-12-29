@@ -86,6 +86,8 @@ catalog:
     custom: Custom rows
     virtual: Virtualized list
     time: Timed
+    framed: Framed
+    bare: Bare
   entry:
     GradientText:
       name: Gradient text
