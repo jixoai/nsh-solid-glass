@@ -481,7 +481,7 @@
  *       the `props.variant ?? "framed"` default, the frame-style split, the
  *       concentric/control row radii, no `panel()` in the component body, the
  *       expanded/disabled accessibility state and no literal hex; self-test
- *       negatives revert each part. 10 probes + 10 self-test cases (713 → 723
+ *       negatives revert each part. 11 probes + 11 self-test cases (713 → 724
  *       self-checks).
  *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
