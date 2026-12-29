@@ -14,7 +14,9 @@
  *       `INTEGRATION.md` "current tag / current pin / SG_VERSION and nsh.json"
  *       claims, and every `sg-vX.Y.Z` token in the 12 `README*.md` is the
  *       current tag (READMEs carry no historical tags; a migration note lives
- *       in INTEGRATION.md).
+ *       in INTEGRATION.md). Known boundary: the patterns are literal, line-
+ *       level and backticked — a wrapped, unquoted, or reworded current claim
+ *       outside these forms is not detected.
  *
  *   node scripts/check-version.mjs              # scan this repo
  *   node scripts/check-version.mjs --self-test  # prove the rules fire
@@ -63,8 +65,8 @@ const CURRENT_CLAIMS = [
   ["the current pin is", /the current pin is `sg-v(\d+\.\d+\.\d+)`/g],
   ["is current", /`sg-v(\d+\.\d+\.\d+)` is current \(/g],
   ["Consumers pin the current tag", /Consumers pin the current tag \(`sg-v(\d+\.\d+\.\d+)`/g],
+  ["Current in", /Current in `sg-v(\d+\.\d+\.\d+)`/g],
 ];
-const HISTORICAL_LINE = /on top of|since |migration|predates|shipped in|previously|before `sg-v|earlier than|previous release|was `sg-v|from `sg-v/;
 
 /** Current-version doc claims must name `sg-v<SG_VERSION>`. */
 export function docVersionProblems({ version, docs }) {
@@ -113,6 +115,7 @@ function selfTest() {
     ["stale SG_VERSION claim", docVersionProblems({ version: "1.3.0", docs: { ...docsGood, "AGENTS.md": docsGood["AGENTS.md"].replace("are `sg-v1.3.0`", "are `sg-v1.2.0`") } }).length > 0, true],
     ["stale current pin claim", docVersionProblems({ version: "1.3.0", docs: { ...docsGood, "INTEGRATION.md": "`sg-v1.2.0` is the current pin: additive minor." } }).length > 0, true],
     ["stale README token", docVersionProblems({ version: "1.3.0", docs: { ...docsGood, "README.md": "release `sg-v1.2.0`" } }).length > 0, true],
+    ["stale Current in claim", docVersionProblems({ version: "1.3.0", docs: { ...docsGood, "AGENTS.md": docsGood["AGENTS.md"] + "\nCurrent in `sg-v1.2.0`." } }).length > 0, true],
   ];
   const cases = [
     ["valid fixture", versionProblems(good).length, 0],

@@ -29,7 +29,7 @@ pointing at the previous release, but that is a comment only and left as-is.
   `is the current pin`, `the current pin is`, `is current (`, `Consumers pin the
   current tag`) must name `sg-v<SG_VERSION>`, and every `sg-vX.Y.Z` token in the 12
   `README*.md` must be the current tag (READMEs carry no historical tags). Header
-  rule list and AGENTS gate description updated; self-test 5 → 10 checks.
+  rule list and AGENTS gate description updated; self-test 5 → 11 checks.
 - OpenSpec `fix-sg-stale-current-version-docs`.
 
 ## Out of scope
