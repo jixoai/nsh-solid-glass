@@ -420,7 +420,7 @@ Geometry and material names:
 | `FLOATING_COMPACT_INSET` | `8` pt when the shell is compact (below 760 pt or a compact size class) and on phones. |
 | `FLOATING_PANEL_GAP` | `10` pt between the page and an inner bottom/right slot. |
 | `floatingSurface()` | The one content surface: `token("card")` at high opacity, `backdropFilter: BLUR.pane`, `corners(R.floating)`, rim + inner hairline + edge + contact + a deeper ambient shade. |
-| `floatingChrome()` | The one full-window chrome fallback layer: on a blur-capable fallback host a `background` tint at ~78% and `BLUR.pane`; `floatingChrome(true)` (selected by the shell when `liveBlurBlocked()`, i.e. Linux/GTK, Android at every API level in nsh 0.11.1 — longbridge/nsh#8715 — a terminal) paints the opaque `background` with no blur; native platforms use the system material instead. |
+| `floatingChrome()` | The one full-window chrome fallback layer: on the blur-capable fallback host (web — the only non-native blur-capable fallback; native Windows uses the system material) a `background` tint at ~78% and `BLUR.pane`; `floatingChrome(true)` (selected by the shell when `liveBlurBlocked()` — Linux/GTK, Android at every API level in nsh 0.11.1 — longbridge/nsh#8715 — a terminal — **or** when `explicitNativeGlass === false`, i.e. any `nativeGlass={false}` host: a GPUI embed or a Windows/macOS/iOS host opting out of native glass) paints the opaque `background` with no blur; native platforms use the system material instead. |
 | `floatingPanel()` | An inner slot pane: `panel()` fill, `corners(concentric(R.floating, FLOATING_PANEL_GAP))`, a hairline separator. |
 
 **Layout language**

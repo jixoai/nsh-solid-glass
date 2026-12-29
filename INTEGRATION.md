@@ -487,11 +487,12 @@ full-height pane. The classic layout — structure, testIDs, fills, drawer, phon
   the page takes the space back. Panes use `floatingPanel()` (concentric corners, `border` hairline) and scroll
   independently. On a phone the card keeps the 8 pt inset, NativeShell's bottom bar floats over the card, and no
   panel renders.
-- **Fallbacks are honest.** No system material but a backdrop blur (web, Windows fallback):
-  `floatingChrome()` paints a 78% `background` tint + `BLUR.pane`. Linux/GTK, Android (every API level in
-  nsh 0.11.1: backdrop blur leaks native heap, longbridge/nsh#8715), a terminal and any host passing
-  `nativeGlass={false}` (a GPUI embed) get `floatingChrome(true)`, an opaque background tint with no blur; the
-  card stays a readable high-opacity pane. A `windowBackdrop="window"` chrome on a backend without a window
+- **Fallbacks are honest.** No system material but a backdrop blur (web only — the blur-capable
+  non-native fallback; native Windows uses the system material): `floatingChrome()` paints a 78%
+  `background` tint + `BLUR.pane`. Linux/GTK, Android (every API level in nsh 0.11.1: backdrop blur
+  leaks native heap, longbridge/nsh#8715), a terminal and any host passing `nativeGlass={false}`
+  (a GPUI embed, or Windows `nativeGlass={false}`) get `floatingChrome(true)`, an opaque background
+  tint with no blur; the card stays a readable high-opacity pane. A `windowBackdrop="window"` chrome on a backend without a window
   material (non-Windows) falls back to the ordinary native-glass or fallback branch. No transparent-window or
   system-material claim is made there.
 - **Theme and motion.** No new theme token and no hex: the surfaces derive from `card`, `background`, `panel`,
@@ -1551,10 +1552,14 @@ Override `brand`, `brand-foreground`, `brand-muted`, `link` and existing `status
 
 `NativeShell` derives its surfaces from the same tokens, not from hex: the content is `background` (light:
 lifted with `glass-rim`), the toolbar is a neutral mix of `background` and `foreground` (dark: lighter than
-content; light: slightly lifted). On blur-capable fallback backends (web, Windows fallback) the sidebar is a
-translucent `foreground` tint plus `backdropFilter: BLUR.pane` over the window (dark: between content and toolbar;
-light: the deepest of the three); on blur-less backends (Linux/GTK, Android at every API level in nsh 0.11.1 —
-longbridge/nsh#8715 — a terminal, and GPUI or `nativeGlass={false}`) the layout roots and content paint opaque
+content; light: slightly lifted). On the blur-capable non-native fallback backend (web only — native Windows
+uses the system material below, and Windows `nativeGlass={false}` is opaque) the sidebar is the
+token-derived fill (`sidebar` in AppShell, `NativeShell`'s `sidebarFill()`, or UnifiedShell's
+`sidebarFill(false)`) plus `backdropFilter: BLUR.pane` over the window, painted through
+`groundedSurface(..., BLUR.pane, [])` (`NativeShell`'s `sidebarFill()` is a translucent `foreground` tint:
+dark: between content and toolbar; light: the deepest of the three); on blur-less backends (Linux/GTK,
+Android at every API level in nsh 0.11.1 — longbridge/nsh#8715 — a terminal, GPUI and any
+`nativeGlass={false}` host, Windows `nativeGlass={false}` included) the layout roots and content paint opaque
 `background` and the sidebar/rail is the opaque `nativeSidebarTint(true)`/`sidebarFill(true)` tint with no
 `backdropFilter`; on macOS/Windows/iOS the system material draws the sidebar instead (see below).
 `setColorScheme("light" | "dark")` re-reads all three.
@@ -1569,11 +1574,13 @@ alone (`blending: "behindWindow"` while docked; `"withinWindow"` for a drawer fl
 `android` and any other host); a host that reports a system OS but draws no material (GPUI) passes
 `nativeGlass={false}` to take the opaque fallback explicitly. On iOS `backdropMaterial` is paired with a positive
 `backdropFilter: BLUR.pane` radius on the rail/sidebar views (and sidebar band), as nsh requires to draw the
-material. On blur-capable fallback backends (`sidebarBlurCapable()` true: web, Windows fallback) the layout paints
+material. On the blur-capable non-native fallback backend (`sidebarBlurCapable()` true: web only; native
+Windows uses `windows={{ backdrop }}`, Windows `nativeGlass={false}` is opaque) the layout paints
 its token fill (`sidebar`, `NativeShell`'s `sidebarFill()`, or UnifiedShell's `sidebarFill(false)`) through
 `groundedSurface(..., BLUR.pane, [])`, so the sidebar stays readable where no system material is drawn; on
 blur-less backends (`sidebarBlurCapable()` false: Linux/GTK, Android at every API level in nsh 0.11.1 —
-longbridge/nsh#8715 — a terminal, and a GPUI embed or `nativeGlass={false}`) it paints the opaque
+longbridge/nsh#8715 — a terminal, GPUI and a `nativeGlass={false}` host, Windows `nativeGlass={false}`
+included) it paints the opaque
 `nativeSidebarTint(true)` / `sidebarFill(true)` tint with no `backdropFilter`.
 
 On native glass the layout roots are transparent while the content column carries an opaque `background`:
@@ -1772,8 +1779,12 @@ window instead exposes Windows 11 Mica behind the whole client area; the demo's 
 material with `floatingWindowChrome()` on every navigation surface (sidebar, sidebar band, toolbar, toolbar
 band, nav strip, floating chrome) and mount no per-view blur; a drawer or overlay sidebar over the page keeps
 an opaque readable fill. macOS keeps the same visuals with the transparent window because the layout roots are opaque. On macOS, Windows and iOS the sidebar bands are the system
-material alone (no app fill or blur); on the fallback backends — web and Windows fallback (CSS `backdropFilter` + token fill), and Linux/GTK, Android at every API level in nsh 0.11.1 (longbridge/nsh#8715), a terminal
-(and a GPUI embed, which reports its host OS; see §5) — the token-derived fill carries them, with no `backdropFilter` on Linux/GTK, Android, GPUI and terminals (opaque token fill, so the token tint is what remains behind the text). Web draws the same CSS
+material alone (no app fill or blur); on the fallback backends — web (CSS `backdropFilter` + token fill; the
+only blur-capable non-native fallback), and Windows `nativeGlass={false}`, Linux/GTK, Android at every API
+level in nsh 0.11.1 (longbridge/nsh#8715), a terminal (and a GPUI embed, which reports its host OS; see §5) —
+the token-derived fill carries them, with no
+`backdropFilter` on Windows `nativeGlass={false}`, Linux/GTK, Android, GPUI and terminals (opaque token fill,
+so the token tint is what remains behind the text). Web draws the same CSS
 fills and gradient pools; on phones (and narrow
 non-desktop windows) the first four items move to a bottom bar, More opens a bottom sheet, and a progressive
 ramp sits above the bar (the opaque fallback on Linux/GTK, Android at every API level in nsh 0.11.1 — longbridge/nsh#8715 — a terminal and GPUI). A narrow desktop keeps a drawer and a compact
