@@ -4,6 +4,7 @@ import { type JSX, signal, Text, token, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Accordion, Breadcrumb, Collapsible, Pagination, PanelTabs, ResizablePanel, ResizablePanelGroup, ScrollArea, Segmented, Tabs, type AccordionEntry, type NavItem, type PanelTab, type TabOrientation } from "../../sg/kit/navigation";
 import { corners, R, well } from "../../sg/materials";
+import { Card, CardContent } from "../../sg/kit/base";
 import { PageHeader } from "../../sg/kit/consumer";
 import { Btn } from "../../sg/ui";
 import { LiveNote, type PreviewRenderer, type PreviewRendererProps } from "./shared";
@@ -208,18 +209,32 @@ function AccordionSpecimen(props: PreviewRendererProps): JSX.Element {
 function CollapsibleSpecimen(props: PreviewRendererProps): JSX.Element {
   const open = signal(false);
   const disabled = props.state === "disabled";
+  const bare = props.variantId === "bare";
+  const body = (
+    <Collapsible
+      open={open()}
+      onOpenChange={(next) => open.set(next)}
+      title={t("catalog.spec.collapsible.title")}
+      description={t("catalog.spec.collapsible.detail")}
+      icon="info"
+      disabled={disabled}
+      variant={bare ? "bare" : "framed"}
+      testID="preview-collapsible"
+    >
+      <Text style={{ fontSize: 12.5, lineHeight: 18, color: token("muted-foreground") }}>{t("catalog.spec.collapsible.body")}</Text>
+    </Collapsible>
+  );
   return (
     <View style={{ gap: 10, width: "100%" }}>
-      <Collapsible
-        open={open()}
-        onOpenChange={(next) => open.set(next)}
-        title={t("catalog.spec.collapsible.title")}
-        description={t("catalog.spec.collapsible.detail")}
-        icon="info"
-        disabled={disabled}
-      >
-        <Text style={{ fontSize: 12.5, lineHeight: 18, color: token("muted-foreground") }}>{t("catalog.spec.collapsible.body")}</Text>
-      </Collapsible>
+      {bare ? (
+        <Card testID="preview-collapsible-host-card">
+          <CardContent>
+            {body}
+          </CardContent>
+        </Card>
+      ) : (
+        body
+      )}
       <LiveNote text={disabled ? t("catalog.spec.common.disabled") : t("catalog.spec.collapsible.note", { value: open() ? t("catalog.spec.sheet.shown") : t("catalog.spec.sheet.closed") })} />
     </View>
   );

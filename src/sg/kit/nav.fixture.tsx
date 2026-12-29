@@ -4,6 +4,7 @@
 
 import { mount, signal, Text, token, View } from "nsh";
 import { Accordion, Breadcrumb, Collapsible, Pagination, ScrollArea, Segmented, Tabs, type AccordionEntry, type NavItem } from "./navigation";
+import { panel } from "../materials";
 
 const tab = signal("overview");
 const pill = signal("notes");
@@ -12,6 +13,7 @@ const crumb = signal("none");
 const page = signal(3);
 const sections = signal<string[]>(["general"]);
 const details = signal(false);
+const bareDetails = signal(false);
 
 const tabItems: NavItem[] = [
   { id: "overview", label: "Overview", icon: "circle-check", testID: "tab-overview" },
@@ -82,6 +84,13 @@ function Harness() {
         <Text>Collapsible body</Text>
       </Collapsible>
       <Text testID="details-readout">Details: {details() ? "open" : "closed"}</Text>
+
+      <View testID="collapsible-bare-host" style={{ ...panel(), padding: 10, gap: 4 }}>
+        <Collapsible open={bareDetails()} onOpenChange={(next) => bareDetails.set(next)} title="Bare details" description="Inside a caller card" icon="info" variant="bare" testID="collapsible-bare">
+          <Text>Bare collapsible body</Text>
+        </Collapsible>
+      </View>
+      <Text testID="bare-details-readout">Bare: {bareDetails() ? "open" : "closed"}</Text>
 
       <View style={{ height: 120, flexDirection: "column" }}>
         <ScrollArea testID="scroll-flex" accessibilityLabel="Flex scroll rows" contentStyle={{ gap: 4 }}>

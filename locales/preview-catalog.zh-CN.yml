@@ -86,6 +86,8 @@ catalog:
     custom: 自定义行
     virtual: 虚拟化列表
     time: 倒计时
+    framed: 有框
+    bare: 无框
   entry:
     GradientText:
       name: 渐变文字

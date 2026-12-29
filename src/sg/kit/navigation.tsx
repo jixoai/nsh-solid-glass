@@ -1202,6 +1202,10 @@ export function AccordionPanel(props: AccordionPanelProps) {
   );
 }
 
+/** The two disclosure faces: a framed panel of its own, or a bare row for a
+ * caller-owned card or dialog. */
+export type CollapsibleVariant = "framed" | "bare";
+
 /** What `Collapsible` takes. */
 export type CollapsibleProps = {
   open: boolean;
@@ -1214,19 +1218,53 @@ export type CollapsibleProps = {
   reveal?: boolean;
   /** The content shown while open. */
   children?: JSX.Element;
+  /**
+   * The disclosure's face. `"framed"` (default) draws one `panel()` card with
+   * the trigger row inset 6 pt and concentric at `concentric(R.card, 6)`;
+   * `"bare"` draws no panel, padding or ring of its own — the trigger row takes
+   * the control radius `R.control` — for embedding inside a caller's `Card` or
+   * dialog that already provides the outer face. Props, roles, motion and the
+   * content region are identical in both.
+   */
+  variant?: CollapsibleVariant;
   accessibilityLabel?: string;
   testID?: string;
   style?: ViewStyle;
 };
 
+/** The inset of the trigger row inside a framed disclosure's panel. */
+const COLLAPSIBLE_FRAME_INSET = 6;
+
+/** The root face: the default framed variant draws one `panel()` card face
+ * with the row inset 6 pt; `bare` adds no face, ring or padding of its own, so
+ * an embedded disclosure never paints a second border layer over the caller's
+ * card. */
+function collapsibleFrameStyle(variant: CollapsibleVariant, style?: ViewStyle): ViewStyle {
+  return variant === "bare" ? { ...(style ?? {}) } : { ...panel(), padding: COLLAPSIBLE_FRAME_INSET, ...(style ?? {}) };
+}
+
+/** The trigger row's radius: concentric with the framed panel
+ * (`concentric(R.card, 6)` = 8) or the standard control radius when bare; the
+ * row never paints a border or ring of its own (hover is a fill only). */
+function collapsibleRowRadius(variant: CollapsibleVariant): number {
+  return variant === "bare" ? R.control : concentric(R.card, COLLAPSIBLE_FRAME_INSET);
+}
+
 /**
  * One disclosure: a glass row that flips open and rotates its chevron, over a
  * content region the core animates from zero height. The content stays mounted,
  * so an input inside it keeps its text between openings.
+ *
+ * `variant="framed"` (default) is the standalone one-face card: the root is a
+ * single `panel()` with the row inset 6 pt and concentric at 8 pt, and the row
+ * carries no ring of its own. `variant="bare"` drops the root face and padding
+ * for a disclosure inside a caller's `Card` / dialog (single outer face; the
+ * row is the shared control radius).
  */
 export function Collapsible(props: CollapsibleProps) {
+  const variant = (): CollapsibleVariant => props.variant ?? "framed";
   return (
-    <View testID={props.testID} style={{ ...panel(), padding: 6, ...(props.style ?? {}) }}>
+    <View testID={props.testID} style={collapsibleFrameStyle(variant(), props.style)}>
       <BaseCollapsible
         open={props.open}
         reveal={props.reveal ?? true}
@@ -1250,13 +1288,13 @@ export function Collapsible(props: CollapsibleProps) {
             minHeight: 42,
             paddingHorizontal: 10,
             paddingVertical: 7,
-            ...corners(9),
+            ...corners(collapsibleRowRadius(variant())),
             opacity: props.disabled ? 0.45 : 1,
             ...motion(MOTION.base, MOTION.ease, "backgroundColor, opacity"),
           }}
         >
           <If when={Boolean(props.icon)}>
-            <View style={{ ...control(), width: 28, height: 28, ...corners(concentric(9, 1)), alignItems: "center", justifyContent: "center" }}>
+            <View style={{ ...control(), width: 28, height: 28, ...corners(concentric(collapsibleRowRadius(variant()), 1)), alignItems: "center", justifyContent: "center" }}>
               <Icon name={props.icon ?? "circle-check"} size={15} tint={props.open ? toneInk("brand") : token("muted-foreground")} />
             </View>
           </If>

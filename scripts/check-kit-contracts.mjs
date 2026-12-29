@@ -470,6 +470,20 @@
  *       overlay/onBack result, or a stale Android blur/glass claim in a
  *       current-tree doc fails.
  *
+ *   (y) `Collapsible`'s two faces (`fix-sg-collapsible-bare`): the additive
+ *       `variant?: CollapsibleVariant` (`"framed" | "bare"`, default
+ *       `"framed"`) keeps the framed root a single `panel()` card with
+ *       `padding: COLLAPSIBLE_FRAME_INSET` (6) and the trigger row concentric
+ *       at `concentric(R.card, 6)` so the row paints no ring of its own; the
+ *       `bare` root adds no panel, padding, ring or rounded corner and the row
+ *       takes the control radius `R.control` for embedding inside a caller's
+ *       `Card`/dialog (one outer face only). Probes pin the variant type/prop,
+ *       the `props.variant ?? "framed"` default, the frame-style split, the
+ *       concentric/control row radii, no `panel()` in the component body, the
+ *       expanded/disabled accessibility state and no literal hex; self-test
+ *       negatives revert each part. 10 probes + 10 self-test cases (713 → 723
+ *       self-checks).
+ *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
  *
@@ -3196,6 +3210,62 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       if (/#[0-9a-f]{3,8}\b/i.test(segment)) problems.push("Segmented must carry no literal hex colour");
     }
     if (/from "nsh\/i18n"/.test(navigation)) problems.push("src/sg/kit/navigation.tsx must not import nsh/i18n (the kit is prop-driven)");
+    // Rule (y): Collapsible has a framed (default) and a bare face; the framed
+    // root is one panel() with the row concentric at concentric(R.card, 6),
+    // the bare root adds no panel/padding/ring and the row takes R.control.
+    if (!/export type CollapsibleVariant = "framed" \| "bare";/.test(navigation)) {
+      problems.push("src/sg/kit/navigation.tsx must export CollapsibleVariant = \"framed\" | \"bare\"");
+    }
+    if (!/variant\?: CollapsibleVariant;/.test(navigation)) {
+      problems.push("CollapsibleProps must offer the additive optional variant?: CollapsibleVariant");
+    }
+    if (!/const COLLAPSIBLE_FRAME_INSET = 6;/.test(navigation)) {
+      problems.push("Collapsible framed panel inset must be COLLAPSIBLE_FRAME_INSET = 6");
+    }
+    const frameStyle = functionDefinition(navigation, "function collapsibleFrameStyle(");
+    if (!frameStyle) {
+      problems.push("src/sg/kit/navigation.tsx: collapsibleFrameStyle is missing");
+    } else {
+      if (!/variant === "bare"/.test(frameStyle) || !/\.\.\.panel\(\)/.test(frameStyle) || !/padding: COLLAPSIBLE_FRAME_INSET/.test(frameStyle)) {
+        problems.push("Collapsible framed root must be one panel() with padding COLLAPSIBLE_FRAME_INSET; bare must add no panel, padding or ring");
+      }
+      if (/\.\.\.panel\(\)/.test(frameStyle.split("?")[0] ?? "")) {
+        problems.push("Collapsible bare root must not spread panel() (no second card face inside a consumer Card)");
+      }
+    }
+    const rowRadius = functionDefinition(navigation, "function collapsibleRowRadius(");
+    if (!rowRadius) {
+      problems.push("src/sg/kit/navigation.tsx: collapsibleRowRadius is missing");
+    } else {
+      if (!/concentric\(R\.card, COLLAPSIBLE_FRAME_INSET\)/.test(rowRadius)) {
+        problems.push("Collapsible framed row radius must be concentric(R.card, COLLAPSIBLE_FRAME_INSET) (never a raw literal)");
+      }
+      if (!/R\.control/.test(rowRadius) || !/variant === "bare"/.test(rowRadius)) {
+        problems.push("Collapsible bare row radius must use the control radius R.control");
+      }
+    }
+    const collapsible = functionDefinition(navigation, "export function Collapsible(props: CollapsibleProps)");
+    if (!collapsible) {
+      problems.push("src/sg/kit/navigation.tsx: Collapsible is missing");
+    } else {
+      const body = stripComments(collapsible);
+      if (!/const variant = \(\): CollapsibleVariant => props\.variant \?\? "framed";/.test(body)) {
+        problems.push("Collapsible default variant must stay \"framed\" (props.variant ?? \"framed\")");
+      }
+      if (!/collapsibleFrameStyle\(variant\(\), props\.style\)/.test(body)) {
+        problems.push("Collapsible root must use collapsibleFrameStyle(variant(), props.style)");
+      }
+      if (!/corners\(collapsibleRowRadius\(variant\(\)\)\)/.test(body)) {
+        problems.push("Collapsible trigger row must use corners(collapsibleRowRadius(variant()))");
+      }
+      if (/\.\.\.panel\(\)/.test(body)) {
+        problems.push("Collapsible must not spread panel() in its body (one face only; use collapsibleFrameStyle)");
+      }
+      if (/#[0-9a-f]{3,8}\b/i.test(body)) problems.push("Collapsible must carry no literal hex colour");
+      if (/role="button"/.test(body) && !/accessibilityState=\{\{ expanded: props\.open, disabled: props\.disabled \}\}/.test(body)) {
+        problems.push("Collapsible trigger must keep its expanded/disabled accessibility state");
+      }
+    }
   }
   // Rule (s): the public PreviewPanel boundary (feat-sg-preview-panel-public).
   // src/sg/preview/** is a self-contained public module: plain-string catalog
@@ -4217,6 +4287,33 @@ function selfTest() {
     '          }}',
     '        </Each>',
     '      </BaseRadioGroup>',
+    '    </View>',
+    '  );',
+    '}',
+    'export type CollapsibleVariant = "framed" | "bare";',
+    'export type CollapsibleProps = { open: boolean; onOpenChange: (open: boolean) => void; title: string; variant?: CollapsibleVariant; };',
+    'const COLLAPSIBLE_FRAME_INSET = 6;',
+    'function collapsibleFrameStyle(variant: CollapsibleVariant, style?: ViewStyle): ViewStyle {',
+    '  return variant === "bare" ? { ...(style ?? {}) } : { ...panel(), padding: COLLAPSIBLE_FRAME_INSET, ...(style ?? {}) };',
+    '}',
+    'function collapsibleRowRadius(variant: CollapsibleVariant): number {',
+    '  return variant === "bare" ? R.control : concentric(R.card, COLLAPSIBLE_FRAME_INSET);',
+    '}',
+    'export function Collapsible(props: CollapsibleProps) {',
+    '  const variant = (): CollapsibleVariant => props.variant ?? "framed";',
+    '  return (',
+    '    <View testID={props.testID} style={collapsibleFrameStyle(variant(), props.style)}>',
+    '      <BaseCollapsible open={props.open} reveal={props.reveal ?? true} content={<View>{props.children}</View>}>',
+    '        <View role="button" accessibilityLabel={props.accessibilityLabel ?? props.title} accessibilityState={{ expanded: props.open, disabled: props.disabled }} onPress={() => { if (!props.disabled) props.onOpenChange(!props.open); }} hoverStyle={props.disabled ? undefined : hovered()} activeStyle={pressed} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 42, paddingHorizontal: 10, paddingVertical: 7, ...corners(collapsibleRowRadius(variant())), opacity: props.disabled ? 0.45 : 1, ...motion(MOTION.base, MOTION.ease, "backgroundColor, opacity") }}>',
+    '          <View style={{ ...control(), width: 28, height: 28, ...corners(concentric(collapsibleRowRadius(variant()), 1)), alignItems: "center", justifyContent: "center" }}>',
+    '            <Icon name={props.icon ?? "circle-check"} size={15} tint={props.open ? toneInk("brand") : token("muted-foreground")} />',
+    '          </View>',
+    '          <View style={{ flex: 1, gap: 1, minWidth: 0 }}><Text style={{ fontSize: 13.5, fontWeight: "500", color: token("foreground") }}>{props.title}</Text></View>',
+    '          <View style={{ width: 16, height: 16, alignItems: "center", justifyContent: "center", rotate: props.open ? 90 : 0, ...motion(MOTION.base, MOTION.float, "transform") }}>',
+    '            <Icon name="chevron-right" size={14} tint={token("muted-foreground")} />',
+    '          </View>',
+    '        </View>',
+    '      </BaseCollapsible>',
     '    </View>',
     '  );',
     '}',
@@ -5390,6 +5487,18 @@ function selfTest() {
     ["Segmented label weight changed fails", contractProblems({ ...good, navigation: good.navigation.replace('fontWeight: active() ? "600" : "450"', 'fontWeight: "500"') }).length > 0, true],
     ["Segmented literal hex fails", contractProblems({ ...good, navigation: good.navigation.replace('fontSize: 13,', 'fontSize: 13, color: "#fff",') }).length > 0, true],
     ["Segmented i18n import fails", contractProblems({ ...good, navigation: 'import { t } from "nsh/i18n";\n' + good.navigation }).length > 0, true],
+
+    // Rule (y): Collapsible framed/bare face.
+    ["Collapsible missing variant type fails", contractProblems({ ...good, navigation: good.navigation.replace('export type CollapsibleVariant = "framed" | "bare";', "") }).length > 0, true],
+    ["Collapsible missing variant prop fails", contractProblems({ ...good, navigation: good.navigation.replace(" variant?: CollapsibleVariant;", "") }).length > 0, true],
+    ["Collapsible default variant changed fails", contractProblems({ ...good, navigation: good.navigation.replace('props.variant ?? "framed"', 'props.variant ?? "bare"') }).length > 0, true],
+    ["Collapsible bare keeps panel fails", contractProblems({ ...good, navigation: good.navigation.replace('return variant === "bare" ? { ...(style ?? {}) } : { ...panel(), padding: COLLAPSIBLE_FRAME_INSET, ...(style ?? {}) };', 'return { ...panel(), padding: COLLAPSIBLE_FRAME_INSET, ...(style ?? {}) };') }).length > 0, true],
+    ["Collapsible framed drops panel fails", contractProblems({ ...good, navigation: good.navigation.replace('return variant === "bare" ? { ...(style ?? {}) } : { ...panel(), padding: COLLAPSIBLE_FRAME_INSET, ...(style ?? {}) };', 'return { ...(style ?? {}) };') }).length > 0, true],
+    ["Collapsible framed row non-concentric fails", contractProblems({ ...good, navigation: good.navigation.replace("concentric(R.card, COLLAPSIBLE_FRAME_INSET)", "9") }).length > 0, true],
+    ["Collapsible bare row radius not control fails", contractProblems({ ...good, navigation: good.navigation.replace("variant === \"bare\" ? R.control :", "variant === \"bare\" ? 9 :") }).length > 0, true],
+    ["Collapsible body spreads panel fails", contractProblems({ ...good, navigation: good.navigation.replace("style={collapsibleFrameStyle(variant(), props.style)}", "style={{ ...panel(), ...(props.style ?? {}) }}") }).length > 0, true],
+    ["Collapsible literal hex fails", contractProblems({ ...good, navigation: good.navigation.replace('fontSize: 13.5,', 'fontSize: 13.5, color: "#fff",') }).length > 0, true],
+    ["Collapsible trigger drops expanded state fails", contractProblems({ ...good, navigation: good.navigation.replace("accessibilityState={{ expanded: props.open, disabled: props.disabled }}", "") }).length > 0, true],
 
     // Rule (s): the public PreviewPanel boundary.
     ["PreviewPanel hex literal fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('const narrow = (): boolean => q.narrow(NARROW_WIDTH);', 'const narrow = (): boolean => q.narrow(NARROW_WIDTH); const bad = "#fff";') }).length > 0, true],
