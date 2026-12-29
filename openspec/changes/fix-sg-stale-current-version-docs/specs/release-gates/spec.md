@@ -6,4 +6,4 @@
 
 ## Requirement: stale claims fail the gate
 - **WHEN** a current claim or README token names a different tag
-- **THEN** `check-version.mjs` exits 1 naming the file and claim; `--self-test` proves 10 checks incl. stale currently/SG_VERSION/current-pin/README fixtures.
+- **THEN** `check-version.mjs` exits 1 naming the file and claim; `--self-test` proves 11 checks incl. stale currently/SG_VERSION/current-pin/Current-in/README fixtures.
