@@ -3229,8 +3229,9 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       if (!/variant === "bare"/.test(frameStyle) || !/\.\.\.panel\(\)/.test(frameStyle) || !/padding: COLLAPSIBLE_FRAME_INSET/.test(frameStyle)) {
         problems.push("Collapsible framed root must be one panel() with padding COLLAPSIBLE_FRAME_INSET; bare must add no panel, padding or ring");
       }
-      if (/\.\.\.panel\(\)/.test(frameStyle.split("?")[0] ?? "")) {
-        problems.push("Collapsible bare root must not spread panel() (no second card face inside a consumer Card)");
+      const bareBranch = /variant === "bare"\s*\?\s*(.*?)\s*:\s*\{/.exec(frameStyle)?.[1] ?? "";
+      if (!bareBranch || /\.\.\.panel\(\)/.test(bareBranch) || /padding\s*:/.test(bareBranch)) {
+        problems.push("Collapsible bare root must not spread panel() or padding (no second card face inside a consumer Card)");
       }
     }
     const rowRadius = functionDefinition(navigation, "function collapsibleRowRadius(");
@@ -5493,6 +5494,7 @@ function selfTest() {
     ["Collapsible missing variant prop fails", contractProblems({ ...good, navigation: good.navigation.replace(" variant?: CollapsibleVariant;", "") }).length > 0, true],
     ["Collapsible default variant changed fails", contractProblems({ ...good, navigation: good.navigation.replace('props.variant ?? "framed"', 'props.variant ?? "bare"') }).length > 0, true],
     ["Collapsible bare keeps panel fails", contractProblems({ ...good, navigation: good.navigation.replace('return variant === "bare" ? { ...(style ?? {}) } : { ...panel(), padding: COLLAPSIBLE_FRAME_INSET, ...(style ?? {}) };', 'return { ...panel(), padding: COLLAPSIBLE_FRAME_INSET, ...(style ?? {}) };') }).length > 0, true],
+    ["Collapsible bare branch spreads panel fails", contractProblems({ ...good, navigation: good.navigation.replace('return variant === "bare" ? { ...(style ?? {}) } : { ...panel(), padding: COLLAPSIBLE_FRAME_INSET, ...(style ?? {}) };', 'return variant === "bare" ? { ...panel(), ...(style ?? {}) } : { ...panel(), padding: COLLAPSIBLE_FRAME_INSET, ...(style ?? {}) };') }).length > 0, true],
     ["Collapsible framed drops panel fails", contractProblems({ ...good, navigation: good.navigation.replace('return variant === "bare" ? { ...(style ?? {}) } : { ...panel(), padding: COLLAPSIBLE_FRAME_INSET, ...(style ?? {}) };', 'return { ...(style ?? {}) };') }).length > 0, true],
     ["Collapsible framed row non-concentric fails", contractProblems({ ...good, navigation: good.navigation.replace("concentric(R.card, COLLAPSIBLE_FRAME_INSET)", "9") }).length > 0, true],
     ["Collapsible bare row radius not control fails", contractProblems({ ...good, navigation: good.navigation.replace("variant === \"bare\" ? R.control :", "variant === \"bare\" ? 9 :") }).length > 0, true],

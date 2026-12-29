@@ -39,10 +39,10 @@ card + panel + row produced three border layers.
 - Contract gate: `scripts/check-kit-contracts.mjs` rule (y) pins the variant
   type/prop, the `props.variant ?? "framed"` default, the frame split, the
   concentric/control row radii, no `panel()` in the body, the expanded/disabled
-  state and no literal hex — 10 probes + 10 self-test cases (713 → 723
+  state and no literal hex — 11 probes + 11 self-test cases (713 → 724
   self-checks).
 - Docs: `AGENTS.md` current-tree counts (717 tests in 77 files, contract gate
-  723 self-checks) and a new bullet; `INTEGRATION.md` navigation inventory and
+  724 self-checks) and a new bullet; `INTEGRATION.md` navigation inventory and
   next-release migration note; README ×12 test count 715 → 717.
 
 ## Limits
