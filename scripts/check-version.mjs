@@ -10,6 +10,11 @@
  *   (c) `src/sg/index.ts` exports `./version`.
  *   (d) `src/shell/AppShell.tsx` and `src/shell/NativeShellDemo.tsx` import
  *       `SG_VERSION` and render `brand.version` (the visible own-version chip).
+ *   (e) Current-release doc claims name `sg-v<SG_VERSION>`: `AGENTS.md` and
+ *       `INTEGRATION.md` "current tag / current pin / SG_VERSION and nsh.json"
+ *       claims, and every `sg-vX.Y.Z` token in the 12 `README*.md` is the
+ *       current tag (READMEs carry no historical tags; a migration note lives
+ *       in INTEGRATION.md).
  *
  *   node scripts/check-version.mjs              # scan this repo
  *   node scripts/check-version.mjs --self-test  # prove the rules fire
@@ -50,6 +55,45 @@ export function versionProblems({ source, manifestVersion, indexSource, appShell
   return problems;
 }
 
+/** Current-release claims in AGENTS/INTEGRATION and sg-v tokens in READMEs. */
+const CURRENT_CLAIMS = [
+  ["currently version/tag", /currently `v(\d+\.\d+\.\d+)` \/ tag `sg-v(\d+\.\d+\.\d+)`/g],
+  ["SG_VERSION and nsh.json", /`SG_VERSION` and `nsh\.json` are `sg-v(\d+\.\d+\.\d+)`/g],
+  ["is the current pin", /`sg-v(\d+\.\d+\.\d+)` is the current pin/g],
+  ["the current pin is", /the current pin is `sg-v(\d+\.\d+\.\d+)`/g],
+  ["is current", /`sg-v(\d+\.\d+\.\d+)` is current \(/g],
+  ["Consumers pin the current tag", /Consumers pin the current tag \(`sg-v(\d+\.\d+\.\d+)`/g],
+];
+const HISTORICAL_LINE = /on top of|since |migration|predates|shipped in|previously|before `sg-v|earlier than|previous release|was `sg-v|from `sg-v/;
+
+/** Current-version doc claims must name `sg-v<SG_VERSION>`. */
+export function docVersionProblems({ version, docs }) {
+  const problems = [];
+  const current = `sg-v${version}`;
+  for (const [name, source] of Object.entries(docs)) {
+    if (/^README/i.test(name)) {
+      const lines = source.split("\n");
+      for (let i = 0; i < lines.length; i++) {
+        for (const match of lines[i].matchAll(/sg-v(\d+\.\d+\.\d+)/g)) {
+          if (match[0] !== current) problems.push(`${name}:${i + 1}: release token ${match[0]} should be ${current}`);
+        }
+      }
+      continue;
+    }
+    if (name === "AGENTS.md" || name === "INTEGRATION.md") {
+      for (const [label, pattern] of CURRENT_CLAIMS) {
+        pattern.lastIndex = 0;
+        for (const match of source.matchAll(pattern)) {
+          for (const tag of match.slice(1)) {
+            if (tag && `sg-v${tag}` !== current) problems.push(`${name}: ${label} names sg-v${tag}, expected ${current}`);
+          }
+        }
+      }
+    }
+  }
+  return problems;
+}
+
 function selfTest() {
   const good = {
     source: 'export const SG_VERSION = "1.3.0";\nexport const SG_RELEASE = `sg-v${SG_VERSION}`;\nexport const SG_RELEASES_URL = "https://example.test/releases";',
@@ -58,12 +102,25 @@ function selfTest() {
     appShell: 'import { SG_VERSION } from "../sg/version"; t("brand.version", { version: SG_VERSION })',
     nativeShell: 'import { SG_VERSION } from "../sg/version"; t("brand.version", { version: SG_VERSION })',
   };
+  const docsGood = {
+    "AGENTS.md": "Consumers pin the current tag (`sg-v1.3.0`, additive minor on top of `sg-v1.2.0`).\nThe shells show the current release (`Solid Glass v<SG_VERSION>`, currently `v1.3.0` / tag `sg-v1.3.0`).\n`SG_VERSION` and `nsh.json` are `sg-v1.3.0`.",
+    "INTEGRATION.md": "`sg-v1.3.0` is the current pin: on top of `sg-v1.2.0`.\nThe current pin is `sg-v1.3.0`.\n`sg-v1.3.0` is current (additive minor on top of `sg-v1.2.0`).",
+    "README.md": "release `sg-v1.3.0` · MIT\nPin as a submodule at `sg-v1.3.0` and import.",
+  };
+  const docsCases = [
+    ["good docs", docVersionProblems({ version: "1.3.0", docs: docsGood }).length, 0],
+    ["stale currently claim", docVersionProblems({ version: "1.4.0", docs: docsGood }).length > 0, true],
+    ["stale SG_VERSION claim", docVersionProblems({ version: "1.3.0", docs: { ...docsGood, "AGENTS.md": docsGood["AGENTS.md"].replace("are `sg-v1.3.0`", "are `sg-v1.2.0`") } }).length > 0, true],
+    ["stale current pin claim", docVersionProblems({ version: "1.3.0", docs: { ...docsGood, "INTEGRATION.md": "`sg-v1.2.0` is the current pin: additive minor." } }).length > 0, true],
+    ["stale README token", docVersionProblems({ version: "1.3.0", docs: { ...docsGood, "README.md": "release `sg-v1.2.0`" } }).length > 0, true],
+  ];
   const cases = [
     ["valid fixture", versionProblems(good).length, 0],
     ["manifest mismatch", versionProblems({ ...good, manifestVersion: "0.1.0" }).length > 0, true],
     ["missing shell usage", versionProblems({ ...good, appShell: "Chip" }).length > 0, true],
     ["bad release tag", versionProblems({ ...good, source: good.source.replace("sg-v${SG_VERSION}", "v-${SG_VERSION}") }).length > 0, true],
     ["barrel missing export", versionProblems({ ...good, indexSource: "" }).length > 0, true],
+    ...docsCases,
   ];
   for (const [name, got, expected] of cases) {
     if (got !== expected) {
@@ -107,11 +164,18 @@ const problems = versionProblems({
   appShell: read("src/shell/AppShell.tsx"),
   nativeShell: read("src/shell/NativeShellDemo.tsx"),
 });
+const version = /export const SG_VERSION = "([^"]+)"/.exec(read("src/sg/version.ts"))?.[1];
+if (version) {
+  const docs = { "AGENTS.md": read("AGENTS.md"), "INTEGRATION.md": read("INTEGRATION.md") };
+  for (const rel of ["README.md", "README.zh-CN.md", "README.zh-TW.md", "README.ja.md", "README.ko.md", "README.de.md", "README.fr.md", "README.es.md", "README.it.md", "README.pt-BR.md", "README.ru.md", "README.ar.md"]) {
+    docs[rel] = read(rel);
+  }
+  problems.push(...docVersionProblems({ version, docs }));
+}
 if (problems.length > 0) {
   for (const problem of problems) console.error(`version: ${problem}`);
   process.exit(1);
 }
-const version = /export const SG_VERSION = "([^"]+)"/.exec(read("src/sg/version.ts"))?.[1];
 const candidates = [process.env.NSH_BIN, process.env.HOME ? `${process.env.HOME}/.local/bin/nsh` : "", "nsh"].filter(Boolean);
 let runtime = null;
 for (const bin of candidates) {
