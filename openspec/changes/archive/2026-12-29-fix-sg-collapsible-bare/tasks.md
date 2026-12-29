@@ -6,4 +6,4 @@
 - [x] Contract gate rule (y): 11 probes + 11 self-test cases (713 → 724 self-checks).
 - [x] Docs: `AGENTS.md` bullet + counts; `INTEGRATION.md` navigation + next-release migration note; README ×12 test counts.
 - [x] Gates: `nsh check`, `nsh test .` (717/77), `nsh build`, every `scripts/check-*.mjs` + self-tests, `lint-solid-glass --root .`, `git diff --check`.
-- [ ] Archive after PR merge and tag; consumer side bumps pin and migrates the 5 call sites to `variant="bare"` inside existing cards (or drops the outer card for framed).
+- [x] Archive after PR merge (PR #186 merged `6c4317f` on 2026-12-29; archived `2026-12-29-fix-sg-collapsible-bare`); consumer side bumps pin and migrates the 5 call sites to `variant="bare"` inside existing cards (or drops the outer card for framed).
