@@ -30,7 +30,7 @@ multi-open + 6 loop-open).
    token-based scanner over every `*.test.ts(x)` file (comments/strings ignored):
    - FAIL if a single `test(...)`/`it(...)` callback body contains more than one
      `open(` call (one app per test);
-   - FAIL if `open(` appears inside a loop (`for`/`while`/`do`/`.forEach`/`.map`)
+   - FAIL if `open(` appears inside a loop (`for`/`for await`/`while`/`do`/`.forEach`/`.map`/`.reduce(`)
      within a test body or module scope (loops that declare `test(...)` cases are
      allowed, each case still may open once);
    - FAIL if `beforeAll`/`afterAll` call `open(` (`beforeEach`/`afterEach` once per
@@ -38,7 +38,7 @@ multi-open + 6 loop-open).
    - `--self-test` proves each rule fires and good patterns pass.
 2. **Refactor all 78 test files** (79 on the merged tree after PR #195) to one app per test: split multi-`open()` tests
    into one `test(...)` per app/scenario (keeping the scenario in the test name so
-   failures name it), turn loop/`.forEach` matrices into `for (...) test(...)`
+   failures name it), turn loop/`.forEach`/`.map`/`.reduce` matrices into `for (...) test(...)`
    declarations, drop any `beforeAll` opens; assertions, selectors and fixture
    behaviour unchanged; new test counts recorded everywhere.
 3. **Document the practice**:
