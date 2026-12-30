@@ -1,12 +1,13 @@
 // Shell item intent test: `onItemIntent` fires on rail hover (`onMouseEnter`)
 // and keyboard focus (`onFocusIn`) in all three shells, on NativeShell's
-// Windows nav strip, and on its phone bottom bar (the phone layout forced on a
-// desktop engine, because a headless iOS/Android phone has neither a mouse to
+// Windows left sidebar, and on its phone bottom bar (the phone layout forced on
+// a desktop engine, because a headless iOS/Android phone has neither a mouse to
 // hover with nor Tab focus stops; on the phone idiom the same tabs are
 // measured for press navigation only). The rail's look is unchanged when the
 // prop is omitted (the existing layout tests cover the omitted case). Headless
 // on `platform: "macos"` / `"windows"`: the desktop pointer and Tab focus stop
-// are delivered there (verified in the fixture's intent log).
+// are delivered there (verified in the fixture's intent log). Windows uses the
+// same left sidebar as macOS (no horizontal top strip).
 
 import { expect, open, test } from "nsh/test";
 
@@ -176,7 +177,7 @@ for (const [name, rail] of [
   });
 }
 
-test("onItemIntent fires on hover and keyboard focus in the NativeShell Windows nav strip", async () => {
+test("onItemIntent fires on hover and keyboard focus in the NativeShell Windows sidebar", async () => {
   const app = await open("./intent.fixture.tsx", {
     width: 1280,
     height: 900,
@@ -184,32 +185,42 @@ test("onItemIntent fires on hover and keyboard focus in the NativeShell Windows 
     modules: nativeModules(),
   });
   const log = () => app.texts("id:intent-log").join("");
-  expect(app.shows("id:native-nav-strip")).toBe(true);
-  expect(app.shows("id:native-sidebar")).toBe(false);
+  expect(app.shows("id:native-sidebar")).toBe(true);
+  expect(app.shows("id:native-nav-strip")).toBe(false);
   expect(log()).toBe("");
 
-  // Hover: the pointer over a strip item reports its id.
-  await app.hover("id:native-nav-strip >> label:Beta");
+  // Hover: the pointer over a sidebar row reports its id.
+  await app.hover("id:native-sidebar >> label:Beta");
   await app.waitUntil(() => log() === "beta");
-  await app.hover("id:native-nav-strip >> label:Gamma");
+  await app.hover("id:native-sidebar >> label:Gamma");
   await app.waitUntil(() => log() === "beta,gamma");
 
-  // Tab reaches the strip's rows and fires the same callback; the first Tab
-  // stop is the appearance toggle (no intent), then Alpha, Beta, Gamma. Space
-  // only toggles the scheme if that stop really is the toggle (its label
-  // flips), so the identity is measured, not just the stop count.
+  // Tab reaches the sidebar's rows and fires the same callback. Windows uses
+  // the same split-bar left sidebar as macOS, so the first Tab stop is the
+  // sidebar's own collapse toggle (no intent), then the grouped rows in
+  // sidebar order — First group: Alpha, Gamma; then Beta. Pressing Space after
+  // the first Tab proves that stop really is the focused toggle (the sidebar
+  // collapses and no intent fires), not just that the toggle is visible.
   await app.keyboard.press("tab");
-  expect(app.accessibility("label:Switch to light appearance")?.role).toBe("button");
   await app.keyboard.press("space");
-  await app.waitUntil(() => app.shows("label:Switch to dark appearance"));
+  await app.waitUntil(() => app.shows("label:Expand sidebar"));
+  expect(app.shows("label:Collapse sidebar")).toBe(false);
   expect(log()).toBe("beta,gamma");
+  await app.press("label:Expand sidebar");
+  await app.waitUntil(() => app.shows("id:native-sidebar"));
+  // The pointer press on Expand sidebar unmounted that button, so Tab re-enters
+  // the sidebar at its collapse toggle (no intent) and the next Tab reaches the
+  // first grouped row.
+  await app.keyboard.press("tab");
   await app.keyboard.press("tab");
   await app.waitUntil(() => log() === "beta,gamma,alpha");
   await app.keyboard.press("tab");
-  await app.waitUntil(() => log() === "beta,gamma,alpha,beta");
+  await app.waitUntil(() => log() === "beta,gamma,alpha,gamma");
+  await app.keyboard.press("tab");
+  await app.waitUntil(() => log() === "beta,gamma,alpha,gamma,beta");
 
   // Pressing still navigates (the intent callback is report-only).
-  await app.press("id:native-nav-strip >> label:Gamma");
+  await app.press("id:native-sidebar >> label:Gamma");
   await app.waitUntil(() => app.texts().includes("Content of gamma"));
   expect(app.shows("text:Content of gamma")).toBe(true);
 });

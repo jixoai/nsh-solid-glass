@@ -352,7 +352,7 @@ catalog:
       notes: Same contract as the other shells. Pick it for galleries, dev tools and apps with a persistent rail; Floating canvas is its opt-in card skin.
     NativeShell:
       name: Native shell · Native Vibrancy
-      summary: "Native Vibrancy: split title-bar panes, vibrancy sidebar with counts and search, collapsing rail, Windows strip and phone bottom bar."
+      summary: "Native Vibrancy: split title-bar panes, vibrancy sidebar with counts and search, collapsing rail and phone bottom bar (Windows uses the same left sidebar)."
       renderedBy: A live NativeShell embedded in a bounded frame with local nav.
       notes: Same contract as the other shells. Pick it for Mail/App Store-style desktop apps that also need a real phone layout.
     UnifiedShell:

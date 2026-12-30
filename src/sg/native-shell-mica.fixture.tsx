@@ -1,6 +1,7 @@
 // The classic NativeShell over a Windows 11 Mica window (`windowBackdrop="window"`):
-// the sidebar, sidebar top band, toolbar, toolbar band and Windows nav strip
-// wear the 40% wash over the window's own material with no per-view host blur.
+// the sidebar, sidebar top band, toolbar and toolbar band wear the 40% wash over
+// the window's own material with no per-view host blur. The first-level nav
+// stays in the left sidebar on Windows (no horizontal top strip).
 // `native-shell.test.tsx` opens this entry on Windows and macOS. Test fixture,
 // not an export.
 
