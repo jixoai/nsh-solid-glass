@@ -92,7 +92,7 @@ each app before the next test starts on **every** target.
 
 ```sh
 node scripts/check-test-practice.mjs              # scan tracked *.test.ts(x) of this repo
-node scripts/check-test-practice.mjs --self-test  # 29 self-test checks (both modes)
+node scripts/check-test-practice.mjs --self-test  # 31 self-test checks (both modes)
 node scripts/check-test-practice.mjs --root <consumer-root>   # a consumer app / submodule root
 ```
 
@@ -133,18 +133,21 @@ refactored by it. `--self-test` proves the good-root, failing-root and sg-copy-s
 
 ## The refactor this repo made
 
-At base `fd32d9d` (`sg-v2.12.0`): 78 test files, 731 tests, 712 `open(` calls; 71 tests called
-`open()` more than once (230 calls, largest 11/10/10/9/8), and 6 loop/`.forEach` open sites in
-tests (`App.test.tsx`, `src/pages/mobile.test.tsx`, `src/sg/layout.test.ts`, `src/sg/native-shell.test.tsx`,
-plus `src/sg/intent.test.tsx`'s loop-declared test whose body still opened a second app). The gate
-reported 77 problems (71 `[multi-open]`, 6 `[loop-open]`).
+At base `fd32d9d` (`sg-v2.12.0`): 78 test files, 731 tests; raw textual `open(` 711 (710 code + 1
+comment). 71 tests called `open()` more than once — 229 `open(` calls inside them, top 11/10/10/9/7 —
+and 6 loop/`.forEach` open sites in tests (`App.test.tsx`, `src/pages/mobile.test.tsx`,
+`src/sg/layout.test.ts`, `src/sg/native-shell.test.tsx`, plus `src/sg/intent.test.tsx`'s loop-declared
+test whose body still opened a second app). The gate reported 77 problems (71 `[multi-open]`, 6
+`[loop-open]`).
 
 The refactor split each multi-open test into one `test(...)` per app/scenario, converted the loops
 to `for (...) test(...)` declarations and `mobile.test.tsx`'s `sweep()` helper into a
 `for (const page of labels) test(...)` declaration (22 pages × 4 widths/locales = 88 declared
 cases; the base file had 4 sweep tests opening 22 apps each). Assertions, selectors and fixtures
-are unchanged; the suite went from 731 to **994 tests in 78 files** (all passing, headless, `nsh
-test .`).
+are unchanged. On the merged tree (after `refactor-navpage-back`, PR #195, added its NavPage/back
+tests and split its own intent back-routing tests one app per test) the suite is **999 tests in 79
+files** (all passing, headless, `nsh test .`); the pre-PR-#195 branch head was 994 tests in 78
+files.
 
 ## Boundaries (recorded, not hidden)
 
@@ -155,6 +158,15 @@ test .`).
   check helper-indirect opens.
 - **Template interpolations.** Code inside a `${...}` interpolation is part of one `template`
   token and is not scanned; the repository has none that call `open(`.
+- **Loops covered.** `for`, `for await`, `while`, `do`, `.forEach(`, `.map(` and `.reduce(` are
+  loop ranges; a `.filter(`/`.find(` callback that calls `open(` is not scanned as a loop, and an
+  `open(` in a helper called from a loop is not seen (the helper-indirect boundary above).
+- **Not statically provable, left to review.** A `test` declared inside a `test`/hook (which nsh
+  rejects at runtime), a module-scope `open(` outside a loop with no helper name to trace, a
+  `beforeEach` that opens once but whose app is shared where a test opens another app, and a
+  test callback that receives an app through a helper that itself calls `open(` are all
+  allowed by the syntactic rules; the rule is one `open(` per test callback plus no loop/collection
+  opens, and fixture helpers in this repo take an opened `app` (or declare tests).
 - **`--target` is not measured locally.** The 16 GB machine cannot host a full `--target tui`
   suite; the #9240 measurements are upstream's and cited, not re-run here.
 - **`app.close()`** does not exist in nsh 0.11.1 (upstream absence). The practice is the

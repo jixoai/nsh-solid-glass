@@ -381,6 +381,15 @@ test("the built-in appearance toggle reports light and dark and still switches",
   expect(app.shows("label:Switch to light appearance")).toBe(true);
 });
 
+test("the status bar keeps its 30 pt slim row on macOS with no bottom safe area", async () => {
+  // macOS baseline: no bottom inset, so the row is exactly the measured 30 pt
+  // slim bar (padding 6 + row 7 + border 1 + padding 6 + text 10 → 30).
+  const mac = await open("./native-shell-workspace.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
+  const macStatus = findNode(mac.layoutTree() as TreeNode[], "native-status-bar");
+  expect(macStatus).not.toBeNull();
+  expect(macStatus?.frame.height).toBe(30);
+});
+
 test("the status bar owns the bottom safe-area inset instead of the filling content", async () => {
   // Measured: the 30 pt slim row on macOS vs 51 pt on iOS with a 21 pt bottom
   // safe area — the status bar owns the inset, not the filling content.
