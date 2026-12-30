@@ -506,8 +506,8 @@
  *       for an in-tree layer, documented as the boundary. Probes pin the bay
  *       constants, scroll wiring, layer type/props, both layer branches, the
  *       ScopedDialog/ScopedSheet shapes and ConfirmDialog/Sheet forwarding;
- *       self-test negatives revert each part. 27 probes + 15 self-test cases
- *       (724 → 739 self-checks).
+ *       self-test negatives revert each part. 32 probes + 25 self-test cases
+ *       (724 → 749 self-checks).
  *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
@@ -1302,6 +1302,9 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       }
       if (/<BaseDialog\b/.test(scopedSheet)) {
         problems.push("ScopedSheet must not render BaseDialog");
+      }
+      if (!/insetWindow=\{false\}/.test(scopedSheet)) {
+        problems.push("ScopedSheet must pass insetWindow={false} so the container layer keeps no desktop title-bar band");
       }
     }
     if (!/props\.layer === "container"/.test(sheetBlock) || !/<ScopedSheet\b/.test(sheetBlock) || !/<BaseDialog\b/.test(sheetBlock)) {
@@ -3556,6 +3559,18 @@ export function contractProblems({ controls, overlays, motionExtras, collections
     if (!/flexDirection: "column", gap: 14, width: "100%", flexGrow: 1, flexShrink: 1, minHeight: 0/.test(clean)) {
       problems.push("PreviewPanel root must be a bounded flex column (flexGrow 1, flexShrink 1, minHeight 0)");
     }
+    if (!/minHeight: BAY_MIN_HEIGHT, maxHeight: BAY_MAX_HEIGHT, flexShrink: 1, overflow: "hidden"/.test(clean)) {
+      problems.push("PreviewPanel bay viewport must clamp minHeight BAY_MIN_HEIGHT and cap maxHeight BAY_MAX_HEIGHT with overflow hidden");
+    }
+    if (!/flexDirection: narrow\(\) \? "column" : "row", alignItems: "flex-start", flex: 1, minHeight: 0, width: "100%", gap: 14/.test(clean)) {
+      problems.push("PreviewPanel mid row must stay a bounded flex row (flex 1, minHeight 0)");
+    }
+    if (!/flex: 1, minHeight: 0, alignSelf: "stretch", width: narrow\(\) \? "100%" : undefined, gap: 14/.test(clean)) {
+      problems.push("PreviewPanel right column must stay a bounded flex column (flex 1, minHeight 0, alignSelf stretch)");
+    }
+    if (/alignSelf: "stretch", maxHeight: RAIL_MAX_HEIGHT|alignSelf: "stretch", maxHeight: RAIL_MAX_HEIGHT, flexShrink: 1/.test(clean) || /style=\{\{ position: "relative", flex: 1, minHeight: 0, maxHeight: RAIL_MAX_HEIGHT \}\}/.test(clean)) {
+      problems.push("PreviewPanel wide rail must not stretch to accept full height (short lists keep their natural height)");
+    }
     if (!/previewParseSelection\(entries\(\), previewSearch\(\)\)/.test(clean) || !/if \(initial\?\.scheme\) setColorScheme\(initial\.scheme\);/.test(clean) || !/if \(requested\.scheme\) setColorScheme\(requested\.scheme\);/.test(clean)) {
       problems.push("PreviewPanel must read ?entry/?variant/?state/?theme deep links from the address query and apply a light/dark theme");
     }
@@ -4569,6 +4584,7 @@ function selfTest() {
     '  const scenarioKey = (): string => `${entry()?.id ?? ""}:${variant()?.id ?? ""}:${state()}:${locale()}:${rendererId(renderer())}`;',
     '  return (',
     '    <View testID={prefix()} style={{ flexDirection: "column", gap: 14, width: "100%", flexGrow: 1, flexShrink: 1, minHeight: 0 }} onLayout={q.onLayout}>',
+    '      <View style={{ flexDirection: narrow() ? "column" : "row", alignItems: "flex-start", flex: 1, minHeight: 0, width: "100%", gap: 14 }}>',
     '      <Panel testID={`${prefix()}-rail-panel`} style={{ ...groundedSurface(token("panel"), BLUR.pane, pageGround()) }}>',
     '        <View testID={`${prefix()}-rail`}>',
     '          <Scroll testID={`${prefix()}-rail-scroll`}><View testID={`${prefix()}-rail-content`} /></Scroll>',
@@ -4583,10 +4599,11 @@ function selfTest() {
     '        const current = entry();',
     '        if (open && current) props.onEntryIntent?.(current.id);',
     '      }} />',
+    '      <View style={{ flex: 1, minHeight: 0, alignSelf: "stretch", width: narrow() ? "100%" : undefined, gap: 14 }}>',
     '      <Picker testID={`${prefix()}-variant-picker`} />',
     '      <Picker testID={`${prefix()}-state-picker`} />',
     '      <Select items={[]} />',
-    '      <View testID={`${prefix()}-bay`} style={{ ...well(), ...corners(10), width: "100%", maxHeight: BAY_MAX_HEIGHT, flexShrink: 1, minHeight: 0, overflow: "hidden", flexDirection: "column", ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow") }}>',
+    '      <View testID={`${prefix()}-bay`} style={{ ...well(), ...corners(10), width: "100%", minHeight: BAY_MIN_HEIGHT, maxHeight: BAY_MAX_HEIGHT, flexShrink: 1, overflow: "hidden", flexDirection: "column", ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow") }}>',
     '        <Scroll testID={`${prefix()}-bay-scroll`} style={{ flex: "1 1 auto", minHeight: 0, width: "100%" }} contentStyle={{ minHeight: BAY_MIN_HEIGHT, padding: 24, alignItems: "center", justifyContent: "center" }}>',
     '        <Each of={[scenarioKey()]}>{(scenario) => <Specimen />}</Each>',
     '        <Each of={[current.id]}>{(item) => <EntryRow entry={item()} active={entry()?.id === item().id} onPress={() => selectEntry(item().id)} onIntent={props.onEntryIntent ? () => props.onEntryIntent?.(item().id) : undefined} />}</Each>',
@@ -4595,6 +4612,8 @@ function selfTest() {
     '        <Text>{labels().registryDisagrees}</Text>',
     '        <Text>{entry()?.source ?? ""}{entry()?.renderedBy ?? ""}{entry()?.summary ?? ""}{entry()?.tags ?? ""}{entry()?.covers ?? ""}{entry()?.notes ?? ""}{entry()?.runtimeNote ?? ""}</Text>',
     '        </Scroll>',
+    '      </View>',
+    '      </View>',
     '      </View>',
     '    </View>',
     '  );',
@@ -4823,7 +4842,7 @@ function selfTest() {
       '  return (',
       '    <View testID={props.testID} role="dialog" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>',
       '      <View testID={props.testID ? `${props.testID}-backdrop` : undefined} onPress={props.onClose} />',
-      '      <View><CloseButton ref={(node) => { closeRef = node; }} onPress={props.onClose} /></View>',
+      '      <View insetWindow={false}><CloseButton ref={(node) => { closeRef = node; }} onPress={props.onClose} /></View>',
       '    </View>',
       '  );',
       '}',
@@ -5677,6 +5696,16 @@ function selfTest() {
     ["Dialog native BaseDialog dropped fails", contractProblems({ ...good, overlays: good.overlays.replace("else={<BaseDialog open={props.open} style={[{ ...popover(), margin: \"auto\" }]} />}", "else={<View />}") }).length > 0, true],
     ["ConfirmDialog layer not forwarded fails", contractProblems({ ...good, overlays: good.overlays.replace("<Dialog open={props.open} layer={props.layer}>", "<Dialog open={props.open}>") }).length > 0, true],
     ["ScopedSheet backdrop press dropped fails", contractProblems({ ...good, overlays: good.overlays.replace("      <View testID={props.testID ? `${props.testID}-backdrop` : undefined} onPress={props.onClose} />", "      <View />") }).length > 0, true],
+    ["ScopedDialog focus dropped fails", contractProblems({ ...good, overlays: good.overlays.replace('  effect(() => { closeRef?.focus(); });\n', '', 1) }).length > 0, true],
+    ["ScopedSheet absolute layer dropped fails", contractProblems({ ...good, overlays: good.overlays.replace('style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}', 'style={{ top: 0, left: 0, right: 0, bottom: 0 }}') }).length > 0, true],
+    ["PreviewPanel bay overflow hidden dropped fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('flexShrink: 1, overflow: "hidden", flexDirection: "column"', 'flexShrink: 1, flexDirection: "column"') }).length > 0, true],
+    ["PreviewPanel mid row flex dropped fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('flexDirection: narrow() ? "column" : "row", alignItems: "flex-start", flex: 1, minHeight: 0, width: "100%", gap: 14', 'flexDirection: narrow() ? "column" : "row", alignItems: "flex-start", width: "100%", gap: 14') }).length > 0, true],
+    ["PreviewPanel right column flex dropped fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('flex: 1, minHeight: 0, alignSelf: "stretch", width: narrow() ? "100%" : undefined, gap: 14', 'width: narrow() ? "100%" : undefined, gap: 14') }).length > 0, true],
+    ["PreviewPanel rail stretched fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('<Panel testID={`${prefix()}-rail-panel`} style={{ ...groundedSurface(token("panel"), BLUR.pane, pageGround()) }}>', '<Panel testID={`${prefix()}-rail-panel`} style={{ alignSelf: "stretch", maxHeight: RAIL_MAX_HEIGHT, flexShrink: 1, ...groundedSurface(token("panel"), BLUR.pane, pageGround()) }}>') }).length > 0, true],
+    ["ScopedDialog role/name dropped fails", contractProblems({ ...good, overlays: good.overlays.replace('role={props.role ?? "dialog"} accessibilityLabel={props.title} accessibilityDescription={props.description} ', "") }).length > 0, true],
+    ["ScopedSheet escape bind dropped fails", contractProblems({ ...good, overlays: good.overlays.replace('stop = keymap.bind("escape", props.onClose);', "stop = undefined;") }).length > 0, true],
+    ["ScopedSheet focus dropped fails", contractProblems({ ...good, overlays: good.overlays.replace("  effect(() => { closeRef?.focus(); });\n  effect(() => { let stop; try { stop = keymap.bind(\"escape\", props.onClose);", "  effect(() => { let stop; try { stop = keymap.bind(\"escape\", props.onClose);") }).length > 0, true],
+    ["ScopedSheet insetWindow dropped fails", contractProblems({ ...good, overlays: good.overlays.replace("      <View insetWindow={false}><CloseButton", "      <View><CloseButton") }).length > 0, true],
 
     // Rule (s): the public PreviewPanel boundary.
     ["PreviewPanel hex literal fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('const narrow = (): boolean => q.narrow(NARROW_WIDTH);', 'const narrow = (): boolean => q.narrow(NARROW_WIDTH); const bad = "#fff";') }).length > 0, true],

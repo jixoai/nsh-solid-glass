@@ -379,6 +379,28 @@ test("toast card exposes its accessible name and the viewport its dismiss contro
   expect(app.accessibility("label:Undo")?.role).toBe("button");
 });
 
+test("a container-layer sheet keeps no desktop title-bar band inside a positioned canvas", async () => {
+  // A real desktop title bar (44 pt with traffic lights) is mocked the way
+  // sheet-native.test.tsx does; the container sheet lives inside the canvas,
+  // not at the window edge, so its header keeps only the 20 pt body padding.
+  const app = await open("./container-layer.fixture.tsx", {
+    width: 900,
+    height: 640,
+    platform: "macos",
+    reducedMotion: true,
+    modules: { "nsh/desktop": { titleBar: { height: 44, left: 77, right: 0 } } } as any,
+  });
+  await app.waitFor("id:container-state");
+  await app.press("id:container-open-sheet");
+  await app.waitFor("id:container-sheet");
+  const canvas = app.layout("id:container-canvas");
+  const title = app.layout("id:container-sheet >> text:Scoped sheet");
+  expect(canvas && title).toBeTruthy();
+  expect(title?.y).toBe((canvas?.y ?? 0) + 20);
+  await app.keyboard.press("escape");
+  await app.waitUntil(() => !app.shows("id:container-sheet"));
+});
+
 test("a container-layer dialog, confirm and sheet render inside the positioned host, not the window layer", async () => {
   const app = await open("./overlays.fixture.tsx", VIEWPORT);
 
@@ -434,9 +456,18 @@ test("a container-layer dialog, confirm and sheet render inside the positioned h
   expect(app.shows("text:Scoped sheet body")).toBe(false);
 });
 
-test("container-layer dialog focuses the header Close, closes on Space and Escape, and the sheet closes on Escape", async () => {
+test("container-layer dialog/confirm/sheet land focus inside the canvas, close on Space and Escape, and stay inside the host", async () => {
   const app = await open("./container-layer.fixture.tsx", { width: 900, height: 640, platform: "macos", reducedMotion: true });
   await app.waitFor("id:container-state");
+  const canvas = app.layout("id:container-canvas");
+  expect(canvas).not.toBeNull();
+  const inside = (panel: { x: number; y: number; width: number; height: number } | null) => {
+    expect(panel).not.toBeNull();
+    expect((panel?.x ?? -1) >= (canvas?.x ?? 0)).toBe(true);
+    expect((panel?.x ?? 0) + (panel?.width ?? 0) <= (canvas?.x ?? 0) + (canvas?.width ?? 0)).toBe(true);
+    expect((panel?.y ?? -1) >= (canvas?.y ?? 0)).toBe(true);
+    expect((panel?.y ?? 0) + (panel?.height ?? 0) <= (canvas?.y ?? 0) + (canvas?.height ?? 0)).toBe(true);
+  };
 
   // Dialog: opening lands focus on the header Close control, so Space closes
   // it immediately (the in-tree layer's own focus move, no native modal).
@@ -444,35 +475,56 @@ test("container-layer dialog focuses the header Close, closes on Space and Escap
   await app.waitFor("id:container-dialog");
   expect(app.accessibility("id:container-dialog")?.role).toBe("dialog");
   expect(app.accessibility("id:container-dialog")?.label).toBe("Scoped dialog");
+  inside(app.layout("id:container-dialog-panel"));
   await app.wait(20);
   await app.keyboard.press("space");
-  await app.waitUntil(() => app.shows("text:dialog=false sheet=false last=none"));
+  await app.waitUntil(() => app.shows("text:dialog=false confirm=false sheet=false last=none"));
   expect(app.shows("id:container-dialog")).toBe(false);
 
   // Reopen and Escape closes through the layer's key binding.
   await app.press("id:container-open-dialog");
   await app.waitFor("id:container-dialog");
   await app.keyboard.press("escape");
-  await app.waitUntil(() => app.shows("text:dialog=false sheet=false last=none"));
+  await app.waitUntil(() => app.shows("text:dialog=false confirm=false sheet=false last=none"));
   expect(app.shows("id:container-dialog")).toBe(false);
 
-  // Sheet at the right edge of the canvas box; Escape closes it too.
+  // Confirm: the alertdialog is inside the same canvas box (ConfirmDialog
+  // forwards layer), Cancel takes focus on open, and one Tab reaches Confirm
+  // (Space on it confirms) — no native window layer involved.
+  await app.press("id:container-open-confirm");
+  await app.waitFor("id:container-confirm");
+  expect(app.accessibility("id:container-confirm")?.role).toBe("alertdialog");
+  expect(app.accessibility("id:container-confirm")?.label).toBe("Scoped confirm?");
+  inside(app.layout("id:container-confirm-panel"));
+  await app.wait(20);
+  await app.keyboard.press("tab");
+  await app.wait(30);
+  await app.keyboard.press("space");
+  await app.waitUntil(() => app.shows("text:dialog=false confirm=false sheet=false last=confirmed"));
+  expect(app.shows("id:container-confirm")).toBe(false);
+
+  // Sheet at the right edge of the canvas box; Close is focused on open (Space
+  // closes) and Escape closes a reopened sheet too.
   await app.press("id:container-open-sheet");
   await app.waitFor("id:container-sheet");
   expect(app.accessibility("id:container-sheet")?.role).toBe("dialog");
   expect(app.accessibility("id:container-sheet")?.label).toBe("Scoped sheet");
-  const canvas = app.layout("id:container-canvas");
   const panel = app.layout("id:container-sheet-panel");
-  expect(canvas && panel).toBeTruthy();
   expect(panel?.width).toBe(220);
   expect(panel?.height).toBe(canvas?.height);
   expect(panel?.x).toBe((canvas?.x ?? 0) + (canvas?.width ?? 0) - 220);
+  inside(panel);
+  await app.wait(20);
+  await app.keyboard.press("space");
+  await app.waitUntil(() => !app.shows("id:container-sheet"));
+  expect(app.shows("id:container-sheet")).toBe(false);
+  await app.press("id:container-open-sheet");
+  await app.waitFor("id:container-sheet");
   await app.keyboard.press("escape");
-  await app.waitUntil(() => app.shows("text:dialog=false sheet=false last=none"));
+  await app.waitUntil(() => !app.shows("id:container-sheet"));
   expect(app.shows("id:container-sheet")).toBe(false);
 
-  // Confirm: list the alertdialog in the same layer path (AlertDialog is
-  // ConfirmDialog under the name an app expects).
+  // The overlays fixture lists the same container path for AlertDialog.
   const alert = await open("./overlays.fixture.tsx", VIEWPORT);
   expect(alert.shows("id:overlay-scoped-confirm")).toBe(false);
   await alert.press("label:Open scoped confirm");

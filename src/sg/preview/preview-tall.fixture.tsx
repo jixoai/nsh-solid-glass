@@ -46,7 +46,7 @@ const renderers: Readonly<Record<string, PreviewRenderer>> = { TallPage, ShortWi
 
 function TallFixture() {
   return (
-    <View style={{ width: 1000, height: 640, padding: 12 }}>
+    <View testID="tall-host" style={{ width: "100%", height: "100%", padding: 12, flexDirection: "column" }}>
       <PreviewPanel testID="tall" entries={entries} renderers={renderers} style={{ flex: 1, minHeight: 0 }} />
     </View>
   );

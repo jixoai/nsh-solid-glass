@@ -51,10 +51,11 @@ const NARROW_WIDTH = 820;
 const RAIL_WIDTH = 250;
 const RAIL_MAX_HEIGHT = 540;
 // The specimen bay is a bounded scroll: short specimens keep the previous
-// minimum well height, tall host pages (a real page or composite renderer,
-// measured up to 764 pt in a consumer) cap at BAY_MAX_HEIGHT and scroll inside
-// the well instead of being clipped by the panel or the shell. The well's 24 pt
-// pad lives on the scroll content so the viewport keeps the well's full edge.
+// minimum well height (clamped on the well itself so a short host never
+// collapses it), tall host pages (a real page or composite renderer, measured
+// up to 764 pt in a consumer) cap at BAY_MAX_HEIGHT and scroll inside the well
+// instead of being clipped by the panel or the shell. The well's 24 pt pad
+// lives on the scroll content so the viewport keeps the well's full edge.
 const BAY_MIN_HEIGHT = 170;
 const BAY_MAX_HEIGHT = 420;
 // The rail's outer pad lives inside the scroll content and the search overlay
@@ -492,10 +493,10 @@ export function PreviewPanel(props: PreviewPanelProps): JSX.Element {
   // without evaluating a selected entry's fields in the narrow branch.
   return (
     <View testID={prefix()} style={{ flexDirection: "column", gap: 14, width: "100%", flexGrow: 1, flexShrink: 1, minHeight: 0, ...(props.style ?? {}) }} onLayout={q.onLayout}>
-      <View style={{ flexDirection: narrow() ? "column" : "row", alignItems: narrow() ? "stretch" : "flex-start", flex: 1, minHeight: 0, width: "100%", gap: 14 }}>
+      <View style={{ flexDirection: narrow() ? "column" : "row", alignItems: "flex-start", flex: 1, minHeight: 0, width: "100%", gap: 14 }}>
         <If when={narrow()} else={
-          <Panel testID={`${prefix()}-rail-panel`} style={{ width: RAIL_WIDTH, padding: 0, gap: 0, overflow: "hidden", alignSelf: "stretch", maxHeight: RAIL_MAX_HEIGHT, flexShrink: 1, minHeight: 0, ...groundedSurface(token("panel"), BLUR.pane, pageGround()) }}>
-            <View testID={`${prefix()}-rail`} style={{ position: "relative", flex: 1, minHeight: 0, maxHeight: RAIL_MAX_HEIGHT }}>
+          <Panel testID={`${prefix()}-rail-panel`} style={{ width: RAIL_WIDTH, padding: 0, gap: 0, overflow: "hidden", maxHeight: RAIL_MAX_HEIGHT, flexShrink: 1, minHeight: 0, ...groundedSurface(token("panel"), BLUR.pane, pageGround()) }}>
+            <View testID={`${prefix()}-rail`} style={{ position: "relative", minHeight: 0, maxHeight: RAIL_MAX_HEIGHT }}>
               <Scroll
                 ref={(view) => {
                   // The rail's Scroll mounts only in the wide branch; the
@@ -647,7 +648,7 @@ export function PreviewPanel(props: PreviewPanelProps): JSX.Element {
               </View>
               <Divider />
               <View style={{ flex: 1, minHeight: 0, padding: 18, alignItems: "center", justifyContent: "center" }}>
-                <View style={{ ...well(), ...corners(10), width: "100%", maxHeight: BAY_MAX_HEIGHT, flexShrink: 1, minHeight: 0, overflow: "hidden", flexDirection: "column" }} testID={`${prefix()}-bay`}>
+                <View style={{ ...well(), ...corners(10), width: "100%", minHeight: BAY_MIN_HEIGHT, maxHeight: BAY_MAX_HEIGHT, flexShrink: 1, overflow: "hidden", flexDirection: "column" }} testID={`${prefix()}-bay`}>
                   <Scroll testID={`${prefix()}-bay-scroll`} style={{ flex: "1 1 auto", minHeight: 0, width: "100%" }} contentStyle={{ minHeight: BAY_MIN_HEIGHT, padding: 24, alignItems: "center", justifyContent: "center" }}>
                     {isSupported() ? (
                       <Each of={[scenarioKey()]}>{(scenario) => <Specimen />}</Each>
