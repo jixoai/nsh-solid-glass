@@ -1613,6 +1613,13 @@ catalog:
       detail: 详情
       next: 打开详情
       back: 返回
+      guard: 离开前确认
+      guardOn: 已启用 · 返回会保留当前页面并记录被拦截的按压。
+      guardOff: 未启用 · 返回会弹出当前页面。
+      discard: 放弃并返回
+      presses: "返回按压：%{count}"
+      blocked: "已拦截：%{count}"
+      dismisses: "已关闭页面：%{count}"
       rootBody: 栈的根页面保持挂载并保留状态。
       detailBody: 推入的页面在栈中保留各自状态。
       note: "路由：%{value}"

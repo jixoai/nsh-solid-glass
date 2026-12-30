@@ -140,20 +140,40 @@ function DockAreaSpecimen(): JSX.Element {
 
 function NavStackSpecimen(): JSX.Element {
   const state = createNavStack(["library", "details"]);
+  // Official NavPage back contract: `popOnBack` is a reactive boolean prop
+  // decided natively (false keeps the page on every native back and reports
+  // `onBackPress`), `onBackPress` hears every native back press whether or not
+  // it popped, and `onDismiss` fires once the route is removed. Popping from
+  // code (`state.pop()`) still pops and does not report either callback.
+  const guarded = signal(false);
+  const presses = signal(0);
+  const blocked = signal(0);
+  const dismisses = signal(0);
   const routes = () => state.routes().join(" › ");
   return (
     <View style={{ gap: 10, width: "100%" }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         <Button
           label={t("catalog.spec.navStack.next")}
           size="sm"
           variant="secondary"
+          testID="preview-navstack-push"
           onPress={() => state.push(`page-${state.routes().length + 1}`)}
         />
         <Button
-          label={t("catalog.spec.navStack.back")}
+          label={t("catalog.spec.navStack.guard")}
           size="sm"
           variant="outline"
+          selected={guarded()}
+          testID="preview-navstack-guard"
+          onPress={() => guarded.set(!guarded())}
+        />
+        <Button
+          label={t("catalog.spec.navStack.discard")}
+          size="sm"
+          variant="outline"
+          disabled={!guarded()}
+          testID="preview-navstack-discard"
           onPress={() => state.pop()}
         />
       </View>
@@ -161,8 +181,25 @@ function NavStackSpecimen(): JSX.Element {
         <NavStack state={state}>
           {(route) => (
             <NavPage
+              popOnBack={!guarded()}
+              onBackPress={() => {
+                presses.update((n) => n + 1);
+                if (guarded()) blocked.update((n) => n + 1);
+              }}
+              onDismiss={() => dismisses.update((n) => n + 1)}
               header={
-                <View style={{ height: 40, flexDirection: "row", alignItems: "center", paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: token("border") }}>
+                <View style={{ height: 40, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: token("border") }}>
+                  {/* Desktop/web draw the app header: the back control calls state.pop() while a page stands below. iOS/Android draw the system header's own back button. */}
+                  <If when={state.routes().length > 1}>
+                    <Button
+                      icon="chevron-left"
+                      accessibilityLabel={t("catalog.spec.navStack.back")}
+                      size="sm"
+                      variant="ghost"
+                      testID="preview-navstack-back"
+                      onPress={() => state.pop()}
+                    />
+                  </If>
                   <Text style={{ fontSize: 12.5, fontWeight: "600", color: token("foreground") }}>
                     {route === "library" ? t("catalog.spec.navStack.root") : t("catalog.spec.navStack.detail")}
                   </Text>
@@ -177,7 +214,13 @@ function NavStackSpecimen(): JSX.Element {
           )}
         </NavStack>
       </View>
-      <LiveNote text={t("catalog.spec.navStack.note", { value: routes() })} />
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+        <LiveNote text={t("catalog.spec.navStack.note", { value: routes() })} />
+        <LiveNote tone={guarded() ? "bad" : "ok"} text={guarded() ? t("catalog.spec.navStack.guardOn") : t("catalog.spec.navStack.guardOff")} />
+        <LiveNote text={t("catalog.spec.navStack.presses", { count: presses() })} />
+        <LiveNote tone={blocked() > 0 ? "bad" : "muted"} text={t("catalog.spec.navStack.blocked", { count: blocked() })} />
+        <LiveNote text={t("catalog.spec.navStack.dismisses", { count: dismisses() })} />
+      </View>
     </View>
   );
 }
