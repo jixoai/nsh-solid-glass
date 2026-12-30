@@ -455,8 +455,8 @@
  *       `NavPage` header back control (`chevron-left`, shown while
  *       `state.routes().length > 1`, calling `state.pop()`), `popOnBack={!guarded()}`,
  *       `onBackPress`/`onDismiss` readouts and an explicit Discard action.
- *       Conditional-registration, NavPage-doc and Preview-specimen probes + 17
- *       self-test cases (782 → 799 self-checks). Native material and Mica
+ *       Conditional-registration, NavPage-doc and Preview-specimen probes + 18
+ *       self-test cases (782 → 800 self-checks). Native material and Mica
  *       paths stay untouched. The Android docs guard scans current-tree docs
  *       (AGENTS.md, INTEGRATION.md, research/liquid-glass.md,
  *       research/platform-matrix-0.10.md, research/reactbits.md) for stale
@@ -1946,7 +1946,16 @@ export function contractProblems({ controls, overlays, motionExtras, collections
     if (!/accessibilityLabel=\{t\("catalog\.spec\.navStack\.back"\)\}/.test(spec)) {
       problems.push("Preview NavStack specimen back control must carry the localized catalog.spec.navStack.back accessible label");
     }
-    if (/state\.routes\(\)\.length > 1[\s\S]{0,60}<Button[\s\S]{0,200}label=/.test(spec)) {
+    // Icon-only header control: the `<If when={state.routes().length > 1}>`
+    // block draws the back control with `icon` + `accessibilityLabel` only.
+    // Any standalone `label=` attribute inside that block (a labelled button,
+    // even when added after `accessibilityLabel` or `onPress`) is rejected;
+    // `accessibilityLabel=` is excluded because the character before
+    // `label` is not a letter/underscore boundary.
+    const headerBlock = /<If when=\{state\.routes\(\)\.length > 1\}>[\s\S]*?<\/If>/.exec(spec)?.[0] ?? "";
+    if (!headerBlock) {
+      problems.push("Preview NavStack specimen header back control must sit inside the <If when={state.routes().length > 1}> block");
+    } else if (/(?<![A-Za-z_])label\s*=/.test(headerBlock)) {
       problems.push("Preview NavStack specimen back control must be the icon-only header control (icon chevron-left + accessibilityLabel), not a labelled button");
     }
   }
@@ -6281,6 +6290,7 @@ function selfTest() {
     ["NavStack specimen header back dropped fails", contractProblems({ ...good, navPageSpecimen: good.navPageSpecimen.replace('<Button icon="chevron-left" accessibilityLabel={t("catalog.spec.navStack.back")} testID="preview-navstack-back" onPress={() => state.pop()} />', '<View />') }).length > 0, true],
     ["NavStack specimen discard dropped fails", contractProblems({ ...good, navPageSpecimen: good.navPageSpecimen.replace('<Button testID="preview-navstack-discard" onPress={() => state.pop()} />', '') }).length > 0, true],
     ["NavStack specimen unlocalized back label fails", contractProblems({ ...good, navPageSpecimen: good.navPageSpecimen.replace('accessibilityLabel={t("catalog.spec.navStack.back")}', 'accessibilityLabel="Back"') }).length > 0, true],
+    ["NavStack specimen labelled back control fails", contractProblems({ ...good, navPageSpecimen: good.navPageSpecimen.replace('<Button icon="chevron-left" accessibilityLabel={t("catalog.spec.navStack.back")} testID="preview-navstack-back" onPress={() => state.pop()} />', '<Button icon="chevron-left" accessibilityLabel={t("catalog.spec.navStack.back")} testID="preview-navstack-back" onPress={() => state.pop()} label="Go back" />') }).length > 0, true],
     // Rule (aa): ChartStatCard traceable stats card.
     ["ChartStatCard undefined series returns card fails", contractProblems({ ...good, stats: good.stats.replace("if (series === undefined) return undefined;", "") }).length > 0, true],
     ["ChartStatCard window omits zero fill fails", contractProblems({ ...good, stats: good.stats.replace("total: count(bucket?.total),", "total: count(bucket?.total) + 1,") }).length > 0, true],

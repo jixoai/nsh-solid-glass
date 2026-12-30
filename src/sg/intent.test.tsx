@@ -104,17 +104,22 @@ for (const [name, rail] of [
         modules: { process: { default: { env: { NSH_SG_INTENT_NO_BACK: "1" } } } } as any,
       });
       expect(plain.texts("id:back-stack-routes").join("")).toBe("home,detail");
-      // No onBack and the drawer closed: the shell registers no BackHandler
-      // listener, so the press reaches nsh's default back and the nested
-      // NavStack pops.
+      // No onBack and the drawer closed: the press reaches the nested NavStack
+      // and pops it. On pinned nsh 0.11.1 this is also the behaviour of a
+      // listener returning false, so this path alone does not distinguish an
+      // unconditional listener from a conditionally registered one; the
+      // conditional registration is pinned by contract rule (x)'s source probe
+      // (`own`/`host` guard before BackHandler.on) and the reviewer's mocked
+      // probe, while this test pins the user-visible default-back behaviour.
       await plain.back();
       await plain.waitUntil(() => plain.texts("id:back-stack-routes").join("") === "home");
       expect(plain.texts().includes("Page home")).toBe(true);
-      // Still no onBack, but the drawer is open: the conditional registration
-      // mounts the listener for the open overlay, so back closes the drawer
-      // (the press is consumed; the nested NavStack stays untouched), then with
-      // the drawer closed the listener unmounts and the next back pops the
-      // stack through nsh's default back (onBack is never called).
+      // Still no onBack, but the drawer is open: back closes the drawer and
+      // the press is consumed (the nested NavStack stays untouched, onBack is
+      // never called), then a second back with the drawer closed pops the
+      // stack. Like above, pinned 0.11.1's fall-through makes the end state the
+      // same as an unconditional onBack-less listener; the open-drawer close
+      // and the closed-drawer fall-through are both live behaviour.
       const plainDrawer = await open("./intent.fixture.tsx", {
         width: 520,
         height: 800,
