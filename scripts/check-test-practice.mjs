@@ -16,11 +16,11 @@
  * Rules:
  *   (a) every `test(...)`/`it(...)`/`test.skip`/`test.only` callback opens at
  *       most one app: more than one `open(` call in a test fails;
- *   (b) `open(` may not appear inside a loop (`for`, `while`, `do`,
- *       `.forEach(`, `.map(`) unless the loop only *declares* `test(...)`
- *       cases, each of which may open once (`for (const page of pages) {
- *       test(\`page ${page}\`, async () => { await open(...) }); }` is the
- *       recommended shape);
+ *   (b) `open(` may not appear inside a loop (`for`, `for await`, `while`,
+ *       `do`, `.forEach(`, `.map(`, `.reduce(`) unless the loop only
+ *       *declares* `test(...)` cases, each of which may open once
+ *       (`for (const page of pages) { test(\`page ${page}\`, async () => {
+ *       await open(...) }); }` is the recommended shape);
  *   (c) `beforeAll`/`afterAll` callbacks may not call `open(` — those apps
  *       stay alive until the whole block ends;
  *   (d) `beforeEach`/`afterEach` may call `open(` once (one app per test), not
@@ -30,11 +30,15 @@
  * skipped, so prose such as `open(` in a comment or a test name does not
  * count, and regex literals are skipped (a regex such as `/open\(/` cannot
  * look like a call). Plain identifier tokens are matched, so a member call
- * (`foo.open(`) is not the `open` import. Boundaries (recorded in
- * `research/testing-practice.md`): the scan is syntactic within a file — an
- * app opened only through a module-level helper that itself calls `open(` is
- * invisible to the gate, and code inside a template interpolation is treated
- * as part of the literal.
+ * (`foo.open(`) is not the `open` import. Boundaries (recorded in the gate
+ * header, `research/testing-practice.md` and `INTEGRATION.md`): the scan is
+ * syntactic within a file — an app opened only through a module-level helper
+ * that itself calls `open(` is invisible to the gate, code inside a template
+ * interpolation is treated as part of the literal, a test declared inside a
+ * test or hook (`describe`/`test(...)` nested) or a module-scope `open(` with
+ * a helper, an `open(` in a `beforeEach` is allowed once but the rule cannot
+ * prove each test receives a fresh app, and a `for` loop with an `open(` in a
+ * nested function declared inside the loop body still counts as a loop open.
  *
  * Consumer projects (a git submodule or vendored copy of the Solid Glass
  * public layer) can run the same gate on their own tests with `--root`:
@@ -55,10 +59,10 @@
  * Exit codes: 0 clean, 1 hits, 2 not a git repository / missing root.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve, sep } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SKIP_DIRS = new Set(["node_modules", ".git", ".worktrees", ".nsh", "dist", "build", "target", "coverage", ".next", "out"]);
@@ -394,17 +398,19 @@ function testCalls(tokens) {
   return calls;
 }
 
-/** Loop body ranges `[start, end]` in token indices: `for`/`while` headers, `do`
- * bodies, and `.forEach(`/`.map(` call arguments. */
+/** Loop body ranges `[start, end]` in token indices: `for`/`for await`/`while`
+ * headers, `do` bodies, and `.forEach(`/`.map(`/`.reduce(` call arguments. */
 function loopRanges(tokens) {
   const ranges = [];
   for (let i = 0; i < tokens.length; i += 1) {
     if (isWord(tokens[i], "for") || isWord(tokens[i], "while")) {
       if (i > 0 && isPunct(tokens[i - 1], ".")) continue;
-      if (isPunct(tokens[i + 1], "(")) {
-        const headerClose = matching(tokens, i + 1);
+      // `for await (const x of xs)` has `await` between `for` and `(`.
+      const header = isWord(tokens[i], "for") && isWord(tokens[i + 1], "await") ? i + 2 : i + 1;
+      if (isPunct(tokens[header], "(")) {
+        const headerClose = matching(tokens, header);
         if (headerClose < 0) continue;
-        ranges.push({ start: i, end: statementEnd(tokens, headerClose + 1), kind: tokens[i].value });
+        ranges.push({ start: i, end: statementEnd(tokens, headerClose + 1), kind: isWord(tokens[i], "for") ? "for" : "while" });
       }
       continue;
     }
@@ -429,7 +435,7 @@ function loopRanges(tokens) {
       }
       continue;
     }
-    if (isPunct(tokens[i], ".") && (isWord(tokens[i + 1], "forEach") || isWord(tokens[i + 1], "map"))) {
+    if (isPunct(tokens[i], ".") && (isWord(tokens[i + 1], "forEach") || isWord(tokens[i + 1], "map") || isWord(tokens[i + 1], "reduce"))) {
       if (isPunct(tokens[i + 2], "(")) {
         const close = matching(tokens, i + 2);
         if (close < 0) continue;
@@ -438,27 +444,6 @@ function loopRanges(tokens) {
     }
   }
   return ranges;
-}
-
-/** The callback argument span of a hook/test call `(open, end)`: the last
- * top-level argument (the name comes first). */
-function argsOf(tokens, open, close) {
-  const args = [];
-  let start = open + 1;
-  let depth = 0;
-  for (let j = open + 1; j < close; j += 1) {
-    const t = tokens[j];
-    if (t.type === "punct") {
-      if (t.value === "(" || t.value === "{" || t.value === "[") depth += 1;
-      else if (t.value === ")" || t.value === "}" || t.value === "]") depth -= 1;
-      else if (t.value === "," && depth === 0) {
-        args.push([start, j - 1]);
-        start = j + 1;
-      }
-    }
-  }
-  if (start <= close - 1) args.push([start, close - 1]);
-  return args;
 }
 
 /**
@@ -700,6 +685,22 @@ const BAD = [
     "loop-open",
   ],
   [
+    "for await loop inside a test",
+    `test("streamed pages", async () => {
+  for await (const page of stream()) {
+    const app = await open("./App.tsx");
+  }
+});`,
+    "loop-open",
+  ],
+  [
+    "reduce callback with open",
+    `test("pages", async () => {
+  const apps = pages.reduce((all, page) => [...all, open("./App.tsx")], []);
+});`,
+    "loop-open",
+  ],
+  [
     "helper function looping over opens",
     `async function openAll(pages) {
   for (const page of pages) {
@@ -855,12 +856,23 @@ for (const page of pages) { test(page, async () => { await open("./App.tsx"); })
       failed += 1;
     }
     checks += 1;
-    // 4. a consumer root without a directory exits 2.
+    // 4. a consumer root without a directory exits 2 through the same
+    //    `rootCheck` the CLI uses.
     const missingRoot = join(tmp, "missing");
-    if (!existsSync(missingRoot) && !statSyncSafe(missingRoot)) {
-      console.log("ok   root: a missing root is not a directory (exit 2)");
+    const missingCheck = rootCheck(missingRoot);
+    const fileRoot = join(tmp, "good", "src", "App.test.tsx");
+    const fileCheck = rootCheck(fileRoot);
+    const goodCheck = rootCheck(join(tmp, "good"));
+    if (
+      !missingCheck.ok &&
+      typeof missingCheck.message === "string" &&
+      missingCheck.message.startsWith("test practice: root is not a directory:") &&
+      !fileCheck.ok &&
+      goodCheck.ok
+    ) {
+      console.log("ok   root: a missing root or a file root is not a directory (exit 2)");
     } else {
-      console.error("FAIL root: missing root check");
+      console.error("FAIL root: missing/file root check");
       failed += 1;
     }
     checks += 1;
@@ -876,14 +888,6 @@ for (const page of pages) { test(page, async () => { await open("./App.tsx"); })
   process.exit(0);
 }
 
-function statSyncSafe(path) {
-  try {
-    return statSync(path).isDirectory();
-  } catch {
-    return false;
-  }
-}
-
 // ---- CLI ----
 
 const rootArg = process.argv.indexOf("--root");
@@ -894,6 +898,22 @@ const root = resolve(rootArg >= 0 ? (process.argv[rootArg + 1] ?? ".") : join(he
  * `vendor/nsh-solid-glass`). */
 function isSgCopy(dir) {
   return existsSync(join(dir, "src", "sg", "version.ts"));
+}
+
+/**
+ * Whether a consumer `--root` argument is a usable directory. Pure so the
+ * self-test and `main()` share the same exit-2 decision: a missing or
+ * non-directory root fails with exit 2 (`test practice: root is not a
+ * directory: <root>`); a directory passes.
+ *
+ * @param {string} path resolved root path
+ * @returns {{ ok: boolean, message?: string }}
+ */
+export function rootCheck(path) {
+  if (!existsSync(path) || !statSync(path).isDirectory()) {
+    return { ok: false, message: `test practice: root is not a directory: ${path}` };
+  }
+  return { ok: true };
 }
 
 function walk(rootDir, out) {
@@ -943,8 +963,9 @@ export function scanRoot(rootDir) {
 function main() {
   const consumerMode = rootArg >= 0;
   if (consumerMode) {
-    if (!existsSync(root) || !statSync(root).isDirectory()) {
-      console.error(`test practice: root is not a directory: ${root}`);
+    const check = rootCheck(root);
+    if (!check.ok) {
+      console.error(check.message);
       process.exit(2);
     }
     const { files, problems, skipped } = scanRoot(root);
@@ -999,9 +1020,21 @@ function main() {
   process.exit(0);
 }
 
-const invoked =
-  process.argv[1] !== undefined && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
-if (invoked) {
+/** Whether this file is the invoked script: compares real paths, so a copy
+ * under `/tmp` or a symlink resolves to the same target as `import.meta.url`
+ * (Node resolves symlinks for `import.meta.url` but not for `argv[1]`; a
+ * plain URL compare would make a copied/symlinked gate a silent no-op). */
+function isInvoked() {
+  const argv = process.argv[1];
+  if (argv === undefined) return false;
+  try {
+    return realpathSync(resolve(argv)) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (isInvoked()) {
   if (process.argv.includes("--self-test")) selfTest();
   if (process.argv.includes("--help")) {
     console.log("usage: node scripts/check-test-practice.mjs [--root <consumer-root>] [--self-test]");

@@ -19,9 +19,10 @@ so the runner closes a test's apps before the next test starts, a failure names
 its page, and the other pages still run; `beforeAll`-opened apps stay until the
 block ends (exception); there is no `app.close()`.
 
-Our suite violates this: 79 test files / 731 tests / 712 `open(` calls; 71 tests
-call `open()` more than once (230 calls, largest 11/10/10/9/8), and 7 tests call
-`open()` inside loops.
+Our suite violates this: 78 test files / 731 tests at base `fd32d9d`; 71 tests call
+`open()` more than once (229 `open(` calls inside them, top 11/10/10/9/7; raw textual
+`open(` 711 = 710 code + 1 comment), and 6 loop-open sites (77 gate problems: 71
+multi-open + 6 loop-open).
 
 ## What changes
 
@@ -35,7 +36,7 @@ call `open()` more than once (230 calls, largest 11/10/10/9/8), and 7 tests call
    - FAIL if `beforeAll`/`afterAll` call `open(` (`beforeEach`/`afterEach` once per
      test allowed);
    - `--self-test` proves each rule fires and good patterns pass.
-2. **Refactor all 79 test files** to one app per test: split multi-`open()` tests
+2. **Refactor all 78 test files** (79 on the merged tree after PR #195) to one app per test: split multi-`open()` tests
    into one `test(...)` per app/scenario (keeping the scenario in the test name so
    failures name it), turn loop/`.forEach` matrices into `for (...) test(...)`
    declarations, drop any `beforeAll` opens; assertions, selectors and fixture
