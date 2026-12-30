@@ -36,7 +36,9 @@ test("panel: a host-owned private catalog renders the fused layout, groups, bay 
   expect(app.shows("text:RevenueCard")).toBe(true);
   // No demo manifest entry name leaks into the host catalog.
   expect(app.shows("text:Button")).toBe(false);
+});
 
+test("panel: the rail reads pageGround() from the enclosing PageGroundProvider", async () => {
   // The rail reads pageGround() from the enclosing PageGroundProvider: inside
   // a provider with the floating card's layer the readout sees 1 layer (the
   // rail's grounded surface then carries fill + ground = 2 flat gradients).
@@ -173,7 +175,7 @@ test("panel: swapping the whole catalog (entries, categories, renderers and labe
   expect(app.shows("id:x-bay")).toBe(false);
 });
 
-test("panel: the narrow layout replaces the rail with the component picker; compact stacks Variant/State", async () => {
+test("panel: the narrow layout replaces the rail with the component picker", async () => {
   const app = await open("./preview.fixture.tsx", { width: 700, height: 900, platform: "macos", reducedMotion: true });
   expect(app.shows("id:x-rail")).toBe(false);
   expect(app.shows("id:x-rail-panel")).toBe(false);
@@ -186,7 +188,9 @@ test("panel: the narrow layout replaces the rail with the component picker; comp
   await app.press("id:x-component-picker-select");
   await app.press("text:Incident banner");
   await app.waitUntil(() => app.shows("id:fixture-incident"));
+});
 
+test("panel: below 520 pt the compact layout stacks Variant/State pickers", async () => {
   // Below 520 pt the Variant and State pickers stack vertically.
   const compact = await open("./preview.fixture.tsx", { width: 500, height: 900, platform: "macos", reducedMotion: true });
   const variant = compact.layout("id:x-variant-picker-select");
@@ -196,14 +200,16 @@ test("panel: the narrow layout replaces the rail with the component picker; comp
   expect(state?.x).toBe(variant?.x);
 });
 
-test("panel: deep links select the scenario, keep an undeclared state, apply the theme and fall back safely", async () => {
+test("panel: deep links select the scenario, keep an undeclared state and apply the theme", async () => {
   // A full scenario: RecentActivity + state=error (valid, undeclared) + dark.
   const app = await open("./preview-deep-link.fixture.tsx", { width: 1100, height: 800, colorScheme: "light", platform: "macos", reducedMotion: true });
   expect(app.texts("id:dl-scheme").join("")).toBe("dark");
   expect(app.texts().join(" ")).toContain("RecentActivity:full:error");
   expect(app.shows("text:This state has no preview")).toBe(true);
   expect(app.shows("text:error · This component does not declare this state; the preview does not substitute a default look.")).toBe(true);
+});
 
+test("panel: invalid deep links fall back safely", async () => {
   // Every query value invalid: first entry/first variant/default state, and the
   // stray `theme=neon` is ignored (the app's initial light scheme stays light;
   // the previous test's `theme=dark` does not leak into a fresh app).
@@ -211,7 +217,9 @@ test("panel: deep links select the scenario, keep an undeclared state, apply the
   expect(fallback.texts("id:fb-scheme").join("")).toBe("light");
   expect(fallback.texts().join(" ")).toContain("RevenueCard:full:default");
   expect(fallback.shows("text:Card · full · default")).toBe(true);
+});
 
+test("panel: a late deep-link address settles after mount and is re-applied", async () => {
   // A late address settles after mount and is re-applied (dark theme too).
   const late = await open("./preview-deep-link-late.fixture.tsx", { width: 1100, height: 800, colorScheme: "light", platform: "macos", reducedMotion: true });
   await late.waitUntil(() => late.shows("text:Recent activity") && late.texts().join(" ").includes("RecentActivity:full:error"));
@@ -291,7 +299,7 @@ test("panel: onEntryIntent fires on rail hover, keyboard focus and selection; om
   expect(app.texts().some((text) => text.endsWith(",Beta,Beta"))).toBe(false);
 });
 
-test("panel: a tall host specimen scrolls inside the 420 pt capped bay and a short host shrinks it", async () => {
+test("panel: a tall host specimen scrolls inside the 420 pt capped bay", async () => {
   // A tall host (900 pt) exercises the cap: the specimen is 900 pt tall and
   // the bay is exactly BAY_MAX_HEIGHT = 420, not just "under" it.
   const app = await open("./preview-tall.fixture.tsx", { width: 1000, height: 900, platform: "macos", reducedMotion: true });
@@ -324,6 +332,12 @@ test("panel: a tall host specimen scrolls inside the 420 pt capped bay and a sho
   expect(app.layout("id:tall-bay")?.height).toBe(170);
   expect(app.layout("id:short-specimen")?.clipped).toBe(false);
 
+  // The unsupported state and the no-renderer failure still sit inside the bay
+  // scroll (visible, not clipped away).
+  expect(app.shows("id:tall-bay-scroll")).toBe(true);
+});
+
+test("panel: a short 475 pt host shrinks the bay inside its flex chain", async () => {
   // A short host (475 pt) shrinks the bay within its flex chain instead of
   // letting it run to the 420 cap or overflow the panel.
   const shortHost = await open("./preview-tall.fixture.tsx", { width: 1000, height: 475, platform: "macos", reducedMotion: true });
@@ -332,13 +346,9 @@ test("panel: a tall host specimen scrolls inside the 420 pt capped bay and a sho
   const shortRoot = shortHost.layout("id:tall");
   expect(shortBay?.height).toBe(170);
   expect((shortRoot?.height ?? 9999) <= 475).toBe(true);
-
-  // The unsupported state and the no-renderer failure still sit inside the bay
-  // scroll (visible, not clipped away).
-  expect(app.shows("id:tall-bay-scroll")).toBe(true);
 });
 
-test("panel: the narrow and compact layouts show their picker and keep the bounded bay scroll", async () => {
+test("panel: the narrow layout shows its picker and keeps the bounded bay scroll", async () => {
   // Narrow (<820): the rail becomes the component picker; the bay scroll stays
   // bounded and the tall specimen scrolls.
   const narrow = await open("./preview-tall.fixture.tsx", { width: 700, height: 640, platform: "macos", reducedMotion: true });
@@ -356,7 +366,9 @@ test("panel: the narrow and compact layouts show their picker and keep the bound
   await narrow.waitUntil(() => narrow.shows("id:short-specimen"));
   expect(narrow.layout("id:tall-bay")?.height).toBe(170);
   expect(narrow.layout("id:short-specimen")?.clipped).toBe(false);
+});
 
+test("panel: the compact layout shows its picker and keeps the bounded bay scroll", async () => {
   // Compact (<520): Variant/State stack; the bay still scrolls inside its cap.
   const compact = await open("./preview-tall.fixture.tsx", { width: 500, height: 640, platform: "macos", reducedMotion: true });
   await compact.waitFor("id:tall-bay-scroll");
@@ -372,7 +384,9 @@ test("panel: the narrow and compact layouts show their picker and keep the bound
   await compact.waitUntil(() => compact.shows("id:short-specimen"));
   expect(compact.layout("id:tall-bay")?.height).toBe(170);
   expect(compact.layout("id:short-specimen")?.clipped).toBe(false);
+});
 
+test("panel: a host below the usable height never collapses the well below 170 pt", async () => {
   // Even a host below the layout's usable height never collapses the well
   // below its 170 pt floor.
   const tiny = await open("./preview-tall.fixture.tsx", { width: 500, height: 500, platform: "macos", reducedMotion: true });

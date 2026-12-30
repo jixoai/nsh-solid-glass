@@ -55,7 +55,7 @@ test("contentMode fill fills the floating card and keeps the topBar strip", asyn
   expect(app.shows("id:sg-shell-title")).toBe(false);
 });
 
-test("center placement keeps the title beside the topBar and yields on narrow", async () => {
+test("center placement keeps the title beside the topBar", async () => {
   const wide = await open("./layout-immersive-center.fixture.tsx", { width: 1440, height: 900, platform: "macos" });
   expect(wide.shows("id:sg-shell-title")).toBe(true);
   expect(wide.accessibility("id:sg-shell-title")?.name).toBe("Alpha");
@@ -67,6 +67,16 @@ test("center placement keeps the title beside the topBar and yields on narrow", 
   expect(wide.accessibility("id:sg-shell-title")?.name).toBe("Beta");
   expect(wide.accessibility("id:imm-topbar-active")?.name).toBe("Top beta");
 
+  // A deliberately collapsed rail at a wide window still keeps the title.
+  await wide.press("id:sg-shell-bar >> label:Collapse sidebar");
+  expect(wide.shows("id:sg-shell-title")).toBe(true);
+  expect(wide.shows("id:sg-shell-topbar")).toBe(true);
+  const collapsedTop = wide.layout("id:sg-shell-topbar");
+  const collapsedTitle = wide.layout("id:sg-shell-title");
+  expect((collapsedTop?.x ?? 0) > (collapsedTitle?.x ?? 0)).toBe(true);
+});
+
+test("center placement yields on a compact desktop width", async () => {
   // Compact desktop width gives the slot the bar too (icon rail 64 pt).
   const compact = await open("./layout-immersive-center.fixture.tsx", { width: 760, height: 700, platform: "macos" });
   expect(compact.shows("id:sg-shell-title")).toBe(false);
@@ -77,15 +87,9 @@ test("center placement keeps the title beside the topBar and yields on narrow", 
   expect(compactFull?.y).toBe(44);
   expect(compactFull?.width).toBe(760 - 64);
   expect(compactFull?.height).toBe(700 - 44);
+});
 
-  // A deliberately collapsed rail at a wide window still keeps the title.
-  await wide.press("id:sg-shell-bar >> label:Collapse sidebar");
-  expect(wide.shows("id:sg-shell-title")).toBe(true);
-  expect(wide.shows("id:sg-shell-topbar")).toBe(true);
-  const collapsedTop = wide.layout("id:sg-shell-topbar");
-  const collapsedTitle = wide.layout("id:sg-shell-title");
-  expect((collapsedTop?.x ?? 0) > (collapsedTitle?.x ?? 0)).toBe(true);
-
+test("center placement yields on a narrow drawer width", async () => {
   // Drawer/narrow widths give the slot the bar: title/subtitle give way.
   const narrow = await open("./layout-immersive-center.fixture.tsx", { width: 390, height: 844, platform: "macos" });
   expect(narrow.shows("id:sg-shell-title")).toBe(false);

@@ -269,7 +269,9 @@ test("gallery: state readouts match the rendered state (focus ring, filled texta
   expect(defaultName).toContain("initial focus on Cancel");
   expect(focusName).not.toBe(defaultName);
   expect(focusName).toContain("initial focus on Allow");
+});
 
+test("gallery: the Preview panel's InlineConfirm Enter behavior follows the selected state", async () => {
   // Real Preview panel probe (the single-specimen panel, not the bulk state
   // matrix where overlay cells can hold focus): Enter on the default cell
   // denies on its initial focus (Cancel) and Enter on the focus cell allows

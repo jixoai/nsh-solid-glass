@@ -85,7 +85,7 @@ test("panel tabs: arrow keys, Home and End move selection with the runtime tab l
   expect(app.shows("text:Keyboard: alpha")).toBe(true);
 });
 
-test("panel tabs: add, close and orientation are focusable buttons", async () => {
+test("panel tabs: close is a focusable button", async () => {
   // Close: the list is the first stop, the selected tab's close button the next.
   const closing = await open("./panel-tabs-actions.fixture.tsx", { platform: "macos", width: 900, height: 700 });
   await closing.keyboard.press("tab");
@@ -93,13 +93,17 @@ test("panel tabs: add, close and orientation are focusable buttons", async () =>
   await closing.keyboard.press("enter");
   expect(closing.shows("text:Actions: beta · horizontal")).toBe(true);
   expect(closing.shows("id:actions-tab-alpha")).toBe(false);
+});
 
+test("panel tabs: add is a focusable button", async () => {
   // Add: after the two close buttons, the add button appends and selects.
   const adding = await open("./panel-tabs-actions.fixture.tsx", { platform: "macos", width: 900, height: 700 });
   for (let index = 0; index < 4; index += 1) await adding.keyboard.press("tab");
   await adding.keyboard.press("space");
   expect(adding.shows("text:Actions: new-1 · horizontal")).toBe(true);
+});
 
+test("panel tabs: orientation is a focusable button", async () => {
   // Orientation: the toggle is the next stop after add.
   const turning = await open("./panel-tabs-actions.fixture.tsx", { platform: "macos", width: 900, height: 700 });
   for (let index = 0; index < 5; index += 1) await turning.keyboard.press("tab");

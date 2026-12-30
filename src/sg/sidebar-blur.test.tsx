@@ -82,19 +82,23 @@ test("AppShell off removes the ramps and always draws both with short content", 
   expect(app.shows("id:sg-sidebar-blur-bottom")).toBe(false);
 });
 
-test("AppShell fallback, reduced motion and dark keep the same auto ramps", async () => {
+test("AppShell fallback, reduced motion and dark keep the same auto ramps: Linux/GTK opaque auto", async () => {
   // Linux/GTK has no backdrop blur: `nativeMode()` selects the opaque tint.
   const linux = await open(APP, { width: 1280, height: 900, platform: "linux" });
   await linux.press("label:Long nav");
   expect(linux.shows("id:sg-sidebar-blur-bottom")).toBe(true);
   await linux.scroll("id:sg-shell-rail-nav", 120);
   expect(linux.shows("id:sg-sidebar-blur-top")).toBe(true);
+});
 
+test("AppShell fallback, reduced motion and dark keep the same auto ramps: reduced motion", async () => {
   // The ramp is static, so reduced motion still draws it.
   const still = await open(APP, { width: 1280, height: 900, reducedMotion: true });
   await still.press("label:Long nav");
   expect(still.shows("id:sg-sidebar-blur-bottom")).toBe(true);
+});
 
+test("AppShell fallback, reduced motion and dark keep the same auto ramps: dark scheme", async () => {
   // Light/dark only change the tokens the fallback tint reads.
   const dark = await open(APP, { width: 1280, height: 900, colorScheme: "dark" });
   await dark.press("label:Long nav");
@@ -155,7 +159,7 @@ test("NativeShell auto follows the sidebar nav and stops when it is collapsed", 
   expect(app.shows("id:native-sidebar-blur-bottom")).toBe(true);
 });
 
-test("NativeShell off/always and the drawer/mobile modes", async () => {
+test("NativeShell off/always follows the sidebar nav: off and always", async () => {
   const app = await open(NATIVE, { width: 1280, height: 900, platform: "macos" });
 
   await app.press("label:Long nav");
@@ -166,7 +170,9 @@ test("NativeShell off/always and the drawer/mobile modes", async () => {
   await app.press("label:Always blur");
   expect(app.shows("id:native-sidebar-blur-top")).toBe(true);
   expect(app.shows("id:native-sidebar-blur-bottom")).toBe(true);
+});
 
+test("NativeShell off/always follows the sidebar nav: a narrow desktop drawer", async () => {
   // A narrow desktop keeps the sidebar behind a drawer.
   const drawer = await open(NATIVE, { width: 700, height: 800, platform: "macos" });
   expect(drawer.shows("id:native-sidebar")).toBe(false);
@@ -178,7 +184,9 @@ test("NativeShell off/always and the drawer/mobile modes", async () => {
   expect(drawer.shows("id:native-drawer")).toBe(true);
   expect(drawer.shows("id:native-drawer-sidebar-nav")).toBe(true);
   expect(drawer.shows("id:native-sidebar-blur-bottom")).toBe(true);
+});
 
+test("NativeShell off/always follows the sidebar nav: widening restores docked ramps", async () => {
   // Opening the drawer at a narrow width and then widening the window back to
   // a docked sidebar re-enables the ramps: the blur-off state belongs to the
   // drawer, not to a stale `drawer` signal after `mode()` leaves "drawer".
@@ -194,7 +202,9 @@ test("NativeShell off/always and the drawer/mobile modes", async () => {
   // opaque background on the in-app blur path.
   expect(resize.shows("id:native-sidebar-blur-base-top")).toBe(false);
   expect(alphaOf(resize.viewStyle("id:native-sidebar")?.backgroundColor)).toBe(1);
+});
 
+test("NativeShell off/always follows the sidebar nav: a phone has no sidebar", async () => {
   // A phone has no sidebar at all.
   const phone = await open(NATIVE, { width: 420, height: 850 });
   await phone.press("label:Long nav");
@@ -272,7 +282,9 @@ test("AppShell compact rail keeps the scroll top and clearance with a safe area"
   const compactRamp = compact.layout("id:sg-sidebar-blur-bottom");
   expect(compactRamp?.x).toBe(rail?.x);
   expect(compactRamp?.width).toBe(rail?.width);
+});
 
+test("AppShell compact rail keeps the scroll top and clearance with a landscape notch", async () => {
   // A landscape notch widens the compact rail; the scroll still starts at the
   // panel top and the icon rows clear the overlaid header.
   const notch = await open(APP, {
@@ -396,7 +408,7 @@ function rampLayerCount(nodes: RampNode[], id: string): number {
   return stack?.children?.length ?? 0;
 }
 
-test("the dock ramp and the phone ramp follow sidebarBlurMode and the backend", async () => {
+test("the dock ramp follows sidebarBlurMode and the backend: web masked stack", async () => {
   // Web draws backdrop blur: the dock ramp is the three-layer masked stack.
   const web = await open(APP, { width: 1280, height: 900, platform: "web" });
   expect(rampLayerCount(web.layoutTree() as RampNode[], "sg-shell-dock-ramp")).toBe(3);
@@ -409,11 +421,15 @@ test("the dock ramp and the phone ramp follow sidebarBlurMode and the backend", 
   // An explicit fallback (GPUI host) swaps it for the one opaque fallback row.
   await web.press("label:Ramp fallback");
   expect(rampLayerCount(web.layoutTree() as RampNode[], "sg-shell-dock-ramp")).toBe(1);
+});
 
+test("the dock ramp follows sidebarBlurMode and the backend: Linux/GTK fallback", async () => {
   // Linux/GTK picks the fallback automatically, also for the dock ramp.
   const linux = await open(APP, { width: 1280, height: 900, platform: "linux" });
   expect(rampLayerCount(linux.layoutTree() as RampNode[], "sg-shell-dock-ramp")).toBe(1);
+});
 
+test("the phone ramp follows sidebarBlurMode and the backend: iOS masked stack and explicit fallback", async () => {
   // NativeShell's phone bottom-bar ramp follows the same mode and spans the
   // content column's full width.
   const phone = await open(NATIVE, { width: 420, height: 850, platform: "ios" });
@@ -424,13 +440,16 @@ test("the dock ramp and the phone ramp follow sidebarBlurMode and the backend", 
   expect(phoneRamp?.width).toBe(phoneContent?.width);
   await phone.press("label:Ramp fallback");
   expect(rampLayerCount(phone.layoutTree() as RampNode[], "native-mobile-ramp")).toBe(1);
+});
+
+test("the phone ramp follows sidebarBlurMode and the backend: Linux fallback", async () => {
   // A blur-less backend (Linux) gets the fallback ramp without asking.
   const phoneLinux = await open(NATIVE, { width: 420, height: 850, platform: "linux" });
   await phoneLinux.press("label:Mobile shell");
   expect(rampLayerCount(phoneLinux.layoutTree() as RampNode[], "native-mobile-ramp")).toBe(1);
 });
 
-test("the sidebar ramps sit on grounded host surfaces, never on overlay base views", async () => {
+test("the sidebar ramps sit on grounded host surfaces, never on overlay base views: web AppShell and fit", async () => {
   // Web AppShell draws the token sidebar fill + in-app BLUR.pane: the host
   // panel itself is grounded (an opaque background color under the fill
   // gradient) and no band base View exists anywhere.
@@ -446,28 +465,36 @@ test("the sidebar ramps sit on grounded host surfaces, never on overlay base vie
   expect(web.shows("id:sg-sidebar-blur-top")).toBe(false);
   expect(web.shows("id:sg-sidebar-blur-bottom")).toBe(false);
   expect(web.shows("id:sg-sidebar-blur-base-top")).toBe(false);
+});
 
+test("the sidebar ramps sit on grounded host surfaces, never on overlay base views: macOS native material", async () => {
   // Native macOS draws the system sidebar material: no app fill and no base.
   const mac = await open(APP, { width: 1280, height: 900, platform: "macos" });
   await mac.press("label:Long nav");
   expect(mac.shows("id:sg-sidebar-blur-base-top")).toBe(false);
   expect(mac.shows("id:sg-sidebar-blur-base-bottom")).toBe(false);
   expect(mac.viewStyle("id:sg-shell-rail")?.backgroundColor).toBeUndefined();
+});
 
+test("the sidebar ramps sit on grounded host surfaces, never on overlay base views: NativeShell web", async () => {
   // NativeShell web draws its token sidebar fill + blur: grounded host, no base.
   const nativeWeb = await open(NATIVE, { width: 1280, height: 900, platform: "web" });
   await nativeWeb.press("label:Long nav");
   await nativeWeb.waitUntil(() => nativeWeb.shows("id:native-sidebar-blur-top"));
   expect(nativeWeb.shows("id:native-sidebar-blur-base-top")).toBe(false);
   expect(alphaOf(nativeWeb.viewStyle("id:native-sidebar")?.backgroundColor)).toBe(1);
+});
 
+test("the sidebar ramps sit on grounded host surfaces, never on overlay base views: UnifiedShell web", async () => {
   // UnifiedShell web (its non-native sidebar path) is grounded the same way.
   const unifiedWeb = await open("./unified-shell-sidebar-blur.fixture.tsx", { width: 1280, height: 900, platform: "web" });
   await unifiedWeb.press("label:Long nav");
   await unifiedWeb.waitUntil(() => unifiedWeb.shows("id:unified-sidebar-blur-top"));
   expect(unifiedWeb.shows("id:unified-sidebar-blur-base-top")).toBe(false);
   expect(alphaOf(unifiedWeb.viewStyle("id:unified-sidebar")?.backgroundColor)).toBe(1);
+});
 
+test("the sidebar ramps sit on grounded host surfaces, never on overlay base views: Linux/GTK fallback", async () => {
   // A blur-less backend (Linux/GTK) paints the opaque fallback tint alone: the
   // fill is already opaque and no band base exists.
   const linux = await open(APP, { width: 1280, height: 900, platform: "linux" });
@@ -475,12 +502,17 @@ test("the sidebar ramps sit on grounded host surfaces, never on overlay base vie
   await linux.wait(40);
   expect(linux.shows("id:sg-sidebar-blur-base-top")).toBe(false);
   expect(linux.shows("id:sg-sidebar-blur-base-bottom")).toBe(false);
+});
+
+test("the sidebar ramps sit on grounded host surfaces, never on overlay base views: Linux/GTK NativeShell fallback", async () => {
   const nativeLinux = await open(NATIVE, { width: 1280, height: 900, platform: "linux" });
   await nativeLinux.press("label:Long nav");
   await nativeLinux.wait(40);
   expect(nativeLinux.shows("id:native-sidebar-blur-base-top")).toBe(false);
   expect(nativeLinux.shows("id:native-sidebar-blur-base-bottom")).toBe(false);
+});
 
+test("the sidebar ramps sit on grounded host surfaces, never on overlay base views: Android AppShell", async () => {
   // Android draws no backdrop blur at any API level in nsh 0.11.1
   // (longbridge/nsh issue 8715), so the docked sidebars take the opaque fallback:
   // the ramps switch to the one-layer opaque tint and mount no base underlay.
@@ -491,14 +523,22 @@ test("the sidebar ramps sit on grounded host surfaces, never on overlay base vie
   expect(android.shows("id:sg-sidebar-blur-base-top")).toBe(false);
   expect(android.shows("id:sg-sidebar-blur-base-bottom")).toBe(false);
   expect(alphaOf(android.viewStyle("id:sg-shell-rail")?.backgroundColor)).toBe(1);
+});
+
+test("the sidebar ramps sit on grounded host surfaces, never on overlay base views: Android NativeShell", async () => {
   const androidNative = await open(NATIVE, { width: 1280, height: 900, platform: "android" });
   await androidNative.press("label:Long nav");
   expect(rampLayerCount(androidNative.layoutTree() as RampNode[], "native-sidebar-blur-bottom")).toBe(1);
   expect(alphaOf(androidNative.viewStyle("id:native-sidebar")?.backgroundColor)).toBe(1);
+});
+
+test("the sidebar ramps sit on grounded host surfaces, never on overlay base views: Android UnifiedShell", async () => {
   const androidUnified = await open("./unified-shell-sidebar-blur.fixture.tsx", { width: 1280, height: 900, platform: "android" });
   await androidUnified.press("label:Long nav");
   expect(alphaOf(androidUnified.viewStyle("id:unified-sidebar")?.backgroundColor)).toBe(1);
+});
 
+test("the sidebar ramps sit on grounded host surfaces, never on overlay base views: Android API 33 fallback ignores an explicit blur", async () => {
   // Android is blur-less at every API level in nsh 0.11.1 (backdrop blur
   // leaks native heap, longbridge/nsh issue 8715): API 31+ docked sidebars take the
   // same one-layer opaque fallback ramp and opaque fill with no base, and an

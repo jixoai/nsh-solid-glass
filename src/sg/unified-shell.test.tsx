@@ -150,12 +150,14 @@ test("web fallback paints the sidebar and main surfaces", async () => {
   expect(alphaOf(sidebar?.backgroundColor)).toBe(1);
 });
 
-test("Linux/no-blur fallback paints an opaque sidebar even as an overlay", async () => {
+test("Linux/no-blur fallback paints an opaque docked sidebar", async () => {
   const app = await open(FIXTURE, { width: 1280, height: 900, platform: "linux" });
   const sidebar = app.viewStyle("id:unified-sidebar");
   expect(sidebar?.backgroundColor).toBeDefined();
   expect(alphaOf(sidebar?.backgroundColor)).toBe(1);
+});
 
+test("Linux/no-blur fallback paints an opaque narrow overlay sidebar", async () => {
   // The narrow overlay sidebar sits over main: its fill must stay opaque so
   // page text never shows through without a backdrop blur.
   const narrow = await open(FIXTURE, { width: 700, height: 800, platform: "linux" });
@@ -164,7 +166,9 @@ test("Linux/no-blur fallback paints an opaque sidebar even as an overlay", async
   const overlaySidebar = narrow.viewStyle("id:unified-sidebar");
   expect(overlaySidebar?.backgroundColor).toBeDefined();
   expect(alphaOf(overlaySidebar?.backgroundColor)).toBe(1);
+});
 
+test("web narrow overlay sidebar is the opaque fill with no edge ramps even when the nav overflows", async () => {
   // Web can draw backdrop blur, but the narrow overlay sidebar floats over
   // main and is still the opaque fill, with no edge ramps or ramp base even
   // when the sidebar nav overflows.
@@ -178,7 +182,9 @@ test("Linux/no-blur fallback paints an opaque sidebar even as an overlay", async
   expect(webNarrow.shows("id:unified-sidebar-blur-bottom")).toBe(false);
   expect(webNarrow.shows("id:unified-sidebar-blur-base-top")).toBe(false);
   expect(webNarrow.shows("id:unified-sidebar-blur-base-bottom")).toBe(false);
+});
 
+test("Android is blur-less at every API level: docked sidebar stays opaque with no base", async () => {
   // Android is blur-less at every API level in nsh 0.11.1 (backdrop blur
   // leaks native heap, longbridge/nsh issue 8715): the docked sidebar stays opaque
   // with no base even on API 33, and the narrow overlay is opaque too.
@@ -186,11 +192,18 @@ test("Linux/no-blur fallback paints an opaque sidebar even as an overlay", async
   await android.press("label:Long nav");
   expect(alphaOf(android.viewStyle("id:unified-sidebar")?.backgroundColor)).toBe(1);
   expect(android.shows("id:unified-sidebar-blur-base-top")).toBe(false);
+});
+
+test("Android API 33 docked sidebar stays opaque with no base", async () => {
   const android33Modules = { nsh: { platform: { name: "android", os: "android", version: "33", idiom: "phone", desktop: false, catalyst: false } } } as any;
   const android33 = await open("./unified-shell-sidebar-blur.fixture.tsx", { width: 1280, height: 900, platform: "android", modules: android33Modules });
   await android33.press("label:Long nav");
   expect(alphaOf(android33.viewStyle("id:unified-sidebar")?.backgroundColor)).toBe(1);
   expect(android33.shows("id:unified-sidebar-blur-base-top")).toBe(false);
+});
+
+test("Android API 33 narrow overlay sidebar is opaque with no ramps", async () => {
+  const android33Modules = { nsh: { platform: { name: "android", os: "android", version: "33", idiom: "phone", desktop: false, catalyst: false } } } as any;
   const android33Narrow = await open("./unified-shell-sidebar-blur.fixture.tsx", { width: 700, height: 800, platform: "android", modules: android33Modules });
   await android33Narrow.press("label:Long nav");
   await android33Narrow.press("label:Expand sidebar");
@@ -236,12 +249,16 @@ test("windowBackdrop='window' washes the classic UnifiedShell sidebar and keeps 
   expect(alphaOf(mica.viewStyle("id:unified-sidebar")?.backgroundColor)).toBeLessThan(0.5);
   expect(alphaOf(mica.viewStyle("id:unified-main")?.backgroundColor)).toBeGreaterThan(0.95);
   expect(mica.shows("text:Page of inbox")).toBe(true);
+});
 
+test("windowBackdrop='window' on Windows without the prop stays the per-view blur path", async () => {
   // The default stays the per-view blur path: on Windows without the prop the
   // docked sidebar paints no wash.
   const blur = await open(FIXTURE, { width: 1280, height: 900, platform: "windows" });
   expect(blur.viewStyle("id:unified-sidebar")?.backgroundColor).toBeUndefined();
+});
 
+test("windowBackdrop='window' is ignored by macOS on the classic UnifiedShell", async () => {
   // macOS ignores the Windows-only prop.
   const mac = await open("./unified-shell-mica.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
   expect(mac.viewStyle("id:unified-sidebar")?.backgroundColor).toBeUndefined();
@@ -271,12 +288,16 @@ test("windowBackdrop='window' washes the floating UnifiedShell chrome and keeps 
   expect(alphaOf(mica.viewStyle("id:unified-canvas")?.backgroundColor)).toBeGreaterThan(0.95);
   expect(mica.viewStyle("id:unified-canvas")?.cornerRadii).toEqual([18, 18, 18, 18]);
   expect(mica.shows("text:Page of inbox")).toBe(true);
+});
 
+test("floating UnifiedShell on Windows without the prop keeps the chrome without an app background", async () => {
   // Default blur keeps the chrome without an app background (host blur behind).
   const blur = await open("./unified-shell-floating.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
   expect(blur.shows("id:unified-chrome")).toBe(true);
   expect(blur.viewStyle("id:unified-chrome")?.backgroundColor).toBeUndefined();
+});
 
+test("windowBackdrop='window' is ignored by macOS on the floating UnifiedShell", async () => {
   // macOS ignores the Windows-only prop.
   const mac = await open("./unified-shell-floating-mica.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
   expect(mac.shows("id:unified-chrome")).toBe(true);

@@ -472,7 +472,7 @@ test("AskCard, Checkpoint, Suggestion, Copy, Attachment, Tag and Bubble activate
   expect(stateOf(app)).toContain("reaction=up");
 });
 
-test("reduced motion holds static frames for the effects and running AI parts while live motion ticks", async () => {
+test("reduced motion holds static frames for the effects and running AI parts", async () => {
   // Reduced motion: unpaused Aurora/Particles/BorderBeam, SpotlightCard, CountUp,
   // BlurText and the running AI parts (running Tool, uploading Attachment,
   // running Terminal, TurnStatus with RollingNumber) do no frame work.
@@ -514,7 +514,9 @@ test("reduced motion holds static frames for the effects and running AI parts wh
   const quiet = still.workCounts();
   expect(quiet.ops - settled.ops).toBe(0);
   expect(quiet.commits - settled.commits).toBe(0);
+});
 
+test("live motion ticks the effects and running AI parts", async () => {
   // Motion on: the same fixture does frame work over two intervals in a row.
   const live = await open("./ai-a11y-rm.fixture.tsx", { width: 800, height: 1500, platform: "macos", clock: {} });
   const first = live.workCounts();

@@ -48,7 +48,7 @@ test("groups the sidebar, shows counts and follows navigation", async () => {
   expect(app.shows("text:Content of sent")).toBe(true);
 });
 
-test("the sidebar keeps its own fill only where no system material exists", async () => {
+test("the sidebar keeps its own fill only where no system material exists: web", async () => {
   // The component style branch: web paints `sidebarFill()`, macOS lets the
   // system material through with no app background. Windows keeps the same
   // left sidebar and system material (no app fill on native glass).
@@ -56,22 +56,30 @@ test("the sidebar keeps its own fill only where no system material exists", asyn
   const webSidebar = web.viewStyle("id:native-sidebar");
   expect(webSidebar).not.toBeNull();
   expect(webSidebar?.backgroundColor).toBeDefined();
+  const webRoot = web.viewStyle("id:native-shell");
+  expect(webRoot?.backgroundColor).toBeDefined();
+});
+
+test("the sidebar keeps its own fill only where no system material exists: macOS", async () => {
   const mac = await open("./native-shell.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
   const macSidebar = mac.viewStyle("id:native-sidebar");
   expect(macSidebar).not.toBeNull();
   expect(macSidebar?.backgroundColor).toBeUndefined();
-  const win = await open("./native-shell.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
-  const winSidebar = win.viewStyle("id:native-sidebar");
-  expect(winSidebar).not.toBeNull();
-  expect(winSidebar?.backgroundColor).toBeUndefined();
   // The shell root is transparent; the content column carries the background
   // so the native sidebar material can show the desktop behind the window.
   const macRoot = mac.viewStyle("id:native-shell");
   expect(macRoot?.backgroundColor).toBeUndefined();
   const macContent = mac.viewStyle("id:native-content");
   expect(macContent?.backgroundColor).toBeDefined();
-  const webRoot = web.viewStyle("id:native-shell");
-  expect(webRoot?.backgroundColor).toBeDefined();
+});
+
+test("the sidebar keeps its own fill only where no system material exists: windows", async () => {
+  // Windows keeps the same left sidebar and system material (no app fill on
+  // native glass).
+  const win = await open("./native-shell.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
+  const winSidebar = win.viewStyle("id:native-sidebar");
+  expect(winSidebar).not.toBeNull();
+  expect(winSidebar?.backgroundColor).toBeUndefined();
 });
 
 test("the sidebar brand and search overlay a full-height nav scroll", async () => {
@@ -281,7 +289,9 @@ test("contentMode fill drops the outer scroll and fills the content height", asy
   expect(main).not.toBeNull();
   expect(detail).not.toBeNull();
   expect((list?.frame.width ?? 0) > 0).toBe(true);
+});
 
+test("the scroll-mode layout is unchanged: the shell owns the Scroll", async () => {
   // The scroll-mode layout is unchanged: the shell owns the Scroll.
   const scroll = await open("./native-shell.fixture.tsx", { width: 1280, height: 900 });
   expect(scroll.shows("id:native-shell-scroll")).toBe(true);
@@ -322,13 +332,15 @@ test("secondaryNav renders a selected, scrollable column and navigates", async (
   expect(app.enabled("id:native-secondary-nav >> label:Advanced")).toBe(false);
 });
 
-test("the secondary column survives a collapsed rail and Windows, and hides on phones", async () => {
+test("the secondary column survives a collapsed rail", async () => {
   const app = await open("./native-shell-workspace.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
   await app.press("label:Collapse sidebar");
   expect(app.shows("id:native-sidebar")).toBe(false);
   expect(app.shows("id:native-secondary-nav")).toBe(true);
   expect(app.shows("id:native-secondary-nav >> label:General")).toBe(true);
+});
 
+test("the secondary column survives on Windows (left sidebar)", async () => {
   // Windows keeps the left sidebar and still shows the column.
   const windows = await open("./native-shell-workspace.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
   expect(windows.shows("id:native-sidebar")).toBe(true);
@@ -337,7 +349,9 @@ test("the secondary column survives a collapsed rail and Windows, and hides on p
   await windows.press("label:Collapse sidebar");
   expect(windows.shows("id:native-sidebar")).toBe(false);
   expect(windows.shows("id:native-secondary-nav")).toBe(true);
+});
 
+test("the secondary column hides on phones and keeps the bottom bar", async () => {
   // The phone layout drops the column and keeps the bottom bar.
   const phone = await open("./native-shell-workspace.fixture.tsx", { width: 420, height: 850 });
   expect(phone.shows("id:native-secondary-nav")).toBe(false);
@@ -368,25 +382,22 @@ test("the built-in appearance toggle reports light and dark and still switches",
 });
 
 test("the status bar owns the bottom safe-area inset instead of the filling content", async () => {
-  const plain = await open("./native-shell-workspace.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
-  const inset = await open("./native-shell-workspace.fixture.tsx", {
+  // Measured: the 30 pt slim row on macOS vs 51 pt on iOS with a 21 pt bottom
+  // safe area — the status bar owns the inset, not the filling content.
+  const ios = await open("./native-shell-workspace.fixture.tsx", {
     width: 1280,
     height: 900,
     platform: "ios",
     safeArea: { top: 0, left: 0, right: 0, bottom: 21 },
   });
-  const plainStatus = findNode(plain.layoutTree() as TreeNode[], "native-status-bar");
-  const insetStatus = findNode(inset.layoutTree() as TreeNode[], "native-status-bar");
-  const fill = findNode(inset.layoutTree() as TreeNode[], "native-shell-fill");
-  const status = findNode(inset.layoutTree() as TreeNode[], "native-status-bar");
-  const content = findNode(inset.layoutTree() as TreeNode[], "native-content");
-  expect(plainStatus).not.toBeNull();
+  const insetStatus = findNode(ios.layoutTree() as TreeNode[], "native-status-bar");
+  const fill = findNode(ios.layoutTree() as TreeNode[], "native-shell-fill");
+  const content = findNode(ios.layoutTree() as TreeNode[], "native-content");
   expect(insetStatus).not.toBeNull();
   expect(fill).not.toBeNull();
-  expect(status).not.toBeNull();
   expect(content).not.toBeNull();
-  expect(Math.abs((insetStatus?.frame.height ?? 0) - (plainStatus?.frame.height ?? 0) - 21)).toBeLessThan(1);
-  expect(Math.abs((fill?.frame.height ?? 0) + (status?.frame.height ?? 0) - (content?.frame.height ?? 0))).toBeLessThan(1);
+  expect(insetStatus?.frame.height).toBe(30 + 21);
+  expect(Math.abs((fill?.frame.height ?? 0) + (insetStatus?.frame.height ?? 0) - (content?.frame.height ?? 0))).toBeLessThan(1);
 });
 
 test("floatingCanvas draws one chrome layer, one card and keeps navigation", async () => {
@@ -415,7 +426,9 @@ test("floatingCanvas draws one chrome layer, one card and keeps navigation", asy
   await app.press("id:native-sidebar >> label:Sent");
   expect(app.accessibility("id:native-shell-title")?.name).toBe("Sent");
   expect(app.shows("text:Page of sent")).toBe(true);
+});
 
+test("the classic layout is unchanged: no chrome/card", async () => {
   // The classic layout is unchanged: no chrome/card.
   const classic = await open("./native-shell.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
   expect(classic.shows("id:native-chrome")).toBe(false);
@@ -425,18 +438,22 @@ test("floatingCanvas draws one chrome layer, one card and keeps navigation", asy
   expect(classic.viewStyle("id:native-toolbar")?.backgroundColor).toBeDefined();
 });
 
-test("native floating panels mount on a wide desktop and unmount below it", async () => {
+test("native floating panels mount on a wide desktop", async () => {
   const wide = await open("./native-shell-floating.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
   expect(wide.shows("id:native-panel-bottom")).toBe(true);
   expect(wide.shows("id:native-panel-right")).toBe(true);
   expect(wide.shows("text:Bottom timeline")).toBe(true);
   expect(wide.shows("text:Right inspector")).toBe(true);
+});
 
+test("native floating panels unmount below the collapse threshold", async () => {
   const narrow = await open("./native-shell-floating.fixture.tsx", { width: 1000, height: 800, platform: "macos" });
   expect(narrow.shows("id:native-panel-bottom")).toBe(false);
   expect(narrow.shows("id:native-panel-right")).toBe(false);
   expect(narrow.shows("id:native-canvas")).toBe(true);
+});
 
+test("native floating panels stay out on a non-desktop host", async () => {
   // Non-desktop hosts never mount them.
   const ios = await open("./native-shell-floating.fixture.tsx", { width: 1280, height: 900, platform: "ios" });
   expect(ios.shows("id:native-panel-bottom")).toBe(false);
@@ -480,16 +497,22 @@ test("windowBackdrop='window' lets Windows Mica show through the chrome wash", a
   expect(mica.shows("id:native-sidebar")).toBe(true);
   expect(mica.shows("id:native-nav-strip")).toBe(false);
   expect(mica.shows("id:mica-page")).toBe(true);
+});
 
+test("Windows floating NativeShell without the prop keeps the per-view blur path", async () => {
   // The default remains the per-view blur path: on Windows without the prop
   // the chrome sets no app background (the host blur sits behind it).
   const blur = await open("./native-shell-floating.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
   expect(blur.viewStyle("id:native-chrome")?.backgroundColor).toBeUndefined();
+});
 
+test("macOS keeps its existing sidebar material and paints no Windows wash on the floating NativeShell", async () => {
   // macOS keeps its existing sidebar material and paints no Windows wash.
   const mac = await open("./native-shell-floating-mica.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
   expect(mac.viewStyle("id:native-chrome")?.backgroundColor).toBeUndefined();
+});
 
+test("a fallback host (nativeGlass={false}) is unaffected even on Windows", async () => {
   // A fallback host (`nativeGlass={false}`) is unaffected even on Windows.
   const fallback = await open("./native-shell-floating-fallback.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
   expect(fallback.viewStyle("id:native-chrome")?.backgroundColor).toBeDefined();
@@ -514,7 +537,7 @@ test("the sidebar collapse control reads labels.collapseSidebar", async () => {
   expect(app.shows("label:Collapse sidebar")).toBe(false);
 });
 
-test("the NativeShell drawer and More sheet keep side safe areas clear", async () => {
+test("the NativeShell drawer keeps side safe areas clear", async () => {
   const drawer = await open("./native-shell.fixture.tsx", {
     width: 700,
     height: 390,
@@ -524,7 +547,9 @@ test("the NativeShell drawer and More sheet keep side safe areas clear", async (
   await drawer.press("label:Open menu");
   expect(drawer.layout("id:native-drawer")?.width).toBe(280 + 47);
   expect((drawer.layout("id:native-drawer-sidebar")?.x ?? 0)).toBeGreaterThanOrEqual(47);
+});
 
+test("the NativeShell More sheet keeps side safe areas clear and centres its grabber", async () => {
   const phone = await open("./native-shell.fixture.tsx", {
     width: 420,
     height: 390,
@@ -578,17 +603,20 @@ test("a frameless Windows window reserves the caption strip and keeps its toolba
   expect(app.layout("id:window-close")?.x).toBe(1234);
 });
 
-test("caption buttons read the localized ShellLabels", async () => {
+test("caption buttons read the localized ShellLabels on Windows", async () => {
   const app = await open("./native-shell-labels.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
   expect(app.accessibility("id:window-minimize")?.label).toBe("最小化窗口");
   expect(app.accessibility("id:window-maximize")?.label).toBe("最大化窗口");
   expect(app.accessibility("id:window-close")?.label).toBe("关闭窗口");
+});
+
+test("caption buttons read the localized ShellLabels: macOS draws no caption buttons", async () => {
   // Other platforms keep the existing chrome and draw no caption buttons.
   const mac = await open("./native-shell-labels.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
   expect(mac.shows("id:window-controls")).toBe(false);
 });
 
-test("the sidebar top band paints the fallback fill only where no system material exists", async () => {
+test("the sidebar top band paints the fallback fill only where no system material exists: macOS", async () => {
   // `sidebarBarStyle()` branches, observed through the frame's `viewStyle`.
   // `viewStyle` does not expose `backdropFilter` or host backdrop props, so the
   // native-material branches (no app fill, system material behind) and the iOS
@@ -606,6 +634,13 @@ test("the sidebar top band paints the fallback fill only where no system materia
   expect(macBar?.boxShadow?.[0]?.blur).toBe(0);
   expect(macBar?.boxShadow?.[0]?.spread).toBe(0);
 
+  // Collapsing removes the band with the sidebar.
+  await mac.press("label:Collapse sidebar");
+  expect(mac.shows("id:native-sidebar-bar")).toBe(false);
+  expect(mac.viewStyle("id:native-sidebar-bar")).toBeNull();
+});
+
+test("the sidebar top band paints the fallback fill only where no system material exists: web", async () => {
   const web = await open("./native-shell.fixture.tsx", { width: 1280, height: 900, platform: "web" });
   const webBar = web.viewStyle("id:native-sidebar-bar");
   const webSidebar = web.viewStyle("id:native-sidebar");
@@ -615,61 +650,76 @@ test("the sidebar top band paints the fallback fill only where no system materia
   // a backgroundImage layer), so the reported color is the opaque ground.
   expect(alphaOf(webBar?.backgroundColor)).toBe(1);
   expect((webBar?.boxShadow ?? []).some((layer) => layer.inset && layer.x === -1 && layer.y === 0 && layer.blur === 0)).toBe(true);
+});
 
+test("the sidebar top band paints the fallback fill only where no system material exists: Linux", async () => {
   const linux = await open("./native-shell.fixture.tsx", { width: 1280, height: 900, platform: "linux" });
   expect(linux.viewStyle("id:native-sidebar-bar")?.backgroundColor).toBeDefined();
   expect(alphaOf(linux.viewStyle("id:native-sidebar-bar")?.backgroundColor)).toBeGreaterThan(0);
+});
 
+test("the sidebar top band paints the fallback fill only where no system material exists: nativeGlass=false", async () => {
   // An explicit nativeGlass={false} on a native OS (the GPUI embed case) is the
   // same fallback branch as web/Linux.
   const fallback = await open("./native-shell-fallback.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
   const fallbackBar = fallback.viewStyle("id:native-sidebar-bar");
   expect(fallbackBar?.backgroundColor).toBeDefined();
   expect(fallbackBar?.backgroundColor).toBe(fallback.viewStyle("id:native-sidebar")?.backgroundColor);
+});
 
+test("the sidebar top band paints the fallback fill only where no system material exists: iOS", async () => {
   // iOS is native glass: no app fill (it pairs backdropMaterial with a positive
   // blur radius, which viewStyle does not expose).
   const ios = await open("./native-shell.fixture.tsx", { width: 1280, height: 900, platform: "ios" });
   expect(ios.viewStyle("id:native-sidebar-bar")?.backgroundColor).toBeUndefined();
+});
 
+test("the sidebar top band on floating canvas paints neither a fill nor a hairline (macOS)", async () => {
   // Floating canvas: the full-window chrome owns the material; the band paints
   // neither a fill nor a hairline, on native glass and on the fallback.
   const floatMac = await open("./native-shell-floating.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
   expect(floatMac.viewStyle("id:native-sidebar-bar")?.backgroundColor).toBeUndefined();
   expect((floatMac.viewStyle("id:native-sidebar-bar")?.boxShadow ?? []).length).toBe(0);
+});
+
+test("the sidebar top band on floating canvas paints neither a fill nor a hairline (fallback)", async () => {
   const floatFallback = await open("./native-shell-floating-fallback.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
   expect(floatFallback.viewStyle("id:native-sidebar-bar")?.backgroundColor).toBeUndefined();
   expect((floatFallback.viewStyle("id:native-sidebar-bar")?.boxShadow ?? []).length).toBe(0);
+});
 
-  // Collapsing removes the band with the sidebar.
-  await mac.press("label:Collapse sidebar");
-  expect(mac.shows("id:native-sidebar-bar")).toBe(false);
-  expect(mac.viewStyle("id:native-sidebar-bar")).toBeNull();
-
+test("the sidebar top band paints the fallback fill only where no system material exists: Windows", async () => {
   // Windows keeps the same left sidebar and system material (Mac-style split
-  // bar): the sidebar band paints no app fill on native glass, and the Mica
-  // wash sits on the sidebar band and the toolbar band.
+  // bar): the sidebar band paints no app fill on native glass.
   const windows = await open("./native-shell.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
   expect(windows.shows("id:native-sidebar")).toBe(true);
   expect(windows.shows("id:native-sidebar-bar")).toBe(true);
   expect(windows.viewStyle("id:native-sidebar-bar")?.backgroundColor).toBeUndefined();
+});
+
+test("the Mica NativeShell on Windows draws the sidebar band with the 40% wash", async () => {
+  // Windows keeps the same left sidebar and system material (Mac-style split
+  // bar): the Mica wash sits on the sidebar band too.
   const mica = await open("./native-shell-mica.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
   expect(mica.shows("id:native-sidebar-bar")).toBe(true);
   expect(alphaOf(mica.viewStyle("id:native-sidebar-bar")?.backgroundColor)).toBeGreaterThan(0.3);
   expect(alphaOf(mica.viewStyle("id:native-sidebar-bar")?.backgroundColor)).toBeLessThan(0.5);
+});
 
+test("macOS ignores the Windows-only Mica prop: the band keeps native glass alone", async () => {
   // macOS ignores the Windows-only Mica prop: the band keeps native glass alone.
   const micaMac = await open("./native-shell-mica.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
   expect(micaMac.viewStyle("id:native-sidebar-bar")?.backgroundColor).toBeUndefined();
   expect((micaMac.viewStyle("id:native-sidebar-bar")?.boxShadow ?? []).some((layer) => layer.inset && layer.x === -1)).toBe(true);
 });
 
-test("the native drawer wrapper paints the fallback fill only without native glass", async () => {
-  // NativeShell's drawer: the outer wrapper (`id:native-drawer`) carries the
-  // fallback fill only when `nativeGlass` is false, and the inner panel
-  // (`id:native-drawer-sidebar`) follows the sidebar material rules. The
-  // backdrop filter and the macOS `withinWindow` / Windows blur host props are
-  // not exposed by viewStyle; only fills and shadows are asserted.
+// NativeShell's drawer: the outer wrapper (`id:native-drawer`) carries the
+// fallback fill only when `nativeGlass` is false, and the inner panel
+// (`id:native-drawer-sidebar`) follows the sidebar material rules. The
+// backdrop filter and the macOS `withinWindow` / Windows blur host props are
+// not exposed by viewStyle; only fills and shadows are asserted.
+
+test("the native drawer wrapper paints the fallback fill only without native glass: macOS", async () => {
   const mac = await open("./native-shell.fixture.tsx", { width: 700, height: 800, platform: "macos" });
   await mac.press("label:Open menu");
   const macOuter = mac.viewStyle("id:native-drawer");
@@ -680,7 +730,9 @@ test("the native drawer wrapper paints the fallback fill only without native gla
   expect((macOuter?.boxShadow ?? []).some((layer) => !layer.inset && layer.x === 8 && layer.blur === 30 && layer.spread === -16)).toBe(true);
   expect(mac.viewStyle("id:native-drawer-sidebar")?.backgroundColor).toBeUndefined();
   expect((mac.viewStyle("id:native-drawer-sidebar")?.boxShadow ?? []).some((layer) => layer.inset && layer.x === -1)).toBe(true);
+});
 
+test("the native drawer wrapper paints the fallback fill only without native glass: web", async () => {
   // A non-native drawer floats over the page: one opaque readable surface on
   // the inner panel, and the wrapper paints the same opaque fill so the
   // safe-area strips (paddingLeft/paddingBottom) are not raw page content.
@@ -692,25 +744,45 @@ test("the native drawer wrapper paints the fallback fill only without native gla
   expect(alphaOf(webOuter?.backgroundColor)).toBe(1);
   expect(webInner?.backgroundColor).toBeDefined();
   expect(alphaOf(webInner?.backgroundColor)).toBe(1);
+});
 
-  // Android/web with a landscape notch: the wrapper's left/bottom safe-area
-  // strips carry the same opaque fill as the inner panel (not page content).
-  for (const platform of ["android", "web"] as const) {
-    const notch = await open("./native-shell.fixture.tsx", {
-      width: 700,
-      height: 390,
-      platform,
-      safeArea: { top: 0, left: 47, right: 47, bottom: 21 },
-    });
-    await notch.press("label:Open menu");
-    const notchOuter = notch.viewStyle("id:native-drawer");
-    const notchInner = notch.viewStyle("id:native-drawer-sidebar");
-    expect(notchOuter?.backgroundColor).toBeDefined();
-    expect(alphaOf(notchOuter?.backgroundColor)).toBe(1);
-    expect(alphaOf(notchInner?.backgroundColor)).toBe(1);
-    expect(notchOuter?.backgroundColor).toBe(notchInner?.backgroundColor);
-  }
+test("the native drawer wrapper paints the fallback fill only without native glass: web notch", async () => {
+  // Web with a landscape notch: the wrapper's left/bottom safe-area strips
+  // carry the same opaque fill as the inner panel (not page content).
+  const notch = await open("./native-shell.fixture.tsx", {
+    width: 700,
+    height: 390,
+    platform: "web",
+    safeArea: { top: 0, left: 47, right: 47, bottom: 21 },
+  });
+  await notch.press("label:Open menu");
+  const notchOuter = notch.viewStyle("id:native-drawer");
+  const notchInner = notch.viewStyle("id:native-drawer-sidebar");
+  expect(notchOuter?.backgroundColor).toBeDefined();
+  expect(alphaOf(notchOuter?.backgroundColor)).toBe(1);
+  expect(alphaOf(notchInner?.backgroundColor)).toBe(1);
+  expect(notchOuter?.backgroundColor).toBe(notchInner?.backgroundColor);
+});
 
+test("the native drawer wrapper paints the fallback fill only without native glass: Android notch", async () => {
+  // Android with a landscape notch: the wrapper's left/bottom safe-area strips
+  // carry the same opaque fill as the inner panel (not page content).
+  const notch = await open("./native-shell.fixture.tsx", {
+    width: 700,
+    height: 390,
+    platform: "android",
+    safeArea: { top: 0, left: 47, right: 47, bottom: 21 },
+  });
+  await notch.press("label:Open menu");
+  const notchOuter = notch.viewStyle("id:native-drawer");
+  const notchInner = notch.viewStyle("id:native-drawer-sidebar");
+  expect(notchOuter?.backgroundColor).toBeDefined();
+  expect(alphaOf(notchOuter?.backgroundColor)).toBe(1);
+  expect(alphaOf(notchInner?.backgroundColor)).toBe(1);
+  expect(notchOuter?.backgroundColor).toBe(notchInner?.backgroundColor);
+});
+
+test("the native drawer wrapper paints the fallback fill only without native glass: nativeGlass=false", async () => {
   // explicit nativeGlass={false} on macOS: the same opaque fill on wrapper and panel.
   const fallback = await open("./native-shell-fallback.fixture.tsx", { width: 700, height: 800, platform: "macos" });
   await fallback.press("label:Open menu");
@@ -718,7 +790,9 @@ test("the native drawer wrapper paints the fallback fill only without native gla
   expect(alphaOf(fallback.viewStyle("id:native-drawer")?.backgroundColor)).toBe(1);
   expect(fallback.viewStyle("id:native-drawer-sidebar")?.backgroundColor).toBeDefined();
   expect(alphaOf(fallback.viewStyle("id:native-drawer-sidebar")?.backgroundColor)).toBe(1);
+});
 
+test("the native drawer wrapper paints the fallback fill only without native glass: Android overflow", async () => {
   // Android (nativeGlass=false) with an overflowing nav: the drawer stays an
   // opaque fill and mounts no edge ramps or ramp base.
   const android = await open("./native-shell-sidebar-blur.fixture.tsx", { width: 700, height: 800, platform: "android" });
@@ -731,27 +805,35 @@ test("the native drawer wrapper paints the fallback fill only without native gla
   expect(android.shows("id:native-sidebar-blur-bottom")).toBe(false);
   expect(android.shows("id:native-sidebar-blur-base-top")).toBe(false);
   expect(android.shows("id:native-sidebar-blur-base-bottom")).toBe(false);
+});
 
+test("the native drawer wrapper paints the fallback fill only without native glass: iOS", async () => {
   // The iOS drawer keeps the material only (no app fill; blur not observable).
   const ios = await open("./native-shell.fixture.tsx", { width: 700, height: 800, platform: "ios" });
   await ios.press("label:Open menu");
   expect(ios.viewStyle("id:native-drawer")?.backgroundColor).toBeUndefined();
   expect(ios.viewStyle("id:native-drawer-sidebar")?.backgroundColor).toBeUndefined();
+});
 
+test("the native drawer wrapper paints the fallback fill only without native glass: floating macOS", async () => {
   // Floating canvas: the outer wrapper is clear on native glass and paints the
   // fallback fill when nativeGlass={false}; the inner panel follows it.
   const floatMac = await open("./native-shell-floating.fixture.tsx", { width: 700, height: 800, platform: "macos" });
   await floatMac.press("label:Open menu");
   expect(floatMac.viewStyle("id:native-drawer")?.backgroundColor).toBeUndefined();
   expect(floatMac.viewStyle("id:native-drawer-sidebar")?.backgroundColor).toBeUndefined();
+});
+
+test("the native drawer wrapper paints the fallback fill only without native glass: floating fallback", async () => {
   const floatFallback = await open("./native-shell-floating-fallback.fixture.tsx", { width: 700, height: 800, platform: "macos" });
   await floatFallback.press("label:Open menu");
   expect(floatFallback.viewStyle("id:native-drawer")?.backgroundColor).toBeDefined();
   expect(alphaOf(floatFallback.viewStyle("id:native-drawer")?.backgroundColor)).toBe(1);
   expect(floatFallback.viewStyle("id:native-drawer-sidebar")?.backgroundColor).toBeDefined();
   expect(alphaOf(floatFallback.viewStyle("id:native-drawer-sidebar")?.backgroundColor)).toBe(1);
+});
 
-  // Windows narrow windows use the same drawer mode and its Mica opaque fill.
+test("Windows narrow windows use the same drawer mode and its Mica opaque fill", async () => {
   const windows = await open("./native-shell-mica.fixture.tsx", { width: 700, height: 800, platform: "windows" });
   expect(windows.shows("id:native-nav-strip")).toBe(false);
   expect(windows.shows("label:Open menu")).toBe(true);
@@ -798,7 +880,9 @@ test("windowBackdrop='window' washes the classic NativeShell sidebar, sidebar ba
   expect(mica.shows("id:native-nav-strip")).toBe(false);
   expect(alphaOf(mica.viewStyle("id:native-content")?.backgroundColor)).toBeGreaterThan(0.95);
   expect(mica.shows("text:Page of inbox")).toBe(true);
+});
 
+test("the Mica NativeShell toolbar frame keeps the wash on a framed hidden-title-bar window", async () => {
   // Framed hidden-title-bar Mica window: the runtime's native captions report
   // titleBar().right 138, so the shell draws no app caption buttons; the bar
   // frame still carries the wash and the bottom hairline across the reserve.
@@ -813,14 +897,18 @@ test("windowBackdrop='window' washes the classic NativeShell sidebar, sidebar ba
   expect(alphaOf(framedFrame?.backgroundColor)).toBeGreaterThan(0.3);
   expect(alphaOf(framedFrame?.backgroundColor)).toBeLessThan(0.5);
   expect((framedFrame?.boxShadow ?? []).some((layer) => layer.inset && layer.y === -1 && layer.blur === 0 && layer.spread === 0)).toBe(true);
+});
 
+test("the classic NativeShell on Windows without the prop keeps the per-view blur fills", async () => {
   // The default stays the per-view blur path: on Windows without the prop the
   // sidebar, sidebar band and toolbar band keep their own fills, and the left
   // sidebar is mounted (no top strip).
   const blur = await open("./native-shell.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
   expect(alphaOf(blur.viewStyle("id:native-toolbar")?.backgroundColor)).toBeGreaterThan(0.7);
   expect(alphaOf(blur.viewStyle("id:native-toolbar-bar")?.backgroundColor)).toBeGreaterThan(0.7);
+});
 
+test("macOS ignores the Windows-only Mica prop on the classic NativeShell toolbar", async () => {
   // macOS ignores the Windows-only prop: the toolbar paints no Windows wash.
   const mac = await open("./native-shell-mica.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
   expect(alphaOf(mac.viewStyle("id:native-toolbar")?.backgroundColor)).toBeGreaterThan(0.7);

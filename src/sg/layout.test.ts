@@ -75,7 +75,7 @@ test("nativeGlass={false} keeps the root and rail fallback fills on native platf
   expect(content?.backgroundColor).toBeDefined();
 });
 
-test("the rail keeps its own fill only where no system material exists", async () => {
+test("the rail keeps its own fill on the web (no system material), macOS and Windows leave the material alone", async () => {
   // The style branch itself, not just the helper: on web the rail paints the
   // token fill; on macOS and Windows the platform owns the material and the
   // app sets no background. `viewStyle` cannot read `backdropFilter`, so the
@@ -84,6 +84,13 @@ test("the rail keeps its own fill only where no system material exists", async (
   const webRail = web.viewStyle("id:sg-shell-rail");
   expect(webRail).not.toBeNull();
   expect(webRail?.backgroundColor).toBeDefined();
+  const webRoot = web.viewStyle("id:sg-shell");
+  expect(webRoot?.backgroundColor).toBeDefined();
+  const webContent = web.viewStyle("id:sg-shell-content");
+  expect(webContent?.backgroundColor).toBeDefined();
+});
+
+test("the rail keeps its own fill on the web (no system material): macOS keeps the system material", async () => {
   const mac = await open("./layout.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
   const macRail = mac.viewStyle("id:sg-shell-rail");
   expect(macRail).not.toBeNull();
@@ -94,28 +101,31 @@ test("the rail keeps its own fill only where no system material exists", async (
   expect(macRoot?.backgroundColor).toBeUndefined();
   const macContent = mac.viewStyle("id:sg-shell-content");
   expect(macContent?.backgroundColor).toBeDefined();
-  const webRoot = web.viewStyle("id:sg-shell");
-  expect(webRoot?.backgroundColor).toBeDefined();
-  const webContent = web.viewStyle("id:sg-shell-content");
-  expect(webContent?.backgroundColor).toBeDefined();
+});
+
+test("the rail keeps its own fill on the web (no system material): Windows keeps the system material", async () => {
   const windows = await open("./layout.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
   const windowsRail = windows.viewStyle("id:sg-shell-rail");
   expect(windowsRail).not.toBeNull();
   expect(windowsRail?.backgroundColor).toBeUndefined();
 });
 
-test("the bar carries the brand only when no rail or open drawer shows it", async () => {
+test("the bar carries the brand only when no rail shows it: full rail", async () => {
   // Full rail: the sidebar's brand row is the only brand.
   const full = await open("./layout.fixture.tsx", { width: 1280, height: 900 });
   expect(full.shows("id:sg-bar-brand")).toBe(false);
   expect(full.shows("id:sg-shell-rail")).toBe(true);
+});
 
+test("the bar carries the brand only when no rail shows it: compact rail", async () => {
   // Compact rail: the icon rail still owns the mark, so the bar stays clear.
   const compact = await open("./layout.fixture.tsx", { width: 800, height: 900 });
   expect(compact.shows("id:sg-shell-rail")).toBe(true);
   expect(compact.shows("id:sg-brand-mark")).toBe(true);
   expect(compact.shows("id:sg-bar-brand")).toBe(false);
+});
 
+test("the bar carries the brand only when no rail or open drawer shows it: drawer mode", async () => {
   // Drawer mode with the drawer closed: the bar shows the brand.
   const narrow = await open("./layout.fixture.tsx", { width: 520, height: 800 });
   expect(narrow.shows("id:sg-bar-brand")).toBe(true);
@@ -179,7 +189,9 @@ test("floatingCanvas draws one chrome layer and one inset card", async () => {
   await mac.press("id:sg-shell-rail >> label:Beta");
   expect(mac.shows("text:Content of beta")).toBe(true);
   expect(mac.texts("id:ground-readout").join("")).toBe("ground=1");
+});
 
+test("the default layout is unchanged: no chrome/card, one content column", async () => {
   // The default layout is unchanged: no chrome/card, one content column.
   const classic = await open("./layout.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
   expect(classic.shows("id:sg-shell-chrome")).toBe(false);
@@ -188,12 +200,14 @@ test("floatingCanvas draws one chrome layer and one inset card", async () => {
   expect(classic.texts("id:ground-readout").join("")).toBe("ground=0");
 });
 
-test("floating panels are absent by default and unmount below the threshold", async () => {
+test("floating panels are absent by default", async () => {
   // Only floatingCanvas: no slots, no separators and no reserved space.
   const plain = await open("./layout-floating.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
   expect(plain.shows("id:sg-shell-panel-bottom")).toBe(false);
   expect(plain.shows("id:sg-shell-panel-right")).toBe(false);
+});
 
+test("floating panels mount on a wide desktop", async () => {
   // Wide desktop: both app-drawn panes mount inside the card.
   const wide = await open("./layout-floating-panels.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
   expect(wide.shows("id:sg-shell-panel-bottom")).toBe(true);
@@ -202,12 +216,16 @@ test("floating panels are absent by default and unmount below the threshold", as
   expect(wide.shows("text:Right panel")).toBe(true);
   // The card still owns the page, which keeps its own scroll.
   expect(wide.shows("id:sg-shell-scroll")).toBe(true);
+});
 
+test("floating panels unmount below the collapse threshold", async () => {
   // Narrower than collapseBelow (1100): both unmount, the card takes the space.
   const narrow = await open("./layout-floating-panels.fixture.tsx", { width: 1000, height: 800, platform: "macos" });
   expect(narrow.shows("id:sg-shell-panel-bottom")).toBe(false);
   expect(narrow.shows("id:sg-shell-panel-right")).toBe(false);
+});
 
+test("floating panels stay out on a non-desktop host", async () => {
   // Panels are desktop-only: an iOS host is not a desktop, so they stay out.
   const ios = await open("./layout-floating-panels.fixture.tsx", { width: 1280, height: 900, platform: "ios" });
   expect(ios.shows("id:sg-shell-panel-bottom")).toBe(false);
@@ -344,13 +362,16 @@ test("a frameless Windows window draws three real caption buttons at the bar's r
   expect((toggle?.x ?? 0) + (toggle?.width ?? 0)).toBeLessThan(controls!.x);
 });
 
-test("caption buttons follow the platform, the native room and the window mode", async () => {
-  // macOS, web, Linux and iOS keep their existing chrome: no app-drawn
-  // caption buttons at all.
-  for (const platform of ["macos", "web", "linux", "ios"] as const) {
+// macOS, web, Linux and iOS keep their existing chrome: no app-drawn caption
+// buttons at all.
+for (const platform of ["macos", "web", "linux", "ios"] as const) {
+  test(`caption buttons follow the platform: none on ${platform}`, async () => {
     const app = await open("./layout.fixture.tsx", { width: 1280, height: 900, platform });
     expect(app.shows("id:window-controls")).toBe(false);
-  }
+  });
+}
+
+test("caption buttons follow the native room: a framed hidden-title-bar Windows window draws none", async () => {
   // A framed hidden-title-bar window (the Windows Mica path): the runtime's
   // own captions report titleBar().right 138, so nothing is drawn.
   const mica = await open("./layout.fixture.tsx", {
@@ -360,6 +381,9 @@ test("caption buttons follow the platform, the native room and the window mode",
     modules: { "nsh/desktop": { titleBar: { height: 44, left: 0, right: 138 } } } as any,
   });
   expect(mica.shows("id:window-controls")).toBe(false);
+});
+
+test("caption buttons follow the window mode: full screen draws none", async () => {
   // Full screen: no caption strip.
   const full = await open("./layout.fixture.tsx", {
     width: 1280,
@@ -368,6 +392,9 @@ test("caption buttons follow the platform, the native room and the window mode",
     modules: { "nsh/desktop": { windowState: { mode: "fullScreen", minimized: false, focused: true } } } as any,
   });
   expect(full.shows("id:window-controls")).toBe(false);
+});
+
+test("caption buttons follow the window mode: maximized shows Restore window", async () => {
   // Maximized: the middle button becomes Restore.
   const maximized = await open("./layout.fixture.tsx", {
     width: 1280,
@@ -397,12 +424,16 @@ test("windowBackdrop='window' lets Windows Mica wash the classic AppShell bar an
   expect(closeAlpha(dock?.backgroundColor, 0.84)).toBe(true);
   expect(closeAlpha(mica.viewStyle("id:sg-shell-content")?.backgroundColor, 1)).toBe(true);
   expect(mica.shows("text:Content of alpha")).toBe(true);
+});
 
+test("windowBackdrop='window' on Windows without the prop keeps the per-view blur path", async () => {
   // The default remains the per-view blur path: on Windows without the prop
   // the bar and rail paint their own fills (and no wash).
   const blur = await open("./layout.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
   expect(closeAlpha(blur.viewStyle("id:sg-shell-bar")?.backgroundColor, 0.84)).toBe(true);
+});
 
+test("windowBackdrop='window' is ignored by macOS on the classic AppShell", async () => {
   // macOS ignores the Windows-only prop: the classic bar keeps its own fill
   // and the rail keeps its system material alone.
   const mac = await open("./layout-mica.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
@@ -419,11 +450,15 @@ test("windowBackdrop='window' washes the floating AppShell chrome and keeps an o
   expect(mica.viewStyle("id:sg-shell-rail")?.backgroundColor).toBeUndefined();
   expect(closeAlpha(mica.viewStyle("id:sg-shell-canvas")?.backgroundColor, 1)).toBe(true);
   expect(mica.shows("text:Content of alpha")).toBe(true);
+});
 
+test("floating AppShell on Windows without the prop keeps the chrome without an app background", async () => {
   // Default blur keeps the chrome without an app background (host blur behind).
   const blur = await open("./layout-floating.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
   expect(blur.viewStyle("id:sg-shell-chrome")?.backgroundColor).toBeUndefined();
+});
 
+test("windowBackdrop='window' is ignored by macOS on the floating AppShell", async () => {
   // macOS ignores the Windows-only prop.
   const mac = await open("./layout-floating-mica.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
   expect(mac.viewStyle("id:sg-shell-chrome")?.backgroundColor).toBeUndefined();
@@ -437,7 +472,7 @@ test("a Mica AppShell drawer floats over the page with an opaque readable fill",
   expect(drawer.shows("text:Content of alpha")).toBe(true);
 });
 
-test("the AppShell drawer paints the fallback fill only where no system material exists", async () => {
+test("the AppShell drawer paints the fallback fill only where no system material exists: macOS", async () => {
   // The outer band (`id:sg-shell-drawer-band`) and the inner panel
   // (`id:sg-shell-drawer`, `railPanel(inDrawer=true)`) are both checked below:
   // on native glass (macOS/Windows/iOS) the panel leaves the system material
@@ -454,7 +489,9 @@ test("the AppShell drawer paints the fallback fill only where no system material
   expect(macDrawer?.backgroundColor).toBeUndefined();
   expect((macDrawer?.boxShadow ?? []).some((layer) => layer.inset && layer.x === -1 && layer.y === 0 && layer.blur === 0)).toBe(true);
   expect((macDrawer?.boxShadow ?? []).some((layer) => layer.inset && layer.x === 0 && layer.y === 1 && layer.blur === 0)).toBe(true);
+});
 
+test("the AppShell drawer paints the fallback fill only where no system material exists: web", async () => {
   // web and Linux (no system material): the drawer floats over the page, so it
   // is an OPAQUE readable fill (the Mica drawer's tint, `nativeSidebarTint(true)`),
   // not the translucent `sidebar` token — page text never shows through it.
@@ -463,11 +500,16 @@ test("the AppShell drawer paints the fallback fill only where no system material
   const webDrawer = web.viewStyle("id:sg-shell-drawer");
   expect(webDrawer?.backgroundColor).toBeDefined();
   expect(alphaOf(webDrawer?.backgroundColor)).toBe(1);
+});
+
+test("the AppShell drawer paints the fallback fill only where no system material exists: Linux", async () => {
   const linux = await open("./layout.fixture.tsx", { width: 520, height: 800, platform: "linux" });
   await linux.press("label:Open menu");
   expect(linux.viewStyle("id:sg-shell-drawer")?.backgroundColor).toBeDefined();
   expect(alphaOf(linux.viewStyle("id:sg-shell-drawer")?.backgroundColor)).toBe(1);
+});
 
+test("the AppShell drawer paints the fallback fill only where no system material exists: Android", async () => {
   // Android (nativeGlass=false, headless reports API level 0): the drawer is
   // the same opaque fill, with no edge ramps or ramp base even when the nav
   // overflows.
@@ -484,7 +526,9 @@ test("the AppShell drawer paints the fallback fill only where no system material
   // The outer band carries the same opaque fill (no translucent layer over it).
   expect(android.viewStyle("id:sg-shell-drawer-band")?.backgroundColor).toBeDefined();
   expect(alphaOf(android.viewStyle("id:sg-shell-drawer-band")?.backgroundColor)).toBe(1);
+});
 
+test("the AppShell drawer paints the fallback fill only where no system material exists: Android API 33", async () => {
   // Android API 31+ is blur-less in nsh 0.11.1 too (longbridge/nsh issue 8715), so
   // the drawer floats over page content and stays opaque with no ramps
   // regardless of its API level.
@@ -499,7 +543,9 @@ test("the AppShell drawer paints the fallback fill only where no system material
   expect(alphaOf(android31.viewStyle("id:sg-shell-drawer")?.backgroundColor)).toBe(1);
   expect(android31.shows("id:sg-sidebar-blur-top")).toBe(false);
   expect(android31.shows("id:sg-sidebar-blur-bottom")).toBe(false);
+});
 
+test("the blur gate on Android API 33 omits blur/glass and composites opaque", async () => {
   // Android is blur-less at every API level in nsh 0.11.1 (backdrop blur
   // leaks native heap, longbridge/nsh issue 8715): every material recipe omits
   // backdropFilter/glassEffect, composites an opaque fill, and every ramp and
@@ -513,11 +559,16 @@ test("the AppShell drawer paints the fallback fill only where no system material
   expect(androidGate.texts("id:blur-readout").join("")).toBe(
     "avail=false;mode=fallback;pane=false;panel=false;popover=false;field=false;control=false;bar=false;floating=false;chrome=false;primary=false;hud=false;paneComposite=true;panelComposite=true;popoverComposite=true;floatingComposite=true;rampLayers=1;smallTier=fallback;smallBlur=none;smallGlass=none;liquidTier=fallback;liquidBlur=false;liquidGlass=false;liquidComposite=true",
   );
+});
+
+test("the blur gate on web keeps blur and composites as before", async () => {
   const webGate = await open("./blur-gate.fixture.tsx", { width: 400, height: 300, platform: "web" });
   expect(webGate.texts("id:blur-readout").join("")).toBe(
     "avail=true;mode=blur;pane=true;panel=true;popover=true;field=true;control=true;bar=true;floating=true;chrome=true;primary=true;hud=true;paneComposite=false;panelComposite=false;popoverComposite=false;floatingComposite=true;rampLayers=3;smallTier=web;smallBlur=blur(26px) saturate(180%);smallGlass=none;liquidTier=fallback;liquidBlur=true;liquidGlass=false;liquidComposite=false",
   );
+});
 
+test("explicit nativeGlass={false} paints the fallback drawer fill", async () => {
   // explicit nativeGlass={false} on macOS: the fallback fill is painted over the
   // page (the GPUI/embed path).
   const fallback = await open("./layout-fallback.fixture.tsx", { width: 520, height: 800, platform: "macos" });
@@ -525,17 +576,24 @@ test("the AppShell drawer paints the fallback fill only where no system material
   const fallbackDrawer = fallback.viewStyle("id:sg-shell-drawer");
   expect(fallbackDrawer?.backgroundColor).toBeDefined();
   expect(alphaOf(fallbackDrawer?.backgroundColor)).toBe(1);
+});
 
+test("iOS keeps the system material in the drawer", async () => {
   // iOS has the system material: no app fill / no token fill in the drawer.
   const ios = await open("./layout.fixture.tsx", { width: 520, height: 800, platform: "ios" });
   await ios.press("label:Open menu");
   expect(ios.viewStyle("id:sg-shell-drawer")?.backgroundColor).toBeUndefined();
+});
 
+test("floating canvas: the drawer is the same material-only native panel", async () => {
   // Floating canvas: the drawer is the same material-only native panel, and
   // keeps the fallback fill when nativeGlass={false}.
   const floatMac = await open("./layout-floating.fixture.tsx", { width: 520, height: 800, platform: "macos" });
   await floatMac.press("label:Open menu");
   expect(floatMac.viewStyle("id:sg-shell-drawer")?.backgroundColor).toBeUndefined();
+});
+
+test("floating canvas: nativeGlass={false} keeps the fallback drawer fill", async () => {
   const floatFallback = await open("./layout-floating-fallback.fixture.tsx", { width: 520, height: 800, platform: "macos" });
   await floatFallback.press("label:Open menu");
   expect(floatFallback.viewStyle("id:sg-shell-drawer")?.backgroundColor).toBeDefined();

@@ -596,7 +596,7 @@ test("combobox renderItem swaps reactively while the list is open", async () => 
   expect(app.shows("text:Row swap: custom")).toBe(true);
 });
 
-test("combobox slot button and toggle keep Enter, and focus returns to the input for commit", async () => {
+test("combobox slot button keeps Enter, and focus returns to the input for commit", async () => {
   // Desktop (macos): a slot control can take the focus while the list is open
   // (programmatic focus here, as a pointer press or a screen reader moves it).
   const app = await open("./base.fixture.tsx", { width: 1000, height: 4200, platform: "macos" });
@@ -623,7 +623,9 @@ test("combobox slot button and toggle keep Enter, and focus returns to the input
   await app.waitUntil(() => app.shows("text:Slot ctl value: north"));
   expect(app.shows("text:Slot ctl value: north")).toBe(true);
   expect(app.shows("text:Slot ctl log: none|button|change:north")).toBe(true);
+});
 
+test("combobox slot toggle keeps Enter, and focus returns to the input for commit", async () => {
   // A focused prefix ToggleGroup receives Enter too: with the list held open
   // (f12) and focus moved to the group by Tab, Right then Enter presses Slot B
   // rather than choosing North from the open list.
@@ -652,7 +654,7 @@ test("combobox slot button and toggle keep Enter, and focus returns to the input
   expect(toggle.shows("text:Slot ctl value: north")).toBe(true);
 });
 
-test("combobox slot Enter binding cleans up on unmount, close and disable", async () => {
+test("combobox slot Enter binding cleans up on unmount", async () => {
   // Unmount: a focused slot button is removed (f10) while the list is open;
   // the app-level Enter binding (f11 armed) must hear Enter again.
   const unmounted = await open("./base.fixture.tsx", { width: 1000, height: 4200, platform: "macos" });
@@ -669,7 +671,9 @@ test("combobox slot Enter binding cleans up on unmount, close and disable", asyn
   await unmounted.keyboard.press("enter");
   await unmounted.waitUntil(() => unmounted.shows("text:Enter probe: 1"));
   expect(unmounted.shows("text:Enter probe: 1")).toBe(true);
+});
 
+test("combobox slot Enter binding cleans up on close", async () => {
   // Close: Escape closes the open list while the slot button still has focus;
   // the passing-through binding must be gone, so the app-level Enter binding
   // (f11 armed) hears Enter again instead of a leftover slot binding.
@@ -687,7 +691,9 @@ test("combobox slot Enter binding cleans up on unmount, close and disable", asyn
   // With the list closed the passing-through binding is gone; Escape moved
   // focus off the slot button, so the app-level Enter probe hears the key.
   expect(closed.shows("text:Enter probe: 1")).toBe(true);
+});
 
+test("combobox slot Enter binding cleans up on disable", async () => {
   // Disable: disabling hides the list and drops the slot binding (f7); the
   // app-level Enter probe hears Enter afterwards.
   const disabled = await open("./base.fixture.tsx", { width: 1000, height: 4200, platform: "macos" });

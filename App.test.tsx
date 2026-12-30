@@ -136,13 +136,15 @@ test("the Layout Shell rail readout follows the shell's collapse toggle", async 
   expect(app.shows("id:sg-readout-shell-rail >> text:full")).toBe(true);
 });
 
-test("the Layout window-fit readout is honest about native vs app chrome", async () => {
+test("the Layout window-fit readout is honest about native vs app chrome on the web", async () => {
   // Off the desktops `titleBar()` is all zeros: the readout names the app bar
   // its own height plus the top safe area, never native chrome.
   const web = await open("./App.tsx", { width: 1280, height: 900, platform: "web", modules: { process: { default: { env: { NSH_SG_PAGE: "layout" } } } } as any });
   expect(web.shows("id:sg-readout-title-bar >> text:app 44 + safe 0 = 44 pt")).toBe(true);
   expect(web.shows("id:sg-readout-title-bar >> text:native")).toBe(false);
+});
 
+test("the Layout window-fit readout is honest about native vs app chrome on macOS", async () => {
   // A desktop window with a non-zero native title bar (stubbed to 52 pt with
   // 78 pt traffic-light room) shows the native height and both control insets.
   const mac = await open("./App.tsx", {
@@ -427,7 +429,23 @@ test("deep links apply the launch locale and appearance alongside the requested 
   expect(texts).toContain("跨变体、状态与主题的实时条目");
 });
 
-test("the demo window is framed Mica on Windows and keeps the transparent launch defaults elsewhere", async () => {
+// The <Window> props themselves: Windows is the only platform that overrides
+// the launch defaults. Observe the real `Window` component through the
+// runtime's module stand-in — deleting `transparent={false}` or
+// `backdrop="window"` from App.tsx fails here even when the shell surfaces
+// still look the same through the wrapper's `windowBackdrop`.
+type WindowCall = { id?: string; transparent?: unknown; backdrop?: unknown };
+
+function windowCapture() {
+  const seen: WindowCall[] = [];
+  const capture = (props: WindowCall) => {
+    seen.push({ id: props.id, transparent: props.transparent, backdrop: props.backdrop });
+    return undefined;
+  };
+  return { seen, capture };
+}
+
+test("the demo window is framed Mica on Windows", async () => {
   // Windows desktop: the demo's own `<Window>` overrides the transparent launch
   // default with the opaque framed Mica window (`transparent={false}`,
   // `backdrop="window"`, hidden title bar). The shell gets `windowBackdrop="window"`,
@@ -447,17 +465,10 @@ test("the demo window is framed Mica on Windows and keeps the transparent launch
   expect(win.shows("id:sg-shell-canvas")).toBe(true);
   expect(win.viewStyle("id:sg-shell-rail")?.backgroundColor).toBeUndefined();
   expect(win.shows("text:Components Preview")).toBe(true);
+});
 
-  // The <Window> props themselves: Windows is the only platform that overrides
-  // the launch defaults. Observe the real `Window` component through the
-  // runtime's module stand-in — deleting `transparent={false}` or
-  // `backdrop="window"` from App.tsx fails here even when the shell surfaces
-  // still look the same through the wrapper's `windowBackdrop`.
-  const seen: { id?: string; transparent?: unknown; backdrop?: unknown }[] = [];
-  const capture = (props: { id?: string; transparent?: unknown; backdrop?: unknown }) => {
-    seen.push({ id: props.id, transparent: props.transparent, backdrop: props.backdrop });
-    return undefined;
-  };
+test("the Windows <Window> props are framed Mica", async () => {
+  const { seen, capture } = windowCapture();
   await open("./App.tsx", {
     width: 1280,
     height: 900,
@@ -465,12 +476,14 @@ test("the demo window is framed Mica on Windows and keeps the transparent launch
     modules: { "nsh/desktop": { Window: capture } } as any,
   });
   expect(seen).toEqual([{ id: "main", transparent: false, backdrop: "window" }]);
+});
 
-  // macOS/Linux/web/iOS/Android keep `transparent`/`backdrop` undefined so
-  // nsh.json's transparent launch defaults apply. Every observed `<Window>`
-  // call is the one main window and carries neither override.
-  for (const platform of ["macos", "linux", "web", "ios", "android"] as const) {
-    seen.length = 0;
+for (const platform of ["macos", "linux", "web", "ios", "android"] as const) {
+  test(`the demo window keeps the transparent launch defaults on ${platform}`, async () => {
+    // macOS/Linux/web/iOS/Android keep `transparent`/`backdrop` undefined so
+    // nsh.json's transparent launch defaults apply. Every observed `<Window>`
+    // call is the one main window and carries neither override.
+    const { seen, capture } = windowCapture();
     await open("./App.tsx", {
       width: 1280,
       height: 900,
@@ -483,24 +496,28 @@ test("the demo window is framed Mica on Windows and keeps the transparent launch
       expect(seenCall.transparent).toBeUndefined();
       expect(seenCall.backdrop).toBeUndefined();
     }
-  }
+  });
+}
 
+test("macOS keeps nsh.json's transparent window with the hidden title bar", async () => {
   // macOS: nsh.json's transparent window with the hidden title bar applies
   // unchanged (no Windows wash; the chrome layer paints no app background).
   const mac = await open("./App.tsx", { width: 1280, height: 900, platform: "macos" });
   expect(mac.windowIds()).toEqual(["main"]);
   expect(mac.viewStyle("id:sg-shell-chrome")?.backgroundColor).toBeUndefined();
   expect(mac.shows("id:window-controls")).toBe(false);
+});
 
-  // Off the desktops `<Window>` renders the shell inline as the one surface.
-  for (const platform of ["web", "ios", "linux"] as const) {
+for (const platform of ["web", "ios", "linux"] as const) {
+  test(`off the desktops, <Window> renders the shell inline on ${platform}`, async () => {
+    // Off the desktops `<Window>` renders the shell inline as the one surface.
     const app = await open("./App.tsx", { width: 1280, height: 900, platform });
     expect(app.shows("id:sg-shell")).toBe(true);
     expect(app.shows("text:Components Preview")).toBe(true);
-  }
-});
+  });
+}
 
-test("the native and unified demo shells launch over the same Windows Mica window", async () => {
+test("NativeShell launches over the Windows Mica window", async () => {
   const native = await open("./App.tsx", {
     width: 1280,
     height: 900,
@@ -520,7 +537,9 @@ test("the native and unified demo shells launch over the same Windows Mica windo
   expect(native.accessibility("id:sg-github-link")?.role).toBe("link");
   await native.press("id:sg-github-link");
   expect(native.openedUrls()).toEqual(["https://github.com/jixoai/nsh-solid-glass"]);
+});
 
+test("UnifiedShell launches over the Windows Mica window", async () => {
   const unified = await open("./App.tsx", {
     width: 1280,
     height: 900,
@@ -541,10 +560,11 @@ test("the native and unified demo shells launch over the same Windows Mica windo
   expect(unified.accessibility("id:sg-github-link")?.role).toBe("link");
   await unified.press("id:sg-github-link");
   expect(unified.openedUrls()).toEqual(["https://github.com/jixoai/nsh-solid-glass"]);
+});
 
+test("the GitHub entry is reachable from the NativeShell compact toolbar", async () => {
   // Narrow widths keep the entry reachable: NativeShell's compact toolbar
-  // overflow holds it, and UnifiedShell's expanded overlay sidebar shows it in
-  // the sidebar footer instead of the top bar.
+  // overflow holds it.
   const nativeNarrow = await open("./App.tsx", {
     width: 420,
     height: 850,
@@ -558,7 +578,11 @@ test("the native and unified demo shells launch over the same Windows Mica windo
   expect(nativeNarrow.count("label:Open GitHub repository")).toBe(1);
   await nativeNarrow.press("label:Open GitHub repository");
   expect(nativeNarrow.openedUrls()).toEqual(["https://github.com/jixoai/nsh-solid-glass"]);
+});
 
+test("the GitHub entry is reachable from the UnifiedShell overlay sidebar", async () => {
+  // Narrow widths keep the entry reachable: UnifiedShell's expanded overlay
+  // sidebar shows it in the sidebar footer instead of the top bar.
   const unifiedNarrow = await open("./App.tsx", {
     width: 320,
     height: 844,
@@ -572,7 +596,9 @@ test("the native and unified demo shells launch over the same Windows Mica windo
   expect(unifiedNarrow.count("label:Open GitHub repository")).toBe(1);
   await unifiedNarrow.press("id:unified-sidebar >> label:Open GitHub repository");
   expect(unifiedNarrow.openedUrls()).toEqual(["https://github.com/jixoai/nsh-solid-glass"]);
+});
 
+test("the GitHub entry is reachable from the NativeShell phone More sheet", async () => {
   // Phone idiom: the More sheet carries the compact entry on a phone layout.
   const phone = await open("./App.tsx", {
     width: 320,
@@ -588,16 +614,16 @@ test("the native and unified demo shells launch over the same Windows Mica windo
   expect(phone.openedUrls()).toEqual(["https://github.com/jixoai/nsh-solid-glass"]);
 });
 
-test("closing the demo window quits the app on Windows and macOS", async () => {
-  // The demo's explicit <Window id="main"> closes with the last window on the
-  // platform quit mode; nsh.json grants `application` and sets
-  // `quitMode: "lastWindowClosed"` so closing it quits on macOS too.
-  for (const platform of ["windows", "macos"] as const) {
+for (const platform of ["windows", "macos"] as const) {
+  test(`closing the demo window quits the app on ${platform}`, async () => {
+    // The demo's explicit <Window id="main"> closes with the last window on the
+    // platform quit mode; nsh.json grants `application` and sets
+    // `quitMode: "lastWindowClosed"` so closing it quits on macOS too.
     const app = await open("./App.tsx", { width: 1280, height: 900, platform });
     expect(app.windowIds()).toEqual(["main"]);
     await app.window("main").pressClose();
     await app.wait(150);
     expect(app.windowIds()).toEqual([]);
     expect(app.quit()).toBe(true);
-  }
-});
+  });
+}
