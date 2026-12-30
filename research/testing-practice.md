@@ -145,10 +145,11 @@ The refactor split each multi-open test into one `test(...)` per app/scenario, c
 to `for (...) test(...)` declarations and `mobile.test.tsx`'s `sweep()` helper into a
 `for (const page of labels) test(...)` declaration (22 pages × 4 widths/locales = 88 declared
 cases; the base file had 4 sweep tests opening 22 apps each). Assertions, selectors and fixtures
-are unchanged. On the merged tree (after `refactor-navpage-back`, PR #195, added its NavPage/back
-tests and split its own intent back-routing tests one app per test) the suite is **999 tests in 79
-files** (all passing, headless, `nsh test .`); the pre-PR-#195 branch head was 994 tests in 78
-files.
+are unchanged. On the merged tree — after `refactor-navpage-back` (PR #195, NavPage/back tests,
+intent back-routing split one app per test) and `fix-native-windows-left-rail` (PR #199, NativeShell
+Windows left sidebar; its new/changed tests are one-app-per-test compliant or split) — the suite is
+**1001 tests in 79 files** (all passing, headless, `nsh test .`), contract gate 804 self-checks,
+i18n 3987 keys; the pre-PR-#195 branch head was 994 tests in 78 files.
 
 ## Boundaries (recorded, not hidden)
 
