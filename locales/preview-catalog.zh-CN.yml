@@ -352,7 +352,7 @@ catalog:
       notes: 与另外两种外壳共用同一契约。适合画廊、开发工具与常驻侧栏的应用；Floating canvas 是它的可选卡片皮肤。
     NativeShell:
       name: 原生气质外壳 · Native Vibrancy
-      summary: "Native Vibrancy：双标题栏条、带计数与搜索的 vibrancy 侧栏、可折叠侧栏、Windows 横向条与手机底栏。"
+      summary: "Native Vibrancy：双标题栏条、带计数与搜索的 vibrancy 侧栏、可折叠侧栏与手机底栏（Windows 同样使用左侧栏）。"
       renderedBy: 在限定框架中嵌入真实的 NativeShell，导航状态本地维护。
       notes: 与另外两种外壳共用同一契约。适合 Mail / App Store 风格的桌面应用，同时需要真实的手机布局。
     UnifiedShell:

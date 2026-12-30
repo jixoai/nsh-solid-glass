@@ -555,6 +555,25 @@
  *       block ends at its own `}),` (no tail scan). 46 probes + 33 self-test
  *       cases (724 → 757 self-checks); self-test negatives revert each part.
  *
+ *   (ab) NativeShell keeps the first-level navigation in the LEFT sidebar on
+ *       every desktop platform, Windows included (Owner 2026-12-29 (issue #198):
+ *       "Windows 中，怎么一级导航还在顶栏呢？一级导航必须在左侧"): `mode()` has no
+ *       `platform.os === "windows"` → `"horizontal"` branch — it returns
+ *       `"mobile"` for the phone layout, then `"drawer"` below 760 pt / compact
+ *       size class, then `"full"`/`"collapsed"` from the pinned state, so
+ *       Windows uses the same left sidebar as macOS; `ShellMode` has no
+ *       `"horizontal"` member and the `native-nav-strip` horizontal strip
+ *       component/testID is removed; the toolbar's sidebar toggle shows in
+ *       every non-mobile, non-expanded mode (no `mode() !== "horizontal"`
+ *       exclusion); `nativeToolbarBrandShown` takes
+ *       `"full" | "collapsed" | "drawer" | "mobile"` and returns true only for
+ *       the phone layout or an open-less drawer on a wide window. Windows
+ *       chrome (frameless caption buttons, Mica wash, caption reserve,
+ *       `chromeWindowsBlur(mica())`) is unchanged. 8 probes + 4 self-test
+ *       cases (800 → 804 self-checks); self-test negatives restore the
+ *       Windows→horizontal branch, a `native-nav-strip` component and the
+ *       `"horizontal"` union members.
+ *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
  *
@@ -4494,6 +4513,38 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       problems.push("NativeShell non-native drawer wrapper must paint the opaque nativeSidebarTint(true) fill so safe-area strips are not raw page content");
     }
   }
+  // Rule (ab): NativeShell keeps the first-level navigation in the left
+  // sidebar on every desktop platform, Windows included (Owner 2026-12-29,
+  // issue #198). No horizontal top strip mode.
+  if (shells.nativeShell) {
+    const clean = stripComments(shells.nativeShell);
+    if (!/type ShellMode = "full" \| "collapsed" \| "drawer" \| "mobile";/.test(clean)) {
+      problems.push("NativeShell ShellMode must be full/collapsed/drawer/mobile (no horizontal strip mode)");
+    }
+    if (/\"horizontal\"|===\s*"horizontal"|return\s+"horizontal"/.test(clean)) {
+      problems.push("NativeShell must not keep a horizontal strip mode (Windows uses the left sidebar)");
+    }
+    if (/native-nav-strip|navStrip|stripButton/.test(clean)) {
+      problems.push("NativeShell must not render the native-nav-strip horizontal top strip");
+    }
+    if (/platform\.os\s*===\s*"windows"\s*\)\s*return/.test(clean)) {
+      problems.push("NativeShell mode() must not branch on platform.os === \"windows\" (Windows uses the same left sidebar modes as macOS)");
+    }
+    const modeBlock = functionDefinition(clean, "const mode = (): ShellMode =>");
+    if (!modeBlock || !/if \(isMobile\(\)\) return "mobile";/.test(modeBlock) || !/if \(width < 760 \|\| horizontalSizeClass\(\) === "compact"\) return "drawer";/.test(modeBlock) || !/return pinned\(\) \? "full" : "collapsed";/.test(modeBlock)) {
+      problems.push("NativeShell mode() must keep mobile → drawer (<760/compact) → full/collapsed (pinned) with no Windows branch");
+    }
+  }
+  if (windowSource) {
+    const clean = stripComments(windowSource);
+    if (!/export function nativeToolbarBrandShown\(\s*mode: "full" \| "collapsed" \| "drawer" \| "mobile",/.test(clean)) {
+      problems.push("nativeToolbarBrandShown mode union must be full/collapsed/drawer/mobile (no horizontal member)");
+    }
+    const brandFn = functionDefinition(clean, "export function nativeToolbarBrandShown(");
+    if (!brandFn || /"horizontal"/.test(brandFn)) {
+      problems.push("nativeToolbarBrandShown must not know a horizontal mode (Windows has a left sidebar)");
+    }
+  }
   return problems;
 }
 
@@ -5307,10 +5358,11 @@ function selfTest() {
       '  const desktopBand = opts.desktop ? windowBarHeight(true, native, 0) : 0;',
       '  return { top: desktopBand + safe };',
       '}',
+      'export function nativeToolbarBrandShown(mode: "full" | "collapsed" | "drawer" | "mobile", compactToolbar: boolean, drawerOpen: boolean): boolean { if (mode === "mobile") return true; return mode === "drawer" && !compactToolbar && !drawerOpen; }',
     ].join("\n"),
     shells: {
       appShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : barSurface(); windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const drawerOpaque = () => !nativeGlass; const blurStyle = { backgroundColor: nativeSidebarTint(true) }; onBack?: () => boolean; import { BackHandler } from "nsh/mobile"; effect(() => { const own = isDrawer() && drawer(); const host = Boolean(props.onBack); if (!own && !host) return; const stop = BackHandler.on("press", () => { if (isDrawer() && drawer()) { drawer.set(false); return true; } return props.onBack?.() === true; }); return stop; }); inDrawer && drawerOpaque() ? { backgroundColor: nativeSidebarTint(true) } : sidebarBlurCapable(props.nativeGlass) ? { ...groundedSurface(token("sidebar"), BLUR.pane, []) } : { backgroundColor: nativeSidebarTint(true) }; ...surfaceStyle(barSurface("bottom").backgroundColor, BLUR.pane); blur sidebarBlur: () => (isDrawer() && drawer() && drawerOpaque() ? "off" : props.sidebarBlur); <PagedContent ground={() => (floating() ? [token("card")] : [])} />',
-      nativeShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : toolbarFill(); windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const drawerOpaque = () => !nativeGlass; const blurStyle = { backgroundColor: nativeSidebarTint(true) }; onBack?: () => boolean; import { BackHandler } from "nsh/mobile"; effect(() => { const own = mode() === "drawer" && drawer(); const host = Boolean(props.onBack); if (!own && !host) return; const stop = BackHandler.on("press", () => { if (mode() === "drawer" && drawer()) { drawer.set(false); return true; } return props.onBack?.() === true; }); return stop; }); ...blurStyle(BLUR.pane); const drawWrap = { ...(nativeGlass ? {} : { backgroundColor: nativeSidebarTint(true) }) }; blur sidebarBlur: () => (mode() === "drawer" && drawer() && drawerOpaque() ? "off" : props.sidebarBlur); const panel = (inDrawer = false) => (inDrawer && drawerOpaque() ? { backgroundColor: nativeSidebarTint(true) } : sidebarBlurCapable(props.nativeGlass) ? { ...groundedSurface(sidebarFill(), BLUR.pane, []) } : { backgroundColor: nativeSidebarTint(true) });\n  const barFrame = (testID: string, style: () => object, content: JSX.Element, sidebar = false) =>\n    platform.idiom === "terminal" ? (<View testID={testID} style={style()}>{content}</View>) : (<TitleBar testID={testID} style={style()} macos={floating() ? undefined : { backdrop: { material: sidebar ? "sidebar" : "titlebar", blending: "behindWindow" } }} windows={floating() ? undefined : chromeWindowsBlur(mica())}>{content}</TitleBar>);\n  const sidebarBarStyle = () => ({});\n  const toolbarBarStyle = () => ({});\n  const topRow = (<View style={{ flexDirection: "row", minWidth: 0 }}><If when={railShown()}>{barFrame("native-sidebar-bar", sidebarBarStyle, sidebarHeaderBar, true)}</If>{barFrame("native-toolbar-bar", toolbarBarStyle, toolbar)}</View>); <PagedContent ground={() => (floating() ? [token("card")] : [contentFillFor()])} />',
+      nativeShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : toolbarFill(); windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const drawerOpaque = () => !nativeGlass; const blurStyle = { backgroundColor: nativeSidebarTint(true) }; onBack?: () => boolean; import { BackHandler } from "nsh/mobile"; effect(() => { const own = mode() === "drawer" && drawer(); const host = Boolean(props.onBack); if (!own && !host) return; const stop = BackHandler.on("press", () => { if (mode() === "drawer" && drawer()) { drawer.set(false); return true; } return props.onBack?.() === true; }); return stop; }); ...blurStyle(BLUR.pane); const drawWrap = { ...(nativeGlass ? {} : { backgroundColor: nativeSidebarTint(true) }) }; blur sidebarBlur: () => (mode() === "drawer" && drawer() && drawerOpaque() ? "off" : props.sidebarBlur); const panel = (inDrawer = false) => (inDrawer && drawerOpaque() ? { backgroundColor: nativeSidebarTint(true) } : sidebarBlurCapable(props.nativeGlass) ? { ...groundedSurface(sidebarFill(), BLUR.pane, []) } : { backgroundColor: nativeSidebarTint(true) });\n  type ShellMode = "full" | "collapsed" | "drawer" | "mobile"; const mode = (): ShellMode => { if (isMobile()) return "mobile"; const width = windowSize().width; if (width < 760 || horizontalSizeClass() === "compact") return "drawer"; return pinned() ? "full" : "collapsed"; }; const railShown = () => mode() === "full";\n  const barFrame = (testID: string, style: () => object, content: JSX.Element, sidebar = false) =>\n    platform.idiom === "terminal" ? (<View testID={testID} style={style()}>{content}</View>) : (<TitleBar testID={testID} style={style()} macos={floating() ? undefined : { backdrop: { material: sidebar ? "sidebar" : "titlebar", blending: "behindWindow" } }} windows={floating() ? undefined : chromeWindowsBlur(mica())}>{content}</TitleBar>);\n  const sidebarBarStyle = () => ({});\n  const toolbarBarStyle = () => ({});\n  const topRow = (<View style={{ flexDirection: "row", minWidth: 0 }}><If when={railShown()}>{barFrame("native-sidebar-bar", sidebarBarStyle, sidebarHeaderBar, true)}</If>{barFrame("native-toolbar-bar", toolbarBarStyle, toolbar)}</View>); <PagedContent ground={() => (floating() ? [token("card")] : [contentFillFor()])} />',
       unifiedShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const side = () => mica() ? floatingWindowChrome() : {}; windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const overlayOpaque = () => overlay() && !nativeGlass; const blurStyle = { backgroundColor: nativeSidebarTint(true) }; onBack?: () => boolean; import { BackHandler } from "nsh/mobile"; effect(() => { const own = overlay() && pinned(); const host = Boolean(props.onBack); if (!own && !host) return; const stop = BackHandler.on("press", () => { if (overlay() && pinned()) { pinned.set(false); props.onCollapsedChange?.(true); return true; } return props.onBack?.() === true; }); return stop; }); overlayOpaque() ? { backgroundColor: sidebarFill(true) } : sidebarBlurCapable(props.nativeGlass) ? { ...groundedSurface(sidebarFill(false), BLUR.pane, []) } : { backgroundColor: sidebarFill(true) }; blur sidebarBlur: () => (overlayOpaque() ? "off" : props.sidebarBlur);\n  const barFrame = (testID: string, style: () => object, content: JSX.Element) =>\n    platform.idiom === "terminal" ? (<View testID={testID} style={style()}>{content}</View>) : (<TitleBar testID={testID} style={style()}>{content}</TitleBar>);\n  const controls = (<View testID="unified-controls"><If when={sidebarShown()}>{barFrame("unified-sidebar-bar", () => ({ width: sidebarWidth(), height: barHeight() }), sidebarBar())}</If>{barFrame("unified-main-bar", () => ({ flex: 1, height: barHeight() }), mainBar())}</View>); <PagedContent ground={() => (floating() ? [token("card")] : [contentFillFor()])} />',
     },
     kitLayout: '/** Official back contract (`https://nsh.dev/docs/navigation/`): popOnBack, onBackPress, onDismiss, popOnSwipe; desktop header back calls state.pop(); iOS/Android headerBackVisible/headerBackTitle. */\nexport function NavPage(props: NavPageProps) { return <BaseNavPage {...props} />; } const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, safeAreaInsets()().top);\n  const barHeight = () => barHeightInitial; style={[titleBarStyle(barHeight()), props.style ?? {}]}',
@@ -6325,6 +6377,11 @@ function selfTest() {
     ["ChartStatCard manifest tail entries cannot mask the state lie fails", contractProblems({ ...good, statsManifest: good.statsManifest.replace('states: ["default", "empty"]', 'states: ["default"]') + '\ncatalogEntry({ id: "Tail", states: ["default", "empty"] }),' }).length > 0, true],
     ["ChartStatCard specimen skips window helper fails", contractProblems({ ...good, statsSpecimen: good.statsSpecimen.replace("buildUsageSeriesWindow(empty ? STATS_ZERO : sparse ? STATS_SPARSE : STATS_WEEK, 7, STATS_NOW)", "[]") }).length > 0, true],
     ["ChartStatCard specimen missing component fails", contractProblems({ ...good, statsSpecimen: good.statsSpecimen.replace("<ChartStatCard points={points} />", "<View />") }).length > 0, true],
+    // Rule (ab): NativeShell Windows left sidebar.
+    ["NativeShell Windows horizontal branch restored fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('if (isMobile()) return "mobile";', 'if (isMobile()) return "mobile"; if (platform.os === "windows") return "horizontal";') } }).length > 0, true],
+    ["NativeShell horizontal strip reused fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell + '\nconst navStrip = <View testID="native-nav-strip" />;' } }).length > 0, true],
+    ["NativeShell ShellMode horizontal member fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('type ShellMode = "full" | "collapsed" | "drawer" | "mobile";', 'type ShellMode = "full" | "collapsed" | "drawer" | "mobile" | "horizontal";') } }).length > 0, true],
+    ["nativeToolbarBrandShown horizontal member fails", contractProblems({ ...good, windowSource: good.windowSource.replace('mode: "full" | "collapsed" | "drawer" | "mobile"', 'mode: "full" | "collapsed" | "drawer" | "mobile" | "horizontal"') }).length > 0, true],
     ["preview good fixture passes", contractProblems(good).length, 0],
 
   ];

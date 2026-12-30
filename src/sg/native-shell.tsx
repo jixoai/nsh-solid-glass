@@ -9,8 +9,10 @@
 // bottom bar with the rest behind More in a bottom sheet.
 //
 // Shared behavior lives in `src/sg/shell-core.tsx`; this file owns the Native
-// Vibrancy skin (split title-bar panes, sidebar/toolbar fills, Windows strip
-// and phone bottom bar).
+// Vibrancy skin (split title-bar panes, sidebar/toolbar fills, Windows
+// captions and phone bottom bar). Every desktop platform — Windows included —
+// keeps the first-level navigation in the left sidebar (full, collapsed rail
+// or narrow-window drawer); only phones move it to a bottom bar.
 //
 // Reactivity matches `AppShell`: this body runs once, so `props.activeId`,
 // `windowSize()` and tokens are read inside the bindings that use them. A
@@ -26,7 +28,7 @@ import { blurStyle, liveBlurBlocked, surfaceStyle } from "./blur-gate";
 import { groundedSurface } from "./ground";
 import { BLUR, corners, floatingWindowChrome } from "./materials";
 import { buildRows, ProgressiveBlur, type PBMode, type SidebarBlur } from "./progressive-blur";
-import { APP_BAR_HEIGHT, RAIL_COMPACT_BREAKPOINT, appWindowControls, nativeToolbarBrandShown, toolbarControlInset, windowBarHeight } from "./window";
+import { APP_BAR_HEIGHT, RAIL_COMPACT_BREAKPOINT, appWindowControls, nativeToolbarBrandShown, windowBarHeight } from "./window";
 import {
   AmbientLight,
   DEFAULT_BRAND,
@@ -91,8 +93,8 @@ const nativeBrandHeight = (full: boolean) => NATIVE_BRAND_PAD_TOP + (full ? NATI
 const nativeHeaderHeight = (full: boolean, withSearch: boolean) =>
   nativePanelPadding(full) + nativeBrandHeight(full) + (withSearch ? NATIVE_SEARCH_GAP + NATIVE_SEARCH_HEIGHT + NATIVE_SEARCH_MARGIN_BOTTOM : 0) + NATIVE_HEADER_GAP;
 
-/** How the shell is arranged at this width and platform. */
-type ShellMode = "full" | "collapsed" | "drawer" | "mobile" | "horizontal";
+/** How the shell is arranged at this width. */
+type ShellMode = "full" | "collapsed" | "drawer" | "mobile";
 
 /** One row of the optional second nav column (a settings section, a workspace
  * view). Consumer-owned: the shell draws the row and reports the press. */
@@ -133,11 +135,11 @@ export type NativeShellProps = {
   floatingCanvas?: boolean;
   /** How the chrome gets its window material on Windows. `"blur"` (default)
    * draws the per-view `windows={{ backdrop: { material: "blur" } }}` host blur
-   * behind the sidebar, toolbar and nav strip. `"window"` uses the window's own
+   * behind the sidebar and toolbar. `"window"` uses the window's own
    * system backdrop instead (Windows 11 Mica: an opaque framed `<Window>` /
    * `nsh.json.window` with `"backdrop": "window"`, `"transparent": false`, hidden
    * title bar): every navigation/chrome surface (sidebar, sidebar band, toolbar,
-   * toolbar band, the Windows nav strip, the floating chrome layer if on) paints
+   * toolbar band, the floating chrome layer if on) paints
    * the 40% `floatingWindowChrome()` wash over the material with no per-view
    * blur, a drawer over the page gets an opaque readable fill, and the content
    * column keeps its opaque readable fill. Windows only; other platforms,
@@ -150,10 +152,10 @@ export type NativeShellProps = {
   items: readonly ShellItem[];
   /** The active item id. Pass a getter (`activeId={route()}`) to follow routes. */
   activeId: string;
-  /** Called with an item id when a row, strip item or phone tab is pressed. */
+  /** Called with an item id when a sidebar row or phone tab is pressed. */
   onNavigate: (id: string) => void;
-  /** Intent preload: called with an item id when a sidebar row, Windows nav
-   * strip item or phone tab is hovered (`onMouseEnter`) or takes keyboard focus
+  /** Intent preload: called with an item id when a sidebar row or phone tab is
+   * hovered (`onMouseEnter`) or takes keyboard focus
    * (`onFocusIn`). The app owns the effect; the look and behaviour are
    * unchanged when omitted. */
   onItemIntent?: (id: string) => void;
@@ -304,7 +306,6 @@ export function NativeShell(props: NativeShellProps) {
     (props.forceMobile ?? (!platform.desktop && platform.idiom !== "terminal" && (windowSize().width < 600 || horizontalSizeClass() === "compact")));
   const mode = (): ShellMode => {
     if (isMobile()) return "mobile";
-    if (platform.os === "windows") return "horizontal";
     const width = windowSize().width;
     if (width < 760 || horizontalSizeClass() === "compact") return "drawer";
     return pinned() ? "full" : "collapsed";
@@ -325,11 +326,8 @@ export function NativeShell(props: NativeShellProps) {
     });
   // The native TitleBar reserves these from its own place; the split bars make
   // the sidebar pane own the left controls and the toolbar pane own the right.
-  const controlsInset = () =>
-    toolbarControlInset(
-      { left: platform.desktop ? titleBar().left : 0, right: platform.desktop ? caption().right : 0 },
-      railShown(),
-    );
+  // (`toolbarControlInset()` in `window.ts` states that contract for tests and
+  // readouts; the sidebar is the left rail on every desktop platform.)
   // The bar height is snapshotted once in the body, outside every style
   // function: `titleBar()` is a reactive `nsh/desktop` memo that settles after
   // mount, and a reactive style patch on the native `TitleBar` host drops press
@@ -413,7 +411,7 @@ export function NativeShell(props: NativeShellProps) {
   });
   // The second column is desktop chrome: the phone layout drops it rather than
   // squeezing the content column. It stays when the primary rail is collapsed
-  // (or replaced by the Windows strip) because it is independent of the rail.
+  // because it is independent of the rail.
   const secondaryShown = () => mode() !== "mobile" && secondary() !== undefined;
   const secondaryWidth = () => Math.max(160, Math.min(secondary()?.width ?? 200, windowSize().width - 420));
   const mobileTabs = () => items().slice(0, Math.max(1, props.mobileNavMax ?? MOBILE_NAV_MAX));
@@ -591,8 +589,8 @@ export function NativeShell(props: NativeShellProps) {
 
   // A second column of the workspace: its own scroll, its own selection, the
   // same small pane of glass for the selected row as the primary sidebar. It
-  // sits beside the content on every desktop mode, including a collapsed rail
-  // or the Windows horizontal strip; the phone layout does not render it.
+  // sits beside the content on every desktop mode, including a collapsed rail;
+  // the phone layout does not render it.
   const secondaryPanel = () => {
     const nav = secondary();
     if (!nav) return null;
@@ -841,7 +839,7 @@ export function NativeShell(props: NativeShellProps) {
               }),
       }}
     >
-      <If when={!railShown() && mode() !== "mobile" && mode() !== "horizontal"}>
+      <If when={!railShown() && mode() !== "mobile"}>
         {circleButton("panel-left", mode() === "drawer" ? (drawer() ? label("closeMenu") : label("openMenu")) : label("expandSidebar"), toggleSidebar, drawer())}
       </If>
       <If when={nativeToolbarBrandShown(mode(), compactToolbar(), drawer())}>
@@ -907,8 +905,8 @@ export function NativeShell(props: NativeShellProps) {
 
   // A split title bar: the sidebar pane owns the traffic-light edge and the
   // toolbar pane ends at the caption-button edge, so each native TitleBar
-  // reserves exactly the system room for the pane it covers. `controlsInset`
-  // states that contract for tests and aligns the Windows nav strip below.
+  // reserves exactly the system room for the pane it covers. `toolbarControlInset`
+  // in `window.ts` states that contract for tests and readouts.
   // The sidebar top band uses the sidebar material so its vibrancy matches
   // the sidebar below; the toolbar band keeps the titlebar material over its fill.
   //
@@ -980,49 +978,6 @@ export function NativeShell(props: NativeShellProps) {
     <View style={{ flexDirection: "row", minWidth: 0 }}>
       <If when={railShown()}>{barFrame("native-sidebar-bar", sidebarBarStyle, sidebarHeaderBar, true)}</If>
       {barFrame("native-toolbar-bar", toolbarBarStyle, toolbar)}
-    </View>
-  );
-
-  const stripButton = (item: () => ShellItem) => {
-    const active = () => props.activeId === item().id;
-    return (
-      <Btn
-        kind="ghost"
-        size="sm"
-        selected={active()}
-        accessibilityLabel={item().title}
-        onPress={() => go(item().id)}
-        onMouseEnter={props.onItemIntent ? () => props.onItemIntent?.(item().id) : undefined}
-        onFocusIn={props.onItemIntent ? () => props.onItemIntent?.(item().id) : undefined}
-        style={{ gap: 6, paddingHorizontal: 9, paddingVertical: 4, ...corners(7), ...(active() ? selectedPane() : {}) }}
-      >
-        <Icon name={item().icon} size={14} tint={active() ? token("foreground") : token("muted-foreground")} />
-        <Text style={{ fontSize: 12, fontWeight: active() ? "600" : "450", color: active() ? token("foreground") : token("muted-foreground") }}>{item().title}</Text>
-      </Btn>
-    );
-  };
-
-  const navStrip = (
-    <View
-      testID="native-nav-strip"
-      style={{
-        height: 42,
-        flexDirection: "row",
-        alignItems: "center",
-        paddingLeft: 10 + insets().left,
-        paddingRight: 10 + controlsInset().right + insets().right,
-        // The floating chrome owns the fill and has no divider line; the
-        // classic strip keeps its fill and bottom rule.
-        ...(floating() ? {} : mica() ? floatingWindowChrome() : { backgroundColor: toolbarFill() }),
-        borderBottomWidth: floating() ? 0 : 1,
-        borderBottomColor: token("border"),
-      }}
-    >
-      <Scroll horizontal style={{ flex: 1 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
-          <Each of={items()} key={(item) => item.id}>{(item) => stripButton(item)}</Each>
-        </View>
-      </Scroll>
     </View>
   );
 
@@ -1158,8 +1113,6 @@ export function NativeShell(props: NativeShellProps) {
           windowBackdrop={() => props.windowBackdrop}
         />
         {topRow}
-
-        <If when={mode() === "horizontal"}>{navStrip}</If>
 
         <View style={{ flex: 1, flexDirection: "row", minHeight: 0 }}>
           <If when={railShown()}>{sidebarPanel(() => true)}</If>

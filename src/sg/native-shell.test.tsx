@@ -50,8 +50,8 @@ test("groups the sidebar, shows counts and follows navigation", async () => {
 
 test("the sidebar keeps its own fill only where no system material exists", async () => {
   // The component style branch: web paints `sidebarFill()`, macOS lets the
-  // system material through with no app background. Windows has no sidebar in
-  // this layout (horizontal nav), so macOS is the native case here.
+  // system material through with no app background. Windows keeps the same
+  // left sidebar and system material (no app fill on native glass).
   const web = await open("./native-shell.fixture.tsx", { width: 1280, height: 900, platform: "web" });
   const webSidebar = web.viewStyle("id:native-sidebar");
   expect(webSidebar).not.toBeNull();
@@ -60,6 +60,10 @@ test("the sidebar keeps its own fill only where no system material exists", asyn
   const macSidebar = mac.viewStyle("id:native-sidebar");
   expect(macSidebar).not.toBeNull();
   expect(macSidebar?.backgroundColor).toBeUndefined();
+  const win = await open("./native-shell.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
+  const winSidebar = win.viewStyle("id:native-sidebar");
+  expect(winSidebar).not.toBeNull();
+  expect(winSidebar?.backgroundColor).toBeUndefined();
   // The shell root is transparent; the content column carries the background
   // so the native sidebar material can show the desktop behind the window.
   const macRoot = mac.viewStyle("id:native-shell");
@@ -158,19 +162,50 @@ test("a narrow desktop keeps a drawer and a compact toolbar", async () => {
   expect(app.shows("text:Content of archive")).toBe(true);
 });
 
-test("a Windows window moves the first-level nav to a horizontal strip", async () => {
+test("a Windows window keeps the first-level nav in a left sidebar (no top strip)", async () => {
   const app = await open("./native-shell.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
 
-  expect(app.shows("id:native-nav-strip")).toBe(true);
-  expect(app.shows("id:native-sidebar")).toBe(false);
-  expect(app.shows("label:Open menu")).toBe(false);
-  expect(app.accessibility("id:native-nav-strip >> label:Inbox")?.selected).toBe(true);
+  // The Owner 2026-12-29 rule: first-level nav sits in the left sidebar on
+  // Windows too; no horizontal top strip anywhere.
+  expect(app.shows("id:native-sidebar")).toBe(true);
+  expect(app.shows("id:native-nav-strip")).toBe(false);
+  expect(app.layout("id:native-sidebar")?.x).toBe(0);
+  expect(app.layout("id:native-sidebar")?.width).toBe(192);
+  expect(app.layout("id:native-toolbar")?.x).toBe(192);
+  expect(app.layout("id:native-toolbar")?.width).toBe(1088);
+  expect(app.accessibility("id:native-sidebar >> label:Inbox")?.selected).toBe(true);
+  expect(app.accessibility("id:native-sidebar >> label:Sent")?.selected).toBe(false);
 
-  await app.press("id:native-nav-strip >> label:Sent");
+  await app.press("id:native-sidebar >> label:Sent");
 
-  expect(app.accessibility("id:native-nav-strip >> label:Sent")?.selected).toBe(true);
+  expect(app.accessibility("id:native-sidebar >> label:Sent")?.selected).toBe(true);
+  expect(app.accessibility("id:native-sidebar >> label:Inbox")?.selected).toBe(false);
   expect(app.accessibility("id:native-shell-title")?.name).toBe("Sent");
   expect(app.shows("text:Content of sent")).toBe(true);
+
+  // Collapsing removes the left rail and moves the toggle into the toolbar.
+  await app.press("label:Collapse sidebar");
+  expect(app.shows("id:native-sidebar")).toBe(false);
+  expect(app.shows("label:Expand sidebar")).toBe(true);
+  expect(app.layout("id:native-toolbar")?.width).toBe(1280);
+  await app.press("label:Expand sidebar");
+  expect(app.shows("id:native-sidebar")).toBe(true);
+  expect(app.accessibility("id:native-sidebar >> label:Sent")?.selected).toBe(true);
+  expect(app.shows("label:Collapse sidebar")).toBe(true);
+});
+
+test("a narrow Windows window keeps the drawer mode", async () => {
+  const app = await open("./native-shell.fixture.tsx", { width: 700, height: 800, platform: "windows" });
+  expect(app.shows("id:native-sidebar")).toBe(false);
+  expect(app.shows("id:native-nav-strip")).toBe(false);
+  expect(app.shows("label:Open menu")).toBe(true);
+
+  await app.press("label:Open menu");
+  expect(app.shows("id:native-drawer")).toBe(true);
+  expect(app.shows("id:native-drawer >> label:Sent")).toBe(true);
+  await app.press("id:native-drawer >> label:Sent");
+  expect(app.shows("id:native-drawer")).toBe(false);
+  expect(app.accessibility("id:native-shell-title")?.name).toBe("Sent");
 });
 
 test("moves the first-level nav to a phone bottom bar with a More sheet", async () => {
@@ -294,9 +329,13 @@ test("the secondary column survives a collapsed rail and Windows, and hides on p
   expect(app.shows("id:native-secondary-nav")).toBe(true);
   expect(app.shows("id:native-secondary-nav >> label:General")).toBe(true);
 
-  // Windows keeps the horizontal primary strip and still shows the column.
+  // Windows keeps the left sidebar and still shows the column.
   const windows = await open("./native-shell-workspace.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
-  expect(windows.shows("id:native-nav-strip")).toBe(true);
+  expect(windows.shows("id:native-sidebar")).toBe(true);
+  expect(windows.shows("id:native-nav-strip")).toBe(false);
+  expect(windows.shows("id:native-secondary-nav")).toBe(true);
+  await windows.press("label:Collapse sidebar");
+  expect(windows.shows("id:native-sidebar")).toBe(false);
   expect(windows.shows("id:native-secondary-nav")).toBe(true);
 
   // The phone layout drops the column and keeps the bottom bar.
@@ -438,7 +477,8 @@ test("windowBackdrop='window' lets Windows Mica show through the chrome wash", a
   expect(card?.backgroundColor).toBeDefined();
   expect(card?.cornerRadii).toEqual([18, 18, 18, 18]);
   expect(mica.viewStyle("id:native-toolbar")?.backgroundColor).toBeUndefined();
-  expect(mica.shows("id:native-nav-strip")).toBe(true);
+  expect(mica.shows("id:native-sidebar")).toBe(true);
+  expect(mica.shows("id:native-nav-strip")).toBe(false);
   expect(mica.shows("id:mica-page")).toBe(true);
 
   // The default remains the per-view blur path: on Windows without the prop
@@ -516,14 +556,26 @@ test("a frameless Windows window reserves the caption strip and keeps its toolba
   const app = await open("./native-shell.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
   const controls = app.layout("id:window-controls");
   expect(controls).toEqual({ x: 1142, y: 0, width: 138, height: 44, hidden: false, clipped: false });
-  expect(app.layout("id:native-toolbar")?.width).toBe(1280);
-  expect(app.layout("id:native-nav-strip")?.x).toBe(0);
-  expect(app.layout("id:native-nav-strip")?.width).toBe(1280);
+  // The sidebar band owns the left edge; the toolbar pane starts after it and
+  // ends at the window's right edge, under the caption reserve.
+  expect(app.layout("id:native-sidebar-bar")?.x).toBe(0);
+  expect(app.layout("id:native-sidebar-bar")?.width).toBe(192);
+  expect(app.layout("id:native-toolbar")?.x).toBe(192);
+  expect(app.layout("id:native-toolbar")?.width).toBe(1088);
+  expect(app.shows("id:native-nav-strip")).toBe(false);
   // The last toolbar action ends before the caption strip starts.
   const refresh = app.layout("id:native-toolbar >> label:Refresh");
   expect((refresh?.x ?? 0) + (refresh?.width ?? 0)).toBeLessThanOrEqual(controls!.x);
   expect(app.layout("id:window-close")?.x).toBe(1234);
   expect(app.accessibility("id:window-close")?.label).toBe("Close window");
+
+  // Collapsed, the sidebar band unmounts and the single toolbar pane spans the
+  // window, still ending before the caption buttons.
+  await app.press("label:Collapse sidebar");
+  expect(app.shows("id:native-sidebar-bar")).toBe(false);
+  expect(app.layout("id:native-toolbar")?.x).toBe(0);
+  expect(app.layout("id:native-toolbar")?.width).toBe(1280);
+  expect(app.layout("id:window-close")?.x).toBe(1234);
 });
 
 test("caption buttons read the localized ShellLabels", async () => {
@@ -594,16 +646,17 @@ test("the sidebar top band paints the fallback fill only where no system materia
   expect(mac.shows("id:native-sidebar-bar")).toBe(false);
   expect(mac.viewStyle("id:native-sidebar-bar")).toBeNull();
 
-  // Windows always chooses the horizontal nav strip (`mode()` returns
-  // "horizontal" before the width check), so there is no sidebar band there;
-  // the Mica wash is asserted on the toolbar band and nav strip in the
-  // windowBackdrop test below. The `mica()` branch of `sidebarBarStyle` is
-  // therefore unreachable at runtime on Windows.
+  // Windows keeps the same left sidebar and system material (Mac-style split
+  // bar): the sidebar band paints no app fill on native glass, and the Mica
+  // wash sits on the sidebar band and the toolbar band.
   const windows = await open("./native-shell.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
-  expect(windows.shows("id:native-nav-strip")).toBe(true);
-  expect(windows.shows("id:native-sidebar-bar")).toBe(false);
+  expect(windows.shows("id:native-sidebar")).toBe(true);
+  expect(windows.shows("id:native-sidebar-bar")).toBe(true);
+  expect(windows.viewStyle("id:native-sidebar-bar")?.backgroundColor).toBeUndefined();
   const mica = await open("./native-shell-mica.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
-  expect(mica.shows("id:native-sidebar-bar")).toBe(false);
+  expect(mica.shows("id:native-sidebar-bar")).toBe(true);
+  expect(alphaOf(mica.viewStyle("id:native-sidebar-bar")?.backgroundColor)).toBeGreaterThan(0.3);
+  expect(alphaOf(mica.viewStyle("id:native-sidebar-bar")?.backgroundColor)).toBeLessThan(0.5);
 
   // macOS ignores the Windows-only Mica prop: the band keeps native glass alone.
   const micaMac = await open("./native-shell-mica.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
@@ -698,12 +751,14 @@ test("the native drawer wrapper paints the fallback fill only without native gla
   expect(floatFallback.viewStyle("id:native-drawer-sidebar")?.backgroundColor).toBeDefined();
   expect(alphaOf(floatFallback.viewStyle("id:native-drawer-sidebar")?.backgroundColor)).toBe(1);
 
-  // Windows always uses the horizontal nav strip, so the drawer (and its Mica
-  // opaque-fill branch) never mounts there; no "Open menu" control exists.
+  // Windows narrow windows use the same drawer mode and its Mica opaque fill.
   const windows = await open("./native-shell-mica.fixture.tsx", { width: 700, height: 800, platform: "windows" });
-  expect(windows.shows("id:native-nav-strip")).toBe(true);
-  expect(windows.shows("label:Open menu")).toBe(false);
+  expect(windows.shows("id:native-nav-strip")).toBe(false);
+  expect(windows.shows("label:Open menu")).toBe(true);
   expect(windows.shows("id:native-drawer")).toBe(false);
+  await windows.press("label:Open menu");
+  expect(windows.shows("id:native-drawer")).toBe(true);
+  expect(alphaOf(windows.viewStyle("id:native-drawer-sidebar")?.backgroundColor)).toBeGreaterThan(0.95);
 });
 
 test("reduced motion places a shell route at once without an outgoing clone", async () => {
@@ -721,22 +776,26 @@ test("reduced motion places a shell route at once without an outgoing clone", as
   expect(app.viewStyle("id:sg-page")?.opacity).toBe(1);
 });
 
-test("windowBackdrop='window' washes the classic NativeShell toolbar and Windows nav strip", async () => {
-  // Over the window's own Mica material the classic toolbar band and the
-  // Windows nav strip wear the 40% wash with no per-view host blur; the
-  // content column keeps its opaque readable fill. The wash and the bottom
-  // hairline live on the TitleBar frame (`native-toolbar-bar`) so both span
-  // the caption-button reserve too, while the inner toolbar paints neither.
+test("windowBackdrop='window' washes the classic NativeShell sidebar, sidebar band and toolbar", async () => {
+  // Over the window's own Mica material the sidebar, its band and the toolbar
+  // band wear the 40% wash with no per-view host blur; the content column
+  // keeps its opaque readable fill. The wash and the bottom hairline live on
+  // the TitleBar frame (`native-toolbar-bar`) so both span the
+  // caption-button reserve too, while the inner toolbar paints neither.
   const mica = await open("./native-shell-mica.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
-  expect(mica.shows("id:native-nav-strip")).toBe(true);
+  expect(mica.shows("id:native-sidebar")).toBe(true);
+  expect(mica.shows("id:native-sidebar-bar")).toBe(true);
   const frame = mica.viewStyle("id:native-toolbar-bar");
   expect(alphaOf(frame?.backgroundColor)).toBeGreaterThan(0.3);
   expect(alphaOf(frame?.backgroundColor)).toBeLessThan(0.5);
   expect((frame?.boxShadow ?? []).some((layer) => layer.inset && layer.y === -1 && layer.blur === 0 && layer.spread === 0)).toBe(true);
   expect(mica.viewStyle("id:native-toolbar")?.backgroundColor).toBeUndefined();
   expect((mica.viewStyle("id:native-toolbar")?.boxShadow ?? []).length).toBe(0);
-  expect(alphaOf(mica.viewStyle("id:native-nav-strip")?.backgroundColor)).toBeGreaterThan(0.3);
-  expect(alphaOf(mica.viewStyle("id:native-nav-strip")?.backgroundColor)).toBeLessThan(0.5);
+  expect(alphaOf(mica.viewStyle("id:native-sidebar")?.backgroundColor)).toBeGreaterThan(0.3);
+  expect(alphaOf(mica.viewStyle("id:native-sidebar")?.backgroundColor)).toBeLessThan(0.5);
+  expect(alphaOf(mica.viewStyle("id:native-sidebar-bar")?.backgroundColor)).toBeGreaterThan(0.3);
+  expect(alphaOf(mica.viewStyle("id:native-sidebar-bar")?.backgroundColor)).toBeLessThan(0.5);
+  expect(mica.shows("id:native-nav-strip")).toBe(false);
   expect(alphaOf(mica.viewStyle("id:native-content")?.backgroundColor)).toBeGreaterThan(0.95);
   expect(mica.shows("text:Page of inbox")).toBe(true);
 
@@ -756,7 +815,8 @@ test("windowBackdrop='window' washes the classic NativeShell toolbar and Windows
   expect((framedFrame?.boxShadow ?? []).some((layer) => layer.inset && layer.y === -1 && layer.blur === 0 && layer.spread === 0)).toBe(true);
 
   // The default stays the per-view blur path: on Windows without the prop the
-  // toolbar band and strip keep their own fills.
+  // sidebar, sidebar band and toolbar band keep their own fills, and the left
+  // sidebar is mounted (no top strip).
   const blur = await open("./native-shell.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
   expect(alphaOf(blur.viewStyle("id:native-toolbar")?.backgroundColor)).toBeGreaterThan(0.7);
   expect(alphaOf(blur.viewStyle("id:native-toolbar-bar")?.backgroundColor)).toBeGreaterThan(0.7);

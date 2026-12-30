@@ -74,7 +74,7 @@ test("the sheet's window inset clears the desktop title-bar band and keeps the s
 });
 
 test("the toolbar pane keeps its right room and takes the left only without a sidebar", () => {
-  // Windows: caption buttons right; no sidebar pane in horizontal mode.
+  // Windows: caption buttons right; expanded sidebar pane owns the left edge.
   expect(toolbarControlInset({ left: 0, right: 138 }, false)).toEqual({ left: 0, right: 138 });
   // macOS collapsed: the toolbar pane owns the traffic-light edge.
   expect(toolbarControlInset({ left: 78, right: 0 }, false)).toEqual({ left: 78, right: 0 });
@@ -116,8 +116,7 @@ test("the native toolbar carries the brand only when no sidebar or open drawer d
   expect(nativeToolbarBrandShown("drawer", false, true)).toBe(false);
   // Compact toolbar at narrow widths never shows the toolbar brand.
   expect(nativeToolbarBrandShown("drawer", true, false)).toBe(false);
-  // No sidebar on horizontal or phone layouts: the toolbar owns the mark.
-  expect(nativeToolbarBrandShown("horizontal", false, false)).toBe(true);
+  // No sidebar on the phone layout: the toolbar owns the mark.
   expect(nativeToolbarBrandShown("mobile", false, false)).toBe(true);
   // A visible sidebar owns it in full and collapsed modes.
   expect(nativeToolbarBrandShown("full", false, false)).toBe(false);
