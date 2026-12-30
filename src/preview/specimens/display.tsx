@@ -481,7 +481,7 @@ function ChartStatCardSpecimen(props: PreviewRendererProps): JSX.Element {
       <ChartStatCard
         testID="preview-chart-stat-card"
         label={t("catalog.spec.stats.label")}
-        value={empty ? 0 : total}
+        value={empty ? t("catalog.spec.stats.na") : total}
         sub={
           t("catalog.spec.stats.sub", {
             rate: total > 0 ? t("catalog.spec.stats.rateFormat", { value: rate }) : t("catalog.spec.stats.na"),

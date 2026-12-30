@@ -503,8 +503,13 @@
  *       (`hasData()` else branch) instead of a 0% chart; the barrel exports
  *       `ChartStatCard` + the helpers + the types, the Preview entry covers them
  *       with honest states (`default`, `empty`) and the specimen builds its
- *       window through `buildUsageSeriesWindow`. 40 probes + 25 self-test cases
- *       (724 → 749 self-checks); self-test negatives revert each part.
+ *       window through `buildUsageSeriesWindow`. The helpers clamp malformed
+ *       counts (`count()`/`toPoint()`) and merge duplicate day buckets by
+ *       summing; `hasData` and `chartScale` share one `pointValue` predicate;
+ *       `mutedText()` is built per read; `open` resets on an undefined series;
+ *       hover tints over the `pane()` fill (`hoverTint()`); the manifest entry
+ *       block ends at its own `}),` (no tail scan). 48 probes + 33 self-test
+ *       cases (724 → 757 self-checks); self-test negatives revert each part.
  *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
@@ -3319,12 +3324,19 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       if (!/if \(series === undefined\) return undefined;/.test(windowFn)) {
         problems.push("buildUsageSeriesWindow must return undefined for an undefined series (no series, no card)");
       }
-      if (!/const end = utcDayStartMs\(now\);/.test(windowFn) || !/for \(let offset = count - 1; offset >= 0; offset -= 1\)/.test(windowFn)) {
-        problems.push("buildUsageSeriesWindow must lay the contiguous N-day UTC window ending at now's UTC day, oldest first");
+      if (!/const end = utcDayStartMs\(now\);/.test(windowFn) || !/for \(let offset = span - 1; offset >= 0; offset -= 1\)/.test(windowFn) || !/points\.push\(toPoint\(day, byDay\.get\(day\)\)\);/.test(windowFn)) {
+        problems.push("buildUsageSeriesWindow must lay the contiguous N-day UTC window ending at now's UTC day, oldest first, and build points through toPoint");
       }
-      if (!/const bucket = byDay\.get\(day\);/.test(windowFn) || !/total: bucket\?\.total \?\? 0,/.test(windowFn) || !/delivered: bucket\?\.delivered \?\? 0,/.test(windowFn) || !/failed: \(bucket\?\.failed \?\? 0\) \+ \(bucket\?\.deliveryFailed \?\? 0\),/.test(windowFn)) {
-        problems.push("buildUsageSeriesWindow must fill omitted buckets with zero-height points and fold deliveryFailed into failed (never invent values)");
+      if (!/const prior = byDay\.get\(bucket\.day\);\s+if \(!prior\) \{\s+byDay\.set\(bucket\.day, bucket\);\s+\} else \{\s+byDay\.set\(bucket\.day, \{[\s\S]*?total: count\(prior\.total\) \+ count\(bucket\.total\),[\s\S]*?segments: count\(prior\.segments\) \+ count\(bucket\.segments\),/.test(windowFn)) {
+        problems.push("buildUsageSeriesWindow must merge duplicate day buckets by summing their clamped counts (deliveryFailed included) instead of dropping earlier buckets");
       }
+    }
+    const toPointFn = functionDefinition(code, "function toPoint(");
+    if (!toPointFn || !/total: count\(bucket\?\.total\),/.test(toPointFn) || !/delivered: count\(bucket\?\.delivered\),/.test(toPointFn) || !/failed: count\(bucket\?\.failed\) \+ count\(bucket\?\.deliveryFailed\),/.test(toPointFn) || !/segments: count\(bucket\?\.segments\),/.test(toPointFn)) {
+      problems.push("toPoint must be the single sanitising point conversion (every count clamped non-negative finite, deliveryFailed folded into failed) used by both helpers and the table");
+    }
+    if (!/function count\(value: number \| undefined\): number \{\s+return typeof value === "number" && Number\.isFinite\(value\) \? Math\.max\(0, value\) : 0;\s+\}/.test(code)) {
+      problems.push("stats.tsx must clamp negative/non-finite counts to 0 in one count() helper");
     }
     const card = functionDefinition(code, "export function ChartStatCard(props: ChartStatCardProps)");
     if (!card) {
@@ -3342,8 +3354,17 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       if (!/const MINI_HEIGHT = 40;/.test(code) || !/height: MINI_HEIGHT/.test(card)) {
         problems.push("ChartStatCard mini chart must stay 40 pt tall (MINI_HEIGHT = 40, no axes)");
       }
-      if (!/const hasData = \(\): boolean => detailPoints\(\)\.some\(\(point\) => point\.total > 0\);/.test(card)) {
-        problems.push("ChartStatCard must derive its data presence from the window points (hasData: some total > 0)");
+      if (!/const hasData = \(\): boolean => detailPoints\(\)\.some\(\(point\) => pointValue\(point\) > 0\);/.test(card) || !/function pointValue\(point: UsageSeriesPoint\): number \{\s+return Math\.max\(count\(point\.total\), count\(point\.delivered\) \+ count\(point\.failed\)\);\s+\}/.test(code)) {
+        problems.push("ChartStatCard must derive hasData and chartScale from one pointValue predicate (max(total, delivered+failed))");
+      }
+      if (!/const mutedText = \(\): TextStyle => \(\{ fontSize: 11, fontVariant: \["tabular-nums"\], color: token\("muted-foreground"\) \}\);/.test(code) || /const mutedText: TextStyle =/.test(code)) {
+        problems.push("ChartStatCard axis labels must build mutedText() per read (never a module-level style freezing token colours across theme switches)");
+      }
+      if (!/effect\(\(\) => \{\s+if \(points\(\) === undefined && open\(\)\) open\.set\(false\);\s+\}\);/.test(card)) {
+        problems.push("ChartStatCard must close the detail when the series becomes undefined (open reset on a transient no-series gap)");
+      }
+      if (!/hoverStyle=\{hoverTint\(\)\}/.test(card) || !/const hoverTint = \(\): ViewStyle => \(\{\s+backgroundImage: liveBlurBlocked\(\)/.test(code)) {
+        problems.push("ChartStatCard hover must tint over the pane() card fill (hoverTint gradient layers), never replace it with the airy bare hover fill");
       }
       if (!/<If[\s\S]*?when=\{hasData\(\)\}[\s\S]*?else=\{/.test(card) || !/labels\(\)\.emptyHint/.test(card)) {
         problems.push("ChartStatCard must show the empty hint instead of a 0% chart when the window has no data");
@@ -3407,9 +3428,12 @@ export function contractProblems({ controls, overlays, motionExtras, collections
     }
   }
   if (statsManifest) {
-    const entry = block(statsManifest, 'id: "ChartStatCard"', "});");
+    // The manifest entry closes with `}),` (catalogEntry({ ... })), so the block
+    // terminates at the entry's own closing line, not at a later `});` in the tail.
+    const entry = block(statsManifest, 'id: "ChartStatCard"', "}),");
     if (!entry) problems.push("src/preview/manifest.ts: ChartStatCard entry is missing");
     else {
+      if (/catalogEntry\(\{/.test(entry)) problems.push('src/preview/manifest.ts: ChartStatCard entry must close with "})," before the next catalogEntry (no tail scan)');
       if (!/covers: \[\s*"ChartStatCard"/.test(entry)) problems.push('src/preview/manifest.ts: ChartStatCard entry must cover ["ChartStatCard", …]');
       if (!/states: \["default", "empty"\]/.test(entry)) problems.push('src/preview/manifest.ts: ChartStatCard must declare the honest states it shows (default, empty)');
       if (!/id: "week"/.test(entry) || !/id: "sparse"/.test(entry)) problems.push("src/preview/manifest.ts: ChartStatCard variants must include week and sparse");
@@ -4755,24 +4779,60 @@ function selfTest() {
   const goodStats = [
     'export function utcDayStartMs(now: Date = new Date()): number { return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()); }',
     'export function utcDayKey(date: Date): string { const y = date.getUTCFullYear(); return `${y}-01-01`; }',
-    'export function usagePointsFromSeries(series: readonly UsageSeriesBucket[]): UsageSeriesPoint[] { return series.map((bucket) => ({ day: bucket.day, label: bucket.day.slice(5), total: bucket.total, delivered: bucket.delivered, failed: bucket.failed + (bucket.deliveryFailed ?? 0), segments: bucket.segments })); }',
+    'function count(value: number | undefined): number {',
+    '  return typeof value === "number" && Number.isFinite(value) ? Math.max(0, value) : 0;',
+    '}',
+    'function toPoint(day: string, bucket: UsageSeriesBucket | undefined): UsageSeriesPoint {',
+    '  return {',
+    '    day,',
+    '    label: day.slice(5),',
+    '    total: count(bucket?.total),',
+    '    delivered: count(bucket?.delivered),',
+    '    failed: count(bucket?.failed) + count(bucket?.deliveryFailed),',
+    '    segments: count(bucket?.segments),',
+    '  };',
+    '}',
+    'export function usagePointsFromSeries(series: readonly UsageSeriesBucket[]): UsageSeriesPoint[] { return series.map((bucket) => toPoint(bucket.day, bucket)); }',
     'export function buildUsageSeriesWindow(series: readonly UsageSeriesBucket[] | undefined, days: number, now: Date = new Date()): UsageSeriesPoint[] | undefined {',
     '  if (series === undefined) return undefined;',
-    '  const byDay = new Map(series.map((bucket) => [bucket.day, bucket]));',
+    '  const byDay = new Map<string, UsageSeriesBucket>();',
+    '  for (const bucket of series) {',
+    '    const prior = byDay.get(bucket.day);',
+    '    if (!prior) {',
+    '      byDay.set(bucket.day, bucket);',
+    '    } else {',
+    '      byDay.set(bucket.day, {',
+    '        day: bucket.day,',
+    '        total: count(prior.total) + count(bucket.total),',
+    '        delivered: count(prior.delivered) + count(bucket.delivered),',
+    '        failed: count(prior.failed) + count(bucket.failed),',
+    '        deliveryFailed: count(prior.deliveryFailed) + count(bucket.deliveryFailed),',
+    '        segments: count(prior.segments) + count(bucket.segments),',
+    '      });',
+    '    }',
+    '  }',
     '  const end = utcDayStartMs(now);',
-    '  const count = Number.isFinite(days) ? Math.max(0, Math.floor(days)) : 0;',
+    '  const span = Number.isFinite(days) ? Math.max(0, Math.floor(days)) : 0;',
     '  const points: UsageSeriesPoint[] = [];',
-    '  for (let offset = count - 1; offset >= 0; offset -= 1) {',
+    '  for (let offset = span - 1; offset >= 0; offset -= 1) {',
     '    const day = utcDayKey(new Date(end - offset * DAY_MS));',
-    '    const bucket = byDay.get(day);',
-    '    points.push({ day, label: day.slice(5), total: bucket?.total ?? 0, delivered: bucket?.delivered ?? 0, failed: (bucket?.failed ?? 0) + (bucket?.deliveryFailed ?? 0), segments: bucket?.segments ?? 0 });',
+    '    points.push(toPoint(day, byDay.get(day)));',
     '  }',
     '  return points;',
+    '}',
+    'function pointValue(point: UsageSeriesPoint): number {',
+    '  return Math.max(count(point.total), count(point.delivered) + count(point.failed));',
     '}',
     'const MINI_HEIGHT = 40; const MINI_TOP_MARGIN = 2;',
     'const deliveredColor = token("success");',
     'const failedColor = token("destructive");',
     'const border = token("border");',
+    'const mutedText = (): TextStyle => ({ fontSize: 11, fontVariant: ["tabular-nums"], color: token("muted-foreground") });',
+    'const hoverTint = (): ViewStyle => ({',
+    '  backgroundImage: liveBlurBlocked()',
+    '    ? `linear-gradient(${token("hover")}, ${token("hover")}), linear-gradient(${token("card")}, ${token("card")})`',
+    '    : `linear-gradient(${token("hover")}, ${token("hover")})`,',
+    '});',
     'const DEFAULT_CHART_STAT_CARD_LABELS: ChartStatCardLabels = { detail: "View details", emptyHint: "No records in this window", accessibleHint: "x" };',
     'function drawStackedBars(cx: CanvasRenderingContext2D, points: readonly UsageSeriesPoint[], width: number, height: number, opts: { topMargin: number; tickMax: number }): void {',
     '  cx.fillStyle = deliveredColor;',
@@ -4783,10 +4843,13 @@ function selfTest() {
     'export function ChartStatCard(props: ChartStatCardProps) {',
     '  const points = (): UsageSeriesPoint[] | undefined => props.points;',
     '  const detailPoints = (): UsageSeriesPoint[] => points() ?? [];',
-    '  const hasData = (): boolean => detailPoints().some((point) => point.total > 0);',
+    '  const hasData = (): boolean => detailPoints().some((point) => pointValue(point) > 0);',
     '  const labels = (): ChartStatCardLabels => ({ ...DEFAULT_CHART_STAT_CARD_LABELS, ...(props.labels ?? {}) });',
     '  const accessibleName = (): string => props.accessibilityLabel ?? `${props.label}: ${labels().accessibleHint}`;',
     '  const open = signal(false);',
+    '  effect(() => {',
+    '    if (points() === undefined && open()) open.set(false);',
+    '  });',
     '  const drawMini = (cx: CanvasRenderingContext2D, { width, height }: { width: number; height: number }) => { drawStackedBars(cx, list, width, height, { topMargin: MINI_TOP_MARGIN, tickMax: scale.tickMax }); };',
     '  const drawDetail = (cx: CanvasRenderingContext2D, { width, height }: { width: number; height: number }) => {',
     '    cx.fillStyle = token("border");',
@@ -4800,13 +4863,13 @@ function selfTest() {
     '  return (',
     '    <If when={points() !== undefined}>',
     '      <>',
-    '        <View testID={props.testID} role="button" accessibilityLabel={accessibleName()} onPress={() => open.set(true)}>',
+    '        <View testID={props.testID} role="button" accessibilityLabel={accessibleName()} onPress={() => open.set(true)} hoverStyle={hoverTint()}>',
     '          <View testID={`${prefix()}-mini-chart`} style={{ width: "100%", height: MINI_HEIGHT, position: "relative" }}><Canvas draw={drawMini} /></View>',
     '        </View>',
     '        <Dialog open={open()} onOpenChange={(next) => open.set(next)} title={props.label} icon="chart-candlestick" testID={`${prefix()}-detail`}>',
     '          <If when={hasData()} else={<View testID={`${prefix()}-detail-empty`}><Text>{labels().emptyHint}</Text></View>}>',
     '            <View testID={`${prefix()}-detail-content`}>',
-    '              <View testID={`${prefix()}-detail-chart`}><Canvas draw={drawDetail} /></View>',
+    '              <View testID={`${prefix()}-detail-chart`}><Canvas draw={drawDetail} /><Text style={mutedText()}>0</Text></View>',
     '              <Table testID={`${prefix()}-detail-table`} accessibilityLabel={labels().table} />',
     '            </View>',
     '          </If>',
@@ -4816,7 +4879,16 @@ function selfTest() {
     '  );',
     '}',
   ].join("\n");
-  const goodStatsManifest = 'catalogEntry({ id: "ChartStatCard", covers: ["ChartStatCard"], states: ["default", "empty"], variants: [{ id: "week" }, { id: "sparse" }] });';
+  const goodStatsManifest = [
+    'catalogEntry({',
+    '  id: "ChartStatCard",',
+    '  category: "display",',
+    '  covers: ["ChartStatCard", "buildUsageSeriesWindow"],',
+    '  states: ["default", "empty"],',
+    '  variants: [{ id: "week" }, { id: "sparse" }],',
+    '}),',
+    'catalogEntry({ id: "NextEntry", states: ["default"] }),',
+  ].join("\n");
   const goodStatsSpecimen = 'function ChartStatCardSpecimen(props: PreviewRendererProps): JSX.Element { const points = buildUsageSeriesWindow(empty ? STATS_ZERO : sparse ? STATS_SPARSE : STATS_WEEK, 7, STATS_NOW) ?? []; return <View testID="preview-chart-stat-card"><ChartStatCard points={points} /></View>; }';
   const goodStatsBarrel = 'export { ChartStatCard, buildUsageSeriesWindow, usagePointsFromSeries, utcDayKey, utcDayStartMs } from "./kit/stats"; export type { ChartStatCardLabels, ChartStatCardProps, UsageSeriesBucket, UsageSeriesPoint } from "./kit/stats";';
   const good = {
@@ -5903,8 +5975,14 @@ function selfTest() {
     ["Android docs guard type-doc quote passes", contractProblems({ ...good, docs: { ...good.docs, "research/liquid-glass.md": `${good.docs["research/liquid-glass.md"]}\nThe type documentation is explicit:\n\n- Drawn on Android 13+.\n\nThere is **no \`glassEffect\` availability accessor** in 0.11.1.\n` } }).length, 0],
     // Rule (aa): ChartStatCard traceable stats card.
     ["ChartStatCard undefined series returns card fails", contractProblems({ ...good, stats: good.stats.replace("if (series === undefined) return undefined;", "") }).length > 0, true],
-    ["ChartStatCard window omits zero fill fails", contractProblems({ ...good, stats: good.stats.replace("total: bucket?.total ?? 0,", "total: bucket?.total ?? 1,") }).length > 0, true],
-    ["ChartStatCard deliveryFailed fold dropped fails", contractProblems({ ...good, stats: good.stats.replace("failed: (bucket?.failed ?? 0) + (bucket?.deliveryFailed ?? 0),", "failed: bucket?.failed ?? 0,") }).length > 0, true],
+    ["ChartStatCard window omits zero fill fails", contractProblems({ ...good, stats: good.stats.replace("total: count(bucket?.total),", "total: count(bucket?.total) + 1,") }).length > 0, true],
+    ["ChartStatCard deliveryFailed fold dropped fails", contractProblems({ ...good, stats: good.stats.replace("failed: count(bucket?.failed) + count(bucket?.deliveryFailed),", "failed: count(bucket?.failed),") }).length > 0, true],
+    ["ChartStatCard negative count not clamped fails", contractProblems({ ...good, stats: good.stats.replace("return typeof value === \"number\" && Number.isFinite(value) ? Math.max(0, value) : 0;", "return typeof value === \"number\" && Number.isFinite(value) ? value : 0;") }).length > 0, true],
+    ["ChartStatCard duplicate day merge dropped fails", contractProblems({ ...good, stats: good.stats.replace("const prior = byDay.get(bucket.day);", "const prior = undefined;") }).length > 0, true],
+    ["ChartStatCard hasData total-only lies fails", contractProblems({ ...good, stats: good.stats.replace("return Math.max(count(point.total), count(point.delivered) + count(point.failed));", "return count(point.total);") }).length > 0, true],
+    ["ChartStatCard mutedText module constant fails", contractProblems({ ...good, stats: good.stats.replace('const mutedText = (): TextStyle => ({ fontSize: 11, fontVariant: ["tabular-nums"], color: token("muted-foreground") });', 'const mutedText: TextStyle = { fontSize: 11, fontVariant: ["tabular-nums"], color: token("muted-foreground") };').replace("<Text style={mutedText()}>0</Text>", "<Text style={mutedText}>0</Text>") }).length > 0, true],
+    ["ChartStatCard open reset dropped fails", contractProblems({ ...good, stats: good.stats.replace("if (points() === undefined && open()) open.set(false);", "") }).length > 0, true],
+    ["ChartStatCard hover replaces pane fill fails", contractProblems({ ...good, stats: good.stats.replace("hoverStyle={hoverTint()}", "hoverStyle={hovered()}") }).length > 0, true],
     ["ChartStatCard no-series guard dropped fails", contractProblems({ ...good, stats: good.stats.replace("<If when={points() !== undefined}>", "<If when={true}>") }).length > 0, true],
     ["ChartStatCard rounded bars fail", contractProblems({ ...good, stats: good.stats + "\nconst bad = () => cx.roundRect(0, 0, 1, 1, 2);" }).length > 0, true],
     ["ChartStatCard border radius bars fail", contractProblems({ ...good, stats: good.stats.replace('const MINI_HEIGHT = 40;', 'const MINI_HEIGHT = 40; const bad = { borderRadius: 2 };') }).length > 0, true],
@@ -5923,8 +6001,10 @@ function selfTest() {
     ["ChartStatCard barrel export missing fails", contractProblems({ ...good, statsBarrel: 'export { DecisionCard } from "./kit/decision";' }).length > 0, true],
     ["ChartStatCard barrel helper export missing fails", contractProblems({ ...good, statsBarrel: good.statsBarrel.replace("buildUsageSeriesWindow, ", "") }).length > 0, true],
     ["ChartStatCard barrel type export missing fails", contractProblems({ ...good, statsBarrel: good.statsBarrel.replace("ChartStatCardProps, ", "") }).length > 0, true],
-    ["ChartStatCard manifest cover lie fails", contractProblems({ ...good, statsManifest: good.statsManifest.replace('covers: ["ChartStatCard"]', 'covers: ["Other"]') }).length > 0, true],
+    ["ChartStatCard manifest cover lie fails", contractProblems({ ...good, statsManifest: good.statsManifest.replace('covers: ["ChartStatCard", "buildUsageSeriesWindow"]', 'covers: ["Other"]') }).length > 0, true],
     ["ChartStatCard manifest state lie fails", contractProblems({ ...good, statsManifest: good.statsManifest.replace('states: ["default", "empty"]', 'states: ["default"]') }).length > 0, true],
+    ["ChartStatCard manifest entry closes without terminator fails", contractProblems({ ...good, statsManifest: good.statsManifest.replace('}),', '});') }).length > 0, true],
+    ["ChartStatCard manifest tail entries cannot mask the state lie fails", contractProblems({ ...good, statsManifest: good.statsManifest.replace('states: ["default", "empty"]', 'states: ["default"]') + '\ncatalogEntry({ id: "Tail", states: ["default", "empty"] }),' }).length > 0, true],
     ["ChartStatCard specimen skips window helper fails", contractProblems({ ...good, statsSpecimen: good.statsSpecimen.replace("buildUsageSeriesWindow(empty ? STATS_ZERO : sparse ? STATS_SPARSE : STATS_WEEK, 7, STATS_NOW)", "[]") }).length > 0, true],
     ["ChartStatCard specimen missing component fails", contractProblems({ ...good, statsSpecimen: good.statsSpecimen.replace("<ChartStatCard points={points} />", "<View />") }).length > 0, true],
     ["preview good fixture passes", contractProblems(good).length, 0],

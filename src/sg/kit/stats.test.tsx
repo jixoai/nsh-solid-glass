@@ -71,6 +71,30 @@ test("series helpers: UTC day keys and the contiguous window with omitted bucket
   expect(mapped.length).toBe(SERIES.length);
   expect(mapped[3].failed).toBe(1);
   expect(mapped[3].label).toBe("12-29");
+
+  // Duplicate day buckets merge by summing in the window (earlier buckets are
+  // never dropped); every count clamps negative/non-finite to 0 in both
+  // helpers, so a malformed bucket never paints a negative bar or cell.
+  const merged = buildUsageSeriesWindow(
+    [
+      { day: "2026-12-29", total: 12, delivered: 11, failed: 0, deliveryFailed: 1, segments: 22 },
+      { day: "2026-12-29", total: 1, delivered: 1, failed: 0, segments: 2 },
+      { day: "2026-12-30", total: -5, delivered: Number.NaN, failed: -2, segments: -1 },
+    ],
+    7,
+    NOW,
+  );
+  expect(merged?.[5].day).toBe("2026-12-29");
+  expect(merged?.[5].total).toBe(13);
+  expect(merged?.[5].delivered).toBe(12);
+  expect(merged?.[5].failed).toBe(1);
+  expect(merged?.[5].segments).toBe(24);
+  expect(merged?.[6].total).toBe(0);
+  expect(merged?.[6].delivered).toBe(0);
+  expect(merged?.[6].failed).toBe(0);
+  expect(merged?.[6].segments).toBe(0);
+  const clamped = usagePointsFromSeries([{ day: "2026-12-30", total: -5, delivered: Number.NaN, failed: -2, deliveryFailed: Number.POSITIVE_INFINITY, segments: -1 }]);
+  expect(clamped[0]).toEqual({ day: "2026-12-30", label: "12-30", total: 0, delivered: 0, failed: 0, segments: 0 });
 });
 
 test("no series, no card: points === undefined renders nothing", async () => {
@@ -145,6 +169,19 @@ test("pressing the card opens the read-only detail dialog with summary, chart, a
 
 test("the empty window shows the empty hint instead of a 0% chart", async () => {
   const app = await open("./stats.fixture.tsx", VIEWPORT);
+  // The card-level empty face: the mini slot shows the hint and no Canvas;
+  // the accessible label is the hint, not an image chart.
+  expect(app.shows("id:stats-card-empty-empty")).toBe(true);
+  expect(app.shows("id:stats-card-empty-mini-chart")).toBe(true);
+  expect(app.accessibility("id:stats-card-empty-mini-chart")?.label).toBe("No records in this window");
+  expect(app.accessibility("id:stats-card-empty-mini-chart")?.role).toBe(undefined);
+  const emptyTree = JSON.stringify(app.layoutTree());
+  expect(emptyTree.includes("stats-card-empty-empty")).toBe(true);
+  // A window whose only point has total 0 but delivered 5 is NOT empty: the
+  // same predicate (total vs delivered+failed) drives hasData and chartScale.
+  expect(app.shows("id:stats-card-delivered-empty")).toBe(false);
+  expect(app.accessibility("id:stats-card-delivered-mini-chart")?.role).toBe("image");
+  expect(app.accessibility("id:stats-card-delivered-mini-chart")?.label).toBe("Delivered with zero total mini bar chart");
   await app.press("id:stats-card-empty");
   await app.waitUntil(() => app.shows("id:stats-card-empty-detail"));
   expect(app.shows("id:stats-card-empty-detail-empty")).toBe(true);
@@ -186,14 +223,50 @@ test("keyboard: Tab reaches the card and Space/Enter open the detail; Escape clo
 test("a reactive series swap mounts and unmounts the card; no series when removed", async () => {
   const app = await open("./stats.fixture.tsx", VIEWPORT);
   expect(app.shows("id:stats-card-reactive")).toBe(true);
-  await app.press("id:stats-toggle-reactive");
+  // Open the detail first: a transient no-series gap closes the dialog with
+  // the card, and when the series returns the dialog stays closed (never
+  // reopens by itself from stale `open` state).
+  await app.press("id:stats-card-reactive");
+  await app.waitUntil(() => app.shows("id:stats-card-reactive-detail"));
+  expect(app.shows("id:stats-card-reactive-detail")).toBe(true);
+  await app.keyboard.press("mod+k");
   await app.waitUntil(() => !app.shows("id:stats-card-reactive"));
   expect(app.shows("id:stats-card-reactive")).toBe(false);
+  expect(app.shows("id:stats-card-reactive-detail")).toBe(false);
   expect(app.layout("id:stats-card-reactive")).toBeNull();
-  await app.press("id:stats-toggle-reactive");
+  await app.keyboard.press("mod+k");
   await app.waitUntil(() => app.shows("id:stats-card-reactive"));
   expect(app.shows("id:stats-card-reactive")).toBe(true);
+  expect(app.shows("id:stats-card-reactive-detail")).toBe(false);
   // The card's accessible name follows its label; locale-style overrides
   // come from labels (the component itself has no i18n import).
   expect(app.accessibility("id:stats-card-reactive")?.label).toBe("Reactive series: click to view statistics detail");
+});
+
+test("detail axis labels follow a live light/dark switch and the card hover keeps its pane fill", async () => {
+  const app = await open("./stats.fixture.tsx", { ...VIEWPORT, colorScheme: "dark" });
+  // Resting card fill: the pane() material (card colour over background); the
+  // hover state must keep that heavy fill, only tinting over it.
+  const rest = app.viewStyle("id:stats-card-week");
+  expect(rest?.backgroundColor).toBeDefined();
+  const restColor = rest?.backgroundColor ?? "";
+  await app.hover("id:stats-card-week");
+  await app.wait(80);
+  const hovered = app.viewStyle("id:stats-card-week");
+  // The hover fill is the same heavy card colour (the hover tint is a second
+  // background gradient over it), never the airy bare `hover` token.
+  expect(hovered?.backgroundColor).toBe(restColor);
+  expect(hovered?.backgroundColor).not.toBe("#ffffff14");
+  expect(hovered?.backgroundColor).not.toBe("#292e381a");
+  await app.press("id:stats-card-week");
+  await app.waitUntil(() => app.shows("id:stats-card-week-detail"));
+  const darkInk = app.spanStyle("id:stats-card-week-detail-yaxis >> text:12").color;
+  expect(darkInk).toBeDefined();
+  await app.keyboard.press("mod+shift+l");
+  await app.wait(160);
+  const lightInk = app.spanStyle("id:stats-card-week-detail-yaxis >> text:12").color;
+  // The muted axis-label ink is built per read (token("muted-foreground")) so
+  // the live scheme switch relabels it instead of freezing the dark colour.
+  expect(lightInk).not.toBe(darkInk);
+  expect(lightInk).toBeDefined();
 });

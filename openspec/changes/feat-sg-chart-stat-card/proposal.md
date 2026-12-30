@@ -42,13 +42,33 @@ native Solid Glass equivalent so consumer projects do not hand-roll one.
   7-day window through `buildUsageSeriesWindow`; variants `week`/`sparse`,
   states `default`/`empty`; en + zh-CN copy in `locales/preview-catalog.*`.
 - INTEGRATION catalog + next-release migration note; AGENTS bullet + counts;
-  README ×12 counts (280 components / 39 modules / 140 entries / 725 tests in
+  README ×12 counts (280 components / 39 modules / 140 entries / 726 tests in
   78 files); `src/preview/README.md`; OpenSpec change.
 - Contract gate rule (aa) for the new module (pure helper behavior, no-series
   no-render, square `fillRect` bars / straight grid lines, integer ticks,
   semantic tokens, no hex/i18n, Dialog+Table detail, barrel/manifest/specimen
-  wiring): 40 probes + 25 self-test cases (724 -> 749 self-checks).
+  wiring): 48 probes + 33 self-test cases (724 -> 757 self-checks).
 - Catalog 140 entries / 280 components / 39 modules; state matrix 61/99/160.
+
+## Deviation (standard rule 6 — chart library)
+
+The standard names a chart library; `nsh/base/plot` (`Plot`/`Bar` stack/
+`Grid`/`PlotAxis`/`PlotLabel`) ships in nsh 0.11.1, so it is a real option.
+`ChartStatCard` deliberately keeps a static Canvas primitive instead:
+
+- it is the Solid Glass component the standard names for NSH consumers, and it
+  draws like the kit's existing Canvas primitives (`Waveform`/`RingMeter`):
+  same theme tokens, deterministic geometry, one shared `chartScale` for mini
+  and detail, square `fillRect` bars, straight 1 pt grid lines;
+- the card is read-only (no hover/tooltip/keyboard-row machinery), and a
+  no-axis 40 pt mini chart plus a read-only detail has no plot interaction to
+  carry;
+- `nsh/base/plot` stays the upstream option to re-evaluate if/when a no-axis
+  mini + read-only detail mode fits; no hand-rolled consumer chart engine is
+  expected — consumers still use this SG component.
+
+The deviation is repeated in `INTEGRATION.md`, `AGENTS.md` and the
+`src/sg/kit/stats.tsx` header comment.
 
 ## Limits
 

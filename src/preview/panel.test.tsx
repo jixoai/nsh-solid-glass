@@ -931,7 +931,7 @@ test("panel: ChartStatCard variants and states drive the traceable card (week, s
   await app.waitUntil(() => app.shows("id:preview-chart-stat-card-empty"));
   expect(app.texts("id:preview-chart-stat-card-empty").join("")).toBe("No records in this window");
   expect(app.shows("id:preview-chart-stat-card-mini-chart")).toBe(true);
-  expect(app.texts("id:preview-chart-stat-card-value").join("")).toBe("0");
+  expect(app.texts("id:preview-chart-stat-card-value").join("")).toBe("—");
   await app.press("id:preview-chart-stat-card");
   await app.waitUntil(() => app.shows("id:preview-chart-stat-card-detail-empty"));
   expect(app.shows("id:preview-chart-stat-card-detail-chart")).toBe(false);

@@ -540,7 +540,7 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
   catalogEntry({
     id: "ChartStatCard",
     category: "display",
-    covers: ["ChartStatCard", "UsageSeriesBucket", "UsageSeriesPoint", "ChartStatCardLabels", "buildUsageSeriesWindow", "usagePointsFromSeries", "utcDayKey", "utcDayStartMs"],
+    covers: ["ChartStatCard", "buildUsageSeriesWindow", "usagePointsFromSeries", "utcDayKey", "utcDayStartMs"],
     tags: ["stats", "chart", "history", "series", "card", "dialog", "table", "canvas"],
     source: "src/sg/kit/stats.tsx ChartStatCard · Canvas 2D stacked square bars on token(\"success\")/token(\"destructive\") + Dialog + Table",
     states: ["default", "empty"],

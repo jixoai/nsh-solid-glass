@@ -4,7 +4,7 @@
 // tracker around the card so the keyboard test can walk the real Tab order.
 // A test fixture, not an export.
 
-import { effect, keymap, mount, signal, Text, token, View, type JSX } from "nsh";
+import { colorScheme, effect, keymap, mount, setColorScheme, signal, Text, token, View, type JSX } from "nsh";
 import { Button } from "./base";
 import { ChartStatCard, buildUsageSeriesWindow, type UsageSeriesBucket } from "./stats";
 
@@ -46,6 +46,10 @@ function Harness() {
   const reactiveSeries = signal<UsageSeriesBucket[] | undefined>(SERIES);
   const reactivePoints = () => buildUsageSeriesWindow(reactiveSeries(), 7, NOW);
   effect(() => keymap.bind("mod+k", () => reactiveSeries.set(reactiveSeries() === undefined ? SERIES : undefined)));
+  // A live scheme switch so the theme test can prove the detail axis labels
+  // follow light/dark while the dialog is open (keyboard only: the modal
+  // covers the page's buttons).
+  effect(() => keymap.bind("mod+shift+l", () => setColorScheme(colorScheme() === "dark" ? "light" : "dark")));
   return (
     <View style={{ width: 760, padding: 18, gap: 16, backgroundColor: token("background") }}>
       <Text testID="stats-focus">{`Focus: ${focus()}`}</Text>
@@ -81,6 +85,14 @@ function Harness() {
           points={empty}
           detailSummary="Total 0 · Delivered 0 · Failed 0 · Segments 0"
           labels={{ emptyHint: "No records in this window" }}
+        />
+      </View>
+      <View style={{ width: 360 }}>
+        <ChartStatCard
+          testID="stats-card-delivered"
+          label="Delivered with zero total"
+          value={5}
+          points={[{ day: "2026-12-30", label: "12-30", total: 0, delivered: 5, failed: 0, segments: 1 }]}
         />
       </View>
       <View style={{ width: 360 }}>
