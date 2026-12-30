@@ -73,5 +73,9 @@ jobs:
         run: node scripts/check-lazy-loading.mjs
       - name: lazy loading self-test
         run: node scripts/check-lazy-loading.mjs --self-test
+      - name: test practice gate
+        run: node scripts/check-test-practice.mjs
+      - name: test practice self-test
+        run: node scripts/check-test-practice.mjs --self-test
       - name: web boot self-test
         run: node scripts/web-boot.mjs --self-test
