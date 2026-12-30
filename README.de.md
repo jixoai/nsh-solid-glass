@@ -4,7 +4,7 @@
 
 **Solid Glass — ein shadcn/ui-Theme — wieder aufgebaut als native NSH-Komponentenbibliothek.**
 
-Ein Theme, **279 Komponenten · 3 Fenster-Shells · 22 Live-Seiten**, gerendert mit nativen AppKit-/Win32-/GTK-/UIKit-/Android-Views und WebAssembly. Kein Webview, kein statisches Mockup.
+Ein Theme, **280 Komponenten · 3 Fenster-Shells · 22 Live-Seiten**, gerendert mit nativen AppKit-/Win32-/GTK-/UIKit-/Android-Views und WebAssembly. Kein Webview, kein statisches Mockup.
 
 [Live-Demo](https://nsh-solid-glass.jixoai.com/) · [Downloads](https://github.com/jixoai/nsh-solid-glass/releases/latest) · [Integration](INTEGRATION.md) · [Theme-JSON](theme/solid-glass.json)
 
@@ -36,22 +36,22 @@ Jedes Bild ist ein Live-Build dieses Repositorys.
 ## Highlights
 
 - **Native Materialien, ein Theme.** Farben kommen über `token()` aus `theme/solid-glass.json`; Flächen folgen dem Solid-Glass-Kantenrezept (Rand + innere Haarlinie + Außenkante + Kontakt + Schatten), niemals einem Verlauf über eine Fläche. Panel < Karte < Popover nach Dicke.
-- **Vollständiges Komponenten-Kit.** 279 öffentliche Komponenten in 38 Modulen: Aktionen, Anzeige, Formulare (Datum/Uhrzeit, Farbwähler, Emoji, OTP, Zahl), Navigation, Overlays, Datensammlungen, Toolbars/Menüs, KI-Elemente, Effekte, HUD-Bausteine, Motion-Bausteine und Liquid-Glass-Steuerelemente.
+- **Vollständiges Komponenten-Kit.** 280 öffentliche Komponenten in 39 Modulen: Aktionen, Anzeige, Formulare (Datum/Uhrzeit, Farbwähler, Emoji, OTP, Zahl), Navigation, Overlays, Datensammlungen, Toolbars/Menüs, KI-Elemente, Effekte, HUD-Bausteine, Motion-Bausteine und Liquid-Glass-Steuerelemente.
 - **Drei Fenster-Shells.** `AppShell` (Glass Shell / Floating Canvas), `NativeShell` (native Vibrancy, gruppierte Sidebar, Bottom-Bar auf dem Telefon) und `UnifiedShell` (einheitliche Toolbar, schwebende native Fenstersteuerelemente).
 - **Kontinuierliche Ecken & gemeinsame Motion.** Jeder Radius trägt `borderCurve: "continuous"` (Superellipse); verschachtelte Radien bleiben konzentrisch. Alle Timings und Kurven stammen aus `MOTION`; Seitenwechsel nutzen Shared Bounds mit einem gepaarten Glas-Weichzeichner.
 - **Progressiver Weichzeichner.** Mehrschichtiger maskierter Backdrop-Weichzeichner für Header, Docks und Sidebar-Ränder, mit scrollbewussten Auto-Ramps und einem opaken Fallback, wo es keinen Backdrop-Weichzeichner gibt.
 - **Plattform-ehrlich.** macOS, Windows, Linux/GTK, iOS, Android und Web; GPUI und TUI sind dokumentierte Embed-Ziele. macOS, Windows und Web werden auf echten Hosts gemessen; andere Plattformen sind nur dokumentiert. Unter Windows 11 öffnet die Demo ein undurchsichtiges gerahmtes Mica-Fenster (`<Window transparent={false} backdrop="window">` mit `capabilities.windows: true`), sodass nsh die nativen Titelknöpfe zeichnet und alle drei Shells das Fenstermaterial mit `windowBackdrop="window"` waschen, ohne Blur pro View.
 - **Zweisprachige Demo-UI.** Jede sichtbare Zeichenkette liegt in `locales/*.en.yml` und `*.zh-CN.yml` und wird zur Laufzeit über `nsh/i18n` umgeschaltet.
-- **Quantifizierte Gates.** 717 Tests in 77 Dateien plus Repository-Gates (Ecken, Motion, i18n, Kit-Abdeckung, Kontrast, KI-Parität, Version, Consumer-Lint, Upstream-Pin) laufen in der CI.
+- **Quantifizierte Gates.** 725 Tests in 78 Dateien plus Repository-Gates (Ecken, Motion, i18n, Kit-Abdeckung, Kontrast, KI-Parität, Version, Consumer-Lint, Upstream-Pin) laufen in der CI.
 
 ## Auf einen Blick
 
 | | |
 | --- | --- |
-| **Komponenten** | 279 öffentliche Komponenten in 38 Modulen · 139 interaktive Preview-Einträge |
+| **Komponenten** | 280 öffentliche Komponenten in 39 Modulen · 140 interaktive Preview-Einträge |
 | **Seiten** | 22 Live-Seiten — die Komponenten-Vorschau ist die Startseite |
 | **Shells** | `AppShell` · `NativeShell` · `UnifiedShell` |
-| **Tests** | 717 in 77 Dateien; `nsh check` · `nsh test` · `nsh build` in der CI |
+| **Tests** | 725 in 78 Dateien; `nsh check` · `nsh test` · `nsh build` in der CI |
 | **Runtime & Release** | nsh 0.11.1 (`9b9260c`) · `sg-v2.11.0` |
 
 ## Ausführen

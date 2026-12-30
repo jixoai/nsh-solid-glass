@@ -104,7 +104,7 @@ test("panel: search overlays the component rail with progressive blur while scro
   // Filtering after scrolling scrolls the real list back to the top: the
   // matching rows start below the overlay and the ramps agree with the offset.
   await app.type(SEARCH, "Button");
-  await app.waitUntil(() => !app.shows("text:139 of 139"));
+  await app.waitUntil(() => !app.shows("text:140 of 140"));
   expect(app.value(SEARCH)).toBe("Button");
   const firstFiltered = app.layout("label:Button");
   expect(firstFiltered && firstFiltered.y >= (overlay?.y ?? 0) + (overlay?.height ?? 0)).toBe(true);
@@ -114,18 +114,18 @@ test("panel: search overlays the component rail with progressive blur while scro
   else expect(app.shows("id:preview-rail-blur-bottom")).toBe(false);
 
   await app.press("label:Clear");
-  await app.waitUntil(() => app.shows("text:139 of 139"));
+  await app.waitUntil(() => app.shows("text:140 of 140"));
   expect(app.shows("id:preview-rail-blur-top")).toBe(true);
   expect(progress(app, "preview-rail-blur-top")).toBe(0);
   expect(progress(app, "preview-rail-blur-bottom")).toBe(1);
 
   // A query with no match shows the zero count and the empty state.
   await app.type(SEARCH, "zzzz-no-such-entry");
-  await app.waitUntil(() => app.shows("text:0 of 139"));
-  expect(app.shows("text:0 of 139")).toBe(true);
+  await app.waitUntil(() => app.shows("text:0 of 140"));
+  expect(app.shows("text:0 of 140")).toBe(true);
   expect(app.shows("role:button[Clear search]")).toBe(true);
   await app.press("label:Clear");
-  await app.waitUntil(() => app.shows("text:139 of 139"));
+  await app.waitUntil(() => app.shows("text:140 of 140"));
 
   await app.scroll("id:preview-rail-scroll", 5000);
   expect(progress(app, "preview-rail-blur-top")).toBe(1);
@@ -163,12 +163,12 @@ test("panel: narrow layout keeps the search above the component picker", async (
   expect(picker!.y > search!.y + search!.height).toBe(true);
 
   await app.type(SEARCH, "Calendar");
-  await app.waitUntil(() => !app.shows("text:139 of 139"));
+  await app.waitUntil(() => !app.shows("text:140 of 140"));
   expect(app.value(SEARCH)).toBe("Calendar");
   expect(app.shows("id:preview-search-count")).toBe(true);
   await app.press("label:Clear");
-  await app.waitUntil(() => app.shows("text:139 of 139"));
-  expect(app.shows("text:139 of 139")).toBe(true);
+  await app.waitUntil(() => app.shows("text:140 of 140"));
+  expect(app.shows("text:140 of 140")).toBe(true);
 });
 
 test("panel: switch and checkbox own their values", async () => {
@@ -410,7 +410,7 @@ test("panel: the Combobox credential variant commits an unlisted name from its p
   const app = await open("../../App.tsx", { width: 1280, height: 900 });
   await filter(app, "Combobox");
   await app.press("Combobox");
-  await app.waitUntil(() => app.shows("text:1 of 139"));
+  await app.waitUntil(() => app.shows("text:1 of 140"));
   await app.press("id:preview-variant-picker-select");
   await app.waitUntil(() => app.shows("text:Credential"));
   await app.press("text:Credential");
@@ -892,4 +892,50 @@ test("panel: Collapsible variants switch the framed face for a bare row inside a
   expect(hostCard?.cornerRadii).toEqual([14, 14, 14, 14]);
   // Card uses the heavier pane() finish (5 layers) — the only outer face.
   expect((hostCard?.boxShadow ?? []).length).toBe(5);
+});
+
+test("panel: ChartStatCard variants and states drive the traceable card (week, sparse, empty hint, detail dialog)", async () => {
+  const app = await open("../../App.tsx", { width: 1280, height: 900 });
+  await filter(app, "ChartStatCard");
+  await app.press("label:Traceable stat card");
+  await app.waitUntil(() => app.shows("id:preview-chart-stat-card"));
+  // Week variant: the sums of the 7-day window build the big value and the
+  // sub-line; the mini chart is the 40 pt read-only canvas inside the card.
+  const card = app.accessibility("id:preview-chart-stat-card");
+  expect(card?.role).toBe("button");
+  expect(card?.label).toContain("click to view statistics detail");
+  expect(app.texts("id:preview-chart-stat-card-value").join("")).toBe("37");
+  expect(app.texts("id:preview-chart-stat-card-sub").join("")).toContain("Delivered rate 94.6%");
+  const mini = app.layout("id:preview-chart-stat-card-mini-chart");
+  expect(Math.round(mini?.height ?? 0)).toBe(40);
+  // Pressing the card opens the detail dialog with chart, axis labels, legend
+  // and the per-day table; close dismisses it.
+  await app.press("id:preview-chart-stat-card");
+  await app.waitUntil(() => app.shows("id:preview-chart-stat-card-detail"));
+  expect(app.shows("id:preview-chart-stat-card-detail-chart")).toBe(true);
+  expect(app.shows("id:preview-chart-stat-card-detail-table")).toBe(true);
+  expect(app.texts("id:preview-chart-stat-card-detail-summary").join("")).toContain("Total 37");
+  await app.press("id:preview-chart-stat-card-detail-close");
+  await app.waitUntil(() => !app.shows("id:preview-chart-stat-card-detail"));
+
+  // Sparse variant: two buckets over the 7-day window; the omitted days are
+  // zero-height points (value and table still carry the two real days).
+  await app.press("id:preview-variant-picker-select");
+  await app.press("text:Sparse days");
+  await app.waitUntil(() => app.texts("id:preview-chart-stat-card-value").join("") === "18");
+  expect(app.texts("id:preview-chart-stat-card-value").join("")).toBe("18");
+  // Empty state: all-zero window -> the card shows the empty hint instead of a
+  // 0% chart, and the detail shows the empty hint with no chart or table.
+  await app.press("id:preview-state-picker-select");
+  await app.press("text:empty");
+  await app.waitUntil(() => app.shows("id:preview-chart-stat-card-empty"));
+  expect(app.texts("id:preview-chart-stat-card-empty").join("")).toBe("No records in this window");
+  expect(app.shows("id:preview-chart-stat-card-mini-chart")).toBe(true);
+  expect(app.texts("id:preview-chart-stat-card-value").join("")).toBe("0");
+  await app.press("id:preview-chart-stat-card");
+  await app.waitUntil(() => app.shows("id:preview-chart-stat-card-detail-empty"));
+  expect(app.shows("id:preview-chart-stat-card-detail-chart")).toBe(false);
+  expect(app.shows("id:preview-chart-stat-card-detail-table")).toBe(false);
+  await app.press("id:preview-chart-stat-card-detail-close");
+  await app.waitUntil(() => !app.shows("id:preview-chart-stat-card-detail"));
 });

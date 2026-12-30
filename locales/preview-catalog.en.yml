@@ -88,6 +88,8 @@ catalog:
     time: Timed
     framed: Framed
     bare: Bare
+    week: Week
+    sparse: Sparse days
   entry:
     GradientText:
       name: Gradient text
@@ -168,6 +170,17 @@ catalog:
       name: Card
       summary: A card surface with header, title, description, content and footer.
       renderedBy: Card plus its five parts, with the selected pane as a variant.
+    ChartStatCard:
+      name: Traceable stat card
+      summary: A backend-traceable history series shown as a big value with a 40 pt read-only mini bar chart, expanding into a read-only detail dialog with the full chart, legend and per-day table; no series renders nothing and an empty window shows the empty hint.
+      renderedBy: ChartStatCard over buildUsageSeriesWindow, Canvas 2D stacked square bars on the success/destructive tokens, the kit Dialog and Table, and prop-driven English label defaults.
+      notes: "No series, no card: points === undefined renders nothing. Hosts build the window from the backend's day buckets with buildUsageSeriesWindow; omitted days become zero-height points, never invented values. The whole card is one role=button press target named '<label>: click to view statistics detail'."
+      unsupported:
+        hover: ChartStatCard is a card; its pressable face owns the hover glass and the detail controls own theirs.
+        focus: ChartStatCard is a card; the card face owns its focus ring and the dialog owns its focus trap.
+        disabled: ChartStatCard has no disabled state; hide the card when the host has no history.
+        loading: ChartStatCard is synchronous from host data; show Skeleton in the host's page while the series loads.
+        error: ChartStatCard has no error state; an unavailable series is points === undefined (no card) or the host's error block.
     Table:
       name: Table
       summary: A data table with header, body, row, cell and caption parts.
@@ -1694,6 +1707,27 @@ catalog:
       duplicate: Duplicate
       delete: Delete
       note: "Last action: %{value}"
+    stats:
+      label: Sends in the last 7 days
+      sub: "Delivered rate %{rate} · Delivered %{delivered} · Failed %{failed} · Segments %{segments}"
+      summary: "Total %{total} · Delivered %{delivered} · Failed %{failed} · Segments %{segments}"
+      rateFormat: "%{value}%"
+      na: "—"
+      detail: View details
+      accessibleHint: click to view statistics detail
+      miniChart: "%{label} mini bar chart"
+      detailChart: "%{label} detail chart"
+      table: Per-day detail
+      day: Date
+      total: Total
+      delivered: Delivered
+      failed: Failed
+      segments: Segments
+      emptyHint: No records in this window
+      close: Close
+      note: "7-day UTC window built from a day-bucketed series with omitted buckets zero-filled; the whole card opens the read-only detail dialog."
+      emptyNote: "Empty window · all-zero points show the empty hint instead of a 0% chart."
+      sparseNote: "Backend omitted the empty days; the window fills them as zero-height points."
     hud:
       waveformLabel: Voice level
       waveform:

@@ -484,6 +484,28 @@
  *       negatives revert each part. 11 probes + 11 self-test cases (713 → 724
  *       self-checks).
  *
+ *   (aa) `ChartStatCard` (`src/sg/kit/stats.tsx`, `feat-sg-chart-stat-card`,
+ *       issue #190): the traceable statistics card. Pure helpers
+ *       `utcDayStartMs`, `utcDayKey`, `usagePointsFromSeries` and
+ *       `buildUsageSeriesWindow` (undefined series → undefined; omitted
+ *       buckets filled with zero-height points across the N-day UTC window
+ *       ending at now's UTC day, never invented values); the card renders
+ *       nothing for `points === undefined` (`<If when={points() !== undefined}>`),
+ *       is one `role="button"` named `<label>: <accessibleHint>` and carries
+ *       the 40 pt (`MINI_HEIGHT = 40`) no-axis mini chart; both charts draw
+ *       through `drawStackedBars`, whose delivered/failed bars are `cx.fillRect`
+ *       calls (square corners, no `roundRect`/`borderRadius` bars); the detail
+ *       chart adds straight 1 pt `fillRect` grid lines and integer axis labels
+ *       from `yTicks`, with a legend, a `<Table>` per-day detail and a `<Dialog>`
+ *       with the `chart-candlestick` icon; semantic tokens only
+ *       (`token("success")`/`token("destructive")`/`token("border")`), no literal
+ *       hex and no `nsh/i18n` import; an all-zero window shows the empty hint
+ *       (`hasData()` else branch) instead of a 0% chart; the barrel exports
+ *       `ChartStatCard` + the helpers + the types, the Preview entry covers them
+ *       with honest states (`default`, `empty`) and the specimen builds its
+ *       window through `buildUsageSeriesWindow`. 40 probes + 25 self-test cases
+ *       (724 → 749 self-checks); self-test negatives revert each part.
+ *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
  *
@@ -1027,7 +1049,7 @@ function unifiedBarStyleProblems(code) {
   return problems;
 }
 
-export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, blurGate = "", liquid = "", shellCore = "", windowSource = "", shells = {}, kitLayout = "", appSource = "", nshConfig = "", consumer = "", ai = "", solid = "", composition = "", smallWindow = "", aiChatView = "", aiChatIndex = "", aiChatController = "", aiChatSpecimen = "", aiChatManifest = "", aiChatCommand = "", aiChatCommandSpecimen = "", aiChatCommandManifest = "", aiBarrel = "", decision = "", decisionManifest = "", decisionSpecimen = "", decisionBarrel = "", navigation = "", previewCatalog = "", previewPanel = "", previewIndex = "", previewFiles = null, previewBarrel = "", previewManifest = "", previewSpecimen = "", previewDemoPanel = "", previewDemoHelpers = "", progressiveBlur = "", layoutSource = "", nativeShellSource = "", unifiedShellSource = "", shellSpecimen = "", ground = "", pbPage = "", layoutPage = "", pageTransition = "", docs = null }) {
+export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, blurGate = "", liquid = "", shellCore = "", windowSource = "", shells = {}, kitLayout = "", appSource = "", nshConfig = "", consumer = "", ai = "", solid = "", composition = "", smallWindow = "", aiChatView = "", aiChatIndex = "", aiChatController = "", aiChatSpecimen = "", aiChatManifest = "", aiChatCommand = "", aiChatCommandSpecimen = "", aiChatCommandManifest = "", aiBarrel = "", decision = "", decisionManifest = "", decisionSpecimen = "", decisionBarrel = "", navigation = "", stats = "", statsManifest = "", statsSpecimen = "", statsBarrel = "", previewCatalog = "", previewPanel = "", previewIndex = "", previewFiles = null, previewBarrel = "", previewManifest = "", previewSpecimen = "", previewDemoPanel = "", previewDemoHelpers = "", progressiveBlur = "", layoutSource = "", nativeShellSource = "", unifiedShellSource = "", shellSpecimen = "", ground = "", pbPage = "", layoutPage = "", pageTransition = "", docs = null }) {
   const problems = [];
   const step = block(controls, "export function progressIndicatorStyle", "\nexport function ");
   if (!step) problems.push("src/sg/controls.tsx: progressIndicatorStyle is missing");
@@ -3268,6 +3290,141 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       }
     }
   }
+  // Rule (aa): ChartStatCard (src/sg/kit/stats.tsx, feat-sg-chart-stat-card,
+  // issue #190). The traceable statistics card: pure UTC-day window helpers,
+  // no-series no-card, one role=button card with a 40 pt no-axis mini chart,
+  // Canvas square bars via cx.fillRect (no roundRect), straight grid lines,
+  // integer axis ticks, semantic tokens only, no i18n/hex, empty-window hint,
+  // a Dialog detail with a Table and the barrel/manifest/specimen wiring.
+  if (stats) {
+    const code = stripComments(stats);
+    if (/from "nsh\/i18n"/.test(code)) {
+      problems.push("src/sg/kit/stats.tsx must not import nsh/i18n (copy is prop-driven via labels with English defaults)");
+    }
+    if (/#[0-9a-f]{3,8}\b/i.test(code)) problems.push("src/sg/kit/stats.tsx must carry no literal hex colour (theme tokens only)");
+    if (/roundRect\(/.test(code)) problems.push("ChartStatCard bars must be square: no cx.roundRect (cx.fillRect only)");
+    if (/keymap\.bind\(/.test(code)) problems.push("ChartStatCard must not install a global keymap binding (the card is a role=button press target)");
+    for (const [needle, label] of [
+      ["export function utcDayStartMs(now: Date = new Date()): number {", "utcDayStartMs"],
+      ["export function utcDayKey(date: Date): string {", "utcDayKey"],
+      ["export function usagePointsFromSeries(series: readonly UsageSeriesBucket[]): UsageSeriesPoint[] {", "usagePointsFromSeries"],
+      ["export function buildUsageSeriesWindow(", "buildUsageSeriesWindow"],
+    ]) {
+      if (!code.includes(needle)) problems.push(`src/sg/kit/stats.tsx must export the pure helper ${label}`);
+    }
+    const windowFn = functionDefinition(code, "export function buildUsageSeriesWindow(");
+    if (!windowFn) {
+      problems.push("src/sg/kit/stats.tsx: buildUsageSeriesWindow is missing");
+    } else {
+      if (!/if \(series === undefined\) return undefined;/.test(windowFn)) {
+        problems.push("buildUsageSeriesWindow must return undefined for an undefined series (no series, no card)");
+      }
+      if (!/const end = utcDayStartMs\(now\);/.test(windowFn) || !/for \(let offset = count - 1; offset >= 0; offset -= 1\)/.test(windowFn)) {
+        problems.push("buildUsageSeriesWindow must lay the contiguous N-day UTC window ending at now's UTC day, oldest first");
+      }
+      if (!/const bucket = byDay\.get\(day\);/.test(windowFn) || !/total: bucket\?\.total \?\? 0,/.test(windowFn) || !/delivered: bucket\?\.delivered \?\? 0,/.test(windowFn) || !/failed: \(bucket\?\.failed \?\? 0\) \+ \(bucket\?\.deliveryFailed \?\? 0\),/.test(windowFn)) {
+        problems.push("buildUsageSeriesWindow must fill omitted buckets with zero-height points and fold deliveryFailed into failed (never invent values)");
+      }
+    }
+    const card = functionDefinition(code, "export function ChartStatCard(props: ChartStatCardProps)");
+    if (!card) {
+      problems.push("src/sg/kit/stats.tsx: ChartStatCard is missing");
+    } else {
+      if (!/<If when=\{points\(\) !== undefined\}>/.test(card)) {
+        problems.push("ChartStatCard must render nothing when points === undefined (<If when={points() !== undefined}>)");
+      }
+      if (!/role="button"/.test(card) || !/onPress=\{\(\) => open\.set\(true\)\}/.test(card)) {
+        problems.push("ChartStatCard root must be one pressable role=button card that opens the detail");
+      }
+      if (!/const accessibleName = \(\): string => props\.accessibilityLabel \?\? `\$\{props\.label\}: \$\{labels\(\)\.accessibleHint\}`;/.test(card)) {
+        problems.push("ChartStatCard accessible name must default to `${label}: ${labels().accessibleHint}`");
+      }
+      if (!/const MINI_HEIGHT = 40;/.test(code) || !/height: MINI_HEIGHT/.test(card)) {
+        problems.push("ChartStatCard mini chart must stay 40 pt tall (MINI_HEIGHT = 40, no axes)");
+      }
+      if (!/const hasData = \(\): boolean => detailPoints\(\)\.some\(\(point\) => point\.total > 0\);/.test(card)) {
+        problems.push("ChartStatCard must derive its data presence from the window points (hasData: some total > 0)");
+      }
+      if (!/<If[\s\S]*?when=\{hasData\(\)\}[\s\S]*?else=\{/.test(card) || !/labels\(\)\.emptyHint/.test(card)) {
+        problems.push("ChartStatCard must show the empty hint instead of a 0% chart when the window has no data");
+      }
+      if (!/<Dialog\b[\s\S]*?icon="chart-candlestick"/.test(card) || !/<Table\b/.test(card) || !/labels\(\)\.table/.test(card)) {
+        problems.push("ChartStatCard detail must be a kit Dialog with the chart-candlestick icon and a labelled kit Table");
+      }
+      if (!/<Canvas draw=\{drawMini\}/.test(card) || !/<Canvas draw=\{drawDetail\}/.test(card)) {
+        problems.push("ChartStatCard must draw the mini and detail charts on Canvas (drawMini/drawDetail)");
+      }
+      if (/borderRadius/.test(code)) problems.push("ChartStatCard bars must stay square: no borderRadius in stats.tsx (legend swatch uses corners())");
+    }
+    const bars = functionDefinition(code, "function drawStackedBars(");
+    if (!bars) {
+      problems.push("src/sg/kit/stats.tsx: drawStackedBars is missing");
+    } else {
+      if (!/cx\.fillRect\(x, height - deliveredH, barWidth, deliveredH\);/.test(bars) || !/cx\.fillRect\(x, height - deliveredH - failedH, barWidth, failedH\);/.test(bars)) {
+        problems.push("drawStackedBars must draw delivered and failed bars as square cx.fillRect calls");
+      }
+      if (/roundRect\(|arc\(|borderRadius/.test(bars)) problems.push("drawStackedBars must draw square bars only (no roundRect/arc/radius)");
+    }
+    const detail = functionDefinition(code, "const drawDetail = ");
+    if (!detail) {
+      problems.push("src/sg/kit/stats.tsx: drawDetail is missing");
+    } else {
+      if (!/drawStackedBars\(cx, list, width, height, \{ topMargin: CHART_TOP_MARGIN, tickMax: scale\.tickMax \}\);/.test(detail)) {
+        problems.push("drawDetail must draw the same stacked square bars as the mini chart");
+      }
+      if (!/cx\.fillRect\(0, Math\.max\(0, Math\.min\(height - 1, y\)\), width, 1\);/.test(detail)) {
+        problems.push("drawDetail must draw straight 1 pt horizontal grid lines with cx.fillRect");
+      }
+    }
+    const mini = functionDefinition(code, "const drawMini = ");
+    if (!mini || !/drawStackedBars\(cx, list, width, height, \{ topMargin: MINI_TOP_MARGIN, tickMax: scale\.tickMax \}\);/.test(mini)) {
+      problems.push("drawMini must draw the stacked square bars with no axes");
+    }
+    if (!/const deliveredColor = token\("success"\);/.test(code) || !/const failedColor = token\("destructive"\);/.test(code) || !/token\("border"\)/.test(code)) {
+      problems.push("ChartStatCard charts must colour bars with the semantic success/destructive tokens and grid lines with the border token");
+    }
+    if (!/const yTicks = \(\): number\[\] => \{[\s\S]*?return \[scale\.tickMax, scale\.tickMax \/ 2, 0\];/.test(card)) {
+      problems.push("ChartStatCard detail chart must label integer y-axis ticks from the scale (tickMax, half, 0)");
+    }
+    if (!/const DEFAULT_CHART_STAT_CARD_LABELS: ChartStatCardLabels = \{/.test(code) || !/emptyHint: "No records in this window",/.test(code) || !/detail: "View details",/.test(code)) {
+      problems.push("ChartStatCard must ship prop-driven English label defaults (ChartStatCardLabels)");
+    }
+  }
+  if (statsBarrel) {
+    const clean = statsBarrel.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+    if (!/export\s*\{[^}]*\bChartStatCard\b[^}]*\}\s*from\s*["']\.\/kit\/stats["']/.test(clean)) {
+      problems.push("src/sg/index.ts barrel must export ChartStatCard from the kit/stats module");
+    }
+    for (const name of ["buildUsageSeriesWindow", "usagePointsFromSeries", "utcDayKey", "utcDayStartMs"]) {
+      if (!new RegExp(`export\\s*\\{[^}]*\\b${name}\\b[^}]*\\}\\s*from\\s*["']\\.\\/kit\\/stats["']`).test(clean)) {
+        problems.push(`src/sg/index.ts barrel must export ${name} from the kit/stats module`);
+      }
+    }
+    for (const typeName of ["ChartStatCardProps", "ChartStatCardLabels", "UsageSeriesBucket", "UsageSeriesPoint"]) {
+      if (!new RegExp(`type\\s*\\{[^}]*\\b${typeName}\\b[^}]*\\}`).test(clean)) {
+        problems.push(`src/sg/index.ts barrel must export the ${typeName} type from the kit/stats module`);
+      }
+    }
+  }
+  if (statsManifest) {
+    const entry = block(statsManifest, 'id: "ChartStatCard"', "});");
+    if (!entry) problems.push("src/preview/manifest.ts: ChartStatCard entry is missing");
+    else {
+      if (!/covers: \[\s*"ChartStatCard"/.test(entry)) problems.push('src/preview/manifest.ts: ChartStatCard entry must cover ["ChartStatCard", …]');
+      if (!/states: \["default", "empty"\]/.test(entry)) problems.push('src/preview/manifest.ts: ChartStatCard must declare the honest states it shows (default, empty)');
+      if (!/id: "week"/.test(entry) || !/id: "sparse"/.test(entry)) problems.push("src/preview/manifest.ts: ChartStatCard variants must include week and sparse");
+    }
+  }
+  if (statsSpecimen) {
+    if (!/function ChartStatCardSpecimen\(props: PreviewRendererProps\): JSX\.Element \{/.test(statsSpecimen)) {
+      problems.push("src/preview/specimens/display.tsx: ChartStatCardSpecimen is missing");
+    }
+    if (!/<ChartStatCard\b/.test(statsSpecimen)) problems.push("src/preview/specimens/display.tsx: ChartStatCard specimen must render the public ChartStatCard");
+    if (!/buildUsageSeriesWindow\(empty \? STATS_ZERO : sparse \? STATS_SPARSE : STATS_WEEK, 7, STATS_NOW\)/.test(statsSpecimen)) {
+      problems.push("src/preview/specimens/display.tsx: ChartStatCard specimen must build its 7-day window through buildUsageSeriesWindow");
+    }
+    if (!/testID="preview-chart-stat-card"/.test(statsSpecimen)) problems.push("src/preview/specimens/display.tsx: ChartStatCard specimen must carry testID preview-chart-stat-card");
+  }
   // Rule (s): the public PreviewPanel boundary (feat-sg-preview-panel-public).
   // src/sg/preview/** is a self-contained public module: plain-string catalog
   // types, prop-driven English labels and pure helpers, plus the panel itself.
@@ -4595,6 +4752,73 @@ function selfTest() {
     "research/platform-matrix-0.10.md": "| **Android 8+ (blur-less in nsh 0.11.1)** | no `backdropFilter` or `glassEffect` at every API level (longbridge/nsh#8715) |",
     "research/reactbits.md": "| **Android 8+** | no backdrop/filter blur drawn in nsh 0.11.1 (longbridge/nsh#8715; opaque fallback) |",
   };
+  const goodStats = [
+    'export function utcDayStartMs(now: Date = new Date()): number { return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()); }',
+    'export function utcDayKey(date: Date): string { const y = date.getUTCFullYear(); return `${y}-01-01`; }',
+    'export function usagePointsFromSeries(series: readonly UsageSeriesBucket[]): UsageSeriesPoint[] { return series.map((bucket) => ({ day: bucket.day, label: bucket.day.slice(5), total: bucket.total, delivered: bucket.delivered, failed: bucket.failed + (bucket.deliveryFailed ?? 0), segments: bucket.segments })); }',
+    'export function buildUsageSeriesWindow(series: readonly UsageSeriesBucket[] | undefined, days: number, now: Date = new Date()): UsageSeriesPoint[] | undefined {',
+    '  if (series === undefined) return undefined;',
+    '  const byDay = new Map(series.map((bucket) => [bucket.day, bucket]));',
+    '  const end = utcDayStartMs(now);',
+    '  const count = Number.isFinite(days) ? Math.max(0, Math.floor(days)) : 0;',
+    '  const points: UsageSeriesPoint[] = [];',
+    '  for (let offset = count - 1; offset >= 0; offset -= 1) {',
+    '    const day = utcDayKey(new Date(end - offset * DAY_MS));',
+    '    const bucket = byDay.get(day);',
+    '    points.push({ day, label: day.slice(5), total: bucket?.total ?? 0, delivered: bucket?.delivered ?? 0, failed: (bucket?.failed ?? 0) + (bucket?.deliveryFailed ?? 0), segments: bucket?.segments ?? 0 });',
+    '  }',
+    '  return points;',
+    '}',
+    'const MINI_HEIGHT = 40; const MINI_TOP_MARGIN = 2;',
+    'const deliveredColor = token("success");',
+    'const failedColor = token("destructive");',
+    'const border = token("border");',
+    'const DEFAULT_CHART_STAT_CARD_LABELS: ChartStatCardLabels = { detail: "View details", emptyHint: "No records in this window", accessibleHint: "x" };',
+    'function drawStackedBars(cx: CanvasRenderingContext2D, points: readonly UsageSeriesPoint[], width: number, height: number, opts: { topMargin: number; tickMax: number }): void {',
+    '  cx.fillStyle = deliveredColor;',
+    '  cx.fillRect(x, height - deliveredH, barWidth, deliveredH);',
+    '  cx.fillStyle = failedColor;',
+    '  cx.fillRect(x, height - deliveredH - failedH, barWidth, failedH);',
+    '}',
+    'export function ChartStatCard(props: ChartStatCardProps) {',
+    '  const points = (): UsageSeriesPoint[] | undefined => props.points;',
+    '  const detailPoints = (): UsageSeriesPoint[] => points() ?? [];',
+    '  const hasData = (): boolean => detailPoints().some((point) => point.total > 0);',
+    '  const labels = (): ChartStatCardLabels => ({ ...DEFAULT_CHART_STAT_CARD_LABELS, ...(props.labels ?? {}) });',
+    '  const accessibleName = (): string => props.accessibilityLabel ?? `${props.label}: ${labels().accessibleHint}`;',
+    '  const open = signal(false);',
+    '  const drawMini = (cx: CanvasRenderingContext2D, { width, height }: { width: number; height: number }) => { drawStackedBars(cx, list, width, height, { topMargin: MINI_TOP_MARGIN, tickMax: scale.tickMax }); };',
+    '  const drawDetail = (cx: CanvasRenderingContext2D, { width, height }: { width: number; height: number }) => {',
+    '    cx.fillStyle = token("border");',
+    '    cx.fillRect(0, Math.max(0, Math.min(height - 1, y)), width, 1);',
+    '    drawStackedBars(cx, list, width, height, { topMargin: CHART_TOP_MARGIN, tickMax: scale.tickMax });',
+    '  };',
+    '  const yTicks = (): number[] => {',
+    '    const scale = chartScale(detailPoints());',
+    '    return [scale.tickMax, scale.tickMax / 2, 0];',
+    '  };',
+    '  return (',
+    '    <If when={points() !== undefined}>',
+    '      <>',
+    '        <View testID={props.testID} role="button" accessibilityLabel={accessibleName()} onPress={() => open.set(true)}>',
+    '          <View testID={`${prefix()}-mini-chart`} style={{ width: "100%", height: MINI_HEIGHT, position: "relative" }}><Canvas draw={drawMini} /></View>',
+    '        </View>',
+    '        <Dialog open={open()} onOpenChange={(next) => open.set(next)} title={props.label} icon="chart-candlestick" testID={`${prefix()}-detail`}>',
+    '          <If when={hasData()} else={<View testID={`${prefix()}-detail-empty`}><Text>{labels().emptyHint}</Text></View>}>',
+    '            <View testID={`${prefix()}-detail-content`}>',
+    '              <View testID={`${prefix()}-detail-chart`}><Canvas draw={drawDetail} /></View>',
+    '              <Table testID={`${prefix()}-detail-table`} accessibilityLabel={labels().table} />',
+    '            </View>',
+    '          </If>',
+    '        </Dialog>',
+    '      </>',
+    '    </If>',
+    '  );',
+    '}',
+  ].join("\n");
+  const goodStatsManifest = 'catalogEntry({ id: "ChartStatCard", covers: ["ChartStatCard"], states: ["default", "empty"], variants: [{ id: "week" }, { id: "sparse" }] });';
+  const goodStatsSpecimen = 'function ChartStatCardSpecimen(props: PreviewRendererProps): JSX.Element { const points = buildUsageSeriesWindow(empty ? STATS_ZERO : sparse ? STATS_SPARSE : STATS_WEEK, 7, STATS_NOW) ?? []; return <View testID="preview-chart-stat-card"><ChartStatCard points={points} /></View>; }';
+  const goodStatsBarrel = 'export { ChartStatCard, buildUsageSeriesWindow, usagePointsFromSeries, utcDayKey, utcDayStartMs } from "./kit/stats"; export type { ChartStatCardLabels, ChartStatCardProps, UsageSeriesBucket, UsageSeriesPoint } from "./kit/stats";';
   const good = {
     progressiveBlur: goodProgressiveBlur,
     ground: goodGround,
@@ -4626,6 +4850,10 @@ function selfTest() {
     decisionManifest: goodDecisionManifest,
     decisionSpecimen: goodDecisionSpecimen,
     decisionBarrel: goodDecisionBarrel,
+    stats: goodStats,
+    statsManifest: goodStatsManifest,
+    statsSpecimen: goodStatsSpecimen,
+    statsBarrel: goodStatsBarrel,
     aiChatIndex: 'export { AIChatProvider, AIChatView, useAIChat } from "./view"; export { AIChatCommandView, aiChatCommandSlice } from "./command-view"; export { DEFAULT_AI_CHAT_LABELS, createAIChat, resolveAIChatLabels } from "./controller";',
     aiChatController: 'export interface AIChatModel { id: string; title: string; data?: unknown; }\nexport interface AIChatApprovalPart { kind: "approval"; details?: unknown; }\nexport interface AIChatDataPart {}\nconst part = { details: call.details, status: "pending" };\nexport interface AIChatApprovalRequest { title: string; details?: unknown; }\nexport type AIChatEvent = {};\nexport interface AIChatOptions { autoLoadInitialPage?: boolean; }\nconst max = 1; const autoLoadInitialPage = options.autoLoadInitialPage !== false;\nconst load = async () => { const items = []; if (items.length === 0) return false; };\nmessageCount: (count: number) => (count === 1 ? "1 message" : `${count} messages`),',
     controls: 'export function progressIndicatorStyle() { return { width: "100%", transformOrigin: "left center", scale: [ratio(), 1] }; }\nexport function GlassProgress() { const step = progressIndicatorStyle(); const track = { trackStyle: { overflow: "hidden" } }; return { ...step, ...track, ...motion(MOTION.medium, MOTION.float, "transform, backgroundColor") }; }\nexport function GlassShortcutInput(props: { value?: string; defaultValue?: string; onChange?: (value: string) => void; placeholder?: string; disabled?: boolean; accessibilityLabel?: string; onFocus?: () => void; onBlur?: () => void; testID?: string; style?: ViewStyle; }) {\n  return (\n    <ShortcutInput\n      testID={props.testID}\n      value={props.value ?? null}\n      defaultValue={props.defaultValue ?? null}\n      placeholder={props.placeholder ?? "Record shortcut"}\n      disabled={props.disabled}\n      accessibilityLabel={props.accessibilityLabel}\n      onChange={({ value }) => props.onChange?.(value)}\n      onFocus={() => props.onFocus?.()}\n      onBlur={() => props.onBlur?.()}\n      class="truncate text-[14px] leading-5 text-foreground data-empty:text-muted-foreground"\n      style={{ ...glassFieldStyle(), flexDirection: "row", alignItems: "center", height: 36, paddingHorizontal: 12, opacity: disabledOpacity(props.disabled), ...(props.style ?? {}) }}\n      focusStyle={{ ...fieldFocus(false), ...motion(MOTION.base, MOTION.ease, "boxShadow, opacity") }}\n    />\n  );\n}\nexport function Other() {}',
@@ -5673,6 +5901,32 @@ function selfTest() {
     ["Android docs guard Android 13 claim fails", contractProblems({ ...good, docs: { ...good.docs, "research/liquid-glass.md": `${good.docs["research/liquid-glass.md"]}\n| Android 13 | system blur material |\n` } }).length > 0, true],
     ["Android docs guard frozen note continuation passes", contractProblems({ ...good, docs: { ...good.docs, "INTEGRATION.md": `${good.docs["INTEGRATION.md"]}\n- **Migration notes for \`sg-v1.10.1\`:** additive.\n  Android platform facts now state Android 8+ support with blur from API 31.\n` } }).length, 0],
     ["Android docs guard type-doc quote passes", contractProblems({ ...good, docs: { ...good.docs, "research/liquid-glass.md": `${good.docs["research/liquid-glass.md"]}\nThe type documentation is explicit:\n\n- Drawn on Android 13+.\n\nThere is **no \`glassEffect\` availability accessor** in 0.11.1.\n` } }).length, 0],
+    // Rule (aa): ChartStatCard traceable stats card.
+    ["ChartStatCard undefined series returns card fails", contractProblems({ ...good, stats: good.stats.replace("if (series === undefined) return undefined;", "") }).length > 0, true],
+    ["ChartStatCard window omits zero fill fails", contractProblems({ ...good, stats: good.stats.replace("total: bucket?.total ?? 0,", "total: bucket?.total ?? 1,") }).length > 0, true],
+    ["ChartStatCard deliveryFailed fold dropped fails", contractProblems({ ...good, stats: good.stats.replace("failed: (bucket?.failed ?? 0) + (bucket?.deliveryFailed ?? 0),", "failed: bucket?.failed ?? 0,") }).length > 0, true],
+    ["ChartStatCard no-series guard dropped fails", contractProblems({ ...good, stats: good.stats.replace("<If when={points() !== undefined}>", "<If when={true}>") }).length > 0, true],
+    ["ChartStatCard rounded bars fail", contractProblems({ ...good, stats: good.stats + "\nconst bad = () => cx.roundRect(0, 0, 1, 1, 2);" }).length > 0, true],
+    ["ChartStatCard border radius bars fail", contractProblems({ ...good, stats: good.stats.replace('const MINI_HEIGHT = 40;', 'const MINI_HEIGHT = 40; const bad = { borderRadius: 2 };') }).length > 0, true],
+    ["ChartStatCard fillRect bar dropped fails", contractProblems({ ...good, stats: good.stats.replace("cx.fillRect(x, height - deliveredH, barWidth, deliveredH);", "") }).length > 0, true],
+    ["ChartStatCard grid line dropped fails", contractProblems({ ...good, stats: good.stats.replace("cx.fillRect(0, Math.max(0, Math.min(height - 1, y)), width, 1);", "") }).length > 0, true],
+    ["ChartStatCard mini height changed fails", contractProblems({ ...good, stats: good.stats.replace("const MINI_HEIGHT = 40;", "const MINI_HEIGHT = 48;") }).length > 0, true],
+    ["ChartStatCard empty hint dropped fails", contractProblems({ ...good, stats: good.stats.replace('emptyHint: "No records in this window"', 'emptyHint: "x"') }).length > 0, true],
+    ["ChartStatCard role button dropped fails", contractProblems({ ...good, stats: good.stats.replace('role="button"', "") }).length > 0, true],
+    ["ChartStatCard accessible name default dropped fails", contractProblems({ ...good, stats: good.stats.replace("const accessibleName = (): string => props.accessibilityLabel ?? `${props.label}: ${labels().accessibleHint}`;", "const accessibleName = (): string => props.label;") }).length > 0, true],
+    ["ChartStatCard detail dialog dropped fails", contractProblems({ ...good, stats: good.stats.replace('<Dialog open={open()} onOpenChange={(next) => open.set(next)} title={props.label} icon="chart-candlestick" testID={`${prefix()}-detail`}>', "<View>").replace("</Dialog>", "</View>") }).length > 0, true],
+    ["ChartStatCard table dropped fails", contractProblems({ ...good, stats: good.stats.replace("<Table testID={`${prefix()}-detail-table`} accessibilityLabel={labels().table} />", "") }).length > 0, true],
+    ["ChartStatCard keymap binding fails", contractProblems({ ...good, stats: "keymap.bind(\"enter\", () => {});\n" + good.stats }).length > 0, true],
+    ["ChartStatCard i18n import fails", contractProblems({ ...good, stats: 'import { t } from "nsh/i18n";\n' + good.stats }).length > 0, true],
+    ["ChartStatCard literal hex fails", contractProblems({ ...good, stats: good.stats.replace('const deliveredColor = token("success");', 'const deliveredColor = "#0f0";') }).length > 0, true],
+    ["ChartStatCard semantic token colour dropped fails", contractProblems({ ...good, stats: good.stats.replace('const failedColor = token("destructive");', 'const failedColor = token("foreground");') }).length > 0, true],
+    ["ChartStatCard barrel export missing fails", contractProblems({ ...good, statsBarrel: 'export { DecisionCard } from "./kit/decision";' }).length > 0, true],
+    ["ChartStatCard barrel helper export missing fails", contractProblems({ ...good, statsBarrel: good.statsBarrel.replace("buildUsageSeriesWindow, ", "") }).length > 0, true],
+    ["ChartStatCard barrel type export missing fails", contractProblems({ ...good, statsBarrel: good.statsBarrel.replace("ChartStatCardProps, ", "") }).length > 0, true],
+    ["ChartStatCard manifest cover lie fails", contractProblems({ ...good, statsManifest: good.statsManifest.replace('covers: ["ChartStatCard"]', 'covers: ["Other"]') }).length > 0, true],
+    ["ChartStatCard manifest state lie fails", contractProblems({ ...good, statsManifest: good.statsManifest.replace('states: ["default", "empty"]', 'states: ["default"]') }).length > 0, true],
+    ["ChartStatCard specimen skips window helper fails", contractProblems({ ...good, statsSpecimen: good.statsSpecimen.replace("buildUsageSeriesWindow(empty ? STATS_ZERO : sparse ? STATS_SPARSE : STATS_WEEK, 7, STATS_NOW)", "[]") }).length > 0, true],
+    ["ChartStatCard specimen missing component fails", contractProblems({ ...good, statsSpecimen: good.statsSpecimen.replace("<ChartStatCard points={points} />", "<View />") }).length > 0, true],
     ["preview good fixture passes", contractProblems(good).length, 0],
 
   ];
@@ -5769,6 +6023,10 @@ const problems = contractProblems({
   decisionManifest: read("src/preview/manifest.ts"),
   decisionSpecimen: read("src/preview/specimens/ai.tsx"),
   decisionBarrel: read("src/sg/index.ts"),
+  stats: read("src/sg/kit/stats.tsx"),
+  statsManifest: read("src/preview/manifest.ts"),
+  statsSpecimen: read("src/preview/specimens/display.tsx"),
+  statsBarrel: read("src/sg/index.ts"),
   navigation: read("src/sg/kit/navigation.tsx"),
   previewCatalog: read("src/sg/preview/catalog.ts"),
   previewPanel: read("src/sg/preview/panel.tsx"),

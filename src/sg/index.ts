@@ -56,6 +56,12 @@ export type {
   DecisionQuestion,
   DecisionReceipt,
 } from "./kit/decision";
+// The traceable statistics card: a backend-traceable bucket series shown as a
+// big value + 40 pt mini chart inside one pressable card, with a read-only
+// detail dialog (full chart + per-day table); no series renders nothing.
+// Additive on sg-v2.11.0 (issue #190).
+export { ChartStatCard, buildUsageSeriesWindow, usagePointsFromSeries, utcDayKey, utcDayStartMs } from "./kit/stats";
+export type { ChartStatCardLabels, ChartStatCardProps, UsageSeriesBucket, UsageSeriesPoint } from "./kit/stats";
 export * from "./kit/solid-ai";
 // Consumer components: the item row family, the inline Listbox, Status, the
 // masked PasswordInput and the responsive PageHeader (issue #135).
