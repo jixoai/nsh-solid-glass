@@ -9,9 +9,11 @@ Owner 2026-12-30 (`https://nsh.dev/docs/navigation/`). Additive on top of `sg-v2
 - [x] Contract gate rule (x): probes for the conditional listener registration guard (`own`/`host` read before `BackHandler.on`), overlay-close first, `onBack` fall-through; self-test negatives for unconditional registration and dropped guard; rule header + counts.
 - [x] Docs: INTEGRATION shared contract `onBack` + NavStack/NavPage catalog + next-release migration note; AGENTS.md bullet; README ×12 counts; `src/preview/README.md` counts if listed.
 - [x] Gates: `nsh check`, `nsh test .`, `nsh build`, `check-kit-contracts` (+ `--self-test`), `check-kit-coverage`, `check-i18n`, `check-neutrality`, `check-corners`, `check-motion`, `check-version`, `check-scroll-gutter`, `lint-solid-glass --root .`, `git diff --check`.
-- [ ] PR with marker `🤖jixoai/nsh-solid-glass@tube95⌨️`; independent review P0=0/P1=0; merge; archive; notify consumers (#185 consumer contract note + ledger).
+- [x] PR with marker `🤖jixoai/nsh-solid-glass@tube95⌨️`; independent review P0=0/P1=0; merge; archive; notify consumers (#185 consumer contract note + ledger).
 
 ## Notes
 
 - Tests: 734 tests in 79 files (was 731 / 78; new `navpage-back.test.tsx` 2 live tests, `panel.test.tsx` +1 NavStack specimen test). Contract gate: 782 -> 800 self-checks (rule (x) conditional registration + NavPage doc + Preview specimen probes, 18 self-test cases). Locale keys added: `catalog.spec.navStack.guard`/`guardOn`/`guardOff`/`discard`/`presses`/`blocked`/`dismisses` (en + zh-CN). Neutrality: the private-kit word from the opening commit was reworded so `check-neutrality.mjs` is clean. Limits: no real-host Android predictive-back preview run (headless only); `longbridge/nsh#9242` upstream 0.12.0 regression not fixed (pin stays 0.11.1).
 - Review follow-ups (PR #195, MERGE P0=0/P1=0): reverted the `sg-v2.12.0` tag bullet counts to tagged numbers (731/78/782) in AGENTS.md/INTEGRATION.md and kept current-tree numbers (734/79/800) in current-tree statements and the next-release note; rule (x) header-control probe now checks the `<If when={state.routes().length > 1}>` block for a standalone `label=` (excluding `accessibilityLabel`) with a self-test mutation; intent.test.tsx comment corrected (0.11.1 fall-through means only the source probe distinguishes conditional registration); AGENTS rule (x) summary states the conditional registration.
+
+- [x] PR #195 squash-merged `d0013a1` + delta `eb95ec5` (2026-12-31); archived `2026-12-31-refactor-navpage-back` on main.
