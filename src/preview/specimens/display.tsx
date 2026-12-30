@@ -29,6 +29,7 @@ import { Btn, Chip } from "../../sg/ui";
 import { Icon } from "../../sg/Icon";
 import { Item, ItemGroup, ItemSeparator, Status, type StatusTone } from "../../sg/kit/consumer";
 import { TileGrid, type TileGridItem, type TileGridMetrics } from "../../sg/kit/grid";
+import { ChartStatCard, buildUsageSeriesWindow, type ChartStatCardLabels, type UsageSeriesBucket } from "../../sg/kit/stats";
 import { corners, R, selected, well } from "../../sg/materials";
 import { LiveNote, type PreviewRenderer, type PreviewRendererProps } from "./shared";
 
@@ -430,9 +431,83 @@ function StatusSpecimen(props: PreviewRendererProps): JSX.Element {
   );
 }
 
+// The traceable stats card specimen: the window is built from a day-bucketed
+// backend series (as a consumer would from `GET .../usage?bucket=day`), the
+// headline value and summary are sums of the same points, and the empty state
+// is an all-zero window showing the empty hint instead of a 0% chart.
+const STATS_NOW = new Date(Date.UTC(2026, 11, 30, 12, 0, 0));
+const STATS_WEEK: UsageSeriesBucket[] = [
+  { day: "2026-12-24", total: 4, delivered: 4, failed: 0, segments: 8 },
+  { day: "2026-12-25", total: 6, delivered: 5, failed: 1, segments: 10 },
+  { day: "2026-12-27", total: 3, delivered: 3, failed: 0, segments: 6 },
+  { day: "2026-12-29", total: 12, delivered: 11, failed: 0, deliveryFailed: 1, segments: 22 },
+  { day: "2026-12-30", total: 12, delivered: 12, failed: 0, segments: 24 },
+];
+const STATS_SPARSE: UsageSeriesBucket[] = [
+  { day: "2026-12-25", total: 6, delivered: 5, failed: 1, segments: 10 },
+  { day: "2026-12-30", total: 12, delivered: 12, failed: 0, segments: 24 },
+];
+const STATS_ZERO: UsageSeriesBucket[] = [];
+
+function ChartStatCardSpecimen(props: PreviewRendererProps): JSX.Element {
+  const empty = props.state === "empty";
+  const sparse = props.variantId === "sparse";
+  // The variant only chooses which backend series the host asked for; the
+  // empty state is an all-zero window over the same 7 UTC days.
+  const points = buildUsageSeriesWindow(empty ? STATS_ZERO : sparse ? STATS_SPARSE : STATS_WEEK, 7, STATS_NOW) ?? [];
+  const total = points.reduce((acc, point) => acc + point.total, 0);
+  const delivered = points.reduce((acc, point) => acc + point.delivered, 0);
+  const failed = points.reduce((acc, point) => acc + point.failed, 0);
+  const segments = points.reduce((acc, point) => acc + point.segments, 0);
+  const rate = total > 0 ? ((delivered / total) * 100).toFixed(1) : t("catalog.spec.stats.na");
+  const labels = (): Partial<ChartStatCardLabels> => ({
+    detail: t("catalog.spec.stats.detail"),
+    accessibleHint: t("catalog.spec.stats.accessibleHint"),
+    miniChart: (label) => t("catalog.spec.stats.miniChart", { label }),
+    detailChart: (label) => t("catalog.spec.stats.detailChart", { label }),
+    table: t("catalog.spec.stats.table"),
+    day: t("catalog.spec.stats.day"),
+    total: t("catalog.spec.stats.total"),
+    delivered: t("catalog.spec.stats.delivered"),
+    failed: t("catalog.spec.stats.failed"),
+    segments: t("catalog.spec.stats.segments"),
+    deliveredLegend: t("catalog.spec.stats.delivered"),
+    failedLegend: t("catalog.spec.stats.failed"),
+    emptyHint: t("catalog.spec.stats.emptyHint"),
+    close: t("catalog.spec.stats.close"),
+  });
+  return (
+    <View style={{ gap: 12, width: "100%", maxWidth: 360, alignItems: "flex-start" }}>
+      <ChartStatCard
+        testID="preview-chart-stat-card"
+        label={t("catalog.spec.stats.label")}
+        value={empty ? t("catalog.spec.stats.na") : total}
+        sub={
+          t("catalog.spec.stats.sub", {
+            rate: total > 0 ? t("catalog.spec.stats.rateFormat", { value: rate }) : t("catalog.spec.stats.na"),
+            delivered: String(delivered),
+            failed: String(failed),
+            segments: String(segments),
+          })
+        }
+        points={points}
+        detailSummary={t("catalog.spec.stats.summary", {
+          total: String(total),
+          delivered: String(delivered),
+          failed: String(failed),
+          segments: String(segments),
+        })}
+        labels={labels()}
+      />
+      <LiveNote text={empty ? t("catalog.spec.stats.emptyNote") : sparse ? t("catalog.spec.stats.sparseNote") : t("catalog.spec.stats.note")} />
+    </View>
+  );
+}
+
 export const displayRenderers: Readonly<Record<string, PreviewRenderer>> = {
   Badge: BadgeSpecimen,
   Card: CardSpecimen,
+  ChartStatCard: ChartStatCardSpecimen,
   Table: TableSpecimen,
   Avatar: AvatarSpecimen,
   Separator: SeparatorSpecimen,

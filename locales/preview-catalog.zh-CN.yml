@@ -88,6 +88,8 @@ catalog:
     time: 倒计时
     framed: 有框
     bare: 无框
+    week: 周
+    sparse: 稀疏日
   entry:
     GradientText:
       name: 渐变文字
@@ -168,6 +170,17 @@ catalog:
       name: 卡片
       summary: 卡片表面，包含头部、标题、描述、内容与页脚。
       renderedBy: Card 及五个部件，并以选中玻璃面作为变体。
+    ChartStatCard:
+      name: 可溯源统计卡
+      summary: 后端可溯源历史时序以一个大数字加 40 pt 只读迷你柱状图呈现，点击整卡展开只读详情（完整图表、图例与按天明细表）；无时序不渲染卡片，空窗口显示空态提示。
+      renderedBy: ChartStatCard 基于 buildUsageSeriesWindow、Canvas 2D 方形堆叠柱（success/destructive 令牌）、kit Dialog 与 Table，以及可驱动的英文默认文案。
+      notes: "无历史不成卡：points === undefined 不渲染任何内容。宿主用 buildUsageSeriesWindow 把后端按天桶铺成连续窗口；省略的天为零高空点，不伪造数值。整卡是一个 role=button 可按压目标，可访问名为「<label>: click to view statistics detail」。"
+      unsupported:
+        hover: ChartStatCard 是卡片；可按压卡面拥有自己的悬停玻璃，详情控件各自拥有悬停态。
+        focus: ChartStatCard 是卡片；卡面拥有自己的聚焦环，对话框拥有焦点陷阱。
+        disabled: ChartStatCard 没有整卡禁用态；宿主无历史时隐藏该卡。
+        loading: ChartStatCard 由宿主数据同步渲染；时序加载中请在宿主页面显示 Skeleton。
+        error: ChartStatCard 没有错误态；时序不可用即 points === undefined（不渲染卡片），或宿主自行显示错误块。
     Table:
       name: 表格
       summary: 数据表格，包含表头、表体、行、单元格与说明。
@@ -1695,6 +1708,27 @@ catalog:
       duplicate: 复制
       delete: 删除
       note: "上次操作：%{value}"
+    stats:
+      label: 近 7 天发送
+      sub: "已送达率 %{rate} · 已送达 %{delivered} · 失败 %{failed} · 分段 %{segments}"
+      summary: "共 %{total} · 已送达 %{delivered} · 失败 %{failed} · 分段 %{segments}"
+      rateFormat: "%{value}%"
+      na: "—"
+      detail: 查看明细
+      accessibleHint: 点击查看统计明细
+      miniChart: "%{label} 迷你柱状图"
+      detailChart: "%{label} 详细图表"
+      table: 按天明细
+      day: 日期
+      total: 发送
+      delivered: 已送达
+      failed: 失败
+      segments: 分段
+      emptyHint: 窗口内没有记录
+      close: 关闭
+      note: "由按天分桶时序经 buildUsageSeriesWindow 铺成的 7 日 UTC 窗口（省略空桶补零高）；点击整卡展开只读详情对话框。"
+      emptyNote: "空窗口 · 全零数据点显示空态提示，不画 0% 图。"
+      sparseNote: "后端省略了空日；窗口把它们补成零高空点。"
     hud:
       waveformLabel: 语音电平
       waveform:

@@ -21,7 +21,7 @@ the three public layouts (`AppShell` = Glass Shell, `NativeShell` = Native Vibra
 `UnifiedShell` = Unified Toolbar; one shared contract over `src/sg/shell-core.tsx`), the compact native-material
 `SmallWindow` (top/bottom/whole variants, AI Live specimen), the AI Chat View
 (`AIChatView` / `AIChatProvider` over the headless `createAIChat` controller, virtualized transcript, default attachment thumbnails, IME composition gating in the default composer, and the second view `AIChatCommandView` — single-line command row + bounded latest-exchange result pane on the same controller; `DecisionCard` variants `default`/`sensitive`/`deadline`/`batch` for the server-owned decision-card protocol; `ModelSelector` variants `default`/`slots`/`custom` for the popup slots, `renderOption` and controlled open; `MessageScroller` variants `default`/`virtual` for the raw viewport and the virtualized `nsh` List body) and
-`PageStack`, plus the public `PreviewPanel` over a host-owned private mini catalog shown in `specimens/preview.tsx`. The catalog has 139 entries covering 279 public component exports:
+`PageStack`, plus the public `PreviewPanel` over a host-owned private mini catalog shown in `specimens/preview.tsx`. The catalog has 140 entries covering 280 public component exports:
 shell & brand first in the rail, then actions, selection, forms, display,
 feedback, navigation, overlays, motion, effects, AI elements, primitives and HUD. The **effects** and **ai**
 groups render the ReactBits-inspired effects and the shadcn AI Elements patterns
@@ -137,7 +137,7 @@ negative fallbacks (unknown ids, empty inventory, no search match), every live
 entry mounting in the headless gallery, and the panel interactions.
 
 **State honesty (issue #33 Batch 3, round 2):** every declared non-default
-`(entry, state)` pair — 98 pairs over 60 multi-state entries (158 state cells) —
+`(entry, state)` pair — 99 pairs over 61 multi-state entries (160 state cells) —
 is rendered beside its `state=default` cell in `PreviewStates.fixture.tsx` and
 must measurably differ from it in text, accessibility semantics, keyed views,
 node types, layout or resolved view styles (`viewStyle`); a specimen that

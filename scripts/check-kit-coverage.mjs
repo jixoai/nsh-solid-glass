@@ -85,6 +85,8 @@ export const ALLOWLIST = new Set([
   "PREVIEW_STATES", "PREVIEW_OTHER_CATEGORY", "DEFAULT_PREVIEW_PANEL_LABELS", "resolvePreviewPanelLabels",
   "previewResolveEntry", "previewResolveVariant", "previewResolveState", "previewSupportFor", "previewIsStateSupported",
   "previewStateOptions", "previewExplanationFor", "previewFilterEntries", "previewGroupEntries", "previewParseSelection",
+  // Traceable statistics card: UTC-day window helpers (the card is ChartStatCard; these are pure series helpers)
+  "utcDayStartMs", "utcDayKey", "usagePointsFromSeries", "buildUsageSeriesWindow",
 ]);
 
 /** The text a failure names, so the fix is obvious. */

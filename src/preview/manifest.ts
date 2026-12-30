@@ -538,6 +538,26 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     states: ["default", "empty"],
   }),
   catalogEntry({
+    id: "ChartStatCard",
+    category: "display",
+    covers: ["ChartStatCard", "buildUsageSeriesWindow", "usagePointsFromSeries", "utcDayKey", "utcDayStartMs"],
+    tags: ["stats", "chart", "history", "series", "card", "dialog", "table", "canvas"],
+    source: "src/sg/kit/stats.tsx ChartStatCard · Canvas 2D stacked square bars on token(\"success\")/token(\"destructive\") + Dialog + Table",
+    states: ["default", "empty"],
+    variants: [
+      { id: "week", labelKey: "catalog.variant.week", props: { days: 7 } },
+      { id: "sparse", labelKey: "catalog.variant.sparse", props: { days: 7, omitted: true } },
+    ],
+    notesKey: "catalog.entry.ChartStatCard.notes",
+    unsupported: {
+      hover: "catalog.entry.ChartStatCard.unsupported.hover",
+      focus: "catalog.entry.ChartStatCard.unsupported.focus",
+      disabled: "catalog.entry.ChartStatCard.unsupported.disabled",
+      loading: "catalog.entry.ChartStatCard.unsupported.loading",
+      error: "catalog.entry.ChartStatCard.unsupported.error",
+    },
+  }),
+  catalogEntry({
     id: "Avatar",
     category: "display",
     covers: ["Avatar", "AvatarGroup"],
