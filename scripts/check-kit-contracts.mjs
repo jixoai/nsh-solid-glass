@@ -484,6 +484,31 @@
  *       negatives revert each part. 11 probes + 11 self-test cases (713 → 724
  *       self-checks).
  *
+ *   (z) PreviewPanel bounded scroll bay + container-layer modals
+ *       (`fix-sg-preview-bay-scroll-and-scoped-dialog`, issue #189
+ *       #737): the specimen bay is a bounded scroll — constants
+ *       `BAY_MIN_HEIGHT = 170` and `BAY_MAX_HEIGHT = 420`, the `well()` View
+ *       carries `maxHeight: BAY_MAX_HEIGHT` and `overflow: "hidden"`, the
+ *       inner `Scroll` derives its testID as `${prefix()}-bay-scroll` and
+ *       gives its content `minHeight: BAY_MIN_HEIGHT, padding: 24`, and the
+ *       root/column flex chain (`flexGrow: 1, flexShrink: 1, minHeight: 0`)
+ *       keeps the panel bounded when the host box is shorter than its content;
+ *       the bay testID `${prefix()}-bay` stays. `Dialog`/`ConfirmDialog`/
+ *       `AlertDialog`/`Sheet` gain additive optional `layer?: DialogLayer`
+ *       (`"window" | "container"`, default `"window"`): the default still
+ *       renders on `nsh/base` `Dialog` (`BaseDialog`), while `"container"`
+ *       renders `ScopedDialog`/`ScopedSheet` — the same glass pane, backdrop,
+ *       role/name/description and close controls in an in-tree
+ *       `position: "absolute"` layer filling the nearest positioned ancestor,
+ *       with focus on the header Close (or the ConfirmDialog footer Cancel),
+ *       Escape via a keymap binding and backdrop presses reporting
+ *       `onOpenChange(false)`; nsh 0.11.1 has no scoped modal host/focus trap
+ *       for an in-tree layer, documented as the boundary. Probes pin the bay
+ *       constants, scroll wiring, layer type/props, both layer branches, the
+ *       ScopedDialog/ScopedSheet shapes and ConfirmDialog/Sheet forwarding;
+ *       self-test negatives revert each part. 27 probes + 15 self-test cases
+ *       (724 → 739 self-checks).
+ *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
  *
@@ -1204,6 +1229,83 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       for (const prop of ["open?: boolean;", "onOpenChange?: (open: boolean) => void;", "defaultOpen?: boolean;", "side?: OverlayPlacement;", "title?: string;", "description?: string;", "icon?: IconName;", "children?: JSX.Element;", "footer?: JSX.Element;", "grabber?: boolean;", "fullscreen?: boolean;", "width?: number;", "closeLabel?: string;", "accessibilityLabel?: string;", "popupStyle?: ViewStyle;", "backdropStyle?: ViewStyle;", "testID?: string;"]) {
         if (!sheetProps.includes(prop)) problems.push(`SheetProps must keep ${prop}`);
       }
+    }
+    // Rule (z): additive container layer for Dialog/ConfirmDialog/AlertDialog/Sheet.
+    if (!/export type DialogLayer = "window" \| "container";/.test(overlays)) {
+      problems.push("src/sg/kit/overlays.tsx must export DialogLayer = \"window\" | \"container\"");
+    }
+    const dialogProps = block(overlays, "export interface DialogProps {", "\n}");
+    if (!dialogProps || !/layer\?: DialogLayer;/.test(dialogProps)) {
+      problems.push("DialogProps must offer the additive optional layer?: DialogLayer");
+    }
+    const confirmProps = block(overlays, "export interface ConfirmDialogProps {", "\n}");
+    if (!confirmProps || !/layer\?: DialogLayer;/.test(confirmProps)) {
+      problems.push("ConfirmDialogProps must offer the additive optional layer?: DialogLayer");
+    }
+    const sheetPropsBlock = block(overlays, "export interface SheetProps {", "\n}");
+    if (!sheetPropsBlock || !/layer\?: DialogLayer;/.test(sheetPropsBlock)) {
+      problems.push("SheetProps must offer the additive optional layer?: DialogLayer");
+    }
+    const scopedDialog = functionDefinition(overlays, "function ScopedDialog(props: DialogProps)");
+    if (!scopedDialog) {
+      problems.push("src/sg/kit/overlays.tsx: ScopedDialog is missing");
+    } else {
+      if (!/position: "absolute", top: 0, left: 0, right: 0, bottom: 0/.test(scopedDialog)) {
+        problems.push("ScopedDialog must draw an absolute full-container layer");
+      }
+      if (!/role=\{props\.role \?\? "dialog"\}/.test(scopedDialog) || !/accessibilityLabel=\{props\.title\}/.test(scopedDialog)) {
+        problems.push("ScopedDialog must keep the dialog role, accessible name/description");
+      }
+      if (!/backdrop/.test(scopedDialog) || !/onPress=\{close\}/.test(scopedDialog)) {
+        problems.push("ScopedDialog must render a backdrop whose press cancels");
+      }
+      if (!/closeRef\?\.focus\(\)/.test(scopedDialog)) {
+        problems.push("ScopedDialog must focus its first control (the header Close) on mount/open");
+      }
+      if (!/keymap\.bind\("escape", close\)/.test(scopedDialog)) {
+        problems.push("ScopedDialog must bind Escape to the close handler");
+      }
+      if (!/\.\.\.popover\(\)/.test(scopedDialog) || /<BaseDialog\b/.test(scopedDialog)) {
+        problems.push("ScopedDialog must reuse the popover() glass pane and never BaseDialog");
+      }
+    }
+    const dialogFn = functionDefinition(overlays, "export function Dialog(props: DialogProps)");
+    if (!dialogFn) {
+      problems.push("src/sg/kit/overlays.tsx: Dialog is missing");
+    } else {
+      if (!/props\.layer === "container"/.test(dialogFn) || !/<ScopedDialog\b/.test(dialogFn)) {
+        problems.push("Dialog must branch to ScopedDialog on layer === \"container\"");
+      }
+      if (!/<BaseDialog\b/.test(dialogFn)) {
+        problems.push("Dialog must keep the native BaseDialog window layer as the default");
+      }
+    }
+    const confirmFn = functionDefinition(overlays, "export function ConfirmDialog(props: ConfirmDialogProps)");
+    if (!confirmFn || !/layer=\{props\.layer\}/.test(confirmFn)) {
+      problems.push("ConfirmDialog must forward layer={props.layer} to Dialog");
+    }
+    const scopedSheet = functionDefinition(overlays, "function ScopedSheet(props: {");
+    if (!scopedSheet) {
+      problems.push("src/sg/kit/overlays.tsx: ScopedSheet is missing");
+    } else {
+      if (!/position: "absolute"/.test(scopedSheet) || !/role="dialog"/.test(scopedSheet)) {
+        problems.push("ScopedSheet must draw an absolute dialog layer inside the container");
+      }
+      if (!/backdrop/.test(scopedSheet) || !/onPress=\{props\.onClose\}/.test(scopedSheet)) {
+        problems.push("ScopedSheet must render a backdrop whose press closes");
+      }
+      if (!/closeRef\?\.focus\(\)/.test(scopedSheet)) {
+        problems.push("ScopedSheet must focus its Close control on mount/open");
+      }
+      if (!/keymap\.bind\("escape", props\.onClose\)/.test(scopedSheet)) {
+        problems.push("ScopedSheet must bind Escape to its close handler");
+      }
+      if (/<BaseDialog\b/.test(scopedSheet)) {
+        problems.push("ScopedSheet must not render BaseDialog");
+      }
+    }
+    if (!/props\.layer === "container"/.test(sheetBlock) || !/<ScopedSheet\b/.test(sheetBlock) || !/<BaseDialog\b/.test(sheetBlock)) {
+      problems.push("Sheet must branch to ScopedSheet on layer === \"container\" and keep BaseDialog as the default");
     }
     const menuRow = block(overlays, "function MenuActionRow(props: { item: MenuAction })", "\nfunction menuPopupStyle");
     if (!menuRow) problems.push("src/sg/kit/overlays.tsx: MenuActionRow is missing");
@@ -3437,6 +3539,23 @@ export function contractProblems({ controls, overlays, motionExtras, collections
     if (/testID="preview-/.test(clean)) {
       problems.push("PreviewPanel must not hard-code preview-* testIDs; derive them from the testID prefix");
     }
+    // Rule (z): the specimen bay is a bounded scroll; tall host content
+    // scrolls inside the well instead of clipping at the panel edge.
+    if (!/const BAY_MIN_HEIGHT = 170;/.test(clean) || !/const BAY_MAX_HEIGHT = 420;/.test(clean)) {
+      problems.push("PreviewPanel must declare BAY_MIN_HEIGHT = 170 and BAY_MAX_HEIGHT = 420");
+    }
+    if (!previewPanel.includes("`${prefix()}-bay-scroll`")) {
+      problems.push("PreviewPanel bay scroll must derive its testID as `${prefix()}-bay-scroll`");
+    }
+    if (!/maxHeight: BAY_MAX_HEIGHT/.test(clean) || !/minHeight: BAY_MIN_HEIGHT/.test(clean)) {
+      problems.push("PreviewPanel bay must cap at BAY_MAX_HEIGHT and keep the BAY_MIN_HEIGHT minimum");
+    }
+    if (!/contentStyle=\{\{ minHeight: BAY_MIN_HEIGHT, padding: 24, alignItems: "center", justifyContent: "center" \}\}/.test(clean)) {
+      problems.push("PreviewPanel bay Scroll content must carry minHeight BAY_MIN_HEIGHT, padding 24 and the centered well layout");
+    }
+    if (!/flexDirection: "column", gap: 14, width: "100%", flexGrow: 1, flexShrink: 1, minHeight: 0/.test(clean)) {
+      problems.push("PreviewPanel root must be a bounded flex column (flexGrow 1, flexShrink 1, minHeight 0)");
+    }
     if (!/previewParseSelection\(entries\(\), previewSearch\(\)\)/.test(clean) || !/if \(initial\?\.scheme\) setColorScheme\(initial\.scheme\);/.test(clean) || !/if \(requested\.scheme\) setColorScheme\(requested\.scheme\);/.test(clean)) {
       problems.push("PreviewPanel must read ?entry/?variant/?state/?theme deep links from the address query and apply a light/dark theme");
     }
@@ -4401,6 +4520,8 @@ function selfTest() {
     '  const givenCategories = (): readonly PreviewCatalogCategory[] | undefined => props.categories;',
     '  const prefix = (): string => props.testID ?? "preview";',
     '  const NARROW_WIDTH = 820;',
+    '  const BAY_MIN_HEIGHT = 170;',
+    '  const BAY_MAX_HEIGHT = 420;',
     '  const q = containerQuery();',
     '  const narrow = (): boolean => q.narrow(NARROW_WIDTH);',
     '  const compact = (): boolean => q.narrow(520);',
@@ -4447,7 +4568,7 @@ function selfTest() {
     '  const variantLabel = variant()?.label ?? labels().noVariants;',
     '  const scenarioKey = (): string => `${entry()?.id ?? ""}:${variant()?.id ?? ""}:${state()}:${locale()}:${rendererId(renderer())}`;',
     '  return (',
-    '    <View testID={prefix()} onLayout={q.onLayout}>',
+    '    <View testID={prefix()} style={{ flexDirection: "column", gap: 14, width: "100%", flexGrow: 1, flexShrink: 1, minHeight: 0 }} onLayout={q.onLayout}>',
     '      <Panel testID={`${prefix()}-rail-panel`} style={{ ...groundedSurface(token("panel"), BLUR.pane, pageGround()) }}>',
     '        <View testID={`${prefix()}-rail`}>',
     '          <Scroll testID={`${prefix()}-rail-scroll`}><View testID={`${prefix()}-rail-content`} /></Scroll>',
@@ -4465,13 +4586,15 @@ function selfTest() {
     '      <Picker testID={`${prefix()}-variant-picker`} />',
     '      <Picker testID={`${prefix()}-state-picker`} />',
     '      <Select items={[]} />',
-    '      <View testID={`${prefix()}-bay`} style={{ ...well(), ...corners(10), ...motion(MOTION.base, MOTION.ease, "backgroundColor") }}>',
+    '      <View testID={`${prefix()}-bay`} style={{ ...well(), ...corners(10), width: "100%", maxHeight: BAY_MAX_HEIGHT, flexShrink: 1, minHeight: 0, overflow: "hidden", flexDirection: "column", ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow") }}>',
+    '        <Scroll testID={`${prefix()}-bay-scroll`} style={{ flex: "1 1 auto", minHeight: 0, width: "100%" }} contentStyle={{ minHeight: BAY_MIN_HEIGHT, padding: 24, alignItems: "center", justifyContent: "center" }}>',
     '        <Each of={[scenarioKey()]}>{(scenario) => <Specimen />}</Each>',
     '        <Each of={[current.id]}>{(item) => <EntryRow entry={item()} active={entry()?.id === item().id} onPress={() => selectEntry(item().id)} onIntent={props.onEntryIntent ? () => props.onEntryIntent?.(item().id) : undefined} />}</Each>',
     '        <Render variantId={variant()?.id ?? ""} state={state()} />',
     '        <Text>{labels().noRenderer(current.id)}</Text>',
     '        <Text>{labels().registryDisagrees}</Text>',
     '        <Text>{entry()?.source ?? ""}{entry()?.renderedBy ?? ""}{entry()?.summary ?? ""}{entry()?.tags ?? ""}{entry()?.covers ?? ""}{entry()?.notes ?? ""}{entry()?.runtimeNote ?? ""}</Text>',
+    '        </Scroll>',
     '      </View>',
     '    </View>',
     '  );',
@@ -4634,9 +4757,29 @@ function selfTest() {
       'function OverlayButton(props: { label: string; ref?: ViewRef | ((node: ViewRef) => void); }) {\n  return <Button ref={props.ref}>{props.label}</Button>;\n}',
       '// ---------------------------------------------------------------------------',
       '// Popover',
-      'export function Dialog(props: DialogProps) { return { ...popover(), margin: "auto" }; }',
-      'export interface ConfirmDialogProps {}',
-      'export function ConfirmDialog(props: ConfirmDialogProps) {\n  let cancelRef: ViewRef | null = null;\n  let focusOpen = false;\n  let focusPending = false;\n  let focusDone = false;\n  let lastOpen = false;\n  effect(() => {\n    const open = props.open;\n    focusOpen = open;\n    if (!open) {\n      lastOpen = false;\n      focusDone = false;\n      return;\n    }\n    if (lastOpen && focusDone) return;\n    lastOpen = true;\n    focusPending = true;\n    queueMicrotask(() => {\n      if (!focusPending || !focusOpen) return;\n      focusPending = false;\n      focusDone = true;\n      cancelRef?.focus();\n    });\n    return () => {\n      focusPending = false;\n      focusOpen = false;\n    };\n  });\n  return <Dialog open={props.open}><OverlayButton ref={(node) => {\n    cancelRef = node;\n  }} label={props.cancelLabel ?? "Cancel"} /></Dialog>;\n}',
+      'export type DialogLayer = "window" | "container";',
+      'export interface DialogProps { layer?: DialogLayer; }',
+      'function ScopedDialog(props: DialogProps) {',
+      '  let closeRef: ViewRef | null = null;',
+      '  const close = () => props.onOpenChange?.(false);',
+      '  effect(() => { closeRef?.focus(); });',
+      '  effect(() => { let stop; try { stop = keymap.bind("escape", close); } catch {} return () => stop?.(); });',
+      '  return (',
+      '    <View testID={props.testID} role={props.role ?? "dialog"} accessibilityLabel={props.title} accessibilityDescription={props.description} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, flexDirection: "column" }}>',
+      '      <View testID={props.testID ? `${props.testID}-backdrop` : undefined} onPress={close} />',
+      '      <View style={{ ...popover(), margin: "auto" }}><CloseButton ref={(node) => { closeRef = node; }} onPress={close} /></View>',
+      '    </View>',
+      '  );',
+      '}',
+      'export function Dialog(props: DialogProps) {',
+      '  return (',
+      '    <If when={props.layer === "container"} else={<BaseDialog open={props.open} style={[{ ...popover(), margin: "auto" }]} />}>',
+      '      <If when={props.open}><ScopedDialog {...props} /></If>',
+      '    </If>',
+      '  );',
+      '}',
+      'export interface ConfirmDialogProps { layer?: DialogLayer; }',
+      'export function ConfirmDialog(props: ConfirmDialogProps) {\n  let cancelRef: ViewRef | null = null;\n  let focusOpen = false;\n  let focusPending = false;\n  let focusDone = false;\n  let lastOpen = false;\n  effect(() => {\n    const open = props.open;\n    focusOpen = open;\n    if (!open) {\n      lastOpen = false;\n      focusDone = false;\n      return;\n    }\n    if (lastOpen && focusDone) return;\n    lastOpen = true;\n    focusPending = true;\n    queueMicrotask(() => {\n      if (!focusPending || !focusOpen) return;\n      focusPending = false;\n      focusDone = true;\n      cancelRef?.focus();\n    });\n    return () => {\n      focusPending = false;\n      focusOpen = false;\n    };\n  });\n  return <Dialog open={props.open} layer={props.layer}><OverlayButton ref={(node) => {\n    cancelRef = node;\n  }} label={props.cancelLabel ?? "Cancel"} /></Dialog>;\n}',
       '/** The glass alert: `ConfirmDialog` under the name an app expects. */',
       'function MenuActionRow(props: { item: MenuAction }) { return <MenuSeparator />; }',
       '\nfunction menuPopupStyle() {}',
@@ -4657,6 +4800,7 @@ function selfTest() {
       '  accessibilityLabel?: string;',
       '  popupStyle?: ViewStyle;',
       '  backdropStyle?: ViewStyle;',
+      '  layer?: DialogLayer;',
       '  testID?: string;',
       '}',
       'function SheetPane(props: { side: OverlayPlacement; fullscreen: () => boolean; closeLabel?: string; onClose: () => void; testID?: string }) {',
@@ -4672,6 +4816,17 @@ function selfTest() {
       '    }).top;',
       '  return <View testID={props.testID ? `${props.testID}-panel` : undefined} style={{ ...popover(), padding: 0, gap: 0, ...(props.fullscreen() ? { width: "100%", height: "100%" } : horizontal() ? { width: 360, height: "100%" } : { width: "100%" }) }}><View style={{ padding: 20, ...(topEdge() ? { paddingTop: 20 + topInset() } : {}), gap: 14 }}><CloseButton label={props.closeLabel ?? "Close"} onPress={props.onClose} /></View></View>;',
       '}',
+      'function ScopedSheet(props: { side: OverlayPlacement; onClose: () => void; testID?: string }) {',
+      '  let closeRef: ViewRef | null = null;',
+      '  effect(() => { closeRef?.focus(); });',
+      '  effect(() => { let stop; try { stop = keymap.bind("escape", props.onClose); } catch {} return () => stop?.(); });',
+      '  return (',
+      '    <View testID={props.testID} role="dialog" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>',
+      '      <View testID={props.testID ? `${props.testID}-backdrop` : undefined} onPress={props.onClose} />',
+      '      <View><CloseButton ref={(node) => { closeRef = node; }} onPress={props.onClose} /></View>',
+      '    </View>',
+      '  );',
+      '}',
       'export function Sheet(props: SheetProps) {',
       '  const side = (): OverlayPlacement => props.side ?? "bottom";',
       '  const horizontal = () => side() === "left" || side() === "right";',
@@ -4683,6 +4838,7 @@ function selfTest() {
       '    props.onOpenChange?.(false);',
       '  };',
       '  return (',
+      '    <If when={props.layer === "container"} else={',
       '    <BaseDialog',
       '      open={isOpen()}',
       '      onOpenChange={(event) => {',
@@ -4699,6 +4855,9 @@ function selfTest() {
       '    >',
       '      <SheetPane side={side()} fullscreen={fullscreen} closeLabel={props.closeLabel} onClose={close} testID={props.testID} />',
       '    </BaseDialog>',
+      '      }>',
+      '      <If when={isOpen()}><ScopedSheet side={side()} onClose={close} testID={props.testID} /></If>',
+      '    </If>',
       '  );',
       '}',
       'export function ToastViewport(props) { const placement = () => props.placement ?? "bottomRight"; return null; }',
@@ -4935,8 +5094,8 @@ function selfTest() {
     ["select arrow bug", contractProblems({ ...good, base: good.base.replace('name="chevron-down"', 'name="arrow-down"') }).length > 0, true],
     ["combobox chevron arrow bug", contractProblems({ ...good, base: good.base.replace('<View><Icon name="chevron-down" /></View>', '<View><Icon name="arrow-down" /></View>') }).length > 0, true],
     ["combobox chevron missing", contractProblems({ ...good, base: good.base.replace('<View><Icon name="chevron-down" /></View>', '<View />') }).length > 0, true],
-    ["dialog off-center", contractProblems({ ...good, overlays: good.overlays.replace(', margin: "auto"', "") }).length > 0, true],
-    ["dialog css motion", contractProblems({ ...good, overlays: good.overlays.replace('return { ...popover(), margin: "auto" };', 'return { ...popover(), ...popupMotion(), margin: "auto" };') }).length > 0, true],
+    ["dialog off-center", contractProblems({ ...good, overlays: good.overlays.replaceAll(', margin: "auto"', "") }).length > 0, true],
+    ["dialog css motion", contractProblems({ ...good, overlays: good.overlays.replace('style={[{ ...popover(), margin: "auto" }]}', 'style={[{ ...popover(), ...popupMotion(), margin: "auto" }]}') }).length > 0, true],
     ["sheet css motion", contractProblems({ ...good, overlays: good.overlays.replace("return <View testID={props.testID ? `${props.testID}-panel` : undefined} style={{ ...popover(), padding: 0, gap: 0,", "return <View testID={props.testID ? `${props.testID}-panel` : undefined} style={{ ...popover(), ...popupMotion(), padding: 0, gap: 0,") }).length > 0, true],
     ["sheet in-tree popup layer reverted", contractProblems({ ...good, overlays: good.overlays.replace("<BaseDialog", "<BaseSheet").replace("</BaseDialog>", "</BaseSheet>").replace("import { CloseButton", "import { Sheet as BaseSheet, CloseButton") }).length > 0, true],
     ["sheet missing native dialog", contractProblems({ ...good, overlays: good.overlays.replace("<BaseDialog", "<View").replace("</BaseDialog>", "</View>") }).length > 0, true],
@@ -4954,7 +5113,7 @@ function selfTest() {
     ["sheet topEdge padding routing dropped", contractProblems({ ...good, overlays: good.overlays.replace("...(topEdge() ? { paddingTop: 20 + topInset() } : {}),", "") }).length > 0, true],
     ["sheet controlled open not authoritative", contractProblems({ ...good, overlays: good.overlays.replace("const isOpen = () => props.open ?? openState();", "const isOpen = () => openState();") }).length > 0, true],
     ["sheet missing backdrop test id", contractProblems({ ...good, overlays: good.overlays.replace('backdropTestID={props.testID ? `${props.testID}-backdrop` : undefined}', "") }).length > 0, true],
-    ["sheet close control drops onOpenChange(false)", contractProblems({ ...good, overlays: good.overlays.replace("props.onOpenChange?.(false);", "") }).length > 0, true],
+    ["sheet close control drops onOpenChange(false)", contractProblems({ ...good, overlays: good.overlays.replace("\n    props.onOpenChange?.(false);", "\n") }).length > 0, true],
     ["sheet close control does not close uncontrolled sheet", contractProblems({ ...good, overlays: good.overlays.replace("if (props.open === undefined) openState.set(false);", "") }).length > 0, true],
     ["sheet onOpenChange not wired", contractProblems({ ...good, overlays: good.overlays.replace("openState.set(event.open);", "openState.set(true);").replace("props.onOpenChange?.(event.open);", "") }).length > 0, true],
     ["sheet open prop missing", contractProblems({ ...good, overlays: good.overlays.replace("open={isOpen()}", "") }).length > 0, true],
@@ -5469,7 +5628,7 @@ function selfTest() {
     ["ConfirmDialog cleanup missing fails", contractProblems({ ...good, overlays: good.overlays.replace("    return () => {\n      focusPending = false;\n      focusOpen = false;\n    };\n", "") }).length > 0, true],
     ["ConfirmDialog cleanup does not clear focusOpen fails", contractProblems({ ...good, overlays: good.overlays.replace("    return () => {\n      focusPending = false;\n      focusOpen = false;\n    };\n", "    return () => {\n      focusPending = false;\n    };\n") }).length > 0, true],
     ["ConfirmDialog timer added fails", contractProblems({ ...good, overlays: good.overlays.replace("let cancelRef: ViewRef | null = null;", "let cancelRef: ViewRef | null = null; setTimeout(() => {}, 0);") }).length > 0, true],
-    ["ConfirmDialog autoFocus false bypass fails", contractProblems({ ...good, overlays: good.overlays.replace("<Dialog open={props.open}>", "<Dialog open={props.open} autoFocus={false}>") }).length > 0, true],
+    ["ConfirmDialog autoFocus false bypass fails", contractProblems({ ...good, overlays: good.overlays.replace("<Dialog open={props.open} layer={props.layer}>", "<Dialog open={props.open} layer={props.layer} autoFocus={false}>") }).length > 0, true],
 
     // Rule (q): Segmented radio semantics.
     ["Segmented reverted to Tabs fails", contractProblems({ ...good, navigation: good.navigation.replace(/return \([\s\S]*\n  \);\n\}/, 'return <Tabs items={props.items} value={props.value} onChange={props.onChange} variant="pill" accessibilityLabel={props.accessibilityLabel} testID={props.testID} style={props.style} />;\n}') }).length > 0, true],
@@ -5501,6 +5660,23 @@ function selfTest() {
     ["Collapsible body spreads panel fails", contractProblems({ ...good, navigation: good.navigation.replace("style={collapsibleFrameStyle(variant(), props.style)}", "style={{ ...panel(), ...(props.style ?? {}) }}") }).length > 0, true],
     ["Collapsible literal hex fails", contractProblems({ ...good, navigation: good.navigation.replace('fontSize: 13.5,', 'fontSize: 13.5, color: "#fff",') }).length > 0, true],
     ["Collapsible trigger drops expanded state fails", contractProblems({ ...good, navigation: good.navigation.replace("accessibilityState={{ expanded: props.open, disabled: props.disabled }}", "") }).length > 0, true],
+
+    // Rule (z): PreviewPanel bounded scroll bay + container-layer modals.
+    ["PreviewPanel bay constant changed fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace("const BAY_MAX_HEIGHT = 420;", "const BAY_MAX_HEIGHT = 900;") }).length > 0, true],
+    ["PreviewPanel bay scroll testID hardcoded fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('testID={`${prefix()}-bay-scroll`}', 'testID="preview-bay-scroll"') }).length > 0, true],
+    ["PreviewPanel bay cap dropped fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace("maxHeight: BAY_MAX_HEIGHT, ", "") }).length > 0, true],
+    ["PreviewPanel bay min height dropped fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace("minHeight: BAY_MIN_HEIGHT, ", "") }).length > 0, true],
+    ["PreviewPanel root flex chain dropped fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace("flexGrow: 1, flexShrink: 1, minHeight: 0", "") }).length > 0, true],
+    ["DialogLayer type missing fails", contractProblems({ ...good, overlays: good.overlays.replace('export type DialogLayer = "window" | "container";', "") }).length > 0, true],
+    ["DialogProps layer prop missing fails", contractProblems({ ...good, overlays: good.overlays.replace("export interface DialogProps { layer?: DialogLayer; }", "export interface DialogProps {}") }).length > 0, true],
+    ["SheetProps layer prop missing fails", contractProblems({ ...good, overlays: good.overlays.replace("  layer?: DialogLayer;\n", "") }).length > 0, true],
+    ["ScopedDialog absolute layer dropped fails", contractProblems({ ...good, overlays: good.overlays.replace('style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, flexDirection: "column" }}', 'style={{ flexDirection: "column" }}') }).length > 0, true],
+    ["ScopedDialog backdrop press dropped fails", contractProblems({ ...good, overlays: good.overlays.replace("      <View testID={props.testID ? `${props.testID}-backdrop` : undefined} onPress={close} />", "      <View />") }).length > 0, true],
+    ["ScopedDialog escape bind dropped fails", contractProblems({ ...good, overlays: good.overlays.replace('stop = keymap.bind("escape", close);', "stop = undefined;") }).length > 0, true],
+    ["Dialog container branch dropped fails", contractProblems({ ...good, overlays: good.overlays.replace('props.layer === "container"', "false") }).length > 0, true],
+    ["Dialog native BaseDialog dropped fails", contractProblems({ ...good, overlays: good.overlays.replace("else={<BaseDialog open={props.open} style={[{ ...popover(), margin: \"auto\" }]} />}", "else={<View />}") }).length > 0, true],
+    ["ConfirmDialog layer not forwarded fails", contractProblems({ ...good, overlays: good.overlays.replace("<Dialog open={props.open} layer={props.layer}>", "<Dialog open={props.open}>") }).length > 0, true],
+    ["ScopedSheet backdrop press dropped fails", contractProblems({ ...good, overlays: good.overlays.replace("      <View testID={props.testID ? `${props.testID}-backdrop` : undefined} onPress={props.onClose} />", "      <View />") }).length > 0, true],
 
     // Rule (s): the public PreviewPanel boundary.
     ["PreviewPanel hex literal fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('const narrow = (): boolean => q.narrow(NARROW_WIDTH);', 'const narrow = (): boolean => q.narrow(NARROW_WIDTH); const bad = "#fff";') }).length > 0, true],

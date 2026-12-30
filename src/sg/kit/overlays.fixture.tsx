@@ -43,6 +43,9 @@ const probeDialogOpen = signal(false);
 const probeSheetOpen = signal(false);
 const probeDialogMode = signal("a");
 const probeSheetMode = signal("a");
+const scopedDialogOpen = signal(false);
+const scopedConfirmOpen = signal(false);
+const scopedSheetOpen = signal(false);
 const toastShown = signal(true);
 const declarativeShown = signal(true);
 const dataDismiss = signal("none");
@@ -477,6 +480,57 @@ function Harness() {
             Item closed: {dataClose()}
           </Text>
         </Cell>
+        <Cell title="CONTAINER LAYER">
+          <Trigger label="Open scoped dialog" testID="overlay-scoped-dialog-open" icon="info" onPress={() => scopedDialogOpen.set(true)} />
+          <Trigger label="Open scoped confirm" testID="overlay-scoped-confirm-open" icon="trash" onPress={() => scopedConfirmOpen.set(true)} />
+          <Trigger label="Open scoped sheet" testID="overlay-scoped-sheet-open" icon="panel-bottom" onPress={() => scopedSheetOpen.set(true)} />
+          <View testID="overlay-canvas" style={{ position: "relative", width: 360, height: 300, overflow: "hidden", ...corners(10), backgroundColor: token("field") }}>
+            <Text testID="overlay-canvas-state" style={{ fontSize: 11.5, color: token("muted-foreground") }}>
+              {`scoped dialog=${scopedDialogOpen()} confirm=${scopedConfirmOpen()} sheet=${scopedSheetOpen()}`}
+            </Text>
+            <Dialog
+              open={scopedDialogOpen()}
+              onOpenChange={(open) => scopedDialogOpen.set(open)}
+              title="Scoped dialog"
+              description="Inside the canvas viewport."
+              icon="info"
+              width={240}
+              layer="container"
+              testID="overlay-scoped-dialog"
+              footer={<Trigger label="Close scoped" testID="overlay-scoped-dialog-close" icon="check" onPress={() => scopedDialogOpen.set(false)} />}
+            >
+              <Text style={{ fontSize: 12.5, color: token("muted-foreground") }}>Scoped body</Text>
+            </Dialog>
+            <AlertDialog
+              open={scopedConfirmOpen()}
+              onOpenChange={(open) => scopedConfirmOpen.set(open)}
+              title="Scoped confirm?"
+              description="Inside the canvas viewport."
+              confirmLabel="Remove"
+              cancelLabel="Keep"
+              layer="container"
+              testID="overlay-scoped-confirm"
+              onConfirm={() => last.set("scoped confirmed")}
+              onCancel={() => last.set("scoped cancelled")}
+            />
+            <Sheet
+              open={scopedSheetOpen()}
+              onOpenChange={(open) => scopedSheetOpen.set(open)}
+              side="right"
+              width={200}
+              title="Scoped sheet"
+              closeLabel="Close scoped sheet"
+              layer="container"
+              testID="overlay-scoped-sheet"
+              footer={<Trigger label="Scoped apply" testID="overlay-scoped-sheet-apply" icon="check" onPress={() => scopedSheetOpen.set(false)} />}
+            >
+              <Text style={{ fontSize: 12.5, color: token("muted-foreground") }}>Scoped sheet body</Text>
+            </Sheet>
+          </View>
+          <Text testID="overlay-scoped-last" style={{ fontSize: 11.5, color: token("muted-foreground") }}>{last()}</Text>
+        </Cell>
+
+
       </View>
     </View>
   );

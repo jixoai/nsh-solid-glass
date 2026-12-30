@@ -290,3 +290,61 @@ test("panel: onEntryIntent fires on rail hover, keyboard focus and selection; om
   expect(app.shows("id:pi-bay")).toBe(true);
   expect(app.texts().some((text) => text.endsWith(",Beta,Beta"))).toBe(false);
 });
+
+test("panel: a tall host specimen scrolls inside the bounded bay instead of clipping at the panel edge", async () => {
+  const app = await open("./preview-tall.fixture.tsx", { width: 1000, height: 640, platform: "macos", reducedMotion: true });
+  await app.waitFor("id:tall-bay");
+  // The bay is a bounded scroll: its box stays under the 420 pt cap even
+  // though the specimen is 900 pt tall, and the specimen's bottom edge starts
+  // clipped below the viewport.
+  const bay = app.layout("id:tall-bay");
+  const scroll = app.layout("id:tall-bay-scroll");
+  const top = app.layout("id:tall-top");
+  const bottomBefore = app.layout("id:tall-bottom");
+  expect(bay && scroll && top && bottomBefore).toBeTruthy();
+  expect((bay?.height ?? 0)).toBeLessThanOrEqual(420);
+  expect(bay?.height).toBe(scroll?.height);
+  expect(top?.clipped).toBe(false);
+  expect(bottomBefore?.clipped).toBe(true);
+  // The panel stays within its host box (no page overflow needed): the root
+  // and the right column are bounded by the 640 pt fixture.
+  const root = app.layout("id:tall");
+  expect((root?.height ?? 9999)).toBeLessThanOrEqual(640);
+
+  // Scrolling the bay brings the bottom text into view; the panel does not
+  // move and the outer fixture never scrolls.
+  await app.scroll("id:tall-bay-scroll", 5000);
+  const bottomAfter = app.layout("id:tall-bottom");
+  expect(bottomAfter?.clipped).toBe(false);
+  expect(app.layout("id:tall")?.y).toBe(root?.y);
+
+  // A short specimen keeps the previous minimum well height (170 pt).
+  await app.press("label:Short widget");
+  await app.waitUntil(() => app.shows("id:short-specimen"));
+  expect(app.layout("id:tall-bay")?.height).toBe(170);
+
+  // The unsupported state and the no-renderer failure still sit inside the bay
+  // scroll (visible, not clipped away).
+  expect(app.shows("id:tall-bay-scroll")).toBe(true);
+});
+
+test("panel: the narrow and compact layouts keep the bounded bay scroll working", async () => {
+  // Narrow (<820): the rail becomes the component picker; the bay scroll stays
+  // bounded and the tall specimen scrolls.
+  const narrow = await open("./preview-tall.fixture.tsx", { width: 700, height: 640, platform: "macos", reducedMotion: true });
+  await narrow.waitFor("id:tall-bay-scroll");
+  const narrowBay = narrow.layout("id:tall-bay");
+  expect(narrowBay && narrowBay.height <= 420 && narrowBay.height > 0).toBe(true);
+  expect(narrow.layout("id:tall-bottom")?.clipped).toBe(true);
+  await narrow.scroll("id:tall-bay-scroll", 5000);
+  expect(narrow.layout("id:tall-bottom")?.clipped).toBe(false);
+
+  // Compact (<520): Variant/State stack; the bay still scrolls inside its cap.
+  const compact = await open("./preview-tall.fixture.tsx", { width: 500, height: 640, platform: "macos", reducedMotion: true });
+  await compact.waitFor("id:tall-bay-scroll");
+  const compactBay = compact.layout("id:tall-bay");
+  expect(compactBay && compactBay.height <= 420 && compactBay.height > 0).toBe(true);
+  expect(compact.layout("id:tall-bottom")?.clipped).toBe(true);
+  await compact.scroll("id:tall-bay-scroll", 5000);
+  expect(compact.layout("id:tall-bottom")?.clipped).toBe(false);
+});

@@ -35,7 +35,7 @@ import {
   type CommandItem,
   type MenuProps as BaseMenuProps,
 } from "nsh/base";
-import { computed, effect, platform, safeAreaInsets, Scroll, signal, Text, token, View, type JSX, type StyleProp, type TextStyle, type ViewRef, type ViewStyle } from "nsh";
+import { computed, effect, keymap, platform, safeAreaInsets, Scroll, signal, Text, token, View, type JSX, type StyleProp, type TextStyle, type ViewRef, type ViewStyle } from "nsh";
 import { titleBar } from "nsh/desktop";
 import { Icon, type IconName } from "../Icon";
 import { concentric, MOTION, motion, POPUP_EXIT, POPUP_START, popupMotion } from "../motion";
@@ -102,9 +102,10 @@ function backdropStyle(style?: ViewStyle): ViewStyle {
 }
 
 /** A small close control for a dialog or a sheet header. */
-function CloseButton(props: { label: string; onPress: () => void; testID?: string }) {
+function CloseButton(props: { label: string; onPress: () => void; testID?: string; ref?: ViewRef | ((node: ViewRef) => void) }) {
   return (
     <Button
+      ref={props.ref}
       accessibilityLabel={props.label}
       testID={props.testID}
       onPress={props.onPress}
@@ -228,8 +229,18 @@ export function Popover(props: PopoverProps) {
 
 export type DialogSize = "sm" | "md" | "lg";
 
+/** Where a modal draws: `"window"` (the default) uses `nsh/base` `Dialog`'s
+ * native window layer (full-window layer, focus trap, focus restore, Escape/
+ * backdrop/swipe close); `"container"` draws an in-tree absolute layer inside
+ * the nearest positioned ancestor (a canvas or card viewport): the same glass
+ * pane, backdrop, Escape and close controls, without the native focus trap or
+ * focus restore (nsh 0.11.1 has no scoped modal host; the upstream
+ * longbridge/nsh follow-up is recorded on issue #189). */
+export type DialogLayer = "window" | "container";
+
 /** The panel widths of `Dialog`'s size names, in points. */
 const DIALOG_WIDTH: Record<DialogSize, number> = { sm: 360, md: 420, lg: 640 };
+
 
 export interface DialogProps {
   open: boolean;
@@ -255,6 +266,10 @@ export interface DialogProps {
   /** Extra style for the glass panel. */
   popupStyle?: ViewStyle;
   backdropStyle?: ViewStyle;
+  /** Where the dialog draws (default `"window"`): the native window layer, or
+   * `"container"` for an in-tree absolute layer inside the caller's positioned
+   * container. Default call sites are unchanged. */
+  layer?: DialogLayer;
   testID?: string;
 }
 
@@ -309,20 +324,78 @@ function DialogFooter(props: { children?: JSX.Element }) {
   );
 }
 
-/** A glass modal dialog: a popover pane, a titled header and one close control. */
-export function Dialog(props: DialogProps) {
+/** The shared dialog pane: header (optional icon, title, description, close
+ * control), body and footer. The window layer puts it in `BaseDialog`; the
+ * container layer puts the same pane in an in-tree absolute layer. */
+function DialogHeader(props: { icon?: IconName; title: string; description?: string; closeLabel?: string; onClose: () => void; ref?: ViewRef | ((node: ViewRef) => void) }) {
   return (
-    <BaseDialog
-      open={props.open}
-      onOpenChange={(event) => props.onOpenChange?.(event.open)}
-      animation={props.animation ?? "fade"}
+    <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, padding: 18, flexShrink: 0 }}>
+      <If when={Boolean(props.icon)}>
+        <View style={{ ...control(), width: 34, height: 34, ...corners(concentric(R.card, 4)), alignItems: "center", justifyContent: "center" }}>
+          <Icon name={props.icon ?? "info"} size={17} tint={token("foreground")} />
+        </View>
+      </If>
+      <View style={{ flex: 1, gap: 3 }}>
+        <Text style={{ fontSize: 17, fontWeight: "600", letterSpacing: -0.2, color: token("popover-foreground") }}>{props.title}</Text>
+        <If when={Boolean(props.description)}>
+          <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{props.description ?? ""}</Text>
+        </If>
+      </View>
+      <CloseButton ref={props.ref} label={props.closeLabel ?? "Close"} onPress={props.onClose} />
+    </View>
+  );
+}
+
+/** The `"container"` layer: the same glass pane in an in-tree absolute layer
+ * filling the nearest positioned ancestor. Focus enters the header Close (or
+ * the ConfirmDialog Cancel, whose effect moves it after this one), Escape and
+ * the backdrop cancel, and closing reports onOpenChange(false). Tab is not
+ * trapped and focus is not restored: nsh 0.11.1 only scopes focus for its
+ * native window-layer modals and exposes no focused-node accessor, so the
+ * consumer's positioned canvas stays the layout root. */
+function ScopedDialog(props: DialogProps) {
+  let closeRef: ViewRef | null = null;
+  const close = () => props.onOpenChange?.(false);
+  // The native window layer focuses its first control; the in-tree layer
+  // does the same for the header Close (the ConfirmDialog footer Cancel move
+  // then takes the focus to its own action).
+  effect(() => {
+    closeRef?.focus();
+  });
+  // Escape cancels while the layer is mounted. Boundary: nsh 0.11.1 scopes
+  // Escape to its native modal window layer (and to an open toast stack or
+  // overlay above it); an in-tree layer has no modal scope, so this window
+  // binding is the nearest equivalent and the layer does not trap Tab or
+  // restore focus on close.
+  effect(() => {
+    let stop: (() => void) | undefined;
+    try {
+      stop = keymap.bind("escape", close);
+    } catch {
+      // An unavailable binding leaves Escape unbound; the close control and
+      // the backdrop still close the dialog.
+    }
+    return () => stop?.();
+  });
+  return (
+    <View
+      testID={props.testID}
       role={props.role ?? "dialog"}
       accessibilityLabel={props.title}
       accessibilityDescription={props.description}
-      backdropStyle={backdropStyle(props.backdropStyle)}
-      testID={props.testID}
-      style={[
-        {
+      style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, pointerEvents: "box-none", flexDirection: "column" }}
+    >
+      <View
+        testID={props.testID ? `${props.testID}-backdrop` : undefined}
+        focusable={false}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        onPress={close}
+        style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, ...backdropStyle(props.backdropStyle) }}
+      />
+      <View
+        testID={props.testID ? `${props.testID}-panel` : undefined}
+        style={{
           ...popover(),
           margin: "auto",
           width: props.width ?? DIALOG_WIDTH[props.size ?? "md"],
@@ -332,34 +405,104 @@ export function Dialog(props: DialogProps) {
           gap: 0,
           overflow: "hidden",
           ...(props.popupStyle ?? {}),
-        },
-      ]}
-    >
-      <View
-        testID={props.testID ? `${props.testID}-panel` : undefined}
-        style={{
-          flexDirection: "column",
-          ...(props.maxHeight !== undefined ? { maxHeight: props.maxHeight } : {}),
         }}
       >
-        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, padding: 18, flexShrink: 0 }}>
-          <If when={Boolean(props.icon)}>
-            <View style={{ ...control(), width: 34, height: 34, ...corners(concentric(R.card, 4)), alignItems: "center", justifyContent: "center" }}>
-              <Icon name={props.icon ?? "info"} size={17} tint={token("foreground")} />
-            </View>
-          </If>
-          <View style={{ flex: 1, gap: 3 }}>
-            <Text style={{ fontSize: 17, fontWeight: "600", letterSpacing: -0.2, color: token("popover-foreground") }}>{props.title}</Text>
-            <If when={Boolean(props.description)}>
-              <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{props.description ?? ""}</Text>
-            </If>
-          </View>
-          <CloseButton label={props.closeLabel ?? "Close"} onPress={() => props.onOpenChange?.(false)} />
+        <View
+          style={{
+            flexDirection: "column",
+            ...(props.maxHeight !== undefined ? { maxHeight: props.maxHeight } : {}),
+          }}
+        >
+          <DialogHeader
+            icon={props.icon}
+            title={props.title}
+            description={props.description}
+            closeLabel={props.closeLabel}
+            ref={(node) => {
+              closeRef = node;
+            }}
+            onClose={close}
+          />
+          <DialogBody maxHeight={props.maxHeight} testID={props.testID}>{props.children}</DialogBody>
+          <DialogFooter>{props.footer}</DialogFooter>
         </View>
-        <DialogBody maxHeight={props.maxHeight} testID={props.testID}>{props.children}</DialogBody>
-        <DialogFooter>{props.footer}</DialogFooter>
       </View>
-    </BaseDialog>
+    </View>
+  );
+}
+
+/** A glass modal dialog: a popover pane, a titled header and one close control. */
+export function Dialog(props: DialogProps) {
+  return (
+    <If
+      when={props.layer === "container"}
+      else={
+        <BaseDialog
+          open={props.open}
+          onOpenChange={(event) => props.onOpenChange?.(event.open)}
+          animation={props.animation ?? "fade"}
+          role={props.role ?? "dialog"}
+          accessibilityLabel={props.title}
+          accessibilityDescription={props.description}
+          backdropStyle={backdropStyle(props.backdropStyle)}
+          testID={props.testID}
+          style={[
+            {
+              ...popover(),
+              margin: "auto",
+              width: props.width ?? DIALOG_WIDTH[props.size ?? "md"],
+              maxWidth: props.maxWidth ?? "92%",
+              ...(props.maxHeight !== undefined ? { maxHeight: props.maxHeight } : {}),
+              padding: 0,
+              gap: 0,
+              overflow: "hidden",
+              ...(props.popupStyle ?? {}),
+            },
+          ]}
+        >
+          <View
+            testID={props.testID ? `${props.testID}-panel` : undefined}
+            style={{
+              flexDirection: "column",
+              ...(props.maxHeight !== undefined ? { maxHeight: props.maxHeight } : {}),
+            }}
+          >
+            <DialogHeader
+              icon={props.icon}
+              title={props.title}
+              description={props.description}
+              closeLabel={props.closeLabel}
+              onClose={() => props.onOpenChange?.(false)}
+            />
+            <DialogBody maxHeight={props.maxHeight} testID={props.testID}>{props.children}</DialogBody>
+            <DialogFooter>{props.footer}</DialogFooter>
+          </View>
+        </BaseDialog>
+      }
+    >
+      <If when={props.open}>
+        <ScopedDialog
+          open={props.open}
+          onOpenChange={props.onOpenChange}
+          title={props.title}
+          description={props.description}
+          icon={props.icon}
+          footer={props.footer}
+          size={props.size}
+          width={props.width}
+          maxWidth={props.maxWidth}
+          maxHeight={props.maxHeight}
+          closeLabel={props.closeLabel}
+          animation={props.animation}
+          role={props.role}
+          popupStyle={props.popupStyle}
+          backdropStyle={props.backdropStyle}
+          testID={props.testID}
+        >
+          {props.children}
+        </ScopedDialog>
+      </If>
+    </If>
   );
 }
 
@@ -383,6 +526,9 @@ export interface ConfirmDialogProps {
   maxWidth?: ViewStyle["maxWidth"];
   /** The tallest the panel grows; a longer body scrolls inside it. */
   maxHeight?: number;
+  /** Where the dialog draws (default `"window"`; `"container"` is the in-tree
+   * layer inside the caller's positioned container, see `DialogProps.layer`). */
+  layer?: DialogLayer;
   testID?: string;
 }
 
@@ -454,6 +600,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
       closeLabel={props.closeLabel}
       role="alertdialog"
       animation="fade"
+      layer={props.layer}
       testID={props.testID}
       footer={
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 8 }}>
@@ -694,6 +841,10 @@ export interface SheetProps {
   accessibilityLabel?: string;
   popupStyle?: ViewStyle;
   backdropStyle?: ViewStyle;
+  /** Where the sheet draws (default `"window"`): the native window layer, or
+   * `"container"` for an in-tree absolute layer inside the caller's positioned
+   * container. Default call sites are unchanged. */
+  layer?: DialogLayer;
   testID?: string;
 }
 
@@ -754,6 +905,10 @@ function SheetPane(props: {
   children?: JSX.Element;
   footer?: JSX.Element;
   testID?: string;
+  /** The container layer sits inside a host canvas, not the window, so it
+   * keeps no desktop title-bar band. */
+  insetWindow?: boolean;
+  closeRef?: ViewRef | ((node: ViewRef) => void);
 }) {
   const horizontal = () => props.side === "left" || props.side === "right";
   const topEdge = () => props.fullscreen() || props.side !== "bottom";
@@ -769,12 +924,14 @@ function SheetPane(props: {
   // safe-area top applies (as before).
   const desktopChrome = platform.desktop && platform.os !== "web" && platform.idiom !== "terminal";
   const topInset = () =>
-    sheetWindowInset({
-      desktop: desktopChrome,
-      titleBarHeight: desktopChrome ? titleBar().height : 0,
-      safeTop: insets().top,
-      topEdge: topEdge(),
-    }).top;
+    props.insetWindow === false
+      ? 0
+      : sheetWindowInset({
+          desktop: desktopChrome,
+          titleBarHeight: desktopChrome ? titleBar().height : 0,
+          safeTop: insets().top,
+          topEdge: topEdge(),
+        }).top;
   return (
     <View
       testID={props.testID ? `${props.testID}-panel` : undefined}
@@ -825,11 +982,97 @@ function SheetPane(props: {
               <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{props.description ?? ""}</Text>
             </If>
           </View>
-          <CloseButton label={props.closeLabel ?? "Close"} onPress={props.onClose} />
+          <CloseButton ref={props.closeRef} label={props.closeLabel ?? "Close"} onPress={props.onClose} />
         </View>
         <SheetBody>{props.children}</SheetBody>
       </View>
       <SheetFooter fullscreen={props.fullscreen}>{props.footer}</SheetFooter>
+    </View>
+  );
+}
+
+/** The `"container"` layer of a sheet: the same Solid Glass pane anchored at
+ * its edge inside the nearest positioned ancestor (a canvas or card viewport).
+ * Focus enters the header Close, Escape and the backdrop close it; the native
+ * layer's focus trap and restore are absent for the same nsh 0.11.1 boundary
+ * as `ScopedDialog`. */
+function ScopedSheet(props: {
+  side: OverlayPlacement;
+  fullscreen: boolean;
+  width?: number;
+  popupStyle?: ViewStyle;
+  backdropStyle?: ViewStyle;
+  icon?: IconName;
+  title?: string;
+  description?: string;
+  closeLabel?: string;
+  accessibilityLabel?: string;
+  grabber?: boolean;
+  onClose: () => void;
+  children?: JSX.Element;
+  footer?: JSX.Element;
+  testID?: string;
+}) {
+  let closeRef: ViewRef | null = null;
+  const horizontal = () => props.side === "left" || props.side === "right";
+  effect(() => {
+    closeRef?.focus();
+  });
+  effect(() => {
+    let stop: (() => void) | undefined;
+    try {
+      stop = keymap.bind("escape", props.onClose);
+    } catch {
+      // An unavailable binding leaves Escape unbound; the close control and
+      // the backdrop still close the sheet.
+    }
+    return () => stop?.();
+  });
+  return (
+    <View
+      testID={props.testID}
+      role="dialog"
+      accessibilityLabel={props.accessibilityLabel ?? props.title ?? props.closeLabel ?? "Sheet"}
+      accessibilityDescription={props.description}
+      style={{
+        position: "absolute",
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        pointerEvents: "box-none",
+        flexDirection: horizontal() ? "row" : "column",
+        justifyContent: props.fullscreen || props.side === "left" || props.side === "top" ? "flex-start" : "flex-end",
+      }}
+    >
+      <View
+        testID={props.testID ? `${props.testID}-backdrop` : undefined}
+        focusable={false}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        onPress={props.onClose}
+        style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, ...backdropStyle(props.backdropStyle) }}
+      />
+      <SheetPane
+        side={props.side}
+        fullscreen={() => props.fullscreen}
+        width={props.width}
+        popupStyle={props.popupStyle}
+        icon={props.icon}
+        title={props.title}
+        description={props.description}
+        closeLabel={props.closeLabel}
+        grabber={props.grabber}
+        onClose={props.onClose}
+        testID={props.testID}
+        footer={props.footer}
+        insetWindow={false}
+        closeRef={(node) => {
+          closeRef = node;
+        }}
+      >
+        {props.children}
+      </SheetPane>
     </View>
   );
 }
@@ -863,6 +1106,9 @@ export function Sheet(props: SheetProps) {
     props.onOpenChange?.(false);
   };
   return (
+    <If
+      when={props.layer === "container"}
+      else={
     <BaseDialog
       open={isOpen()}
       onOpenChange={(event) => {
@@ -901,6 +1147,29 @@ export function Sheet(props: SheetProps) {
         {props.children}
       </SheetPane>
     </BaseDialog>
+      }
+    >
+      <If when={isOpen()}>
+        <ScopedSheet
+          side={side()}
+          fullscreen={fullscreen()}
+          width={props.width}
+          popupStyle={props.popupStyle}
+          backdropStyle={props.backdropStyle}
+          icon={props.icon}
+          title={props.title}
+          description={props.description}
+          closeLabel={props.closeLabel}
+          accessibilityLabel={props.accessibilityLabel}
+          grabber={props.grabber}
+          onClose={close}
+          footer={props.footer}
+          testID={props.testID}
+        >
+          {props.children}
+        </ScopedSheet>
+      </If>
+    </If>
   );
 }
 
