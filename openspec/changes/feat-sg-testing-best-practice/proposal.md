@@ -1,0 +1,60 @@
+# Change: testing best practice — one app per test (nsh#9240) + check-test-practice gate + suite refactor
+
+On top of `sg-v2.12.0` (`fd32d9d`). Test/docs/gate-only change: no `src/sg/**`
+product change, no theme/motion/runtime/version change.
+
+## Why
+
+Upstream `longbridge/nsh#9240` (Owner 2026-12-31: "有必要集成到我们 NSH-Solid-Glass 中，提供成测试的最佳实践"):
+under `nsh test`, every `open()` starts an app that the runner closes only when
+the test that opened it ends (`crates/nsh-testing/src/run.rs`
+`Session::close_apps_since`), and with `--target` each `open()` also starts its
+own `DevServer::test_session` + real host process (`crates/nsh-cli/src/test_host.rs`).
+One test with 139 sequential `open()` calls peaked at ~8.3 GB under `--target tui`;
+four concurrent runs reached 252 tui-hosts / ~40 GB RSS and panicked macOS in the
+kernel compressor watchdog. Maintainer reply (huacnlee, 2026-12-30T14:51:10Z):
+the fix today is **one app per test** — declare each page/scenario as its own
+`test(...)` (`for (const page of pages) { test(`page ${page}`, async () => { const app = await open(...); ... }); }`),
+so the runner closes a test's apps before the next test starts, a failure names
+its page, and the other pages still run; `beforeAll`-opened apps stay until the
+block ends (exception); there is no `app.close()`.
+
+Our suite violates this: 79 test files / 731 tests / 712 `open(` calls; 71 tests
+call `open()` more than once (230 calls, largest 11/10/10/9/8), and 7 tests call
+`open()` inside loops.
+
+## What changes
+
+1. **New gate `scripts/check-test-practice.mjs` (+ `--self-test`, wired into CI)**:
+   token-based scanner over every `*.test.ts(x)` file (comments/strings ignored):
+   - FAIL if a single `test(...)`/`it(...)` callback body contains more than one
+     `open(` call (one app per test);
+   - FAIL if `open(` appears inside a loop (`for`/`while`/`do`/`.forEach`/`.map`)
+     within a test body or module scope (loops that declare `test(...)` cases are
+     allowed, each case still may open once);
+   - FAIL if `beforeAll`/`afterAll` call `open(` (`beforeEach`/`afterEach` once per
+     test allowed);
+   - `--self-test` proves each rule fires and good patterns pass.
+2. **Refactor all 79 test files** to one app per test: split multi-`open()` tests
+   into one `test(...)` per app/scenario (keeping the scenario in the test name so
+   failures name it), turn loop/`.forEach` matrices into `for (...) test(...)`
+   declarations, drop any `beforeAll` opens; assertions, selectors and fixture
+   behaviour unchanged; new test counts recorded everywhere.
+3. **Document the practice**:
+   - `research/testing-practice.md` — nsh#9240 summary, maintainer reply,
+     measurements, the rule (one app per test, per-page `test()` in loops, no
+     `beforeAll` opens, `beforeEach` ok), why headless CI hides it but `--target`
+     pays per process, the upstream boundary (no `app.close()`), and the gate;
+   - `INTEGRATION.md` Testing section for consumers (how to structure `open()`
+     tests of pages/specimens — the same pattern);
+   - `AGENTS.md` one rule bullet + gate description + counts; README ×12 counts;
+     `openspec/changes/feat-sg-testing-best-practice`.
+4. CI (`.github/workflows/ci.yml`): add `check-test-practice.mjs` and
+   `check-test-practice.mjs --self-test` steps.
+
+## Out of scope
+
+- Running the full suite under `--target tui`/real hosts (16 GB machine; upstream
+  measurements cited, boundary recorded).
+- No `src/sg/**` product change, no `app.close()` (upstream absent), no
+  change to test semantics or assertions.
