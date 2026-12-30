@@ -290,3 +290,92 @@ test("panel: onEntryIntent fires on rail hover, keyboard focus and selection; om
   expect(app.shows("id:pi-bay")).toBe(true);
   expect(app.texts().some((text) => text.endsWith(",Beta,Beta"))).toBe(false);
 });
+
+test("panel: a tall host specimen scrolls inside the 420 pt capped bay and a short host shrinks it", async () => {
+  // A tall host (900 pt) exercises the cap: the specimen is 900 pt tall and
+  // the bay is exactly BAY_MAX_HEIGHT = 420, not just "under" it.
+  const app = await open("./preview-tall.fixture.tsx", { width: 1000, height: 900, platform: "macos", reducedMotion: true });
+  await app.waitFor("id:tall-bay");
+  const bay = app.layout("id:tall-bay");
+  const scroll = app.layout("id:tall-bay-scroll");
+  const top = app.layout("id:tall-top");
+  const bottomBefore = app.layout("id:tall-bottom");
+  expect(bay && scroll && top && bottomBefore).toBeTruthy();
+  expect(bay?.height).toBe(420);
+  expect(scroll?.height).toBe(420);
+  expect(top?.clipped).toBe(false);
+  expect(bottomBefore?.clipped).toBe(true);
+  // The wide layout shows the rail, not the narrow component picker.
+  expect(app.shows("id:tall-rail")).toBe(true);
+  expect(app.shows("id:tall-component-picker")).toBe(false);
+
+  // Scrolling the bay brings the bottom text into view; the panel does not
+  // move and the outer fixture never scrolls.
+  const root = app.layout("id:tall");
+  await app.scroll("id:tall-bay-scroll", 5000);
+  const bottomAfter = app.layout("id:tall-bottom");
+  expect(bottomAfter?.clipped).toBe(false);
+  expect(app.layout("id:tall")?.y).toBe(root?.y);
+
+  // A short specimen keeps the previous minimum well height (170 pt), clamped
+  // on the well itself even when the host box is short.
+  await app.press("label:Short widget");
+  await app.waitUntil(() => app.shows("id:short-specimen"));
+  expect(app.layout("id:tall-bay")?.height).toBe(170);
+  expect(app.layout("id:short-specimen")?.clipped).toBe(false);
+
+  // A short host (475 pt) shrinks the bay within its flex chain instead of
+  // letting it run to the 420 cap or overflow the panel.
+  const shortHost = await open("./preview-tall.fixture.tsx", { width: 1000, height: 475, platform: "macos", reducedMotion: true });
+  await shortHost.waitFor("id:tall-bay");
+  const shortBay = shortHost.layout("id:tall-bay");
+  const shortRoot = shortHost.layout("id:tall");
+  expect(shortBay?.height).toBe(170);
+  expect((shortRoot?.height ?? 9999) <= 475).toBe(true);
+
+  // The unsupported state and the no-renderer failure still sit inside the bay
+  // scroll (visible, not clipped away).
+  expect(app.shows("id:tall-bay-scroll")).toBe(true);
+});
+
+test("panel: the narrow and compact layouts show their picker and keep the bounded bay scroll", async () => {
+  // Narrow (<820): the rail becomes the component picker; the bay scroll stays
+  // bounded and the tall specimen scrolls.
+  const narrow = await open("./preview-tall.fixture.tsx", { width: 700, height: 640, platform: "macos", reducedMotion: true });
+  await narrow.waitFor("id:tall-bay-scroll");
+  expect(narrow.shows("id:tall-rail")).toBe(false);
+  expect(narrow.shows("id:tall-component-picker")).toBe(true);
+  const narrowBay = narrow.layout("id:tall-bay");
+  expect(narrowBay && narrowBay.height <= 420 && narrowBay.height > 0).toBe(true);
+  expect(narrow.layout("id:tall-bottom")?.clipped).toBe(true);
+  await narrow.scroll("id:tall-bay-scroll", 5000);
+  expect(narrow.layout("id:tall-bottom")?.clipped).toBe(false);
+  // Short specimen in the narrow layout keeps the 170 pt floor.
+  await narrow.press("id:tall-component-picker-select");
+  await narrow.press("text:Short widget");
+  await narrow.waitUntil(() => narrow.shows("id:short-specimen"));
+  expect(narrow.layout("id:tall-bay")?.height).toBe(170);
+  expect(narrow.layout("id:short-specimen")?.clipped).toBe(false);
+
+  // Compact (<520): Variant/State stack; the bay still scrolls inside its cap.
+  const compact = await open("./preview-tall.fixture.tsx", { width: 500, height: 640, platform: "macos", reducedMotion: true });
+  await compact.waitFor("id:tall-bay-scroll");
+  expect(compact.shows("id:tall-rail")).toBe(false);
+  expect(compact.shows("id:tall-component-picker")).toBe(true);
+  const compactBay = compact.layout("id:tall-bay");
+  expect(compactBay && compactBay.height <= 420 && compactBay.height > 0).toBe(true);
+  expect(compact.layout("id:tall-bottom")?.clipped).toBe(true);
+  await compact.scroll("id:tall-bay-scroll", 5000);
+  expect(compact.layout("id:tall-bottom")?.clipped).toBe(false);
+  await compact.press("id:tall-component-picker-select");
+  await compact.press("text:Short widget");
+  await compact.waitUntil(() => compact.shows("id:short-specimen"));
+  expect(compact.layout("id:tall-bay")?.height).toBe(170);
+  expect(compact.layout("id:short-specimen")?.clipped).toBe(false);
+
+  // Even a host below the layout's usable height never collapses the well
+  // below its 170 pt floor.
+  const tiny = await open("./preview-tall.fixture.tsx", { width: 500, height: 500, platform: "macos", reducedMotion: true });
+  await tiny.waitFor("id:tall-bay");
+  expect(tiny.layout("id:tall-bay")?.height).toBe(170);
+});

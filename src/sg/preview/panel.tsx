@@ -50,6 +50,14 @@ import {
 const NARROW_WIDTH = 820;
 const RAIL_WIDTH = 250;
 const RAIL_MAX_HEIGHT = 540;
+// The specimen bay is a bounded scroll: short specimens keep the previous
+// minimum well height (clamped on the well itself so a short host never
+// collapses it), tall host pages (a real page or composite renderer, measured
+// up to 764 pt in a consumer) cap at BAY_MAX_HEIGHT and scroll inside the well
+// instead of being clipped by the panel or the shell. The well's 24 pt pad
+// lives on the scroll content so the viewport keeps the well's full edge.
+const BAY_MIN_HEIGHT = 170;
+const BAY_MAX_HEIGHT = 420;
 // The rail's outer pad lives inside the scroll content and the search overlay
 // instead of on the rounded panel: the clip container keeps its true edge for
 // the ramps. The search band is pad + the 36 pt field + pad, so the field sits
@@ -484,11 +492,11 @@ export function PreviewPanel(props: PreviewPanelProps): JSX.Element {
   // column carries its own `If` so an empty catalog resolves to no selection
   // without evaluating a selected entry's fields in the narrow branch.
   return (
-    <View testID={prefix()} style={{ gap: 14, width: "100%", ...(props.style ?? {}) }} onLayout={q.onLayout}>
-      <View style={{ flexDirection: narrow() ? "column" : "row", alignItems: "flex-start", gap: 14 }}>
+    <View testID={prefix()} style={{ flexDirection: "column", gap: 14, width: "100%", flexGrow: 1, flexShrink: 1, minHeight: 0, ...(props.style ?? {}) }} onLayout={q.onLayout}>
+      <View style={{ flexDirection: narrow() ? "column" : "row", alignItems: "flex-start", flex: 1, minHeight: 0, width: "100%", gap: 14 }}>
         <If when={narrow()} else={
-          <Panel testID={`${prefix()}-rail-panel`} style={{ width: RAIL_WIDTH, padding: 0, gap: 0, overflow: "hidden", ...groundedSurface(token("panel"), BLUR.pane, pageGround()) }}>
-            <View testID={`${prefix()}-rail`} style={{ position: "relative", maxHeight: RAIL_MAX_HEIGHT, minHeight: 0 }}>
+          <Panel testID={`${prefix()}-rail-panel`} style={{ width: RAIL_WIDTH, padding: 0, gap: 0, overflow: "hidden", maxHeight: RAIL_MAX_HEIGHT, flexShrink: 1, minHeight: 0, ...groundedSurface(token("panel"), BLUR.pane, pageGround()) }}>
+            <View testID={`${prefix()}-rail`} style={{ position: "relative", minHeight: 0, maxHeight: RAIL_MAX_HEIGHT }}>
               <Scroll
                 ref={(view) => {
                   // The rail's Scroll mounts only in the wide branch; the
@@ -506,7 +514,7 @@ export function PreviewPanel(props: PreviewPanelProps): JSX.Element {
                   const offset = Math.max(0, event.offset.y);
                   if (offset !== railOffset()) railOffset.set(offset);
                 }}
-                style={{ maxHeight: RAIL_MAX_HEIGHT }}
+                style={{ maxHeight: RAIL_MAX_HEIGHT, flexShrink: 1, minHeight: 0 }}
               >
                 <View
                   testID={`${prefix()}-rail-content`}
@@ -601,7 +609,7 @@ export function PreviewPanel(props: PreviewPanelProps): JSX.Element {
           </View>
         </If>
 
-        <View style={{ flex: 1, width: narrow() ? "100%" : undefined, gap: 14 }}>
+        <View style={{ flex: 1, minHeight: 0, alignSelf: "stretch", width: narrow() ? "100%" : undefined, gap: 14 }}>
           <If when={Boolean(entry())}>
             <View style={{ flexDirection: compact() ? "column" : "row", gap: 10, flexWrap: "wrap" }}>
               <Picker
@@ -630,8 +638,8 @@ export function PreviewPanel(props: PreviewPanelProps): JSX.Element {
               />
             </View>
 
-            <Pane style={{ padding: 0, overflow: "hidden" }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingVertical: 10, flexWrap: "wrap" }}>
+            <Pane style={{ padding: 0, overflow: "hidden", flex: 1, minHeight: 0, flexDirection: "column" }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingVertical: 10, flexWrap: "wrap", flexShrink: 0 }}>
                 <Icon name={entry() ? (categoryFor(entry() as PreviewCatalogEntry).icon ?? FALLBACK_ICON) : FALLBACK_ICON} size={15} tint={token("foreground")} />
                 <Text style={{ fontSize: 14, fontWeight: "600", color: token("card-foreground") }}>{entry()?.name ?? ""}</Text>
                 <Chip label={entry() ? categoryFor(entry() as PreviewCatalogEntry).label : ""} tone="outline" />
@@ -639,20 +647,22 @@ export function PreviewPanel(props: PreviewPanelProps): JSX.Element {
                 <Chip label={`${variantLabel()} · ${state()}`} tone={isSupported() ? "secondary" : "outline"} />
               </View>
               <Divider />
-              <View style={{ padding: 18, minHeight: 220, alignItems: "center", justifyContent: "center" }}>
-                <View style={{ ...well(), width: "100%", minHeight: 170, ...corners(10), padding: 24, alignItems: "center", justifyContent: "center" }} testID={`${prefix()}-bay`}>
-                  {isSupported() ? (
-                    <Each of={[scenarioKey()]}>{(scenario) => <Specimen />}</Each>
-                  ) : (
-                    <View style={{ gap: 8, maxWidth: 520, alignItems: "center" }}>
-                      <Icon name="circle-x" size={20} tint={token("status-interrupted")} />
-                      <Text style={{ fontSize: 14, fontWeight: "600", color: token("foreground") }}>{labels().unsupportedTitle}</Text>
-                      <Text style={{ fontSize: 12.5, lineHeight: 19, textAlign: "center", color: token("muted-foreground") }}>{supportNote()}</Text>
-                      <Text style={{ fontSize: 11, color: token("muted-foreground") }}>
-                        {labels().unsupportedDetail(entry()?.name ?? "", state())}
-                      </Text>
-                    </View>
-                  )}
+              <View style={{ flex: 1, minHeight: 0, padding: 18, alignItems: "center", justifyContent: "center" }}>
+                <View style={{ ...well(), ...corners(10), width: "100%", minHeight: BAY_MIN_HEIGHT, maxHeight: BAY_MAX_HEIGHT, flexShrink: 1, overflow: "hidden", flexDirection: "column" }} testID={`${prefix()}-bay`}>
+                  <Scroll testID={`${prefix()}-bay-scroll`} style={{ flex: "1 1 auto", minHeight: 0, width: "100%" }} contentStyle={{ minHeight: BAY_MIN_HEIGHT, padding: 24, alignItems: "center", justifyContent: "center" }}>
+                    {isSupported() ? (
+                      <Each of={[scenarioKey()]}>{(scenario) => <Specimen />}</Each>
+                    ) : (
+                      <View style={{ gap: 8, maxWidth: 520, alignItems: "center" }}>
+                        <Icon name="circle-x" size={20} tint={token("status-interrupted")} />
+                        <Text style={{ fontSize: 14, fontWeight: "600", color: token("foreground") }}>{labels().unsupportedTitle}</Text>
+                        <Text style={{ fontSize: 12.5, lineHeight: 19, textAlign: "center", color: token("muted-foreground") }}>{supportNote()}</Text>
+                        <Text style={{ fontSize: 11, color: token("muted-foreground") }}>
+                          {labels().unsupportedDetail(entry()?.name ?? "", state())}
+                        </Text>
+                      </View>
+                    )}
+                  </Scroll>
                 </View>
               </View>
             </Pane>
