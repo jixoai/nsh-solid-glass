@@ -47,7 +47,11 @@ for (const [name, rail] of [
     await app.press(`${rail} >> label:Beta`);
     await app.waitUntil(() => app.texts().includes("Content of beta"));
     expect(app.shows("text:Content of beta")).toBe(true);
+  });
+}
 
+for (const name of ["AppShell", "NativeShell", "UnifiedShell"] as const) {
+  test(`onBack routing closes the shell overlay first and falls through in ${name}`, async () => {
     // Back routing (`onBack` + BackHandler): an open shell overlay closes first
     // and does not call onBack; once closed, onBack handles the press when it
     // returns true, and falls through to nsh's default back (the nested
@@ -80,102 +84,114 @@ for (const [name, rail] of [
     await back.back();
     await back.waitUntil(() => routes() === "home");
     expect(calls()).toBe(2);
-    if (name === "AppShell") {
-      // Android reports no system material (`nativeGlass=false`): the drawer on
-      // a narrow window closes first, then onBack routes, and an app with no
-      // onBack still gets the default back (the NavStack pops).
-      const android = await open("./intent.fixture.tsx", { width: 520, height: 800, platform: "android" });
-      expect(android.texts("id:back-stack-routes").join("")).toBe("home,detail");
-      await android.press("label:Open menu");
-      expect(android.shows("id:sg-shell-drawer")).toBe(true);
-      await android.back();
-      await android.waitUntil(() => !android.shows("id:sg-shell-drawer"));
-      expect(Number(android.texts("id:back-calls").join(""))).toBe(0);
-      await android.back();
-      await android.waitUntil(() => Number(android.texts("id:back-calls").join("")) === 1);
-      await android.press("label:Pass back");
-      await android.back();
-      await android.waitUntil(() => android.texts("id:back-stack-routes").join("") === "home");
-      expect(Number(android.texts("id:back-calls").join(""))).toBe(2);
-
-      const plain = await open("./intent.fixture.tsx", {
-        width: 520,
-        height: 800,
-        platform: "android",
-        modules: { process: { default: { env: { NSH_SG_INTENT_NO_BACK: "1" } } } } as any,
-      });
-      expect(plain.texts("id:back-stack-routes").join("")).toBe("home,detail");
-      // No onBack and the drawer closed: the press reaches the nested NavStack
-      // and pops it. On pinned nsh 0.11.1 this is also the behaviour of a
-      // listener returning false, so this path alone does not distinguish an
-      // unconditional listener from a conditionally registered one; the
-      // conditional registration is pinned by contract rule (x)'s source probe
-      // (`own`/`host` guard before BackHandler.on) and the reviewer's mocked
-      // probe, while this test pins the user-visible default-back behaviour.
-      await plain.back();
-      await plain.waitUntil(() => plain.texts("id:back-stack-routes").join("") === "home");
-      expect(plain.texts().includes("Page home")).toBe(true);
-      // Still no onBack, but the drawer is open: back closes the drawer and
-      // the press is consumed (the nested NavStack stays untouched, onBack is
-      // never called), then a second back with the drawer closed pops the
-      // stack. Like above, pinned 0.11.1's fall-through makes the end state the
-      // same as an unconditional onBack-less listener; the open-drawer close
-      // and the closed-drawer fall-through are both live behaviour.
-      const plainDrawer = await open("./intent.fixture.tsx", {
-        width: 520,
-        height: 800,
-        platform: "android",
-        modules: { process: { default: { env: { NSH_SG_INTENT_NO_BACK: "1" } } } } as any,
-      });
-      expect(plainDrawer.texts("id:back-stack-routes").join("")).toBe("home,detail");
-      await plainDrawer.press("label:Open menu");
-      expect(plainDrawer.shows("id:sg-shell-drawer")).toBe(true);
-      await plainDrawer.back();
-      await plainDrawer.waitUntil(() => !plainDrawer.shows("id:sg-shell-drawer"));
-      expect(plainDrawer.texts("id:back-stack-routes").join("")).toBe("home,detail");
-      await plainDrawer.back();
-      await plainDrawer.waitUntil(() => plainDrawer.texts("id:back-stack-routes").join("") === "home");
-      expect(Number(plainDrawer.texts("id:back-calls").join(""))).toBe(0);
-
-      // NativeShell's drawer on a motion-drawer width: back closes it first,
-      // then onBack, then falls through; the phone More sheet is not in this
-      // mode. (The sheet itself is a native Dialog and takes back natively.)
-      const nativeDrawer = await open("./intent.fixture.tsx", {
-        width: 700,
-        height: 800,
-        platform: "android",
-        modules: { process: { default: { env: { NSH_SG_INTENT_SHELL: "native" } } } } as any,
-      });
-      expect(nativeDrawer.shows("id:back-stack-routes")).toBe(true);
-      await nativeDrawer.press("label:Open menu");
-      expect(nativeDrawer.shows("id:native-drawer")).toBe(true);
-      await nativeDrawer.back();
-      await nativeDrawer.waitUntil(() => !nativeDrawer.shows("id:native-drawer"));
-      expect(Number(nativeDrawer.texts("id:back-calls").join(""))).toBe(0);
-      await nativeDrawer.back();
-      await nativeDrawer.waitUntil(() => Number(nativeDrawer.texts("id:back-calls").join("")) === 1);
-
-      // iOS keeps BackHandler listeners registered but never calls them on a
-      // device; the headless iOS engine dispatches the root back event to the
-      // listener like the desktop engines, and onBack returning true handles.
-      const ios = await open("./intent.fixture.tsx", { width: 700, height: 800, platform: "ios" });
-      expect(ios.texts("id:back-stack-routes").join("")).toBe("home,detail");
-      await ios.back();
-      await ios.waitUntil(() => Number(ios.texts("id:back-calls").join("")) === 1);
-      expect(ios.texts("id:back-stack-routes").join("")).toBe("home,detail");
-
-      // Unmounting the shell removes its BackHandler listener: each shell
-      // registers it in an effect and returns the stop function (owner-scoped,
-      // also auto-removed on unmount by nsh); a back press after unmount
-      // neither calls the old onBack nor throws.
-      const unmounted = await open("./intent.fixture.tsx", { width: 700, height: 800, platform: "android" });
-      await unmounted.press("label:Toggle shell");
-      expect(unmounted.shows("id:back-stack-routes")).toBe(false);
-      await unmounted.back().catch(() => undefined);
-      expect(Number(unmounted.texts("id:back-calls").join(""))).toBe(0);
-    }
   });
 }
+
+test("onBack routing: AppShell on Android closes the drawer first, then onBack routes", async () => {
+  // Android reports no system material (`nativeGlass=false`): the drawer on
+  // a narrow window closes first, then onBack routes, and an app with no
+  // onBack still gets the default back (the NavStack pops).
+  const android = await open("./intent.fixture.tsx", { width: 520, height: 800, platform: "android" });
+  expect(android.texts("id:back-stack-routes").join("")).toBe("home,detail");
+  await android.press("label:Open menu");
+  expect(android.shows("id:sg-shell-drawer")).toBe(true);
+  await android.back();
+  await android.waitUntil(() => !android.shows("id:sg-shell-drawer"));
+  expect(Number(android.texts("id:back-calls").join(""))).toBe(0);
+  await android.back();
+  await android.waitUntil(() => Number(android.texts("id:back-calls").join("")) === 1);
+  await android.press("label:Pass back");
+  await android.back();
+  await android.waitUntil(() => android.texts("id:back-stack-routes").join("") === "home");
+  expect(Number(android.texts("id:back-calls").join(""))).toBe(2);
+});
+
+test("onBack routing: an AppShell without onBack gets the default back", async () => {
+  const plain = await open("./intent.fixture.tsx", {
+    width: 520,
+    height: 800,
+    platform: "android",
+    modules: { process: { default: { env: { NSH_SG_INTENT_NO_BACK: "1" } } } } as any,
+  });
+  expect(plain.texts("id:back-stack-routes").join("")).toBe("home,detail");
+  // No onBack and the drawer closed: the press reaches the nested NavStack
+  // and pops it. On pinned nsh 0.11.1 this is also the behaviour of a
+  // listener returning false, so this path alone does not distinguish an
+  // unconditional listener from a conditionally registered one; the
+  // conditional registration is pinned by contract rule (x)'s source probe
+  // (`own`/`host` guard before BackHandler.on) and the reviewer's mocked
+  // probe, while this test pins the user-visible default-back behaviour.
+  await plain.back();
+  await plain.waitUntil(() => plain.texts("id:back-stack-routes").join("") === "home");
+  expect(plain.texts().includes("Page home")).toBe(true);
+});
+
+test("onBack routing: an AppShell without onBack and an open drawer closes the drawer and pops the stack", async () => {
+  // Still no onBack, but the drawer is open: back closes the drawer and
+  // the press is consumed (the nested NavStack stays untouched, onBack is
+  // never called), then a second back with the drawer closed pops the
+  // stack. Like above, pinned 0.11.1's fall-through makes the end state the
+  // same as an unconditional onBack-less listener; the open-drawer close
+  // and the closed-drawer fall-through are both live behaviour.
+  const plainDrawer = await open("./intent.fixture.tsx", {
+    width: 520,
+    height: 800,
+    platform: "android",
+    modules: { process: { default: { env: { NSH_SG_INTENT_NO_BACK: "1" } } } } as any,
+  });
+  expect(plainDrawer.texts("id:back-stack-routes").join("")).toBe("home,detail");
+  await plainDrawer.press("label:Open menu");
+  expect(plainDrawer.shows("id:sg-shell-drawer")).toBe(true);
+  await plainDrawer.back();
+  await plainDrawer.waitUntil(() => !plainDrawer.shows("id:sg-shell-drawer"));
+  expect(plainDrawer.texts("id:back-stack-routes").join("")).toBe("home,detail");
+  await plainDrawer.back();
+  await plainDrawer.waitUntil(() => plainDrawer.texts("id:back-stack-routes").join("") === "home");
+  expect(Number(plainDrawer.texts("id:back-calls").join(""))).toBe(0);
+});
+
+test("onBack routing: NativeShell's drawer closes first on a motion-drawer width", async () => {
+  // NativeShell's drawer on a motion-drawer width: back closes it first,
+  // then onBack, then falls through; the phone More sheet is not in this
+  // mode. (The sheet itself is a native Dialog and takes back natively.)
+  const nativeDrawer = await open("./intent.fixture.tsx", {
+    width: 700,
+    height: 800,
+    platform: "android",
+    modules: { process: { default: { env: { NSH_SG_INTENT_SHELL: "native" } } } } as any,
+  });
+  expect(nativeDrawer.shows("id:back-stack-routes")).toBe(true);
+  await nativeDrawer.press("label:Open menu");
+  expect(nativeDrawer.shows("id:native-drawer")).toBe(true);
+  await nativeDrawer.back();
+  await nativeDrawer.waitUntil(() => !nativeDrawer.shows("id:native-drawer"));
+  expect(Number(nativeDrawer.texts("id:back-calls").join(""))).toBe(0);
+  await nativeDrawer.back();
+  await nativeDrawer.waitUntil(() => Number(nativeDrawer.texts("id:back-calls").join("")) === 1);
+});
+
+test("onBack routing: iOS dispatches the root back event to the listener", async () => {
+  // iOS keeps BackHandler listeners registered but never calls them on a
+  // device; the headless iOS engine dispatches the root back event to the
+  // listener like the desktop engines, and onBack returning true handles.
+  const ios = await open("./intent.fixture.tsx", { width: 700, height: 800, platform: "ios" });
+  expect(ios.texts("id:back-stack-routes").join("")).toBe("home,detail");
+  await ios.back();
+  await ios.waitUntil(() => Number(ios.texts("id:back-calls").join("")) === 1);
+  expect(ios.texts("id:back-stack-routes").join("")).toBe("home,detail");
+});
+
+test("onBack routing: unmounting the shell removes its BackHandler listener", async () => {
+  // Unmounting the shell removes its BackHandler listener: each shell
+  // registers it in an effect and returns the stop function (owner-scoped,
+  // also auto-removed on unmount by nsh); a back press after unmount
+  // neither calls the old onBack nor throws.
+  const unmounted = await open("./intent.fixture.tsx", { width: 700, height: 800, platform: "android" });
+  await unmounted.press("label:Toggle shell");
+  expect(unmounted.shows("id:back-stack-routes")).toBe(false);
+  await unmounted.back().catch(() => undefined);
+  expect(Number(unmounted.texts("id:back-calls").join(""))).toBe(0);
+});
 
 test("onItemIntent fires on hover and keyboard focus in the NativeShell Windows sidebar", async () => {
   const app = await open("./intent.fixture.tsx", {

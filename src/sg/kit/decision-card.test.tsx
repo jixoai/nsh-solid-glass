@@ -189,7 +189,7 @@ test("DecisionCard: typing-pause pauses on first input, resumes on blur and retr
   expect(readout(app, "dc-retry-events")).toBe("adjust=pause,resume paused=false");
 });
 
-test("DecisionCard: typing-pause resumes on app background and unmount, but never after settle", async () => {
+test("DecisionCard: typing-pause resumes on app background", async () => {
   // App background resumes a held typing pause.
   const background = await open("./decision-card.fixture.tsx", VIEWPORT);
   await background.type("id:dc-deadline-input", "a");
@@ -199,7 +199,9 @@ test("DecisionCard: typing-pause resumes on app background and unmount, but neve
   await background.waitUntil(() => readout(background, "dc-deadline-events").includes("adjust=pause,resume"));
   expect(readout(background, "dc-deadline-events")).toContain("adjust=pause,resume");
   await background.setLifecycle("active");
+});
 
+test("DecisionCard: typing-pause resumes on unmount of an open card", async () => {
   // Unmounting an open card that still owns the pause resumes it once.
   const unmount = await open("./decision-card.fixture.tsx", VIEWPORT);
   await unmount.type("id:dc-unmount-input", "a");
@@ -208,7 +210,9 @@ test("DecisionCard: typing-pause resumes on app background and unmount, but neve
   await unmount.waitUntil(() => !unmount.shows("id:dc-unmount"));
   await unmount.waitUntil(() => readout(unmount, "dc-unmount-events").includes("adjust=pause,resume"));
   expect(readout(unmount, "dc-unmount-events")).toContain("adjust=pause,resume status=open");
+});
 
+test("DecisionCard: typing-pause never resumes after settle", async () => {
   // A settled (cancelled) card forgets the typing pause without a resume
   // write, and unmounting it calls nothing. mod+c is a host-side settle that
   // leaves the field focused (a button press would blur first, which resumes).
@@ -351,7 +355,7 @@ test("DecisionCard: the answered receipt shows only host-supplied fields; timeou
   expect(app.accessibility("id:dc-cancelled-status")?.role).toBe("status");
 });
 
-test("DecisionCard: a host keyboard cursor highlights an option without selecting it, and Enter outside approves nothing", async () => {
+test("DecisionCard: a host keyboard cursor highlights an option without selecting it", async () => {
   const app = await open("./decision-card.fixture.tsx", VIEWPORT);
 
   // The host-supplied activeOptionId draws the cursor marker and selected
@@ -360,7 +364,9 @@ test("DecisionCard: a host keyboard cursor highlights an option without selectin
   expect(app.shows("id:dc-cursor-option-staging-cursor")).toBe(false);
   expect(app.accessibility("id:dc-cursor-option-production")?.selected).toBe(true);
   expect(app.accessibility("id:dc-cursor-option-staging")?.selected).toBe(false);
+});
 
+test("DecisionCard: Enter outside the card approves nothing", async () => {
   // Enter outside the card (on an unrelated field) approves/selects nothing.
   const outside = await open("./decision-card.fixture.tsx", VIEWPORT);
   await outside.type("id:ext-input", "x");

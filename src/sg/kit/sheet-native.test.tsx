@@ -154,7 +154,7 @@ test("a right side sheet keeps its 360 pt edge panel on macOS, clears the title-
   expect(app.shows("text:Right body content")).toBe(false);
 });
 
-test("a right side sheet on Windows clears the 138 × 44 caption zone and a left sheet on macOS clears the traffic-light room", async () => {
+test("a right side sheet on Windows clears the 138 × 44 caption zone", async () => {
   const win = await open("./sheet-native.fixture.tsx", {
     width: 1280,
     height: 900,
@@ -180,7 +180,9 @@ test("a right side sheet on Windows clears the 138 × 44 caption zone and a left
   expect(winPanel?.width).toBe(360);
   await win.press("label:Close details");
   await win.waitUntil(() => !win.shows("text:Right body content"));
+});
 
+test("a left side sheet on macOS clears the traffic-light room", async () => {
   const mac = await open("./sheet-native.fixture.tsx", {
     width: 1280,
     height: 900,
@@ -264,7 +266,7 @@ test("a fullscreen sheet on the web keeps the 20 pt padding with no 44 pt deskto
   expect((close?.y ?? 0) >= 20).toBe(true);
 });
 
-test("a top panel off the desktops keeps the safe top (iOS 47 / Android 24)", async () => {
+test("a top panel on iOS keeps the 47 pt safe top", async () => {
   // iOS: a top panel clears the 47 pt status-bar safe area and nothing else.
   const ios = await open("./sheet-native.fixture.tsx", {
     width: 420,
@@ -281,7 +283,9 @@ test("a top panel off the desktops keeps the safe top (iOS 47 / Android 24)", as
   expect(iosTitle?.y).toBe(67);
   await ios.press("label:Close top");
   await ios.waitUntil(() => !ios.shows("text:Top body content"));
+});
 
+test("a top panel on Android keeps the 24 pt safe top", async () => {
   // Android: a top panel clears the 24 pt status bar with no desktop band.
   const android = await open("./sheet-native.fixture.tsx", {
     width: 420,

@@ -680,7 +680,7 @@ test("Accordion, Collapsible, Tabs, Segmented and Pagination: roles, states and 
   expect(app.accessibility("label:Page 2")?.current).toBe("page");
 });
 
-test("Toast, Alert, Progress and Tooltip: alert/progressbar roles, keyboard dismiss, web focus hint", async () => {
+test("Toast, Alert, Progress and Tooltip: alert/progressbar roles and keyboard dismiss", async () => {
   const app = await open("./overlay-a11y.fixture.tsx", VIEWPORT);
   await app.waitFor("id:btn-outside");
 
@@ -708,7 +708,9 @@ test("Toast, Alert, Progress and Tooltip: alert/progressbar roles, keyboard dism
   await app.press("label:Dismiss snapshot");
   await app.waitUntil(() => stateOf(app).includes("toast=false"));
   expect(stateOf(app)).toContain("toast=false");
+});
 
+test("Tooltip: the web shows a keyboard focus hint", async () => {
   // Tooltip: keyboard focus on the target shows the hint on the web (macOS
   // follows the pointer only); moving focus away hides it again.
   const web = await open("./overlay-a11y.fixture.tsx", { ...VIEWPORT, platform: "web" });
@@ -721,7 +723,7 @@ test("Toast, Alert, Progress and Tooltip: alert/progressbar roles, keyboard dism
   expect(web.shows("text:Focus hint")).toBe(false);
 });
 
-test("Resizable, AspectRatio and MenuButton: adjustable divider, labelled ratio, native menu trigger", async () => {
+test("Resizable and AspectRatio: adjustable divider and labelled ratio", async () => {
   // Resizable handles are Tab stops on web (macOS follows AppKit and skips
   // split dividers), so this test runs on the web platform.
   const app = await open("./overlay-a11y.fixture.tsx", { ...VIEWPORT, platform: "web" });
@@ -738,7 +740,9 @@ test("Resizable, AspectRatio and MenuButton: adjustable divider, labelled ratio,
   await app.wait(80);
   expect(stateOf(app)).not.toBe(moved);
   expect(app.accessibility("label:Accessibility ratio")?.label).toBe("Accessibility ratio");
+});
 
+test("MenuButton: the native menu trigger opens the platform menu", async () => {
   // MenuButton is a native platform-menu feature: on macOS it opens the
   // system menu with the disabled row and reports the choice.
   const mac = await open("./overlay-a11y.fixture.tsx", VIEWPORT);

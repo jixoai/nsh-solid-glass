@@ -121,32 +121,27 @@ async function go(app: App, width: number, label: string, menuLabel = "Open menu
   await app.wait(450);
 }
 
-async function sweep(width: number, labels = PAGES, locale?: string, menuLabel = "Open menu"): Promise<void> {
+// One app per test (longbridge/nsh#9240): the page matrix declares one test
+// per (width, page) case, so the runner closes each app before the next test
+// and a failure names the page.
+function sweepCases(width: number, labels = PAGES, locale?: string, menuLabel = "Open menu"): void {
+  const localeTag = locale ?? "en";
   for (const page of labels) {
-    const app = await openPage(width, locale);
-    await go(app, width, page, menuLabel);
-    const tree = app.layoutTree();
-    const limit = pageLimit(tree);
-    expect(limit).toBeGreaterThan(0);
-    expect(pageOverflow(tree, limit)).toEqual([]);
+    test(`every owned page stays inside its column at ${width} px (${localeTag}): ${page}`, async () => {
+      const app = await openPage(width, locale);
+      await go(app, width, page, menuLabel);
+      const tree = app.layoutTree();
+      const limit = pageLimit(tree);
+      expect(limit).toBeGreaterThan(0);
+      expect(pageOverflow(tree, limit)).toEqual([]);
+    });
   }
 }
 
-test("every owned page stays inside its column at 320 px", async () => {
-  await sweep(320);
-});
-
-test("every owned page stays inside its column at 390 px", async () => {
-  await sweep(390);
-});
-
-test("every owned page stays inside its column at 768 px", async () => {
-  await sweep(768);
-});
-
-test("every owned page stays inside its column at 320 px in zh-CN", async () => {
-  await sweep(320, PAGES_ZH, "zh-CN", "打开菜单");
-});
+sweepCases(320);
+sweepCases(390);
+sweepCases(768);
+sweepCases(320, PAGES_ZH, "zh-CN", "打开菜单");
 
 test("the overflow walk catches clipped wide page content and ignores carousel scroll regions", () => {
   const frame = (x: number, width: number, height = 20) => ({ x, y: 0, width, height });
@@ -165,7 +160,7 @@ test("the overflow walk catches clipped wide page content and ignores carousel s
   expect(hits[0]).toContain("right=916");
 });
 
-test("the compact rail keeps the version chips one press away", async () => {
+test("the compact rail keeps the version chips one press away on a phone", async () => {
   const phone = await openPage(390);
   // The header meta is not in the bar at this width; the drawer footer holds it.
   expect(phone.shows(`text:${VERSION}`)).toBe(false);
@@ -174,7 +169,9 @@ test("the compact rail keeps the version chips one press away", async () => {
   await phone.press("label:More toolbar actions >> nth=0");
   await phone.wait(120);
   expect(phone.shows(`text:${VERSION}`)).toBe(true);
+});
 
+test("the compact rail keeps the version chips one press away on a tablet", async () => {
   const tablet = await openPage(768);
   expect(tablet.shows(`text:${VERSION}`)).toBe(false);
   await tablet.press("label:More toolbar actions >> nth=0");
@@ -182,10 +179,12 @@ test("the compact rail keeps the version chips one press away", async () => {
   expect(tablet.shows(`text:${VERSION}`)).toBe(true);
 });
 
-test("the shell's scheme chip and meta trigger follow the language", async () => {
+test("the shell's scheme chip and meta trigger follow the language on a desktop", async () => {
   const app = await open("../../App.tsx", { width: 1280, height: 900, locale: "zh-CN" });
   expect(app.texts()).toContain("深色");
+});
 
+test("the shell's scheme chip and meta trigger follow the language on a phone", async () => {
   const phone = await open("../../App.tsx", { width: 390, height: 844, locale: "zh-CN" });
   await phone.press("label:打开菜单 >> nth=0");
   await phone.wait(100);
@@ -216,19 +215,28 @@ test("the preview panel stacks its pickers by its own width", async () => {
   expect(Math.abs(state!.width - variant!.width)).toBeLessThan(2);
 });
 
-test("the phone bar gives the page title the width of a mark-only brand", async () => {
-  for (const width of [320, 390]) {
-    const app = await openPage(width);
-    const brand = app.layout("id:sg-bar-brand");
-    const title = app.layout("id:sg-shell-title");
-    expect(brand).not.toBeNull();
-    expect(title).not.toBeNull();
-    // The drawer names the app; the bar keeps the mark so the title is not cut.
-    expect(brand!.width).toBeLessThan(40);
-    if (width === 320) expect(title!.width).toBeGreaterThan(130);
-  }
+test("the phone bar gives the page title the width of a mark-only brand at 320", async () => {
+  const app = await openPage(320);
+  const brand = app.layout("id:sg-bar-brand");
+  const title = app.layout("id:sg-shell-title");
+  expect(brand).not.toBeNull();
+  expect(title).not.toBeNull();
+  // The drawer names the app; the bar keeps the mark so the title is not cut.
+  expect(brand!.width).toBeLessThan(40);
+  expect(title!.width).toBeGreaterThan(130);
+});
 
-  // The longest showcase title still gets its full name at 320.
+test("the phone bar gives the page title the width of a mark-only brand at 390", async () => {
+  const app = await openPage(390);
+  const brand = app.layout("id:sg-bar-brand");
+  const title = app.layout("id:sg-shell-title");
+  expect(brand).not.toBeNull();
+  expect(title).not.toBeNull();
+  // The drawer names the app; the bar keeps the mark so the title is not cut.
+  expect(brand!.width).toBeLessThan(40);
+});
+
+test("the longest showcase title still gets its full name at 320", async () => {
   const phone = await openPage(320);
   await go(phone, 320, "Showcase · Downloads");
   expect(phone.layout("id:sg-shell-title")!.width).toBeGreaterThan(130);
@@ -258,7 +266,7 @@ test("the avatar team makes a 2 × 2 block at 320", async () => {
   expect(fourth.x).toBeGreaterThan(third.x);
 });
 
-test("fixed-width label rows stack at 320", async () => {
+test("fixed-width label rows stack at 320: coverage", async () => {
   const coverage = await openPage(320);
   await go(coverage, 320, "Coverage");
   const row = coverage.layout("id:coverage-shell-navLabel");
@@ -267,20 +275,26 @@ test("fixed-width label rows stack at 320", async () => {
   expect(body).not.toBeNull();
   expect(body!.x - row!.x).toBeLessThan(2);
   expect(body!.y).toBeGreaterThan(row!.y);
+});
 
+test("fixed-width label rows stack at 320: platform matrix", async () => {
   const platform = await openPage(320);
   await go(platform, 320, "Platform Matrix");
   const evidence = platform.layout("id:platform-evidence-linux-text");
   expect(evidence).not.toBeNull();
   expect(evidence!.width).toBeGreaterThan(200);
   expect(platform.layout("id:platform-evidence-linux")!.height).toBeLessThan(80);
+});
 
+test("fixed-width label rows stack at 320: navigation", async () => {
   const navigation = await openPage(320);
   await go(navigation, 320, "Navigation");
   const crumb = navigation.layout("id:navigation-crumb-path");
   expect(crumb).not.toBeNull();
   expect(crumb!.width).toBeGreaterThan(200);
+});
 
+test("fixed-width label rows stack at 320: editors", async () => {
   const editors = await openPage(320);
   await go(editors, 320, "Editors");
   const meta = editors.layout("id:editors-diff-meta");
@@ -323,11 +337,12 @@ test("the portrait safe area moves the bar and page down by the top inset", asyn
   expect(pageOverflow(app.layoutTree(), pageLimit(app.layoutTree()))).toEqual([]);
 });
 
-test("the Overview page fits 420 and the desktop-stack band without clipped hero panes", async () => {
-  // 420 was reported broken (#24): the page column is 388 pt and the hero
-  // must stack its panes in one column. 1020/1120 are the wider band where the
-  // hero's fixed 982 pt desktop scene used to clip the popover and field.
-  for (const width of [420, 768, 1020, 1120]) {
+// The Overview page fits 420 and the desktop-stack band without clipped hero
+// panes: 420 was reported broken (#24) — the page column is 388 pt and the hero
+// must stack its panes in one column. 1020/1120 are the wider band where the
+// hero's fixed 982 pt desktop scene used to clip the popover and field.
+for (const width of [420, 768, 1020, 1120]) {
+  test(`the Overview page fits ${width} without clipped hero panes`, async () => {
     const app = await open("../../App.tsx", { width, height: width === 420 ? 850 : 900 });
     await go(app, width, "Overview");
     const tree = app.layoutTree();
@@ -357,5 +372,5 @@ test("the Overview page fits 420 and the desktop-stack band without clipped hero
     const rig = app.layout("id:overview-hero-rig");
     expect(rig).not.toBeNull();
     expect(rig!.x + rig!.width).toBeLessThanOrEqual(page.x + page.width + 0.5);
-  }
-});
+  });
+}

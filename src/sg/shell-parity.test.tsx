@@ -39,16 +39,21 @@ test("AppShell renders ShellItem.count in the rail beside badges", async () => {
   expect(app.accessibility("id:sg-shell-rail >> label:Inbox")?.selected).toBe(true);
 });
 
-test("AppShell shares the unified contentMode and status contract", async () => {
+test("AppShell shares the unified status slot contract: shared slots", async () => {
   // Shared status slots: left replaces the default dot+title, right stays.
   const status = await open("./layout-appearance.fixture.tsx", { width: 1280, height: 900 });
   expect(status.shows("id:sg-shell-dock")).toBe(true);
   expect(status.shows("text:Appearance: dark")).toBe(true);
+});
+
+test("AppShell shares the unified status slot contract: default left slot", async () => {
   // Default left slot: a status dot and the page title.
   const fallback = await open("./layout.fixture.tsx", { width: 1280, height: 900 });
   expect(fallback.shows("id:sg-shell-dock")).toBe(true);
   expect(fallback.texts()).toContain("Alpha");
+});
 
+test("AppShell shares the unified contentMode contract: fill hides the dock", async () => {
   // contentMode="fill" is AppShell's only fill mode now; showStatusBar hides the dock.
   const fill = await open("./layout-immersive.fixture.tsx", { width: 1440, height: 900, platform: "macos" });
   expect(fill.shows("id:sg-shell-fill")).toBe(true);
@@ -83,7 +88,7 @@ test("AppShell sidebarSearch slots under the brand and toolbarLeading sits befor
   expect(app.shows("text:Ready")).toBe(false);
 });
 
-test("UnifiedShell supports floatingCanvas, panels and the shared status slots", async () => {
+test("UnifiedShell floatingCanvas draws the chrome, canvas card, panels and status slots", async () => {
   const wide = await open("./unified-shell-floating.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
   expect(wide.shows("id:unified-chrome")).toBe(true);
   expect(wide.shows("id:unified-canvas")).toBe(true);
@@ -115,13 +120,17 @@ test("UnifiedShell supports floatingCanvas, panels and the shared status slots",
   // same page ground (both are wrapped by PageGroundProvider in PageStack).
   expect(wide.texts("id:ground-readout").every((text) => text === "ground=1")).toBe(true);
   expect(wide.texts("id:ground-readout").length).toBeGreaterThanOrEqual(1);
+});
 
+test("UnifiedShell floatingCanvas unmounts the panels below the collapse threshold", async () => {
   // Below collapseBelow (1100) both panels unmount; the card takes the space.
   const narrow = await open("./unified-shell-floating.fixture.tsx", { width: 1000, height: 800, platform: "macos" });
   expect(narrow.shows("id:unified-canvas")).toBe(true);
   expect(narrow.shows("id:unified-panel-bottom")).toBe(false);
   expect(narrow.shows("id:unified-panel-right")).toBe(false);
+});
 
+test("UnifiedShell floatingCanvas never mounts panels on non-desktop hosts", async () => {
   // Non-desktop hosts never mount the panels.
   const ios = await open("./unified-shell-floating.fixture.tsx", { width: 1280, height: 900, platform: "ios" });
   expect(ios.shows("id:unified-panel-bottom")).toBe(false);
@@ -190,19 +199,23 @@ test("UnifiedShell sidebarBlur follows the measured nav and honors the unified c
   expect(app.shows("id:unified-shell-fill")).toBe(false);
 });
 
-test("the three shells expose the same status slots with each skin's presentation", async () => {
+test("AppShell exposes the shared status slots with its skin's presentation", async () => {
   // AppShell: 34 pt glass dock with ramp; left default dot+title or custom slot.
   const glass = await open("./layout-appearance.fixture.tsx", { width: 1280, height: 900 });
   expect(glass.shows("id:sg-shell-dock")).toBe(true);
   expect(glass.shows("id:sg-shell-dock-ramp")).toBe(true);
   expect(glass.shows("text:Appearance: dark")).toBe(true);
+});
 
+test("NativeShell exposes the shared status slots with its skin's presentation", async () => {
   // NativeShell: slim status row with left/right slots.
   const native = await open("./native-shell-workspace.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
   expect(native.shows("id:native-status-bar")).toBe(true);
   expect(native.shows("text:Ready")).toBe(true);
   expect(native.shows("text:Appearance: dark")).toBe(true);
+});
 
+test("UnifiedShell exposes the shared status slots with its skin's presentation", async () => {
   // UnifiedShell: slim status row with left/right slots inside main.
   const unified = await open("./unified-shell-sidebar-blur.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
   expect(unified.shows("id:unified-status-bar")).toBe(true);
@@ -212,7 +225,7 @@ test("the three shells expose the same status slots with each skin's presentatio
   expect(unified.shows("text:1")).toBe(true);
 });
 
-test("showStatusBar hides the status area in NativeShell and UnifiedShell", async () => {
+test("showStatusBar hides the status area in NativeShell", async () => {
   // NativeShell: both slots render in a slim row; hiding removes the row and
   // returns the bottom safe area to the content.
   const native = await open("./native-shell-status.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
@@ -222,7 +235,9 @@ test("showStatusBar hides the status area in NativeShell and UnifiedShell", asyn
   await native.press("label:Hide status");
   expect(native.shows("id:native-status-bar")).toBe(false);
   expect(native.shows("text:hidden")).toBe(true);
+});
 
+test("showStatusBar hides the status area in UnifiedShell", async () => {
   // UnifiedShell: toggling showStatusBar removes and restores the slim row.
   const unifiedStatus = await open("./unified-shell-status.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
   expect(unifiedStatus.shows("id:unified-status-bar")).toBe(true);
@@ -233,7 +248,9 @@ test("showStatusBar hides the status area in NativeShell and UnifiedShell", asyn
   expect(unifiedStatus.shows("text:hidden")).toBe(true);
   await unifiedStatus.press("label:Show status");
   expect(unifiedStatus.shows("id:unified-status-bar")).toBe(true);
+});
 
+test("UnifiedShell floating fixture keeps the status row inside the card", async () => {
   // UnifiedShell floating fixture: the status row sits inside the card.
   const unified = await open("./unified-shell-floating.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
   expect(unified.shows("id:unified-status-bar")).toBe(true);

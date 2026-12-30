@@ -80,7 +80,7 @@ test("isForbiddenConfirmKey refuses Enter, Return, Space, Escape and Tab as glob
   expect(isForbiddenConfirmKey("mod+y")).toBe(false);
 });
 
-test("Waveform: the reduced-motion frame is static and the live loop unmounts cleanly", async () => {
+test("Waveform: the reduced-motion frame is static", async () => {
   const still = await open("./hud.fixture.tsx", { width: 900, height: 1200, platform: "macos", reducedMotion: true, clock: {} });
   const before = still.workCounts();
   await still.wait(20);
@@ -99,7 +99,9 @@ test("Waveform: the reduced-motion frame is static and the live loop unmounts cl
   expect(still.accessibility("id:wave-primary")?.role).toBe("image");
   expect(still.accessibility("id:wave-primary")?.label).toBe("Voice level");
   expect(Boolean(still.accessibility("id:wave-warning")?.role)).toBe(false);
+});
 
+test("Waveform: the live loop unmounts cleanly", async () => {
   // Motion on: the loop runs, then unmounting stops the frame work.
   const live = await open("./hud.fixture.tsx", { width: 900, height: 1200, platform: "macos", clock: {} });
   const clock = live.clock!;
@@ -221,7 +223,7 @@ function outcomesOf(app: { texts(): string[] }): string {
   return line.replace("outcomes=", "");
 }
 
-test("InlineConfirm: Tab and Shift+Tab trap focus between deny and confirm, focus then activate allows, Escape denies", async () => {
+test("InlineConfirm: Tab then Enter approves on the explicitly focused confirm", async () => {
   // Tab once from the initial deny focus moves to confirm; Enter then approves
   // (explicit focus + activation is the only allowed keyboard path).
   const second = await open("./hud.fixture.tsx", { width: 900, height: 1200, platform: "macos", clock: {} });
@@ -232,7 +234,9 @@ test("InlineConfirm: Tab and Shift+Tab trap focus between deny and confirm, focu
   expect(second.texts().includes("<deny")).toBe(false);
   expect(second.enabled("id:confirm-deny")).toBe(false);
   expect(second.enabled("id:confirm-confirm")).toBe(false);
+});
 
+test("InlineConfirm: Tab and Shift+Tab trap focus between deny and confirm", async () => {
   // Tab from deny -> confirm, Tab -> deny, Enter activates the focused deny
   // button: the exact outcome proves the focus wrapped back inside the card
   // and never escaped to the fixture's other focusable controls.
@@ -244,7 +248,9 @@ test("InlineConfirm: Tab and Shift+Tab trap focus between deny and confirm, focu
   expect(outcomesOf(wrapped)).toBe("<deny:deny>");
   expect(wrapped.texts().includes("<allow>")).toBe(false);
   expect(wrapped.shows("id:confirm-deny")).toBe(true);
+});
 
+test("InlineConfirm: Shift+Tab from deny wraps to confirm and Enter approves", async () => {
   // Shift+Tab from the initial deny focus wraps to confirm; Enter then
   // approves, proving Shift+Tab uses the same trapped pair.
   const reverse = await open("./hud.fixture.tsx", { width: 900, height: 1200, platform: "macos", clock: {} });
@@ -253,8 +259,9 @@ test("InlineConfirm: Tab and Shift+Tab trap focus between deny and confirm, focu
   await reverse.waitUntil(() => reverse.texts().includes("outcomes=<allow>"));
   expect(outcomesOf(reverse)).toBe("<allow>");
   expect(reverse.texts().includes("<deny")).toBe(false);
+});
 
-  // Escape denies from the initial deny focus.
+test("InlineConfirm: Escape denies from the initial deny focus", async () => {
   const third = await open("./hud.fixture.tsx", { width: 900, height: 1200, platform: "macos", clock: {} });
   await third.keyboard.press("escape");
   await third.waitUntil(() => third.texts().includes("outcomes=<deny:escape>"));
@@ -262,7 +269,7 @@ test("InlineConfirm: Tab and Shift+Tab trap focus between deny and confirm, focu
   expect(third.texts().includes("<allow>")).toBe(false);
 });
 
-test("InlineConfirm: focus outside the card returns to deny on Tab, and a parent re-render keeps the user's focus", async () => {
+test("InlineConfirm: focus outside the card returns to deny on Tab", async () => {
   const app = await open("./hud.fixture.tsx", { width: 900, height: 1200, platform: "macos", clock: {} });
   expect(app.texts()).toContain("outside focus=none");
   // Move focus out of the card (a pointer elsewhere in a real app).
@@ -279,7 +286,9 @@ test("InlineConfirm: focus outside the card returns to deny on Tab, and a parent
   await app.waitUntil(() => app.texts().includes("outcomes=<deny:deny>"));
   expect(outcomesOf(app)).toBe("<deny:deny>");
   expect(app.texts().includes("<allow>")).toBe(false);
+});
 
+test("InlineConfirm: a parent re-render keeps the user's focus on confirm", async () => {
   // Focus on confirm survives the countdown's own re-renders (a tick every
   // 100 ms) AND a real parent signal re-render (mod+u bumps a parent signal
   // read by the fixture; no clock-only fake rerender). mod+u is not the
@@ -297,7 +306,9 @@ test("InlineConfirm: focus outside the card returns to deny on Tab, and a parent
   await stable.keyboard.press("enter");
   await stable.waitUntil(() => outcomesOf(stable) !== "");
   expect(outcomesOf(stable)).toBe("<allow>");
+});
 
+test("InlineConfirm: the initial-focus guard holds when the prop flips mid-focus", async () => {
   // Guard sensitivity (mod+i is the sensitive probe): a parent signal flips
   // the initialFocus prop from confirm to deny while focus is on confirm. With
   // the once-per-mount guard focus stays on confirm (Enter allows); without it
@@ -333,7 +344,7 @@ test("InlineConfirm: the countdown times out as deny (also under reduced motion)
   expect(app.enabled("id:timeout-confirm-deny")).toBe(false);
 });
 
-test("InlineConfirm: reduced motion still runs the countdown and a forbidden Enter confirmKey never binds", async () => {
+test("InlineConfirm: reduced motion still runs the countdown", async () => {
   const still = await open("./hud-timeout.fixture.tsx", { width: 900, height: 800, platform: "macos", clock: {}, reducedMotion: true });
   const stillClock = still.clock!;
   await stillClock.runFor(1000);
@@ -341,7 +352,9 @@ test("InlineConfirm: reduced motion still runs the countdown and a forbidden Ent
   await stillClock.runFor(1000);
   expect(still.texts().includes("outcomes=<deny:timeout>")).toBe(true);
   expect(still.texts().includes("<allow>")).toBe(false);
+});
 
+test("InlineConfirm: a forbidden Enter confirmKey never binds", async () => {
   // A forbidden Enter confirmKey never binds: the fixture mounts with
   // confirmKey="enter", and pressing Enter on the focused deny still denies.
   const guarded = await open("./hud-timeout.fixture.tsx", { width: 900, height: 800, platform: "macos", clock: {} });
@@ -368,7 +381,7 @@ test("InlineConfirm: confirmKey=\"enter\" stays unbound when focus is outside th
   expect(app.enabled("id:option-confirm-confirm")).toBe(true);
 });
 
-test("InlineConfirm: options — initial confirm focus, countdown 0, allowed key and refused Tab/Escape shortcuts", async () => {
+test("InlineConfirm: options — initial confirm focus", async () => {
   // initialFocus="confirm": Enter approves the explicitly focused confirm
   // button; a single Tab wraps inside the card back to deny.
   const focusedConfirm = await open("./hud-options.fixture.tsx", { width: 900, height: 900, platform: "macos", clock: {} });
@@ -376,7 +389,9 @@ test("InlineConfirm: options — initial confirm focus, countdown 0, allowed key
   await focusedConfirm.waitUntil(() => outcomesOf(focusedConfirm) === "<allow>");
   expect(outcomesOf(focusedConfirm)).toBe("<allow>");
   expect(focusedConfirm.texts().includes("<deny")).toBe(false);
+});
 
+test("InlineConfirm: options — Tab from confirm wraps to deny", async () => {
   // initialFocus="confirm" + Tab: focus wraps to deny, Tab alone emits no
   // outcome, and Enter then denies (never approves).
   const wrapFromConfirm = await open("./hud-options.fixture.tsx", { width: 900, height: 900, platform: "macos", clock: {} });
@@ -387,7 +402,9 @@ test("InlineConfirm: options — initial confirm focus, countdown 0, allowed key
   await wrapFromConfirm.waitUntil(() => outcomesOf(wrapFromConfirm) !== "");
   expect(outcomesOf(wrapFromConfirm)).toBe("<deny:deny>");
   expect(wrapFromConfirm.texts().includes("<allow>")).toBe(false);
+});
 
+test("InlineConfirm: options — countdown 0 never times out", async () => {
   // countdown={0}: no countdown copy, no countdown bar, and the card never
   // times out (Escape still denies).
   const noCountdown = await open("./hud-options.fixture.tsx", { width: 900, height: 900, platform: "macos", clock: {} });
@@ -400,7 +417,9 @@ test("InlineConfirm: options — initial confirm focus, countdown 0, allowed key
   await noCountdown.keyboard.press("escape");
   await noCountdown.waitUntil(() => noCountdown.texts().includes("outcomes=<deny:escape>"));
   expect(outcomesOf(noCountdown)).toBe("<deny:escape>");
+});
 
+test("InlineConfirm: options — an allowed confirmKey approves", async () => {
   // A non-forbidden confirmKey actually approves; none of the refused keys
   // (Tab, Escape) can flip the outcome to allow.
   const allowedKey = await open("./hud-options.fixture.tsx", { width: 900, height: 900, platform: "macos", clock: {} });
@@ -409,7 +428,9 @@ test("InlineConfirm: options — initial confirm focus, countdown 0, allowed key
   await allowedKey.keyboard.press("mod+y");
   await allowedKey.waitUntil(() => outcomesOf(allowedKey) === "<allow>");
   expect(outcomesOf(allowedKey)).toBe("<allow>");
+});
 
+test("InlineConfirm: options — a refused confirmKey=tab emits nothing on Tab", async () => {
   const forbiddenTab = await open("./hud-options.fixture.tsx", { width: 900, height: 900, platform: "macos", clock: {} });
   await forbiddenTab.press("id:option-forbidden-tab");
   await forbiddenTab.waitUntil(() => forbiddenTab.shows("id:option-confirm-confirm"));
@@ -425,7 +446,9 @@ test("InlineConfirm: options — initial confirm focus, countdown 0, allowed key
   // press itself (asserted above), and no duplicate allow was recorded.
   expect(outcomesOf(forbiddenTab)).toBe("<allow>");
   expect(forbiddenTab.texts().some((text) => text.includes("<allow><allow>"))).toBe(false);
+});
 
+test("InlineConfirm: options — a refused confirmKey=escape emits nothing on Escape", async () => {
   const forbiddenEscape = await open("./hud-options.fixture.tsx", { width: 900, height: 900, platform: "macos", clock: {} });
   await forbiddenEscape.press("id:option-forbidden-escape");
   await forbiddenEscape.waitUntil(() => forbiddenEscape.shows("id:option-confirm-confirm"));

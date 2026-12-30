@@ -40,7 +40,7 @@ test("all six effects mount and keep their surfaces", async () => {
   expect(rested).toBeLessThan(0.05);
 });
 
-test("CountUp tweens to its value and lands at once under reduced motion", async () => {
+test("CountUp tweens to its value and restarts on a mid-tween dependency change", async () => {
   const app = await open("./effects.fixture.tsx", { width: 820, height: 1150, clock: {} });
 
   expect(app.accessibility("id:count-up")?.label).toBe("120 units");
@@ -57,7 +57,9 @@ test("CountUp tweens to its value and lands at once under reduced motion", async
   await app.press("label:Slow tween");
   await app.wait(800);
   expect(app.accessibility("id:count-up")?.label).toBe("1,240 units");
+});
 
+test("CountUp lands at once under reduced motion", async () => {
   const still = await open("./effects.fixture.tsx", { width: 820, height: 1150, reducedMotion: true, clock: {} });
   expect(still.accessibility("id:count-up")?.label).toBe("120 units");
   await still.press("label:Set count");
@@ -93,7 +95,9 @@ test("BlurText reveals its copy and replays from the start", async () => {
   expect(app.viewStyle("id:blur-text-0")?.opacity).toBe(1);
   expect(app.texts().some((text) => text.includes("Glass"))).toBe(true);
   expect(app.layout("id:blur-text")).toEqual(box);
+});
 
+test("BlurText replay stays visible under reduced motion", async () => {
   const still = await open("./effects.fixture.tsx", { width: 820, height: 1150, reducedMotion: true, clock: {} });
   await still.press("label:Replay");
   expect(still.viewStyle("id:blur-text-0")?.opacity).toBe(1);

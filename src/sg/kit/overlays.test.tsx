@@ -523,7 +523,9 @@ test("container-layer dialog/confirm/sheet land focus inside the canvas, close o
   await app.keyboard.press("escape");
   await app.waitUntil(() => !app.shows("id:container-sheet"));
   expect(app.shows("id:container-sheet")).toBe(false);
+});
 
+test("the overlays fixture lists the container path for AlertDialog", async () => {
   // The overlays fixture lists the same container path for AlertDialog.
   const alert = await open("./overlays.fixture.tsx", VIEWPORT);
   expect(alert.shows("id:overlay-scoped-confirm")).toBe(false);

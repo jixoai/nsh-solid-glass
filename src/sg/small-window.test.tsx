@@ -432,9 +432,13 @@ test("top variant on Windows Acrylic draws the three windowControl captions and 
   // The header row stays clear of the caption strip.
   const kind = app.layout("id:small-window-kind");
   expect((kind?.x ?? 0) + (kind?.width ?? 0)).toBeLessThanOrEqual(controls!.x);
-  // Close hover: destructive fill + foreground glyph at rest; restore label when maximized.
+  // Close hover: destructive fill + foreground glyph at rest.
   await app.hover("id:window-close");
   expect(app.viewStyle("id:window-close")?.backgroundColor).toBeDefined();
+});
+
+test("top variant on Windows Acrylic shows the Restore window label when maximized", async () => {
+  // Close hover: restore label when maximized.
   const maximized = await open("./small-window.fixture.tsx", {
     width: 420,
     height: 360,
@@ -480,7 +484,7 @@ test("top variant on iOS draws the app-drawn safe-area + grabber row and no wind
   expect((title?.y ?? 0)).toBeGreaterThanOrEqual(47 + 14);
 });
 
-test("top variant on web draws the simulated close and calls onClose; webGlass='off' is the opaque fallback", async () => {
+test("top variant on web draws the simulated close and calls onClose", async () => {
   const app = await open("./small-window-slots.fixture.tsx", { width: 420, height: 360, platform: "web" });
   expect(app.shows("id:small-window-web-close")).toBe(true);
   expect(app.shows("id:small-window-controls")).toBe(false);
@@ -496,9 +500,13 @@ test("top variant on web draws the simulated close and calls onClose; webGlass='
   // The web default root paints the shared 78% wash and the CSS pane blur.
   const webRoot = app.viewStyle("id:sw");
   expect(closeAlpha(webRoot?.backgroundColor, 0.78)).toBe(true);
-  // The web default material recipe asks for a blur; webGlass="off" is the
-  // opaque fallback (no blur) and the rendered root paints the solid background.
+  // The web default material recipe asks for a blur.
   expect(smallWindowMaterial({ os: "web", dark: false }).blur).toBe("blur(26px) saturate(180%)");
+});
+
+test("webGlass='off' is the opaque fallback on the web", async () => {
+  // webGlass="off" is the opaque fallback (no blur) and the rendered root
+  // paints the solid background.
   expect(smallWindowMaterial({ os: "web", webGlass: "off", dark: false }).opaque).toBe(true);
   expect(smallWindowMaterial({ os: "web", webGlass: "off", dark: false }).blur).toBeUndefined();
   const off = await open("./small-window-web-off.fixture.tsx", { width: 420, height: 360, platform: "web" });
@@ -509,14 +517,16 @@ test("top variant on web draws the simulated close and calls onClose; webGlass='
   expect(off.shows("id:small-window-web-close")).toBe(true);
 });
 
-test("nativeGlass=false / Linux paint the opaque background fallback with no glass", async () => {
+test("nativeGlass=false paints the opaque background fallback with no glass", async () => {
   const app = await open("./small-window-fallback.fixture.tsx", { width: 420, height: 360, platform: "macos" });
   const root = app.viewStyle("id:sw");
   expect(root?.backgroundColor).toBeDefined();
   expect(closeAlpha(root?.backgroundColor, 1)).toBe(true);
   expect(root?.cornerRadii).toEqual([18, 18, 18, 18]);
   expect(app.shows("id:small-window-copy")).toBe(true);
+});
 
+test("Linux paints the opaque background fallback with no glass", async () => {
   const linux = await open("./small-window.fixture.tsx", { width: 420, height: 360, platform: "linux" });
   const linuxRoot = linux.viewStyle("id:sw");
   expect(linuxRoot?.backgroundColor).toBeDefined();
@@ -525,7 +535,7 @@ test("nativeGlass=false / Linux paint the opaque background fallback with no gla
   expect(linux.shows("id:small-window-web-close")).toBe(false);
 });
 
-test("bottom variant: face card inset 4 pt top/sides, >= 64 pt band, no close or window controls", async () => {
+test("bottom variant on Windows: face card inset 4 pt top/sides, >= 64 pt band, no close or window controls", async () => {
   const app = await open("./small-window-bottom.fixture.tsx", { width: 420, height: 360, platform: "windows" });
   expect(app.shows("id:small-window-web-close")).toBe(false);
   expect(app.shows("id:small-window-controls")).toBe(false);
@@ -552,6 +562,9 @@ test("bottom variant: face card inset 4 pt top/sides, >= 64 pt band, no close or
   expect((face?.y ?? 0) + (face?.height ?? 0)).toBeLessThanOrEqual((band?.y ?? 0) + 0.5);
   // The face card radius is concentric(18, 4) = 14.
   expect(app.viewStyle("id:small-window-face")?.cornerRadii).toEqual([14, 14, 14, 14]);
+});
+
+test("bottom variant on macOS keeps the face card and header body inset, no top controls", async () => {
   // No top window-controls state even on macOS with a native reserve stub.
   const mac = await open("./small-window-bottom.fixture.tsx", {
     width: 420,
@@ -565,7 +578,7 @@ test("bottom variant: face card inset 4 pt top/sides, >= 64 pt band, no close or
   expect(mac.layout("id:small-window-brand-mark")?.x).toBe(4 + 22);
 });
 
-test("whole variant: content on the material (no face card), top band and 58 pt footer band", async () => {
+test("whole variant on macOS: content on the material (no face card), top band and 58 pt footer band", async () => {
   const app = await open("./small-window-whole.fixture.tsx", { width: 420, height: 360, platform: "macos" });
   expect(app.shows("id:small-window-face")).toBe(false);
   expect(app.shows("id:small-window-top")).toBe(true);
@@ -580,13 +593,16 @@ test("whole variant: content on the material (no face card), top band and 58 pt 
   expect(footerBand?.height ?? 0).toBeGreaterThanOrEqual(58);
   // The footer band sits above the bottom edge with 14 pt padding.
   expect((footerBand?.y ?? 0) + (footerBand?.height ?? 0)).toBeLessThanOrEqual(360 - 14);
+});
+
+test("whole variant on Windows Acrylic keeps the top captions", async () => {
   // On Windows Acrylic whole keeps the top captions.
   const win = await open("./small-window-whole.fixture.tsx", { width: 420, height: 360, platform: "windows" });
   expect(win.shows("id:small-window-controls")).toBe(true);
   expect(win.viewStyle("id:sw")?.cornerRadii).toEqual([18, 18, 18, 18]);
 });
 
-test("macOS 26+ and macOS 15 roots draw the floating-canvas sidebar material: no app wash in either scheme", async () => {
+test("macOS 26+ light root draws the floating-canvas sidebar material with no app wash", async () => {
   // Light scheme (fixture switches the scheme at mount).
   const light = await open("./small-window-light.fixture.tsx", {
     width: 420,
@@ -597,7 +613,9 @@ test("macOS 26+ and macOS 15 roots draw the floating-canvas sidebar material: no
   const root = light.viewStyle("id:sw");
   expect(root?.backgroundColor).toBeUndefined();
   expect(light.shows("id:small-window-copy")).toBe(true);
+});
 
+test("macOS 26+ dark root draws the floating-canvas sidebar material with no app wash", async () => {
   // Dark macOS 26 (headless default): same — the sidebar material carries the tint.
   const dark = await open("./small-window.fixture.tsx", {
     width: 420,
@@ -606,7 +624,9 @@ test("macOS 26+ and macOS 15 roots draw the floating-canvas sidebar material: no
     modules: { nsh: { platform: { name: "macos", os: "macos", version: "26.0", idiom: "desktop", desktop: true, catalyst: false } } } as any,
   });
   expect(dark.viewStyle("id:sw")?.backgroundColor).toBeUndefined();
+});
 
+test("macOS 26+ inactive root keeps the same material with no opaque swap", async () => {
   // Inactive window (windowState().focused false): same material, no opaque swap.
   const inactive = await open("./small-window.fixture.tsx", {
     width: 420,
@@ -618,7 +638,9 @@ test("macOS 26+ and macOS 15 roots draw the floating-canvas sidebar material: no
     } as any,
   });
   expect(inactive.viewStyle("id:sw")?.backgroundColor).toBeUndefined();
+});
 
+test("macOS 15 root draws the floating-canvas sidebar material with no app wash", async () => {
   // macOS 15: the same sidebar material (no underWindowBackground/wash tier).
   const pre = await open("./small-window.fixture.tsx", {
     width: 420,

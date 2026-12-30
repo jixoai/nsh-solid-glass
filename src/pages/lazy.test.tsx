@@ -142,7 +142,7 @@ test("page registry: pageReady flips after preload, warmPageGroup loads one per 
   expect(pageReady("text")).toBe(true);
 });
 
-test("lazy fixture: the loading pane is delayed by default and reduced motion shows it at once", async () => {
+test("lazy fixture: the loading pane is delayed by default", async () => {
   // Default (no reduced motion): the pane mounts hidden (opacity 0) while the
   // delay runs, so an instant load never flashes.
   const app = await open("./lazy.fixture.tsx", { ...VIEWPORT, platform: "macos", clock: {} });
@@ -152,7 +152,9 @@ test("lazy fixture: the loading pane is delayed by default and reduced motion sh
   await app.clock!.runFor(200);
   await app.waitUntil(() => (app.viewStyle("id:sg-page-loading-slow")?.opacity ?? 0) > 0);
   expect(app.viewStyle("id:sg-page-loading-slow")?.opacity).toBe(1);
+});
 
+test("lazy fixture: reduced motion shows the loading pane at once", async () => {
   // Reduced motion: the pane is shown at once, static.
   const still = await open("./lazy.fixture.tsx", { ...VIEWPORT, platform: "macos", reducedMotion: true, clock: {} });
   expect(still.shows("id:sg-page-loading-slow")).toBe(true);
@@ -189,7 +191,7 @@ test("demo app: the home page and a navigated page render through the lazy regis
   expect(app.accessibility("id:sg-shell-title")?.name).toBe("Component Kit");
 });
 
-test("demo app: deep links open the requested lazy page", async () => {
+test("demo app: a deep link opens the requested lazy page", async () => {
   const app = await open("../../App.tsx", {
     width: 1280,
     height: 900,
@@ -198,6 +200,9 @@ test("demo app: deep links open the requested lazy page", async () => {
   });
   await app.waitUntil(() => app.texts().includes("Buttons"));
   expect(app.accessibility("id:sg-shell-title")?.name).toBe("Controls");
+});
+
+test("demo app: an unknown deep link falls back to the home page", async () => {
   // An unknown page falls back to the home page.
   const unknown = await open("../../App.tsx", {
     width: 1280,

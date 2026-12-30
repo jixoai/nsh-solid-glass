@@ -96,13 +96,15 @@ test("the native menu button renders its trigger, opens the platform menu and re
   expect(app.shows("text:Choice: pdf")).toBe(true);
 });
 
-test("menu bar and native menu follow the platform: macOS draws no bar, the web opens no native menu", async () => {
+test("menu bar and native menu follow the platform: macOS draws no bar", async () => {
   const mac = await open("./toolbar.fixture.tsx", VIEWPORT);
 
   // macOS owns its menu bar; nsh/base's MenuBar draws nothing there.
   expect(mac.shows("id:toolbar-menubar")).toBe(false);
   expect(mac.shows("text:Export")).toBe(true);
+});
 
+test("menu bar and native menu follow the platform: the web opens no native menu", async () => {
   const web = await open("./toolbar.fixture.tsx", { width: 940, height: 720, platform: "web" });
 
   expect(web.shows("id:toolbar-menubar")).toBe(false);
