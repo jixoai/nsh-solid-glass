@@ -9,7 +9,7 @@ Owner 2026-12-31 (nsh#9240). Test/docs/gate-only on top of `sg-v2.12.0` (`fd32d9
   - `src/pages/lazy.test.tsx`: 2 multi-open tests → 4 (delay vs reduced motion; deep link vs unknown-page fallback).
   - `src/pages/mobile.test.tsx`: 1 multi-open test + 1 loop-open + 1 helper sweep (4 tests × 22 opens) → split per width/locale/tablet/phone; `sweep()` became `sweepCases()` declaring 88 `for (const page of labels) test(...)` cases; Overview widths loop → 4 `for (const width of [...]) test(...)` cases.
   - `src/preview/gallery.test.tsx`: 1 multi-open test → 2 (state readouts; Preview panel Enter behavior).
-  - `src/sg/intent.test.tsx`: the loop-declared `onItemIntent` test opened a second app for back routing; → back routing split into 3 `for (...) test(...)` declarations (macOS per shell) + 5 separate tests (Android drawer, NO_BACK default, NativeShell motion-drawer, iOS, unmount).
+  - `src/sg/intent.test.tsx`: 1 multi-open (its loop only declares `onItemIntent` tests, so no loop-open and no loop site in the tally): the loop-declared test's body opened a second app for back routing → back routing split into 3 `for (...) test(...)` declarations (macOS per shell) + 6 separate tests (Android drawer, NO_BACK default, NO_BACK open drawer, NativeShell motion-drawer, iOS, unmount).
   - `src/sg/kit/ai-a11y.test.tsx`: 1 → 2 (reduced-motion static frames; live motion ticks).
   - `src/sg/kit/base.test.tsx`: 2 → 5 (slot button; slot toggle; unmount; close; disable).
   - `src/sg/kit/decision-card.test.tsx`: 2 → 5 (background; unmount; settle; cursor highlight; Enter outside).
@@ -22,7 +22,7 @@ Owner 2026-12-31 (nsh#9240). Test/docs/gate-only on top of `sg-v2.12.0` (`fd32d9
   - `src/sg/kit/toolbar.test.tsx`: 1 → 2 (macOS no bar; web no native menu).
   - `src/sg/layout-immersive.test.tsx`: 1 → 3 (wide + collapsed; compact 760; narrow 390).
   - `src/sg/layout.test.ts`: 8 multi-open + 1 loop-open → 34 (caption loop → 4 `for (const platform of [...]) test(...)` cases; rail fill ×3; brand ×3; floating card + classic; floating panels ×4; caption mica/full/maximized; Mica classic ×3; floating Mica ×3; drawer fallback ×12 (macOS/web/Linux/Android/API33/blur gate ×2/nativeGlass=false/iOS/floating ×2)).
-  - `src/sg/native-shell.test.tsx`: 13 multi-open + 1 loop-open → 43 (sidebar fill ×2; contentMode fill + scroll classic; secondary column ×3; status bar inset; floating card + classic; floating panels ×4; Mica ×5; labels ×2; sidebar top band ×10; drawer wrapper ×10 (incl. web/android notch loop → 2 tests); toolbar Mica ×4).
+  - `src/sg/native-shell.test.tsx`: 12 multi-open + 1 loop-open → 43 (sidebar fill ×2; contentMode fill + scroll classic; secondary column ×3; status bar inset; floating card + classic; floating panels ×4; Mica ×5; labels ×2; sidebar top band ×10; drawer wrapper ×10 (incl. web/android notch loop → 2 tests); toolbar Mica ×4).
   - `src/sg/preview/panel.test.tsx`: 5 → 13 (ground readout; narrow; compact; deep link; invalid fallback; late address; tall bay; short host; narrow bay; compact bay; tiny host).
   - `src/sg/shell-parity.test.tsx`: 4 → 14 (AppShell status ×3; UnifiedShell floating ×3; status slots ×3; showStatusBar ×2; floating status row).
   - `src/sg/sidebar-blur.test.tsx`: 5 → 26 (fallback ×3; NativeShell modes ×4; compact rail + notch; dock ramp ×3; grounded surfaces ×9).

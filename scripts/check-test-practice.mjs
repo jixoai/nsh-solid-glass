@@ -30,15 +30,31 @@
  * skipped, so prose such as `open(` in a comment or a test name does not
  * count, and regex literals are skipped (a regex such as `/open\(/` cannot
  * look like a call). Plain identifier tokens are matched, so a member call
- * (`foo.open(`) is not the `open` import. Boundaries (recorded in the gate
- * header, `research/testing-practice.md` and `INTEGRATION.md`): the scan is
- * syntactic within a file — an app opened only through a module-level helper
- * that itself calls `open(` is invisible to the gate, code inside a template
- * interpolation is treated as part of the literal, a test declared inside a
- * test or hook (`describe`/`test(...)` nested) or a module-scope `open(` with
- * a helper, an `open(` in a `beforeEach` is allowed once but the rule cannot
- * prove each test receives a fresh app, and a `for` loop with an `open(` in a
- * nested function declared inside the loop body still counts as a loop open.
+ * (`foo.open(`) is not the `open` import. Boundaries (also recorded in
+ * `research/testing-practice.md` §Boundaries and `INTEGRATION.md`): the scan
+ * is syntactic within a file —
+ *   - an app opened only through a module-level helper that itself calls
+ *     `open(` is invisible to the gate (the helper's call site looks like one
+ *     `open(` per test);
+ *   - code inside a template literal's `${...}` interpolation is part of one
+ *     `template` token and is not scanned;
+ *   - loop ranges cover `for`, `for await`, `while`, `do`, `.forEach(`, `.map(`
+ *     and `.reduce(`; a `.filter(`/`.find(` callback that calls `open(` is not
+ *     treated as a loop — it is counted by `[multi-open]` only as one syntactic
+ *     `open(` inside the enclosing test, so a lone `items.filter(p => open(...))`
+ *     is not flagged;
+ *   - a `test` declared inside another `test` or a hook (which nsh rejects at
+ *     runtime) is a nested test call: the outer test's range also includes the
+ *     inner test's `open(`; plain `describe` nesting is legal and scanned
+ *     normally;
+ *   - a module-scope `open(` outside a loop is not flagged (only loop, block
+ *     and hook opens are rules); a `for` loop with an `open(` in a nested
+ *     function declared inside the loop body still counts as a loop open;
+ *   - `beforeEach` may call `open(` once, but the rule cannot prove each test
+ *     receives a fresh app (a test that opens another app is a `[multi-open]`
+ *     only if the second `open(` is syntactically inside that test);
+ *   - `--target` is not measured locally (the #9240 measurements are
+ *     upstream's; the suite runs headless here).
  *
  * Consumer projects (a git submodule or vendored copy of the Solid Glass
  * public layer) can run the same gate on their own tests with `--root`:

@@ -15,7 +15,7 @@ via a helper called once). Scenarios that open several apps MUST be separate
 - **THEN** `node scripts/check-test-practice.mjs` exits 1 naming file and test
 
 #### Scenario: the gate catches a loop of opens
-- **WHEN** `open(` appears inside `for`/`while`/`.forEach`/`.map` in a test body or module scope
+- **WHEN** `open(` appears inside `for`/`for await`/`while`/`do`/`.forEach`/`.map`/`.reduce(` in a test body or module scope
 - **THEN** the gate exits 1; a `for (const page of pages) test(\`page ${page}\`, async () => { await open(...); })` passes with one open per test
 
 #### Scenario: no opens in beforeAll/afterAll

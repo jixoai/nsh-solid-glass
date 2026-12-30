@@ -135,10 +135,11 @@ refactored by it. `--self-test` proves the good-root, failing-root and sg-copy-s
 
 At base `fd32d9d` (`sg-v2.12.0`): 78 test files, 731 tests; raw textual `open(` 711 (710 code + 1
 comment). 71 tests called `open()` more than once — 229 `open(` calls inside them, top 11/10/10/9/7 —
-and 6 loop/`.forEach` open sites in tests (`App.test.tsx`, `src/pages/mobile.test.tsx`,
-`src/sg/layout.test.ts`, `src/sg/native-shell.test.tsx`, plus `src/sg/intent.test.tsx`'s loop-declared
-test whose body still opened a second app). The gate reported 77 problems (71 `[multi-open]`, 6
-`[loop-open]`).
+and 6 loop/`.forEach` open sites in tests: `App.test.tsx` (3), `src/pages/mobile.test.tsx` (1),
+`src/sg/layout.test.ts` (1), `src/sg/native-shell.test.tsx` (1). (`src/sg/intent.test.tsx`'s
+loop-declared `onItemIntent` test was a `[multi-open]`, not a loop site — its loop only declares
+tests; its body still opened a second app for back routing.) The gate reported 77 problems (71
+`[multi-open]`, 6 `[loop-open]`).
 
 The refactor split each multi-open test into one `test(...)` per app/scenario, converted the loops
 to `for (...) test(...)` declarations and `mobile.test.tsx`'s `sweep()` helper into a
@@ -159,14 +160,17 @@ files.
 - **Template interpolations.** Code inside a `${...}` interpolation is part of one `template`
   token and is not scanned; the repository has none that call `open(`.
 - **Loops covered.** `for`, `for await`, `while`, `do`, `.forEach(`, `.map(` and `.reduce(` are
-  loop ranges; a `.filter(`/`.find(` callback that calls `open(` is not scanned as a loop, and an
-  `open(` in a helper called from a loop is not seen (the helper-indirect boundary above).
-- **Not statically provable, left to review.** A `test` declared inside a `test`/hook (which nsh
-  rejects at runtime), a module-scope `open(` outside a loop with no helper name to trace, a
-  `beforeEach` that opens once but whose app is shared where a test opens another app, and a
-  test callback that receives an app through a helper that itself calls `open(` are all
-  allowed by the syntactic rules; the rule is one `open(` per test callback plus no loop/collection
-  opens, and fixture helpers in this repo take an opened `app` (or declare tests).
+  loop ranges; a `.filter(`/`.find(` callback that calls `open(` is not a loop range and is counted
+  by `[multi-open]` only as one syntactic `open(` in the enclosing test (a lone
+  `items.filter(p => open(...))` is not flagged), and an `open(` in a helper called from a loop is
+  not seen (the helper-indirect boundary above).
+- **Not statically provable, left to review.** A `test` declared inside another `test` or a hook
+  (which nsh rejects at runtime) is scanned as a nested test call — the outer test's range also
+  includes the inner test's `open(` calls; plain `describe` nesting is legal and scanned normally.
+  A module-scope `open(` outside a loop is not flagged (only loop, block and hook opens are rules),
+  a `beforeEach` that opens once may share its app with a test that opens nothing, and an app
+  opened only through a helper that itself calls `open(` is the helper-indirect boundary above.
+  Fixture helpers in this repo take an opened `app` (or declare tests).
 - **`--target` is not measured locally.** The 16 GB machine cannot host a full `--target tui`
   suite; the #9240 measurements are upstream's and cited, not re-run here.
 - **`app.close()`** does not exist in nsh 0.11.1 (upstream absence). The practice is the
