@@ -3,9 +3,8 @@
 On top of `sg-v2.11.0` (`e8392be`). Additive minor: new public component
 `ChartStatCard` (and its pure data helpers), Preview entry, docs, contract
 gate rule and tests. External ask: jixoai/nsh-solid-glass#190 (Owner
-2026-12-30, from the Hive session; standard
-`fde2e-frontend-standards/references/stats-cards.md`). No theme/motion/runtime
-change; no breaking change.
+2026-12-30; statistics-card standard: parent repo skill reference). No
+theme/motion/runtime change; no breaking change.
 
 ## Why
 
@@ -13,10 +12,9 @@ Owner 2026-12-30 rule: any statistics/KPI card must come with a backend-traceabl
 historical series (append-only events aggregated by bucket); the card embeds a
 read-only mini chart and a click expands a read-only detailed chart plus per-day
 detail rows. Without a series the card must not render; current snapshot counts
-are facts, not cards. Hive's web `ChartStatCard`
+are facts, not cards. A consumer app's web `ChartStatCard`
 (`stat-card-chart.tsx` + `buildUsageSeriesWindow`) is the reference; SG needs a
-native Solid Glass equivalent so consumers (Hive, Keel, ...) do not hand-roll
-one.
+native Solid Glass equivalent so consumer projects do not hand-roll one.
 
 ## What changes
 
