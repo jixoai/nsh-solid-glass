@@ -14,3 +14,5 @@ Owner 2026-12-29 (issue #198). Behavioural change on Windows only, on top of `sg
 
 - Tests: 735 tests in 79 files (was 734 / 79; `native-shell.test.tsx` adds the narrow Windows drawer test). Contract gate: 800 → 804 self-checks (rule (ab) 8 probes + 4 self-test cases).
 - Limits: headless Windows simulation only — no real Windows host run. A new sg tag (e.g. `sg-v2.13.0`) is required for downstream consumers to bump their pinned submodule; do not bump `SG_VERSION`/`nsh.json` in this change.
+
+- [x] PR #199 squash-merged `a801b88` (2026-12-31) after independent review VERDICT MERGE; released in `sg-v2.13.0` (release commit `379cf1c`, tag `sg-v2.13.0`); archived `2026-12-31-fix-native-windows-left-rail` on main.
