@@ -29,9 +29,21 @@ reports the same fixture semantics (all scenarios preserved, names carry the
 scenario), and the test counts in `AGENTS.md`, `INTEGRATION.md`, README ×12 and
 the gate outputs agree.
 
+### Requirement: the gate runs on a consumer root
+- **WHEN** `node scripts/check-test-practice.mjs --root <consumer-root>` runs on an app
+  that carries the Solid Glass layer (a submodule or vendored copy)
+- **THEN** it walks the root's `*.test.ts`/`*.test.tsx`, skips `node_modules`/`.git`/
+  `.worktrees`/`.nsh`/`dist`/`build`/`target`/`coverage`/`.next`/`out` and skips any
+  directory holding `src/sg/version.ts` at its top level (the pinned layer copy), fails
+  a multi-open consumer test naming file and test, and exits 2 on a root that is not a
+  directory; `--self-test` proves the good root, the failing root, the sg-copy skip and
+  the missing root.
+
 ### Requirement: consumers are told the practice
 
 `research/testing-practice.md` and the `INTEGRATION.md` Testing section state
 the rule, cite `longbridge/nsh#9240` and the maintainer reply, record the runner
 behaviour (apps close at test end; `--target` pays per host/dev server; no
-`app.close()`), and `scripts/check-test-practice.mjs` runs in CI with `--self-test`.
+`app.close()`), give the consumer `--root` recipe (path differs per consumer
+`vendor/` vs `third_party/`, wired next to `lint-solid-glass.mjs --root .`), and
+`scripts/check-test-practice.mjs` runs in CI with `--self-test`.

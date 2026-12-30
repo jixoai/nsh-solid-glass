@@ -51,6 +51,16 @@ call `open()` more than once (230 calls, largest 11/10/10/9/8), and 7 tests call
      `openspec/changes/feat-sg-testing-best-practice`.
 4. CI (`.github/workflows/ci.yml`): add `check-test-practice.mjs` and
    `check-test-practice.mjs --self-test` steps.
+5. **Consumer root (`--root`)**: `scripts/check-test-practice.mjs --root <consumer-root>`
+   (same shape as `scripts/lint-solid-glass.mjs --root`) walks a consumer app's
+   `*.test.ts(x)` for the same four rules, skipping `node_modules`/`.git`/`.worktrees`/
+   `.nsh`/`dist`/`build`/`target`/`coverage`/`.next`/`out` and auto-skipping any
+   directory that is a copy of the sg public layer (`src/sg/version.ts` at its top
+   level, e.g. `vendor/nsh-solid-glass` or `third_party/nsh-solid-glass`); exit 0 clean
+   / 1 hits / 2 missing root. `--self-test` adds 4 `--root` checks (good root, failing
+   root naming file+test, sg copy + ignored dirs skipped, missing root). The
+   consumer recipe lives in `research/testing-practice.md` and the `INTEGRATION.md`
+   Testing section (`node third_party/nsh-solid-glass/scripts/check-test-practice.mjs --root .`).
 
 ## Out of scope
 
