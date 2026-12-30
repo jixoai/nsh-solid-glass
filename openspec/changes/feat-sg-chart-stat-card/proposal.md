@@ -46,7 +46,7 @@ native Solid Glass equivalent so consumer projects do not hand-roll one.
 - Contract gate rule (aa) for the new module (pure helper behavior, no-series
   no-render, square `fillRect` bars / straight grid lines, integer ticks,
   semantic tokens, no hex/i18n, Dialog+Table detail, barrel/manifest/specimen
-  wiring): 48 probes + 33 self-test cases (724 -> 782 self-checks with the merged rule (z) 32 probes + 25 self-test cases; rule (aa) alone 48 probes + 33 cases -> 757).
+  wiring): 46 probes + 33 self-test cases (724 -> 782 self-checks with the merged rule (z) 32 probes + 25 self-test cases; rule (aa) alone 46 probes + 33 cases -> 757).
 - Catalog 140 entries / 280 components / 39 modules; state matrix 61/99/160.
 
 ## Deviation (standard rule 6 — chart library)

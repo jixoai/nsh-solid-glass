@@ -532,7 +532,7 @@
  *       summing; `hasData` and `chartScale` share one `pointValue` predicate;
  *       `mutedText()` is built per read; `open` resets on an undefined series;
  *       hover tints over the `pane()` fill (`hoverTint()`); the manifest entry
- *       block ends at its own `}),` (no tail scan). 48 probes + 33 self-test
+ *       block ends at its own `}),` (no tail scan). 46 probes + 33 self-test
  *       cases (724 → 757 self-checks); self-test negatives revert each part.
  *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
