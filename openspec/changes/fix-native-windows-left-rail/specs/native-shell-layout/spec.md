@@ -1,6 +1,6 @@
 # NativeShell left-sidebar layout (Windows included) spec
 
-## MODIFIED Requirements
+## ADDED Requirements
 
 ### Requirement: NativeShell first-level navigation is a left sidebar on every desktop platform
 

@@ -198,10 +198,20 @@ test("onItemIntent fires on hover and keyboard focus in the NativeShell Windows 
   // Tab reaches the sidebar's rows and fires the same callback. Windows uses
   // the same split-bar left sidebar as macOS, so the first Tab stop is the
   // sidebar's own collapse toggle (no intent), then the grouped rows in
-  // sidebar order — First group: Alpha, Gamma; then Beta.
+  // sidebar order — First group: Alpha, Gamma; then Beta. Pressing Space after
+  // the first Tab proves that stop really is the focused toggle (the sidebar
+  // collapses and no intent fires), not just that the toggle is visible.
   await app.keyboard.press("tab");
-  expect(app.shows("label:Collapse sidebar")).toBe(true);
-  expect(app.shows("label:Switch to light appearance")).toBe(true);
+  await app.keyboard.press("space");
+  await app.waitUntil(() => app.shows("label:Expand sidebar"));
+  expect(app.shows("label:Collapse sidebar")).toBe(false);
+  expect(log()).toBe("beta,gamma");
+  await app.press("label:Expand sidebar");
+  await app.waitUntil(() => app.shows("id:native-sidebar"));
+  // The pointer press on Expand sidebar unmounted that button, so Tab re-enters
+  // the sidebar at its collapse toggle (no intent) and the next Tab reaches the
+  // first grouped row.
+  await app.keyboard.press("tab");
   await app.keyboard.press("tab");
   await app.waitUntil(() => log() === "beta,gamma,alpha");
   await app.keyboard.press("tab");

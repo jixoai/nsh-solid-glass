@@ -569,7 +569,7 @@
  *       `"full" | "collapsed" | "drawer" | "mobile"` and returns true only for
  *       the phone layout or an open-less drawer on a wide window. Windows
  *       chrome (frameless caption buttons, Mica wash, caption reserve,
- *       `chromeWindowsBlur(mica())`) is unchanged. 8 probes + 4 self-test
+ *       `chromeWindowsBlur(mica())`) is unchanged. 7 probes + 4 self-test
  *       cases (800 → 804 self-checks); self-test negatives restore the
  *       Windows→horizontal branch, a `native-nav-strip` component and the
  *       `"horizontal"` union members.
