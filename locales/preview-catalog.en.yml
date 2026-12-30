@@ -1612,6 +1612,13 @@ catalog:
       detail: Details
       next: Open details
       back: Back
+      guard: Guard leaving
+      guardOn: Guarded · back keeps the page and reports the blocked press.
+      guardOff: Unguarded · back pops the page.
+      discard: Discard and go back
+      presses: "Back presses: %{count}"
+      blocked: "Blocked: %{count}"
+      dismisses: "Dismissed pages: %{count}"
       rootBody: The stack's root page is mounted and keeps its state.
       detailBody: Pushed pages keep their own state while in the stack.
       note: "Routes: %{value}"

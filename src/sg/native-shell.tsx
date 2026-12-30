@@ -157,18 +157,23 @@ export type NativeShellProps = {
    * (`onFocusIn`). The app owns the effect; the look and behaviour are
    * unchanged when omitted. */
   onItemIntent?: (id: string) => void;
-  /** Back routing (Android's back button/gesture via `nsh/mobile`'s
-   * `BackHandler`; the desktops' back action): when the shell does not handle
-   * the press itself, this runs at press time (so a closure over signals follows
-   * its state) and returns `true` to
-   * handle it (e.g. step your own in-page history) or `false` to fall through
-   * to nsh's default back (the top navigation stack pops, else the app exits).
-   * An open drawer is closed by the shell first and returns handled without
-   * calling this callback; the phone More sheet is a native Dialog, which takes
-   * the back press before any `BackHandler` listener. The shell registers one
-   * listener while mounted (newest listeners run first; iOS keeps listeners but
-   * never calls them on a device). Omitted: overlays still close, everything
-   * else falls through. */
+  /** App-level back routing (Android's back button/gesture via `nsh/mobile`'s
+   * `BackHandler`; the desktops' back action) for flat in-shell routing: this
+   * runs at press time (so a closure over signals follows its state) and
+   * returns `true` to handle the press (e.g. step your own in-page history) or
+   * `false` to fall through to nsh's default back (the top navigation stack
+   * pops, else the app exits; nsh 0.12.0's regression `longbridge/nsh#9242` —
+   * a listener returning false suppresses the stack pop — is tracked upstream;
+   * pinned 0.11.1 falls through normally). Page-level back interception belongs
+   * to `NavPage`'s official contract (`popOnBack`/`onBackPress`/`onDismiss`,
+   * see `https://nsh.dev/docs/navigation/`), not to this prop. The shell
+   * registers its listener only while it may take the press — its drawer is
+   * open or `onBack` is provided — so the Android predictive-back preview and
+   * nsh's default back are untouched when neither applies (newest listeners
+   * run first; iOS keeps listeners but never calls them on a device). An open
+   * drawer is closed by the shell first and returns handled without calling
+   * this callback; the phone More sheet is a native Dialog, which takes the
+   * back press before any `BackHandler` listener. */
   onBack?: () => boolean;
   /** Brand name/subtitle/mark. Defaults to the theme's own name and glyph. */
   brand?: ShellBrand;
@@ -387,10 +392,16 @@ export function NativeShell(props: NativeShellProps) {
     resetKey: () => `${mode()}:${drawer()}`,
   });
 
-  // Android's back button (and a desktop back action): close the shell's own
-  // drawer first; otherwise let the consumer route. Registered once for the
-  // mounted shell and removed by the effect cleanup.
+  // Android's back button (and a desktop back action): register only while the
+  // shell may take the press — its drawer is open or the consumer passed
+  // `onBack`. With neither, no listener exists, so nsh's default back (the top
+  // NavStack pops, else the app exits) and Android's predictive-back preview
+  // stay untouched. The effect re-runs per open state and removes the listener
+  // via its cleanup.
   effect(() => {
+    const own = mode() === "drawer" && drawer();
+    const host = Boolean(props.onBack);
+    if (!own && !host) return;
     const stop = BackHandler.on("press", () => {
       if (mode() === "drawer" && drawer()) {
         drawer.set(false);

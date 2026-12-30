@@ -286,6 +286,20 @@ export function NavStack<R>(props: NavStackProps<R>) {
  * while every header prop (`header`, `headerLeft`, `headerRight`,
  * `headerTitle`, `headerClass`, `headerStyle`, …) passes through — a caller's
  * `headerStyle` overrides the default.
+ *
+ * Official back contract (`https://nsh.dev/docs/navigation/`), passed straight
+ * through to `nsh/base` with no wrapper override:
+ * - `popOnBack` — a reactive boolean prop (default `true`), decided natively:
+ *   while false a back press keeps the route on the stack (it is the prop, not
+ *   a returning callback, because the main thread never waits for app code).
+ * - `onBackPress` — reports every back press whether or not `popOnBack` let it
+ *   pop (count attempts, or react to a blocked press).
+ * - `onDismiss` — fires after the route is removed from the stack.
+ * - `popOnSwipe` — the interactive swipe gesture only.
+ * Desktop and web draw the app-owned `header` slot: the app renders a back
+ * control calling `state.pop()` there. iOS and Android draw the system header's
+ * own back button (`headerBackVisible` / `headerBackTitle`, with `headerLeft` /
+ * `headerRight` / `headerTitle` / `headerStyle` for the rest).
  */
 export function NavPage(props: NavPageProps) {
   return (

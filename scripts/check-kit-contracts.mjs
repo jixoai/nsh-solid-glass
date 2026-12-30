@@ -435,12 +435,29 @@
  *       `explicitNativeGlass !== false`. Each shell declares
  *       `onBack?: () => boolean`, imports `BackHandler` from `nsh/mobile`,
  *       registers ONE `BackHandler.on("press")` listener in an `effect` and
- *       returns its stop function; the listener closes the shell's own overlay
- *       first (returning true, without calling onBack; UnifiedShell also
- *       reports `onCollapsedChange(true)`), otherwise returns
- *       `props.onBack?.() === true` so false/omitted falls through. Native
- *       material and Mica paths stay untouched. 41 probes + 36 self-test cases
- *       (676 self-checks). The Android docs guard scans current-tree docs
+ *       returns its stop function. Registration is conditional per
+ *       `https://nsh.dev/docs/navigation/` ("register only while it may take
+ *       the press"): the effect reads its own overlay state (`const own =
+ *       isDrawer() && drawer()` / `mode() === "drawer" && drawer()` /
+ *       `overlay() && pinned()`) and `props.onBack` (`const host =
+ *       Boolean(props.onBack)`) and returns BEFORE `BackHandler.on("press")`
+ *       when neither holds, so nsh's default back (top `NavStack` pop / app
+ *       exit) and Android's predictive-back preview stay untouched; the
+ *       listener closes the shell's own overlay first (returning true, without
+ *       calling onBack; UnifiedShell also reports
+ *       `onCollapsedChange(true)`), otherwise returns `props.onBack?.() ===
+ *       true` so false falls through (pinned 0.11.1; nsh 0.12.0 regression
+ *       longbridge/nsh#9242 tracked upstream). The kit `NavPage` doc comment
+ *       states the official back contract (`popOnBack`, `onBackPress`,
+ *       `onDismiss`, `popOnSwipe`, desktop header back calling `state.pop()`,
+ *       iOS/Android `headerBackVisible`/`headerBackTitle`), and the Preview
+ *       NavStack specimen drops the hand-rolled external Back button for the
+ *       `NavPage` header back control (`chevron-left`, shown while
+ *       `state.routes().length > 1`, calling `state.pop()`), `popOnBack={!guarded()}`,
+ *       `onBackPress`/`onDismiss` readouts and an explicit Discard action.
+ *       Conditional-registration, NavPage-doc and Preview-specimen probes + 17
+ *       self-test cases (782 → 799 self-checks). Native material and Mica
+ *       paths stay untouched. The Android docs guard scans current-tree docs
  *       (AGENTS.md, INTEGRATION.md, research/liquid-glass.md,
  *       research/platform-matrix-0.10.md, research/reactbits.md) for stale
  *       Android blur/glass claims (`Android API 31`, `Android below API 31`,
@@ -466,9 +483,12 @@
  *       self-test cases (705 → 713 self-checks). A reverted Android API-level
  *       gate (allowing API 31+ blur), a reverted every-API-level policy, a
  *       missing opaque flag/fill, a drawer that keeps blur/ramps, a missing
- *       onBack prop or BackHandler listener, a listener that ignores the
- *       overlay/onBack result, or a stale Android blur/glass claim in a
- *       current-tree doc fails.
+ *       onBack prop or BackHandler listener, an unconditional back listener
+ *       (no `own`/`host` guard), a guard placed after `BackHandler.on`, a
+ *       listener that ignores the overlay/onBack result, a NavPage doc that
+ *       drops the official contract, the Preview specimen's hand-rolled
+ *       external Back button, a dropped header back control or popOnBack, or a
+ *       stale Android blur/glass claim in a current-tree doc fails.
  *
  *   (y) `Collapsible`'s two faces (`fix-sg-collapsible-bare`): the additive
  *       `variant?: CollapsibleVariant` (`"framed" | "bare"`, default
@@ -1078,7 +1098,7 @@ function unifiedBarStyleProblems(code) {
   return problems;
 }
 
-export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, blurGate = "", liquid = "", shellCore = "", windowSource = "", shells = {}, kitLayout = "", appSource = "", nshConfig = "", consumer = "", ai = "", solid = "", composition = "", smallWindow = "", aiChatView = "", aiChatIndex = "", aiChatController = "", aiChatSpecimen = "", aiChatManifest = "", aiChatCommand = "", aiChatCommandSpecimen = "", aiChatCommandManifest = "", aiBarrel = "", decision = "", decisionManifest = "", decisionSpecimen = "", decisionBarrel = "", navigation = "", stats = "", statsManifest = "", statsSpecimen = "", statsBarrel = "", previewCatalog = "", previewPanel = "", previewIndex = "", previewFiles = null, previewBarrel = "", previewManifest = "", previewSpecimen = "", previewDemoPanel = "", previewDemoHelpers = "", progressiveBlur = "", layoutSource = "", nativeShellSource = "", unifiedShellSource = "", shellSpecimen = "", ground = "", pbPage = "", layoutPage = "", pageTransition = "", docs = null }) {
+export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, blurGate = "", liquid = "", shellCore = "", windowSource = "", shells = {}, kitLayout = "", appSource = "", nshConfig = "", consumer = "", ai = "", solid = "", composition = "", smallWindow = "", aiChatView = "", aiChatIndex = "", aiChatController = "", aiChatSpecimen = "", aiChatManifest = "", aiChatCommand = "", aiChatCommandSpecimen = "", aiChatCommandManifest = "", aiBarrel = "", decision = "", decisionManifest = "", decisionSpecimen = "", decisionBarrel = "", navigation = "", stats = "", statsManifest = "", statsSpecimen = "", statsBarrel = "", previewCatalog = "", previewPanel = "", previewIndex = "", previewFiles = null, previewBarrel = "", previewManifest = "", previewSpecimen = "", previewDemoPanel = "", previewDemoHelpers = "", progressiveBlur = "", layoutSource = "", nativeShellSource = "", unifiedShellSource = "", shellSpecimen = "", ground = "", pbPage = "", layoutPage = "", pageTransition = "", navPageSpecimen = "", docs = null }) {
   const problems = [];
   const step = block(controls, "export function progressIndicatorStyle", "\nexport function ");
   if (!step) problems.push("src/sg/controls.tsx: progressIndicatorStyle is missing");
@@ -1885,6 +1905,50 @@ export function contractProblems({ controls, overlays, motionExtras, collections
   if (kitLayout) {
     const code = kitLayout.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
     problems.push(...barHeightSnapshotProblems("kit TitleBar", code));
+  }
+  // Rule (x) NavPage doc contract: the kit doc comment must state the official
+  // nsh navigation back contract (`https://nsh.dev/docs/navigation/`):
+  // popOnBack, onBackPress, onDismiss, popOnSwipe, the desktop header back
+  // control calling `state.pop()`, and the system header back on iOS/Android.
+  if (kitLayout) {
+    const navDoc = /\/\*\*[\s\S]*?Official back contract[\s\S]*?\*\/\s*export function NavPage\(/.exec(kitLayout)?.[0] ?? "";
+    if (!navDoc) {
+      problems.push("NavPage doc comment must state the official back contract (popOnBack/onBackPress/onDismiss/popOnSwipe)");
+    } else {
+      for (const needle of ["popOnBack", "onBackPress", "onDismiss", "popOnSwipe", "state.pop()", "headerBackVisible", "headerBackTitle"]) {
+        if (!navDoc.includes(needle)) problems.push(`NavPage doc contract must name ${needle}`);
+      }
+    }
+  }
+  // Rule (x) Preview NavStack specimen: no hand-rolled external Back button;
+  // the NavPage header carries the back control calling state.pop() while a
+  // page stands below, driven through the official props.
+  if (navPageSpecimen) {
+    const spec = stripComments(navPageSpecimen);
+    if (/label=\{t\("catalog\.spec\.navStack\.back"\)\}/.test(spec)) {
+      problems.push('Preview NavStack specimen must not draw the hand-rolled external Back button (only the header back control)');
+    }
+    if (!/popOnBack=\{!guarded\(\)\}/.test(spec)) {
+      problems.push("Preview NavStack specimen must drive NavPage popOnBack={!guarded()}");
+    }
+    if (!/onBackPress=\{/.test(spec) || !/onDismiss=\{/.test(spec)) {
+      problems.push("Preview NavStack specimen must report onBackPress and onDismiss from the NavPage");
+    }
+    if (!/<Button\b[^>]*icon="chevron-left"[^>]*onPress=\{\(\) => state\.pop\(\)\}/.test(spec) || !/testID="preview-navstack-back"/.test(spec)) {
+      problems.push("Preview NavStack specimen header must draw the back control (icon chevron-left, testID preview-navstack-back, onPress state.pop())");
+    }
+    if (!/<If when=\{state\.routes\(\)\.length > 1\}>/.test(spec)) {
+      problems.push("Preview NavStack specimen must show the header back control only while a page stands below (state.routes().length > 1)");
+    }
+    if (!/testID="preview-navstack-discard"[\s\S]{0,260}onPress=\{\(\) => state\.pop\(\)\}/.test(spec) && !/onPress=\{\(\) => state\.pop\(\)\}[\s\S]{0,260}testID="preview-navstack-discard"/.test(spec)) {
+      problems.push("Preview NavStack specimen must provide an explicit Discard action calling state.pop() while guarded");
+    }
+    if (!/accessibilityLabel=\{t\("catalog\.spec\.navStack\.back"\)\}/.test(spec)) {
+      problems.push("Preview NavStack specimen back control must carry the localized catalog.spec.navStack.back accessible label");
+    }
+    if (/state\.routes\(\)\.length > 1[\s\S]{0,60}<Button[\s\S]{0,200}label=/.test(spec)) {
+      problems.push("Preview NavStack specimen back control must be the icon-only header control (icon chevron-left + accessibilityLabel), not a labelled button");
+    }
   }
   // The demo root: the Windows window is the opaque framed Mica path
   // (`<Window id="main">` with `transparent={false}` + `backdrop="window"` on
@@ -4351,10 +4415,10 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       }
     }
   }
-  for (const [name, source, opaqueFlag, blurExpr, drawerFlag, panelFlag] of [
-    ["AppShell", shells.appShell || layoutSource, "const drawerOpaque = () => !nativeGlass;", "isDrawer() && drawer() && drawerOpaque() ? \"off\" : props.sidebarBlur", "isDrawer() && drawer()", "inDrawer && drawerOpaque()"],
-    ["NativeShell", shells.nativeShell || nativeShellSource, "const drawerOpaque = () => !nativeGlass;", "mode() === \"drawer\" && drawer() && drawerOpaque() ? \"off\" : props.sidebarBlur", "mode() === \"drawer\" && drawer()", "inDrawer && drawerOpaque()"],
-    ["UnifiedShell", shells.unifiedShell || unifiedShellSource, "const overlayOpaque = () => overlay() && !nativeGlass;", "overlayOpaque() ? \"off\" : props.sidebarBlur", "overlay() && pinned()", "overlayOpaque()"],
+  for (const [name, source, opaqueFlag, blurExpr, drawerFlag, panelFlag, ownFlag] of [
+    ["AppShell", shells.appShell || layoutSource, "const drawerOpaque = () => !nativeGlass;", "isDrawer() && drawer() && drawerOpaque() ? \"off\" : props.sidebarBlur", "isDrawer() && drawer()", "inDrawer && drawerOpaque()", "const own = isDrawer() && drawer();"],
+    ["NativeShell", shells.nativeShell || nativeShellSource, "const drawerOpaque = () => !nativeGlass;", "mode() === \"drawer\" && drawer() && drawerOpaque() ? \"off\" : props.sidebarBlur", "mode() === \"drawer\" && drawer()", "inDrawer && drawerOpaque()", "const own = mode() === \"drawer\" && drawer();"],
+    ["UnifiedShell", shells.unifiedShell || unifiedShellSource, "const overlayOpaque = () => overlay() && !nativeGlass;", "overlayOpaque() ? \"off\" : props.sidebarBlur", "overlay() && pinned()", "overlayOpaque()", "const own = overlay() && pinned();"],
   ]) {
     if (!source) continue;
     const code = stripComments(source);
@@ -4364,8 +4428,29 @@ export function contractProblems({ controls, overlays, motionExtras, collections
     if (!/import \{ BackHandler \} from "nsh\/mobile";/.test(code)) {
       problems.push(`${name} must import BackHandler from \"nsh/mobile\"`);
     }
-    if (!/effect\(\(\) => \{\s*const stop = BackHandler\.on\("press", \(\) => \{/.test(code) || !/return stop;\s*\}\);/.test(code)) {
+    if (!/effect\(\(\) => \{[\s\S]*?const stop = BackHandler\.on\("press", \(\) => \{/.test(code) || !/return stop;\s*\}\);/.test(code)) {
       problems.push(`${name} must register one BackHandler.on(\"press\") listener in an effect and return its stop function`);
+    }
+    if ((code.match(/BackHandler\.on\("press"/g) ?? []).length !== 1) {
+      problems.push(`${name} must register exactly one BackHandler.on(\"press\") listener`);
+    }
+    // Registration rule (`https://nsh.dev/docs/navigation/`): the listener is
+    // registered only while the shell may take the press — its own overlay is
+    // open OR the caller passed `onBack`. With neither, the effect returns
+    // before `BackHandler.on("press")` so nsh's default back and Android's
+    // predictive-back preview are untouched.
+    const backEffect = code.match(/effect\(\(\) => \{[\s\S]*?BackHandler\.on\("press"[\s\S]*?return stop;\s*\}\);/)?.[0] ?? "";
+    if (!backEffect.includes(ownFlag)) {
+      problems.push(`${name} back effect must read its own overlay state before registering (${ownFlag})`);
+    }
+    if (!/const host = Boolean\(props\.onBack\);/.test(backEffect)) {
+      problems.push(`${name} back effect must read props.onBack into host before registering (const host = Boolean(props.onBack);)`);
+    }
+    if (!/if \(!own && !host\) return;/.test(backEffect)) {
+      problems.push(`${name} back effect must return before BackHandler.on("press") when neither the overlay is open nor onBack is provided (if (!own && !host) return;)`);
+    }
+    if (backEffect.indexOf("if (!own && !host) return;") > backEffect.indexOf("BackHandler.on(\"press\"")) {
+      problems.push(`${name} back effect guard must come before BackHandler.on("press")`);
     }
     if (!code.includes(opaqueFlag)) {
       problems.push(`${name} must derive its opaque fallback flag (${opaqueFlag})`);
@@ -4373,13 +4458,13 @@ export function contractProblems({ controls, overlays, motionExtras, collections
     if (!code.includes(blurExpr)) {
       problems.push(`${name} must disable the sidebar ramps while its non-native fallback overlay is open (${blurExpr})`);
     }
-    if (!new RegExp(`if \\(${drawerFlag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\) \\{[^}]*return true;`).test(code)) {
+    if (!new RegExp(`if \\(${drawerFlag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\) \\{[^}]*return true;`).test(backEffect)) {
       problems.push(`${name} must close its own overlay in the back listener before calling onBack (${drawerFlag})`);
     }
-    if (!/return props\.onBack\?\.\(\) === true;/.test(code)) {
+    if (!/return props\.onBack\?\.\(\) === true;/.test(backEffect)) {
       problems.push(`${name} back listener must return props.onBack?.() === true so false falls through`);
     }
-    if (name === "UnifiedShell" && !/pinned\.set\(false\);\s*props\.onCollapsedChange\?\.\(true\);/.test(code)) {
+    if (name === "UnifiedShell" && !/pinned\.set\(false\);\s*props\.onCollapsedChange\?\.\(true\);/.test(backEffect)) {
       problems.push(`${name} overlay close on back must report onCollapsedChange(true)`);
     }
     if (name !== "UnifiedShell") {
@@ -5067,6 +5152,7 @@ function selfTest() {
     statsManifest: goodStatsManifest,
     statsSpecimen: goodStatsSpecimen,
     statsBarrel: goodStatsBarrel,
+    navPageSpecimen: 'function NavStackSpecimen(): JSX.Element { const guarded = signal(false); const state = createNavStack(["library", "details"]); return <View testID="preview-navstack"><NavStack state={state}>{(route) => <NavPage popOnBack={!guarded()} onBackPress={() => {}} onDismiss={() => {}} header={<View><If when={state.routes().length > 1}><Button icon="chevron-left" accessibilityLabel={t("catalog.spec.navStack.back")} testID="preview-navstack-back" onPress={() => state.pop()} /></If></View>}><View /></NavPage>}</NavStack><Button testID="preview-navstack-discard" onPress={() => state.pop()} /></View>; }',
     aiChatIndex: 'export { AIChatProvider, AIChatView, useAIChat } from "./view"; export { AIChatCommandView, aiChatCommandSlice } from "./command-view"; export { DEFAULT_AI_CHAT_LABELS, createAIChat, resolveAIChatLabels } from "./controller";',
     aiChatController: 'export interface AIChatModel { id: string; title: string; data?: unknown; }\nexport interface AIChatApprovalPart { kind: "approval"; details?: unknown; }\nexport interface AIChatDataPart {}\nconst part = { details: call.details, status: "pending" };\nexport interface AIChatApprovalRequest { title: string; details?: unknown; }\nexport type AIChatEvent = {};\nexport interface AIChatOptions { autoLoadInitialPage?: boolean; }\nconst max = 1; const autoLoadInitialPage = options.autoLoadInitialPage !== false;\nconst load = async () => { const items = []; if (items.length === 0) return false; };\nmessageCount: (count: number) => (count === 1 ? "1 message" : `${count} messages`),',
     controls: 'export function progressIndicatorStyle() { return { width: "100%", transformOrigin: "left center", scale: [ratio(), 1] }; }\nexport function GlassProgress() { const step = progressIndicatorStyle(); const track = { trackStyle: { overflow: "hidden" } }; return { ...step, ...track, ...motion(MOTION.medium, MOTION.float, "transform, backgroundColor") }; }\nexport function GlassShortcutInput(props: { value?: string; defaultValue?: string; onChange?: (value: string) => void; placeholder?: string; disabled?: boolean; accessibilityLabel?: string; onFocus?: () => void; onBlur?: () => void; testID?: string; style?: ViewStyle; }) {\n  return (\n    <ShortcutInput\n      testID={props.testID}\n      value={props.value ?? null}\n      defaultValue={props.defaultValue ?? null}\n      placeholder={props.placeholder ?? "Record shortcut"}\n      disabled={props.disabled}\n      accessibilityLabel={props.accessibilityLabel}\n      onChange={({ value }) => props.onChange?.(value)}\n      onFocus={() => props.onFocus?.()}\n      onBlur={() => props.onBlur?.()}\n      class="truncate text-[14px] leading-5 text-foreground data-empty:text-muted-foreground"\n      style={{ ...glassFieldStyle(), flexDirection: "row", alignItems: "center", height: 36, paddingHorizontal: 12, opacity: disabledOpacity(props.disabled), ...(props.style ?? {}) }}\n      focusStyle={{ ...fieldFocus(false), ...motion(MOTION.base, MOTION.ease, "boxShadow, opacity") }}\n    />\n  );\n}\nexport function Other() {}',
@@ -5214,11 +5300,11 @@ function selfTest() {
       '}',
     ].join("\n"),
     shells: {
-      appShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : barSurface(); windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const drawerOpaque = () => !nativeGlass; const blurStyle = { backgroundColor: nativeSidebarTint(true) }; onBack?: () => boolean; import { BackHandler } from "nsh/mobile"; effect(() => { const stop = BackHandler.on("press", () => { if (isDrawer() && drawer()) { drawer.set(false); return true; } return props.onBack?.() === true; }); return stop; }); inDrawer && drawerOpaque() ? { backgroundColor: nativeSidebarTint(true) } : sidebarBlurCapable(props.nativeGlass) ? { ...groundedSurface(token("sidebar"), BLUR.pane, []) } : { backgroundColor: nativeSidebarTint(true) }; ...surfaceStyle(barSurface("bottom").backgroundColor, BLUR.pane); blur sidebarBlur: () => (isDrawer() && drawer() && drawerOpaque() ? "off" : props.sidebarBlur); <PagedContent ground={() => (floating() ? [token("card")] : [])} />',
-      nativeShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : toolbarFill(); windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const drawerOpaque = () => !nativeGlass; const blurStyle = { backgroundColor: nativeSidebarTint(true) }; onBack?: () => boolean; import { BackHandler } from "nsh/mobile"; effect(() => { const stop = BackHandler.on("press", () => { if (mode() === "drawer" && drawer()) { drawer.set(false); return true; } return props.onBack?.() === true; }); return stop; }); ...blurStyle(BLUR.pane); const drawWrap = { ...(nativeGlass ? {} : { backgroundColor: nativeSidebarTint(true) }) }; blur sidebarBlur: () => (mode() === "drawer" && drawer() && drawerOpaque() ? "off" : props.sidebarBlur); const panel = (inDrawer = false) => (inDrawer && drawerOpaque() ? { backgroundColor: nativeSidebarTint(true) } : sidebarBlurCapable(props.nativeGlass) ? { ...groundedSurface(sidebarFill(), BLUR.pane, []) } : { backgroundColor: nativeSidebarTint(true) });\n  const barFrame = (testID: string, style: () => object, content: JSX.Element, sidebar = false) =>\n    platform.idiom === "terminal" ? (<View testID={testID} style={style()}>{content}</View>) : (<TitleBar testID={testID} style={style()} macos={floating() ? undefined : { backdrop: { material: sidebar ? "sidebar" : "titlebar", blending: "behindWindow" } }} windows={floating() ? undefined : chromeWindowsBlur(mica())}>{content}</TitleBar>);\n  const sidebarBarStyle = () => ({});\n  const toolbarBarStyle = () => ({});\n  const topRow = (<View style={{ flexDirection: "row", minWidth: 0 }}><If when={railShown()}>{barFrame("native-sidebar-bar", sidebarBarStyle, sidebarHeaderBar, true)}</If>{barFrame("native-toolbar-bar", toolbarBarStyle, toolbar)}</View>); <PagedContent ground={() => (floating() ? [token("card")] : [contentFillFor()])} />',
-      unifiedShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const side = () => mica() ? floatingWindowChrome() : {}; windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const overlayOpaque = () => overlay() && !nativeGlass; const blurStyle = { backgroundColor: nativeSidebarTint(true) }; onBack?: () => boolean; import { BackHandler } from "nsh/mobile"; effect(() => { const stop = BackHandler.on("press", () => { if (overlay() && pinned()) { pinned.set(false); props.onCollapsedChange?.(true); return true; } return props.onBack?.() === true; }); return stop; }); overlayOpaque() ? { backgroundColor: sidebarFill(true) } : sidebarBlurCapable(props.nativeGlass) ? { ...groundedSurface(sidebarFill(false), BLUR.pane, []) } : { backgroundColor: sidebarFill(true) }; blur sidebarBlur: () => (overlayOpaque() ? "off" : props.sidebarBlur);\n  const barFrame = (testID: string, style: () => object, content: JSX.Element) =>\n    platform.idiom === "terminal" ? (<View testID={testID} style={style()}>{content}</View>) : (<TitleBar testID={testID} style={style()}>{content}</TitleBar>);\n  const controls = (<View testID="unified-controls"><If when={sidebarShown()}>{barFrame("unified-sidebar-bar", () => ({ width: sidebarWidth(), height: barHeight() }), sidebarBar())}</If>{barFrame("unified-main-bar", () => ({ flex: 1, height: barHeight() }), mainBar())}</View>); <PagedContent ground={() => (floating() ? [token("card")] : [contentFillFor()])} />',
+      appShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : barSurface(); windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const drawerOpaque = () => !nativeGlass; const blurStyle = { backgroundColor: nativeSidebarTint(true) }; onBack?: () => boolean; import { BackHandler } from "nsh/mobile"; effect(() => { const own = isDrawer() && drawer(); const host = Boolean(props.onBack); if (!own && !host) return; const stop = BackHandler.on("press", () => { if (isDrawer() && drawer()) { drawer.set(false); return true; } return props.onBack?.() === true; }); return stop; }); inDrawer && drawerOpaque() ? { backgroundColor: nativeSidebarTint(true) } : sidebarBlurCapable(props.nativeGlass) ? { ...groundedSurface(token("sidebar"), BLUR.pane, []) } : { backgroundColor: nativeSidebarTint(true) }; ...surfaceStyle(barSurface("bottom").backgroundColor, BLUR.pane); blur sidebarBlur: () => (isDrawer() && drawer() && drawerOpaque() ? "off" : props.sidebarBlur); <PagedContent ground={() => (floating() ? [token("card")] : [])} />',
+      nativeShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : toolbarFill(); windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const drawerOpaque = () => !nativeGlass; const blurStyle = { backgroundColor: nativeSidebarTint(true) }; onBack?: () => boolean; import { BackHandler } from "nsh/mobile"; effect(() => { const own = mode() === "drawer" && drawer(); const host = Boolean(props.onBack); if (!own && !host) return; const stop = BackHandler.on("press", () => { if (mode() === "drawer" && drawer()) { drawer.set(false); return true; } return props.onBack?.() === true; }); return stop; }); ...blurStyle(BLUR.pane); const drawWrap = { ...(nativeGlass ? {} : { backgroundColor: nativeSidebarTint(true) }) }; blur sidebarBlur: () => (mode() === "drawer" && drawer() && drawerOpaque() ? "off" : props.sidebarBlur); const panel = (inDrawer = false) => (inDrawer && drawerOpaque() ? { backgroundColor: nativeSidebarTint(true) } : sidebarBlurCapable(props.nativeGlass) ? { ...groundedSurface(sidebarFill(), BLUR.pane, []) } : { backgroundColor: nativeSidebarTint(true) });\n  const barFrame = (testID: string, style: () => object, content: JSX.Element, sidebar = false) =>\n    platform.idiom === "terminal" ? (<View testID={testID} style={style()}>{content}</View>) : (<TitleBar testID={testID} style={style()} macos={floating() ? undefined : { backdrop: { material: sidebar ? "sidebar" : "titlebar", blending: "behindWindow" } }} windows={floating() ? undefined : chromeWindowsBlur(mica())}>{content}</TitleBar>);\n  const sidebarBarStyle = () => ({});\n  const toolbarBarStyle = () => ({});\n  const topRow = (<View style={{ flexDirection: "row", minWidth: 0 }}><If when={railShown()}>{barFrame("native-sidebar-bar", sidebarBarStyle, sidebarHeaderBar, true)}</If>{barFrame("native-toolbar-bar", toolbarBarStyle, toolbar)}</View>); <PagedContent ground={() => (floating() ? [token("card")] : [contentFillFor()])} />',
+      unifiedShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const side = () => mica() ? floatingWindowChrome() : {}; windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const overlayOpaque = () => overlay() && !nativeGlass; const blurStyle = { backgroundColor: nativeSidebarTint(true) }; onBack?: () => boolean; import { BackHandler } from "nsh/mobile"; effect(() => { const own = overlay() && pinned(); const host = Boolean(props.onBack); if (!own && !host) return; const stop = BackHandler.on("press", () => { if (overlay() && pinned()) { pinned.set(false); props.onCollapsedChange?.(true); return true; } return props.onBack?.() === true; }); return stop; }); overlayOpaque() ? { backgroundColor: sidebarFill(true) } : sidebarBlurCapable(props.nativeGlass) ? { ...groundedSurface(sidebarFill(false), BLUR.pane, []) } : { backgroundColor: sidebarFill(true) }; blur sidebarBlur: () => (overlayOpaque() ? "off" : props.sidebarBlur);\n  const barFrame = (testID: string, style: () => object, content: JSX.Element) =>\n    platform.idiom === "terminal" ? (<View testID={testID} style={style()}>{content}</View>) : (<TitleBar testID={testID} style={style()}>{content}</TitleBar>);\n  const controls = (<View testID="unified-controls"><If when={sidebarShown()}>{barFrame("unified-sidebar-bar", () => ({ width: sidebarWidth(), height: barHeight() }), sidebarBar())}</If>{barFrame("unified-main-bar", () => ({ flex: 1, height: barHeight() }), mainBar())}</View>); <PagedContent ground={() => (floating() ? [token("card")] : [contentFillFor()])} />',
     },
-    kitLayout: 'const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, safeAreaInsets()().top);\n  const barHeight = () => barHeightInitial; style={[titleBarStyle(barHeight()), props.style ?? {}]}',
+    kitLayout: '/** Official back contract (`https://nsh.dev/docs/navigation/`): popOnBack, onBackPress, onDismiss, popOnSwipe; desktop header back calls state.pop(); iOS/Android headerBackVisible/headerBackTitle. */\nexport function NavPage(props: NavPageProps) { return <BaseNavPage {...props} />; } const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, safeAreaInsets()().top);\n  const barHeight = () => barHeightInitial; style={[titleBarStyle(barHeight()), props.style ?? {}]}',
     shellCore: [
       'export function micaWindow(nativeGlass: boolean, windowBackdrop?: "blur" | "window", os: string = platform.os): boolean { return nativeGlass && os === "windows" && (windowBackdrop ?? "blur") === "window"; }',
       'export function sidebarBlurCapable(explicitNativeGlass?: boolean): boolean { return backdropBlurAvailable() && explicitNativeGlass !== false; }',
@@ -6177,6 +6263,24 @@ function selfTest() {
     ["Android docs guard Android 13 claim fails", contractProblems({ ...good, docs: { ...good.docs, "research/liquid-glass.md": `${good.docs["research/liquid-glass.md"]}\n| Android 13 | system blur material |\n` } }).length > 0, true],
     ["Android docs guard frozen note continuation passes", contractProblems({ ...good, docs: { ...good.docs, "INTEGRATION.md": `${good.docs["INTEGRATION.md"]}\n- **Migration notes for \`sg-v1.10.1\`:** additive.\n  Android platform facts now state Android 8+ support with blur from API 31.\n` } }).length, 0],
     ["Android docs guard type-doc quote passes", contractProblems({ ...good, docs: { ...good.docs, "research/liquid-glass.md": `${good.docs["research/liquid-glass.md"]}\nThe type documentation is explicit:\n\n- Drawn on Android 13+.\n\nThere is **no \`glassEffect\` availability accessor** in 0.11.1.\n` } }).length, 0],
+    // Rule (x) conditional BackHandler registration (refactor-navpage-back).
+    ["AppShell unconditional back listener fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace('const own = isDrawer() && drawer(); const host = Boolean(props.onBack); if (!own && !host) return; ', '') } }).length > 0, true],
+    ["AppShell back effect drops own overlay read fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace('const own = isDrawer() && drawer(); const host = Boolean(props.onBack); if (!own && !host) return; ', 'const host = Boolean(props.onBack); if (!host) return; ') } }).length > 0, true],
+    ["AppShell back effect drops onBack read fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace('const own = isDrawer() && drawer(); const host = Boolean(props.onBack); if (!own && !host) return; ', 'const own = isDrawer() && drawer(); if (!own) return; ') } }).length > 0, true],
+    ["NativeShell unconditional back listener fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('const own = mode() === "drawer" && drawer(); const host = Boolean(props.onBack); if (!own && !host) return; ', '') } }).length > 0, true],
+    ["NativeShell back effect drops own overlay read fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('const own = mode() === "drawer" && drawer(); const host = Boolean(props.onBack); if (!own && !host) return; ', 'const host = Boolean(props.onBack); if (!host) return; ') } }).length > 0, true],
+    ["UnifiedShell unconditional back listener fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace('const own = overlay() && pinned(); const host = Boolean(props.onBack); if (!own && !host) return; ', '') } }).length > 0, true],
+    ["UnifiedShell back effect drops own overlay read fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace('const own = overlay() && pinned(); const host = Boolean(props.onBack); if (!own && !host) return; ', 'const host = Boolean(props.onBack); if (!host) return; ') } }).length > 0, true],
+    ["back effect guard after listener fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace('const own = isDrawer() && drawer(); const host = Boolean(props.onBack); if (!own && !host) return; const stop = BackHandler.on("press", () => { if (isDrawer() && drawer()) { drawer.set(false); return true; } return props.onBack?.() === true; }); return stop;', 'const own = isDrawer() && drawer(); const host = Boolean(props.onBack); const stop = BackHandler.on("press", () => { if (isDrawer() && drawer()) { drawer.set(false); return true; } return props.onBack?.() === true; }); if (!own && !host) return; return stop;') } }).length > 0, true],
+    ["NavPage doc contract missing fails", contractProblems({ ...good, kitLayout: good.kitLayout.replace('Official back contract', 'Back docs') }).length > 0, true],
+    ["NavPage doc contract drops onDismiss fails", contractProblems({ ...good, kitLayout: good.kitLayout.replace('onDismiss, ', '') }).length > 0, true],
+    ["NavPage doc contract drops headerBackVisible fails", contractProblems({ ...good, kitLayout: good.kitLayout.replace('headerBackVisible/headerBackTitle', 'system header') }).length > 0, true],
+    ["good NavStack specimen passes", contractProblems(good).length, 0],
+    ["NavStack specimen hand-rolled external Back resurrected fails", contractProblems({ ...good, navPageSpecimen: good.navPageSpecimen.replace('testID="preview-navstack-discard"', 'label={t("catalog.spec.navStack.back")} onPress={() => state.pop()} testID="preview-navstack-discard"') }).length > 0, true],
+    ["NavStack specimen popOnBack dropped fails", contractProblems({ ...good, navPageSpecimen: good.navPageSpecimen.replace('popOnBack={!guarded()}', '') }).length > 0, true],
+    ["NavStack specimen header back dropped fails", contractProblems({ ...good, navPageSpecimen: good.navPageSpecimen.replace('<Button icon="chevron-left" accessibilityLabel={t("catalog.spec.navStack.back")} testID="preview-navstack-back" onPress={() => state.pop()} />', '<View />') }).length > 0, true],
+    ["NavStack specimen discard dropped fails", contractProblems({ ...good, navPageSpecimen: good.navPageSpecimen.replace('<Button testID="preview-navstack-discard" onPress={() => state.pop()} />', '') }).length > 0, true],
+    ["NavStack specimen unlocalized back label fails", contractProblems({ ...good, navPageSpecimen: good.navPageSpecimen.replace('accessibilityLabel={t("catalog.spec.navStack.back")}', 'accessibilityLabel="Back"') }).length > 0, true],
     // Rule (aa): ChartStatCard traceable stats card.
     ["ChartStatCard undefined series returns card fails", contractProblems({ ...good, stats: good.stats.replace("if (series === undefined) return undefined;", "") }).length > 0, true],
     ["ChartStatCard window omits zero fill fails", contractProblems({ ...good, stats: good.stats.replace("total: count(bucket?.total),", "total: count(bucket?.total) + 1,") }).length > 0, true],
@@ -6290,6 +6394,7 @@ const problems = contractProblems({
     unifiedShell: read("src/sg/unified-shell.tsx"),
   },
   kitLayout: read("src/sg/kit/layout.tsx"),
+  navPageSpecimen: read("src/preview/specimens/batch2.tsx"),
   appSource: read("App.tsx"),
   nshConfig: read("nsh.json"),
   consumer: read("src/sg/kit/consumer.tsx"),

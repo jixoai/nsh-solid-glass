@@ -939,3 +939,59 @@ test("panel: ChartStatCard variants and states drive the traceable card (week, s
   await app.press("id:preview-chart-stat-card-detail-close");
   await app.waitUntil(() => !app.shows("id:preview-chart-stat-card-detail"));
 });
+
+test("panel: NavStack specimen follows the official NavPage back contract (header back, guard, discard, dismiss)", async () => {
+  // Desktops and the web draw the app's `header` slot; iOS/Android draw the
+  // system header instead (no app back control), so the desktop header path is
+  // measured on `platform: "macos"`.
+  const app = await open("../../App.tsx", { width: 1280, height: 900, platform: "macos" });
+  await filter(app, "NavStack");
+  await app.press("Navigation stack");
+  await app.waitUntil(() => app.shows("id:preview-navstack"));
+  const has = (text: string) => app.texts().includes(text);
+  // The stack starts with the library page and the pushed detail page; the
+  // desktop header draws the back control while a page stands below.
+  expect(has("Routes: library › details")).toBe(true);
+  expect(has("Back presses: 0")).toBe(true);
+  expect(has("Blocked: 0")).toBe(true);
+  expect(has("Dismissed pages: 0")).toBe(true);
+  expect(app.shows("id:preview-navstack-back")).toBe(true);
+
+  // The header back control calls state.pop() (a programmatic pop: no back
+  // press or dismiss report).
+  await app.press("id:preview-navstack-back");
+  await app.waitUntil(() => has("Routes: library"));
+  expect(app.shows("id:preview-navstack-back")).toBe(false);
+  expect(has("Back presses: 0")).toBe(true);
+  expect(has("Dismissed pages: 0")).toBe(true);
+
+  // "Open details" pushes a page again; the header back returns.
+  await app.press("id:preview-navstack-push");
+  await app.waitUntil(() => has("Routes: library › page-2"));
+  expect(app.shows("id:preview-navstack-back")).toBe(true);
+
+  // Guard on: popOnBack={false} keeps the page on back and reports the blocked
+  // press without a dismiss.
+  await app.press("id:preview-navstack-guard");
+  await app.waitUntil(() => has("Guarded · back keeps the page and reports the blocked press."));
+  await app.back();
+  await app.waitUntil(() => has("Back presses: 1"));
+  expect(has("Routes: library › page-2")).toBe(true);
+  expect(has("Blocked: 1")).toBe(true);
+  expect(has("Dismissed pages: 0")).toBe(true);
+
+  // The explicit discard action still pops from code while guarded.
+  await app.press("id:preview-navstack-discard");
+  await app.waitUntil(() => has("Routes: library"));
+  expect(has("Dismissed pages: 0")).toBe(true);
+
+  // Unguard: the next back pops the pushed page and increments the dismiss.
+  await app.press("id:preview-navstack-push");
+  await app.waitUntil(() => has("Routes: library › page-2"));
+  await app.press("id:preview-navstack-guard");
+  await app.waitUntil(() => has("Unguarded · back pops the page."));
+  await app.back();
+  await app.waitUntil(() => has("Routes: library"));
+  expect(has("Back presses: 2")).toBe(true);
+  expect(has("Dismissed pages: 1")).toBe(true);
+});
