@@ -42,7 +42,7 @@ Cada imagem é um build ao vivo deste repositório.
 - **Desfoque progressivo.** Desfoque de fundo mascarado em várias camadas para cabeçalhos, docks e bordas da barra lateral, com rampas automáticas sensíveis à rolagem e fallback opaco onde não há desfoque de fundo.
 - **Honesto quanto às plataformas.** macOS, Windows, Linux/GTK, iOS, Android e web; GPUI e TUI são alvos de incorporação documentados. macOS, Windows e web são medidos em máquinas reais; as demais plataformas são apenas documentadas. No Windows 11 a demo abre uma janela Mica opaca e emoldurada (`<Window transparent={false} backdrop="window">` com `capabilities.windows: true`), então o nsh desenha seus botões de legenda nativos e os três shells lavam o material da janela (`windowBackdrop="window"`) sem desfoque por view.
 - **UI de demonstração bilíngue.** Toda string visível vive em `locales/*.en.yml` e `*.zh-CN.yml`, alternada em tempo de execução via `nsh/i18n`.
-- **Gates quantificados.** 735 testes em 79 arquivos mais gates do repositório (cantos, movimento, i18n, cobertura do kit, contraste, paridade de IA, versão, lint de consumidores, pin do upstream) rodam no CI.
+- **Gates quantificados.** 1001 testes em 79 arquivos mais gates do repositório (cantos, movimento, i18n, cobertura do kit, contraste, paridade de IA, versão, lint de consumidores, pin do upstream) rodam no CI.
 
 ## Visão geral
 
@@ -51,7 +51,7 @@ Cada imagem é um build ao vivo deste repositório.
 | **Componentes** | 280 componentes públicos em 39 módulos · 140 entradas interativas do Preview |
 | **Páginas** | 22 páginas ao vivo — o Components Preview é a página inicial |
 | **Shells** | `AppShell` · `NativeShell` · `UnifiedShell` |
-| **Testes** | 735 em 79 arquivos; `nsh check` · `nsh test` · `nsh build` no CI |
+| **Testes** | 1001 em 79 arquivos; `nsh check` · `nsh test` · `nsh build` no CI |
 | **Runtime e versão** | nsh 0.11.1 (`9b9260c`) · `sg-v2.13.0` |
 
 ## Executar
