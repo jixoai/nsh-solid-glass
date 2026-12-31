@@ -11,6 +11,7 @@ import {
   LIQUID_TINT_TABLE,
   LiquidButton,
   LiquidMenu,
+  liquidButtonControl,
   liquidControl,
   liquidEdgeShadow,
   liquidGlassEffect,
@@ -131,6 +132,35 @@ test("the native tier keeps the glass transparent, tinted from the calibration t
 
   // Clear stays an explicit opt-in, not the default under text.
   expect(liquidControl({ tier: "interactive", material: "clear" }).glassEffect).toBe("clear interactive");
+});
+
+test("liquidButtonControl carries the disabled/interactive/selected wiring LiquidButton renders", () => {
+  // The single pure seam between LiquidButton and its surface: interactive
+  // glass on the pressable view only while enabled; disabled drops ` interactive`;
+  // interactive:false forces the plain material; selected uses glass-state; dark
+  // overrides the live scheme.
+  const enabled = liquidButtonControl({ tier: "interactive", dark: true });
+  expect(enabled.glassEffect).toBe("regular interactive");
+  expect(enabled.backgroundColor).toBe("transparent");
+  const disabled = liquidButtonControl({ tier: "interactive", disabled: true, dark: true });
+  expect(disabled.glassEffect).toBe("regular");
+  expect(disabled.backgroundColor).toBe("transparent");
+  expect(disabled.boxShadow).toBe(liquidEdgeShadow(true));
+  const plain = liquidButtonControl({ tier: "interactive", interactive: false, dark: true });
+  expect(plain.glassEffect).toBe("regular");
+  // A material tier (macOS 26) has no press swell whatever the flag.
+  expect(liquidButtonControl({ tier: "material", dark: true }).glassEffect).toBe("regular");
+  const selected = liquidButtonControl({ tier: "interactive", selected: true, dark: true });
+  expect(selected.glassTintColor).toBe(token("glass-state"));
+  const primary = liquidButtonControl({ tier: "interactive", tone: "primary", dark: false });
+  expect(primary.glassTintColor).toBe("rgba(0, 0, 0, 0.88)");
+  const quiet = liquidButtonControl({ tier: "interactive", tone: "glass", dark: false });
+  expect(quiet.glassTintColor).toBe("rgba(255, 255, 255, 0.56)");
+  const custom = liquidButtonControl({ tier: "interactive", tint: "custom-tint" });
+  expect(custom.glassTintColor).toBe("custom-tint");
+  // A fallback tier has no glassEffect and keeps the Solid Glass fill.
+  expect(liquidButtonControl({ tier: "fallback" }).glassEffect).toBeUndefined();
+  expect(liquidButtonControl({ tier: "fallback" }).backgroundColor).toBe(token("glass-control"));
 });
 
 test("the web css tier keeps a ≤0.8 blur fill, backdropFilter and the guide's edge", () => {
@@ -369,45 +399,47 @@ test("a selected primary liquid button uses foreground ink on the glass state", 
   expect(app.spanStyle("text:Selected primary").color).toBe(app.spanStyle("text:Glass action").color);
 });
 
-test("macOS 27 native tier, light: transparent background, borderWidth 0, calibrated tint and the edge", async () => {
-  const app = await open("./liquid.fixture.tsx", {
-    width: 1100,
-    height: 1200,
-    platform: "macos",
-    colorScheme: "light",
-    modules: { nsh: { platform: { name: "macos", os: "macos", version: "27.0", idiom: "desktop", desktop: true, catalyst: false } } } as any,
-  });
+const MACOS27 = { nsh: { platform: { name: "macos", os: "macos", version: "27.0", idiom: "desktop", desktop: true, catalyst: false } } } as any;
+
+test("macOS 27 native tier, dark (default): transparent background, borderWidth 0, inset light line and the menu opens", async () => {
+  // Headless opens in dark (nsh.json appearance): the grade's dark edge puts the
+  // light line inside (inset) and the 6px 20px soft shadow still sits outside.
+  const app = await open("./liquid.fixture.tsx", { width: 1100, height: 1200, platform: "macos", modules: MACOS27 });
 
   // The tier + glassEffect readouts prove the fixture runs the native interactive path.
   expect(app.shows("text:interactive")).toBe(true);
   expect(app.texts("id:liquid-effects").join("")).toBe("enabled=regular interactive disabled=regular popup=regular");
-  // The quiet button: no fill, no border, a 0.5 px hairline + 6px 20px shadow.
-  const quiet = app.viewStyle("id:liquid-button");
-  expect(quiet?.backgroundColor).toBeUndefined();
-  expect((quiet?.borderWidths ?? []).every((width) => width === 0)).toBe(true);
-  expect((quiet?.boxShadow ?? []).some((layer) => layer.spread === 0.5 && !layer.inset)).toBe(true);
-  expect((quiet?.boxShadow ?? []).some((layer) => layer.y === 6 && layer.blur === 20)).toBe(true);
+  // The quiet button: no fill, no border, an inset light line and a 6px 20px soft shadow.
+  const dark = app.viewStyle("id:liquid-button");
+  expect(dark?.backgroundColor).toBeUndefined();
+  expect((dark?.borderWidths ?? []).every((width) => width === 0)).toBe(true);
+  expect((dark?.boxShadow ?? []).some((layer) => layer.inset && layer.spread === 0.5)).toBe(true);
+  expect((dark?.boxShadow ?? []).some((layer) => layer.y === 6 && layer.blur === 20)).toBe(true);
   // The main action: same transparent background, the edge too, and the capsule radius.
   expect(app.viewStyle("id:liquid-primary")?.backgroundColor).toBeUndefined();
   expect(app.viewStyle("id:liquid-primary")?.cornerRadii).toEqual([999, 999, 999, 999]);
   // Shape keeps the pill or the control radius.
   expect(app.viewStyle("id:liquid-rounded")?.cornerRadii).toEqual([11, 11, 11, 11]);
-});
-
-test("macOS 27 native tier, dark: the edge light line is inset and the menu opens with its own edge", async () => {
-  const app = await open("./liquid.fixture.tsx", {
-    width: 1100,
-    height: 1200,
-    platform: "macos",
-    colorScheme: "dark",
-    modules: { nsh: { platform: { name: "macos", os: "macos", version: "27.0", idiom: "desktop", desktop: true, catalyst: false } } } as any,
-  });
-
-  const dark = app.viewStyle("id:liquid-button");
-  expect(dark?.backgroundColor).toBeUndefined();
-  expect((dark?.boxShadow ?? []).some((layer) => layer.inset && layer.spread === 0.5)).toBe(true);
-  expect((dark?.boxShadow ?? []).some((layer) => layer.y === 6 && layer.blur === 20)).toBe(true);
   // The native menu opens as a real menu.
   await app.press("label:Actions");
   expect(app.shows("text:Rename")).toBe(true);
+});
+
+test("macOS 27 native tier, light: its own fixture switches the scheme at mount; no inset line, 6/20 shadow, transparent", async () => {
+  // The guide's light edge is an outer 0.5 px hairline + 6px 20px soft shadow
+  // (no inset light line). nsh.json's dark appearance wins the opener's
+  // colorScheme, so the fixture calls setColorScheme("light") at mount.
+  const app = await open("./liquid-light.fixture.tsx", { width: 1100, height: 1200, platform: "macos", modules: MACOS27 });
+  expect(app.shows("id:liquid-light-scheme")).toBe(true);
+  const quiet = app.viewStyle("id:liquid-light-quiet");
+  expect(quiet?.backgroundColor).toBeUndefined();
+  expect((quiet?.borderWidths ?? []).every((width) => width === 0)).toBe(true);
+  const layers = quiet?.boxShadow ?? [];
+  expect(layers.some((layer) => layer.spread === 0.5 && !layer.inset)).toBe(true);
+  expect(layers.some((layer) => layer.y === 6 && layer.blur === 20)).toBe(true);
+  expect(layers.some((layer) => layer.inset)).toBe(false);
+  // The main action and a disabled button keep the transparent glass on the native tier.
+  expect(app.viewStyle("id:liquid-light-primary")?.backgroundColor).toBeUndefined();
+  // The helper's rendered disabled effect is exercised by the fixture's `disabled` button label.
+  expect(app.accessibility("label:Disabled")?.disabled).toBe(true);
 });

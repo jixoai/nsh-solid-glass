@@ -70,17 +70,16 @@ a two-line bevel divider (1 px specular highlight next to 1 px dark hairline), n
   `webGlass` (`off`/`css`/`shader`). `LiquidMenu` is `nsh/base` `Menu` on a native tier (native
   placement/dismissal/focus/keyboard; `expand` scales from the trigger edge via `liquidMenuOrigin()`;
   no neck/morph; on a fallback tier it returns `DropdownMenu` with the same rows and props).
-  **The rules above are the target for these controls and for every glass surface the app draws** —
-  transparent background with the colour in `glassTintColor`, tints from the calibration table
-  (token-derived, no literal hex), one 0.5 px hairline + one soft shadow (light line inset in dark),
-  `regular` under text (`clear` an explicit opt-in), `"regular interactive"` only while enabled, glass
-  on the pressable view, and the single main-action exception (`LiquidButton tone="primary"`,
-  ≈0.88). Recorded deviation in sg-v2.13.2: the native tiers still keep a token fill over the
-  material (`liquid.tsx` `surfaceStyle`), which the guide says flattens it into a grey slab — the
-  parallel `feat-sg-liquid-glass-9376` change (issue #206) adopts the transparent-background recipe
-  and the guide's checkable assertions; until it lands, apply the rules above to your own glass
-  styling and keep a test that exports the style per material. `research/liquid-glass.md` holds the
-  study, tints, deviations and measurements.
+  **The rules above are implemented in these controls for every glass surface the app draws** —
+  transparent background, colour in `glassTintColor`; tints from the calibration table
+  (`LIQUID_TINT_TABLE`, `liquidTintFor`; no literal hex); own 0.5 px hairline + soft shadow
+  (`liquidEdgeShadow`; light line inset in dark; interactive buttons carry it too); `regular` under
+  text (`clear` opt-in); `"regular interactive"` only while enabled (disabled plain `"regular"`, the
+  pure `liquidButtonControl` seam); glass on the pressable view; one main-action exception
+  (`tone="primary"`, ≈0.88). The transparent-background recipe landed with `feat-sg-liquid-glass-9376`
+  (issue #206); the web blur tier keeps a ≤0.8 fill + `backdropFilter` + same edge and the Solid Glass
+  fallback is unchanged. Owner 2026-12-31: the neutral theme allows the guide's literal white/black/dark-surface tints in
+  `liquid.tsx` (ink, fallbacks, rings token-driven). `research/liquid-glass.md` holds the study.
 - **The window-material exception (recorded).** The AppShell floating canvas, `NativeShell` and
   `SmallWindow` keep the macOS `backdrop: "sidebar"` `behindWindow` native material (the window must
   show the desktop), with nothing opaque over it and no glass pane on top — a deliberate exception to
