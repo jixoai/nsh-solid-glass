@@ -277,6 +277,32 @@ export const LIQUID_TINTS = {
   main: { light: 0.88, dark: 0.88 },
 };
 
+/**
+ * Parse the source `LIQUID_TINT_TABLE` from `src/sg/kit/liquid.tsx` and compare
+ * it with this gate's mirrored `LIQUID_TINTS`. The gate keeps its own copy so
+ * the contrast maths does not import nsh at build time (the table is a pure
+ * constant, no `token()` calls), so this cross-check keeps the two in step: a
+ * drift in either fails with the surface and both alphas.
+ */
+export function liquidTintTableProblems(source, expected = LIQUID_TINTS) {
+  const problems = [];
+  const block = /export const LIQUID_TINT_TABLE = \{([\s\S]*?)\} as const;/.exec(source)?.[0] ?? "";
+  if (!block) return ["src/sg/kit/liquid.tsx: LIQUID_TINT_TABLE is missing"];
+  for (const [surface, row] of Object.entries(expected)) {
+    const hit = new RegExp(`${surface}:\\s*\\{\\s*light:\\s*([0-9.]+),\\s*dark:\\s*([0-9.]+)\\s*\\}`).exec(block);
+    if (!hit) {
+      problems.push(`src/sg/kit/liquid.tsx: LIQUID_TINT_TABLE is missing ${surface}`);
+      continue;
+    }
+    const light = Number(hit[1]);
+    const dark = Number(hit[2]);
+    if (light !== row.light || dark !== row.dark) {
+      problems.push(`src/sg/kit/liquid.tsx: LIQUID_TINT_TABLE.${surface} is ${light}/${dark}, but this gate measures ${row.light}/${row.dark} — keep the source table and LIQUID_TINTS in step`);
+    }
+  }
+  return problems;
+}
+
 /** Measure every recipe and return rows plus any AA failures. */
 export function measure(theme, share, linkOpacity = { hover: LINK_HOVER_OPACITY, active: LINK_ACTIVE_OPACITY }, waveformAlpha = 1, confirmBarAlpha = 1, ringMarkAlpha = 1, liquidTints = LIQUID_TINTS) {
   const rows = [];
@@ -625,6 +651,50 @@ function block(text, start, next) {
   return text.slice(at, end > 0 ? end : text.length);
 }
 
+/** Strip // and /* *\/ comments and keep string/template literal bodies, so a
+ * literal-hex scan reads code only: a doc comment mentioning `nsh#9376` is
+ * not a hex colour (`#9376` matches the 3-8 hex regex), a real `"#fff"` value
+ * still is. Strings are kept (a hex literal lives in a string); comments are
+ * replaced by spaces. Not a full lexer: regex literals are not in these files. */
+export function withoutComments(text) {
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    const c = text[i];
+    const n = text[i + 1];
+    if (c === "/" && n === "/") {
+      while (i < text.length && text[i] !== "\n") { out += " "; i += 1; }
+      continue;
+    }
+    if (c === "/" && n === "*") {
+      i += 2;
+      out += "  ";
+      while (i < text.length && !(text[i] === "*" && text[i + 1] === "/")) {
+        out += text[i] === "\n" ? "\n" : " ";
+        i += 1;
+      }
+      if (i < text.length) { out += "  "; i += 2; }
+      continue;
+    }
+    if (c === '"' || c === "'" || c === "`") {
+      const q = c;
+      out += c;
+      i += 1;
+      while (i < text.length) {
+        const ch = text[i];
+        out += ch;
+        i += 1;
+        if (ch === "\\") { if (i < text.length) { out += text[i]; i += 1; } continue; }
+        if (ch === q) break;
+      }
+      continue;
+    }
+    out += c;
+    i += 1;
+  }
+  return out;
+}
+
 export function sourceProblems({ materials, base, ui, overlays, ai, solid, liquid, navigation, editors, data, hud, hudKit }) {
   const problems = [];
   if (!/const TONE_INK_SHARE = \d+;/.test(materials)) problems.push("src/sg/materials.ts: missing TONE_INK_SHARE");
@@ -774,7 +844,7 @@ export function sourceProblems({ materials, base, ui, overlays, ai, solid, liqui
     if (!/props\.selected \? token\("foreground"\) : liquidInk\(tone\)/.test(liquid)) problems.push("src/sg/kit/liquid.tsx: selected liquid ink must use foreground");
     if (!/opts\.selected \? token\("glass-state"\) : \(opts\.tint \?\? liquidTint\(tone, undefined, dark\)\)/.test(liquid)) problems.push("src/sg/kit/liquid.tsx: selected liquid glassTintColor must use glass-state");
     if (!/background:\s*"transparent"|backgroundColor:\s*"transparent"/.test(liquid)) problems.push('src/sg/kit/liquid.tsx: the native glass surface must be transparent (the colour is the tint, nsh#9376)');
-    if (/#[0-9a-f]{3,8}\b/i.test(liquid)) problems.push("src/sg/kit/liquid.tsx: no literal hex colour");
+    if (/#[0-9a-f]{3,8}\b/i.test(withoutComments(liquid))) problems.push("src/sg/kit/liquid.tsx: no literal hex colour (comments are ignored; nsh#9376 in prose is not a colour)");
   }
   const toast = block(overlays, "function toastTint", "\n}");
   for (const tone of ["success", "warning", "destructive"]) {
@@ -1184,7 +1254,7 @@ const FIXTURE_SOURCES = {
   ].join("\n"),
   ai: 'function statusTone() { if (status === "running") return toneInk("running"); return toneInk("success") + toneInk("destructive") + toneInk("warning"); }\nfunction fileTone() { if (status === "renamed") return toneInk("brand"); return toneInk("success") + toneInk("destructive") + toneInk("warning"); }\nexport function InlineCitation() { <Icon tint={toneInk("brand")} /> <Text style={{ color: toneInk("brand") }} /> }\nexport function Terminal() { <Text style={{ color: toneInk("brand") }} /> }\ntint={state() === "error" ? toneInk("destructive") : undefined}\ncolor: props.state === "error" ? toneInk("destructive") : token("muted-foreground"),\n<If when={streaming()}>\n  <GradientText label={summary()} tone="shimmer" fontSize={12.5} lineHeight={18} />\n</If>',
   solid: 'color: props.tone === "error" ? toneInk("destructive") : token("foreground")\nfontSize: 11.5, lineHeight: 16, color: toneInk("warning")\nfraction() >= 0.9 ? toneInk("destructive") : fraction() >= 0.7 ? toneInk("warning")\nnotice().status === "completed"\n                    ? toneInk("success")\n                    : notice().status === "failed"\n                      ? toneInk("destructive")\nnumberOfLines: 1, fontSize: 12, lineHeight: 16, color: props.error ? toneInk("destructive")\nfontVariant: ["tabular-nums"], fontSize: 12, lineHeight: 17, color: toneInk("success")\ncolor: toneInk("destructive") }}>{`−${props.removed}`}\ncolor: line().startsWith("+")\n                  ? toneInk("success")\nline().startsWith("-")\n                    ? toneInk("destructive")\nmarginTop: 8, fontSize: 14, lineHeight: 20, color: toneInk("destructive")\nexport function DotLoader() { backgroundColor: props.tint ?? toneInk("running"); }\n<GradientText label={props.label ?? ""} tone="shimmer" fontSize={12.5} lineHeight={18} numberOfLines={1} style={{ flexShrink: 1, minWidth: 0 }} />',
-  liquid: 'export const LIQUID_TINT_TABLE = { menu: { light: 0.34, dark: 0.42 } } as const;\nexport function liquidInk() { return toneInk("destructive"); }\nexport const glass = token("glass-control");\nconst ink = () => (props.selected ? token("foreground") : liquidInk(tone));\nconst tint = opts.selected ? token("glass-state") : (opts.tint ?? liquidTint(tone, undefined, dark));\nconst shadow = { backgroundColor: "transparent", borderWidth: 0, glassTintColor: opts.tint ?? liquidTintFor("menu", dark) };',
+  liquid: 'export const LIQUID_TINT_TABLE = { menu: { light: 0.34, dark: 0.42 }, composer: { light: 0.32, dark: 0.58 }, composerTyping: { light: 0.5, dark: 0.64 }, quiet: { light: 0.56, dark: 0.08 }, tone: { light: 0.2, dark: 0.26 }, pill: { light: 0.78, dark: 0.72 }, main: { light: 0.88, dark: 0.88 } } as const;\nexport function liquidInk() { return toneInk("destructive"); }\nexport const glass = token("glass-control");\nconst ink = () => (props.selected ? token("foreground") : liquidInk(tone));\nconst tint = opts.selected ? token("glass-state") : (opts.tint ?? liquidTint(tone, undefined, dark));\nconst shadow = { backgroundColor: "transparent", borderWidth: 0, glassTintColor: opts.tint ?? liquidTintFor("menu", dark) };',
   editors: 'const RICH_TASK_CHECKBOX_CLASS = "border border-border checked:bg-primary checked:border-primary hover:border-focus-line";\nfunction editorStyles() { return { taskCheckmark: { color: token("primary-foreground"), fontSize: 12 } }; }',
   data: 'const DATATABLE_CLASSES = { resizeHandle: "bg-border", selectionOutline: "outline-1 outline-focus-line" };\nfunction dataTableStyles() { return { moveIndicator: { backgroundColor: toneInk("brand") } }; }',
   hud: [
@@ -1270,6 +1340,11 @@ function selfTest() {
     ["liquid without the calibration table fails", sourceProblems({ ...FIXTURE_SOURCES, liquid: FIXTURE_SOURCES.liquid.replace("LIQUID_TINT_TABLE", "TINTS") }).length > 0, true],
     ["liquid native glass opaque fails", sourceProblems({ ...FIXTURE_SOURCES, liquid: FIXTURE_SOURCES.liquid.replace('backgroundColor: "transparent"', 'backgroundColor: token("glass-control")') }).length > 0, true],
     ["liquid menu tint bypasses liquidTintFor fails", sourceProblems({ ...FIXTURE_SOURCES, liquid: FIXTURE_SOURCES.liquid.replace('glassTintColor: opts.tint ?? liquidTintFor("menu", dark)', 'glassTintColor: token("glass-control")') }).length > 0, true],
+    ["literal hex in a liquid comment mentioning nsh#9376 passes", sourceProblems({ ...FIXTURE_SOURCES, liquid: FIXTURE_SOURCES.liquid + '\n// nsh#9376 the guide\n/* #abc123 */' }).length, 0],
+    ["literal hex #fff in a liquid string fails", sourceProblems({ ...FIXTURE_SOURCES, liquid: FIXTURE_SOURCES.liquid + '\nexport const bad = "#fff";' }).length > 0, true],
+    ["literal hex in a liquid string after a comment fails", sourceProblems({ ...FIXTURE_SOURCES, liquid: FIXTURE_SOURCES.liquid + '\n// a comment with #fff\nexport const bad = "#abc";' }).length > 0, true],
+    ["liquid tint table drift fails the cross-check", liquidTintTableProblems(FIXTURE_SOURCES.liquid.replace("quiet: { light: 0.56, dark: 0.08 }", "quiet: { light: 0.62, dark: 0.08 }")).length > 0, true],
+    ["liquid tint table matching source passes", liquidTintTableProblems(FIXTURE_SOURCES.liquid).length, 0],
     ["liquid pale main action fails contrast", measure(FIXTURE_THEME, 40, undefined, 1, 1, 1, { ...LIQUID_TINTS, main: { light: 0, dark: 0.88 } }).problems.some((p) => p.includes("Liquid primary")), true],
     ["liquid opaque destructive tint fails contrast", measure(FIXTURE_THEME, 40, undefined, 1, 1, 1, { ...LIQUID_TINTS, tone: { light: 1, dark: 1 } }).problems.some((p) => p.includes("Liquid destructive")), true],
     ["liquid main action 0.88 passes", measure(FIXTURE_THEME, 40).problems.some((p) => p.includes("Liquid primary")), false],
@@ -1402,6 +1477,7 @@ if (Number.isFinite(share)) {
   }
 }
 
+problems.push(...liquidTintTableProblems(read("src/sg/kit/liquid.tsx")));
 problems.push(
   ...sourceProblems({
     materials,

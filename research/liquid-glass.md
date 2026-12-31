@@ -963,7 +963,7 @@ only coloured tone); the guide's green Merge example is the coloured-button row.
   moving content, light and dark, with Reduce Transparency on" check on a real macOS 26/27
   host is still required and was not recaptured in this change.
 - **No version bump:** current tree stays `sg-v2.13.2`; tests 1007 in 79 files,
-  contract gate 824 self-checks (rule (ac) 25 probes + 20 self-test cases), contrast
+  contract gate 882 self-checks (rule (ae) 32 probes + 20 self-test cases), contrast
   self-test 92.
 
 **Tests added (nsh#9376):** `liquid.test.tsx` — calibration table + caps + `liquidTintFor`
@@ -973,7 +973,7 @@ transparent + `borderWidth: 0` + tint + edge + no `backdropFilter`, main action 
 black/white, web `css` ≤0.8 fill + blur + edge, fallback unchanged, native `liquidPopover`
 transparent + menu tint + edge + never interactive, clear relief, live macOS 27 light and
 dark fixture runs (transparent background, border widths, resolved 0.5/6/20 shadow layers,
-"regular interactive"/"regular"/"regular" readout, menu opens); contract gate rule (ac)
+"regular interactive"/"regular"/"regular" readout, menu opens); contract gate rule (ae)
 pins the source recipe, table, caps, edge, disabled fallback and the docs notes (nsh#9376,
 no glass as large as the window, the `backdrop: "sidebar"` exception, unmeasured cost);
 `check-contrast.mjs` measures `Liquid quiet`, `Liquid menu`, `Liquid composer`

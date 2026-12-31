@@ -29,7 +29,7 @@
 // the platform owns the optics and this module supplies the calibrated tint,
 // the blur fallback and the focus ring.
 //
-// nsh PR 9376 (the design guide "Liquid Glass and macOS-style interfaces", merged
+// nsh#9376 (the design guide "Liquid Glass and macOS-style interfaces", merged
 // 2026-12-31) calibrates the native material:
 //   - the colour is the tint: a native surface keeps `backgroundColor` transparent
 //     and `borderWidth: 0`; its colour lives in `glassTintColor`;
@@ -39,10 +39,14 @@
 //     backdrops (macOS draws clear as opaque dark grey with Reduce Transparency);
 //   - `"regular interactive"` sits on the pressable view itself and only while
 //     enabled; a disabled control is plain `"regular"`;
-//   - a floating glass pane (the menu popup) draws its own edge: one 0.5 px
-//     hairline and one soft shadow, the light line an `inset` in dark mode
-//     (`liquidEdgeShadow`); interactive controls let the material draw its edge
-//     and are never smothered by an app shadow, border or fill;
+//   - a glass surface draws its own edge: one 0.5 px hairline and one soft
+//     shadow, the light line an `inset` in dark mode (`liquidEdgeShadow`). The
+//     guide's own edge is the only shadow a glass surface carries: interactive
+//     controls must never be smothered by an app-heavy shadow, a solid border,
+//     an opaque fill or a glass-on-glass stack (the guide's "never smother
+//     interactive Liquid Glass controls"); liquidControl therefore pairs
+//     `"regular interactive"` with the guide's own `liquidEdgeShadow(dark)`
+//     and no other border, fill or drop shadow;
 //   - the web blur tier uses the guide's blur fill (0.78) and the same edge; the
 //     Solid Glass `fallback` tier keeps its token fill, blur, rim and shadows
 //     unchanged.
@@ -82,7 +86,7 @@ import { glassTooltipBubble } from "../tooltip-bubble";
 import { Button, Spinner, type ButtonProps, type ButtonVariant, type ControlSize } from "./base";
 import { DropdownMenu, type MenuAction, type OverlayAlign, type OverlayPlacement } from "./overlays";
 import { liveBlurBlocked, surfaceStyle } from "../blur-gate";
-import { BLUR, corners, R, selected as selectedMaterial, toneInk, toneToken } from "../materials";
+import { BLUR, corners, R, toneInk, toneToken } from "../materials";
 import { concentric, MOTION, motion, POPUP_EXIT, POPUP_START, popupMotion } from "../motion";
 
 // ---------------------------------------------------------------------------
@@ -202,7 +206,7 @@ export function liquidRimmed(tier: LiquidTier): boolean {
  * platform has no material. `interactive` is only used on an interactive tier,
  * when the caller leaves interaction on and the control is not disabled: a
  * disabled control is plain `"regular"` so it never swells under the finger
- * (nsh PR 9376). */
+ * (nsh#9376). */
 export function liquidGlassEffect(
   tier: LiquidTier,
   material: LiquidMaterial = "regular",
@@ -215,7 +219,7 @@ export function liquidGlassEffect(
 
 /**
  * The design guide's starting `glassTintColor` alpha table for the native
- * material, light / dark apart (nsh PR 9376 "Tinting, curves, interactive pills,
+ * material, light / dark apart (nsh#9376 "Tinting, curves, interactive pills,
  * and overlays"). `composerTyping` is the composer/bar tint while typing; the
  * rest are the resting alphas. Above about 0.8 a surface's glass is a flat fill
  * again, so only `main` (a small main action, pure black in light / white in
@@ -237,7 +241,7 @@ export const LIQUID_TINT_TABLE = {
 export type LiquidTintSurface = keyof typeof LIQUID_TINT_TABLE;
 
 /** The tint cap for every native glass surface except the main action: at or
- * above it the glass is a flat fill again (nsh PR 9376). */
+ * above it the glass is a flat fill again (nsh#9376). */
 export const LIQUID_GLASS_TINT_MAX = 0.8;
 
 /** The cap for the single main action's tint (LiquidButton tone="primary"). */
@@ -260,7 +264,7 @@ function liquidDark(dark?: boolean): boolean {
 /**
  * The calibrated native `glassTintColor` for one surface in one appearance.
  * The colour goes on `glassTintColor` and the glass stays transparent: a fill
- * over native glass flattens it (nsh PR 9376 "The color is the tint"). Menu and
+ * over native glass flattens it (nsh#9376 "The color is the tint"). Menu and
  * composer surfaces tint white in light and the dark surface colour
  * (`token("background")`) in dark; the quiet button tints white in both; the
  * coloured tone/pill surfaces tint the destructive token (SG's coloured tone);
@@ -281,7 +285,7 @@ export function liquidTintFor(surface: LiquidTintSurface, dark: boolean, typing 
 }
 
 /**
- * A native glass surface's own edge (nsh PR 9376 "Give a glass surface its own
+ * A native glass surface's own edge (nsh#9376 "Give a glass surface its own
  * edge"): one 0.5 px hairline and one soft shadow (`0 6px 20px`, about 0.10 in
  * light and 0.42 in dark). In dark mode the light line is an `inset`: outside
  * the edge the glass refracts it into bright smears inside the surface.
@@ -310,7 +314,7 @@ export function liquidTint(
 
 /** The Solid Glass token fill a blur/fallback tier keeps under the blur gate
  * (the web opt-in `css` surface and the fallback tier), never a native glass
- * surface. Every value stays at or below the 0.8 blur-fill cap (nsh PR 9376). */
+ * surface. Every value stays at or below the 0.8 blur-fill cap (nsh#9376). */
 function liquidBlurTint(tone: "glass" | "primary" | "destructive", tint?: string): string {
   if (tint) return tint;
   if (tone === "primary") return `color-mix(in oklab, ${token("primary")} 78%, transparent)`;
@@ -341,7 +345,7 @@ function liquidRadius(shape: LiquidShape): number {
 }
 
 /**
- * The surface of a Liquid Glass control (nsh PR 9376).
+ * The surface of a Liquid Glass control (nsh#9376).
  *
  * Native tiers (`interactive`/`material`): the colour is the tint — a
  * transparent `backgroundColor`, `borderWidth: 0`, the calibrated
@@ -414,7 +418,7 @@ export function liquidControl(opts: {
 }
 
 /** The legacy Solid Glass token tint (`glass-control`) for a fallback tier:
- * the fallback look stays exactly what it was before nsh PR 9376. */
+ * the fallback look stays exactly what it was before nsh#9376. */
 function liquidTintFallback(tone: "glass" | "primary" | "destructive", tint?: string): string {
   if (tint) return tint;
   if (tone === "primary") return `color-mix(in oklab, ${token("primary")} 82%, transparent)`;
@@ -555,6 +559,39 @@ function fallbackVariant(tone: "glass" | "primary" | "destructive"): ButtonVaria
   return "secondary";
 }
 
+/**
+ * The `liquidControl()` recipe a `LiquidButton` renders: the single pure seam
+ * between the component and its surface. `LiquidButton` calls it with its own
+ * props, so the disabled/interactive wiring is testable without a renderer:
+ * `disabled` drops the press swell (plain `"regular"`), `interactive` defaults
+ * on for an interactive tier (pass `false` for the plain material), `selected`
+ * uses the glass-state tint and `tint` overrides the tone. `dark` overrides the
+ * live appearance for pure tests.
+ */
+export function liquidButtonControl(opts: {
+  tier: LiquidTier;
+  material?: LiquidMaterial;
+  shape?: LiquidShape;
+  tone?: "glass" | "primary" | "destructive";
+  tint?: string;
+  interactive?: boolean;
+  disabled?: boolean;
+  selected?: boolean;
+  dark?: boolean;
+}): ViewStyle {
+  return liquidControl({
+    tier: opts.tier,
+    material: opts.material,
+    shape: opts.shape,
+    tone: opts.tone,
+    tint: opts.tint,
+    interactive: opts.interactive,
+    disabled: Boolean(opts.disabled),
+    selected: opts.selected,
+    dark: opts.dark,
+  });
+}
+
 export interface LiquidButtonProps extends Omit<ButtonProps, "variant"> {
   /** The surface's semantic tone. `glass` (default) is the tinted neutral
    * material; `primary` an ink pane; `destructive` a tint of failure. */
@@ -632,7 +669,7 @@ export function LiquidButton(props: LiquidButtonProps) {
   const isBusy = () => Boolean(props.loading);
   const isInteractive = tier === "interactive" && props.interactive !== false;
   const surface = () =>
-    liquidControl({
+    liquidButtonControl({
       tier,
       material,
       shape,

@@ -694,7 +694,8 @@
  *       (923 → 950 self-checks on the merged tree); self-test negatives revert the native fill,
  *       the transparent background / borderWidth 0, the edge shadow, the
  *       `glassTintColor` tint, the disabled `regular`, the table rows, the caps,
- *       the popup's edge/tint/plain-regular and the docs notes.
+ *       the popup's edge/tint/plain-regular, the LiquidButton seam and the docs
+ *       notes.
  *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
@@ -4653,6 +4654,32 @@ export function contractProblems({ controls, overlays, motionExtras, collections
         problems.push("liquidPopover must not keep a surfaceStyle fill on the native glass branch (the colour is the tint, nsh#9376)");
       }
     }
+    // LiquidButton's seam: the pure liquidButtonControl recipe passes the
+    // component's disabled/interactive/selected/tint wiring to liquidControl,
+    // and LiquidButton calls it (not liquidControl directly) — a mutation
+    // dropping disabled/interactive from the call fails here.
+    const btnRecipe = functionDefinition(code, "export function liquidButtonControl(");
+    if (!btnRecipe) {
+      problems.push("src/sg/kit/liquid.tsx: liquidButtonControl is missing (LiquidButton's pure recipe seam)");
+    } else {
+      for (const key of ["disabled: Boolean(opts.disabled)", "interactive: opts.interactive", "selected: opts.selected", "tint: opts.tint", "material: opts.material", "shape: opts.shape", "dark: opts.dark"]) {
+        if (!btnRecipe.includes(key)) problems.push(`liquidButtonControl must forward ${key} to liquidControl`);
+      }
+      if (!/return liquidControl\(\{/.test(btnRecipe)) problems.push("liquidButtonControl must return liquidControl(...)");
+    }
+    const btn = functionDefinition(code, "export function LiquidButton(");
+    if (!btn) {
+      problems.push("src/sg/kit/liquid.tsx: LiquidButton is missing");
+    } else {
+      if (!/liquidButtonControl\(\{/.test(btn)) problems.push("LiquidButton must build its surface through liquidButtonControl(...)");
+      for (const key of ["disabled: Boolean(props.disabled)", "interactive: props.interactive", "selected: props.selected", "tint: props.tint"]) {
+        if (!btn.includes(key)) problems.push(`LiquidButton must pass ${key} to liquidButtonControl`);
+      }
+    }
+    // Fallback/unknown tier: keep the Solid Glass token tint behind liquidTintFallback.
+    if (!/function liquidTintFallback\(/.test(code)) {
+      problems.push("liquidTintFallback must keep the Solid Glass token tint for fallback tiers");
+    }
   }
   if (shellCore) {
     const clean = stripComments(shellCore);
@@ -5785,6 +5812,9 @@ function selfTest() {
     'export function liquidGlassEffect(tier, material = "regular", interactive = true, disabled = false) { if (!liquidNative(tier)) return undefined; return tier === "interactive" && interactive && !disabled ? `${material} interactive` : material; }',
     'export function liquidTintFor(surface, dark, typing = false) { const row = typing && surface === "composer" ? LIQUID_TINT_TABLE.composerTyping : LIQUID_TINT_TABLE[surface]; const alpha = dark ? row.dark : row.light; if (surface === "main") return `rgba(${dark ? "255, 255, 255" : "0, 0, 0"}, ${alpha})`; return `rgba(255, 255, 255, ${alpha})`; }',
     'export function liquidEdgeShadow(dark) { return dark ? "0 0 0 0.5px rgba(0,0,0,0.48), 0 6px 20px rgba(0,0,0,0.42), inset 0 0 0 0.5px rgba(255,255,255,0.14)" : "0 0 0 0.5px rgba(0,0,0,0.16), 0 6px 20px rgba(0,0,0,0.10)"; }',
+    'export function liquidButtonControl(opts) { return liquidControl({ tier: opts.tier, material: opts.material, shape: opts.shape, tone: opts.tone, tint: opts.tint, interactive: opts.interactive, disabled: Boolean(opts.disabled), selected: opts.selected, dark: opts.dark }); }',
+    'export function LiquidButton(props) { const surface = () => liquidButtonControl({ tier, material, shape, tone, tint: props.tint, interactive: props.interactive, disabled: Boolean(props.disabled), selected: props.selected }); }',
+    'function liquidTintFallback(tone, tint) { if (tint) return tint; if (tone === "primary") return "x"; return token("glass-control"); }',
     'export function liquidControl(opts) { const dark = liquidDark(opts.dark); const effect = liquidGlassEffect(opts.tier, opts.material, opts.interactive, opts.disabled); const blocked = liveBlurBlocked(); if (effect && !blocked) { return { backgroundColor: "transparent", borderWidth: 0, ...corners(radius), boxShadow: liquidEdgeShadow(dark), glassEffect: effect, glassTintColor: opts.selected ? token("glass-state") : (opts.tint ?? liquidTint(tone, undefined, dark)), ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow, opacity, transform") }; } const blurTier = opts.tier === "css" || opts.tier === "shader"; if (blurTier) { const fill = opts.selected ? token("glass-state") : liquidBlurTint(tone, opts.tint); return { ...surfaceStyle(fill, BLUR.pane), ...corners(radius), boxShadow: liquidEdgeShadow(dark) }; } const tint = opts.selected ? token("glass-state") : liquidTintFallback(tone, opts.tint); return { ...surfaceStyle(tint, BLUR.pane), ...corners(radius), boxShadow: `inset 0 1px 0 ${token("glass-rim")}` }; }',
     'export function liquidPopover(opts) { const dark = liquidDark(opts.dark); const effect = liquidGlassEffect(opts.tier, opts.material, false); const blocked = liveBlurBlocked(); if (effect && !blocked) { return { backgroundColor: "transparent", borderWidth: 0, ...corners(R.card), boxShadow: liquidEdgeShadow(dark), glassEffect: effect, glassTintColor: opts.tint ?? liquidTintFor("menu", dark), ...popupMotion() }; } if (opts.tier === "css" || opts.tier === "shader") { return { ...surfaceStyle(liquidBlurPopoverFill(), BLUR.pane), ...corners(R.card), boxShadow: liquidEdgeShadow(dark), ...popupMotion() }; } return { ...surfaceStyle(token("popover"), BLUR.pane), ...corners(R.card), boxShadow: `inset 0 1px 0 ${token("glass-rim")}`, ...popupMotion() }; }',
   ].join("\n");
@@ -7053,6 +7083,13 @@ function selfTest() {
     ["liquidPopover menu tint bypasses glassTintColor fails", contractProblems({ ...good, liquid: good.liquid.replace('glassTintColor: opts.tint ?? liquidTintFor("menu", dark)', 'backgroundColor: liquidTintFor("menu", dark)') }).length > 0, true],
     ["liquidPopover interactive glass fails", contractProblems({ ...good, liquid: good.liquid.replace('const effect = liquidGlassEffect(opts.tier, opts.material, false);', 'const effect = liquidGlassEffect(opts.tier, opts.material, true);') }).length > 0, true],
     ["liquidPopover blur tier bypasses gate fails", contractProblems({ ...good, liquid: good.liquid.replace('...surfaceStyle(liquidBlurPopoverFill(), BLUR.pane)', 'backgroundColor: liquidBlurPopoverFill(), backdropFilter: BLUR.pane').replaceAll('surfaceStyle(', 'rawSurface(') }).length > 0, true],
+    ["liquidButtonControl disabled dropped fails", contractProblems({ ...good, liquid: good.liquid.replace('disabled: Boolean(opts.disabled)', 'disabled: false') }).length > 0, true],
+    ["liquidButtonControl interactive dropped fails", contractProblems({ ...good, liquid: good.liquid.replace('interactive: opts.interactive', 'interactive: true') }).length > 0, true],
+    ["liquidButtonControl returns liquidControl dropped fails", contractProblems({ ...good, liquid: good.liquid.replace('export function liquidButtonControl(opts) { return liquidControl({', 'export function liquidButtonControl(opts) { const x = ({') }).length > 0, true],
+    ["LiquidButton drops liquidButtonControl call fails", contractProblems({ ...good, liquid: good.liquid.replace('const surface = () => liquidButtonControl({', 'const surface = () => liquidControl({') }).length > 0, true],
+    ["LiquidButton disabled wiring dropped fails", contractProblems({ ...good, liquid: good.liquid.replace('liquidButtonControl({ tier, material, shape, tone, tint: props.tint, interactive: props.interactive, disabled: Boolean(props.disabled), selected: props.selected })', 'liquidButtonControl({ tier, material, shape, tone, tint: props.tint, interactive: props.interactive, selected: props.selected })') }).length > 0, true],
+    ["LiquidButton interactive wiring dropped fails", contractProblems({ ...good, liquid: good.liquid.replace('liquidButtonControl({ tier, material, shape, tone, tint: props.tint, interactive: props.interactive, disabled: Boolean(props.disabled), selected: props.selected })', 'liquidButtonControl({ tier, material, shape, tone, tint: props.tint, disabled: Boolean(props.disabled), selected: props.selected })') }).length > 0, true],
+    ["liquidTintFallback missing fails", contractProblems({ ...good, liquid: good.liquid.replace('function liquidTintFallback(tone, tint) {', 'function tintFallback(tone, tint) {') }).length > 0, true],
     ["SmallWindow Android kept on blur tier fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace('if (host.os === "android") return "fallback";', 'if (host.os === "android") return "android";') }).length > 0, true],
     ["SmallWindowTier keeps android member fails", contractProblems({ ...good, smallWindow: good.smallWindow + '\nexport type SmallWindowTier = "mac26" | "android" | "fallback";' }).length > 0, true],
     ["SmallWindow windowFrameStyle bypasses blur gate fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace('Object.assign(style, blurStyle(material.blur)); if (material.usesGlassEffect && !liveBlurBlocked())', 'style.backdropFilter = material.blur; if (material.usesGlassEffect)') }).length > 0, true],
