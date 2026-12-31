@@ -1,6 +1,6 @@
 # Change: check-test-practice follows alias-defined test/describe bindings
 
-Gate/docs/test-only patch on top of `sg-v2.13.1` (`989bed5`). No `src/sg/**` product change, no theme/motion/runtime/version change. Refs sg issue #203 (filed from jixoai/keel#753).
+Gate/docs/test-only patch on top of `sg-v2.13.1` (`989bed5`). No `src/sg/**` product change, no theme/motion/runtime/version change. Refs sg issue #203 (filed from the consumer repo's #753).
 
 ## Why
 
@@ -16,7 +16,7 @@ nativeSuite("native-only ...", () => {
 });
 ```
 
-The call is `pixelTest(` / `nativeSuite(`, not `test(` / `describe(`, so a multi-open callback behind the alias passes `--root .` clean. Keel has ~12 such aliases at its sg-v2.13.1 bump (`pixelTest`, `nativeSuite`, `webFallbackSuite`, `rendererVisibleTest`); none currently hides a multi-open callback, but the gate cannot prove it.
+The call is `pixelTest(` / `nativeSuite(`, not `test(` / `describe(`, so a multi-open callback behind the alias passes `--root .` clean. The consumer app has ~12 such aliases at its sg-v2.13.1 bump (`pixelTest`, `nativeSuite`, `webFallbackSuite`, `rendererVisibleTest`); none currently hides a multi-open callback, but the gate cannot prove it.
 
 ## What changes
 
@@ -34,4 +34,4 @@ The call is `pixelTest(` / `nativeSuite(`, not `test(` / `describe(`, so a multi
 ## Out of scope
 
 - Reassigned bindings, namespace imports (`import * as T from "nsh/test"; T.test(...)`), computed members, helper functions that call `test(` (documented boundaries).
-- Keel-side edits (consumer repo; noted on #203).
+- Consumer-repo edits (noted on #203).
