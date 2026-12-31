@@ -26,10 +26,37 @@
 // On a fallback tier the components return the existing Solid Glass controls
 // (`Button`, `DropdownMenu`) unchanged: never a fake glass, never a shader on
 // Windows or Linux. Native material tiers add no Canvas or shader imitation;
-// the platform owns the optics and this module only supplies the theme tint,
-// the blur fallback, the rim and the focus ring.
+// the platform owns the optics and this module supplies the calibrated tint,
+// the blur fallback and the focus ring.
 //
-// The design vocabulary comes from two public references, studied only (no
+// nsh PR 9376 (the design guide "Liquid Glass and macOS-style interfaces", merged
+// 2026-12-31) calibrates the native material:
+//   - the colour is the tint: a native surface keeps `backgroundColor` transparent
+//     and `borderWidth: 0`; its colour lives in `glassTintColor`;
+//   - tints start from the guide's table (`LIQUID_TINT_TABLE`, light / dark); at
+//     most 0.8; only a small main action goes to 0.88 (cap 0.9);
+//   - `"regular"` under text; `clear` stays an explicit opt-in for controlled
+//     backdrops (macOS draws clear as opaque dark grey with Reduce Transparency);
+//   - `"regular interactive"` sits on the pressable view itself and only while
+//     enabled; a disabled control is plain `"regular"`;
+//   - a floating glass pane (the menu popup) draws its own edge: one 0.5 px
+//     hairline and one soft shadow, the light line an `inset` in dark mode
+//     (`liquidEdgeShadow`); interactive controls let the material draw its edge
+//     and are never smothered by an app shadow, border or fill;
+//   - the web blur tier uses the guide's blur fill (0.78) and the same edge; the
+//     Solid Glass `fallback` tier keeps its token fill, blur, rim and shadows
+//     unchanged.
+// A window that must show the desktop keeps ONE system material (macOS
+// `backdrop: "sidebar"`, Windows `"popover"` Acrylic): SG's AppShell floating
+// canvas, NativeShell and SmallWindow keep that documented exception (the
+// per-frame cost of a window-sized/pane-sized glass — about 55 vs 115 fps on a
+// 120 Hz M3 MacBook in the guide's measurement — is unmeasured here).
+// The tint literals in `LIQUID_TINT_TABLE` / `liquidEdgeShadow` are the guide's
+// white / black / dark-surface colours: SG ships one neutral black-and-white
+// light/dark theme and no custom accent themes (Owner 2026-12-31). Everything
+// else (ink, fallbacks, rings, corners) stays token-driven.
+//
+// The design vocabulary also comes from two public references, studied only (no
 // code, shader or asset copied): Liquid Glass UI
 // (liquidglass.onemorethink.dev) and Glass-HQ (glassapp.dev/liquid-glass).
 // The native menu has no neck/morph; `LiquidMenu` scales/translates from the
@@ -37,6 +64,7 @@
 
 import {
   Canvas,
+  colorScheme,
   platform,
   reduceMotion,
   shadersAvailable,
@@ -171,24 +199,129 @@ export function liquidRimmed(tier: LiquidTier): boolean {
 }
 
 /** The `glassEffect` string for a tier and material, or `undefined` where the
- * platform has no material. `interactive` is only used on an interactive tier
- * and when the caller leaves interaction on. */
+ * platform has no material. `interactive` is only used on an interactive tier,
+ * when the caller leaves interaction on and the control is not disabled: a
+ * disabled control is plain `"regular"` so it never swells under the finger
+ * (nsh PR 9376). */
 export function liquidGlassEffect(
   tier: LiquidTier,
   material: LiquidMaterial = "regular",
   interactive = true,
+  disabled = false,
 ): ViewStyle["glassEffect"] | undefined {
   if (!liquidNative(tier)) return undefined;
-  return tier === "interactive" && interactive ? (`${material} interactive` as const) : material;
+  return tier === "interactive" && interactive && !disabled ? (`${material} interactive` as const) : material;
 }
 
-/** The theme colour the glass takes on. Never a literal: `tone` selects an
- * existing token and `tint` overrides it. */
-export function liquidTint(tone: "glass" | "primary" | "destructive" = "glass", tint?: string): string {
+/**
+ * The design guide's starting `glassTintColor` alpha table for the native
+ * material, light / dark apart (nsh PR 9376 "Tinting, curves, interactive pills,
+ * and overlays"). `composerTyping` is the composer/bar tint while typing; the
+ * rest are the resting alphas. Above about 0.8 a surface's glass is a flat fill
+ * again, so only `main` (a small main action, pure black in light / white in
+ * dark) goes higher; its cap is 0.9 and its value 0.88.
+ */
+export const LIQUID_TINT_TABLE = {
+  menu: { light: 0.34, dark: 0.42 },
+  composer: { light: 0.32, dark: 0.58 },
+  composerTyping: { light: 0.5, dark: 0.64 },
+  quiet: { light: 0.56, dark: 0.08 },
+  tone: { light: 0.2, dark: 0.26 },
+  pill: { light: 0.78, dark: 0.72 },
+  main: { light: 0.88, dark: 0.88 },
+} as const;
+
+/** One calibrated glass surface: a menu, a composer/bar, a quiet button, a
+ * coloured button whose label is in that colour, a coloured pill with a white
+ * label, or a small main action. */
+export type LiquidTintSurface = keyof typeof LIQUID_TINT_TABLE;
+
+/** The tint cap for every native glass surface except the main action: at or
+ * above it the glass is a flat fill again (nsh PR 9376). */
+export const LIQUID_GLASS_TINT_MAX = 0.8;
+
+/** The cap for the single main action's tint (LiquidButton tone="primary"). */
+export const LIQUID_GLASS_TINT_MAIN_MAX = 0.9;
+
+const WHITE_RGB = "255, 255, 255";
+const BLACK_RGB = "0, 0, 0";
+
+/** The live appearance without failing outside a mounted app (a unit test
+ * reading a recipe); `dark` overrides it. */
+function liquidDark(dark?: boolean): boolean {
+  if (dark !== undefined) return dark;
+  try {
+    return colorScheme() === "dark";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The calibrated native `glassTintColor` for one surface in one appearance.
+ * The colour goes on `glassTintColor` and the glass stays transparent: a fill
+ * over native glass flattens it (nsh PR 9376 "The color is the tint"). Menu and
+ * composer surfaces tint white in light and the dark surface colour
+ * (`token("background")`) in dark; the quiet button tints white in both; the
+ * coloured tone/pill surfaces tint the destructive token (SG's coloured tone);
+ * the main action is pure black in light and white in dark. `typing` selects
+ * the composer's while-typing alpha.
+ */
+export function liquidTintFor(surface: LiquidTintSurface, dark: boolean, typing = false): string {
+  const row = typing && surface === "composer" ? LIQUID_TINT_TABLE.composerTyping : LIQUID_TINT_TABLE[surface];
+  const alpha = dark ? row.dark : row.light;
+  if (surface === "tone" || surface === "pill") {
+    return `color-mix(in oklab, ${token("destructive")} ${Math.round(alpha * 100)}%, transparent)`;
+  }
+  if (surface === "main") return `rgba(${dark ? WHITE_RGB : BLACK_RGB}, ${alpha})`;
+  if (dark && (surface === "menu" || surface === "composer")) {
+    return `color-mix(in oklab, ${token("background")} ${Math.round(alpha * 100)}%, transparent)`;
+  }
+  return `rgba(${WHITE_RGB}, ${alpha})`;
+}
+
+/**
+ * A native glass surface's own edge (nsh PR 9376 "Give a glass surface its own
+ * edge"): one 0.5 px hairline and one soft shadow (`0 6px 20px`, about 0.10 in
+ * light and 0.42 in dark). In dark mode the light line is an `inset`: outside
+ * the edge the glass refracts it into bright smears inside the surface.
+ */
+export function liquidEdgeShadow(dark: boolean): string {
+  return dark
+    ? `0 0 0 0.5px rgba(0,0,0,0.48), 0 6px 20px rgba(0,0,0,0.42), inset 0 0 0 0.5px rgba(255,255,255,0.14)`
+    : `0 0 0 0.5px rgba(0,0,0,0.16), 0 6px 20px rgba(0,0,0,0.10)`;
+}
+
+/** The native `glassTintColor` for a liquid button tone: `glass` is the quiet
+ * button, `primary` the main action (0.88) and `destructive` the coloured
+ * button whose label is in that colour. `tint` overrides it; `dark` overrides
+ * the live appearance for pure tests. */
+export function liquidTint(
+  tone: "glass" | "primary" | "destructive" = "glass",
+  tint?: string,
+  dark?: boolean,
+): string {
   if (tint) return tint;
-  if (tone === "primary") return `color-mix(in oklab, ${token("primary")} 82%, transparent)`;
-  if (tone === "destructive") return `color-mix(in oklab, ${toneToken("destructive")} 24%, transparent)`;
+  const isDark = liquidDark(dark);
+  if (tone === "primary") return liquidTintFor("main", isDark);
+  if (tone === "destructive") return liquidTintFor("tone", isDark);
+  return liquidTintFor("quiet", isDark);
+}
+
+/** The Solid Glass token fill a blur/fallback tier keeps under the blur gate
+ * (the web opt-in `css` surface and the fallback tier), never a native glass
+ * surface. Every value stays at or below the 0.8 blur-fill cap (nsh PR 9376). */
+function liquidBlurTint(tone: "glass" | "primary" | "destructive", tint?: string): string {
+  if (tint) return tint;
+  if (tone === "primary") return `color-mix(in oklab, ${token("primary")} 78%, transparent)`;
+  if (tone === "destructive") return `color-mix(in oklab, ${token("destructive")} 24%, transparent)`;
   return token("glass-control");
+}
+
+/** The blur tier's popover fill: the popover token mixed down to the guide's
+ * 0.8 cap (0.96 × 0.78 ≈ 0.75) so the blur material stays a tint, not a fill. */
+function liquidBlurPopoverFill(): string {
+  return `color-mix(in oklab, ${token("popover")} 78%, transparent)`;
 }
 
 /** The readable ink on a liquid tone. `primary` is an ink surface; a
@@ -208,12 +341,19 @@ function liquidRadius(shape: LiquidShape): number {
 }
 
 /**
- * The surface of a Liquid Glass control. Native tiers carry `glassEffect` and
- * `glassTintColor`; every tier keeps the token fill and, where the live host
- * draws backdrop blur, `backdropFilter` as the truthful fallback (on a
- * blur-less host such as Android in nsh 0.11.1 the fill is composited opaque
- * with no blur/glass), the Solid Glass rim/hairline/edge/contact shadow and
- * the continuous corners. No Canvas or shader is stacked on a native tier.
+ * The surface of a Liquid Glass control (nsh PR 9376).
+ *
+ * Native tiers (`interactive`/`material`): the colour is the tint — a
+ * transparent `backgroundColor`, `borderWidth: 0`, the calibrated
+ * `glassTintColor` (≤ 0.8; the main action `tone="primary"` 0.88) and the
+ * surface's own edge (`liquidEdgeShadow`). `"regular interactive"` sits on the
+ * pressable view itself and only while enabled; a disabled control is plain
+ * `"regular"`.
+ *
+ * The web opt-in (`css`/`shader`) keeps a blur fill at or below 0.8 with
+ * `backdropFilter` and the same edge. A `fallback` tier keeps the Solid Glass
+ * token fill, blur, rim and shadows unchanged (and composites opaque where the
+ * host draws no blur). No Canvas or shader is stacked on a native tier.
  */
 export function liquidControl(opts: {
   tier: LiquidTier;
@@ -222,14 +362,43 @@ export function liquidControl(opts: {
   tone?: "glass" | "primary" | "destructive";
   tint?: string;
   interactive?: boolean;
+  disabled?: boolean;
   selected?: boolean;
+  dark?: boolean;
   style?: ViewStyle;
 }): ViewStyle {
   const tone = opts.tone ?? "glass";
   const radius = liquidRadius(opts.shape ?? "capsule");
-  const tint = opts.selected ? token("glass-state") : liquidTint(tone, opts.tint);
-  const effect = liquidGlassEffect(opts.tier, opts.material, opts.interactive);
+  const dark = liquidDark(opts.dark);
+  const effect = liquidGlassEffect(opts.tier, opts.material, opts.interactive, opts.disabled);
   const blocked = liveBlurBlocked();
+  if (effect && !blocked) {
+    // Native material: transparent background, no border, calibrated tint, own edge.
+    return {
+      backgroundColor: "transparent",
+      borderWidth: 0,
+      ...corners(radius),
+      boxShadow: liquidEdgeShadow(dark),
+      glassEffect: effect,
+      glassTintColor: opts.selected ? token("glass-state") : (opts.tint ?? liquidTint(tone, undefined, dark)),
+      ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow, opacity, transform"),
+      ...(opts.style ?? {}),
+    };
+  }
+  const blurTier = opts.tier === "css" || opts.tier === "shader";
+  if (blurTier) {
+    // Web blur opt-in: a ≤0.8 fill over backdropFilter and the guide's own edge.
+    const fill = opts.selected ? token("glass-state") : liquidBlurTint(tone, opts.tint);
+    return {
+      ...surfaceStyle(fill, BLUR.pane),
+      ...corners(radius),
+      boxShadow: liquidEdgeShadow(dark),
+      ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow, opacity, transform"),
+      ...(opts.style ?? {}),
+    };
+  }
+  // Fallback tier: the Solid Glass control recipe, unchanged.
+  const tint = opts.selected ? token("glass-state") : liquidTintFallback(tone, opts.tint);
   const base: ViewStyle = {
     ...surfaceStyle(tint, BLUR.pane),
     ...corners(radius),
@@ -241,27 +410,58 @@ export function liquidControl(opts: {
     ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow, opacity, transform"),
     ...(opts.style ?? {}),
   };
-  if (effect && !blocked) {
-    base.glassEffect = effect;
-    base.glassTintColor = tint;
-  }
   return base;
+}
+
+/** The legacy Solid Glass token tint (`glass-control`) for a fallback tier:
+ * the fallback look stays exactly what it was before nsh PR 9376. */
+function liquidTintFallback(tone: "glass" | "primary" | "destructive", tint?: string): string {
+  if (tint) return tint;
+  if (tone === "primary") return `color-mix(in oklab, ${token("primary")} 82%, transparent)`;
+  if (tone === "destructive") return `color-mix(in oklab, ${toneToken("destructive")} 24%, transparent)`;
+  return token("glass-control");
 }
 
 /**
  * The popup surface of a Liquid Glass menu: the thickest pane, with the
  * native material on a native tier, the popup motion and continuous corners.
- * The token fill stays at the popover's high opacity in both materials so a
- * label remains readable; `clear` changes the rim's company, not the text's.
+ * A native tier keeps the glass transparent with the guide's menu tint (0.34
+ * white / 0.42 dark surface) and the surface's own edge (`liquidEdgeShadow`);
+ * `regular` is the material under text (`clear` only as an explicit opt-in).
+ * The web blur tier keeps a ≤0.8 popover fill over `backdropFilter`; the
+ * fallback tier keeps the Solid Glass `popover()` recipe unchanged.
  */
 export function liquidPopover(opts: {
   tier: LiquidTier;
   material?: LiquidMaterial;
   tint?: string;
+  dark?: boolean;
   style?: ViewStyle;
 }): ViewStyle {
-  const effect = liquidGlassEffect(opts.tier, opts.material, true);
+  const dark = liquidDark(opts.dark);
+  const effect = liquidGlassEffect(opts.tier, opts.material, false);
   const blocked = liveBlurBlocked();
+  if (effect && !blocked) {
+    return {
+      backgroundColor: "transparent",
+      borderWidth: 0,
+      ...corners(R.card),
+      boxShadow: liquidEdgeShadow(dark),
+      glassEffect: effect,
+      glassTintColor: opts.tint ?? liquidTintFor("menu", dark),
+      ...popupMotion(),
+      ...(opts.style ?? {}),
+    };
+  }
+  if (opts.tier === "css" || opts.tier === "shader") {
+    return {
+      ...surfaceStyle(liquidBlurPopoverFill(), BLUR.pane),
+      ...corners(R.card),
+      boxShadow: liquidEdgeShadow(dark),
+      ...popupMotion(),
+      ...(opts.style ?? {}),
+    };
+  }
   const base: ViewStyle = {
     ...surfaceStyle(token("popover"), BLUR.pane),
     ...corners(R.card),
@@ -269,10 +469,6 @@ export function liquidPopover(opts: {
     ...popupMotion(),
     ...(opts.style ?? {}),
   };
-  if (effect && !blocked) {
-    base.glassEffect = effect;
-    base.glassTintColor = opts.tint ?? token("glass-control");
-  }
   return base;
 }
 
@@ -443,6 +639,7 @@ export function LiquidButton(props: LiquidButtonProps) {
       tone,
       tint: props.tint,
       interactive: props.interactive,
+      disabled: Boolean(props.disabled),
       selected: props.selected,
     });
   const hover = (): ViewStyle | undefined => (isInteractive ? undefined : { opacity: 0.94, ...motion(MOTION.base, MOTION.ease, "opacity") });

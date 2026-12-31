@@ -3,16 +3,23 @@
 // the app, never a screenshot.
 
 import { expect, open, test } from "nsh/test";
+import { token } from "nsh";
 import { BLUR, R } from "../materials";
 import {
+  LIQUID_GLASS_TINT_MAIN_MAX,
+  LIQUID_GLASS_TINT_MAX,
+  LIQUID_TINT_TABLE,
   LiquidButton,
   LiquidMenu,
   liquidControl,
+  liquidEdgeShadow,
   liquidGlassEffect,
   liquidInk,
   liquidMenuOrigin,
   liquidPopover,
   liquidTier,
+  liquidTint,
+  liquidTintFor,
 } from "./liquid";
 
 test("the module exports the public controls", () => {
@@ -62,10 +69,12 @@ test("glass off and a terminal always force the Solid Glass fallback", () => {
   expect(liquidTier({ os: "web", webGlass: "css", glass: "off" })).toBe("fallback");
 });
 
-test("the glassEffect string follows the tier, material and interaction flag", () => {
+test("the glassEffect string follows the tier, material, interaction flag and disabled state", () => {
   expect(liquidGlassEffect("interactive", "regular")).toBe("regular interactive");
   expect(liquidGlassEffect("interactive", "clear")).toBe("clear interactive");
   expect(liquidGlassEffect("interactive", "regular", false)).toBe("regular");
+  // A disabled control is plain "regular" — it must not swell under the finger (nsh#9376).
+  expect(liquidGlassEffect("interactive", "regular", true, true)).toBe("regular");
   expect(liquidGlassEffect("material", "regular")).toBe("regular");
   expect(liquidGlassEffect("material", "clear")).toBe("clear");
   expect(liquidGlassEffect("css", "regular")).toBeUndefined();
@@ -73,41 +82,154 @@ test("the glassEffect string follows the tier, material and interaction flag", (
   expect(liquidGlassEffect("fallback", "regular")).toBeUndefined();
 });
 
-test("liquidControl keeps the material, the blur fallback, the rim and corners", () => {
-  const capsule = liquidControl({ tier: "interactive", material: "regular", shape: "capsule", tone: "glass" });
+test("the native tier keeps the glass transparent, tinted from the calibration table and edged", () => {
+  // The colour is the tint (nsh#9376): no fill over native glass, borderWidth 0,
+  // a calibrated glassTintColor and the surface's own edge.
+  const capsule = liquidControl({ tier: "interactive", material: "regular", shape: "capsule", tone: "glass", dark: false });
   expect(capsule.glassEffect).toBe("regular interactive");
-  expect(Boolean(capsule.glassTintColor)).toBe(true);
-  expect(capsule.backdropFilter).toBe(BLUR.pane);
+  expect(capsule.backgroundColor).toBe("transparent");
+  expect(capsule.borderWidth).toBe(0);
+  expect(capsule.glassTintColor).toBe("rgba(255, 255, 255, 0.56)");
+  expect(capsule.backdropFilter).toBeUndefined();
   expect(capsule.borderRadius).toBe(R.pill);
   expect(capsule.borderCurve).toBe("continuous");
-  expect(String(capsule.boxShadow)).toContain("inset");
+  expect(capsule.boxShadow).toBe(liquidEdgeShadow(false));
+  expect(String(capsule.boxShadow)).toContain("0 0 0 0.5px");
+  expect(String(capsule.boxShadow)).toContain("0 6px 20px");
   expect(capsule.transitionDuration).toBe(150);
 
-  const rounded = liquidControl({ tier: "material", material: "clear", shape: "rounded", tone: "primary" });
-  expect(rounded.glassEffect).toBe("clear");
-  expect(rounded.borderRadius).toBe(R.control);
-  expect(rounded.backgroundColor).toContain("color-mix");
+  const darkCapsule = liquidControl({ tier: "interactive", material: "regular", tone: "glass", dark: true });
+  expect(darkCapsule.backgroundColor).toBe("transparent");
+  expect(darkCapsule.glassTintColor).toBe("rgba(255, 255, 255, 0.08)");
+  expect(String(darkCapsule.boxShadow)).toContain("inset");
+  expect(String(darkCapsule.boxShadow)).toContain("0 6px 20px");
 
-  const css = liquidControl({ tier: "css", material: "regular", tone: "glass" });
+  // The main action (LiquidButton tone="primary") is strongly tinted: black in
+  // light, white in dark, at 0.88 (under the 0.9 cap), still transparent.
+  const main = liquidControl({ tier: "interactive", tone: "primary", dark: false });
+  expect(main.backgroundColor).toBe("transparent");
+  expect(main.glassTintColor).toBe("rgba(0, 0, 0, 0.88)");
+  expect(main.glassEffect).toBe("regular interactive");
+  const mainDark = liquidControl({ tier: "interactive", tone: "primary", dark: true });
+  expect(mainDark.glassTintColor).toBe("rgba(255, 255, 255, 0.88)");
+  // A disabled main action drops "interactive".
+  expect(liquidControl({ tier: "interactive", tone: "primary", disabled: true }).glassEffect).toBe("regular");
+
+  // A coloured button tints its semantic token at the tone alpha (0.20 / 0.26).
+  const coloured = liquidControl({ tier: "interactive", tone: "destructive", dark: false });
+  expect(coloured.backgroundColor).toBe("transparent");
+  expect(String(coloured.glassTintColor)).toBe(`color-mix(in oklab, ${token("destructive")} 20%, transparent)`);
+  expect(String(liquidControl({ tier: "interactive", tone: "destructive", dark: true }).glassTintColor)).toBe(
+    `color-mix(in oklab, ${token("destructive")} 26%, transparent)`,
+  );
+
+  // A material tier (macOS 26) has no press swell; rounded shape keeps R.control.
+  const rounded = liquidControl({ tier: "material", material: "regular", shape: "rounded", tone: "glass" });
+  expect(rounded.glassEffect).toBe("regular");
+  expect(rounded.backgroundColor).toBe("transparent");
+  expect(rounded.borderRadius).toBe(R.control);
+
+  // Clear stays an explicit opt-in, not the default under text.
+  expect(liquidControl({ tier: "interactive", material: "clear" }).glassEffect).toBe("clear interactive");
+});
+
+test("the web css tier keeps a ≤0.8 blur fill, backdropFilter and the guide's edge", () => {
+  const css = liquidControl({ tier: "css", material: "regular", tone: "glass", dark: false });
   expect(css.glassEffect).toBeUndefined();
   expect(css.glassTintColor).toBeUndefined();
   expect(css.backdropFilter).toBe(BLUR.pane);
   expect(css.borderRadius).toBe(R.pill);
-
+  expect(css.boxShadow).toBe(liquidEdgeShadow(false));
+  // glass-control is 7% dark / 55% light; primary mixes to 78%; destructive 24%.
+  expect(css.backgroundColor).toBe(token("glass-control"));
+  expect(String(liquidControl({ tier: "css", tone: "primary" }).backgroundColor)).toBe(`color-mix(in oklab, ${token("primary")} 78%, transparent)`);
+  expect(String(liquidControl({ tier: "css", tone: "destructive" }).backgroundColor)).toBe(`color-mix(in oklab, ${token("destructive")} 24%, transparent)`);
+  // The selected state stays on glass-state.
   const selected = liquidControl({ tier: "interactive", selected: true });
-  expect(selected.backgroundColor).toBeDefined();
+  expect(selected.backgroundColor).toBe("transparent");
+  expect(selected.glassTintColor).toBe(token("glass-state"));
 });
 
-test("liquidPopover is the thickest pane with the popup motion", () => {
-  const native = liquidPopover({ tier: "interactive", material: "regular" });
-  expect(native.glassEffect).toBe("regular interactive");
+test("the fallback tier keeps the Solid Glass control look unchanged", () => {
+  const fallback = liquidControl({ tier: "fallback", tone: "glass" });
+  expect(fallback.glassEffect).toBeUndefined();
+  expect(fallback.glassTintColor).toBeUndefined();
+  expect(fallback.backgroundColor).toBe(token("glass-control"));
+  expect(fallback.backdropFilter).toBe(BLUR.pane);
+  expect(String(fallback.boxShadow)).toContain("inset 0 1px 0");
+  expect(String(fallback.boxShadow)).toContain("0 10px 22px -12px");
+});
+
+test("the calibration table matches the guide's light / dark alphas", () => {
+  expect(LIQUID_TINT_TABLE).toEqual({
+    menu: { light: 0.34, dark: 0.42 },
+    composer: { light: 0.32, dark: 0.58 },
+    composerTyping: { light: 0.5, dark: 0.64 },
+    quiet: { light: 0.56, dark: 0.08 },
+    tone: { light: 0.2, dark: 0.26 },
+    pill: { light: 0.78, dark: 0.72 },
+    main: { light: 0.88, dark: 0.88 },
+  });
+  expect(LIQUID_GLASS_TINT_MAX).toBe(0.8);
+  expect(LIQUID_GLASS_TINT_MAIN_MAX).toBe(0.9);
+  // Every tint (except the main action) stays at or below the 0.8 cap; the main action at or below 0.9.
+  for (const [surface, row] of Object.entries(LIQUID_TINT_TABLE)) {
+    for (const alpha of [row.light, row.dark]) {
+      expect(alpha).toBeLessThanOrEqual(surface === "main" ? LIQUID_GLASS_TINT_MAIN_MAX : LIQUID_GLASS_TINT_MAX);
+      expect(alpha).toBeGreaterThan(0);
+    }
+  }
+  // The live tint helpers read the table: menu, composer (typing), quiet, tone, pill, main.
+  expect(liquidTintFor("menu", false)).toBe("rgba(255, 255, 255, 0.34)");
+  expect(liquidTintFor("menu", true)).toBe(`color-mix(in oklab, ${token("background")} 42%, transparent)`);
+  expect(liquidTintFor("composer", false)).toBe("rgba(255, 255, 255, 0.32)");
+  expect(liquidTintFor("composer", false, true)).toBe("rgba(255, 255, 255, 0.5)");
+  expect(liquidTintFor("composer", true, true)).toBe(`color-mix(in oklab, ${token("background")} 64%, transparent)`);
+  expect(liquidTintFor("quiet", false)).toBe("rgba(255, 255, 255, 0.56)");
+  expect(liquidTintFor("quiet", true)).toBe("rgba(255, 255, 255, 0.08)");
+  expect(liquidTintFor("tone", false)).toBe(`color-mix(in oklab, ${token("destructive")} 20%, transparent)`);
+  expect(liquidTintFor("pill", true)).toBe(`color-mix(in oklab, ${token("destructive")} 72%, transparent)`);
+  expect(liquidTintFor("main", false)).toBe("rgba(0, 0, 0, 0.88)");
+  expect(liquidTintFor("main", true)).toBe("rgba(255, 255, 255, 0.88)");
+  expect(liquidTint("glass", undefined, false)).toBe("rgba(255, 255, 255, 0.56)");
+  expect(liquidTint("glass", undefined, true)).toBe("rgba(255, 255, 255, 0.08)");
+  expect(liquidTint("primary", undefined, false)).toBe("rgba(0, 0, 0, 0.88)");
+  expect(liquidTint("glass", "custom-tint")).toBe("custom-tint");
+});
+
+test("the glass edge is one 0.5 px hairline and one 6px 20px soft shadow, inset light line in dark", () => {
+  expect(liquidEdgeShadow(false)).toBe("0 0 0 0.5px rgba(0,0,0,0.16), 0 6px 20px rgba(0,0,0,0.10)");
+  expect(liquidEdgeShadow(true)).toBe("0 0 0 0.5px rgba(0,0,0,0.48), 0 6px 20px rgba(0,0,0,0.42), inset 0 0 0 0.5px rgba(255,255,255,0.14)");
+  // Light mode has no inset light line; dark mode does.
+  expect(liquidEdgeShadow(false)).not.toContain("inset");
+  expect(liquidEdgeShadow(true)).toContain("inset");
+});
+
+test("liquidPopover is the native menu glass with its own edge and the popup motion", () => {
+  const native = liquidPopover({ tier: "interactive", material: "regular", dark: false });
+  expect(native.glassEffect).toBe("regular");
+  expect(native.backgroundColor).toBe("transparent");
+  expect(native.borderWidth).toBe(0);
+  expect(native.glassTintColor).toBe("rgba(255, 255, 255, 0.34)");
+  expect(native.boxShadow).toBe(liquidEdgeShadow(false));
   expect(native.borderRadius).toBe(R.card);
   expect(native.transitionDuration).toBe(200);
   expect(native.transitionProperty).toBe("opacity, transform");
-  expect(String(native.boxShadow)).toContain("inset");
-  const css = liquidPopover({ tier: "css" });
+  const darkNative = liquidPopover({ tier: "interactive", material: "regular", dark: true });
+  expect(darkNative.glassTintColor).toBe(`color-mix(in oklab, ${token("background")} 42%, transparent)`);
+  expect(String(darkNative.boxShadow)).toContain("inset");
+  // Clear stays an explicit opt-in for the menu too; the popup itself is never interactive.
+  expect(liquidPopover({ tier: "interactive", material: "clear" }).glassEffect).toBe("clear");
+  // The web blur tier keeps a ≤0.8 popover fill + backdropFilter + edge; fallback keeps popover().
+  const css = liquidPopover({ tier: "css", dark: false });
   expect(css.glassEffect).toBeUndefined();
-  expect(css.backgroundColor).toBe(native.backgroundColor);
+  expect(css.glassTintColor).toBeUndefined();
+  expect(css.backdropFilter).toBe(BLUR.pane);
+  expect(String(css.backgroundColor)).toBe(`color-mix(in oklab, ${token("popover")} 78%, transparent)`);
+  expect(css.boxShadow).toBe(liquidEdgeShadow(false));
+  const fallback = liquidPopover({ tier: "fallback" });
+  expect(fallback.backgroundColor).toBe(token("popover"));
+  expect(String(fallback.boxShadow)).toContain("0 24px 60px -18px");
 });
 
 test("the menu origin grows from the trigger's edge", () => {
@@ -245,4 +367,47 @@ test("a selected primary liquid button uses foreground ink on the glass state", 
   const selected = app.viewStyle("id:liquid-selected-primary");
   expect(selected?.backgroundColor).toBeDefined();
   expect(app.spanStyle("text:Selected primary").color).toBe(app.spanStyle("text:Glass action").color);
+});
+
+test("macOS 27 native tier, light: transparent background, borderWidth 0, calibrated tint and the edge", async () => {
+  const app = await open("./liquid.fixture.tsx", {
+    width: 1100,
+    height: 1200,
+    platform: "macos",
+    colorScheme: "light",
+    modules: { nsh: { platform: { name: "macos", os: "macos", version: "27.0", idiom: "desktop", desktop: true, catalyst: false } } } as any,
+  });
+
+  // The tier + glassEffect readouts prove the fixture runs the native interactive path.
+  expect(app.shows("text:interactive")).toBe(true);
+  expect(app.texts("id:liquid-effects").join("")).toBe("enabled=regular interactive disabled=regular popup=regular");
+  // The quiet button: no fill, no border, a 0.5 px hairline + 6px 20px shadow.
+  const quiet = app.viewStyle("id:liquid-button");
+  expect(quiet?.backgroundColor).toBeUndefined();
+  expect((quiet?.borderWidths ?? []).every((width) => width === 0)).toBe(true);
+  expect((quiet?.boxShadow ?? []).some((layer) => layer.spread === 0.5 && !layer.inset)).toBe(true);
+  expect((quiet?.boxShadow ?? []).some((layer) => layer.y === 6 && layer.blur === 20)).toBe(true);
+  // The main action: same transparent background, the edge too, and the capsule radius.
+  expect(app.viewStyle("id:liquid-primary")?.backgroundColor).toBeUndefined();
+  expect(app.viewStyle("id:liquid-primary")?.cornerRadii).toEqual([999, 999, 999, 999]);
+  // Shape keeps the pill or the control radius.
+  expect(app.viewStyle("id:liquid-rounded")?.cornerRadii).toEqual([11, 11, 11, 11]);
+});
+
+test("macOS 27 native tier, dark: the edge light line is inset and the menu opens with its own edge", async () => {
+  const app = await open("./liquid.fixture.tsx", {
+    width: 1100,
+    height: 1200,
+    platform: "macos",
+    colorScheme: "dark",
+    modules: { nsh: { platform: { name: "macos", os: "macos", version: "27.0", idiom: "desktop", desktop: true, catalyst: false } } } as any,
+  });
+
+  const dark = app.viewStyle("id:liquid-button");
+  expect(dark?.backgroundColor).toBeUndefined();
+  expect((dark?.boxShadow ?? []).some((layer) => layer.inset && layer.spread === 0.5)).toBe(true);
+  expect((dark?.boxShadow ?? []).some((layer) => layer.y === 6 && layer.blur === 20)).toBe(true);
+  // The native menu opens as a real menu.
+  await app.press("label:Actions");
+  expect(app.shows("text:Rename")).toBe(true);
 });
