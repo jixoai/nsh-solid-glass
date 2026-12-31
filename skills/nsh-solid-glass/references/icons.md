@@ -41,8 +41,8 @@ vitro new my-app.icon --group Logo=logo.svg                  # add --vector for 
 
 # 2. check and fix renderer limits
 vitro check my-app.icon                                      # group count, missing assets, strokes, soft images
-vitro fix strokes my-app.icon                               # when check reports SVG strokes / invisible shapes
-vitro fit-groups my-app.icon                                 # when more than four groups are visible
+vitro fix strokes my-app.icon --in-place                     # when check reports SVG strokes / invisible shapes
+vitro fit-groups my-app.icon --in-place                      # when more than four groups are visible
 
 # 3. look at every appearance over light and dark
 vitro render my-app.icon --appearance all --overview -o renders   # default/dark/clear/tinted, four groups

@@ -114,20 +114,36 @@ export function syncProblems(root, options = {}) {
   return staleProblems(root, options);
 }
 
-/** Rule (d): publish-pages.sh stages llms.txt, llms-full.txt, skills/ and docs/ before web-boot. */
+/** Rule (d): publish-pages.sh stages llms.txt, llms-full.txt, skills/ and docs/ before web-boot.
+ * A staging line is a real copy command naming the path and the staged worktree
+ * (`cp`/`rsync`/`tar`/`install` plus `$wt` on the same line — an `echo`/`[ -s ]`
+ * guard or comment that merely mentions the names does not count). Boundary:
+ * a multi-line shell loop that copies an unnamed loop variable is not recognised;
+ * stage in a same-line command. */
 export function publishProblems(publishScript) {
   const problems = [];
   if (publishScript === null) return ["scripts/publish-pages.sh: missing"];
-  const lines = publishScript.split(/\r?\n/);
-  const code = lines.filter((line) => !/^\s*#/.test(line)).join("\n");
+  const lines = publishScript.split(/\r?\n/).filter((line) => !/^\s*#/.test(line) && !/^\s*(?:echo|printf)\b/.test(line));
+  const COPY_TOOL = /\b(?:cp|rsync|tar|install)\b/;
+  const WORKTREE = /\$wt\b|\$\{wt\}/;
+  const nameRe = (name) => new RegExp(`\\b${name.replace(".", "\\.")}\\b`);
+  const firstStage = (name) => {
+    const re = nameRe(name);
+    return lines.findIndex((line) => re.test(line) && WORKTREE.test(line) && COPY_TOOL.test(line));
+  };
   for (const name of STAGED) {
-    const pattern = new RegExp(`(cp|rsync|tar|install)[^\\n]*\\b${name.replace(".", "\\.")}\\b|\\b${name.replace(".", "\\.")}\\b[^\\n]*\\b(cp|rsync|tar|install)\\b|for [^\\n]*\\b${name.replace(".", "\\.")}\\b`);
-    if (!pattern.test(code)) problems.push(`scripts/publish-pages.sh: does not stage ${name} at the site root`);
+    if (firstStage(name) < 0) problems.push(`scripts/publish-pages.sh: does not stage ${name} at the site root`);
   }
-  const bootAt = code.indexOf("web-boot.mjs");
-  const stageAt = Math.max(...STAGED.map((name) => code.search(new RegExp(`\\b${name.replace(".", "\\.")}\\b`))));
+  const bootAt = lines.findIndex((line) => line.includes("web-boot.mjs"));
   if (bootAt < 0) problems.push("scripts/publish-pages.sh: does not run scripts/web-boot.mjs");
-  else if (stageAt > bootAt) problems.push("scripts/publish-pages.sh: stages the docs after web-boot.mjs (stage them before the boot transform)");
+  else {
+    for (const name of STAGED) {
+      const at = firstStage(name);
+      if (at >= 0 && at > bootAt) {
+        problems.push(`scripts/publish-pages.sh: stages ${name} after web-boot.mjs (stage the docs before the boot transform)`);
+      }
+    }
+  }
   return problems;
 }
 
@@ -374,6 +390,23 @@ function selfTest() {
       "tar -cf - skills docs | tar -xf - -C \"$wt\"",
     ].join("\n")).some((p) => p.includes("after web-boot")));
     check("publish script without web-boot fails", publishProblems("cp llms.txt llms-full.txt \"$wt/\"\ntar -cf - skills docs | tar -xf - -C \"$wt\"\n").some((p) => p.includes("web-boot")));
+    check("an echo naming the docs before web-boot does not satisfy staging", publishProblems([
+      "echo \"==> Staging agent docs (llms.txt, llms-full.txt, skills/, docs/)\"",
+      "node scripts/web-boot.mjs \"$wt\"",
+    ].join("\n")).filter((p) => p.includes("does not stage")).length === 4);
+    check("echo before web-boot + real cp after web-boot fails the order rule", publishProblems([
+      "echo \"==> Staging agent docs (llms.txt, llms-full.txt, skills/, docs/)\"",
+      "[ -s \"$root/llms.txt\" ] || die \"llms.txt is missing\"",
+      "node scripts/web-boot.mjs \"$wt\"",
+      "cp \"$root/llms.txt\" \"$root/llms-full.txt\" \"$wt/\"",
+      "cp -R \"$root/skills\" \"$wt/skills\"",
+      "cp -R \"$root/docs\" \"$wt/docs\"",
+    ].join("\n")).filter((p) => p.includes("after web-boot")).length === 4);
+    check("a cp naming the file but not the worktree does not satisfy staging", publishProblems([
+      "cp llms.txt llms-full.txt backup/",
+      "tar -cf - skills docs | tar -xf - -C \"$wt\"",
+      "node scripts/web-boot.mjs \"$wt\"",
+    ].join("\n")).some((p) => p.includes("does not stage llms.txt")));
 
     // Rule (e): README/INTEGRATION pointers.
     const readmes = Object.fromEntries(READMES.map((name) => [name, `[skill](skills/nsh-solid-glass/SKILL.md) llms.txt ${SITE_URL}`]));

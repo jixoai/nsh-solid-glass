@@ -73,8 +73,8 @@ has been run with it; path mapping support is not verified.
 
 ```tsx
 // App.tsx
-import { mount, signal, Text, View } from "nsh";
-import { AppShell, Btn, token, type ShellItem } from "./ui/solid-glass";
+import { mount, signal, Text, View, token } from "nsh";
+import { AppShell, Btn, type ShellItem } from "./ui/solid-glass";
 
 function App() {
   const active = signal("home");
@@ -149,5 +149,8 @@ exists yet; the submodule route above is the supported path.** Exact results:
 
 Recorded boundary of the probe: `nsh 0.11.1` on macOS, headless `nsh check`/`nsh build` of a
 scratch app in `/tmp`; the app's theme was wired by path, the installed-copy theme by a local copy.
-No file in this repository's `nsh.json` was changed. See `INTEGRATION.md` §2 "nsh add" for the
-maintainer-facing record.
+No file in this repository's `nsh.json` was changed. The failed Git adds leave an installed copy of
+this repository under `~/.nsh/nshms/github.com/jixoai/nsh-solid-glass/<rev>/` (nsh keeps installed
+nshms after a failed manifest check; the scratch `/tmp` app is what gets removed). See
+`INTEGRATION.md` §10 "Agent docs & distribution" → "The `nsh add` audit" for the maintainer-facing
+record.

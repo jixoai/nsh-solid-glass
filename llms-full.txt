@@ -191,7 +191,8 @@ Source: https://github.com/jixoai/nsh-solid-glass/blob/main/skills/nsh-solid-gla
 
 Everything is imported from the app's thin barrel (`import { … } from "./ui/solid-glass"` — never
 `nsh/base` controls directly). The full export list with props, defaults and limits is
-`INTEGRATION.md` §1 "Component catalog" and §2 "Consumer API details"; this page is the map.
+`INTEGRATION.md` §1 "Component catalog" and §1 "Consumer API details (sg-v1.4.0)"; this page is
+the map.
 
 ## Shells (pick one)
 
@@ -355,10 +356,12 @@ nsh 0.11.1 has no scoped focus trap there (Tab not trapped, focus not restored).
 
 ## HUD, effects, motion, Liquid Glass
 
-- HUD: `Waveform`/`AudioLevel`, `LiveTranscript`, `InlineConfirm` (default-deny consent bar; 56 pt
-  rows; `onConfirm`/`onDeny`), `RingMeter`. Surfaces via `hudSurface()`/`hudBackdrop()`/`hudWindow()`
-  (30 pt blur, 26 pt radius, 12 pt transparent shadow margin); blur-less hosts and reduce-transparency
-  get the opaque `hud-fill` fallback, and Windows 10 / GPUI / reduced-power hosts pass `opaque: true`.
+- HUD: `Waveform`/`AudioLevel`, `LiveTranscript`, `InlineConfirm` (default-deny consent bar; kit
+  `sm` buttons; `onConfirm`/`onDeny`), `RingMeter`. Surfaces via `hudSurface()`/`hudBackdrop()`
+  (30 pt blur, 26 pt radius, 12 pt transparent shadow margin; `hudWindow()` is the separate pure
+  window-layout helper for the floating HUD window, taking size + `visibleBounds`); blur-less hosts
+  and reduce-transparency get the opaque `hud-fill` fallback, and Windows 10 / GPUI / reduced-power
+  hosts pass `opaque: true`.
 - Effects: `SpotlightCard`, `BlurText`, `CountUp`, … (ReactBits-inspired, tokens only).
 - Motion pieces: `NumberFlow`, `BlurReveal`, `FluidHighlight`, `MorphSwitch`, `formatFixed`.
 - Liquid Glass: `LiquidButton`, `LiquidMenu`, helpers `liquidTier`/`liquidControl`/`liquidPopover`/
@@ -399,9 +402,10 @@ Wire them into the app CI right after `nsh check`/`nsh test`/`nsh build`; the co
 ## Repo-internal gates (reference for contributors; not shipped for apps)
 
 These read this repository's tracked `src/**`, `locales/**`, `theme/` and the demo manifest; they
-are not `--root` consumer gates (only `lint-solid-glass.mjs` and `check-test-practice.mjs` accept
-`--root`). If an app wants the corner/motion/i18n rules enforced too, keep the same conventions in
-review or add an app-local gate.
+are not consumer gates (the consumer `--root <app>` mode is accepted only by `lint-solid-glass.mjs`
+and `check-test-practice.mjs`; `check-docs-distribution.mjs --root <dir>` scans another checkout of
+this repository, not a consumer app). If an app wants the corner/motion/i18n rules enforced too,
+keep the same conventions in review or add an app-local gate.
 
 | Script | Rule |
 | --- | --- |
@@ -520,8 +524,8 @@ has been run with it; path mapping support is not verified.
 
 ```tsx
 // App.tsx
-import { mount, signal, Text, View } from "nsh";
-import { AppShell, Btn, token, type ShellItem } from "./ui/solid-glass";
+import { mount, signal, Text, View, token } from "nsh";
+import { AppShell, Btn, type ShellItem } from "./ui/solid-glass";
 
 function App() {
   const active = signal("home");
@@ -596,8 +600,11 @@ exists yet; the submodule route above is the supported path.** Exact results:
 
 Recorded boundary of the probe: `nsh 0.11.1` on macOS, headless `nsh check`/`nsh build` of a
 scratch app in `/tmp`; the app's theme was wired by path, the installed-copy theme by a local copy.
-No file in this repository's `nsh.json` was changed. See `INTEGRATION.md` §2 "nsh add" for the
-maintainer-facing record.
+No file in this repository's `nsh.json` was changed. The failed Git adds leave an installed copy of
+this repository under `~/.nsh/nshms/github.com/jixoai/nsh-solid-glass/<rev>/` (nsh keeps installed
+nshms after a failed manifest check; the scratch `/tmp` app is what gets removed). See
+`INTEGRATION.md` §10 "Agent docs & distribution" → "The `nsh add` audit" for the maintainer-facing
+record.
 
 ---
 
@@ -648,8 +655,8 @@ vitro new my-app.icon --group Logo=logo.svg                  # add --vector for 
 
 # 2. check and fix renderer limits
 vitro check my-app.icon                                      # group count, missing assets, strokes, soft images
-vitro fix strokes my-app.icon                               # when check reports SVG strokes / invisible shapes
-vitro fit-groups my-app.icon                                 # when more than four groups are visible
+vitro fix strokes my-app.icon --in-place                     # when check reports SVG strokes / invisible shapes
+vitro fit-groups my-app.icon --in-place                      # when more than four groups are visible
 
 # 3. look at every appearance over light and dark
 vitro render my-app.icon --appearance all --overview -o renders   # default/dark/clear/tinted, four groups
@@ -742,14 +749,19 @@ four Solid Glass rules: **finish at the edge** (rim, inner hairline, outer edge,
 never a gradient across a face), **heavy not airy**, **depth is thickness** (panel < card <
 popover), **one state** (hovered, selected and held-open share the same clear pane).
 
-Blur-less hosts are handled centrally: `src/sg/blur-gate.ts` (`blurBlocked`, `blurStyle`,
-`surfaceStyle`, `liveBlurBlocked`) returns the opaque token fill with no `backdropFilter` on
-Linux/GTK, Android (every API level in nsh 0.11.1, `longbridge/nsh#8715`) and terminals. Every
-material helper already routes through it — do not add your own `backdropFilter` on a blur-less
-host. The shell sidebar blur ramps (`ProgressiveBlur`: MagicUI four-stop band masks, scroll-driven
-translate reveal, host-surface grounding via `groundedFill`/`groundedSurface`) are wired into the
-shells and `PreviewPanel`; a host surface behind them must ground itself (`groundedFill`) or the
-blur pulls a pale haze from a translucent parent.
+Blur-less hosts are handled centrally by the internal blur gate (`src/sg/blur-gate.ts`): every
+material helper already returns the opaque token fill with no `backdropFilter` on Linux/GTK,
+Android (every API level in nsh 0.11.1, `longbridge/nsh#8715`) and terminals, so **do not add your
+own `backdropFilter`** on a blur-less host — the shells, materials and `ProgressiveBlur` apply the
+gate for you (the gate is not a barrel export; consumers never import it). The shell sidebar blur
+ramps (`ProgressiveBlur`: MagicUI four-stop band masks, scroll-driven translate reveal) are wired
+into the shells and `PreviewPanel`. A custom pane that hosts a `ProgressiveBlur` stack must ground
+itself on the pane's own style — `{ backgroundColor: token("background"), backgroundImage:
+layers.map((layer) => `linear-gradient(${layer}, ${layer})`).join(", "), backdropFilter: BLUR.pane }`
+(the inline host-grounding recipe in `INTEGRATION.md` §6's `sg-v2.10.0` `rampBaseStyle` migration
+note; the `groundedFill`/`groundedSurface` helpers are internal to `src/sg/ground.tsx`, not barrel
+exports) — or the blur pulls a pale haze from a translucent parent. In practice, use the shells or
+`PreviewPanel`, which already ground their surfaces.
 
 ## Continuous corners
 
@@ -1627,8 +1639,9 @@ app has one skill to load and one plain-text index to fetch — without reading 
   `scripts/web-boot.mjs` runs; the boot script only reads `index.html`/`nsh.…js`/browser runtime and
   does not object to the extra root files). The live site then serves
   `https://nsh-solid-glass.jixoai.com/llms.txt`, `/llms-full.txt`,
-  `/skills/nsh-solid-glass/SKILL.md`, `/skills/nsh-solid-glass/references/*.md` and `/docs/ICONS.md`
-  (as `docs/screenshots/*` already is). Build files that are regenerated from this repository
+  `/skills/nsh-solid-glass/SKILL.md`, `/skills/nsh-solid-glass/references/*.md`, `/docs/ICONS.md`
+  (once the Vitro change lands) and `/docs/screenshots/*` — the README, INTEGRATION.md, AGENTS.md
+  and research notes stay GitHub blob links (not staged on the site). Build files that are regenerated from this repository
   (the `nsh package` runtime, `nsh.lock`-like caches) are not staged; the docs are copied verbatim.
 - **Gate — `scripts/check-docs-distribution.mjs`** (+ `--self-test`): SKILL.md frontmatter
   (`name`, `description`), every reference listed in `SKILL.md` exists and every file under
@@ -1671,7 +1684,11 @@ theme file); (4) the `nsh add` resolution also requires the tag's version string
 manifest `version` (`crates/nsh-cli/src/nshm/resolve.rs` `says it is version`). Until all four exist
 and are verified, the **git submodule + one local barrel** path above is the supported route and the
 skill/generator/docs state that honestly (`llms.txt`, `skills/nsh-solid-glass/references/getting-started.md`).
-No file in this repository's `nsh.json` was changed by the audit; probe apps were removed afterwards.
+No file in this repository's `nsh.json` was changed by the audit; the `/tmp` probe apps were
+removed afterwards. The failed Git `nsh add` probes also leave an installed copy of this repository
+at `~/.nsh/nshms/github.com/jixoai/nsh-solid-glass/<rev>/` plus git metadata under
+`~/.nsh/nshms/.git/github.com/jixoai/` (nsh installs the nshm before the manifest check fails) —
+remove that directory if a probe left it behind; the submodule/barrel route does not use it.
 
 ---
 
@@ -1839,7 +1856,7 @@ cases; the base file had 4 sweep tests opening 22 apps each). Assertions, select
 are unchanged. The rebase base was `a801b88` (`refactor-navpage-back` PR #195 + `fix-native-windows-left-rail`
 PR #199; the suite is merged onto `sg-v2.13.0`, `4f69a40` — #199's new/changed tests are
 one-app-per-test compliant or split): on the merged tree the suite is **1001 tests in 79 files**
-(all passing, headless, `nsh test .`), contract gate 804 self-checks, i18n 3987 keys; the pre-#199
+(all passing, headless, `nsh test .`), contract gate 804 self-checks at the merged tree (808 on the current tree after the Android docs guard also scans the skill tree and `llms*.txt`), i18n 3987 keys; the pre-#199
 branch head was 999 tests in 78 files and the pre-#195 head 994 in 78.
 
 ## Boundaries (recorded, not hidden)

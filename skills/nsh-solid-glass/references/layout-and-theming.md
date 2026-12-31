@@ -36,14 +36,19 @@ four Solid Glass rules: **finish at the edge** (rim, inner hairline, outer edge,
 never a gradient across a face), **heavy not airy**, **depth is thickness** (panel < card <
 popover), **one state** (hovered, selected and held-open share the same clear pane).
 
-Blur-less hosts are handled centrally: `src/sg/blur-gate.ts` (`blurBlocked`, `blurStyle`,
-`surfaceStyle`, `liveBlurBlocked`) returns the opaque token fill with no `backdropFilter` on
-Linux/GTK, Android (every API level in nsh 0.11.1, `longbridge/nsh#8715`) and terminals. Every
-material helper already routes through it — do not add your own `backdropFilter` on a blur-less
-host. The shell sidebar blur ramps (`ProgressiveBlur`: MagicUI four-stop band masks, scroll-driven
-translate reveal, host-surface grounding via `groundedFill`/`groundedSurface`) are wired into the
-shells and `PreviewPanel`; a host surface behind them must ground itself (`groundedFill`) or the
-blur pulls a pale haze from a translucent parent.
+Blur-less hosts are handled centrally by the internal blur gate (`src/sg/blur-gate.ts`): every
+material helper already returns the opaque token fill with no `backdropFilter` on Linux/GTK,
+Android (every API level in nsh 0.11.1, `longbridge/nsh#8715`) and terminals, so **do not add your
+own `backdropFilter`** on a blur-less host — the shells, materials and `ProgressiveBlur` apply the
+gate for you (the gate is not a barrel export; consumers never import it). The shell sidebar blur
+ramps (`ProgressiveBlur`: MagicUI four-stop band masks, scroll-driven translate reveal) are wired
+into the shells and `PreviewPanel`. A custom pane that hosts a `ProgressiveBlur` stack must ground
+itself on the pane's own style — `{ backgroundColor: token("background"), backgroundImage:
+layers.map((layer) => `linear-gradient(${layer}, ${layer})`).join(", "), backdropFilter: BLUR.pane }`
+(the inline host-grounding recipe in `INTEGRATION.md` §6's `sg-v2.10.0` `rampBaseStyle` migration
+note; the `groundedFill`/`groundedSurface` helpers are internal to `src/sg/ground.tsx`, not barrel
+exports) — or the blur pulls a pale haze from a translucent parent. In practice, use the shells or
+`PreviewPanel`, which already ground their surfaces.
 
 ## Continuous corners
 

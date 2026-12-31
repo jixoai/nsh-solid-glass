@@ -479,8 +479,11 @@
  *       wrapped before `Android`) is not detected — the guard is a line-level
  *       prose check; the self-test pins the common single-line forms, the
  *       next-line non-exemption, the `Android 12`/`Android 13`/`web/Android`
- *       forms and the frozen-note/type-doc exemptions. 1 docs probe + 8
- *       self-test cases (705 → 713 self-checks). A reverted Android API-level
+ *       forms and the frozen-note/type-doc exemptions. 1 docs probe + 12
+ *       self-test cases (4 on the consumer skill tree: `skills/nsh-solid-glass/
+ *       SKILL.md` + its `references/` markdown, and the generated `llms.txt`/
+ *       `llms-full.txt`, which the guard also scans; 705 → 713 → 717
+ *       self-checks). A reverted Android API-level
  *       gate (allowing API 31+ blur), a reverted every-API-level policy, a
  *       missing opaque flag/fill, a drawer that keeps blur/ramps, a missing
  *       onBack prop or BackHandler listener, an unconditional back listener
@@ -572,7 +575,8 @@
  *       `chromeWindowsBlur(mica())`) is unchanged. 7 probes + 4 self-test
  *       cases (800 → 804 self-checks); self-test negatives restore the
  *       Windows→horizontal branch, a `native-nav-strip` component and the
- *       `"horizontal"` union members.
+ *       `"horizontal"` union members. The Android docs guard's 4 skill/llms
+ *       self-test cases sit with its other cases → 808 self-checks total.
  *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
@@ -5061,6 +5065,9 @@ function selfTest() {
     "research/liquid-glass.md": "The type documentation is explicit:\n\n- Drawn on **iOS 26+**, **macOS 26+**, and as a matching glass material on **Android 13+**.\n- `glassTintColor` tints the material on iOS 26, macOS 26 and Android 13+; `null`\n\nThere is **no `glassEffect` availability accessor** in 0.11.1. Android draws no backdrop blur or glass at any API level (longbridge/nsh#8715).",
     "research/platform-matrix-0.10.md": "| **Android 8+ (blur-less in nsh 0.11.1)** | no `backdropFilter` or `glassEffect` at every API level (longbridge/nsh#8715) |",
     "research/reactbits.md": "| **Android 8+** | no backdrop/filter blur drawn in nsh 0.11.1 (longbridge/nsh#8715; opaque fallback) |",
+    "skills/nsh-solid-glass/SKILL.md": "# Skill\nAndroid is blur-less at every API level in nsh 0.11.1 (longbridge/nsh#8715).\n",
+    "skills/nsh-solid-glass/references/layout-and-theming.md": "# Layout\nLinux/GTK, Android (every API level in nsh 0.11.1, longbridge/nsh#8715) and terminals are blur-less.\n",
+    "llms.txt": "# nsh-solid-glass\nAndroid at every API level in nsh 0.11.1 (longbridge/nsh#8715) gets the opaque fallback.\n",
   };
   const goodStats = [
     'export function utcDayStartMs(now: Date = new Date()): number { return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()); }',
@@ -6324,6 +6331,10 @@ function selfTest() {
     ["Android docs guard Android 13 claim fails", contractProblems({ ...good, docs: { ...good.docs, "research/liquid-glass.md": `${good.docs["research/liquid-glass.md"]}\n| Android 13 | system blur material |\n` } }).length > 0, true],
     ["Android docs guard frozen note continuation passes", contractProblems({ ...good, docs: { ...good.docs, "INTEGRATION.md": `${good.docs["INTEGRATION.md"]}\n- **Migration notes for \`sg-v1.10.1\`:** additive.\n  Android platform facts now state Android 8+ support with blur from API 31.\n` } }).length, 0],
     ["Android docs guard type-doc quote passes", contractProblems({ ...good, docs: { ...good.docs, "research/liquid-glass.md": `${good.docs["research/liquid-glass.md"]}\nThe type documentation is explicit:\n\n- Drawn on Android 13+.\n\nThere is **no \`glassEffect\` availability accessor** in 0.11.1.\n` } }).length, 0],
+    ["Android docs guard scans the skill references (stale claim in references/layout-and-theming.md fails)", contractProblems({ ...good, docs: { ...good.docs, "skills/nsh-solid-glass/references/layout-and-theming.md": `${good.docs["skills/nsh-solid-glass/references/layout-and-theming.md"]}\nAndroid API 31+ keeps the surface blur.\n` } }).length > 0, true],
+    ["Android docs guard scans SKILL.md (stale claim fails)", contractProblems({ ...good, docs: { ...good.docs, "skills/nsh-solid-glass/SKILL.md": `${good.docs["skills/nsh-solid-glass/SKILL.md"]}\nAndroid 13+ draws the native glass material.\n` } }).length > 0, true],
+    ["Android docs guard scans llms.txt (stale claim fails)", contractProblems({ ...good, docs: { ...good.docs, "llms.txt": `${good.docs["llms.txt"]}\nweb/Android draw the blur.\n` } }).length > 0, true],
+    ["Android docs guard skill claim with an allowed marker passes", contractProblems({ ...good, docs: { ...good.docs, "skills/nsh-solid-glass/references/layout-and-theming.md": `${good.docs["skills/nsh-solid-glass/references/layout-and-theming.md"]}\nAndroid at every API level in nsh 0.11.1 (longbridge/nsh#8715) is blur-less and uses the opaque fallback.\n` } }).length, 0],
     // Rule (x) conditional BackHandler registration (refactor-navpage-back).
     ["AppShell unconditional back listener fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace('const own = isDrawer() && drawer(); const host = Boolean(props.onBack); if (!own && !host) return; ', '') } }).length > 0, true],
     ["AppShell back effect drops own overlay read fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace('const own = isDrawer() && drawer(); const host = Boolean(props.onBack); if (!own && !host) return; ', 'const host = Boolean(props.onBack); if (!host) return; ') } }).length > 0, true],
@@ -6433,6 +6444,31 @@ const previewModuleFiles = (repo) => {
   walk(dir);
   return files;
 };
+// The consumer agent docs — SKILL.md, every references/*.md and the generated
+// llms.txt / llms-full.txt — keyed by repo-relative posix path, so rule (x)'s
+// Android docs guard covers the files consumers/agents read first (a flat
+// fixed list missed the skill tree; an unlisted new reference is still read).
+const skillDocFiles = (repo) => {
+  const dir = "skills/nsh-solid-glass";
+  const files = {};
+  const walk = (rel) => {
+    for (const name of readdirSync(resolve(repo, rel), { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const childRel = `${rel}/${name.name}`;
+      if (name.isDirectory()) {
+        if (!name.name.startsWith(".") && name.name !== "node_modules") walk(childRel);
+        continue;
+      }
+      if (!name.isFile() || !/\.md$/.test(name.name)) continue;
+      files[childRel] = readFileSync(resolve(repo, childRel), "utf8");
+    }
+  };
+  if (existsSync(resolve(repo, dir))) walk(dir);
+  for (const name of ["llms.txt", "llms-full.txt"]) {
+    const path = resolve(repo, name);
+    if (existsSync(path)) files[name] = readFileSync(path, "utf8");
+  }
+  return files;
+};
 const read = (rel) => {
   const path = resolve(repo, rel);
   if (!existsSync(path)) {
@@ -6505,6 +6541,7 @@ const problems = contractProblems({
     "research/liquid-glass.md": read("research/liquid-glass.md"),
     "research/platform-matrix-0.10.md": read("research/platform-matrix-0.10.md"),
     "research/reactbits.md": read("research/reactbits.md"),
+    ...skillDocFiles(repo),
   },
 });
 if (problems.length > 0) {
