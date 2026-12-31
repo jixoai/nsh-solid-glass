@@ -690,8 +690,9 @@
  *       nsh#9376, the "no glass as large as the window or a pane" rule, SG's
  *       desktop-showing exception (macOS `backdrop: "sidebar"` on AppShell
  *       floating canvas / NativeShell / SmallWindow) and the unmeasured
- *       frame-rate note. 32 probes (24 liquid + 4 docs + LiquidButton seam probes) + 27 self-test cases
- *       (923 → 950 self-checks on the merged tree); self-test negatives revert the native fill,
+ *       frame-rate note. 32 probes + 29 self-test entries (27 net new — the 2 Android
+ *       blur-gate liquid cases moved here; 923 → 950 self-checks on the merged tree);
+ *       self-test negatives revert the native fill,
  *       the transparent background / borderWidth 0, the edge shadow, the
  *       `glassTintColor` tint, the disabled `regular`, the table rows, the caps,
  *       the popup's edge/tint/plain-regular, the LiquidButton seam and the docs

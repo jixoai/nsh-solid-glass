@@ -72,7 +72,7 @@ export const ALLOWLIST = new Set([
   "sidebarRampFor", "clampSidebarBlurHeight",
   // Liquid Glass tier helper, surfaces and tone ink
   "liquidTier", "liquidNative", "liquidRimmed", "liquidGlassEffect", "liquidTint", "liquidTintFor", "liquidEdgeShadow", "liquidInk",
-  "liquidControl", "liquidPopover", "liquidMenuOrigin",
+  "liquidControl", "liquidPopover", "liquidMenuOrigin", "liquidButtonControl", "LiquidTintSurface",
   "LIQUID_TINT_TABLE", "LIQUID_GLASS_TINT_MAX", "LIQUID_GLASS_TINT_MAIN_MAX",
   // shell helpers and default labels
   "DEFAULT_SHELL_LABELS", "groupItems", "DEFAULT_BRAND_MODE", "shellBrandMode", "shellSidebarBrandForm",
