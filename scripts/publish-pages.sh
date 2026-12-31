@@ -185,6 +185,20 @@ fi
 ( cd "$wt" && git rm -rf --quiet . >/dev/null 2>&1 || true )
 find "$wt" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 ( cd "$site" && tar -cf - . ) | ( cd "$wt" && tar -xf - )
+
+# Stage the agent-facing docs at the site root next to the packaged site, the
+# way nsh.dev serves llms.txt: /llms.txt, /llms-full.txt, /skills/** (the
+# consumer skill) and /docs/** (screenshots and the icon standard). The boot
+# script below only reads index.html and the runtime modules, so the extra
+# root files are left untouched.
+echo "==> Staging agent docs (llms.txt, llms-full.txt, skills/, docs/)"
+[ -s "$root/llms.txt" ] || die "llms.txt is missing in $root (run node scripts/gen-llms.mjs)"
+[ -s "$root/llms-full.txt" ] || die "llms-full.txt is missing in $root (run node scripts/gen-llms.mjs)"
+[ -s "$root/skills/nsh-solid-glass/SKILL.md" ] || die "skills/nsh-solid-glass/SKILL.md is missing in $root"
+[ -d "$root/docs" ] || die "docs/ is missing in $root"
+cp "$root/llms.txt" "$root/llms-full.txt" "$wt/"
+cp -R "$root/skills" "$wt/skills"
+cp -R "$root/docs" "$wt/docs"
 find "$wt" -type f -name .DS_Store -delete
 
 # Solid Glass boot screen + packaged-site layout guard: verifies the packaged
@@ -201,6 +215,9 @@ printf '%s\n' "$cname" > "$wt/CNAME"
 [ -s "$wt/index.html" ] || die "staged site has no index.html"
 [ -s "$wt/CNAME" ] || die "CNAME was not written"
 [ -f "$wt/.nojekyll" ] || die ".nojekyll was not written"
+[ -s "$wt/llms.txt" ] || die "llms.txt was not staged"
+[ -s "$wt/llms-full.txt" ] || die "llms-full.txt was not staged"
+[ -s "$wt/skills/nsh-solid-glass/SKILL.md" ] || die "the consumer skill was not staged"
 
 file_count="$(find "$wt" -type f ! -name .git | wc -l | tr -d ' ')"
 site_size="$(du -sh "$wt" | awk '{print $1}')"

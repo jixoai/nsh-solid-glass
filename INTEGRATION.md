@@ -1978,6 +1978,7 @@ measured locally) are in `research/testing-practice.md`.
   switch and shell labels; `sg-v1.1.1` added the native sidebar material and `sg-v1.1.0` added the two layouts
   (`AppShell`, `NativeShell`). `src/pages/**`, `src/shell/**`, `src/preview/**` and `App.tsx` are demo code and
   are never part of the version.
+- **Migration notes for the next release (`docs-agent-and-library-docs`, on top of `sg-v2.13.2`, issue #206; docs/skill/generator/gate-only change, no `src/sg/**` product change, no theme/motion/runtime/version change):** adds the consumer agent skill `skills/nsh-solid-glass/SKILL.md` + `references/*.md` (getting-started, components, layout-and-theming, liquid-glass, icons, testing, gates, upgrading), the generated `llms.txt` / `llms-full.txt` (bounded 150 KB; `scripts/gen-llms.mjs --check` fails when stale), the docs-site staging (`scripts/publish-pages.sh` copies `llms.txt`, `llms-full.txt`, `skills/`, `docs/` to the gh-pages root before `web-boot.mjs`), the gate `scripts/check-docs-distribution.mjs` (+ CI steps), the new §10, and the `nsh add` audit: no verified `nsh add` recipe on pinned nsh 0.11.1 (the `sg-v*` tag format is not semver, the app manifest `name` "NSH Solid Glass" is not a package name, and `nsh.json` carries no `exports`/`nsh` fields) — the git submodule + local barrel stays the supported route. Consumers get a short "Agent docs" line in all 12 READMEs and the skill/llms pointers. No `SG_VERSION`, `nsh.json`, public export or test change; the 1001 tests in 79 files and the contract gate stay as they are.
 - **Migration notes for `sg-v2.13.2` (`fix-test-practice-alias-blind-spot`, on top of `sg-v2.13.1`, issue #203; gate/docs/test-only change, no `src/sg/**` product change, no theme/motion/runtime/version change):** `scripts/check-test-practice.mjs` follows simple `test`/`it` aliases — direct bindings (`const t = test`, `const skipTest = test.skip`), `?:` ternaries (`const pixelTest = target.idiom === "terminal" ? test.skip : test;`), logical fallbacks (`cond && test.skip || test`), multi-declarator (`const n = 1, pixelTest = test;`), type-annotated (`const pixelTest: typeof test = …`) and named import aliases from `nsh/test` (`import { test as t } from "nsh/test"`) — so calls through a test alias (with optional `.skip`/`.only`/`.todo`) are scanned as test calls; a multi-open callback behind an alias now fails `[multi-open]` and an aliased test inside a loop fails `[loop-open]`. `describe` bindings (`const nativeSuite = target.macos ? describe : describe.skip;`) need no alias (literal `test(...)` inside a describe body is scanned as usual); an arrow inside the ternary condition or a semicolon-less declaration does not drop the alias; bindings are scoped (a nested `const`/`let`/`var`/destructuring/parameter/`function` shadows only inside its own block/function body; two same-name aliases are both followed; `var` hoisting and use-before-declaration are not modelled). A member binding (`const foo = obj.test`), a reassigned binding, a namespace member call (`T.test`), a computed member (`obj["test"]`) and `test.each` are not followed (documented boundaries), and `--self-test` grows 31 → 75 checks (aliased test with two opens fails `[multi-open]`; type-annotated, semicolon-less, multi-declarator, arrow-in-condition, annotated-no-init and import-alias cases; default-parameter/arrow-default/nested-default/same-name-alias cases fail; single-param arrow, destructured, rest/optional parameter shadows and function-local-alias-not-leaking pass; for-loop counter/destructured/for-in/for-await loop-header shadows and uninitialized `let`/`var` shadows; shadowed import alias/parameter and `test.each` binding are not test calls; non-test member binding is not an alias). Read-only dry-run on a consumer app's `web` root (172 files): 7 alias-bearing files with 8 declarations (`pixelTest` ×4, `rendererVisibleTest` ×1, `nativeSuite` ×2, `webFallbackSuite` ×1), 8 test-alias call sites scanned (plus 3 `describe`-alias calls that need no tracking), the same 9 pre-existing hits and no new ones. Gate/docs/test-only: no `src/sg/**`, theme, motion, runtime or version change; frozen historical counts (the `sg-v2.13.1` pin lines and the `feat-sg-testing-best-practice` migration note below keep their 31-check count) stay verbatim; OpenSpec `fix-test-practice-alias-blind-spot`.
 - **Migration notes for `sg-v2.13.0` (`fix-native-windows-left-rail`, on top of `sg-v2.12.0`, Owner 2026-12-29 (issue #198); behavioural change in `NativeShell` on Windows, no theme/motion/runtime/version change, no public prop change):** `NativeShell` no longer hard-codes `platform.os === "windows"` to a `"horizontal"` top strip (`native-nav-strip` and the `"horizontal"` `ShellMode` member are removed). Windows desktop windows now use the same left sidebar modes as macOS — `full` (pinned), `collapsed` (rail hidden, 31 pt toggle in the toolbar) and `drawer` below 760 pt or a compact size class — and the phone layout keeps the bottom bar. Windows chrome is unchanged: the split two-pane `TitleBar` (sidebar band + toolbar band), the frameless `WindowCaptionControls` at the toolbar's right end (138 pt reserve), the framed Mica path (`windowBackdrop="window"`, `floatingWindowChrome()` wash on the sidebar, its band, the toolbar band and the floating chrome), and `chromeWindowsBlur(mica())`. **Public TS type narrowing:** `nativeToolbarBrandShown`'s first parameter union narrows from `"full" | "collapsed" | "drawer" | "mobile" | "horizontal"` to `"full" | "collapsed" | "drawer" | "mobile"` (consumers switching exhaustively on the old 5-member union must drop the `"horizontal"` branch; the helper was always exported from the barrel). Tests updated: `native-shell.test.tsx` (Windows left sidebar + collapse/expand + narrow drawer + Mica sidebar wash), `intent.test.tsx` (Windows sidebar hover/Tab focus), `window.test.ts`, `native-shell-mica.fixture.tsx`; contract gate rule (ab) 8 probes + 4 self-test cases (800 → 804 self-checks); 735 tests / 79 files. Limits: headless Windows simulation only — no real Windows host run in this change.
 - **Migration notes for `sg-v2.13.0` (`refactor-navpage-back`, on top of `sg-v2.12.0`, issue #194; additive docs/test/gate change with one behaviour alignment in the three shells, no breaking public API change — `onBack?: () => boolean` stays — no theme/motion/runtime/version change):** the three shells (`AppShell`, `NativeShell`, `UnifiedShell`) now register their `nsh/mobile` `BackHandler.on("press")` listener in an `effect` only while the shell may take the press — its own overlay (AppShell/NativeShell drawer, UnifiedShell overlay sidebar) is open OR `onBack` is provided — and return before registering when neither applies, per `https://nsh.dev/docs/navigation/` ("register only while it may take the press", so Android's predictive-back preview and nsh's default back are untouched when neither applies). While the overlay is open the listener closes it (UnifiedShell also reports `onCollapsedChange(true)`) and returns `true` without calling `onBack`; otherwise it still returns `props.onBack?.() === true` so `false` falls through on pinned nsh 0.11.1 (the 0.12.0 regression `longbridge/nsh#9242`, where a listener returning false suppresses the stack pop, is tracked upstream). Behavioural consumers see: an app with no `onBack` and a closed drawer now lets a back press reach nsh's default back (top `NavStack` pop, else app exit) with no shell listener; passthrough `onBack` contract unchanged. `onBack` is documented as app-level routing for flat in-shell routing; page-level interception belongs to the kit `NavPage`'s official back contract, now stated in its doc comment (`popOnBack` reactive boolean prop default true, `onBackPress`, `onDismiss`, `popOnSwipe`; desktop/web `header` is app-drawn with a back control calling `state.pop()`; iOS/Android draw the system header back button `headerBackVisible`/`headerBackTitle`). The Preview `NavStack` specimen drops its hand-rolled external "Back" button: its `NavPage` `header` is a Solid Glass page header row with a `chevron-left` back control (`testID` `preview-navstack-back`, shown while `state.routes().length > 1`, calling `state.pop()`), `popOnBack={!guarded()}` driven by a `Guard leaving` toggle, `onBackPress` press/blocked readouts, `onDismiss` dismiss count and an explicit `Discard and go back` action (`preview-navstack-discard`), with en/zh-CN `catalog.spec.navStack.*` keys (`guard`, `guardOn`, `guardOff`, `discard`, `presses`, `blocked`, `dismisses`). Tests: new `src/sg/kit/navpage-back.fixture.tsx` + `navpage-back.test.tsx` (2 live tests on macOS and android: default pop + `onBackPress` + `onDismiss`; `popOnBack={false}` keeps the route and reports without dismiss; desktop header back pops through `state.pop()`; unguarded back pops), one panel test for the specimen, existing `intent.test.tsx` shell back-routing tests kept (the `plain` no-`onBack` case already proves the nested `NavStack` pops); 734 tests / 79 files; contract gate rule (x) conditional-registration/NavPage-doc/Preview-specimen probes + 18 self-test cases (782 → 800 self-checks). OpenSpec `refactor-navpage-back`.
@@ -2090,6 +2091,10 @@ node scripts/lint-solid-glass.mjs --root .
 node scripts/lint-solid-glass.mjs --self-test
 node scripts/check-test-practice.mjs
 node scripts/check-test-practice.mjs --self-test
+node scripts/gen-llms.mjs --check
+node scripts/gen-llms.mjs --self-test
+node scripts/check-docs-distribution.mjs
+node scripts/check-docs-distribution.mjs --self-test
 node scripts/check-upstream-pin.mjs --check   # network; --local is the offline sanity check
 ```
 
@@ -2130,6 +2135,87 @@ props, and per-corner radii; comments and prose are not styles. Do not repeat `b
    palette, TUI view) so contributions can be compared.
 5. Gaps as issues on this repository with an `owner/repo#` reference; reusable pieces are then added to
    the public layer through the change/tag process described above.
+
+## 10. Agent docs & distribution
+
+The library ships agent-facing docs next to its contract, so a coding agent working in a consuming
+app has one skill to load and one plain-text index to fetch — without reading the whole repository.
+
+- **Consumer skill — `skills/nsh-solid-glass/SKILL.md`** (+ `references/`): `getting-started.md`
+  (submodule install, local barrel, `nsh.json` wiring, a minimal app, verify commands, the `nsh add`
+  audit), `components.md` (shells, SmallWindow, PreviewPanel, AIChatView, DecisionCard,
+  ChartStatCard, the kit families), `layout-and-theming.md` (tokens, materials, continuous corners,
+  the `MOTION` vocabulary, bilingual copy, shell back/width/safe areas, platform truth),
+  `liquid-glass.md` (the nsh#9376 rules, tint table and the library's recorded exception),
+  `icons.md` (the Vitro icon standard), `testing.md` (one app per test, nsh#9240),
+  `gates.md` (consumer vs repo-internal gates) and `upgrading.md` (pins, tags, migration checklist).
+  Frontmatter carries `name: nsh-solid-glass` and a rich `description` like the official nsh skill;
+  the references are listed in `SKILL.md` and every one exists (`scripts/check-docs-distribution.mjs`
+  fails otherwise). Install it by copying `skills/nsh-solid-glass/` into the agent's skills
+  directory (e.g. `~/.agents/skills/`, or the app's `.agents/skills/`): the repo has the same
+  `SKILL.md` + `references/` layout the official nsh skills use. A reference may link to the planned
+  canonical docs (`docs/ICONS.md`) but is self-contained where the file is not yet present.
+- **`llms.txt` and `llms-full.txt` at the repo root**, generated by `scripts/gen-llms.mjs`
+  (`--check` fails when stale, `--self-test` proves the rules): `llms.txt` is the llmstxt.org index
+  (H1 title, blockquote summary, install route and version, then link lists with absolute
+  `https://github.com/jixoai/nsh-solid-glass/blob/main/…` URLs for README, AGENTS, the skill and its
+  references, the INTEGRATION section anchors computed with GitHub's slug rule, research notes,
+  `docs/ICONS.md` when present and the screenshots/licence); `llms-full.txt` inlines the skill, all
+  listed references, README, a fixed set of INTEGRATION excerpts (Which layout, Motion/language,
+  Liquid Glass controls, Style lint + Testing practice, Gates, What a consumer provides, this
+  section), `research/testing-practice.md` and `docs/ICONS.md` when present — bounded to 150 KB
+  (`MAX_FULL_BYTES`; the generator fails over it). The §6 migration-note history is indexed but not
+  inlined. Both files are deterministic (no timestamps) and committed.
+- **Docs site.** `scripts/publish-pages.sh` stages `llms.txt`, `llms-full.txt`, `skills/` and
+  `docs/` at the gh-pages root alongside the packaged site (copied into the staged folder before
+  `scripts/web-boot.mjs` runs; the boot script only reads `index.html`/`nsh.…js`/browser runtime and
+  does not object to the extra root files). The live site then serves
+  `https://nsh-solid-glass.jixoai.com/llms.txt`, `/llms-full.txt`,
+  `/skills/nsh-solid-glass/SKILL.md`, `/skills/nsh-solid-glass/references/*.md` and `/docs/ICONS.md`
+  (as `docs/screenshots/*` already is). Build files that are regenerated from this repository
+  (the `nsh package` runtime, `nsh.lock`-like caches) are not staged; the docs are copied verbatim.
+- **Gate — `scripts/check-docs-distribution.mjs`** (+ `--self-test`): SKILL.md frontmatter
+  (`name`, `description`), every reference listed in `SKILL.md` exists and every file under
+  `skills/nsh-solid-glass/references/` is listed, `llms.txt` links map to real repo files (GitHub
+  blob URLs parsed back to relative paths), `llms.txt`/`llms-full.txt` match `gen-llms.mjs --check`,
+  `publish-pages.sh` stages `llms.txt`, `llms-full.txt`, `skills/` and `docs/` (and runs web-boot
+  after), all 12 READMEs and this section mention the skill + `llms.txt`, and `.github/workflows/ci.yml`
+  runs both checks + self-tests. CI runs `gen-llms --check`/`--self-test` and
+  `check-docs-distribution`/`--self-test` in the verify job.
+- **Non-goals:** no `src/sg/**`, theme, motion or runtime change; no `SG_VERSION` bump in this
+  change; `docs/ICONS.md` and the Liquid Glass implementation land in their own parallel changes
+  (`docs-vitro-icon-standard`, `feat-sg-liquid-glass-9376`) and the generator picks `docs/ICONS.md`
+  up as soon as the file exists.
+
+### The `nsh add` audit
+
+The official nsh docs (`https://nsh.dev/docs/nshm.md` "Using an nshm", `https://nsh.dev/docs/cli.md#nsh-add`)
+let an app install a **TSX nshm** — a Git repository whose `nsh.json` carries `name`, `version`, an
+`nsh` range and `exports` (specifier → entry file) — with `nsh add github:<owner>/<repo>[@<version>]`,
+`nsh add <url> --tag <tag>` or `nsh add --path <dir>`. This repository was probed on 2026-12-31 with
+the pinned nsh **0.11.1 (`9b9260c`)** in scratch apps under `/tmp` (headless `nsh check`/`nsh build`):
+
+| Probe | Command | Result |
+| --- | --- | --- |
+| tag as a range | `nsh add github:jixoai/nsh-solid-glass@sg-v2.13.2` | `error … "sg-v2.13.2" is not a version requirement: unexpected character 's' while parsing major version number` — nsh parses Git version tags as semver after stripping one leading `v` (`crates/nsh-cli/src/nshm/fetch.rs` `tag_version`); this repo's tags are `sg-v2.13.2` |
+| tag selector | `nsh add github:jixoai/nsh-solid-glass --tag sg-v2.13.2`; also `@^2.13.2`, `@2.13.2` | resolves the tag/commit, then `error nsh add: nsh.json and nsh.lock are unchanged: https://github.com/jixoai/nsh-solid-glass: "NSH Solid Glass" is not a package name` — an nshm's `nsh.json` `name` must match `[A-Za-z0-9_][A-Za-z0-9_+.-]*` (`is_package_name`, `crates/nsh-cli/src/nshm/dep.rs`); this app manifest is named `NSH Solid Glass` |
+| app manifest as nshm | `nsh add --path <copy of this repo>` | same `"NSH Solid Glass" is not a package name` error |
+| probe nshm manifest | a `/tmp` copy whose `nsh.json` adds `"name": "nsh-solid-glass"`, `"version": "2.13.2"`, `"nsh": "^0.11"` and `"exports": { "nsh-solid-glass": "src/sg/index.ts" }` to the existing app keys: `nsh add --path ../nsh-solid-glass` | `Added nsh-solid-glass v2.13.2 (../nsh-solid-glass) to dependencies`, `Import from "nsh-solid-glass"`; an app importing `AppShell`/`Btn`/`ShellItem` passes `nsh check` and `nsh build` **only with `"theme"` pointed at the theme** (`"../nsh-solid-glass/theme/solid-glass.json"`; without it `token("glass-control")`-style keys are missing from `Tokens` in the installed copy) |
+| same probe from Git | `nsh add file://<git repo with a matching tag>` (`sg-v2.13.2` or `v2.13.2`) | `Added nsh-solid-glass v2.13.2 (…) to dependencies`; `nsh check`/`nsh build` pass once `theme/solid-glass.json` is copied into the app (a relative theme path cannot reach `~/.nsh/nshms/`) |
+| app build on the probe copy | `nsh check` / `nsh build` in the copy | pass with `warn nsh.json: unknown key \`exports\`, ignored` — nsh decides "nshm manifest" by `exports`/`platform` or a `Cargo.toml` (`crates/nsh-cli/src/nshm/manifest.rs`) while the app loader warns on the unknown keys (`"nsh"` likewise) |
+
+Exact blockers for `nsh add` in `sg-v2.13.2`, and what a future change would need: (1) a semver tag
+series matching `nsh.json` `"version"` (`v2.x`/`2.x`) — or `--tag sg-v2.13.2` as the only documented
+selector; (2) a package-name `name` (`nsh-solid-glass`) plus an `"nsh"` range and `"exports"` in
+`nsh.json`, which today is an app manifest (adding the keys is possible without breaking the app —
+the probe copy still checked/built with warnings — but changes the repo's own manifest and tag
+layout, so it is out of scope here); (3) a theme story for installed apps (`nsh.json` `"theme"` of
+an installed nshm cannot point relatively into `~/.nsh/nshms/`; the app must copy or vendor the
+theme file); (4) the `nsh add` resolution also requires the tag's version string to equal the
+manifest `version` (`crates/nsh-cli/src/nshm/resolve.rs` `says it is version`). Until all four exist
+and are verified, the **git submodule + one local barrel** path above is the supported route and the
+skill/generator/docs state that honestly (`llms.txt`, `skills/nsh-solid-glass/references/getting-started.md`).
+No file in this repository's `nsh.json` was changed by the audit; probe apps were removed afterwards.
 
 - **Migration notes for `sg-v2.9.12` (`fix-sg-progressive-blur-ramps`, PR #173, patch on top of `sg-v2.9.11`; no breaking change, no theme/motion/runtime/version change):** Public `ProgressiveBlur`/`buildRows`/`sidebarRampFor` keep their names and the
 fallback rows are unchanged; what changes is the ramp look, the mask recipe, the reveal and the demo/Preview

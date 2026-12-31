@@ -1,0 +1,65 @@
+# nsh-solid-glass
+
+> Solid Glass — a shadcn/ui theme rebuilt as a native NSH component library: 280 public components in 39 modules, three window shells on one contract (AppShell, NativeShell, UnifiedShell), the compact SmallWindow, the public PreviewPanel, the pinned theme/solid-glass.json token source and an agent skill for consumers. NSH-only (nsh 0.11.1).
+
+Release sg-v2.13.2 (tag `sg-v2.13.2`) · nsh 0.11.1 · MIT. The current pin is `sg-v2.13.2`. Every page below is also served from the docs site https://nsh-solid-glass.jixoai.com/ (llms.txt, llms-full.txt, skills/, docs/).
+
+Install: pin this repo as a git submodule at `sg-v2.13.2` and re-export `src/sg/index.ts` from one local barrel. There is no verified `nsh add` recipe on nsh 0.11.1: the tag format (`sg-v…`) is not a semver version tag, the app manifest name "NSH Solid Glass" is not a package name, and no `exports`/`nsh` fields are shipped — see [The nsh add audit](https://github.com/jixoai/nsh-solid-glass/blob/main/INTEGRATION.md#the-nsh-add-audit) and [references/getting-started.md](https://github.com/jixoai/nsh-solid-glass/blob/main/skills/nsh-solid-glass/references/getting-started.md).
+
+## Start here
+
+- [README](https://github.com/jixoai/nsh-solid-glass/blob/main/README.md): what the library is, highlights, the live demo, how to run the repo's demo.
+- [INTEGRATION.md](https://github.com/jixoai/nsh-solid-glass/blob/main/INTEGRATION.md): the executable consumer contract — every import path, prop, command, platform limit and migration note.
+- [llms-full.txt](https://github.com/jixoai/nsh-solid-glass/blob/main/llms-full.txt): the skill and the key contract sections inlined in one file.
+- [AGENTS.md](https://github.com/jixoai/nsh-solid-glass/blob/main/AGENTS.md): maintainer rules for this repository (contributors only; consumers use the skill).
+- [theme/solid-glass.json](https://github.com/jixoai/nsh-solid-glass/blob/main/theme/solid-glass.json): the pinned theme tokens.
+
+## Agent skill
+
+- [skills/nsh-solid-glass/SKILL.md](https://github.com/jixoai/nsh-solid-glass/blob/main/skills/nsh-solid-glass/SKILL.md): the consumer skill — when to use, entry points, non-negotiables, Liquid Glass, icons, testing practice, gates, pins.
+- [references/components.md](https://github.com/jixoai/nsh-solid-glass/blob/main/skills/nsh-solid-glass/references/components.md): choosing and composing the shells, SmallWindow, PreviewPanel, AIChatView, DecisionCard, ChartStatCard and the kit families.
+- [references/gates.md](https://github.com/jixoai/nsh-solid-glass/blob/main/skills/nsh-solid-glass/references/gates.md): the consumer gates, the repo-internal gates and the minimum consumer CI.
+- [references/getting-started.md](https://github.com/jixoai/nsh-solid-glass/blob/main/skills/nsh-solid-glass/references/getting-started.md): install via submodule + local barrel, nsh.json wiring, a minimal AppShell app, verify commands, and the honest nsh add audit.
+- [references/icons.md](https://github.com/jixoai/nsh-solid-glass/blob/main/skills/nsh-solid-glass/references/icons.md): the Vitro icon standard: LOGO-only artwork, macOS squircle continuous-corner glass icon across platforms, exact vitro commands and limits.
+- [references/layout-and-theming.md](https://github.com/jixoai/nsh-solid-glass/blob/main/skills/nsh-solid-glass/references/layout-and-theming.md): tokens, materials, continuous corners, the MOTION vocabulary, bilingual copy, brand, width/safe-area/back behaviour, platform truth.
+- [references/liquid-glass.md](https://github.com/jixoai/nsh-solid-glass/blob/main/skills/nsh-solid-glass/references/liquid-glass.md): the nsh#9376 Liquid Glass best practices: where glass belongs, tint table, transparent background + glassTintColor, regular under text, own edge, interactive on the pressable view, no window-sized glass, the library's recorded exception.
+- [references/testing.md](https://github.com/jixoai/nsh-solid-glass/blob/main/skills/nsh-solid-glass/references/testing.md): one app per test (longbridge/nsh#9240), the check-test-practice.mjs --root gate and harness patterns.
+- [references/upgrading.md](https://github.com/jixoai/nsh-solid-glass/blob/main/skills/nsh-solid-glass/references/upgrading.md): pin/upgrade a tag, read the migration notes, re-run gates, nsh runtime pin.
+
+## Contract sections — INTEGRATION.md
+
+- [1. The public layer](https://github.com/jixoai/nsh-solid-glass/blob/main/INTEGRATION.md#1-the-public-layer): The versioned public layer, module table and every public symbol.
+- [Which layout](https://github.com/jixoai/nsh-solid-glass/blob/main/INTEGRATION.md#which-layout): AppShell (Glass Shell / Floating Canvas), NativeShell (Native Vibrancy), UnifiedShell (Unified Toolbar) and SmallWindow — pick by product shape.
+- [Three skins, one contract](https://github.com/jixoai/nsh-solid-glass/blob/main/INTEGRATION.md#three-skins-one-contract): The shared shell props: nav/chrome slots, contentMode, status area, collapse, sidebar blur, floating canvas.
+- [Component catalog](https://github.com/jixoai/nsh-solid-glass/blob/main/INTEGRATION.md#component-catalog): Every kit component, its props and examples.
+- [Consumer API details (sg-v1.4.0)](https://github.com/jixoai/nsh-solid-glass/blob/main/INTEGRATION.md#consumer-api-details-sg-v140): Action slots, controlled/uncontrolled fields, ConfirmDialog focus, Dialog sizing, Sheet, container-layer modals, scroll gutters, toasts, Tabs.
+- [Motion, page transition, language and labels](https://github.com/jixoai/nsh-solid-glass/blob/main/INTEGRATION.md#motion-page-transition-language-and-labels): MOTION tokens, PageStack transition, LanguageSwitcher, ShellLabels, brand mark.
+- [2. Consume it: git submodule + one local barrel](https://github.com/jixoai/nsh-solid-glass/blob/main/INTEGRATION.md#2-consume-it-git-submodule--one-local-barrel): The supported install route: submodule at a tag, local barrel, nsh.json theme/window wiring, Windows Mica, bar height, lazy loading, web boot, publish.
+- [SmallWindow (compact native-material window)](https://github.com/jixoai/nsh-solid-glass/blob/main/INTEGRATION.md#smallwindow-compact-native-material-window): Variants, platform material table, host Window wiring, drag region, Preview entry and verification boundary.
+- [Private showcase (`PreviewPanel`)](https://github.com/jixoai/nsh-solid-glass/blob/main/INTEGRATION.md#private-showcase-previewpanel): Public PreviewPanel over a host-owned plain-string catalog: props, honest states, layout, deep links, labels, helpers.
+- [3. Theme and brand overrides](https://github.com/jixoai/nsh-solid-glass/blob/main/INTEGRATION.md#3-theme-and-brand-overrides): Theme tokens, HUD tokens, brand overrides, contrast.
+- [Liquid Glass controls (sg-v1.5.0 surface)](https://github.com/jixoai/nsh-solid-glass/blob/main/INTEGRATION.md#liquid-glass-controls-sg-v150-surface): LiquidButton/LiquidMenu tiers, platform matrix, fallback and contrast rules.
+- [4. Component inventory and what consumers still own](https://github.com/jixoai/nsh-solid-glass/blob/main/INTEGRATION.md#4-component-inventory-and-what-consumers-still-own): What nsh/base provides and what stays in the consumer app.
+- [5. Platform matrix](https://github.com/jixoai/nsh-solid-glass/blob/main/INTEGRATION.md#5-platform-matrix): Per-platform blur, corners, window chrome, safe areas and fallback; measured vs documented-only hosts.
+- [Style lint for consumer apps](https://github.com/jixoai/nsh-solid-glass/blob/main/INTEGRATION.md#style-lint-for-consumer-apps): scripts/lint-solid-glass.mjs --root: reject raw nsh/base Select/Combobox in app UI.
+- [Testing practice for consumer apps (one app per test, nsh#9240)](https://github.com/jixoai/nsh-solid-glass/blob/main/INTEGRATION.md#testing-practice-for-consumer-apps-one-app-per-test-nsh9240): The one-app-per-test rule and the check-test-practice.mjs gate for consumer apps.
+- [6. Pins, tags and version policy](https://github.com/jixoai/nsh-solid-glass/blob/main/INTEGRATION.md#6-pins-tags-and-version-policy): Public version, tag policy, runtime pin, upstream theme pin.
+- [7. Gates and CI](https://github.com/jixoai/nsh-solid-glass/blob/main/INTEGRATION.md#7-gates-and-ci): Every gate command and CI wiring.
+- [8. Consumer migration slices](https://github.com/jixoai/nsh-solid-glass/blob/main/INTEGRATION.md#8-consumer-migration-slices): The incremental migration path from an old kit.
+- [9. What a consumer provides](https://github.com/jixoai/nsh-solid-glass/blob/main/INTEGRATION.md#9-what-a-consumer-provides): What the consumer supplies to the library.
+- [10. Agent docs & distribution](https://github.com/jixoai/nsh-solid-glass/blob/main/INTEGRATION.md#10-agent-docs--distribution): The consumer skill, llms.txt/llms-full.txt, the docs site and the nsh add audit.
+- [The `nsh add` audit](https://github.com/jixoai/nsh-solid-glass/blob/main/INTEGRATION.md#the-nsh-add-audit): Why `nsh add` has no verified recipe on nsh 0.11.1 and the submodule is the supported route.
+
+## Research, standards and gates
+
+- [research/testing-practice.md](https://github.com/jixoai/nsh-solid-glass/blob/main/research/testing-practice.md): the one-app-per-test rule (upstream longbridge/nsh#9240), measurements, runner facts, the gate and its boundaries.
+- [research/liquid-glass.md](https://github.com/jixoai/nsh-solid-glass/blob/main/research/liquid-glass.md): the Liquid Glass study — native glass tiers, tints, deviations and platform limits.
+- [research/platform-matrix-0.10.md](https://github.com/jixoai/nsh-solid-glass/blob/main/research/platform-matrix-0.10.md): per-platform blur, corners, window chrome, safe areas, fallback; measured vs documented-only hosts.
+- [research/solid-glass-ai-parity.md](https://github.com/jixoai/nsh-solid-glass/blob/main/research/solid-glass-ai-parity.md): the upstream → native AI Elements parity matrix and recorded deviations.
+- [research/reactbits.md](https://github.com/jixoai/nsh-solid-glass/blob/main/research/reactbits.md): the effects study.
+- [App icon standard — skill reference](https://github.com/jixoai/nsh-solid-glass/blob/main/skills/nsh-solid-glass/references/icons.md): the Vitro standard (LOGO-only, macOS squircle Liquid Glass, `vitro new/render/export`); `docs/ICONS.md` is the planned canonical document in change #206.
+
+## Optional
+
+- [docs/screenshots](https://github.com/jixoai/nsh-solid-glass/blob/main/docs/screenshots): the 12 README screenshots captured on a live macOS AppKit host.
+- [LICENSE](https://github.com/jixoai/nsh-solid-glass/blob/main/LICENSE) · [NOTICE](https://github.com/jixoai/nsh-solid-glass/blob/main/NOTICE): MIT license and attribution.

@@ -64,6 +64,8 @@ nsh run --target macos --window-size 1440x900
 
 Richiede la NSH CLI (`nsh` 0.11.1+). Per consumare il kit, fissa questo repository come git submodule a `sg-v2.13.2` e importa `src/sg/index.ts`. Il contratto completo — layout, override di tema e brand, inventario dei componenti, matrice delle piattaforme, gate e note di migrazione — è in [INTEGRATION.md](INTEGRATION.md).
 
+- **Docs per agenti.** [Skill per i consumer](skills/nsh-solid-glass/SKILL.md) · [llms.txt](llms.txt) · Sito docs [llms.txt](https://nsh-solid-glass.jixoai.com/llms.txt)
+
 ## Link
 
 - [INTEGRATION.md](INTEGRATION.md) — contratto per i consumer
