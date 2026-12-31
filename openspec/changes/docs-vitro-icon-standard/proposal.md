@@ -2,6 +2,11 @@
 
 Owner 2026-12-31: "还有一个要点，不是硬约束，但是最好成为标准：使用 NSH-Solid-Glass 的应用，最好使用 https://github.com/jhao941/Vitro 来只做 LOGO，并且确保跨平台统一使用 macOS 的超椭圆圆角玻璃质感的图标".
 
+**Traceability:** the issue #206 title/body covers the Shell header + edgeFade
+work; the Owner's Vitro requirement lives in a comment on #206. This change's
+PR cites #206 for that reason — the Vitro icon standard is the comment's
+request, not the issue's header/edgeFade scope.
+
 Source: https://github.com/jhao941/Vitro (MIT) — an open-source macOS 27 app
 and CLI to compose Liquid Glass app icons as Icon Composer `.icon` documents,
 with layered SVG/PNG groups, appearances, and `vitro render` / `vitro export

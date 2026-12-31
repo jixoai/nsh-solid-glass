@@ -646,6 +646,11 @@ export function vitroTemplateProblems(iconDir, canonicalSvgBytes, name = "assets
         continue;
       }
       const imageName = layer["image-name"];
+      // Rule (d) reads only a plain `image-name`. A template later regenerated
+      // with per-appearance/platform `image-name-specializations` (no plain
+      // `image-name`) would be reported as "has no image-name"; that is
+      // expected for the committed one-image-per-layer template (Vitro `new`
+      // writes a plain `image-name`), not a supported layout.
       if (typeof imageName !== "string" || imageName.trim() === "") {
         problems.push(`${name}/icon.json: layer "${layer.name ?? "?"}" in group "${gname}" has no image-name`);
         continue;
