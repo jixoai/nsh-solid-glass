@@ -692,12 +692,6 @@ function innermostBrace(braces, index) {
   return best;
 }
 
-/** The scope token range `[start, end]` (inclusive) an index belongs to: the
- * innermost `{ ... }` block, or the whole file at top level. */
-function scopeRangeAt(braces, index) {
-  return innermostBrace(braces, index) ?? [0, Infinity];
-}
-
 /** All parameter name token indices of a parameter list `(...)` at `open`:
  * plain identifiers, rest `...name`, optional `name?: T`, destructured
  * object/array patterns (`{ t }`, `{ a: t }`, `[t]`), with defaults. Only
@@ -826,20 +820,21 @@ function functionRanges(tokens) {
   return { ranges, pairs, parameterLists };
 }
 
-/** The scope range (block) of an index for declaration/shadow purposes: the
- * innermost `{ ... }` block, the top level for module scope, or a loop body
- * range when the index sits in a loop header. */
+/** The scope range of an index for declaration/shadow purposes: the loop
+ * body range `[for/while, statementEnd(header + 1)]` when the index sits in a
+ * `for`/`for await`/`while` header (`for (let t = 0; …)`, `for (const t of …)`,
+ * `for (const t in obj)`, `for (const { t } of xs)` — the header declaration
+ * belongs to the loop body), otherwise the innermost `{ ... }` block, or the
+ * whole file at top level. */
 function scopeOf(tokens, pairs, index) {
-  if (index > 0 && (isWord(tokens[index - 1], "const") || isWord(tokens[index - 1], "let") || isWord(tokens[index - 1], "var"))) {
-    // `for (const x of …)` header declarations belong to the loop body.
-    for (let k = index; k >= 0; k -= 1) {
-      if ((isWord(tokens[k], "for") || isWord(tokens[k], "while")) && !(k > 0 && isPunct(tokens[k - 1], "."))) {
-        const header = isWord(tokens[k], "for") && isWord(tokens[k + 1], "await") ? k + 2 : k + 1;
-        if (!isPunct(tokens[header], "(")) continue;
-        const headerClose = matching(tokens, header);
-        if (headerClose < 0 || headerClose < index) continue;
-        return [k, statementEnd(tokens, headerClose + 1)];
-      }
+  for (let k = index; k >= 0; k -= 1) {
+    if ((isWord(tokens[k], "for") || isWord(tokens[k], "while")) && !(k > 0 && isPunct(tokens[k - 1], "."))) {
+      const header = isWord(tokens[k], "for") && isWord(tokens[k + 1], "await") ? k + 2 : k + 1;
+      if (!isPunct(tokens[header], "(")) continue;
+      const headerClose = matching(tokens, header);
+      if (headerClose < 0) continue;
+      if (index < header || index > headerClose) continue;
+      return [k, statementEnd(tokens, headerClose + 1)];
     }
   }
   return innermostBrace(pairs.braces, index) ?? [0, Infinity];
@@ -896,20 +891,22 @@ function buildBindings(tokens) {
       if (isPunct(tokens[eq], ":")) {
         eq = skipTypeAnnotation(tokens, eq);
         if (eq < 0) break;
-        if (isPunct(tokens[eq], ",")) {
-          // `n: number,` — annotation without initializer; continue the list.
+        if (!isPunct(tokens[eq], "=")) {
+          // `let n: number;` / `let n: number, y = …` — annotation without
+          // initializer: a shadow binding; continue the list on a comma.
+          add(name.value, "shadow", scope, cursor);
+          if (!isPunct(tokens[eq], ",")) break;
           cursor = eq + 1;
           continue;
         }
-        if (!isPunct(tokens[eq], "=")) break;
       }
       if (!isPunct(tokens[eq], "=")) {
-        // `const n, m = test` / `let n;` — no initializer; continue if comma.
-        if (isPunct(tokens[cursor + 1], ",")) {
-          cursor += 2;
-          continue;
-        }
-        break;
+        // `let n;` / `let n, y = …` / `var t;` — no initializer: a shadow
+        // binding; continue the list on a comma.
+        add(name.value, "shadow", scope, cursor);
+        if (!isPunct(tokens[cursor + 1], ",")) break;
+        cursor += 2;
+        continue;
       }
       const end = aliasExprEnd(tokens, eq + 1);
       const expr = tokens.slice(eq + 1, end);
@@ -1448,6 +1445,49 @@ t("top", async () => {
   await open("./A.tsx");
 });`,
   ],
+  [
+    "for-let counter shadows the alias only inside the loop body",
+    `import { open, test as t } from "nsh/test";
+for (let t = 0; t < 3; t += 1) {}
+t("real", async () => {
+  await open("./App.tsx");
+});`,
+  ],
+  [
+    "for-of destructured loop variable shadows the alias only inside the loop",
+    `import { open, test as t } from "nsh/test";
+for (const { t } of xs) {}
+t("real", async () => {
+  await open("./App.tsx");
+});`,
+  ],
+  [
+    "for-of loop variable named t with a literal test inside passes",
+    `import { open, test } from "nsh/test";
+for (const t of ts) {
+  test(\`page \${t}\`, async () => {
+    await open("./App.tsx");
+  });
+}`,
+  ],
+  [
+    "uninitialized let/var declarations shadow the alias",
+    `const t = test;
+function helper() {
+  let t, y;
+  t("not a test", async () => {
+    await open("./A.tsx");
+    await open("./B.tsx");
+  });
+}
+function other() {
+  var t;
+  t("not a test", async () => {
+    await open("./A.tsx");
+    await open("./B.tsx");
+  });
+}`,
+  ],
 ];
 
 const BAD = [
@@ -1742,6 +1782,69 @@ pixelTest("two opens", async () => {
   await open("./B.tsx");
 });`,
     "multi-open",
+  ],
+  [
+    "for-let counter shadow does not leak past the loop body",
+    `import { open, test as t } from "nsh/test";
+for (let t = 0; t < 3; t += 1) {}
+t("two opens", async () => {
+  await open("./A.tsx");
+  await open("./B.tsx");
+});`,
+    "multi-open",
+  ],
+  [
+    "for-of destructured shadow does not leak past the loop body",
+    `import { open, test as t } from "nsh/test";
+for (const { t } of xs) {}
+t("two opens", async () => {
+  await open("./A.tsx");
+  await open("./B.tsx");
+});`,
+    "multi-open",
+  ],
+  [
+    "for-of loop variable named t shadows the alias inside the loop",
+    `import { open, test as t } from "nsh/test";
+for (const t of ts) {
+  t("not a test", async () => {
+    await open("./A.tsx");
+  });
+}`,
+    "loop-open",
+  ],
+  [
+    "for-of destructured loop variable shadows the alias inside the loop",
+    `const t = test;
+for (const { t } of xs) {
+  t("not a test", async () => {
+    await open("./A.tsx");
+    await open("./B.tsx");
+  });
+}`,
+    "loop-open",
+  ],
+  [
+    "for-in loop variable shadows the alias inside the loop",
+    `const t = test;
+for (const t in obj) {
+  t("not a test", async () => {
+    await open("./A.tsx");
+    await open("./B.tsx");
+  });
+}`,
+    "loop-open",
+  ],
+  [
+    "for-await loop variable shadows the alias inside the loop",
+    `const t = test;
+for await (const t of xs) {
+  t("not a test", async () => {
+    await open("./A.tsx");
+    await open("./B.tsx");
+  });
+}`,
+    "loop-open",
   ],
 ];
 
