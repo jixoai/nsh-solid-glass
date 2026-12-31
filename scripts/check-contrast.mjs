@@ -264,8 +264,21 @@ export function hudTokenProblems(theme) {
   return problems;
 }
 
+// The contrast gate mirrors the nsh#9376 calibration table for the native
+// Liquid Glass tiers (LIQUID_TINT_TABLE in src/sg/kit/liquid.tsx): ink on each
+// calibrated tint over the page background, light and dark.
+export const LIQUID_TINTS = {
+  menu: { light: 0.34, dark: 0.42 },
+  composer: { light: 0.32, dark: 0.58 },
+  composerTyping: { light: 0.5, dark: 0.64 },
+  quiet: { light: 0.56, dark: 0.08 },
+  tone: { light: 0.2, dark: 0.26 },
+  pill: { light: 0.78, dark: 0.72 },
+  main: { light: 0.88, dark: 0.88 },
+};
+
 /** Measure every recipe and return rows plus any AA failures. */
-export function measure(theme, share, linkOpacity = { hover: LINK_HOVER_OPACITY, active: LINK_ACTIVE_OPACITY }, waveformAlpha = 1, confirmBarAlpha = 1, ringMarkAlpha = 1) {
+export function measure(theme, share, linkOpacity = { hover: LINK_HOVER_OPACITY, active: LINK_ACTIVE_OPACITY }, waveformAlpha = 1, confirmBarAlpha = 1, ringMarkAlpha = 1, liquidTints = LIQUID_TINTS) {
   const rows = [];
   const problems = [];
 
@@ -275,6 +288,27 @@ export function measure(theme, share, linkOpacity = { hover: LINK_HOVER_OPACITY,
     if (!(ratio >= min)) {
       problems.push(`${scheme}/${surface}: ${subject} ${state} = ${ratio.toFixed(2)}:1 (< ${min}:1)`);
     }
+  };
+
+  const liquidLayer = (scheme, surface, backing, typing = false) => {
+    const row = typing && surface === "composer" ? liquidTints.composerTyping : liquidTints[surface];
+    const dark = scheme === "dark";
+    const alpha = dark ? row.dark : row.light;
+    const white = { r: 1, g: 1, b: 1, a: 1 };
+    const black = { r: 0, g: 0, b: 0, a: 1 };
+    let color;
+    if (surface === "tone" || surface === "pill") {
+      const d = tokenColor(theme, scheme, "destructive");
+      color = { ...d, a: d.a * alpha };
+    } else if (surface === "main") {
+      color = { ...(dark ? white : black), a: alpha };
+    } else if (dark && (surface === "menu" || surface === "composer")) {
+      const b = tokenColor(theme, scheme, "background");
+      color = { ...b, a: alpha };
+    } else {
+      color = { ...white, a: alpha };
+    }
+    return composite(color, backing);
   };
 
   for (const scheme of ["light", "dark"]) {
@@ -434,15 +468,31 @@ export function measure(theme, share, linkOpacity = { hover: LINK_HOVER_OPACITY,
       check(scheme, name, "Toast warning icon", "rest", semanticInk.warning, toastTile);
       check(scheme, name, "Toast error icon", "rest", semanticInk.destructive, toastTile);
 
-      // Liquid Glass: regular and clear keep the glass-control fill; primary
-      // and destructive use the tone inks liquidInk() returns. `clear` is
-      // exposed only because these controlled surfaces clear AA.
-      const liquidGlass = composite(tokenColor(theme, scheme, "glass-control"), bg);
+      // Liquid Glass (nsh#9376): the colour is the tint — a native surface is
+      // transparent and the tint sits in glassTintColor. Measure the ink the
+      // components draw on each calibrated tint over the page background:
+      // quiet button 0.56 white / 0.08 white; menu 0.34 white / 0.42 of the dark
+      // surface colour; composer 0.32 / 0.58 (0.50 / 0.64 while typing) with
+      // the muted-foreground label; the coloured button 0.20 / 0.26 of the
+      // destructive token with the toneInk("destructive") label; the main
+      // action 0.88 black (light) / white (dark) with primary-foreground. The
+      // web blur tier keeps the glass-control fill; the selected state stays
+      // on glass-state + foreground.
+      const quietTint = liquidLayer(scheme, "quiet", bg);
+      const menuTint = liquidLayer(scheme, "menu", bg);
+      const composerTint = liquidLayer(scheme, "composer", bg);
+      const composerTypingTint = liquidLayer(scheme, "composer", bg, true);
+      const toneTint = liquidLayer(scheme, "tone", bg);
+      const mainTint = liquidLayer(scheme, "main", bg);
       const liquidSelectedColor = mixOklab(glassState, 0.94, foreground, 0.06);
       const liquidSelectedBg = composite(liquidSelectedColor, bg);
-      check(scheme, name, "Liquid glass", "regular/clear", foreground, liquidGlass);
-      check(scheme, name, "Liquid primary", "rest", primaryInk, composite({ ...primary, a: 0.82 }, bg));
-      check(scheme, name, "Liquid destructive", "rest", semanticInk.destructive, composite(tint(theme, scheme, "destructive", 24), bg));
+      check(scheme, name, "Liquid quiet", "rest", foreground, quietTint);
+      check(scheme, name, "Liquid menu", "rest", foreground, menuTint);
+      check(scheme, name, "Liquid composer", "rest", mutedForeground, composerTint);
+      check(scheme, name, "Liquid composer", "typing", mutedForeground, composerTypingTint);
+      check(scheme, name, "Liquid primary", "rest", primaryInk, mainTint);
+      check(scheme, name, "Liquid destructive", "rest", semanticInk.destructive, toneTint);
+      check(scheme, name, "Liquid blur glass-control", "regular/clear", foreground, composite(tokenColor(theme, scheme, "glass-control"), bg));
       check(scheme, name, "Liquid selected primary", "rest", foreground, liquidSelectedBg);
       check(scheme, name, "Liquid selected destructive", "rest", foreground, liquidSelectedBg);
 
@@ -715,9 +765,15 @@ export function sourceProblems({ materials, base, ui, overlays, ai, solid, liqui
   }
   if (liquid !== undefined) {
     if (!/toneInk\("destructive"\)/.test(liquid)) problems.push("src/sg/kit/liquid.tsx: destructive ink must use toneInk(\"destructive\")");
-    if (!/token\("glass-control"\)/.test(liquid)) problems.push("src/sg/kit/liquid.tsx: the glass fill must use token(\"glass-control\")");
+    // nsh#9376 (Owner 2026-12-31): the guide's calibrated glass tint literals
+    // (white / black / dark surface) are allowed in liquid.tsx; the rest of the
+    // file stays token-driven and carries no literal hex.
+    if (!/LIQUID_TINT_TABLE/.test(liquid)) problems.push("src/sg/kit/liquid.tsx: the calibrated glass tint table (LIQUID_TINT_TABLE) is missing");
+    if (!/liquidTintFor\("menu", dark\)/.test(liquid)) problems.push("src/sg/kit/liquid.tsx: the menu popover tint must come from liquidTintFor(\"menu\", dark)");
+    if (!/token\("glass-control"\)/.test(liquid)) problems.push("src/sg/kit/liquid.tsx: the blur/fallback glass fill must use token(\"glass-control\")");
     if (!/props\.selected \? token\("foreground"\) : liquidInk\(tone\)/.test(liquid)) problems.push("src/sg/kit/liquid.tsx: selected liquid ink must use foreground");
-    if (!/opts\.selected \? token\("glass-state"\) : liquidTint\(tone, opts\.tint\)/.test(liquid)) problems.push("src/sg/kit/liquid.tsx: selected liquid fill must use glass-state");
+    if (!/opts\.selected \? token\("glass-state"\) : \(opts\.tint \?\? liquidTint\(tone, undefined, dark\)\)/.test(liquid)) problems.push("src/sg/kit/liquid.tsx: selected liquid glassTintColor must use glass-state");
+    if (!/background:\s*"transparent"|backgroundColor:\s*"transparent"/.test(liquid)) problems.push('src/sg/kit/liquid.tsx: the native glass surface must be transparent (the colour is the tint, nsh#9376)');
     if (/#[0-9a-f]{3,8}\b/i.test(liquid)) problems.push("src/sg/kit/liquid.tsx: no literal hex colour");
   }
   const toast = block(overlays, "function toastTint", "\n}");
@@ -1128,7 +1184,7 @@ const FIXTURE_SOURCES = {
   ].join("\n"),
   ai: 'function statusTone() { if (status === "running") return toneInk("running"); return toneInk("success") + toneInk("destructive") + toneInk("warning"); }\nfunction fileTone() { if (status === "renamed") return toneInk("brand"); return toneInk("success") + toneInk("destructive") + toneInk("warning"); }\nexport function InlineCitation() { <Icon tint={toneInk("brand")} /> <Text style={{ color: toneInk("brand") }} /> }\nexport function Terminal() { <Text style={{ color: toneInk("brand") }} /> }\ntint={state() === "error" ? toneInk("destructive") : undefined}\ncolor: props.state === "error" ? toneInk("destructive") : token("muted-foreground"),\n<If when={streaming()}>\n  <GradientText label={summary()} tone="shimmer" fontSize={12.5} lineHeight={18} />\n</If>',
   solid: 'color: props.tone === "error" ? toneInk("destructive") : token("foreground")\nfontSize: 11.5, lineHeight: 16, color: toneInk("warning")\nfraction() >= 0.9 ? toneInk("destructive") : fraction() >= 0.7 ? toneInk("warning")\nnotice().status === "completed"\n                    ? toneInk("success")\n                    : notice().status === "failed"\n                      ? toneInk("destructive")\nnumberOfLines: 1, fontSize: 12, lineHeight: 16, color: props.error ? toneInk("destructive")\nfontVariant: ["tabular-nums"], fontSize: 12, lineHeight: 17, color: toneInk("success")\ncolor: toneInk("destructive") }}>{`−${props.removed}`}\ncolor: line().startsWith("+")\n                  ? toneInk("success")\nline().startsWith("-")\n                    ? toneInk("destructive")\nmarginTop: 8, fontSize: 14, lineHeight: 20, color: toneInk("destructive")\nexport function DotLoader() { backgroundColor: props.tint ?? toneInk("running"); }\n<GradientText label={props.label ?? ""} tone="shimmer" fontSize={12.5} lineHeight={18} numberOfLines={1} style={{ flexShrink: 1, minWidth: 0 }} />',
-  liquid: 'export function liquidInk() { return toneInk("destructive"); }\nexport const glass = token("glass-control");\nconst ink = () => (props.selected ? token("foreground") : liquidInk(tone));\nconst tint = opts.selected ? token("glass-state") : liquidTint(tone, opts.tint);',
+  liquid: 'export const LIQUID_TINT_TABLE = { menu: { light: 0.34, dark: 0.42 } } as const;\nexport function liquidInk() { return toneInk("destructive"); }\nexport const glass = token("glass-control");\nconst ink = () => (props.selected ? token("foreground") : liquidInk(tone));\nconst tint = opts.selected ? token("glass-state") : (opts.tint ?? liquidTint(tone, undefined, dark));\nconst shadow = { backgroundColor: "transparent", borderWidth: 0, glassTintColor: opts.tint ?? liquidTintFor("menu", dark) };',
   editors: 'const RICH_TASK_CHECKBOX_CLASS = "border border-border checked:bg-primary checked:border-primary hover:border-focus-line";\nfunction editorStyles() { return { taskCheckmark: { color: token("primary-foreground"), fontSize: 12 } }; }',
   data: 'const DATATABLE_CLASSES = { resizeHandle: "bg-border", selectionOutline: "outline-1 outline-focus-line" };\nfunction dataTableStyles() { return { moveIndicator: { backgroundColor: toneInk("brand") } }; }',
   hud: [
@@ -1209,8 +1265,15 @@ function selfTest() {
     ["raw solid destructive fails", sourceProblems({ ...FIXTURE_SOURCES, overlays: FIXTURE_SOURCES.overlays.replace('backgroundColor: `color-mix(in oklab, ${token("destructive")} 88%, ${token("foreground")} 12%)`', 'backgroundColor: token("destructive")') }).length > 0, true],
     ["reverted solid-ai eyebrow fails", sourceProblems({ ...FIXTURE_SOURCES, solid: FIXTURE_SOURCES.solid.replace('fontSize: 11.5, lineHeight: 16, color: toneInk("warning")', 'fontSize: 11.5, lineHeight: 16, color: token("status-interrupted")') }).length > 0, true],
     ["reverted attachment error fails", sourceProblems({ ...FIXTURE_SOURCES, ai: FIXTURE_SOURCES.ai.replace('color: props.state === "error" ? toneInk("destructive") : token("muted-foreground"),', 'color: props.state === "error" ? token("destructive") : token("muted-foreground"),') }).length > 0, true],
-    ["reverted liquid ink fails", sourceProblems({ ...FIXTURE_SOURCES, liquid: 'export function liquidInk() { return token("destructive"); }\nexport const glass = token("glass-control");' }).length > 0, true],
-    ["literal hex in liquid fails", sourceProblems({ ...FIXTURE_SOURCES, liquid: 'export function liquidInk() { return toneInk("destructive"); }\nexport const glass = "#ffffff";' }).length > 0, true],
+    ["reverted liquid ink fails", sourceProblems({ ...FIXTURE_SOURCES, liquid: 'export const LIQUID_TINT_TABLE = {}; export function liquidInk() { return token("destructive"); }\nexport const tint = opts.selected ? token("glass-state") : (opts.tint ?? liquidTint(tone, undefined, dark));\nconst x = { backgroundColor: "transparent", glassTintColor: opts.tint ?? liquidTintFor("menu", dark) };' }).length > 0, true],
+    ["literal hex in liquid fails", sourceProblems({ ...FIXTURE_SOURCES, liquid: FIXTURE_SOURCES.liquid + '\nexport const glass = "#ffffff";' }).length > 0, true],
+    ["liquid without the calibration table fails", sourceProblems({ ...FIXTURE_SOURCES, liquid: FIXTURE_SOURCES.liquid.replace("LIQUID_TINT_TABLE", "TINTS") }).length > 0, true],
+    ["liquid native glass opaque fails", sourceProblems({ ...FIXTURE_SOURCES, liquid: FIXTURE_SOURCES.liquid.replace('backgroundColor: "transparent"', 'backgroundColor: token("glass-control")') }).length > 0, true],
+    ["liquid menu tint bypasses liquidTintFor fails", sourceProblems({ ...FIXTURE_SOURCES, liquid: FIXTURE_SOURCES.liquid.replace('glassTintColor: opts.tint ?? liquidTintFor("menu", dark)', 'glassTintColor: token("glass-control")') }).length > 0, true],
+    ["liquid pale main action fails contrast", measure(FIXTURE_THEME, 40, undefined, 1, 1, 1, { ...LIQUID_TINTS, main: { light: 0, dark: 0.88 } }).problems.some((p) => p.includes("Liquid primary")), true],
+    ["liquid opaque destructive tint fails contrast", measure(FIXTURE_THEME, 40, undefined, 1, 1, 1, { ...LIQUID_TINTS, tone: { light: 1, dark: 1 } }).problems.some((p) => p.includes("Liquid destructive")), true],
+    ["liquid main action 0.88 passes", measure(FIXTURE_THEME, 40).problems.some((p) => p.includes("Liquid primary")), false],
+    ["liquid calibrated rows pass", measure(FIXTURE_THEME, 40).rows.filter((row) => row.subject.startsWith("Liquid ") && row.ratio >= MIN_CONTRAST).length, 54],
     ["valid HUD token roles pass", hudTokenProblems(FIXTURE_THEME).length, 0],
     ["missing HUD tokens fail", hudTokenProblems({ cssVars: { light: {}, dark: {} } }).length > 0, true],
     ["opaque hud-fill fails", hudTokenProblems({ cssVars: { light: { ...FIXTURE_THEME.cssVars.light, "hud-fill": "oklch(0.985 0.003 265)" }, dark: FIXTURE_THEME.cssVars.dark } }).length > 0, true],

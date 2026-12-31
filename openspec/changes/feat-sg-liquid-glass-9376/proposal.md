@@ -26,8 +26,13 @@ table; its native surfaces lack the guide's own hairline + soft shadow.
 
 - `liquid.tsx` native tiers (`interactive`/`material`):
   - surface `backgroundColor: "transparent"`, `borderWidth: 0`; the colour lives in
-    `glassTintColor` from the guide's calibration table (light/dark), built from
-    theme tokens (`token()` + `color-mix`) — no literal hex;
+    `glassTintColor` from the guide's calibration table (light/dark); **Owner
+    decision 2026-12-31:** SG is one neutral black-and-white light/dark theme
+    with no custom accent themes, so the guide's literal white / black /
+    dark-surface rgba tints are allowed in `src/sg/kit/liquid.tsx` (the dark
+    surface tint uses `token("background")`, the coloured tones
+    `token("destructive")`; ink, fallbacks and rings stay token-driven and no
+    literal hex remains);
   - own edge: 0.5 px hairline + one soft shadow (`0 6px 20px` at ~0.10 light /
     0.42 dark; the light line an inset in dark);
   - `"regular"` under text (default material stays `regular`; `clear` remains an
@@ -40,7 +45,7 @@ table; its native surfaces lack the guide's own hairline + soft shadow.
 - Audit the other glass surfaces (popovers/dialogs/sheets/toasts/HUD: the sheet
   add wash below full height / opaque full height; no glass as large as window
   or pane unless the desktop must show; floating pills bare).
-- **Recorded conflict/exception** (Owner decision): the AppShell floating canvas
+- **Recorded conflict/exception** (Owner decision; docs record it): the AppShell floating canvas
   / NativeShell / SmallWindow keep the macOS `backdrop: "sidebar"` behindWindow
   native material (the Owner's 2026-12-28 reference for a window that shows the
   desktop); the docs record this as nsh#9376's documented exception and note
@@ -55,4 +60,5 @@ table; its native surfaces lack the guide's own hairline + soft shadow.
 ## Non-goals
 
 - No runtime pin bump (0.12 still lacks #9263/#9208); no theme JSON change
-  (zero literal hex / no new theme token; tints are token-derived).
+  (no new theme token; the calibrated tint literals live only in
+  `src/sg/kit/liquid.tsx` — Owner decision; no theme JSON change).

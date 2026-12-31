@@ -6,8 +6,13 @@
 
 A native Liquid Glass tier (`interactive`/`material`) MUST set
 `backgroundColor: "transparent"` and `borderWidth: 0` on the glass surface and
-MUST carry the colour, and the contrast text needs, in `glassTintColor` derived
-from theme tokens (no literal hex). `liquid` tint MUST NOT exceed 0.8 alpha
+MUST carry the colour, and the contrast text needs, in `glassTintColor` from the
+guide's calibration table. **Owner decision 2026-12-31:** SG is one neutral
+black-and-white light/dark theme with no custom accent themes, so the guide's
+literal white / black / dark-surface rgba tints are allowed in
+`src/sg/kit/liquid.tsx`; the dark surface tint uses `token("background")`, the
+coloured tones `token("destructive")`, and ink, fallbacks and rings stay
+token-driven (no literal hex). `liquid` tint MUST NOT exceed 0.8 alpha
 except the single main action (`LiquidButton tone="primary"`), which MUST be at
 most 0.9.
 
@@ -46,7 +51,9 @@ The native glass tint MUST follow the guide's starting alphas: menu/toast 0.34
 of white (light) / 0.42 of the dark surface (dark); composer/bar 0.32 / 0.58
 (0.50 / 0.64 while typing); quiet button 0.56 / 0.08; coloured button 0.20 /
 0.26; coloured pill with a white label 0.78 / 0.72; main action pure black in
-light / white in dark 0.88. Tints are token-derived, never literal hex.
+light / white in dark 0.88. Tints follow the table (the guide's white / black /
+dark-surface values; Owner decision 2026-12-31 allows those literals in
+`liquid.tsx`) — never a hex literal.
 
 #### Scenario: quiet button tint
 - **WHEN** `liquidControl` renders the quiet glass button in light / dark

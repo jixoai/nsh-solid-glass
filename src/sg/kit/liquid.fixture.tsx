@@ -4,7 +4,7 @@
 // the production component.
 
 import { colorScheme, mount, platform, setColorScheme, signal, Text, View } from "nsh";
-import { LiquidButton, LiquidMenu, liquidTier, type MenuAction } from "../../sg";
+import { LiquidButton, LiquidMenu, liquidGlassEffect, liquidTier, type MenuAction } from "../../sg";
 
 function LiquidGallery() {
   const presses = signal(0);
@@ -37,6 +37,7 @@ function LiquidGallery() {
       <Text testID="liquid-tier-css">{liquidTier({ webGlass: "css", terminal: platform.idiom === "terminal" })}</Text>
       <Text testID="liquid-tier-shader">{liquidTier({ webGlass: "shader", shaders: false, terminal: platform.idiom === "terminal" })}</Text>
       <Text testID="liquid-tier-off">{liquidTier({ glass: "off", terminal: platform.idiom === "terminal" })}</Text>
+      <Text testID="liquid-effects">{`enabled=${liquidGlassEffect(tier(), "regular", true, false) ?? "none"} disabled=${liquidGlassEffect(tier(), "regular", true, true) ?? "none"} popup=${liquidGlassEffect(tier(), "regular", false) ?? "none"}`}</Text>
 
       <View style={{ flexDirection: "row", gap: 10, alignItems: "center" }}>
         <LiquidButton testID="liquid-button" label="Glass action" icon="sparkles" onPress={() => presses.set(presses() + 1)} />

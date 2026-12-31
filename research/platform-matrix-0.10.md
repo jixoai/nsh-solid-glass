@@ -24,6 +24,17 @@ an nsh fix + pin bump).
   here can build or run them, so nothing in their rows is marked verified. Windows 10 (and Windows 11 21H2,
   builds below 22621) is documented-only: no system Mica / system backdrop.
 - The demo's own pages describe the same matrix; keep them in sync with this file.
+- **Liquid Glass on macOS 26+/iOS 26+ (nsh#9376, 2026-12-31, docs-only guide update):** the native
+  `glassEffect` tiers in `src/sg/kit/liquid.tsx` follow the guide — `backgroundColor: "transparent"`,
+  `borderWidth: 0`, colour in `glassTintColor` from the calibration table (≤ 0.8; main action 0.88),
+  own 0.5 px hairline + `0 6px 20px` soft shadow (inset light line in dark), `"regular"` under text,
+  `"regular interactive"` on the pressable view only while enabled (disabled plain `"regular"`).
+  **Exception (Owner decision):** SG's AppShell floating canvas / NativeShell / SmallWindow keep the
+  macOS `backdrop: "sidebar"` `behindWindow` material (Windows `"popover"` Acrylic) as the guide's
+  "window that must show the desktop" case; the guide's ~55 vs ~115 fps scrolling cost on a 120 Hz
+  M3 MacBook is **unmeasured here** — a full-window `glassEffect` or pane-sized glass is otherwise
+  avoided. The guide's iOS 26 sheet wash (0.5 / 0.6) is not applied: SG's `Sheet` draws `popover()`
+  over the native Dialog layer, not an iOS 26 `glassEffect` sheet. Details: `research/liquid-glass.md` §11.
 
 ## Matrix
 

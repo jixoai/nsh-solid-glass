@@ -869,3 +869,114 @@ the gate is extended), and `check-upstream-pin --local`.
 [#57]: https://github.com/jixoai/nsh-solid-glass/issues/57
 [#58]: https://github.com/jixoai/nsh-solid-glass/issues/58
 [#59]: https://github.com/jixoai/nsh-solid-glass/issues/59
+
+## 11. nsh#9376 — the design guide's Liquid Glass rules applied (`feat-sg-liquid-glass-9376`, issue #206)
+
+Source: `https://github.com/longbridge/nsh/pull/9376` ("docs: Teach the design guide
+how to get Liquid Glass right", merged 2026-12-31, **docs-only** — no runtime API
+change; the `glassEffect`/`glassTintColor` types in 0.11.1 are unchanged). Owner
+2026-12-31: "我们的 AppShell 可能要大升级，这是官方提供的最佳实践，我希望你彻底践行。"
+
+**What the guide now says** ("Cross-platform material strategy", "Where glass belongs:
+chrome, floating panes, and content", "Tinting, curves, interactive pills, and overlays",
+"Look at the glass, then hold it with a test"):
+
+- **The colour is the tint.** iOS/macOS draw a view's `backgroundColor` *over* its glass
+  material: `backgroundColor: "transparent"`, `borderWidth: 0`, colour in `glassTintColor`.
+  Even a 30–50% fill turns a composer/menu/button into a flat grey slab.
+- **Calibration table (light / dark):** menu, toast 0.34 white / 0.42 dark surface;
+  composer or bar with muted text 0.32 (0.50 typing) / 0.58 (0.64 typing); quiet button
+  0.56 / 0.08 white; coloured button with a label in that colour 0.20 / 0.26; coloured
+  pill with a white label 0.78 / 0.72; main action pure black (dark: white) 0.88. Tint
+  ≤ 0.8 normally, the main action ≤ 0.9 (at 0.80 white behind turns black into dark grey).
+- **`regular` under text, not `clear`** (with Reduce Transparency on macOS draws `clear`
+  as an opaque dark grey, in light mode too); `clear` stays for iOS pills over photos.
+- **Own edge:** one 0.5 px hairline + one soft shadow (`0 6px 20px` at ~0.10 light,
+  0.42 dark); in dark mode the light line is an `inset` (an outer light line refracts into
+  bright smears). No opaque fill, solid border or heavy shadow on interactive glass.
+- **Interactive glass:** `"regular interactive"` on the pressable view itself; a disabled
+  control is plain `"regular"` (it must not swell under the finger).
+- **No glass as large as the window or a pane** (measured ~55 vs ~115 fps scrolling on a
+  120 Hz M3 MacBook with a window-size + pane-size glass on a nearly idle main thread).
+  A window that must show the desktop takes ONE system material (`backdrop: "sidebar"` on
+  macOS, `"popover"` Acrylic on Windows), nothing opaque over it, no glass pane on top.
+- **Hold it in tests:** export the glass styles per material and assert liquid =
+  transparent `backgroundColor` + tint ≤ 0.8 (main action 0.9), blur = `backdropFilter` +
+  fill ≤ 0.8, a menu keeps its hairline and shadow, in both appearances.
+
+**Applied in `src/sg/kit/liquid.tsx`** (SG is one neutral black-and-white light/dark
+theme with no custom accent themes — Owner decision 2026-12-31 — so the guide's literal
+white / black / dark-surface colours are allowed for the tints and edge; ink, fallbacks
+and rings stay token-driven, no literal hex, no theme JSON change):
+
+| Rule | Before (sg-v1.5.0) | Now |
+| --- | --- | --- |
+| Native fill | token fill over the glass (`surfaceStyle(tint, BLUR.pane)`) + `glassEffect`/`glassTintColor` | `backgroundColor: "transparent"`, `borderWidth: 0`, tint only in `glassTintColor` |
+| Quiet button tint | `token("glass-control")` (55% light / 7% dark) | 0.56 white light / 0.08 white dark (`LIQUID_TINT_TABLE.quiet`) |
+| Main action tint | `color-mix(primary 82%)` | pure black 0.88 light / white 0.88 dark (main-action cap 0.9) |
+| Destructive tint | `color-mix(destructive 24%)` | 0.20 light / 0.26 dark (the coloured-button row) |
+| Menu popup tint | `token("glass-control")` + `popover()` fill | 0.34 white light / 0.42 of `token("background")` dark (`liquidTintFor("menu", dark)`) |
+| Native edge | Solid Glass rim/hairline/edge/contact/shade tokens | `liquidEdgeShadow(dark)`: `0 0 0 0.5px` hairline + `0 6px 20px` soft shadow; dark adds `inset 0 0 0 0.5px` light line |
+| Disabled control | `"regular interactive"` (same as enabled) | plain `"regular"` (`liquidGlassEffect(..., disabled)`; `LiquidButton` passes `disabled`) |
+| Interactive glass | `"regular interactive"` on a tier | on the pressable view (`BaseButton` own `style`), only while enabled |
+| Web `css` tier | `surfaceStyle(token("glass-control"), BLUR.pane)` + Canvas rim | `backdropFilter` + ≤0.8 fill (`glass-control` 55%/7%, primary 78%, destructive 24%; popover 78% of `popover`) + the same edge + Canvas rim |
+| Fallback tier | Solid Glass `Button`/`DropdownMenu` | unchanged (solid-glass recipe stays visually identical) |
+| Selection | `token("glass-state")` fill | `token("glass-state")` in `glassTintColor` on native; fill on blur/fallback |
+
+Exported additions (barrel re-exported): `liquidTintFor(surface, dark, typing?)`,
+`liquidEdgeShadow(dark)`, `LIQUID_TINT_TABLE`, `LIQUID_GLASS_TINT_MAX` (0.8),
+`LIQUID_GLASS_TINT_MAIN_MAX` (0.9); `liquidGlassEffect` gains an optional `disabled`
+flag, `liquidTint` an optional `dark` override, `liquidControl`/`liquidPopover` an optional
+`dark` override for pure tests. `LiquidTintSurface` is `menu | composer | composerTyping
+| quiet | tone | pill | main`. Note: `tone` and `pill` tint `token("destructive")` (SG's
+only coloured tone); the guide's green Merge example is the coloured-button row.
+
+**Deviations and limits**
+
+- **Literal tints:** the guide's white / black / dark-surface rgba values are literal in
+  `liquid.tsx` (Owner decision, see above); `token("background")` is still used for the
+  dark-surface tint so dark follows the theme. Every other colour is a token.
+- **`composer`/`pill` rows are table-only:** SG has no composer or coloured-pill Liquid
+  Glass control in this module; the table exports them (`liquidTintFor("composer", dark,
+  typing?)`, `liquidTintFor("pill", dark)`) for a consumer that builds such a surface, and
+  `check-contrast.mjs` measures the composer row's muted ink.
+- **Window material exception (recorded, Owner 2026-12-28 reference):** SG's AppShell
+  floating canvas (`FloatingChromeLayer`), `NativeShell` and `SmallWindow` keep the macOS
+  `backdrop: "sidebar"` `behindWindow` material (Windows `"popover"` Acrylic) as the
+  guide's "window that must show the desktop" case. The guide's frame-rate cost (~55 vs
+  ~115 fps on a 120 Hz M3 MacBook) is **unmeasured here**; no glass pane sits on top and
+  the card is opaque (`floatingSurface()`).
+- **Other glass surfaces audited, unchanged:** `glassEffect`/`glassTintColor` appear in
+  `src/sg/kit/liquid.tsx` only (SmallWindow dropped its glass tier in `sg-v2.10.0`;
+  `smallWindowMaterial().glassEffect` stays `undefined`, never revived). Overlays
+  (`popover()`, `panel()`, `pane()`, dialogs/sheets/toasts) and the HUD (`hudSurface`) are
+  Solid Glass / blur recipes for non-native hosts, not native `glassEffect` surfaces —
+  their look is unchanged. The sheet's iOS 26 own glass wash (0.5 light / 0.6 dark, opaque
+  at full height) from the guide's "Let an iOS sheet's own glass show" is **not** applied:
+  SG's `Sheet` draws `popover()` over the native Dialog layer everywhere, not a
+  `glassEffect` sheet, so there is no iOS 26 sheet glass to wash; recorded as a documented
+  deviation for a future sheet-on-glass change.
+- **No headless proof of the look:** a headless test does not draw the Glass material
+  (`app.viewStyle` shows transparent `backgroundColor`, border widths, `boxShadow`, corner
+  radii — the `glassEffect`/`glassTintColor` strings are proven by the recipe assertions in
+  `liquid.test.tsx`, not by reading the app's style). The guide's "look at the glass over
+  moving content, light and dark, with Reduce Transparency on" check on a real macOS 26/27
+  host is still required and was not recaptured in this change.
+- **No version bump:** current tree stays `sg-v2.13.2`; tests 1007 in 79 files,
+  contract gate 824 self-checks (rule (ac) 25 probes + 20 self-test cases), contrast
+  self-test 92.
+
+**Tests added (nsh#9376):** `liquid.test.tsx` — calibration table + caps + `liquidTintFor`
+values (menu/composer/typing/quiet/tone/pill/main), `liquidEdgeShadow` light/dark (inset
+light line in dark), `liquidGlassEffect` disabled → plain `regular`, native `liquidControl`
+transparent + `borderWidth: 0` + tint + edge + no `backdropFilter`, main action 0.88
+black/white, web `css` ≤0.8 fill + blur + edge, fallback unchanged, native `liquidPopover`
+transparent + menu tint + edge + never interactive, clear relief, live macOS 27 light and
+dark fixture runs (transparent background, border widths, resolved 0.5/6/20 shadow layers,
+"regular interactive"/"regular"/"regular" readout, menu opens); contract gate rule (ac)
+pins the source recipe, table, caps, edge, disabled fallback and the docs notes (nsh#9376,
+no glass as large as the window, the `backdrop: "sidebar"` exception, unmeasured cost);
+`check-contrast.mjs` measures `Liquid quiet`, `Liquid menu`, `Liquid composer`
+rest/typing, `Liquid primary` (0.88), `Liquid destructive` (0.20/0.26), the blur
+`glass-control` fill and the selected glass state (54 Liquid rows over light/dark; 85 → 92
+self-tests).

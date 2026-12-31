@@ -669,6 +669,32 @@
  *       carries the brand whenever the sidebar pane does not). 64 probes + 68
  *       self-test cases (923 checks total on the merged tree); self-test negatives
  *       revert each part.
+ *   (ae) Liquid Glass tuned the nsh#9376 way (`feat-sg-liquid-glass-9376`,
+ *       issue #206, Owner 2026-12-31 "彻底践行"; nsh#9376 is the design guide
+ *       "Liquid Glass and macOS-style interfaces", merged 2026-12-31, docs-only):
+ *       the colour is the tint — `liquidControl()` and `liquidPopover()` native
+ *       tiers keep `backgroundColor: "transparent"` and `borderWidth: 0`, carry
+ *       the calibrated `glassTintColor` (`LIQUID_TINT_TABLE`: menu 0.34/0.42,
+ *       composer 0.32/0.58 (0.50/0.64 typing), quiet 0.56/0.08, tone 0.20/0.26,
+ *       pill 0.78/0.72, main 0.88/0.88; `LIQUID_GLASS_TINT_MAX` 0.8,
+ *       `LIQUID_GLASS_TINT_MAIN_MAX` 0.9) and draw its own edge through
+ *       `liquidEdgeShadow(dark)` (one 0.5 px hairline + one `0 6px 20px` soft
+ *       shadow; the light line an `inset` in dark); `liquidGlassEffect`
+ *       falls back to plain `"regular"` while `disabled`; the popup is never
+ *       interactive; the web `css`/`shader` tier keeps `backdropFilter` + a
+ *       ≤0.8 fill (`liquidBlurTint`/`liquidBlurPopoverFill`) + the same edge;
+ *       the `fallback` tier keeps the Solid Glass recipe (`liquidTintFallback`)
+ *       through `surfaceStyle` + `liveBlurBlocked` (Android blur-less,
+ *       nsh#8715); no `surfaceStyle` fill on the native branch. Docs probe: the
+ *       current-tree AGENTS.md / INTEGRATION.md / research/liquid-glass.md name
+ *       nsh#9376, the "no glass as large as the window or a pane" rule, SG's
+ *       desktop-showing exception (macOS `backdrop: "sidebar"` on AppShell
+ *       floating canvas / NativeShell / SmallWindow) and the unmeasured
+ *       frame-rate note. 32 probes (24 liquid + 4 docs + LiquidButton seam probes) + 27 self-test cases
+ *       (923 → 950 self-checks on the merged tree); self-test negatives revert the native fill,
+ *       the transparent background / borderWidth 0, the edge shadow, the
+ *       `glassTintColor` tint, the disabled `regular`, the table rows, the caps,
+ *       the popup's edge/tint/plain-regular and the docs notes.
  *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
@@ -4417,6 +4443,29 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       }
     }
   }
+  // Rule (ae): nsh#9376 docs notes — current-tree docs must name the guide's
+  // Liquid Glass rules and SG's documented desktop-showing exception (the
+  // AppShell floating canvas / NativeShell / SmallWindow keep the macOS
+  // `backdrop: "sidebar"` behindWindow material, with the frame-rate cost
+  // noted unmeasured here). Checked on the current-tree AGENTS.md,
+  // INTEGRATION.md and research/liquid-glass.md.
+  if (docs) {
+    const docsText = ["AGENTS.md", "INTEGRATION.md", "research/liquid-glass.md"]
+      .map((file) => (typeof docs[file] === "string" ? docs[file] : ""))
+      .join("\n");
+    if (!/nsh#9376/.test(docsText)) {
+      problems.push("docs must record the nsh#9376 Liquid Glass design guide (AGENTS.md / INTEGRATION.md / research/liquid-glass.md)");
+    }
+    if (!/no glass as large as the window|window-sized glass|not as large as the window/.test(docsText)) {
+      problems.push("docs must name nsh#9376's rule: no glass as large as the window or a pane");
+    }
+    if (!/backdrop: "sidebar"/.test(docsText) || !/(exception|desktop-showing)/.test(docsText)) {
+      problems.push("docs must record SG's desktop-showing window-material exception (macOS backdrop: \"sidebar\" on AppShell floating canvas / NativeShell / SmallWindow)");
+    }
+    if (!/(unmeasured|frame-rate cost|frames a second)/.test(docsText)) {
+      problems.push("docs must note the window-material frame-rate cost is unmeasured here (nsh#9376's ~55 vs ~115 fps measurement)");
+    }
+  }
   if (progressiveBlur) {
     const clean = stripComments(progressiveBlur);
     const blur = functionDefinition(clean, "export function backdropBlurAvailable(");
@@ -4514,19 +4563,95 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       problems.push("SmallWindow windowFrameStyle must gate blur/glassEffect through blurStyle/liveBlurBlocked");
     }
   }
+  // Rule (ae): nsh#9376 — the colour is the tint: a native Liquid Glass surface
+  // keeps a transparent backgroundColor and borderWidth 0, gets its tint from
+  // the guide's calibration table (≤ 0.8; the single main action 0.88 / cap
+  // 0.9), draws its own 0.5 px hairline + 0 6px 20px soft shadow (the light
+  // line an inset in dark), and is plain "regular" while disabled. Held in
+  // tests: liquid = transparent background + tint ≤ 0.8 (main action ≤ 0.9);
+  // blur = backdropFilter + fill ≤ 0.8; a menu keeps its hairline and shadow,
+  // light and dark.
   if (liquid) {
-    const tier = functionDefinition(stripComments(liquid), "function nativeMaterialTier(");
+    const code = stripComments(liquid);
+    const tier = functionDefinition(code, "function nativeMaterialTier(");
     if (!tier) problems.push("src/sg/kit/liquid.tsx: nativeMaterialTier is missing");
     else if (/"android"/.test(tier) || /33|else.*android/.test(tier)) {
       problems.push("liquid nativeMaterialTier must have no Android native tier (Android glassEffect leaks native heap, nsh#8715)");
     }
-    const control = functionDefinition(stripComments(liquid), "export function liquidControl(");
-    if (!control || !/surfaceStyle\(tint, BLUR\.pane\)/.test(control) || !/liveBlurBlocked\(\)/.test(control)) {
-      problems.push("liquidControl must gate its backdropFilter/glassEffect through surfaceStyle(tint, BLUR.pane)/liveBlurBlocked (Android blur-less, nsh#8715)");
+    const control = functionDefinition(code, "export function liquidControl(");
+    if (!control) {
+      problems.push("src/sg/kit/liquid.tsx: liquidControl is missing");
+    } else {
+      if (!/backgroundColor:\s*"transparent"/.test(control) || !/borderWidth:\s*0/.test(control)) {
+        problems.push('liquidControl native tier must keep backgroundColor: "transparent" and borderWidth: 0 (nsh#9376: a fill over glass flattens it)');
+      }
+      if (!/liquidEdgeShadow\(dark\)/.test(control)) {
+        problems.push("liquidControl must draw its own edge through liquidEdgeShadow(dark) (0.5 px hairline + 0 6px 20px soft shadow, inset light line in dark)");
+      }
+      if (!/glassTintColor:\s*opts\.selected \? token\("glass-state"\) : \(opts\.tint \?\? liquidTint\(tone, undefined, dark\)\)/.test(control)) {
+        problems.push("liquidControl must put the colour in glassTintColor (selected glass-state, else the calibrated liquidTint(tone, undefined, dark))");
+      }
+      if (!/surfaceStyle\(fill, BLUR\.pane\)/.test(control) || !/surfaceStyle\(tint, BLUR\.pane\)/.test(control) || !/liveBlurBlocked\(\)/.test(control)) {
+        problems.push("liquidControl's blur/fallback tiers must gate through surfaceStyle + liveBlurBlocked (Android blur-less, nsh#8715)");
+      }
+      const nativeBranch = block(control, "if (effect && !blocked)", "const blurTier");
+      if (nativeBranch && /surfaceStyle\(/.test(nativeBranch)) {
+        problems.push("liquidControl must not keep a surfaceStyle fill on the native glass branch (the colour is the tint)");
+      }
     }
-    const pop = functionDefinition(stripComments(liquid), "export function liquidPopover(");
-    if (!pop || !/surfaceStyle\(|liveBlurBlocked\(\)/.test(pop)) {
-      problems.push("liquidPopover must gate its backdropFilter/glassEffect through the blur gate");
+    const effect = functionDefinition(code, "export function liquidGlassEffect(");
+    if (!effect || !/&& !disabled/.test(effect)) {
+      problems.push('liquidGlassEffect must fall back to plain "regular" while disabled (a disabled control must not swell, nsh#9376)');
+    }
+    const txFor = functionDefinition(code, "export function liquidTintFor(");
+    if (!txFor || !/LIQUID_TINT_TABLE/.test(txFor)) {
+      problems.push("liquidTintFor must read the calibrated LIQUID_TINT_TABLE");
+    }
+    const table = /export const LIQUID_TINT_TABLE = \{[\s\S]*?\} as const;/.exec(code)?.[0] ?? "";
+    const compact = table.replace(/\s+/g, "");
+    for (const needle of [
+      "menu:{light:0.34,dark:0.42}",
+      "composer:{light:0.32,dark:0.58}",
+      "composerTyping:{light:0.5,dark:0.64}",
+      "quiet:{light:0.56,dark:0.08}",
+      "tone:{light:0.2,dark:0.26}",
+      "pill:{light:0.78,dark:0.72}",
+      "main:{light:0.88,dark:0.88}",
+    ]) {
+      if (!compact.includes(needle)) {
+        problems.push(`LIQUID_TINT_TABLE must carry the nsh#9376 starting alpha ${needle}`);
+      }
+    }
+    if (!/export const LIQUID_GLASS_TINT_MAX = 0\.8;/.test(code)) problems.push("LIQUID_GLASS_TINT_MAX must be 0.8 (above it the glass is a flat fill, nsh#9376)");
+    if (!/export const LIQUID_GLASS_TINT_MAIN_MAX = 0\.9;/.test(code)) problems.push("LIQUID_GLASS_TINT_MAIN_MAX must be 0.9 for the main action (nsh#9376)");
+    const edge = functionDefinition(code, "export function liquidEdgeShadow(");
+    if (!edge || !/0 0 0 0\.5px/.test(edge) || !/0 6px 20px/.test(edge) || !/inset 0 0 0 0\.5px/.test(edge)) {
+      problems.push("liquidEdgeShadow must draw one 0.5 px hairline and one 0 6px 20px soft shadow, the light line an inset in dark (nsh#9376)");
+    }
+    const pop = functionDefinition(code, "export function liquidPopover(");
+    if (!pop) {
+      problems.push("src/sg/kit/liquid.tsx: liquidPopover is missing");
+    } else {
+      if (!/backgroundColor:\s*"transparent"/.test(pop) || !/borderWidth:\s*0/.test(pop)) {
+        problems.push('liquidPopover native tier must keep backgroundColor: "transparent" and borderWidth: 0 (nsh#9376)');
+      }
+      const popNative = block(pop, "if (effect && !blocked)", "if (opts.tier === \"css\"");
+      if (!/boxShadow:\s*liquidEdgeShadow\(dark\)/.test(popNative)) {
+        problems.push("liquidPopover must keep its own hairline + soft shadow through liquidEdgeShadow(dark) in both appearances (nsh#9376)");
+      }
+      if (!/glassTintColor:\s*opts\.tint \?\? liquidTintFor\("menu", dark\)/.test(pop)) {
+        problems.push('liquidPopover must put the menu tint (0.34 / 0.42) in glassTintColor: liquidTintFor("menu", dark)');
+      }
+      if (!/surfaceStyle\(liquidBlurPopoverFill\(\), BLUR\.pane\)/.test(pop) || !/surfaceStyle\(token\("popover"\), BLUR\.pane\)/.test(pop) || !/liveBlurBlocked\(\)/.test(pop)) {
+        problems.push("liquidPopover's blur/fallback tiers must gate through surfaceStyle + liveBlurBlocked (Android blur-less, nsh#8715)");
+      }
+      if (!/liquidGlassEffect\(opts\.tier, opts\.material, false\)/.test(pop)) {
+        problems.push("liquidPopover must not request interactive glass (a popup is not a pressable control)");
+      }
+      const popNativeBranch = block(pop, "if (effect && !blocked)", "if (opts.tier === \"css\"");
+      if (popNativeBranch && /surfaceStyle\(/.test(popNativeBranch)) {
+        problems.push("liquidPopover must not keep a surfaceStyle fill on the native glass branch (the colour is the tint, nsh#9376)");
+      }
     }
   }
   if (shellCore) {
@@ -5652,12 +5777,22 @@ function selfTest() {
     '}',
   ].join("\n");
   const goodBlurGate = 'export function blurBlocked(os: string | undefined, idiom?: string): boolean { return os === "linux" || os === "android" || idiom === "terminal"; }\nexport function liveBlurBlocked(): boolean { try { return blurBlocked(platform.os, platform.idiom); } catch { return false; } }\nexport function blurStyle(blur: string | undefined): { backdropFilter?: string } { return blur && !liveBlurBlocked() ? { backdropFilter: blur } : {}; }\nexport function surfaceStyle(fill: string, blur?: string): { backgroundColor: string; backgroundImage?: string; backdropFilter?: string } { if (liveBlurBlocked()) return { backgroundColor: token("background"), backgroundImage: `linear-gradient(${fill}, ${fill})` }; return { backgroundColor: fill, ...(blur ? { backdropFilter: blur } : {}) }; }';
-  const goodLiquid = 'function nativeMaterialTier(os: OS, version: string): LiquidTier | null { if (os === "ios") { const major = majorVersion(version); if (major >= 26) return "interactive"; return null; } if (os === "macos") { const major = majorVersion(version); if (major >= 27) return "interactive"; if (major >= 26) return "material"; return null; } return null; }\nexport function liquidControl(opts) { const blocked = liveBlurBlocked(); const base: ViewStyle = { ...surfaceStyle(tint, BLUR.pane), ...corners(radius) }; if (effect && !blocked) { base.glassEffect = effect; } return base; }\nexport function liquidPopover(opts) { const blocked = liveBlurBlocked(); const base: ViewStyle = { ...surfaceStyle(token("popover"), BLUR.pane) }; if (effect && !blocked) { base.glassEffect = effect; } return base; }';
+  const goodLiquid = [
+    'function nativeMaterialTier(os: OS, version: string): LiquidTier | null { if (os === "ios") { const major = majorVersion(version); if (major >= 26) return "interactive"; return null; } if (os === "macos") { const major = majorVersion(version); if (major >= 27) return "interactive"; if (major >= 26) return "material"; return null; } return null; }',
+    'export const LIQUID_TINT_TABLE = { menu: { light: 0.34, dark: 0.42 }, composer: { light: 0.32, dark: 0.58 }, composerTyping: { light: 0.5, dark: 0.64 }, quiet: { light: 0.56, dark: 0.08 }, tone: { light: 0.2, dark: 0.26 }, pill: { light: 0.78, dark: 0.72 }, main: { light: 0.88, dark: 0.88 } } as const;',
+    'export const LIQUID_GLASS_TINT_MAX = 0.8;',
+    'export const LIQUID_GLASS_TINT_MAIN_MAX = 0.9;',
+    'export function liquidGlassEffect(tier, material = "regular", interactive = true, disabled = false) { if (!liquidNative(tier)) return undefined; return tier === "interactive" && interactive && !disabled ? `${material} interactive` : material; }',
+    'export function liquidTintFor(surface, dark, typing = false) { const row = typing && surface === "composer" ? LIQUID_TINT_TABLE.composerTyping : LIQUID_TINT_TABLE[surface]; const alpha = dark ? row.dark : row.light; if (surface === "main") return `rgba(${dark ? "255, 255, 255" : "0, 0, 0"}, ${alpha})`; return `rgba(255, 255, 255, ${alpha})`; }',
+    'export function liquidEdgeShadow(dark) { return dark ? "0 0 0 0.5px rgba(0,0,0,0.48), 0 6px 20px rgba(0,0,0,0.42), inset 0 0 0 0.5px rgba(255,255,255,0.14)" : "0 0 0 0.5px rgba(0,0,0,0.16), 0 6px 20px rgba(0,0,0,0.10)"; }',
+    'export function liquidControl(opts) { const dark = liquidDark(opts.dark); const effect = liquidGlassEffect(opts.tier, opts.material, opts.interactive, opts.disabled); const blocked = liveBlurBlocked(); if (effect && !blocked) { return { backgroundColor: "transparent", borderWidth: 0, ...corners(radius), boxShadow: liquidEdgeShadow(dark), glassEffect: effect, glassTintColor: opts.selected ? token("glass-state") : (opts.tint ?? liquidTint(tone, undefined, dark)), ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow, opacity, transform") }; } const blurTier = opts.tier === "css" || opts.tier === "shader"; if (blurTier) { const fill = opts.selected ? token("glass-state") : liquidBlurTint(tone, opts.tint); return { ...surfaceStyle(fill, BLUR.pane), ...corners(radius), boxShadow: liquidEdgeShadow(dark) }; } const tint = opts.selected ? token("glass-state") : liquidTintFallback(tone, opts.tint); return { ...surfaceStyle(tint, BLUR.pane), ...corners(radius), boxShadow: `inset 0 1px 0 ${token("glass-rim")}` }; }',
+    'export function liquidPopover(opts) { const dark = liquidDark(opts.dark); const effect = liquidGlassEffect(opts.tier, opts.material, false); const blocked = liveBlurBlocked(); if (effect && !blocked) { return { backgroundColor: "transparent", borderWidth: 0, ...corners(R.card), boxShadow: liquidEdgeShadow(dark), glassEffect: effect, glassTintColor: opts.tint ?? liquidTintFor("menu", dark), ...popupMotion() }; } if (opts.tier === "css" || opts.tier === "shader") { return { ...surfaceStyle(liquidBlurPopoverFill(), BLUR.pane), ...corners(R.card), boxShadow: liquidEdgeShadow(dark), ...popupMotion() }; } return { ...surfaceStyle(token("popover"), BLUR.pane), ...corners(R.card), boxShadow: `inset 0 1px 0 ${token("glass-rim")}`, ...popupMotion() }; }',
+  ].join("\n");
   // Docs fixture: current-tree wording, one frozen pre-sg-v2.10.0 migration
   // note carrying the old API 31 claim and the nsh type-doc quote carry
   // Android 13+ — both exempt, so the valid fixture proves the exemptions.
   const goodDocs = {
-    "AGENTS.md": "Linux/terminal/Android at every API level in nsh 0.11.1 (longbridge/nsh#8715)/Windows 10 opt-outs = opaque `background` + `hud-fill`, no `backdropFilter`, no host band.",
+    "AGENTS.md": "Linux/terminal/Android at every API level in nsh 0.11.1 (longbridge/nsh#8715)/Windows 10 opt-outs = opaque `background` + `hud-fill`, no `backdropFilter`, no host band. Liquid Glass follows nsh#9376: no glass as large as the window or a pane; the desktop-showing exception keeps macOS `backdrop: \"sidebar\"` (frame-rate cost unmeasured here).",
     "INTEGRATION.md": "- **Migration notes for `sg-v1.10.1`:** Android platform facts now state Android 8+ support with blur from API 31.\n| Android 8+ (blur-less in nsh 0.11.1) | none: no `backdropFilter` or `glassEffect` at every API level (longbridge/nsh#8715) |",
     "research/liquid-glass.md": "The type documentation is explicit:\n\n- Drawn on **iOS 26+**, **macOS 26+**, and as a matching glass material on **Android 13+**.\n- `glassTintColor` tints the material on iOS 26, macOS 26 and Android 13+; `null`\n\nThere is **no `glassEffect` availability accessor** in 0.11.1. Android draws no backdrop blur or glass at any API level (longbridge/nsh#8715).",
     "research/platform-matrix-0.10.md": "| **Android 8+ (blur-less in nsh 0.11.1)** | no `backdropFilter` or `glassEffect` at every API level (longbridge/nsh#8715) |",
@@ -6900,8 +7035,24 @@ function selfTest() {
     ["hudBlurAvailable stale Android API check fails", contractProblems({ ...good, materials: good.materials.replace('if (blurBlocked(os)) return false;', 'if (blurBlocked(os)) return false; if (os === "android" && majorVersion(version) < 31) return false;') }).length > 0, true],
     ["ai raw popover blur fails", contractProblems({ ...good, ai: good.ai.replace('...surfaceStyle(token("popover"), BLUR.pane)', 'backgroundColor: token("popover"), backdropFilter: BLUR.pane').replaceAll('surfaceStyle(', 'rawSurface(') }).length > 0, true],
     ["solid-ai raw panel blur fails", contractProblems({ ...good, solid: good.solid.replaceAll('surfaceStyle(token("panel"), BLUR.pane)', 'backgroundColor: token("panel"), backdropFilter: BLUR.pane') }).length > 0, true],
-    ["liquid nativeMaterialTier Android tier fails", contractProblems({ ...good, liquid: good.liquid.replace('return null; }\nexport function liquidControl', 'if (os === "android") return majorVersion(version) >= 33 ? "interactive" : null; return null; }\nexport function liquidControl') }).length > 0, true],
-    ["liquidControl bypasses blur gate fails", contractProblems({ ...good, liquid: good.liquid.replace('...surfaceStyle(tint, BLUR.pane)', 'backgroundColor: tint, backdropFilter: BLUR.pane').replaceAll('surfaceStyle(', 'rawSurface(') }).length > 0, true],
+    ["liquid nativeMaterialTier Android tier fails", contractProblems({ ...good, liquid: good.liquid.replace('return null; }\nexport const LIQUID_TINT_TABLE', 'if (os === "android") return majorVersion(version) >= 33 ? "interactive" : null; return null; }\nexport const LIQUID_TINT_TABLE') }).length > 0, true],
+    ["liquidControl native branch keeps a fill fails", contractProblems({ ...good, liquid: good.liquid.replace('if (effect && !blocked) { return { backgroundColor: "transparent", borderWidth: 0,', 'if (effect && !blocked) { return { ...surfaceStyle(tint, BLUR.pane), backgroundColor: "transparent", borderWidth: 0,') }).length > 0, true],
+    ["liquidControl bypasses blur gate fails", contractProblems({ ...good, liquid: good.liquid.replace('...surfaceStyle(fill, BLUR.pane)', 'backgroundColor: fill, backdropFilter: BLUR.pane').replaceAll('surfaceStyle(', 'rawSurface(') }).length > 0, true],
+    ["liquidControl native transparent background dropped fails", contractProblems({ ...good, liquid: good.liquid.replace('if (effect && !blocked) { return { backgroundColor: "transparent", borderWidth: 0,', 'if (effect && !blocked) { return { backgroundColor: token("glass-control"), borderWidth: 0,') }).length > 0, true],
+    ["liquidControl native borderWidth dropped fails", contractProblems({ ...good, liquid: good.liquid.replace('if (effect && !blocked) { return { backgroundColor: "transparent", borderWidth: 0,', 'if (effect && !blocked) { return { backgroundColor: "transparent", borderWidth: 1,') }).length > 0, true],
+    ["liquidControl edge shadow dropped fails", contractProblems({ ...good, liquid: good.liquid.replaceAll('boxShadow: liquidEdgeShadow(dark)', 'boxShadow: "none"') }).length > 0, true],
+    ["liquidControl tint bypasses glassTintColor fails", contractProblems({ ...good, liquid: good.liquid.replace('glassTintColor: opts.selected ? token("glass-state") : (opts.tint ?? liquidTint(tone, undefined, dark))', 'backgroundColor: liquidTint(tone, undefined, dark)') }).length > 0, true],
+    ["liquidGlassEffect disabled interactive fails", contractProblems({ ...good, liquid: good.liquid.replace('interactive && !disabled ? `${material} interactive` : material', 'interactive ? `${material} interactive` : material') }).length > 0, true],
+    ["liquid tint table alpha drifts fails", contractProblems({ ...good, liquid: good.liquid.replace('quiet: { light: 0.56, dark: 0.08 }', 'quiet: { light: 0.64, dark: 0.08 }') }).length > 0, true],
+    ["liquid tint cap missing fails", contractProblems({ ...good, liquid: good.liquid.replace('export const LIQUID_GLASS_TINT_MAX = 0.8;', 'export const LIQUID_GLASS_TINT_MAX = 0.95;') }).length > 0, true],
+    ["liquid main action cap missing fails", contractProblems({ ...good, liquid: good.liquid.replace('export const LIQUID_GLASS_TINT_MAIN_MAX = 0.9;', 'export const LIQUID_GLASS_TINT_MAIN_MAX = 1;') }).length > 0, true],
+    ["liquid edge shadow drops the inset light line fails", contractProblems({ ...good, liquid: good.liquid.replace(', inset 0 0 0 0.5px rgba(255,255,255,0.14)', '') }).length > 0, true],
+    ["liquid edge shadow drops the soft shadow fails", contractProblems({ ...good, liquid: good.liquid.replace('0 6px 20px rgba(0,0,0,0.42), ', '').replace('0 6px 20px rgba(0,0,0,0.10)', '') }).length > 0, true],
+    ["liquidPopover native fill returns fails", contractProblems({ ...good, liquid: good.liquid.replace('if (effect && !blocked) { return { backgroundColor: "transparent", borderWidth: 0, ...corners(R.card), boxShadow: liquidEdgeShadow(dark), glassEffect: effect, glassTintColor: opts.tint ?? liquidTintFor("menu", dark), ...popupMotion() }; }', 'if (effect && !blocked) { return { ...surfaceStyle(token("popover"), BLUR.pane), backgroundColor: "transparent", borderWidth: 0, ...corners(R.card), boxShadow: liquidEdgeShadow(dark), glassEffect: effect, glassTintColor: opts.tint ?? liquidTintFor("menu", dark), ...popupMotion() }; }') }).length > 0, true],
+    ["liquidPopover edge dropped fails", contractProblems({ ...good, liquid: good.liquid.replace('boxShadow: liquidEdgeShadow(dark), glassEffect: effect, glassTintColor: opts.tint ?? liquidTintFor("menu", dark)', 'glassEffect: effect, glassTintColor: opts.tint ?? liquidTintFor("menu", dark)') }).length > 0, true],
+    ["liquidPopover menu tint bypasses glassTintColor fails", contractProblems({ ...good, liquid: good.liquid.replace('glassTintColor: opts.tint ?? liquidTintFor("menu", dark)', 'backgroundColor: liquidTintFor("menu", dark)') }).length > 0, true],
+    ["liquidPopover interactive glass fails", contractProblems({ ...good, liquid: good.liquid.replace('const effect = liquidGlassEffect(opts.tier, opts.material, false);', 'const effect = liquidGlassEffect(opts.tier, opts.material, true);') }).length > 0, true],
+    ["liquidPopover blur tier bypasses gate fails", contractProblems({ ...good, liquid: good.liquid.replace('...surfaceStyle(liquidBlurPopoverFill(), BLUR.pane)', 'backgroundColor: liquidBlurPopoverFill(), backdropFilter: BLUR.pane').replaceAll('surfaceStyle(', 'rawSurface(') }).length > 0, true],
     ["SmallWindow Android kept on blur tier fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace('if (host.os === "android") return "fallback";', 'if (host.os === "android") return "android";') }).length > 0, true],
     ["SmallWindowTier keeps android member fails", contractProblems({ ...good, smallWindow: good.smallWindow + '\nexport type SmallWindowTier = "mac26" | "android" | "fallback";' }).length > 0, true],
     ["SmallWindow windowFrameStyle bypasses blur gate fails", contractProblems({ ...good, smallWindow: good.smallWindow.replace('Object.assign(style, blurStyle(material.blur)); if (material.usesGlassEffect && !liveBlurBlocked())', 'style.backdropFilter = material.blur; if (material.usesGlassEffect)') }).length > 0, true],
@@ -6989,6 +7140,11 @@ function selfTest() {
     ["ChartStatCard manifest tail entries cannot mask the state lie fails", contractProblems({ ...good, statsManifest: good.statsManifest.replace('states: ["default", "empty"]', 'states: ["default"]') + '\ncatalogEntry({ id: "Tail", states: ["default", "empty"] }),' }).length > 0, true],
     ["ChartStatCard specimen skips window helper fails", contractProblems({ ...good, statsSpecimen: good.statsSpecimen.replace("buildUsageSeriesWindow(empty ? STATS_ZERO : sparse ? STATS_SPARSE : STATS_WEEK, 7, STATS_NOW)", "[]") }).length > 0, true],
     ["ChartStatCard specimen missing component fails", contractProblems({ ...good, statsSpecimen: good.statsSpecimen.replace("<ChartStatCard points={points} />", "<View />") }).length > 0, true],
+    // Rule (ae): nsh#9376 docs notes + Liquid Glass probe self-tests.
+    ["liquid docs guard drops the nsh#9376 record fails", contractProblems({ ...good, docs: { ...good.docs, "AGENTS.md": good.docs["AGENTS.md"].replace("nsh#9376", "the design guide") } }).length > 0, true],
+    ["liquid docs guard drops the window-size rule fails", contractProblems({ ...good, docs: { ...good.docs, "AGENTS.md": good.docs["AGENTS.md"].replace("no glass as large as the window or a pane", "glass is fine") } }).length > 0, true],
+    ["liquid docs guard drops the sidebar exception fails", contractProblems({ ...good, docs: { ...good.docs, "AGENTS.md": good.docs["AGENTS.md"].replace('backdrop: "sidebar"', "windowBackdrop") } }).length > 0, true],
+    ["liquid docs guard drops the unmeasured note fails", contractProblems({ ...good, docs: { ...good.docs, "AGENTS.md": good.docs["AGENTS.md"].replace("frame-rate cost unmeasured here", "fast") } }).length > 0, true],
     // Rule (ab): NativeShell Windows left sidebar.
     ["NativeShell Windows horizontal branch restored fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('if (isMobile()) return "mobile";', 'if (isMobile()) return "mobile"; if (platform.os === "windows") return "horizontal";') } }).length > 0, true],
     ["NativeShell horizontal strip reused fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell + '\nconst navStrip = <View testID="native-nav-strip" />;' } }).length > 0, true],
