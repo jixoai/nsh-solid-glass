@@ -64,6 +64,8 @@ nsh run --target macos --window-size 1440x900
 
 يتطلب NSH CLI (`nsh` 0.11.1+). لاستخدام المجموعة، ثبّت هذا المستودع كوحدة git فرعية عند `sg-v2.13.2` واستورد `src/sg/index.ts`. العقد الكامل — التخطيطات، وتجاوزات السمة والعلامة التجارية، وجرد المكوّنات، ومصفوفة المنصات، والبوابات، وملاحظات الترحيل — في [INTEGRATION.md](INTEGRATION.md).
 
+- **مستندات الوكلاء.** [مهارة المستهلك](skills/nsh-solid-glass/SKILL.md) · [llms.txt](llms.txt) · موقع المستندات [llms.txt](https://nsh-solid-glass.jixoai.com/llms.txt)
+
 ## روابط
 
 - [INTEGRATION.md](INTEGRATION.md) — عقد المستهلك

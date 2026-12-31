@@ -79,3 +79,11 @@ jobs:
         run: node scripts/check-test-practice.mjs --self-test
       - name: web boot self-test
         run: node scripts/web-boot.mjs --self-test
+      - name: llms docs check
+        run: node scripts/gen-llms.mjs --check
+      - name: llms docs self-test
+        run: node scripts/gen-llms.mjs --self-test
+      - name: docs distribution gate
+        run: node scripts/check-docs-distribution.mjs
+      - name: docs distribution self-test
+        run: node scripts/check-docs-distribution.mjs --self-test

@@ -64,6 +64,8 @@ nsh run --target macos --window-size 1440x900
 
 需要 NSH CLI（`nsh` 0.11.1+）。作为库使用时，把本仓库固定在 `sg-v2.13.2` 的 git submodule，并引入 `src/sg/index.ts`。完整契约（布局、主题与品牌覆盖、组件清单、平台矩阵、门禁与迁移说明）见 [INTEGRATION.md](INTEGRATION.md)。
 
+- **Agent 文档。** [消费方 skill](skills/nsh-solid-glass/SKILL.md) · [llms.txt](llms.txt) · 文档站 [llms.txt](https://nsh-solid-glass.jixoai.com/llms.txt)
+
 ## 链接
 
 - [INTEGRATION.md](INTEGRATION.md) —— 消费方契约

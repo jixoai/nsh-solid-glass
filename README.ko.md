@@ -64,6 +64,8 @@ nsh run --target macos --window-size 1440x900
 
 NSH CLI (`nsh` 0.11.1+)가 필요합니다. 키트를 사용하려면 이 저장소를 `sg-v2.13.2`에서 git 서브모듈로 고정하고 `src/sg/index.ts`를 임포트하세요. 전체 계약 — 레이아웃, 테마 및 브랜드 오버라이드, 컴포넌트 인벤토리, 플랫폼 매트릭스, 게이트 및 마이그레이션 노트 — 은 [INTEGRATION.md](INTEGRATION.md)에 있습니다.
 
+- **에이전트 문서.** [소비자 skill](skills/nsh-solid-glass/SKILL.md) · [llms.txt](llms.txt) · 문서 사이트 [llms.txt](https://nsh-solid-glass.jixoai.com/llms.txt)
+
 ## 링크
 
 - [INTEGRATION.md](INTEGRATION.md) — 소비자 계약
