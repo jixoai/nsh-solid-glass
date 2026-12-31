@@ -88,7 +88,7 @@ test("the barrel exports Icon and the IconName union", () => {
 });
 
 test("the barrel exports the progressive-blur helpers", () => {
-  for (const helper of [sg.ProgressiveBlur, sg.EdgeFade, sg.buildRows, sg.fallbackRows, sg.nativeMode, sg.backdropBlurAvailable, sg.sidebarRampFor, sg.clampSidebarBlurHeight, sg.rampMounted, sg.rampProgress, sg.edgeFadeMask, sg.edgeFadeMaskFor]) {
+  for (const helper of [sg.ProgressiveBlur, sg.EdgeFade, sg.buildRows, sg.fallbackRows, sg.nativeMode, sg.backdropBlurAvailable, sg.sidebarRampFor, sg.clampSidebarBlurHeight, sg.rampMounted, sg.rampProgress, sg.edgeFadeMask, sg.edgeFadeMaskFor, sg.edgeFadeViewStyle]) {
     expect(typeof helper).toBe("function");
   }
   const rows = sg.buildRows({ count: 3, maxBlur: 8, dir: "top", mode: "blur", onMask: -1 });

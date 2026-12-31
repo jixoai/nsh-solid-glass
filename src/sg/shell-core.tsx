@@ -16,7 +16,7 @@
 // accessor props inside JSX expressions, never eagerly in their body, so a
 // signal-backed prop (route, labels, blur mode) updates in place.
 
-import { colorScheme, effect, platform, Scroll, setColorScheme, signal, Text, token, untracked, View, windowSize, type JSX } from "nsh";
+import { colorScheme, computed, effect, platform, Scroll, setColorScheme, signal, Text, token, untracked, View, windowSize, type JSX } from "nsh";
 import { windowState } from "nsh/desktop";
 import { GlassMark } from "./brand";
 import { Icon, type IconName } from "./Icon";
@@ -344,15 +344,18 @@ export function useSidebarBlur(opts: {
     sidebarKey = next;
     offsetY.set(0);
   });
-  // The measured Scroll remounts whenever `measure` flips (blur off<->on, or
-  // edgeFade off<->on while blur is off): an unmeasured Scroll reports no
-  // offsets and its replacement starts at the top, so the stale offset must
-  // not leak into `state()` (a remount with edgeFade turned off then on would
-  // otherwise light a top fade / ramp from a remembered offset).
-  const measuring = (): boolean => setting() !== "off" || edgeFade();
+  // The measured Scroll is mounted while `measuring()` holds: `sidebarBlur`
+  // not off, or `edgeFade` on while blur is off. When that boolean flips
+  // false->true the measured Scroll mounts/remounts (an unmeasured Scroll
+  // reports no offsets and its replacement starts at the top), so the stale
+  // offset must not leak into `state()` — otherwise turning edgeFade off then
+  // on with blur off would light a top fade / ramp from a remembered offset.
+  // A `computed` memo only notifies when the boolean itself changes, so
+  // same-while-measuring toggles (blur auto<->always<->off with edgeFade on,
+  // or auto->always->auto with edgeFade off) never reset a mid-scroll offset.
+  const measuring = computed(() => setting() !== "off" || edgeFade());
   effect(() => {
-    measuring();
-    if (untracked(() => offsetY()) !== 0) offsetY.set(0);
+    if (measuring() && untracked(() => offsetY()) !== 0) offsetY.set(0);
   });
   const scrollLayout = (measure: boolean) =>
     measure
