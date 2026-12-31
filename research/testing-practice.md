@@ -84,8 +84,7 @@ each app before the next test starts on **every** target.
    may open **once** (one app per test); a second `open(` in a `beforeEach` is a multi-open test.
 4. **`describe`, `test.skip`, `test.only`, `test.todo` are fine** (they change grouping, not app
    lifetime) — including through a simple alias (`const pixelTest = cond ? test.skip : test;`,
-   `const nativeSuite = cond ? describe : describe.skip;`, `import { test as t } from "nsh/test"`),
-   which the gate follows.
+   `import { test as t } from "nsh/test"`), which the gate follows.
 5. **Fixtures and product code do not change.** Splitting is per-app state only: keep every
    assertion and selector. A local module-level helper that does **not** call `open(` (e.g.
    `const go = async (app, width, label) => ...`) is fine.
@@ -94,20 +93,22 @@ each app before the next test starts on **every** target.
 
 ```sh
 node scripts/check-test-practice.mjs              # scan tracked *.test.ts(x) of this repo
-node scripts/check-test-practice.mjs --self-test  # 44 self-test checks (both modes)
+node scripts/check-test-practice.mjs --self-test  # 53 self-test checks (both modes)
 node scripts/check-test-practice.mjs --root <consumer-root>   # a consumer app / submodule root
 ```
 
 The gate is a token scanner: comments and string/template literals are skipped (prose such as
 `open(` in a comment or a test name does not count), regex literals are skipped, and only a plain
 identifier `open` followed by `(` counts (not `foo.open(` or `function open`). Simple `test`/`it`/
-`describe` aliases are followed — direct bindings (`const t = test;`, `const skipTest =
-test.skip;`), `?:` ternaries (`const pixelTest = target.idiom === "terminal" ? test.skip : test;`,
-`const nativeSuite = target.macos ? describe : describe.skip;`), logical fallbacks
-(`const t = cond && test.skip || test`) and named import aliases from `nsh/test`
-(`import { test as t, describe as d } from "nsh/test"`) — so `pixelTest("…", async () => { … })`
-is a test call and `nativeSuite(…)` is a describe block; a member such as `obj.test` (or
-`const foo = obj.test`) is not an alias. Rules:
+`test`/`it` aliases are followed — direct bindings (`const t = test;`, `const skipTest =
+test.skip;`), `?:` ternaries (`const pixelTest = target.idiom === "terminal" ? test.skip : test;`),
+logical fallbacks (`const t = cond && test.skip || test`), multi-declarator
+(`const n = 1, pixelTest = test;`), type-annotated (`const pixelTest: typeof test = cond ?
+test.skip : test;`) and named import aliases from `nsh/test` (`import { test as t } from
+"nsh/test"`) — so `pixelTest("…", async () => { … })` is a test call; `describe` bindings
+(`const nativeSuite = target.macos ? describe : describe.skip;`) need no alias (a describe body
+is not a test callback; literal `test(...)` inside it is scanned as usual); a member such as
+`obj.test` (or `const foo = obj.test`) is not an alias. Rules:
 
 - `[multi-open]` — a `test(...)`/`it(...)`/`test.skip`/`test.only` callback contains more than
   one `open(` call;
@@ -162,19 +163,29 @@ branch head was 999 tests in 78 files and the pre-#195 head 994 in 78.
 
 ## Boundaries (recorded, not hidden)
 
-- **Aliases followed, rest not.** A simple file-level binding of `test`/`it`/`describe` is
-  followed: direct (`const t = test`, `const skipTest = test.skip`, `const d = describe.skip`),
-  `?:` ternary (`const pixelTest = target.idiom === "terminal" ? test.skip : test;`,
-  `const nativeSuite = target.macos ? describe : describe.skip;`), logical fallback
-  (`cond && test.skip || test`) and named import aliases from `nsh/test`
-  (`import { test as t, describe as d } from "nsh/test"`). A call through a test alias (with
-  optional `.skip`/`.only`/`.todo`) is scanned as a test call and a describe alias is recognised for
-  loop-declared tests. Remaining alias forms are **not** followed (and emit no warning, so they
-  cannot cause false positives): a reassigned binding (`let t = test; t = other;`), a namespace
-  import (`import * as T from "nsh/test"; T.test(`), a computed member (`T["test"]`), a helper
-  function that calls `test(` (the call site is a plain identifier, not a marker) and an alias
-  bound through a call (`const t = wrap(test)`). A consumer's `pixelTest`, `nativeSuite`,
-  `webFallbackSuite` and `rendererVisibleTest` are all followed.
+- **Aliases followed, rest not.** A simple `test`/`it` binding is followed: direct
+  (`const t = test`, `const skipTest = test.skip`), `?:` ternary
+  (`const pixelTest = target.idiom === "terminal" ? test.skip : test;`), logical fallback
+  (`cond && test.skip || test`), multi-declarator (`const n = 1, pixelTest = test;`),
+  type-annotated (`const pixelTest: typeof test = …`) and named import aliases from `nsh/test`
+  (`import { test as t } from "nsh/test"`). A call through a test alias (with optional
+  `.skip`/`.only`/`.todo`) is scanned as a test call; an arrow inside the ternary condition
+  (`pages.some((p) => p.tui) ? test.skip : test`) does not reject the alias (only an
+  arrow/function *value* does), and a semicolon-less declaration (`const t = test` followed by
+  `t(...)`) still resolves. A name shadowed in a nested scope (a nested `const`/`let`/`var`/
+  parameter/`function` of the same identifier, or a nested reassignment) is followed only outside
+  that scope, so `function f(t) { t("key", …) }` is not a test call. `describe` bindings
+  (`const nativeSuite = cond ? describe : describe.skip`) need no alias: a describe body is not a
+  test callback, literal `test(...)` inside it is scanned as usual, and an `open(` directly in a
+  describe body stays unflagged. Remaining alias forms are **not** followed (and emit no warning,
+  so they cannot cause false positives): a reassigned binding (`let t = test; t = other;`), a
+  namespace import or namespace member call (`import * as T from "nsh/test"; T.test(`), a
+  computed member (`obj["test"]`), a `test` member other than `skip`/`only`/`todo`
+  (`const e = test.each;`), a helper function that calls `test(` (the call site is a plain
+  identifier, not a marker), an alias bound through a call (`const t = wrap(test)`) and an
+  arrow/function-valued binding (`const t = (k) => k`). A consumer's `pixelTest`,
+  `webFallbackSuite` and `rendererVisibleTest` are followed; its `nativeSuite` is a `describe`
+  binding and needs none.
 - **Syntactic scan.** The gate counts `open(` lexically inside each callback. An app opened only
   through a module-level helper that itself calls `open(` is invisible to the gate (it looks like
   one call site per test). This repository's helpers either take an opened `app` or declare tests
