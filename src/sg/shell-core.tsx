@@ -25,7 +25,7 @@ import { Btn, Dot } from "./ui";
 import { BLUR, barSurface, corners, FLOATING_COMPACT_INSET, FLOATING_INSET, FLOATING_PANEL_GAP, floatingChrome, floatingPanel, floatingSurface, floatingWindowChrome } from "./materials";
 import { MOTION, motion } from "./motion";
 import { liveBlurBlocked } from "./blur-gate";
-import { backdropBlurAvailable, buildRows, clampSidebarBlurHeight, nativeMode, ProgressiveBlur, rampMounted, rampProgress, sidebarRampFor, type PBMode, type PBRow, type SidebarBlur } from "./progressive-blur";
+import { backdropBlurAvailable, buildRows, clampSidebarBlurHeight, EdgeFade, edgeFadeMaskFor, nativeMode, ProgressiveBlur, rampMounted, rampProgress, sidebarRampFor, type EdgeFadeInput, type PBMode, type PBRow, type SidebarBlur } from "./progressive-blur";
 import { DOCK_HEIGHT, DOCK_RAMP_HEIGHT, WINDOW_CAPTION_BUTTON, systemGlassAvailable } from "./window";
 import { type GroundLayers } from "./ground";
 
@@ -295,17 +295,25 @@ export type SidebarBlurBindings = {
   scrollLayout: (measure: boolean) => ((event: { bounds: { size: { height: number } } }) => void) | undefined;
   contentLayout: (measure: boolean) => ((event: { bounds: { size: { height: number } } }) => void) | undefined;
   scrollEvent: (measure: boolean) => ((event: { size: { height: number }; contentSize: { height: number }; offset: { y: number } }) => void) | undefined;
+  /** Whether the edge fade mask opt-in is on (`edgeFade`). */
+  edgeFade: () => boolean;
+  /** The measured nav facts the edge fade mask reads (the same overflow and
+   * offset facts as the sidebar ramps). */
+  edgeState: () => EdgeFadeInput;
 };
 
 /** Sidebar edge-blur measurements and ramp decisions shared by every shell.
  * `resetKey` identifies the sidebar instance (mode/drawer/overlay); when it
  * changes the scroll offset resets to zero so a new Scroll cannot light a stale
- * top ramp before it reports. */
+ * top ramp before it reports. `edgeFade` opts the same measured nav into the
+ * edge fade mask; the measurement is wired even while `sidebarBlur="off"` so
+ * the mask still follows the overflow. */
 export function useSidebarBlur(opts: {
   sidebarBlur: () => SidebarBlur | undefined;
   sidebarBlurHeight: () => number | undefined;
   sidebarBlurMode: () => PBMode | undefined;
   resetKey: () => string;
+  edgeFade?: () => boolean;
 }): SidebarBlurBindings {
   const viewportHeight = signal(0);
   const contentHeight = signal(0);
@@ -319,6 +327,8 @@ export function useSidebarBlur(opts: {
     contentHeight: contentHeight(),
     viewportHeight: viewportHeight(),
   });
+  const edgeFade = (): boolean => opts.edgeFade?.() === true;
+  const edgeState = (): EdgeFadeInput => ({ offsetY: offsetY(), contentHeight: contentHeight(), viewportHeight: viewportHeight(), height: height() });
   const ramps = () => sidebarRampFor(state());
   const mounted = () => rampMounted(state());
   const progress = (dir: "top" | "bottom", edgeHeight: number) => rampProgress({ ...state(), height: edgeHeight, dir });
@@ -356,7 +366,7 @@ export function useSidebarBlur(opts: {
           if (offset !== offsetY()) offsetY.set(offset);
         }
       : undefined;
-  return { setting, height, rampMode, ramps, mounted, progress, rows, fallbackTint, scrollLayout, contentLayout, scrollEvent };
+  return { setting, height, rampMode, ramps, mounted, progress, rows, fallbackTint, scrollLayout, contentLayout, scrollEvent, edgeFade, edgeState };
 }
 
 /** The top and bottom edge ramps of a sidebar's scrolling nav. `headerHeight`

@@ -4,7 +4,7 @@ import { Icon, type IconName } from "../sg/Icon";
 import { Btn, Chip, Demo, Divider, Pane, Section } from "../sg/ui";
 import { control, corners, field, panel, primary, R, selected, toneInk } from "../sg/materials";
 import { MOTION, motion } from "../sg/motion";
-import { buildRows, nativeMode, ProgressiveBlur, type PBDirection, type PBMode } from "../sg/progressive-blur";
+import { buildRows, EdgeFade, edgeFadeMaskFor, nativeMode, ProgressiveBlur, type PBDirection, type PBMode } from "../sg/progressive-blur";
 import { containerQuery } from "../sg/container";
 import { groundedFill, pageGround } from "../sg/ground";
 
@@ -144,6 +144,16 @@ export function ProgressiveBlurPage() {
   const headerRows = () => buildRows({ count: count(), maxBlur: maxBlur(), dir: "top", mode: mode(), onMask: onMask() });
   const dockRows = () => buildRows({ count: count(), maxBlur: maxBlur(), dir: "bottom", mode: mode(), onMask: onMask() });
 
+  // Edge fade: the measured list viewport drives the mask (edgeFadeMaskFor);
+  // the readout shows the mask string the EdgeFade wrapper currently wears.
+  const edgeOffset = signal(0);
+  const edgeContent = signal(0);
+  const edgeViewport = signal(0);
+  const edgeFadeState = () => ({ offsetY: edgeOffset(), contentHeight: edgeContent(), viewportHeight: edgeViewport(), height: 18 });
+  // The same recipe the EdgeFade wrapper applies (it does not expose its mask);
+  // recomputed here from the measured list so the readout matches the mask.
+  const edgeFadeReadout = () => edgeFadeMaskFor(edgeFadeState()) ?? "none";
+
   const fallback = () => mode() === "fallback";
   const reading = () => (fallback() ? t("progressiveBlur.reading.fallback") : t("progressiveBlur.reading.native", { count: count(), blur: maxBlur() }));
 
@@ -281,6 +291,58 @@ export function ProgressiveBlurPage() {
                 {t("progressiveBlur.edges.sideNote", { depth: HEADER_DEPTH })}
               </Text>
               <Text style={{ fontSize: 10.5, lineHeight: 16, color: token("muted-foreground"), fontFamily: mono }}>{t("progressiveBlur.edges.readout", { reading: reading() })}</Text>
+            </View>
+          </View>
+        </Demo>
+      </Section>
+
+      <Section title={t("progressiveBlur.edgeFade.title")} detail={t("progressiveBlur.edgeFade.detail")}>
+        <Demo title={t("progressiveBlur.edgeFade.demoTitle")} detail={t("progressiveBlur.edgeFade.demoDetail")}>
+          <View style={{ flexDirection: stacked() ? "column" : "row", gap: 14, alignItems: "stretch" }}>
+            <View style={{ flex: 1, height: 300, ...stage() }}>
+              <EdgeFade
+                enabled={() => true}
+                state={() => edgeFadeState()}
+                testID="pb-edge-fade"
+                style={{ flex: 1, minHeight: 0 }}
+              >
+                <Scroll
+                  testID="pb-edge-fade-scroll"
+                  onLayout={(event) => {
+                    const height = event.bounds.size.height;
+                    if (height !== edgeViewport()) edgeViewport.set(height);
+                  }}
+                  onScroll={(event) => {
+                    if (event.size.height !== edgeViewport()) edgeViewport.set(event.size.height);
+                    if (event.contentSize.height !== edgeContent()) edgeContent.set(event.contentSize.height);
+                    const offset = Math.max(0, event.offset.y);
+                    if (offset !== edgeOffset()) edgeOffset.set(offset);
+                  }}
+                  style={{ flex: 1 }}
+                >
+                  <View
+                    onLayout={(event) => {
+                      const height = event.bounds.size.height;
+                      if (height !== edgeContent()) edgeContent.set(height);
+                    }}
+                  >
+                    <View style={{ paddingHorizontal: 16, paddingVertical: 8 }}>
+                      <Each of={Array.from({ length: 26 }, (_, i) => i)}>
+                        {(i) => (
+                          <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, borderTopWidth: i() === 0 ? 0 : 1, borderTopColor: token("border") }}>
+                            <View style={{ width: 8, height: 8, ...corners(999), backgroundColor: token(TONES[i() % TONES.length]) }} />
+                            <Text style={{ flex: 1, fontSize: 12.5, color: token("foreground") }}>{t("progressiveBlur.edgeFade.row", { row: i() + 1 })}</Text>
+                          </View>
+                        )}
+                      </Each>
+                    </View>
+                  </View>
+                </Scroll>
+              </EdgeFade>
+            </View>
+            <View style={{ width: stacked() ? "100%" : 206, minWidth: 0, gap: 6 }}>
+              <Text style={{ fontSize: 12, lineHeight: 18, color: token("muted-foreground") }}>{t("progressiveBlur.edgeFade.sideNote")}</Text>
+              <Text style={{ fontSize: 10.5, lineHeight: 16, color: token("muted-foreground"), fontFamily: mono }}>{t("progressiveBlur.edgeFade.readout", { mask: edgeFadeReadout() })}</Text>
             </View>
           </View>
         </Demo>

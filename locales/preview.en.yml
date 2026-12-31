@@ -44,6 +44,7 @@ preview:
     floating: Floating canvas
     floatingPanels: Floating with panels
     immersive: Immersive
+    edgeFade: Edge fade (immersive)
     collapsed: Collapsed
   entry:
     Button:

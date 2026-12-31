@@ -27,7 +27,7 @@ import { Btn, Chip } from "./ui";
 import { blurStyle, liveBlurBlocked, surfaceStyle } from "./blur-gate";
 import { groundedSurface } from "./ground";
 import { BLUR, corners, floatingWindowChrome } from "./materials";
-import { buildRows, ProgressiveBlur, type PBMode, type SidebarBlur } from "./progressive-blur";
+import { buildRows, EdgeFade, ProgressiveBlur, type PBMode, type SidebarBlur } from "./progressive-blur";
 import { APP_BAR_HEIGHT, RAIL_COMPACT_BREAKPOINT, appWindowControls, nativeToolbarBrandShown, windowBarHeight } from "./window";
 import {
   AmbientLight,
@@ -257,6 +257,16 @@ export type NativeShellProps = {
    * and the phone bottom-bar edge ramp. Default `nativeMode()`; a GPUI embed
    * passes `"fallback"` because it reports its host OS. */
   sidebarBlurMode?: PBMode;
+  /** Immersive list edges (`edgeFade`, Owner 2026-12-31): when true, the
+   * scrolling nav viewport wears a vertical `maskImage` fade (`edgeFadeMask`)
+   * whose edges melt into the background — the bottom edge while content
+   * continues past the viewport, the top edge once content has left the top
+   * edge, both mid-scroll. Independent of `sidebarBlur`: with
+   * `sidebarBlur="off"` the mask still applies (the layout measures the nav
+   * for it), and on blur-less hosts (Linux/Android in nsh 0.11.1) the mask
+   * still draws — only GPUI drops `maskImage` (documented boundary). A
+   * fitting nav draws no mask. Default false (look unchanged when omitted). */
+  edgeFade?: boolean;
 };
 
 /** One circular 31 pt glass control (secondary), shared by the toolbar toggle,
@@ -388,6 +398,7 @@ export function NativeShell(props: NativeShellProps) {
     sidebarBlurHeight: () => props.sidebarBlurHeight,
     sidebarBlurMode: () => props.sidebarBlurMode,
     resetKey: () => `${mode()}:${drawer()}`,
+    edgeFade: () => props.edgeFade === true,
   });
 
   // Android's back button (and a desktop back action): register only while the
@@ -636,26 +647,36 @@ export function NativeShell(props: NativeShellProps) {
 
   // With blur off the sidebar mounts no measurement handlers; turning it back
   // on remounts the Scroll and measures the current nav instead of a stale one.
+  // `edgeFade` keeps the measurements wired even with blur off; the mask lives
+  // on a wrapper around the Scroll (the viewport box, not the scrolling
+  // content) so it fades the list's edges as rows move.
   const sidebarNavScroll = (full: () => boolean, inDrawer: boolean, measure: boolean) => (
-    <Scroll
-      testID={inDrawer ? "native-drawer-sidebar-nav" : "native-sidebar-nav"}
-      onLayout={blur.scrollLayout(measure)}
-      onScroll={blur.scrollEvent(measure)}
-      style={{ flex: 1 }}
+    <EdgeFade
+      enabled={blur.edgeFade}
+      state={blur.edgeState}
+      testID={inDrawer ? "native-drawer-edge-fade" : "native-sidebar-edge-fade"}
+      style={{ flex: 1, minHeight: 0 }}
     >
-      <View
-        style={{
-          paddingTop: nativeHeaderHeight(full(), full() && Boolean(props.sidebarSearch)),
-          // The panel has no padding of its own, so the nav content carries
-          // it and the edge ramps span the panel's true left/right edges.
-          paddingLeft: nativePanelPadding(full()) + (inDrawer ? 0 : insets().left),
-          paddingRight: nativePanelPadding(full()),
-        }}
-        onLayout={blur.contentLayout(measure)}
+      <Scroll
+        testID={inDrawer ? "native-drawer-sidebar-nav" : "native-sidebar-nav"}
+        onLayout={blur.scrollLayout(measure)}
+        onScroll={blur.scrollEvent(measure)}
+        style={{ flex: 1 }}
       >
-        {navList(full)}
-      </View>
-    </Scroll>
+        <View
+          style={{
+            paddingTop: nativeHeaderHeight(full(), full() && Boolean(props.sidebarSearch)),
+            // The panel has no padding of its own, so the nav content carries
+            // it and the edge ramps span the panel's true left/right edges.
+            paddingLeft: nativePanelPadding(full()) + (inDrawer ? 0 : insets().left),
+            paddingRight: nativePanelPadding(full()),
+          }}
+          onLayout={blur.contentLayout(measure)}
+        >
+          {navList(full)}
+        </View>
+      </Scroll>
+    </EdgeFade>
   );
 
   const brandRow = (full: () => boolean) => (
@@ -799,8 +820,8 @@ export function NativeShell(props: NativeShellProps) {
     >
       <View style={{ flex: 1, minHeight: 0, position: "relative" }}>
         {sidebarHeaderOverlay(full, inDrawer)}
-        <If when={blur.setting() === "off"}>{sidebarNavScroll(full, inDrawer, false)}</If>
-        <If when={blur.setting() !== "off"}>{sidebarNavScroll(full, inDrawer, true)}</If>
+        <If when={blur.setting() === "off" && !blur.edgeFade()}>{sidebarNavScroll(full, inDrawer, false)}</If>
+        <If when={blur.setting() !== "off" || blur.edgeFade()}>{sidebarNavScroll(full, inDrawer, true)}</If>
         <SidebarBlurRamps
           idPrefix="native"
           blur={blur}

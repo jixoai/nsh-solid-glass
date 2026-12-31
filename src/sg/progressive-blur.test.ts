@@ -1,5 +1,5 @@
 import { expect, test } from "nsh/test";
-import { buildRows, clampSidebarBlurHeight, rampMounted, rampProgress, sidebarRampFor, type SidebarRampInput } from "./progressive-blur";
+import { buildRows, clampSidebarBlurHeight, edgeFadeMask, edgeFadeMaskFor, rampMounted, rampProgress, sidebarRampFor, type SidebarRampInput } from "./progressive-blur";
 
 // The sidebar edge decision is pure: these assertions are the contract the two
 // layouts mount. `overflow` is derived from the measured heights unless a
@@ -219,4 +219,64 @@ test("buildRows at count 8 matches the MagicUI gradient-blur reference (blur 0.5
   // Top direction reads the same bands toward the top edge.
   const top = buildRows({ count: 8, maxBlur: 64, dir: "top", mode: "blur" });
   expect((top[7].style as { maskImage?: string }).maskImage).toBe("linear-gradient(to top, transparent 87.5%, black 100%)");
+});
+
+
+test("edgeFadeMask: percentage-only vertical gradient, 0 fade omits its transparent stop, 0/0 is undefined", () => {
+  // Both edges fade: transparent at 0, opaque 12..82, transparent at 100.
+  expect(edgeFadeMask({ top: 12, bottom: 18 })).toBe("linear-gradient(to bottom, transparent 0%, black 12%, black 82%, transparent 100%)");
+  // Top only: starts opaque (black 0%) and fades the bottom edge only.
+  expect(edgeFadeMask({ top: 0, bottom: 18 })).toBe("linear-gradient(to bottom, black 0%, black 82%, transparent 100%)");
+  // Bottom only: fades the top edge and ends opaque, no duplicate black 100%.
+  expect(edgeFadeMask({ top: 12, bottom: 0 })).toBe("linear-gradient(to bottom, transparent 0%, black 12%, black 100%)");
+  // Neither edge: no mask at all.
+  expect(edgeFadeMask({ top: 0, bottom: 0 })).toBeUndefined();
+  // Fades meeting in the middle keep one opaque stop.
+  expect(edgeFadeMask({ top: 50, bottom: 50 })).toBe("linear-gradient(to bottom, transparent 0%, black 50%, transparent 100%)");
+  // A full top fade with no bottom fade does not repeat black 100%.
+  expect(edgeFadeMask({ top: 100, bottom: 0 })).toBe("linear-gradient(to bottom, transparent 0%, black 100%)");
+  // Fades over 100% together clamp: the bottom fade takes the remaining band
+  // so the opaque band never inverts.
+  expect(edgeFadeMask({ top: 80, bottom: 80 })).toBe("linear-gradient(to bottom, transparent 0%, black 80%, transparent 100%)");
+});
+
+test("edgeFadeMask clamps negative, over-100 and non-finite values to 0 (or 100)", () => {
+  expect(edgeFadeMask({ top: -10, bottom: -5 })).toBeUndefined();
+  expect(edgeFadeMask({ top: Number.NaN, bottom: Number.POSITIVE_INFINITY })).toBeUndefined();
+  expect(edgeFadeMask({ top: -10, bottom: 18 })).toBe("linear-gradient(to bottom, black 0%, black 82%, transparent 100%)");
+  expect(edgeFadeMask({ top: 12, bottom: 180 })).toBe("linear-gradient(to bottom, transparent 0%, black 12%, transparent 100%)");
+  expect(edgeFadeMask({ top: 100, bottom: 0 })).toBe("linear-gradient(to bottom, transparent 0%, black 100%)");
+  // Stops are percentages only: no calc(), no px/pt/rem, no raw numbers.
+  for (const input of [{ top: 12, bottom: 18 }, { top: 0, bottom: 18 }, { top: 12, bottom: 0 }, { top: 33.333, bottom: 7.5 }]) {
+    const mask = edgeFadeMask(input)!;
+    expect(/calc\(|\d+px|\d+pt|\d+rem/.test(mask)).toBe(false);
+    const body = mask.slice(mask.indexOf(",") + 1).replace(/\)$/, "");
+    for (const stop of body.split(",")) {
+      expect(/^\s*(?:transparent|black) \d+(?:\.\d+)?%\s*$/.test(stop)).toBe(true);
+    }
+  }
+  // Sub-percent precision is rounded to 2 decimals and stays stable.
+  expect(edgeFadeMask({ top: 33.333, bottom: 7.5 })).toBe("linear-gradient(to bottom, transparent 0%, black 33.33%, black 92.5%, transparent 100%)");
+});
+
+test("edgeFadeMaskFor: scroll-state mask over rampMounted/rampProgress semantics, no mask on a fit or unmeasured list", () => {
+  const base = { contentHeight: 1000, viewportHeight: 500, height: 18 };
+  // At the top: bottom fades only; 18/500 = 3.6% depth, bottom progress 1.
+  expect(edgeFadeMaskFor({ ...base, offsetY: 0 })).toBe("linear-gradient(to bottom, black 0%, black 96.4%, transparent 100%)");
+  // Mid-scroll: both edges fade (top progress 0.5 = 1.8%, bottom progress 1 = 3.6%).
+  expect(edgeFadeMaskFor({ ...base, offsetY: 9 })).toBe("linear-gradient(to bottom, transparent 0%, black 1.8%, black 96.4%, transparent 100%)");
+  // At the end: top fades only; the bottom is opaque at 100%.
+  expect(edgeFadeMaskFor({ ...base, offsetY: 500 })).toBe("linear-gradient(to bottom, transparent 0%, black 3.6%, black 100%)");
+  // A fitting list (within the 1 pt slack) and unmeasured lists draw no mask.
+  expect(edgeFadeMaskFor({ offsetY: 0, contentHeight: 500, viewportHeight: 500, height: 18 })).toBeUndefined();
+  expect(edgeFadeMaskFor({ offsetY: 0, contentHeight: 501, viewportHeight: 500, height: 18 })).toBeUndefined();
+  expect(edgeFadeMaskFor({ offsetY: 0, contentHeight: 0, viewportHeight: 0, height: 18 })).toBeUndefined();
+  // A non-finite offset is clamped to the top (the bottom edge fades only).
+  expect(edgeFadeMaskFor({ ...base, offsetY: Number.NaN })).toBe("linear-gradient(to bottom, black 0%, black 96.4%, transparent 100%)");
+  // A deep fade is capped at 50% per edge and the default height is 18 pt.
+  expect(edgeFadeMaskFor({ offsetY: 0, contentHeight: 1000, viewportHeight: 20, height: 40 })).toBe("linear-gradient(to bottom, black 0%, black 50%, transparent 100%)");
+  expect(edgeFadeMaskFor({ offsetY: 0, contentHeight: 1000, viewportHeight: 500 })).toBe(edgeFadeMaskFor({ ...base, offsetY: 0 }));
+  // Invalid heights fall back to the clamp (non-finite -> 18, below 8 -> 8, above 48 -> 48).
+  expect(edgeFadeMaskFor({ offsetY: 0, contentHeight: 1000, viewportHeight: 500, height: 2 })).toBe(edgeFadeMaskFor({ ...base, offsetY: 0, height: 8 }));
+  expect(edgeFadeMaskFor({ offsetY: 0, contentHeight: 1000, viewportHeight: 500, height: 200 })).toBe(edgeFadeMaskFor({ ...base, offsetY: 0, height: 48 }));
 });

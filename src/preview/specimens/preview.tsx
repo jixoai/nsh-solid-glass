@@ -144,7 +144,7 @@ function catalog(): { entries: PreviewCatalogEntry[]; categories: PreviewCatalog
   return { entries, categories, labels };
 }
 
-function PrivateShowcase(): JSX.Element {
+function PrivateShowcase(props: { edgeFade?: boolean }): JSX.Element {
   const data = catalog();
   return (
     <View style={{ width: "100%", gap: 10 }}>
@@ -155,6 +155,7 @@ function PrivateShowcase(): JSX.Element {
           renderers={privateRenderers}
           categories={data.categories}
           labels={data.labels}
+          edgeFade={props.edgeFade}
         />
       </View>
       <LiveNote text={t("catalog.spec.preview.note", { shown: String(data.entries.length), total: String(data.entries.length) })} />
@@ -174,7 +175,7 @@ function PreviewPanelSpecimen(props: PreviewRendererProps): JSX.Element {
       </View>
     );
   }
-  return <PrivateShowcase />;
+  return <PrivateShowcase edgeFade={props.variantId === "edge-fade"} />;
 }
 
 export const previewCatalogRenderers: Readonly<Record<string, PreviewRenderer>> = {

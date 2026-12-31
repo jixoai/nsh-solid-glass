@@ -38,6 +38,26 @@ an nsh fix + pin bump).
 | **GPUI embed** | **None**: `filter: blur()`, `backdropFilter` and `mixBlendMode` are not drawn (`gpui.md` §Limits). | `borderCurve: "continuous"` falls back to circular corners. — `gpui.md` §Limits | The hosting GPUI app owns the window, chrome and menus; NSH draws only the view. A plain TSX root opens in the host's implicit first window. — `gpui.md` | 0; the host view decides. — `tui.md`/`device-and-environment.md` §Safe areas | `progressive-blur.tsx` `mode="fallback"` opaque tint (GPUI also drops `maskImage`, so a masked ramp has a hard edge). | Documented only |
 | **TUI (terminal)** | None: cells, no blur, no shadows, no radii. — `tui.md` | Not drawn; boxes use line characters. — `tui.md` | No window chrome; leave app-drawn title bars out for `platform.idiom === "terminal"`. — `tui.md` §Platform differences | Safe area and keyboard height are 0. — `tui.md` | Text labels, state in characters/attributes; the opaque `fallbackRows` tint still applies. | Documented only |
 
+## Edge fade (`maskImage`, `feat-sg-edge-fade`)
+
+The `edgeFade` opt-in (shells + public `PreviewPanel`) melts a scrolling list's edges into the background with a
+vertical `maskImage` linear gradient (`edgeFadeMask`/`edgeFadeMaskFor` via `EdgeFade`), percentage-only stops
+(no `calc()`/lengths; nsh's CSS gradient parser accepts `%` or lengths, so `%` is the portable form). nsh 0.11.1
+draws `maskImage` on:
+
+| Platform | `maskImage` on the nav viewport |
+| --- | --- |
+| macOS / iOS | Drawn: the view's layer gets a `CAGradientLayer` mask (`set_masks`), covering the view, its backdrop and its children. |
+| Windows | Drawn: Direct2D `push_mask` with a gradient brush over the view's subtree (`render.rs`). |
+| Linux/GTK | Drawn: `push_mask` (`gsk::MaskMode::Alpha`) around the view's draw (`decor.rs`/`view.rs`). |
+| Web | Drawn: encoded as CSS `mask-image` + `-webkit-mask-image` (`encode.rs`). |
+| Android | Drawn: the encoder passes the mask (`encode.rs`); the encoder only, no host run here. Blur-less hosts still draw the mask (independent of `backdropFilter`). |
+| GPUI embed | **Dropped** (`gpui.md` §Limits: `maskImage` is not drawn), so the edge draws whole (a hard edge) — documented boundary; the mask is never faked with a blur or an overlay. |
+| TUI (terminal) | Cells: no `maskImage`; the layout still measures and the wrapper carries the mask style, which the terminal ignores. |
+
+Verified: headless wiring + mask string (macOS/linux test runs), nsh 0.11.1 source paths above; no real-host
+screenshot of the mask on a scroll viewport was captured.
+
 ## Gradient text (`backgroundClip: "text"`, nsh 0.11.0)
 
 Set `color: "transparent"`, `backgroundImage: "linear-gradient(…)"` and `backgroundClip: "text"` on the

@@ -61,6 +61,7 @@ export function AppShell() {
       activeId={nav.route()}
       onNavigate={(id) => nav.go(id)}
       onItemIntent={(id) => void preloadPage(id)}
+      edgeFade
       brand={brand()}
       renderPage={(id) => (pages.find((page) => page.id === id) ?? pages[0]).render()}
       title={pageTitle(nav.page())}
