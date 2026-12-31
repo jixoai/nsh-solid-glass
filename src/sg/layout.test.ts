@@ -47,10 +47,10 @@ test("the layout defaults the header to the active item and navigates", async ()
   expect(app.accessibility("id:sg-shell-title")?.name).toBe("Alpha");
   expect(app.shows("text:Alpha detail")).toBe(true);
   expect(app.shows("text:Solid Glass")).toBe(true);
-  // With no logo or glyph the layout renders the icon asset in the sidebar;
-  // the content bar does not repeat the brand beside a visible rail.
-  expect(app.shows("id:sg-brand-mark")).toBe(true);
-  expect(app.shows("id:sg-bar-brand")).toBe(false);
+  // With no logo or glyph the layout renders the icon asset in the bar's brand
+  // block; the rail body never carries the brand.
+  expect(app.shows("id:sg-bar-brand >> id:sg-brand-mark")).toBe(true);
+  expect(app.shows("id:sg-shell-rail >> id:sg-brand-mark")).toBe(false);
   expect(app.texts()).toContain("full");
 
   await app.press("id:sg-shell-rail >> label:Beta");
@@ -110,29 +110,37 @@ test("the rail keeps its own fill on the web (no system material): Windows keeps
   expect(windowsRail?.backgroundColor).toBeUndefined();
 });
 
-test("the bar carries the brand only when no rail shows it: full rail", async () => {
-  // Full rail: the sidebar's brand row is the only brand.
+test("the bar carries the brand in full rail mode: mark and name, never the rail", async () => {
+  // The top bar owns the brand in every mode; the rail body has no brand.
   const full = await open("./layout.fixture.tsx", { width: 1280, height: 900 });
-  expect(full.shows("id:sg-bar-brand")).toBe(false);
+  expect(full.shows("id:sg-bar-brand >> id:sg-brand-mark")).toBe(true);
+  expect(full.shows("id:sg-shell-bar >> text:Solid Glass")).toBe(true);
+  expect(full.shows("id:sg-shell-rail >> id:sg-brand-mark")).toBe(false);
+  expect(full.shows("id:sg-shell-rail >> text:Solid Glass")).toBe(false);
   expect(full.shows("id:sg-shell-rail")).toBe(true);
 });
 
-test("the bar carries the brand only when no rail shows it: compact rail", async () => {
-  // Compact rail: the icon rail still owns the mark, so the bar stays clear.
+test("the bar carries the brand in compact rail mode: the mark only, name hidden", async () => {
+  // Compact rail: the narrow bar keeps only the mark to preserve the title's room.
   const compact = await open("./layout.fixture.tsx", { width: 800, height: 900 });
   expect(compact.shows("id:sg-shell-rail")).toBe(true);
-  expect(compact.shows("id:sg-brand-mark")).toBe(true);
-  expect(compact.shows("id:sg-bar-brand")).toBe(false);
+  expect(compact.shows("id:sg-bar-brand >> id:sg-brand-mark")).toBe(true);
+  expect(compact.shows("id:sg-shell-bar >> text:Solid Glass")).toBe(false);
+  expect(compact.shows("id:sg-shell-rail >> id:sg-brand-mark")).toBe(false);
 });
 
-test("the bar carries the brand only when no rail or open drawer shows it: drawer mode", async () => {
-  // Drawer mode with the drawer closed: the bar shows the brand.
+test("the barrel's brand stays in the bar in drawer mode: mark only, never the drawer", async () => {
+  // Drawer mode: the mark-only brand stays in the bar; opening the drawer adds
+  // the nav but no brand (the drawer overlay has no brand row).
   const narrow = await open("./layout.fixture.tsx", { width: 520, height: 800 });
   expect(narrow.shows("id:sg-bar-brand")).toBe(true);
-  // Opening the drawer transfers the brand to the drawer; the bar drops it.
+  expect(narrow.shows("id:sg-bar-brand >> id:sg-brand-mark")).toBe(true);
+  // Opening the drawer keeps the bar brand and adds no brand inside the drawer.
   await narrow.press("label:Open menu");
   expect(narrow.shows("id:sg-shell-drawer")).toBe(true);
-  expect(narrow.shows("id:sg-bar-brand")).toBe(false);
+  expect(narrow.shows("id:sg-bar-brand")).toBe(true);
+  expect(narrow.shows("id:sg-shell-drawer >> id:sg-brand-mark")).toBe(false);
+  expect(narrow.shows("id:sg-shell-drawer >> text:Solid Glass")).toBe(false);
 });
 
 test("the built-in appearance toggle reports the new scheme", async () => {

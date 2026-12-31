@@ -18,7 +18,9 @@ parts, `Menu`, `MenuSectionHeading`) and the consumer components (`Item`/`ItemGr
 `Listbox`, `Status`, `PasswordInput`, `PageHeader`, the InputGroup inline form), `GradientText` — the normalized controls (`Glass*` and their plain aliases), the UI
 primitives, `Icon`, the progressive ramp (its `edge-fade` variant demonstrates the `EdgeFade` mask; the `edge-fade` shell variants and the `ProgressiveBlur` page show `edgeFade`), the brand mark, the language switcher,
 the three public layouts (`AppShell` = Glass Shell, `NativeShell` = Native Vibrancy,
-`UnifiedShell` = Unified Toolbar; one shared contract over `src/sg/shell-core.tsx`), the compact native-material
+`UnifiedShell` = Unified Toolbar; one shared contract over `src/sg/shell-core.tsx`; each
+entry also offers `brand-logo` and `brand-none` variants next to the default full brand
+block, showing the additive `brandMode` prop), the compact native-material
 `SmallWindow` (top/bottom/whole variants, AI Live specimen), the AI Chat View
 (`AIChatView` / `AIChatProvider` over the headless `createAIChat` controller, virtualized transcript, default attachment thumbnails, IME composition gating in the default composer, and the second view `AIChatCommandView` — single-line command row + bounded latest-exchange result pane on the same controller; `DecisionCard` variants `default`/`sensitive`/`deadline`/`batch` for the server-owned decision-card protocol; `ModelSelector` variants `default`/`slots`/`custom` for the popup slots, `renderOption` and controlled open; `MessageScroller` variants `default`/`virtual` for the raw viewport and the virtualized `nsh` List body) and
 `PageStack`, plus the public `PreviewPanel` over a host-owned private mini catalog shown in `specimens/preview.tsx`. The catalog has 140 entries covering 281 public component exports:

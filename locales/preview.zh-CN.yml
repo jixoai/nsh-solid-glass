@@ -46,6 +46,8 @@ preview:
     immersive: 沉浸式
     edgeFade: 边缘融入（沉浸）
     collapsed: 已收起
+    brandLogo: 仅标志
+    brandNone: 无品牌
   entry:
     Button:
       name: 按钮

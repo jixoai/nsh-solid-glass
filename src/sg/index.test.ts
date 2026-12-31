@@ -124,7 +124,16 @@ test("the barrel exports the public layout", () => {
   const item: ShellItem = { id: "start", title: "Start", icon: "sparkles", group: "Start" };
   const brand: ShellBrand = { name: "Solid Glass", subtitle: "Demo", glyph: "S" };
   const mode: import("./index").ShellContentMode = "fill";
-  const props: AppShellProps = { items: [item], activeId: item.id, onNavigate: () => {}, brand, onAppearanceChange: () => {}, sidebarBlur: "auto", sidebarBlurHeight: 18, sidebarBlurMode: "blur", defaultCollapsed: false, onCollapsedChange: () => {}, contentMode: mode, showStatusBar: false, statusLeft: undefined, statusRight: undefined, windowBackdrop: "blur", sidebarSearch: undefined, toolbarLeading: undefined };
+  const brandModes: import("./index").ShellBrandMode[] = ["none", "logo", "full"];
+  const props: AppShellProps = { items: [item], activeId: item.id, onNavigate: () => {}, brand, brandMode: brandModes[1], onAppearanceChange: () => {}, sidebarBlur: "auto", sidebarBlurHeight: 18, sidebarBlurMode: "blur", defaultCollapsed: false, onCollapsedChange: () => {}, contentMode: mode, showStatusBar: false, statusLeft: undefined, statusRight: undefined, windowBackdrop: "blur", sidebarSearch: undefined, toolbarLeading: undefined };
+  expect(props.brandMode).toBe("logo");
+  expect(brandModes).toEqual(["none", "logo", "full"]);
+  // The brand-mode helpers are public values too (P2-1): the default is
+  // "full" and an omitted brandMode resolves to it.
+  expect(sg.DEFAULT_BRAND_MODE).toBe("full");
+  expect(sg.shellBrandMode(undefined)).toBe("full");
+  expect(sg.shellBrandMode("none")).toBe("none");
+  expect(sg.shellBrandMode("logo")).toBe("logo");
   const panels: FloatingPanels = { bottomHeight: 200, rightWidth: 300, collapseBelow: 1100 };
   props.floatingCanvas = true;
   props.edgeFade = true;
@@ -356,6 +365,9 @@ test("the barrel exports the window helpers", () => {
   expect(sg.systemGlassAvailable("ios")).toBe(true);
   expect(sg.systemGlassAvailable("web")).toBe(false);
   expect(sg.systemGlassAvailable("linux")).toBe(false);
+  // The sidebar-pane brand fitting helper (rule (ac)) is public through the barrel.
+  expect(sg.shellSidebarBrandForm({ mode: "full", narrow: false, paneWidth: 192, toggleWidth: 31, pad: 16, leftInset: 0, slot: false })).toBe("full");
+  expect(sg.shellSidebarBrandForm({ mode: "full", narrow: false, paneWidth: 192, toggleWidth: 31, pad: 16, leftInset: 77, slot: false })).toBe("logo");
 });
 
 test("the barrel exports the motion tokens and helpers", () => {

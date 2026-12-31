@@ -29,8 +29,15 @@ test("groups the sidebar, shows counts and follows navigation", async () => {
   const app = await open("./native-shell.fixture.tsx", { width: 1280, height: 900 });
 
   // The header defaults to the active item; the sidebar groups both sections.
+  // This fixture shares the 192 pt sidebar TitleBar pane with a `sidebarHeader`
+  // slot (a Chip), so the brand shrinks to its glyph mark (the slot takes the
+  // room the full name/subtitle would need); the brand leaves the sidebar body.
   expect(app.accessibility("id:native-shell-title")?.name).toBe("Inbox");
-  expect(app.shows("text:Northwind")).toBe(true);
+  // The brand's glyph tile ("N") renders beside the slot; the name/subtitle do not.
+  expect(app.layout("id:native-sidebar-brand")).not.toBeNull();
+  expect(app.shows("text:N")).toBe(true);
+  expect(app.shows("text:Northwind")).toBe(false);
+  expect(app.shows("id:native-sidebar >> text:Northwind")).toBe(false);
   expect(app.shows("text:Mailbox")).toBe(true);
   expect(app.shows("text:Other")).toBe(true);
   expect(app.shows("text:12")).toBe(true);
@@ -82,7 +89,7 @@ test("the sidebar keeps its own fill only where no system material exists: windo
   expect(winSidebar?.backgroundColor).toBeUndefined();
 });
 
-test("the sidebar brand and search overlay a full-height nav scroll", async () => {
+test("the search-only sidebar overlay header sits over a full-height nav scroll (the brand moved to the top bar)", async () => {
   const app = await open("./native-shell.fixture.tsx", { width: 1280, height: 900, platform: "macos" });
   const sidebar = app.layout("id:native-sidebar");
   const scroll = app.layout("id:native-sidebar-nav");
@@ -94,8 +101,8 @@ test("the sidebar brand and search overlay a full-height nav scroll", async () =
   expect(header).not.toBeNull();
   expect(search).not.toBeNull();
   expect(firstRow).not.toBeNull();
-  // The nav Scroll starts at the panel top, and the brand/search overlay sits
-  // on the same top edge over it.
+  // The nav Scroll starts at the panel top, and the search-only overlay header
+  // sits on the same top edge over it (the brand moved to the top bar).
   expect(scroll?.y).toBe(sidebar?.y);
   expect(header?.y).toBe(sidebar?.y);
   expect((search?.y ?? 0)).toBeGreaterThanOrEqual(header?.y ?? 0);
@@ -159,11 +166,13 @@ test("a narrow desktop keeps a drawer and a compact toolbar", async () => {
 
   expect(app.shows("id:native-drawer")).toBe(true);
   expect(app.shows("text:Mailbox")).toBe(true);
-  // Drawer mode owns the single brand mark: the toolbar never repeats it and
-  // the drawer's brand row carries it instead of the mark vanishing.
-  expect(app.shows("id:native-toolbar-brand")).toBe(false);
-  expect(app.shows("id:native-drawer >> text:Northwind")).toBe(true);
-  expect(app.shows("id:native-drawer >> text:Mail")).toBe(true);
+  // The bar owns the brand in every mode: the compact drawer toolbar keeps the
+  // mark only (no name/subtitle), and the drawer's overlay is search-only.
+  expect(app.shows("id:native-toolbar-brand")).toBe(true);
+  expect(app.shows("id:native-toolbar-brand >> text:Northwind")).toBe(false);
+  expect(app.shows("id:native-drawer >> id:native-toolbar-brand")).toBe(false);
+  expect(app.shows("id:native-drawer >> text:Northwind")).toBe(false);
+  expect(app.shows("id:native-drawer >> text:Mail")).toBe(false);
   await app.press("id:native-drawer >> label:Archive");
   expect(app.shows("id:native-drawer")).toBe(false);
   expect(app.accessibility("id:native-shell-title")?.name).toBe("Archive");

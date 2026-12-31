@@ -12,6 +12,7 @@ import {
   hudWindow,
   insetsLabel,
   nativeToolbarBrandShown,
+  shellSidebarBrandForm,
   railModeFor,
   railWidthFor,
   sheetWindowInset,
@@ -109,18 +110,55 @@ test("readouts and content padding follow the mode", () => {
   expect(contentPaddingFor("compact")).toBeLessThan(contentPaddingFor("full"));
 });
 
-test("the native toolbar carries the brand only when no sidebar or open drawer does", () => {
-  // Drawer closed (wide compact-size-class window): the toolbar shows it.
-  expect(nativeToolbarBrandShown("drawer", false, false)).toBe(true);
-  // Drawer open: the drawer's brand row is the single brand.
-  expect(nativeToolbarBrandShown("drawer", false, true)).toBe(false);
-  // Compact toolbar at narrow widths never shows the toolbar brand.
-  expect(nativeToolbarBrandShown("drawer", true, false)).toBe(false);
-  // No sidebar on the phone layout: the toolbar owns the mark.
-  expect(nativeToolbarBrandShown("mobile", false, false)).toBe(true);
-  // A visible sidebar owns it in full and collapsed modes.
+test("the toolbar carries the brand whenever the sidebar TitleBar pane does not", () => {
+  // Only the expanded sidebar has its own TitleBar pane to carry the brand;
+  // collapsed, drawer (open or closed — its overlay is search-only) and the
+  // phone layout all put the brand block in the toolbar. Narrow bars shrink
+  // it to the mark in the shell skin, not here.
   expect(nativeToolbarBrandShown("full", false, false)).toBe(false);
-  expect(nativeToolbarBrandShown("collapsed", false, false)).toBe(false);
+  expect(nativeToolbarBrandShown("collapsed", false, false)).toBe(true);
+  expect(nativeToolbarBrandShown("drawer", false, false)).toBe(true);
+  expect(nativeToolbarBrandShown("drawer", false, true)).toBe(true);
+  expect(nativeToolbarBrandShown("drawer", true, false)).toBe(true);
+  expect(nativeToolbarBrandShown("mobile", false, false)).toBe(true);
+  expect(nativeToolbarBrandShown("mobile", true, true)).toBe(true);
+});
+
+test("shellSidebarBrandForm: the sidebar pane's brand shrinks to the mark when the runtime left inset takes the room", () => {
+  // NativeShell sidebar pane: 192 pt, 31 pt toggle, 10 right pad + 6 gap, no slot.
+  const native = { mode: "full" as const, narrow: false, paneWidth: 192, toggleWidth: 31, pad: 16, slot: false };
+  // Headless / Linux / Windows (left inset 0, no runtime padding): 192-31-16-4
+  // = 141 >= 104, so the full block (mark + name + subtitle) fits.
+  expect(shellSidebarBrandForm({ ...native, leftInset: 0 })).toBe("full");
+  // Real macOS host: traffic lights take titleBar().left 77 pt (title_bar_insets
+  // in nsh-base adds it as padding at the window's left edge, and the pane is
+  // 192 pt): 192-77-31-16-4 = 64 < 104, so the pane keeps the mark only
+  // (the full block's name/subtitle would ellipsis-clip).
+  expect(shellSidebarBrandForm({ ...native, leftInset: 77 })).toBe("logo");
+  // A sidebarHeader slot takes room too: even at left 0 the full block no
+  // longer fits (192-31-16-48-4 = 93 < 104).
+  expect(shellSidebarBrandForm({ ...native, leftInset: 0, slot: true })).toBe("logo");
+  // UnifiedShell sidebar control row: 240 pt, 34 pt toggle, 30 pt pad + gaps.
+  const unified = { mode: "full" as const, narrow: false, paneWidth: 240, toggleWidth: 34, pad: 30, slot: false, fullWidth: 117 };
+  // No inset: 240-34-30-4 = 172 >= 117, full block (117 pt on a real host).
+  expect(shellSidebarBrandForm({ ...unified, leftInset: 0 })).toBe("full");
+  // macOS left 77: 240-77-34-30-4 = 95 < 117, mark only.
+  expect(shellSidebarBrandForm({ ...unified, leftInset: 77 })).toBe("logo");
+  // A slot at left 0: 240-34-30-48-4 = 124 >= 117 still fits; with the inset too
+  // it does not (95-48 < 117).
+  expect(shellSidebarBrandForm({ ...unified, leftInset: 0, slot: true })).toBe("full");
+  expect(shellSidebarBrandForm({ ...unified, leftInset: 77, slot: true })).toBe("logo");
+});
+
+test("shellSidebarBrandForm: mode none stays none, logo stays logo, narrow always mark-only, non-finite left inset treated as 0", () => {
+  const base = { paneWidth: 192, toggleWidth: 31, pad: 16, slot: false };
+  expect(shellSidebarBrandForm({ ...base, mode: "none", narrow: false, leftInset: 0 })).toBe("none");
+  expect(shellSidebarBrandForm({ ...base, mode: "none", narrow: true, leftInset: 77 })).toBe("none");
+  expect(shellSidebarBrandForm({ ...base, mode: "logo", narrow: false, leftInset: 0 })).toBe("logo");
+  expect(shellSidebarBrandForm({ ...base, mode: "full", narrow: true, leftInset: 0 })).toBe("logo");
+  // A non-finite measurement is treated as 0 (never shrinks the brand by accident).
+  expect(shellSidebarBrandForm({ ...base, mode: "full", narrow: false, leftInset: Number.NaN })).toBe("full");
+  expect(shellSidebarBrandForm({ ...base, paneWidth: Number.NaN, mode: "full", narrow: false, leftInset: 0 })).toBe("logo");
 });
 
 test("the HUD window anchors the surface with its shadow margin inside the display", () => {

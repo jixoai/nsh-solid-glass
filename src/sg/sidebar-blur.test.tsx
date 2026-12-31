@@ -229,8 +229,8 @@ test("AppShell rail: the nav scroll spans from the panel top under the overlaid 
   expect(footer).not.toBeNull();
   expect(firstRow).not.toBeNull();
 
-  // The Scroll viewport starts at the panel's top edge; the brand header
-  // overlays the scroll from that same top edge.
+  // The Scroll viewport starts at the panel's top edge; the search-only
+  // overlay header sits on that same top edge (the brand lives in the bar).
   expect(scroll?.y).toBe(rail?.y);
   expect(header?.y).toBe(rail?.y);
   // At offset 0 the first nav row rests below the overlay header.
@@ -248,7 +248,7 @@ test("AppShell rail: the nav scroll spans from the panel top under the overlaid 
   expect((bottomRamp?.y ?? 0) + (bottomRamp?.height ?? 0)).toBeLessThanOrEqual(footer?.y ?? 0);
 
   // Scrolled rows move under the overlay header; the top ramp anchors at the
-  // panel's top edge instead of below the brand row.
+  // panel's top edge instead of below the overlay header.
   const offsetZero = firstRow?.y ?? 0;
   await app.scroll("id:sg-shell-rail-nav", 120);
   expect(progress(app, "sg-sidebar-blur-top")).toBe(1);
@@ -258,7 +258,7 @@ test("AppShell rail: the nav scroll spans from the panel top under the overlaid 
   expect(topRamp?.x).toBe(rail?.x);
   expect(topRamp?.width).toBe(rail?.width);
   // The top ramp covers the overlaid header height so rows scroll behind the
-  // brand/search as softened content instead of raw text through the logo.
+  // search row as softened content instead of raw text under the overlay.
   expect((topRamp?.height ?? 0) >= (header?.height ?? 0)).toBe(true);
   const scrolledRow = app.layout("label:Item 1");
   expect(scrolledRow?.y).toBeLessThan(offsetZero);
@@ -278,7 +278,8 @@ test("AppShell compact rail keeps the scroll top and clearance with a safe area"
   expect(header?.y).toBe(rail?.y);
   expect(firstRow?.y).toBeGreaterThanOrEqual((header?.y ?? 0) + (header?.height ?? 0));
 
-  // The compact rail's bottom ramp spans its full width too.
+  // The compact rail's search overlay keeps the scroll clearance; its bottom
+  // ramp spans the full width too.
   const compactRamp = compact.layout("id:sg-sidebar-blur-bottom");
   expect(compactRamp?.x).toBe(rail?.x);
   expect(compactRamp?.width).toBe(rail?.width);

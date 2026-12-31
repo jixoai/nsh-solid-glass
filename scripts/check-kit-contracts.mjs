@@ -632,6 +632,44 @@
  *       PreviewPanel prop or EdgeFade wrapper or blur-off wiring, or an
  *       EdgeFade around the scroll content instead of the viewport fails.
  *
+ *   (ad) Unified shell header brand (feat-sg-shell-header-brand, issue #206):
+ *       one header block per shell owns the brand — the brand leaves the
+ *       sidebar body and its overlay (AppShell `railHeader` search-only,
+ *       NativeShell `sidebarHeaderOverlay` search-only, UnifiedShell no
+ *       `brandRow`) and renders in the top header (`sg-bar-left`/
+ *       `sg-bar-brand`, NativeShell sidebar TitleBar pane `native-sidebar-brand`
+ *       or toolbar `native-toolbar-brand`, UnifiedShell `unified-sidebar-brand`
+ *       or `unified-main-brand`). `ShellBrandMode = "none" | "logo" | "full"`
+ *       (default `DEFAULT_BRAND_MODE = "full"`, resolved through
+ *       `shellBrandMode(props.brandMode)`) drives the shared
+ *       `ShellBrandBlock` helper (`shellBrandMark` wrapped in a non-shrinking
+ *       `flexShrink: 0` holder, name + optional subtitle only in full, the
+ *       text column `minWidth: 0, flexShrink: 1` so a long name ellipsizes);
+ *       narrow bars shrink to the mark (`compact={narrowBar}` AppShell,
+ *       `brandCompact` NativeShell, `compact={() => narrow()}` UnifiedShell). The page title block sits in a middle region
+ *       (`sg-shell-title-region` / `native-title-region` /
+ *       `unified-title-region`) centered on wide widths (`justifyContent:
+ *       ... ? "center" : "flex-start"`) and left-aligned on narrow ones, with
+ *       `titleCentered()` keeping `topBar` `"replaceTitle"` and `"center"`
+ *       semantics; the AppShell title column is content-sized
+ *       (`sg-shell-title-block`, never `flex: 1`) so its frame center is the
+ *       content's center; the AppShell compact flag is `narrowBar` (not the
+ *       pinned rail state). The sidebar-pane brands (NativeShell
+ *       `native-sidebar-brand`, UnifiedShell `unified-sidebar-brand`) go
+ *       through `shellSidebarBrandForm` (`window.ts`) with a reactive
+ *       `titleLeft()` accessor for the runtime `titleBar().left` inset (macOS
+ *       traffic lights ≈77 pt) and the `sidebarHeader` slot, shrinking the full
+ *       brand block to the mark only when the pane's leftover room cannot hold
+ *       it; the toggle wrapper stays `flexShrink: 0`, the sidebar brand wrappers
+ *       stay shrinkable (`minWidth: 24` NativeShell / `minWidth: 20`
+ *       UnifiedShell, `flexShrink: 1`) so a long brand name ellipsizes inside the
+ *       pane while the non-shrinking mark holder keeps the mark at full width, and
+ *       the slot container is `flexGrow: 1, flexShrink: 1, flexBasis: "auto",
+ *       minWidth: 0, overflow: "hidden"`. `nativeToolbarBrandShown` returns `mode !== "full"` (toolbar
+ *       carries the brand whenever the sidebar pane does not). 64 probes + 68
+ *       self-test cases (923 checks total on the merged tree); self-test negatives
+ *       revert each part.
+ *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
  *
@@ -4787,10 +4825,258 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       }
     }
   }
+  // Rule (ad): one unified header block per shell — the brand lives in the
+  // top header (never the sidebar body or its overlay), `brandMode` selects
+  // none / logo / full (default full, mark only on narrow bars), and the page
+  // title block is centered in the middle region on wide desktops with a
+  // left-aligned narrow fallback. (feat-sg-shell-header-brand, issue #206.)
+  if (windowSource) {
+    const clean = stripComments(windowSource);
+    const brandFn = functionDefinition(clean, "export function nativeToolbarBrandShown(");
+    if (!brandFn || !/return mode !== "full";/.test(brandFn)) {
+      problems.push("nativeToolbarBrandShown must return mode !== \"full\" (toolbar carries the brand whenever the sidebar TitleBar pane does not)");
+    }
+    const fitFn = functionDefinition(clean, "export function shellSidebarBrandForm(");
+    if (!fitFn) {
+      problems.push("window.ts: shellSidebarBrandForm is missing (the sidebar-pane brand fitting helper)");
+    } else {
+      if (!/if \(opts\.mode === "none"\) return "none";/.test(fitFn) || !/if \(opts\.mode === "logo" \|\| opts\.narrow\) return "logo";/.test(fitFn)) {
+        problems.push("shellSidebarBrandForm must keep none for brandMode none, logo for logo/narrow");
+      }
+      if (!/Number\.isFinite\(opts\.leftInset\)/.test(fitFn) || !/leftInset/.test(fitFn)) {
+        problems.push("shellSidebarBrandForm must subtract the runtime titleBar().left inset (treating non-finite as 0) from the pane's leftover room");
+      }
+      if (!/const slot = opts\.slot \? SHELL_BRAND_SLOT_WIDTH : 0;/.test(fitFn)) {
+        problems.push("shellSidebarBrandForm must reserve room for a sidebarHeader slot");
+      }
+      if (!/leftover >= full \? "full" : "logo"/.test(fitFn)) {
+        problems.push("shellSidebarBrandForm must return full only when the leftover room holds the full brand block, else logo");
+      }
+    }
+  }
+  if (shellCore) {
+    const clean = stripComments(shellCore);
+    if (!/export type ShellBrandMode = "none" \| "logo" \| "full";/.test(clean)) {
+      problems.push("shell-core must export ShellBrandMode = \"none\" | \"logo\" | \"full\"");
+    }
+    if (!/export const DEFAULT_BRAND_MODE: ShellBrandMode = "full";/.test(clean)) {
+      problems.push("shell-core DEFAULT_BRAND_MODE must be the default \"full\" brand mode");
+    }
+    const blockFn = functionDefinition(clean, "export function ShellBrandBlock(");
+    if (!blockFn) problems.push("shell-core: ShellBrandBlock is missing (the shared brand block helper)");
+    else {
+      if (!/if \(mode === "none"\) return "none";/.test(blockFn) || !/if \(mode === "logo" \|\| props\.compact\?\.\(\)\) return "logo";/.test(blockFn) || !/return "full";/.test(blockFn)) {
+        problems.push("ShellBrandBlock must resolve none / logo (and compact) / full in that order");
+      }
+      if (!/shellBrandMark\(props\.brand, props\.size, props\.markTestID\)/.test(blockFn)) {
+        problems.push("ShellBrandBlock must draw the skin mark through shellBrandMark(brand, size, markTestID)");
+      }
+      if (!/<View style=\{\{ flexShrink: 0, flexDirection: "row", alignItems: "center" \}\}>\{shellBrandMark\(props\.brand, props\.size, props\.markTestID\)\}<\/View>/.test(blockFn)) {
+        problems.push("ShellBrandBlock must wrap the mark in a non-shrinking flexShrink: 0 holder so a narrow brand wrapper never collapses the mark to width 0");
+      }
+      if (!/<View style=\{\{ gap: 0, minWidth: 0, flexShrink: 1 \}\}>/.test(blockFn)) {
+        problems.push("ShellBrandBlock title column must be shrinkable (minWidth: 0, flexShrink: 1) so a long brand name ellipsizes instead of overflowing the pane");
+      }
+      if (!/<If when=\{show\(\) === "full"\}>/.test(blockFn) || !/\{props\.brand\(\)\.name\}/.test(blockFn) || !/\{props\.brand\(\)\.subtitle \?\? ""\}/.test(blockFn)) {
+        problems.push("ShellBrandBlock full mode must draw the brand name and optional subtitle beside the mark");
+      }
+    }
+  }
+  for (const [shellName, key, prefix] of [
+    ["AppShell", "appShell", "sg"],
+    ["NativeShell", "nativeShell", "native"],
+    ["UnifiedShell", "unifiedShell", "unified"],
+  ]) {
+    const source = shells[key] ?? "";
+    if (!source) continue;
+    const code = stripComments(source);
+    if (!/brandMode\?: ShellBrandMode;/.test(code)) {
+      problems.push(`${shellName} props must declare optional brandMode?: ShellBrandMode`);
+    }
+    if (!/const brandMode = \(\) => shellBrandMode\(props\.brandMode\);/.test(code)) {
+      problems.push(`${shellName} must read brandMode through shellBrandMode(props.brandMode) (default full)`);
+    }
+    if (!/import \{[^}]*\bShellBrandBlock\b[^}]*\} from "\.\/shell-core";/.test(source)) {
+      problems.push(`${shellName} must import ShellBrandBlock from the shared shell-core`);
+    }
+    if (/\bbrandRow\b/.test(code)) {
+      problems.push(`${shellName} must not keep a sidebar brandRow (the brand lives in the top header)`);
+    }
+    if (!new RegExp(`<ShellBrandBlock[^]*?markTestID="${prefix}-brand-mark"`).test(code)) {
+      problems.push(`${shellName} must render ShellBrandBlock with its own mark testID (${prefix}-brand-mark)`);
+    }
+  }
+  if (shells.appShell) {
+    const clean = stripComments(shells.appShell);
+    const barBlock = block(clean, "const barContent = (", "const barStyle = () =>");
+    if (!barBlock) problems.push("AppShell barContent is missing");
+    else {
+      if (!/testID="sg-bar-left"/.test(barBlock) || !/testID="sg-bar-brand"/.test(barBlock)) {
+        problems.push("AppShell bar left cluster must hold the toggle and the brand block (sg-bar-left / sg-bar-brand)");
+      }
+      if (barBlock.indexOf('testID="sg-bar-left"') > barBlock.indexOf('testID="sg-bar-brand"')) {
+        problems.push("AppShell bar left cluster must be [toggle][brand block][toolbarLeading] (sg-bar-brand inside sg-bar-left)");
+      }
+      if (!/<If when=\{brandShown\(\)\}>\s*<View testID="sg-bar-brand"/.test(barBlock)) {
+        problems.push("AppShell bar brand must be gated on brandShown() (brandMode !== \"none\")");
+      }
+      if (!/compact=\{narrowBar\}/.test(barBlock)) {
+        problems.push("AppShell brand block must shrink to the mark on a narrow/compact bar (compact={narrowBar} — not the pinned rail state)");
+      }
+      if (!/testID="sg-shell-title-region"/.test(barBlock) || !/justifyContent: titleCentered\(\) \|\| hasTopBar\(\) \? "center" : "flex-start"/.test(barBlock)) {
+        problems.push("AppShell title region must center on wide widths and left-align on narrow/drawer ones");
+      }
+      if (!/titleCentered\(\) \? \{ textAlign: "center" \} : \{\}/.test(barBlock)) {
+        problems.push("AppShell centered title/subtitle must set textAlign center on wide widths");
+      }
+      if (!/testID="sg-shell-title-block"/.test(barBlock) || /titleCentered\(\) \? \{\} : \{ flex: 1 \}/.test(barBlock)) {
+        problems.push("AppShell title column must be content-sized (sg-shell-title-block, never flex:1) so its frame center is the content's center");
+      }
+    }
+    if (!/const brandShown = \(\) => brandMode\(\) !== "none";/.test(clean)) {
+      problems.push("AppShell must gate the bar brand on brandShown() (brandMode !== \"none\")");
+    }
+    if (!/const titleCentered = \(\) => titleShown\(\) && !hasTopBar\(\) && !narrowBar\(\);/.test(clean)) {
+      problems.push("AppShell must center only the plain wide title block (titleCentered = titleShown && !hasTopBar && !narrowBar)");
+    }
+    const railHeaderBlock = block(clean, "const railHeader = (full: () => boolean, inDrawer: boolean) => (", "const railPanel = (");
+    if (!railHeaderBlock) problems.push("AppShell railHeader is missing");
+    else if (/brandRow|ShellBrandBlock|brandShown/.test(railHeaderBlock)) {
+      problems.push("AppShell railHeader overlay must carry the search row only (no brand block in the rail)");
+    }
+    if (!/const railHeaderHeight = \(full: boolean, withSearch = false\) =>\s*railPanelPadding\(full\) \+ \(withSearch \? RAIL_HEADER_PAD_TOP \+ RAIL_SEARCH_HEIGHT \+ RAIL_SEARCH_MARGIN_BOTTOM : 0\) \+ RAIL_HEADER_GAP;/.test(clean)) {
+      problems.push("AppShell railHeaderHeight must be the search-only overlay height (no brand row height)");
+    }
+  }
+  if (shells.nativeShell) {
+    const clean = stripComments(shells.nativeShell);
+    const sidebarHeaderBlock = block(clean, "const sidebarHeaderBar = (", "// A split title bar:");
+    if (!sidebarHeaderBlock) problems.push("NativeShell sidebarHeaderBar is missing");
+    else {
+      if (!/testID="native-sidebar-brand"/.test(sidebarHeaderBlock) || !/markTestID="native-brand-mark"/.test(sidebarHeaderBlock) || !/compact=\{\(\) => false\}/.test(sidebarHeaderBlock)) {
+        problems.push("NativeShell sidebar TitleBar pane must carry [collapse][brand block][sidebarHeader] with the full-width brand block");
+      }
+      if (!/<If when=\{brandShown\(\)\}>\s*<View testID="native-sidebar-brand"/.test(sidebarHeaderBlock)) {
+        problems.push("NativeShell sidebar pane must gate its brand block on brandShown()");
+      }
+      // Sidebar fitting: the toggle stays flexShrink: 0 while the brand wrapper
+      // stays shrinkable with the mark's width as minWidth (a long name
+      // ellipsizes inside the pane, a wide slot cannot collapse the wrapper to 0
+      // because the mark holder is non-shrinking), and the slot container takes
+      // the leftover room, shrinks and clips its single line.
+      if (!/testID="native-sidebar-brand" style=\{\{ flexDirection: "row", alignItems: "center", minWidth: 24, flexShrink: 1 \}\}/.test(sidebarHeaderBlock)) {
+        problems.push("NativeShell sidebar brand wrapper must stay shrinkable with minWidth 24 (flexShrink: 1) so a long brand name ellipsizes inside the pane without letting a wide slot collapse the mark");
+      }
+      if (!/<View style=\{\{ flexShrink: 0, flexDirection: "row", alignItems: "center" \}\}>\{circleButton\("panel-left"/.test(sidebarHeaderBlock)) {
+        problems.push("NativeShell sidebar toggle wrapper must be non-shrinking (flexShrink: 0)");
+      }
+      if (!/<View testID="native-sidebar-slot" style=\{\{ flexGrow: 1, flexShrink: 1, flexBasis: "auto", minWidth: 0, overflow: "hidden", flexDirection: "row", alignItems: "center" \}\}>\s*\{props\.sidebarHeader\}/.test(sidebarHeaderBlock)) {
+        problems.push("NativeShell sidebar slot container must be shrinkable and clipping (flexGrow: 1, flexShrink: 1, flexBasis: auto, minWidth: 0, overflow: hidden) so a wide sidebarHeader slot never overlaps the mark nor overflows the pane");
+      }
+      if (!/native-sidebar-brand[\s\S]*native-sidebar-slot/.test(sidebarHeaderBlock)) {
+        problems.push("NativeShell sidebar pane must render the brand before the slot container (the slot takes the leftover room)");
+      }
+    }
+    const overlayBlock = block(clean, "const sidebarHeaderOverlay = (full: () => boolean, inDrawer: boolean) => (", "const sidebarPanel = ");
+    if (!overlayBlock) problems.push("NativeShell sidebarHeaderOverlay is missing");
+    else if (/ShellBrandBlock|brandShown|brandRow/.test(overlayBlock)) {
+      problems.push("NativeShell sidebar overlay header must carry the search row only (no brand block)");
+    }
+    if (!/const brandCompact = \(\) => compactToolbar\(\) \|\| mode\(\) === "drawer" \|\| mode\(\) === "mobile";/.test(clean)) {
+      problems.push("NativeShell must shrink the brand to the mark on compact/drawer/mobile bars (brandCompact)");
+    }
+    if (!/compact=\{brandCompact\}/.test(clean)) {
+      problems.push("NativeShell toolbar brand block must pass compact={brandCompact}");
+    }
+    if (!/const titleLeft = \(\): number => \(platform\.desktop && platform\.idiom !== "terminal" \? Math\.max\(0, titleBar\(\)\.left\) : 0\);/.test(clean)) {
+      problems.push("NativeShell must read the runtime titleBar().left inset reactively through titleLeft() (it settles after mount)");
+    }
+    if (!/const sidebarBrandMode = \(\) =>\s*shellSidebarBrandForm\(\{[^}]*paneWidth: RAIL_FULL \+ insets\(\)\.left,[^}]*leftInset: titleLeft\(\),?[^}]*slot: Boolean\(props\.sidebarHeader\),?[^}]*\}\);/.test(clean)) {
+      problems.push("NativeShell sidebar pane brand must go through shellSidebarBrandForm with the titleBar().left inset (titleLeft()) and the sidebarHeader slot");
+    }
+    if (!/<ShellBrandBlock brand=\{brand\} mode=\{sidebarBrandMode\}/.test(clean)) {
+      problems.push("NativeShell sidebar brand block must use mode={sidebarBrandMode} (fitted to the pane room)");
+    }
+    if (!/const nativeHeaderHeight = \(full: boolean, withSearch: boolean\) =>\s*nativePanelPadding\(full\) \+ \(withSearch \? NATIVE_HEADER_PAD_TOP \+ NATIVE_SEARCH_HEIGHT \+ NATIVE_SEARCH_MARGIN_BOTTOM : 0\) \+ NATIVE_HEADER_GAP;/.test(clean)) {
+      problems.push("NativeShell nativeHeaderHeight must be the search-only overlay height (no brand row height)");
+    }
+    const toolbarBlock = block(clean, "const toolbar = (", "const sidebarHeaderBar = (");
+    if (!toolbarBlock) problems.push("NativeShell toolbar is missing");
+    else {
+      if (!/<If when=\{brandShown\(\) && nativeToolbarBrandShown\(mode\(\), compactToolbar\(\), drawer\(\)\)\}>\s*<View testID="native-toolbar-brand"/.test(toolbarBlock)) {
+        problems.push("NativeShell toolbar must show the brand block only when nativeToolbarBrandShown(mode(), compactToolbar(), drawer()) is true");
+      }
+      if (!/testID="native-title-region"/.test(toolbarBlock) || !/justifyContent: brandCompact\(\) \? "flex-start" : "center"/.test(toolbarBlock)) {
+        problems.push("NativeShell title region must center on wide widths and left-align on compact/drawer/mobile bars");
+      }
+    }
+  }
+  if (shells.unifiedShell) {
+    const clean = stripComments(shells.unifiedShell);
+    const sidebarBarBlock = block(clean, "const sidebarBar = () => (", "const mainBar = () => (");
+    if (!sidebarBarBlock) problems.push("UnifiedShell sidebarBar is missing");
+    else {
+      if (!/testID="unified-sidebar-toggle"/.test(sidebarBarBlock) || !/testID="unified-sidebar-brand"/.test(sidebarBarBlock) || !/markTestID="unified-brand-mark"/.test(sidebarBarBlock)) {
+        problems.push("UnifiedShell sidebar control row must carry [toggle][brand block][sidebarHeader] (unified-sidebar-brand)");
+      }
+      if (!/<If when=\{brandShown\(\)\}>\s*<View testID="unified-sidebar-brand"/.test(sidebarBarBlock)) {
+        problems.push("UnifiedShell sidebar control row must gate its brand block on brandShown()");
+      }
+      if (!/compact=\{\(\) => narrow\(\)\}/.test(sidebarBarBlock)) {
+        problems.push("UnifiedShell sidebar brand block must shrink to the mark on narrow bars (compact={() => narrow()})");
+      }
+    }
+    if (!/const titleLeft = \(\): number => \(platform\.desktop && platform\.idiom !== "terminal" \? Math\.max\(0, titleBar\(\)\.left\) : 0\);/.test(clean)) {
+      problems.push("UnifiedShell must read the runtime titleBar().left inset reactively through titleLeft() (it settles after mount)");
+    }
+    const sidebarBarWiring = block(clean, "const sidebarBar = () => (", "const mainBar = () => (");
+    if (!sidebarBarWiring) problems.push("UnifiedShell sidebarBar is missing");
+    else {
+      // P1 residual: see NativeShell — non-shrinking toggle/brand wrapper and a
+      // shrinkable, clipping slot container.
+      if (!/testID="unified-sidebar-toggle" style=\{\{ flexShrink: 0 \}\}/.test(sidebarBarWiring)) {
+        problems.push("UnifiedShell sidebar toggle wrapper must be non-shrinking (flexShrink: 0)");
+      }
+      if (!/testID="unified-sidebar-brand" style=\{\{ flexDirection: "row", alignItems: "center", minWidth: 20, flexShrink: 1 \}\}/.test(sidebarBarWiring)) {
+        problems.push("UnifiedShell sidebar brand wrapper must stay shrinkable with minWidth 20 (flexShrink: 1) so a long brand name ellipsizes inside the pane without letting a wide slot collapse the mark");
+      }
+      if (!/<View testID="unified-sidebar-slot" style=\{\{ flexGrow: 1, flexShrink: 1, flexBasis: "auto", minWidth: 0, overflow: "hidden", flexDirection: "row", alignItems: "center" \}\}>\s*\{props\.sidebarHeader\}/.test(sidebarBarWiring)) {
+        problems.push("UnifiedShell sidebar slot container must be shrinkable and clipping (flexGrow: 1, flexShrink: 1, flexBasis: auto, minWidth: 0, overflow: hidden) so a wide sidebarHeader slot never overlaps the mark nor overflows the pane");
+      }
+      if (!/unified-sidebar-brand[\s\S]*unified-sidebar-slot/.test(sidebarBarWiring)) {
+        problems.push("UnifiedShell sidebar control row must render the brand before the slot container (the slot takes the leftover room)");
+      }
+    }
+    if (!/const sidebarBrandMode = \(\) =>\s*shellSidebarBrandForm\(\{[^}]*paneWidth: UNIFIED_SIDEBAR_WIDTH \+ insets\(\)\.left,[^}]*leftInset: titleLeft\(\),?[^}]*slot: Boolean\(props\.sidebarHeader\),?[^}]*\}\);/.test(clean)) {
+      problems.push("UnifiedShell sidebar control-row brand must go through shellSidebarBrandForm with the titleBar().left inset (titleLeft()) and the sidebarHeader slot");
+    }
+    if (!/<ShellBrandBlock brand=\{brand\} mode=\{sidebarBrandMode\}/.test(clean)) {
+      problems.push("UnifiedShell sidebar brand block must use mode={sidebarBrandMode} (fitted to the pane room)");
+    }
+    const mainBarBlock = block(clean, "const mainBar = () => (", "// The bar frame's style is passed");
+    if (!mainBarBlock) problems.push("UnifiedShell mainBar is missing");
+    else {
+      if (!/<If when=\{!sidebarShown\(\) && brandShown\(\)\}>\s*<View testID="unified-main-brand"/.test(mainBarBlock)) {
+        problems.push("UnifiedShell main bar must carry the brand block when the sidebar is hidden (collapsed/narrow) and brandMode !== none");
+      }
+      if (!/testID="unified-title-region"/.test(mainBarBlock) || !/justifyContent: narrow\(\) \? "flex-start" : "center"/.test(mainBarBlock)) {
+        problems.push("UnifiedShell title region must center on wide widths and left-align on narrow ones");
+      }
+    }
+    if (/const brandRow = \(\) => /.test(clean)) {
+      problems.push("UnifiedShell must remove the sidebar brandRow (the brand lives in the control row)");
+    }
+  }
   return problems;
 }
 
 function selfTest() {
+  // The sidebar brand/slot snippets rule (ac) pins in the good fixtures (kept
+  // as single-string constants so the negative cases replace them verbatim).
+  const NATIVE_SLOT_SNIPPET = '<If when={Boolean(props.sidebarHeader)}><View testID="native-sidebar-slot" style={{ flexGrow: 1, flexShrink: 1, flexBasis: "auto", minWidth: 0, overflow: "hidden", flexDirection: "row", alignItems: "center" }}>{props.sidebarHeader}</View></If>';
+  const UNIFIED_SLOT_SNIPPET = '<If when={Boolean(props.sidebarHeader)}><View testID="unified-sidebar-slot" style={{ flexGrow: 1, flexShrink: 1, flexBasis: "auto", minWidth: 0, overflow: "hidden", flexDirection: "row", alignItems: "center" }}>{props.sidebarHeader}</View></If>';
+  const NATIVE_BRAND_SNIPPET = '<If when={brandShown()}><View testID="native-sidebar-brand" style={{ flexDirection: "row", alignItems: "center", minWidth: 24, flexShrink: 1 }}><ShellBrandBlock brand={brand} mode={sidebarBrandMode} compact={() => false} markTestID="native-brand-mark" /></View></If>';
+  const UNIFIED_BRAND_SNIPPET = '<If when={brandShown()}><View testID="unified-sidebar-brand" style={{ flexDirection: "row", alignItems: "center", minWidth: 20, flexShrink: 1 }}><ShellBrandBlock brand={brand} mode={sidebarBrandMode} compact={() => narrow()} markTestID="unified-brand-mark" /></View></If>';
   const goodAIChatView = [
     'export interface AIChatTranscriptApi { messages: () => AIChatMessage[]; hasOlder: () => boolean; hasNewer: () => boolean; loading: () => "older" | "newer" | "around" | null; ensureLoaded: (target: "older" | "newer" | { aroundId: string }) => Promise<boolean>; setAnchor: (messageId: string | null) => void; renderMessage: (message: AIChatMessage) => JSX.Element; labels: () => AIChatLabels; testID: string; }',
     'export type AIChatRenderers = { renderModelPicker?: (api: AIChatModelPickerApi) => JSX.Element; };',
@@ -5676,12 +5962,13 @@ function selfTest() {
       '  const desktopBand = opts.desktop ? windowBarHeight(true, native, 0) : 0;',
       '  return { top: desktopBand + safe };',
       '}',
-      'export function nativeToolbarBrandShown(mode: "full" | "collapsed" | "drawer" | "mobile", compactToolbar: boolean, drawerOpen: boolean): boolean { if (mode === "mobile") return true; return mode === "drawer" && !compactToolbar && !drawerOpen; }',
+      'export function nativeToolbarBrandShown(mode: "full" | "collapsed" | "drawer" | "mobile", _compactToolbar = false, _drawerOpen = false): boolean { return mode !== "full"; }',
+      'export function shellSidebarBrandForm(opts: { mode: "none" | "logo" | "full"; narrow: boolean; paneWidth: number; toggleWidth: number; pad: number; leftInset: number; slot: boolean; fullWidth?: number; }): "none" | "logo" | "full" { if (opts.mode === "none") return "none"; if (opts.mode === "logo" || opts.narrow) return "logo"; const width = Number.isFinite(opts.paneWidth) ? Math.max(0, opts.paneWidth) : 0; const toggle = Number.isFinite(opts.toggleWidth) ? Math.max(0, opts.toggleWidth) : 0; const pad = Number.isFinite(opts.pad) ? Math.max(0, opts.pad) : 0; const inset = Number.isFinite(opts.leftInset) ? Math.max(0, opts.leftInset) : 0; const slot = opts.slot ? SHELL_BRAND_SLOT_WIDTH : 0; const full = opts.fullWidth ?? SHELL_BRAND_FULL_WIDTH; const leftover = width - inset - toggle - pad - slot - SHELL_BRAND_FIT_SLACK; return leftover >= full ? "full" : "logo"; }',
     ].join("\n"),
     shells: {
-      appShell: 'edgeFade?: boolean; edgeFade: () => props.edgeFade === true, <If when={blur.setting() === "off" && !blur.edgeFade()}>{sidebarNavScroll(full, inDrawer, false)}</If> <If when={blur.setting() !== "off" || blur.edgeFade()}>{sidebarNavScroll(full, inDrawer, true)}</If> <EdgeFade enabled={blur.edgeFade} state={blur.edgeState} testID={inDrawer ? "sg-shell-drawer-edge-fade" : "sg-shell-rail-edge-fade"} style={{ flex: 1, minHeight: 0 }}><Scroll testID={inDrawer ? "sg-shell-drawer-nav" : "sg-shell-rail-nav"} /></EdgeFade> const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : barSurface(); windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const drawerOpaque = () => !nativeGlass; const blurStyle = { backgroundColor: nativeSidebarTint(true) }; onBack?: () => boolean; import { BackHandler } from "nsh/mobile"; effect(() => { const own = isDrawer() && drawer(); const host = Boolean(props.onBack); if (!own && !host) return; const stop = BackHandler.on("press", () => { if (isDrawer() && drawer()) { drawer.set(false); return true; } return props.onBack?.() === true; }); return stop; }); inDrawer && drawerOpaque() ? { backgroundColor: nativeSidebarTint(true) } : sidebarBlurCapable(props.nativeGlass) ? { ...groundedSurface(token("sidebar"), BLUR.pane, []) } : { backgroundColor: nativeSidebarTint(true) }; ...surfaceStyle(barSurface("bottom").backgroundColor, BLUR.pane); blur sidebarBlur: () => (isDrawer() && drawer() && drawerOpaque() ? "off" : props.sidebarBlur); <PagedContent ground={() => (floating() ? [token("card")] : [])} />',
-      nativeShell: 'edgeFade?: boolean; edgeFade: () => props.edgeFade === true, <If when={blur.setting() === "off" && !blur.edgeFade()}>{sidebarNavScroll(full, inDrawer, false)}</If> <If when={blur.setting() !== "off" || blur.edgeFade()}>{sidebarNavScroll(full, inDrawer, true)}</If> <EdgeFade enabled={blur.edgeFade} state={blur.edgeState} testID={inDrawer ? "native-drawer-edge-fade" : "native-sidebar-edge-fade"} style={{ flex: 1, minHeight: 0 }}><Scroll testID={inDrawer ? "native-drawer-sidebar-nav" : "native-sidebar-nav"} /></EdgeFade> const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : toolbarFill(); windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const drawerOpaque = () => !nativeGlass; const blurStyle = { backgroundColor: nativeSidebarTint(true) }; onBack?: () => boolean; import { BackHandler } from "nsh/mobile"; effect(() => { const own = mode() === "drawer" && drawer(); const host = Boolean(props.onBack); if (!own && !host) return; const stop = BackHandler.on("press", () => { if (mode() === "drawer" && drawer()) { drawer.set(false); return true; } return props.onBack?.() === true; }); return stop; }); ...blurStyle(BLUR.pane); const drawWrap = { ...(nativeGlass ? {} : { backgroundColor: nativeSidebarTint(true) }) }; blur sidebarBlur: () => (mode() === "drawer" && drawer() && drawerOpaque() ? "off" : props.sidebarBlur); const panel = (inDrawer = false) => (inDrawer && drawerOpaque() ? { backgroundColor: nativeSidebarTint(true) } : sidebarBlurCapable(props.nativeGlass) ? { ...groundedSurface(sidebarFill(), BLUR.pane, []) } : { backgroundColor: nativeSidebarTint(true) });\n  type ShellMode = "full" | "collapsed" | "drawer" | "mobile"; const mode = (): ShellMode => { if (isMobile()) return "mobile"; const width = windowSize().width; if (width < 760 || horizontalSizeClass() === "compact") return "drawer"; return pinned() ? "full" : "collapsed"; }; const railShown = () => mode() === "full";\n  const barFrame = (testID: string, style: () => object, content: JSX.Element, sidebar = false) =>\n    platform.idiom === "terminal" ? (<View testID={testID} style={style()}>{content}</View>) : (<TitleBar testID={testID} style={style()} macos={floating() ? undefined : { backdrop: { material: sidebar ? "sidebar" : "titlebar", blending: "behindWindow" } }} windows={floating() ? undefined : chromeWindowsBlur(mica())}>{content}</TitleBar>);\n  const sidebarBarStyle = () => ({});\n  const toolbarBarStyle = () => ({});\n  const topRow = (<View style={{ flexDirection: "row", minWidth: 0 }}><If when={railShown()}>{barFrame("native-sidebar-bar", sidebarBarStyle, sidebarHeaderBar, true)}</If>{barFrame("native-toolbar-bar", toolbarBarStyle, toolbar)}</View>); <PagedContent ground={() => (floating() ? [token("card")] : [contentFillFor()])} />',
-      unifiedShell: 'edgeFade?: boolean; edgeFade: () => props.edgeFade === true, <If when={blur.setting() === "off" && !blur.edgeFade()}>{sidebarNavScroll(false)}</If> <If when={blur.setting() !== "off" || blur.edgeFade()}>{sidebarNavScroll(true)}</If> <EdgeFade enabled={blur.edgeFade} state={blur.edgeState} testID="unified-sidebar-edge-fade" style={{ flex: 1, minHeight: 0 }}><Scroll testID="unified-sidebar-scroll" /></EdgeFade> const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const side = () => mica() ? floatingWindowChrome() : {}; windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const overlayOpaque = () => overlay() && !nativeGlass; const blurStyle = { backgroundColor: nativeSidebarTint(true) }; onBack?: () => boolean; import { BackHandler } from "nsh/mobile"; effect(() => { const own = overlay() && pinned(); const host = Boolean(props.onBack); if (!own && !host) return; const stop = BackHandler.on("press", () => { if (overlay() && pinned()) { pinned.set(false); props.onCollapsedChange?.(true); return true; } return props.onBack?.() === true; }); return stop; }); overlayOpaque() ? { backgroundColor: sidebarFill(true) } : sidebarBlurCapable(props.nativeGlass) ? { ...groundedSurface(sidebarFill(false), BLUR.pane, []) } : { backgroundColor: sidebarFill(true) }; blur sidebarBlur: () => (overlayOpaque() ? "off" : props.sidebarBlur);\n  const barFrame = (testID: string, style: () => object, content: JSX.Element) =>\n    platform.idiom === "terminal" ? (<View testID={testID} style={style()}>{content}</View>) : (<TitleBar testID={testID} style={style()}>{content}</TitleBar>);\n  const controls = (<View testID="unified-controls"><If when={sidebarShown()}>{barFrame("unified-sidebar-bar", () => ({ width: sidebarWidth(), height: barHeight() }), sidebarBar())}</If>{barFrame("unified-main-bar", () => ({ flex: 1, height: barHeight() }), mainBar())}</View>); <PagedContent ground={() => (floating() ? [token("card")] : [contentFillFor()])} />',
+      appShell: 'edgeFade?: boolean; edgeFade: () => props.edgeFade === true, <If when={blur.setting() === "off" && !blur.edgeFade()}>{sidebarNavScroll(full, inDrawer, false)}</If> <If when={blur.setting() !== "off" || blur.edgeFade()}>{sidebarNavScroll(full, inDrawer, true)}</If> <EdgeFade enabled={blur.edgeFade} state={blur.edgeState} testID={inDrawer ? "sg-shell-drawer-edge-fade" : "sg-shell-rail-edge-fade"} style={{ flex: 1, minHeight: 0 }}><Scroll testID={inDrawer ? "sg-shell-drawer-nav" : "sg-shell-rail-nav"} /></EdgeFade> const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : barSurface(); windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const drawerOpaque = () => !nativeGlass; const blurStyle = { backgroundColor: nativeSidebarTint(true) }; onBack?: () => boolean; import { BackHandler } from "nsh/mobile"; effect(() => { const own = isDrawer() && drawer(); const host = Boolean(props.onBack); if (!own && !host) return; const stop = BackHandler.on("press", () => { if (isDrawer() && drawer()) { drawer.set(false); return true; } return props.onBack?.() === true; }); return stop; }); inDrawer && drawerOpaque() ? { backgroundColor: nativeSidebarTint(true) } : sidebarBlurCapable(props.nativeGlass) ? { ...groundedSurface(token("sidebar"), BLUR.pane, []) } : { backgroundColor: nativeSidebarTint(true) }; ...surfaceStyle(barSurface("bottom").backgroundColor, BLUR.pane); blur sidebarBlur: () => (isDrawer() && drawer() && drawerOpaque() ? "off" : props.sidebarBlur); <PagedContent ground={() => (floating() ? [token("card")] : [])} /> type P = { brandMode?: ShellBrandMode; }; const brandMode = () => shellBrandMode(props.brandMode); const brandShown = () => brandMode() !== "none"; const titleCentered = () => titleShown() && !hasTopBar() && !narrowBar(); import { ShellBrandBlock } from "./shell-core"; const barContent = ( <View testID="sg-bar-left"><Btn /><If when={brandShown()}><View testID="sg-bar-brand"><ShellBrandBlock brand={brand} mode={brandMode} compact={narrowBar} markTestID="sg-brand-mark" /></View></If></View><View testID="sg-shell-title-region" style={{ justifyContent: titleCentered() || hasTopBar() ? "center" : "flex-start" }}><View testID="sg-shell-title-block"><Text style={{ ...(titleCentered() ? { textAlign: "center" } : {}) }} /></View></View> ); const barStyle = () => ({}); const railHeader = (full: () => boolean, inDrawer: boolean) => ( <View testID="sg-shell-rail-header"><If when={hasSidebarSearch(full)}><View /></If></View> ); const railPanel = (full: () => boolean, inDrawer = false) => (<View />); const railHeaderHeight = (full: boolean, withSearch = false) =>\n  railPanelPadding(full) + (withSearch ? RAIL_HEADER_PAD_TOP + RAIL_SEARCH_HEIGHT + RAIL_SEARCH_MARGIN_BOTTOM : 0) + RAIL_HEADER_GAP;',
+      nativeShell: 'edgeFade?: boolean; edgeFade: () => props.edgeFade === true, <If when={blur.setting() === "off" && !blur.edgeFade()}>{sidebarNavScroll(full, inDrawer, false)}</If> <If when={blur.setting() !== "off" || blur.edgeFade()}>{sidebarNavScroll(full, inDrawer, true)}</If> <EdgeFade enabled={blur.edgeFade} state={blur.edgeState} testID={inDrawer ? "native-drawer-edge-fade" : "native-sidebar-edge-fade"} style={{ flex: 1, minHeight: 0 }}><Scroll testID={inDrawer ? "native-drawer-sidebar-nav" : "native-sidebar-nav"} /></EdgeFade> const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : toolbarFill(); windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const drawerOpaque = () => !nativeGlass; const blurStyle = { backgroundColor: nativeSidebarTint(true) }; onBack?: () => boolean; import { BackHandler } from "nsh/mobile"; effect(() => { const own = mode() === "drawer" && drawer(); const host = Boolean(props.onBack); if (!own && !host) return; const stop = BackHandler.on("press", () => { if (mode() === "drawer" && drawer()) { drawer.set(false); return true; } return props.onBack?.() === true; }); return stop; }); ...blurStyle(BLUR.pane); const drawWrap = { ...(nativeGlass ? {} : { backgroundColor: nativeSidebarTint(true) }) }; blur sidebarBlur: () => (mode() === "drawer" && drawer() && drawerOpaque() ? "off" : props.sidebarBlur); const panel = (inDrawer = false) => (inDrawer && drawerOpaque() ? { backgroundColor: nativeSidebarTint(true) } : sidebarBlurCapable(props.nativeGlass) ? { ...groundedSurface(sidebarFill(), BLUR.pane, []) } : { backgroundColor: nativeSidebarTint(true) });\n  type ShellMode = "full" | "collapsed" | "drawer" | "mobile"; const mode = (): ShellMode => { if (isMobile()) return "mobile"; const width = windowSize().width; if (width < 760 || horizontalSizeClass() === "compact") return "drawer"; return pinned() ? "full" : "collapsed"; }; const railShown = () => mode() === "full";\n  const barFrame = (testID: string, style: () => object, content: JSX.Element, sidebar = false) =>\n    platform.idiom === "terminal" ? (<View testID={testID} style={style()}>{content}</View>) : (<TitleBar testID={testID} style={style()} macos={floating() ? undefined : { backdrop: { material: sidebar ? "sidebar" : "titlebar", blending: "behindWindow" } }} windows={floating() ? undefined : chromeWindowsBlur(mica())}>{content}</TitleBar>);\n  const sidebarBarStyle = () => ({});\n  const toolbarBarStyle = () => ({});\n  const topRow = (<View style={{ flexDirection: "row", minWidth: 0 }}><If when={railShown()}>{barFrame("native-sidebar-bar", sidebarBarStyle, sidebarHeaderBar, true)}</If>{barFrame("native-toolbar-bar", toolbarBarStyle, toolbar)}</View>); <PagedContent ground={() => (floating() ? [token("card")] : [contentFillFor()])} /> type P = { brandMode?: ShellBrandMode; }; const brandMode = () => shellBrandMode(props.brandMode); const brandShown = () => brandMode() !== "none"; const brandCompact = () => compactToolbar() || mode() === "drawer" || mode() === "mobile"; import { ShellBrandBlock } from "./shell-core"; const titleLeft = (): number => (platform.desktop && platform.idiom !== "terminal" ? Math.max(0, titleBar().left) : 0); const sidebarBrandMode = () => shellSidebarBrandForm({ mode: brandMode(), narrow: false, paneWidth: RAIL_FULL + insets().left, toggleWidth: 31, pad: 16, leftInset: titleLeft(), slot: Boolean(props.sidebarHeader) }); const nativeHeaderHeight = (full: boolean, withSearch: boolean) =>\n  nativePanelPadding(full) + (withSearch ? NATIVE_HEADER_PAD_TOP + NATIVE_SEARCH_HEIGHT + NATIVE_SEARCH_MARGIN_BOTTOM : 0) + NATIVE_HEADER_GAP; const toolbar = (<View testID="native-toolbar"><If when={brandShown() && nativeToolbarBrandShown(mode(), compactToolbar(), drawer())}><View testID="native-toolbar-brand"><ShellBrandBlock brand={brand} mode={brandMode} compact={brandCompact} markTestID="native-brand-mark" /></View></If><View testID="native-title-region" style={{ justifyContent: brandCompact() ? "flex-start" : "center" }} /></View>); const sidebarHeaderBar = (<View testID="native-sidebar-header"><View style={{ flexShrink: 0, flexDirection: "row", alignItems: "center" }}>{circleButton("panel-left", label("collapseSidebar"), toggleSidebar)}</View><If when={brandShown()}><View testID="native-sidebar-brand" style={{ flexDirection: "row", alignItems: "center", minWidth: 24, flexShrink: 1 }}><ShellBrandBlock brand={brand} mode={sidebarBrandMode} compact={() => false} markTestID="native-brand-mark" /></View></If><If when={Boolean(props.sidebarHeader)}><View testID="native-sidebar-slot" style={{ flexGrow: 1, flexShrink: 1, flexBasis: "auto", minWidth: 0, overflow: "hidden", flexDirection: "row", alignItems: "center" }}>{props.sidebarHeader}</View></If></View>); const sidebarHeaderOverlay = (full: () => boolean, inDrawer: boolean) => (<View testID="native-sidebar-overlay-header"><If when={full() && Boolean(props.sidebarSearch)}><View /></If></View>); const sidebarPanel = (full: () => boolean, inDrawer = false) => (<View />);',
+      unifiedShell: 'edgeFade?: boolean; edgeFade: () => props.edgeFade === true, <If when={blur.setting() === "off" && !blur.edgeFade()}>{sidebarNavScroll(false)}</If> <If when={blur.setting() !== "off" || blur.edgeFade()}>{sidebarNavScroll(true)}</If> <EdgeFade enabled={blur.edgeFade} state={blur.edgeState} testID="unified-sidebar-edge-fade" style={{ flex: 1, minHeight: 0 }}><Scroll testID="unified-sidebar-scroll" /></EdgeFade> const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const side = () => mica() ? floatingWindowChrome() : {}; windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const overlayOpaque = () => overlay() && !nativeGlass; const blurStyle = { backgroundColor: nativeSidebarTint(true) }; onBack?: () => boolean; import { BackHandler } from "nsh/mobile"; effect(() => { const own = overlay() && pinned(); const host = Boolean(props.onBack); if (!own && !host) return; const stop = BackHandler.on("press", () => { if (overlay() && pinned()) { pinned.set(false); props.onCollapsedChange?.(true); return true; } return props.onBack?.() === true; }); return stop; }); overlayOpaque() ? { backgroundColor: sidebarFill(true) } : sidebarBlurCapable(props.nativeGlass) ? { ...groundedSurface(sidebarFill(false), BLUR.pane, []) } : { backgroundColor: sidebarFill(true) }; blur sidebarBlur: () => (overlayOpaque() ? "off" : props.sidebarBlur);\n  const barFrame = (testID: string, style: () => object, content: JSX.Element) =>\n    platform.idiom === "terminal" ? (<View testID={testID} style={style()}>{content}</View>) : (<TitleBar testID={testID} style={style()}>{content}</TitleBar>);\n  const controls = (<View testID="unified-controls"><If when={sidebarShown()}>{barFrame("unified-sidebar-bar", () => ({ width: sidebarWidth(), height: barHeight() }), sidebarBar())}</If>{barFrame("unified-main-bar", () => ({ flex: 1, height: barHeight() }), mainBar())}</View>); <PagedContent ground={() => (floating() ? [token("card")] : [contentFillFor()])} /> type P = { brandMode?: ShellBrandMode; }; const brandMode = () => shellBrandMode(props.brandMode); const brandShown = () => brandMode() !== "none"; import { ShellBrandBlock } from "./shell-core"; const titleLeft = (): number => (platform.desktop && platform.idiom !== "terminal" ? Math.max(0, titleBar().left) : 0); const sidebarBrandMode = () => shellSidebarBrandForm({ mode: brandMode(), narrow: false, paneWidth: UNIFIED_SIDEBAR_WIDTH + insets().left, toggleWidth: 34, pad: 36, leftInset: titleLeft(), slot: Boolean(props.sidebarHeader), fullWidth: 117 }); const sidebarBar = () => (<View testID="unified-sidebar-toggle" style={{ flexShrink: 0 }}>{toggleButton()}</View><If when={brandShown()}><View testID="unified-sidebar-brand" style={{ flexDirection: "row", alignItems: "center", minWidth: 20, flexShrink: 1 }}><ShellBrandBlock brand={brand} mode={sidebarBrandMode} compact={() => narrow()} markTestID="unified-brand-mark" /></View></If><If when={Boolean(props.sidebarHeader)}><View testID="unified-sidebar-slot" style={{ flexGrow: 1, flexShrink: 1, flexBasis: "auto", minWidth: 0, overflow: "hidden", flexDirection: "row", alignItems: "center" }}>{props.sidebarHeader}</View></If>); const mainBar = () => (<If when={!sidebarShown() && brandShown()}><View testID="unified-main-brand"><ShellBrandBlock brand={brand} mode={brandMode} compact={() => narrow()} markTestID="unified-brand-mark" /></View></If><View testID="unified-title-region" style={{ justifyContent: narrow() ? "flex-start" : "center" }} />); const mainBarEnd = 1;',
     },
     kitLayout: '/** Official back contract (`https://nsh.dev/docs/navigation/`): popOnBack, onBackPress, onDismiss, popOnSwipe; desktop header back calls state.pop(); iOS/Android headerBackVisible/headerBackTitle. */\nexport function NavPage(props: NavPageProps) { return <BaseNavPage {...props} />; } const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, safeAreaInsets()().top);\n  const barHeight = () => barHeightInitial; style={[titleBarStyle(barHeight()), props.style ?? {}]}',
     shellCore: [
@@ -5703,6 +5990,8 @@ function selfTest() {
       'import { rampMounted, rampProgress } from "./progressive-blur";',
       'export function PagedContent(props) { return <Scroll><View><PageStack activeId={props.activeId()} renderPage={props.renderPage()} ground={props.ground ?? (() => [])}>{props.body()}</PageStack></View></Scroll>; }',
       'export function FilledContent(props) { return <View><PageStack fill activeId={props.activeId()} renderPage={props.renderPage()} ground={props.ground ?? (() => [])}>{props.body()}</PageStack></View>; }',
+      'export type ShellBrandMode = "none" | "logo" | "full"; export const DEFAULT_BRAND_MODE: ShellBrandMode = "full"; export function shellBrandMode(mode?: ShellBrandMode): ShellBrandMode { return mode ?? DEFAULT_BRAND_MODE; }',
+      'export function ShellBrandBlock(props: { brand: () => ShellBrand; mode: () => ShellBrandMode; compact?: () => boolean; markTestID: string; size: number; }) { const show = (): "none" | "logo" | "full" => { const mode = props.mode(); if (mode === "none") return "none"; if (mode === "logo" || props.compact?.()) return "logo"; return "full"; }; return <If when={show() !== "none"}><View style={{ flexDirection: "row", alignItems: "center", gap: 9 }}><View style={{ flexShrink: 0, flexDirection: "row", alignItems: "center" }}>{shellBrandMark(props.brand, props.size, props.markTestID)}</View><If when={show() === "full"}><View style={{ gap: 0, minWidth: 0, flexShrink: 1 }}><Text>{props.brand().name}</Text><If when={Boolean(props.brand().subtitle)}><Text>{props.brand().subtitle ?? ""}</Text></If></View></If></View></If>; }',
       '/** The three caption buttons\' controls, icons and label keys, in Windows 11\'s',
       '/** The three app-drawn Windows caption buttons',
       'export function WindowCaptionControls(props) {',
@@ -6754,6 +7043,76 @@ function selfTest() {
     ["PreviewPanel rail EdgeFade wrapper dropped fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace(/<EdgeFade[\s\S]*?<\/EdgeFade>/, '<Scroll testID={`${prefix()}-rail-scroll`}><View testID={`${prefix()}-rail-content`} /></Scroll>') }).length > 0, true],
     ["PreviewPanel rail EdgeFade testID hardcoded fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('testID={`${prefix()}-rail-edge-fade`}', 'testID="preview-rail-edge-fade"') }).length > 0, true],
     ["preview good fixture with edgeFade passes", contractProblems(good).length, 0],
+
+    // Rule (ad): unified shell header brand (feat-sg-shell-header-brand).
+    ["ShellBrandMode union wrong fails", contractProblems({ ...good, shellCore: good.shellCore.replace('export type ShellBrandMode = "none" | "logo" | "full";', 'export type ShellBrandMode = "none" | "mark" | "full";') }).length > 0, true],
+    ["DEFAULT_BRAND_MODE wrong fails", contractProblems({ ...good, shellCore: good.shellCore.replace('export const DEFAULT_BRAND_MODE: ShellBrandMode = "full";', 'export const DEFAULT_BRAND_MODE: ShellBrandMode = "logo";') }).length > 0, true],
+    ["ShellBrandBlock missing fails", contractProblems({ ...good, shellCore: good.shellCore.replace(/export function ShellBrandBlock\([\s\S]*$/, "") }).length > 0, true],
+    ["ShellBrandBlock compact not shrinking fails", contractProblems({ ...good, shellCore: good.shellCore.replace('if (mode === "logo" || props.compact?.()) return "logo";', 'if (mode === "logo") return "logo";') }).length > 0, true],
+    ["ShellBrandBlock not using shellBrandMark fails", contractProblems({ ...good, shellCore: good.shellCore.replace("shellBrandMark(props.brand, props.size, props.markTestID)", "<GlassMark size={24} />") }).length > 0, true],
+    ["ShellBrandBlock full name dropped fails", contractProblems({ ...good, shellCore: good.shellCore.replace("<Text>{props.brand().name}</Text>", "") }).length > 0, true],
+    ["ShellBrandBlock mark holder shrinkable fails", contractProblems({ ...good, shellCore: good.shellCore.replace('<View style={{ flexShrink: 0, flexDirection: "row", alignItems: "center" }}>{shellBrandMark(props.brand, props.size, props.markTestID)}</View>', '{shellBrandMark(props.brand, props.size, props.markTestID)}') }).length > 0, true],
+    ["ShellBrandBlock title column not shrinking fails", contractProblems({ ...good, shellCore: good.shellCore.replace('<View style={{ gap: 0, minWidth: 0, flexShrink: 1 }}>', '<View style={{ gap: 0 }}>') }).length > 0, true],
+    ["AppShell brandMode prop missing fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace("brandMode?: ShellBrandMode;", "") } }).length > 0, true],
+    ["AppShell brandMode not via helper fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace("const brandMode = () => shellBrandMode(props.brandMode);", "const brandMode = () => props.brandMode ?? \"full\";") } }).length > 0, true],
+    ["AppShell ShellBrandBlock import dropped fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace('import { ShellBrandBlock } from "./shell-core";', "") } }).length > 0, true],
+    ["AppShell sidebar brandRow restored fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell + "\nconst brandRow = (full: () => boolean) => <View />;" } }).length > 0, true],
+    ["AppShell branded mark testID wrong fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace('markTestID="sg-brand-mark"', 'markTestID="brand-mark"') } }).length > 0, true],
+    ["AppShell bar brand ungated fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace('<If when={brandShown()}><View testID="sg-bar-brand">', '<View testID="sg-bar-brand">') } }).length > 0, true],
+    ["AppShell compact brand not shrinking fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace("compact={narrowBar}", "compact={() => false}") } }).length > 0, true],
+    ["AppShell compact brand keyed on pinned rail state fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace("compact={narrowBar}", "compact={() => !fullRail()}") } }).length > 0, true],
+    ["AppShell title column flex:1 restored fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace('testID="sg-shell-title-block"', 'testID="sg-shell-title-block" style={titleCentered() ? {} : { flex: 1 }}') } }).length > 0, true],
+    ["AppShell title block testID dropped fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace('testID="sg-shell-title-block"', "") } }).length > 0, true],
+    ["AppShell title centering dropped fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace('justifyContent: titleCentered() || hasTopBar() ? "center" : "flex-start"', 'justifyContent: "flex-start"') } }).length > 0, true],
+    ["AppShell centered title textAlign dropped fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace('...(titleCentered() ? { textAlign: "center" } : {})', "") } }).length > 0, true],
+    ["AppShell titleCentered rule changed fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace("const titleCentered = () => titleShown() && !hasTopBar() && !narrowBar();", "const titleCentered = () => titleShown();") } }).length > 0, true],
+    ["AppShell rail header brand restored fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace('<View testID="sg-shell-rail-header"><If when={hasSidebarSearch(full)}>', '<View testID="sg-shell-rail-header"><ShellBrandBlock /><If when={hasSidebarSearch(full)}>') } }).length > 0, true],
+    ["AppShell railHeaderHeight brand height restored fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace("railPanelPadding(full) + (withSearch ? RAIL_HEADER_PAD_TOP", "railPanelPadding(full) + RAIL_BRAND_HEIGHT + (withSearch ? RAIL_HEADER_PAD_TOP") } }).length > 0, true],
+    ["NativeShell brandMode prop missing fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace("brandMode?: ShellBrandMode;", "") } }).length > 0, true],
+    ["NativeShell brandMode not via helper fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace("const brandMode = () => shellBrandMode(props.brandMode);", "const brandMode = () => props.brandMode ?? \"full\";") } }).length > 0, true],
+    ["NativeShell ShellBrandBlock import dropped fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('import { ShellBrandBlock } from "./shell-core";', "") } }).length > 0, true],
+    ["NativeShell sidebar brandRow restored fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell + "\nconst brandRow = (full: () => boolean) => <View />;" } }).length > 0, true],
+    ["NativeShell sidebar brand missing fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('<View testID="native-sidebar-brand"', '<View testID="other-brand"') } }).length > 0, true],
+    ["NativeShell sidebar brand ungated fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('<If when={brandShown()}><View testID="native-sidebar-brand"', '<View testID="native-sidebar-brand"') } }).length > 0, true],
+    ["NativeShell sidebar brand compact width dropped fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace("compact={() => false}", "compact={() => true}") } }).length > 0, true],
+    ["NativeShell overlay brand restored fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('<View testID="native-sidebar-overlay-header"><If when={full() && Boolean(props.sidebarSearch)}>', '<View testID="native-sidebar-overlay-header"><ShellBrandBlock /><If when={full() && Boolean(props.sidebarSearch)}>') } }).length > 0, true],
+    ["NativeShell brandCompact rule changed fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('const brandCompact = () => compactToolbar() || mode() === "drawer" || mode() === "mobile";', "const brandCompact = () => false;") } }).length > 0, true],
+    ["NativeShell compact={brandCompact} dropped fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace("compact={brandCompact}", "compact={() => false}") } }).length > 0, true],
+    ["NativeShell nativeHeaderHeight brand height restored fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace("nativePanelPadding(full) + (withSearch ? NATIVE_HEADER_PAD_TOP", "nativePanelPadding(full) + NATIVE_BRAND_HEIGHT + (withSearch ? NATIVE_HEADER_PAD_TOP") } }).length > 0, true],
+    ["NativeShell toolbar brand always shown fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace("brandShown() && nativeToolbarBrandShown(mode(), compactToolbar(), drawer())", "brandShown()") } }).length > 0, true],
+    ["NativeShell title centering dropped fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('justifyContent: brandCompact() ? "flex-start" : "center"', 'justifyContent: "flex-start"') } }).length > 0, true],
+    ["UnifiedShell brandMode prop missing fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace("brandMode?: ShellBrandMode;", "") } }).length > 0, true],
+    ["UnifiedShell brandMode not via helper fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace("const brandMode = () => shellBrandMode(props.brandMode);", "const brandMode = () => props.brandMode ?? \"full\";") } }).length > 0, true],
+    ["UnifiedShell ShellBrandBlock import dropped fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace('import { ShellBrandBlock } from "./shell-core";', "") } }).length > 0, true],
+    ["UnifiedShell sidebar brandRow restored fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell + "\nconst brandRow = () => <View />;" } }).length > 0, true],
+    ["UnifiedShell sidebar brand missing fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace('<View testID="unified-sidebar-brand"', '<View testID="other-brand"') } }).length > 0, true],
+    ["UnifiedShell sidebar brand ungated fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace('<If when={brandShown()}><View testID="unified-sidebar-brand"', '<View testID="unified-sidebar-brand"') } }).length > 0, true],
+    ["UnifiedShell narrow compact brand dropped fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace("compact={() => narrow()}", "compact={() => false}") } }).length > 0, true],
+    ["UnifiedShell main brand missing fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace('<If when={!sidebarShown() && brandShown()}><View testID="unified-main-brand">', '<If when={!sidebarShown()}><View testID="unified-main-brand">') } }).length > 0, true],
+    ["UnifiedShell narrow title alignment dropped fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace('justifyContent: narrow() ? "flex-start" : "center"', 'justifyContent: "flex-start"') } }).length > 0, true],
+    ["nativeToolbarBrandShown old semantics fails", contractProblems({ ...good, windowSource: good.windowSource.replace('return mode !== "full";', 'if (mode === "mobile") return true; return mode === "drawer" && !_compactToolbar && !_drawerOpen;') }).length > 0, true],
+    ["shellSidebarBrandForm missing fails", contractProblems({ ...good, windowSource: good.windowSource.replace(/export function shellSidebarBrandForm\([\s\S]*$/, "") }).length > 0, true],
+    ["shellSidebarBrandForm left inset dropped fails", contractProblems({ ...good, windowSource: good.windowSource.replace("const inset = Number.isFinite(opts.leftInset) ? Math.max(0, opts.leftInset) : 0;", "const inset = 0;") }).length > 0, true],
+    ["shellSidebarBrandForm slot room dropped fails", contractProblems({ ...good, windowSource: good.windowSource.replace("const slot = opts.slot ? SHELL_BRAND_SLOT_WIDTH : 0;", "const slot = 0;") }).length > 0, true],
+    ["shellSidebarBrandForm always full fails", contractProblems({ ...good, windowSource: good.windowSource.replace('return leftover >= full ? "full" : "logo";', 'return "full";') }).length > 0, true],
+    ["NativeShell titleLeft reactive read dropped fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace("const titleLeft = (): number => (platform.desktop && platform.idiom !== \"terminal\" ? Math.max(0, titleBar().left) : 0);", "const titleLeft = (): number => 0;") } }).length > 0, true],
+    ["NativeShell sidebar brand fitting dropped fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace(/const sidebarBrandMode = \(\) => shellSidebarBrandForm\([^;]*\);/, 'const sidebarBrandMode = () => brandMode();') } }).length > 0, true],
+    ["NativeShell sidebar brand mode not fitted fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace("<ShellBrandBlock brand={brand} mode={sidebarBrandMode}", "<ShellBrandBlock brand={brand} mode={brandMode}") } }).length > 0, true],
+    ["NativeShell sidebar brand wrapper non-shrinking fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('testID="native-sidebar-brand" style={{ flexDirection: "row", alignItems: "center", minWidth: 24, flexShrink: 1 }}', 'testID="native-sidebar-brand" style={{ flexDirection: "row", alignItems: "center", flexShrink: 0 }}') } }).length > 0, true],
+    ["NativeShell sidebar toggle shrinkable fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('<View style={{ flexShrink: 0, flexDirection: "row", alignItems: "center" }}>{circleButton("panel-left"', '<View style={{ flexDirection: "row", alignItems: "center" }}>{circleButton("panel-left"') } }).length > 0, true],
+    ["NativeShell sidebar slot wrapper dropped fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace(NATIVE_SLOT_SNIPPET, "{props.sidebarHeader}") } }).length > 0, true],
+    ["NativeShell sidebar slot not clipping fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('testID="native-sidebar-slot" style={{ flexGrow: 1, flexShrink: 1, flexBasis: "auto", minWidth: 0, overflow: "hidden", flexDirection: "row", alignItems: "center" }}', 'testID="native-sidebar-slot" style={{ flexDirection: "row", alignItems: "center" }}') } }).length > 0, true],
+    ["NativeShell sidebar slot before brand fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace(NATIVE_BRAND_SNIPPET + NATIVE_SLOT_SNIPPET, NATIVE_SLOT_SNIPPET + NATIVE_BRAND_SNIPPET) } }).length > 0, true],
+    ["NativeShell sidebar slot minWidth dropped fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('testID="native-sidebar-slot" style={{ flexGrow: 1, flexShrink: 1, flexBasis: "auto", minWidth: 0, overflow: "hidden"', 'testID="native-sidebar-slot" style={{ flexGrow: 1, flexShrink: 1, flexBasis: "auto", overflow: "hidden"') } }).length > 0, true],
+    ["UnifiedShell sidebar brand wrapper non-shrinking fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace('testID="unified-sidebar-brand" style={{ flexDirection: "row", alignItems: "center", minWidth: 20, flexShrink: 1 }}', 'testID="unified-sidebar-brand" style={{ flexDirection: "row", alignItems: "center", flexShrink: 0 }}') } }).length > 0, true],
+    ["UnifiedShell sidebar toggle shrinkable fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace('<View testID="unified-sidebar-toggle" style={{ flexShrink: 0 }}>', '<View testID="unified-sidebar-toggle">') } }).length > 0, true],
+    ["UnifiedShell sidebar slot wrapper dropped fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace(UNIFIED_SLOT_SNIPPET, "{props.sidebarHeader}") } }).length > 0, true],
+    ["UnifiedShell sidebar slot not clipping fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace('testID="unified-sidebar-slot" style={{ flexGrow: 1, flexShrink: 1, flexBasis: "auto", minWidth: 0, overflow: "hidden", flexDirection: "row", alignItems: "center" }}', 'testID="unified-sidebar-slot" style={{ flexDirection: "row", alignItems: "center" }}') } }).length > 0, true],
+    ["UnifiedShell sidebar slot minWidth dropped fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace('testID="unified-sidebar-slot" style={{ flexGrow: 1, flexShrink: 1, flexBasis: "auto", minWidth: 0, overflow: "hidden"', 'testID="unified-sidebar-slot" style={{ flexGrow: 1, flexShrink: 1, flexBasis: "auto", overflow: "hidden"') } }).length > 0, true],
+    ["UnifiedShell titleLeft reactive read dropped fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace("const titleLeft = (): number => (platform.desktop && platform.idiom !== \"terminal\" ? Math.max(0, titleBar().left) : 0);", "const titleLeft = (): number => 0;") } }).length > 0, true],
+    ["UnifiedShell sidebar brand fitting dropped fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace(/const sidebarBrandMode = \(\) => shellSidebarBrandForm\([^;]*\);/, 'const sidebarBrandMode = () => brandMode();') } }).length > 0, true],
+    ["UnifiedShell sidebar brand mode not fitted fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace("<ShellBrandBlock brand={brand} mode={sidebarBrandMode}", "<ShellBrandBlock brand={brand} mode={brandMode}") } }).length > 0, true],
+    ["preview good fixture passes", contractProblems(good).length, 0],
 
   ];
   for (const [name, got, expected] of cases) {

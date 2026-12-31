@@ -1,6 +1,7 @@
-// The AppShell parity slots consumer: `sidebarSearch` under the brand,
-// `toolbarLeading` before the title, `showStatusBar={false}` with status slots
-// present. `shell-parity.test.tsx` opens this entry.
+// The AppShell parity slots consumer: `sidebarSearch` in the rail's search
+// overlay header (the brand lives in the top bar), `toolbarLeading` between the
+// brand and the title, `showStatusBar={false}` with status slots present.
+// `shell-parity.test.tsx` opens this entry.
 
 import { mount, signal, Text } from "nsh";
 import { AppShell, type ShellItem } from "./layout";

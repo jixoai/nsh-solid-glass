@@ -27,7 +27,7 @@ import { liveBlurBlocked } from "./blur-gate";
 import { groundedSurface } from "./ground";
 import { BLUR, corners, floatingWindowChrome } from "./materials";
 import { EdgeFade, type PBMode, type SidebarBlur } from "./progressive-blur";
-import { APP_BAR_HEIGHT, appWindowControls, windowBarHeight } from "./window";
+import { APP_BAR_HEIGHT, appWindowControls, shellSidebarBrandForm, windowBarHeight } from "./window";
 import {
   AmbientLight,
   DEFAULT_BRAND,
@@ -37,6 +37,7 @@ import {
   PagedContent,
   ShellAppearanceButton,
   ShellAppearanceCircle,
+  ShellBrandBlock,
   SidebarBlurRamps,
   SlimStatusBar,
   WindowCaptionControls,
@@ -48,7 +49,7 @@ import {
   nativeSidebarTint,
   resolveNativeGlass,
   selectedPane,
-  shellBrandMark,
+  shellBrandMode,
   shellLabel,
   shellToggleAppearance,
   sidebarBlurCapable,
@@ -58,13 +59,14 @@ import {
   useSidebarBlur,
   type FloatingPanels,
   type ShellBrand,
+  type ShellBrandMode,
   type ShellContentMode,
   type ShellItem,
   type ShellLabels,
   contentFillFor,
 } from "./shell-core";
 
-export type { FloatingPanels, ShellBrand, ShellContentMode, ShellItem, ShellLabels } from "./shell-core";
+export type { FloatingPanels, ShellBrand, ShellBrandMode, ShellContentMode, ShellItem, ShellLabels } from "./shell-core";
 
 /** Full sidebar width on a desktop; narrow windows clamp it to leave a sliver. */
 const UNIFIED_SIDEBAR_WIDTH = 240;
@@ -125,6 +127,13 @@ export type UnifiedShellProps = {
   onBack?: () => boolean;
   /** Brand name/subtitle/mark. Defaults to the theme's own name and glyph. */
   brand?: ShellBrand;
+  /** How the brand block draws in the unified control row: `"none"` draws no
+   * brand at all (only the functional controls), `"logo"` the mark only,
+   * `"full"` (default) the mark with the name and subtitle. The sidebar pane
+   * carries the brand while the sidebar is shown; when it is hidden
+   * (collapsed or narrow) the main pane carries it (the mark only on narrow
+   * bars). The brand never renders in the sidebar body. */
+  brandMode?: ShellBrandMode;
   /** Main-header title; defaults to the active item's title. */
   title?: string;
   /** Main-header subtitle; defaults to the active item's detail. */
@@ -135,9 +144,11 @@ export type UnifiedShellProps = {
   headerActions?: JSX.Element;
   /** Main-header meta content (chips, a status) before `headerActions`. */
   headerMeta?: JSX.Element;
-  /** Extra content in the sidebar's floating control row, after the toggle. */
+  /** Extra content in the sidebar's floating control row, after the toggle and
+   * brand block. */
   sidebarHeader?: JSX.Element;
-  /** A 25 pt search field under the sidebar brand row. */
+  /** A 25 pt search field at the top of the sidebar body (the brand lives in
+   * the control row above it). */
   sidebarSearch?: JSX.Element;
   /** Extra sidebar content above the appearance toggle. */
   railFooter?: JSX.Element;
@@ -229,6 +240,15 @@ export function UnifiedShell(props: UnifiedShellProps) {
   const barHeightInitial =
     platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);
   const barHeight = () => barHeightInitial;
+  // The native TitleBar's automatic left padding (its overlap with the system
+  // window controls, `title_bar_insets` in nsh-base) is the runtime's
+  // `titleBar().left` (≈77 pt on macOS) for the sidebar pane at the window's
+  // left edge. It settles after mount (a body-level read sees 0; the runtime
+  // memo reports 77 once the window exists), so it is read reactively inside
+  // the brand binding — never in a `TitleBar` style function (issue #141: a
+  // reactive style patch on the TitleBar host drops slot presses). Headless
+  // runs report 0 and add no padding.
+  const titleLeft = (): number => (platform.desktop && platform.idiom !== "terminal" ? Math.max(0, titleBar().left) : 0);
   // A frameless Windows window (a transparent window: nsh draws no caption
   // strip and `titleBar()` reports zeros) needs the app to draw its three
   // caption buttons through `desktop={{ windowControl }}`; the main pane ends
@@ -339,7 +359,28 @@ export function UnifiedShell(props: UnifiedShellProps) {
   // consumer for persistence.
   const toggleAppearance = () => shellToggleAppearance(props.onAppearanceChange);
 
-  const brandMark = (size: number) => shellBrandMark(brand, size, "unified-brand-mark");
+  // The brand lives in the unified control row (sidebar pane while the
+  // sidebar shows, main pane otherwise), never in the sidebar body.
+  const brandMode = () => shellBrandMode(props.brandMode);
+  const brandShown = () => brandMode() !== "none";
+  // The sidebar pane is 240 pt at the window's left edge: on a real host the
+  // runtime's traffic-light inset (`titleBar().left`, ≈77 pt) plus the 34 pt
+  // toggle and the pane's gap/padding leave too little room for the full brand
+  // block (name + subtitle would ellipsis-clip), so the pane's brand shrinks to
+  // the mark only — and the same holds when a `sidebarHeader` slot shares the
+  // pane. Headless reports left 0, so the pure helper takes the inset
+  // explicitly (tests stub `nsh/desktop` `titleBar.left`).
+  const sidebarBrandMode = () =>
+    shellSidebarBrandForm({
+      mode: brandMode(),
+      narrow: false,
+      paneWidth: UNIFIED_SIDEBAR_WIDTH + insets().left,
+      toggleWidth: 34,
+      pad: 10 + 8 + 6 + 6,
+      leftInset: titleLeft(),
+      slot: Boolean(props.sidebarHeader),
+      fullWidth: 117,
+    });
 
   const toggleButton = () => (
     <Btn
@@ -353,18 +394,6 @@ export function UnifiedShell(props: UnifiedShellProps) {
 
   const appearanceButton = () => <ShellAppearanceButton label={label} showLabel={() => true} onPress={toggleAppearance} />;
   const appearanceCircle = () => <ShellAppearanceCircle label={label} onPress={toggleAppearance} />;
-
-  const brandRow = () => (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 9, paddingLeft: 18 + insets().left, paddingRight: 18, paddingTop: 8, paddingBottom: 10 }}>
-      {brandMark(24)}
-      <View style={{ flex: 1, gap: 0, minWidth: 0 }}>
-        <Text style={{ fontSize: 13, fontWeight: "700", color: token("foreground"), numberOfLines: 1 }}>{brand().name}</Text>
-        <If when={Boolean(brand().subtitle)}>
-          <Text style={{ fontSize: 10, color: token("muted-foreground"), numberOfLines: 1 }}>{brand().subtitle ?? ""}</Text>
-        </If>
-      </View>
-    </View>
-  );
 
   const navRow = (item: () => ShellItem) => {
     const active = () => props.activeId === item().id;
@@ -500,7 +529,6 @@ export function UnifiedShell(props: UnifiedShellProps) {
             : `inset -1px 0 0 ${token("sidebar-border")}`,
       }}
     >
-      {brandRow()}
       <If when={Boolean(props.sidebarSearch)}>
         <View
           style={{
@@ -512,6 +540,7 @@ export function UnifiedShell(props: UnifiedShellProps) {
             paddingHorizontal: 7,
             marginLeft: 8 + insets().left,
             marginRight: 8,
+            marginTop: 10,
             marginBottom: 6,
           }}
         >
@@ -604,6 +633,9 @@ export function UnifiedShell(props: UnifiedShellProps) {
     </View>
   );
 
+  // The sidebar pane's control row: toggle, brand block and `sidebarHeader`.
+  // The brand leaves the sidebar body; in the `full` sidebar width it shows
+  // the mark with name + subtitle (unless `brandMode` says otherwise).
   const sidebarBar = () => (
     <View
       style={{
@@ -617,11 +649,31 @@ export function UnifiedShell(props: UnifiedShellProps) {
         paddingTop: platform.idiom === "terminal" ? 0 : insets().top,
       }}
     >
-      <View testID="unified-sidebar-toggle">{toggleButton()}</View>
-      <If when={Boolean(props.sidebarHeader)}>{props.sidebarHeader}</If>
+      {/* The toggle never shrinks and the brand mark itself keeps its 20 pt
+          (`ShellBrandBlock` wraps the mark in a non-shrinking `flexShrink: 0`
+          holder: without it a wide slot collapses the wrapper to width 0 and
+          the mark paints under the slot). The brand wrapper stays shrinkable
+          so a long brand name ellipsizes inside the pane, and the slot
+          container takes the leftover room, shrinks and clips its single line
+          so a wide slot never overlaps the mark nor overflows the pane. */}
+      <View testID="unified-sidebar-toggle" style={{ flexShrink: 0 }}>{toggleButton()}</View>
+      <If when={brandShown()}>
+        <View testID="unified-sidebar-brand" style={{ flexDirection: "row", alignItems: "center", minWidth: 20, flexShrink: 1 }}>
+          <ShellBrandBlock brand={brand} mode={sidebarBrandMode} compact={() => narrow()} markTestID="unified-brand-mark" size={20} gap={7} subtitleSize={9.5} />
+        </View>
+      </If>
+      <If when={Boolean(props.sidebarHeader)}>
+        <View testID="unified-sidebar-slot" style={{ flexGrow: 1, flexShrink: 1, flexBasis: "auto", minWidth: 0, overflow: "hidden", flexDirection: "row", alignItems: "center" }}>
+          {props.sidebarHeader}
+        </View>
+      </If>
     </View>
   );
 
+  // The main pane's control row: the toggle and brand block when the sidebar
+  // is hidden (collapsed or narrow overlay base), then the leading slot, the
+  // centered title block and the right-hand meta/actions/captions. The title
+  // is centered on wide widths and left-aligned on narrow ones.
   const mainBar = () => (
     <View
       style={{
@@ -639,17 +691,33 @@ export function UnifiedShell(props: UnifiedShellProps) {
       <If when={!sidebarShown()}>
         <View testID="unified-main-toggle">{toggleButton()}</View>
       </If>
-      <If when={!sidebarShown()}>{brandMark(20)}</If>
+      <If when={!sidebarShown() && brandShown()}>
+        <View testID="unified-main-brand" style={{ flexDirection: "row", alignItems: "center", minWidth: 0, flexShrink: 1 }}>
+          <ShellBrandBlock brand={brand} mode={brandMode} compact={() => narrow()} markTestID="unified-brand-mark" size={20} gap={7} subtitleSize={9.5} />
+        </View>
+      </If>
       <If when={Boolean(props.toolbarLeading)}>{props.toolbarLeading}</If>
-      <View style={{ flex: 1, minWidth: 0, gap: 0 }}>
-        <Text testID="unified-title" role="header" style={{ fontSize: 14, fontWeight: "600", color: token("foreground"), numberOfLines: 1 }}>
-          {title()}
-        </Text>
-        <If when={!narrow() && Boolean(subtitle())}>
-          <Text testID="unified-subtitle" style={{ fontSize: 11, color: token("muted-foreground"), numberOfLines: 1 }}>
-            {subtitle() ?? ""}
+      <View
+        testID="unified-title-region"
+        style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", justifyContent: narrow() ? "flex-start" : "center" }}
+      >
+        <View style={{ flexDirection: "column", gap: 0, minWidth: 0, alignItems: narrow() ? "flex-start" : "center", maxWidth: "100%" }}>
+          <Text
+            testID="unified-title"
+            role="header"
+            style={{ fontSize: 14, fontWeight: "600", color: token("foreground"), numberOfLines: 1, maxWidth: "100%", ...(narrow() ? {} : { textAlign: "center" }) }}
+          >
+            {title()}
           </Text>
-        </If>
+          <If when={!narrow() && Boolean(subtitle())}>
+            <Text
+              testID="unified-subtitle"
+              style={{ fontSize: 11, color: token("muted-foreground"), numberOfLines: 1, maxWidth: "100%", textAlign: "center" }}
+            >
+              {subtitle() ?? ""}
+            </Text>
+          </If>
+        </View>
       </View>
       <If when={!narrow() && Boolean(props.headerMeta)}>{props.headerMeta}</If>
       {props.headerActions}
