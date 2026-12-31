@@ -185,7 +185,7 @@ export function buildIndex(root, options = {}) {
     `> Solid Glass — a shadcn/ui theme rebuilt as a native NSH component library: 280 public components in 39 modules, three window shells on one contract (AppShell, NativeShell, UnifiedShell), the compact SmallWindow, the public PreviewPanel, the pinned theme/solid-glass.json token source and an agent skill for consumers. NSH-only (nsh 0.11.1).`,
   );
   parts.push(
-    `Release ${release} (tag \`${release}\`) · nsh 0.11.1 · MIT. The current pin is \`${release}\`. Every page below is also served from the docs site ${SITE_URL} (llms.txt, llms-full.txt, skills/, docs/).`,
+    `Release ${release} (tag \`${release}\`) · nsh 0.11.1 · MIT. The current pin is \`${release}\`. The docs site ${SITE_URL} also serves \`llms.txt\`, \`llms-full.txt\`, \`skills/\` and \`docs/\` (the skill and icon standard appear there too; the other pages below are GitHub blob links).`,
   );
   parts.push(
     `Install: pin this repo as a git submodule at \`${release}\` and re-export \`src/sg/index.ts\` from one local barrel. There is no verified \`nsh add\` recipe on nsh 0.11.1: the tag format (\`sg-v…\`) is not a semver version tag, the app manifest name "NSH Solid Glass" is not a package name, and no \`exports\`/\`nsh\` fields are shipped — see [The nsh add audit](${anchorUrl("INTEGRATION.md", "### The `nsh add` audit")}) and [references/getting-started.md](${base}${SKILL_DIR}/references/getting-started.md).`,

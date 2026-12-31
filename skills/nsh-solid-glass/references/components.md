@@ -2,7 +2,8 @@
 
 Everything is imported from the app's thin barrel (`import { … } from "./ui/solid-glass"` — never
 `nsh/base` controls directly). The full export list with props, defaults and limits is
-`INTEGRATION.md` §1 "Component catalog" and §2 "Consumer API details"; this page is the map.
+`INTEGRATION.md` §1 "Component catalog" and §1 "Consumer API details (sg-v1.4.0)"; this page is
+the map.
 
 ## Shells (pick one)
 
@@ -166,10 +167,12 @@ nsh 0.11.1 has no scoped focus trap there (Tab not trapped, focus not restored).
 
 ## HUD, effects, motion, Liquid Glass
 
-- HUD: `Waveform`/`AudioLevel`, `LiveTranscript`, `InlineConfirm` (default-deny consent bar; 56 pt
-  rows; `onConfirm`/`onDeny`), `RingMeter`. Surfaces via `hudSurface()`/`hudBackdrop()`/`hudWindow()`
-  (30 pt blur, 26 pt radius, 12 pt transparent shadow margin); blur-less hosts and reduce-transparency
-  get the opaque `hud-fill` fallback, and Windows 10 / GPUI / reduced-power hosts pass `opaque: true`.
+- HUD: `Waveform`/`AudioLevel`, `LiveTranscript`, `InlineConfirm` (default-deny consent bar; kit
+  `sm` buttons; `onConfirm`/`onDeny`), `RingMeter`. Surfaces via `hudSurface()`/`hudBackdrop()`
+  (30 pt blur, 26 pt radius, 12 pt transparent shadow margin; `hudWindow()` is the separate pure
+  window-layout helper for the floating HUD window, taking size + `visibleBounds`); blur-less hosts
+  and reduce-transparency get the opaque `hud-fill` fallback, and Windows 10 / GPUI / reduced-power
+  hosts pass `opaque: true`.
 - Effects: `SpotlightCard`, `BlurText`, `CountUp`, … (ReactBits-inspired, tokens only).
 - Motion pieces: `NumberFlow`, `BlurReveal`, `FluidHighlight`, `MorphSwitch`, `formatFixed`.
 - Liquid Glass: `LiquidButton`, `LiquidMenu`, helpers `liquidTier`/`liquidControl`/`liquidPopover`/

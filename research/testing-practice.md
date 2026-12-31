@@ -158,7 +158,7 @@ cases; the base file had 4 sweep tests opening 22 apps each). Assertions, select
 are unchanged. The rebase base was `a801b88` (`refactor-navpage-back` PR #195 + `fix-native-windows-left-rail`
 PR #199; the suite is merged onto `sg-v2.13.0`, `4f69a40` — #199's new/changed tests are
 one-app-per-test compliant or split): on the merged tree the suite is **1001 tests in 79 files**
-(all passing, headless, `nsh test .`), contract gate 804 self-checks, i18n 3987 keys; the pre-#199
+(all passing, headless, `nsh test .`), contract gate 804 self-checks at the merged tree (808 on the current tree after the Android docs guard also scans the skill tree and `llms*.txt`), i18n 3987 keys; the pre-#199
 branch head was 999 tests in 78 files and the pre-#195 head 994 in 78.
 
 ## Boundaries (recorded, not hidden)

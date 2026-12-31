@@ -20,9 +20,10 @@ Wire them into the app CI right after `nsh check`/`nsh test`/`nsh build`; the co
 ## Repo-internal gates (reference for contributors; not shipped for apps)
 
 These read this repository's tracked `src/**`, `locales/**`, `theme/` and the demo manifest; they
-are not `--root` consumer gates (only `lint-solid-glass.mjs` and `check-test-practice.mjs` accept
-`--root`). If an app wants the corner/motion/i18n rules enforced too, keep the same conventions in
-review or add an app-local gate.
+are not consumer gates (the consumer `--root <app>` mode is accepted only by `lint-solid-glass.mjs`
+and `check-test-practice.mjs`; `check-docs-distribution.mjs --root <dir>` scans another checkout of
+this repository, not a consumer app). If an app wants the corner/motion/i18n rules enforced too,
+keep the same conventions in review or add an app-local gate.
 
 | Script | Rule |
 | --- | --- |
