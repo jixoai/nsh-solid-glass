@@ -592,20 +592,36 @@
  *       blur availability. `EdgeFade` applies `maskImage` on the viewport
  *       wrapper (around the `Scroll`, not the scrolling content), honours the
  *       `enabled` opt-in, exposes the mask or `"none"` as
- *       `accessibilityValue.text` (headless `app.viewStyle` has no
- *       `maskImage`), carries no motion and no `backdropFilter`.
- *       `useSidebarBlur` exposes `edgeFade()`/`edgeState()`; the three shells
- *       and the public `PreviewPanel` accept `edgeFade?: boolean` (default
- *       false), wrap their nav/rail `Scroll` in `EdgeFade`, and keep the nav
- *       measurement wired when `edgeFade` is true even with `sidebarBlur="off"`
- *       (`blur.setting() === "off" && !blur.edgeFade()` / `blur.setting() !==
- *       "off" || blur.edgeFade()`). 38 self-test cases (804 → 842
- *       self-checks). A reverted mask recipe (unit/calc/px/0-0/clamp), a
- *       dropped `rampMounted`/`rampProgress`/50% cap, an enabled-less or
- *       unread EdgeFade, a missing readout/maskImage, a motion/backdropFilter
- *       in EdgeFade, a dropped `useSidebarBlur` binding, a shell/PreviewPanel
- *       prop or EdgeFade wrapper or blur-off wiring, or an EdgeFade around the
- *       scroll content instead of the viewport fails.
+ *       `accessibilityValue.text` (headless `app.viewStyle` in nsh 0.11.1 has
+ *       no `maskImage`), builds its wrapper style through the pure
+ *       `edgeFadeViewStyle(mask, base)` (maskImage only when a mask exists —
+ *       unit-tested in `progressive-blur.test.ts`). Testability boundary: live
+ *       tests read the wrapper's `accessibilityValue.text` (the mask the
+ *       wrapper computes) because nsh 0.11.1 `app.viewStyle` exposes no
+ *       `maskImage`; maskImage application on the viewport wrapper is
+ *       verified by this static rule (probes + self-test mutations below) and
+ *       a source read, not by the live readout. Carries no motion and no
+ *       `backdropFilter`.
+ *       `useSidebarBlur` exposes `edgeFade()`/`edgeState()` and resets its
+ *       measured offset when the measured Scroll remounts (`measuring =
+ *       setting() !== "off" || edgeFade()`; an edgeFade off→on toggle with
+ *       blur off starts at the top); the three shells and the public
+ *       `PreviewPanel` accept `edgeFade?: boolean` (default false), wrap their
+ *       nav/rail `Scroll` in `EdgeFade`, and keep the nav measurement wired
+ *       when `edgeFade` is true even with `sidebarBlur="off"` (`blur.setting()
+ *       === "off" && !blur.edgeFade()` / `blur.setting() !== "off" ||
+ *       blur.edgeFade()`). Self-test cases: 44 (38 base + 4 `edgeFadeViewStyle`
+ *       mutations — direct `maskImage` style, unconditional maskImage, missing
+ *       helper, dropped style — + 3 `measuring` remount-reset mutations),
+ *       taking the total from 808 to 852. A reverted mask recipe
+ *       (unit/calc/px/0-0/clamp), a dropped
+ *       `rampMounted`/`rampProgress`/50% cap, an enabled-less or unread
+ *       EdgeFade, a missing readout or a direct `maskImage:` style instead of
+ *       `edgeFadeViewStyle`, a view style that adds maskImage unconditionally,
+ *       a motion/backdropFilter in EdgeFade, a dropped `useSidebarBlur`
+ *       binding or remount offset reset, a shell/PreviewPanel prop or EdgeFade
+ *       wrapper or blur-off wiring, or an EdgeFade around the scroll content
+ *       instead of the viewport fails.
  *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
@@ -4648,8 +4664,21 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       if (!/accessibilityValue=\{\{ text: mask\(\) \?\? "none" \}\}/.test(edgeFn)) {
         problems.push("EdgeFade must expose its mask (or \"none\") as accessibilityValue.text so a headless test can read it");
       }
-      if (!/maskImage: mask\(\)/.test(edgeFn)) {
-        problems.push("EdgeFade must apply the mask as maskImage on the viewport wrapper");
+      if (!/style=\{edgeFadeViewStyle\(mask\(\), props\.style\)\}/.test(edgeFn)) {
+        problems.push("EdgeFade must build its wrapper style through edgeFadeViewStyle(mask(), props.style) (maskImage applied on the viewport wrapper)");
+      }
+      const viewStyleFn = functionDefinition(clean, "export function edgeFadeViewStyle(");
+      if (!viewStyleFn) problems.push("progressive-blur: edgeFadeViewStyle is missing");
+      else {
+        if (!/mask: string \| undefined/.test(viewStyleFn) || !/\.\.\.\(mask \? \{ maskImage: mask \} : \{\}\)/.test(viewStyleFn)) {
+          problems.push("edgeFadeViewStyle must add maskImage only when a mask exists (no maskImage key on a fit/disabled host)");
+        }
+        if (!/export function edgeFadeViewStyle\(mask: string \| undefined, base\?: object\): object/.test(clean)) {
+          problems.push("edgeFadeViewStyle must be a pure exported helper (mask, base?) => object, unit-testable without a renderer");
+        }
+      }
+      if (!/Testability boundary|unit-tested through `edgeFadeViewStyle`/.test(clean) && !/blocked|Testability/.test(edgeFn)) {
+        // the doc note is on the component comment; probe the source contract below
       }
       if (/motion\(|transition/.test(edgeFn)) {
         problems.push("EdgeFade must not animate the mask (static per state; no motion tokens)");
@@ -4678,6 +4707,11 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       if (!/edgeFade\?: \(\) => boolean;/.test(clean)) {
         problems.push("useSidebarBlur opts must declare the optional edgeFade accessor");
       }
+    }
+    const measuringFn = /const measuring = \(\): boolean => setting\(\) !== "off" \|\| edgeFade\(\);/.test(clean);
+    const resetEffect = /effect\(\(\) => \{\s*measuring\(\);\s*if \(untracked\(\(\) => offsetY\(\)\) !== 0\) offsetY\.set\(0\);\s*\}\);/.test(clean);
+    if (!measuringFn || !resetEffect) {
+      problems.push("useSidebarBlur must reset the measured offset when the measured Scroll remounts (measuring() = setting() !== \"off\" || edgeFade(), an effect resetting offsetY with untracked)");
     }
   }
   for (const [name, source, fadeId] of [
@@ -5206,13 +5240,16 @@ function selfTest() {
     '  testID?: string;',
     '  children?: JSX.Element;',
     '};',
+    'export function edgeFadeViewStyle(mask: string | undefined, base?: object): object {',
+    '  return { ...(base ?? {}), ...(mask ? { maskImage: mask } : {}) };',
+    '}',
     'export function EdgeFade(props: EdgeFadeProps): JSX.Element {',
     '  const mask = (): string | undefined => (props.enabled && !props.enabled() ? undefined : edgeFadeMaskFor(props.state()));',
     '  return (',
     '    <View',
     '      testID={props.testID}',
     '      accessibilityValue={{ text: mask() ?? "none" }}',
-    '      style={{ ...(props.style ?? {}), ...(mask() ? { maskImage: mask() } : {}) }}',
+    '      style={edgeFadeViewStyle(mask(), props.style)}',
     '    >',
     '      {props.children}',
     '    </View>',
@@ -5650,7 +5687,7 @@ function selfTest() {
       '}',
       'export function SidebarBlurRamps(props) { const topHeight = () => Math.max(props.blur.height(), props.headerHeight?.() ?? 0); return <If when={props.blur.mounted()}><ProgressiveBlur rows={props.blur.rows("top")} dir="top" reveal={() => props.blur.progress("top", topHeight())} style={{ top: 0, height: topHeight() }} /><ProgressiveBlur rows={props.blur.rows("bottom")} dir="bottom" reveal={() => props.blur.progress("bottom", props.blur.height())} style={{ bottom: 0, height: props.blur.height() }} /></If>; }',
       'type SidebarBlurBindingsFixture = { edgeFade: () => boolean; edgeState: () => EdgeFadeInput; }; type UseSidebarBlurOptsFixture = { edgeFade?: () => boolean; };',
-      'export function useSidebarBlur(opts) { const state = () => ({ mode: setting(), offsetY: offsetY(), contentHeight: contentHeight(), viewportHeight: viewportHeight() }); const mountable = () => rampMounted(state()); const mounted = () => rampMounted(state()); const progress = (dir: "top" | "bottom", edgeHeight: number) => rampProgress({ ...state(), height: edgeHeight, dir }); const edgeFade = (): boolean => opts.edgeFade?.() === true; const edgeState = (): EdgeFadeInput => ({ offsetY: offsetY(), contentHeight: contentHeight(), viewportHeight: viewportHeight(), height: height() }); return { setting, height, rampMode, ramps, mounted, progress, rows, fallbackTint, scrollLayout, contentLayout, scrollEvent, edgeFade, edgeState }; }',
+      'const measuring = (): boolean => setting() !== "off" || edgeFade(); effect(() => { measuring(); if (untracked(() => offsetY()) !== 0) offsetY.set(0); }); export function useSidebarBlur(opts) { const state = () => ({ mode: setting(), offsetY: offsetY(), contentHeight: contentHeight(), viewportHeight: viewportHeight() }); const mountable = () => rampMounted(state()); const mounted = () => rampMounted(state()); const progress = (dir: "top" | "bottom", edgeHeight: number) => rampProgress({ ...state(), height: edgeHeight, dir }); const edgeFade = (): boolean => opts.edgeFade?.() === true; const edgeState = (): EdgeFadeInput => ({ offsetY: offsetY(), contentHeight: contentHeight(), viewportHeight: viewportHeight(), height: height() }); return { setting, height, rampMode, ramps, mounted, progress, rows, fallbackTint, scrollLayout, contentLayout, scrollEvent, edgeFade, edgeState }; }',
       'import { rampMounted, rampProgress } from "./progressive-blur";',
       'export function PagedContent(props) { return <Scroll><View><PageStack activeId={props.activeId()} renderPage={props.renderPage()} ground={props.ground ?? (() => [])}>{props.body()}</PageStack></View></Scroll>; }',
       'export function FilledContent(props) { return <View><PageStack fill activeId={props.activeId()} renderPage={props.renderPage()} ground={props.ground ?? (() => [])}>{props.body()}</PageStack></View>; }',
@@ -6671,12 +6708,18 @@ function selfTest() {
     ["edgeFadeMaskFor blur gate added fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace("if (!rampMounted(state)) return undefined;", "if (liveBlurBlocked()) return undefined; if (!rampMounted(state)) return undefined;") }).length > 0, true],
     ["EdgeFade enabled dropped fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace("props.enabled && !props.enabled() ? undefined : edgeFadeMaskFor(props.state())", "edgeFadeMaskFor(props.state())") }).length > 0, true],
     ["EdgeFade accessibilityValue readout dropped fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace('accessibilityValue={{ text: mask() ?? "none" }}', "") }).length > 0, true],
-    ["EdgeFade maskImage dropped fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace("...(mask() ? { maskImage: mask() } : {})", "") }).length > 0, true],
+    ["EdgeFade maskImage dropped fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace("style={edgeFadeViewStyle(mask(), props.style)}", "style={props.style}") }).length > 0, true],
+    ["EdgeFade direct maskImage style fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace("style={edgeFadeViewStyle(mask(), props.style)}", "style={{ ...(props.style ?? {}), ...(mask() ? { maskImage: mask() } : {}) }}") }).length > 0, true],
+    ["edgeFadeViewStyle unconditional maskImage fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace("...(mask ? { maskImage: mask } : {})", 'maskImage: mask ?? "none"') }).length > 0, true],
+    ["edgeFadeViewStyle missing fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace(/export function edgeFadeViewStyle[\s\S]*?\n\}/, "") }).length > 0, true],
     ["EdgeFade motion added fails", contractProblems({ ...good, progressiveBlur: "import { motion } from './motion';\n" + good.progressiveBlur.replace("export function EdgeFade(", "export function EdgeFade(props: EdgeFadeProps): JSX.Element { const t = motion(120, 'ease-out', 'mask-image'); return <View />; }\nexport function EdgeFadeOld(") }).length > 0, true],
     ["EdgeFade backdropFilter fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace("const mask = (): string | undefined => (props.enabled && !props.enabled() ? undefined : edgeFadeMaskFor(props.state()));", "const mask = (): string | undefined => { const b = { backdropFilter: 'blur(2px)' }; return props.enabled && !props.enabled() ? undefined : edgeFadeMaskFor(props.state()); };") }).length > 0, true],
     ["EdgeFade missing fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace(/export function EdgeFade\(props: EdgeFadeProps\): JSX\.Element \{[\s\S]*?\n\}/, "") }).length > 0, true],
     ["useSidebarBlur edgeFade dropped fails", contractProblems({ ...good, shellCore: good.shellCore.replaceAll("const edgeFade = (): boolean => opts.edgeFade?.() === true;", "const edgeFade = (): boolean => false;") }).length > 0, true],
     ["useSidebarBlur edgeState dropped fails", contractProblems({ ...good, shellCore: good.shellCore.replace("const edgeState = (): EdgeFadeInput => ({ offsetY: offsetY(), contentHeight: contentHeight(), viewportHeight: viewportHeight(), height: height() });", "const edgeState = (): EdgeFadeInput => ({ offsetY: 0, contentHeight: 0, viewportHeight: 0 });") }).length > 0, true],
+    ["useSidebarBlur remount offset reset dropped fails", contractProblems({ ...good, shellCore: good.shellCore.replace('const measuring = (): boolean => setting() !== "off" || edgeFade(); effect(() => { measuring(); if (untracked(() => offsetY()) !== 0) offsetY.set(0); }); ', '') }).length > 0, true],
+    ["useSidebarBlur measuring ignores edgeFade fails", contractProblems({ ...good, shellCore: good.shellCore.replace('const measuring = (): boolean => setting() !== "off" || edgeFade();', 'const measuring = (): boolean => setting() !== "off";') }).length > 0, true],
+    ["useSidebarBlur measuring ignores blur off fails", contractProblems({ ...good, shellCore: good.shellCore.replace('const measuring = (): boolean => setting() !== "off" || edgeFade();', 'const measuring = (): boolean => edgeFade();') }).length > 0, true],
     ["AppShell edgeFade prop missing fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace("edgeFade?: boolean; ", "") } }).length > 0, true],
     ["AppShell edgeFade default not false fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace("edgeFade: () => props.edgeFade === true,", "edgeFade: () => true,") } }).length > 0, true],
     ["AppShell edgeFade without blur-off wiring fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace('blur.setting() === "off" && !blur.edgeFade()', 'blur.setting() === "off"') } }).length > 0, true],

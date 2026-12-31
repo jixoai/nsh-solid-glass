@@ -244,8 +244,10 @@ export type EdgeFadeInput = {
  * both edges fade. The fade depth is `height` points (clamped 8–48, default
  * 18), converted to a percentage of the viewport height and capped at 50% per
  * edge. The mask follows the scroll position continuously (progress-scaled,
- * like `rampProgress`), and is independent of blur availability — it still
- * draws on blur-less hosts (GPUI drops `maskImage`). Pure.
+ * like `rampProgress`), and is not part of the blur gate: nsh 0.11.1's source
+ * draws `maskImage` on macOS, iOS, Windows, Linux/GTK and the web, and
+ * Android's encoder includes it (no Android host run here); GPUI drops
+ * `maskImage` (documented boundary). Pure.
  */
 export function edgeFadeMaskFor(input: EdgeFadeInput): string | undefined {
   const height = clampSidebarBlurHeight(input.height);
@@ -261,6 +263,16 @@ export function edgeFadeMaskFor(input: EdgeFadeInput): string | undefined {
   const bottom = rampProgress({ ...state, height, dir: "bottom" });
   const p2 = (n: number) => Math.round(n * 100) / 100;
   return edgeFadeMask({ top: p2(depth * top), bottom: p2(depth * bottom) });
+}
+
+/** The viewport wrapper's style with the edge fade mask applied: `base`'s
+ * entries plus `maskImage` when a mask exists (and the key omitted when the
+ * mask is undefined, so a fit or a disabled host carries no `maskImage` at
+ * all — the previous style is dropped by nsh's `undefined` style semantics).
+ * Pure: the wrapper's style wiring is unit-testable without a renderer
+ * (`app.viewStyle` in nsh 0.11.1 exposes no `maskImage`). */
+export function edgeFadeViewStyle(mask: string | undefined, base?: object): object {
+  return { ...(base ?? {}), ...(mask ? { maskImage: mask } : {}) };
 }
 
 export type EdgeFadeProps = {
@@ -287,9 +299,15 @@ export type EdgeFadeProps = {
  * `style={{ flex: 1, minHeight: 0 }}`), never around the scroll content: the
  * content's box moves with the scroll, so the percentages would follow it.
  * The root carries the mask (or `"none"`) as `accessibilityValue.text` so a
- * headless test can read it (`app.viewStyle` exposes no `maskImage`); the root
- * has no role, so a screen reader does not announce it. GPUI draws no
- * `maskImage` (documented boundary). No motion: the mask is static per state.
+ * headless test can read the recipe/decision (`app.viewStyle` in nsh 0.11.1
+ * exposes no `maskImage`); the readout is produced from the same mask, so the
+ * style wiring itself is unit-tested through `edgeFadeViewStyle` and pinned by
+ * the static contract gate rule (ac) plus a source read. The root has no
+ * role, so a screen reader does not announce it on native; on web a role-less
+ * wrapper with `accessibilityValue` still gets nsh's hidden `-value`
+ * description node + `aria-describedby` (not focusable, not audible on its
+ * own — low impact, documented). GPUI draws no `maskImage` (documented
+ * boundary). No motion: the mask is static per state.
  */
 export function EdgeFade(props: EdgeFadeProps): JSX.Element {
   const mask = (): string | undefined => (props.enabled && !props.enabled() ? undefined : edgeFadeMaskFor(props.state()));
@@ -297,7 +315,7 @@ export function EdgeFade(props: EdgeFadeProps): JSX.Element {
     <View
       testID={props.testID}
       accessibilityValue={{ text: mask() ?? "none" }}
-      style={{ ...(props.style ?? {}), ...(mask() ? { maskImage: mask() } : {}) }}
+      style={edgeFadeViewStyle(mask(), props.style)}
     >
       {props.children}
     </View>

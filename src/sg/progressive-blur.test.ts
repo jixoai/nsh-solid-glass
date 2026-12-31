@@ -1,5 +1,5 @@
 import { expect, test } from "nsh/test";
-import { buildRows, clampSidebarBlurHeight, edgeFadeMask, edgeFadeMaskFor, rampMounted, rampProgress, sidebarRampFor, type SidebarRampInput } from "./progressive-blur";
+import { buildRows, clampSidebarBlurHeight, edgeFadeMask, edgeFadeMaskFor, edgeFadeViewStyle, rampMounted, rampProgress, sidebarRampFor, type SidebarRampInput } from "./progressive-blur";
 
 // The sidebar edge decision is pure: these assertions are the contract the two
 // layouts mount. `overflow` is derived from the measured heights unless a
@@ -279,4 +279,21 @@ test("edgeFadeMaskFor: scroll-state mask over rampMounted/rampProgress semantics
   // Invalid heights fall back to the clamp (non-finite -> 18, below 8 -> 8, above 48 -> 48).
   expect(edgeFadeMaskFor({ offsetY: 0, contentHeight: 1000, viewportHeight: 500, height: 2 })).toBe(edgeFadeMaskFor({ ...base, offsetY: 0, height: 8 }));
   expect(edgeFadeMaskFor({ offsetY: 0, contentHeight: 1000, viewportHeight: 500, height: 200 })).toBe(edgeFadeMaskFor({ ...base, offsetY: 0, height: 48 }));
+});
+
+test("edgeFadeViewStyle applies maskImage only when a mask exists (the wrapper style wiring)", () => {
+  // The EdgeFade wrapper builds its style through this pure helper: a mask adds
+  // the maskImage key on top of the base style; no mask (fit/disabled) leaves
+  // the base style without any maskImage (nsh drops a previously set key when
+  // its style is replaced without it).
+  const base = { flex: 1, minHeight: 0 };
+  const mask = edgeFadeMask({ top: 0, bottom: 5.2 });
+  expect(edgeFadeViewStyle(mask, base)).toEqual({ flex: 1, minHeight: 0, maskImage: "linear-gradient(to bottom, black 0%, black 94.8%, transparent 100%)" });
+  expect(edgeFadeViewStyle(undefined, base)).toEqual({ flex: 1, minHeight: 0 });
+  expect("maskImage" in edgeFadeViewStyle(undefined, base)).toBe(false);
+  expect(edgeFadeViewStyle(mask)).toEqual({ maskImage: mask });
+  // A fit / disabled state yields no mask at all, so no maskImage key appears.
+  const fitMask = edgeFadeMaskFor({ offsetY: 0, contentHeight: 500, viewportHeight: 500, height: 18 });
+  expect(fitMask).toBeUndefined();
+  expect("maskImage" in edgeFadeViewStyle(fitMask, base)).toBe(false);
 });

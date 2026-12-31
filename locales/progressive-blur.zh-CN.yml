@@ -79,5 +79,5 @@ progressiveBlur:
     demoTitle: 列表边缘融入面板
     demoDetail: "用 EdgeFade 包住滚动列表：遮罩作用于视口边缘，而不是滚动内容的盒子。"
     row: "第 %{row} 行 · 滚动时边缘融入"
-    sideNote: "滚动列表：装得下的列表不画遮罩，溢出的列表会在仍有更多内容的那一侧淡出。GPUI 不支持 maskImage（已知边界）；无背景模糊的平台仍会绘制。"
+    sideNote: "滚动列表：装得下的列表不画遮罩，溢出的列表会在仍有更多内容的那一侧淡出。nsh 0.11.1 在 macOS、iOS、Windows、Linux/GTK 与 Web 上绘制 maskImage（Android 编码器包含该属性，但此处没有 Android 真机运行）；GPUI 丢弃 maskImage（已知边界）。"
     readout: "maskImage：%{mask}"

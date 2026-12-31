@@ -79,5 +79,5 @@ progressiveBlur:
     demoTitle: List edges melt into the panel
     demoDetail: "A scrolling list wrapped in EdgeFade: the mask fades the viewport's edges, not the scrolling content's box."
     row: "Row %{row} · the edge melts as it scrolls"
-    sideNote: "Scroll the list: a fitting list draws no mask, an overflowing one fades the edge that has more content beyond it. GPUI drops maskImage (documented boundary); blur-less hosts still draw it."
+    sideNote: "Scroll the list: a fitting list draws no mask, an overflowing one fades the edge that has more content beyond it. nsh 0.11.1 draws maskImage on macOS, iOS, Windows, Linux/GTK and the web (Android's encoder includes it; no Android host run here); GPUI drops maskImage (documented boundary)."
     readout: "maskImage: %{mask}"
