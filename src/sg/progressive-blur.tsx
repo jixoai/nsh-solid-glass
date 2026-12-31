@@ -172,6 +172,138 @@ export function clampSidebarBlurHeight(value?: number): number {
   return Math.min(SIDEBAR_BLUR_MAX, Math.max(SIDEBAR_BLUR_MIN, Math.round(value)));
 }
 
+/** The two edge fade depths of an edge fade mask, in percent (0..100): how
+ * far the top edge and the bottom edge melt into the background. */
+export type EdgeFadeMaskInput = {
+  /** Top edge fade as a percentage of the masked box's height (0 = opaque at
+   * the top). */
+  top: number;
+  /** Bottom edge fade as a percentage of the masked box's height (0 = opaque
+   * at the bottom). */
+  bottom: number;
+};
+
+/** A CSS linear gradient stop percentage with stable precision, so a
+ * re-render sends no needless style diff. Always `%` — never `calc()` or a
+ * length — so nsh's CSS gradient parser accepts the mask on every backend. */
+const pct = (n: number): string => `${Math.round(n * 100) / 100}%`;
+
+/** A fade percentage clamped to 0..100; negative, above 100 and non-finite
+ * values clamp to 0/100 or 0 (non-finite is 0). */
+const clampEdgeFadePct = (n: number): number =>
+  Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 0;
+
+/**
+ * The vertical edge fade mask for a list or panel viewport: a `maskImage`
+ * `linear-gradient(to bottom, …)` whose stops are percentages only.
+ * `transparent 0%` is omitted when the top fade is 0 (the mask starts opaque
+ * `black 0%`), `transparent 100%` when the bottom fade is 0 (and a duplicate
+ * `black 100%` stop is collapsed); both fades 0 yield `undefined` (no mask).
+ * Top and bottom are each clamped to 0..100 and together to 100% (a bottom
+ * fade past `100 - top` is clamped to `100 - top`), so the opaque band never
+ * inverts. Pure, so the mask is testable without a renderer.
+ */
+export function edgeFadeMask(input: EdgeFadeMaskInput): string | undefined {
+  const top = clampEdgeFadePct(input.top);
+  let bottom = clampEdgeFadePct(input.bottom);
+  if (top + bottom > 100) bottom = 100 - top;
+  if (top === 0 && bottom === 0) return undefined;
+  const stops: string[] = [];
+  if (top > 0) stops.push("transparent 0%");
+  stops.push(top > 0 ? `black ${pct(top)}` : "black 0%");
+  const opaqueFrom = top > 0 ? top : 0;
+  if (bottom > 0) {
+    const opaqueUntil = 100 - bottom;
+    if (opaqueUntil > opaqueFrom) stops.push(`black ${pct(opaqueUntil)}`);
+    stops.push("transparent 100%");
+  } else if (opaqueFrom < 100) {
+    stops.push("black 100%");
+  }
+  return `linear-gradient(to bottom, ${stops.join(", ")})`;
+}
+
+/** The measured facts an edge fade mask reads. Pure data, testable without a
+ * renderer. */
+export type EdgeFadeInput = {
+  /** The list's vertical scroll offset in points, clamped at zero. */
+  offsetY: number;
+  /** The measured height of the list content. */
+  contentHeight: number;
+  /** The measured height of the list viewport. */
+  viewportHeight: number;
+  /** The fade depth in points, clamped 8–48 (default 18), the same depth the
+   * sidebar ramp uses. */
+  height?: number;
+};
+
+/**
+ * The edge fade mask for a measured list, using the sidebar ramps' overflow
+ * and offset semantics (`rampMounted`/`rampProgress`): a fit, an unmeasured
+ * list or a non-finite/zero viewport draws no mask; an overflowing list at the
+ * top fades only its bottom edge; at the end only its top edge; mid-scroll
+ * both edges fade. The fade depth is `height` points (clamped 8–48, default
+ * 18), converted to a percentage of the viewport height and capped at 50% per
+ * edge. The mask follows the scroll position continuously (progress-scaled,
+ * like `rampProgress`), and is independent of blur availability — it still
+ * draws on blur-less hosts (GPUI drops `maskImage`). Pure.
+ */
+export function edgeFadeMaskFor(input: EdgeFadeInput): string | undefined {
+  const height = clampSidebarBlurHeight(input.height);
+  const state: SidebarRampInput = {
+    mode: "auto",
+    offsetY: input.offsetY,
+    contentHeight: input.contentHeight,
+    viewportHeight: input.viewportHeight,
+  };
+  if (!rampMounted(state)) return undefined;
+  const depth = Math.min(50, (height / state.viewportHeight) * 100);
+  const top = rampProgress({ ...state, height, dir: "top" });
+  const bottom = rampProgress({ ...state, height, dir: "bottom" });
+  const p2 = (n: number) => Math.round(n * 100) / 100;
+  return edgeFadeMask({ top: p2(depth * top), bottom: p2(depth * bottom) });
+}
+
+export type EdgeFadeProps = {
+  /** The measured list facts, read reactively (the same overflow/offset facts
+   * as the sidebar ramps). */
+  state: () => EdgeFadeInput;
+  /** Whether the mask is switched on at all (a host's `edgeFade` opt-in).
+   * Default true; when false no `maskImage` is applied. */
+  enabled?: () => boolean;
+  /** The wrapper's layout style (flex/size); the `maskImage` is added on top
+   * when the list overflows. */
+  style?: object;
+  testID?: string;
+  children?: JSX.Element;
+};
+
+/**
+ * A reusable wrapper for a scrolling list viewport: a `View` that wears the
+ * edge fade `maskImage` (`edgeFadeMaskFor`) over its children when the list
+ * overflows (and `enabled` is true), and no mask when it fits. The mask fades
+ * the wrapper's own box (the viewport) — top once content leaves the top edge,
+ * bottom while content continues past the bottom — while the scrolling content
+ * moves inside it. Put it around a `Scroll` whose box it shares (e.g.
+ * `style={{ flex: 1, minHeight: 0 }}`), never around the scroll content: the
+ * content's box moves with the scroll, so the percentages would follow it.
+ * The root carries the mask (or `"none"`) as `accessibilityValue.text` so a
+ * headless test can read it (`app.viewStyle` exposes no `maskImage`); the root
+ * has no role, so a screen reader does not announce it. GPUI draws no
+ * `maskImage` (documented boundary). No motion: the mask is static per state.
+ */
+export function EdgeFade(props: EdgeFadeProps): JSX.Element {
+  const mask = (): string | undefined => (props.enabled && !props.enabled() ? undefined : edgeFadeMaskFor(props.state()));
+  return (
+    <View
+      testID={props.testID}
+      accessibilityValue={{ text: mask() ?? "none" }}
+      style={{ ...(props.style ?? {}), ...(mask() ? { maskImage: mask() } : {}) }}
+    >
+      {props.children}
+    </View>
+  );
+}
+
 /** One layer of the stack, ready to drop on a View as its style. */
 export type PBRow = {
   /** Identity: `<Each>` rebuilds a row when this changes. */

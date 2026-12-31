@@ -27,7 +27,7 @@ import { liveBlurBlocked, surfaceStyle } from "./blur-gate";
 import { groundedSurface } from "./ground";
 import { BLUR, barSurface, corners, floatingWindowChrome, popover } from "./materials";
 import { POPUP_EXIT, POPUP_START, popupMotion } from "./motion";
-import { buildRows, type PBMode, type SidebarBlur } from "./progressive-blur";
+import { buildRows, EdgeFade, type PBMode, type SidebarBlur } from "./progressive-blur";
 import { APP_BAR_HEIGHT, DOCK_HEIGHT, DOCK_RAMP_HEIGHT, RAIL_COMPACT_BREAKPOINT, RAIL_DRAWER_WIDTH, appWindowControls, contentPaddingFor, railModeFor, railWidthFor, windowBarHeight } from "./window";
 import {
   AmbientLight,
@@ -171,6 +171,16 @@ export type AppShellProps = {
    * and the dock/status edge ramp. Default `nativeMode()`; a GPUI embed passes
    * `"fallback"` because it reports its host OS. */
   sidebarBlurMode?: PBMode;
+  /** Immersive list edges (`edgeFade`, Owner 2026-12-31): when true, the
+   * scrolling nav viewport wears a vertical `maskImage` fade (`edgeFadeMask`)
+   * whose edges melt into the background — the bottom edge while content
+   * continues past the viewport, the top edge once content has left the top
+   * edge, both mid-scroll. Independent of `sidebarBlur`: with
+   * `sidebarBlur="off"` the mask still applies (the layout measures the nav
+   * for it), and on blur-less hosts (Linux/Android in nsh 0.11.1) the mask
+   * still draws — only GPUI drops `maskImage` (documented boundary). A
+   * fitting nav draws no mask. Default false (look unchanged when omitted). */
+  edgeFade?: boolean;
   /** A 25 pt search box under the brand in the full rail (and the drawer). */
   sidebarSearch?: JSX.Element;
   /** Start with the rail collapsed to icons. Default false: the rail starts
@@ -308,6 +318,7 @@ export function AppShell(props: AppShellProps) {
     sidebarBlurHeight: () => props.sidebarBlurHeight,
     sidebarBlurMode: () => props.sidebarBlurMode,
     resetKey: () => `${mode()}:${drawer()}`,
+    edgeFade: () => props.edgeFade === true,
   });
 
   // Android's back button (and a desktop back action): register only while the
@@ -410,28 +421,38 @@ export function AppShell(props: AppShellProps) {
 
   // The nav scroll has two identities: with blur off it mounts no measurement
   // handlers at all, so toggling the mode back on remounts it and measures the
-  // current content instead of trusting a stale height.
+  // current content instead of trusting a stale height. `edgeFade` needs the
+  // same measurements even with blur off, so it keeps them wired and the
+  // edge mask lives on a wrapper around the Scroll (the viewport box, not the
+  // scrolling content, so the mask fades the list's edges as rows move).
   const sidebarNavScroll = (full: () => boolean, inDrawer: boolean, measure: boolean) => (
-    <Scroll
-      testID={inDrawer ? "sg-shell-drawer-nav" : "sg-shell-rail-nav"}
-      onLayout={blur.scrollLayout(measure)}
-      onScroll={blur.scrollEvent(measure)}
-      style={{ flex: 1 }}
+    <EdgeFade
+      enabled={blur.edgeFade}
+      state={blur.edgeState}
+      testID={inDrawer ? "sg-shell-drawer-edge-fade" : "sg-shell-rail-edge-fade"}
+      style={{ flex: 1, minHeight: 0 }}
     >
-      <View
-        style={{
-          // The panel's own padding moves into the scroll content, the
-          // overlaid header and the footer, so the edge ramps span the
-          // panel's true left/right edges instead of stopping at the padding.
-          paddingTop: railHeaderHeight(full(), hasSidebarSearch(full)),
-          paddingLeft: railPanelPadding(full()) + (inDrawer ? 0 : insets().left),
-          paddingRight: railPanelPadding(full()),
-        }}
-        onLayout={blur.contentLayout(measure)}
+      <Scroll
+        testID={inDrawer ? "sg-shell-drawer-nav" : "sg-shell-rail-nav"}
+        onLayout={blur.scrollLayout(measure)}
+        onScroll={blur.scrollEvent(measure)}
+        style={{ flex: 1 }}
       >
-        {navList(full)}
-      </View>
-    </Scroll>
+        <View
+          style={{
+            // The panel's own padding moves into the scroll content, the
+            // overlaid header and the footer, so the edge ramps span the
+            // panel's true left/right edges instead of stopping at the padding.
+            paddingTop: railHeaderHeight(full(), hasSidebarSearch(full)),
+            paddingLeft: railPanelPadding(full()) + (inDrawer ? 0 : insets().left),
+            paddingRight: railPanelPadding(full()),
+          }}
+          onLayout={blur.contentLayout(measure)}
+        >
+          {navList(full)}
+        </View>
+      </Scroll>
+    </EdgeFade>
   );
 
   const brandRow = (full: () => boolean) => (
@@ -611,8 +632,8 @@ export function AppShell(props: AppShellProps) {
     >
       <View style={{ flex: 1, minHeight: 0, position: "relative" }}>
         {railHeader(full, inDrawer)}
-        <If when={blur.setting() === "off"}>{sidebarNavScroll(full, inDrawer, false)}</If>
-        <If when={blur.setting() !== "off"}>{sidebarNavScroll(full, inDrawer, true)}</If>
+        <If when={blur.setting() === "off" && !blur.edgeFade()}>{sidebarNavScroll(full, inDrawer, false)}</If>
+        <If when={blur.setting() !== "off" || blur.edgeFade()}>{sidebarNavScroll(full, inDrawer, true)}</If>
         <SidebarBlurRamps
           idPrefix="sg"
           blur={blur}

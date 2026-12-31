@@ -1018,6 +1018,9 @@ catalog:
       label: Progressive blur ramp
       under: Content stays readable under the glass ramp.
       note: The row list is built by buildRows; without a backdrop it becomes an opaque tint.
+      edgeFadeLabel: Immersive list edges
+      edgeFadeRow: "Row %{row} · the edge melts into the panel as it scrolls"
+      edgeFadeNote: The edge fade mask fades the list's own edges into the background (bottom at the top, both mid-scroll, top at the end); a fitting list draws no mask and GPUI drops maskImage.
     glassMark:
       note: The real product icon, rendered from the generated data URI in src/sg/assets/icon.ts through Image.
     languageSwitcher:

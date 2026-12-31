@@ -25,7 +25,7 @@ import { BLUR, corners, hovered, pressed, selected, toneInk, well } from "../mat
 import { MOTION, motion } from "../motion";
 import { containerQuery } from "../container";
 import { groundedSurface, pageGround } from "../ground";
-import { buildRows, nativeMode, ProgressiveBlur, rampMounted, rampProgress } from "../progressive-blur";
+import { buildRows, EdgeFade, nativeMode, ProgressiveBlur, rampMounted, rampProgress, type EdgeFadeInput } from "../progressive-blur";
 import {
   PREVIEW_OTHER_CATEGORY,
   previewExplanationFor,
@@ -106,6 +106,13 @@ export type PreviewPanelProps = {
   readonly labels?: Partial<PreviewPanelLabels>;
   /** The testID prefix for every internal node (default `"preview"`). */
   readonly testID?: string;
+  /** Immersive list edges (`edgeFade`, Owner 2026-12-31): when true, the wide
+   * rail's scroll viewport wears a vertical `maskImage` fade (`edgeFadeMask`)
+   * whose edges melt into the background — bottom while the list continues
+   * past the viewport, top once it has left the top edge, both mid-scroll. A
+   * fitting list draws no mask; the mask is independent of blur availability
+   * (GPUI drops `maskImage`). Default false (look unchanged when omitted). */
+  readonly edgeFade?: boolean;
   /** Optional intent preload: called with an entry id when a rail row is hovered
    * (`onMouseEnter`) or takes keyboard focus (`onFocusIn`), when the narrow
    * component picker opens, and when the selection changes. The host owns the
@@ -353,6 +360,10 @@ export function PreviewPanel(props: PreviewPanelProps): JSX.Element {
   // The stacks stay mounted while the rail overflows and slide in and out
   // with the scroll (reveal progress), instead of toggling on a boolean.
   const railMounted = () => rampMounted(railState());
+  // The edge fade mask reads the same measured rail facts (and the same
+  // reveal-progress semantics as the ramps), on the rail's viewport wrapper.
+  const railEdgeFade = (): boolean => props.edgeFade === true;
+  const railEdgeState = (): EdgeFadeInput => ({ offsetY: railOffset(), contentHeight: railContent(), viewportHeight: railViewport(), height: RAIL_BLUR_HEIGHT });
   const railTopHeight = RAIL_SEARCH_HEIGHT;
   const railProgress = (dir: "top" | "bottom") => rampProgress({ ...railState(), height: dir === "top" ? railTopHeight : RAIL_BLUR_HEIGHT, dir });
   const railFallbackTint = () =>
@@ -497,6 +508,12 @@ export function PreviewPanel(props: PreviewPanelProps): JSX.Element {
         <If when={narrow()} else={
           <Panel testID={`${prefix()}-rail-panel`} style={{ width: RAIL_WIDTH, padding: 0, gap: 0, overflow: "hidden", maxHeight: RAIL_MAX_HEIGHT, flexShrink: 1, minHeight: 0, ...groundedSurface(token("panel"), BLUR.pane, pageGround()) }}>
             <View testID={`${prefix()}-rail`} style={{ position: "relative", minHeight: 0, maxHeight: RAIL_MAX_HEIGHT }}>
+              <EdgeFade
+                enabled={railEdgeFade}
+                state={railEdgeState}
+                testID={`${prefix()}-rail-edge-fade`}
+                style={{ maxHeight: RAIL_MAX_HEIGHT, flexShrink: 1, minHeight: 0 }}
+              >
               <Scroll
                 ref={(view) => {
                   // The rail's Scroll mounts only in the wide branch; the
@@ -548,6 +565,7 @@ export function PreviewPanel(props: PreviewPanelProps): JSX.Element {
                   <If when={filtered().length === 0}>{emptyMatches()}</If>
                 </View>
               </Scroll>
+              </EdgeFade>
               {/* The ramps anchor at the rail's true edge (the rounded panel
                   clips them); the search overlay sits above them so its
                   field never has a row drawn over it. */}

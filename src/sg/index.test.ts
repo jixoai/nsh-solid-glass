@@ -88,7 +88,7 @@ test("the barrel exports Icon and the IconName union", () => {
 });
 
 test("the barrel exports the progressive-blur helpers", () => {
-  for (const helper of [sg.ProgressiveBlur, sg.buildRows, sg.fallbackRows, sg.nativeMode, sg.backdropBlurAvailable, sg.sidebarRampFor, sg.clampSidebarBlurHeight, sg.rampMounted, sg.rampProgress]) {
+  for (const helper of [sg.ProgressiveBlur, sg.EdgeFade, sg.buildRows, sg.fallbackRows, sg.nativeMode, sg.backdropBlurAvailable, sg.sidebarRampFor, sg.clampSidebarBlurHeight, sg.rampMounted, sg.rampProgress, sg.edgeFadeMask, sg.edgeFadeMaskFor]) {
     expect(typeof helper).toBe("function");
   }
   const rows = sg.buildRows({ count: 3, maxBlur: 8, dir: "top", mode: "blur", onMask: -1 });
@@ -108,6 +108,12 @@ test("the barrel exports the progressive-blur helpers", () => {
   expect(sg.rampMounted({ mode: blur, offsetY: 0, contentHeight: 1000, viewportHeight: 500 })).toBe(true);
   expect(sg.rampProgress({ mode: blur, offsetY: 0, contentHeight: 1000, viewportHeight: 500, height: 18, dir: "top" })).toBe(0);
   expect(sg.rampProgress({ mode: blur, offsetY: 0, contentHeight: 1000, viewportHeight: 500, height: 18, dir: "bottom" })).toBe(1);
+
+  // Edge fade: the pure mask recipe and the measured-list variant are public.
+  expect(sg.edgeFadeMask({ top: 12, bottom: 18 })).toBe("linear-gradient(to bottom, transparent 0%, black 12%, black 82%, transparent 100%)");
+  expect(sg.edgeFadeMask({ top: 0, bottom: 0 })).toBeUndefined();
+  expect(sg.edgeFadeMaskFor({ offsetY: 0, contentHeight: 1000, viewportHeight: 500, height: 18 })).toBe("linear-gradient(to bottom, black 0%, black 96.4%, transparent 100%)");
+  expect(sg.edgeFadeMaskFor({ offsetY: 0, contentHeight: 500, viewportHeight: 500, height: 18 })).toBeUndefined();
 });
 
 test("the barrel exports the public layout", () => {
@@ -121,6 +127,7 @@ test("the barrel exports the public layout", () => {
   const props: AppShellProps = { items: [item], activeId: item.id, onNavigate: () => {}, brand, onAppearanceChange: () => {}, sidebarBlur: "auto", sidebarBlurHeight: 18, sidebarBlurMode: "blur", defaultCollapsed: false, onCollapsedChange: () => {}, contentMode: mode, showStatusBar: false, statusLeft: undefined, statusRight: undefined, windowBackdrop: "blur", sidebarSearch: undefined, toolbarLeading: undefined };
   const panels: FloatingPanels = { bottomHeight: 200, rightWidth: 300, collapseBelow: 1100 };
   props.floatingCanvas = true;
+  props.edgeFade = true;
   props.floatingPanels = panels;
   expect(props.floatingCanvas).toBe(true);
   expect(props.floatingPanels?.collapseBelow).toBe(1100);
@@ -190,12 +197,14 @@ test("the barrel exports the unified-toolbar layout", () => {
     floatingCanvas: true,
     windowBackdrop: "window",
     floatingPanels: { collapseBelow: 1100 },
+    edgeFade: true,
   };
   expect(props.items.length).toBe(1);
   expect(props.defaultCollapsed).toBe(false);
   expect(props.contentMode).toBe("padded");
   expect(props.sidebarBlur).toBe("off");
   expect(props.floatingCanvas).toBe(true);
+  expect(props.edgeFade).toBe(true);
   // The same shared contract types exist on the other two shells.
   const shared: import("./index").ShellContentMode = "fill";
   expect(shared).toBe("fill");

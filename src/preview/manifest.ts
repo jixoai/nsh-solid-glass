@@ -1390,13 +1390,14 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
   catalogEntry({
     id: "ProgressiveBlur",
     category: "primitive",
-    covers: ["ProgressiveBlur"],
-    tags: ["blur", "edge", "dock"],
+    covers: ["ProgressiveBlur", "EdgeFade"],
+    tags: ["blur", "edge", "dock", "edge-fade", "mask"],
     source: "src/sg/progressive-blur.tsx ProgressiveBlur + buildRows",
     states: ["default"],
     variants: [
       { id: "top", labelKey: "catalog.variant.top", props: { dir: "top" } },
       { id: "bottom", labelKey: "preview.variant.bottom", props: { dir: "bottom" } },
+      { id: "edge-fade", labelKey: "preview.variant.edgeFade", props: { edgeFade: true } },
     ],
   }),
 
@@ -1430,6 +1431,7 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
       { id: "floating", labelKey: "preview.variant.floating" },
       { id: "floating-panels", labelKey: "preview.variant.floatingPanels" },
       { id: "immersive", labelKey: "preview.variant.immersive" },
+      { id: "edge-fade", labelKey: "preview.variant.edgeFade" },
     ],
     notesKey: "catalog.entry.AppShell.notes",
   }),
@@ -1444,6 +1446,7 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
       { id: "default", labelKey: "preview.variant.shellClassic" },
       { id: "floating", labelKey: "preview.variant.floating" },
       { id: "floating-panels", labelKey: "preview.variant.floatingPanels" },
+      { id: "edge-fade", labelKey: "preview.variant.edgeFade" },
     ],
     notesKey: "catalog.entry.NativeShell.notes",
   }),
@@ -1459,6 +1462,7 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
       { id: "collapsed", labelKey: "preview.variant.collapsed" },
       { id: "floating", labelKey: "preview.variant.floating" },
       { id: "floating-panels", labelKey: "preview.variant.floatingPanels" },
+      { id: "edge-fade", labelKey: "preview.variant.edgeFade" },
     ],
     notesKey: "catalog.entry.UnifiedShell.notes",
   }),
@@ -1501,6 +1505,7 @@ export const PREVIEW_ENTRIES: readonly PreviewEntry[] = [
     states: ["default", "empty"],
     variants: [
       { id: "mini", labelKey: "catalog.variant.mini", props: { entries: 2 } },
+      { id: "edge-fade", labelKey: "preview.variant.edgeFade", props: { edgeFade: true } },
     ],
     notesKey: "catalog.entry.PreviewPanel.notes",
     unsupported: {

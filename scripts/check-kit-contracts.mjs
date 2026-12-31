@@ -578,6 +578,35 @@
  *       `"horizontal"` union members. The Android docs guard's 4 skill/llms
  *       self-test cases sit with its other cases → 808 self-checks total.
  *
+ *   (ac) `edgeFade` — immersive list edges (`feat-sg-edge-fade`, Owner
+ *       2026-12-31, issue #206). `edgeFadeMask` is the pure vertical mask
+ *       recipe over `{ top, bottom }` percentages: a `maskImage`
+ *       `linear-gradient(to bottom, ...)` with percentage-only stops (no
+ *       `calc()`/px/pt/rem); a 0 fade omits its transparent stop (top 0 starts
+ *       `black 0%`, bottom 0 stops at `black 100%`), 0/0 returns `undefined`,
+ *       values clamp 0..100 (non-finite → 0) and top + bottom to 100%.
+ *       `edgeFadeMaskFor` derives the mask from `{ offsetY, contentHeight,
+ *       viewportHeight, height? }` over `rampMounted`/`rampProgress` (fit/off/
+ *       unmeasured → undefined; depth = `clampSidebarBlurHeight` converted to
+ *       a viewport percentage capped at 50% per edge) and is independent of
+ *       blur availability. `EdgeFade` applies `maskImage` on the viewport
+ *       wrapper (around the `Scroll`, not the scrolling content), honours the
+ *       `enabled` opt-in, exposes the mask or `"none"` as
+ *       `accessibilityValue.text` (headless `app.viewStyle` has no
+ *       `maskImage`), carries no motion and no `backdropFilter`.
+ *       `useSidebarBlur` exposes `edgeFade()`/`edgeState()`; the three shells
+ *       and the public `PreviewPanel` accept `edgeFade?: boolean` (default
+ *       false), wrap their nav/rail `Scroll` in `EdgeFade`, and keep the nav
+ *       measurement wired when `edgeFade` is true even with `sidebarBlur="off"`
+ *       (`blur.setting() === "off" && !blur.edgeFade()` / `blur.setting() !==
+ *       "off" || blur.edgeFade()`). 38 self-test cases (804 → 842
+ *       self-checks). A reverted mask recipe (unit/calc/px/0-0/clamp), a
+ *       dropped `rampMounted`/`rampProgress`/50% cap, an enabled-less or
+ *       unread EdgeFade, a missing readout/maskImage, a motion/backdropFilter
+ *       in EdgeFade, a dropped `useSidebarBlur` binding, a shell/PreviewPanel
+ *       prop or EdgeFade wrapper or blur-off wiring, or an EdgeFade around the
+ *       scroll content instead of the viewport fails.
+ *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
  *
@@ -4167,8 +4196,8 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       if (!/const mounted = \(\) => rampMounted\(state\(\)\);/.test(useFn) || !/const progress = \(dir: "top" \| "bottom", edgeHeight: number\) => rampProgress\(\{ \.\.\.state\(\), height: edgeHeight, dir \}\);/.test(useFn)) {
         problems.push("useSidebarBlur must expose mounted() (rampMounted) and progress(dir, height) (rampProgress) over its measured state");
       }
-      if (!/return \{ setting, height, rampMode, ramps, mounted, progress, rows, fallbackTint, scrollLayout, contentLayout, scrollEvent \};/.test(useFn)) {
-        problems.push("useSidebarBlur must return mounted and progress alongside the existing bindings");
+      if (!/return \{ setting, height, rampMode, ramps, mounted, progress, rows, fallbackTint, scrollLayout, contentLayout, scrollEvent, edgeFade, edgeState \};/.test(useFn)) {
+        problems.push("useSidebarBlur must return mounted and progress (plus edgeFade/edgeState) alongside the existing bindings");
       }
     }
     if (/PageGroundProvider\b/.test(clean)) {
@@ -4549,6 +4578,169 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       problems.push("nativeToolbarBrandShown must not know a horizontal mode (Windows has a left sidebar)");
     }
   }
+  // Rule (ac): edgeFade — immersive list edges (feat-sg-edge-fade, Owner
+  // 2026-12-31, issue #206). `edgeFadeMask` is the pure vertical mask recipe
+  // (percentage-only stops, `linear-gradient(to bottom, ...)`, 0 fade omits
+  // its transparent stop, 0/0 undefined, clamped 0..100 with no calc()/px);
+  // `edgeFadeMaskFor` derives the mask from the measured list over
+  // rampMounted/rampProgress; `EdgeFade` applies it to the viewport wrapper as
+  // `maskImage`; the three shells and the public PreviewPanel accept an
+  // additive `edgeFade?: boolean` defaulting to false and apply the mask on
+  // the nav viewport (wired even with `sidebarBlur="off"`).
+  if (progressiveBlur) {
+    const clean = stripComments(progressiveBlur);
+    const maskFn = functionDefinition(clean, "export function edgeFadeMask(");
+    if (!maskFn) problems.push("progressive-blur: edgeFadeMask is missing");
+    else {
+      if (!/top: number;/.test(clean) || !/bottom: number;/.test(clean)) {
+        problems.push("edgeFadeMask input must carry top and bottom fade percentages (top: number; bottom: number)");
+      }
+      if (!/linear-gradient\(to bottom,/.test(maskFn)) {
+        problems.push("edgeFadeMask must build a vertical linear-gradient(to bottom, ...) mask");
+      }
+      if (/calc\(/.test(maskFn) || /\d+px|\d+pt|\d+rem/.test(maskFn)) {
+        problems.push("edgeFadeMask must use percentage-only stops (no calc(), no px/pt/rem) so nsh's gradient parser accepts it");
+      }
+      if (!/if \(top === 0 && bottom === 0\) return undefined;/.test(maskFn)) {
+        problems.push("edgeFadeMask must return undefined for a 0/0 fade (fitting list draws no mask)");
+      }
+      if (!/stops\.push\(top > 0 \? `black \$\{pct\(top\)\}` : "black 0%"\);/.test(maskFn)) {
+        problems.push("edgeFadeMask must omit transparent 0% when top is 0 (starts opaque black 0%)");
+      }
+      if (!/stops\.push\("transparent 100%"\);/.test(maskFn) || !/if \(bottom > 0\) \{/.test(maskFn)) {
+        problems.push("edgeFadeMask must fade the bottom edge toward transparent 100% only when bottom > 0");
+      }
+      if (!/Number\.isFinite\(n\) \? Math\.min\(100, Math\.max\(0, n\)\) : 0/.test(clean)) {
+        problems.push("edgeFadeMask must clamp fades to 0..100 and treat non-finite values as 0");
+      }
+      if (!/top \+ bottom > 100/.test(maskFn)) {
+        problems.push("edgeFadeMask must clamp top + bottom to 100% so the opaque band never inverts");
+      }
+    }
+    const forFn = functionDefinition(clean, "export function edgeFadeMaskFor(");
+    if (!forFn) problems.push("progressive-blur: edgeFadeMaskFor is missing");
+    else {
+      if (!/clampSidebarBlurHeight\(input\.height\)/.test(forFn)) {
+        problems.push("edgeFadeMaskFor must clamp the fade depth with clampSidebarBlurHeight (8-48, default 18)");
+      }
+      if (!/if \(!rampMounted\(state\)\) return undefined;/.test(forFn)) {
+        problems.push("edgeFadeMaskFor must return undefined when the list does not overflow (rampMounted)");
+      }
+      if (!/rampProgress\(\{ \.\.\.state, height, dir: "top" \}\)/.test(forFn) || !/rampProgress\(\{ \.\.\.state, height, dir: "bottom" \}\)/.test(forFn)) {
+        problems.push("edgeFadeMaskFor must derive top and bottom fades from rampProgress (top: offset/height, bottom: (content - offset - viewport)/height)");
+      }
+      if (!/Math\.min\(50, \(height \/ state\.viewportHeight\) \* 100\)/.test(forFn)) {
+        problems.push("edgeFadeMaskFor must convert the fade depth to a percentage of the viewport and cap each edge at 50%");
+      }
+      if (!/return edgeFadeMask\(/.test(forFn)) {
+        problems.push("edgeFadeMaskFor must delegate to edgeFadeMask for the mask string");
+      }
+      if (/liveBlurBlocked|backdropBlurAvailable|backdropFilter/.test(forFn)) {
+        problems.push("edgeFadeMaskFor must be independent of blur availability (maskImage draws on blur-less hosts; GPUI drops it)");
+      }
+    }
+    const edgeFn = functionDefinition(clean, "export function EdgeFade(");
+    if (!edgeFn) problems.push("progressive-blur: EdgeFade component is missing");
+    else {
+      if (!/props\.enabled && !props\.enabled\(\)/.test(edgeFn) || !/edgeFadeMaskFor\(props\.state\(\)\)/.test(edgeFn)) {
+        problems.push("EdgeFade must read its state accessor and enabled opt-in (no mask when disabled)");
+      }
+      if (!/accessibilityValue=\{\{ text: mask\(\) \?\? "none" \}\}/.test(edgeFn)) {
+        problems.push("EdgeFade must expose its mask (or \"none\") as accessibilityValue.text so a headless test can read it");
+      }
+      if (!/maskImage: mask\(\)/.test(edgeFn)) {
+        problems.push("EdgeFade must apply the mask as maskImage on the viewport wrapper");
+      }
+      if (/motion\(|transition/.test(edgeFn)) {
+        problems.push("EdgeFade must not animate the mask (static per state; no motion tokens)");
+      }
+      if (/backdropFilter/.test(edgeFn)) {
+        problems.push("EdgeFade must not use backdropFilter (it is a maskImage fade, not a blur)");
+      }
+    }
+    if (!/export type EdgeFadeProps = \{[\s\S]*?state: \(\) => EdgeFadeInput;/.test(clean) || !/enabled\?: \(\) => boolean;/.test(clean)) {
+      problems.push("EdgeFadeProps must declare state: () => EdgeFadeInput and the optional enabled?: () => boolean opt-in");
+    }
+  }
+  if (shellCore) {
+    const clean = stripComments(shellCore);
+    if (!/edgeFade: \(\) => boolean;/.test(clean) || !/edgeState: \(\) => EdgeFadeInput;/.test(clean)) {
+      problems.push("SidebarBlurBindings must expose edgeFade() and edgeState()");
+    }
+    const useFn = functionDefinition(clean, "export function useSidebarBlur(");
+    if (useFn) {
+      if (!/const edgeFade = \(\): boolean => opts\.edgeFade\?\.\(\) === true;/.test(useFn)) {
+        problems.push("useSidebarBlur must read edgeFade through its accessor (default false)");
+      }
+      if (!/const edgeState = \(\): EdgeFadeInput => \(\{ offsetY: offsetY\(\), contentHeight: contentHeight\(\), viewportHeight: viewportHeight\(\), height: height\(\) \}\);/.test(useFn)) {
+        problems.push("useSidebarBlur edgeState must read the measured offset/content/viewport and the clamped height");
+      }
+      if (!/edgeFade\?: \(\) => boolean;/.test(clean)) {
+        problems.push("useSidebarBlur opts must declare the optional edgeFade accessor");
+      }
+    }
+  }
+  for (const [name, source, fadeId] of [
+    ["AppShell", shells.appShell || layoutSource, "sg-shell-rail-edge-fade"],
+    ["NativeShell", shells.nativeShell || nativeShellSource, "native-sidebar-edge-fade"],
+    ["UnifiedShell", shells.unifiedShell || unifiedShellSource, "unified-sidebar-edge-fade"],
+  ]) {
+    if (!source) continue;
+    const code = stripComments(source);
+    if (!/edgeFade\?: boolean;/.test(code)) {
+      problems.push(`${name}Props must declare the additive optional edgeFade?: boolean prop`);
+    }
+    if (!code.includes("edgeFade: () => props.edgeFade === true,")) {
+      problems.push(`${name} must pass edgeFade: () => props.edgeFade === true into useSidebarBlur (default false)`);
+    }
+    if (!code.includes('blur.setting() === "off" && !blur.edgeFade()') || !code.includes('blur.setting() !== "off" || blur.edgeFade()')) {
+      problems.push(`${name} must keep the nav measurements wired when edgeFade is true even with sidebarBlur="off" (blur.setting() === "off" && !blur.edgeFade() / blur.setting() !== "off" || blur.edgeFade())`);
+    }
+    const edgeUse = code.match(/<EdgeFade[\s\S]*?<\/EdgeFade>/)?.[0] ?? "";
+    if (!edgeUse) {
+      problems.push(`${name} must wrap its nav Scroll viewport in <EdgeFade>`);
+    } else {
+      if (!edgeUse.includes("state={blur.edgeState}") || !edgeUse.includes("enabled={blur.edgeFade}")) {
+        problems.push(`${name} EdgeFade must take state={blur.edgeState} and enabled={blur.edgeFade}`);
+      }
+      if (!/style=\{\{ flex: 1, minHeight: 0 \}\}/.test(edgeUse)) {
+        problems.push(`${name} EdgeFade wrapper must keep the viewport box style ({ flex: 1, minHeight: 0 })`);
+      }
+      const fadeAt = edgeUse.indexOf("<EdgeFade");
+      const scrollAt = edgeUse.indexOf("<Scroll");
+      if (!(fadeAt >= 0 && scrollAt > fadeAt)) {
+        problems.push(`${name} EdgeFade must wrap the Scroll (EdgeFade opens before Scroll)`);
+      }
+      if (!edgeUse.includes(fadeId) && !edgeUse.includes("-edge-fade`")) {
+        problems.push(`${name} EdgeFade wrapper must derive its derived testID (${fadeId})`);
+      }
+    }
+  }
+  if (previewPanel) {
+    const clean = stripComments(previewPanel);
+    if (!/readonly edgeFade\?: boolean;/.test(clean)) {
+      problems.push("PreviewPanelProps must declare the additive optional edgeFade?: boolean prop (default false)");
+    }
+    if (!/const railEdgeFade = \(\): boolean => props\.edgeFade === true;/.test(clean)) {
+      problems.push("PreviewPanel must read edgeFade through its accessor (default false)");
+    }
+    if (!/const railEdgeState = \(\): EdgeFadeInput => \(\{ offsetY: railOffset\(\), contentHeight: railContent\(\), viewportHeight: railViewport\(\), height: RAIL_BLUR_HEIGHT \}\);/.test(clean)) {
+      problems.push("PreviewPanel rail edge fade must read the measured rail offset/content/viewport and RAIL_BLUR_HEIGHT");
+    }
+    const edgeUse = clean.match(/<EdgeFade[\s\S]*?<\/EdgeFade>/)?.[0] ?? "";
+    if (!edgeUse) problems.push("PreviewPanel must wrap its rail Scroll viewport in <EdgeFade>");
+    else {
+      if (!edgeUse.includes("enabled={railEdgeFade}") || !edgeUse.includes("state={railEdgeState}")) {
+        problems.push("PreviewPanel EdgeFade must take enabled={railEdgeFade} and state={railEdgeState}");
+      }
+      if (!/testID=\{`\$\{prefix\(\)\}-rail-edge-fade`\}/.test(edgeUse)) {
+        problems.push("PreviewPanel EdgeFade testID must derive as `${prefix()}-rail-edge-fade`");
+      }
+      if (edgeUse.indexOf("<EdgeFade") > edgeUse.indexOf("<Scroll")) {
+        problems.push("PreviewPanel EdgeFade must wrap the rail Scroll (EdgeFade opens before Scroll)");
+      }
+    }
+  }
   return problems;
 }
 
@@ -4855,6 +5047,7 @@ function selfTest() {
     '  readonly labels?: Partial<PreviewPanelLabels>;',
     '  readonly testID?: string;',
     '  readonly onEntryIntent?: (entryId: string) => void;',
+    '  readonly edgeFade?: boolean;',
     '  readonly style?: ViewStyle;',
     '};',
     'export function PreviewPanel(props: PreviewPanelProps): JSX.Element {',
@@ -4907,6 +5100,8 @@ function selfTest() {
     '  const railMounted = () => rampMounted(railState());',
     '  const railTopHeight = RAIL_SEARCH_HEIGHT;',
     '  const railProgress = (dir: "top" | "bottom") => rampProgress({ ...railState(), height: dir === "top" ? railTopHeight : RAIL_BLUR_HEIGHT, dir });',
+    '  const railEdgeFade = (): boolean => props.edgeFade === true;',
+    '  const railEdgeState = (): EdgeFadeInput => ({ offsetY: railOffset(), contentHeight: railContent(), viewportHeight: railViewport(), height: RAIL_BLUR_HEIGHT });',
     '  const grouped = (): PreviewCatalogGroup[] => previewGroupEntries(filtered(), categories(), labels().otherCategory);',
     '  const otherCategory = (): PreviewCatalogCategory => ({ id: "__other", label: labels().otherCategory });',
     '  const variantLabel = variant()?.label ?? labels().noVariants;',
@@ -4916,7 +5111,9 @@ function selfTest() {
     '      <View style={{ flexDirection: narrow() ? "column" : "row", alignItems: "flex-start", flex: 1, minHeight: 0, width: "100%", gap: 14 }}>',
     '      <Panel testID={`${prefix()}-rail-panel`} style={{ ...groundedSurface(token("panel"), BLUR.pane, pageGround()) }}>',
     '        <View testID={`${prefix()}-rail`}>',
-    '          <Scroll testID={`${prefix()}-rail-scroll`}><View testID={`${prefix()}-rail-content`} /></Scroll>',
+    '          <EdgeFade enabled={railEdgeFade} state={railEdgeState} testID={`${prefix()}-rail-edge-fade`} style={{ maxHeight: RAIL_MAX_HEIGHT, flexShrink: 1, minHeight: 0 }}>',
+    '            <Scroll testID={`${prefix()}-rail-scroll`}><View testID={`${prefix()}-rail-content`} /></Scroll>',
+    '          </EdgeFade>',
     '          <If when={railMounted()}>',
     '            <ProgressiveBlur rows={buildRows({ mode: nativeMode() })} dir="top" reveal={() => railProgress("top")} testID={`${prefix()}-rail-blur-top`} />',
     '            <ProgressiveBlur rows={buildRows({ mode: nativeMode() })} dir="bottom" reveal={() => railProgress("bottom")} testID={`${prefix()}-rail-blur-bottom`} />',
@@ -4956,6 +5153,71 @@ function selfTest() {
   const goodPreviewDemoHelpers = 'import { previewResolveEntry, previewResolveVariant, previewResolveState, previewIsStateSupported, previewStateOptions, previewExplanationFor, previewFilterEntries, previewGroupEntries, previewParseSelection } from "../sg/preview"; export function resolveEntry(entries, id) { return previewResolveEntry(entries, id); } export function resolveVariant(entry, id) { return previewResolveVariant(entry, id); } export function resolveState(entry, id) { return previewResolveState(entry, id); } export function isStateSupported(entry, state) { return previewIsStateSupported(entry, state); } export function stateOptions(entry) { return previewStateOptions(entry); } export function explanationFor(entry, state, translate) { return previewExplanationFor(entry, state, translate("preview.unsupported.generic")); } export function filterEntries(entries, query, translate) { return previewFilterEntries(entries, query); } export function groupEntries(entries) { return previewGroupEntries(entries, []); } export function parsePreviewSelection(entries, search) { return previewParseSelection(entries, search); }';
 
   const goodProgressiveBlur = [
+    'export type EdgeFadeMaskInput = {',
+    '  top: number;',
+    '  bottom: number;',
+    '};',
+    'export function edgeFadeMask(input: EdgeFadeMaskInput): string | undefined {',
+    '  const top = clampEdgeFadePct(input.top);',
+    '  let bottom = clampEdgeFadePct(input.bottom);',
+    '  if (top + bottom > 100) bottom = 100 - top;',
+    '  if (top === 0 && bottom === 0) return undefined;',
+    '  const stops: string[] = [];',
+    '  if (top > 0) stops.push("transparent 0%");',
+    '  stops.push(top > 0 ? `black ${pct(top)}` : "black 0%");',
+    '  const opaqueFrom = top > 0 ? top : 0;',
+    '  if (bottom > 0) {',
+    '    const opaqueUntil = 100 - bottom;',
+    '    if (opaqueUntil > opaqueFrom) stops.push(`black ${pct(opaqueUntil)}`);',
+    '    stops.push("transparent 100%");',
+    '  } else if (opaqueFrom < 100) {',
+    '    stops.push("black 100%");',
+    '  }',
+    '  return `linear-gradient(to bottom, ${stops.join(", ")})`;',
+    '}',
+    'const clampEdgeFadePct = (n: number): number =>',
+    '  Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 0;',
+    'const pct = (n: number): string => `${Math.round(n * 100) / 100}%`;',
+    'export type EdgeFadeInput = {',
+    '  offsetY: number;',
+    '  contentHeight: number;',
+    '  viewportHeight: number;',
+    '  height?: number;',
+    '};',
+    'export function edgeFadeMaskFor(input: EdgeFadeInput): string | undefined {',
+    '  const height = clampSidebarBlurHeight(input.height);',
+    '  const state: SidebarRampInput = {',
+    '    mode: "auto",',
+    '    offsetY: input.offsetY,',
+    '    contentHeight: input.contentHeight,',
+    '    viewportHeight: input.viewportHeight,',
+    '  };',
+    '  if (!rampMounted(state)) return undefined;',
+    '  const depth = Math.min(50, (height / state.viewportHeight) * 100);',
+    '  const top = rampProgress({ ...state, height, dir: "top" });',
+    '  const bottom = rampProgress({ ...state, height, dir: "bottom" });',
+    '  const p2 = (n: number) => Math.round(n * 100) / 100;',
+    '  return edgeFadeMask({ top: p2(depth * top), bottom: p2(depth * bottom) });',
+    '}',
+    'export type EdgeFadeProps = {',
+    '  state: () => EdgeFadeInput;',
+    '  enabled?: () => boolean;',
+    '  style?: object;',
+    '  testID?: string;',
+    '  children?: JSX.Element;',
+    '};',
+    'export function EdgeFade(props: EdgeFadeProps): JSX.Element {',
+    '  const mask = (): string | undefined => (props.enabled && !props.enabled() ? undefined : edgeFadeMaskFor(props.state()));',
+    '  return (',
+    '    <View',
+    '      testID={props.testID}',
+    '      accessibilityValue={{ text: mask() ?? "none" }}',
+    '      style={{ ...(props.style ?? {}), ...(mask() ? { maskImage: mask() } : {}) }}',
+    '    >',
+    '      {props.children}',
+    '    </View>',
+    '  );',
+    '}',
     'export function sidebarRampFor(input: SidebarRampInput): { top: boolean; bottom: boolean } {',
     '  if (input.mode === "off") return { top: false, bottom: false };',
     '  if (input.mode === "always") { const on = input.contentHeight > 0; return { top: on, bottom: on }; }',
@@ -5368,9 +5630,9 @@ function selfTest() {
       'export function nativeToolbarBrandShown(mode: "full" | "collapsed" | "drawer" | "mobile", compactToolbar: boolean, drawerOpen: boolean): boolean { if (mode === "mobile") return true; return mode === "drawer" && !compactToolbar && !drawerOpen; }',
     ].join("\n"),
     shells: {
-      appShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : barSurface(); windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const drawerOpaque = () => !nativeGlass; const blurStyle = { backgroundColor: nativeSidebarTint(true) }; onBack?: () => boolean; import { BackHandler } from "nsh/mobile"; effect(() => { const own = isDrawer() && drawer(); const host = Boolean(props.onBack); if (!own && !host) return; const stop = BackHandler.on("press", () => { if (isDrawer() && drawer()) { drawer.set(false); return true; } return props.onBack?.() === true; }); return stop; }); inDrawer && drawerOpaque() ? { backgroundColor: nativeSidebarTint(true) } : sidebarBlurCapable(props.nativeGlass) ? { ...groundedSurface(token("sidebar"), BLUR.pane, []) } : { backgroundColor: nativeSidebarTint(true) }; ...surfaceStyle(barSurface("bottom").backgroundColor, BLUR.pane); blur sidebarBlur: () => (isDrawer() && drawer() && drawerOpaque() ? "off" : props.sidebarBlur); <PagedContent ground={() => (floating() ? [token("card")] : [])} />',
-      nativeShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : toolbarFill(); windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const drawerOpaque = () => !nativeGlass; const blurStyle = { backgroundColor: nativeSidebarTint(true) }; onBack?: () => boolean; import { BackHandler } from "nsh/mobile"; effect(() => { const own = mode() === "drawer" && drawer(); const host = Boolean(props.onBack); if (!own && !host) return; const stop = BackHandler.on("press", () => { if (mode() === "drawer" && drawer()) { drawer.set(false); return true; } return props.onBack?.() === true; }); return stop; }); ...blurStyle(BLUR.pane); const drawWrap = { ...(nativeGlass ? {} : { backgroundColor: nativeSidebarTint(true) }) }; blur sidebarBlur: () => (mode() === "drawer" && drawer() && drawerOpaque() ? "off" : props.sidebarBlur); const panel = (inDrawer = false) => (inDrawer && drawerOpaque() ? { backgroundColor: nativeSidebarTint(true) } : sidebarBlurCapable(props.nativeGlass) ? { ...groundedSurface(sidebarFill(), BLUR.pane, []) } : { backgroundColor: nativeSidebarTint(true) });\n  type ShellMode = "full" | "collapsed" | "drawer" | "mobile"; const mode = (): ShellMode => { if (isMobile()) return "mobile"; const width = windowSize().width; if (width < 760 || horizontalSizeClass() === "compact") return "drawer"; return pinned() ? "full" : "collapsed"; }; const railShown = () => mode() === "full";\n  const barFrame = (testID: string, style: () => object, content: JSX.Element, sidebar = false) =>\n    platform.idiom === "terminal" ? (<View testID={testID} style={style()}>{content}</View>) : (<TitleBar testID={testID} style={style()} macos={floating() ? undefined : { backdrop: { material: sidebar ? "sidebar" : "titlebar", blending: "behindWindow" } }} windows={floating() ? undefined : chromeWindowsBlur(mica())}>{content}</TitleBar>);\n  const sidebarBarStyle = () => ({});\n  const toolbarBarStyle = () => ({});\n  const topRow = (<View style={{ flexDirection: "row", minWidth: 0 }}><If when={railShown()}>{barFrame("native-sidebar-bar", sidebarBarStyle, sidebarHeaderBar, true)}</If>{barFrame("native-toolbar-bar", toolbarBarStyle, toolbar)}</View>); <PagedContent ground={() => (floating() ? [token("card")] : [contentFillFor()])} />',
-      unifiedShell: 'const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const side = () => mica() ? floatingWindowChrome() : {}; windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const overlayOpaque = () => overlay() && !nativeGlass; const blurStyle = { backgroundColor: nativeSidebarTint(true) }; onBack?: () => boolean; import { BackHandler } from "nsh/mobile"; effect(() => { const own = overlay() && pinned(); const host = Boolean(props.onBack); if (!own && !host) return; const stop = BackHandler.on("press", () => { if (overlay() && pinned()) { pinned.set(false); props.onCollapsedChange?.(true); return true; } return props.onBack?.() === true; }); return stop; }); overlayOpaque() ? { backgroundColor: sidebarFill(true) } : sidebarBlurCapable(props.nativeGlass) ? { ...groundedSurface(sidebarFill(false), BLUR.pane, []) } : { backgroundColor: sidebarFill(true) }; blur sidebarBlur: () => (overlayOpaque() ? "off" : props.sidebarBlur);\n  const barFrame = (testID: string, style: () => object, content: JSX.Element) =>\n    platform.idiom === "terminal" ? (<View testID={testID} style={style()}>{content}</View>) : (<TitleBar testID={testID} style={style()}>{content}</TitleBar>);\n  const controls = (<View testID="unified-controls"><If when={sidebarShown()}>{barFrame("unified-sidebar-bar", () => ({ width: sidebarWidth(), height: barHeight() }), sidebarBar())}</If>{barFrame("unified-main-bar", () => ({ flex: 1, height: barHeight() }), mainBar())}</View>); <PagedContent ground={() => (floating() ? [token("card")] : [contentFillFor()])} />',
+      appShell: 'edgeFade?: boolean; edgeFade: () => props.edgeFade === true, <If when={blur.setting() === "off" && !blur.edgeFade()}>{sidebarNavScroll(full, inDrawer, false)}</If> <If when={blur.setting() !== "off" || blur.edgeFade()}>{sidebarNavScroll(full, inDrawer, true)}</If> <EdgeFade enabled={blur.edgeFade} state={blur.edgeState} testID={inDrawer ? "sg-shell-drawer-edge-fade" : "sg-shell-rail-edge-fade"} style={{ flex: 1, minHeight: 0 }}><Scroll testID={inDrawer ? "sg-shell-drawer-nav" : "sg-shell-rail-nav"} /></EdgeFade> const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : barSurface(); windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const drawerOpaque = () => !nativeGlass; const blurStyle = { backgroundColor: nativeSidebarTint(true) }; onBack?: () => boolean; import { BackHandler } from "nsh/mobile"; effect(() => { const own = isDrawer() && drawer(); const host = Boolean(props.onBack); if (!own && !host) return; const stop = BackHandler.on("press", () => { if (isDrawer() && drawer()) { drawer.set(false); return true; } return props.onBack?.() === true; }); return stop; }); inDrawer && drawerOpaque() ? { backgroundColor: nativeSidebarTint(true) } : sidebarBlurCapable(props.nativeGlass) ? { ...groundedSurface(token("sidebar"), BLUR.pane, []) } : { backgroundColor: nativeSidebarTint(true) }; ...surfaceStyle(barSurface("bottom").backgroundColor, BLUR.pane); blur sidebarBlur: () => (isDrawer() && drawer() && drawerOpaque() ? "off" : props.sidebarBlur); <PagedContent ground={() => (floating() ? [token("card")] : [])} />',
+      nativeShell: 'edgeFade?: boolean; edgeFade: () => props.edgeFade === true, <If when={blur.setting() === "off" && !blur.edgeFade()}>{sidebarNavScroll(full, inDrawer, false)}</If> <If when={blur.setting() !== "off" || blur.edgeFade()}>{sidebarNavScroll(full, inDrawer, true)}</If> <EdgeFade enabled={blur.edgeFade} state={blur.edgeState} testID={inDrawer ? "native-drawer-edge-fade" : "native-sidebar-edge-fade"} style={{ flex: 1, minHeight: 0 }}><Scroll testID={inDrawer ? "native-drawer-sidebar-nav" : "native-sidebar-nav"} /></EdgeFade> const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : toolbarFill(); windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const drawerOpaque = () => !nativeGlass; const blurStyle = { backgroundColor: nativeSidebarTint(true) }; onBack?: () => boolean; import { BackHandler } from "nsh/mobile"; effect(() => { const own = mode() === "drawer" && drawer(); const host = Boolean(props.onBack); if (!own && !host) return; const stop = BackHandler.on("press", () => { if (mode() === "drawer" && drawer()) { drawer.set(false); return true; } return props.onBack?.() === true; }); return stop; }); ...blurStyle(BLUR.pane); const drawWrap = { ...(nativeGlass ? {} : { backgroundColor: nativeSidebarTint(true) }) }; blur sidebarBlur: () => (mode() === "drawer" && drawer() && drawerOpaque() ? "off" : props.sidebarBlur); const panel = (inDrawer = false) => (inDrawer && drawerOpaque() ? { backgroundColor: nativeSidebarTint(true) } : sidebarBlurCapable(props.nativeGlass) ? { ...groundedSurface(sidebarFill(), BLUR.pane, []) } : { backgroundColor: nativeSidebarTint(true) });\n  type ShellMode = "full" | "collapsed" | "drawer" | "mobile"; const mode = (): ShellMode => { if (isMobile()) return "mobile"; const width = windowSize().width; if (width < 760 || horizontalSizeClass() === "compact") return "drawer"; return pinned() ? "full" : "collapsed"; }; const railShown = () => mode() === "full";\n  const barFrame = (testID: string, style: () => object, content: JSX.Element, sidebar = false) =>\n    platform.idiom === "terminal" ? (<View testID={testID} style={style()}>{content}</View>) : (<TitleBar testID={testID} style={style()} macos={floating() ? undefined : { backdrop: { material: sidebar ? "sidebar" : "titlebar", blending: "behindWindow" } }} windows={floating() ? undefined : chromeWindowsBlur(mica())}>{content}</TitleBar>);\n  const sidebarBarStyle = () => ({});\n  const toolbarBarStyle = () => ({});\n  const topRow = (<View style={{ flexDirection: "row", minWidth: 0 }}><If when={railShown()}>{barFrame("native-sidebar-bar", sidebarBarStyle, sidebarHeaderBar, true)}</If>{barFrame("native-toolbar-bar", toolbarBarStyle, toolbar)}</View>); <PagedContent ground={() => (floating() ? [token("card")] : [contentFillFor()])} />',
+      unifiedShell: 'edgeFade?: boolean; edgeFade: () => props.edgeFade === true, <If when={blur.setting() === "off" && !blur.edgeFade()}>{sidebarNavScroll(false)}</If> <If when={blur.setting() !== "off" || blur.edgeFade()}>{sidebarNavScroll(true)}</If> <EdgeFade enabled={blur.edgeFade} state={blur.edgeState} testID="unified-sidebar-edge-fade" style={{ flex: 1, minHeight: 0 }}><Scroll testID="unified-sidebar-scroll" /></EdgeFade> const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const side = () => mica() ? floatingWindowChrome() : {}; windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const overlayOpaque = () => overlay() && !nativeGlass; const blurStyle = { backgroundColor: nativeSidebarTint(true) }; onBack?: () => boolean; import { BackHandler } from "nsh/mobile"; effect(() => { const own = overlay() && pinned(); const host = Boolean(props.onBack); if (!own && !host) return; const stop = BackHandler.on("press", () => { if (overlay() && pinned()) { pinned.set(false); props.onCollapsedChange?.(true); return true; } return props.onBack?.() === true; }); return stop; }); overlayOpaque() ? { backgroundColor: sidebarFill(true) } : sidebarBlurCapable(props.nativeGlass) ? { ...groundedSurface(sidebarFill(false), BLUR.pane, []) } : { backgroundColor: sidebarFill(true) }; blur sidebarBlur: () => (overlayOpaque() ? "off" : props.sidebarBlur);\n  const barFrame = (testID: string, style: () => object, content: JSX.Element) =>\n    platform.idiom === "terminal" ? (<View testID={testID} style={style()}>{content}</View>) : (<TitleBar testID={testID} style={style()}>{content}</TitleBar>);\n  const controls = (<View testID="unified-controls"><If when={sidebarShown()}>{barFrame("unified-sidebar-bar", () => ({ width: sidebarWidth(), height: barHeight() }), sidebarBar())}</If>{barFrame("unified-main-bar", () => ({ flex: 1, height: barHeight() }), mainBar())}</View>); <PagedContent ground={() => (floating() ? [token("card")] : [contentFillFor()])} />',
     },
     kitLayout: '/** Official back contract (`https://nsh.dev/docs/navigation/`): popOnBack, onBackPress, onDismiss, popOnSwipe; desktop header back calls state.pop(); iOS/Android headerBackVisible/headerBackTitle. */\nexport function NavPage(props: NavPageProps) { return <BaseNavPage {...props} />; } const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, safeAreaInsets()().top);\n  const barHeight = () => barHeightInitial; style={[titleBarStyle(barHeight()), props.style ?? {}]}',
     shellCore: [
@@ -5387,7 +5649,8 @@ function selfTest() {
       '  return <View desktop={{ windowControl: props.control }} onMouseEnter={() => over.set(true)} onMouseLeave={() => over.set(false)} hoverStyle={{ ...(close ? { backgroundColor: token("destructive") } : { backgroundColor: token("hover") }), ...motion(MOTION.fast, MOTION.ease, "background-color") }} style={{ width: WINDOW_CAPTION_BUTTON, height: props.height }} />;',
       '}',
       'export function SidebarBlurRamps(props) { const topHeight = () => Math.max(props.blur.height(), props.headerHeight?.() ?? 0); return <If when={props.blur.mounted()}><ProgressiveBlur rows={props.blur.rows("top")} dir="top" reveal={() => props.blur.progress("top", topHeight())} style={{ top: 0, height: topHeight() }} /><ProgressiveBlur rows={props.blur.rows("bottom")} dir="bottom" reveal={() => props.blur.progress("bottom", props.blur.height())} style={{ bottom: 0, height: props.blur.height() }} /></If>; }',
-      'export function useSidebarBlur(opts) { const state = () => ({ mode: setting(), offsetY: offsetY(), contentHeight: contentHeight(), viewportHeight: viewportHeight() }); const mounted = () => rampMounted(state()); const progress = (dir: "top" | "bottom", edgeHeight: number) => rampProgress({ ...state(), height: edgeHeight, dir }); return { setting, height, rampMode, ramps, mounted, progress, rows, fallbackTint, scrollLayout, contentLayout, scrollEvent }; }',
+      'type SidebarBlurBindingsFixture = { edgeFade: () => boolean; edgeState: () => EdgeFadeInput; }; type UseSidebarBlurOptsFixture = { edgeFade?: () => boolean; };',
+      'export function useSidebarBlur(opts) { const state = () => ({ mode: setting(), offsetY: offsetY(), contentHeight: contentHeight(), viewportHeight: viewportHeight() }); const mountable = () => rampMounted(state()); const mounted = () => rampMounted(state()); const progress = (dir: "top" | "bottom", edgeHeight: number) => rampProgress({ ...state(), height: edgeHeight, dir }); const edgeFade = (): boolean => opts.edgeFade?.() === true; const edgeState = (): EdgeFadeInput => ({ offsetY: offsetY(), contentHeight: contentHeight(), viewportHeight: viewportHeight(), height: height() }); return { setting, height, rampMode, ramps, mounted, progress, rows, fallbackTint, scrollLayout, contentLayout, scrollEvent, edgeFade, edgeState }; }',
       'import { rampMounted, rampProgress } from "./progressive-blur";',
       'export function PagedContent(props) { return <Scroll><View><PageStack activeId={props.activeId()} renderPage={props.renderPage()} ground={props.ground ?? (() => [])}>{props.body()}</PageStack></View></Scroll>; }',
       'export function FilledContent(props) { return <View><PageStack fill activeId={props.activeId()} renderPage={props.renderPage()} ground={props.ground ?? (() => [])}>{props.body()}</PageStack></View>; }',
@@ -6394,6 +6657,45 @@ function selfTest() {
     ["NativeShell ShellMode horizontal member fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('type ShellMode = "full" | "collapsed" | "drawer" | "mobile";', 'type ShellMode = "full" | "collapsed" | "drawer" | "mobile" | "horizontal";') } }).length > 0, true],
     ["nativeToolbarBrandShown horizontal member fails", contractProblems({ ...good, windowSource: good.windowSource.replace('mode: "full" | "collapsed" | "drawer" | "mobile"', 'mode: "full" | "collapsed" | "drawer" | "mobile" | "horizontal"') }).length > 0, true],
     ["preview good fixture passes", contractProblems(good).length, 0],
+    // Rule (ac): edgeFade — immersive list edges.
+    ["edgeFadeMask percentage unit fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace("return `linear-gradient(to bottom, ${stops.join(\", \")})`;", "return `linear-gradient(90deg, ${stops.join(\", \")})`;") }).length > 0, true],
+    ["edgeFadeMask calc fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace("stops.push(top > 0 ? `black ${pct(top)}` : \"black 0%\");", "stops.push(top > 0 ? `black calc(${pct(top)} - 1px)` : \"black 0%\");") }).length > 0, true],
+    ["edgeFadeMask px stop fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace('if (top > 0) stops.push("transparent 0%");', 'if (top > 0) stops.push("transparent 0px");') }).length > 0, true],
+    ["edgeFadeMask 0/0 not undefined fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace("if (top === 0 && bottom === 0) return undefined;", "if (top === 0 && bottom === 0) return \"linear-gradient(to bottom, black 0%, black 100%)\";") }).length > 0, true],
+    ["edgeFadeMask clamp non-finite dropped fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace("Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 0", "n") }).length > 0, true],
+    ["edgeFadeMask top+bottom clamp dropped fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace("if (top + bottom > 100) bottom = 100 - top;", "") }).length > 0, true],
+    ["edgeFadeMask top transparent omit fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace('if (top > 0) stops.push("transparent 0%");', 'stops.push("transparent 0%");').replace('stops.push(top > 0 ? `black ${pct(top)}` : "black 0%");', 'stops.push(`black ${pct(top)}`);') }).length > 0, true],
+    ["edgeFadeMaskFor rampMounted dropped fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace("if (!rampMounted(state)) return undefined;", "") }).length > 0, true],
+    ["edgeFadeMaskFor rampProgress dropped fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace('const top = rampProgress({ ...state, height, dir: "top" });', "const top = 1;") }).length > 0, true],
+    ["edgeFadeMaskFor 50% cap dropped fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace("Math.min(50, (height / state.viewportHeight) * 100)", "(height / state.viewportHeight) * 100") }).length > 0, true],
+    ["edgeFadeMaskFor blur gate added fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace("if (!rampMounted(state)) return undefined;", "if (liveBlurBlocked()) return undefined; if (!rampMounted(state)) return undefined;") }).length > 0, true],
+    ["EdgeFade enabled dropped fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace("props.enabled && !props.enabled() ? undefined : edgeFadeMaskFor(props.state())", "edgeFadeMaskFor(props.state())") }).length > 0, true],
+    ["EdgeFade accessibilityValue readout dropped fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace('accessibilityValue={{ text: mask() ?? "none" }}', "") }).length > 0, true],
+    ["EdgeFade maskImage dropped fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace("...(mask() ? { maskImage: mask() } : {})", "") }).length > 0, true],
+    ["EdgeFade motion added fails", contractProblems({ ...good, progressiveBlur: "import { motion } from './motion';\n" + good.progressiveBlur.replace("export function EdgeFade(", "export function EdgeFade(props: EdgeFadeProps): JSX.Element { const t = motion(120, 'ease-out', 'mask-image'); return <View />; }\nexport function EdgeFadeOld(") }).length > 0, true],
+    ["EdgeFade backdropFilter fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace("const mask = (): string | undefined => (props.enabled && !props.enabled() ? undefined : edgeFadeMaskFor(props.state()));", "const mask = (): string | undefined => { const b = { backdropFilter: 'blur(2px)' }; return props.enabled && !props.enabled() ? undefined : edgeFadeMaskFor(props.state()); };") }).length > 0, true],
+    ["EdgeFade missing fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace(/export function EdgeFade\(props: EdgeFadeProps\): JSX\.Element \{[\s\S]*?\n\}/, "") }).length > 0, true],
+    ["useSidebarBlur edgeFade dropped fails", contractProblems({ ...good, shellCore: good.shellCore.replaceAll("const edgeFade = (): boolean => opts.edgeFade?.() === true;", "const edgeFade = (): boolean => false;") }).length > 0, true],
+    ["useSidebarBlur edgeState dropped fails", contractProblems({ ...good, shellCore: good.shellCore.replace("const edgeState = (): EdgeFadeInput => ({ offsetY: offsetY(), contentHeight: contentHeight(), viewportHeight: viewportHeight(), height: height() });", "const edgeState = (): EdgeFadeInput => ({ offsetY: 0, contentHeight: 0, viewportHeight: 0 });") }).length > 0, true],
+    ["AppShell edgeFade prop missing fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace("edgeFade?: boolean; ", "") } }).length > 0, true],
+    ["AppShell edgeFade default not false fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace("edgeFade: () => props.edgeFade === true,", "edgeFade: () => true,") } }).length > 0, true],
+    ["AppShell edgeFade without blur-off wiring fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace('blur.setting() === "off" && !blur.edgeFade()', 'blur.setting() === "off"') } }).length > 0, true],
+    ["AppShell edgeFade off branch missing fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace('<If when={blur.setting() !== "off" || blur.edgeFade()}>', '<If when={blur.setting() !== "off"}>') } }).length > 0, true],
+    ["AppShell EdgeFade wrapper dropped fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace(/<EdgeFade[\s\S]*?<\/EdgeFade>/, '<Scroll testID={inDrawer ? "sg-shell-drawer-nav" : "sg-shell-rail-nav"} />') } }).length > 0, true],
+    ["AppShell EdgeFade around content not viewport fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace('<EdgeFade enabled={blur.edgeFade} state={blur.edgeState} testID={inDrawer ? "sg-shell-drawer-edge-fade" : "sg-shell-rail-edge-fade"} style={{ flex: 1, minHeight: 0 }}><Scroll testID={inDrawer ? "sg-shell-drawer-nav" : "sg-shell-rail-nav"} /></EdgeFade>', '<Scroll testID={inDrawer ? "sg-shell-drawer-nav" : "sg-shell-rail-nav"}><EdgeFade enabled={blur.edgeFade} state={blur.edgeState} testID="sg-shell-rail-edge-fade" style={{ flex: 1, minHeight: 0 }} /></Scroll>') } }).length > 0, true],
+    ["AppShell EdgeFade state binding dropped fails", contractProblems({ ...good, shells: { ...good.shells, appShell: good.shells.appShell.replace('state={blur.edgeState}', "") } }).length > 0, true],
+    ["NativeShell edgeFade prop missing fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace("edgeFade?: boolean; ", "") } }).length > 0, true],
+    ["NativeShell edgeFade wiring dropped fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace("edgeFade: () => props.edgeFade === true,", "") } }).length > 0, true],
+    ["NativeShell EdgeFade wrapper dropped fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace(/<EdgeFade[\s\S]*?<\/EdgeFade>/, '<Scroll testID={inDrawer ? "native-drawer-sidebar-nav" : "native-sidebar-nav"} />') } }).length > 0, true],
+    ["UnifiedShell edgeFade prop missing fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace("edgeFade?: boolean; ", "") } }).length > 0, true],
+    ["UnifiedShell edgeFade without blur-off wiring fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace('blur.setting() === "off" && !blur.edgeFade()', 'blur.setting() === "off"') } }).length > 0, true],
+    ["UnifiedShell EdgeFade wrapper dropped fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace(/<EdgeFade[\s\S]*?<\/EdgeFade>/, '<Scroll testID="unified-sidebar-scroll" />') } }).length > 0, true],
+    ["PreviewPanel edgeFade prop missing fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace("  readonly edgeFade?: boolean;\n", "") }).length > 0, true],
+    ["PreviewPanel railEdgeFade not default false fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace("const railEdgeFade = (): boolean => props.edgeFade === true;", "const railEdgeFade = (): boolean => true;") }).length > 0, true],
+    ["PreviewPanel railEdgeState dropped fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace("const railEdgeState = (): EdgeFadeInput => ({ offsetY: railOffset(), contentHeight: railContent(), viewportHeight: railViewport(), height: RAIL_BLUR_HEIGHT });", "") }).length > 0, true],
+    ["PreviewPanel rail EdgeFade wrapper dropped fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace(/<EdgeFade[\s\S]*?<\/EdgeFade>/, '<Scroll testID={`${prefix()}-rail-scroll`}><View testID={`${prefix()}-rail-content`} /></Scroll>') }).length > 0, true],
+    ["PreviewPanel rail EdgeFade testID hardcoded fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('testID={`${prefix()}-rail-edge-fade`}', 'testID="preview-rail-edge-fade"') }).length > 0, true],
+    ["preview good fixture with edgeFade passes", contractProblems(good).length, 0],
 
   ];
   for (const [name, got, expected] of cases) {

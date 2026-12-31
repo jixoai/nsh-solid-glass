@@ -26,7 +26,7 @@ import { Btn, Chip } from "./ui";
 import { liveBlurBlocked } from "./blur-gate";
 import { groundedSurface } from "./ground";
 import { BLUR, corners, floatingWindowChrome } from "./materials";
-import { type PBMode, type SidebarBlur } from "./progressive-blur";
+import { EdgeFade, type PBMode, type SidebarBlur } from "./progressive-blur";
 import { APP_BAR_HEIGHT, appWindowControls, windowBarHeight } from "./window";
 import {
   AmbientLight,
@@ -183,6 +183,16 @@ export type UnifiedShellProps = {
    * and any edge ramp of this shell. Default `nativeMode()`; a GPUI embed
    * passes `"fallback"` because it reports its host OS. */
   sidebarBlurMode?: PBMode;
+  /** Immersive list edges (`edgeFade`, Owner 2026-12-31): when true, the
+   * scrolling nav viewport wears a vertical `maskImage` fade (`edgeFadeMask`)
+   * whose edges melt into the background — the bottom edge while content
+   * continues past the viewport, the top edge once content has left the top
+   * edge, both mid-scroll. Independent of `sidebarBlur`: with
+   * `sidebarBlur="off"` the mask still applies (the layout measures the nav
+   * for it), and on blur-less hosts (Linux/Android in nsh 0.11.1) the mask
+   * still draws — only GPUI drops `maskImage` (documented boundary). A
+   * fitting nav draws no mask. Default false (look unchanged when omitted). */
+  edgeFade?: boolean;
 };
 
 /**
@@ -288,6 +298,7 @@ export function UnifiedShell(props: UnifiedShellProps) {
     sidebarBlurHeight: () => props.sidebarBlurHeight,
     sidebarBlurMode: () => props.sidebarBlurMode,
     resetKey: () => `${sidebarShown()}:${overlay()}`,
+    edgeFade: () => props.edgeFade === true,
   });
 
   // Android's back button (and a desktop back action): register only while the
@@ -417,15 +428,24 @@ export function UnifiedShell(props: UnifiedShellProps) {
   );
 
   // The sidebar Scroll measures its own overflow for the edge ramps; with blur
-  // off it mounts no handlers, and turning it back on remounts it. The panel
-  // carries no horizontal padding itself — the header, search, scroll content
-  // and footer carry it — so the ramps reach the sidebar's true edges.
+  // off it mounts no handlers, and turning it back on remounts it. `edgeFade`
+  // keeps the measurements wired even with blur off; the mask lives on a
+  // wrapper around the Scroll (the viewport box, not the scrolling content).
+  // The panel carries no horizontal padding itself — the header, search, scroll
+  // content and footer carry it — so the ramps reach the sidebar's true edges.
   const sidebarNavScroll = (measure: boolean) => (
-    <Scroll testID="unified-sidebar-scroll" onLayout={blur.scrollLayout(measure)} onScroll={blur.scrollEvent(measure)} style={{ flex: 1 }}>
-      <View onLayout={blur.contentLayout(measure)} style={{ paddingLeft: 8 + insets().left, paddingRight: 8 }}>
-        {navList()}
-      </View>
-    </Scroll>
+    <EdgeFade
+      enabled={blur.edgeFade}
+      state={blur.edgeState}
+      testID="unified-sidebar-edge-fade"
+      style={{ flex: 1, minHeight: 0 }}
+    >
+      <Scroll testID="unified-sidebar-scroll" onLayout={blur.scrollLayout(measure)} onScroll={blur.scrollEvent(measure)} style={{ flex: 1 }}>
+        <View onLayout={blur.contentLayout(measure)} style={{ paddingLeft: 8 + insets().left, paddingRight: 8 }}>
+          {navList()}
+        </View>
+      </Scroll>
+    </EdgeFade>
   );
 
   const sidebarPanel = () => (
@@ -498,8 +518,8 @@ export function UnifiedShell(props: UnifiedShellProps) {
         </View>
       </If>
       <View style={{ flex: 1, minHeight: 0, position: "relative" }}>
-        <If when={blur.setting() === "off"}>{sidebarNavScroll(false)}</If>
-        <If when={blur.setting() !== "off"}>{sidebarNavScroll(true)}</If>
+        <If when={blur.setting() === "off" && !blur.edgeFade()}>{sidebarNavScroll(false)}</If>
+        <If when={blur.setting() !== "off" || blur.edgeFade()}>{sidebarNavScroll(true)}</If>
         <SidebarBlurRamps idPrefix="unified" blur={blur} />
       </View>
       {sidebarFooter()}

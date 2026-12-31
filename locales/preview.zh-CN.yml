@@ -44,6 +44,7 @@ preview:
     floating: 浮动画布
     floatingPanels: 浮动画布 + 面板
     immersive: 沉浸式
+    edgeFade: 边缘融入（沉浸）
     collapsed: 已收起
   entry:
     Button:

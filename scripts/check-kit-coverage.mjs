@@ -66,6 +66,8 @@ export const ALLOWLIST = new Set([
   // progressive blur ramps
   "backdropBlurAvailable", "nativeMode", "fallbackRows", "buildRows",
   "rampMounted", "rampProgress",
+  // edge fade mask recipes (pure; the EdgeFade component is covered in the catalog)
+  "edgeFadeMask", "edgeFadeMaskFor",
   // sidebar edge blur decisions
   "sidebarRampFor", "clampSidebarBlurHeight",
   // Liquid Glass tier helper, surfaces and tone ink

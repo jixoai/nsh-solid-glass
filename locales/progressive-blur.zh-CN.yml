@@ -73,3 +73,11 @@ progressiveBlur:
     rowReach: "延伸 %{reach}%"
     rowOff: "关闭"
     body: "在 %{os} 上，当前渲染为 %{rendering}。nsh 0.11 在 iOS 与 macOS 上把带遮罩的 backdropFilter 只绘制为模糊，半径精确；Web 与 Windows 以 CSS 绘制同一套栈。Linux/GTK 与 GPUI 没有背景，必须使用不透明色。层数保持少、区域保持小：每一层都会在每帧模糊窗口显示的内容。"
+  edgeFade:
+    title: 沉浸式列表边缘
+    detail: "边缘融入遮罩把列表自身的边缘融入背景：内容未到终点时淡出底边，离开顶部后淡出顶边，滚动中两边都淡。"
+    demoTitle: 列表边缘融入面板
+    demoDetail: "用 EdgeFade 包住滚动列表：遮罩作用于视口边缘，而不是滚动内容的盒子。"
+    row: "第 %{row} 行 · 滚动时边缘融入"
+    sideNote: "滚动列表：装得下的列表不画遮罩，溢出的列表会在仍有更多内容的那一侧淡出。GPUI 不支持 maskImage（已知边界）；无背景模糊的平台仍会绘制。"
+    readout: "maskImage：%{mask}"

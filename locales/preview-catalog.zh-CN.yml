@@ -1019,6 +1019,9 @@ catalog:
       label: 渐进模糊渐变
       under: 内容在玻璃渐变下保持可读。
       note: 行列表由 buildRows 构建；没有背景模糊时变为不透明色调。
+      edgeFadeLabel: 沉浸式列表边缘
+      edgeFadeRow: "第 %{row} 行 · 滚动时边缘融入面板"
+      edgeFadeNote: 边缘融入遮罩把列表自身的边缘淡入背景（在顶部淡出底边、滚动中两边都淡、到底部淡出顶边）；装得下的列表不画遮罩，GPUI 不支持 maskImage。
     glassMark:
       note: 真实产品图标，经由 Image 从 src/sg/assets/icon.ts 生成的数据 URI 渲染。
     languageSwitcher:

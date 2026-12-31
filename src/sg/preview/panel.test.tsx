@@ -393,3 +393,27 @@ test("panel: a host below the usable height never collapses the well below 170 p
   await tiny.waitFor("id:tall-bay");
   expect(tiny.layout("id:tall-bay")?.height).toBe(170);
 });
+
+
+test("panel: edgeFade opts the rail viewport into the edge fade mask; off draws none", async () => {
+  const app = await open("./preview-edge-fade.fixture.tsx", VIEWPORT);
+  const mask = () => app.accessibility("id:pe-rail-edge-fade")?.value ?? "<missing>";
+  // Overflowing rail: at the top the bottom edge fades only.
+  await app.waitUntil(() => mask() !== "none");
+  expect(mask().startsWith("linear-gradient(to bottom, black 0%, black ")).toBe(true);
+  expect(mask().endsWith(", transparent 100%)")).toBe(true);
+  // Mid-scroll: both edges fade.
+  await app.scroll("id:pe-rail-scroll", 120);
+  await app.waitUntil(() => mask().startsWith("linear-gradient(to bottom, transparent 0%, "));
+  expect(mask().startsWith("linear-gradient(to bottom, transparent 0%, ")).toBe(true);
+  // At the end: top edge only.
+  await app.scroll("id:pe-rail-scroll", 5000);
+  await app.waitUntil(() => mask().endsWith("black 100%)"));
+  expect(mask().startsWith("linear-gradient(to bottom, transparent 0%, ")).toBe(true);
+  // Stops are percentages only.
+  expect(/calc\(|\d+px|\d+pt|\d+rem/.test(mask())).toBe(false);
+  // Turning edgeFade off removes the mask (still measured, no mask).
+  await app.press("label:Toggle edge fade");
+  await app.waitUntil(() => mask() === "none");
+  expect(mask()).toBe("none");
+});

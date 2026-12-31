@@ -73,3 +73,11 @@ progressiveBlur:
     rowReach: "reach %{reach}%"
     rowOff: "off"
     body: "Rendering is %{rendering} on %{os}. nsh 0.11 draws a masked backdropFilter as the blur alone, at its exact radius, on iOS and macOS; the web and Windows draw the same stack as CSS. Linux/GTK and GPUI have no backdrop, so they must use the tint. Keep the layers few and the area small: every layer blurs what the window shows on each frame."
+  edgeFade:
+    title: Immersive list edges
+    detail: "The edge fade mask melts a list's own edges into the background: the bottom edge while content continues past the viewport, the top edge once content has left the top, both mid-scroll."
+    demoTitle: List edges melt into the panel
+    demoDetail: "A scrolling list wrapped in EdgeFade: the mask fades the viewport's edges, not the scrolling content's box."
+    row: "Row %{row} · the edge melts as it scrolls"
+    sideNote: "Scroll the list: a fitting list draws no mask, an overflowing one fades the edge that has more content beyond it. GPUI drops maskImage (documented boundary); blur-less hosts still draw it."
+    readout: "maskImage: %{mask}"

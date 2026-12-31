@@ -2,11 +2,11 @@
 // progressive ramp, the brand mark, the language switch, both public layouts
 // and the page stack.
 
-import { type JSX, signal, Text, token, View } from "nsh";
+import { type JSX, Scroll, signal, Text, token, View } from "nsh";
 import { isAvailable as windowsAvailable, Window } from "nsh/desktop";
 import { t } from "nsh/i18n";
 import { Icon, type IconName } from "../../sg/Icon";
-import { buildRows, ProgressiveBlur } from "../../sg/progressive-blur";
+import { buildRows, EdgeFade, ProgressiveBlur } from "../../sg/progressive-blur";
 import { GlassMark } from "../../sg/brand";
 import { LanguageSwitcher } from "../../sg/language";
 import { AppShell, type ShellItem } from "../../sg/layout";
@@ -99,9 +99,60 @@ function IconSpecimen(): JSX.Element {
   );
 }
 
+/** A live scrolling list wrapped in `EdgeFade`: the measured scroll facts drive
+ * the edge fade mask (bottom at the top, both mid-scroll, top at the end). */
+function EdgeFadeSpecimenList(): JSX.Element {
+  const offsetY = signal(0);
+  const contentHeight = signal(0);
+  const viewportHeight = signal(0);
+  const state = () => ({ offsetY: offsetY(), contentHeight: contentHeight(), viewportHeight: viewportHeight() });
+  const rows = Array.from({ length: 24 }, (_, i) => i);
+  return (
+    <View style={{ position: "relative", height: 170, ...corners(R.card), overflow: "hidden", ...groundedFill(token("field"), pageGround()) }}>
+      <EdgeFade testID="preview-edge-fade" state={state} style={{ flex: 1, minHeight: 0 }}>
+        <Scroll
+          testID="preview-edge-fade-scroll"
+          onLayout={(event) => {
+            const height = event.bounds.size.height;
+            if (height !== viewportHeight()) viewportHeight.set(height);
+          }}
+          onScroll={(event) => {
+            if (event.size.height !== viewportHeight()) viewportHeight.set(event.size.height);
+            if (event.contentSize.height !== contentHeight()) contentHeight.set(event.contentSize.height);
+            const offset = Math.max(0, event.offset.y);
+            if (offset !== offsetY()) offsetY.set(offset);
+          }}
+          style={{ flex: 1 }}
+        >
+          <View
+            onLayout={(event) => {
+              const height = event.bounds.size.height;
+              if (height !== contentHeight()) contentHeight.set(height);
+            }}
+            style={{ padding: 14, gap: 10 }}
+          >
+            <Text style={{ fontSize: 13, fontWeight: "600", color: token("foreground") }}>{t("catalog.spec.progressiveBlur.edgeFadeLabel")}</Text>
+            <Each of={rows}>
+              {(i) => <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{t("catalog.spec.progressiveBlur.edgeFadeRow", { row: String(i() + 1) })}</Text>}
+            </Each>
+          </View>
+        </Scroll>
+      </EdgeFade>
+    </View>
+  );
+}
+
 function ProgressiveBlurSpecimen(props: PreviewRendererProps): JSX.Element {
   const dir = signal<"top" | "bottom">(props.variantId === "top" ? "top" : "bottom");
   const rows = () => buildRows({ dir: dir(), count: 5, maxBlur: 16 });
+  if (props.variantId === "edge-fade") {
+    return (
+      <View style={{ gap: 12, width: "100%" }}>
+        <EdgeFadeSpecimenList />
+        <LiveNote text={t("catalog.spec.progressiveBlur.edgeFadeNote")} />
+      </View>
+    );
+  }
   return (
     <View style={{ gap: 12, width: "100%" }}>
       <View style={{ position: "relative", height: 170, ...corners(R.card), overflow: "hidden", ...groundedFill(token("field"), pageGround()) }}>
@@ -174,7 +225,8 @@ const shellLabels = () => ({
 function AppShellSpecimen(props: PreviewRendererProps): JSX.Element {
   const active = signal("components");
   const immersive = props.variantId === "immersive";
-  const floating = props.variantId === "floating" || props.variantId === "floating-panels";
+  const edgeFade = props.variantId === "edge-fade";
+  const floating = props.variantId === "floating" || props.variantId === "floating-panels" || edgeFade;
   const panelText = () => (
     <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{t("catalog.spec.appShell.body")}</Text>
   );
@@ -192,6 +244,7 @@ function AppShellSpecimen(props: PreviewRendererProps): JSX.Element {
           languageControl={<LanguageSwitcher compact />}
           headerMeta={<Chip label="NSH 0.11.1" tone="outline" />}
           floatingCanvas={floating}
+          edgeFade={edgeFade}
           contentMode={immersive ? "fill" : "padded"}
           showStatusBar={!immersive}
           statusLeft={immersive ? undefined : <Chip label={t("catalog.spec.appShell.status")} tone="secondary" />}
@@ -230,7 +283,8 @@ function AppShellSpecimen(props: PreviewRendererProps): JSX.Element {
 
 function NativeShellSpecimen(props: PreviewRendererProps): JSX.Element {
   const active = signal("components");
-  const floating = props.variantId === "floating" || props.variantId === "floating-panels";
+  const edgeFade = props.variantId === "edge-fade";
+  const floating = props.variantId === "floating" || props.variantId === "floating-panels" || edgeFade;
   const panelText = () => (
     <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{t("catalog.spec.nativeShell.body")}</Text>
   );
@@ -248,6 +302,7 @@ function NativeShellSpecimen(props: PreviewRendererProps): JSX.Element {
           languageControl={<LanguageSwitcher compact />}
           statusLeft={<Chip label={t("catalog.spec.nativeShell.status")} tone="secondary" />}
           floatingCanvas={floating}
+          edgeFade={edgeFade}
           floatingPanels={
             props.variantId === "floating-panels"
               ? {
@@ -553,7 +608,8 @@ function PageStackSpecimen(): JSX.Element {
 function UnifiedShellSpecimen(props: PreviewRendererProps): JSX.Element {
   const active = signal("components");
   const current = () => shellItems().find((item) => item.id === active()) ?? shellItems()[0];
-  const floating = props.variantId === "floating" || props.variantId === "floating-panels";
+  const edgeFade = props.variantId === "edge-fade";
+  const floating = props.variantId === "floating" || props.variantId === "floating-panels" || edgeFade;
   const panelText = () => (
     <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{t("catalog.spec.unifiedShell.body")}</Text>
   );
@@ -572,6 +628,7 @@ function UnifiedShellSpecimen(props: PreviewRendererProps): JSX.Element {
           headerMeta={<Chip label="NSH 0.11.1" tone="outline" />}
           statusLeft={<Chip label={t("catalog.spec.unifiedShell.status")} tone="secondary" />}
           floatingCanvas={floating}
+          edgeFade={edgeFade}
           floatingPanels={
             props.variantId === "floating-panels"
               ? {
