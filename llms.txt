@@ -1,10 +1,10 @@
 # nsh-solid-glass
 
-> Solid Glass — a shadcn/ui theme rebuilt as a native NSH component library: 280 public components in 39 modules, three window shells on one contract (AppShell, NativeShell, UnifiedShell), the compact SmallWindow, the public PreviewPanel, the pinned theme/solid-glass.json token source and an agent skill for consumers. NSH-only (nsh 0.11.1).
+> Solid Glass — a shadcn/ui theme rebuilt as a native NSH component library: 281 public components in 39 modules, three window shells on one contract (AppShell, NativeShell, UnifiedShell), the compact SmallWindow, the public PreviewPanel, the pinned theme/solid-glass.json token source and an agent skill for consumers. NSH-only (nsh 0.11.1).
 
-Release sg-v2.13.2 (tag `sg-v2.13.2`) · nsh 0.11.1 · MIT. The current pin is `sg-v2.13.2`. The docs site https://nsh-solid-glass.jixoai.com/ also serves `llms.txt`, `llms-full.txt`, `skills/` and `docs/` (the skill and icon standard appear there too; the other pages below are GitHub blob links).
+Release sg-v2.14.0 (tag `sg-v2.14.0`) · nsh 0.11.1 · MIT. The current pin is `sg-v2.14.0`. The docs site https://nsh-solid-glass.jixoai.com/ also serves `llms.txt`, `llms-full.txt`, `skills/` and `docs/` (the skill and icon standard appear there too; the other pages below are GitHub blob links).
 
-Install: pin this repo as a git submodule at `sg-v2.13.2` and re-export `src/sg/index.ts` from one local barrel. There is no verified `nsh add` recipe on nsh 0.11.1: the tag format (`sg-v…`) is not a semver version tag, the app manifest name "NSH Solid Glass" is not a package name, and no `exports`/`nsh` fields are shipped — see [The nsh add audit](https://github.com/jixoai/nsh-solid-glass/blob/main/INTEGRATION.md#the-nsh-add-audit) and [references/getting-started.md](https://github.com/jixoai/nsh-solid-glass/blob/main/skills/nsh-solid-glass/references/getting-started.md).
+Install: pin this repo as a git submodule at `sg-v2.14.0` and re-export `src/sg/index.ts` from one local barrel. There is no verified `nsh add` recipe on nsh 0.11.1: the tag format (`sg-v…`) is not a semver version tag, the app manifest name "NSH Solid Glass" is not a package name, and no `exports`/`nsh` fields are shipped — see [The nsh add audit](https://github.com/jixoai/nsh-solid-glass/blob/main/INTEGRATION.md#the-nsh-add-audit) and [references/getting-started.md](https://github.com/jixoai/nsh-solid-glass/blob/main/skills/nsh-solid-glass/references/getting-started.md).
 
 ## Start here
 

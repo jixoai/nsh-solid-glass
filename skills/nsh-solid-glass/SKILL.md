@@ -29,8 +29,8 @@ with `AGENTS.md`; consumers never lift code from `src/pages/**`, `src/shell/**`,
 
 Canonical contract in the repo: `INTEGRATION.md` (every export, prop, platform rule and migration
 note), `README.md` (overview), `research/testing-practice.md` (the upstream #9240 rule),
-`research/liquid-glass.md` (Liquid Glass study), `docs/ICONS.md` (the Vitro icon standard — planned
-in parallel; the self-contained rules are in [references/icons.md](references/icons.md)).
+`research/liquid-glass.md` (Liquid Glass study), `docs/ICONS.md` (the Vitro icon standard; the
+self-contained rules are in [references/icons.md](references/icons.md)).
 Plain-text index for models: `llms.txt` and `llms-full.txt` at the repo root and on the docs site
 (`https://nsh-solid-glass.jixoai.com/llms.txt`).
 
@@ -42,7 +42,7 @@ submodule at a tag plus one local barrel (the audit and exact blockers are in
 
 ```sh
 git submodule add https://github.com/jixoai/nsh-solid-glass.git vendor/nsh-solid-glass
-git -C vendor/nsh-solid-glass checkout sg-v2.13.2
+git -C vendor/nsh-solid-glass checkout sg-v2.14.0
 ```
 
 ```ts
@@ -163,6 +163,6 @@ rules in review.) The full list, what each rule rejects and the minimum consumer
 
 ## Pins and upgrades
 
-Consumers pin the current tag (`sg-v2.13.2`) — a submodule checkout, never a floating branch.
+Consumers pin the current tag (`sg-v2.14.0`) — a submodule checkout, never a floating branch.
 `sg-v1.4.0` is the minimum compliant pin (MIT `LICENSE`); `sg-v1.6.0` also ships `NOTICE`.
 Upgrade procedure, tag policy and the migration notes to read: [references/upgrading.md](references/upgrading.md).

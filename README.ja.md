@@ -11,7 +11,7 @@
 **言語**  
 [English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · 日本語 · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Italiano](README.it.md)
 
-NSH 0.11.1 (`9b9260c`) · リリース `sg-v2.13.2` · MIT
+NSH 0.11.1 (`9b9260c`) · リリース `sg-v2.14.0` · MIT
 
 </div>
 
@@ -31,7 +31,7 @@ NSH 0.11.1 (`9b9260c`) · リリース `sg-v2.13.2` · MIT
 | **AI Elements — ダーク** | **Effects — ダーク** |
 | ![AI Elements、ダークテーマ](docs/screenshots/ai-dark.webp) | ![Effects、ダークテーマ](docs/screenshots/effects-dark.webp) |
 
-画像はすべて本リポジトリのライブビルドによるものです。 **古いスクリーンショットに関する注記:** 12 枚のスクリーンショットは統一シェルヘッダー（トップバーにブランド）より前のものです。次のリリース時に撮り直す必要があり、今回のヘッダー変更には含まれません。
+画像はすべて本リポジトリのライブビルドによるものです。
 
 ## ハイライト
 
@@ -52,7 +52,7 @@ NSH 0.11.1 (`9b9260c`) · リリース `sg-v2.13.2` · MIT
 | **ページ** | 22 のライブページ — ホームは Components Preview |
 | **シェル** | `AppShell` · `NativeShell` · `UnifiedShell` |
 | **テスト** | 81 ファイルに 1070 テスト；CI で `nsh check` · `nsh test` · `nsh build` |
-| **ランタイムとリリース** | nsh 0.11.1 (`9b9260c`) · `sg-v2.13.2` |
+| **ランタイムとリリース** | nsh 0.11.1 (`9b9260c`) · `sg-v2.14.0` |
 
 ## 実行
 
@@ -62,7 +62,7 @@ nsh run --target web --port 8791
 nsh run --target macos --window-size 1440x900
 ```
 
-NSH CLI（`nsh` 0.11.1+）が必要。キットを利用するには、このリポジトリを `sg-v2.13.2` の git submodule として固定し、`src/sg/index.ts` をインポートする。完全な契約——レイアウト、テーマとブランドの上書き、コンポーネント一覧、プラットフォームマトリクス、ゲート、移行ノート——は [INTEGRATION.md](INTEGRATION.md) にある。
+NSH CLI（`nsh` 0.11.1+）が必要。キットを利用するには、このリポジトリを `sg-v2.14.0` の git submodule として固定し、`src/sg/index.ts` をインポートする。完全な契約——レイアウト、テーマとブランドの上書き、コンポーネント一覧、プラットフォームマトリクス、ゲート、移行ノート——は [INTEGRATION.md](INTEGRATION.md) にある。
 
 - **エージェント向けドキュメント。** [コンシューマー skill](skills/nsh-solid-glass/SKILL.md) · [llms.txt](llms.txt) · ドキュメントサイト [llms.txt](https://nsh-solid-glass.jixoai.com/llms.txt)
 

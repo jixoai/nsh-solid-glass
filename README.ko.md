@@ -11,7 +11,7 @@
 **언어**  
 [English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · 한국어 · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Italiano](README.it.md)
 
-NSH 0.11.1 (`9b9260c`) · 릴리스 `sg-v2.13.2` · MIT
+NSH 0.11.1 (`9b9260c`) · 릴리스 `sg-v2.14.0` · MIT
 
 </div>
 
@@ -31,7 +31,7 @@ NSH 0.11.1 (`9b9260c`) · 릴리스 `sg-v2.13.2` · MIT
 | **AI Elements — 다크** | **Effects — 다크** |
 | ![AI Elements, 다크 테마](docs/screenshots/ai-dark.webp) | ![Effects, 다크 테마](docs/screenshots/effects-dark.webp) |
 
-모든 이미지는 이 저장소의 라이브 빌드입니다. **오래된 스크린샷 주의:** 12개 스크린샷은 통합 셸 헤더(상단 바의 브랜드) 이전 것입니다. 다음 릴리스에서 다시 캡처해야 하며 이번 헤더 변경에는 포함되지 않습니다.
+모든 이미지는 이 저장소의 라이브 빌드입니다.
 
 ## 하이라이트
 
@@ -52,7 +52,7 @@ NSH 0.11.1 (`9b9260c`) · 릴리스 `sg-v2.13.2` · MIT
 | **페이지** | 22개 라이브 페이지 — Components Preview가 홈 |
 | **셸** | `AppShell` · `NativeShell` · `UnifiedShell` |
 | **테스트** | 81개 파일의 1070개; CI에서 `nsh check` · `nsh test` · `nsh build` |
-| **런타임 및 릴리스** | nsh 0.11.1 (`9b9260c`) · `sg-v2.13.2` |
+| **런타임 및 릴리스** | nsh 0.11.1 (`9b9260c`) · `sg-v2.14.0` |
 
 ## 실행하기
 
@@ -62,7 +62,7 @@ nsh run --target web --port 8791
 nsh run --target macos --window-size 1440x900
 ```
 
-NSH CLI (`nsh` 0.11.1+)가 필요합니다. 키트를 사용하려면 이 저장소를 `sg-v2.13.2`에서 git 서브모듈로 고정하고 `src/sg/index.ts`를 임포트하세요. 전체 계약 — 레이아웃, 테마 및 브랜드 오버라이드, 컴포넌트 인벤토리, 플랫폼 매트릭스, 게이트 및 마이그레이션 노트 — 은 [INTEGRATION.md](INTEGRATION.md)에 있습니다.
+NSH CLI (`nsh` 0.11.1+)가 필요합니다. 키트를 사용하려면 이 저장소를 `sg-v2.14.0`에서 git 서브모듈로 고정하고 `src/sg/index.ts`를 임포트하세요. 전체 계약 — 레이아웃, 테마 및 브랜드 오버라이드, 컴포넌트 인벤토리, 플랫폼 매트릭스, 게이트 및 마이그레이션 노트 — 은 [INTEGRATION.md](INTEGRATION.md)에 있습니다.
 
 - **에이전트 문서.** [소비자 skill](skills/nsh-solid-glass/SKILL.md) · [llms.txt](llms.txt) · 문서 사이트 [llms.txt](https://nsh-solid-glass.jixoai.com/llms.txt)
 

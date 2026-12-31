@@ -942,7 +942,7 @@ optional third `dark` argument defaults to the live scheme). SG's fallback/blur 
 moved to the private `liquidTintFallback(tone, tint)` / `liquidBlurTint(tone, tint)`, so
 the library's own fallback look is unchanged; a consumer calling `liquidTint()` directly
 for a Solid Glass fill should pass `tint` or use `token("glass-control")`. Recorded in the
-INTEGRATION next-release note.
+INTEGRATION `sg-v2.14.0` migration note.
 
 **Interactive buttons carry the guide's own edge (P2-5 reading):** the guide's "never
 smother interactive Liquid Glass controls" rule bans an app-heavy shadow, a solid border,
@@ -991,7 +991,7 @@ guide's own edge, and the "never smothered" wording refers to extra app chrome. 
   through `surfaceStyle` + `liveBlurBlocked` (Android blur-less) and that
   `liquidTintFallback` exists. The fallback look is a structural assertion, not a pixel
   comparison (no screenshot recapture in this change).
-- **No version bump:** current tree stays `sg-v2.13.2`; tests 1070 in 81 files,
+- **Version:** shipped in `sg-v2.14.0`; tests 1070 in 81 files,
   contract gate 950 self-checks (rule (ae) 32 probes + 27 self-test cases), contrast
   self-test 97.
 

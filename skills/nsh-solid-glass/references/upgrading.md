@@ -5,8 +5,10 @@
 - Releases are tagged `sg-v<major>.<minor>.<patch>`; the public version covers `src/sg/**` (incl.
   the generated inline brand icon) + `theme/solid-glass.json`. `src/pages/**`, `src/shell/**`,
   `src/preview/**` and `App.tsx` are demo code and never part of the version.
-- **Current pin:** `sg-v2.13.2` (patch on top of `sg-v2.13.1`: `check-test-practice.mjs` follows
-  simple `test`/`it` aliases; README screenshots recaptured on `sg-v2.13.1` / nsh 0.11.1).
+- **Current pin:** `sg-v2.14.0` (additive minor on top of `sg-v2.13.2`: unified shell header
+  brand and `brandMode`, additive `edgeFade` list-edge masks, Liquid Glass tuned the nsh#9376 way
+  (`liquidButtonControl`), the Vitro icon standard (`docs/ICONS.md`) and the consumer agent
+  docs/skill/`llms.txt` distribution; README screenshots recaptured on `sg-v2.14.0` / nsh 0.11.1).
 - **Minimum compliant pin:** `sg-v1.4.0` (first tag with the MIT `LICENSE`); `sg-v1.6.0` also ships
   `NOTICE`. Earlier tags predate the license files — do not pin them for new work.
 - **Pin a tag or an explicit commit, never a floating branch.** Breaking changes are called out in

@@ -11,7 +11,7 @@ One theme, **281 components · 3 window shells · 22 live pages**, rendered with
 **Languages**  
 English · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Italiano](README.it.md)
 
-NSH 0.11.1 (`9b9260c`) · release `sg-v2.13.2` · MIT
+NSH 0.11.1 (`9b9260c`) · release `sg-v2.14.0` · MIT
 
 </div>
 
@@ -31,7 +31,7 @@ NSH 0.11.1 (`9b9260c`) · release `sg-v2.13.2` · MIT
 | **AI Elements — dark** | **Effects — dark** |
 | ![AI Elements, dark theme](docs/screenshots/ai-dark.webp) | ![Effects, dark theme](docs/screenshots/effects-dark.webp) |
 
-Every image is a live build of this repository. **Stale-screenshot caveat:** the 12 screenshots predate the unified shell header (brand in the top bar); they need recapturing at the next release and are not part of the current header change.
+Every image is a live build of this repository.
 
 ## Highlights
 
@@ -52,7 +52,7 @@ Every image is a live build of this repository. **Stale-screenshot caveat:** the
 | **Pages** | 22 live pages — Components Preview is home |
 | **Shells** | `AppShell` · `NativeShell` · `UnifiedShell` (one shared contract + core) |
 | **Tests** | 1070 in 81 files; `nsh check` · `nsh test` · `nsh build` in CI |
-| **Runtime & release** | nsh 0.11.1 (`9b9260c`) · `sg-v2.13.2` |
+| **Runtime & release** | nsh 0.11.1 (`9b9260c`) · `sg-v2.14.0` |
 
 ## Run it
 
@@ -62,7 +62,7 @@ nsh run --target web --port 8791
 nsh run --target macos --window-size 1440x900
 ```
 
-Requires the NSH CLI (`nsh` 0.11.1+). To consume the kit, pin this repo as a git submodule at `sg-v2.13.2` and import `src/sg/index.ts`. The full contract — layouts, theme and brand overrides, component inventory, platform matrix, gates and migration notes — is in [INTEGRATION.md](INTEGRATION.md).
+Requires the NSH CLI (`nsh` 0.11.1+). To consume the kit, pin this repo as a git submodule at `sg-v2.14.0` and import `src/sg/index.ts`. The full contract — layouts, theme and brand overrides, component inventory, platform matrix, gates and migration notes — is in [INTEGRATION.md](INTEGRATION.md).
 
 - **Agent docs.** [Consumer skill](skills/nsh-solid-glass/SKILL.md) · [llms.txt](llms.txt) · docs site [llms.txt](https://nsh-solid-glass.jixoai.com/llms.txt)
 
