@@ -1171,7 +1171,7 @@ is mounted (no virtualization), so the caller decides how expensive views live.
   light/dark, more, all pages, close, and the app-drawn Windows caption buttons `minimizeWindow`/`maximizeWindow`/
   `restoreWindow`/`closeWindow`; one shared label set for all three shells). The demo's copy lives in `locales/*.en.yml` + `*.zh-CN.yml` and every
   visible string goes through `t()` from `nsh/i18n`; `?lang=` / `NSH_SG_LOCALE` selects a launch locale.
-- **Brand:** with no `logo` or `glyph`, all three shells render `GlassMark`, an `<Image>` of the inline `data:image/svg+xml;base64` URI in `src/sg/assets/icon.ts`. `node scripts/gen-icon-data.mjs` generates it from the canonical `assets/icon.svg` (byte-identical); the public layer imports no file assets, so a submodule outside the app root builds. A consumer can pass its own `brand.logo`. The demo's app icon lives in `assets/icon.png` / `assets/icon-macos.png` and `nsh.json` `icon`.
+- **Brand:** with no `logo` or `glyph`, all three shells render `GlassMark`, an `<Image>` of the inline `data:image/svg+xml;base64` URI in `src/sg/assets/icon.ts`. `node scripts/gen-icon-data.mjs` generates it from the canonical `assets/icon.svg` (byte-identical); the public layer imports no file assets, so a submodule outside the app root builds. A consumer can pass its own `brand.logo`. The demo's app icon lives in `assets/icon.png` / `assets/icon-macos.png` and `nsh.json` `icon`; the recommended way to make your own is Vitro from one LOGO — see [docs/ICONS.md](docs/ICONS.md) and §3 "App icon — Vitro standard (recommended)".
 
 ## 2. Consume it: git submodule + one local barrel
 
@@ -1745,6 +1745,24 @@ closes. An embedding host that draws no backdrop (GPUI) passes `glass="off"`, ex
 
 Linux/GTK, iOS, Android, GPUI and TUI remain documented-only; macOS, Windows 11 and web are measured
 on real hosts.
+
+### App icon — Vitro standard (recommended)
+
+This is a **recommended (SHOULD) standard, not a gate**. Apps built with nsh-solid-glass SHOULD make
+their app icon with [Vitro](https://github.com/jhao941/Vitro) (MIT, macOS 27) from **one LOGO artwork**
+— no text/wordmarks inside the icon — and ship the same macOS squircle (continuous-corner) Liquid
+Glass icon on every platform through one Icon Composer `.icon` document (and its 1024 px export for
+the non-Apple slots). One LOGO → macOS/iOS `.icon` + Windows/Linux/Android/web PNG; Vitro renders with
+the system icon renderer and exports PNGs, `.icns` and all six appearances. `assets/icon.icon` is the
+repo's working template built from `assets/icon.svg` — copy it and run
+`vitro replace app.icon logo.svg --layer Logo/icon --in-place`; `scripts/check-icon.mjs` rule (d)
+keeps the template byte-identical to the canonical SVG. The canonical document, install steps, the
+full recipe (`vitro new`, `vitro check`, `vitro fix strokes`, `vitro render --appearance all
+--overview`, `vitro export iconset --icns --sizes mac,ios,all`), the mapping of exported sizes to
+`nsh.json` `icon`, and the boundaries (macOS 27 + private frameworks may break on OS updates;
+`vitro verify`/`.car` need Xcode while `vitro render` and `export iconset --icns` do not) are in
+[docs/ICONS.md](docs/ICONS.md). The demo's own `assets/icon.png` / `assets/icon-macos.png` (824/1024
+inset) and the icon gate's 1024 rules are unchanged.
 
 ## 4. Component inventory and what consumers still own
 

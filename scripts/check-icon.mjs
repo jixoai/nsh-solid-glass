@@ -13,6 +13,9 @@
  *       opaque artwork rather than every non-zero alpha pixel.
  *   (c) `nsh.json` `icon` maps `macos`, `web`, `windows`, `linux`, `ios`,
  *       `android` to files that exist relative to the manifest.
+ *   (d) `assets/icon.icon` (the Vitro / Icon Composer template) is a folder
+ *       with a valid `icon.json` whose groups name at least one layer image in
+ *       `Assets/` and an SVG asset whose SHA-256 equals `assets/icon.svg`.
  *
  *   node scripts/check-icon.mjs              # scan this repo
  *   node scripts/check-icon.mjs --self-test  # prove the rules fire
@@ -21,8 +24,9 @@
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { dirname, relative, resolve, sep } from "node:path";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inflateSync } from "node:zlib";
 
@@ -599,6 +603,100 @@ export function iconMapProblems(manifest, baseDir) {
   return problems;
 }
 
+/** Problems for the Vitro / Icon Composer template `assets/icon.icon`: a
+ * folder whose `icon.json` is a JSON object with a non-empty `groups` array
+ * (each group naming layers), layer `image-name`s resolve to an existing file
+ * under `Assets/`, at least one of them is an SVG, and one of those SVGs is
+ * byte-identical (SHA-256) to the canonical `assets/icon.svg`. Pure over the
+ * given directory and canonical bytes so the self-test can mutate a copy. */
+export function vitroTemplateProblems(iconDir, canonicalSvgBytes, name = "assets/icon.icon") {
+  const problems = [];
+  if (!iconDir || !existsSync(iconDir) || !statSync(iconDir).isDirectory()) {
+    return [`${name}: missing folder (expected the Vitro .icon template)`];
+  }
+  const jsonPath = join(iconDir, "icon.json");
+  if (!existsSync(jsonPath)) return [`${name}: missing icon.json`];
+  let json;
+  try {
+    json = JSON.parse(readFileSync(jsonPath, "utf8"));
+  } catch (error) {
+    return [`${name}/icon.json: invalid JSON (${error.message})`];
+  }
+  if (!json || typeof json !== "object" || Array.isArray(json)) {
+    return [`${name}/icon.json: must be a JSON object`];
+  }
+  const groups = json.groups;
+  if (!Array.isArray(groups) || groups.length === 0) {
+    return [`${name}/icon.json: must declare a non-empty "groups" array`];
+  }
+  const imageNames = [];
+  const groupNames = [];
+  for (const group of groups) {
+    if (!group || typeof group !== "object") {
+      problems.push(`${name}/icon.json: each group must be an object`);
+      continue;
+    }
+    const gname = typeof group.name === "string" && group.name.trim() ? group.name.trim() : "(unnamed)";
+    groupNames.push(gname);
+    const layers = Array.isArray(group.layers) ? group.layers : [];
+    if (layers.length === 0) problems.push(`${name}/icon.json: group "${gname}" has no layers`);
+    for (const layer of layers) {
+      if (!layer || typeof layer !== "object") {
+        problems.push(`${name}/icon.json: group "${gname}" has a non-object layer`);
+        continue;
+      }
+      const imageName = layer["image-name"];
+      if (typeof imageName !== "string" || imageName.trim() === "") {
+        problems.push(`${name}/icon.json: layer "${layer.name ?? "?"}" in group "${gname}" has no image-name`);
+        continue;
+      }
+      imageNames.push({ imageName: imageName.trim(), group: gname });
+    }
+  }
+  if (imageNames.length === 0) {
+    problems.push(`${name}/icon.json: no layer names a group image`);
+    return problems;
+  }
+  const assetsDir = join(iconDir, "Assets");
+  const svgMatches = [];
+  for (const { imageName, group } of imageNames) {
+    if (imageName.includes("/") || imageName.includes("\\") || imageName.includes("..")) {
+      problems.push(`${name}/icon.json: layer image "${imageName}" must be a plain file name under Assets/`);
+      continue;
+    }
+    const assetPath = join(assetsDir, imageName);
+    if (!existsSync(assetPath) || !statSync(assetPath).isFile()) {
+      problems.push(`${name}: layer "${group}/${imageName}" points at a missing Assets/${imageName}`);
+      continue;
+    }
+    if (!imageName.toLowerCase().endsWith(".svg")) continue;
+    if (canonicalSvgBytes) {
+      const actual = readFileSync(assetPath);
+      if (actual.equals(canonicalSvgBytes)) svgMatches.push(imageName);
+    }
+  }
+  const svgImages = imageNames.filter(({ imageName }) => imageName.toLowerCase().endsWith(".svg"));
+  if (svgImages.length === 0) {
+    problems.push(`${name}: must reference the LOGO as an SVG asset in Assets/ (none of the layer images is an .svg)`);
+  } else if (canonicalSvgBytes && svgMatches.length === 0) {
+    const sha = (buffer) => createHash("sha256").update(buffer).digest("hex");
+    problems.push(
+      `${name}: no SVG layer image is byte-identical to assets/icon.svg (sha256 ${sha(canonicalSvgBytes)}); expected one of ${svgImages
+        .map(({ imageName }) => `Assets/${imageName}`)
+        .join(", ")} to match`,
+    );
+  }
+  return problems;
+}
+
+/** The (d) rule, rooted at a repo directory: validate `assets/icon.icon`
+ * against that directory's `assets/icon.svg`. */
+export function iconTemplateProblems(baseDir) {
+  const canonicalPath = join(baseDir, "assets/icon.svg");
+  const canonical = existsSync(canonicalPath) ? readFileSync(canonicalPath) : null;
+  return vitroTemplateProblems(join(baseDir, "assets/icon.icon"), canonical);
+}
+
 function selfTest() {
   const cases = [];
   const good = { left: 100, top: 100, right: 100, bottom: 100, width: 824, height: 824 };
@@ -662,6 +760,92 @@ function selfTest() {
   cases.push(["brand export star asset rejected", brandSourceProblems('import { BRAND_ICON_SRC } from "./assets/icon"; export * as raw from "./assets/icon.svg"; return <Image src={BRAND_ICON_SRC} />;').length > 0, true]);
   cases.push(["svg ids unique", svgIdProblems('<linearGradient id="tile"/><path id="tileShape"/>').length, 0]);
   cases.push(["svg duplicate ids rejected", svgIdProblems('<linearGradient id="tile"/><path id="tile"/>').length > 0, true]);
+
+  // Rule (d): the `assets/icon.icon` Vitro template — positive over the
+  // committed folder, then each negative on a temporary copy.
+  const canonicalSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024"></svg>';
+  const iconJson = (imageName = "icon.svg", extra = {}) =>
+    JSON.stringify({
+      fill: "automatic",
+      groups: [
+        {
+          name: "Logo",
+          layers: [{ name: "icon", "image-name": imageName, glass: true, ...extra }],
+        },
+      ],
+      "supported-platforms": { circles: ["watchOS"], squares: "shared" },
+    });
+  const makeTemplate = (root, { json = iconJson(), svg = canonicalSvg, withJson = true, withSvg = true } = {}) => {
+    const dir = join(root, "assets", "icon.icon");
+    mkdirSync(join(dir, "Assets"), { recursive: true });
+    writeFileSync(join(root, "assets", "icon.svg"), canonicalSvg);
+    if (withJson) writeFileSync(join(dir, "icon.json"), json);
+    if (withSvg) writeFileSync(join(dir, "Assets", "icon.svg"), svg);
+    return dir;
+  };
+  const tmp = mkdtempSync(join(tmpdir(), "sg-icon-template-"));
+  let extraChecks = 0;
+  try {
+    // The committed template is valid against the canonical SVG.
+    cases.push(["icon icon template matches canonical", iconTemplateProblems(resolve(here, "..")).length, 0]);
+    // A good fixture is valid.
+    const goodRoot = join(tmp, "good");
+    makeTemplate(goodRoot);
+    cases.push(["icon icon fixture good", iconTemplateProblems(goodRoot).length, 0]);
+    // Mutated copies must fail, each for its stated reason.
+    const casesOfCopy = [
+      ["icon icon missing folder rejected", { skip: true }, "missing folder"],
+      ["icon icon missing icon.json rejected", { withJson: false }, "missing icon.json"],
+      ["icon icon invalid JSON rejected", { json: "{ not json" }, "invalid JSON"],
+      ["icon icon missing groups rejected", { json: JSON.stringify({ fill: "automatic" }) }, '"groups" array'],
+      ["icon icon empty groups rejected", { json: JSON.stringify({ groups: [] }) }, '"groups" array'],
+      ["icon icon empty group layers rejected", { json: JSON.stringify({ groups: [{ name: "Logo", layers: [] }] }) }, "has no layers"],
+      ["icon icon missing image-name rejected", { json: JSON.stringify({ groups: [{ name: "Logo", layers: [{ name: "icon" }] }] }) }, "has no image-name"],
+      ["icon icon missing asset rejected", { withSvg: false }, "missing Assets/icon.svg"],
+      ["icon icon path traversal rejected", { json: iconJson("../escape.svg") }, "plain file name"],
+      ["icon icon non-svg layer rejected", { json: iconJson("icon.png") }, "none of the layer images is an .svg"],
+      ["icon icon svg drift rejected", { svg: canonicalSvg.replace("1024", "1025") }, "byte-identical"],
+      ["icon icon empty svg asset rejected", { svg: "" }, "byte-identical"],
+    ];
+    for (const [label, spec, needle] of casesOfCopy) {
+      const copy = join(tmp, label.replace(/[^a-z0-9]+/gi, "-"));
+      makeTemplate(copy, spec);
+      if (spec.skip) rmSync(join(copy, "assets", "icon.icon"), { recursive: true, force: true });
+      const problems = iconTemplateProblems(copy);
+      const hit = problems.some((problem) => problem.includes(needle));
+      if (problems.length > 0 && hit) console.log(`ok   ${label}`);
+      else {
+        console.error(`FAIL ${label}: expected a problem containing "${needle}", got ${JSON.stringify(problems)}`);
+        process.exit(1);
+      }
+      extraChecks += 1;
+    }
+    // A PNG-only template with a matching PNG still fails (an SVG is required).
+    const pngRoot = join(tmp, "png-only");
+    const pngDir = makeTemplate(pngRoot, { withSvg: false });
+    writeFileSync(join(pngDir, "Assets", "icon.png"), Buffer.from("png"));
+    writeFileSync(join(pngDir, "icon.json"), iconJson("icon.png"));
+    const pngProblems = iconTemplateProblems(pngRoot);
+    if (pngProblems.some((p) => p.includes("none of the layer images is an .svg"))) console.log("ok   icon icon png-only template rejected");
+    else {
+      console.error(`FAIL icon icon png-only template rejected: ${JSON.stringify(pngProblems)}`);
+      process.exit(1);
+    }
+    extraChecks += 1;
+    // A missing template root reports the missing folder (the CLI path).
+    const missingRoot = join(tmp, "missing-root");
+    mkdirSync(join(missingRoot, "assets"), { recursive: true });
+    writeFileSync(join(missingRoot, "assets", "icon.svg"), canonicalSvg);
+    const missingProblems = iconTemplateProblems(missingRoot);
+    if (missingProblems.some((p) => p.includes("missing folder"))) console.log("ok   icon icon root without template reports missing folder");
+    else {
+      console.error(`FAIL icon icon root without template: ${JSON.stringify(missingProblems)}`);
+      process.exit(1);
+    }
+    extraChecks += 1;
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
   for (const [name, got, expected] of cases) {
     if (got !== expected) {
       console.error(`FAIL ${name}: expected ${expected}, got ${got}`);
@@ -669,7 +853,7 @@ function selfTest() {
     }
     console.log(`ok   ${name}`);
   }
-  console.log(`icon self-test: ${cases.length} checks passed`);
+  console.log(`icon self-test: ${cases.length + extraChecks} checks passed`);
   process.exit(0);
 }
 
@@ -741,6 +925,9 @@ if (existsSync(publicDir)) {
 const iconScriptRel = relative(repo, fileURLToPath(import.meta.url)).split(sep).join("/");
 void iconScriptRel;
 
+// Rule (d): the Vitro / Icon Composer template ships with the canonical SVG.
+problems.push(...iconTemplateProblems(repo));
+
 for (const [file, rule] of [
   ["assets/icon-macos.png", "macos"],
   ["assets/icon.png", "full"],
@@ -766,5 +953,5 @@ if (problems.length > 0) {
   for (const problem of problems) console.error(`icon: ${problem}`);
   process.exit(1);
 }
-console.log("icon: clean — 1024 RGBA icons, macOS artwork 824/1024 inset, all platform mappings present, brand mark is an inline data URI matching assets/icon.svg");
+console.log("icon: clean — 1024 RGBA icons, macOS artwork 824/1024 inset, all platform mappings present, brand mark is an inline data URI matching assets/icon.svg, assets/icon.icon template matches assets/icon.svg");
 process.exit(0);
