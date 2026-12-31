@@ -1,0 +1,8 @@
+# Tasks: docs-vitro-icon-standard
+
+Owner 2026-12-31 Vitro icon standard (SHOULD, not a gate). Issue #206. On top of sg-v2.13.2 (`ce11750`).
+
+- [ ] Generate `assets/icon.icon` with Vitro from `assets/icon.svg` (`/Applications/Vitro.app/Contents/Resources/vitro new assets/icon.icon --group Logo=assets/icon.svg`, then inspect `vitro info`, `vitro check`, `vitro render --appearance default --size 256` to confirm it renders; `vitro fix strokes` if needed). Commit the `.icon` folder (`icon.json` + `Assets/…`).
+- [ ] New `docs/ICONS.md` (canonical standard): why (cross-platform macOS squircle Liquid Glass), LOGO-only rule, Vitro link + install (release dmg or build), commands (`vitro new …`, `vitro render --appearance all --overview`, `vitro export iconset <icon> -o out --icns --sizes mac,ios,all`), replacing the LOGO, prerequisites/limits (macOS 27 + private frameworks can break; `verify`/`car` need Xcode; `export iconset` works without), mapping the exported sizes to `nsh.json` `icon` (macos/ios/windows/linux/android/web), and SG's own state (own 1024 PNGs unchanged; `.icon` template is the reference).
+- [ ] Link the standard: `INTEGRATION.md` new short section "App icon (Vitro standard, recommended)" + `AGENTS.md` one bullet; README ×12 short line/link (keep structure; 12 languages consistent); `scripts/check-icon.mjs` add a rule: `assets/icon.icon/icon.json` exists and references the icon SVG (self-test case); `check-kit-coverage`/`check-neutrality` clean.
+- [ ] Gates from the worktree: nsh check, nsh test ., nsh build, every scripts/check-*.mjs (+ --self-test), lint-solid-glass --root ., git diff --check; commit explicit paths with 🤖jixoai/nsh-solid-glass@tube95⌨️, push branch `docs/vitro-icon-standard`, open PR (no merge).
