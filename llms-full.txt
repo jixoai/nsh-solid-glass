@@ -935,7 +935,7 @@ a two-line bevel divider (1 px specular highlight next to 1 px dark hairline), n
   (`tone="primary"`, ≈0.88). The transparent-background recipe landed with `feat-sg-liquid-glass-9376`
   (issue #206); the web blur tier keeps a ≤0.8 fill + `backdropFilter` + same edge and the Solid Glass
   fallback is unchanged. Owner 2026-12-31: the neutral theme allows the guide's literal white/black/dark-surface tints in
-  `liquid.tsx` (ink, fallbacks, rings token-driven). `research/liquid-glass.md` holds the study.
+  `liquid.tsx` (ink, fallbacks, rings token-driven). `research/liquid-glass.md` is the study.
 - **The window-material exception (recorded).** The AppShell floating canvas, `NativeShell` and
   `SmallWindow` keep the macOS `backdrop: "sidebar"` `behindWindow` native material (the window must
   show the desktop), with nothing opaque over it and no glass pane on top — a deliberate exception to
@@ -1157,7 +1157,7 @@ Every image is a live build of this repository. **Stale-screenshot caveat:** the
 - **Progressive blur.** Multi-layer masked backdrop blur for headers, docks and sidebar edges, with scroll-aware auto ramps and an opaque fallback where no backdrop blur exists.
 - **Platform-honest.** macOS, Windows, Linux/GTK, iOS, Android and web; GPUI and TUI are documented embed targets. macOS, Windows and web are measured on real hosts; other platforms are documented only. On Windows 11 the demo opens an opaque framed Mica window (`<Window transparent={false} backdrop="window">` with `capabilities.windows: true`), so nsh draws its native caption buttons and all three shells wash the window material (`windowBackdrop="window"`) with no per-view blur.
 - **Bilingual demo UI.** Every visible string lives in `locales/*.en.yml` and `*.zh-CN.yml`, switched at runtime via `nsh/i18n`.
-- **Quantified gates.** 1062 tests in 81 files plus repository gates (corners, motion, i18n, kit coverage, contrast, AI parity, version, consumer lint, upstream pin) run in CI.
+- **Quantified gates.** 1070 tests in 81 files plus repository gates (corners, motion, i18n, kit coverage, contrast, AI parity, version, consumer lint, upstream pin) run in CI.
 
 ## At a glance
 
@@ -1166,7 +1166,7 @@ Every image is a live build of this repository. **Stale-screenshot caveat:** the
 | **Components** | 281 public components in 39 modules · 140 interactive Preview entries |
 | **Pages** | 22 live pages — Components Preview is home |
 | **Shells** | `AppShell` · `NativeShell` · `UnifiedShell` (one shared contract + core) |
-| **Tests** | 1062 in 81 files; `nsh check` · `nsh test` · `nsh build` in CI |
+| **Tests** | 1070 in 81 files; `nsh check` · `nsh test` · `nsh build` in CI |
 | **Runtime & release** | nsh 0.11.1 (`9b9260c`) · `sg-v2.13.2` |
 
 ## Run it
@@ -1366,16 +1366,15 @@ Source: https://github.com/jixoai/nsh-solid-glass/blob/main/INTEGRATION.md#liqui
 ### Liquid Glass controls (sg-v1.5.0 surface)
 
 `LiquidButton`/`LiquidMenu` (`src/sg/kit/liquid.tsx`, additive): native `glassEffect`/`glassTintColor` on
-iOS 26+/macOS 26+, Solid Glass unchanged elsewhere; no new theme token/dependency/asset. Native tiers
-follow nsh#9376 (merged 2026-12-31): **the colour is the tint** (`backgroundColor: "transparent"`,
+iOS 26+/macOS 26+, Solid Glass elsewhere; no new token/dependency/asset. Tiers follow nsh#9376 (2026-12-31): **the colour is the tint** (`backgroundColor: "transparent"`,
 `borderWidth: 0`, `glassTintColor` from `LIQUID_TINT_TABLE`/`liquidTintFor`); **own edge** (0.5 px
-hairline + `0 6px 20px` shadow, 0.10 light / 0.42 dark; light line `inset` in dark — `liquidEdgeShadow`);
-`"regular"` under text (`clear` opt-in); `"regular interactive"` on the pressable view only while
-enabled (`disabled` plain `"regular"`, pure `liquidButtonControl` seam); one main action
+hairline + `0 6px 20px` shadow, 0.10 light / 0.42 dark; light line `inset` in dark —
+`liquidEdgeShadow`); `"regular"` under text (`clear` opt-in); `"regular interactive"` on the pressable
+view only while enabled (`disabled` plain `"regular"`, `liquidButtonControl` seam); one main action
 (`tone="primary"`, black light / white dark, 0.88; caps 0.8 / 0.9); no window-/pane-sized glass except
-the desktop-showing window below. Owner 2026-12-31: literal white/black/dark-surface tints are allowed in
-`liquid.tsx` (one neutral theme); ink/fallbacks/rings stay token-driven, no literal hex (hex scan
-comment-aware). Tint table and platform matrix: skill reference `liquid-glass.md`.
+the desktop-showing window below. Owner 2026-12-31: literal white/black/dark-surface tints allowed in
+`liquid.tsx`; ink/fallbacks/rings stay tokens, no literal hex (comment-aware scan). Matrix, tint table:
+skill `liquid-glass.md`.
 
 ```ts
 import { LiquidButton, LiquidMenu, liquidTier, liquidControl, liquidPopover, liquidMenuOrigin,
@@ -1385,47 +1384,47 @@ import { LiquidButton, LiquidMenu, liquidTier, liquidControl, liquidPopover, liq
 ```
 
 **Tiers** (`liquidTier()`): `interactive` iOS 26+/macOS 27+; `material` macOS 26; `css` web
-`webGlass: "css"` / unproven `"shader"` (`backdropFilter` + ≤0.8 fill + guide edge + Canvas rim, **no
-refraction**); `shader` reserved (resolves to `css` until measured); `fallback` Windows, Linux/GTK,
-GPUI, TUI, older versions, web without opt-in, `glass: "off"` (Solid Glass, unchanged). Android is
+`webGlass: "css"` / unproven `"shader"` (`backdropFilter` + ≤0.8 fill + edge + Canvas rim, **no
+refraction**); `shader` reserved (`css` until measured); `fallback` Windows, Linux/GTK,
+GPUI, TUI, older versions, web opt-in off, `glass: "off"` (Solid Glass, unchanged). Android is
 `fallback` at every API level in nsh 0.11.1 (`glassEffect`/`backdropFilter` allocates hundreds of MB
-native heap on release builds, longbridge/nsh#8715). Documented-only: Linux/GTK, iOS, Android, GPUI,
-TUI; measured: macOS, Windows 11, web.
+heap on release builds, nsh#8715). Documented-only: Linux/GTK, iOS, Android, GPUI, TUI; measured:
+macOS, Windows 11, web.
 
 **`LiquidButton`**: `ButtonProps` + `tone` (`glass`/`primary`/`destructive`), `variant`, `material`
 (`regular`/`clear`), `shape` (`capsule`=`R.pill`, `rounded`=`R.control`), `tint`, `interactive`, `glass`
 (`auto`/`off`), `webGlass` (`off`/`css`/`shader`). Native: `glassEffect` (` interactive` while enabled),
 `glassTintColor` (`glass` quiet, `primary` 0.88, `destructive` 0.20/0.26, `tint` overrides, `selected`=
-`glass-state`), guide edge (`liquidEdgeShadow`; interactive buttons carry it too — "never smother
-interactive glass" bans an app-heavy shadow, border, fill or glass-on-glass, not the material's edge). Web `css`: `backdropFilter` + ≤0.8 fill + same edge; fallback: unchanged Solid
-Glass recipe; `corners()`, outline focus, no Canvas/shader; icon-only needs `accessibilityLabel`.
+`glass-state`), edge (`liquidEdgeShadow`; interactive buttons carry it too — "never smother interactive
+glass" bans an app-heavy shadow, border, fill or glass-on-glass, not this edge).
+Web `css`: `backdropFilter` + ≤0.8 fill + same edge; fallback: unchanged Solid Glass recipe; `corners()`,
+outline focus, no Canvas/shader; icon-only needs `accessibilityLabel`.
 
 **`LiquidMenu`**: `trigger`, `items`, `children`, `open`, `defaultOpen`, `onOpenChange`, `placement`,
-`align`, `offset` (12), `material`, `expand` (true), `glass`, `webGlass`, `popupStyle`, `testID`; native
-`nsh/base` `Menu` (placement, dismissal, focus, keyboard) with `liquidPopover()` (transparent + menu tint
-`liquidTintFor("menu", dark)`: 0.34 white / 0.42 dark surface + guide edge, always plain `"regular"`,
+`align`, `offset`, `material`, `expand`, `glass`, `webGlass`, `popupStyle`, `testID`; native `nsh/base`
+`Menu` (native placement, dismissal, focus, keyboard) with `liquidPopover()` (transparent + `liquidTintFor("menu", dark)` menu tint: 0.34 white / 0.42 dark surface, + guide edge; always plain `"regular"`,
 never ` interactive`); web `css`: `backdropFilter` + ≤0.8 fill + same edge; fallback: Solid Glass
-`popover()` recipe or `DropdownMenu`. `expand`: `transformOrigin` from `placement`/`align`
-(`liquidMenuOrigin()`); no neck/morph.
+`popover()` recipe or `DropdownMenu`. `expand`: `transformOrigin` (`liquidMenuOrigin()`); no neck/morph.
 
-**Contrast and colour**: `regular` is tinted and readable over arbitrary content; `clear` assumes a
-controlled backdrop (no luma sampler in nsh; macOS draws clear opaque dark grey under Reduce Transparency,
-so never default). Light/dark follow `colorScheme()`; helpers take a `dark?` override for tests.
-`scripts/check-contrast.mjs` measures ink on each calibrated tint, ≤0.8 blur fill, selected glass state
-and tone/brand/status inks on background/card/panel in both schemes (AA 4.5:1 text, 3:1 marks). `liquidTint(tone, tint?, dark?)` now returns the calibrated native `glassTintColor` (`dark?`
-additive); fallback/blur tints moved to private `liquidTintFallback`/`liquidBlurTint` — a Solid Glass
-fill built with `liquidTint` should pass `tint` or `token("glass-control")`.
+**Contrast and colour**: `regular` is tinted and readable over content; `clear` assumes a
+controlled backdrop (no luma sampler; macOS draws clear opaque dark grey under Reduce Transparency,
+so never default). Light/dark follow `colorScheme()`; helpers take a `dark?` override. `scripts/
+check-contrast.mjs` measures ink on each calibrated tint, ≤0.8 blur fill, selected glass and
+tone/brand/status inks on background/card/panel in both schemes (AA 4.5:1 text, 3:1).
+`liquidTint(tone, tint?, dark?)` now returns the calibrated `glassTintColor` (`dark?` additive);
+fallback/blur tints moved to private `liquidTintFallback`/`liquidBlurTint` — a Solid Glass fill should
+pass `tint` or `token("glass-control")`.
 
 **Desktop-showing window exception**: nsh#9376 "No glass as large as the window or a pane" (~55 vs ~115
 fps on a 120 Hz M3 MacBook); a window showing the desktop takes ONE system material (`backdrop:
 "sidebar"` macOS, `"popover"` Acrylic Windows), nothing opaque over it, no glass pane on top. AppShell
 floating canvas, NativeShell and SmallWindow keep that macOS `backdrop: "sidebar"` `behindWindow` material
-(Owner 2026-12-28 reference); its frame-rate cost is **unmeasured here**. No other surface is pane-sized;
-overlays/HUD are non-native, unchanged.
+(Owner 2026-12-28 reference); its cost is **unmeasured here**. No other surface is pane-sized; overlays/
+HUD are non-native, unchanged.
 
 **Accessibility and motion**: real `nsh/base` roles; loading reports `busy`, disabled skips presses;
-focus is an outline; Canvas/Shader layers take no presses, hidden from assistive tech. `reduceMotion()`
-drops press scale/travel and menu expansion; a host with no backdrop (GPUI) passes `glass="off"`.
+focus is an outline; Canvas/Shader layers take no presses, hidden from a11y. `reduceMotion()` drops
+press scale/travel, menu expansion; GPUI hosts pass `glass="off"`.
 
 ### App icon — Vitro standard (recommended)
 

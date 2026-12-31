@@ -79,7 +79,7 @@ a two-line bevel divider (1 px specular highlight next to 1 px dark hairline), n
   (`tone="primary"`, ≈0.88). The transparent-background recipe landed with `feat-sg-liquid-glass-9376`
   (issue #206); the web blur tier keeps a ≤0.8 fill + `backdropFilter` + same edge and the Solid Glass
   fallback is unchanged. Owner 2026-12-31: the neutral theme allows the guide's literal white/black/dark-surface tints in
-  `liquid.tsx` (ink, fallbacks, rings token-driven). `research/liquid-glass.md` holds the study.
+  `liquid.tsx` (ink, fallbacks, rings token-driven). `research/liquid-glass.md` is the study.
 - **The window-material exception (recorded).** The AppShell floating canvas, `NativeShell` and
   `SmallWindow` keep the macOS `backdrop: "sidebar"` `behindWindow` native material (the window must
   show the desktop), with nothing opaque over it and no glass pane on top — a deliberate exception to

@@ -431,6 +431,7 @@ test("macOS 27 native tier, light: its own fixture switches the scheme at mount;
   // colorScheme, so the fixture calls setColorScheme("light") at mount.
   const app = await open("./liquid-light.fixture.tsx", { width: 1100, height: 1200, platform: "macos", modules: MACOS27 });
   expect(app.shows("id:liquid-light-scheme")).toBe(true);
+  expect(app.texts()).toContain("light");
   const quiet = app.viewStyle("id:liquid-light-quiet");
   expect(quiet?.backgroundColor).toBeUndefined();
   expect((quiet?.borderWidths ?? []).every((width) => width === 0)).toBe(true);

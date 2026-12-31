@@ -3,7 +3,7 @@
 // liquid.fixture.tsx. Headless opens in dark (nsh.json appearance), so this
 // fixture switches the scheme at mount. Test fixture, not an export.
 
-import { mount, setColorScheme, Text, View } from "nsh";
+import { colorScheme, mount, setColorScheme, Text, View } from "nsh";
 import { LiquidButton } from "./liquid";
 
 setColorScheme("light");
@@ -11,7 +11,7 @@ setColorScheme("light");
 function LightGallery() {
   return (
     <View style={{ padding: 40, gap: 14, alignItems: "flex-start" }}>
-      <Text testID="liquid-light-scheme">light</Text>
+      <Text testID="liquid-light-scheme">{colorScheme()}</Text>
       <LiquidButton testID="liquid-light-quiet" label="Quiet" />
       <LiquidButton testID="liquid-light-primary" label="Primary" tone="primary" />
       <LiquidButton testID="liquid-light-disabled" label="Disabled" disabled />

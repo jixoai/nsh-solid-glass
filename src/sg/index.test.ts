@@ -504,6 +504,24 @@ test("the barrel exports the complete component kit", () => {
   }
 });
 
+test("the barrel exports the Liquid Glass controls and helpers", () => {
+  // The nsh#9376 exports are public through the barrel: components, the pure
+  // helpers and the calibration table / caps.
+  for (const fn of [sg.LiquidButton, sg.LiquidMenu, sg.liquidTier, sg.liquidControl, sg.liquidPopover, sg.liquidMenuOrigin, sg.liquidTint, sg.liquidTintFor, sg.liquidEdgeShadow, sg.liquidButtonControl, sg.liquidGlassEffect]) {
+    expect(typeof fn).toBe("function");
+  }
+  expect(sg.LIQUID_TINT_TABLE.quiet).toEqual({ light: 0.56, dark: 0.08 });
+  expect(sg.LIQUID_GLASS_TINT_MAX).toBe(0.8);
+  expect(sg.LIQUID_GLASS_TINT_MAIN_MAX).toBe(0.9);
+  expect(sg.liquidTintFor("menu", false)).toContain("rgba(255, 255, 255, 0.34)");
+  expect(sg.liquidEdgeShadow(true)).toContain("inset 0 0 0 0.5px");
+  const surface = sg.liquidButtonControl({ tier: "interactive", disabled: true });
+  expect(surface.backgroundColor).toBe("transparent");
+  expect(surface.glassEffect).toBe("regular");
+  const enabled = sg.liquidButtonControl({ tier: "interactive" });
+  expect(enabled.glassEffect).toBe("regular interactive");
+});
+
 test("the barrel exports the public preview panel and its catalog helpers", () => {
   expect(typeof sg.PreviewPanel).toBe("function");
   expect(sg.PREVIEW_STATES.join(",")).toBe("default,hover,focus,disabled,loading,empty,error");

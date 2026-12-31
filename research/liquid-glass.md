@@ -924,12 +924,33 @@ and rings stay token-driven, no literal hex, no theme JSON change):
 | Selection | `token("glass-state")` fill | `token("glass-state")` in `glassTintColor` on native; fill on blur/fallback |
 
 Exported additions (barrel re-exported): `liquidTintFor(surface, dark, typing?)`,
-`liquidEdgeShadow(dark)`, `LIQUID_TINT_TABLE`, `LIQUID_GLASS_TINT_MAX` (0.8),
+`liquidEdgeShadow(dark)`, `liquidButtonControl(opts)` (the pure `LiquidButton` surface seam:
+forwards `tone`/`tint`/`material`/`shape`/`interactive`/`disabled`/`selected`/`dark` to
+`liquidControl`), `LIQUID_TINT_TABLE`, `LIQUID_GLASS_TINT_MAX` (0.8),
 `LIQUID_GLASS_TINT_MAIN_MAX` (0.9); `liquidGlassEffect` gains an optional `disabled`
 flag, `liquidTint` an optional `dark` override, `liquidControl`/`liquidPopover` an optional
 `dark` override for pure tests. `LiquidTintSurface` is `menu | composer | composerTyping
 | quiet | tone | pill | main`. Note: `tone` and `pill` tint `token("destructive")` (SG's
 only coloured tone); the guide's green Merge example is the coloured-button row.
+
+**Helper semantics changed for external callers (P2-4):** `liquidTint(tone, tint?, dark?)`
+previously returned the Solid Glass token tint (`token("glass-control")` /
+`color-mix(primary 82%)` / `color-mix(destructive 24%)`); it now returns the calibrated
+native `glassTintColor` (quiet `rgba(255, 255, 255, 0.56)` light / `0.08` dark for `glass`,
+black/white 0.88 for `primary`, `token("destructive")` at 0.20/0.26 for `destructive`; the
+optional third `dark` argument defaults to the live scheme). SG's fallback/blur token tints
+moved to the private `liquidTintFallback(tone, tint)` / `liquidBlurTint(tone, tint)`, so
+the library's own fallback look is unchanged; a consumer calling `liquidTint()` directly
+for a Solid Glass fill should pass `tint` or use `token("glass-control")`. Recorded in the
+INTEGRATION next-release note.
+
+**Interactive buttons carry the guide's own edge (P2-5 reading):** the guide's "never
+smother interactive Liquid Glass controls" rule bans an app-heavy shadow, a solid border,
+an opaque fill or glass-on-glass — it does not ban the material's own hairline + soft
+shadow. So every native surface (`liquidControl` and `liquidPopover`, enabled, disabled and
+interactive alike) draws `liquidEdgeShadow(dark)`: the interactive glass still carries the
+guide's own edge, and the "never smothered" wording refers to extra app chrome. The earlier
+"never smothered by an app shadow, border or fill" comment was aligned with that reading.
 
 **Deviations and limits**
 
@@ -962,9 +983,17 @@ only coloured tone); the guide's green Merge example is the coloured-button row.
   `liquid.test.tsx`, not by reading the app's style). The guide's "look at the glass over
   moving content, light and dark, with Reduce Transparency on" check on a real macOS 26/27
   host is still required and was not recaptured in this change.
-- **No version bump:** current tree stays `sg-v2.13.2`; tests 1007 in 79 files,
-  contract gate 882 self-checks (rule (ae) 32 probes + 20 self-test cases), contrast
-  self-test 92.
+- **Fallback tier is structurally pinned (P3(a)):** `liquid.test.tsx` checks the fallback
+  recipe has no `glassEffect`/`glassTintColor`, keeps `token("glass-control")`,
+  `BLUR.pane` and the Solid Glass inset-highlight + drop-shadow boxShadow, and live
+  fallback tests (Windows/Linux/Android/web-off) render the unchanged Solid Glass
+  `Button`/`DropdownMenu`; the contract gate pins that the fallback branch still goes
+  through `surfaceStyle` + `liveBlurBlocked` (Android blur-less) and that
+  `liquidTintFallback` exists. The fallback look is a structural assertion, not a pixel
+  comparison (no screenshot recapture in this change).
+- **No version bump:** current tree stays `sg-v2.13.2`; tests 1070 in 81 files,
+  contract gate 950 self-checks (rule (ae) 32 probes + 27 self-test cases), contrast
+  self-test 97.
 
 **Tests added (nsh#9376):** `liquid.test.tsx` — calibration table + caps + `liquidTintFor`
 values (menu/composer/typing/quiet/tone/pill/main), `liquidEdgeShadow` light/dark (inset
@@ -978,5 +1007,6 @@ pins the source recipe, table, caps, edge, disabled fallback and the docs notes 
 no glass as large as the window, the `backdrop: "sidebar"` exception, unmeasured cost);
 `check-contrast.mjs` measures `Liquid quiet`, `Liquid menu`, `Liquid composer`
 rest/typing, `Liquid primary` (0.88), `Liquid destructive` (0.20/0.26), the blur
-`glass-control` fill and the selected glass state (54 Liquid rows over light/dark; 85 → 92
-self-tests).
+`glass-control` fill and the selected glass state (54 Liquid rows over light/dark; 85 → 97
+self-tests; the gate also cross-checks the source `LIQUID_TINT_TABLE` and ignores comment text
+in the literal-hex scan).
