@@ -64,7 +64,10 @@ screenshot of the mask on a scroll viewport was captured.
 application itself is unit-tested through the pure `edgeFadeViewStyle(mask, base)` helper and pinned by the static
 contract gate rule (ac) + a source read. On web a role-less wrapper carrying `accessibilityValue` gets nsh's hidden
 `-value` description node + `aria-describedby` (not focusable, not audible on its own; low impact). The measured
-scroll offset resets when the measured Scroll remounts (`sidebarBlur` off↔on, or `edgeFade` off↔on with blur off).
+scroll offset resets only when `measuring()` turns false→true (the measured Scroll actually mounts/remounts:
+`edgeFade` off↔on with blur off, or blur off→auto with `edgeFade` off); same-while-measuring toggles (blur
+auto↔always↔off with `edgeFade` on, auto↔always with `edgeFade` off, blur off→auto with `edgeFade` on) keep the
+mid-scroll offset/ramp/mask.
 
 ## Gradient text (`backgroundClip: "text"`, nsh 0.11.0)
 

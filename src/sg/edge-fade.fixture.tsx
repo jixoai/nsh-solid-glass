@@ -26,7 +26,7 @@ const LONG: ShellItem[] = Array.from({ length: 40 }, (_, index) => ({
 
 const long = signal(false);
 const edgeFade = signal(true);
-const blur = signal<"auto" | "off">("auto");
+const blur = signal<"auto" | "always" | "off">("auto");
 
 let shellName = "";
 try {
@@ -46,6 +46,7 @@ function Harness() {
         <Btn label="Edge fade off" size="sm" kind="secondary" onPress={() => edgeFade.set(false)} />
         <Btn label="Blur off" size="sm" kind="secondary" onPress={() => blur.set("off")} />
         <Btn label="Blur auto" size="sm" kind="secondary" onPress={() => blur.set("auto")} />
+        <Btn label="Blur always" size="sm" kind="secondary" onPress={() => blur.set("always")} />
       </View>
     </View>
   );

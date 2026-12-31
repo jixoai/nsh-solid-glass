@@ -189,9 +189,10 @@ export type UnifiedShellProps = {
    * continues past the viewport, the top edge once content has left the top
    * edge, both mid-scroll. Independent of `sidebarBlur`: with
    * `sidebarBlur="off"` the mask still applies (the layout measures the nav
-   * for it), and on blur-less hosts (Linux/Android in nsh 0.11.1) the mask
-   * still draws — only GPUI drops `maskImage` (documented boundary). A
-   * fitting nav draws no mask. Default false (look unchanged when omitted). */
+   * for it). nsh 0.11.1's source draws `maskImage` on macOS, iOS, Windows,
+   * Linux/GTK and the web; Android's encoder includes it (no Android host run
+   * here); GPUI drops `maskImage` (documented boundary). A fitting nav draws
+   * no mask. Default false (look unchanged when omitted). */
   edgeFade?: boolean;
 };
 
