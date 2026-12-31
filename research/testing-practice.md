@@ -93,7 +93,7 @@ each app before the next test starts on **every** target.
 
 ```sh
 node scripts/check-test-practice.mjs              # scan tracked *.test.ts(x) of this repo
-node scripts/check-test-practice.mjs --self-test  # 65 self-test checks (both modes)
+node scripts/check-test-practice.mjs --self-test  # 75 self-test checks (both modes)
 node scripts/check-test-practice.mjs --root <consumer-root>   # a consumer app / submodule root
 ```
 
@@ -180,8 +180,11 @@ branch head was 999 tests in 78 files and the pre-#195 head 994 in 78.
   are both followed, a function-local alias does not leak to a sibling function, and a default
   parameter (`function format(t = 0)`) or arrow parameter (`async t => …`, `(t = 0) => …`,
   `...t`, `t?: T`) shadows only that function's body. Destructured bindings (`const { t } = obj`,
-  `function helper({ t })`, `function helper({ a: t })`) shadow too; an alias-valued binding of the
-  same name (`const t = test` nested inside a function) is itself an alias, not a shadow.
+  `function helper({ t })`, `function helper({ a: t })`) shadow too; uninitialized declarations
+  (`let t;`, `let t, y;`, `var t;`) shadow their block; loop-header declarations
+  (`for (let t = 0; …; …)`, `for (const t of …)`, `for (const t in …)`, `for (const { t } of …)`,
+  `for await (const t of …)`) shadow only the loop body; an alias-valued binding of the same name
+  (`const t = test` nested inside a function) is itself an alias, not a shadow.
   `describe` bindings (`const nativeSuite = cond ? describe : describe.skip`) need no alias: a
   describe body is not a test callback, literal `test(...)` inside it is scanned as usual, and an
   `open(` directly in a describe body stays unflagged. Remaining alias forms are **not** followed
