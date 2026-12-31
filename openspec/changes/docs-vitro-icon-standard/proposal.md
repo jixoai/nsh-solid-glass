@@ -23,8 +23,11 @@ render/export work).
   corner) glass finish — one icon source for macOS, iOS, Windows, Linux,
   Android, web.
   - Where: a new `docs/ICONS.md` (canonical, linked from README ×12 / INTEGRATION.md),
-    and a summary block in `INTEGRATION.md` + `AGENTS.md`, plus the agent skill
-    (`skills/nsh-solid-glass/...`, see the docs change).
+    and a summary block in `INTEGRATION.md` + `AGENTS.md`. The agent skill
+    (`skills/nsh-solid-glass/...`) and the `docs/ICONS.md` link in it are the
+    separate docs change (`docs-agent-and-library-docs`, PR #208 — already
+    merged into main as `3d0a353`; its `references/icons.md` points at this
+    document).
   - Template: `assets/icon.icon` — the SG icon as a Vitro/Icon Composer document
     generated from the canonical `assets/icon.svg` (`vitro new assets/icon.icon
     --group Logo=assets/icon.svg`), committed as the reference/template a

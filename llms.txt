@@ -57,7 +57,7 @@ Install: pin this repo as a git submodule at `sg-v2.13.2` and re-export `src/sg/
 - [research/platform-matrix-0.10.md](https://github.com/jixoai/nsh-solid-glass/blob/main/research/platform-matrix-0.10.md): per-platform blur, corners, window chrome, safe areas, fallback; measured vs documented-only hosts.
 - [research/solid-glass-ai-parity.md](https://github.com/jixoai/nsh-solid-glass/blob/main/research/solid-glass-ai-parity.md): the upstream → native AI Elements parity matrix and recorded deviations.
 - [research/reactbits.md](https://github.com/jixoai/nsh-solid-glass/blob/main/research/reactbits.md): the effects study.
-- [App icon standard — skill reference](https://github.com/jixoai/nsh-solid-glass/blob/main/skills/nsh-solid-glass/references/icons.md): the Vitro standard (LOGO-only, macOS squircle Liquid Glass, `vitro new/render/export`); `docs/ICONS.md` is the planned canonical document in change #206.
+- [docs/ICONS.md](https://github.com/jixoai/nsh-solid-glass/blob/main/docs/ICONS.md): the app icon standard — Vitro, LOGO-only, macOS squircle Liquid Glass across every platform.
 
 ## Optional
 
