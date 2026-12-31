@@ -1,0 +1,2259 @@
+# nsh-solid-glass
+
+> Solid Glass — a shadcn/ui theme rebuilt as a native NSH component library (281 public components in 39 modules, three window shells on one contract, SmallWindow, PreviewPanel, theme/solid-glass.json, an agent skill). NSH-only, pinned to nsh 0.11.1.
+
+Release sg-v2.14.0 · nsh 0.11.1 · MIT · docs site https://nsh-solid-glass.jixoai.com/
+
+This file inlines the consumer skill, every reference it lists, the README, the key INTEGRATION.md sections and research/testing-practice.md. The migration-note history in INTEGRATION.md §6 is not inlined; read it at https://github.com/jixoai/nsh-solid-glass/blob/main/INTEGRATION.md#6-pins-tags-and-version-policy.
+
+---
+
+# Part 1 — Agent skill
+
+Source: https://github.com/jixoai/nsh-solid-glass/blob/main/skills/nsh-solid-glass/SKILL.md
+
+---
+name: nsh-solid-glass
+description: 'Build native apps with the Solid Glass component library for Native Shell (NSH). Use when a project pins jixoai/nsh-solid-glass as a git submodule (or a local barrel re-exports src/sg/index.ts) and imports from Solid Glass: AppShell, NativeShell, UnifiedShell, SmallWindow, PreviewPanel, the kit primitives, AIChatView, DecisionCard, ChartStatCard, LiquidButton/LiquidMenu. Covers installation, the shared shell contract, theme tokens and materials, continuous corners, the motion vocabulary, bilingual copy, the nsh#9376 Liquid Glass rules, the Vitro icon standard, testing practice (one app per test) and the consumer gates.'
+---
+
+# Solid Glass for Native Shell
+
+Solid Glass is a native TSX component library for [Native Shell (NSH)](https://nsh.dev):
+`280` public components in `39` modules, three window shells on one contract, the compact
+`SmallWindow`, and the `theme/solid-glass.json` material source — compiled and rendered by `nsh`
+on macOS, Windows, Linux/GTK, iOS, Android and web. It is **NSH-only** (no npm package, no React or
+DOM adapter).
+
+This skill is for **consumers** of the library (apps that pin it). Main contributors edit this repo
+with `AGENTS.md`; consumers never lift code from `src/pages/**`, `src/shell/**`, `src/preview/**`,
+`App.tsx` or the tests — those are the demo gallery, not the public layer.
+
+## Read the right page first
+
+| Task | Read |
+| --- | --- |
+| Install the library, wire the theme, mount a shell | [references/getting-started.md](references/getting-started.md) |
+| Pick and compose kit components; AI chat, decisions, stats, small windows | [references/components.md](references/components.md) |
+| Shells' shared contract, tokens, materials, corners, motion, i18n | [references/layout-and-theming.md](references/layout-and-theming.md) |
+| Native Liquid Glass and the nsh#9376 best practices | [references/liquid-glass.md](references/liquid-glass.md) |
+| App icon: Vitro, LOGO-only, macOS squircle across platforms | [references/icons.md](references/icons.md) |
+| Testing (`one app per test`, nsh#9240) and the consumer gates | [references/testing.md](references/testing.md) · [references/gates.md](references/gates.md) |
+| Pin another `sg-v*` tag, upgrade | [references/upgrading.md](references/upgrading.md) |
+
+Canonical contract in the repo: `INTEGRATION.md` (every export, prop, platform rule and migration
+note), `README.md` (overview), `research/testing-practice.md` (the upstream #9240 rule),
+`research/liquid-glass.md` (Liquid Glass study), `docs/ICONS.md` (the Vitro icon standard; the
+self-contained rules are in [references/icons.md](references/icons.md)).
+Plain-text index for models: `llms.txt` and `llms-full.txt` at the repo root and on the docs site
+(`https://nsh-solid-glass.jixoai.com/llms.txt`).
+
+## Install (the supported route)
+
+There is **no verified `nsh add` recipe** on pinned nsh 0.11.1; the supported route is a git
+submodule at a tag plus one local barrel (the audit and exact blockers are in
+[references/getting-started.md](references/getting-started.md#nsh-add-audit)).
+
+```sh
+git submodule add https://github.com/jixoai/nsh-solid-glass.git vendor/nsh-solid-glass
+git -C vendor/nsh-solid-glass checkout sg-v2.14.0
+```
+
+```ts
+// src/ui/solid-glass.ts — the one barrel the app imports from
+export * from "../../vendor/nsh-solid-glass/src/sg/index";
+```
+
+`nsh.json`: point `"theme"` at `"./vendor/nsh-solid-glass/theme/solid-glass.json"` and keep the
+hidden-title-bar transparent window the shells draw into. Every file that styles UI imports from the
+barrel, never `nsh/base` controls directly (`Select`/`Combobox` come from the barrel; the consumer
+lint enforces it). The public layer imports no file assets, so a submodule outside the app root works.
+
+## The entry points
+
+- **Three shells, one contract:** `AppShell` (Glass Shell / Floating Canvas), `NativeShell` (Native
+  Vibrancy, grouped sidebar, phone bottom bar, Windows left sidebar) and `UnifiedShell` (Unified
+  Toolbar, floating native window controls). Same nav/brand/label/status/blur/floating props —
+  pick by product shape, not by mixing. Decision matrix: `INTEGRATION.md` §1 "Which layout".
+- **`SmallWindow`:** the compact native-material window for login, dialogs and AI Live
+  (`top`/`bottom`/`whole` variants, slots only). `Dialog`/`ConfirmDialog`/`AlertDialog` stay
+  in-window modals.
+- **`PreviewPanel`:** the Components Preview panel as a public component over a host-owned catalog,
+  for a private showcase of the app's own composites.
+- **Kit:** `Button`/`IconButton`/`Badge`/`Card`/`Input`/`Select`/`Combobox`/`Table`/`Dialog`/
+  `Sheet`/`Popover`/`Menu`/`Command`/`Toast`, plus `AIChatView` (headless controller + virtualized
+  transcript), `DecisionCard`, `ChartStatCard`, `LiquidButton`/`LiquidMenu`, the HUD primitives
+  (`Waveform`, `LiveTranscript`, `InlineConfirm`, `RingMeter`), effects and motion pieces.
+- **`Icon` + `IconName`:** Lucide icons only, through `src/sg/Icon.tsx` — no emoji, no text glyphs.
+
+## Non-negotiables
+
+1. **One material source.** Colours come from `theme/solid-glass.json` through `token()`; surfaces
+   from `src/sg/materials.ts` (`pane()`, `panel()`, `popover()`, `selected()`, `control()`,
+   `field()`, `floatingSurface()`, `hudSurface()`, …). Never hard-code hex values in pages.
+   The four Solid Glass rules: the finish is at the edge (rim + inner hairline + outer edge +
+   contact + shade; never a gradient across a face); heavy, not airy; depth is thickness (panel <
+   card < popover); one state (hovered/selected/held-open share the same small clear pane).
+2. **Continuous corners everywhere.** A style object setting `borderRadius` (or a per-corner radius)
+   spreads `...corners(r)`; every class-ish string with a `rounded` utility carries
+   `corner-squircle`. Nested radii are concentric: `concentric(outer, inset)`. Do not repeat
+   `borderCurve` beside `...corners()`. Pills stay pills.
+3. **One motion vocabulary.** Durations and curves come from `MOTION` (`fast` 120, `base` 150,
+   `medium` 200, `slow` 240, `flow` 300, `page` 240 ms); transitions use `motion()`,
+   `popupMotion()` or `blurReveal()`. No raw `transitionDuration`/`transitionTimingFunction`/
+   `transitionProperty` literals. Page switches go through the shell's `PageStack`.
+4. **Bilingual by default (en + zh-CN).** Every visible string, accessibility label, placeholder
+   and sample-data label goes through `t()` from `nsh/i18n`; copy lives in `locales/*.en.yml` and
+   `*.zh-CN.yml` with identical key trees. Kit components are prop-driven (English defaults,
+   `labels` overrides); the app passes `t(...)` for every `labels` field and `ShellLabels` entry.
+5. **`nsh/base` is headless.** Parts (track, thumb, indicator, cells) are styled through part props;
+   a bare `Switch`/`Checkbox` with no part styles is invisible by design. Use the Solid Glass kit
+   wrappers instead.
+6. **Platform honesty.** Opaque fallback is mandatory where no blur exists: Linux/GTK, Android at
+   every API level in nsh 0.11.1 (`longbridge/nsh#8715`), GPUI, TUI. Never pretend a transparent
+   window or system material exists there. macOS, Windows 11 and web are measured hosts; Linux, iOS
+   and Android remain documented-only unless you measured them yourself.
+
+## Liquid Glass (nsh#9376) in one paragraph
+
+Native Liquid Glass (`glassEffect` / `glassTintColor`) is for floating, pressable surfaces. The
+colour **is the tint** (`glassTintColor`, never a `backgroundColor` over the glass — transparent
+background, `borderWidth: 0`); use calibrated tint alphas per light/dark (a menu ~0.34/0.42, a
+composer 0.32/0.58, a quiet button 0.56/0.08, a main action 0.88 — never above ~0.8 except a
+deliberate main action); use `"regular"` under text, `"clear"` only over controlled backdrops;
+give every glass surface its own 0.5 px hairline and one soft shadow (`0 6px 20px`, light line
+inset in dark); `"regular interactive"` goes on the pressable view while enabled, plain `"regular"`
+while disabled; nothing glass as large as a window or a pane except the documented desktop-showing
+window-material exception (AppShell floating canvas / NativeShell / SmallWindow keep macOS
+`backdrop: "sidebar"` behindWindow). The kit's `LiquidButton`/`LiquidMenu` fall back to Solid
+Glass everywhere else. Full rules and the exact table: [references/liquid-glass.md](references/liquid-glass.md).
+
+## Icon standard (Vitro, recommended not enforced)
+
+Compose the app icon with [Vitro](https://github.com/jhao941/Vitro) from a **LOGO artwork only** so
+macOS, iOS, Windows, Linux, Android and web ship the same macOS squircle (continuous-corner) glass
+icon. It is a SHOULD, not a gate. `vitro new`, `vitro render`, `vitro export iconset` commands and
+the `nsh.json` `icon` mapping are in [references/icons.md](references/icons.md); the canonical
+document is `docs/ICONS.md` and the template `assets/icon.icon`.
+
+## Testing practice (nsh#9240)
+
+**One app per test.** Under `nsh test` every `open()` starts an app the runner closes only when its
+test ends; under `--target` each `open()` also starts a host + dev server (139 opens peaked at
+~8.3 GB; four concurrent runs panicked macOS). So:
+
+```ts
+for (const page of pages) {
+  test(`page ${page}`, async () => {
+    const app = await open("./App.tsx", { width: 1440, height: 900 });
+    expect(app.shows("id:sg-page")).toBe(true);
+  });
+}
+```
+
+Never a loop of `open()` inside one test, never `open(` in `beforeAll`/`afterAll`, one `open` per
+`beforeEach` at most; matrices declare `for (...) test(...)` cases. The app inherits the gate from
+its Solid Glass copy:
+
+```sh
+node third_party/nsh-solid-glass/scripts/check-test-practice.mjs --root .
+node third_party/nsh-solid-glass/scripts/check-test-practice.mjs --self-test
+```
+
+## Consumer gates
+
+```sh
+nsh check · nsh test · nsh build
+node <sg>/scripts/lint-solid-glass.mjs --root .          # no raw nsh/base Select/Combobox
+node <sg>/scripts/check-test-practice.mjs --root .       # one app per test
+node <sg>/scripts/lint-solid-glass.mjs --self-test       # prove the gates fire
+node <sg>/scripts/check-test-practice.mjs --self-test
+```
+
+(`lint-solid-glass.mjs` and `check-test-practice.mjs` are the two `--root` consumer gates; the
+repo-internal corner/motion/i18n gates scan this repository's own `src`/`locales` — keep those
+rules in review.) The full list, what each rule rejects and the minimum consumer CI:
+[references/gates.md](references/gates.md).
+
+## Pins and upgrades
+
+Consumers pin the current tag (`sg-v2.14.0`) — a submodule checkout, never a floating branch.
+`sg-v1.4.0` is the minimum compliant pin (MIT `LICENSE`); `sg-v1.6.0` also ships `NOTICE`.
+Upgrade procedure, tag policy and the migration notes to read: [references/upgrading.md](references/upgrading.md).
+
+---
+
+# Skill reference — components.md
+
+Source: https://github.com/jixoai/nsh-solid-glass/blob/main/skills/nsh-solid-glass/references/components.md
+
+# Choosing and composing kit components
+
+Everything is imported from the app's thin barrel (`import { … } from "./ui/solid-glass"` — never
+`nsh/base` controls directly). The full export list with props, defaults and limits is
+`INTEGRATION.md` §1 "Component catalog" and §1 "Consumer API details (sg-v1.4.0)"; this page is
+the map.
+
+## Shells (pick one)
+
+| Skin | Export | Use it for |
+| --- | --- | --- |
+| Glass Shell (Floating Canvas is its opt-in card variant) | `AppShell` | Galleries, dev tools, dashboards; full-width native `TitleBar`, glass rail (full / compact / drawer), 34 pt glass dock |
+| Native Vibrancy | `NativeShell` | Desktop apps mirroring platform chrome: grouped vibrancy sidebar with counts/search/collapse, pill toolbar, phone bottom bar + More sheet; Windows uses the same left sidebar |
+| Unified Toolbar | `UnifiedShell` | Split-view apps: no top bar, full-height sidebar (expanded or unmounted), floating native window controls, main content card in `floatingCanvas` |
+
+Shared contract (identical names in all three): `items`, `activeId`, `onNavigate`, `onItemIntent`,
+`onBack`, `brand`, `title`/`subtitle`, `headerActions`, `headerMeta`, `labels`, `languageControl`,
+`railFooter`, `appearanceToggle`/`onAppearanceChange`, `ambientLight`, `contentMaxWidth`,
+`nativeGlass`, `sidebarSearch`, `toolbarLeading`, `contentMode: "padded" | "fill"`,
+`statusLeft`/`statusRight`/`showStatusBar`, `defaultCollapsed`/`onCollapsedChange`, `sidebarBlur`/
+`sidebarBlurHeight`/`sidebarBlurMode`, `floatingCanvas`/`floatingPanels`/`windowBackdrop`.
+Skin-specific slots are intentionally not cross-wired (`topBar` on AppShell; `toolbarActions`,
+`toolbarSearch`, `secondaryNav`, `mobileNav`, `forceMobile` on NativeShell; `sidebarHeader` on
+NativeShell/UnifiedShell) — see `INTEGRATION.md` §1 for the table.
+
+## `SmallWindow` — the compact native-material window
+
+The native dialog window for login, OTP, confirm and AI Live: a separate OS window with real window
+controls and system material. `Dialog`/`ConfirmDialog`/`AlertDialog` are **not** this — they stay
+in-window modals over the native `Dialog`.
+
+```tsx
+import { SmallWindow, smallWindowWindow } from "./ui/solid-glass";
+import { Window } from "nsh/desktop";
+
+const attrs = smallWindowWindow({ variant: "top" });
+<Window id="login" defaultSize={{ width: 420, height: 420 }} title="Sign in" {...attrs}>
+  <SmallWindow variant="top" title="Northwind" kindLabel={t("login.kind")} footer={<Button label={t("login.submit")} onPress={submit} />}>
+    <LoginForm />
+  </SmallWindow>
+</Window>
+```
+
+Variants: `top` (44 pt glass band with platform controls + face card inset 4 pt), `bottom` (no
+window controls at top, exposed ≥ 64 pt bottom glass action band), `whole` (whole-window material,
+content directly on it). Slots only: `header?`, `children`, `footer`; plus `brand`, `title`,
+`kindLabel`, `labels`, `nativeGlass`, `webGlass`, `windowBackdrop`, `onClose`, `windowDrag`
+(default `true`; pass `false` when hosted inside another window as in-app content).
+`smallWindowWindow()` returns only real nsh `WindowAttributes` fields (`transparent`, `backdrop`,
+`frame`, `titleBar`) — spread it on the `<Window>`. Platform material follows the AppShell floating
+canvas: macOS `sidebar` behindWindow, Windows 11 Acrylic (default) or Mica (`windowBackdrop="window"`),
+iOS material + blur, web 78% wash + blur, opaque everywhere else (incl. Android at every API level,
+Linux/GTK, GPUI, TUI, `nativeGlass={false}`). Windows 10: pass `nativeGlass={false}`.
+
+## `PreviewPanel` — a private showcase
+
+`PreviewPanel` renders a host-owned catalog (plain strings: `PreviewCatalogEntry` with `id`, `name`,
+`category`, `variants`, `states`, `tags`, `summary`, …) in the same fused layout as the demo's
+Components Preview:
+
+```tsx
+import { PreviewPanel, type PreviewCatalogEntry, type PreviewRenderer } from "./ui/solid-glass";
+
+const entries: PreviewCatalogEntry[] = [
+  { id: "RevenueCard", name: "Revenue card", category: "billing", variants: [{ id: "full", label: "Full" }],
+    states: ["default", "empty"], covers: ["RevenueCard"] },
+];
+const renderers: Record<string, PreviewRenderer> = {
+  RevenueCard: ({ variantId, state }) => <RevenueCard compact={variantId === "compact"} empty={state === "empty"} />,
+};
+<PreviewPanel entries={entries} renderers={renderers} categories={[{ id: "billing", label: "Billing widgets", icon: "activity" }]} testID="showcase" />
+```
+
+Props: `entries`, `renderers`, `categories?`, `labels?`, `testID?` (default `"preview"`),
+`onEntryIntent?(entryId)` (hover/focus/picker-open/selection), `style?`. States are the fixed set
+`default | hover | focus | disabled | loading | empty | error`; a state is honest only when declared
+— undeclared states show `explanations[state]` or the generic reason. Keep renderer functions stable
+(a module-level map) so the bay does not remount on every re-render. Deep links read
+`?entry=&variant=&state=&theme=`. The public module imports no i18n; pass translated `labels`
+(every field of `PreviewPanelLabels`).
+
+## AI
+
+- **`AIChatView` + `createAIChat` (controller)** — a full chat surface on the headless controller.
+  The host owns transport, history and protocol state:
+
+  ```tsx
+  import { AIChatView, type AIChatTransport } from "./ui/solid-glass";
+
+  const transport: AIChatTransport = {
+    capabilities: { tools: true, approvals: true, attachments: true, models: false },
+    async send(request, run) {
+      // stream events into `run.emit(...)`, honour `run.signal`, ask via run.requestApproval(...)
+    },
+    async loadPage(request) { /* older / newer history page */ },
+  };
+
+  <AIChatView options={{ transport, models: [], defaultModel: "default" }} layout="full" />
+  ```
+
+  `options` creates and owns a controller (released on unmount); alternatively pass a `controller`
+  you own (call `release()` on unmount) or provide it via `AIChatProvider`/`useAIChat`. Slots/seams:
+  `renderTranscript`, `renderModelPicker`, `renderApproval`, `renderMessage`, `renderMessagePart`,
+  `composer`, `slots` (`header`, `empty`, `footer`, error, …). The transcript is a virtualized
+  `nsh` `List` (only visible rows mount; `maintainVisibleContentPosition`). IME composition is gated
+  in the default composer (Enter during composition never submits). A second view,
+  `AIChatCommandView`, renders a single-line command row + bounded latest-exchange result pane on
+  the same controller. Copy is prop-driven (`AIChatLabels`; English defaults) — pass `t(...)` per
+  field.
+- **`DecisionCard`** — the server-owned approval/question protocol card (not a chat pattern): host
+  owns `status`/`answers`/`deadline`/`paused`/`submitting`/`receipt`; the card renders and reports.
+  Default-deny: no keymap binding, no auto-selected option, no auto-focus; 56 pt option rows;
+  `onSelectOption`, `onSubmit`, `onSkip`, `onAdjustDeadline`, `onExpire`, `onSensitiveRevealChange`.
+  Single-question mode (`prompt`/`options`) or batch (`questions` + `answers`). The card binds no
+  arrow keys itself — a host keyboard cursor feeds `activeOptionId`/`onActiveOptionChange`.
+  `sensitive` free text is masked with a reveal toggle. `Confirmation`/`AskCard`/`Questionnaire`
+  stay for lighter in-chat prompts.
+- **`ChartStatCard`** — a traceable statistics card. **Rule:** a statistics card must carry a
+  backend-traceable, bucket-aggregated series; without a series there is no card (`points ===
+  undefined` renders nothing). Build the window with the pure helpers and pass the points:
+
+  ```tsx
+  import { ChartStatCard, buildUsageSeriesWindow, type UsageSeriesBucket } from "./ui/solid-glass";
+
+  const series: UsageSeriesBucket[] | undefined = /* backend buckets: { day: "YYYY-MM-DD", total, delivered, failed, segments } */;
+  const points = buildUsageSeriesWindow(series, 7, new Date());
+  <ChartStatCard label="Last 7 days" value={total} sub={`Delivery rate ${rate}%`} points={points} />
+  ```
+
+  The card is one `role="button"` press target with a 40 pt mini chart that opens a read-only
+  detail `Dialog` (full chart, axis labels, legend, per-day `Table`). Omitted UTC days are
+  zero-filled, duplicate days sum, negative/non-finite counts clamp to 0; all-zero windows show the
+  empty hint. The host computes `value`/`sub` from the same points.
+
+## Actions, display, forms
+
+`Button`, `IconButton`, `Btn`, `Chip`, `Link`, `Toggle`, `ToggleGroup`, `Badge`, `Card` (+
+`CardHeader`/`CardTitle`/`CardDescription`/`CardContent`/`CardFooter`), `Separator`, `Kbd`,
+`GradientText`, `Avatar`/`AvatarGroup`, `Skeleton`, `Spinner`, `Alert`, `Empty`, `Table` family,
+`Label`, `FormField`, `Input`, `Textarea`, `Select`, `Combobox`, `Item`/`ItemGroup`/`ItemSeparator`,
+`Listbox`, `Status`, `PasswordInput`, `SearchField`, `PageHeader`, `Switch`/`Checkbox`/`Radio`/
+`RadioGroup`/`NumberInput`/`OtpInput`/`ShortcutInput`/`Slider`/`Progress` (normalized aliases over
+the `Glass*` controls), plus `GlassField`, `GlassSwitch`, `GlassCheckbox`, `GlassRadio`,
+`GlassNumberInput`, `GlassOtpInput`, `GlassShortcutInput`, `GlassProgress`, `GlassSlider`.
+`Button` slots: `leading`, `icon`, `label`, `children`, `iconRight`, `trailing`; `tooltip` attaches
+the glass bubble to the control itself. `Input`/`Textarea` are controlled (`value` + `onChange`) or
+uncontrolled (`defaultValue`), with `invalid` and `error`.
+
+## Navigation, overlays, collections
+
+`Tabs`/`Tab`, `Segmented` (radio semantics), `PanelTabs`, `Accordion` parts, `Collapsible`
+(`variant: "framed" | "bare"` — use `bare` inside a caller `Card`/dialog), `Breadcrumb`,
+`Pagination`, `ScrollArea`, `ResizablePanelGroup`/`ResizablePanel`, `SplitView`, `DockArea`,
+`NavStack`/`NavPage` (`popOnBack` reactive boolean, `onBackPress`, `onDismiss`, `popOnSwipe`;
+desktop header is app-drawn, iOS/Android system header back), `TitleBar`, `Popover`, `Dialog`,
+`ConfirmDialog`/`AlertDialog` (initial focus on footer Cancel), `DropdownMenu`, `ContextMenu`,
+`Menu`/`MenuItem`/`MenuSeparator`, `MenuSectionHeading`, `Toolbar`/`MenuBar`/`MenuButton`/
+`Submenu`, `Sheet`/`Drawer` (native `Dialog` layer; `fullscreen`/`left`/`right`/`top`/`bottom`),
+`HoverCard`, `Tooltip`, `Command`, `ToastCard`/`ToastViewport`, `Calendar`/`DatePicker`/`TimeField`,
+`ColorPicker` family, `EmojiPicker`, `Carousel` family, `DataTable`, `Tree`, `TileGrid`,
+`AspectRatio`, `Scrollbar`, `Editor`, `RichEditor`, `TextView`.
+
+`Dialog`/`ConfirmDialog`/`AlertDialog`/`Sheet` take `layer?: "window" | "container"` (default
+`"window"`, the native modal layer with focus trap/restore). `"container"` renders in-tree over the
+nearest positioned ancestor (`position: "relative"`) — Escape works through a `keymap` binding, but
+nsh 0.11.1 has no scoped focus trap there (Tab not trapped, focus not restored).
+
+## HUD, effects, motion, Liquid Glass
+
+- HUD: `Waveform`/`AudioLevel`, `LiveTranscript`, `InlineConfirm` (default-deny consent bar; kit
+  `sm` buttons; `onConfirm`/`onDeny`), `RingMeter`. Surfaces via `hudSurface()`/`hudBackdrop()`
+  (30 pt blur, 26 pt radius, 12 pt transparent shadow margin; `hudWindow()` is the separate pure
+  window-layout helper for the floating HUD window, taking size + `visibleBounds`); blur-less hosts
+  and reduce-transparency get the opaque `hud-fill` fallback, and Windows 10 / GPUI / reduced-power
+  hosts pass `opaque: true`.
+- Effects: `SpotlightCard`, `BlurText`, `CountUp`, … (ReactBits-inspired, tokens only).
+- Motion pieces: `NumberFlow`, `BlurReveal`, `FluidHighlight`, `MorphSwitch`, `formatFixed`.
+- Liquid Glass: `LiquidButton`, `LiquidMenu`, helpers `liquidTier`/`liquidControl`/`liquidPopover`/
+  `liquidTint`/`liquidInk` — see [liquid-glass.md](liquid-glass.md).
+
+## What the app still owns
+
+Application workspaces/domain pages, routing, app state, networking, product widgets built from
+`nsh/base` parts, the app's own i18n catalogs and copy, and its `nsh.json` theme overrides — the
+library is application-neutral. Product-domain composites belong in the app; reusable pieces are
+contributed back through an OpenSpec change and a new tag.
+
+---
+
+# Skill reference — gates.md
+
+Source: https://github.com/jixoai/nsh-solid-glass/blob/main/skills/nsh-solid-glass/references/gates.md
+
+# Consumer gates
+
+What an app that consumes Solid Glass should run, and what runs only inside this repo. Paths:
+`<sg>` is wherever the submodule/vendored copy lives (`third_party/nsh-solid-glass` or
+`vendor/nsh-solid-glass`).
+
+## Consumer-runnable
+
+| Command | What it rejects |
+| --- | --- |
+| `nsh check` | Type errors. The only type check; run it after every change. |
+| `nsh test` | Headless app tests (`*.test.tsx` / `*.test.ts`). |
+| `nsh build` | Bundler/class-check errors `nsh check` cannot see. |
+| `node <sg>/scripts/lint-solid-glass.mjs --root .` | App UI files importing raw `nsh/base` `Select`/`Combobox` (named, aliased, namespace member, re-exports, wildcard); points at the Solid Glass barrel. Type-only forms ignored; `// solid-glass-lint-ignore standard-select` opts a wrapper file out. |
+| `node <sg>/scripts/check-test-practice.mjs --root .` | One app per test (nsh#9240): multi-open tests, `open(` in loops (unless declaring `test(...)` cases), `open(` in `beforeAll`/`afterAll`, multiple opens in a hook. |
+| `node <sg>/scripts/lint-solid-glass.mjs --self-test` · `node <sg>/scripts/check-test-practice.mjs --self-test` | Prove the gates themselves still fire (run both in CI). |
+
+Wire them into the app CI right after `nsh check`/`nsh test`/`nsh build`; the consumer root is `--root .`.
+
+## Repo-internal gates (reference for contributors; not shipped for apps)
+
+These read this repository's tracked `src/**`, `locales/**`, `theme/` and the demo manifest; they
+are not consumer gates (the consumer `--root <app>` mode is accepted only by `lint-solid-glass.mjs`
+and `check-test-practice.mjs`; `check-docs-distribution.mjs --root <dir>` scans another checkout of
+this repository, not a consumer app). If an app wants the corner/motion/i18n rules enforced too,
+keep the same conventions in review or add an app-local gate.
+
+| Script | Rule |
+| --- | --- |
+| `scripts/check-corners.mjs` / `--self-test` | Every radius comes from `corners(...)` or sits in a style object carrying `borderCurve`/`cornerCurve`; every class-ish string with `rounded` carries `corner-squircle`; template literals, conditionals, multiline props and per-corner radii understood; comments/prose not scanned. |
+| `scripts/check-motion.mjs` | Durations/curves come from `MOTION` in `src/sg/motion.ts`; no raw `transitionDuration`/`transitionTimingFunction`/`transitionProperty` literals outside `motion.ts`/`page-transition.tsx`. |
+| `scripts/check-i18n.mjs` | Every visible copy string goes through `t()`; locales `*.en.yml`/`*.zh-CN.yml` have identical key trees and `%{name}` placeholders. |
+| `scripts/check-kit-coverage.mjs` / `--self-test` | Every public barrel export is in the Preview catalog, in `INTEGRATION.md` and named in a test; non-component helpers are allowlisted. |
+| `scripts/check-kit-contracts.mjs` / `--self-test` | The source-shape contract probes (shells, materials, overlay a11y, PreviewPanel, SmallWindow, AI views, DecisionCard, ChartStatCard, Liquid Glass, docs guard). |
+| `scripts/check-contrast.mjs` / `--self-test` / `--report` | WCAG AA ink ratios over the theme composites in both schemes. |
+| `scripts/check-ai-parity.mjs` / `--self-test` | AI Elements parity pins against upstream and the recorded deviations. |
+| `scripts/check-icon.mjs` / `--self-test` | `assets/icon.png` and `assets/icon-macos.png` are 1024 RGBA PNGs; macOS artwork inset 824/1024 ± 2 pt; every `nsh.json` icon path exists. |
+| `scripts/gen-icon-data.mjs --check` | The inline brand icon data URI decodes to `assets/icon.svg` byte for byte. |
+| `scripts/gen-lucide.mjs --check` | The generated Lucide icon table matches its source. |
+| `scripts/check-scroll-gutter.mjs` / `--self-test` | `ScrollArea`/overlay `Scrollbar` reserve their trailing gutter instead of covering rows. |
+| `scripts/check-lazy-loading.mjs` / `--self-test` | Page/specimen registries stay behind literal dynamic `import()`; publish runs web-boot. |
+| `scripts/check-neutrality.mjs` | No legacy product/brand token in any tracked file. |
+| `scripts/check-version.mjs` / `--self-test` | `sg-v*` claims in docs match `SG_VERSION`; `nsh.json` version matches. |
+| `scripts/check-upstream-pin.mjs --check` / `--local` | `theme/solid-glass.json` matches its pinned upstream commit. |
+| `scripts/web-boot.mjs --self-test` | The packaged-site boot guard and the dark/light `sg-boot.css` output. |
+| `scripts/gen-llms.mjs --check` / `--self-test` | `llms.txt` / `llms-full.txt` are in sync with their sources and the bounded sections. |
+| `scripts/check-docs-distribution.mjs` / `--self-test` | The skill, references, `llms*.txt`, docs-site staging and README/INTEGRATION pointers. |
+
+## Minimum consumer CI
+
+```sh
+nsh check
+nsh test
+nsh build
+node third_party/nsh-solid-glass/scripts/lint-solid-glass.mjs --root .
+node third_party/nsh-solid-glass/scripts/check-test-practice.mjs --root .
+node third_party/nsh-solid-glass/scripts/lint-solid-glass.mjs --self-test
+node third_party/nsh-solid-glass/scripts/check-test-practice.mjs --self-test
+```
+
+The repository's own working tree runs `nsh check`, `nsh test .`, `nsh build` and every
+`scripts/check-*.mjs` (+ `--self-test`) in `.github/workflows/ci.yml`.
+
+---
+
+# Skill reference — getting-started.md
+
+Source: https://github.com/jixoai/nsh-solid-glass/blob/main/skills/nsh-solid-glass/references/getting-started.md
+
+# Getting started with Solid Glass
+
+Solid Glass is an NSH-only TSX library. This page wires it into an existing NSH app.
+
+## Requirements
+
+- NSH CLI **0.11.1+** (this repository pins `0.11.1`, commit `9b9260c`). `nsh check` is the only
+  type check; `nsh build` is the bundler's compile check; `nsh test` runs headless.
+- An NSH app (`nsh.json`, `tsconfig.json` extending `./.nsh/tsconfig.json`, an `App.tsx` entry).
+- Not an npm package: no React/Vite/DOM path exists. A React app must migrate to the nsh `web`
+  target first.
+
+## Install: git submodule + one local barrel
+
+Pin a tag (never a floating branch):
+
+```sh
+git submodule add https://github.com/jixoai/nsh-solid-glass.git vendor/nsh-solid-glass
+git -C vendor/nsh-solid-glass checkout sg-v2.14.0
+git add .gitmodules vendor/nsh-solid-glass
+git commit -m "vendor nsh-solid-glass at sg-v2.14.0"
+```
+
+The current pin is `sg-v2.14.0`; `sg-v1.4.0` is the minimum compliant pin (first tag with the MIT
+`LICENSE`), `sg-v1.6.0` also ships `NOTICE`. (`third_party/nsh-solid-glass` works equally — the
+scripts below take whatever path the submodule lives in.)
+
+Create one thin barrel and import from it everywhere:
+
+```ts
+// src/ui/solid-glass.ts
+export * from "../../vendor/nsh-solid-glass/src/sg/index";
+```
+
+```ts
+import { AppShell, Btn, corners, panel, type ShellItem } from "./ui/solid-glass";
+```
+
+The public layer imports no file assets (the brand mark is an inline data URI), so a submodule
+outside the app's directory is fine. Do not rely on a `tsconfig` `paths` alias until `nsh check`
+has been run with it; path mapping support is not verified.
+
+## `nsh.json` wiring
+
+```json
+{
+  "theme": "./vendor/nsh-solid-glass/theme/solid-glass.json",
+  "window": {
+    "title": "Northwind",
+    "defaultSize": { "width": 1440, "height": 900 },
+    "minSize": { "width": 760, "height": 560 },
+    "titleBar": { "style": "hidden", "height": 44 },
+    "transparent": true
+  }
+}
+```
+
+- `titleBar.style: "hidden"` lets the shells draw into the native title bar (`TitleBar()` reports
+  traffic-light/caption room; do **not** set `titleBar.controlsOffset` when using a shell).
+- `transparent: true` lets the macOS `behindWindow` sidebar material and Windows 11 blur show
+  through; the shells keep content opaque. Off the desktops/hidden title bar, safe areas are applied
+  automatically.
+- Windows desktop wants an explicit `<Window>`: either the default frameless Acrylic (shells draw
+  their own `windowControl` captions, 138 pt reserve) or the optional Mica path
+  (`<Window id="main" transparent={false} backdrop="window">` + `windowBackdrop="window"` on the
+  shell; needs `capabilities.windows: true` and `capabilities.application: true` with
+  `application.quitMode: "lastWindowClosed"`).
+- Copy actions (`CodeBlockCopyButton`, clipboard) need `"capabilities": { "clipboard": true }`.
+- Windows 10 lacks Acrylic/Mica: pass `nativeGlass={false}` (opaque fallback).
+- Keep `tsconfig.json` as generated: `{ "extends": "./.nsh/tsconfig.json", "include": ["**/*.ts", "**/*.tsx"] }`.
+
+## Minimal app
+
+```tsx
+// App.tsx
+import { mount, signal, Text, View, token } from "nsh";
+import { AppShell, Btn, type ShellItem } from "./ui/solid-glass";
+
+function App() {
+  const active = signal("home");
+  const items: ShellItem[] = [
+    { id: "home", title: "Home", icon: "activity", group: "main" },
+    { id: "settings", title: "Settings", icon: "settings", group: "main" },
+  ];
+  return (
+    <AppShell
+      items={items}
+      activeId={active()}
+      onNavigate={(id) => active.set(id)}
+      renderPage={(id) =>
+        id === "home" ? (
+          <View style={{ padding: 24, gap: 12 }}>
+            <Text style={{ color: token("foreground") }}>Home</Text>
+            <Btn label="Go to settings" onPress={() => active.set("settings")} />
+          </View>
+        ) : (
+          <Text style={{ padding: 24, color: token("foreground") }}>Settings</Text>
+        )
+      }
+    />
+  );
+}
+
+mount(() => <App />);
+```
+
+`ShellItem` requires `id`, `title`, `icon` (a Lucide `IconName`), `group`; optional `detail`,
+`badge`, `count`. `activeId` takes a getter to follow routes; `renderPage(id)` gives the shell a
+`PageStack` page transition. The other shells take the same props — see
+[layout-and-theming.md](layout-and-theming.md).
+
+## Verify
+
+```sh
+nsh check
+nsh build
+nsh test .
+node vendor/nsh-solid-glass/scripts/lint-solid-glass.mjs --root .
+node vendor/nsh-solid-glass/scripts/check-test-practice.mjs --root .
+```
+
+## `nsh add` audit
+
+The official NSH docs (`https://nsh.dev/docs/nshm.md`, `https://nsh.dev/docs/cli.md#nsh-add`) let
+an app install a **TSX nshm** — a Git repository whose `nsh.json` carries `name`, `version`, `nsh`
+range and `exports` (specifier → entry file) — with:
+
+```sh
+nsh add github:<owner>/<repo>[@<version>]      # e.g. nsh add github:native-shell/nsh-omarchy
+nsh add github:<owner>/<repo> --tag v1.4.0
+nsh add --path ../nsh-omarchy
+```
+
+**Checked 2026-12-31 on pinned nsh 0.11.1 (`9b9260c`) against this repository (`sg-v2.13.2`, the
+audited tag) — no working recipe exists yet; the submodule route above is the supported path.**
+Exact results (all outputs below were produced by the `sg-v2.13.2` audit; the manifest facts are
+unchanged in `sg-v2.14.0`):
+
+1. `nsh add github:jixoai/nsh-solid-glass@sg-v2.13.2`:
+   `error github:jixoai/nsh-solid-glass@sg-v2.13.2: "sg-v2.13.2" is not a version requirement: unexpected character 's' while parsing major version number`.
+   nsh parses Git version tags as semver after stripping one leading `v` (`crates/nsh-cli/src/nshm/fetch.rs` `tag_version`), and this repo tags releases `sg-v2.13.2` (and does not ship a single `v2.x` tag series aligned with `nsh.json`'s version), so a range cannot select a release.
+2. `nsh add github:jixoai/nsh-solid-glass --tag sg-v2.13.2` (and `@^2.13.2`, `@2.13.2`) resolves a commit/tag but then fails at the manifest:
+   `error nsh add: nsh.json and nsh.lock are unchanged: https://github.com/jixoai/nsh-solid-glass: "NSH Solid Glass" is not a package name`.
+   An nshm's `nsh.json` `name` must match `[A-Za-z0-9_][A-Za-z0-9_+.-]*` (`is_package_name`, `crates/nsh-cli/src/nshm/dep.rs`); this app manifest's `name` is `"NSH Solid Glass"`, not `nsh-solid-glass`.
+3. A probe copy of this repo with an nshm-flavoured `nsh.json` (`"name": "nsh-solid-glass"`, `"version": "2.13.2"`, `"nsh": "^0.11"`, `"exports": { "nsh-solid-glass": "src/sg/index.ts" }` added to the existing app keys) **does** install:
+   - `nsh add --path ../nsh-solid-glass` → `Added nsh-solid-glass v2.13.2 (../nsh-solid-glass) to dependencies`, `Import from "nsh-solid-glass"`;
+   - `nsh add file://<git repo with tag sg-v2.13.2 or v2.13.2>` → `Added nsh-solid-glass v2.13.2 (...) to dependencies`.
+   An app importing `AppShell`, `Btn` and `ShellItem` from `"nsh-solid-glass"` then passes `nsh check` and `nsh build` **once `nsh.json` `"theme"` points at the theme** (from `--path`: `"theme": "../nsh-solid-glass/theme/solid-glass.json"`; from a Git install: copy `theme/solid-glass.json` into the app, e.g. `./theme/solid-glass.json`). Without the theme the `nsh check` fails on `token("glass-control")`-style missing `Tokens` keys in the installed copy; a relative theme path cannot reach the `~/.nsh/nshms/` install directory.
+   In that probe copy `nsh check` and `nsh build` still ran as the app too, but with `warn nsh.json: unknown key \`exports\`, ignored` (and an `"nsh"` key would be ignored likewise); nsh decides "nshm manifest" by the presence of `exports`/`platform` or a `Cargo.toml` (`crates/nsh-cli/src/nshm/manifest.rs`) while the app loader warns about the unknown keys.
+4. So a real `nsh add` path would need, in this repository's own `nsh.json`: a package-name `"name"` (`nsh-solid-glass`), an `"nsh"` range, and `"exports"`; plus either semver tags `v2.x`/`2.x` matching `nsh.json` `"version"` (or `--tag sg-v2.13.2` documented as the only route) and a theme story for installed apps. None of that is claimed here in sg-v2.13.2 — change #206 records the audit and keeps the submodule route; a future change should re-run this probe before announcing `nsh add`.
+
+Recorded boundary of the probe: `nsh 0.11.1` on macOS, headless `nsh check`/`nsh build` of a
+scratch app in `/tmp`; the app's theme was wired by path, the installed-copy theme by a local copy.
+No file in this repository's `nsh.json` was changed. The failed Git adds leave an installed copy of
+this repository under `~/.nsh/nshms/github.com/jixoai/nsh-solid-glass/<rev>/` (nsh keeps installed
+nshms after a failed manifest check; the scratch `/tmp` app is what gets removed). See
+`INTEGRATION.md` §10 "Agent docs & distribution" → "The `nsh add` audit" for the maintainer-facing
+record.
+
+---
+
+# Skill reference — icons.md
+
+Source: https://github.com/jixoai/nsh-solid-glass/blob/main/skills/nsh-solid-glass/references/icons.md
+
+# App icon — the Vitro standard (recommended, not enforced)
+
+A **SHOULD**, not a hard rule: apps built with Solid Glass make their app icon with
+[Vitro](https://github.com/jhao941/Vitro) (MIT) from **one LOGO artwork only**, so every platform
+— macOS, iOS, Windows, Linux, Android and web — ships the same **macOS squircle (continuous-corner)
+Liquid Glass** icon. The canonical document is `docs/ICONS.md` (shipped next to this skill on the
+repo and docs site); this page is self-contained so the recipe works before that document is read.
+
+## Why LOGO-only + one squircle
+
+- One artwork, one source of truth: replacing the logo re-exports the whole icon set.
+- The macOS 26+ icon shape (the superellipse squircle) plus the layered Liquid Glass finish is the
+  reference look across platforms; do not draw your own rounded-square mask, bake shadows/highlights
+  into the artwork, or add text that is not essential (HIG).
+- Keep the icon layers flat, full-canvas 1024 × 1024 SVG/PNG artwork (text and strokes converted to
+  outlines) inside an Icon Composer `.icon` document; Vitro writes/reads `.icon` folders.
+
+## Prerequisites and limits (be honest)
+
+- Vitro is a macOS app + CLI (`vitro` lives in `Vitro.app/Contents/Resources/vitro`; install the
+  release dmg or build it from source). `vitro doctor` checks its private-framework renderer and
+  Xcode tools after a macOS/Xcode update.
+- Rendering uses macOS 27 private frameworks; they can break across OS updates — run `vitro doctor`
+  after updates.
+- `vitro verify` and `vitro export car` (compiled `Assets.car` / `AppIcon.icns`) need Xcode's
+  `actool`/`ictool`; `vitro new`, `vitro render`, `vitro fix strokes`, `vitro fit-groups` and
+  `vitro export iconset` work without Xcode.
+- Xcode's asset compiler rejects more than four visible groups per appearance ("Too many visible
+  groups") — `vitro fit-groups` merges them.
+- OS 26 fills SVG strokes; `vitro fix strokes` converts them to outlines.
+
+## Copy-paste path from one LOGO to the platform icon set
+
+```sh
+# 0. one 1024 × 1024 full-canvas SVG/PNG LOGO; optionally copy the template assets/icon.icon
+#    (built from assets/icon.svg) and replace its artwork instead of starting empty:
+vitro info assets/icon.icon                                  # template: lists the Logo group/layer
+
+# 1. build an icon from the LOGO (each --group is a group, top to bottom; files are its layers)
+vitro new my-app.icon --group Logo=logo.svg                  # add --vector for one layer per SVG element
+
+# 2. check and fix renderer limits
+vitro check my-app.icon                                      # group count, missing assets, strokes, soft images
+vitro fix strokes my-app.icon --in-place                     # when check reports SVG strokes / invisible shapes
+vitro fit-groups my-app.icon --in-place                      # when more than four groups are visible
+
+# 3. look at every appearance over light and dark
+vitro render my-app.icon --appearance all --overview -o renders   # default/dark/clear/tinted, four groups
+
+# 4. export the platform icon set (PNG sizes + .icns; works without Xcode)
+vitro export iconset my-app.icon -o out --icns --sizes mac,ios,all
+#   --sizes: full (canvas), all (every device size), mac, ios, watchos, or explicit pixel sizes
+#   --appearance default|dark|clear-light|clear-dark|tinted-light|tinted-dark|all
+#   --plain draws what Icon Composer / the system draw without Vitro's own effects
+vitro export car my-app.icon -o out --platform macos         # optional: Assets.car via Xcode actool
+vitro verify my-app.icon -o verify-out                       # optional: compares with Icon Composer (Xcode)
+```
+
+`vitro export iconset` writes PNGs named `<Name>-<Appearance>-1024.png` (with `--sizes all`) and
+`<Name>-<Appearance>-<Device>-<Point>@<Scale>.png`, plus `.icns` files per appearance; take the
+1024 × 1024 RGBA PNG as the app's icon source and resize/assign it to the `nsh.json` `icon` map:
+
+```json
+{
+  "icon": {
+    "macos": "assets/icon-macos.png",
+    "web": "assets/icon.png",
+    "windows": "assets/icon.png",
+    "linux": "assets/icon.png",
+    "ios": "assets/icon.png",
+    "android": "assets/icon.png"
+  }
+}
+```
+
+- `web`/`windows`/`linux`/`ios`/`android` use a full-bleed 1024 × 1024 square PNG; `macos` uses the
+  transparent-canvas 1024 PNG whose opaque artwork is inset ~100 pt on every side (the 824/1024
+  macOS grid — see this repo's `assets/icon-macos.png` and `scripts/check-icon.mjs`).
+- `vitro skill install` installs Vitro's own bundled `app-icons` agent skill
+  (`/Applications/Vitro.app/Contents/Resources/Skills/app-icons/SKILL.md`) if the agent wants the
+  full layered-icon workflow (materials, dark/clear/tinted appearances, techniques).
+- Never use SF Symbols or Apple artwork in an icon/logo (license); imported system icons are for
+  study only.
+
+## This repository's state
+
+- The demo's own 1024 PNGs (`assets/icon.png`, `assets/icon-macos.png`) and the icon gate
+  (`node scripts/check-icon.mjs`, rule (c) every `nsh.json` icon path exists) are unchanged.
+- The template `assets/icon.icon` (a Vitro/Icon Composer document built from the canonical
+  `assets/icon.svg`) is the reference a consumer copies and replaces with its own LOGO; see
+  `docs/ICONS.md` for its full description (or generate one yourself with
+  `vitro new assets/icon.icon --group Logo=assets/icon.svg`).
+
+---
+
+# Skill reference — layout-and-theming.md
+
+Source: https://github.com/jixoai/nsh-solid-glass/blob/main/skills/nsh-solid-glass/references/layout-and-theming.md
+
+# Layout, theme, materials, corners, motion and copy
+
+The design system's sources of truth, in consumption order. The normative text is
+`INTEGRATION.md` §1–§3; this page is the working summary.
+
+## Theme tokens
+
+`theme/solid-glass.json` carries the shadcn light/dark `cssVars` plus the Solid Glass `glass-*`
+material tokens and `brand`/`brand-foreground`/`brand-muted`/`link`/`status-*` (and the derived HUD
+tokens `signal`, `signal-soft`, `signal-line`, `hud-fill`, `hud-edge`). Point `nsh.json` `"theme"`
+at the submodule's file and override tokens **in the app's own theme file** for brand colours; never
+hard-code hex, `rgb()`/`hsl()` or palette classes in pages:
+
+```ts
+const color = token("foreground");
+```
+
+`token()` accepts the colour/number/font-family tokens; `primary-solid`/`mark-solid` and
+`glass-blur*` are kept for upstream parity only. `token()` is imported from `"nsh"` (the library
+only re-exports materials).
+
+## Materials (`src/sg/materials.ts`, from the barrel)
+
+| Export | What it is |
+| --- | --- |
+| `R` | Radii: `card` 14, `control` 11, `pill` 999, `floating` 18 |
+| `BLUR` | `pane` `blur(26px) saturate(180%)`, `control` `blur(14px)`; `HUD_BLUR` 30 pt |
+| `cornerCurve`, `corners(r)` | `{ borderRadius: r, borderCurve: "continuous" }` spreadable |
+| `pane()`, `panel()`, `popover()`, `control()`, `barSurface()`, `field()`, `primary()`, `primaryDown()`, `ink()`, `well()`, `knob()`, `selected()`, `hovered()`, `pressed()`, `badge()`, `text()` | Surface/state/text recipes built from tokens |
+| `floatingSurface()`, `floatingChrome()`, `floatingWindowChrome()`, `floatingPanel()` | The floating-canvas chrome and its inner slot pane |
+| `hudSurface()`, `hudBackdrop()`, `HUD_SHADOW_MARGIN`/`EXTENT`/`LAYERS`, `shadowLayerReach()`, `hudShadowExtent()` | HUD face and its window backdrop/margin |
+| `toneToken(tone)`, `toneInk(tone)`, `SemanticTone` | Accessible semantic tone ink |
+
+Recipes read `colorScheme()`/`token()` inside render, so they follow a light/dark switch. The
+four Solid Glass rules: **finish at the edge** (rim, inner hairline, outer edge, contact, shade —
+never a gradient across a face), **heavy not airy**, **depth is thickness** (panel < card <
+popover), **one state** (hovered, selected and held-open share the same clear pane).
+
+Blur-less hosts are handled centrally by the internal blur gate (`src/sg/blur-gate.ts`): every
+material helper already returns the opaque token fill with no `backdropFilter` on Linux/GTK,
+Android (every API level in nsh 0.11.1, `longbridge/nsh#8715`) and terminals, so **do not add your
+own `backdropFilter`** on a blur-less host — the shells, materials and `ProgressiveBlur` apply the
+gate for you (the gate is not a barrel export; consumers never import it). The shell sidebar blur
+ramps (`ProgressiveBlur`: MagicUI four-stop band masks, scroll-driven translate reveal) are wired
+into the shells and `PreviewPanel`. A custom pane that hosts a `ProgressiveBlur` stack must ground
+itself on the pane's own style — `{ backgroundColor: token("background"), backgroundImage:
+layers.map((layer) => `linear-gradient(${layer}, ${layer})`).join(", "), backdropFilter: BLUR.pane }`
+(the inline host-grounding recipe in `INTEGRATION.md` §6's `sg-v2.10.0` `rampBaseStyle` migration
+note; the `groundedFill`/`groundedSurface` helpers are internal to `src/sg/ground.tsx`, not barrel
+exports) — or the blur pulls a pale haze from a translucent parent. In practice, use the shells or
+`PreviewPanel`, which already ground their surfaces.
+
+## Continuous corners
+
+```ts
+import { corners, concentric, R } from "./ui/solid-glass";
+
+// own style object, own curve
+const cardStyle = { ...corners(R.card), padding: 16, backgroundColor: token("card") };
+// nested: inner = outer - inset (never inline subtraction inside corners)
+const innerStyle = { ...corners(concentric(R.card, 6)) };
+```
+
+- Every style object with `borderRadius` or a per-corner radius uses `...corners(r)` (or pairs the
+  radius with `borderCurve: cornerCurve` in the same object). Do not repeat `borderCurve` beside
+  `...corners()`.
+- Every class-ish string (`class`, `className`, `*Class` props/variables, templates, conditionals)
+  carrying a `rounded` utility also carries `corner-squircle`.
+- Put the curve in the component's own style — never inherit it from a parent. Radius values stay
+  as they are; pills stay pills (`R.pill`). Nested radii are concentric: `concentric(outer, inset)`.
+  Rounded parts (indicator/thumb/caret/range) derive from their track or stay pills.
+- Windows and GPUI draw circular corners of the same radius; web draws continuous only where
+  `radius × 1.528 <= min(width, height) / 2` (pills fall back to circular — do not claim every web
+  view is visibly superelliptical).
+
+## Motion vocabulary (`src/sg/motion.ts`)
+
+`MOTION`: `fast` 120, `base` 150, `medium` 200, `slow` 240, `flow` 300, `page` 240 ms (plus
+`hud` 220, `hudMorph` 280, `hudPanel` 260, `breath` 4800); easings `ease`, `easeInOut`, `move`,
+`float`, `spring`. Build transitions with `motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow")`,
+`popupMotion()` (200 ms fade/zoom/slide for popup surfaces, paired with `POPUP_START`/`POPUP_END`/
+`POPUP_EXIT`) or `blurReveal()`. No raw `transitionDuration`/`transitionTimingFunction`/
+`transitionProperty` literals in app code; reduced motion is honoured by these helpers
+(`motion()` snaps). Page switches: give the shell `renderPage={(id) => …}` — `PageStack` pairs
+leaving/entering views with `sharedBounds`/`sharedTransition` and a 14 pt/14 px/280 ms blur, alternating
+direction; reduced motion skips the clone. For a custom page stack, use `pageMotion(direction, phase)`,
+`nextDirection()` and `cloneTop(scrollY)`.
+
+## Bilingual by default (en + zh-CN)
+
+Every user-visible string, accessibility label, placeholder, sample-data label and `labels` field
+goes through `t()` from `nsh/i18n`; copy lives only in `locales/<name>.en.yml` and
+`locales/<name>.zh-CN.yml` with identical key trees and `%{name}` placeholders:
+
+- Kit components are prop-driven with English defaults: `ShellLabels` (one shared set: collapse/
+  expand, menus, light/dark, more, all pages, close, `minimizeWindow`/`maximizeWindow`/
+  `restoreWindow`/`closeWindow`), `AIChatLabels`, `DecisionCardLabels`, `ChartStatCardLabels`,
+  `PreviewPanelLabels`, `SearchFieldLabels`, `PasswordInputLabels`, `CalendarLabels`, and the HUD
+  labels. Pass every field through `t(...)` in the app so a language switch relabels in place.
+- Shells carry no locale files. `LanguageSwitcher` (from the barrel) is self-contained and calls
+  `setLocale`; pass it as `languageControl={<LanguageSwitcher />}`. `applyLocalePreference` /
+  `localePreference` implement follow-system / English / zh-CN.
+- No bare visible copy in pages; sentence case, no marketing fog; CJK + English is fine.
+
+## Brand and language
+
+With no `brand.logo`/`brand.glyph`, all three shells render `GlassMark` (an inline
+`data:image/svg+xml;base64` image; the public layer imports no file assets). Pass your own
+`brand={{ name, subtitle?, glyph?, logo? }}`. `brand.version` shows the Solid Glass release chip in
+the demo; a consumer passes its own header meta instead.
+
+## Width, safe areas and back
+
+- The shells handle title-bar room (`titleBar().left` traffic lights, `titleBar().right` Windows
+  captions; shell-drawn `windowControl` buttons on a frameless Windows window with a 138 pt reserve),
+  safe areas (top off-desktop, sides/bottom on phones), narrow layouts (AppShell/NativeShell rail
+  → drawer/compact, UnifiedShell overlay sidebar below 760 pt / compact) and the phone bottom bar
+  (NativeShell, `mobileNav` rows) themselves. Do not set `titleBar.controlsOffset` with a shell.
+- `onBack?: () => boolean` on all three shells is **app-level** back routing for flat in-shell
+  routing: the shell registers one `nsh/mobile` `BackHandler` listener only while its overlay is
+  open or `onBack` is provided; the overlay closes first, then `props.onBack?.() === true` handles
+  it; `false`/omitted falls through to nsh's default (top `NavStack` pop, else app exit). Page-level
+  interception belongs to `NavPage` (`popOnBack`, `onBackPress`, `onDismiss`, `popOnSwipe`).
+  Do not return `false` from a bare `BackHandler` listener to "fall through" on nsh 0.12 (`longbridge/nsh#9242`
+  regression; pinned 0.11.1 is fine) — let the shells own the listener.
+- `onItemIntent?(id)` on shells and `onEntryIntent?(entryId)` on `PreviewPanel` are report-only
+  preload hooks (hover + keyboard focus); use them to start a lazy `import()` before navigation.
+
+## Platform truth (measured vs documented)
+
+macOS, Windows 11 and web are the measured hosts; Linux/GTK, iOS and Android remain documented-only
+unless you measured them. Blur: native material on macOS/iOS; CSS on web and transparent Windows;
+**none** on Linux/GTK, Android at every API level in nsh 0.11.1 (`longbridge/nsh#8715`), GPUI, TUI
+(use the opaque fallback those paths select automatically, or pass `nativeGlass={false}` /
+`glass: "off"` / `mode: "fallback"` / `sidebarBlurMode="fallback"` for a GPUI embed). The per-platform
+table lives in `research/platform-matrix-0.10.md` and `INTEGRATION.md` §5.
+
+---
+
+# Skill reference — liquid-glass.md
+
+Source: https://github.com/jixoai/nsh-solid-glass/blob/main/skills/nsh-solid-glass/references/liquid-glass.md
+
+# Liquid Glass on NSH — the nsh#9376 best practices
+
+Source of the rules: `longbridge/nsh#9376` ("Teach the design guide how to get Liquid Glass right",
+merged 2026-12-31), the official Design Guides section "Liquid Glass and macOS-style interfaces"
+(https://nsh.dev/docs/design-guides.md). The library's Liquid Glass controls (`LiquidButton`,
+`LiquidMenu`) and the shell window materials follow these; a consumer app composing its own glass
+surfaces should too. nsh's own Liquid Glass guide is in the `nsh` skill's Design Guides.
+
+## Where glass belongs
+
+Glass is for **small parts that float over content that moves**: a composer, a menu, a pill, a
+toolbar's buttons, the selected tab. The page itself, its cards and its settings groups are plain
+fills (`pane()`/`panel()`/`card`). **No glass as large as the window or a pane:** a window material
+under a window-sized or pane-sized glass held scrolling at ~55 fps versus ~115 fps with plain fills
+(120 Hz M3 MacBook, one app — upstream's measurement). Keep reading/editing surfaces opaque. Keep
+glass to **one layer per region**: never stack `glassEffect` inside `glassEffect` (no glass sidebar
+inside a glass window root, no glass tab inside a glass tab strip). Adjacent glass regions part with
+a two-line bevel divider (1 px specular highlight next to 1 px dark hairline), not heavy borders.
+
+## The rules (each one a common failure)
+
+| Rule | Why |
+| --- | --- |
+| **The colour is the tint** — `backgroundColor: "transparent"`, `borderWidth: 0`, colour in `glassTintColor` | A `backgroundColor` is drawn *over* the glass; even a 30–50% fill turns a composer, menu or button into a flat grey slab |
+| **Calibrate the tint by what lies on it, light and dark apart** | Below ~0.3 dark glass lets text behind compete with placeholder; above ~0.8 it is a flat fill again; over a white page light glass flattens from ~0.55 |
+| **Use `"regular"` under text, not `"clear"`** | With Reduce Transparency on, macOS draws `"clear"` as an opaque dark grey, in light mode too; `"regular"` turns into a plain light/dark fill. `"clear"` only over a controlled backdrop (iOS pills over photos/video) |
+| **Give a glass surface its own edge** — one 0.5 px hairline + one soft shadow (`0 6px 20px` at ~0.10 light / 0.42 dark); in dark the light line is an `inset` | The material shows no edge on a white page and a popup window on macOS has no shadow; an outer light line in dark refracts into bright smears inside the menu |
+| **Interactive glass goes on the pressable view itself**: `"regular interactive"` while enabled, plain `"regular"` while disabled | On iOS/macOS interactive glass takes touches that land on it — glass on a child can keep a press from the view around it; a disabled control must not swell under the finger |
+| **Never smother interactive glass** — no opaque `backgroundColor`, solid border or heavy `boxShadow` over it; at most a `glassTintColor` | They block the lensing, specular rim and pointer highlight; let the material draw its edge |
+| **One curve** — `borderCurve: "continuous"` on cards/menus/dialogs/sheets, `borderCurve: "circular"` on capsules/pills | The material, tint fill, hairline and clipping mask must match; inner rows concentric (`outerRadius − padding`); add 1 pt horizontal padding when switching a tab/pill from bordered to borderless glass so labels do not shift |
+| **Lighten hover/pressed/shadow on glass** — low-alpha foreground washes, scale highlights ~0.6× on Windows Acrylic; a single hairline shadow instead of multi-layer drop shadows | Solid opaque hover tokens look like flat patches pasted on; heavy shadows show through translucent glass as dark smudges |
+| **Let an iOS sheet's own glass show** — a wash of the popover colour over it (~0.5 light, 0.6 dark), opaque at full height | From iOS 26 a sheet below full height is Liquid Glass; an opaque popup background hides it; muted small labels lose ~25% contrast on it |
+| **Darken light panes with the theme, not black** | Mixing black into an inactive light pane turns warm/tinted themes muddy grey; keep the clean theme background and dim headers/content instead |
+| **Windows 11:** Acrylic (`backdrop: "popover"`) for translucent windows, `"sidebar"` (Mica Alt) for secondary; popups/menus near-opaque (~0.96) | Popups/partial redraws over native canvases do not reliably blur and can leave stale-frame ghosts |
+| **Open the window ready for material from frame one** | `transparent` (macOS) and `backdrop` (Windows) are fixed at open — open transparent and paint an opaque ground for an opaque/Classic mode instead of recreating the window |
+| **Do not rely on `backdropFilter` alone to blur the desktop on macOS 14–15** | On macOS `backdropFilter` blurs within the window only; `glassEffect`/`glassTintColor` draw nothing before macOS 26; an explicit `backdrop` overrides `glassEffect`, so leave `macos.backdrop` `undefined` on macOS 26+ |
+| **Keep Linux and blur-less Android opaque** | Never ship a bare 50% translucent background where no blur exists; legible text wins |
+
+**Tint starting table (`glassTintColor` alpha):**
+
+| On the glass | Light | Dark |
+| --- | --- | --- |
+| Menu, toast (short rows, large hit areas) | 0.34 of white | 0.42 of the dark surface colour |
+| Composer or a bar with muted text | 0.32 of white (0.50 while typing) | 0.58 (0.64 while typing) |
+| Quiet button | 0.56 of white | 0.08 of white |
+| Coloured button with a label in that colour | 0.20 | 0.26 |
+| Coloured pill with a white label | 0.78 | 0.72 |
+| Main action, pure black (white in dark) | 0.88 | 0.88 |
+
+**What a surface is, per platform** (the design guide's cross-platform table):
+
+| Platform | Window chrome | Floating surfaces |
+| --- | --- | --- |
+| macOS 26+ | plain opaque fills; a window that must show the desktop uses `backdrop: "sidebar"` | `glassEffect: "regular"` (`"regular interactive"` on controls) + `glassTintColor`, transparent background, hairline + one soft shadow |
+| macOS 14–15 | transparent window + explicit `behindWindow` backdrop under a denser wash | `backdropFilter: "blur(24px) saturate(1.4)"` + tinted wash |
+| iOS 26+ | native `NavPage` chrome | `glassEffect: "regular"` + `glassTintColor`, transparent background, `borderWidth: 0` |
+| iOS < 26 | native `NavPage` chrome | `backdropFilter` + light tint or near-opaque fill + 1 pt hairline |
+| Windows 11 | Acrylic (`"popover"`) or Mica Alt (`"sidebar"`) | near-opaque popups (~0.96) |
+| Linux, Android (nsh 0.11.1 blur-less) | opaque theme surface | opaque fill + crisp hairline + soft shadow |
+
+## In this library
+
+- **`LiquidButton`, `LiquidMenu`** (`src/sg/kit/liquid.tsx`): native `glassEffect` + `glassTintColor`
+  on iOS 26+/macOS 26+ (interactive only while enabled), the Solid Glass controls unchanged on
+  every other tier (Windows, Linux, Android at every API level in nsh 0.11.1, older OS versions, web
+  without opt-in, `glass: "off"`). Tiers from `liquidTier()`: `interactive`, `material`, `css`
+  (opt-in `webGlass: "css"` — blur + Canvas rim, no refraction), `shader` (reserved), `fallback`.
+  Props: `tone` (`glass`/`primary`/`destructive`), `variant`, `material` (`regular`/`clear`), `shape`
+  (`capsule` = `R.pill`, `rounded` = `R.control`), `tint`, `interactive`, `glass` (`auto`/`off`),
+  `webGlass` (`off`/`css`/`shader`). `LiquidMenu` is `nsh/base` `Menu` on a native tier (native
+  placement/dismissal/focus/keyboard; `expand` scales from the trigger edge via `liquidMenuOrigin()`;
+  no neck/morph; on a fallback tier it returns `DropdownMenu` with the same rows and props).
+  **The rules above are implemented in these controls for every glass surface the app draws** —
+  transparent background, colour in `glassTintColor`; tints from the calibration table
+  (`LIQUID_TINT_TABLE`, `liquidTintFor`; no literal hex); own 0.5 px hairline + soft shadow
+  (`liquidEdgeShadow`; light line inset in dark; interactive buttons carry it too); `regular` under
+  text (`clear` opt-in); `"regular interactive"` only while enabled (disabled plain `"regular"`, the
+  pure `liquidButtonControl` seam); glass on the pressable view; one main-action exception
+  (`tone="primary"`, ≈0.88). The transparent-background recipe landed with `feat-sg-liquid-glass-9376`
+  (issue #206); the web blur tier keeps a ≤0.8 fill + `backdropFilter` + same edge and the Solid Glass
+  fallback is unchanged. Owner 2026-12-31: the neutral theme allows the guide's literal white/black/dark-surface tints in
+  `liquid.tsx` (ink, fallbacks, rings token-driven). `research/liquid-glass.md` is the study.
+- **The window-material exception (recorded).** The AppShell floating canvas, `NativeShell` and
+  `SmallWindow` keep the macOS `backdrop: "sidebar"` `behindWindow` native material (the window must
+  show the desktop), with nothing opaque over it and no glass pane on top — a deliberate exception to
+  "no glass as large as the window", with the scrolling frame-rate cost unmeasured here. Windows uses
+  Acrylic (`backdrop: "popover"`) by default or the optional Mica path (`windowBackdrop="window"`);
+  iOS uses `backdropMaterial: "regular"` + `BLUR.pane`; web uses CSS blur + a 78% wash; everything
+  else is the opaque fallback.
+- **Sheets** (`Sheet`/`Drawer`) sit on the native `Dialog` layer; the library keeps the Solid Glass
+  `popover()` surface on the pane. A consumer adding glass to a sheet body follows the iOS sheet
+  wash rule above. Popups/dialogs/toasts/HUD use the Solid Glass faces (the opaque/token paths), not
+  stacked native glass.
+- **Look at the glass where it is drawn.** A headless test does not draw the material,
+  `app.screenshot` in the iOS simulator leaves out its blur, and a locked Mac draws it plain grey.
+  Hold the rules in tests instead: export the glass styles per material and check that `liquid` has
+  `backgroundColor: "transparent"` with a tint ≤ 0.8 (main action ≤ 0.9), that `blur` has a
+  `backdropFilter` and a fill ≤ 0.8, and that a menu keeps its hairline and shadow in both
+  appearances. The library's contract gate (`scripts/check-kit-contracts.mjs`) pins these.
+- **Recorded limits:** nsh 0.11.1 exposes no glass-availability, reduce-transparency or adaptive-luma
+  accessor; the truthful gate is `platform.os` + `platform.version` plus the `glass: "off"` /
+  `nativeGlass={false}` escape hatch for embedding hosts. iOS 26/macOS 26+ virtualised hosts and
+  `clear` under Reduce Transparency stay documented-only. `research/liquid-glass.md` is the full
+  study, deviations and measurements.
+
+---
+
+# Skill reference — testing.md
+
+Source: https://github.com/jixoai/nsh-solid-glass/blob/main/skills/nsh-solid-glass/references/testing.md
+
+# Testing practice — one app per test (nsh#9240) and the consumer gates
+
+The library's own suite and every consumer app that inherits it follow **one app per test**, the
+supported practice after upstream `longbridge/nsh#9240` (recorded with measurements in
+`research/testing-practice.md`; contract in `INTEGRATION.md` §5 "Testing practice for consumer apps").
+
+## The rule
+
+1. **One app per test.** A `test(...)`/`it(...)` callback calls `open(` at most once. A scenario that
+   needs a second app is a second `test(...)`; keep the scenario in the test name so a failure names
+   it.
+2. **Matrices declare one test per case.** A loop over pages/platforms/widths declares
+   `for (const page of pages) { test(\`page ${page}\`, async () => { const app = await open("./App.tsx"); … }); }`
+   — never a loop of `open()` calls inside one test or at module scope.
+3. **No `open(` in `beforeAll`/`afterAll`** (those apps stay alive until the block ends).
+   `beforeEach` may open once. `describe`, `test.skip`, `test.only`, `test.todo` are fine.
+4. **Fixtures and product code do not change.** Splitting is per-app state only: keep every
+   assertion and selector. A local helper that does not call `open(` (e.g. `const go = async (app,
+   width, label) => …`) is fine.
+
+Why: under `nsh test` every `open()` starts an app the runner closes only when its test ends
+(`Session::close_apps_since`); under `--target` each `open()` also starts a dev server + host
+process (`crates/nsh-cli/src/test_host.rs`). 139 sequential opens in one test peaked at ~8.3 GB
+under `--target tui`; four concurrent runs reached 252 hosts / ~40 GB and panicked macOS. There is no
+`app.close()` in nsh 0.11.1. The maintainer's reply (huacnlee, 2026-12-30): declare each page as
+its own `test(...)`; the runner closes a test's apps before the next test starts.
+
+## The gate
+
+```sh
+node third_party/nsh-solid-glass/scripts/check-test-practice.mjs --root .     # consumer app
+node third_party/nsh-solid-glass/scripts/check-test-practice.mjs --self-test  # 75 checks
+node scripts/check-test-practice.mjs                                          # this repo
+```
+
+`--root <consumer-root>` walks the app root for `*.test.ts`/`*.test.tsx` (skips `node_modules`,
+`.git`, `.worktrees`, `.nsh`, `dist`, `build`, `target`, `coverage`, `.next`, `out`, and any copy of
+the Solid Glass layer: a directory holding `src/sg/version.ts` at its top level — so the pinned
+submodule's own tests are not refactored by the app). Rules:
+
+- `[multi-open]` — a `test`/`it`/`test.skip`/`test.only` callback contains more than one `open(`;
+- `[loop-open]` — `open(` inside a `for`/`for await`/`while`/`do`/`.forEach(`/`.map(`/`.reduce(` loop
+  that is not only declaring `test(...)` cases;
+- `[block-open]` — `open(` inside `beforeAll`/`afterAll`;
+- `[hook-open]` — `beforeEach`/`afterEach` calls `open(` more than once.
+
+The scanner is token-based: comments, string/template literals and regex literals are skipped (prose
+such as `open(` in a comment or test name does not count); only a plain `open(` identifier call
+counts. Simple `test`/`it` aliases are followed (direct bindings, `?:` ternaries, logical fallbacks,
+multi-declarator, type-annotated, named import aliases from `nsh/test`) with scoped shadowing
+(nested `const`/`let`/`var`/destructuring/parameter/`function`/loop-header declarations shadow only
+their own block/function/loop body). Boundaries: helper-indirect opens, template `${…}` code,
+`.filter`/`.find` callbacks, reassigned/namespace-member/computed/`test.each`/helper-called
+aliases, `--target` not measured locally (the measurements are upstream's, cited).
+
+## Test harness patterns
+
+- Open the real app entry, then drive it by role/label/text/testID: `app.press("label:…")`,
+  `app.shows("id:…")`, `app.waitFor("Count: 0")`, `app.accessibility("id:…")`, `app.layout("id:…")`,
+  `app.viewStyle("id:…")`. Headless `app.layout` frames are pre-transform and `app.viewStyle` has no
+  `translate`/`backdropFilter` — read accessibility state or pure helpers for those.
+- Every overlay and control the feature adds gets a live test: press its trigger, press the option
+  or item by label, wait for the result, press Escape / outside to close. A test that only waits for
+  a heading proves nothing.
+- Deterministic time: pass a fixed `now` (the controller/card options accept one) and avoid reading
+  the wall clock in assertions.
+- The test timeout is 30 s by default (`test("syncs", body, 60_000)` overrides).
+- Drive each page/scenario as its own `for (...) test(...)` declaration (a failing page names itself
+  and the remaining pages still run).
+
+See `research/testing-practice.md` for the upstream #9240 measurements and every boundary, and
+[gates.md](gates.md) for the full consumer gate list.
+
+---
+
+# Skill reference — upgrading.md
+
+Source: https://github.com/jixoai/nsh-solid-glass/blob/main/skills/nsh-solid-glass/references/upgrading.md
+
+# Pins, tags and upgrading
+
+## Tag policy
+
+- Releases are tagged `sg-v<major>.<minor>.<patch>`; the public version covers `src/sg/**` (incl.
+  the generated inline brand icon) + `theme/solid-glass.json`. `src/pages/**`, `src/shell/**`,
+  `src/preview/**` and `App.tsx` are demo code and never part of the version.
+- **Current pin:** `sg-v2.14.0` (additive minor on top of `sg-v2.13.2`: unified shell header
+  brand and `brandMode`, additive `edgeFade` list-edge masks, Liquid Glass tuned the nsh#9376 way
+  (`liquidButtonControl`), the Vitro icon standard (`docs/ICONS.md`) and the consumer agent
+  docs/skill/`llms.txt` distribution; README screenshots recaptured on `sg-v2.14.0` / nsh 0.11.1).
+- **Minimum compliant pin:** `sg-v1.4.0` (first tag with the MIT `LICENSE`); `sg-v1.6.0` also ships
+  `NOTICE`. Earlier tags predate the license files — do not pin them for new work.
+- **Pin a tag or an explicit commit, never a floating branch.** Breaking changes are called out in
+  `INTEGRATION.md` §6 migration notes (e.g. `sg-v2.10.0` removed public `rampBaseStyle`;
+  `sg-v2.10.0`/`sg-v2.13.0` narrowed `SmallWindowTier`/`nativeToolbarBrandShown` unions).
+- **Runtime pin:** nsh **0.11.1** (`9b9260c`); `nsh check`/`nsh test`/`nsh build` are the gate. A
+  newer nsh may work but is not what this tag was verified against.
+
+## Upgrading the submodule
+
+```sh
+cd vendor/nsh-solid-glass
+git fetch --tags origin
+git checkout sg-v2.x.y
+cd ../..
+# 1. read the migration notes for every tag between your old pin and the new one:
+#    INTEGRATION.md §6 "Pins, tags and version policy" (- **Migration notes for `sg-v…`** entries)
+# 2. run the gates and the app's own tests on the new pin:
+nsh check && nsh test . && nsh build
+node vendor/nsh-solid-glass/scripts/lint-solid-glass.mjs --root .
+node vendor/nsh-solid-glass/scripts/check-test-practice.mjs --root .
+# 3. commit the submodule pointer
+git add vendor/nsh-solid-glass && git commit -m "vendor nsh-solid-glass at sg-v2.x.y"
+```
+
+Checklist when the migration notes mention:
+
+- **a removed/renamed export or narrowed type union** (breaking): update every call site before
+  committing the bump; the compiler reports them.
+- **a theme token or material change**: re-check light and dark screenshots; a brand override lives
+  in the app's own theme file and should keep working (tokens are semantic).
+- **a new optional prop or component**: adopt it in a later change, not inside the bump.
+- **a behaviour change** (e.g. `SmallWindow`'s material, Windows left sidebar, `NavPage`'s back
+  contract, `LiquidButton`'s native tier): glance at the notes' "Limits" line — a headless-only
+  verification is not a real-host run.
+
+Also upgrade the agent docs in the same change: the skill (`skills/nsh-solid-glass/`) and
+`llms.txt` live in the submodule at the tag, so checking out the new tag brings their new version;
+re-read `SKILL.md` after a minor bump (a new component family or gate command may appear).
+
+## Upgrading NSH itself
+
+The library pins nsh 0.11.1; a newer nsh release is re-tested by the maintainers before moving the
+pin (`scripts/check-nsh-release.mjs` reports newer releases). If your app upgrades nsh, run the
+gates above and compare against `INTEGRATION.md` §5 "Platform matrix" — the known upstream
+trackers are `longbridge/nsh#8715` (Android blur), `#9240` (one app per test),
+`#9242` (0.12.0 back-listener regression), and `#9376` (Liquid Glass design guide).
+
+## Reporting gaps
+
+File issues on `jixoai/nsh-solid-glass` with a `owner/repo#` reference for reusable gaps; a
+contribution is a new OpenSpec change, an independent review and a new tag. Never fork the kit
+into the app — keep the public layer in the submodule.
+
+---
+
+# Part 2 — README
+
+Source: https://github.com/jixoai/nsh-solid-glass/blob/main/README.md
+
+<div align="center">
+
+# nsh-solid-glass
+
+**Solid Glass — a shadcn/ui theme — rebuilt as a native NSH component library.**
+
+One theme, **281 components · 3 window shells · 22 live pages**, rendered with native AppKit / Win32 / GTK / UIKit / Android views and WebAssembly. No webview, no static mock.
+
+[Live demo](https://nsh-solid-glass.jixoai.com/) · [Downloads](https://github.com/jixoai/nsh-solid-glass/releases/latest) · [Integration](INTEGRATION.md) · [Theme JSON](theme/solid-glass.json)
+
+**Languages**
+English · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Italiano](README.it.md)
+
+NSH 0.11.1 (`9b9260c`) · release `sg-v2.14.0` · MIT
+
+</div>
+
+## Design language
+
+| Components Preview — light | Controls — light |
+| --- | --- |
+| ![Components Preview, light theme](docs/screenshots/preview-light.webp) | ![Controls, light theme](docs/screenshots/controls-light.webp) |
+| **Forms — light** | **Navigation — light** |
+| ![Forms, light theme](docs/screenshots/forms-light.webp) | ![Navigation, light theme](docs/screenshots/navigation-light.webp) |
+| **Progressive Blur — light** | **NativeShell — light** |
+| ![Progressive Blur, light theme](docs/screenshots/progressive-blur-light.webp) | ![NativeShell, light theme](docs/screenshots/native-shell-light.webp) |
+| **Overlays — dark** | **Components Preview — dark** |
+| ![Overlays, dark theme](docs/screenshots/overlays-dark.webp) | ![Components Preview, dark theme](docs/screenshots/preview-dark.webp) |
+| **Collections — dark** | **UnifiedShell — dark** |
+| ![Collections, dark theme](docs/screenshots/collections-dark.webp) | ![UnifiedShell, dark theme](docs/screenshots/unified-shell-dark.webp) |
+| **AI Elements — dark** | **Effects — dark** |
+| ![AI Elements, dark theme](docs/screenshots/ai-dark.webp) | ![Effects, dark theme](docs/screenshots/effects-dark.webp) |
+
+Every image is a live build of this repository.
+
+## Highlights
+
+- **Native materials, one theme.** Colours come from `theme/solid-glass.json` through `token()`; surfaces follow the Solid Glass edge recipe (rim + inner hairline + outer edge + contact + shade), never a gradient across a face. Panel < card < popover by thickness.
+- **Complete component kit.** 281 public components in 39 modules: actions, display, forms (date/time, color picker, emoji, OTP, number), navigation, overlays, data collections, toolbars/menus, AI Elements, effects, HUD primitives, motion pieces and Liquid Glass controls.
+- **Three window shells, one contract.** `AppShell` (Glass Shell / Floating Canvas), `NativeShell` (native vibrancy, grouped sidebar, phone bottom bar) and `UnifiedShell` (unified toolbar, floating native window controls) share one internal core (`src/sg/shell-core.tsx`) and one prop contract: `contentMode: "padded" | "fill"`, `statusLeft`/`statusRight`/`showStatusBar`, `onCollapsedChange`, `sidebarBlur`, `floatingCanvas`/`floatingPanels`. Pick one by product shape — [INTEGRATION.md](INTEGRATION.md) has the decision matrix.
+- **Continuous corners & shared motion.** Every radius carries `borderCurve: "continuous"` (superellipse); nested radii stay concentric. All timings and curves come from `MOTION`; page switches use shared bounds with a paired glass blur.
+- **Progressive blur.** Multi-layer masked backdrop blur for headers, docks and sidebar edges, with scroll-aware auto ramps and an opaque fallback where no backdrop blur exists.
+- **Platform-honest.** macOS, Windows, Linux/GTK, iOS, Android and web; GPUI and TUI are documented embed targets. macOS, Windows and web are measured on real hosts; other platforms are documented only. On Windows 11 the demo opens an opaque framed Mica window (`<Window transparent={false} backdrop="window">` with `capabilities.windows: true`), so nsh draws its native caption buttons and all three shells wash the window material (`windowBackdrop="window"`) with no per-view blur.
+- **Bilingual demo UI.** Every visible string lives in `locales/*.en.yml` and `*.zh-CN.yml`, switched at runtime via `nsh/i18n`.
+- **Quantified gates.** 1070 tests in 81 files plus repository gates (corners, motion, i18n, kit coverage, contrast, AI parity, version, consumer lint, upstream pin) run in CI.
+
+## At a glance
+
+| | |
+| --- | --- |
+| **Components** | 281 public components in 39 modules · 140 interactive Preview entries |
+| **Pages** | 22 live pages — Components Preview is home |
+| **Shells** | `AppShell` · `NativeShell` · `UnifiedShell` (one shared contract + core) |
+| **Tests** | 1070 in 81 files; `nsh check` · `nsh test` · `nsh build` in CI |
+| **Runtime & release** | nsh 0.11.1 (`9b9260c`) · `sg-v2.14.0` |
+
+## Run it
+
+```sh
+nsh build
+nsh run --target web --port 8791
+nsh run --target macos --window-size 1440x900
+```
+
+Requires the NSH CLI (`nsh` 0.11.1+). To consume the kit, pin this repo as a git submodule at `sg-v2.14.0` and import `src/sg/index.ts`. The full contract — layouts, theme and brand overrides, component inventory, platform matrix, gates and migration notes — is in [INTEGRATION.md](INTEGRATION.md).
+
+- **Agent docs.** [Consumer skill](skills/nsh-solid-glass/SKILL.md) · [llms.txt](llms.txt) · docs site [llms.txt](https://nsh-solid-glass.jixoai.com/llms.txt)
+
+## Links
+
+- [INTEGRATION.md](INTEGRATION.md) — consumer contract
+- [Platform matrix](research/platform-matrix-0.10.md)
+- [App icon standard: Vitro (macOS squircle Liquid Glass)](docs/ICONS.md)
+- [AI parity](research/solid-glass-ai-parity.md) · [Effects](research/reactbits.md) · [Liquid Glass](research/liquid-glass.md)
+- [Releases](https://github.com/jixoai/nsh-solid-glass/releases) · [Live demo](https://nsh-solid-glass.jixoai.com/)
+
+## Attribution
+
+MIT © 2026 jixoai — see [LICENSE](LICENSE) and [NOTICE](NOTICE). Theme transcribed from [deeplethe/solid-glass](https://github.com/deeplethe/solid-glass) (MIT); AI components traced from upstream Solid Glass at the pinned commit; effects inspired by [ReactBits](https://www.reactbits.dev/); AI patterns inspired by [shadcn/ui AI Elements](https://ui.shadcn.com/docs/ai-elements); runtime [longbridge/nsh](https://github.com/longbridge/nsh) (Apache-2.0).
+
+---
+
+# INTEGRATION.md — Which layout
+
+Source: https://github.com/jixoai/nsh-solid-glass/blob/main/INTEGRATION.md#which-layout
+
+### Which layout
+
+The layer exports **three window shells on one contract** — one nav, label, content, status,
+sidebar-blur and floating-canvas contract; three distinct chrome skins — plus **`SmallWindow`**, the
+separate compact native-material layout for login, dialogs and no-form pages (below). They are not three
+unrelated components: pick one by product shape, and everything on the shared list below works
+the same way in all three. The shared core (`src/sg/shell-core.tsx`, internal) implements the
+behaviour once; `src/sg/layout.tsx`, `src/sg/native-shell.tsx` and `src/sg/unified-shell.tsx`
+are skins plus their responsive chrome.
+
+| Pick | Skin | Lines up with | Use it for |
+| --- | --- | --- | --- |
+| **`AppShell`** | **Glass Shell** (Floating Canvas as its card variant) | Tool / gallery | A full-width native `TitleBar`, a glass rail (full / compact icon rail / drawer), the 34 pt glass dock with its ramp, an optional `topBar` slot inside the bar and a full-bleed fill mode. Pick it for galleries, dev tools, dashboards and apps with a persistent rail; `floatingCanvas` is its own opt-in card skin (the demo's window uses it). |
+| **`NativeShell`** | **Native Vibrancy** | Mail / App Store | Two adjacent `TitleBar` panes (sidebar-vibrancy band + toolbar band), a grouped vibrancy sidebar with counts, search and a collapsing state, a pill toolbar with leading/actions/search clusters, an optional second nav column, a real phone layout (bottom bar + More sheet), and the same left sidebar as macOS on Windows. Pick it for desktop apps that mirror the platform's own chrome and need a phone path. |
+| **`UnifiedShell`** | **Unified Toolbar** | Notes / editor split view | No top-bar band: a full-height sidebar (240 pt, or an overlay below 760 pt / compact) beside the main content, and an absolute topmost row of native `TitleBar` panes whose controls migrate between the sidebar and main edges. Sidebar states are binary — expanded or unmounted, never an icon rail. Pick it for split-view apps where the sidebar is shown or gone. |
+| **`SmallWindow`** | **Small window** (native dialog window) | Login, 2FA/OTP, confirm, AI Live | A compact native-material window (not a page shell): `variant` `top` (44 pt glass band with the platform's real window controls + face card), `bottom` (face card inset 4 pt top/sides + >= 64 pt glass action band, no window controls at the top) or `whole` (whole-window material, no face card). Slots only (`header?`, `children`, `footer`) plus `brand`/`title`/`kindLabel`; material follows the AppShell floating canvas (`sidebar` behindWindow on macOS, Windows host blur/Mica wash, iOS material, web 78% wash + blur, opaque fallback incl. Android at every API level) and the whole non-interactive surface drags via root `desktop={{ windowDrag }}` (`windowDrag={false}` for in-app hosts). It is the native dialog window — `Dialog`/`ConfirmDialog`/`AlertDialog` stay in-window modals. Default mapping: login → `top`/`whole`, dialog → `bottom`. |
+
+```tsx
+// AppShell — Glass Shell
+import { AppShell, type ShellItem } from "./ui/solid-glass";
+<AppShell items={items} activeId={route()} onNavigate={route.set}>
+  <Page />
+</AppShell>
+```
+
+```tsx
+// NativeShell — Native Vibrancy
+import { NativeShell, type ShellItem } from "./ui/solid-glass";
+<NativeShell items={items} activeId={route()} onNavigate={route.set}>
+  <Page />
+</NativeShell>
+```
+
+```tsx
+// UnifiedShell — Unified Toolbar
+import { UnifiedShell, type ShellItem } from "./ui/solid-glass";
+<UnifiedShell items={items} activeId={route()} onNavigate={route.set}>
+  <Page />
+</UnifiedShell>
+```
+
+#### Three skins, one contract
+
+The shared contract — identical name and meaning in `AppShell`, `NativeShell` and `UnifiedShell`:
+
+- **Nav and chrome slots:** `items` (`ShellItem`: `id`, `title`, `icon`, `group`, optional `detail`,
+  `badge`, `count` — `count` now renders in all three sidebars/rails), `activeId`, `onNavigate`,
+  `onItemIntent?: (id: string) => void` (optional intent preload: fired with the item id when a nav
+  row is hovered (`onMouseEnter`) or takes keyboard focus (`onFocusIn`) — rail/sidebar rows and NativeShell's
+  phone tabs (Windows uses the same left sidebar); report-only, look and behaviour unchanged when omitted; e.g. a
+  consumer preloads a lazy page chunk there), `onBack?: () => boolean` (optional app-level back
+  routing for flat in-shell routing: each shell registers ONE `nsh/mobile` `BackHandler.on("press")`
+  listener in an `effect` only while it may take the press — its own overlay is open (AppShell/NativeShell
+  drawer, UnifiedShell overlay sidebar) OR `onBack` is provided — and returns before registering when
+  neither applies, so nsh's default back (the top `NavStack` pop, else the app exit) and Android's
+  predictive-back preview stay untouched; while the overlay is open the listener closes it and returns
+  true without calling `onBack`, otherwise it returns `props.onBack?.() === true` so `false`/omitted
+  falls through (pinned nsh 0.11.1; the 0.12.0 regression `longbridge/nsh#9242`, where a listener
+  returning false suppresses the stack pop, is tracked upstream); the phone More sheet is a native
+  Dialog that takes the press before listeners; iOS keeps listeners but never calls them on a device.
+  Page-level back interception is the official `NavPage` contract (`popOnBack` reactive boolean,
+  `onBackPress`, `onDismiss`, `popOnSwipe` — `https://nsh.dev/docs/navigation/`), not `onBack`; see the
+  kit `NavPage` doc), `brand` (`ShellBrand`: `name`, optional `subtitle`, `glyph`,
+  `logo`), `brandMode?: "none" | "logo" | "full"` (default `"full"`: `"none"` no brand,
+  `"logo"` mark only, `"full"` mark + name + subtitle; narrow bars shrink `"full"` to the
+  mark (AppShell keys this on `narrowBar`; a collapsed wide rail keeps full); the sidebar panes shrink further to the mark when
+  `titleBar().left` (≈77 pt) plus the toggle and any `sidebarHeader` slot leave too little
+  room (`shellSidebarBrandForm`); the mark holder is non-shrinking, the brand wrapper
+  shrinkable (`minWidth` = the mark) with a `minWidth: 0, flexShrink: 1` title column so a
+  long name ellipsizes, and the slot container clips its line; the brand always renders in
+  the top header — AppShell bar left cluster, NativeShell sidebar `TitleBar` pane (or
+  toolbar when hidden), UnifiedShell control row (or main bar when hidden) — never in the
+  sidebar body or its overlay), `title`/`subtitle`
+  (default to the active item; centered in the header's middle region on wide desktops,
+  left-aligned on narrow/drawer bars), `headerActions`, `headerMeta`, `children`,
+  `renderPage`, `labels` (`Partial<ShellLabels>`; `DEFAULT_SHELL_LABELS` is one shared set),
+  `languageControl`, `railFooter`, `appearanceToggle`, `onAppearanceChange`, `ambientLight`,
+  `contentMaxWidth`, `nativeGlass`, `sidebarSearch`, `toolbarLeading`.
+- **Content mode:** `contentMode?: "padded" | "fill"` (`ShellContentMode`, default `"padded"`).
+  `"padded"` keeps the shell-owned scrolling, padded, `contentMaxWidth`-capped page area. `"fill"`
+  renders no outer `Scroll`, no page padding and no width cap; the page fills the content region
+  (safe-area sides/bottom and the status row / phone nav stay clear) and owns its own scrolling.
+- **Status area:** `statusLeft?: JSX.Element`, `statusRight?: JSX.Element`, `showStatusBar?: boolean`
+  (default true). The status area shows when `showStatusBar !== false` and at least one slot is set
+  (AppShell additionally shows its default left dot + page title whenever `showStatusBar` is true).
+  Each skin keeps its own presentation: AppShell a 34 pt glass dock + progressive ramp with the
+  rail-mode readout appended; NativeShell a slim row under the content (desktop only; hidden on
+  phones); UnifiedShell a slim row inside main (the floating card in `floatingCanvas`).
+- **Collapse state:** `defaultCollapsed` and `onCollapsedChange?: (collapsed: boolean) => void` on
+  all three. Pinned toggles report; AppShell and NativeShell drawer open/close toggles do not;
+  UnifiedShell also reports the overlay sidebar closing on navigation.
+- **Sidebar edge blur:** `sidebarBlur?: "auto" | "always" | "off"` (default `"auto"`),
+  `sidebarBlurHeight` (18 pt, clamped 8–48), `sidebarBlurMode?: "blur" | "fallback"` — on all three.
+  UnifiedShell's sidebar measures its own scroll and shows the same ramps (its panel carries no
+  overlaid header, so the top ramp is `sidebarBlurHeight` deep).
+- **Immersive list edges (`edgeFade`):** additive `edgeFade?: boolean` (default `false`) on all
+  three shells and the public `PreviewPanel`. When true the scrolling nav/rail viewport wears a
+  vertical `maskImage` fade (`edgeFadeMask`/`edgeFadeMaskFor` via the `EdgeFade` wrapper): the
+  bottom edge fades while content continues past the viewport, the top edge once content has left
+  the top edge, both mid-scroll; a fitting nav draws no mask. It is independent of `sidebarBlur` —
+  with `sidebarBlur="off"` the layout still measures the nav for the mask; nsh 0.11.1's source
+  draws `maskImage` on macOS, iOS, Windows, Linux/GTK and the web, and Android's encoder includes
+  it (no Android host run here), while GPUI drops `maskImage` (documented boundary). The mask
+  fades the viewport wrapper around the `Scroll` (not the scrolling content: its box moves with
+  the scroll). Look unchanged when omitted.
+- **Floating canvas:** `floatingCanvas`, `floatingPanels` (`right`, `bottom`, `rightWidth` default
+  300, `bottomHeight` default 200, `collapseBelow` default 1100), `windowBackdrop?: "blur" | "window"`
+  — on all three. One `floatingSurface()` card; in UnifiedShell the sidebar stays on the window
+  chrome and the **main content** becomes the inset card (the floating control row clears it by
+  `barHeight() + inset`), so `floatingPanels` right/bottom live inside that card.
+
+**Skin-specific props** (intentionally not cross-wired; the reason is part of the contract):
+
+| Prop | Skin | Why |
+| --- | --- | --- |
+| `topBar`, `topBarPlacement` | `AppShell` only | They render inside a full-width `TitleBar` band. `NativeShell` splits its bar into two `TitleBar` panes (a toolbar slot there is `toolbarLeading`/`toolbarActions`/`toolbarSearch`), and `UnifiedShell` has no top-bar band — its controls are the floating overlay row. |
+| `toolbarActions`, `toolbarSearch` | `NativeShell` only | The full-pill action capsule and 31 pt search pill are the vibrancy toolbar's own cluster; AppShell and UnifiedShell express actions with `headerActions`/`headerMeta`. |
+| `secondaryNav` (`NativeShellSecondaryNav`) | `NativeShell` only | The second nav column is part of its vibrancy workspace (sits beside sidebar and content, survives collapse and Windows, drops on phones). In the other two, a right-hand pane is `floatingPanels.right`. |
+| `mobileNav`, `mobileNavMax`, `forceMobile` | `NativeShell` only | Only NativeShell has a phone bottom bar + More sheet; AppShell's narrow path is the drawer, UnifiedShell's is an overlay sidebar. |
+| `sidebarHeader` | `NativeShell`, `UnifiedShell` | Extra content in the sidebar's top band, after the toggle and brand block (NativeShell sidebar `TitleBar` pane; UnifiedShell sidebar control row). AppShell's rail overlay carries only `sidebarSearch`; its extra rail controls are `railFooter`. |
+
+---
+
+# INTEGRATION.md — Motion, page transition, language and labels
+
+Source: https://github.com/jixoai/nsh-solid-glass/blob/main/INTEGRATION.md#motion-page-transition-language-and-labels
+
+### Motion, page transition, language and labels
+
+- **Motion tokens:** import `MOTION`, `motion`, `concentric`, `popupMotion`, `POPUP_START`, `POPUP_END`,
+  `POPUP_EXIT`, `blurReveal` from the barrel (HUD: `MOTION.hud` 220, `MOTION.hudMorph` 280, `MOTION.hudPanel` 260,
+  `MOTION.breath` 4800 ms — the HUD morph transition uses `motion(MOTION.hudMorph)`). Use `motion(MOTION.base)` on stateful styles, `concentric(outer, inset)`
+  for nested radii, and pair `popupStyle={{ ...popover(), ...popupMotion() }}` with
+  `popupStartingStyle={POPUP_START}` / `popupEndingStyle={POPUP_EXIT}` on popup surfaces. Raw transition durations
+  outside `src/sg/motion.ts` are rejected by the motion gate.
+- **Page transition:** pass `renderPage={(id) => renderYourPage(id)}` alongside `activeId`; the layout renders the
+  page through `PageStack`, pairing leaving/entering views with `sharedBounds="sg-page"` + `sharedTransition` and a
+  280ms BlurIn/BlurOut (14px blur, 14pt travel, alternating down/up). Without `renderPage` the content still
+  resolves in, but there is no outgoing clone. The outgoing clone is a **fresh `renderPage(previous)` instance**:
+  nsh 0.11.1 has no live-tree snapshot, so its state starts fresh, its own scroll starts at 0, and its mount effects
+  run once more for the ~280 ms exit; the live page is authoritative as soon as the swap commits. In classic
+  scroll mode the layouts feed the content `Scroll`'s offset to `PageStack` as the additive `scrollY` prop and
+  `PageStack` latches it at the navigation start, offsetting the clone from the top by that amount so the leaving
+  page stays visually anchored while the outer scroll resets to 0; a page that owns its own scroll (fill mode)
+  starts the clone at its top. Reduced motion skips the clone and the timers: the new page is placed and the
+  scroll reset at once; the effect tracks `reduceMotion()`, so switching it on mid-transition settles entering/
+  outgoing immediately (`settleSelection()` is the pure unit-tested rule — nsh 0.11.1's test API exposes
+  `reducedMotion` only at `open()`, has no runtime setter, and `modules` stubs do not override the runtime's `nsh`
+  accessor). Custom chrome can spread `pageMotion(direction, phase)` or use
+  `cloneTop(scrollY)`; `nextDirection()` supplies the alternating direction.
+- **Language:** `LanguageSwitcher` is self-contained (labels follow the resolved locale; it calls `setLocale`).
+  Pass it as `languageControl={<LanguageSwitcher />}` from your own translated app; the shells themselves carry
+  no locale files. Localize the shell's own controls with `labels={{ ... }}` (`ShellLabels`: collapse/expand, menus,
+  light/dark, more, all pages, close, and the app-drawn Windows caption buttons `minimizeWindow`/`maximizeWindow`/
+  `restoreWindow`/`closeWindow`; one shared label set for all three shells). The demo's copy lives in `locales/*.en.yml` + `*.zh-CN.yml` and every
+  visible string goes through `t()` from `nsh/i18n`; `?lang=` / `NSH_SG_LOCALE` selects a launch locale.
+- **Brand:** with no `logo` or `glyph`, all three shells render `GlassMark`, an `<Image>` of the inline `data:image/svg+xml;base64` URI in `src/sg/assets/icon.ts`. `node scripts/gen-icon-data.mjs` generates it from the canonical `assets/icon.svg` (byte-identical); the public layer imports no file assets, so a submodule outside the app root builds. A consumer can pass its own `brand.logo`. The demo's app icon lives in `assets/icon.png` / `assets/icon-macos.png` and `nsh.json` `icon`; the recommended way to make your own is Vitro from one LOGO — see [docs/ICONS.md](docs/ICONS.md) and §3 "App icon — Vitro standard (recommended)".
+
+---
+
+# INTEGRATION.md — Liquid Glass controls (sg-v1.5.0 surface)
+
+Source: https://github.com/jixoai/nsh-solid-glass/blob/main/INTEGRATION.md#liquid-glass-controls-sg-v150-surface
+
+### Liquid Glass controls (sg-v1.5.0 surface)
+
+`LiquidButton`/`LiquidMenu` (`src/sg/kit/liquid.tsx`, additive): native `glassEffect`/`glassTintColor` on
+iOS 26+/macOS 26+, Solid Glass elsewhere; no new token/dependency/asset. Tiers follow nsh#9376 (2026-12-31): **the colour is the tint** (`backgroundColor: "transparent"`,
+`borderWidth: 0`, `glassTintColor` from `LIQUID_TINT_TABLE`/`liquidTintFor`); **own edge** (0.5 px
+hairline + `0 6px 20px` shadow, 0.10 light / 0.42 dark; light line `inset` in dark —
+`liquidEdgeShadow`); `"regular"` under text (`clear` opt-in); `"regular interactive"` on the pressable
+view only while enabled (`disabled` plain `"regular"`, `liquidButtonControl` seam); one main action
+(`tone="primary"`, black light / white dark, 0.88; caps 0.8 / 0.9); no window-/pane-sized glass except
+the desktop-showing window below. Owner 2026-12-31: literal white/black/dark-surface tints allowed in
+`liquid.tsx`; ink/fallbacks/rings stay tokens, no literal hex (comment-aware scan). Matrix, tint table:
+skill `liquid-glass.md`.
+
+```ts
+import { LiquidButton, LiquidMenu, liquidTier, liquidControl, liquidPopover, liquidMenuOrigin,
+  liquidTint, liquidTintFor, liquidEdgeShadow, liquidButtonControl, LIQUID_TINT_TABLE,
+  LIQUID_GLASS_TINT_MAX, LIQUID_GLASS_TINT_MAIN_MAX,
+  type LiquidMaterial, type WebLiquidMode, type LiquidTier, type LiquidTintSurface } from "./sg";
+```
+
+**Tiers** (`liquidTier()`): `interactive` iOS 26+/macOS 27+; `material` macOS 26; `css` web
+`webGlass: "css"` / unproven `"shader"` (`backdropFilter` + ≤0.8 fill + edge + Canvas rim, **no
+refraction**); `shader` reserved (`css` until measured); `fallback` Windows, Linux/GTK,
+GPUI, TUI, older versions, web opt-in off, `glass: "off"` (Solid Glass, unchanged). Android is
+`fallback` at every API level in nsh 0.11.1 (`glassEffect`/`backdropFilter` allocates hundreds of MB
+heap on release builds, nsh#8715). Documented-only: Linux/GTK, iOS, Android, GPUI, TUI; measured:
+macOS, Windows 11, web.
+
+**`LiquidButton`**: `ButtonProps` + `tone` (`glass`/`primary`/`destructive`), `variant`, `material`
+(`regular`/`clear`), `shape` (`capsule`=`R.pill`, `rounded`=`R.control`), `tint`, `interactive`, `glass`
+(`auto`/`off`), `webGlass` (`off`/`css`/`shader`). Native: `glassEffect` (` interactive` while enabled),
+`glassTintColor` (`glass` quiet, `primary` 0.88, `destructive` 0.20/0.26, `tint` overrides, `selected`=
+`glass-state`), edge (`liquidEdgeShadow`; interactive buttons carry it too — "never smother interactive
+glass" bans an app-heavy shadow, border, fill or glass-on-glass, not this edge).
+Web `css`: `backdropFilter` + ≤0.8 fill + same edge; fallback: unchanged Solid Glass recipe; `corners()`,
+outline focus, no Canvas/shader; icon-only needs `accessibilityLabel`.
+
+**`LiquidMenu`**: `trigger`, `items`, `children`, `open`, `defaultOpen`, `onOpenChange`, `placement`,
+`align`, `offset`, `material`, `expand`, `glass`, `webGlass`, `popupStyle`, `testID`; native `nsh/base`
+`Menu` (native placement, dismissal, focus, keyboard) with `liquidPopover()` (transparent + `liquidTintFor("menu", dark)` menu tint: 0.34 white / 0.42 dark surface, + guide edge; always plain `"regular"`,
+never ` interactive`); web `css`: `backdropFilter` + ≤0.8 fill + same edge; fallback: Solid Glass
+`popover()` recipe or `DropdownMenu`. `expand`: `transformOrigin` (`liquidMenuOrigin()`); no neck/morph.
+
+**Contrast and colour**: `regular` is tinted and readable over content; `clear` assumes a
+controlled backdrop (no luma sampler; macOS draws clear opaque dark grey under Reduce Transparency,
+so never default). Light/dark follow `colorScheme()`; helpers take a `dark?` override. `scripts/
+check-contrast.mjs` measures ink on each calibrated tint, ≤0.8 blur fill, selected glass and
+tone/brand/status inks on background/card/panel in both schemes (AA 4.5:1 text, 3:1).
+`liquidTint(tone, tint?, dark?)` now returns the calibrated `glassTintColor` (`dark?` additive);
+fallback/blur tints moved to private `liquidTintFallback`/`liquidBlurTint` — a Solid Glass fill should
+pass `tint` or `token("glass-control")`.
+
+**Desktop-showing window exception**: nsh#9376 "No glass as large as the window or a pane" (~55 vs ~115
+fps on a 120 Hz M3 MacBook); a window showing the desktop takes ONE system material (`backdrop:
+"sidebar"` macOS, `"popover"` Acrylic Windows), nothing opaque over it, no glass pane on top. AppShell
+floating canvas, NativeShell and SmallWindow keep that macOS `backdrop: "sidebar"` `behindWindow` material
+(Owner 2026-12-28 reference); its cost is **unmeasured here**. No other surface is pane-sized; overlays/
+HUD are non-native, unchanged.
+
+**Accessibility and motion**: real `nsh/base` roles; loading reports `busy`, disabled skips presses;
+focus is an outline; Canvas/Shader layers take no presses, hidden from a11y. `reduceMotion()` drops
+press scale/travel, menu expansion; GPUI hosts pass `glass="off"`.
+
+### App icon — Vitro standard (recommended)
+
+This is a **recommended (SHOULD) standard, not a gate**. Apps built with nsh-solid-glass SHOULD make
+their app icon with [Vitro](https://github.com/jhao941/Vitro) (MIT, macOS 27) from **one LOGO artwork**
+— no text/wordmarks inside the icon — and ship the same macOS squircle (continuous-corner) Liquid
+Glass icon on every platform through one Icon Composer `.icon` document (and its 1024 px export for
+the non-Apple slots). One LOGO → macOS/iOS `.icon` + Windows/Linux/Android/web PNG; Vitro renders with
+the system icon renderer and exports PNGs, `.icns` and all six appearances. `assets/icon.icon` is the
+repo's working template built from `assets/icon.svg` — copy it and run
+`vitro replace app.icon logo.svg --layer Logo/icon --in-place`; `scripts/check-icon.mjs` rule (d)
+keeps the template byte-identical to the canonical SVG. The canonical document, install steps, the
+full recipe (`vitro new`, `vitro check`, `vitro fix strokes`, `vitro render --appearance all
+--overview`, `vitro export iconset --icns --sizes mac,ios,all`), the mapping of exported sizes to
+`nsh.json` `icon`, and the boundaries (macOS 27 + private frameworks may break on OS updates;
+`vitro verify`/`.car` need Xcode while `vitro render` and `export iconset --icns` do not) are in
+[docs/ICONS.md](docs/ICONS.md). The demo's own `assets/icon.png` / `assets/icon-macos.png` (824/1024
+inset) and the icon gate's 1024 rules are unchanged.
+
+---
+
+# INTEGRATION.md — Style lint for consumer apps
+
+Source: https://github.com/jixoai/nsh-solid-glass/blob/main/INTEGRATION.md#style-lint-for-consumer-apps
+
+### Style lint for consumer apps
+
+`scripts/lint-solid-glass.mjs` is intended to run inside consuming projects as well as this repo:
+
+```sh
+node third_party/nsh-solid-glass/scripts/lint-solid-glass.mjs --root web
+# or from the submodule: node scripts/lint-solid-glass.mjs --root ../web
+node scripts/lint-solid-glass.mjs --self-test
+```
+
+Its `standard-select` rule rejects app UI files importing the raw `nsh/base` `Select` / `Combobox` (which
+need a hand-styled trigger and drift in padding, caret and popup) and points them at the Solid Glass layer
+instead. Type-only imports and re-exports (`import type { Select } from "nsh/base"`, `import { type Select } from "nsh/base"`,
+`export type { Select } from "nsh/base"`, `export { type Select } from "nsh/base"`) are erased at compile time and ignored;
+named imports (including `Select as SGSelect`), namespace imports whose namespace accesses `Select`/`Combobox` in code
+(`import * as Base from "nsh/base"` + `Base.Select`, optional chaining included, `$`-leading namespace names like `$B.Select` included,
+comments stripped and string/template literal contents blanked so prose such as `"Avoid Base.Select"` is not flagged), named/aliased
+re-exports (`export { Combobox as Picker } from "nsh/base"`) and wildcard re-exports (`export * from "nsh/base"`,
+`export * as NS from "nsh/base"`) are flagged with the usage line. A file genuinely wrapping the base primitive can opt out with
+`// solid-glass-lint-ignore standard-select` (the ignore directive is read on the raw text and opts out the whole file). The repo runs the same script on itself (`--root .`, skipping
+`src/sg`) and in CI; the rule is written against a root path and plain TS/TSX files so consumers can adopt it
+without copying anything. The remaining manual-review boundary is what a static source scan without module resolution cannot follow:
+namespace aliases bound to the namespace object (`const S = Base; S.Select`), destructuring from a namespace (`const { Select } = Base`),
+re-exporting the whole namespace binding (`export { Base }`, `export default Base`), computed member access (`Base["Select"]`),
+non-null assertions (`Base!.Select`), `require("nsh/base")` and dynamic `import("nsh/base")`.
+
+### Testing practice for consumer apps (one app per test, nsh#9240)
+
+Upstream `longbridge/nsh#9240` (maintainer reply huacnlee, 2026-12-30T14:51:10Z): under `nsh test`
+every `open()` starts an app that the runner closes only when the test that opened it ends
+(`Session::close_apps_since` in `crates/nsh-testing/src/run.rs`), and under `--target` each `open()`
+also starts its own dev server and host process (`crates/nsh-cli/src/test_host.rs`). One test with
+139 sequential `open()` calls peaked at ~8.3 GB under `--target tui`; four concurrent runs reached
+252 tui-hosts / ~40 GB RSS and panicked macOS. There is no `app.close()` in nsh 0.11.1.
+
+The supported practice — and the rule this repository follows — is **one app per test**:
+
+```tsx
+import { expect, open, test } from "nsh/test";
+
+// One test per page/scenario: the runner closes a test's apps before the next
+// test starts, and a failure names its page.
+for (const page of pages) {
+  test(`page ${page}`, async () => {
+    const app = await open("./App.tsx", { width: 1440, height: 900 });
+    await app.press(`label:${page} >> nth=0`);
+    expect(app.shows("id:sg-page")).toBe(true);
+  });
+}
+```
+
+- Each `test(...)`/`it(...)` callback calls `open(` at most once. Scenarios that open several apps
+  are separate `test(...)` declarations, with the scenario in the test name.
+- Matrices (pages, platforms, widths) declare `for (...) test(...)` cases — never a loop of
+  `open()` calls inside one test or at module scope.
+- `open(` belongs in neither `beforeAll` nor `afterAll` (those apps stay alive for the whole
+  block). `beforeEach` may call `open(` once; `describe`, `test.skip`, `test.only` and `test.todo`
+  work as in Jest. A `beforeEach` that opens twice is a multi-open test.
+- The timeout is 30 s by default (`test("syncs", body, 60_000)` sets milliseconds).
+- Fixtures and product code do not change: split per-app state only, keep every assertion.
+
+Consumers inherit the gate from the Solid Glass copy (the path is wherever the submodule or
+vendored copy lives — `third_party/nsh-solid-glass` or `vendor/nsh-solid-glass`):
+
+```sh
+node third_party/nsh-solid-glass/scripts/check-test-practice.mjs --root .
+node third_party/nsh-solid-glass/scripts/check-test-practice.mjs --self-test
+```
+
+Wire both steps into the consumer CI next to `node third_party/nsh-solid-glass/scripts/lint-solid-glass.mjs --root .`.
+`scripts/check-test-practice.mjs` (`--self-test` 75 checks) scans the consumer root's `*.test.ts`/
+`*.test.tsx` with a token scanner (comments/strings/regexes ignored); it skips `node_modules`,
+`.git`, `.worktrees`, `.nsh`, `dist`, `build`, `target`, `coverage`, `.next`, `out` and any directory
+that is a copy of the sg public layer (a directory with `src/sg/version.ts` at its top level, e.g.
+`vendor/nsh-solid-glass` or `third_party/nsh-solid-glass`) so a pinned copy's own tests are not
+refactored by the consumer. Simple `test`/`it` aliases are followed: direct bindings
+(`const t = test`, `const skipTest = test.skip`), `?:` ternaries
+(`const pixelTest = target.idiom === "terminal" ? test.skip : test;`), logical fallbacks
+(`const t = cond && test.skip || test`), multi-declarator (`const n = 1, pixelTest = test;`),
+type-annotated (`const pixelTest: typeof test = …`) and named import aliases from `nsh/test`
+(`import { test as t } from "nsh/test"`), including a declarator with an annotation but no
+initializer (`let n: number, pixelTest = test;`); calls through a test alias (with optional
+`.skip`/`.only`/`.todo`) are test calls, an arrow inside a ternary condition or a semicolon-less
+declaration does not drop the alias, and bindings are scoped: a nested `const`/`let`/`var`/
+destructuring/parameter (including `...rest`, `t?: T` and defaults) or `function` of the same name
+shadows an outer alias only inside its own block/function body or loop body — including loop-header
+declarations such as `for (let t = 0; …; …)`, `for (const t of …)`, `for (const t in …)` and
+`for (const { t } of …)` — never a sibling or the enclosing scope, and uninitialized `let t;`/`var t;`
+declarations shadow too (two same-name aliases are both followed; `var` hoisting and
+use-before-declaration are not modelled). `describe` bindings need no
+alias (`const nativeSuite = target.macos ? describe : describe.skip` is not tracked; a describe
+body is not a test callback and literal `test(...)` inside it is scanned as usual). `obj.test` /
+`const foo = obj.test` / `test.each` stay non-aliases. It fails `[multi-open]` (more than one
+`open(` per test callback), `[loop-open]` (`open(` in a `for`/`for await`/`while`/`do`/
+`.forEach`/`.map`/`.reduce` loop that is not declaring `test(...)` cases), `[block-open]` (`open(`
+in `beforeAll`/`afterAll`) and `[hook-open]` (a second `open(` in `beforeEach`/`afterEach`). Exit
+codes: 0 clean, 1 hits, 2 missing root (a non-directory root). The full rationale, the #9240
+measurements, the runner facts and the boundaries (syntactic scan: helper-indirect opens, template
+interpolations, `.filter`/`.find` callbacks, a `test` declared inside a test/hook, a single
+`beforeEach` open shared with a test, reassigned/namespace member (`T.test`)/computed
+(`obj["test"]`)/`test.each`/helper-called/arrow-valued aliases unfollowed, and `--target` not
+measured locally) are in `research/testing-practice.md`.
+
+---
+
+# INTEGRATION.md — 7. Gates and CI
+
+Source: https://github.com/jixoai/nsh-solid-glass/blob/main/INTEGRATION.md#7-gates-and-ci
+
+## 7. Gates and CI
+
+Run the same gates locally and in the consumer:
+
+```sh
+nsh check
+nsh test
+nsh build
+node scripts/check-neutrality.mjs
+node scripts/check-corners.mjs
+node scripts/check-corners.mjs --self-test
+node scripts/check-icon.mjs
+node scripts/check-icon.mjs --self-test
+node scripts/gen-icon-data.mjs --check
+node scripts/check-motion.mjs
+node scripts/check-i18n.mjs
+node scripts/check-kit-coverage.mjs
+node scripts/check-kit-coverage.mjs --self-test
+node scripts/check-version.mjs
+node scripts/check-version.mjs --self-test
+node scripts/check-kit-contracts.mjs
+node scripts/check-kit-contracts.mjs --self-test
+node scripts/check-lazy-loading.mjs
+node scripts/check-lazy-loading.mjs --self-test
+node scripts/web-boot.mjs --self-test
+node scripts/lint-solid-glass.mjs --root .
+node scripts/lint-solid-glass.mjs --self-test
+node scripts/check-test-practice.mjs
+node scripts/check-test-practice.mjs --self-test
+node scripts/gen-llms.mjs --check
+node scripts/gen-llms.mjs --self-test
+node scripts/check-docs-distribution.mjs
+node scripts/check-docs-distribution.mjs --self-test
+node scripts/check-upstream-pin.mjs --check   # network; --local is the offline sanity check
+```
+
+`.github/workflows/ci.yml` runs the same commands on `nsh` 0.11.1. GitHub Actions on the repository
+owner's account currently cannot execute (a billing annotation), so the local runs and the evidence
+under `.agents/reports/` are the record; the workflow is kept in sync for when it can run.
+
+The corner gate covers `src/**/*.ts(x)`: every radius must come from `corners(...)` or sit in a style
+object that also carries `borderCurve`/`cornerCurve`, and every class-ish string with a `rounded`
+utility must carry `corner-squircle`. It understands template literals, conditional and multiline class
+props, and per-corner radii; comments and prose are not styles. Do not repeat `borderCurve` beside
+`...corners()` — the spread already carries it. Red paths are kept in `--self-test`.
+
+---
+
+# INTEGRATION.md — 9. What a consumer provides
+
+Source: https://github.com/jixoai/nsh-solid-glass/blob/main/INTEGRATION.md#9-what-a-consumer-provides
+
+## 9. What a consumer provides
+
+1. A component inventory and priority (use §4 as the starting classification), plus plan and owner.
+2. Final brand colours and the list of extra tokens, with the mapping to Solid Glass tokens.
+3. A smoke job: import the vendored `src/sg/index`, run `nsh check` and `nsh build` (web at minimum,
+   macOS if possible), and keep before/after screenshots as visual evidence.
+4. A real harness page for each hard composite (DataTable, collapsing header, diff/editor, command
+   palette, TUI view) so contributions can be compared.
+5. Gaps as issues on this repository with an `owner/repo#` reference; reusable pieces are then added to
+   the public layer through the change/tag process described above.
+
+---
+
+# INTEGRATION.md — 10. Agent docs & distribution
+
+Source: https://github.com/jixoai/nsh-solid-glass/blob/main/INTEGRATION.md#10-agent-docs--distribution
+
+## 10. Agent docs & distribution
+
+The library ships agent-facing docs next to its contract, so a coding agent working in a consuming
+app has one skill to load and one plain-text index to fetch — without reading the whole repository.
+
+- **Consumer skill — `skills/nsh-solid-glass/SKILL.md`** (+ `references/`): `getting-started.md`
+  (submodule install, local barrel, `nsh.json` wiring, a minimal app, verify commands, the `nsh add`
+  audit), `components.md` (shells, SmallWindow, PreviewPanel, AIChatView, DecisionCard,
+  ChartStatCard, the kit families), `layout-and-theming.md` (tokens, materials, continuous corners,
+  the `MOTION` vocabulary, bilingual copy, shell back/width/safe areas, platform truth),
+  `liquid-glass.md` (the nsh#9376 rules, tint table and the library's recorded exception),
+  `icons.md` (the Vitro icon standard), `testing.md` (one app per test, nsh#9240),
+  `gates.md` (consumer vs repo-internal gates) and `upgrading.md` (pins, tags, migration checklist).
+  Frontmatter carries `name: nsh-solid-glass` and a rich `description` like the official nsh skill;
+  the references are listed in `SKILL.md` and every one exists (`scripts/check-docs-distribution.mjs`
+  fails otherwise). Install it by copying `skills/nsh-solid-glass/` into the agent's skills
+  directory (e.g. `~/.agents/skills/`, or the app's `.agents/skills/`): the repo has the same
+  `SKILL.md` + `references/` layout the official nsh skills use. References link to the canonical
+  docs (`docs/ICONS.md`) and stay self-contained.
+- **`llms.txt` and `llms-full.txt` at the repo root**, generated by `scripts/gen-llms.mjs`
+  (`--check` fails when stale, `--self-test` proves the rules): `llms.txt` is the llmstxt.org index
+  (H1 title, blockquote summary, install route and version, then link lists with absolute
+  `https://github.com/jixoai/nsh-solid-glass/blob/main/…` URLs for README, AGENTS, the skill and its
+  references, the INTEGRATION section anchors computed with GitHub's slug rule, research notes,
+  `docs/ICONS.md` when present and the screenshots/licence); `llms-full.txt` inlines the skill, all
+  listed references, README, a fixed set of INTEGRATION excerpts (Which layout, Motion/language,
+  Liquid Glass controls, Style lint + Testing practice, Gates, What a consumer provides, this
+  section), `research/testing-practice.md` and `docs/ICONS.md` when present — bounded to 150 KB
+  (`MAX_FULL_BYTES`; the generator fails over it). The §6 migration-note history is indexed but not
+  inlined. Both files are deterministic (no timestamps) and committed.
+- **Docs site.** `scripts/publish-pages.sh` stages `llms.txt`, `llms-full.txt`, `skills/` and
+  `docs/` at the gh-pages root alongside the packaged site (copied into the staged folder before
+  `scripts/web-boot.mjs` runs; the boot script only reads `index.html`/`nsh.…js`/browser runtime and
+  does not object to the extra root files). The live site then serves
+  `https://nsh-solid-glass.jixoai.com/llms.txt`, `/llms-full.txt`,
+  `/skills/nsh-solid-glass/SKILL.md`, `/skills/nsh-solid-glass/references/*.md`, `/docs/ICONS.md`
+  and `/docs/screenshots/*` — the README, INTEGRATION.md, AGENTS.md
+  and research notes stay GitHub blob links (not staged on the site). Build files that are regenerated from this repository
+  (the `nsh package` runtime, `nsh.lock`-like caches) are not staged; the docs are copied verbatim.
+- **Gate — `scripts/check-docs-distribution.mjs`** (+ `--self-test`): SKILL.md frontmatter
+  (`name`, `description`), every reference listed in `SKILL.md` exists and every file under
+  `skills/nsh-solid-glass/references/` is listed, `llms.txt` links map to real repo files (GitHub
+  blob URLs parsed back to relative paths), `llms.txt`/`llms-full.txt` match `gen-llms.mjs --check`,
+  `publish-pages.sh` stages `llms.txt`, `llms-full.txt`, `skills/` and `docs/` (and runs web-boot
+  after), all 12 READMEs and this section mention the skill + `llms.txt`, and `.github/workflows/ci.yml`
+  runs both checks + self-tests. CI runs `gen-llms --check`/`--self-test` and
+  `check-docs-distribution`/`--self-test` in the verify job.
+- **Non-goals:** no `src/sg/**`, theme, motion or runtime change; no `SG_VERSION` bump in the docs
+  changes (`docs-agent-and-library-docs`, `docs-vitro-icon-standard`); `docs/ICONS.md` is shipped and
+  linked/inlined by the generator, and the Liquid Glass implementation shipped in `sg-v2.14.0` (`feat-sg-liquid-glass-9376`).
+  up as soon as the file exists.
+
+### The `nsh add` audit
+
+The official nsh docs (`https://nsh.dev/docs/nshm.md` "Using an nshm", `https://nsh.dev/docs/cli.md#nsh-add`)
+let an app install a **TSX nshm** — a Git repository whose `nsh.json` carries `name`, `version`, an
+`nsh` range and `exports` (specifier → entry file) — with `nsh add github:<owner>/<repo>[@<version>]`,
+`nsh add <url> --tag <tag>` or `nsh add --path <dir>`. This repository was probed on 2026-12-31
+(at tag `sg-v2.13.2`, the audited tag) with the pinned nsh **0.11.1 (`9b9260c`)** in scratch apps
+under `/tmp` (headless `nsh check`/`nsh build`); the manifest facts below are unchanged in
+`sg-v2.14.0`:
+
+| Probe | Command | Result |
+| --- | --- | --- |
+| tag as a range | `nsh add github:jixoai/nsh-solid-glass@sg-v2.13.2` | `error … "sg-v2.13.2" is not a version requirement: unexpected character 's' while parsing major version number` — nsh parses Git version tags as semver after stripping one leading `v` (`crates/nsh-cli/src/nshm/fetch.rs` `tag_version`); this repo's tags are `sg-v2.13.2` |
+| tag selector | `nsh add github:jixoai/nsh-solid-glass --tag sg-v2.13.2`; also `@^2.13.2`, `@2.13.2` | resolves the tag/commit, then `error nsh add: nsh.json and nsh.lock are unchanged: https://github.com/jixoai/nsh-solid-glass: "NSH Solid Glass" is not a package name` — an nshm's `nsh.json` `name` must match `[A-Za-z0-9_][A-Za-z0-9_+.-]*` (`is_package_name`, `crates/nsh-cli/src/nshm/dep.rs`); this app manifest is named `NSH Solid Glass` |
+| app manifest as nshm | `nsh add --path <copy of this repo>` | same `"NSH Solid Glass" is not a package name` error |
+| probe nshm manifest | a `/tmp` copy whose `nsh.json` adds `"name": "nsh-solid-glass"`, `"version": "2.13.2"`, `"nsh": "^0.11"` and `"exports": { "nsh-solid-glass": "src/sg/index.ts" }` to the existing app keys: `nsh add --path ../nsh-solid-glass` | `Added nsh-solid-glass v2.13.2 (../nsh-solid-glass) to dependencies`, `Import from "nsh-solid-glass"`; an app importing `AppShell`/`Btn`/`ShellItem` passes `nsh check` and `nsh build` **only with `"theme"` pointed at the theme** (`"../nsh-solid-glass/theme/solid-glass.json"`; without it `token("glass-control")`-style keys are missing from `Tokens` in the installed copy) |
+| same probe from Git | `nsh add file://<git repo with a matching tag>` (`sg-v2.13.2` or `v2.13.2`) | `Added nsh-solid-glass v2.13.2 (…) to dependencies`; `nsh check`/`nsh build` pass once `theme/solid-glass.json` is copied into the app (a relative theme path cannot reach `~/.nsh/nshms/`) |
+| app build on the probe copy | `nsh check` / `nsh build` in the copy | pass with `warn nsh.json: unknown key \`exports\`, ignored` — nsh decides "nshm manifest" by `exports`/`platform` or a `Cargo.toml` (`crates/nsh-cli/src/nshm/manifest.rs`) while the app loader warns on the unknown keys (`"nsh"` likewise) |
+
+Exact blockers for `nsh add` in `sg-v2.13.2`, and what a future change would need: (1) a semver tag
+series matching `nsh.json` `"version"` (`v2.x`/`2.x`) — or `--tag sg-v2.13.2` as the only documented
+selector; (2) a package-name `name` (`nsh-solid-glass`) plus an `"nsh"` range and `"exports"` in
+`nsh.json`, which today is an app manifest (adding the keys is possible without breaking the app —
+the probe copy still checked/built with warnings — but changes the repo's own manifest and tag
+layout, so it is out of scope here); (3) a theme story for installed apps (`nsh.json` `"theme"` of
+an installed nshm cannot point relatively into `~/.nsh/nshms/`; the app must copy or vendor the
+theme file); (4) the `nsh add` resolution also requires the tag's version string to equal the
+manifest `version` (`crates/nsh-cli/src/nshm/resolve.rs` `says it is version`). Until all four exist
+and are verified, the **git submodule + one local barrel** path above is the supported route and the
+skill/generator/docs state that honestly (`llms.txt`, `skills/nsh-solid-glass/references/getting-started.md`).
+No file in this repository's `nsh.json` was changed by the audit; the `/tmp` probe apps were
+removed afterwards. The failed Git `nsh add` probes also leave an installed copy of this repository
+at `~/.nsh/nshms/github.com/jixoai/nsh-solid-glass/<rev>/` plus git metadata under
+`~/.nsh/nshms/.git/github.com/jixoai/` (nsh installs the nshm before the manifest check fails) —
+remove that directory if a probe left it behind; the submodule/barrel route does not use it.
+
+---
+
+# Part 3 — Research — testing practice
+
+Source: https://github.com/jixoai/nsh-solid-glass/blob/main/research/testing-practice.md
+
+# Testing practice — one app per test (upstream `longbridge/nsh#9240`)
+
+This note records the testing rule the Solid Glass suite follows, the upstream issue and
+maintainer reply it comes from, and the gate that keeps it. It is the practice for every
+`open()` test in this repository and for consumer apps that inherit the Solid Glass layer.
+
+## The upstream issue
+
+Upstream **`longbridge/nsh#9240`** ("testing: `nsh test --target tui` keeps one dev server +
+tui-host per `open()` until test end; many opens (or concurrent runs) exhaust memory and panic
+macOS"), reported 2026-12-30 against `nsh 0.11.1 (9b9260c)`:
+
+- Under `nsh test`, a test's apps are closed only when the test that opened them ends. The
+  runner calls `Session::close_apps_since(mark)` in `crates/nsh-testing/src/run.rs` after the
+  test's `afterEach` hooks / at test end; a `beforeAll`-opened app stays until `afterAll`. No
+  per-app `app.close()` is exposed to tests.
+- Under `--target`, each `open()` starts its own `DevServer` (a 2-worker `nsh-dev-server`
+  runtime) and spawns its own real host process (`nsh-app-<pkg>-tui-host` for `--target tui`,
+  `crates/nsh-cli/src/test_host.rs` `serve_on`/`start`).
+- Measurements from the incident:
+  - one 139-`open()` "pages matrix" test under `--target tui`: peak memory footprint
+    **~8.3 GB**, wall time ~2m32s;
+  - four concurrent runs of the same test: **252** `nsh-app-...-tui-host` processes + 4 `nsh` CLIs,
+    ~40 GB resident on a 16 GB machine (median host ~97 MB RSS, ~2545 threads), and the machine
+    panicked in the kernel compressor watchdog (`100% of segments limit`).
+
+The maintainer reply (huacnlee, `2026-12-30T14:51:10Z`):
+
+> One app per `open`, kept until the test that opened it ends, is how the runner works on every
+> target, so one test with 139 opens keeps 139 apps running. You can release them today by making
+> each page a test of its own. The runner closes a test's apps before it starts the next one:
+>
+> ```ts
+> for (const page of pages) {
+>   test(`page ${page}`, async () => {
+>     const app = await open("./App.tsx", { width: 1440, height: 900 });
+>     // assertions on app...
+>   });
+> }
+> ```
+>
+> A failure then names its page too, and the other pages still run. Opens in a `beforeAll` are the
+> exception: those apps stay until the tests of their block have ended.
+
+So the fix today is not `app.close()` (still absent in nsh 0.11.1) — it is **one app per test**.
+
+## The runner facts (pinned nsh 0.11.1, `9b9260c`; the official testing guide)
+
+Read in `longbridge/nsh` `website/docs/testing-and-trace.md` ("Opening the app", "Grouping tests
+and setting them up") and the runner code:
+
+- Each test file runs on an engine of its own; its tests run **one after the other, in order**.
+- `open(entry, options?)` starts the app on a fresh engine (never shared state). The apps a test
+  opened are **closed when it ends** — before the next test starts.
+- `beforeAll`-opened apps stay open for the block's tests and are closed after its `afterAll`.
+  `beforeEach`/`afterEach` run around each test (a `beforeEach` that fails fails the test).
+- `describe(name, body)` groups tests and blocks; blocks nest. A test declared inside a test or a
+  hook throws.
+- `test.skip` / `test.only` / `test.todo`, and `describe.skip`/`.only`, work as in Jest.
+- A test fails when it throws, rejects, or exceeds its timeout: **30 s default** (`test("syncs",
+  body, 60_000)` sets the millisecond third argument).
+- `--target` runs the same tests on the platform's development host instead of headless: each
+  `open` starts the app in a window of its own, with a fresh data directory, and pays one host +
+  dev server per `open()`.
+
+## Why headless CI hides the cost but `--target` does not
+
+Headless `nsh test` keeps an app per `open()` too, but a headless app is the in-process engine:
+139 of them cost memory in one engine process, not 139 host processes and dev servers. CI's
+headless runs are therefore cheap enough to hide a single test with many opens. The cost becomes
+visible only under `--target` (each `open` spawns a host + dev server), and catastrophic when
+concurrent runs multiply the host count (the #9240 panic). Splitting the tests is what releases
+each app before the next test starts on **every** target.
+
+## The Solid Glass rule
+
+1. **One app per test.** A `test(...)`/`it(...)` callback calls `open(` at most once. A scenario
+   that needs a second app is a second `test(...)`; keep the scenario in the test name so a
+   failure names it.
+2. **Matrices declare one test per case.** A loop over pages/platforms/widths declares
+   `for (const page of pages) { test(\`... ${page}\`, async () => { const app = await open(...); ... }); }`
+   — never a loop of `open()` calls inside one test (or at module scope).
+3. **No `open(` in `beforeAll`/`afterAll`.** Those apps live until the block ends. `beforeEach`
+   may open **once** (one app per test); a second `open(` in a `beforeEach` is a multi-open test.
+4. **`describe`, `test.skip`, `test.only`, `test.todo` are fine** (they change grouping, not app
+   lifetime) — including through a simple alias (`const pixelTest = cond ? test.skip : test;`,
+   `import { test as t } from "nsh/test"`), which the gate follows.
+5. **Fixtures and product code do not change.** Splitting is per-app state only: keep every
+   assertion and selector. A local module-level helper that does **not** call `open(` (e.g.
+   `const go = async (app, width, label) => ...`) is fine.
+
+## The gate: `scripts/check-test-practice.mjs`
+
+```sh
+node scripts/check-test-practice.mjs              # scan tracked *.test.ts(x) of this repo
+node scripts/check-test-practice.mjs --self-test  # 75 self-test checks (both modes)
+node scripts/check-test-practice.mjs --root <consumer-root>   # a consumer app / submodule root
+```
+
+The gate is a token scanner: comments and string/template literals are skipped (prose such as
+`open(` in a comment or a test name does not count), regex literals are skipped, and only a plain
+identifier `open` followed by `(` counts (not `foo.open(` or `function open`). Simple `test`/`it`
+aliases are followed — bindings (`const t = test;`, `const skipTest =
+test.skip;`), `?:` ternaries (`const pixelTest = target.idiom === "terminal" ? test.skip : test;`),
+logical fallbacks (`const t = cond && test.skip || test`), multi-declarator
+(`const n = 1, pixelTest = test;`), type-annotated (`const pixelTest: typeof test = cond ?
+test.skip : test;`) and named import aliases from `nsh/test` (`import { test as t } from
+"nsh/test"`) — so `pixelTest("…", async () => { … })` is a test call; `describe` bindings
+(`const nativeSuite = target.macos ? describe : describe.skip;`) need no alias (a describe body
+is not a test callback; literal `test(...)` inside it is scanned as usual); a member such as
+`obj.test` (or `const foo = obj.test`) is not an alias. Rules:
+
+- `[multi-open]` — a `test(...)`/`it(...)`/`test.skip`/`test.only` callback contains more than
+  one `open(` call;
+- `[loop-open]` — `open(` appears inside a `for`/`while`/`do`/`.forEach(`/`.map(` loop, unless the
+  loop only *declares* `test(...)` cases (each case may open once);
+- `[block-open]` — `open(` inside a `beforeAll`/`afterAll` callback;
+- `[hook-open]` — `beforeEach`/`afterEach` calls `open(` more than once.
+
+Exit codes: `0` clean, `1` hits, `2` not a git repository / missing root. CI runs both the gate and
+`--self-test`.
+
+### Consumer projects
+
+A consumer app that carries the Solid Glass layer as a git submodule or a vendored copy
+(`third_party/nsh-solid-glass`, `vendor/nsh-solid-glass`, …) can run the same gate on its own
+tests:
+
+```sh
+node third_party/nsh-solid-glass/scripts/check-test-practice.mjs --root .
+node third_party/nsh-solid-glass/scripts/check-test-practice.mjs --self-test
+```
+
+Wire it in the consumer CI next to the existing style lint:
+`node third_party/nsh-solid-glass/scripts/lint-solid-glass.mjs --root .`. The deep link differs per
+consumer (`vendor/` vs `third_party/`) — use whatever directory the submodule/vendored copy lives
+in. In `--root` mode the gate walks the consumer root for `*.test.ts`/`*.test.tsx`, skipping
+`node_modules`, `.git`, `.worktrees`, `.nsh`, `dist`, `build`, `target`, `coverage`, `.next` and
+`out`, and **auto-skips any directory that is a copy of the sg public layer** (a directory holding
+`src/sg/version.ts` at its top level, such as `vendor/nsh-solid-glass` or
+`third_party/nsh-solid-glass`): pinned copies there are not the consumer's own code and are not
+refactored by it. `--self-test` proves the good-root, failing-root and sg-copy-skip cases.
+
+## The refactor this repo made
+
+At base `fd32d9d` (`sg-v2.12.0`): 78 test files, 731 tests; raw textual `open(` 711 (710 code + 1
+comment). 71 tests called `open()` more than once — 229 `open(` calls inside them, top 11/10/10/9/7 —
+and 6 loop/`.forEach` open sites in tests: `App.test.tsx` (3), `src/pages/mobile.test.tsx` (1),
+`src/sg/layout.test.ts` (1), `src/sg/native-shell.test.tsx` (1). (`src/sg/intent.test.tsx`'s
+loop-declared `onItemIntent` test was a `[multi-open]`, not a loop site — its loop only declares
+tests; its body still opened a second app for back routing.) The gate reported 77 problems (71
+`[multi-open]`, 6 `[loop-open]`).
+
+The refactor split each multi-open test into one `test(...)` per app/scenario, converted the loops
+to `for (...) test(...)` declarations and `mobile.test.tsx`'s `sweep()` helper into a
+`for (const page of labels) test(...)` declaration (22 pages × 4 widths/locales = 88 declared
+cases; the base file had 4 sweep tests opening 22 apps each). Assertions, selectors and fixtures
+are unchanged. The rebase base was `a801b88` (`refactor-navpage-back` PR #195 + `fix-native-windows-left-rail`
+PR #199; the suite is merged onto `sg-v2.13.0`, `4f69a40` — #199's new/changed tests are
+one-app-per-test compliant or split): on the merged tree the suite is **1001 tests in 79 files**
+(all passing, headless, `nsh test .`), contract gate 804 self-checks at the merged tree (808 on the current tree after the Android docs guard also scans the skill tree and `llms*.txt`), i18n 3987 keys; the pre-#199
+branch head was 999 tests in 78 files and the pre-#195 head 994 in 78.
+
+## Boundaries (recorded, not hidden)
+
+- **Aliases followed, rest not.** A simple `test`/`it` binding is followed: direct
+  (`const t = test`, `const skipTest = test.skip`), `?:` ternary
+  (`const pixelTest = target.idiom === "terminal" ? test.skip : test;`), logical fallback
+  (`cond && test.skip || test`), multi-declarator (`const n = 1, pixelTest = test;`),
+  type-annotated (`const pixelTest: typeof test = …`, `const t: typeof test = cond ? test.skip :
+  test;`) and named import aliases from `nsh/test` (`import { test as t } from "nsh/test"`). A
+  declarator with an annotation but no initializer (`let n: number, pixelTest = test;`) is skipped
+  and the rest of the declarator list is still parsed. A call through a test alias (with optional
+  `.skip`/`.only`/`.todo`) is scanned as a test call; an arrow inside the ternary condition
+  (`pages.some((p) => p.tui) ? test.skip : test`) does not reject the alias (only an
+  arrow/function *value* does), and a semicolon-less declaration (`const t = test` followed by
+  `t(...)`) still resolves. Bindings are scoped: a nested binding of the same name shadows an
+  outer alias only inside its own block/function body, never its sibling or its enclosing scope,
+  so two same-name aliases (`function a() { const t = test; … } function b() { const t = test; … }`)
+  are both followed, a function-local alias does not leak to a sibling function, and a default
+  parameter (`function format(t = 0)`) or arrow parameter (`async t => …`, `(t = 0) => …`,
+  `...t`, `t?: T`) shadows only that function's body. Destructured bindings (`const { t } = obj`,
+  `function helper({ t })`, `function helper({ a: t })`) shadow too; uninitialized declarations
+  (`let t;`, `let t, y;`, `var t;`) shadow their block; loop-header declarations
+  (`for (let t = 0; …; …)`, `for (const t of …)`, `for (const t in …)`, `for (const { t } of …)`,
+  `for await (const t of …)`) shadow only the loop body; an alias-valued binding of the same name
+  (`const t = test` nested inside a function) is itself an alias, not a shadow.
+  `describe` bindings (`const nativeSuite = cond ? describe : describe.skip`) need no alias: a
+  describe body is not a test callback, literal `test(...)` inside it is scanned as usual, and an
+  `open(` directly in a describe body stays unflagged. Remaining alias forms are **not** followed
+  (and emit no warning, so they cannot cause false positives): a reassigned binding
+  (`let t = test; t = other;`), a namespace import or namespace member call (`import * as T from
+  "nsh/test"; T.test(`), a computed member (`obj["test"]`), a `test` member other than
+  `skip`/`only`/`todo` (`const e = test.each;`), a helper function that calls `test(` (the call
+  site is a plain identifier, not a marker), an alias bound through a call
+  (`const t = wrap(test)`) and an arrow/function-valued binding (`const t = (k) => k`). A
+  consumer's `pixelTest`, `webFallbackSuite` and `rendererVisibleTest` are followed; its
+  `nativeSuite` is a `describe` binding and needs none. `var` hoisting is not modelled: a
+  `var t = test` is treated as declared at its assignment (not the top of its function), so a call
+  before the `var` line is not followed; an alias declared after its use is likewise not followed
+  (declaration order).
+- **Syntactic scan.** The gate counts `open(` lexically inside each callback. An app opened only
+  through a module-level helper that itself calls `open(` is invisible to the gate (it looks like
+  one call site per test). This repository's helpers either take an opened `app` or declare tests
+  (`openPage` in `mobile.test.tsx` is called once per `test(...)` callback); review should still
+  check helper-indirect opens.
+- **Template interpolations.** Code inside a `${...}` interpolation is part of one `template`
+  token and is not scanned; the repository has none that call `open(`.
+- **Loops covered.** `for`, `for await`, `while`, `do`, `.forEach(`, `.map(` and `.reduce(` are
+  loop ranges; a `.filter(`/`.find(` callback that calls `open(` is not a loop range and is counted
+  by `[multi-open]` only as one syntactic `open(` in the enclosing test (a lone
+  `items.filter(p => open(...))` is not flagged), and an `open(` in a helper called from a loop is
+  not seen (the helper-indirect boundary above).
+- **Not statically provable, left to review.** A `test` declared inside another `test` or a hook
+  (which nsh rejects at runtime) is scanned as a nested test call — the outer test's range also
+  includes the inner test's `open(` calls; plain `describe` nesting is legal and scanned normally.
+  A module-scope `open(` outside a loop is not flagged (only loop, block and hook opens are rules),
+  a `beforeEach` that opens once may share its app with a test that opens nothing, and an app
+  opened only through a helper that itself calls `open(` is the helper-indirect boundary above.
+  Fixture helpers in this repo take an opened `app` (or declare tests).
+- **`--target` is not measured locally.** The 16 GB machine cannot host a full `--target tui`
+  suite; the #9240 measurements are upstream's and cited, not re-run here.
+- **`app.close()`** does not exist in nsh 0.11.1 (upstream absence). The practice is the
+  supported path today; if upstream adds a per-app close, this rule can be relaxed.
+
+---
+
+# Part 4 — App icon standard
+
+Source: https://github.com/jixoai/nsh-solid-glass/blob/main/docs/ICONS.md
+
+# App icon standard — Vitro (recommended)
+
+> Status: **recommended (SHOULD), not a gate.** Owner 2026-12-31, issue #206.
+> Apps built with nsh-solid-glass SHOULD make their app icon with
+> [Vitro](https://github.com/jhao941/Vitro) from a single LOGO artwork, and ship
+> the same macOS squircle (continuous-corner) Liquid Glass icon on every
+> platform — macOS, iOS, Windows, Linux, Android and web. Nothing in
+> `scripts/check-icon.mjs` or CI enforces this for consumers.
+
+## The standard
+
+- **One icon source.** The app has one Icon Composer document, `app.icon`,
+  composed with Vitro from **one LOGO artwork** (`logo.svg` or `logo.png`, full
+  1024 × 1024 canvas) and an optional background.
+- **LOGO only.** The artwork inside the icon is the LOGO mark and nothing
+  else: no app-name text, wordmark, tagline, shortcut hint or UI chrome. The
+  system draws the rounded-rectangle shape, rim highlights, specular, shadow
+  and translucency; never draw your own rounded corners or frame.
+- **macOS squircle Liquid Glass everywhere.** Export the icon once and use the
+  same artwork for every platform slot in `nsh.json` `icon`, so Windows, Linux,
+  Android and web show the same continuous-corner glass icon as macOS and iOS.
+- **Do not hand-author platform PNGs per platform.** The `.icon` (Apple) and
+  the 1024 RGBA export (the other slots) carry the shape and the glass; any
+  per-platform sizes nsh needs are produced from that one image.
+
+This mirrors the design language of nsh-solid-glass itself: continuous corners
+(`borderCurve: "continuous"` / squircle) and the Solid Glass edge finish.
+
+## Why Vitro
+
+Vitro is an open-source (MIT) macOS 27 app and CLI that opens, edits and
+renders Icon Composer `.icon` documents using the system app-icon renderer
+(the framework behind Icon Composer and Xcode's `ictool`). That gives one
+`.icon` the full layered Liquid Glass material with all six appearances —
+Default, Dark, Clear Light, Clear Dark, Tinted Light and Tinted Dark — and
+exports PNGs and `.icns` at every device size without hand-rolling gradients,
+rims or masks per platform.
+
+- Repository: <https://github.com/jhao941/Vitro>
+- The same icon then reads correctly on macOS 26+/27, iOS 26+, and (as the
+  exported 1024 RGBA PNG) on Windows, Linux, Android and web.
+
+## Install
+
+Requires **macOS 27** (Vitro uses the macOS 27 icon renderer and glass
+materials) and, to build from source or run `vitro verify`, **Xcode 27**.
+Measured in this repo on 2026-12-31: Vitro 0.2.6 (8), macOS 27.2.1, Apple M6.
+
+- **Release (recommended):** download the latest `.dmg` from
+  <https://github.com/jhao941/Vitro/releases/latest>, open it and drag Vitro to
+  `/Applications`.
+- **Build from source:**
+
+  ```sh
+  git clone https://github.com/jhao941/Vitro.git
+  cd Vitro
+  ./run.sh        # builds .build/Vitro.app and opens it
+  ```
+
+- **CLI:** the command ships inside the app bundle at
+  `/Applications/Vitro.app/Contents/Resources/vitro` (source builds:
+  `.build/Vitro.app/Contents/Resources/vitro`). Put it on `PATH`:
+
+  ```sh
+  sudo mkdir -p /usr/local/bin
+  sudo ln -s /Applications/Vitro.app/Contents/Resources/vitro /usr/local/bin/vitro
+  ```
+
+- **First run after an OS or Xcode update:** `vitro doctor`. It checks the
+  private renderer, GPU, `ictool` and `actool`; if a required check fails, do
+  not trust `passes`, `maps`, `patch` or `verify`.
+- `vitro help` lists every command, `vitro help <command>` its options. Vitro
+  ships an app-icons authoring skill (design guide and references); run
+  `vitro skill install` to copy it to `~/.claude/skills/app-icons` (or
+  `--dir PATH`). The app does not install it on its own.
+
+Without Xcode (the state on this machine) `vitro doctor` passes except for
+`ictool` and `actool`; `vitro render` and `vitro export iconset --icns` still
+work, while `vitro verify` and `vitro export car` are unavailable.
+
+## Recipe: one LOGO to the platform icon set
+
+Start from the repo template (`assets/icon.icon`) or from a bare `vitro new`.
+
+### A. From the template (recommended)
+
+```sh
+cp -R assets/icon.icon app.icon
+vitro replace app.icon logo.svg --layer Logo/icon --in-place
+```
+
+`vitro replace` swaps the artwork inside the template's `Logo` group, keeping
+the layer's place, scale and glass style. `Logo` has one layer, `icon`
+(`Assets/icon.svg` in the template) — replace `logo.svg`/`logo.png` with your
+full-canvas 1024 × 1024 logo. To rebuild the layer from scratch instead:
+
+```sh
+vitro remove app.icon --layer Logo/icon --in-place
+vitro add app.icon logo.svg --group Logo --in-place
+```
+
+### B. From a new document
+
+```sh
+vitro new app.icon --group Logo=logo.svg --background "linear:#8EC5FF,#1E5BD8"
+```
+
+`--group [NAME=]FILE` adds one group (top to bottom) with that file as a
+layer; files are copied into the icon and centered at their own size, so
+export the logo at the full 1024 × 1024 canvas. `--background FILL` is
+optional: omit it and the background is `automatic` (System Light, i.e. white
+in a `--no-shape` square export); pass a solid `#RRGGBB` or a
+`linear:TOP,BOTTOM` gradient for a brand background. For a dark appearance of
+its own:
+
+```sh
+vitro set app.icon fill=system-dark --appearance dark --in-place
+```
+
+A logo-only group is fine; a second group is only needed for depth (background,
+then foreground) and Xcode refuses more than four visible groups (use
+`vitro fit-groups` if you hit that). Keep the artwork inside the central
+600–800 pt of the canvas and out of the rounded corners.
+
+### Check, fix, render
+
+```sh
+vitro check app.icon            # errors fail; warnings name their fix
+vitro fix strokes app.icon      # when check reports svg-strokes (iOS 26 fills SVG strokes)
+vitro render app.icon --appearance all --overview -o renders
+```
+
+`vitro check` reports too many groups, missing assets, names Xcode refuses,
+SVG strokes and invisible shapes that iOS 26 fills, upscaled images, platform
+leftovers and Vitro-only effects. `vitro fix strokes` converts SVG strokes to
+filled outlines and removes invisible shapes (it writes `X Fixed.icon`; `--in-place`
+rewrites the document). `vitro render --appearance all --overview` writes one
+PNG per appearance plus `app-Overview.png`; look at all six before exporting.
+
+### Export
+
+```sh
+vitro export iconset app.icon -o out --icns --sizes mac,ios,all
+```
+
+With `--appearance default` (measured on the template) this writes 46 PNGs and
+`app-Default.icns`: `app-Default-1024.png` (the 1024 canvas), the macOS set
+(`app-Default-Mac-16@1x.png` … `app-Default-Mac-512@2x.png`, the 1024 one),
+the iPhone/iPad set (`app-Default-iPhone-60@3x.png` 180 × 180 … ) and watchOS
+sizes. `--appearance all` writes every appearance (276 PNGs + 6 `.icns` for
+the template). Bit depth (measured): macOS sizes of 256 px and up and watchOS
+sizes of 80 px and up are 16-bit RGBA; the iPhone/iPad sizes and the small
+macOS/watchOS sizes are 8-bit RGBA. nsh 0.11.1 resizes the icon for macOS
+(`sips` + `iconutil` to `AppIcon.icns`), Windows (16–64 px + 256 px), Linux
+(256), Android (192) and web (32/180/192/512); the **iOS path copies the PNG
+as it is** (no resize — see the `ios` row below). `--sizes ios`/`--sizes mac`
+restrict the set, `--sizes 1024` writes one pixel-size PNG, and `--no-shape`
+writes a square full-bleed image (see below).
+
+## Mapping exports to `nsh.json` `icon`
+
+`nsh.json` `icon` takes a single path or an object keyed by platform
+(`macos`, `ios`, `windows`, `linux`, `android`, `web`); nsh 0.11.1 accepts a
+square PNG, an SVG or an Icon Composer `.icon` directory, and for
+`macos`/`ios` a `.icon` directory is compiled by Xcode's `actool` (Xcode 26+),
+keeping the layers and all appearances. A `.icon` is **Apple-only**: packaging
+a non-Apple target whose icon resolves to a `.icon` fails with ".icon is only
+for iOS and macOS" (`prepare_package_icon`), so a single-string
+`"icon": "app.icon"` breaks Windows/Linux/Android/web — keep the `.icon` on the
+`macos`/`ios` keys and give the other platforms a PNG (or omit a key to get
+the system default).
+
+| `nsh.json` key | Point at | Notes |
+| --- | --- | --- |
+| `macos` | `app.icon` (preferred), else `out/app-Default-Mac-512@2x.png` | The `.icon` keeps dark/clear/tinted appearances and is compiled by Xcode 26+ `actool`; without Xcode nsh warns and keeps its default host icon. The PNG fallback is a 1024 × 1024 RGBA image with the macOS squircle drawn and transparent corners; nsh scales it with `sips` + `iconutil` into `AppIcon.icns`. |
+| `ios` | `app.icon` (preferred), else `out/app-Default-1024.png` (1024 × 1024) | `.icon` is compiled by `actool` (and its launch screen) when Xcode 26+ is present. The PNG fallback is **copied unchanged** into `AppIcon.appiconset/icon.png` with a single universal 1024×1024 `Contents.json` slot — there is no resize on the iOS path, so a smaller export (e.g. the 180 × 180 `iPhone-60@3x`) fails `actool` ("is 180x180 but should be 1024x1024"). Use a 1024 × 1024 PNG. App Store Connect rejects an icon with an alpha channel (ITMS-90717), and Vitro's `--no-shape` output is still 16-bit RGBA with an alpha channel present (`sips -g hasAlpha` says yes), so for a shipping iOS app use the `.icon`, or a 1024 PNG with its alpha channel removed (export with `--no-shape`, then strip alpha; nsh main, longbridge/nsh#8985, strips unused alpha automatically). Pinned nsh 0.11.1 does **not** check transparency itself (copy-as-is); #8985 merged 2026-12-30, after the `v0.11.1` tag. Vitro's own skill notes `--no-shape` images are not app icons and should not be shipped as the system icon; the system always draws an icon with its shape and rim. |
+| `web` | `out/app-Default-1024.png` | nsh resizes it to favicon 32, apple-touch 180, manifest 192 and 512; transparent corners are fine in a browser. |
+| `windows` | `out/app-Default-1024.png` | nsh builds 16–64 px and 256 px images into `nsh\icon.ico` (always written). The executable itself gets the icon embedded only when packaging **on Windows**; packaged on macOS/Linux the exe keeps the default Explorer icon and only `nsh\icon.ico` is written (nsh warns). |
+| `linux` | `out/app-Default-1024.png` | nsh writes it as `<id>.png` at 256 × 256 (copied only if already 256) and the `.desktop` file names it `Icon=<id>`. |
+| `android` | `out/app-Default-1024.png` | nsh resizes it to 192 × 192. For Android adaptive icons (themed icons, foreground/background/monochrome layers), use the nsh object form `{ "foreground": …, "background": …, "monochrome": … }` with your LOGO as the foreground layer. |
+
+```json
+{
+  "icon": {
+    "macos": "app.icon",
+    "ios": "app.icon",
+    "web": "out/app-Default-1024.png",
+    "windows": "out/app-Default-1024.png",
+    "linux": "out/app-Default-1024.png",
+    "android": "out/app-Default-1024.png"
+  }
+}
+```
+
+**Full-bleed vs macOS inset.** nsh draws platforms differently: the legacy
+macOS PNG convention is artwork inset 824 of 1024 on a transparent canvas (the
+demo's own `assets/icon-macos.png`, `scripts/check-icon.mjs` rule (b)), while
+Windows, Linux and Android fill the canvas. Vitro works in the macOS 26+/27
+model: the Icon Composer `.icon` is a full 1024 × 1024 canvas and the system
+(or `actool`) applies the continuous-corner squircle mask and rim itself; the
+Vitro render and export PNGs (`app-Default-1024.png`, `app-Default-Mac-512@2x.png`)
+already show that squircle with transparent corners — byte-identical in our
+probe — and do **not** need the 824/1024 inset. Use the `.icon` for Apple
+platforms and the same 1024 PNG for the other slots so every platform shows
+the same squircle glass icon.
+
+If a non-icon destination needs an opaque full-bleed square (a store tile, a
+website hero, a Windows tile), render it with an explicit background and
+`--no-shape`:
+
+```sh
+vitro render app.icon --appearance default --size 1024 --no-shape -o icon-square.png
+vitro export iconset app.icon -o out --sizes 1024 --appearance default --no-shape
+```
+
+`--no-shape` is not an app icon: it leaves out the system's rounded-rectangle
+shape and rim and keeps the background to the canvas corners, with every other
+glass effect kept. It is opaque to the corners (white when the background is
+`automatic`; your `--background` colour/gradient when set), so pass a background.
+
+## The repo template: `assets/icon.icon`
+
+`assets/icon.icon` is the Solid Glass icon as a working Vitro / Icon Composer
+document, generated from the canonical `assets/icon.svg` with Vitro 0.2.6:
+
+```sh
+vitro new assets/icon.icon --group Logo=assets/icon.svg
+```
+
+It is committed as the template a consumer copies and re-points at its own
+LOGO. Contents (only what Vitro wrote; ~29 KB):
+
+| Path | Size | What |
+| --- | --- | --- |
+| `assets/icon.icon/icon.json` | 1 050 B | One group `Logo`, one layer `icon` (`image-name: icon.svg`), `squares: shared` (iOS + macOS), watchOS circle allowed, `fill: automatic`, glass on, translucency 30%, neutral shadow 50%. |
+| `assets/icon.icon/Assets/icon.svg` | 28 229 B | Byte-identical to `assets/icon.svg` (SHA-256 `05c063be7012c878f5721bf7f3db3fc44c53cb6a6494f14cea79912ff17ba5e5`). |
+
+Measured on 2026-12-31 (Vitro 0.2.6):
+
+- `vitro info assets/icon.icon` — `iOS, macOS + watchOS, 1 group, 1 layer`;
+  visible groups 1 in every appearance; group `Logo`: individual lighting,
+  specular automatic, translucency 30%, neutral shadow 50%; layer `icon`
+  image `icon.svg`, Automatic.
+- `vitro check assets/icon.icon` — **0 errors, 1 warning, exit 0**:
+  `svg-strokes` — `layer “icon” in “Logo”: iOS 26 draws the SVG's 4 unfilled
+  strokes filled (fix: vitro fix strokes)`. `vitro check --strict` exits 1 on
+  that warning. The template keeps the canonical `icon.svg` byte-identical so
+  the repo gate can verify it; on your own copy, run
+  `vitro fix strokes app.icon --in-place` (it writes `Assets/icon-outlined.svg`
+  and clears the warning) before shipping to iOS 26.
+- `vitro render assets/icon.icon --appearance default --size 256 -o icon.png`
+  draws correctly (a dark neutral squircle with the stacked clear-glass panes);
+  `--appearance all --overview` writes all six appearances plus the overview.
+
+`scripts/check-icon.mjs` rule (d) keeps the template honest: `assets/icon.icon`
+must exist as a folder with valid `icon.json`, at least one group/layer image
+referencing an SVG in `Assets/`, and one of those SVGs must be byte-identical
+(SHA-256) to `assets/icon.svg`. The self-test mutates a temporary copy to prove
+the rule fires.
+
+## Prerequisites and limits
+
+- **macOS 27 only.** Vitro needs macOS 27 (the system icon renderer and the
+  glass materials) and is not a cross-platform tool. Run `vitro doctor` first
+  after a macOS or Xcode update: `passes`, `maps`, `patch` and `verify` rely on
+  private interfaces (the `IconRendering` framework) that can change or break
+  on OS updates; while a required check fails, do not trust those commands.
+- **Xcode.** `vitro verify` and `vitro export car` need Xcode's `ictool` and
+  `actool`; building Vitro from source needs Xcode 27. Without Xcode (measured
+  here) `vitro render`, `vitro export iconset` (PNG + `--icns`), `vitro check`,
+  `vitro fix strokes` and `vitro info` work.
+- **Apple platform packaging.** Pointing `nsh.json` `icon` at a `.icon` makes
+  nsh compile it with `actool`, which needs Xcode 26 or later; when compilation
+  fails nsh warns and keeps the default host icon (development) or fails
+  packaging. Without Xcode on the machine, use the exported PNGs instead.
+- **iOS 26 SVG strokes.** The macOS 27 renderer and Icon Composer draw SVG
+  strokes as stroked; iOS 26 fills these SVG strokes — `vitro check` warns and
+  `vitro fix strokes` outlines them.
+- **Not measured here.** No real-device iOS/Windows/Linux/Android icon
+  screenshots and no end-to-end `nsh package` run with the `.icon` were
+  captured in this docs change; the Vitro commands above were run on macOS
+  27.2.1 with Vitro 0.2.6 and their outputs inspected (render image, overview,
+  iconset files, `vitro check --json`).
+- **The standard is a SHOULD.** `scripts/check-icon.mjs` gates this
+  repository's own assets and the template, not a consumer's icon workflow.
+
+## Solid Glass's own icons
+
+The demo's 1024 PNG icons are unchanged by this standard:
+`assets/icon.png` (full-bleed, opaque artwork to the 1024 canvas edges) and
+`assets/icon-macos.png` (transparent canvas, 824 × 824 opaque artwork at
+100 ± 2 pt inset, soft contact shadow), both 1024 × 1024 8-bit RGBA PNGs wired
+through `nsh.json` `icon`. `assets/icon-macos.svg` and `assets/icon.svg` remain
+the source vectors; the inline brand mark `src/sg/assets/icon.ts` still decodes
+to `assets/icon.svg` byte for byte; `scripts/check-icon.mjs` rules (a)–(c) are
+unchanged. `assets/icon.icon` is the template/reference added for consumers.
+
+No version, tag or `SG_VERSION` bump was part of this documentation change
+(it shipped in `sg-v2.14.0`). See `INTEGRATION.md` §3 "App icon — Vitro
+standard (recommended)" for the consumer summary.
