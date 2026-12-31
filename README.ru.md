@@ -70,6 +70,7 @@ nsh run --target macos --window-size 1440x900
 
 - [INTEGRATION.md](INTEGRATION.md) — контракт для потребителей
 - [Матрица платформ](research/platform-matrix-0.10.md)
+- [Стандарт иконки приложения: Vitro (squircle Liquid Glass для macOS)](docs/ICONS.md)
 - [Паритет AI](research/solid-glass-ai-parity.md) · [Эффекты](research/reactbits.md) · [Liquid Glass](research/liquid-glass.md)
 - [Релизы](https://github.com/jixoai/nsh-solid-glass/releases) · [Живая демо-версия](https://nsh-solid-glass.jixoai.com/)
 

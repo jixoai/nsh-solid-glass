@@ -70,6 +70,7 @@ nsh run --target macos --window-size 1440x900
 
 - [INTEGRATION.md](INTEGRATION.md) —— 消費方契約
 - [平台矩陣](research/platform-matrix-0.10.md)
+- [應用圖示標準：Vitro（macOS 超橢圓圓角玻璃質感）](docs/ICONS.md)
 - [AI 一致性](research/solid-glass-ai-parity.md) · [Effects](research/reactbits.md) · [Liquid Glass](research/liquid-glass.md)
 - [發佈](https://github.com/jixoai/nsh-solid-glass/releases) · [線上展示](https://nsh-solid-glass.jixoai.com/)
 

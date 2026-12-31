@@ -70,6 +70,7 @@ NSH CLI (`nsh` 0.11.1+)가 필요합니다. 키트를 사용하려면 이 저장
 
 - [INTEGRATION.md](INTEGRATION.md) — 소비자 계약
 - [플랫폼 매트릭스](research/platform-matrix-0.10.md)
+- [앱 아이콘 표준: Vitro (macOS 스쿼클 Liquid Glass)](docs/ICONS.md)
 - [AI 패리티](research/solid-glass-ai-parity.md) · [효과](research/reactbits.md) · [Liquid Glass](research/liquid-glass.md)
 - [릴리스](https://github.com/jixoai/nsh-solid-glass/releases) · [라이브 데모](https://nsh-solid-glass.jixoai.com/)
 

@@ -70,6 +70,7 @@ Nécessite la CLI NSH (`nsh` 0.11.1+). Pour consommer la bibliothèque, épingle
 
 - [INTEGRATION.md](INTEGRATION.md) — contrat de consommation
 - [Matrice de plateformes](research/platform-matrix-0.10.md)
+- [Standard d’icône d’application : Vitro (squircle Liquid Glass macOS)](docs/ICONS.md)
 - [Parité IA](research/solid-glass-ai-parity.md) · [Effets](research/reactbits.md) · [Liquid Glass](research/liquid-glass.md)
 - [Versions](https://github.com/jixoai/nsh-solid-glass/releases) · [Démo en direct](https://nsh-solid-glass.jixoai.com/)
 

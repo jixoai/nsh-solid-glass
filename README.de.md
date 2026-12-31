@@ -70,6 +70,7 @@ Erfordert die NSH-CLI (`nsh` 0.11.1+). Um das Kit zu nutzen, pinnen Sie dieses R
 
 - [INTEGRATION.md](INTEGRATION.md) — Consumer-Vertrag
 - [Plattformmatrix](research/platform-matrix-0.10.md)
+- [App-Icon-Standard: Vitro (macOS-Squircle als Liquid Glass)](docs/ICONS.md)
 - [KI-Parität](research/solid-glass-ai-parity.md) · [Effekte](research/reactbits.md) · [Liquid Glass](research/liquid-glass.md)
 - [Releases](https://github.com/jixoai/nsh-solid-glass/releases) · [Live-Demo](https://nsh-solid-glass.jixoai.com/)
 
