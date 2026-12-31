@@ -222,8 +222,12 @@ test("the phone bar gives the page title the width of a mark-only brand at 320",
   expect(brand).not.toBeNull();
   expect(title).not.toBeNull();
   // The drawer names the app; the bar keeps the mark so the title is not cut.
+  // The title column is content-sized (not a flex:1 block), so "Components
+  // Preview" reads at its natural 129 pt width inside the 175 pt region.
   expect(brand!.width).toBeLessThan(40);
-  expect(title!.width).toBeGreaterThan(130);
+  expect(title!.width).toBeGreaterThanOrEqual(125);
+  expect(app.layout("id:sg-shell-title-block")?.width).toBe(title!.width);
+  expect(title!.x).toBeGreaterThanOrEqual((brand?.x ?? 0) + (brand?.width ?? 0) - 1);
 });
 
 test("the phone bar gives the page title the width of a mark-only brand at 390", async () => {

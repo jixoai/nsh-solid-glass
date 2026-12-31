@@ -97,6 +97,21 @@ export const DEFAULT_SHELL_LABELS: ShellLabels = {
 /** The brand default when a consumer passes none. */
 export const DEFAULT_BRAND: ShellBrand = { name: "Solid Glass" };
 
+/** How a shell's top header draws its brand: `"none"` draws no brand at all
+ * (only the functional controls remain), `"logo"` draws the mark only, and
+ * `"full"` (the default) draws the mark with the brand name and subtitle. A
+ * narrow/compact bar (`compact`) shrinks `"full"` to the mark only, so the
+ * page title keeps its room; `"none"` stays empty. */
+export type ShellBrandMode = "none" | "logo" | "full";
+
+/** The brand mode a shell uses when the consumer omits `brandMode`. */
+export const DEFAULT_BRAND_MODE: ShellBrandMode = "full";
+
+/** Resolve a shell's brand mode: an absent prop is the default `"full"`. */
+export function shellBrandMode(mode?: ShellBrandMode): ShellBrandMode {
+  return mode ?? DEFAULT_BRAND_MODE;
+}
+
 /** Resolve one shell label against the consumer's partial overrides. */
 export function shellLabel(labels: Partial<ShellLabels> | undefined, key: keyof ShellLabels): string {
   return labels?.[key] ?? DEFAULT_SHELL_LABELS[key];
@@ -185,6 +200,47 @@ export function shellBrandMark(brand: () => ShellBrand, size: number, markTestID
     );
   }
   return <GlassMark size={size} testID={markTestID} />;
+}
+
+/** The one brand block every shell's header renders in its left cluster. It
+ * draws per `brandMode`: `"none"` draws nothing, `"logo"` the mark only,
+ * `"full"` the mark with the brand name and subtitle. A narrow bar (`compact`)
+ * shrinks `"full"` to the mark only so the page title keeps its width. The
+ * mark keeps the skin's existing testID (`sg-brand-mark` / `native-brand-mark`
+ * / `unified-brand-mark`) and the `brand().logo` / `brand().glyph` handling of
+ * `shellBrandMark`. `size` is the mark's point side; the name/subtitle follow
+ * `nameSize`/`subtitleSize` (defaults 13/10). */
+export function ShellBrandBlock(props: {
+  brand: () => ShellBrand;
+  mode: () => ShellBrandMode;
+  compact?: () => boolean;
+  markTestID: string;
+  size: number;
+  nameSize?: number;
+  subtitleSize?: number;
+  gap?: number;
+}) {
+  const show = (): "none" | "logo" | "full" => {
+    const mode = props.mode();
+    if (mode === "none") return "none";
+    if (mode === "logo" || props.compact?.()) return "logo";
+    return "full";
+  };
+  return (
+    <If when={show() !== "none"}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: props.gap ?? 9, minWidth: 0, flexShrink: 1 }}>
+        <View style={{ flexShrink: 0, flexDirection: "row", alignItems: "center" }}>{shellBrandMark(props.brand, props.size, props.markTestID)}</View>
+        <If when={show() === "full"}>
+          <View style={{ gap: 0, minWidth: 0, flexShrink: 1 }}>
+            <Text style={{ fontSize: props.nameSize ?? 13, fontWeight: "700", color: token("foreground"), numberOfLines: 1 }}>{props.brand().name}</Text>
+            <If when={Boolean(props.brand().subtitle)}>
+              <Text style={{ fontSize: props.subtitleSize ?? 10, color: token("muted-foreground"), numberOfLines: 1 }}>{props.brand().subtitle ?? ""}</Text>
+            </If>
+          </View>
+        </If>
+      </View>
+    </If>
+  );
 }
 
 /** Switch light/dark immediately and report the value to the consumer. */

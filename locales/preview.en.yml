@@ -46,6 +46,8 @@ preview:
     immersive: Immersive
     edgeFade: Edge fade (immersive)
     collapsed: Collapsed
+    brandLogo: Logo only
+    brandNone: No brand
   entry:
     Button:
       name: Button

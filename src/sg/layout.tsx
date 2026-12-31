@@ -37,6 +37,7 @@ import {
   FloatingChromeLayer,
   PagedContent,
   ShellAppearanceButton,
+  ShellBrandBlock,
   SidebarBlurRamps,
   WindowCaptionControls,
   StatusDock,
@@ -47,7 +48,7 @@ import {
   micaWindow,
   nativeSidebarTint,
   resolveNativeGlass,
-  shellBrandMark,
+  shellBrandMode,
   shellLabel,
   shellToggleAppearance,
   sidebarBlurCapable,
@@ -56,6 +57,7 @@ import {
   useSidebarBlur,
   type FloatingPanels,
   type ShellBrand,
+  type ShellBrandMode,
   type ShellContentMode,
   type ShellGroup,
   type ShellItem,
@@ -63,8 +65,8 @@ import {
   type ShellStatus,
 } from "./shell-core";
 
-export { DEFAULT_SHELL_LABELS, groupItems } from "./shell-core";
-export type { FloatingPanels, ShellBrand, ShellContentMode, ShellGroup, ShellItem, ShellLabels, ShellStatus } from "./shell-core";
+export { DEFAULT_BRAND_MODE, DEFAULT_SHELL_LABELS, groupItems, shellBrandMode } from "./shell-core";
+export type { FloatingPanels, ShellBrand, ShellBrandMode, ShellContentMode, ShellGroup, ShellItem, ShellLabels, ShellStatus } from "./shell-core";
 
 /** What `AppShell` takes. Every slot is optional except the nav contract. */
 export type AppShellProps = {
@@ -98,6 +100,12 @@ export type AppShellProps = {
   onBack?: () => boolean;
   /** Brand name/subtitle/mark. Defaults to the theme's own name and glyph. */
   brand?: ShellBrand;
+  /** How the brand block in the top bar draws: `"none"` draws no brand at all
+   * (only the functional controls), `"logo"` the mark only, `"full"` (default)
+   * the mark with the name and subtitle. A compact bar (drawer width / compact
+   * size class) shrinks `"full"` to the mark only so the title keeps its room.
+   * The brand always lives in the top bar — never in the rail body. */
+  brandMode?: ShellBrandMode;
   /** Header title; defaults to the active item's title. */
   title?: string;
   /** Header subtitle; defaults to the active item's detail. */
@@ -182,7 +190,8 @@ export type AppShellProps = {
    * here); GPUI drops `maskImage` (documented boundary). A fitting nav draws
    * no mask. Default false (look unchanged when omitted). */
   edgeFade?: boolean;
-  /** A 25 pt search box under the brand in the full rail (and the drawer). */
+  /** A 25 pt search box at the top of the rail (the full rail and the drawer)
+   * in its overlay header. The brand lives in the top bar, not above the search. */
   sidebarSearch?: JSX.Element;
   /** Start with the rail collapsed to icons. Default false: the rail starts
    * pinned in full mode (and still follows the width/drawer breakpoints). */
@@ -209,23 +218,22 @@ export type AppShellProps = {
   windowBackdrop?: "blur" | "window";
 };
 
-// The rail's brand header floats over the scrolling nav. Every height is fixed
-// so the overlay and the scroll content's top clearance cannot drift apart:
-// the panel padding is part of the header because the overlay starts at the
-// panel's top edge (the root carries no top padding), then the brand row, then
-// the gap the panel used to put before the nav, plus the optional search row.
-const RAIL_BRAND_PAD_TOP = 6;
-const RAIL_BRAND_PAD_BOTTOM = 12;
-const RAIL_BRAND_FULL_CONTENT = 28;
-const RAIL_BRAND_COMPACT_CONTENT = 26;
+// The rail's optional search row floats over the scrolling nav. The brand now
+// lives in the top bar, so the overlay header carries only the search row;
+// every height is fixed so the overlay and the scroll content's top clearance
+// cannot drift apart: the panel padding is part of the header because the
+// overlay starts at the panel's top edge (the root carries no top padding),
+// then the optional search row, plus the gap the panel used to put before the
+// nav. Without a search the overlay is just the padding and gap, and the top
+// ramp still covers the header height function.
+const RAIL_HEADER_PAD_TOP = 6;
 const RAIL_HEADER_GAP = 4;
 const RAIL_SEARCH_HEIGHT = 25;
 const RAIL_SEARCH_GAP = 4;
 const RAIL_SEARCH_MARGIN_BOTTOM = 4;
 const railPanelPadding = (full: boolean) => (full ? 12 : 8);
-const railBrandHeight = (full: boolean) => RAIL_BRAND_PAD_TOP + (full ? RAIL_BRAND_FULL_CONTENT : RAIL_BRAND_COMPACT_CONTENT) + RAIL_BRAND_PAD_BOTTOM;
 const railHeaderHeight = (full: boolean, withSearch = false) =>
-  railPanelPadding(full) + railBrandHeight(full) + (withSearch ? RAIL_SEARCH_GAP + RAIL_SEARCH_HEIGHT + RAIL_SEARCH_MARGIN_BOTTOM : 0) + RAIL_HEADER_GAP;
+  railPanelPadding(full) + (withSearch ? RAIL_HEADER_PAD_TOP + RAIL_SEARCH_HEIGHT + RAIL_SEARCH_MARGIN_BOTTOM : 0) + RAIL_HEADER_GAP;
 
 /**
  * The native window: a hidden system title bar (`nsh.json`), the app's top row
@@ -359,7 +367,11 @@ export function AppShell(props: AppShellProps) {
   // value so the consumer can persist it.
   const toggleAppearance = () => shellToggleAppearance(props.onAppearanceChange);
 
-  const brandMark = (size: number) => shellBrandMark(brand, size, "sg-brand-mark");
+  // The brand lives in the top bar (never the rail body). Its mode is the
+  // additive `brandMode` prop; the bar stays compact (mark only) whenever the
+  // rail is not full so the title keeps its room.
+  const brandMode = () => shellBrandMode(props.brandMode);
+  const brandShown = () => brandMode() !== "none";
 
   const navItem = (item: () => ShellItem, full: () => boolean) => {
     const active = () => props.activeId === item().id;
@@ -456,33 +468,6 @@ export function AppShell(props: AppShellProps) {
     </EdgeFade>
   );
 
-  const brandRow = (full: () => boolean) => (
-    <View
-      style={{
-        height: railBrandHeight(full()),
-        boxSizing: "border-box",
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: full() ? "flex-start" : "center",
-        gap: 9,
-        paddingHorizontal: full() ? 7 : 0,
-        paddingTop: RAIL_BRAND_PAD_TOP,
-        paddingBottom: RAIL_BRAND_PAD_BOTTOM,
-        pointerEvents: "none",
-      }}
-    >
-      {brandMark(26)}
-      <If when={full()}>
-        <View style={{ gap: 0 }}>
-          <Text style={{ fontSize: 13, fontWeight: "700", color: token("foreground"), numberOfLines: 1 }}>{brand().name}</Text>
-          <If when={Boolean(brand().subtitle)}>
-            <Text style={{ fontSize: 10, color: token("muted-foreground"), numberOfLines: 1 }}>{brand().subtitle ?? ""}</Text>
-          </If>
-        </View>
-      </If>
-    </View>
-  );
-
   const appearanceButton = (full: () => boolean) => (
     <ShellAppearanceButton label={label} showLabel={full} onPress={toggleAppearance} />
   );
@@ -546,8 +531,10 @@ export function AppShell(props: AppShellProps) {
     </View>
   );
 
-  // The brand header is an absolute overlay above the scroll, anchored at the
+  // The search header is an absolute overlay above the scroll, anchored at the
   // panel's top edge so scrolled rows pass beneath it and the top edge ramp.
+  // The brand now lives in the top bar, so the rail overlay carries only the
+  // optional search row.
   const railHeader = (full: () => boolean, inDrawer: boolean) => (
     <View
       testID={inDrawer ? "sg-shell-drawer-header" : "sg-shell-rail-header"}
@@ -562,14 +549,13 @@ export function AppShell(props: AppShellProps) {
         boxSizing: "border-box",
         paddingTop: railPanelPadding(full()),
         // The overlay spans the panel's true edge; its content keeps the pad
-        // the panel used to carry so the brand row sits where it did.
+        // the panel used to carry so the search sits where it did.
         paddingLeft: railPanelPadding(full()) + (inDrawer ? 0 : insets().left),
         paddingRight: railPanelPadding(full()),
         paddingBottom: RAIL_HEADER_GAP,
         gap: RAIL_SEARCH_GAP,
       }}
     >
-      {brandRow(full)}
       <If when={hasSidebarSearch(full)}>
         <View
           testID={inDrawer ? "sg-shell-drawer-search" : "sg-shell-sidebar-search"}
@@ -659,6 +645,11 @@ export function AppShell(props: AppShellProps) {
     // window; narrow/drawer widths give the whole bar to the slot. A wide
     // window with a deliberately collapsed rail still has room for the title.
     hasTopBar() ? props.topBarPlacement !== "replaceTitle" && !narrowBar() : true;
+  // The wide title block is centered in the middle region between the brand
+  // cluster and the right actions; a drawer or compact width falls back to
+  // left alignment after the brand. A top-bar slot in `"center"` placement
+  // keeps the title beside the slot instead.
+  const titleCentered = () => titleShown() && !hasTopBar() && !narrowBar();
 
   const barContent = (
     <View
@@ -672,49 +663,93 @@ export function AppShell(props: AppShellProps) {
         paddingTop: platform.idiom === "terminal" ? 0 : insets().top,
       }}
     >
-      <Btn
-        kind="ghost"
-        size="sm"
-        icon="panel-left"
-        selected={drawer()}
-        accessibilityLabel={isDrawer() ? (drawer() ? label("closeMenu") : label("openMenu")) : pinned() ? label("collapseSidebar") : label("expandSidebar")}
-        onPress={toggleRail}
-      />
-      {/* The bar carries the brand only when no rail is visible: the rail's
-          own brand row owns it in full and compact modes, and the open drawer
-          owns it in drawer mode. One brand per screen. */}
-      <If when={isDrawer() && !drawer()}>
-        <View testID="sg-bar-brand" style={{ flexDirection: "row", alignItems: "center", gap: 9 }}>
-          {brandMark(24)}
-          {/* The drawer names the app when it opens; on a phone the bar keeps
-              only the mark so the page title owns the rest of the width. */}
-        </View>
-        <View style={{ width: 1, height: 18, backgroundColor: token("border"), marginHorizontal: 2 }} />
-      </If>
-      <If when={Boolean(props.toolbarLeading)}>{props.toolbarLeading}</If>
-      <If when={titleShown()}>
-        <View
-          style={{
-            ...(hasTopBar() ? { flexShrink: 1, maxWidth: 220 } : { flex: 1 }),
-            gap: 1,
-            minWidth: 0,
-          }}
-        >
-          <Text testID="sg-shell-title" role="header" style={{ fontSize: 13, fontWeight: "600", color: token("foreground"), numberOfLines: 1 }}>
-            {title()}
-          </Text>
-          <If when={!isDrawer() && Boolean(subtitle())}>
-            <Text testID="sg-shell-subtitle" style={{ fontSize: 10.5, color: token("muted-foreground"), numberOfLines: 1 }}>
-              {subtitle()}
+      {/* Left cluster: the navigation toggle, the brand block and any leading
+          controls. The brand lives here in every mode — never in the rail. */}
+      <View testID="sg-bar-left" style={{ flexDirection: "row", alignItems: "center", gap: 9, minWidth: 0, flexShrink: 1 }}>
+        <Btn
+          kind="ghost"
+          size="sm"
+          icon="panel-left"
+          selected={drawer()}
+          accessibilityLabel={isDrawer() ? (drawer() ? label("closeMenu") : label("openMenu")) : pinned() ? label("collapseSidebar") : label("expandSidebar")}
+          onPress={toggleRail}
+        />
+        <If when={brandShown()}>
+          <View testID="sg-bar-brand" style={{ flexDirection: "row", alignItems: "center", minWidth: 0, flexShrink: 1 }}>
+            <ShellBrandBlock
+              brand={brand}
+              mode={brandMode}
+              compact={narrowBar}
+              markTestID="sg-brand-mark"
+              size={24}
+            />
+          </View>
+        </If>
+        <If when={Boolean(props.toolbarLeading)}>{props.toolbarLeading}</If>
+      </View>
+      {/* Middle region: the page title/subtitle, centered on wide widths and
+          left-aligned after the brand on narrow ones; the top-bar slot shares
+          this region when present. */}
+      <View
+        testID="sg-shell-title-region"
+        style={{
+          flex: 1,
+          minWidth: 0,
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: titleCentered() || hasTopBar() ? "center" : "flex-start",
+          gap: hasTopBar() ? 10 : 0,
+        }}
+      >
+        <If when={titleShown()}>
+          <View
+            testID="sg-shell-title-block"
+            style={{
+              flexDirection: "column",
+              gap: 1,
+              minWidth: 0,
+              alignItems: titleCentered() ? "center" : "flex-start",
+              maxWidth: "100%",
+              flexShrink: 1,
+              ...(hasTopBar() ? { maxWidth: 220 } : {}),
+            }}
+          >
+            <Text
+              testID="sg-shell-title"
+              role="header"
+              style={{
+                fontSize: 13,
+                fontWeight: "600",
+                color: token("foreground"),
+                numberOfLines: 1,
+                maxWidth: "100%",
+                ...(titleCentered() ? { textAlign: "center" } : {}),
+              }}
+            >
+              {title()}
             </Text>
-          </If>
-        </View>
-      </If>
-      <If when={hasTopBar()}>
-        <View testID="sg-shell-topbar" style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 8 }}>
-          {topBarSlot()}
-        </View>
-      </If>
+            <If when={!isDrawer() && Boolean(subtitle())}>
+              <Text
+                testID="sg-shell-subtitle"
+                style={{
+                  fontSize: 10.5,
+                  color: token("muted-foreground"),
+                  numberOfLines: 1,
+                  maxWidth: "100%",
+                  ...(titleCentered() ? { textAlign: "center" } : {}),
+                }}
+              >
+                {subtitle()}
+              </Text>
+            </If>
+          </View>
+        </If>
+        <If when={hasTopBar()}>
+          <View testID="sg-shell-topbar" style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 8 }}>
+            {topBarSlot()}
+          </View>
+        </If>
+      </View>
       <If when={fullRail()}>{props.headerMeta}</If>
       {props.headerActions}
       <If when={caption().shown}>

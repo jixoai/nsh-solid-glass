@@ -174,16 +174,87 @@ export function toolbarControlInset(
   return { left: sidebarShown ? 0 : Math.max(0, room.left), right: Math.max(0, room.right) };
 }
 
-/** Whether the native shell's toolbar carries the brand mark. The sidebar
- * owns the brand while visible; in drawer mode the drawer owns it when open;
- * the phone layout has no sidebar, so the toolbar carries it. */
+/** Whether the native shell's toolbar carries the brand block. The sidebar's
+ * `TitleBar` pane owns the brand while the sidebar is expanded (`full`); every
+ * other mode — a collapsed toolbar, a drawer (open or closed; its overlay now
+ * carries search only) and the phone layout — puts the brand in the toolbar
+ * pane instead. The two legacy flags stay in the signature for existing
+ * callers and tests; they no longer change the answer (a narrow bar shrinks
+ * the brand to the mark in the skin, not here). */
 export function nativeToolbarBrandShown(
   mode: "full" | "collapsed" | "drawer" | "mobile",
-  compactToolbar: boolean,
-  drawerOpen: boolean,
+  _compactToolbar = false,
+  _drawerOpen = false,
 ): boolean {
-  if (mode === "mobile") return true;
-  return mode === "drawer" && !compactToolbar && !drawerOpen;
+  return mode !== "full";
+}
+
+/** The header brand block's full forms: the natural width of mark + gap +
+ * name/subtitle for the NativeShell sidebar pane (about 97 pt headless, ~104
+ * on a real host's font metrics) and for the UnifiedShell sidebar control row
+ * (about 91 pt headless, ~117 on a real host). The fitting budget compares the
+ * pane's leftover room against these. */
+const SHELL_BRAND_FULL_WIDTH = 104;
+/** The nominal room a `sidebarHeader` slot reserves beside the brand when
+ * deciding whether the full block fits (its own control plus the row gap).
+ * The slot container is shrinkable and clips its single line, so a slot wider
+ * than this is ellipsized inside the pane's leftover room rather than painting
+ * over the mark (`ShellBrandBlock` keeps the mark in a `flexShrink: 0` holder
+ * and the sidebar brand wrapper stays shrinkable with the mark's width as
+ * `minWidth`, while the slot container is `flexGrow: 1, flexShrink: 1,
+ * flexBasis: "auto", minWidth: 0, overflow: "hidden"` in both shells). */
+const SHELL_BRAND_SLOT_WIDTH = 48;
+/** The slack the fitting check keeps between the full block and the leftover. */
+const SHELL_BRAND_FIT_SLACK = 4;
+
+/**
+ * How the sidebar pane's brand renders given the room the pane really has.
+ *
+ * On a real host the native `nsh/base` `TitleBar` adds automatic horizontal
+ * padding equal to the part of the bar that overlaps the system window
+ * controls (`title_bar_insets` in nsh-base: `max(area.left - left, 0)` at the
+ * left edge): on macOS the traffic lights take `titleBar().left` (≈77 pt on
+ * macOS 27.2) whenever the bar sits at the window's left edge. A 192 pt
+ * NativeShell sidebar pane or a 240 pt UnifiedShell sidebar pane therefore
+ * loses that room before the app's own content starts — after the toggle,
+ * padding and any `sidebarHeader` slot the full brand block (mark + name +
+ * subtitle) no longer fits and its name/subtitle would ellipsis-clip. Headless
+ * runs report `titleBar().left` 0 and add no such padding, so the same branch
+ * is driven through this pure helper (tests pass `leftInset` 77 or 0 directly)
+ * and through the shell fixtures' `nsh/desktop` stand-in.
+ *
+ * The answer is `"full"` when the pane's width minus the runtime's left inset,
+ * the toggle, the pane's own padding/gaps and the nominal slot room can hold
+ * `fullWidth` + slack; otherwise `"logo"` — the mark alone (24 pt NativeShell /
+ * 20 pt UnifiedShell), whose `ShellBrandBlock` holder is non-shrinking so it
+ * always renders at full width while the toggle shrinks nothing, the brand
+ * wrapper stays shrinkable so a long name ellipsizes inside the pane, and the
+ * slot container takes the leftover room and clips it. A `"none"` brand mode
+ * stays `"none"` and a narrow bar always shrinks to `"logo"`. Non-finite
+ * measurements are treated as 0. This helper only chooses the form; the row's
+ * shrink wiring is what keeps a long name inside the pane and a wide slot from
+ * overlapping the mark or overflowing the pane.
+ */
+export function shellSidebarBrandForm(opts: {
+  mode: "none" | "logo" | "full";
+  narrow: boolean;
+  paneWidth: number;
+  toggleWidth: number;
+  pad: number;
+  leftInset: number;
+  slot: boolean;
+  fullWidth?: number;
+}): "none" | "logo" | "full" {
+  if (opts.mode === "none") return "none";
+  if (opts.mode === "logo" || opts.narrow) return "logo";
+  const width = Number.isFinite(opts.paneWidth) ? Math.max(0, opts.paneWidth) : 0;
+  const toggle = Number.isFinite(opts.toggleWidth) ? Math.max(0, opts.toggleWidth) : 0;
+  const pad = Number.isFinite(opts.pad) ? Math.max(0, opts.pad) : 0;
+  const inset = Number.isFinite(opts.leftInset) ? Math.max(0, opts.leftInset) : 0;
+  const slot = opts.slot ? SHELL_BRAND_SLOT_WIDTH : 0;
+  const full = opts.fullWidth ?? SHELL_BRAND_FULL_WIDTH;
+  const leftover = width - inset - toggle - pad - slot - SHELL_BRAND_FIT_SLACK;
+  return leftover >= full ? "full" : "logo";
 }
 
 /** `top / right / bottom / left`, for the Layout page's readout. */

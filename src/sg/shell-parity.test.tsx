@@ -61,7 +61,7 @@ test("AppShell shares the unified contentMode contract: fill hides the dock", as
   expect(fill.shows("id:sg-shell-scroll")).toBe(false);
 });
 
-test("AppShell sidebarSearch slots under the brand and toolbarLeading sits before the title", async () => {
+test("AppShell sidebarSearch heads the rail overlay and toolbarLeading sits between the brand and the title", async () => {
   const app = await open("./layout-slots.fixture.tsx", { width: 1280, height: 900 });
   const header = app.layout("id:sg-shell-rail-header");
   const search = app.layout("id:sg-shell-sidebar-search");
@@ -76,11 +76,17 @@ test("AppShell sidebarSearch slots under the brand and toolbarLeading sits befor
   expect(firstRow?.y ?? 0).toBeGreaterThanOrEqual((header?.y ?? 0) + (header?.height ?? 0));
   expect(app.shows("text:Quick search")).toBe(true);
 
-  // toolbarLeading renders in the bar before the title.
+  // The rail overlay carries search only: the brand now lives in the top bar.
+  expect(app.shows("id:sg-shell-rail-header >> id:sg-brand-mark")).toBe(false);
+  expect(app.shows("id:sg-shell-bar >> id:sg-bar-brand")).toBe(true);
+  // toolbarLeading renders in the bar after the brand cluster and before the title.
   const leading = app.layout("id:layout-leading");
   const title = app.layout("id:sg-shell-title");
+  const brand = app.layout("id:sg-bar-brand");
   expect(leading).not.toBeNull();
   expect(title).not.toBeNull();
+  expect(brand).not.toBeNull();
+  expect((leading?.x ?? 0) > (brand?.x ?? 0)).toBe(true);
   expect((title?.x ?? 0) > (leading?.x ?? 0)).toBe(true);
 
   // showStatusBar={false} hides the dock even with statusLeft set.

@@ -31,7 +31,7 @@ NSH 0.11.1 (`9b9260c`) · Release `sg-v2.13.2` · MIT
 | **KI-Elemente — dunkel** | **Effekte — dunkel** |
 | ![KI-Elemente, dunkles Theme](docs/screenshots/ai-dark.webp) | ![Effekte, dunkles Theme](docs/screenshots/effects-dark.webp) |
 
-Jedes Bild ist ein Live-Build dieses Repositorys.
+Jedes Bild ist ein Live-Build dieses Repositorys. **Hinweis zu veralteten Screenshots:** die 12 Screenshots stammen von vor dem einheitlichen Shell-Header (Marke in der oberen Leiste); sie müssen beim nächsten Release neu aufgenommen werden und sind nicht Teil dieser Header-Änderung.
 
 ## Highlights
 
@@ -42,7 +42,7 @@ Jedes Bild ist ein Live-Build dieses Repositorys.
 - **Progressiver Weichzeichner.** Mehrschichtiger maskierter Backdrop-Weichzeichner für Header, Docks und Sidebar-Ränder, mit scrollbewussten Auto-Ramps und einem opaken Fallback, wo es keinen Backdrop-Weichzeichner gibt.
 - **Plattform-ehrlich.** macOS, Windows, Linux/GTK, iOS, Android und Web; GPUI und TUI sind dokumentierte Embed-Ziele. macOS, Windows und Web werden auf echten Hosts gemessen; andere Plattformen sind nur dokumentiert. Unter Windows 11 öffnet die Demo ein undurchsichtiges gerahmtes Mica-Fenster (`<Window transparent={false} backdrop="window">` mit `capabilities.windows: true`), sodass nsh die nativen Titelknöpfe zeichnet und alle drei Shells das Fenstermaterial mit `windowBackdrop="window"` waschen, ohne Blur pro View.
 - **Zweisprachige Demo-UI.** Jede sichtbare Zeichenkette liegt in `locales/*.en.yml` und `*.zh-CN.yml` und wird zur Laufzeit über `nsh/i18n` umgeschaltet.
-- **Quantifizierte Gates.** 1014 Tests in 80 Dateien plus Repository-Gates (Ecken, Motion, i18n, Kit-Abdeckung, Kontrast, KI-Parität, Version, Consumer-Lint, Upstream-Pin) laufen in der CI.
+- **Quantifizierte Gates.** 1062 Tests in 81 Dateien plus Repository-Gates (Ecken, Motion, i18n, Kit-Abdeckung, Kontrast, KI-Parität, Version, Consumer-Lint, Upstream-Pin) laufen in der CI.
 
 ## Auf einen Blick
 
@@ -51,7 +51,7 @@ Jedes Bild ist ein Live-Build dieses Repositorys.
 | **Komponenten** | 281 öffentliche Komponenten in 39 Modulen · 140 interaktive Preview-Einträge |
 | **Seiten** | 22 Live-Seiten — die Komponenten-Vorschau ist die Startseite |
 | **Shells** | `AppShell` · `NativeShell` · `UnifiedShell` |
-| **Tests** | 1014 in 80 Dateien; `nsh check` · `nsh test` · `nsh build` in der CI |
+| **Tests** | 1062 in 81 Dateien; `nsh check` · `nsh test` · `nsh build` in der CI |
 | **Runtime & Release** | nsh 0.11.1 (`9b9260c`) · `sg-v2.13.2` |
 
 ## Ausführen

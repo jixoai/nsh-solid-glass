@@ -8,7 +8,8 @@ test("renders the shell with Components Preview as the home page", async () => {
   const app = await open("./App.tsx", { width: 1280, height: 900 });
   const texts = app.texts();
 
-  // The rail: brand and nav groups/items. Preview is the first Start item.
+  // The bar owns the brand now; the rail keeps the nav groups/items.
+  // Preview is the first Start item.
   expect(texts).toContain("Solid Glass");
   expect(texts).toContain("NSH · Theme demo");
   expect(texts).toContain("START");
@@ -231,7 +232,10 @@ test("the rail collapses to icons and the drawer opens when the window narrows",
   expect(app.count("label:Open GitHub repository")).toBe(1);
   await app.press("id:sg-shell-drawer-footer >> label:Open GitHub repository");
   expect(app.openedUrls()).toEqual(["https://github.com/jixoai/nsh-solid-glass"]);
-  expect(app.shows("text:NSH · Theme demo")).toBe(true);
+  // The bar keeps the mark-only brand at drawer width; the drawer itself has
+  // no brand row (the brand moved to the top bar).
+  expect(app.shows("id:sg-bar-brand >> id:sg-brand-mark")).toBe(true);
+  expect(app.shows("id:sg-shell-drawer >> id:sg-brand-mark")).toBe(false);
   expect(app.shows("text:COMPONENTS")).toBe(true);
   await app.press("id:sg-shell-drawer >> label:Controls");
   expect(app.shows("label:Close menu")).toBe(false);
@@ -254,7 +258,7 @@ test("a new page starts at the top of the content scroll", async () => {
 
 test("the brand mark is the native glass tile when no logo is given", async () => {
   const app = await open("./App.tsx", { width: 1280, height: 900 });
-  expect(app.shows("id:sg-brand-mark")).toBe(true);
+  expect(app.shows("id:sg-bar-brand >> id:sg-brand-mark")).toBe(true);
   expect(app.shows("text:S")).toBe(false);
 });
 

@@ -995,3 +995,56 @@ test("panel: NavStack specimen follows the official NavPage back contract (heade
   expect(has("Back presses: 2")).toBe(true);
   expect(has("Dismissed pages: 1")).toBe(true);
 });
+
+test("panel: shell specimens switch brandMode through the brand-logo and brand-none variants", async () => {
+  const app = await open("../../App.tsx", { width: 1280, height: 900 });
+  await filter(app, "AppShell");
+  await app.press("App shell · Glass Shell");
+  await app.waitUntil(() => app.shows("id:preview-appshell-frame"));
+  const frame = "id:preview-appshell-frame";
+  // Classic (default) keeps the full brand block: mark, name and subtitle.
+  expect(app.shows(`${frame} >> id:sg-bar-brand >> id:sg-brand-mark`)).toBe(true);
+  expect(app.shows(`${frame} >> text:Solid Glass`)).toBe(true);
+  expect(app.shows(`${frame} >> text:NSH · Theme demo`)).toBe(true);
+  // Logo only: the mark renders, the name and subtitle yield.
+  await app.press("id:preview-variant-picker-select");
+  await app.press("text:Logo only");
+  await app.waitUntil(() => !app.shows(`${frame} >> text:NSH · Theme demo`));
+  expect(app.shows(`${frame} >> id:sg-bar-brand >> id:sg-brand-mark`)).toBe(true);
+  expect(app.shows(`${frame} >> text:Solid Glass`)).toBe(false);
+  expect(app.shows(`${frame} >> text:NSH · Theme demo`)).toBe(false);
+  // No brand: the mark and the name/subtitle are gone; the toggle stays.
+  await app.press("id:preview-variant-picker-select");
+  await app.press("text:No brand");
+  await app.waitUntil(() => !app.shows(`${frame} >> id:sg-brand-mark`));
+  expect(app.shows(`${frame} >> id:sg-bar-brand`)).toBe(false);
+  expect(app.shows(`${frame} >> text:Solid Glass`)).toBe(false);
+  expect(app.shows(`${frame} >> label:Collapse sidebar`)).toBe(true);
+});
+
+test("panel: NativeShell and UnifiedShell specimens switch brandMode too", async () => {
+  const app = await open("../../App.tsx", { width: 1280, height: 900 });
+  // NativeShell: the sidebar TitleBar pane carries the brand; brand-none hides it.
+  await filter(app, "NativeShell");
+  await app.press("Native shell · Native Vibrancy");
+  await app.waitUntil(() => app.shows("id:preview-nativeshell-frame"));
+  expect(app.shows("id:preview-nativeshell-frame >> id:native-sidebar-bar >> id:native-brand-mark")).toBe(true);
+  expect(app.shows("id:preview-nativeshell-frame >> text:Solid Glass")).toBe(true);
+  await app.press("id:preview-variant-picker-select");
+  await app.press("text:No brand");
+  await app.waitUntil(() => !app.shows("id:preview-nativeshell-frame >> id:native-brand-mark"));
+  expect(app.shows("id:preview-nativeshell-frame >> id:native-brand-mark")).toBe(false);
+  expect(app.shows("id:preview-nativeshell-frame >> label:Collapse sidebar")).toBe(true);
+
+  // UnifiedShell: the sidebar control row carries the brand; logo-only drops the name.
+  await filter(app, "UnifiedShell", true);
+  await app.press("Unified shell · Unified Toolbar");
+  await app.waitUntil(() => app.shows("id:preview-unifiedshell-frame"));
+  expect(app.shows("id:preview-unifiedshell-frame >> id:unified-sidebar-bar >> id:unified-brand-mark")).toBe(true);
+  expect(app.shows("id:preview-unifiedshell-frame >> text:Solid Glass")).toBe(true);
+  await app.press("id:preview-variant-picker-select");
+  await app.press("text:Logo only");
+  await app.waitUntil(() => !app.shows("id:preview-unifiedshell-frame >> text:Solid Glass"));
+  expect(app.shows("id:preview-unifiedshell-frame >> id:unified-sidebar-bar >> id:unified-brand-mark")).toBe(true);
+  expect(app.shows("id:preview-unifiedshell-frame >> text:Solid Glass")).toBe(false);
+});

@@ -227,17 +227,19 @@ function AppShellSpecimen(props: PreviewRendererProps): JSX.Element {
   const immersive = props.variantId === "immersive";
   const edgeFade = props.variantId === "edge-fade";
   const floating = props.variantId === "floating" || props.variantId === "floating-panels" || edgeFade;
+  const brandMode = props.variantId === "brand-logo" ? "logo" : props.variantId === "brand-none" ? "none" : "full";
   const panelText = () => (
     <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{t("catalog.spec.appShell.body")}</Text>
   );
   return (
     <View style={{ gap: 10 }}>
-      <View style={{ height: 360, ...corners(R.card), overflow: "hidden", backgroundColor: token("background") }}>
+      <View testID="preview-appshell-frame" style={{ height: 360, ...corners(R.card), overflow: "hidden", backgroundColor: token("background") }}>
         <AppShell
           items={shellItems()}
           activeId={active()}
           onNavigate={(id) => active.set(id)}
           brand={{ name: t("brand.name"), subtitle: t("brand.demoSubtitle") }}
+          brandMode={brandMode}
           title={t("catalog.spec.appShell.title")}
           subtitle={t("catalog.spec.appShell.detail")}
           labels={shellLabels()}
@@ -285,17 +287,19 @@ function NativeShellSpecimen(props: PreviewRendererProps): JSX.Element {
   const active = signal("components");
   const edgeFade = props.variantId === "edge-fade";
   const floating = props.variantId === "floating" || props.variantId === "floating-panels" || edgeFade;
+  const brandMode = props.variantId === "brand-logo" ? "logo" : props.variantId === "brand-none" ? "none" : "full";
   const panelText = () => (
     <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{t("catalog.spec.nativeShell.body")}</Text>
   );
   return (
     <View style={{ gap: 10 }}>
-      <View style={{ height: 380, ...corners(R.card), overflow: "hidden", backgroundColor: token("background") }}>
+      <View testID="preview-nativeshell-frame" style={{ height: 380, ...corners(R.card), overflow: "hidden", backgroundColor: token("background") }}>
         <NativeShell
           items={shellItems()}
           activeId={active()}
           onNavigate={(id) => active.set(id)}
           brand={{ name: t("brand.name"), subtitle: t("brand.demoSubtitle") }}
+          brandMode={brandMode}
           title={t("catalog.spec.nativeShell.title")}
           subtitle={t("catalog.spec.nativeShell.detail")}
           labels={shellLabels()}
@@ -610,17 +614,19 @@ function UnifiedShellSpecimen(props: PreviewRendererProps): JSX.Element {
   const current = () => shellItems().find((item) => item.id === active()) ?? shellItems()[0];
   const edgeFade = props.variantId === "edge-fade";
   const floating = props.variantId === "floating" || props.variantId === "floating-panels" || edgeFade;
+  const brandMode = props.variantId === "brand-logo" ? "logo" : props.variantId === "brand-none" ? "none" : "full";
   const panelText = () => (
     <Text style={{ fontSize: 12.5, lineHeight: 19, color: token("muted-foreground") }}>{t("catalog.spec.unifiedShell.body")}</Text>
   );
   return (
     <View style={{ gap: 10 }}>
-      <View style={{ height: 360, ...corners(R.card), overflow: "hidden", backgroundColor: token("background") }}>
+      <View testID="preview-unifiedshell-frame" style={{ height: 360, ...corners(R.card), overflow: "hidden", backgroundColor: token("background") }}>
         <UnifiedShell
           items={shellItems()}
           activeId={active()}
           onNavigate={(id) => active.set(id)}
           brand={{ name: t("brand.name"), subtitle: t("brand.demoSubtitle") }}
+          brandMode={brandMode}
           title={current().title}
           subtitle={t("catalog.spec.unifiedShell.detail")}
           labels={shellLabels()}
