@@ -617,8 +617,9 @@
  *       and keep the nav measurement wired when `edgeFade` is true even with
  *       `sidebarBlur="off"` (`blur.setting() === "off" && !blur.edgeFade()` /
  *       `blur.setting() !== "off" || blur.edgeFade()`). Self-test cases: 47
- *       (38 base + 4 `edgeFadeViewStyle` mutations — direct `maskImage` style,
- *       unconditional maskImage, missing helper, dropped style — + 5
+ *       (38 base, including the dropped maskImage style case, + 3
+ *       `edgeFadeViewStyle` mutations — direct `maskImage` style,
+ *       unconditional maskImage, missing helper — + 6
  *       `measuring` transition-reset mutations: reset dropped, ignores edgeFade,
  *       ignores blur off, unconditional reset (the P1 regression), plain
  *       accessor instead of computed, reset ignores the transition), taking the
