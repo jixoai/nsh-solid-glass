@@ -16,12 +16,12 @@ Pin a tag (never a floating branch):
 
 ```sh
 git submodule add https://github.com/jixoai/nsh-solid-glass.git vendor/nsh-solid-glass
-git -C vendor/nsh-solid-glass checkout sg-v2.13.2
+git -C vendor/nsh-solid-glass checkout sg-v2.14.0
 git add .gitmodules vendor/nsh-solid-glass
-git commit -m "vendor nsh-solid-glass at sg-v2.13.2"
+git commit -m "vendor nsh-solid-glass at sg-v2.14.0"
 ```
 
-The current pin is `sg-v2.13.2`; `sg-v1.4.0` is the minimum compliant pin (first tag with the MIT
+The current pin is `sg-v2.14.0`; `sg-v1.4.0` is the minimum compliant pin (first tag with the MIT
 `LICENSE`), `sg-v1.6.0` also ships `NOTICE`. (`third_party/nsh-solid-glass` works equally — the
 scripts below take whatever path the submodule lives in.)
 
@@ -131,8 +131,10 @@ nsh add github:<owner>/<repo> --tag v1.4.0
 nsh add --path ../nsh-omarchy
 ```
 
-**Checked 2026-12-31 on pinned nsh 0.11.1 (`9b9260c`) against this repository — no working recipe
-exists yet; the submodule route above is the supported path.** Exact results:
+**Checked 2026-12-31 on pinned nsh 0.11.1 (`9b9260c`) against this repository (`sg-v2.13.2`, the
+audited tag) — no working recipe exists yet; the submodule route above is the supported path.**
+Exact results (all outputs below were produced by the `sg-v2.13.2` audit; the manifest facts are
+unchanged in `sg-v2.14.0`):
 
 1. `nsh add github:jixoai/nsh-solid-glass@sg-v2.13.2`:
    `error github:jixoai/nsh-solid-glass@sg-v2.13.2: "sg-v2.13.2" is not a version requirement: unexpected character 's' while parsing major version number`.

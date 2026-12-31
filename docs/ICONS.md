@@ -295,6 +295,6 @@ the source vectors; the inline brand mark `src/sg/assets/icon.ts` still decodes
 to `assets/icon.svg` byte for byte; `scripts/check-icon.mjs` rules (a)–(c) are
 unchanged. `assets/icon.icon` is the template/reference added for consumers.
 
-No version, tag or `SG_VERSION` bump is part of this documentation change
-(`sg-v2.13.2` stays current). See `INTEGRATION.md` §3 "App icon — Vitro
+No version, tag or `SG_VERSION` bump was part of this documentation change
+(it shipped in `sg-v2.14.0`). See `INTEGRATION.md` §3 "App icon — Vitro
 standard (recommended)" for the consumer summary.

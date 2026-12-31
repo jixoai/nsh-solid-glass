@@ -1,8 +1,8 @@
 # nsh-solid-glass
 
-> Solid Glass — a shadcn/ui theme rebuilt as a native NSH component library (280 public components in 39 modules, three window shells on one contract, SmallWindow, PreviewPanel, theme/solid-glass.json, an agent skill). NSH-only, pinned to nsh 0.11.1.
+> Solid Glass — a shadcn/ui theme rebuilt as a native NSH component library (281 public components in 39 modules, three window shells on one contract, SmallWindow, PreviewPanel, theme/solid-glass.json, an agent skill). NSH-only, pinned to nsh 0.11.1.
 
-Release sg-v2.13.2 · nsh 0.11.1 · MIT · docs site https://nsh-solid-glass.jixoai.com/
+Release sg-v2.14.0 · nsh 0.11.1 · MIT · docs site https://nsh-solid-glass.jixoai.com/
 
 This file inlines the consumer skill, every reference it lists, the README, the key INTEGRATION.md sections and research/testing-practice.md. The migration-note history in INTEGRATION.md §6 is not inlined; read it at https://github.com/jixoai/nsh-solid-glass/blob/main/INTEGRATION.md#6-pins-tags-and-version-policy.
 
@@ -43,8 +43,8 @@ with `AGENTS.md`; consumers never lift code from `src/pages/**`, `src/shell/**`,
 
 Canonical contract in the repo: `INTEGRATION.md` (every export, prop, platform rule and migration
 note), `README.md` (overview), `research/testing-practice.md` (the upstream #9240 rule),
-`research/liquid-glass.md` (Liquid Glass study), `docs/ICONS.md` (the Vitro icon standard — planned
-in parallel; the self-contained rules are in [references/icons.md](references/icons.md)).
+`research/liquid-glass.md` (Liquid Glass study), `docs/ICONS.md` (the Vitro icon standard; the
+self-contained rules are in [references/icons.md](references/icons.md)).
 Plain-text index for models: `llms.txt` and `llms-full.txt` at the repo root and on the docs site
 (`https://nsh-solid-glass.jixoai.com/llms.txt`).
 
@@ -56,7 +56,7 @@ submodule at a tag plus one local barrel (the audit and exact blockers are in
 
 ```sh
 git submodule add https://github.com/jixoai/nsh-solid-glass.git vendor/nsh-solid-glass
-git -C vendor/nsh-solid-glass checkout sg-v2.13.2
+git -C vendor/nsh-solid-glass checkout sg-v2.14.0
 ```
 
 ```ts
@@ -177,7 +177,7 @@ rules in review.) The full list, what each rule rejects and the minimum consumer
 
 ## Pins and upgrades
 
-Consumers pin the current tag (`sg-v2.13.2`) — a submodule checkout, never a floating branch.
+Consumers pin the current tag (`sg-v2.14.0`) — a submodule checkout, never a floating branch.
 `sg-v1.4.0` is the minimum compliant pin (MIT `LICENSE`); `sg-v1.6.0` also ships `NOTICE`.
 Upgrade procedure, tag policy and the migration notes to read: [references/upgrading.md](references/upgrading.md).
 
@@ -467,12 +467,12 @@ Pin a tag (never a floating branch):
 
 ```sh
 git submodule add https://github.com/jixoai/nsh-solid-glass.git vendor/nsh-solid-glass
-git -C vendor/nsh-solid-glass checkout sg-v2.13.2
+git -C vendor/nsh-solid-glass checkout sg-v2.14.0
 git add .gitmodules vendor/nsh-solid-glass
-git commit -m "vendor nsh-solid-glass at sg-v2.13.2"
+git commit -m "vendor nsh-solid-glass at sg-v2.14.0"
 ```
 
-The current pin is `sg-v2.13.2`; `sg-v1.4.0` is the minimum compliant pin (first tag with the MIT
+The current pin is `sg-v2.14.0`; `sg-v1.4.0` is the minimum compliant pin (first tag with the MIT
 `LICENSE`), `sg-v1.6.0` also ships `NOTICE`. (`third_party/nsh-solid-glass` works equally — the
 scripts below take whatever path the submodule lives in.)
 
@@ -582,8 +582,10 @@ nsh add github:<owner>/<repo> --tag v1.4.0
 nsh add --path ../nsh-omarchy
 ```
 
-**Checked 2026-12-31 on pinned nsh 0.11.1 (`9b9260c`) against this repository — no working recipe
-exists yet; the submodule route above is the supported path.** Exact results:
+**Checked 2026-12-31 on pinned nsh 0.11.1 (`9b9260c`) against this repository (`sg-v2.13.2`, the
+audited tag) — no working recipe exists yet; the submodule route above is the supported path.**
+Exact results (all outputs below were produced by the `sg-v2.13.2` audit; the manifest facts are
+unchanged in `sg-v2.14.0`):
 
 1. `nsh add github:jixoai/nsh-solid-glass@sg-v2.13.2`:
    `error github:jixoai/nsh-solid-glass@sg-v2.13.2: "sg-v2.13.2" is not a version requirement: unexpected character 's' while parsing major version number`.
@@ -702,8 +704,8 @@ vitro verify my-app.icon -o verify-out                       # optional: compare
   (`node scripts/check-icon.mjs`, rule (c) every `nsh.json` icon path exists) are unchanged.
 - The template `assets/icon.icon` (a Vitro/Icon Composer document built from the canonical
   `assets/icon.svg`) is the reference a consumer copies and replaces with its own LOGO; see
-  `docs/ICONS.md` for its full description (planned in parallel in #206 — if the file is not in your
-  checkout yet, generate it yourself with `vitro new assets/icon.icon --group Logo=assets/icon.svg`).
+  `docs/ICONS.md` for its full description (or generate one yourself with
+  `vitro new assets/icon.icon --group Logo=assets/icon.svg`).
 
 ---
 
@@ -1051,8 +1053,10 @@ Source: https://github.com/jixoai/nsh-solid-glass/blob/main/skills/nsh-solid-gla
 - Releases are tagged `sg-v<major>.<minor>.<patch>`; the public version covers `src/sg/**` (incl.
   the generated inline brand icon) + `theme/solid-glass.json`. `src/pages/**`, `src/shell/**`,
   `src/preview/**` and `App.tsx` are demo code and never part of the version.
-- **Current pin:** `sg-v2.13.2` (patch on top of `sg-v2.13.1`: `check-test-practice.mjs` follows
-  simple `test`/`it` aliases; README screenshots recaptured on `sg-v2.13.1` / nsh 0.11.1).
+- **Current pin:** `sg-v2.14.0` (additive minor on top of `sg-v2.13.2`: unified shell header
+  brand and `brandMode`, additive `edgeFade` list-edge masks, Liquid Glass tuned the nsh#9376 way
+  (`liquidButtonControl`), the Vitro icon standard (`docs/ICONS.md`) and the consumer agent
+  docs/skill/`llms.txt` distribution; README screenshots recaptured on `sg-v2.14.0` / nsh 0.11.1).
 - **Minimum compliant pin:** `sg-v1.4.0` (first tag with the MIT `LICENSE`); `sg-v1.6.0` also ships
   `NOTICE`. Earlier tags predate the license files — do not pin them for new work.
 - **Pin a tag or an explicit commit, never a floating branch.** Breaking changes are called out in
@@ -1126,7 +1130,7 @@ One theme, **281 components · 3 window shells · 22 live pages**, rendered with
 **Languages**
 English · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Italiano](README.it.md)
 
-NSH 0.11.1 (`9b9260c`) · release `sg-v2.13.2` · MIT
+NSH 0.11.1 (`9b9260c`) · release `sg-v2.14.0` · MIT
 
 </div>
 
@@ -1146,7 +1150,7 @@ NSH 0.11.1 (`9b9260c`) · release `sg-v2.13.2` · MIT
 | **AI Elements — dark** | **Effects — dark** |
 | ![AI Elements, dark theme](docs/screenshots/ai-dark.webp) | ![Effects, dark theme](docs/screenshots/effects-dark.webp) |
 
-Every image is a live build of this repository. **Stale-screenshot caveat:** the 12 screenshots predate the unified shell header (brand in the top bar); they need recapturing at the next release and are not part of the current header change.
+Every image is a live build of this repository.
 
 ## Highlights
 
@@ -1167,7 +1171,7 @@ Every image is a live build of this repository. **Stale-screenshot caveat:** the
 | **Pages** | 22 live pages — Components Preview is home |
 | **Shells** | `AppShell` · `NativeShell` · `UnifiedShell` (one shared contract + core) |
 | **Tests** | 1070 in 81 files; `nsh check` · `nsh test` · `nsh build` in CI |
-| **Runtime & release** | nsh 0.11.1 (`9b9260c`) · `sg-v2.13.2` |
+| **Runtime & release** | nsh 0.11.1 (`9b9260c`) · `sg-v2.14.0` |
 
 ## Run it
 
@@ -1177,7 +1181,7 @@ nsh run --target web --port 8791
 nsh run --target macos --window-size 1440x900
 ```
 
-Requires the NSH CLI (`nsh` 0.11.1+). To consume the kit, pin this repo as a git submodule at `sg-v2.13.2` and import `src/sg/index.ts`. The full contract — layouts, theme and brand overrides, component inventory, platform matrix, gates and migration notes — is in [INTEGRATION.md](INTEGRATION.md).
+Requires the NSH CLI (`nsh` 0.11.1+). To consume the kit, pin this repo as a git submodule at `sg-v2.14.0` and import `src/sg/index.ts`. The full contract — layouts, theme and brand overrides, component inventory, platform matrix, gates and migration notes — is in [INTEGRATION.md](INTEGRATION.md).
 
 - **Agent docs.** [Consumer skill](skills/nsh-solid-glass/SKILL.md) · [llms.txt](llms.txt) · docs site [llms.txt](https://nsh-solid-glass.jixoai.com/llms.txt)
 
@@ -1645,8 +1649,8 @@ app has one skill to load and one plain-text index to fetch — without reading 
   the references are listed in `SKILL.md` and every one exists (`scripts/check-docs-distribution.mjs`
   fails otherwise). Install it by copying `skills/nsh-solid-glass/` into the agent's skills
   directory (e.g. `~/.agents/skills/`, or the app's `.agents/skills/`): the repo has the same
-  `SKILL.md` + `references/` layout the official nsh skills use. A reference may link to the planned
-  canonical docs (`docs/ICONS.md`) but is self-contained where the file is not yet present.
+  `SKILL.md` + `references/` layout the official nsh skills use. References link to the canonical
+  docs (`docs/ICONS.md`) and stay self-contained.
 - **`llms.txt` and `llms-full.txt` at the repo root**, generated by `scripts/gen-llms.mjs`
   (`--check` fails when stale, `--self-test` proves the rules): `llms.txt` is the llmstxt.org index
   (H1 title, blockquote summary, install route and version, then link lists with absolute
@@ -1664,7 +1668,7 @@ app has one skill to load and one plain-text index to fetch — without reading 
   does not object to the extra root files). The live site then serves
   `https://nsh-solid-glass.jixoai.com/llms.txt`, `/llms-full.txt`,
   `/skills/nsh-solid-glass/SKILL.md`, `/skills/nsh-solid-glass/references/*.md`, `/docs/ICONS.md`
-  (once the Vitro change lands) and `/docs/screenshots/*` — the README, INTEGRATION.md, AGENTS.md
+  and `/docs/screenshots/*` — the README, INTEGRATION.md, AGENTS.md
   and research notes stay GitHub blob links (not staged on the site). Build files that are regenerated from this repository
   (the `nsh package` runtime, `nsh.lock`-like caches) are not staged; the docs are copied verbatim.
 - **Gate — `scripts/check-docs-distribution.mjs`** (+ `--self-test`): SKILL.md frontmatter
@@ -1675,9 +1679,9 @@ app has one skill to load and one plain-text index to fetch — without reading 
   after), all 12 READMEs and this section mention the skill + `llms.txt`, and `.github/workflows/ci.yml`
   runs both checks + self-tests. CI runs `gen-llms --check`/`--self-test` and
   `check-docs-distribution`/`--self-test` in the verify job.
-- **Non-goals:** no `src/sg/**`, theme, motion or runtime change; no `SG_VERSION` bump in this
-  change; `docs/ICONS.md` and the Liquid Glass implementation land in their own parallel changes
-  (`docs-vitro-icon-standard`, `feat-sg-liquid-glass-9376`) and the generator picks `docs/ICONS.md`
+- **Non-goals:** no `src/sg/**`, theme, motion or runtime change; no `SG_VERSION` bump in the docs
+  changes (`docs-agent-and-library-docs`, `docs-vitro-icon-standard`); `docs/ICONS.md` is shipped and
+  linked/inlined by the generator, and the Liquid Glass implementation shipped in `sg-v2.14.0` (`feat-sg-liquid-glass-9376`).
   up as soon as the file exists.
 
 ### The `nsh add` audit
@@ -1685,8 +1689,10 @@ app has one skill to load and one plain-text index to fetch — without reading 
 The official nsh docs (`https://nsh.dev/docs/nshm.md` "Using an nshm", `https://nsh.dev/docs/cli.md#nsh-add`)
 let an app install a **TSX nshm** — a Git repository whose `nsh.json` carries `name`, `version`, an
 `nsh` range and `exports` (specifier → entry file) — with `nsh add github:<owner>/<repo>[@<version>]`,
-`nsh add <url> --tag <tag>` or `nsh add --path <dir>`. This repository was probed on 2026-12-31 with
-the pinned nsh **0.11.1 (`9b9260c`)** in scratch apps under `/tmp` (headless `nsh check`/`nsh build`):
+`nsh add <url> --tag <tag>` or `nsh add --path <dir>`. This repository was probed on 2026-12-31
+(at tag `sg-v2.13.2`, the audited tag) with the pinned nsh **0.11.1 (`9b9260c`)** in scratch apps
+under `/tmp` (headless `nsh check`/`nsh build`); the manifest facts below are unchanged in
+`sg-v2.14.0`:
 
 | Probe | Command | Result |
 | --- | --- | --- |
@@ -2248,6 +2254,6 @@ the source vectors; the inline brand mark `src/sg/assets/icon.ts` still decodes
 to `assets/icon.svg` byte for byte; `scripts/check-icon.mjs` rules (a)–(c) are
 unchanged. `assets/icon.icon` is the template/reference added for consumers.
 
-No version, tag or `SG_VERSION` bump is part of this documentation change
-(`sg-v2.13.2` stays current). See `INTEGRATION.md` §3 "App icon — Vitro
+No version, tag or `SG_VERSION` bump was part of this documentation change
+(it shipped in `sg-v2.14.0`). See `INTEGRATION.md` §3 "App icon — Vitro
 standard (recommended)" for the consumer summary.

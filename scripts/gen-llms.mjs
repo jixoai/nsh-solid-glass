@@ -182,7 +182,7 @@ export function buildIndex(root, options = {}) {
   const parts = [];
   parts.push(`# nsh-solid-glass`);
   parts.push(
-    `> Solid Glass — a shadcn/ui theme rebuilt as a native NSH component library: 280 public components in 39 modules, three window shells on one contract (AppShell, NativeShell, UnifiedShell), the compact SmallWindow, the public PreviewPanel, the pinned theme/solid-glass.json token source and an agent skill for consumers. NSH-only (nsh 0.11.1).`,
+    `> Solid Glass — a shadcn/ui theme rebuilt as a native NSH component library: 281 public components in 39 modules, three window shells on one contract (AppShell, NativeShell, UnifiedShell), the compact SmallWindow, the public PreviewPanel, the pinned theme/solid-glass.json token source and an agent skill for consumers. NSH-only (nsh 0.11.1).`,
   );
   parts.push(
     `Release ${release} (tag \`${release}\`) · nsh 0.11.1 · MIT. The current pin is \`${release}\`. The docs site ${SITE_URL} also serves \`llms.txt\`, \`llms-full.txt\`, \`skills/\` and \`docs/\` (the skill and icon standard appear there too; the other pages below are GitHub blob links).`,
@@ -284,7 +284,7 @@ export function buildFull(root, options = {}) {
   const header = [
     `# nsh-solid-glass`,
     ``,
-    `> Solid Glass — a shadcn/ui theme rebuilt as a native NSH component library (280 public components in 39 modules, three window shells on one contract, SmallWindow, PreviewPanel, theme/solid-glass.json, an agent skill). NSH-only, pinned to nsh 0.11.1.`,
+    `> Solid Glass — a shadcn/ui theme rebuilt as a native NSH component library (281 public components in 39 modules, three window shells on one contract, SmallWindow, PreviewPanel, theme/solid-glass.json, an agent skill). NSH-only, pinned to nsh 0.11.1.`,
     ``,
     `Release ${release} · nsh 0.11.1 · MIT · docs site ${SITE_URL}`,
     ``,

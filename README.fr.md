@@ -11,7 +11,7 @@ Un seul thème, **281 composants · 3 coques de fenêtre · 22 pages en direct**
 **Langues**  
 [English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · Français · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Italiano](README.it.md)
 
-NSH 0.11.1 (`9b9260c`) · version `sg-v2.13.2` · MIT
+NSH 0.11.1 (`9b9260c`) · version `sg-v2.14.0` · MIT
 
 </div>
 
@@ -31,7 +31,7 @@ NSH 0.11.1 (`9b9260c`) · version `sg-v2.13.2` · MIT
 | **AI Elements — sombre** | **Effects — sombre** |
 | ![AI Elements, thème sombre](docs/screenshots/ai-dark.webp) | ![Effects, thème sombre](docs/screenshots/effects-dark.webp) |
 
-Chaque image provient d'une compilation live de ce dépôt. **Avertissement sur captures obsolètes :** les 12 captures précèdent l'en-tête unifié des shells (la marque dans la barre supérieure) ; elles devront être reprises à la prochaine version et ne font pas partie de ce changement d'en-tête.
+Chaque image provient d'une compilation live de ce dépôt.
 
 ## Points forts
 
@@ -52,7 +52,7 @@ Chaque image provient d'une compilation live de ce dépôt. **Avertissement sur 
 | **Pages** | 22 pages en direct — Components Preview est la page d'accueil |
 | **Coques** | `AppShell` · `NativeShell` · `UnifiedShell` |
 | **Tests** | 1070 dans 81 fichiers ; `nsh check` · `nsh test` · `nsh build` en CI |
-| **Exécution et version** | nsh 0.11.1 (`9b9260c`) · `sg-v2.13.2` |
+| **Exécution et version** | nsh 0.11.1 (`9b9260c`) · `sg-v2.14.0` |
 
 ## Lancer
 
@@ -62,7 +62,7 @@ nsh run --target web --port 8791
 nsh run --target macos --window-size 1440x900
 ```
 
-Nécessite la CLI NSH (`nsh` 0.11.1+). Pour consommer la bibliothèque, épinglez ce dépôt comme sous-module git à `sg-v2.13.2` et importez `src/sg/index.ts`. Le contrat complet — mises en page, remplacements de thème et de marque, inventaire des composants, matrice de plateformes, portes et notes de migration — se trouve dans [INTEGRATION.md](INTEGRATION.md).
+Nécessite la CLI NSH (`nsh` 0.11.1+). Pour consommer la bibliothèque, épinglez ce dépôt comme sous-module git à `sg-v2.14.0` et importez `src/sg/index.ts`. Le contrat complet — mises en page, remplacements de thème et de marque, inventaire des composants, matrice de plateformes, portes et notes de migration — se trouve dans [INTEGRATION.md](INTEGRATION.md).
 
 - **Docs agent.** [Skill consommateur](skills/nsh-solid-glass/SKILL.md) · [llms.txt](llms.txt) · Site docs [llms.txt](https://nsh-solid-glass.jixoai.com/llms.txt)
 

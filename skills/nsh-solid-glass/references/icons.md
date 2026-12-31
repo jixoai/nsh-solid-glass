@@ -88,5 +88,5 @@ vitro verify my-app.icon -o verify-out                       # optional: compare
   (`node scripts/check-icon.mjs`, rule (c) every `nsh.json` icon path exists) are unchanged.
 - The template `assets/icon.icon` (a Vitro/Icon Composer document built from the canonical
   `assets/icon.svg`) is the reference a consumer copies and replaces with its own LOGO; see
-  `docs/ICONS.md` for its full description (planned in parallel in #206 — if the file is not in your
-  checkout yet, generate it yourself with `vitro new assets/icon.icon --group Logo=assets/icon.svg`).
+  `docs/ICONS.md` for its full description (or generate one yourself with
+  `vitro new assets/icon.icon --group Logo=assets/icon.svg`).
