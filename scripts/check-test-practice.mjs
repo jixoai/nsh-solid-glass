@@ -26,6 +26,22 @@
  *   (d) `beforeEach`/`afterEach` may call `open(` once (one app per test), not
  *       more.
  *
+ * Aliases: a simple binding of `test`/`it`/`describe` is followed. A `const`/
+ * `let`/`var X = <expr>` whose expression is a direct marker (`const t = test;`,
+ * `const skip = test.skip;`, `const d = describe.skip;`), a `?:` ternary chain
+ * (`const pixelTest = target.idiom === "terminal" ? test.skip : test;`,
+ * `const nativeSuite = target.macos ? describe : describe.skip;`), or a
+ * logical fallback ending in a marker (`const t = cond && test.skip || test;`)
+ * records `X` as a test alias (any branch references `test`/`it`) or describe
+ * alias (any branch references `describe`); a named import alias from
+ * `nsh/test` (`import { test as t, describe as d } from "nsh/test"`) is
+ * recorded too. A call through a test alias (`pixelTest(`, `pixelTest.skip(`,
+ * `pixelTest.only(`, `pixelTest.todo(`) is a test call for rules (a)-(d); a
+ * describe alias is recognised as a describe binding (its callback is not a
+ * test; literal `test(...)` calls inside it are scanned as usual and a loop
+ * declaring aliased describes/tests stays allowed). A member such as `obj.test`
+ * or `const foo = obj.test` is not a marker and is not an alias.
+ *
  * The scanner is token-based: comments and string/template literals are
  * skipped, so prose such as `open(` in a comment or a test name does not
  * count, and regex literals are skipped (a regex such as `/open\(/` cannot
@@ -33,6 +49,11 @@
  * (`foo.open(`) is not the `open` import. Boundaries (also recorded in
  * `research/testing-practice.md` §Boundaries and `INTEGRATION.md`): the scan
  * is syntactic within a file —
+ *   - aliases are followed only in the simple forms above; a reassigned
+ *     binding (`let t = test; t = other;`), a namespace import
+ *     (`import * as T from "nsh/test"; T.test(...)`), a computed member
+ *     (`T["test"]`), a helper function that calls `test(` and an alias bound
+ *     through a call (`const t = wrap(test)`) are not followed;
  *   - an app opened only through a module-level helper that itself calls
  *     `open(` is invisible to the gate (the helper's call site looks like one
  *     `open(` per test);
@@ -398,11 +419,171 @@ function openCalls(tokens, from = 0, to = tokens.length - 1) {
   return hits;
 }
 
-/** The calls `test(...)`/`it(...)/test.skip/only`. Returns `{ start, name, line, end }`. */
-function testCalls(tokens) {
+/** `test`/`it`/`describe` markers in an alias RHS that sit in a direct branch
+ * position: not a member (`obj.test`), not the callee of a call
+ * (`test(...)`, `test.skip(...)`, `test.bind(...)`) and not inside call/array/
+ * object brackets (`wrap(test)`, `[test]`, `{ test }`). Grouping parentheses
+ * around a branch (`cond ? (test.skip) : test`) stay markers. */
+function aliasMarkers(tokens, from, to) {
+  const markers = [];
+  const stack = [];
+  for (let k = from; k <= to; k += 1) {
+    const token = tokens[k];
+    if (token.type === "punct") {
+      if (token.value === "(" || token.value === "[" || token.value === "{") {
+        let call = false;
+        if (token.value === "(") {
+          const prev = k > from ? tokens[k - 1] : null;
+          const unary = prev && prev.type === "word" && ["return", "typeof", "void", "await", "new", "in", "of", "case"].includes(prev.value);
+          call = Boolean(prev) && !unary && (prev.type !== "punct" || prev.value === ")" || prev.value === "]" || prev.value === "}");
+        }
+        stack.push({ open: token.value, call });
+        continue;
+      }
+      if (token.value === ")" || token.value === "]" || token.value === "}") {
+        stack.pop();
+        continue;
+      }
+      continue;
+    }
+    if (token.type !== "word") continue;
+    if (token.value !== "test" && token.value !== "it" && token.value !== "describe") continue;
+    if (k > from && isPunct(tokens[k - 1], ".")) continue;
+    // A call or member call: `test(`, `test.skip(`, `test.bind(` — not a value.
+    let j = k + 1;
+    let memberOk = true;
+    while (isPunct(tokens[j], ".") && isWord(tokens[j + 1])) {
+      if (!["skip", "only", "todo", "each", "concurrent"].includes(tokens[j + 1].value)) memberOk = false;
+      j += 2;
+    }
+    if (isPunct(tokens[j], "(") || (tokens[j] && tokens[j].type === "template")) continue;
+    if (!memberOk) continue;
+    if (stack.some((entry) => entry.call || entry.open !== "(")) continue;
+    markers.push({ index: k, value: token.value });
+  }
+  return markers;
+}
+
+/** Named import aliases of `test`/`it`/`describe` from `"nsh/test"`
+ * (`import { test as t, describe as d } from "nsh/test"`). Type-only
+ * specifiers (`type test as t`) are skipped; namespace imports stay unfollowed. */
+function collectImportAliases(tokens, aliases) {
+  for (let i = 0; i < tokens.length; i += 1) {
+    if (!isWord(tokens[i], "import")) continue;
+    if (i > 0 && isPunct(tokens[i - 1], ".")) continue;
+    if (!isPunct(tokens[i + 1], "{")) continue;
+    const close = matching(tokens, i + 1);
+    if (close < 0) continue;
+    if (!isWord(tokens[close + 1], "from")) continue;
+    const src = tokens[close + 2];
+    if (!src || src.type !== "string" || src.value !== "nsh/test") continue;
+    let k = i + 2;
+    while (k < close) {
+      let end = k;
+      let depth = 0;
+      for (; end < close; end += 1) {
+        const token = tokens[end];
+        if (token.type !== "punct") continue;
+        if (token.value === "{" || token.value === "(" || token.value === "[") depth += 1;
+        else if (token.value === "}" || token.value === ")" || token.value === "]") depth -= 1;
+        else if (token.value === "," && depth === 0) break;
+      }
+      const entry = tokens.slice(k, end);
+      if (isWord(entry[0], "type")) {
+        // A type-only specifier (`type test as t`) is erased at compile time.
+        k = end + 1;
+        continue;
+      }
+      const name = entry[0];
+      if (name && name.type === "word") {
+        let aliasName = name.value;
+        if (isWord(entry[1], "as") && entry[2] && entry[2].type === "word") aliasName = entry[2].value;
+        if (name.value === "test" || name.value === "it") {
+          if (aliasName !== name.value) aliases.test.add(aliasName);
+        } else if (name.value === "describe") {
+          if (aliasName !== name.value) aliases.describe.add(aliasName);
+        }
+      }
+      k = end + 1;
+    }
+  }
+}
+
+/** End index (inclusive) of a `const|let|var X = <expr>` initializer at
+ * `start`: up to the first `;` at bracket depth 0, an enclosing `}`/`)`, or
+ * the next declaration keyword at depth 0 (`const t = test` without a
+ * semicolon must not swallow the following statement). */
+function aliasExprEnd(tokens, start) {
+  let depth = 0;
+  for (let j = start; j < tokens.length; j += 1) {
+    const token = tokens[j];
+    if (token.type === "punct") {
+      if (token.value === "(" || token.value === "[" || token.value === "{") depth += 1;
+      else if (token.value === ")" || token.value === "]" || token.value === "}") {
+        if (depth === 0) return j - 1;
+        depth -= 1;
+      } else if (token.value === ";" && depth === 0) return j - 1;
+      continue;
+    }
+    if (depth === 0 && j > start && token.type === "word") {
+      if (["const", "let", "var", "function", "export", "import", "return", "if", "for", "while"].includes(token.value)) return j - 1;
+    }
+  }
+  return tokens.length - 1;
+}
+
+/** File-level `const|let|var X = <expr>` bindings whose expression mentions
+ * `test`/`it` (test alias) or `describe` (describe alias) as direct markers:
+ * `const t = test`, `const skipTest = test.skip`,
+ * `const pixelTest = target.idiom === "terminal" ? test.skip : test`,
+ * `const nativeSuite = target.macos ? describe : describe.skip`,
+ * `const t = cond && test.skip || test`. A binding that is reassigned later,
+ * a call (`wrap(test)`, `test(...)`), an arrow/function, or a member
+ * (`obj.test`) is not an alias (boundary). */
+function collectAliases(tokens) {
+  const aliases = { test: new Set(), describe: new Set() };
+  collectImportAliases(tokens, aliases);
+  for (let i = 0; i < tokens.length; i += 1) {
+    const keyword = tokens[i];
+    if (keyword.type !== "word" || (keyword.value !== "const" && keyword.value !== "let" && keyword.value !== "var")) continue;
+    if (i > 0 && isPunct(tokens[i - 1], ".")) continue;
+    const name = tokens[i + 1];
+    if (!name || name.type !== "word") continue;
+    if (!isPunct(tokens[i + 2], "=")) continue;
+    const first = tokens[i + 3];
+    if (!first || isPunct(first, "=") || isPunct(first, ">")) continue;
+    const end = aliasExprEnd(tokens, i + 3);
+    const expr = tokens.slice(i + 3, end + 1);
+    // Arrows and function declarations are not alias values.
+    const arrow = expr.some((token, k) => isPunct(token, "=") && isPunct(expr[k + 1], ">"));
+    if (arrow || expr.some((token) => isWord(token, "function"))) continue;
+    const markers = aliasMarkers(tokens, i + 3, end);
+    if (markers.length === 0) continue;
+    // A reassigned binding is not followed (boundary).
+    const reassigned = [];
+    for (let j = 0; j < tokens.length; j += 1) {
+      if (!isWord(tokens[j], name.value)) continue;
+      if (j > 0 && (isPunct(tokens[j - 1], ".") || isWord(tokens[j - 1], "const") || isWord(tokens[j - 1], "let") || isWord(tokens[j - 1], "var"))) continue;
+      if (isPunct(tokens[j + 1], "=") && !isPunct(tokens[j + 2], "=") && !isPunct(tokens[j + 2], ">")) reassigned.push(j);
+    }
+    if (reassigned.length > 0) continue;
+    if (markers.some((marker) => marker.value === "test" || marker.value === "it")) aliases.test.add(name.value);
+    if (markers.some((marker) => marker.value === "describe")) aliases.describe.add(name.value);
+  }
+  return aliases;
+}
+
+/** The calls `test(...)`/`it(...)/test.skip/only` and calls through a
+ * file-level test alias (`const pixelTest = … test …`) with the same optional
+ * `.skip`/`.only`/`.todo` modifiers. Returns `{ start, name, line, end }`. */
+function testCalls(tokens, aliases = { test: new Set(), describe: new Set() }) {
   const calls = [];
   for (let i = 0; i < tokens.length; i += 1) {
-    if (!isWord(tokens[i], "test") && !isWord(tokens[i], "it")) continue;
+    const token = tokens[i];
+    if (token.type !== "word") continue;
+    const literal = token.value === "test" || token.value === "it";
+    const aliased = aliases.test.has(token.value);
+    if (!literal && !aliased) continue;
     const open = callOpenAt(tokens, i, ["skip", "only", "todo"]);
     if (open < 0) continue;
     const close = matching(tokens, open);
@@ -475,7 +656,8 @@ export function practiceProblems({ files }) {
   const problems = [];
   for (const [path, source] of list) {
     const tokens = codeTokens(source);
-    const tests = testCalls(tokens);
+    const aliases = collectAliases(tokens);
+    const tests = testCalls(tokens, aliases);
     for (const test of tests) {
       test.source = source;
       test.line = lineOf(source, tokens[test.start].start);
@@ -493,7 +675,10 @@ export function practiceProblems({ files }) {
     }
 
     // (b) no open( in a loop, unless the loop only declares test(...) cases
-    // whose own opens are inside their callbacks.
+    // whose own opens are inside their callbacks. A loop declaring describe
+    // blocks (literal or alias) is allowed for the tests declared inside them
+    // (each is its own test call); an open( directly in a describe body or loop
+    // body stays a loop open.
     const loops = loopRanges(tokens);
     for (const loop of loops) {
       for (const index of openCalls(tokens, loop.start, loop.end)) {
@@ -634,6 +819,76 @@ test("works", async () => {
   const app = await open("./App.tsx");
 });`,
   ],
+  [
+    "aliased test with one open passes",
+    `import { open, test } from "nsh/test";
+const pixelTest = target.idiom === "terminal" ? test.skip : test;
+pixelTest("HEADLESS: panel renders", async () => {
+  const app = await open("./App.tsx");
+});`,
+  ],
+  [
+    "aliased describe block with one open per test passes",
+    `import { describe, open, test } from "nsh/test";
+const nativeSuite = target.macos ? describe : describe.skip;
+nativeSuite("native-only", () => {
+  test("shows the panel", async () => {
+    const app = await open("./App.tsx");
+  });
+});`,
+  ],
+  [
+    "loop declares one aliased test per page",
+    `import { open, test } from "nsh/test";
+const pixelTest = target.idiom === "terminal" ? test.skip : test;
+for (const page of pages) {
+  pixelTest(\`page \${page}\`, async () => {
+    const app = await open("./App.tsx");
+  });
+}`,
+  ],
+  [
+    "non-test member binding is not an alias",
+    `const foo = obj.test;
+foo("not a test", async () => {
+  await open("./A.tsx");
+  await open("./B.tsx");
+});`,
+  ],
+  [
+    "skip alias binding with one open passes",
+    `const skipTest = test.skip;
+skipTest("skipped flat", async () => {
+  const app = await open("./App.tsx");
+});`,
+  ],
+  [
+    "logical fallback alias with one open passes",
+    `const t = cond && test.skip || test;
+t("fallback", async () => {
+  const app = await open("./App.tsx");
+});`,
+  ],
+  [
+    "loop declares aliased describe blocks with one open per test",
+    `const nativeSuite = target.macos ? describe : describe.skip;
+for (const mode of modes) {
+  nativeSuite(\`mode \${mode}\`, () => {
+    test("renders", async () => {
+      const app = await open("./App.tsx");
+    });
+  });
+}`,
+  ],
+  [
+    "named import alias test and describe with one open passes",
+    `import { describe as d, open, test as t } from "nsh/test";
+d("suite", () => {
+  t("renders", async () => {
+    const app = await open("./App.tsx");
+  });
+});`,
+  ],
 ];
 
 const BAD = [
@@ -772,6 +1027,56 @@ const BAD = [
   });
 }`,
     "multi-open",
+  ],
+  [
+    "aliased test with two opens",
+    `import { open, test } from "nsh/test";
+const pixelTest = target.idiom === "terminal" ? test.skip : test;
+pixelTest("HEADLESS: pages matrix", async () => {
+  const a = await open("./App.tsx", { width: 1280 });
+  const b = await open("./App.tsx", { width: 390 });
+});`,
+    "multi-open",
+  ],
+  [
+    "named import alias from nsh/test with two opens",
+    `import { open, test as t } from "nsh/test";
+t("renders", async () => {
+  await open("./App.tsx");
+  await open("./Other.tsx");
+});`,
+    "multi-open",
+  ],
+  [
+    "aliased test with two opens inside a loop",
+    `import { open, test } from "nsh/test";
+const pixelTest = target.idiom === "terminal" ? test.skip : test;
+for (const page of pages) {
+  pixelTest(\`page \${page}\`, async () => {
+    const a = await open("./App.tsx");
+    const b = await open("./App.tsx");
+  });
+}`,
+    "multi-open",
+  ],
+  [
+    "aliased test modifier call with two opens",
+    `const skipTest = test.skip;
+skipTest.only("renders", async () => {
+  await open("./App.tsx");
+  await open("./Other.tsx");
+});`,
+    "multi-open",
+  ],
+  [
+    "aliased describe body calling open directly inside a loop",
+    `const nativeSuite = target.macos ? describe : describe.skip;
+for (const mode of modes) {
+  nativeSuite("native-only", () => {
+    const app = await open("./App.tsx");
+  });
+}`,
+    "loop-open",
   ],
 ];
 
