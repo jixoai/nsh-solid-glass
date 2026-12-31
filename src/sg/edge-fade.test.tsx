@@ -1,9 +1,18 @@
 // Live edge fade: with `edgeFade` true the nav viewport's wrapper wears the
 // edge fade mask (`edgeFadeMaskFor`), read through the wrapper root's
-// `accessibilityValue.text` (`app.viewStyle` exposes no `maskImage`): bottom
-// only at the top, both mid-scroll, top only at the end; a fitting nav and
-// `edgeFade` false draw none; `sidebarBlur="off"` keeps the mask (the layout
-// keeps measuring the nav for it). One app per test.
+// `accessibilityValue.text`: bottom only at the top, both mid-scroll, top only
+// at the end; a fitting nav and `edgeFade` false draw none; `sidebarBlur="off"`
+// keeps the mask (the layout keeps measuring the nav for it); an edgeFade
+// off->on toggle with blur off starts from the top (the stale measured offset
+// is reset on remount). One app per test.
+//
+// Testability boundary (nsh 0.11.1): `app.viewStyle` exposes no `maskImage`, so
+// the live readout is the value the EdgeFade wrapper computes from the same
+// mask. The style wiring (maskImage on the viewport wrapper and its removal on
+// a fit/disabled host) is unit-tested through the pure `edgeFadeViewStyle`
+// helper and pinned by the static contract gate rule (ac) plus a source read —
+// a dropped `maskImage` style on the wrapper fails the gate, not the live
+// readout.
 
 import { expect, open, test } from "nsh/test";
 
@@ -78,13 +87,34 @@ test("AppShell edgeFade stays on with sidebarBlur off (measurement stays wired)"
   await app.scroll("id:sg-shell-rail-nav", 120);
   await app.waitUntil(() => mask(app, "sg-shell-rail-edge-fade").startsWith("linear-gradient(to bottom, transparent 0%, "));
   expect(mask(app, "sg-shell-rail-edge-fade").startsWith("linear-gradient(to bottom, transparent 0%, ")).toBe(true);
-  // Blur back on still keeps the mask (no remount drops it).
+  // Blur back on remounts the measured Scroll at the top: the mask returns to
+  // the top-of-list fade (bottom only) instead of keeping the stale mid-scroll
+  // offset from the previous Scroll.
   await app.press("label:Blur auto");
   await app.waitUntil(() => app.shows("id:sg-sidebar-blur-top"));
-  expect(mask(app, "sg-shell-rail-edge-fade").startsWith("linear-gradient(to bottom, transparent 0%, ")).toBe(true);
+  expect(mask(app, "sg-shell-rail-edge-fade").startsWith("linear-gradient(to bottom, black 0%, black ")).toBe(true);
 });
 
-test("AppShell edgeFade draws the mask on a blur-less host (Linux/Android: maskImage is independent of blur)", async () => {
+test("AppShell edgeFade off->on with sidebarBlur off resets the stale offset to the top", async () => {
+  const app = await open("./edge-fade.fixture.tsx", { ...VIEWPORT });
+  await app.press("label:Blur off");
+  await app.press("label:Edge fade off");
+  await app.press("label:Long nav");
+  await app.waitUntil(() => app.texts().includes("long:off:off"));
+  // The unmeasured Scroll (blur off + edgeFade off) has no handlers; scrolling
+  // it moves rows but records no offset.
+  await app.scroll("id:sg-shell-rail-nav", 240);
+  // Turning edgeFade on remounts the measured Scroll at the top: the mask must
+  // be the top-of-list one (bottom fade only), not a stale mid-scroll mask with
+  // a top fade.
+  await app.press("label:Edge fade on");
+  await app.waitUntil(() => mask(app, "sg-shell-rail-edge-fade") !== "none");
+  const maskTop = mask(app, "sg-shell-rail-edge-fade");
+  expect(maskTop.startsWith("linear-gradient(to bottom, black 0%, black ")).toBe(true);
+  expect(maskTop.endsWith(", transparent 100%)")).toBe(true);
+});
+
+test("AppShell edgeFade draws the mask on a blur-less Linux host (maskImage is independent of blur)", async () => {
   const app = await open("./edge-fade.fixture.tsx", { width: 1280, height: 900, platform: "linux" });
   await app.press("label:Long nav");
   await app.waitUntil(() => mask(app, "sg-shell-rail-edge-fade") !== "none");

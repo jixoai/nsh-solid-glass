@@ -16,7 +16,7 @@
 // accessor props inside JSX expressions, never eagerly in their body, so a
 // signal-backed prop (route, labels, blur mode) updates in place.
 
-import { colorScheme, effect, platform, Scroll, setColorScheme, signal, Text, token, View, windowSize, type JSX } from "nsh";
+import { colorScheme, effect, platform, Scroll, setColorScheme, signal, Text, token, untracked, View, windowSize, type JSX } from "nsh";
 import { windowState } from "nsh/desktop";
 import { GlassMark } from "./brand";
 import { Icon, type IconName } from "./Icon";
@@ -303,11 +303,12 @@ export type SidebarBlurBindings = {
 };
 
 /** Sidebar edge-blur measurements and ramp decisions shared by every shell.
- * `resetKey` identifies the sidebar instance (mode/drawer/overlay); when it
- * changes the scroll offset resets to zero so a new Scroll cannot light a stale
- * top ramp before it reports. `edgeFade` opts the same measured nav into the
- * edge fade mask; the measurement is wired even while `sidebarBlur="off"` so
- * the mask still follows the overflow. */
+ * `resetKey` identifies the sidebar instance (mode/drawer/overlay) and whether
+ * the nav Scroll is measuring (`measure`: `sidebarBlur !== "off" || edgeFade`);
+ * when it changes the scroll offset resets to zero so a new Scroll cannot light
+ * a stale top ramp or edge fade mask before it reports. `edgeFade` opts the
+ * same measured nav into the edge fade mask; the measurement is wired even
+ * while `sidebarBlur="off"` so the mask still follows the overflow. */
 export function useSidebarBlur(opts: {
   sidebarBlur: () => SidebarBlur | undefined;
   sidebarBlurHeight: () => number | undefined;
@@ -342,6 +343,16 @@ export function useSidebarBlur(opts: {
     if (next === sidebarKey) return;
     sidebarKey = next;
     offsetY.set(0);
+  });
+  // The measured Scroll remounts whenever `measure` flips (blur off<->on, or
+  // edgeFade off<->on while blur is off): an unmeasured Scroll reports no
+  // offsets and its replacement starts at the top, so the stale offset must
+  // not leak into `state()` (a remount with edgeFade turned off then on would
+  // otherwise light a top fade / ramp from a remembered offset).
+  const measuring = (): boolean => setting() !== "off" || edgeFade();
+  effect(() => {
+    measuring();
+    if (untracked(() => offsetY()) !== 0) offsetY.set(0);
   });
   const scrollLayout = (measure: boolean) =>
     measure

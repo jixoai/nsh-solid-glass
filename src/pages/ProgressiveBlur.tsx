@@ -150,8 +150,8 @@ export function ProgressiveBlurPage() {
   const edgeContent = signal(0);
   const edgeViewport = signal(0);
   const edgeFadeState = () => ({ offsetY: edgeOffset(), contentHeight: edgeContent(), viewportHeight: edgeViewport(), height: 18 });
-  // The same recipe the EdgeFade wrapper applies (it does not expose its mask);
-  // recomputed here from the measured list so the readout matches the mask.
+  // The same recipe the EdgeFade wrapper applies; the wrapper carries it as
+  // accessibilityValue.text, and this readout shows it for the demo page.
   const edgeFadeReadout = () => edgeFadeMaskFor(edgeFadeState()) ?? "none";
 
   const fallback = () => mode() === "fallback";

@@ -47,16 +47,24 @@ draws `maskImage` on:
 
 | Platform | `maskImage` on the nav viewport |
 | --- | --- |
-| macOS / iOS | Drawn: the view's layer gets a `CAGradientLayer` mask (`set_masks`), covering the view, its backdrop and its children. |
-| Windows | Drawn: Direct2D `push_mask` with a gradient brush over the view's subtree (`render.rs`). |
-| Linux/GTK | Drawn: `push_mask` (`gsk::MaskMode::Alpha`) around the view's draw (`decor.rs`/`view.rs`). |
-| Web | Drawn: encoded as CSS `mask-image` + `-webkit-mask-image` (`encode.rs`). |
-| Android | Drawn: the encoder passes the mask (`encode.rs`); the encoder only, no host run here. Blur-less hosts still draw the mask (independent of `backdropFilter`). |
+| macOS (AppKit) | Drawn: the view's layer gets a `CAGradientLayer` mask (`set_masks`), covering the view, its backdrop and its children. **Measured: headless only** (mask string + wrapper readout; no real-host screenshot). |
+| iOS (UIKit) | Drawn: the view's layer gets a `CAGradientLayer` mask (`set_masks`). Documented only (no host run here). |
+| Windows (Direct2D) | Drawn: `push_mask` with a gradient brush over the view's subtree (`render.rs`). Documented only. |
+| Linux/GTK | Drawn: `push_mask` (`gsk::MaskMode::Alpha`) around the view's draw (`decor.rs`/`view.rs`). Documented only (headless linux run covers the mask string only). |
+| Web | Drawn: encoded as CSS `mask-image` + `-webkit-mask-image` (`encode.rs`). Documented only. |
+| Android | **Encoder includes the mask** (`encode.rs`); no Android host run here, so drawn-ness on a device is unmeasured. Blur-less (nsh 0.11.1) still carries the encoder path. |
 | GPUI embed | **Dropped** (`gpui.md` §Limits: `maskImage` is not drawn), so the edge draws whole (a hard edge) — documented boundary; the mask is never faked with a blur or an overlay. |
 | TUI (terminal) | Cells: no `maskImage`; the layout still measures and the wrapper carries the mask style, which the terminal ignores. |
 
-Verified: headless wiring + mask string (macOS/linux test runs), nsh 0.11.1 source paths above; no real-host
+Verified: headless wiring + mask string (macOS/Linux test runs) and the nsh 0.11.1 source paths above; no real-host
 screenshot of the mask on a scroll viewport was captured.
+
+`EdgeFade` testability boundary: nsh 0.11.1's `app.viewStyle` exposes no `maskImage`, so live tests read the wrapper's
+`accessibilityValue.text` (the mask the wrapper computes from the measured scroll state); the `maskImage` style
+application itself is unit-tested through the pure `edgeFadeViewStyle(mask, base)` helper and pinned by the static
+contract gate rule (ac) + a source read. On web a role-less wrapper carrying `accessibilityValue` gets nsh's hidden
+`-value` description node + `aria-describedby` (not focusable, not audible on its own; low impact). The measured
+scroll offset resets when the measured Scroll remounts (`sidebarBlur` off↔on, or `edgeFade` off↔on with blur off).
 
 ## Gradient text (`backgroundClip: "text"`, nsh 0.11.0)
 
