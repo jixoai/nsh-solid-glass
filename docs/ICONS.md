@@ -62,15 +62,17 @@ Measured in this repo on 2026-12-31: Vitro 0.2.6 (8), macOS 27.2.1, Apple M6.
   `.build/Vitro.app/Contents/Resources/vitro`). Put it on `PATH`:
 
   ```sh
+  sudo mkdir -p /usr/local/bin
   sudo ln -s /Applications/Vitro.app/Contents/Resources/vitro /usr/local/bin/vitro
   ```
 
 - **First run after an OS or Xcode update:** `vitro doctor`. It checks the
   private renderer, GPU, `ictool` and `actool`; if a required check fails, do
   not trust `passes`, `maps`, `patch` or `verify`.
-- `vitro help` lists every command, `vitro help <command>` its options. The
-  app also installs its own authoring skill (`vitro skill install`) with the
-  icon-design guide and references.
+- `vitro help` lists every command, `vitro help <command>` its options. Vitro
+  ships an app-icons authoring skill (design guide and references); run
+  `vitro skill install` to copy it to `~/.claude/skills/app-icons` (or
+  `--dir PATH`). The app does not install it on its own.
 
 Without Xcode (the state on this machine) `vitro doctor` passes except for
 `ictool` and `actool`; `vitro render` and `vitro export iconset --icns` still
@@ -146,10 +148,14 @@ With `--appearance default` (measured on the template) this writes 46 PNGs and
 (`app-Default-Mac-16@1x.png` … `app-Default-Mac-512@2x.png`, the 1024 one),
 the iPhone/iPad set (`app-Default-iPhone-60@3x.png` 180 × 180 … ) and watchOS
 sizes. `--appearance all` writes every appearance (276 PNGs + 6 `.icns` for
-the template). Images are 16-bit RGBA for the larger sizes and 8-bit RGBA for
-the smaller ones; nsh resizes what it needs. `--sizes ios`/`--sizes mac` restrict
-the set, `--sizes 1024` writes one pixel-size PNG, and `--no-shape` writes a
-square full-bleed image (see below).
+the template). Bit depth (measured): macOS sizes of 256 px and up and watchOS
+sizes of 80 px and up are 16-bit RGBA; the iPhone/iPad sizes and the small
+macOS/watchOS sizes are 8-bit RGBA. nsh 0.11.1 resizes the icon for macOS
+(`sips` + `iconutil` to `AppIcon.icns`), Windows (16–64 px + 256 px), Linux
+(256), Android (192) and web (32/180/192/512); the **iOS path copies the PNG
+as it is** (no resize — see the `ios` row below). `--sizes ios`/`--sizes mac`
+restrict the set, `--sizes 1024` writes one pixel-size PNG, and `--no-shape`
+writes a square full-bleed image (see below).
 
 ## Mapping exports to `nsh.json` `icon`
 
@@ -157,15 +163,20 @@ square full-bleed image (see below).
 (`macos`, `ios`, `windows`, `linux`, `android`, `web`); nsh 0.11.1 accepts a
 square PNG, an SVG or an Icon Composer `.icon` directory, and for
 `macos`/`ios` a `.icon` directory is compiled by Xcode's `actool` (Xcode 26+),
-keeping the layers and all appearances.
+keeping the layers and all appearances. A `.icon` is **Apple-only**: packaging
+a non-Apple target whose icon resolves to a `.icon` fails with ".icon is only
+for iOS and macOS" (`prepare_package_icon`), so a single-string
+`"icon": "app.icon"` breaks Windows/Linux/Android/web — keep the `.icon` on the
+`macos`/`ios` keys and give the other platforms a PNG (or omit a key to get
+the system default).
 
 | `nsh.json` key | Point at | Notes |
 | --- | --- | --- |
-| `macos` | `app.icon` (preferred), else `out/app-Default-Mac-512@2x.png` | The `.icon` keeps dark/clear/tinted appearances and is compiled by Xcode 26+ `actool`; without Xcode nsh warns and keeps its default host icon. The PNG fallback is a 1024 × 1024 RGBA image with the macOS squircle drawn and transparent corners. |
-| `ios` | `app.icon` (preferred), else `out/app-Default-iPhone-60@3x.png` (180 × 180) or another `iphone`/`ipad` size | `.icon` is compiled by `actool` (and its launch screen) when Xcode 26+ is present. iOS device builds reject transparent pixels, so prefer `.icon` over a masked PNG. |
+| `macos` | `app.icon` (preferred), else `out/app-Default-Mac-512@2x.png` | The `.icon` keeps dark/clear/tinted appearances and is compiled by Xcode 26+ `actool`; without Xcode nsh warns and keeps its default host icon. The PNG fallback is a 1024 × 1024 RGBA image with the macOS squircle drawn and transparent corners; nsh scales it with `sips` + `iconutil` into `AppIcon.icns`. |
+| `ios` | `app.icon` (preferred), else `out/app-Default-1024.png` (1024 × 1024) | `.icon` is compiled by `actool` (and its launch screen) when Xcode 26+ is present. The PNG fallback is **copied unchanged** into `AppIcon.appiconset/icon.png` with a single universal 1024×1024 `Contents.json` slot — there is no resize on the iOS path, so a smaller export (e.g. the 180 × 180 `iPhone-60@3x`) fails `actool` ("is 180x180 but should be 1024x1024"). Use a 1024 × 1024 PNG. App Store Connect rejects an icon with alpha (ITMS-90717: it must not be transparent nor contain an alpha channel), so for a shipping iOS app use the `.icon` or an opaque `--no-shape` 1024 PNG; pinned nsh 0.11.1 does **not** reject transparent pixels itself (upstream longbridge/nsh#8985, merged 2026-12-30 after the `v0.11.1` tag, does reject them on main). |
 | `web` | `out/app-Default-1024.png` | nsh resizes it to favicon 32, apple-touch 180, manifest 192 and 512; transparent corners are fine in a browser. |
-| `windows` | `out/app-Default-1024.png` | nsh embeds 16–64 px and 256 px sizes and writes `nsh\icon.ico`. |
-| `linux` | `out/app-Default-1024.png` | nsh copies it as `<id>.png` and names it in the `.desktop` file. |
+| `windows` | `out/app-Default-1024.png` | nsh builds 16–64 px and 256 px images into `nsh\icon.ico` (always written). The executable itself gets the icon embedded only when packaging **on Windows**; packaged on macOS/Linux the exe keeps the default Explorer icon and only `nsh\icon.ico` is written (nsh warns). |
+| `linux` | `out/app-Default-1024.png` | nsh writes it as `<id>.png` at 256 × 256 (copied only if already 256) and the `.desktop` file names it `Icon=<id>`. |
 | `android` | `out/app-Default-1024.png` | nsh resizes it to 192 × 192. For Android adaptive icons (themed icons, foreground/background/monochrome layers), use the nsh object form `{ "foreground": …, "background": …, "monochrome": … }` with your LOGO as the foreground layer. |
 
 ```json
