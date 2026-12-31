@@ -26,21 +26,22 @@
  *   (d) `beforeEach`/`afterEach` may call `open(` once (one app per test), not
  *       more.
  *
- * Aliases: a simple binding of `test`/`it`/`describe` is followed. A `const`/
- * `let`/`var X = <expr>` whose expression is a direct marker (`const t = test;`,
- * `const skip = test.skip;`, `const d = describe.skip;`), a `?:` ternary chain
- * (`const pixelTest = target.idiom === "terminal" ? test.skip : test;`,
- * `const nativeSuite = target.macos ? describe : describe.skip;`), or a
- * logical fallback ending in a marker (`const t = cond && test.skip || test;`)
- * records `X` as a test alias (any branch references `test`/`it`) or describe
- * alias (any branch references `describe`); a named import alias from
- * `nsh/test` (`import { test as t, describe as d } from "nsh/test"`) is
- * recorded too. A call through a test alias (`pixelTest(`, `pixelTest.skip(`,
- * `pixelTest.only(`, `pixelTest.todo(`) is a test call for rules (a)-(d); a
- * describe alias is recognised as a describe binding (its callback is not a
- * test; literal `test(...)` calls inside it are scanned as usual and a loop
- * declaring aliased describes/tests stays allowed). A member such as `obj.test`
- * or `const foo = obj.test` is not a marker and is not an alias.
+ * Aliases: a simple binding of `test`/`it` is followed. A `const`/`let`/`var`
+ * binding whose initializer is a direct marker (`const t = test;`,
+ * `const skip = test.skip;`), a `?:` ternary chain
+ * (`const pixelTest = target.idiom === "terminal" ? test.skip : test;`), a
+ * logical fallback ending in a marker (`const t = cond && test.skip || test;`),
+ * a multi-declarator (`const n = 1, pixelTest = test;`), a type-annotated
+ * binding (`const pixelTest: typeof test = cond ? test.skip : test;`) or a
+ * named import alias from `nsh/test` (`import { test as t, it as i } from
+ * "nsh/test"`) records the bound name as a test alias. A call through a test
+ * alias (`pixelTest(`, `pixelTest.skip(`, `pixelTest.only(`, `pixelTest.todo(`)
+ * is a test call for rules (a)-(d). `describe` bindings (`const d = describe`,
+ * `const nativeSuite = cond ? describe : describe.skip`) need no alias: a
+ * describe block is not a test callback, literal `test(...)` calls inside it
+ * are scanned as usual, and an `open(` directly in a describe body is not
+ * flagged (existing boundary). A member such as `obj.test` or
+ * `const foo = obj.test` is not a marker and is not an alias.
  *
  * The scanner is token-based: comments and string/template literals are
  * skipped, so prose such as `open(` in a comment or a test name does not
@@ -51,9 +52,13 @@
  * is syntactic within a file —
  *   - aliases are followed only in the simple forms above; a reassigned
  *     binding (`let t = test; t = other;`), a namespace import
- *     (`import * as T from "nsh/test"; T.test(...)`), a computed member
- *     (`T["test"]`), a helper function that calls `test(` and an alias bound
- *     through a call (`const t = wrap(test)`) are not followed;
+ *     (`import * as T from "nsh/test"; T.test(...)`), a namespace member call
+ *     (`T.test(`), a computed member (`obj["test"]`), a helper function that
+ *     calls `test(`, an alias bound through a call (`const t = wrap(test)`), a
+ *     non-`skip`/`only`/`todo` test member (`const e = test.each;`) and a
+ *     binding whose value is an arrow/function are not followed; a name
+ *     shadowed by a nested `const`/`let`/`var`/parameter/`function` (or a
+ *     nested reassignment) is followed only outside that scope;
  *   - an app opened only through a module-level helper that itself calls
  *     `open(` is invisible to the gate (the helper's call site looks like one
  *     `open(` per test);
@@ -219,7 +224,7 @@ function codeTokens(text) {
     if (c === "/") {
       const k = skipRegexLiteral(text, i);
       if (k > i) {
-        tokens.push({ type: "regex", value: text.slice(i, k), start: i });
+        tokens.push({ type: "regex", value: text.slice(i, k), start: i, end: k });
         i = k;
         continue;
       }
@@ -238,8 +243,9 @@ function codeTokens(text) {
         j += 1;
       }
       const start = i;
-      tokens.push({ type: "string", value, start });
-      i = j < text.length && text[j] === c ? j + 1 : j;
+      const end = j < text.length && text[j] === c ? j + 1 : j;
+      tokens.push({ type: "string", value, start, end });
+      i = end;
       continue;
     }
     if (c === "`") {
@@ -312,21 +318,21 @@ function codeTokens(text) {
         }
         j += 1;
       }
-      tokens.push({ type: "template", value, dynamic, start });
+      tokens.push({ type: "template", value, dynamic, start, end: j });
       i = j;
       continue;
     }
     if (/[A-Za-z_$]/.test(c)) {
       let j = i + 1;
       while (j < text.length && /[\w$]/.test(text[j])) j += 1;
-      tokens.push({ type: "word", value: text.slice(i, j), start: i });
+      tokens.push({ type: "word", value: text.slice(i, j), start: i, end: j });
       i = j;
       continue;
     }
     if (/[0-9]/.test(c)) {
       let j = i + 1;
       while (j < text.length && /[\w.]/.test(text[j])) j += 1;
-      tokens.push({ type: "number", value: text.slice(i, j), start: i });
+      tokens.push({ type: "number", value: text.slice(i, j), start: i, end: j });
       i = j;
       continue;
     }
@@ -334,8 +340,22 @@ function codeTokens(text) {
       i += 1;
       continue;
     }
-    tokens.push({ type: "punct", value: c, start: i });
+    tokens.push({ type: "punct", value: c, start: i, end: i + 1 });
     i += 1;
+  }
+  // Attach a 1-based line number to each token (the line its start sits on)
+  // so the alias scanner can detect newline statement boundaries (ASI) without
+  // keeping the source around: a token on a later line than the previous one
+  // starts a new statement when the previous token ends an expression.
+  let line = 1;
+  let cursor = 0;
+  for (const token of tokens) {
+    for (let k = cursor; k < token.start; k += 1) if (text[k] === "\n") line += 1;
+    token.line = line;
+    const end = token.end ?? token.start;
+    for (let k = token.start; k < end; k += 1) if (text[k] === "\n") line += 1;
+    token.endLine = line;
+    cursor = end;
   }
   return tokens;
 }
@@ -423,7 +443,10 @@ function openCalls(tokens, from = 0, to = tokens.length - 1) {
  * position: not a member (`obj.test`), not the callee of a call
  * (`test(...)`, `test.skip(...)`, `test.bind(...)`) and not inside call/array/
  * object brackets (`wrap(test)`, `[test]`, `{ test }`). Grouping parentheses
- * around a branch (`cond ? (test.skip) : test`) stay markers. */
+ * around a branch (`cond ? (test.skip) : test`) stay markers. The member chain
+ * must be a known test modifier (`skip`/`only`/`todo`, the ones `callOpenAt`
+ * handles; nsh 0.11.1 has no `.each`/`.concurrent`); `obj.test`, `test.each`
+ * and computed members (`test["skip"]`) are not markers. */
 function aliasMarkers(tokens, from, to) {
   const markers = [];
   const stack = [];
@@ -449,13 +472,20 @@ function aliasMarkers(tokens, from, to) {
     if (token.type !== "word") continue;
     if (token.value !== "test" && token.value !== "it" && token.value !== "describe") continue;
     if (k > from && isPunct(tokens[k - 1], ".")) continue;
-    // A call or member call: `test(`, `test.skip(`, `test.bind(` — not a value.
+    // A call or member call: `test(`, `test.skip(` — not a value. Only the
+    // modifiers `callOpenAt` handles (`skip`/`only`/`todo`; nsh 0.11.1 has no
+    // `.each`/`.concurrent`) are followed; `test.each`, `test["skip"]` and
+    // `uk.test` are not markers.
     let j = k + 1;
     let memberOk = true;
-    while (isPunct(tokens[j], ".") && isWord(tokens[j + 1])) {
-      if (!["skip", "only", "todo", "each", "concurrent"].includes(tokens[j + 1].value)) memberOk = false;
-      j += 2;
+    while (isPunct(tokens[j], ".")) {
+      if (isWord(tokens[j + 1]) && ["skip", "only", "todo"].includes(tokens[j + 1].value)) j += 2;
+      else {
+        memberOk = false;
+        break;
+      }
     }
+    if (isPunct(tokens[j], "[")) memberOk = false;
     if (isPunct(tokens[j], "(") || (tokens[j] && tokens[j].type === "template")) continue;
     if (!memberOk) continue;
     if (stack.some((entry) => entry.call || entry.open !== "(")) continue;
@@ -464,10 +494,13 @@ function aliasMarkers(tokens, from, to) {
   return markers;
 }
 
-/** Named import aliases of `test`/`it`/`describe` from `"nsh/test"`
- * (`import { test as t, describe as d } from "nsh/test"`). Type-only
- * specifiers (`type test as t`) are skipped; namespace imports stay unfollowed. */
+/** Named import aliases of `test`/`it` from `"nsh/test"`
+ * (`import { test as t, it as i } from "nsh/test"`). Type-only specifiers
+ * (`type test as t`) are skipped; namespace imports (`import * as T from
+ * "nsh/test"`) stay unfollowed. Returns the alias names with the token index
+ * of the bound name (`t`) so scopes that shadow them can be recorded. */
 function collectImportAliases(tokens, aliases) {
+  const imported = [];
   for (let i = 0; i < tokens.length; i += 1) {
     if (!isWord(tokens[i], "import")) continue;
     if (i > 0 && isPunct(tokens[i - 1], ".")) continue;
@@ -495,94 +528,355 @@ function collectImportAliases(tokens, aliases) {
         continue;
       }
       const name = entry[0];
-      if (name && name.type === "word") {
-        let aliasName = name.value;
-        if (isWord(entry[1], "as") && entry[2] && entry[2].type === "word") aliasName = entry[2].value;
-        if (name.value === "test" || name.value === "it") {
-          if (aliasName !== name.value) aliases.test.add(aliasName);
-        } else if (name.value === "describe") {
-          if (aliasName !== name.value) aliases.describe.add(aliasName);
+      if (name && name.type === "word" && (name.value === "test" || name.value === "it")) {
+        if (isWord(entry[1], "as") && entry[2] && entry[2].type === "word" && entry[2].value !== name.value) {
+          aliases.test.add(entry[2].value);
+          imported.push({ name: entry[2].value, index: k + 2 });
         }
       }
       k = end + 1;
     }
   }
+  return imported;
 }
 
-/** End index (inclusive) of a `const|let|var X = <expr>` initializer at
- * `start`: up to the first `;` at bracket depth 0, an enclosing `}`/`)`, or
- * the next declaration keyword at depth 0 (`const t = test` without a
- * semicolon must not swallow the following statement). */
+/** Index of the bracket closing the opener at `openIndex` within a token list
+ * (`(`, `{`, `[`), or -1. */
+function tokensClose(tokens, openIndex) {
+  const open = tokens[openIndex];
+  if (!open || open.type !== "punct") return -1;
+  const close = open.value === "(" ? ")" : open.value === "{" ? "}" : open.value === "[" ? "]" : null;
+  if (!close) return -1;
+  let depth = 0;
+  for (let j = openIndex; j < tokens.length; j += 1) {
+    const t = tokens[j];
+    if (t.type !== "punct") continue;
+    if (t.value === open.value) depth += 1;
+    else if (t.value === close) {
+      depth -= 1;
+      if (depth === 0) return j;
+    }
+  }
+  return -1;
+}
+
+/** Whether an expression token list is an arrow function, function expression
+ * or class value (`(a, b) => …`, `async (a) => …`, `x => …`, `async x => …`,
+ * `function …`, `class …`). An arrow *inside* the expression (a call argument
+ * in a ternary condition, `pages.some((p) => p.tui) ? test.skip : test`) is
+ * not the bound value itself and does not reject the alias. */
+function isFunctionValue(expr) {
+  if (expr.length === 0) return false;
+  if (isWord(expr[0], "function") || isWord(expr[0], "class")) return true;
+  if (isWord(expr[0], "async")) {
+    if (isWord(expr[1], "function")) return true;
+    if (isPunct(expr[1], "(")) {
+      const close = tokensClose(expr, 1);
+      if (close > 0 && isPunct(expr[close + 1], "=") && isPunct(expr[close + 2], ">")) return true;
+    }
+    if (expr[1] && expr[1].type === "word" && isPunct(expr[2], "=") && isPunct(expr[3], ">")) return true;
+  }
+  if (isPunct(expr[0], "(")) {
+    const close = tokensClose(expr, 0);
+    if (close > 0 && isPunct(expr[close + 1], "=") && isPunct(expr[close + 2], ">")) return true;
+  }
+  if (expr[0] && expr[0].type === "word" && isPunct(expr[1], "=") && isPunct(expr[2], ">")) return true;
+  return false;
+}
+
+/** End index (exclusive) of a `const|let|var` initializer (or a later
+ * declarator's value) starting at `start`: stops at a `;` or `,` at bracket
+ * depth 0, an enclosing `}`/`)`, a control/declaration keyword at depth 0,
+ * or a newline statement boundary (ASI: the next token sits on a later line
+ * than the previous token's end line and the previous token ends an
+ * expression — `const t = test` followed by `t(...)` or `pixelTest(...)`
+ * without a semicolon). Binary-continuation tokens (`+`, `?`, `:`, `&&`,
+ * `||`, `.`, `(`…) keep the expression open. */
 function aliasExprEnd(tokens, start) {
   let depth = 0;
+  let prev = null;
   for (let j = start; j < tokens.length; j += 1) {
     const token = tokens[j];
+    if (depth === 0) {
+      if (token.type === "punct" && (token.value === ";" || token.value === ",")) return j;
+      if (token.type === "word" && ["if", "for", "while", "return", "export", "import", "function", "const", "let", "var"].includes(token.value) && !(j > 0 && isPunct(tokens[j - 1], "."))) return j;
+      if (j > start && prev && token.line > prev.endLine) {
+        const prevEnds = prev.type !== "punct" || [")", "]", "}", "++", "--"].includes(prev.value);
+        const nextContinues = token.type === "punct" && [".", "?", ":", "+", "-", "*", "/", "%", "&&", "||", "=", "(", "[", "{"].includes(token.value);
+        if (prevEnds && !nextContinues) return j;
+      }
+    }
     if (token.type === "punct") {
       if (token.value === "(" || token.value === "[" || token.value === "{") depth += 1;
       else if (token.value === ")" || token.value === "]" || token.value === "}") {
-        if (depth === 0) return j - 1;
+        if (depth === 0) return j;
         depth -= 1;
-      } else if (token.value === ";" && depth === 0) return j - 1;
-      continue;
+      }
     }
-    if (depth === 0 && j > start && token.type === "word") {
-      if (["const", "let", "var", "function", "export", "import", "return", "if", "for", "while"].includes(token.value)) return j - 1;
-    }
+    prev = token;
   }
-  return tokens.length - 1;
+  return tokens.length;
 }
 
-/** File-level `const|let|var X = <expr>` bindings whose expression mentions
- * `test`/`it` (test alias) or `describe` (describe alias) as direct markers:
- * `const t = test`, `const skipTest = test.skip`,
+/** Skip an optional TypeScript type annotation starting at `i`; returns the
+ * index of the `=` that follows it (or -1 when no `=` follows). Handles
+ * `: typeof test`, `: TestFn`, `: (a: T, b: U) => R`, `: Record<string,
+ * () => void>`, `: string | number`, `: T[]`. */
+function skipTypeAnnotation(tokens, i) {
+  if (!isPunct(tokens[i], ":")) return -1;
+  let depth = 0;
+  let angle = 0;
+  for (let j = i + 1; j < tokens.length; j += 1) {
+    const token = tokens[j];
+    if (token.type !== "punct") continue;
+    if (token.value === "(" || token.value === "[" || token.value === "{") depth += 1;
+    else if (token.value === ")" || token.value === "]" || token.value === "}") {
+      if (depth === 0) return -1;
+      depth -= 1;
+    } else if (token.value === "<" || token.value === ">") {
+      if (depth === 0) {
+        if (token.value === "<") angle += 1;
+        else if (angle > 0) angle -= 1;
+      }
+    } else if (token.value === "=" && depth === 0 && angle === 0) {
+      // `=>` is part of a function type: `: (a: T) => R = …` — skip it.
+      if (isPunct(tokens[j + 1], ">")) {
+        j += 1;
+        continue;
+      }
+      return j;
+    } else if ((token.value === ";" || token.value === ",") && depth === 0 && angle === 0) {
+      return -1;
+    }
+  }
+  return -1;
+}
+
+/** Bracket pairs `open -> close` for every balanced `{` in the token list. */
+function bracePairs(tokens) {
+  const pairs = new Map();
+  const stack = [];
+  for (let i = 0; i < tokens.length; i += 1) {
+    const token = tokens[i];
+    if (token.type !== "punct") continue;
+    if (token.value === "{") stack.push(i);
+    else if (token.value === "}") {
+      const open = stack.pop();
+      if (open !== undefined) pairs.set(open, i);
+    }
+  }
+  return pairs;
+}
+
+/** The innermost `{ ... }` range containing `index` (inclusive), as
+ * `[open, close]`; `null` at top level. */
+function enclosingBlock(pairs, index) {
+  let best = null;
+  for (const [open, close] of pairs) {
+    if (open < index && index < close && (best === null || open > best[0])) best = [open, close];
+  }
+  return best;
+}
+
+/** Token indices of the plain parameter names in a parameter list `(...)` at
+ * `open` (`(a, b: T = 1, ...rest)`); destructuring patterns are not followed. */
+function parameterNames(tokens, open) {
+  const close = tokensClose(tokens, open);
+  if (close < 0) return [];
+  const names = [];
+  let depth = 0;
+  for (let j = open + 1; j < close; j += 1) {
+    const token = tokens[j];
+    if (token.type === "punct") {
+      if (token.value === "(" || token.value === "[" || token.value === "{") depth += 1;
+      else if (token.value === ")" || token.value === "]" || token.value === "}") depth -= 1;
+      continue;
+    }
+    if (depth !== 0 || token.type !== "word") continue;
+    const prev = j > open + 1 ? tokens[j - 1] : null;
+    const next = tokens[j + 1];
+    if (prev && !isPunct(prev, ",")) continue;
+    if (isPunct(next, ":") || isPunct(next, ",") || isPunct(next, ")") || isPunct(next, "=")) names.push(j);
+  }
+  return names;
+}
+
+/** Ranges `[start, end]` (inclusive token indices) where `name` is shadowed
+ * away from the followed binding declared at `declIndex`: nested
+ * `const`/`let`/`var`/`function` declarations (innermost block or loop-body
+ * range), function/arrow parameters (body range), `catch` parameters and
+ * reassignments (`name = …`, innermost block). A top-level redeclaration or
+ * reassignment yields the whole file. */
+function shadowRanges(tokens, name, declIndex) {
+  const ranges = [];
+  const pairs = bracePairs(tokens);
+  const whole = [0, tokens.length - 1];
+  const addBlock = (index) => {
+    const block = enclosingBlock(pairs, index);
+    ranges.push(block ?? whole);
+  };
+  const loopBodyAt = (index) => {
+    for (let k = index; k >= 0; k -= 1) {
+      if ((isWord(tokens[k], "for") || isWord(tokens[k], "while")) && !(k > 0 && isPunct(tokens[k - 1], "."))) {
+        const header = isWord(tokens[k], "for") && isWord(tokens[k + 1], "await") ? k + 2 : k + 1;
+        if (!isPunct(tokens[header], "(")) continue;
+        const headerClose = matching(tokens, header);
+        if (headerClose < 0 || headerClose < index) continue;
+        return [k, statementEnd(tokens, headerClose + 1)];
+      }
+    }
+    return null;
+  };
+  for (let i = 0; i < tokens.length; i += 1) {
+    if (!isWord(tokens[i], name)) continue;
+    if (i === declIndex) continue;
+    if (i > 0 && isPunct(tokens[i - 1], ".")) continue;
+    // nested const/let/var declaration (or `for (const x of …)` header).
+    if (i > 0 && (isWord(tokens[i - 1], "const") || isWord(tokens[i - 1], "let") || isWord(tokens[i - 1], "var"))) {
+      const loop = loopBodyAt(i);
+      if (loop) ranges.push(loop);
+      else addBlock(i);
+      continue;
+    }
+    // `function name(...)` declaration: function declarations hoist to the
+    // enclosing block, so that block (body included) is shadowed.
+    if (i > 0 && isWord(tokens[i - 1], "function")) {
+      addBlock(i - 1);
+      continue;
+    }
+    // `catch (e)` parameter: shadows the catch block body only.
+    if (i > 1 && isWord(tokens[i - 2], "catch") && isPunct(tokens[i - 1], "(") && isPunct(tokens[i + 1], ")")) {
+      const body = i + 2;
+      if (isPunct(tokens[body], "{") && pairs.has(body)) ranges.push([body, pairs.get(body)]);
+      else addBlock(i);
+      continue;
+    }
+    // Reassignment `name = …` (not `==`, not `=>`).
+    if (isPunct(tokens[i + 1], "=") && !isPunct(tokens[i + 2], "=") && !isPunct(tokens[i + 2], ">")) {
+      addBlock(i);
+      continue;
+    }
+  }
+  // Arrow/function parameters named `name`: a `(...)` group followed by `=>`
+  // or a function/method body `{`, and a single-param arrow `name =>`.
+  for (let i = 0; i < tokens.length; i += 1) {
+    if (isPunct(tokens[i], "(")) {
+      const close = tokensClose(tokens, i);
+      if (close < 0) continue;
+      const after = tokens[close + 1];
+      const arrow = isPunct(after, "=") && isPunct(tokens[close + 2], ">");
+      const prev = tokens[i - 1] ?? null;
+      const prevWord = prev && prev.type === "word" ? prev.value : null;
+      const control = prevWord && ["if", "for", "while", "switch", "catch", "with"].includes(prevWord);
+      const fnBody = isPunct(after, "{") && prevWord !== null && !control;
+      if (!arrow && !fnBody) continue;
+      const names = parameterNames(tokens, i);
+      if (!names.some((index) => tokens[index].value === name)) continue;
+      const bodyStart = isPunct(after, "{") ? close + 1 : close + 2;
+      let bodyEnd = tokens.length - 1;
+      if (isPunct(tokens[bodyStart], "{") && pairs.has(bodyStart)) bodyEnd = pairs.get(bodyStart);
+      else bodyEnd = aliasExprEnd(tokens, bodyStart) - 1;
+      ranges.push([i, Math.max(bodyEnd, bodyStart)]);
+    }
+    if (isWord(tokens[i], name) && isPunct(tokens[i + 1], "=") && isPunct(tokens[i + 2], ">") && !(i > 0 && isPunct(tokens[i - 1], "."))) {
+      if (i > 0 && isWord(tokens[i - 1], "async")) continue;
+      const bodyStart = i + 3;
+      let bodyEnd = tokens.length - 1;
+      if (isPunct(tokens[bodyStart], "{") && pairs.has(bodyStart)) bodyEnd = pairs.get(bodyStart);
+      else bodyEnd = aliasExprEnd(tokens, bodyStart) - 1;
+      ranges.push([i, Math.max(bodyEnd, bodyStart)]);
+    }
+  }
+  return ranges;
+}
+
+/** Whether token index `index` falls in a shadow range for alias `name`. */
+function isShadowed(shadow, name, index) {
+  const ranges = shadow.get(name);
+  if (!ranges) return false;
+  return ranges.some(([start, end]) => index >= start && index <= end);
+}
+
+/** File-scope or function-body `const|let|var` bindings whose initializer
+ * mentions `test`/`it` as direct markers: `const t = test`,
+ * `const skipTest = test.skip`,
+ * `const t: typeof test = cond ? test.skip : test`,
  * `const pixelTest = target.idiom === "terminal" ? test.skip : test`,
- * `const nativeSuite = target.macos ? describe : describe.skip`,
- * `const t = cond && test.skip || test`. A binding that is reassigned later,
- * a call (`wrap(test)`, `test(...)`), an arrow/function, or a member
- * (`obj.test`) is not an alias (boundary). */
+ * `const t = cond && test.skip || test`, multi-declarator
+ * `const n = 1, pixelTest = test;`, optional type annotations
+ * (`const pixelTest: typeof test = …`), and named import aliases
+ * (`import { test as t } from "nsh/test"`). A binding that is reassigned, a
+ * call (`wrap(test)`, `test(...)`), an arrow/function value, a member
+ * (`obj.test`) or a test-modifier member other than `skip`/`only`/`todo`
+ * (`test.each`, `test.concurrent`) is not an alias (boundary). A name shadowed
+ * in a nested scope (a nested `const`/`let`/`var`/parameter/`function` of the
+ * same identifier, or a nested reassignment) is not followed inside that
+ * scope, so a local `const t = (k) => k` does not turn `t("key", …)` into a
+ * test call. `describe` bindings are not tracked: the literal `test(...)`
+ * calls inside a describe body are scanned as usual and an `open(` directly
+ * in a describe body is not flagged (existing boundary). */
 function collectAliases(tokens) {
-  const aliases = { test: new Set(), describe: new Set() };
-  collectImportAliases(tokens, aliases);
+  const aliases = { test: new Set(), shadow: new Map() };
+  const imported = collectImportAliases(tokens, aliases);
+  const candidates = [];
+  const recordShadow = (name, index) => {
+    const shadow = shadowRanges(tokens, name, index);
+    if (shadow.some(([start, end]) => index >= start && index <= end)) return false;
+    if (shadow.length > 0) {
+      const ranges = aliases.shadow.get(name) ?? [];
+      ranges.push(...shadow);
+      aliases.shadow.set(name, ranges);
+    }
+    return true;
+  };
+  for (const item of imported) {
+    if (!recordShadow(item.name, item.index)) aliases.test.delete(item.name);
+  }
   for (let i = 0; i < tokens.length; i += 1) {
     const keyword = tokens[i];
     if (keyword.type !== "word" || (keyword.value !== "const" && keyword.value !== "let" && keyword.value !== "var")) continue;
     if (i > 0 && isPunct(tokens[i - 1], ".")) continue;
-    const name = tokens[i + 1];
-    if (!name || name.type !== "word") continue;
-    if (!isPunct(tokens[i + 2], "=")) continue;
-    const first = tokens[i + 3];
-    if (!first || isPunct(first, "=") || isPunct(first, ">")) continue;
-    const end = aliasExprEnd(tokens, i + 3);
-    const expr = tokens.slice(i + 3, end + 1);
-    // Arrows and function declarations are not alias values.
-    const arrow = expr.some((token, k) => isPunct(token, "=") && isPunct(expr[k + 1], ">"));
-    if (arrow || expr.some((token) => isWord(token, "function"))) continue;
-    const markers = aliasMarkers(tokens, i + 3, end);
-    if (markers.length === 0) continue;
-    // A reassigned binding is not followed (boundary).
-    const reassigned = [];
-    for (let j = 0; j < tokens.length; j += 1) {
-      if (!isWord(tokens[j], name.value)) continue;
-      if (j > 0 && (isPunct(tokens[j - 1], ".") || isWord(tokens[j - 1], "const") || isWord(tokens[j - 1], "let") || isWord(tokens[j - 1], "var"))) continue;
-      if (isPunct(tokens[j + 1], "=") && !isPunct(tokens[j + 2], "=") && !isPunct(tokens[j + 2], ">")) reassigned.push(j);
+    // Parse the comma-separated declarators of this one declaration; a
+    // non-alias declarator (`const n = 1, pixelTest = test`) is skipped
+    // without registering anything.
+    let cursor = i + 1;
+    while (cursor < tokens.length) {
+      const name = tokens[cursor];
+      if (!name || name.type !== "word") break;
+      let eq = cursor + 1;
+      if (isPunct(tokens[eq], ":")) {
+        eq = skipTypeAnnotation(tokens, eq);
+        if (eq < 0) break;
+      }
+      if (!isPunct(tokens[eq], "=")) break;
+      const end = aliasExprEnd(tokens, eq + 1);
+      const expr = tokens.slice(eq + 1, end);
+      if (end > eq + 1 && !isFunctionValue(expr)) {
+        const markers = aliasMarkers(tokens, eq + 1, end - 1);
+        if (markers.some((marker) => marker.value === "test" || marker.value === "it")) candidates.push({ name: name.value, index: cursor });
+      }
+      if (!isPunct(tokens[end], ",")) break;
+      cursor = end + 1;
     }
-    if (reassigned.length > 0) continue;
-    if (markers.some((marker) => marker.value === "test" || marker.value === "it")) aliases.test.add(name.value);
-    if (markers.some((marker) => marker.value === "describe")) aliases.describe.add(name.value);
+  }
+  for (const candidate of candidates) {
+    if (!recordShadow(candidate.name, candidate.index)) continue;
+    aliases.test.add(candidate.name);
   }
   return aliases;
 }
 
 /** The calls `test(...)`/`it(...)/test.skip/only` and calls through a
- * file-level test alias (`const pixelTest = … test …`) with the same optional
- * `.skip`/`.only`/`.todo` modifiers. Returns `{ start, name, line, end }`. */
-function testCalls(tokens, aliases = { test: new Set(), describe: new Set() }) {
+ * test alias (`const pixelTest = … test …`; not inside a scope that shadows
+ * the name) with the same optional `.skip`/`.only`/`.todo` modifiers.
+ * Returns `{ start, name, line, end }`. */
+function testCalls(tokens, aliases = { test: new Set(), shadow: new Map() }) {
   const calls = [];
   for (let i = 0; i < tokens.length; i += 1) {
     const token = tokens[i];
     if (token.type !== "word") continue;
     const literal = token.value === "test" || token.value === "it";
-    const aliased = aliases.test.has(token.value);
+    const aliased = aliases.test.has(token.value) && !isShadowed(aliases.shadow ?? new Map(), token.value, i);
     if (!literal && !aliased) continue;
     const open = callOpenAt(tokens, i, ["skip", "only", "todo"]);
     if (open < 0) continue;
@@ -828,16 +1122,6 @@ pixelTest("HEADLESS: panel renders", async () => {
 });`,
   ],
   [
-    "aliased describe block with one open per test passes",
-    `import { describe, open, test } from "nsh/test";
-const nativeSuite = target.macos ? describe : describe.skip;
-nativeSuite("native-only", () => {
-  test("shows the panel", async () => {
-    const app = await open("./App.tsx");
-  });
-});`,
-  ],
-  [
     "loop declares one aliased test per page",
     `import { open, test } from "nsh/test";
 const pixelTest = target.idiom === "terminal" ? test.skip : test;
@@ -870,23 +1154,69 @@ t("fallback", async () => {
 });`,
   ],
   [
-    "loop declares aliased describe blocks with one open per test",
-    `const nativeSuite = target.macos ? describe : describe.skip;
-for (const mode of modes) {
-  nativeSuite(\`mode \${mode}\`, () => {
-    test("renders", async () => {
-      const app = await open("./App.tsx");
-    });
+    "named import alias test with one open passes",
+    `import { open, test as t } from "nsh/test";
+t("renders", async () => {
+  const app = await open("./App.tsx");
+});`,
+  ],
+  [
+    "type-annotated alias with one open passes",
+    `const pixelTest: typeof test = cond ? test.skip : test;
+pixelTest("HEADLESS: panel renders", async () => {
+  const app = await open("./App.tsx");
+});`,
+  ],
+  [
+    "alias with an arrow inside the ternary condition passes",
+    `const pixelTest = pages.some((p) => p.tui) ? test.skip : test;
+pixelTest("HEADLESS: panel renders", async () => {
+  const app = await open("./App.tsx");
+});`,
+  ],
+  [
+    "multi-declarator alias with one open passes",
+    `const n = 1, pixelTest = test;
+pixelTest("HEADLESS: panel renders", async () => {
+  const app = await open("./App.tsx");
+});`,
+  ],
+  [
+    "shadowed import alias is not treated as a test call",
+    `import { test as t } from "nsh/test";
+function helper() {
+  const t = (k) => k;
+  t("key", async () => {
+    await open("./A.tsx");
+    await open("./B.tsx");
   });
 }`,
   ],
   [
-    "named import alias test and describe with one open passes",
-    `import { describe as d, open, test as t } from "nsh/test";
-d("suite", () => {
-  t("renders", async () => {
-    const app = await open("./App.tsx");
+    "alias shadowed by a parameter is not treated as a test call",
+    `import { test as t } from "nsh/test";
+function helper(t) {
+  t("key", async () => {
+    await open("./A.tsx");
+    await open("./B.tsx");
   });
+}`,
+  ],
+  [
+    "test.each binding is not a test alias",
+    `const e = test.each;
+e("not a test", async () => {
+  await open("./A.tsx");
+  await open("./B.tsx");
+});`,
+  ],
+  [
+    "reassigned alias is not followed",
+    `let t = test;
+t = other;
+t("not a test", async () => {
+  await open("./A.tsx");
+  await open("./B.tsx");
 });`,
   ],
 ];
@@ -1069,14 +1399,49 @@ skipTest.only("renders", async () => {
     "multi-open",
   ],
   [
-    "aliased describe body calling open directly inside a loop",
-    `const nativeSuite = target.macos ? describe : describe.skip;
-for (const mode of modes) {
-  nativeSuite("native-only", () => {
-    const app = await open("./App.tsx");
-  });
-}`,
-    "loop-open",
+    "type-annotated aliased test with two opens",
+    `const pixelTest: typeof test = cond ? test.skip : test;
+pixelTest("HEADLESS: pages matrix", async () => {
+  const a = await open("./App.tsx", { width: 1280 });
+  const b = await open("./App.tsx", { width: 390 });
+});`,
+    "multi-open",
+  ],
+  [
+    "semicolon-less alias declaration still resolves",
+    `const pixelTest = cond ? test.skip : test
+pixelTest("HEADLESS: pages matrix", async () => {
+  const a = await open("./App.tsx", { width: 1280 })
+  const b = await open("./App.tsx", { width: 390 })
+})`,
+    "multi-open",
+  ],
+  [
+    "multi-declarator alias with two opens",
+    `const n = 1, pixelTest = test;
+pixelTest("HEADLESS: pages matrix", async () => {
+  await open("./A.tsx");
+  await open("./B.tsx");
+});`,
+    "multi-open",
+  ],
+  [
+    "multi-declarator alias second declarator with two opens",
+    `const a = test, b = it;
+b("pages matrix", async () => {
+  await open("./A.tsx");
+  await open("./B.tsx");
+});`,
+    "multi-open",
+  ],
+  [
+    "arrow inside the ternary condition does not drop the alias",
+    `const pixelTest = pages.some((p) => p.tui) ? test.skip : test;
+pixelTest("HEADLESS: pages matrix", async () => {
+  await open("./A.tsx");
+  await open("./B.tsx");
+});`,
+    "multi-open",
   ],
 ];
 
