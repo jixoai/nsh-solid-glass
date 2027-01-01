@@ -1844,13 +1844,11 @@ and a tag — never a copy from `src/pages/**`.
 
 Measured on real hosts: **macOS, Windows 11 and web**. Documented-only from the generated nsh 0.11.1 types
 and docs: Linux/GTK, iOS, Android, GPUI, TUI. Do not mark a platform verified without a run on that host.
-The 12 README screenshots (`docs/screenshots/*.webp`) were re-captured 2026-12-31 from the native macOS
-AppKit host at 1440×900 with `scripts/capture-macos.sh` on `sg-v2.14.0` / nsh `0.11.1` (`9b9260c`): title
-chips `Solid Glass v2.14.0` / `NSH 0.11.1`, the top-right GitHub link in shell views and 140 preview entries (ChartStatCard)
-in the rail; `sg-v2.14.1` changes the NativeShell brand placement (top toolbar) and the capsule radius, so
-`native-shell-light.webp` (and the PreviewNativeShell specimen frame in `preview-*.webp`) shows the pre-2.14.1
-NativeShell header — recapture pending (screen locked at release time); web, Windows and narrow layouts remain
-the previously recorded evidence boundary.
+The 12 README screenshots (`docs/screenshots/*.webp`) were re-captured 2027-01-01 from the native macOS
+AppKit host at 1440×900 with `scripts/capture-macos.sh` on `sg-v2.14.1` / nsh `0.11.1` (`9b9260c`): title
+chips `Solid Glass v2.14.1` / `NSH 0.11.1`, the top-right GitHub link in shell views, the 2.14.1 NativeShell
+top-toolbar brand and capsule radius, and 140 preview entries (ChartStatCard) in the rail; web, Windows and
+narrow layouts remain the previously recorded evidence boundary.
 
 **HUD platform material.** `hudSurface()` + `hudBackdrop()` are the only HUD surface source (the live host shares `backdropBlurAvailable()` for the blur-less baseline, and `hudBlurAvailable` delegates to the shared `blurBlocked` gate: Android is blur-less at every API level in nsh 0.11.1 — longbridge/nsh#8715 — with no API-level check). macOS gets the
 transparent window's `hudWindow` vibrancy (`behindWindow`), Windows the transparent window's per-view `blur`
