@@ -52,7 +52,7 @@ export * from "../../vendor/nsh-solid-glass/src/sg/index";
 `nsh.json`: point `"theme"` at `"./vendor/nsh-solid-glass/theme/solid-glass.json"` and keep the
 hidden-title-bar transparent window the shells draw into. UI files import only from the barrel,
 never `nsh/base` controls directly (`Select`/`Combobox` come from the barrel; the consumer lint
-enforces it). The public layer imports no file assets, so the submodule can live outside the app root.
+enforces it). The public layer imports no file assets, so the submodule can sit outside the app root.
 
 ## The entry points
 
@@ -127,7 +127,8 @@ document is `docs/ICONS.md` and the template `assets/icon.icon`.
 (under `--target` also a host + dev server: 139 opens peaked at ~8.3 GB, four concurrent runs
 panicked macOS). A matrix declares `for (...) test(...)` cases; never a loop of `open()` inside a
 test, never `open(` in `beforeAll`/`afterAll`, one `open` per `beforeEach` at most. The app inherits
-the gate: `node <sg>/scripts/check-test-practice.mjs --root .` (and `--self-test`); see
+the gate: `node <sg>/scripts/check-test-practice.mjs --root .` (and `--self-test`; `<sg>` = the
+submodule); see
 [references/testing.md](references/testing.md).
 
 ## Consumer gates
@@ -140,7 +141,7 @@ node <sg>/scripts/lint-solid-glass.mjs --self-test       # prove the gates fire
 node <sg>/scripts/check-test-practice.mjs --self-test
 ```
 
-The two `--root` gates are the consumer gates; full list + minimum CI: [references/gates.md](references/gates.md).
+Consumer gates list + CI: [references/gates.md](references/gates.md).
 
 ## Pins and upgrades
 

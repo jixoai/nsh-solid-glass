@@ -77,7 +77,7 @@ const renderers: Record<string, PreviewRenderer> = {
 Props: `entries`, `renderers`, `categories?`, `labels?`, `testID?` (default `"preview"`),
 `onEntryIntent?(entryId)` (hover/focus/picker-open/selection), additive `syncStateToVariant?`
 (default `false`: picking a variant whose `props.previewState` maps to a declared state also
-switches the State tab — `previewVariantState(variant)`), `style?`. States are the fixed set
+switches the State tab — `previewVariantState(variant)`), `edgeFade?` (default `false`), `style?`. States are the fixed set
 `default | hover | focus | disabled | loading | empty | error`; a state is honest only when declared
 — undeclared states show `explanations[state]` or the generic reason. Keep renderer functions stable
 (a module-level map) so the bay does not remount on every re-render. Deep links read
