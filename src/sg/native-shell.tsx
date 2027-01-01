@@ -80,8 +80,9 @@ const MOBILE_NAV_MAX = 4;
 const MOBILE_RAMP_HEIGHT = 16;
 
 // The sidebar's optional search floats over the nav Scroll, which starts at the
-// panel's top edge. The brand now lives in the top bar (the sidebar TitleBar
-// pane in `full` mode, the toolbar pane otherwise), so the overlay carries only
+// panel's top edge. The brand lives in the main toolbar row on every mode
+// (`feat-sg-native-topbar-brand`; the sidebar `TitleBar` pane keeps only the
+// collapse toggle and the `sidebarHeader` slot), so the overlay carries only
 // the search row. Fixed heights keep the overlay and the scroll content's top
 // clearance equal: panel top padding, the optional search row, and the gap the
 // panel used to put before the nav.
@@ -481,8 +482,9 @@ export function NativeShell(props: NativeShellProps) {
 
   // A full-pill capsule of grouped actions: two layers of glass-control, a
   // top rim, a hairline and a contact shadow. Give it 1 pt Views as dividers.
-  const capsule = (content: () => JSX.Element) => (
+  const capsule = (testID: string, content: () => JSX.Element) => (
     <View
+      testID={testID}
       style={{
         flexDirection: "row",
         alignItems: "center",
@@ -874,14 +876,18 @@ export function NativeShell(props: NativeShellProps) {
           <ShellBrandBlock brand={brand} mode={brandMode} compact={brandCompact} markTestID="native-brand-mark" size={24} />
         </View>
       </If>
-      <If when={!compactToolbar() && Boolean(props.toolbarLeading)}>{capsule(() => props.toolbarLeading as JSX.Element)}</If>
+      <If when={!compactToolbar() && Boolean(props.toolbarLeading)}>{capsule("native-capsule-leading", () => props.toolbarLeading as JSX.Element)}</If>
       {/* Middle region: the title/subtitle block is centered on wide widths
-          and left-aligned after the brand on compact/drawer/mobile bars. */}
+          and left-aligned after the brand on compact/drawer/mobile bars. Its
+          72 pt floor (minWidth) makes the brand yield first: when the toolbar
+          is tight, the brand wrapper shrinks/ellipsizes while the title region
+          stays laid out with a non-empty title (feat-sg-native-topbar-brand
+          review: at 760/800 with a long brand the region used to collapse). */}
       <View
         testID="native-title-region"
         style={{
           flex: 1,
-          minWidth: 0,
+          minWidth: 72,
           flexDirection: "row",
           alignItems: "center",
           justifyContent: brandCompact() ? "flex-start" : "center",
@@ -906,7 +912,7 @@ export function NativeShell(props: NativeShellProps) {
         </View>
       </View>
       <If when={!compactToolbar() && mode() !== "mobile"}>{props.headerMeta}</If>
-      <If when={!compactToolbar() && mode() !== "mobile" && Boolean(props.toolbarActions)}>{capsule(() => props.toolbarActions as JSX.Element)}</If>
+      <If when={!compactToolbar() && mode() !== "mobile" && Boolean(props.toolbarActions)}>{capsule("native-capsule-actions", () => props.toolbarActions as JSX.Element)}</If>
       {props.headerActions}
       <If when={Boolean(props.languageControl)}>{props.languageControl}</If>
       <If when={!railShown() && appearanceOn()}>
@@ -922,7 +928,7 @@ export function NativeShell(props: NativeShellProps) {
         >
           <View style={{ gap: 8, alignItems: "flex-start" }}>
             {props.headerMeta}
-            <If when={Boolean(props.toolbarActions)}>{capsule(() => props.toolbarActions as JSX.Element)}</If>
+            <If when={Boolean(props.toolbarActions)}>{capsule("native-capsule-actions", () => props.toolbarActions as JSX.Element)}</If>
             <If when={Boolean(props.toolbarSearch)}>{searchPill(props.toolbarSearch)}</If>
           </View>
         </Popover>

@@ -32,6 +32,7 @@ let collapsed = false;
 let withSlot = false;
 let wideSlot = false;
 let longName = false;
+let realisticSlots = false;
 const slotNode = () => <Text testID="brand-sidebar-header">Header slot</Text>;
 // A wide slot (75 pt text + padding, wider than the 48 pt reserve) proves the
 // slot container clips/ellipsizes while the mark keeps its width.
@@ -48,6 +49,7 @@ try {
   withSlot = process.env?.NSH_SG_BRAND_SLOT === "1";
   wideSlot = process.env?.NSH_SG_BRAND_WIDE_SLOT === "1";
   longName = process.env?.NSH_SG_BRAND_LONG === "1";
+  realisticSlots = process.env?.NSH_SG_BRAND_SLOTS === "1";
 } catch {
   // no environment in an embedded build: the glass shell and the default mode apply
 }
@@ -65,6 +67,16 @@ function Harness() {
         title="Alpha"
         subtitle="Alpha detail"
         headerActions={<Text testID="brand-actions">Actions</Text>}
+        headerMeta={realisticSlots ? <Text testID="brand-meta">Meta</Text> : undefined}
+        toolbarActions={
+          realisticSlots ? (
+            <>
+              <Text testID="brand-action-one">One</Text>
+              <Text testID="brand-action-two">Two</Text>
+            </>
+          ) : undefined
+        }
+        toolbarSearch={realisticSlots ? <Text testID="brand-toolbar-search">Search</Text> : undefined}
         sidebarHeader={wideSlot ? wideSlotNode() : withSlot ? slotNode() : undefined}
         sidebarSearch={<Text testID="brand-search">Search</Text>}
       >

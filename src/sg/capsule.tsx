@@ -7,10 +7,11 @@
 // its own `corners(R.control)` 11 pt radius, so the highlight is an 11 pt
 // rounded rect floating inside the pill. The capsule wrapper provides this
 // context (`CapsuleGroupProvider`); `Btn` and the kit `Button`/`IconButton`
-// read `inCapsule()` and, when selected, replace their radius with
-// `capsuleSelectedRadius()` — `concentric(R.pill, CAPSULE_PAD)` (996, a pill)
-// — so the highlight tracks the capsule outline. Outside a capsule (the
-// default `false`) nothing changes.
+// read `inCapsule()` and replace their radius with `capsuleSelectedRadius()` —
+// `concentric(R.pill, CAPSULE_PAD)` (996, a pill) — on every button inside the
+// capsule (selected and unselected alike), so the selected pane and the hover
+// fill both track the capsule outline instead of an 11 pt rounded rect.
+// Outside a capsule (the default `false`) nothing changes.
 //
 // This module is internal (not exported from the barrel) and has no imports
 // from `shell-core`, `ui` or `kit/base`, so the context can be imported from
@@ -34,8 +35,10 @@ export function inCapsule(): boolean {
   return CapsuleGroupContext();
 }
 
-/** The selected radius inside a capsule: the pill's inner curve
- * (`concentric(R.pill, CAPSULE_PAD)` = 996, effectively a pill). */
+/** The button radius inside a capsule: the pill's inner curve
+ * (`concentric(R.pill, CAPSULE_PAD)` = 996, effectively a pill). Applied to
+ * every capsule button (selected and unselected) so the selected pane and the
+ * hover fill share the pill outline. */
 export function capsuleSelectedRadius(): number {
   return concentric(R.pill, CAPSULE_PAD);
 }

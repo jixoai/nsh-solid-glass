@@ -71,7 +71,7 @@ export function Btn(props: {
         pad(),
         { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
         props.style ?? {},
-        ...(props.selected && inCapsule() ? [corners(capsuleSelectedRadius())] : []),
+        ...(inCapsule() ? [corners(capsuleSelectedRadius())] : []),
       ]}
     >
       {props.icon ? <Icon name={props.icon} size={props.size === "sm" ? 14 : 16} tint={kind() === "primary" ? token("primary-foreground") : token("foreground")} /> : null}
