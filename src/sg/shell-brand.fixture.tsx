@@ -81,7 +81,7 @@ function Harness() {
         headerMeta={
           realisticSlots ? (
             <>
-              <Chip label="Solid Glass 2.14.0" tone="secondary" />
+              <Chip label="Solid Glass 2.14.1" tone="secondary" />
               <Chip label="NSH 0.11.1" tone="outline" />
             </>
           ) : undefined
