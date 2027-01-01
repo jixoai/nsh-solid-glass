@@ -1,6 +1,6 @@
 # Change: PreviewPanel variant → state sync (`syncStateToVariant`)
 
-Consumer bug report, issue #215 (Keel #738 P1-5 residual, `🤖jixoai/keel` lane; Owner-facing
+Consumer bug report, issue #215 (consumer showcase residual; Owner-facing
 PreviewPanel). On top of `sg-v2.14.0`. Additive optional prop; no behaviour change when omitted.
 
 ## Why

@@ -1,12 +1,12 @@
 # Change: NativeShell top-bar brand (logo at the top, not the sidebar), Windows inset check, toolbar capsule selected radius
 
-Owner 2027-01-01 via Keel session (issue #214, `🤖jixoai/nsh-solid-glass@sorghum213⌨️`). On top
+Owner 2027-01-01 via a consumer app report (issue #214, `🤖jixoai/nsh-solid-glass@sorghum213⌨️`). On top
 of `sg-v2.14.0` (`b28e166` / docs-only `cbd66f5`). Additive/behaviour fix; no theme/motion/
 runtime change.
 
 ## Why
 
-Owner (Windows, Keel native client) after `sg-v2.14.0`:
+Owner (Windows, native app) after `sg-v2.14.0`:
 
 1. "图1，这个左上角完全不符合我的设计，我已经让 #NSH-Solid-Glass 每2小时定时巡检 去改了顶部这里
    放LOGO，而不是放左侧栏。" — the brand must be in the **top toolbar** (main header) on
@@ -50,8 +50,8 @@ Owner (Windows, Keel native client) after `sg-v2.14.0`:
 ## Scope notes
 
 - Not in this change: `PreviewPanel` variant→state sync (issue #215 — separate OpenSpec
-  `fix-sg-preview-variant-state`); Keel-side smoke tests and `brandMode` product decision
-  (keel#770/#214 — Keel's lane).
+  `fix-sg-preview-variant-state`); consumer-side smoke tests and `brandMode` product decision
+  (the consumer's own issue #770/#214 — that lane).
 - No `src/sg/**` breaking API change; `nativeToolbarBrandShown` keeps its signature and stays
   exported (`mode !== "full"` → now always true for the toolbar brand on desktop modes? Keep
   the helper truthful: return true when the toolbar shows the brand — `mode !== "mobile"`? The

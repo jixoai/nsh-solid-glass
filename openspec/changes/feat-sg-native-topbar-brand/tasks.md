@@ -1,6 +1,6 @@
 # Tasks: feat-sg-native-topbar-brand
 
-Owner 2027-01-01 via Keel session, issue #214. On top of `sg-v2.14.0` (`cbd66f5`). NativeShell only; no theme/motion/runtime change.
+Owner 2027-01-01 via a consumer app report, issue #214. On top of `sg-v2.14.0` (`cbd66f5`). NativeShell only; no theme/motion/runtime change.
 
 - [ ] NativeShell toolbar always carries the brand block (`native-toolbar-brand`) on desktop modes including expanded `full`; sidebar TitleBar pane keeps only the collapse toggle + `sidebarHeader` slot (`native-sidebar-brand` removed); `nativeToolbarBrandShown` contract updated truthfully (signature kept) + window.test.ts + shell-brand.test.tsx (44 tests updated for the new placement: brand visible in `full`, none/logo/full modes, narrow/drawer/mobile shrink to mark, long-name ellipsis inside the toolbar, title region still centered/left as before).
 - [ ] Windows / adaptive top band: sidebar band reserves only `titleLeft()` (runtime `titleBar().left`; 0 on Windows/Linux/web; ≈77 pt macOS traffic lights) — no fixed macOS room; audit `nativePanelPadding`, `sidebarHeaderOverlay`, `sidebarBarStyle` width, `insets().left` for leftover macOS offsets; add a `platform: "windows"` test (frameless Acrylic + Mica paths) that toggle/slot x is not shifted by a macOS inset, and keep the macOS `titleBar().left` 77 test.
