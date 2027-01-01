@@ -174,19 +174,20 @@ export function toolbarControlInset(
   return { left: sidebarShown ? 0 : Math.max(0, room.left), right: Math.max(0, room.right) };
 }
 
-/** Whether the native shell's toolbar carries the brand block. The sidebar's
- * `TitleBar` pane owns the brand while the sidebar is expanded (`full`); every
- * other mode — a collapsed toolbar, a drawer (open or closed; its overlay now
- * carries search only) and the phone layout — puts the brand in the toolbar
- * pane instead. The two legacy flags stay in the signature for existing
- * callers and tests; they no longer change the answer (a narrow bar shrinks
- * the brand to the mark in the skin, not here). */
+/** Whether the native shell's toolbar carries the brand block. Since
+ * `feat-sg-native-topbar-brand` (issue #214) the brand always lives in the
+ * main toolbar row — every desktop sidebar mode (`full` included; the sidebar
+ * `TitleBar` pane keeps only the collapse toggle and the `sidebarHeader` slot)
+ * and the phone layout too — so the answer is `true` for every mode. The
+ * signature and its legacy flags stay for existing callers and tests; they no
+ * longer change the answer (a narrow bar shrinks the brand to the mark in the
+ * skin, not here). */
 export function nativeToolbarBrandShown(
   mode: "full" | "collapsed" | "drawer" | "mobile",
   _compactToolbar = false,
   _drawerOpen = false,
 ): boolean {
-  return mode !== "full";
+  return true; // every mode: the main toolbar row always carries the brand (mode kept in the signature)
 }
 
 /** The header brand block's full forms: the natural width of mark + gap +
@@ -209,19 +210,23 @@ const SHELL_BRAND_FIT_SLACK = 4;
 
 /**
  * How the sidebar pane's brand renders given the room the pane really has.
+ * Used by UnifiedShell's sidebar control row (its own layout); NativeShell no
+ * longer calls it since `feat-sg-native-topbar-brand` moved its brand into the
+ * main toolbar (the sidebar `TitleBar` pane carries only the collapse toggle
+ * and the `sidebarHeader` slot).
  *
  * On a real host the native `nsh/base` `TitleBar` adds automatic horizontal
  * padding equal to the part of the bar that overlaps the system window
  * controls (`title_bar_insets` in nsh-base: `max(area.left - left, 0)` at the
  * left edge): on macOS the traffic lights take `titleBar().left` (≈77 pt on
- * macOS 27.2) whenever the bar sits at the window's left edge. A 192 pt
- * NativeShell sidebar pane or a 240 pt UnifiedShell sidebar pane therefore
- * loses that room before the app's own content starts — after the toggle,
- * padding and any `sidebarHeader` slot the full brand block (mark + name +
- * subtitle) no longer fits and its name/subtitle would ellipsis-clip. Headless
- * runs report `titleBar().left` 0 and add no such padding, so the same branch
- * is driven through this pure helper (tests pass `leftInset` 77 or 0 directly)
- * and through the shell fixtures' `nsh/desktop` stand-in.
+ * macOS 27.2) whenever the bar sits at the window's left edge. A 240 pt
+ * UnifiedShell sidebar pane therefore loses that room before the app's own
+ * content starts — after the toggle, padding and any `sidebarHeader` slot the
+ * full brand block (mark + name + subtitle) no longer fits and its
+ * name/subtitle would ellipsis-clip. Headless runs report `titleBar().left` 0
+ * and add no such padding, so the same branch is driven through this pure
+ * helper (tests pass `leftInset` 77 or 0 directly) and through the shell
+ * fixtures' `nsh/desktop` stand-in.
  *
  * The answer is `"full"` when the pane's width minus the runtime's left inset,
  * the toggle, the pane's own padding/gaps and the nominal slot room can hold

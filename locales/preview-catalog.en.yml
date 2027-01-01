@@ -1046,6 +1046,7 @@ catalog:
       body: The sidebar, toolbar and bottom nav are the public layout's own.
       note: The layout reports its real width; the sidebar collapses and the phone bar appears.
       status: Native Vibrancy status
+      alert: Alerts
     unifiedShell:
       start: Start
       components: Components

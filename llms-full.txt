@@ -1161,7 +1161,7 @@ Every image is a live build of this repository.
 - **Progressive blur.** Multi-layer masked backdrop blur for headers, docks and sidebar edges, with scroll-aware auto ramps and an opaque fallback where no backdrop blur exists.
 - **Platform-honest.** macOS, Windows, Linux/GTK, iOS, Android and web; GPUI and TUI are documented embed targets. macOS, Windows and web are measured on real hosts; other platforms are documented only. On Windows 11 the demo opens an opaque framed Mica window (`<Window transparent={false} backdrop="window">` with `capabilities.windows: true`), so nsh draws its native caption buttons and all three shells wash the window material (`windowBackdrop="window"`) with no per-view blur.
 - **Bilingual demo UI.** Every visible string lives in `locales/*.en.yml` and `*.zh-CN.yml`, switched at runtime via `nsh/i18n`.
-- **Quantified gates.** 1077 tests in 81 files plus repository gates (corners, motion, i18n, kit coverage, contrast, AI parity, version, consumer lint, upstream pin) run in CI.
+- **Quantified gates.** 1081 tests in 81 files plus repository gates (corners, motion, i18n, kit coverage, contrast, AI parity, version, consumer lint, upstream pin) run in CI.
 
 ## At a glance
 
@@ -1170,7 +1170,7 @@ Every image is a live build of this repository.
 | **Components** | 281 public components in 39 modules · 140 interactive Preview entries |
 | **Pages** | 22 live pages — Components Preview is home |
 | **Shells** | `AppShell` · `NativeShell` · `UnifiedShell` (one shared contract + core) |
-| **Tests** | 1077 in 81 files; `nsh check` · `nsh test` · `nsh build` in CI |
+| **Tests** | 1081 in 81 files; `nsh check` · `nsh test` · `nsh build` in CI |
 | **Runtime & release** | nsh 0.11.1 (`9b9260c`) · `sg-v2.14.0` |
 
 ## Run it
@@ -1268,14 +1268,16 @@ The shared contract — identical name and meaning in `AppShell`, `NativeShell` 
   kit `NavPage` doc), `brand` (`ShellBrand`: `name`, optional `subtitle`, `glyph`,
   `logo`), `brandMode?: "none" | "logo" | "full"` (default `"full"`: `"none"` no brand,
   `"logo"` mark only, `"full"` mark + name + subtitle; narrow bars shrink `"full"` to the
-  mark (AppShell keys this on `narrowBar`; a collapsed wide rail keeps full); the sidebar panes shrink further to the mark when
-  `titleBar().left` (≈77 pt) plus the toggle and any `sidebarHeader` slot leave too little
-  room (`shellSidebarBrandForm`); the mark holder is non-shrinking, the brand wrapper
-  shrinkable (`minWidth` = the mark) with a `minWidth: 0, flexShrink: 1` title column so a
-  long name ellipsizes, and the slot container clips its line; the brand always renders in
-  the top header — AppShell bar left cluster, NativeShell sidebar `TitleBar` pane (or
-  toolbar when hidden), UnifiedShell control row (or main bar when hidden) — never in the
-  sidebar body or its overlay), `title`/`subtitle`
+  mark (AppShell keys this on `narrowBar`; a collapsed wide rail keeps full); UnifiedShell's
+  sidebar control row shrinks further to the mark when `titleBar().left` (≈77 pt) plus the
+  toggle and any `sidebarHeader` slot leave too little room (`shellSidebarBrandForm`); the
+  mark holder is non-shrinking, the brand wrapper shrinkable (`minWidth` = the mark) with a
+  `minWidth: 0, flexShrink: 1` title column so a long name ellipsizes, and the slot
+  container clips its line; the brand always renders in the top header — AppShell bar left
+  cluster, NativeShell main toolbar row (every mode, expanded sidebar included; the
+  sidebar `TitleBar` pane carries only the collapse toggle + `sidebarHeader` slot),
+  UnifiedShell control row (or main bar when hidden) — never in the sidebar body or its
+  overlay), `title`/`subtitle`
   (default to the active item; centered in the header's middle region on wide desktops,
   left-aligned on narrow/drawer bars), `headerActions`, `headerMeta`, `children`,
   `renderPage`, `labels` (`Partial<ShellLabels>`; `DEFAULT_SHELL_LABELS` is one shared set),

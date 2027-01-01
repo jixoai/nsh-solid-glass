@@ -307,6 +307,16 @@ function NativeShellSpecimen(props: PreviewRendererProps): JSX.Element {
           statusLeft={<Chip label={t("catalog.spec.nativeShell.status")} tone="secondary" />}
           floatingCanvas={floating}
           edgeFade={edgeFade}
+          toolbarActions={
+            <Btn
+              kind="ghost"
+              size="sm"
+              icon="bell"
+              accessibilityLabel={t("catalog.spec.nativeShell.alert")}
+              selected
+              onPress={() => {}}
+            />
+          }
           floatingPanels={
             props.variantId === "floating-panels"
               ? {

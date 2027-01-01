@@ -1024,12 +1024,20 @@ test("panel: shell specimens switch brandMode through the brand-logo and brand-n
 
 test("panel: NativeShell and UnifiedShell specimens switch brandMode too", async () => {
   const app = await open("../../App.tsx", { width: 1280, height: 900 });
-  // NativeShell: the sidebar TitleBar pane carries the brand; brand-none hides it.
+  // NativeShell: the top toolbar carries the brand (expanded sidebar included);
+  // brand-none hides it.
   await filter(app, "NativeShell");
   await app.press("Native shell · Native Vibrancy");
   await app.waitUntil(() => app.shows("id:preview-nativeshell-frame"));
-  expect(app.shows("id:preview-nativeshell-frame >> id:native-sidebar-bar >> id:native-brand-mark")).toBe(true);
+  expect(app.shows("id:preview-nativeshell-frame >> id:native-toolbar-brand >> id:native-brand-mark")).toBe(true);
+  expect(app.shows("id:preview-nativeshell-frame >> id:native-sidebar-header >> id:native-brand-mark")).toBe(false);
   expect(app.shows("id:preview-nativeshell-frame >> text:Solid Glass")).toBe(true);
+  // The specimen's toolbar action is selected inside the toolbarActions
+  // capsule: it follows the capsule pill curve (concentric(999, 3) = 996),
+  // not the button's own R.control 11.
+  const alertStyle = app.viewStyle("id:preview-nativeshell-frame >> label:Alerts");
+  expect(alertStyle).not.toBeNull();
+  expect(alertStyle?.cornerRadii).toEqual([996, 996, 996, 996]);
   await app.press("id:preview-variant-picker-select");
   await app.press("text:No brand");
   await app.waitUntil(() => !app.shows("id:preview-nativeshell-frame >> id:native-brand-mark"));

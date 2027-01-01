@@ -27,8 +27,9 @@ import { Btn, Chip } from "./ui";
 import { blurStyle, liveBlurBlocked, surfaceStyle } from "./blur-gate";
 import { groundedSurface } from "./ground";
 import { BLUR, corners, floatingWindowChrome } from "./materials";
+import { CapsuleGroupProvider } from "./capsule";
 import { buildRows, EdgeFade, ProgressiveBlur, type PBMode, type SidebarBlur } from "./progressive-blur";
-import { APP_BAR_HEIGHT, RAIL_COMPACT_BREAKPOINT, appWindowControls, nativeToolbarBrandShown, shellSidebarBrandForm, windowBarHeight } from "./window";
+import { APP_BAR_HEIGHT, RAIL_COMPACT_BREAKPOINT, appWindowControls, nativeToolbarBrandShown, windowBarHeight } from "./window";
 import {
   AmbientLight,
   DEFAULT_BRAND,
@@ -179,12 +180,12 @@ export type NativeShellProps = {
   onBack?: () => boolean;
   /** Brand name/subtitle/mark. Defaults to the theme's own name and glyph. */
   brand?: ShellBrand;
-  /** How the brand block draws in the top bar: `"none"` draws no brand at all
+  /** How the brand block draws in the toolbar: `"none"` draws no brand at all
    * (only the functional controls), `"logo"` the mark only, `"full"` (default)
-   * the mark with the name and subtitle. In `full` mode the brand sits in the
-   * sidebar's `TitleBar` pane; when the sidebar is collapsed, a drawer, or the
-   * phone layout is on, the toolbar carries it (the mark only on narrow bars).
-   * The brand never renders in the sidebar body. */
+   * the mark with the name and subtitle. The brand always sits in the main
+   * toolbar row (expanded sidebar included); narrow/compact, drawer and phone
+   * bars shrink `"full"` to the mark only. The brand never renders in the
+   * sidebar body or the sidebar `TitleBar` pane. */
   brandMode?: ShellBrandMode;
   /** Toolbar title; defaults to the active item's title. */
   title?: string;
@@ -213,8 +214,8 @@ export type NativeShellProps = {
    * leaving page for its BlurOut and the entering one for its BlurIn. With it,
    * `children` is ignored for the page body. */
   renderPage?: (id: string) => JSX.Element;
-  /** Extra content in the sidebar's top band, after the toggle and brand block
-   * in the sidebar `TitleBar` pane. */
+  /** Extra content in the sidebar's top band, after the collapse toggle in the
+   * sidebar `TitleBar` pane (which carries no brand — the toolbar does). */
   sidebarHeader?: JSX.Element;
   /** A 25 pt search field at the sidebar's top edge (overlay), below the
    * `TitleBar` pane; hidden when collapsed. */
@@ -360,15 +361,13 @@ export function NativeShell(props: NativeShellProps) {
   const barHeightInitial =
     platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);
   const barHeight = () => barHeightInitial;
-  // The native TitleBar's automatic left padding (its overlap with the system
-  // window controls, `title_bar_insets` in nsh-base) is the runtime's
-  // `titleBar().left` (≈77 pt on macOS) for the sidebar pane at the window's
-  // left edge. It settles after mount (a body-level read sees 0; the runtime
-  // memo reports 77 once the window exists), so it is read reactively inside
-  // the brand binding — never in a `TitleBar` style function (issue #141: a
-  // reactive style patch on the TitleBar host drops slot presses). Headless
-  // runs report 0 and add no padding.
-  const titleLeft = (): number => (platform.desktop && platform.idiom !== "terminal" ? Math.max(0, titleBar().left) : 0);
+  // The split `TitleBar` panes own the system-control room themselves: the
+  // runtime adds `title_bar_insets` padding (`max(area.left - left, 0)` at the
+  // window's left edge — `titleBar().left`, ≈77 pt on macOS traffic lights,
+  // 0 on Windows/Linux/web) to the sidebar pane and the right caption room to
+  // the toolbar pane. The shell adds no fixed inset of its own (see
+  // `sidebarHeaderBar`/`sidebarHeaderOverlay`); headless runs report zeros and
+  // add no padding.
 
   // The floating canvas: one chrome layer owns the window material, the bar
   // panes and sidebar draw no fill over it, and one card carries the page.
@@ -470,36 +469,19 @@ export function NativeShell(props: NativeShellProps) {
   // and then hands the new value to the consumer so it can persist it.
   const toggleAppearance = () => shellToggleAppearance(props.onAppearanceChange);
 
-  // The brand lives in the top bar (the sidebar TitleBar pane in `full` mode,
-  // the toolbar pane otherwise) — never in the sidebar body. `brandMode` is
-  // the additive prop; `nativeToolbarBrandShown` decides the toolbar half and
-  // the sidebar pane owns the brand whenever the sidebar is shown.
+  // The brand lives in the main toolbar row on every mode — expanded `full`
+  // included — never in the sidebar body or the sidebar `TitleBar` pane.
+  // `brandMode` is the additive prop; `nativeToolbarBrandShown` states the
+  // toolbar contract (true on every mode).
   const brandMode = () => shellBrandMode(props.brandMode);
   const brandShown = () => brandMode() !== "none";
   // A narrow bar (compact toolbar, drawer, phone) shrinks `"full"` to the mark
   // only so the page title keeps its width.
   const brandCompact = () => compactToolbar() || mode() === "drawer" || mode() === "mobile";
-  // The sidebar TitleBar pane is 192 pt at the window's left edge: on a real
-  // host the runtime's traffic-light inset (`titleBar().left`, ≈77 pt) plus the
-  // 31 pt toggle and the pane's gap/padding leave too little room for the full
-  // brand block (name + subtitle would ellipsis-clip), so the pane's brand
-  // shrinks to the mark only — and the same holds when a `sidebarHeader` slot
-  // shares the pane. Headless reports left 0, so the pure helper takes the
-  // inset explicitly (tests stub `nsh/desktop` `titleBar.left`).
-  const sidebarBrandMode = () =>
-    shellSidebarBrandForm({
-      mode: brandMode(),
-      narrow: false,
-      paneWidth: RAIL_FULL + insets().left,
-      toggleWidth: 31,
-      pad: 10 + 6,
-      leftInset: titleLeft(),
-      slot: Boolean(props.sidebarHeader),
-    });
 
   // A full-pill capsule of grouped actions: two layers of glass-control, a
   // top rim, a hairline and a contact shadow. Give it 1 pt Views as dividers.
-  const capsule = (content: JSX.Element) => (
+  const capsule = (content: () => JSX.Element) => (
     <View
       style={{
         flexDirection: "row",
@@ -514,7 +496,11 @@ export function NativeShell(props: NativeShellProps) {
         boxShadow: `inset 0 1px 0 ${token("glass-rim")}, inset 0 0 0 1px ${token("glass-inner")}, 0 0 0 1px ${token("glass-edge")}, 0 1px 2px ${token("glass-contact")}`,
       }}
     >
-      {content}
+      {/* A lazy function child: an element created in this body is evaluated
+          in the surrounding context, while an element built inside the
+          provider's own render reads the provider's context (same mechanism
+          as PageStack's ground wrapper). */}
+      <CapsuleGroupProvider>{() => <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>{content()}</View>}</CapsuleGroupProvider>
     </View>
   );
 
@@ -878,7 +864,8 @@ export function NativeShell(props: NativeShellProps) {
       }}
     >
       {/* Left cluster: the sidebar toggle (when the sidebar is gone), the brand
-          block (when the sidebar pane does not own it) and the leading capsule. */}
+          block (always in the toolbar, expanded sidebar included) and the
+          leading capsule. */}
       <If when={!railShown() && mode() !== "mobile"}>
         {circleButton("panel-left", mode() === "drawer" ? (drawer() ? label("closeMenu") : label("openMenu")) : label("expandSidebar"), toggleSidebar, drawer())}
       </If>
@@ -887,7 +874,7 @@ export function NativeShell(props: NativeShellProps) {
           <ShellBrandBlock brand={brand} mode={brandMode} compact={brandCompact} markTestID="native-brand-mark" size={24} />
         </View>
       </If>
-      <If when={!compactToolbar() && Boolean(props.toolbarLeading)}>{capsule(props.toolbarLeading)}</If>
+      <If when={!compactToolbar() && Boolean(props.toolbarLeading)}>{capsule(() => props.toolbarLeading as JSX.Element)}</If>
       {/* Middle region: the title/subtitle block is centered on wide widths
           and left-aligned after the brand on compact/drawer/mobile bars. */}
       <View
@@ -919,7 +906,7 @@ export function NativeShell(props: NativeShellProps) {
         </View>
       </View>
       <If when={!compactToolbar() && mode() !== "mobile"}>{props.headerMeta}</If>
-      <If when={!compactToolbar() && mode() !== "mobile" && Boolean(props.toolbarActions)}>{capsule(props.toolbarActions)}</If>
+      <If when={!compactToolbar() && mode() !== "mobile" && Boolean(props.toolbarActions)}>{capsule(() => props.toolbarActions as JSX.Element)}</If>
       {props.headerActions}
       <If when={Boolean(props.languageControl)}>{props.languageControl}</If>
       <If when={!railShown() && appearanceOn()}>
@@ -935,7 +922,7 @@ export function NativeShell(props: NativeShellProps) {
         >
           <View style={{ gap: 8, alignItems: "flex-start" }}>
             {props.headerMeta}
-            <If when={Boolean(props.toolbarActions)}>{capsule(props.toolbarActions)}</If>
+            <If when={Boolean(props.toolbarActions)}>{capsule(() => props.toolbarActions as JSX.Element)}</If>
             <If when={Boolean(props.toolbarSearch)}>{searchPill(props.toolbarSearch)}</If>
           </View>
         </Popover>
@@ -946,9 +933,13 @@ export function NativeShell(props: NativeShellProps) {
     </View>
   );
 
-  // The sidebar's own top band: the left cluster is the collapse control, the
-  // brand block and the optional `sidebarHeader`. The brand leaves the sidebar
-  // body; it is only here in the split `TitleBar` pane while the sidebar shows.
+  // The sidebar's own top band: the collapse control and the optional
+  // `sidebarHeader` slot only — the brand lives in the main toolbar row. The
+  // band bakes no system inset: the runtime `TitleBar` adds `titleBar().left`
+  // (macOS traffic lights ≈77 pt; 0 on Windows/Linux/web) at the window's left
+  // edge itself (`title_bar_insets`), so the toggle sits at the pane's own
+  // left padding on Windows and below the lights on macOS, never shifted by a
+  // hard-coded macOS room.
   const sidebarHeaderBar = (
     <View
       testID="native-sidebar-header"
@@ -959,23 +950,20 @@ export function NativeShell(props: NativeShellProps) {
         alignItems: "center",
         justifyContent: "flex-start",
         gap: 6,
+        // The pane's own left padding (8 pt at the expanded sidebar width):
+        // the toggle sits where the nav rows and the search overlay start.
+        // No system room is baked here — the native `TitleBar` adds the
+        // runtime's `titleBar().left` (macOS traffic lights) at the window's
+        // left edge itself; Windows/Linux/web report 0.
+        paddingLeft: nativePanelPadding(true),
         paddingRight: 10,
         paddingTop: platform.idiom === "terminal" ? 0 : insets().top,
       }}
     >
-      {/* The toggle never shrinks and the brand mark itself keeps its 24 pt
-          (`ShellBrandBlock` wraps the mark in a non-shrinking `flexShrink: 0`
-          holder: without it a wide slot collapses the wrapper to width 0 and
-          the mark paints under the slot). The brand wrapper stays shrinkable
-          so a long brand name ellipsizes inside the pane, and the slot
-          container takes the leftover room, shrinks and clips its single line
-          so a wide slot never overlaps the mark nor overflows the pane. */}
+      {/* The toggle never shrinks; the slot container takes the leftover room,
+          shrinks and clips its single line so a wide slot never overflows the
+          pane. */}
       <View style={{ flexShrink: 0, flexDirection: "row", alignItems: "center" }}>{circleButton("panel-left", label("collapseSidebar"), toggleSidebar)}</View>
-      <If when={brandShown()}>
-        <View testID="native-sidebar-brand" style={{ flexDirection: "row", alignItems: "center", minWidth: 24, flexShrink: 1 }}>
-          <ShellBrandBlock brand={brand} mode={sidebarBrandMode} compact={() => false} markTestID="native-brand-mark" size={24} gap={8} />
-        </View>
-      </If>
       <If when={Boolean(props.sidebarHeader)}>
         <View testID="native-sidebar-slot" style={{ flexGrow: 1, flexShrink: 1, flexBasis: "auto", minWidth: 0, overflow: "hidden", flexDirection: "row", alignItems: "center" }}>
           {props.sidebarHeader}
