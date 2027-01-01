@@ -698,6 +698,25 @@
  *       `glassTintColor` tint, the disabled `regular`, the table rows, the caps,
  *       the popup's edge/tint/plain-regular, the LiquidButton seam and the docs
  *       notes.
+ *   (af) PreviewPanel variant → state sync (`fix-sg-preview-variant-state`,
+ *       issue #215; additive optional prop, default off): `previewVariantState`
+ *       in `src/sg/preview/catalog.ts` reads `variant.props.previewState` and
+ *       returns it only when it is a string in `PREVIEW_STATES` (a validated
+ *       `PreviewStateId`), else `undefined`; exported from
+ *       `src/sg/preview/index.ts` and the `src/sg/index.ts` barrel (allowlisted
+ *       in `check-kit-coverage.mjs`). `PreviewPanelProps` declares additive
+ *       `syncStateToVariant?: boolean`, read through the accessor
+ *       `const syncStateToVariant = (): boolean => props.syncStateToVariant === true;`
+ *       (omitted → false, behaviour unchanged). The Variant picker `onChange`
+ *       resolves the chosen variant, maps it through `previewVariantState` and,
+ *       when the prop is true AND the entry declares the mapped state
+ *       (`current.states.includes(mapped)`), sets `stateId` together with
+ *       `variantId` in one `batch`; an unmapped variant or an undeclared mapped
+ *       state leaves the State tab unchanged. Probes + self-test negatives:
+ *       dropping the helper, its validation, the prop, the accessor default,
+ *       the `entry.states` check, the `stateId.set(mapped)` sync or the barrel/
+ *       index exports all fail. 14 probes + 14 self-test cases (950 → 964
+ *       self-checks); self-test negatives revert each part.
  *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
@@ -5221,6 +5240,68 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       problems.push("UnifiedShell must remove the sidebar brandRow (the brand lives in the control row)");
     }
   }
+  // Rule (af): PreviewPanel variant → state sync (fix-sg-preview-variant-state,
+  // issue #215). `previewVariantState` validates variant.props.previewState
+  // against PREVIEW_STATES; the additive `syncStateToVariant` prop (default
+  // false) makes the Variant picker also set stateId when the entry declares
+  // the mapped state.
+  if (previewCatalog) {
+    const clean = stripComments(previewCatalog);
+    const helperFn = functionDefinition(clean, "export function previewVariantState(");
+    if (!helperFn) {
+      problems.push("src/sg/preview/catalog.ts must export the pure helper previewVariantState(variant)");
+    } else {
+      if (!/variant\?\.props\?\.previewState/.test(helperFn)) {
+        problems.push("previewVariantState must read variant.props.previewState");
+      }
+      if (!/typeof raw === "string"/.test(helperFn)) {
+        problems.push("previewVariantState must accept only a string previewState value (numbers/booleans ignored)");
+      }
+      if (!/isPreviewStateId\(raw\)/.test(helperFn)) {
+        problems.push("previewVariantState must validate the string against PREVIEW_STATES (isPreviewStateId(raw))");
+      }
+      if (!/\? raw : undefined/.test(helperFn)) {
+        problems.push("previewVariantState must return the mapped state or undefined (never a fallback state)");
+      }
+    }
+  }
+  if (previewPanel) {
+    const clean = stripComments(previewPanel);
+    const propsBlock = block(previewPanel, "export type PreviewPanelProps = {", "};");
+    if (propsBlock && !/readonly syncStateToVariant\?: boolean;/.test(propsBlock)) {
+      problems.push("PreviewPanelProps must declare the additive optional syncStateToVariant?: boolean prop");
+    }
+    if (!/const syncStateToVariant = \(\): boolean => props\.syncStateToVariant === true;/.test(clean)) {
+      problems.push("PreviewPanel must read syncStateToVariant through the accessor syncStateToVariant = (): boolean => props.syncStateToVariant === true (default false)");
+    }
+    if (!/const mapped = previewVariantState\(chosen\);/.test(clean)) {
+      problems.push("PreviewPanel Variant picker must resolve the chosen variant through previewVariantState(chosen)");
+    }
+    if (!/const chosen = current \? current\.variants\.find\(\(item\) => item\.id === value\) : undefined;/.test(clean)) {
+      problems.push("PreviewPanel Variant picker must resolve the chosen variant object from the current entry");
+    }
+    if (!/syncStateToVariant\(\) && current && mapped !== undefined && current\.states\.includes\(mapped\)/.test(clean)) {
+      problems.push("PreviewPanel Variant picker must sync only when syncStateToVariant() is true and the entry declares the mapped state (current.states.includes(mapped))");
+    }
+    if (!/batch\(\(\) => \{\s*variantId\.set\(value\);\s*stateId\.set\(mapped\);\s*\}\);/.test(clean)) {
+      problems.push("PreviewPanel Variant picker must set variantId and stateId together in one batch when the mapped state syncs");
+    }
+    if (!/import \{[^}]*\bpreviewVariantState\b[^}]*\} from "\.\/catalog";/.test(previewPanel)) {
+      problems.push("PreviewPanel must import previewVariantState from ./catalog");
+    }
+  }
+  if (previewIndex) {
+    const clean = stripComments(previewIndex);
+    if (!/export\s*\{[^}]*\bpreviewVariantState\b[^}]*\}/.test(clean)) {
+      problems.push("src/sg/preview/index.ts must export previewVariantState");
+    }
+  }
+  if (previewBarrel) {
+    const clean = previewBarrel.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+    if (!/export\s*\{[^}]*\bpreviewVariantState\b[^}]*\}\s*from\s*["']\.\/preview\/index["']/.test(clean)) {
+      problems.push("src/sg/index.ts barrel must export previewVariantState from ./preview/index");
+    }
+  }
   return problems;
 }
 
@@ -5489,6 +5570,10 @@ function selfTest() {
     '  return found ?? entries[0];',
     '}',
     'export function previewResolveVariant(entry: PreviewCatalogEntry, id: string | null | undefined): PreviewCatalogVariant | undefined { return entry.variants[0]; }',
+    'export function previewVariantState(variant: PreviewCatalogVariant | null | undefined): PreviewStateId | undefined {',
+    '  const raw = variant?.props?.previewState;',
+    '  return typeof raw === "string" && isPreviewStateId(raw) ? raw : undefined;',
+    '}',
     'export function previewResolveState(entry: PreviewCatalogEntry, id: string | null | undefined): PreviewStateId {',
     '  if (isPreviewStateId(id)) return id;',
     '  if (entry.states.includes("default")) return "default";',
@@ -5515,6 +5600,7 @@ function selfTest() {
     '}',
   ].join("\n");
   const goodPreviewPanel = [
+    'import { previewVariantState } from "./catalog";',
     'function EntryRow(props: { entry: PreviewCatalogEntry; active: boolean; onPress: () => void; onIntent?: () => void }) {',
     '  return <View role="button" onPress={props.onPress} onMouseEnter={props.onIntent} onFocusIn={props.onIntent} />;',
     '}',
@@ -5533,6 +5619,7 @@ function selfTest() {
     '  readonly labels?: Partial<PreviewPanelLabels>;',
     '  readonly testID?: string;',
     '  readonly onEntryIntent?: (entryId: string) => void;',
+    '  readonly syncStateToVariant?: boolean;',
     '  readonly edgeFade?: boolean;',
     '  readonly style?: ViewStyle;',
     '};',
@@ -5542,6 +5629,7 @@ function selfTest() {
     '  const labels = (): PreviewPanelLabels => resolvePreviewPanelLabels(props.labels);',
     '  const givenCategories = (): readonly PreviewCatalogCategory[] | undefined => props.categories;',
     '  const prefix = (): string => props.testID ?? "preview";',
+    '  const syncStateToVariant = (): boolean => props.syncStateToVariant === true;',
     '  const NARROW_WIDTH = 820;',
     '  const BAY_MIN_HEIGHT = 170;',
     '  const BAY_MAX_HEIGHT = 420;',
@@ -5612,7 +5700,7 @@ function selfTest() {
     '        if (open && current) props.onEntryIntent?.(current.id);',
     '      }} />',
     '      <View style={{ flex: 1, minHeight: 0, alignSelf: "stretch", width: narrow() ? "100%" : undefined, gap: 14 }}>',
-    '      <Picker testID={`${prefix()}-variant-picker`} />',
+    '      <Picker testID={`${prefix()}-variant-picker`} onChange={(value) => { touched = true; const current = entry(); const chosen = current ? current.variants.find((item) => item.id === value) : undefined; const mapped = previewVariantState(chosen); if (syncStateToVariant() && current && mapped !== undefined && current.states.includes(mapped)) { batch(() => { variantId.set(value); stateId.set(mapped); }); } else { variantId.set(value); } }} />',
     '      <Picker testID={`${prefix()}-state-picker`} />',
     '      <Select items={[]} />',
     '      <View testID={`${prefix()}-bay`} style={{ ...well(), ...corners(10), width: "100%", minHeight: BAY_MIN_HEIGHT, maxHeight: BAY_MAX_HEIGHT, flexShrink: 1, overflow: "hidden", flexDirection: "column", ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow") }}>',
@@ -5631,8 +5719,8 @@ function selfTest() {
     '  );',
     '}',
   ].join("\n");
-  const goodPreviewIndex = 'export { DEFAULT_PREVIEW_PANEL_LABELS, PREVIEW_OTHER_CATEGORY, PREVIEW_STATES, previewExplanationFor, previewFilterEntries, previewGroupEntries, previewIsStateSupported, previewParseSelection, previewResolveEntry, previewResolveState, previewResolveVariant, previewStateOptions, previewSupportFor, resolvePreviewPanelLabels } from "./catalog"; export type { PreviewCatalogCategory, PreviewCatalogEntry, PreviewCatalogGroup, PreviewCatalogVariant, PreviewPanelLabels, PreviewRenderer, PreviewRendererProps, PreviewSelection, PreviewStateId, PreviewStateOption } from "./catalog"; export { PreviewPanel } from "./panel"; export type { PreviewPanelProps } from "./panel";';
-  const goodPreviewBarrel = 'export { DEFAULT_PREVIEW_PANEL_LABELS, PREVIEW_OTHER_CATEGORY, PREVIEW_STATES, PreviewPanel, previewExplanationFor, previewFilterEntries, previewGroupEntries, previewIsStateSupported, previewParseSelection, previewResolveEntry, previewResolveState, previewResolveVariant, previewStateOptions, previewSupportFor, resolvePreviewPanelLabels } from "./preview/index"; export type { PreviewCatalogCategory, PreviewCatalogEntry, PreviewCatalogGroup, PreviewCatalogVariant, PreviewPanelLabels, PreviewPanelProps, PreviewRenderer, PreviewRendererProps, PreviewSelection, PreviewStateId, PreviewStateOption } from "./preview/index";';
+  const goodPreviewIndex = 'export { DEFAULT_PREVIEW_PANEL_LABELS, PREVIEW_OTHER_CATEGORY, PREVIEW_STATES, previewExplanationFor, previewFilterEntries, previewGroupEntries, previewIsStateSupported, previewParseSelection, previewResolveEntry, previewResolveState, previewResolveVariant, previewStateOptions, previewSupportFor, previewVariantState, resolvePreviewPanelLabels } from "./catalog"; export type { PreviewCatalogCategory, PreviewCatalogEntry, PreviewCatalogGroup, PreviewCatalogVariant, PreviewPanelLabels, PreviewRenderer, PreviewRendererProps, PreviewSelection, PreviewStateId, PreviewStateOption } from "./catalog"; export { PreviewPanel } from "./panel"; export type { PreviewPanelProps } from "./panel";';
+  const goodPreviewBarrel = 'export { DEFAULT_PREVIEW_PANEL_LABELS, PREVIEW_OTHER_CATEGORY, PREVIEW_STATES, PreviewPanel, previewExplanationFor, previewFilterEntries, previewGroupEntries, previewIsStateSupported, previewParseSelection, previewResolveEntry, previewResolveState, previewResolveVariant, previewStateOptions, previewSupportFor, previewVariantState, resolvePreviewPanelLabels } from "./preview/index"; export type { PreviewCatalogCategory, PreviewCatalogEntry, PreviewCatalogGroup, PreviewCatalogVariant, PreviewPanelLabels, PreviewPanelProps, PreviewRenderer, PreviewRendererProps, PreviewSelection, PreviewStateId, PreviewStateOption } from "./preview/index";';
   const goodPreviewManifest = 'catalogEntry({ id: "PreviewPanel", category: "shell", covers: ["PreviewPanel"], source: "src/sg/preview/panel.tsx PreviewPanel · src/sg/preview/catalog.ts", states: ["default", "empty"], variants: [{ id: "mini", label: "Mini showcase" }] });';
   const goodPreviewSpecimen = 'function PreviewPanelSpecimen(props: PreviewRendererProps): JSX.Element { function RevenueCard() { return <View />; } function RecentActivity() { return <View />; } if (props.state === "empty") return <PreviewPanel entries={[]} renderers={{}} />; return <PreviewPanel entries={[RevenueCard, RecentActivity]} renderers={renderers} />; }';
   const goodPreviewDemoPanel = 'import { t } from "nsh/i18n"; import { PreviewPanel } from "../sg/preview"; import { demoCatalog, demoCategories } from "./helpers"; import { preloadSpecimen, previewRenderers } from "./registry"; export function ComponentsPreviewPanel() { const entries = computed(() => demoCatalog(translate)); const categories = computed(() => demoCategories(translate)); const labels = computed(() => ({ search: t("preview.panel.search"), count: t("preview.panel.count"), variant: t("preview.panel.variant"), state: t("preview.panel.state"), noRenderer: t("preview.panel.noRenderer"), registryDisagrees: t("preview.panel.registryDisagrees"), unsupportedGeneric: t("preview.unsupported.generic"), covers: t("catalog.panel.covers") })); return <PreviewPanel entries={entries()} renderers={previewRenderers} categories={categories()} labels={labels()} onEntryIntent={(id) => void preloadSpecimen(id)} />; }';
@@ -6976,6 +7064,21 @@ function selfTest() {
     ["PreviewPanel picker open intent missing fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('if (open && current) props.onEntryIntent?.(current.id);', '') }).length > 0, true],
     ["PreviewPanel select intent missing fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('props.onEntryIntent?.(next.id);\n', '') }).length > 0, true],
     ["PreviewPanel demo onEntryIntent missing fails", contractProblems({ ...good, previewDemoPanel: goodPreviewDemoPanel.replace(' onEntryIntent={(id) => void preloadSpecimen(id)}', '') }).length > 0, true],
+    // Rule (af): PreviewPanel variant → state sync (fix-sg-preview-variant-state, issue #215).
+    ["previewVariantState helper missing fails", contractProblems({ ...good, previewCatalog: good.previewCatalog.replace(/export function previewVariantState\([\s\S]*?\n\}/, "") }).length > 0, true],
+    ["previewVariantState validation dropped fails", contractProblems({ ...good, previewCatalog: good.previewCatalog.replace('return typeof raw === "string" && isPreviewStateId(raw) ? raw : undefined;', "return raw as PreviewStateId | undefined;") }).length > 0, true],
+    ["previewVariantState non-string accepted fails", contractProblems({ ...good, previewCatalog: good.previewCatalog.replace('typeof raw === "string" && isPreviewStateId(raw)', "isPreviewStateId(String(raw))") }).length > 0, true],
+    ["previewVariantState props read dropped fails", contractProblems({ ...good, previewCatalog: good.previewCatalog.replace('const raw = variant?.props?.previewState;', "const raw = undefined;") }).length > 0, true],
+    ["PreviewPanel syncStateToVariant prop missing fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace("  readonly syncStateToVariant?: boolean;\n", "") }).length > 0, true],
+    ["PreviewPanel syncStateToVariant default flipped fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace("const syncStateToVariant = (): boolean => props.syncStateToVariant === true;", "const syncStateToVariant = (): boolean => props.syncStateToVariant !== false;") }).length > 0, true],
+    ["PreviewPanel variant picker sync dropped fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace("const mapped = previewVariantState(chosen);", "const mapped = undefined;") }).length > 0, true],
+    ["PreviewPanel variant picker entry.states check dropped fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace(" && current.states.includes(mapped)", "") }).length > 0, true],
+    ["PreviewPanel variant picker stateId sync dropped fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace("variantId.set(value); stateId.set(mapped);", "variantId.set(value);") }).length > 0, true],
+    ["PreviewPanel variant picker sync not batched fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace("batch(() => { variantId.set(value); stateId.set(mapped); });", "variantId.set(value); stateId.set(mapped);") }).length > 0, true],
+    ["PreviewPanel variant picker chosen variant not resolved fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace("const chosen = current ? current.variants.find((item) => item.id === value) : undefined;", "const chosen = undefined;") }).length > 0, true],
+    ["PreviewPanel previewVariantState import dropped fails", contractProblems({ ...good, previewPanel: good.previewPanel.replace('import { previewVariantState } from "./catalog";\n', '') }).length > 0, true],
+    ["PreviewPanel index previewVariantState export dropped fails", contractProblems({ ...good, previewIndex: good.previewIndex.replace('previewVariantState, ', '') }).length > 0, true],
+    ["PreviewPanel barrel previewVariantState export dropped fails", contractProblems({ ...good, previewBarrel: good.previewBarrel.replace('previewVariantState, ', '') }).length > 0, true],
     // BubbleReactions in-flow (rule (u))
     ["BubbleReactions absolute overlay fails", contractProblems({ ...good, ai: good.ai.replace('return <View testID={props.testID} style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 4, padding: 2,', 'return <View testID={props.testID} style={{ position: "absolute", flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 4, padding: 2,') }).length > 0, true],
     ["BubbleReactions translate fails", contractProblems({ ...good, ai: good.ai.replace('const align = () => props.align;', 'const align = () => props.align; const lift = { transform: [{ translateY: 20 }] };') }).length > 0, true],

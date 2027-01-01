@@ -17,6 +17,7 @@ import {
   previewResolveVariant,
   previewStateOptions,
   previewSupportFor,
+  previewVariantState,
   resolvePreviewPanelLabels,
   type PreviewCatalogCategory,
   type PreviewCatalogEntry,
@@ -229,4 +230,26 @@ test("catalog: previewParseSelection reads a full scenario and falls back safely
   expect(previewParseSelection(entries, "")).toEqual({ entryId: "RevenueCard", variantId: "full", stateId: "default", scheme: null });
   // An empty catalog has no selection to fall back to.
   expect(previewParseSelection([], "?entry=RevenueCard")).toBe(null);
+});
+
+test("catalog: previewVariantState reads variant.props.previewState and only accepts a PREVIEW_STATES string", () => {
+  // A valid state string is returned as the mapped state.
+  expect(previewVariantState({ id: "loading", label: "Loading", props: { previewState: "loading" } })).toBe("loading");
+  expect(previewVariantState({ id: "submitting", label: "Submitting", props: { previewState: "loading", tone: "info" } })).toBe("loading");
+  expect(previewVariantState({ id: "bare", label: "Bare", props: { previewState: "disabled" } })).toBe("disabled");
+  // Every PREVIEW_STATES member round-trips.
+  for (const state of PREVIEW_STATES) {
+    expect(previewVariantState({ id: state, label: state, props: { previewState: state } })).toBe(state);
+  }
+  // An unknown string, a non-string value and missing props / variant map to nothing.
+  expect(previewVariantState({ id: "nope", label: "Nope", props: { previewState: "submitting" } })).toBe(undefined);
+  expect(previewVariantState({ id: "nope", label: "Nope", props: { previewState: "Loading" } })).toBe(undefined);
+  expect(previewVariantState({ id: "nope", label: "Nope", props: { previewState: " default " } })).toBe(undefined);
+  expect(previewVariantState({ id: "nope", label: "Nope", props: { previewState: "" } })).toBe(undefined);
+  expect(previewVariantState({ id: "num", label: "Num", props: { previewState: 1 } })).toBe(undefined);
+  expect(previewVariantState({ id: "bool", label: "Bool", props: { previewState: true } })).toBe(undefined);
+  expect(previewVariantState({ id: "other", label: "Other", props: { kind: "primary" } })).toBe(undefined);
+  expect(previewVariantState({ id: "none", label: "None" })).toBe(undefined);
+  expect(previewVariantState(undefined)).toBe(undefined);
+  expect(previewVariantState(null)).toBe(undefined);
 });

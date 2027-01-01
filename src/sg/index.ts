@@ -323,6 +323,7 @@ export {
   previewResolveVariant,
   previewStateOptions,
   previewSupportFor,
+  previewVariantState,
   resolvePreviewPanelLabels,
 } from "./preview/index";
 export type {

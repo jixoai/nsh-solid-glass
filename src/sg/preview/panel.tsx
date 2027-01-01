@@ -37,6 +37,7 @@ import {
   previewResolveState,
   previewResolveVariant,
   previewStateOptions,
+  previewVariantState,
   resolvePreviewPanelLabels,
   type PreviewCatalogCategory,
   type PreviewCatalogEntry,
@@ -119,6 +120,16 @@ export type PreviewPanelProps = {
    * effect (e.g. loading a specimen chunk); look and behaviour are unchanged
    * when omitted. */
   readonly onEntryIntent?: (entryId: string) => void;
+  /** Variant → state sync (`fix-sg-preview-variant-state`, issue #215): when
+   * true, picking a Variant whose `props.previewState` is a valid
+   * `PreviewStateId` that the entry declares also selects that state (the
+   * State picker and the rendered scenario follow the chosen variant on the
+   * same update). An unmapped variant, or a mapped state the entry does not
+   * declare, leaves the State tab unchanged. The sync fires on the Variant
+   * picker only (switching entries keeps its reset; deep links and a catalog
+   * swap are unchanged). Read through an accessor (a swap while mounted
+   * re-renders). Default false (behaviour unchanged). */
+  readonly syncStateToVariant?: boolean;
   readonly style?: ViewStyle;
 };
 
@@ -217,6 +228,7 @@ export function PreviewPanel(props: PreviewPanelProps): JSX.Element {
   const renderers = (): Readonly<Record<string, PreviewRenderer>> => props.renderers ?? {};
   const labels = (): PreviewPanelLabels => resolvePreviewPanelLabels(props.labels);
   const prefix = (): string => props.testID ?? "preview";
+  const syncStateToVariant = (): boolean => props.syncStateToVariant === true;
   const givenCategories = (): readonly PreviewCatalogCategory[] | undefined => props.categories;
   // Without an explicit category list the panel derives one from the entries
   // in first-appearance order, so entries still group under their own
@@ -639,7 +651,17 @@ export function PreviewPanel(props: PreviewPanelProps): JSX.Element {
                 items={variantItems()}
                 onChange={(value) => {
                   touched = true;
-                  variantId.set(value);
+                  const current = entry();
+                  const chosen = current ? current.variants.find((item) => item.id === value) : undefined;
+                  const mapped = previewVariantState(chosen);
+                  if (syncStateToVariant() && current && mapped !== undefined && current.states.includes(mapped)) {
+                    batch(() => {
+                      variantId.set(value);
+                      stateId.set(mapped);
+                    });
+                  } else {
+                    variantId.set(value);
+                  }
                 }}
               />
               <Picker
