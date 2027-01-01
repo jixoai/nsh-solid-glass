@@ -18,7 +18,10 @@ Shared contract (identical names in all three): `items`, `activeId`, `onNavigate
 `railFooter`, `appearanceToggle`/`onAppearanceChange`, `ambientLight`, `contentMaxWidth`,
 `nativeGlass`, `sidebarSearch`, `toolbarLeading`, `contentMode: "padded" | "fill"`,
 `statusLeft`/`statusRight`/`showStatusBar`, `defaultCollapsed`/`onCollapsedChange`, `sidebarBlur`/
-`sidebarBlurHeight`/`sidebarBlurMode`, `floatingCanvas`/`floatingPanels`/`windowBackdrop`.
+`sidebarBlurHeight`/`sidebarBlurMode`, `floatingCanvas`/`floatingPanels`/`windowBackdrop`,
+additive `brandMode: "none" | "logo" | "full"` (default `"full"`; narrow bars shrink to the mark) and
+`edgeFade` (mask-only fade of the scrolling nav edge; no blur). The brand sits in the header/toolbar,
+never the rail body; `NativeShell` shows it in the top toolbar on every mode.
 Skin-specific slots are intentionally not cross-wired (`topBar` on AppShell; `toolbarActions`,
 `toolbarSearch`, `secondaryNav`, `mobileNav`, `forceMobile` on NativeShell; `sidebarHeader` on
 NativeShell/UnifiedShell) — see `INTEGRATION.md` §1 for the table.
@@ -72,7 +75,9 @@ const renderers: Record<string, PreviewRenderer> = {
 ```
 
 Props: `entries`, `renderers`, `categories?`, `labels?`, `testID?` (default `"preview"`),
-`onEntryIntent?(entryId)` (hover/focus/picker-open/selection), `style?`. States are the fixed set
+`onEntryIntent?(entryId)` (hover/focus/picker-open/selection), additive `syncStateToVariant?`
+(default `false`: picking a variant whose `props.previewState` maps to a declared state also
+switches the State tab — `previewVariantState(variant)`), `style?`. States are the fixed set
 `default | hover | focus | disabled | loading | empty | error`; a state is honest only when declared
 — undeclared states show `explanations[state]` or the generic reason. Keep renderer functions stable
 (a module-level map) so the bay does not remount on every re-render. Deep links read
