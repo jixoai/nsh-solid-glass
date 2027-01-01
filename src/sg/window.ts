@@ -190,11 +190,13 @@ export function nativeToolbarBrandShown(
   return true; // every mode: the main toolbar row always carries the brand (mode kept in the signature)
 }
 
-/** The header brand block's full forms: the natural width of mark + gap +
- * name/subtitle for the NativeShell sidebar pane (about 97 pt headless, ~104
- * on a real host's font metrics) and for the UnifiedShell sidebar control row
- * (about 91 pt headless, ~117 on a real host). The fitting budget compares the
- * pane's leftover room against these. */
+/** The header brand block's full form: the natural width of mark + gap +
+ * name/subtitle for the UnifiedShell sidebar control row (about 91 pt
+ * headless, ~117 on a real host) — the only caller of the sidebar-pane fitting
+ * since `feat-sg-native-topbar-brand` moved NativeShell's brand into the main
+ * toolbar (the helper's default budget is that row's ~104 pt; UnifiedShell
+ * passes `fullWidth: 117`). The fitting budget compares the pane's leftover
+ * room against this. */
 const SHELL_BRAND_FULL_WIDTH = 104;
 /** The nominal room a `sidebarHeader` slot reserves beside the brand when
  * deciding whether the full block fits (its own control plus the row gap).
@@ -203,7 +205,8 @@ const SHELL_BRAND_FULL_WIDTH = 104;
  * over the mark (`ShellBrandBlock` keeps the mark in a `flexShrink: 0` holder
  * and the sidebar brand wrapper stays shrinkable with the mark's width as
  * `minWidth`, while the slot container is `flexGrow: 1, flexShrink: 1,
- * flexBasis: "auto", minWidth: 0, overflow: "hidden"` in both shells). */
+ * flexBasis: "auto", minWidth: 0, overflow: "hidden"` — UnifiedShell's row;
+ * NativeShell's sidebar pane no longer carries a brand or the fitting). */
 const SHELL_BRAND_SLOT_WIDTH = 48;
 /** The slack the fitting check keeps between the full block and the leftover. */
 const SHELL_BRAND_FIT_SLACK = 4;
@@ -230,8 +233,8 @@ const SHELL_BRAND_FIT_SLACK = 4;
  *
  * The answer is `"full"` when the pane's width minus the runtime's left inset,
  * the toggle, the pane's own padding/gaps and the nominal slot room can hold
- * `fullWidth` + slack; otherwise `"logo"` — the mark alone (24 pt NativeShell /
- * 20 pt UnifiedShell), whose `ShellBrandBlock` holder is non-shrinking so it
+ * `fullWidth` + slack; otherwise `"logo"` — the mark alone (20 pt
+ * UnifiedShell), whose `ShellBrandBlock` holder is non-shrinking so it
  * always renders at full width while the toggle shrinks nothing, the brand
  * wrapper stays shrinkable so a long name ellipsizes inside the pane, and the
  * slot container takes the leftover room and clips it. A `"none"` brand mode

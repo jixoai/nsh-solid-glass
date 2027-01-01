@@ -218,7 +218,7 @@ export function Button(props: ButtonProps) {
           ...(props.fullWidth ? { width: "100%" } : {}),
         },
         props.style ?? {},
-        ...(isSelected() && inCapsule() ? [corners(capsuleSelectedRadius())] : []),
+        ...(inCapsule() ? [corners(capsuleSelectedRadius())] : []),
       ]}
     >
       {props.leading}
@@ -290,7 +290,7 @@ export function IconButton(props: IconButtonProps) {
           ...(shape() === "circle" ? corners(R.pill) : corners(R.control)),
         },
         props.style ?? {},
-        ...(isSelected() && inCapsule() ? [corners(capsuleSelectedRadius())] : []),
+        ...(inCapsule() ? [corners(capsuleSelectedRadius())] : []),
       ]}
     >
       <If when={Boolean(props.loading)}>
