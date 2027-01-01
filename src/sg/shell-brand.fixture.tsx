@@ -6,11 +6,12 @@
 // (`none` / `logo` / `full`, default `full`); `NSH_SG_BRAND_COLLAPSED=1` starts
 // the rail/sidebar collapsed. A test fixture, not an export.
 
-import { mount, signal, Text, View } from "nsh";
+import { mount, signal, Text, token, View } from "nsh";
 import process from "process";
 import { AppShell, type ShellItem } from "./layout";
 import { NativeShell } from "./native-shell";
 import { UnifiedShell } from "./unified-shell";
+import { Btn, Chip, Kbd } from "./ui";
 import type { ShellBrandMode } from "./shell-core";
 
 const items: ShellItem[] = [
@@ -66,17 +67,32 @@ function Harness() {
         defaultCollapsed={collapsed ? true : undefined}
         title="Alpha"
         subtitle="Alpha detail"
-        headerActions={<Text testID="brand-actions">Actions</Text>}
-        headerMeta={realisticSlots ? <Text testID="brand-meta">Meta</Text> : undefined}
-        toolbarActions={
+        headerActions={
+          realisticSlots ? (
+            <Btn kind="ghost" size="sm" icon="github" accessibilityLabel="GitHub" onPress={() => {}} />
+          ) : (
+            <Text testID="brand-actions">Actions</Text>
+          )
+        }
+        headerMeta={
           realisticSlots ? (
             <>
-              <Text testID="brand-action-one">One</Text>
-              <Text testID="brand-action-two">Two</Text>
+              <Chip label="Solid Glass 2.14.0" tone="secondary" />
+              <Chip label="NSH 0.11.1" tone="outline" />
             </>
           ) : undefined
         }
-        toolbarSearch={realisticSlots ? <Text testID="brand-toolbar-search">Search</Text> : undefined}
+        toolbarLeading={realisticSlots ? <Btn kind="ghost" size="sm" icon="chevron-left" accessibilityLabel="Back" onPress={() => {}} /> : undefined}
+        toolbarActions={
+          realisticSlots ? (
+            <>
+              <Btn kind="ghost" size="sm" icon="refresh-cw" accessibilityLabel="Refresh" onPress={() => {}} />
+              <View style={{ width: 1, height: 16, backgroundColor: token("border") }} />
+              <Btn kind="ghost" size="sm" icon="ellipsis" accessibilityLabel="More actions" onPress={() => {}} />
+            </>
+          ) : undefined
+        }
+        toolbarSearch={realisticSlots ? <Kbd label="⌘K" /> : undefined}
         sidebarHeader={wideSlot ? wideSlotNode() : withSlot ? slotNode() : undefined}
         sidebarSearch={<Text testID="brand-search">Search</Text>}
       >

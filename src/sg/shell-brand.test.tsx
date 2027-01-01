@@ -476,18 +476,29 @@ for (const platform of ["windows", "macos"] as const) {
       expect(overlaps(brand, region)).toBe(false);
       expect(overlaps(brand, title)).toBe(false);
       expect(title!.x).toBeGreaterThanOrEqual(region!.x - 0.5);
-      // At the tight widths the title keeps its 72 pt floor and the brand stays
-      // inside its own room (never crushed to 0, never past the region); the
-      // brand may keep its full block when the title still fits (this fixture's
-      // light slots) or shrink under the heavier Chip/Kbd slots (probed:
-      // 49/89 pt at 760/800). At 1280 the title is centered.
-      expect(brand!.width).toBeGreaterThanOrEqual(24);
+      // With the heavy Chip/Btn/Kbd slots (mirroring NativeShellDemo) the brand
+      // wrapper really shrinks at the tight widths (probed: 10 pt at 760, 50 pt
+      // at 800, 150 pt at 900) while the mark inside keeps its non-shrinking
+      // 24 pt holder; at 1280 the brand keeps the full 191 pt block and the
+      // title is centered. Mutating minWidth 72 → 0 collapses the region
+      // (null at 760/800, 31 pt at 900) and fails the region/title assertions.
+      expect(brand!.width).toBeGreaterThan(0);
       expect(brand!.width).toBeLessThanOrEqual(191);
-      if (width === 1280) expect(Math.abs(centerOf(title) - centerOf(region))).toBeLessThanOrEqual(8);
-      // The realistic slots still render at 1280 (at 760/800 the compact
-      // toolbar/overflow rules may hide some — the fixture's 760/800 window is
-      // still full mode, above the 760 pt drawer threshold, so they stay).
-      expect(app.shows("id:brand-actions")).toBe(true);
+      const mark = app.layout("id:native-toolbar-brand >> id:native-brand-mark");
+      expect(mark).not.toBeNull();
+      expect(mark!.width).toBe(24);
+      if (width < 1280) expect(brand!.width).toBeLessThan(191);
+      if (width === 1280) {
+        expect(brand!.width).toBe(191);
+        expect(Math.abs(centerOf(title) - centerOf(region))).toBeLessThanOrEqual(8);
+      }
+      // The realistic slots render: the heavy Chip meta, both toolbar action
+      // Btns, the Kbd search and the headerActions GitHub button (label).
+      expect(app.shows("text:Solid Glass 2.14.0")).toBe(true);
+      expect(app.shows("label:Refresh")).toBe(true);
+      expect(app.shows("label:More actions")).toBe(true);
+      expect(app.shows("text:⌘K")).toBe(true);
+      expect(app.shows("label:GitHub")).toBe(true);
     });
   }
 }
@@ -509,10 +520,12 @@ test("NativeShell long brand name inside the toolbar ellipsizes in its wrapper a
   expect(mark).not.toBeNull();
   expect(title).not.toBeNull();
   expect(region).not.toBeNull();
-  // The mark keeps its full 24 pt; the brand wrapper stays at or above it and
-  // ends inside the toolbar (no overflow).
+  // The mark keeps its full 24 pt (non-shrinking holder); the brand wrapper
+  // shrinks below its 191 pt full block at 900 with the heavy slots (probed:
+  // 150 pt) and ends inside the toolbar (no overflow).
   expect(mark!.width).toBe(24);
-  expect(brand!.width).toBeGreaterThanOrEqual(24);
+  expect(brand!.width).toBeGreaterThan(0);
+  expect(brand!.width).toBeLessThan(191);
   expect(brand!.width).toBeLessThanOrEqual(191);
   expect(brand!.x).toBeGreaterThanOrEqual(bar!.x);
   expect(brand!.x + brand!.width).toBeLessThanOrEqual(bar!.x + bar!.width + 0.5);
@@ -545,14 +558,59 @@ test("NativeShell at the 760 pt minimum width with a long brand keeps the title 
   expect(title).not.toBeNull();
   expect(title!.width).toBeGreaterThan(0);
   expect(region!.width).toBeGreaterThanOrEqual(72);
-  // The title keeps its 72 pt floor; the brand never overlaps the region.
-  expect(brand!.width).toBeGreaterThanOrEqual(24);
+  // The title keeps its 72 pt floor; the brand yields (wrapper < 191, probed
+  // 10 pt at 760 with the heavy slots; the mark holder stays 24) and never
+  // overlaps the region.
+  expect(brand!.width).toBeGreaterThan(0);
+  expect(brand!.width).toBeLessThan(191);
   expect(brand!.width).toBeLessThanOrEqual(191);
+  expect(app.layout("id:native-toolbar-brand >> id:native-brand-mark")?.width).toBe(24);
   expect(brand!.x + brand!.width).toBeLessThanOrEqual(region!.x + 0.5);
   expect(overlaps(brand, region)).toBe(false);
   // The title text is present (not ellipsized to nothing/absent).
   expect(app.shows("id:native-shell-title")).toBe(true);
 });
+
+for (const width of [320, 375, 420] as const) {
+  test(`NativeShell phone at ${width}: heavy slots + long brand keep the mark-only brand and a laid-out title (mobile nav present)`, async () => {
+    // Phone widths are unaffected by the 72 pt title floor: the toolbar is
+    // compact (`brandCompact`), the brand shrinks to the mark only (24 pt) and
+    // the title region keeps the leftover width.
+    const app = await open(FIXTURE, { width, height: 800, platform: "ios", modules: modulesFor("native", "full", false, { long: true, slots: true }) });
+    expect(app.shows("id:native-mobile-nav")).toBe(true);
+    const brand = app.layout("id:native-toolbar-brand");
+    const region = app.layout("id:native-title-region");
+    const title = app.layout("id:native-shell-title");
+    expect(brand).not.toBeNull();
+    expect(region).not.toBeNull();
+    expect(title).not.toBeNull();
+    expect(brand!.width).toBe(24);
+    expect(title!.width).toBeGreaterThan(0);
+    expect(region!.width).toBeGreaterThan(72);
+    expect(overlaps(brand, region)).toBe(false);
+  });
+}
+
+for (const width of [600, 700] as const) {
+  test(`NativeShell drawer at ${width}: heavy slots + long brand keep the mark-only brand in the compact toolbar and a laid-out title`, async () => {
+    // Below the 760 pt drawer threshold the toolbar is compact: the brand is
+    // the mark only (24 pt), the title region stays laid out, and the drawer
+    // toggle is the open-menu control.
+    const app = await open(FIXTURE, { width, height: 800, platform: "macos", modules: modulesFor("native", "full", false, { long: true, slots: true }) });
+    expect(app.shows("id:native-sidebar")).toBe(false);
+    expect(app.shows("label:Open menu")).toBe(true);
+    const brand = app.layout("id:native-toolbar-brand");
+    const region = app.layout("id:native-title-region");
+    const title = app.layout("id:native-shell-title");
+    expect(brand).not.toBeNull();
+    expect(region).not.toBeNull();
+    expect(title).not.toBeNull();
+    expect(brand!.width).toBe(24);
+    expect(title!.width).toBeGreaterThan(0);
+    expect(region!.width).toBeGreaterThan(72);
+    expect(overlaps(brand, region)).toBe(false);
+  });
+}
 
 test("UnifiedShell wide expanded window centers the title and keeps the brand in the sidebar control row", async () => {
   const app = await open(FIXTURE, { ...WIDE, modules: modulesFor("unified", "full") });
