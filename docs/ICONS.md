@@ -296,5 +296,5 @@ to `assets/icon.svg` byte for byte; `scripts/check-icon.mjs` rules (a)–(c) are
 unchanged. `assets/icon.icon` is the template/reference added for consumers.
 
 No version, tag or `SG_VERSION` bump was part of this documentation change
-(it shipped in `sg-v2.14.0`). See `INTEGRATION.md` §3 "App icon — Vitro
+(it shipped in `sg-v2.14.0`, and the current pin is `sg-v2.14.1`). See `INTEGRATION.md` §3 "App icon — Vitro
 standard (recommended)" for the consumer summary.

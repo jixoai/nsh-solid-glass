@@ -2,7 +2,7 @@
 
 > Solid Glass — a shadcn/ui theme rebuilt as a native NSH component library (281 public components in 39 modules, three window shells on one contract, SmallWindow, PreviewPanel, theme/solid-glass.json, an agent skill). NSH-only, pinned to nsh 0.11.1.
 
-Release sg-v2.14.0 · nsh 0.11.1 · MIT · docs site https://nsh-solid-glass.jixoai.com/
+Release sg-v2.14.1 · nsh 0.11.1 · MIT · docs site https://nsh-solid-glass.jixoai.com/
 
 This file inlines the consumer skill, every reference it lists, the README, the key INTEGRATION.md sections and research/testing-practice.md. The migration-note history in INTEGRATION.md §6 is not inlined; read it at https://github.com/jixoai/nsh-solid-glass/blob/main/INTEGRATION.md#6-pins-tags-and-version-policy.
 
@@ -56,7 +56,7 @@ submodule at a tag plus one local barrel (the audit and exact blockers are in
 
 ```sh
 git submodule add https://github.com/jixoai/nsh-solid-glass.git vendor/nsh-solid-glass
-git -C vendor/nsh-solid-glass checkout sg-v2.14.0
+git -C vendor/nsh-solid-glass checkout sg-v2.14.1
 ```
 
 ```ts
@@ -177,7 +177,7 @@ rules in review.) The full list, what each rule rejects and the minimum consumer
 
 ## Pins and upgrades
 
-Consumers pin the current tag (`sg-v2.14.0`) — a submodule checkout, never a floating branch.
+Consumers pin the current tag (`sg-v2.14.1`) — a submodule checkout, never a floating branch.
 `sg-v1.4.0` is the minimum compliant pin (MIT `LICENSE`); `sg-v1.6.0` also ships `NOTICE`.
 Upgrade procedure, tag policy and the migration notes to read: [references/upgrading.md](references/upgrading.md).
 
@@ -467,12 +467,12 @@ Pin a tag (never a floating branch):
 
 ```sh
 git submodule add https://github.com/jixoai/nsh-solid-glass.git vendor/nsh-solid-glass
-git -C vendor/nsh-solid-glass checkout sg-v2.14.0
+git -C vendor/nsh-solid-glass checkout sg-v2.14.1
 git add .gitmodules vendor/nsh-solid-glass
-git commit -m "vendor nsh-solid-glass at sg-v2.14.0"
+git commit -m "vendor nsh-solid-glass at sg-v2.14.1"
 ```
 
-The current pin is `sg-v2.14.0`; `sg-v1.4.0` is the minimum compliant pin (first tag with the MIT
+The current pin is `sg-v2.14.1`; `sg-v1.4.0` is the minimum compliant pin (first tag with the MIT
 `LICENSE`), `sg-v1.6.0` also ships `NOTICE`. (`third_party/nsh-solid-glass` works equally — the
 scripts below take whatever path the submodule lives in.)
 
@@ -1053,10 +1053,12 @@ Source: https://github.com/jixoai/nsh-solid-glass/blob/main/skills/nsh-solid-gla
 - Releases are tagged `sg-v<major>.<minor>.<patch>`; the public version covers `src/sg/**` (incl.
   the generated inline brand icon) + `theme/solid-glass.json`. `src/pages/**`, `src/shell/**`,
   `src/preview/**` and `App.tsx` are demo code and never part of the version.
-- **Current pin:** `sg-v2.14.0` (additive minor on top of `sg-v2.13.2`: unified shell header
-  brand and `brandMode`, additive `edgeFade` list-edge masks, Liquid Glass tuned the nsh#9376 way
-  (`liquidButtonControl`), the Vitro icon standard (`docs/ICONS.md`) and the consumer agent
-  docs/skill/`llms.txt` distribution; README screenshots recaptured on `sg-v2.14.0` / nsh 0.11.1).
+- **Current pin:** `sg-v2.14.1` (patch on top of `sg-v2.14.0`: NativeShell top-bar brand, Windows
+  sidebar band without the macOS inset, capsule all-pill radius, PreviewPanel `syncStateToVariant`
+  opt-in; 1098 tests in 82 files, contract gate 985, i18n 4001 keys). `sg-v2.14.0` was the
+  additive minor (unified shell header brand + `brandMode`, `edgeFade`, Liquid Glass nsh#9376
+  (`liquidButtonControl`), Vitro icon standard, consumer agent docs/`llms.txt`; README screenshots
+  recaptured on `sg-v2.14.0`, pending for `sg-v2.14.1` whose NativeShell brand moved to the toolbar).
 - **Minimum compliant pin:** `sg-v1.4.0` (first tag with the MIT `LICENSE`); `sg-v1.6.0` also ships
   `NOTICE`. Earlier tags predate the license files — do not pin them for new work.
 - **Pin a tag or an explicit commit, never a floating branch.** Breaking changes are called out in
@@ -1130,7 +1132,7 @@ One theme, **281 components · 3 window shells · 22 live pages**, rendered with
 **Languages**
 English · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Italiano](README.it.md)
 
-NSH 0.11.1 (`9b9260c`) · release `sg-v2.14.0` · MIT
+NSH 0.11.1 (`9b9260c`) · release `sg-v2.14.1` · MIT
 
 </div>
 
@@ -1161,7 +1163,7 @@ Every image is a live build of this repository.
 - **Progressive blur.** Multi-layer masked backdrop blur for headers, docks and sidebar edges, with scroll-aware auto ramps and an opaque fallback where no backdrop blur exists.
 - **Platform-honest.** macOS, Windows, Linux/GTK, iOS, Android and web; GPUI and TUI are documented embed targets. macOS, Windows and web are measured on real hosts; other platforms are documented only. On Windows 11 the demo opens an opaque framed Mica window (`<Window transparent={false} backdrop="window">` with `capabilities.windows: true`), so nsh draws its native caption buttons and all three shells wash the window material (`windowBackdrop="window"`) with no per-view blur.
 - **Bilingual demo UI.** Every visible string lives in `locales/*.en.yml` and `*.zh-CN.yml`, switched at runtime via `nsh/i18n`.
-- **Quantified gates.** 1070 tests in 81 files plus repository gates (corners, motion, i18n, kit coverage, contrast, AI parity, version, consumer lint, upstream pin) run in CI.
+- **Quantified gates.** 1098 tests in 82 files plus repository gates (corners, motion, i18n, kit coverage, contrast, AI parity, version, consumer lint, upstream pin) run in CI.
 
 ## At a glance
 
@@ -1170,8 +1172,8 @@ Every image is a live build of this repository.
 | **Components** | 281 public components in 39 modules · 140 interactive Preview entries |
 | **Pages** | 22 live pages — Components Preview is home |
 | **Shells** | `AppShell` · `NativeShell` · `UnifiedShell` (one shared contract + core) |
-| **Tests** | 1070 in 81 files; `nsh check` · `nsh test` · `nsh build` in CI |
-| **Runtime & release** | nsh 0.11.1 (`9b9260c`) · `sg-v2.14.0` |
+| **Tests** | 1098 in 82 files; `nsh check` · `nsh test` · `nsh build` in CI |
+| **Runtime & release** | nsh 0.11.1 (`9b9260c`) · `sg-v2.14.1` |
 
 ## Run it
 
@@ -1181,7 +1183,7 @@ nsh run --target web --port 8791
 nsh run --target macos --window-size 1440x900
 ```
 
-Requires the NSH CLI (`nsh` 0.11.1+). To consume the kit, pin this repo as a git submodule at `sg-v2.14.0` and import `src/sg/index.ts`. The full contract — layouts, theme and brand overrides, component inventory, platform matrix, gates and migration notes — is in [INTEGRATION.md](INTEGRATION.md).
+Requires the NSH CLI (`nsh` 0.11.1+). To consume the kit, pin this repo as a git submodule at `sg-v2.14.1` and import `src/sg/index.ts`. The full contract — layouts, theme and brand overrides, component inventory, platform matrix, gates and migration notes — is in [INTEGRATION.md](INTEGRATION.md).
 
 - **Agent docs.** [Consumer skill](skills/nsh-solid-glass/SKILL.md) · [llms.txt](llms.txt) · docs site [llms.txt](https://nsh-solid-glass.jixoai.com/llms.txt)
 
@@ -1268,14 +1270,16 @@ The shared contract — identical name and meaning in `AppShell`, `NativeShell` 
   kit `NavPage` doc), `brand` (`ShellBrand`: `name`, optional `subtitle`, `glyph`,
   `logo`), `brandMode?: "none" | "logo" | "full"` (default `"full"`: `"none"` no brand,
   `"logo"` mark only, `"full"` mark + name + subtitle; narrow bars shrink `"full"` to the
-  mark (AppShell keys this on `narrowBar`; a collapsed wide rail keeps full); the sidebar panes shrink further to the mark when
-  `titleBar().left` (≈77 pt) plus the toggle and any `sidebarHeader` slot leave too little
-  room (`shellSidebarBrandForm`); the mark holder is non-shrinking, the brand wrapper
-  shrinkable (`minWidth` = the mark) with a `minWidth: 0, flexShrink: 1` title column so a
-  long name ellipsizes, and the slot container clips its line; the brand always renders in
-  the top header — AppShell bar left cluster, NativeShell sidebar `TitleBar` pane (or
-  toolbar when hidden), UnifiedShell control row (or main bar when hidden) — never in the
-  sidebar body or its overlay), `title`/`subtitle`
+  mark (AppShell keys this on `narrowBar`; a collapsed wide rail keeps full); UnifiedShell's
+  sidebar control row shrinks further to the mark when `titleBar().left` (≈77 pt) plus the
+  toggle and any `sidebarHeader` slot leave too little room (`shellSidebarBrandForm`); the
+  mark holder is non-shrinking, the brand wrapper shrinkable (`minWidth` = the mark) with a
+  `minWidth: 0, flexShrink: 1` title column so a long name ellipsizes, and the slot
+  container clips its line; the brand always renders in the top header — AppShell bar left
+  cluster, NativeShell main toolbar row (every mode, expanded sidebar included; the
+  sidebar `TitleBar` pane carries only the collapse toggle + `sidebarHeader` slot),
+  UnifiedShell control row (or main bar when hidden) — never in the sidebar body or its
+  overlay), `title`/`subtitle`
   (default to the active item; centered in the header's middle region on wide desktops,
   left-aligned on narrow/drawer bars), `headerActions`, `headerMeta`, `children`,
   `renderPage`, `labels` (`Partial<ShellLabels>`; `DEFAULT_SHELL_LABELS` is one shared set),
@@ -1322,7 +1326,7 @@ The shared contract — identical name and meaning in `AppShell`, `NativeShell` 
 | `toolbarActions`, `toolbarSearch` | `NativeShell` only | The full-pill action capsule and 31 pt search pill are the vibrancy toolbar's own cluster; AppShell and UnifiedShell express actions with `headerActions`/`headerMeta`. |
 | `secondaryNav` (`NativeShellSecondaryNav`) | `NativeShell` only | The second nav column is part of its vibrancy workspace (sits beside sidebar and content, survives collapse and Windows, drops on phones). In the other two, a right-hand pane is `floatingPanels.right`. |
 | `mobileNav`, `mobileNavMax`, `forceMobile` | `NativeShell` only | Only NativeShell has a phone bottom bar + More sheet; AppShell's narrow path is the drawer, UnifiedShell's is an overlay sidebar. |
-| `sidebarHeader` | `NativeShell`, `UnifiedShell` | Extra content in the sidebar's top band, after the toggle and brand block (NativeShell sidebar `TitleBar` pane; UnifiedShell sidebar control row). AppShell's rail overlay carries only `sidebarSearch`; its extra rail controls are `railFooter`. |
+| `sidebarHeader` | `NativeShell`, `UnifiedShell` | Extra content in the sidebar's top band, after the toggle (NativeShell sidebar `TitleBar` pane, which carries no brand since `feat-sg-native-topbar-brand` — the toolbar brand is the NativeShell brand; UnifiedShell sidebar control row, after the toggle and brand block). AppShell's rail overlay carries only `sidebarSearch`; its extra rail controls are `railFooter`. |
 
 ---
 
@@ -2255,5 +2259,5 @@ to `assets/icon.svg` byte for byte; `scripts/check-icon.mjs` rules (a)–(c) are
 unchanged. `assets/icon.icon` is the template/reference added for consumers.
 
 No version, tag or `SG_VERSION` bump was part of this documentation change
-(it shipped in `sg-v2.14.0`). See `INTEGRATION.md` §3 "App icon — Vitro
+(it shipped in `sg-v2.14.0`, and the current pin is `sg-v2.14.1`). See `INTEGRATION.md` §3 "App icon — Vitro
 standard (recommended)" for the consumer summary.
