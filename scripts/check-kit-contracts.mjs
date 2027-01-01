@@ -633,7 +633,8 @@
  *       PreviewPanel prop or EdgeFade wrapper or blur-off wiring, or an
  *       EdgeFade around the scroll content instead of the viewport fails.
  *
- *   (ad) Unified shell header brand (feat-sg-shell-header-brand, issue #206):
+ *   (ad) Unified shell header brand (feat-sg-shell-header-brand, issue #206;
+ *       NativeShell placement updated by feat-sg-native-topbar-brand, #214):
  *       one header block per shell owns the brand — the brand leaves the
  *       sidebar body and its overlay (AppShell `railHeader` search-only,
  *       NativeShell `sidebarHeaderOverlay` search-only, UnifiedShell no
@@ -669,7 +670,14 @@
  *       minWidth: 0, overflow: "hidden"`. `nativeToolbarBrandShown` returns `mode !== "full"` (toolbar
  *       carries the brand whenever the sidebar pane does not). 64 probes + 68
  *       self-test cases (923 checks total on the merged tree); self-test negatives
- *       revert each part.
+ *       revert each part. feat-sg-native-topbar-brand (#214) moves the NativeShell
+ *       brand out of the sidebar pane: `native-sidebar-brand`/`sidebarBrandMode`
+ *       are gone, the toolbar `native-toolbar-brand` (shrinkable wrapper
+ *       `minWidth: 0, flexShrink: 1` with `mode={brandMode}`, `compact={brandCompact}`,
+ *       non-shrinking mark holder) carries the brand on every mode and
+ *       `nativeToolbarBrandShown` returns `true` for all modes; the sidebar band
+ *       carries only the collapse toggle + `sidebarHeader` slot at its own
+ *       `paddingLeft: nativePanelPadding(true)` (no baked macOS inset).
  *   (ae) Liquid Glass tuned the nsh#9376 way (`feat-sg-liquid-glass-9376`,
  *       issue #206, Owner 2026-12-31 "彻底践行"; nsh#9376 is the design guide
  *       "Liquid Glass and macOS-style interfaces", merged 2026-12-31, docs-only):
@@ -717,6 +725,40 @@
  *       the `entry.states` check, the `stateId.set(mapped)` sync or the barrel/
  *       index exports all fail. 14 probes + 14 self-test cases (950 → 964
  *       self-checks); self-test negatives revert each part.
+ *
+ *   (ag) NativeShell top-bar brand + Windows top-band inset + capsule selected
+ *       radius (feat-sg-native-topbar-brand, issue #214; Owner 2027-01-01 via
+ *       consumer app report). Internal `src/sg/capsule.tsx` (not exported from the
+ *       barrel, like `./ground`/`./shell-core`): `CAPSULE_PAD = 3`,
+ *       `CapsuleGroupContext = createContext<boolean>(false)`, `inCapsule()`
+ *       reads it, `capsuleSelectedRadius()` is `concentric(R.pill, CAPSULE_PAD)`
+ *       = 996 (a pill, never `R.control` 11), `CapsuleGroupProvider` provides
+ *       `true`. `Btn` (`src/sg/ui.tsx`) and the kit `Button`/`IconButton`
+ *       (`src/sg/kit/base.tsx`) append `...(selected && inCapsule() ?
+ *       [corners(capsuleSelectedRadius())] : [])` at the END of their style
+ *       arrays (after `props.style`, so the pill radius overrides the button's
+ *       own `R.control`); outside any provider nothing changes. NativeShell's
+ *       `capsule()` takes a thunk (`content: () => JSX.Element`) and wraps the
+ *       content in a lazy `CapsuleGroupProvider` child (`{() => <View ...>
+ *       {content()}</View>}`) so consumer `Btn`/`IconButton` elements passed in
+ *       `toolbarLeading`/`toolbarActions` read the context; the toolbar passes
+ *       `capsule(() => props.toolbarActions as JSX.Element)` (and the same for
+ *       `toolbarLeading`). Windows band: the sidebar top band
+ *       (`native-sidebar-header`) sets `paddingLeft: nativePanelPadding(true)`
+ *       (8 pt) and never a macOS literal (77/80/86) and NativeShell never reads
+ *       `titleBar().left` into its own layout — the runtime `nsh/base`
+ *       `TitleBar` adds `title_bar_insets` (`max(area.left - left, 0)`; macOS
+ *       traffic lights ≈77 pt, Windows/Linux/web 0) itself. Preview: the
+ *       NativeShell specimen passes a selected `toolbarActions` `Btn` so the
+ *       capsule radius is visible (`panel.test.tsx` reads its `cornerRadii`
+ *       `[996, 996, 996, 996]`). Probes + self-test negatives: dropping the
+ *       context default, `inCapsule`, the pill radius, the pad, the provider,
+ *       the barrel exclusion, a Btn/IconButton spread or its ordering, the
+ *       toolbar brand wrapper shrink, the band padding, a baked 77 literal, a
+ *       restored sidebar brand, the capsule thunk/provider or the Preview
+ *       selected action all fail. 15 probes + 15 self-test cases: 950 + rule
+ *       (af) 14 = 964 on main; rule (ad)'s 13 placement cases were replaced by
+ *       10 and rule (ag) adds 15 → 976 self-checks on the merged tree.
  *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
@@ -1261,7 +1303,7 @@ function unifiedBarStyleProblems(code) {
   return problems;
 }
 
-export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, blurGate = "", liquid = "", shellCore = "", windowSource = "", shells = {}, kitLayout = "", appSource = "", nshConfig = "", consumer = "", ai = "", solid = "", composition = "", smallWindow = "", aiChatView = "", aiChatIndex = "", aiChatController = "", aiChatSpecimen = "", aiChatManifest = "", aiChatCommand = "", aiChatCommandSpecimen = "", aiChatCommandManifest = "", aiBarrel = "", decision = "", decisionManifest = "", decisionSpecimen = "", decisionBarrel = "", navigation = "", stats = "", statsManifest = "", statsSpecimen = "", statsBarrel = "", previewCatalog = "", previewPanel = "", previewIndex = "", previewFiles = null, previewBarrel = "", previewManifest = "", previewSpecimen = "", previewDemoPanel = "", previewDemoHelpers = "", progressiveBlur = "", layoutSource = "", nativeShellSource = "", unifiedShellSource = "", shellSpecimen = "", ground = "", pbPage = "", layoutPage = "", pageTransition = "", navPageSpecimen = "", docs = null }) {
+export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, blurGate = "", liquid = "", shellCore = "", windowSource = "", capsule = "", barrelSource = "", uiSource = "", shells = {}, kitLayout = "", appSource = "", nshConfig = "", consumer = "", ai = "", solid = "", composition = "", smallWindow = "", aiChatView = "", aiChatIndex = "", aiChatController = "", aiChatSpecimen = "", aiChatManifest = "", aiChatCommand = "", aiChatCommandSpecimen = "", aiChatCommandManifest = "", aiBarrel = "", decision = "", decisionManifest = "", decisionSpecimen = "", decisionBarrel = "", navigation = "", stats = "", statsManifest = "", statsSpecimen = "", statsBarrel = "", previewCatalog = "", previewPanel = "", previewIndex = "", previewFiles = null, previewBarrel = "", previewManifest = "", previewSpecimen = "", previewDemoPanel = "", previewDemoHelpers = "", progressiveBlur = "", layoutSource = "", nativeShellSource = "", unifiedShellSource = "", shellSpecimen = "", ground = "", pbPage = "", layoutPage = "", pageTransition = "", navPageSpecimen = "", docs = null }) {
   const problems = [];
   const step = block(controls, "export function progressIndicatorStyle", "\nexport function ");
   if (!step) problems.push("src/sg/controls.tsx: progressIndicatorStyle is missing");
@@ -5006,8 +5048,8 @@ export function contractProblems({ controls, overlays, motionExtras, collections
   if (windowSource) {
     const clean = stripComments(windowSource);
     const brandFn = functionDefinition(clean, "export function nativeToolbarBrandShown(");
-    if (!brandFn || !/return mode !== "full";/.test(brandFn)) {
-      problems.push("nativeToolbarBrandShown must return mode !== \"full\" (toolbar carries the brand whenever the sidebar TitleBar pane does not)");
+    if (!brandFn || !/return true;/.test(brandFn) || /mode !== "full"/.test(brandFn)) {
+      problems.push("nativeToolbarBrandShown must return true for every mode (feat-sg-native-topbar-brand: the main toolbar row always carries the brand)");
     }
     const fitFn = functionDefinition(clean, "export function shellSidebarBrandForm(");
     if (!fitFn) {
@@ -5126,28 +5168,28 @@ export function contractProblems({ controls, overlays, motionExtras, collections
     const sidebarHeaderBlock = block(clean, "const sidebarHeaderBar = (", "// A split title bar:");
     if (!sidebarHeaderBlock) problems.push("NativeShell sidebarHeaderBar is missing");
     else {
-      if (!/testID="native-sidebar-brand"/.test(sidebarHeaderBlock) || !/markTestID="native-brand-mark"/.test(sidebarHeaderBlock) || !/compact=\{\(\) => false\}/.test(sidebarHeaderBlock)) {
-        problems.push("NativeShell sidebar TitleBar pane must carry [collapse][brand block][sidebarHeader] with the full-width brand block");
+      // feat-sg-native-topbar-brand: the sidebar TitleBar pane keeps ONLY the
+      // collapse toggle + sidebarHeader slot — no brand (the main toolbar row
+      // carries it on every mode).
+      if (/native-sidebar-brand|ShellBrandBlock|sidebarBrandMode|brandShown/.test(sidebarHeaderBlock)) {
+        problems.push("NativeShell sidebar TitleBar pane must carry only the collapse toggle and the sidebarHeader slot (no brand block: the toolbar carries the brand)");
       }
-      if (!/<If when=\{brandShown\(\)\}>\s*<View testID="native-sidebar-brand"/.test(sidebarHeaderBlock)) {
-        problems.push("NativeShell sidebar pane must gate its brand block on brandShown()");
-      }
-      // Sidebar fitting: the toggle stays flexShrink: 0 while the brand wrapper
-      // stays shrinkable with the mark's width as minWidth (a long name
-      // ellipsizes inside the pane, a wide slot cannot collapse the wrapper to 0
-      // because the mark holder is non-shrinking), and the slot container takes
-      // the leftover room, shrinks and clips its single line.
-      if (!/testID="native-sidebar-brand" style=\{\{ flexDirection: "row", alignItems: "center", minWidth: 24, flexShrink: 1 \}\}/.test(sidebarHeaderBlock)) {
-        problems.push("NativeShell sidebar brand wrapper must stay shrinkable with minWidth 24 (flexShrink: 1) so a long brand name ellipsizes inside the pane without letting a wide slot collapse the mark");
+      if (!/testID="native-sidebar-header"/.test(sidebarHeaderBlock) || !/testID="native-sidebar-slot"/.test(sidebarHeaderBlock)) {
+        problems.push("NativeShell sidebar TitleBar pane must keep native-sidebar-header and native-sidebar-slot");
       }
       if (!/<View style=\{\{ flexShrink: 0, flexDirection: "row", alignItems: "center" \}\}>\{circleButton\("panel-left"/.test(sidebarHeaderBlock)) {
         problems.push("NativeShell sidebar toggle wrapper must be non-shrinking (flexShrink: 0)");
       }
       if (!/<View testID="native-sidebar-slot" style=\{\{ flexGrow: 1, flexShrink: 1, flexBasis: "auto", minWidth: 0, overflow: "hidden", flexDirection: "row", alignItems: "center" \}\}>\s*\{props\.sidebarHeader\}/.test(sidebarHeaderBlock)) {
-        problems.push("NativeShell sidebar slot container must be shrinkable and clipping (flexGrow: 1, flexShrink: 1, flexBasis: auto, minWidth: 0, overflow: hidden) so a wide sidebarHeader slot never overlaps the mark nor overflows the pane");
+        problems.push("NativeShell sidebar slot container must be shrinkable and clipping (flexGrow: 1, flexShrink: 1, flexBasis: auto, minWidth: 0, overflow: hidden) so a wide sidebarHeader slot never overflows the pane");
       }
-      if (!/native-sidebar-brand[\s\S]*native-sidebar-slot/.test(sidebarHeaderBlock)) {
-        problems.push("NativeShell sidebar pane must render the brand before the slot container (the slot takes the leftover room)");
+      // The band's own left padding (8 pt at the expanded width) but NO baked
+      // system inset: the runtime TitleBar adds titleBar().left itself.
+      if (!/paddingLeft: nativePanelPadding\(true\)/.test(sidebarHeaderBlock)) {
+        problems.push("NativeShell sidebar header band must sit at the pane padding (paddingLeft: nativePanelPadding(true)) with no hard-coded macOS inset");
+      }
+      if (/paddingLeft: (?:77|80|86)\b/.test(sidebarHeaderBlock)) {
+        problems.push("NativeShell sidebar header band must not bake a macOS traffic-light inset (titleBar().left is runtime-owned)");
       }
     }
     const overlayBlock = block(clean, "const sidebarHeaderOverlay = (full: () => boolean, inDrawer: boolean) => (", "const sidebarPanel = ");
@@ -5161,14 +5203,19 @@ export function contractProblems({ controls, overlays, motionExtras, collections
     if (!/compact=\{brandCompact\}/.test(clean)) {
       problems.push("NativeShell toolbar brand block must pass compact={brandCompact}");
     }
-    if (!/const titleLeft = \(\): number => \(platform\.desktop && platform\.idiom !== "terminal" \? Math\.max\(0, titleBar\(\)\.left\) : 0\);/.test(clean)) {
-      problems.push("NativeShell must read the runtime titleBar().left inset reactively through titleLeft() (it settles after mount)");
+    // feat-sg-native-topbar-brand: NativeShell no longer runs the sidebar-pane
+    // brand fitting (shellSidebarBrandForm stays for UnifiedShell); the brand
+    // is in the toolbar in every mode and its wrapper stays shrinkable with the
+    // mark in a non-shrinking holder. The sidebar band bakes no system inset:
+    // the runtime TitleBar adds titleBar().left itself (0 on Windows/Linux/web).
+    if (/sidebarBrandMode|shellSidebarBrandForm/.test(clean)) {
+      problems.push("NativeShell must not keep sidebarBrandMode / call shellSidebarBrandForm (the brand lives in the toolbar; the sidebar pane carries only the toggle + slot)");
     }
-    if (!/const sidebarBrandMode = \(\) =>\s*shellSidebarBrandForm\(\{[^}]*paneWidth: RAIL_FULL \+ insets\(\)\.left,[^}]*leftInset: titleLeft\(\),?[^}]*slot: Boolean\(props\.sidebarHeader\),?[^}]*\}\);/.test(clean)) {
-      problems.push("NativeShell sidebar pane brand must go through shellSidebarBrandForm with the titleBar().left inset (titleLeft()) and the sidebarHeader slot");
+    if (/: number => \(platform\.desktop && platform\.idiom !== "terminal" \? Math\.max\(0, titleBar\(\)\.left\) : 0\)/.test(clean)) {
+      problems.push("NativeShell must not read titleBar().left into its own layout (the split TitleBar panes own the runtime insets; no macOS room is baked)");
     }
-    if (!/<ShellBrandBlock brand=\{brand\} mode=\{sidebarBrandMode\}/.test(clean)) {
-      problems.push("NativeShell sidebar brand block must use mode={sidebarBrandMode} (fitted to the pane room)");
+    if (/\b(?:77|80|86)\b/.test(clean.replace(/nativePanelPadding/g, ""))) {
+      problems.push("NativeShell must not bake a macOS traffic-light inset literal (77/80/86): titleBar().left is runtime-owned");
     }
     if (!/const nativeHeaderHeight = \(full: boolean, withSearch: boolean\) =>\s*nativePanelPadding\(full\) \+ \(withSearch \? NATIVE_HEADER_PAD_TOP \+ NATIVE_SEARCH_HEIGHT \+ NATIVE_SEARCH_MARGIN_BOTTOM : 0\) \+ NATIVE_HEADER_GAP;/.test(clean)) {
       problems.push("NativeShell nativeHeaderHeight must be the search-only overlay height (no brand row height)");
@@ -5177,11 +5224,26 @@ export function contractProblems({ controls, overlays, motionExtras, collections
     if (!toolbarBlock) problems.push("NativeShell toolbar is missing");
     else {
       if (!/<If when=\{brandShown\(\) && nativeToolbarBrandShown\(mode\(\), compactToolbar\(\), drawer\(\)\)\}>\s*<View testID="native-toolbar-brand"/.test(toolbarBlock)) {
-        problems.push("NativeShell toolbar must show the brand block only when nativeToolbarBrandShown(mode(), compactToolbar(), drawer()) is true");
+        problems.push("NativeShell toolbar must show the brand block in every mode (brandShown() && nativeToolbarBrandShown(mode(), compactToolbar(), drawer()))");
+      }
+      if (!/<View testID="native-toolbar-brand" style=\{\{ flexDirection: "row", alignItems: "center", minWidth: 0, flexShrink: 1 \}\}>\s*<ShellBrandBlock brand=\{brand\} mode=\{brandMode\} compact=\{brandCompact\} markTestID="native-brand-mark"/.test(toolbarBlock)) {
+        problems.push("NativeShell toolbar brand wrapper must stay shrinkable (minWidth: 0, flexShrink: 1) with mode={brandMode}, compact={brandCompact} and the non-shrinking mark holder inside ShellBrandBlock");
       }
       if (!/testID="native-title-region"/.test(toolbarBlock) || !/justifyContent: brandCompact\(\) \? "flex-start" : "center"/.test(toolbarBlock)) {
         problems.push("NativeShell title region must center on wide widths and left-align on compact/drawer/mobile bars");
       }
+    }
+    // The capsule wrapper supplies the capsule context: its content is a thunk
+    // evaluated inside a lazy CapsuleGroupProvider child (a selected action
+    // follows the pill's inner curve).
+    if (!/const capsule = \(content: \(\) => JSX\.Element\) =>/.test(clean) || !/<CapsuleGroupProvider>\{\(\) => <View style=\{\{ flexDirection: "row", alignItems: "center", gap: 2 \}\}>\{content\(\)\}<\/View>\}<\/CapsuleGroupProvider>/.test(clean)) {
+      problems.push("NativeShell capsule must wrap a lazy CapsuleGroupProvider around its thunk content (selected actions follow the pill curve)");
+    }
+    if (!/import \{ CapsuleGroupProvider \} from "\.\/capsule";/.test(clean)) {
+      problems.push("NativeShell must import CapsuleGroupProvider from ./capsule");
+    }
+    if (!/capsule\(\(\) => props\.toolbarActions as JSX\.Element\)/.test(clean) || !/capsule\(\(\) => props\.toolbarLeading as JSX\.Element\)/.test(clean)) {
+      problems.push("NativeShell toolbar capsules must pass the slot as a thunk (capsule(() => props.toolbarActions as JSX.Element)) so the provider context reaches the actions");
     }
   }
   if (shells.unifiedShell) {
@@ -5302,6 +5364,86 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       problems.push("src/sg/index.ts barrel must export previewVariantState from ./preview/index");
     }
   }
+  // Rule (ag): NativeShell top-bar brand + Windows top-band inset + capsule
+  // selected radius (feat-sg-native-topbar-brand, issue #214; Owner 2027-01-01).
+  // The capsule context module is internal (not exported from the barrel):
+  // `CapsuleGroupContext` defaults to false, `inCapsule()` reads it,
+  // `capsuleSelectedRadius()` is `concentric(R.pill, CAPSULE_PAD)` = 996 (a
+  // pill); `Btn` (ui.tsx) and the kit `Button`/`IconButton` (kit/base.tsx)
+  // spread `corners(capsuleSelectedRadius())` at the end of their style array
+  // ONLY when the button is selected and `inCapsule()` is true — the default
+  // (no provider) keeps every existing radius. The Windows band contract: the
+  // sidebar top band's left padding is the pane's own 8 pt with NO baked macOS
+  // inset (no 77/80/86 literal, no `titleBar().left` read in the shell); the
+  // runtime `TitleBar` adds `titleBar().left` itself. The brand leaves the
+  // sidebar pane and stays in the main toolbar on every mode.
+  if (capsule) {
+    const clean = stripComments(capsule);
+    if (!/export const CapsuleGroupContext = createContext<boolean>\(false\);/.test(clean)) {
+      problems.push("src/sg/capsule.tsx must export CapsuleGroupContext defaulting to false (outside a capsule every button keeps its radius)");
+    }
+    if (!/export function inCapsule\(\): boolean \{\s*return CapsuleGroupContext\(\);\s*\}/.test(clean)) {
+      problems.push("capsule.tsx must export inCapsule() reading CapsuleGroupContext()");
+    }
+    const radiusFn = functionDefinition(clean, "export function capsuleSelectedRadius(");
+    if (!radiusFn || !/concentric\(R\.pill, CAPSULE_PAD\)/.test(radiusFn)) {
+      problems.push("capsuleSelectedRadius must be concentric(R.pill, CAPSULE_PAD) (the pill's inner curve, never R.control)");
+    }
+    if (!/export const CAPSULE_PAD = 3;/.test(clean)) {
+      problems.push("CAPSULE_PAD must be 3 (the capsule's horizontal padding)");
+    }
+    if (!/export function CapsuleGroupProvider\(props: \{ children\?: JSX\.Element \}\) \{\s*return <CapsuleGroupContext\.Provider value=\{true\}>\{props\.children\}<\/CapsuleGroupContext\.Provider>;\s*\}/.test(clean)) {
+      problems.push("capsule.tsx must export CapsuleGroupProvider providing true");
+    }
+  }
+  if (barrelSource) {
+    const clean = barrelSource.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+    if (/from "\/capsule"|\.\/capsule"/.test(clean)) {
+      problems.push("src/sg/index.ts must not export ./capsule (internal context module, like ./ground and ./shell-core)");
+    }
+  }
+  if (uiSource) {
+    const clean = stripComments(uiSource);
+    if (!/import \{[^}]*\bCapsuleGroupContext|import \{[^}]*\binCapsule[^}]*\} from "\.\/capsule";/.test(uiSource)) {
+      problems.push("src/sg/ui.tsx must import capsuleSelectedRadius/inCapsule from ./capsule");
+    }
+    if (!/props\.selected && inCapsule\(\) \? \[corners\(capsuleSelectedRadius\(\)\)\] : \[\]/.test(clean)) {
+      problems.push("Btn (ui.tsx) must spread corners(capsuleSelectedRadius()) only when props.selected && inCapsule()");
+    }
+    if (!/props\.style \?\? \{\},\s*\.\.\.\(props\.selected && inCapsule\(\) \? \[corners\(capsuleSelectedRadius\(\)\)\] : \[\]\)/.test(clean)) {
+      problems.push("Btn capsule radius must come after props.style in the style array (so the pill radius overrides the button's own R.control)");
+    }
+    if (/corners\(capsuleSelectedRadius\(\)\)/.test(clean) && !/inCapsule\(\)/.test(clean)) {
+      problems.push("Btn capsule radius must be gated on inCapsule()");
+    }
+  }
+  if (base) {
+    const clean = stripComments(base);
+    if (!/import \{[^}]*\b(inCapsule|capsuleSelectedRadius)[^}]*\} from "\.\.\/capsule";/.test(base)) {
+      problems.push("src/sg/kit/base.tsx must import capsuleSelectedRadius/inCapsule from ../capsule");
+    }
+    const hits = (clean.match(/isSelected\(\) && inCapsule\(\) \? \[corners\(capsuleSelectedRadius\(\)\)\] : \[\]/g) || []).length;
+    if (hits < 2) {
+      problems.push(`Button and IconButton (kit/base.tsx) must both spread corners(capsuleSelectedRadius()) only when isSelected() && inCapsule() (found ${hits}, need 2)`);
+    }
+    // Each spread must sit at the END of its style array (after props.style) so
+    // the capsule pill radius wins over buttonSurface's R.control.
+    const styleEnds = clean.match(/props\.style \?\? \{\},\s*\.\.\.\(isSelected\(\) && inCapsule\(\) \? \[corners\(capsuleSelectedRadius\(\)\)\] : \[\]\)/g) || [];
+    if (styleEnds.length < 2) {
+      problems.push("Button/IconButton capsule radius must come after props.style in the style array (so it overrides buttonSurface R.control)");
+    }
+  }
+  if (shellSpecimen) {
+    const nativeSpecimen = block(shellSpecimen, "function NativeShellSpecimen(", "function UnifiedShellSpecimen(");
+    if (!nativeSpecimen) {
+      problems.push("src/preview/specimens/shell.tsx: NativeShellSpecimen is missing");
+    } else {
+      const actions = block(nativeSpecimen, "toolbarActions={", "floatingPanels={");
+      if (!actions || !/<Btn\b/.test(actions) || !/\bselected\b/.test(actions)) {
+        problems.push("src/preview/specimens/shell.tsx NativeShell specimen must pass toolbarActions with a selected Btn (Preview shows the capsule selected radius)");
+      }
+    }
+  }
   return problems;
 }
 
@@ -5310,7 +5452,6 @@ function selfTest() {
   // as single-string constants so the negative cases replace them verbatim).
   const NATIVE_SLOT_SNIPPET = '<If when={Boolean(props.sidebarHeader)}><View testID="native-sidebar-slot" style={{ flexGrow: 1, flexShrink: 1, flexBasis: "auto", minWidth: 0, overflow: "hidden", flexDirection: "row", alignItems: "center" }}>{props.sidebarHeader}</View></If>';
   const UNIFIED_SLOT_SNIPPET = '<If when={Boolean(props.sidebarHeader)}><View testID="unified-sidebar-slot" style={{ flexGrow: 1, flexShrink: 1, flexBasis: "auto", minWidth: 0, overflow: "hidden", flexDirection: "row", alignItems: "center" }}>{props.sidebarHeader}</View></If>';
-  const NATIVE_BRAND_SNIPPET = '<If when={brandShown()}><View testID="native-sidebar-brand" style={{ flexDirection: "row", alignItems: "center", minWidth: 24, flexShrink: 1 }}><ShellBrandBlock brand={brand} mode={sidebarBrandMode} compact={() => false} markTestID="native-brand-mark" /></View></If>';
   const UNIFIED_BRAND_SNIPPET = '<If when={brandShown()}><View testID="unified-sidebar-brand" style={{ flexDirection: "row", alignItems: "center", minWidth: 20, flexShrink: 1 }}><ShellBrandBlock brand={brand} mode={sidebarBrandMode} compact={() => narrow()} markTestID="unified-brand-mark" /></View></If>';
   const goodAIChatView = [
     'export interface AIChatTranscriptApi { messages: () => AIChatMessage[]; hasOlder: () => boolean; hasNewer: () => boolean; loading: () => "older" | "newer" | "around" | null; ensureLoaded: (target: "older" | "newer" | { aroundId: string }) => Promise<boolean>; setAnchor: (messageId: string | null) => void; renderMessage: (message: AIChatMessage) => JSX.Element; labels: () => AIChatLabels; testID: string; }',
@@ -6036,8 +6177,29 @@ function selfTest() {
   ].join("\n");
   const goodStatsSpecimen = 'function ChartStatCardSpecimen(props: PreviewRendererProps): JSX.Element { const points = buildUsageSeriesWindow(empty ? STATS_ZERO : sparse ? STATS_SPARSE : STATS_WEEK, 7, STATS_NOW) ?? []; return <View testID="preview-chart-stat-card"><ChartStatCard points={points} /></View>; }';
   const goodStatsBarrel = 'export { ChartStatCard, buildUsageSeriesWindow, usagePointsFromSeries, utcDayKey, utcDayStartMs } from "./kit/stats"; export type { ChartStatCardLabels, ChartStatCardProps, UsageSeriesBucket, UsageSeriesPoint } from "./kit/stats";';
+  const goodCapsule = [
+    'import { context as createContext, type JSX } from "nsh";',
+    'import { R } from "./materials";',
+    'import { concentric } from "./motion";',
+    'export const CAPSULE_PAD = 3;',
+    'export const CapsuleGroupContext = createContext<boolean>(false);',
+    'export function inCapsule(): boolean { return CapsuleGroupContext(); }',
+    'export function capsuleSelectedRadius(): number { return concentric(R.pill, CAPSULE_PAD); }',
+    'export function CapsuleGroupProvider(props: { children?: JSX.Element }) { return <CapsuleGroupContext.Provider value={true}>{props.children}</CapsuleGroupContext.Provider>; }',
+  ].join("\n");
+  const goodBarrel = 'export * from "./materials"; export { NativeShell } from "./native-shell"; export * from "./window";';
+  const goodUi = [
+    'import { corners } from "./materials";',
+    'import { capsuleSelectedRadius, inCapsule } from "./capsule";',
+    'export function Btn(props) {',
+    '  return <BaseButton style={[kind() === "primary" ? primary() : control(), ...(props.selected ? [selected()] : []), pad(), { flexDirection: "row" }, props.style ?? {}, ...(props.selected && inCapsule() ? [corners(capsuleSelectedRadius())] : [])]}>{props.children}</BaseButton>;',
+    '}',
+  ].join("\n");
   const good = {
     progressiveBlur: goodProgressiveBlur,
+    capsule: goodCapsule,
+    barrelSource: goodBarrel,
+    uiSource: goodUi,
     ground: goodGround,
     pageTransition: goodPageTransition,
     pbPage: 'const stage = () => ({ ...groundedFill(token("field"), [token("card")]), overflow: "hidden" }); const ramp = <ProgressiveBlur rows={specRows} style={{ top: 0 }} />;',
@@ -6052,7 +6214,7 @@ function selfTest() {
     previewBarrel: goodPreviewBarrel,
     previewManifest: goodPreviewManifest,
     previewSpecimen: goodPreviewSpecimen,
-    shellSpecimen: 'function SmallWindowSpecimen(props) { const openNative = () => { Window.open(() => <SmallWindow windowDrag={false} />, { ...(nativeVariant === "bottom" ? { transparent: true } : {}) }); }; return <SmallWindow windowDrag={false} variant="top" />; } function ProgressiveBlurSpecimen() { return <View style={{ ...groundedFill(token("field"), [token("card")]) }}><ProgressiveBlur rows={rows} /></View>; }',
+    shellSpecimen: 'function NativeShellSpecimen(props) { return <NativeShell toolbarActions={<Btn selected onPress={() => {}} />} floatingPanels={undefined} />; } function SmallWindowSpecimen(props) { const openNative = () => { Window.open(() => <SmallWindow windowDrag={false} />, { ...(nativeVariant === "bottom" ? { transparent: true } : {}) }); }; return <SmallWindow windowDrag={false} variant="top" />; } function ProgressiveBlurSpecimen() { return <View style={{ ...groundedFill(token("field"), [token("card")]) }}><ProgressiveBlur rows={rows} /></View>; }',
     previewDemoPanel: goodPreviewDemoPanel,
     previewDemoHelpers: goodPreviewDemoHelpers,
     navigation: goodNavigation,
@@ -6190,7 +6352,7 @@ function selfTest() {
     ].join('\n'),
     motionExtras: 'export function FluidHighlight() { const s = { paddingTop: 3, paddingBottom: 3, paddingLeft: 3, paddingRight: 3 }; }\nconst x = 1;',
     collections: 'styles={{ headerCell: { paddingHorizontal: 12, color: token("muted-foreground") } }}',
-    base: 'export function Select(props: SelectProps) { const c = <Icon name="chevron-down" />; return c; }\nexport interface ComboboxProps {}\nexport function Combobox(props: ComboboxProps) { const trigger = <View><Icon name="chevron-down" /></View>; return trigger; }\nfunction gradientTextStops(tone: GradientTextTone): string[] { if (tone === "shimmer") return [`${token("muted-foreground")} 35%`, `${token("foreground")} 50%`, `${token("muted-foreground")} 65%`]; return [`${toneInk("brand")} 0%`, `${toneInk("signal")} 100%`]; }\nexport function gradientTextStyle(options?: GradientTextStyleOptions): TextStyle { const stops = gradientTextStops(tone); const angle = 90; return { color: "transparent", backgroundImage: `linear-gradient(${angle}deg, ${stops.join(", ")})`, backgroundClip: "text" }; }\nimport { GlassCheckbox, GlassShortcutInput } from "../controls";\nexport const ShortcutInput = GlassShortcutInput;\nexport function Other() {}',
+    base: 'export function Select(props: SelectProps) { const c = <Icon name="chevron-down" />; return c; }\nexport interface ComboboxProps {}\nexport function Combobox(props: ComboboxProps) { const trigger = <View><Icon name="chevron-down" /></View>; return trigger; }\nfunction gradientTextStops(tone: GradientTextTone): string[] { if (tone === "shimmer") return [`${token("muted-foreground")} 35%`, `${token("foreground")} 50%`, `${token("muted-foreground")} 65%`]; return [`${toneInk("brand")} 0%`, `${toneInk("signal")} 100%`]; }\nexport function gradientTextStyle(options?: GradientTextStyleOptions): TextStyle { const stops = gradientTextStops(tone); const angle = 90; return { color: "transparent", backgroundImage: `linear-gradient(${angle}deg, ${stops.join(", ")})`, backgroundClip: "text" }; }\nimport { GlassCheckbox, GlassShortcutInput } from "../controls"; import { capsuleSelectedRadius, inCapsule } from "../capsule";\nexport const ShortcutInput = GlassShortcutInput;\nexport function Button(props) { return <BaseButton style={[buttonSurface(variant(), isSelected()), { gap: 1 }, props.style ?? {}, ...(isSelected() && inCapsule() ? [corners(capsuleSelectedRadius())] : [])]} />; } export function IconButton(props) { return <BaseButton style={[buttonSurface(variant(), isSelected()), { width: 32 }, props.style ?? {}, ...(isSelected() && inCapsule() ? [corners(capsuleSelectedRadius())] : [])]} />; } export function Other() {}',
     effects: [
       'function withAlpha(color, alpha) { return color.slice(0, 7) + alpha; }',
       'export function BorderBeam() { const g = cx.createConicGradient(0, 0, 0); return g; }',
@@ -6217,12 +6379,12 @@ function selfTest() {
       '  const desktopBand = opts.desktop ? windowBarHeight(true, native, 0) : 0;',
       '  return { top: desktopBand + safe };',
       '}',
-      'export function nativeToolbarBrandShown(mode: "full" | "collapsed" | "drawer" | "mobile", _compactToolbar = false, _drawerOpen = false): boolean { return mode !== "full"; }',
+      'export function nativeToolbarBrandShown(mode: "full" | "collapsed" | "drawer" | "mobile", _compactToolbar = false, _drawerOpen = false): boolean { return true; }',
       'export function shellSidebarBrandForm(opts: { mode: "none" | "logo" | "full"; narrow: boolean; paneWidth: number; toggleWidth: number; pad: number; leftInset: number; slot: boolean; fullWidth?: number; }): "none" | "logo" | "full" { if (opts.mode === "none") return "none"; if (opts.mode === "logo" || opts.narrow) return "logo"; const width = Number.isFinite(opts.paneWidth) ? Math.max(0, opts.paneWidth) : 0; const toggle = Number.isFinite(opts.toggleWidth) ? Math.max(0, opts.toggleWidth) : 0; const pad = Number.isFinite(opts.pad) ? Math.max(0, opts.pad) : 0; const inset = Number.isFinite(opts.leftInset) ? Math.max(0, opts.leftInset) : 0; const slot = opts.slot ? SHELL_BRAND_SLOT_WIDTH : 0; const full = opts.fullWidth ?? SHELL_BRAND_FULL_WIDTH; const leftover = width - inset - toggle - pad - slot - SHELL_BRAND_FIT_SLACK; return leftover >= full ? "full" : "logo"; }',
     ].join("\n"),
     shells: {
       appShell: 'edgeFade?: boolean; edgeFade: () => props.edgeFade === true, <If when={blur.setting() === "off" && !blur.edgeFade()}>{sidebarNavScroll(full, inDrawer, false)}</If> <If when={blur.setting() !== "off" || blur.edgeFade()}>{sidebarNavScroll(full, inDrawer, true)}</If> <EdgeFade enabled={blur.edgeFade} state={blur.edgeState} testID={inDrawer ? "sg-shell-drawer-edge-fade" : "sg-shell-rail-edge-fade"} style={{ flex: 1, minHeight: 0 }}><Scroll testID={inDrawer ? "sg-shell-drawer-nav" : "sg-shell-rail-nav"} /></EdgeFade> const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : barSurface(); windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const drawerOpaque = () => !nativeGlass; const blurStyle = { backgroundColor: nativeSidebarTint(true) }; onBack?: () => boolean; import { BackHandler } from "nsh/mobile"; effect(() => { const own = isDrawer() && drawer(); const host = Boolean(props.onBack); if (!own && !host) return; const stop = BackHandler.on("press", () => { if (isDrawer() && drawer()) { drawer.set(false); return true; } return props.onBack?.() === true; }); return stop; }); inDrawer && drawerOpaque() ? { backgroundColor: nativeSidebarTint(true) } : sidebarBlurCapable(props.nativeGlass) ? { ...groundedSurface(token("sidebar"), BLUR.pane, []) } : { backgroundColor: nativeSidebarTint(true) }; ...surfaceStyle(barSurface("bottom").backgroundColor, BLUR.pane); blur sidebarBlur: () => (isDrawer() && drawer() && drawerOpaque() ? "off" : props.sidebarBlur); <PagedContent ground={() => (floating() ? [token("card")] : [])} /> type P = { brandMode?: ShellBrandMode; }; const brandMode = () => shellBrandMode(props.brandMode); const brandShown = () => brandMode() !== "none"; const titleCentered = () => titleShown() && !hasTopBar() && !narrowBar(); import { ShellBrandBlock } from "./shell-core"; const barContent = ( <View testID="sg-bar-left"><Btn /><If when={brandShown()}><View testID="sg-bar-brand"><ShellBrandBlock brand={brand} mode={brandMode} compact={narrowBar} markTestID="sg-brand-mark" /></View></If></View><View testID="sg-shell-title-region" style={{ justifyContent: titleCentered() || hasTopBar() ? "center" : "flex-start" }}><View testID="sg-shell-title-block"><Text style={{ ...(titleCentered() ? { textAlign: "center" } : {}) }} /></View></View> ); const barStyle = () => ({}); const railHeader = (full: () => boolean, inDrawer: boolean) => ( <View testID="sg-shell-rail-header"><If when={hasSidebarSearch(full)}><View /></If></View> ); const railPanel = (full: () => boolean, inDrawer = false) => (<View />); const railHeaderHeight = (full: boolean, withSearch = false) =>\n  railPanelPadding(full) + (withSearch ? RAIL_HEADER_PAD_TOP + RAIL_SEARCH_HEIGHT + RAIL_SEARCH_MARGIN_BOTTOM : 0) + RAIL_HEADER_GAP;',
-      nativeShell: 'edgeFade?: boolean; edgeFade: () => props.edgeFade === true, <If when={blur.setting() === "off" && !blur.edgeFade()}>{sidebarNavScroll(full, inDrawer, false)}</If> <If when={blur.setting() !== "off" || blur.edgeFade()}>{sidebarNavScroll(full, inDrawer, true)}</If> <EdgeFade enabled={blur.edgeFade} state={blur.edgeState} testID={inDrawer ? "native-drawer-edge-fade" : "native-sidebar-edge-fade"} style={{ flex: 1, minHeight: 0 }}><Scroll testID={inDrawer ? "native-drawer-sidebar-nav" : "native-sidebar-nav"} /></EdgeFade> const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : toolbarFill(); windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const drawerOpaque = () => !nativeGlass; const blurStyle = { backgroundColor: nativeSidebarTint(true) }; onBack?: () => boolean; import { BackHandler } from "nsh/mobile"; effect(() => { const own = mode() === "drawer" && drawer(); const host = Boolean(props.onBack); if (!own && !host) return; const stop = BackHandler.on("press", () => { if (mode() === "drawer" && drawer()) { drawer.set(false); return true; } return props.onBack?.() === true; }); return stop; }); ...blurStyle(BLUR.pane); const drawWrap = { ...(nativeGlass ? {} : { backgroundColor: nativeSidebarTint(true) }) }; blur sidebarBlur: () => (mode() === "drawer" && drawer() && drawerOpaque() ? "off" : props.sidebarBlur); const panel = (inDrawer = false) => (inDrawer && drawerOpaque() ? { backgroundColor: nativeSidebarTint(true) } : sidebarBlurCapable(props.nativeGlass) ? { ...groundedSurface(sidebarFill(), BLUR.pane, []) } : { backgroundColor: nativeSidebarTint(true) });\n  type ShellMode = "full" | "collapsed" | "drawer" | "mobile"; const mode = (): ShellMode => { if (isMobile()) return "mobile"; const width = windowSize().width; if (width < 760 || horizontalSizeClass() === "compact") return "drawer"; return pinned() ? "full" : "collapsed"; }; const railShown = () => mode() === "full";\n  const barFrame = (testID: string, style: () => object, content: JSX.Element, sidebar = false) =>\n    platform.idiom === "terminal" ? (<View testID={testID} style={style()}>{content}</View>) : (<TitleBar testID={testID} style={style()} macos={floating() ? undefined : { backdrop: { material: sidebar ? "sidebar" : "titlebar", blending: "behindWindow" } }} windows={floating() ? undefined : chromeWindowsBlur(mica())}>{content}</TitleBar>);\n  const sidebarBarStyle = () => ({});\n  const toolbarBarStyle = () => ({});\n  const topRow = (<View style={{ flexDirection: "row", minWidth: 0 }}><If when={railShown()}>{barFrame("native-sidebar-bar", sidebarBarStyle, sidebarHeaderBar, true)}</If>{barFrame("native-toolbar-bar", toolbarBarStyle, toolbar)}</View>); <PagedContent ground={() => (floating() ? [token("card")] : [contentFillFor()])} /> type P = { brandMode?: ShellBrandMode; }; const brandMode = () => shellBrandMode(props.brandMode); const brandShown = () => brandMode() !== "none"; const brandCompact = () => compactToolbar() || mode() === "drawer" || mode() === "mobile"; import { ShellBrandBlock } from "./shell-core"; const titleLeft = (): number => (platform.desktop && platform.idiom !== "terminal" ? Math.max(0, titleBar().left) : 0); const sidebarBrandMode = () => shellSidebarBrandForm({ mode: brandMode(), narrow: false, paneWidth: RAIL_FULL + insets().left, toggleWidth: 31, pad: 16, leftInset: titleLeft(), slot: Boolean(props.sidebarHeader) }); const nativeHeaderHeight = (full: boolean, withSearch: boolean) =>\n  nativePanelPadding(full) + (withSearch ? NATIVE_HEADER_PAD_TOP + NATIVE_SEARCH_HEIGHT + NATIVE_SEARCH_MARGIN_BOTTOM : 0) + NATIVE_HEADER_GAP; const toolbar = (<View testID="native-toolbar"><If when={brandShown() && nativeToolbarBrandShown(mode(), compactToolbar(), drawer())}><View testID="native-toolbar-brand"><ShellBrandBlock brand={brand} mode={brandMode} compact={brandCompact} markTestID="native-brand-mark" /></View></If><View testID="native-title-region" style={{ justifyContent: brandCompact() ? "flex-start" : "center" }} /></View>); const sidebarHeaderBar = (<View testID="native-sidebar-header"><View style={{ flexShrink: 0, flexDirection: "row", alignItems: "center" }}>{circleButton("panel-left", label("collapseSidebar"), toggleSidebar)}</View><If when={brandShown()}><View testID="native-sidebar-brand" style={{ flexDirection: "row", alignItems: "center", minWidth: 24, flexShrink: 1 }}><ShellBrandBlock brand={brand} mode={sidebarBrandMode} compact={() => false} markTestID="native-brand-mark" /></View></If><If when={Boolean(props.sidebarHeader)}><View testID="native-sidebar-slot" style={{ flexGrow: 1, flexShrink: 1, flexBasis: "auto", minWidth: 0, overflow: "hidden", flexDirection: "row", alignItems: "center" }}>{props.sidebarHeader}</View></If></View>); const sidebarHeaderOverlay = (full: () => boolean, inDrawer: boolean) => (<View testID="native-sidebar-overlay-header"><If when={full() && Boolean(props.sidebarSearch)}><View /></If></View>); const sidebarPanel = (full: () => boolean, inDrawer = false) => (<View />);',
+      nativeShell: 'edgeFade?: boolean; edgeFade: () => props.edgeFade === true, <If when={blur.setting() === "off" && !blur.edgeFade()}>{sidebarNavScroll(full, inDrawer, false)}</If> <If when={blur.setting() !== "off" || blur.edgeFade()}>{sidebarNavScroll(full, inDrawer, true)}</If> <EdgeFade enabled={blur.edgeFade} state={blur.edgeState} testID={inDrawer ? "native-drawer-edge-fade" : "native-sidebar-edge-fade"} style={{ flex: 1, minHeight: 0 }}><Scroll testID={inDrawer ? "native-drawer-sidebar-nav" : "native-sidebar-nav"} /></EdgeFade> const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const bar = () => mica() ? floatingWindowChrome() : toolbarFill(); windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const drawerOpaque = () => !nativeGlass; const blurStyle = { backgroundColor: nativeSidebarTint(true) }; onBack?: () => boolean; import { BackHandler } from "nsh/mobile"; effect(() => { const own = mode() === "drawer" && drawer(); const host = Boolean(props.onBack); if (!own && !host) return; const stop = BackHandler.on("press", () => { if (mode() === "drawer" && drawer()) { drawer.set(false); return true; } return props.onBack?.() === true; }); return stop; }); ...blurStyle(BLUR.pane); const drawWrap = { ...(nativeGlass ? {} : { backgroundColor: nativeSidebarTint(true) }) }; blur sidebarBlur: () => (mode() === "drawer" && drawer() && drawerOpaque() ? "off" : props.sidebarBlur); const panel = (inDrawer = false) => (inDrawer && drawerOpaque() ? { backgroundColor: nativeSidebarTint(true) } : sidebarBlurCapable(props.nativeGlass) ? { ...groundedSurface(sidebarFill(), BLUR.pane, []) } : { backgroundColor: nativeSidebarTint(true) });\n  type ShellMode = "full" | "collapsed" | "drawer" | "mobile"; const mode = (): ShellMode => { if (isMobile()) return "mobile"; const width = windowSize().width; if (width < 760 || horizontalSizeClass() === "compact") return "drawer"; return pinned() ? "full" : "collapsed"; }; const railShown = () => mode() === "full";\n  const barFrame = (testID: string, style: () => object, content: JSX.Element, sidebar = false) =>\n    platform.idiom === "terminal" ? (<View testID={testID} style={style()}>{content}</View>) : (<TitleBar testID={testID} style={style()} macos={floating() ? undefined : { backdrop: { material: sidebar ? "sidebar" : "titlebar", blending: "behindWindow" } }} windows={floating() ? undefined : chromeWindowsBlur(mica())}>{content}</TitleBar>);\n  const sidebarBarStyle = () => ({});\n  const toolbarBarStyle = () => ({});\n  const topRow = (<View style={{ flexDirection: "row", minWidth: 0 }}><If when={railShown()}>{barFrame("native-sidebar-bar", sidebarBarStyle, sidebarHeaderBar, true)}</If>{barFrame("native-toolbar-bar", toolbarBarStyle, toolbar)}</View>); <PagedContent ground={() => (floating() ? [token("card")] : [contentFillFor()])} /> type P = { brandMode?: ShellBrandMode; }; const brandMode = () => shellBrandMode(props.brandMode); const brandShown = () => brandMode() !== "none"; const brandCompact = () => compactToolbar() || mode() === "drawer" || mode() === "mobile"; import { ShellBrandBlock } from "./shell-core"; const nativeHeaderHeight = (full: boolean, withSearch: boolean) =>\n  nativePanelPadding(full) + (withSearch ? NATIVE_HEADER_PAD_TOP + NATIVE_SEARCH_HEIGHT + NATIVE_SEARCH_MARGIN_BOTTOM : 0) + NATIVE_HEADER_GAP; import { CapsuleGroupProvider } from "./capsule"; const capsule = (content: () => JSX.Element) => (<View><CapsuleGroupProvider>{() => <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>{content()}</View>}</CapsuleGroupProvider></View>); const tl = capsule(() => props.toolbarLeading as JSX.Element); const ta = capsule(() => props.toolbarActions as JSX.Element); const toolbar = (<View testID="native-toolbar"><If when={brandShown() && nativeToolbarBrandShown(mode(), compactToolbar(), drawer())}><View testID="native-toolbar-brand" style={{ flexDirection: "row", alignItems: "center", minWidth: 0, flexShrink: 1 }}><ShellBrandBlock brand={brand} mode={brandMode} compact={brandCompact} markTestID="native-brand-mark" /></View></If><View testID="native-title-region" style={{ justifyContent: brandCompact() ? "flex-start" : "center" }} /></View>); const sidebarHeaderBar = (<View testID="native-sidebar-header" style={{ paddingLeft: nativePanelPadding(true) }}><View style={{ flexShrink: 0, flexDirection: "row", alignItems: "center" }}>{circleButton("panel-left", label("collapseSidebar"), toggleSidebar)}</View><If when={Boolean(props.sidebarHeader)}><View testID="native-sidebar-slot" style={{ flexGrow: 1, flexShrink: 1, flexBasis: "auto", minWidth: 0, overflow: "hidden", flexDirection: "row", alignItems: "center" }}>{props.sidebarHeader}</View></If></View>); const sidebarHeaderOverlay = (full: () => boolean, inDrawer: boolean) => (<View testID="native-sidebar-overlay-header"><If when={full() && Boolean(props.sidebarSearch)}><View /></If></View>); const sidebarPanel = (full: () => boolean, inDrawer = false) => (<View />);',
       unifiedShell: 'edgeFade?: boolean; edgeFade: () => props.edgeFade === true, <If when={blur.setting() === "off" && !blur.edgeFade()}>{sidebarNavScroll(false)}</If> <If when={blur.setting() !== "off" || blur.edgeFade()}>{sidebarNavScroll(true)}</If> <EdgeFade enabled={blur.edgeFade} state={blur.edgeState} testID="unified-sidebar-edge-fade" style={{ flex: 1, minHeight: 0 }}><Scroll testID="unified-sidebar-scroll" /></EdgeFade> const mica = () => micaWindow(nativeGlass, props.windowBackdrop); const side = () => mica() ? floatingWindowChrome() : {}; windows={chromeWindowsBlur(mica())} const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, insets().top);\n  const barHeight = () => barHeightInitial;\n  const overlayOpaque = () => overlay() && !nativeGlass; const blurStyle = { backgroundColor: nativeSidebarTint(true) }; onBack?: () => boolean; import { BackHandler } from "nsh/mobile"; effect(() => { const own = overlay() && pinned(); const host = Boolean(props.onBack); if (!own && !host) return; const stop = BackHandler.on("press", () => { if (overlay() && pinned()) { pinned.set(false); props.onCollapsedChange?.(true); return true; } return props.onBack?.() === true; }); return stop; }); overlayOpaque() ? { backgroundColor: sidebarFill(true) } : sidebarBlurCapable(props.nativeGlass) ? { ...groundedSurface(sidebarFill(false), BLUR.pane, []) } : { backgroundColor: sidebarFill(true) }; blur sidebarBlur: () => (overlayOpaque() ? "off" : props.sidebarBlur);\n  const barFrame = (testID: string, style: () => object, content: JSX.Element) =>\n    platform.idiom === "terminal" ? (<View testID={testID} style={style()}>{content}</View>) : (<TitleBar testID={testID} style={style()}>{content}</TitleBar>);\n  const controls = (<View testID="unified-controls"><If when={sidebarShown()}>{barFrame("unified-sidebar-bar", () => ({ width: sidebarWidth(), height: barHeight() }), sidebarBar())}</If>{barFrame("unified-main-bar", () => ({ flex: 1, height: barHeight() }), mainBar())}</View>); <PagedContent ground={() => (floating() ? [token("card")] : [contentFillFor()])} /> type P = { brandMode?: ShellBrandMode; }; const brandMode = () => shellBrandMode(props.brandMode); const brandShown = () => brandMode() !== "none"; import { ShellBrandBlock } from "./shell-core"; const titleLeft = (): number => (platform.desktop && platform.idiom !== "terminal" ? Math.max(0, titleBar().left) : 0); const sidebarBrandMode = () => shellSidebarBrandForm({ mode: brandMode(), narrow: false, paneWidth: UNIFIED_SIDEBAR_WIDTH + insets().left, toggleWidth: 34, pad: 36, leftInset: titleLeft(), slot: Boolean(props.sidebarHeader), fullWidth: 117 }); const sidebarBar = () => (<View testID="unified-sidebar-toggle" style={{ flexShrink: 0 }}>{toggleButton()}</View><If when={brandShown()}><View testID="unified-sidebar-brand" style={{ flexDirection: "row", alignItems: "center", minWidth: 20, flexShrink: 1 }}><ShellBrandBlock brand={brand} mode={sidebarBrandMode} compact={() => narrow()} markTestID="unified-brand-mark" /></View></If><If when={Boolean(props.sidebarHeader)}><View testID="unified-sidebar-slot" style={{ flexGrow: 1, flexShrink: 1, flexBasis: "auto", minWidth: 0, overflow: "hidden", flexDirection: "row", alignItems: "center" }}>{props.sidebarHeader}</View></If>); const mainBar = () => (<If when={!sidebarShown() && brandShown()}><View testID="unified-main-brand"><ShellBrandBlock brand={brand} mode={brandMode} compact={() => narrow()} markTestID="unified-brand-mark" /></View></If><View testID="unified-title-region" style={{ justifyContent: narrow() ? "flex-start" : "center" }} />); const mainBarEnd = 1;',
     },
     kitLayout: '/** Official back contract (`https://nsh.dev/docs/navigation/`): popOnBack, onBackPress, onDismiss, popOnSwipe; desktop header back calls state.pop(); iOS/Android headerBackVisible/headerBackTitle. */\nexport function NavPage(props: NavPageProps) { return <BaseNavPage {...props} />; } const barHeightInitial =\n    platform.idiom === "terminal" ? APP_BAR_HEIGHT : windowBarHeight(platform.desktop, titleBar().height, safeAreaInsets()().top);\n  const barHeight = () => barHeightInitial; style={[titleBarStyle(barHeight()), props.style ?? {}]}',
@@ -7293,6 +7455,23 @@ function selfTest() {
     ["NativeShell ShellMode horizontal member fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('type ShellMode = "full" | "collapsed" | "drawer" | "mobile";', 'type ShellMode = "full" | "collapsed" | "drawer" | "mobile" | "horizontal";') } }).length > 0, true],
     ["nativeToolbarBrandShown horizontal member fails", contractProblems({ ...good, windowSource: good.windowSource.replace('mode: "full" | "collapsed" | "drawer" | "mobile"', 'mode: "full" | "collapsed" | "drawer" | "mobile" | "horizontal"') }).length > 0, true],
     ["preview good fixture passes", contractProblems(good).length, 0],
+
+    // Rule (ag): NativeShell top-bar brand + Windows top-band inset + capsule selected radius (feat-sg-native-topbar-brand).
+    ["capsule default context false changed fails", contractProblems({ ...good, capsule: good.capsule.replace("createContext<boolean>(false)", "createContext<boolean>(true)") }).length > 0, true],
+    ["capsule inCapsule dropped fails", contractProblems({ ...good, capsule: good.capsule.replace("return CapsuleGroupContext();", "return false;") }).length > 0, true],
+    ["capsule selected radius R.control fails", contractProblems({ ...good, capsule: good.capsule.replace("concentric(R.pill, CAPSULE_PAD)", "R.control") }).length > 0, true],
+    ["capsule pad not 3 fails", contractProblems({ ...good, capsule: good.capsule.replace("export const CAPSULE_PAD = 3;", "export const CAPSULE_PAD = 4;") }).length > 0, true],
+    ["capsule provider dropped fails", contractProblems({ ...good, capsule: good.capsule.replace("<CapsuleGroupContext.Provider value={true}>{props.children}</CapsuleGroupContext.Provider>", "{props.children}") }).length > 0, true],
+    ["capsule barrel exported fails", contractProblems({ ...good, barrelSource: good.barrelSource + ' export * from "./capsule";' }).length > 0, true],
+    ["Btn capsule radius ungated fails", contractProblems({ ...good, uiSource: good.uiSource.replace("props.selected && inCapsule()", "props.selected") }).length > 0, true],
+    ["Btn capsule radius before props.style fails", contractProblems({ ...good, uiSource: good.uiSource.replace("props.style ?? {}, ...(props.selected && inCapsule() ? [corners(capsuleSelectedRadius())] : [])", "...(props.selected && inCapsule() ? [corners(capsuleSelectedRadius())] : []), props.style ?? {}") }).length > 0, true],
+    ["IconButton capsule radius dropped fails", contractProblems({ ...good, base: good.base.replaceAll(" ...(isSelected() && inCapsule() ? [corners(capsuleSelectedRadius())] : [])", "") }).length > 0, true],
+    ["NativeShell brand in toolbar wrapper non-shrinking fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('testID="native-toolbar-brand" style={{ flexDirection: "row", alignItems: "center", minWidth: 0, flexShrink: 1 }}', 'testID="native-toolbar-brand" style={{ flexDirection: "row", alignItems: "center", flexShrink: 0 }}') } }).length > 0, true],
+    ["NativeShell sidebar header band hard-coded 77 fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('style={{ paddingLeft: nativePanelPadding(true) }}', 'style={{ paddingLeft: 77 }}') } }).length > 0, true],
+    ["NativeShell sidebar header brand restored fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('<View testID="native-sidebar-header" style={{ paddingLeft: nativePanelPadding(true) }}>', '<View testID="native-sidebar-header" style={{ paddingLeft: nativePanelPadding(true) }}><If when={brandShown()}><View testID="native-sidebar-brand" /></If>') } }).length > 0, true],
+    ["NativeShell capsule thunk provider dropped fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('<CapsuleGroupProvider>{() => <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>{content()}</View>}</CapsuleGroupProvider>', '{content()}') } }).length > 0, true],
+    ["NativeShell preview specimen selected toolbar action dropped fails", contractProblems({ ...good, shellSpecimen: good.shellSpecimen.replace('<Btn selected onPress={() => {}} />', '<Btn onPress={() => {}} />') }).length > 0, true],
+    ["preview good fixture passes", contractProblems(good).length, 0],
     // Rule (ac): edgeFade — immersive list edges.
     ["edgeFadeMask percentage unit fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace("return `linear-gradient(to bottom, ${stops.join(\", \")})`;", "return `linear-gradient(90deg, ${stops.join(\", \")})`;") }).length > 0, true],
     ["edgeFadeMask calc fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace("stops.push(top > 0 ? `black ${pct(top)}` : \"black 0%\");", "stops.push(top > 0 ? `black calc(${pct(top)} - 1px)` : \"black 0%\");") }).length > 0, true],
@@ -7370,14 +7549,10 @@ function selfTest() {
     ["NativeShell brandMode not via helper fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace("const brandMode = () => shellBrandMode(props.brandMode);", "const brandMode = () => props.brandMode ?? \"full\";") } }).length > 0, true],
     ["NativeShell ShellBrandBlock import dropped fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('import { ShellBrandBlock } from "./shell-core";', "") } }).length > 0, true],
     ["NativeShell sidebar brandRow restored fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell + "\nconst brandRow = (full: () => boolean) => <View />;" } }).length > 0, true],
-    ["NativeShell sidebar brand missing fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('<View testID="native-sidebar-brand"', '<View testID="other-brand"') } }).length > 0, true],
-    ["NativeShell sidebar brand ungated fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('<If when={brandShown()}><View testID="native-sidebar-brand"', '<View testID="native-sidebar-brand"') } }).length > 0, true],
-    ["NativeShell sidebar brand compact width dropped fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace("compact={() => false}", "compact={() => true}") } }).length > 0, true],
-    ["NativeShell overlay brand restored fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('<View testID="native-sidebar-overlay-header"><If when={full() && Boolean(props.sidebarSearch)}>', '<View testID="native-sidebar-overlay-header"><ShellBrandBlock /><If when={full() && Boolean(props.sidebarSearch)}>') } }).length > 0, true],
     ["NativeShell brandCompact rule changed fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('const brandCompact = () => compactToolbar() || mode() === "drawer" || mode() === "mobile";', "const brandCompact = () => false;") } }).length > 0, true],
     ["NativeShell compact={brandCompact} dropped fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace("compact={brandCompact}", "compact={() => false}") } }).length > 0, true],
     ["NativeShell nativeHeaderHeight brand height restored fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace("nativePanelPadding(full) + (withSearch ? NATIVE_HEADER_PAD_TOP", "nativePanelPadding(full) + NATIVE_BRAND_HEIGHT + (withSearch ? NATIVE_HEADER_PAD_TOP") } }).length > 0, true],
-    ["NativeShell toolbar brand always shown fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace("brandShown() && nativeToolbarBrandShown(mode(), compactToolbar(), drawer())", "brandShown()") } }).length > 0, true],
+    ["NativeShell toolbar brand gate dropped fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace("brandShown() && nativeToolbarBrandShown(mode(), compactToolbar(), drawer())", "brandShown()") } }).length > 0, true],
     ["NativeShell title centering dropped fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('justifyContent: brandCompact() ? "flex-start" : "center"', 'justifyContent: "flex-start"') } }).length > 0, true],
     ["UnifiedShell brandMode prop missing fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace("brandMode?: ShellBrandMode;", "") } }).length > 0, true],
     ["UnifiedShell brandMode not via helper fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace("const brandMode = () => shellBrandMode(props.brandMode);", "const brandMode = () => props.brandMode ?? \"full\";") } }).length > 0, true],
@@ -7388,19 +7563,20 @@ function selfTest() {
     ["UnifiedShell narrow compact brand dropped fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace("compact={() => narrow()}", "compact={() => false}") } }).length > 0, true],
     ["UnifiedShell main brand missing fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace('<If when={!sidebarShown() && brandShown()}><View testID="unified-main-brand">', '<If when={!sidebarShown()}><View testID="unified-main-brand">') } }).length > 0, true],
     ["UnifiedShell narrow title alignment dropped fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace('justifyContent: narrow() ? "flex-start" : "center"', 'justifyContent: "flex-start"') } }).length > 0, true],
-    ["nativeToolbarBrandShown old semantics fails", contractProblems({ ...good, windowSource: good.windowSource.replace('return mode !== "full";', 'if (mode === "mobile") return true; return mode === "drawer" && !_compactToolbar && !_drawerOpen;') }).length > 0, true],
+    ["nativeToolbarBrandShown old full-mode exclusion restored fails", contractProblems({ ...good, windowSource: good.windowSource.replace('return true;', 'return mode !== "full";') }).length > 0, true],
     ["shellSidebarBrandForm missing fails", contractProblems({ ...good, windowSource: good.windowSource.replace(/export function shellSidebarBrandForm\([\s\S]*$/, "") }).length > 0, true],
     ["shellSidebarBrandForm left inset dropped fails", contractProblems({ ...good, windowSource: good.windowSource.replace("const inset = Number.isFinite(opts.leftInset) ? Math.max(0, opts.leftInset) : 0;", "const inset = 0;") }).length > 0, true],
     ["shellSidebarBrandForm slot room dropped fails", contractProblems({ ...good, windowSource: good.windowSource.replace("const slot = opts.slot ? SHELL_BRAND_SLOT_WIDTH : 0;", "const slot = 0;") }).length > 0, true],
     ["shellSidebarBrandForm always full fails", contractProblems({ ...good, windowSource: good.windowSource.replace('return leftover >= full ? "full" : "logo";', 'return "full";') }).length > 0, true],
-    ["NativeShell titleLeft reactive read dropped fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace("const titleLeft = (): number => (platform.desktop && platform.idiom !== \"terminal\" ? Math.max(0, titleBar().left) : 0);", "const titleLeft = (): number => 0;") } }).length > 0, true],
-    ["NativeShell sidebar brand fitting dropped fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace(/const sidebarBrandMode = \(\) => shellSidebarBrandForm\([^;]*\);/, 'const sidebarBrandMode = () => brandMode();') } }).length > 0, true],
-    ["NativeShell sidebar brand mode not fitted fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace("<ShellBrandBlock brand={brand} mode={sidebarBrandMode}", "<ShellBrandBlock brand={brand} mode={brandMode}") } }).length > 0, true],
-    ["NativeShell sidebar brand wrapper non-shrinking fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('testID="native-sidebar-brand" style={{ flexDirection: "row", alignItems: "center", minWidth: 24, flexShrink: 1 }}', 'testID="native-sidebar-brand" style={{ flexDirection: "row", alignItems: "center", flexShrink: 0 }}') } }).length > 0, true],
+    ["NativeShell sidebar brand fitting restored fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell + " const sidebarBrandMode = () => shellSidebarBrandForm({});" } }).length > 0, true],
+    ["NativeShell toolbar brand wrapper non-shrinking fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('<View testID="native-toolbar-brand" style={{ flexDirection: "row", alignItems: "center", minWidth: 0, flexShrink: 1 }}>', '<View testID="native-toolbar-brand" style={{ flexDirection: "row", alignItems: "center", flexShrink: 0 }}>') } }).length > 0, true],
+    ["NativeShell sidebar brand restored fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('<View testID="native-sidebar-header" style={{ paddingLeft: nativePanelPadding(true) }}>', '<View testID="native-sidebar-header" style={{ paddingLeft: nativePanelPadding(true) }}><If when={brandShown()}><View testID="native-sidebar-brand" /></If>') } }).length > 0, true],
+    ["NativeShell sidebar band hard-coded macOS inset fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('paddingLeft: nativePanelPadding(true)', 'paddingLeft: 77') } }).length > 0, true],
+    ["NativeShell sidebar band padding dropped fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('style={{ paddingLeft: nativePanelPadding(true) }}', '') } }).length > 0, true],
+    ["NativeShell capsule provider dropped fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('<CapsuleGroupProvider>{() => <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>{content()}</View>}</CapsuleGroupProvider>', '{content()}') } }).length > 0, true],
     ["NativeShell sidebar toggle shrinkable fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('<View style={{ flexShrink: 0, flexDirection: "row", alignItems: "center" }}>{circleButton("panel-left"', '<View style={{ flexDirection: "row", alignItems: "center" }}>{circleButton("panel-left"') } }).length > 0, true],
     ["NativeShell sidebar slot wrapper dropped fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace(NATIVE_SLOT_SNIPPET, "{props.sidebarHeader}") } }).length > 0, true],
     ["NativeShell sidebar slot not clipping fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('testID="native-sidebar-slot" style={{ flexGrow: 1, flexShrink: 1, flexBasis: "auto", minWidth: 0, overflow: "hidden", flexDirection: "row", alignItems: "center" }}', 'testID="native-sidebar-slot" style={{ flexDirection: "row", alignItems: "center" }}') } }).length > 0, true],
-    ["NativeShell sidebar slot before brand fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace(NATIVE_BRAND_SNIPPET + NATIVE_SLOT_SNIPPET, NATIVE_SLOT_SNIPPET + NATIVE_BRAND_SNIPPET) } }).length > 0, true],
     ["NativeShell sidebar slot minWidth dropped fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('testID="native-sidebar-slot" style={{ flexGrow: 1, flexShrink: 1, flexBasis: "auto", minWidth: 0, overflow: "hidden"', 'testID="native-sidebar-slot" style={{ flexGrow: 1, flexShrink: 1, flexBasis: "auto", overflow: "hidden"') } }).length > 0, true],
     ["UnifiedShell sidebar brand wrapper non-shrinking fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace('testID="unified-sidebar-brand" style={{ flexDirection: "row", alignItems: "center", minWidth: 20, flexShrink: 1 }}', 'testID="unified-sidebar-brand" style={{ flexDirection: "row", alignItems: "center", flexShrink: 0 }}') } }).length > 0, true],
     ["UnifiedShell sidebar toggle shrinkable fails", contractProblems({ ...good, shells: { ...good.shells, unifiedShell: good.shells.unifiedShell.replace('<View testID="unified-sidebar-toggle" style={{ flexShrink: 0 }}>', '<View testID="unified-sidebar-toggle">') } }).length > 0, true],
@@ -7506,6 +7682,9 @@ const problems = contractProblems({
   blurGate: read("src/sg/blur-gate.ts"),
   liquid: read("src/sg/kit/liquid.tsx"),
   shellCore: read("src/sg/shell-core.tsx"),
+  capsule: read("src/sg/capsule.tsx"),
+  barrelSource: read("src/sg/index.ts"),
+  uiSource: read("src/sg/ui.tsx"),
   windowSource: read("src/sg/window.ts"),
   smallWindow: read("src/sg/small-window.tsx"),
   shells: {

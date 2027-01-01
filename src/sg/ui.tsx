@@ -4,6 +4,7 @@ import { Icon, type IconName } from "./Icon";
 import { badge, control, corners, field, hovered, pane, panel, popover, pressed, primary, primaryDown, R, selected, text, toneInk } from "./materials";
 import { MOTION, motion } from "./motion";
 import { containerQuery } from "./container";
+import { capsuleSelectedRadius, inCapsule } from "./capsule";
 
 /** A card, the standard surface a demo sits on. */
 export function Pane(props: { children?: JSX.Element; style?: object; onPress?: () => void }) {
@@ -70,6 +71,7 @@ export function Btn(props: {
         pad(),
         { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
         props.style ?? {},
+        ...(props.selected && inCapsule() ? [corners(capsuleSelectedRadius())] : []),
       ]}
     >
       {props.icon ? <Icon name={props.icon} size={props.size === "sm" ? 14 : 16} tint={kind() === "primary" ? token("primary-foreground") : token("foreground")} /> : null}

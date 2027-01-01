@@ -39,7 +39,10 @@ const overlaps = (a: Frame | null, b: Frame | null) =>
 // sidebar body where it must never appear.
 const facts = {
   app: { mark: "sg-brand-mark", region: "id:sg-shell-bar", body: "id:sg-shell-rail" },
-  native: { mark: "native-brand-mark", region: "id:native-sidebar-bar", body: "id:native-sidebar" },
+  // Since feat-sg-native-topbar-brand the brand lives in the main toolbar row
+  // on every mode (expanded `full` included); the sidebar TitleBar pane keeps
+  // only the collapse toggle + sidebarHeader slot.
+  native: { mark: "native-brand-mark", region: "id:native-toolbar-brand", body: "id:native-sidebar" },
   unified: { mark: "unified-brand-mark", region: "id:unified-sidebar-bar", body: "id:unified-sidebar" },
 } as const;
 
@@ -181,162 +184,168 @@ test("AppShell wide bar centers the title between the brand cluster and the acti
   expect((title?.x ?? 0) + (title?.width ?? 0)).toBeLessThanOrEqual((actions?.x ?? 9999) + 1);
 });
 
-test("NativeShell brandMode full: brand in the sidebar TitleBar pane, not in the sidebar body", async () => {
+test("NativeShell brandMode full: brand in the top toolbar on the expanded sidebar, not in the sidebar or its TitleBar pane", async () => {
   const app = await open(FIXTURE, { ...WIDE, modules: modulesFor("native", "full") });
-  expect(app.shows("id:native-sidebar-bar >> id:native-brand-mark")).toBe(true);
-  // No left inset, no slot: the 192 pt pane holds the full block (97 pt).
-  expect(app.shows("id:native-sidebar-bar >> text:Northwind")).toBe(true);
-  expect(app.shows("id:native-sidebar-bar >> text:Mail")).toBe(true);
+  // The brand block lives in the main toolbar row even with the sidebar expanded.
+  expect(app.shows("id:native-toolbar-brand >> id:native-brand-mark")).toBe(true);
+  expect(app.shows("id:native-toolbar-brand >> text:Northwind")).toBe(true);
+  expect(app.shows("id:native-toolbar-brand >> text:Mail")).toBe(true);
+  // Never in the sidebar body or the sidebar TitleBar pane.
   expect(app.shows("id:native-sidebar >> id:native-brand-mark")).toBe(false);
   expect(app.shows("id:native-sidebar >> text:Northwind")).toBe(false);
-  expect(app.shows("id:native-toolbar-brand")).toBe(false);
+  expect(app.shows("id:native-sidebar-header >> id:native-brand-mark")).toBe(false);
+  expect(app.shows("id:native-sidebar-brand")).toBe(false);
   // The sidebar overlay keeps only the search row; the collapse control stays in
-  // the sidebar TitleBar pane.
+  // the sidebar TitleBar pane beside the optional slot.
   expect(app.shows("id:native-sidebar-search")).toBe(true);
   expect(app.shows("id:native-sidebar-header >> label:Collapse sidebar")).toBe(true);
 });
 
-test("NativeShell sidebar pane shrinks the brand to the mark when a sidebarHeader slot shares it", async () => {
-  // The slot's own control takes the pane's leftover room: the full block no
-  // longer fits and its name/subtitle would ellipsis-clip, so the mark only.
+test("NativeShell sidebar pane keeps only the toggle and sidebarHeader slot while the brand stays in the toolbar", async () => {
+  // The slot shares the 192 pt sidebar pane with the toggle only; the brand is
+  // in the toolbar, so the slot never competes with it.
   const app = await open(FIXTURE, { ...WIDE, modules: modulesFor("native", "full", false, { slot: true }) });
-  expect(app.shows("id:native-sidebar-header >> id:native-brand-mark")).toBe(true);
+  expect(app.shows("id:native-sidebar-header >> id:native-brand-mark")).toBe(false);
   expect(app.shows("id:brand-sidebar-header")).toBe(true);
-  expect(app.shows("id:native-sidebar-header >> text:Northwind")).toBe(false);
+  expect(app.shows("id:native-sidebar-slot >> id:brand-sidebar-header")).toBe(true);
   expect(app.shows("id:native-sidebar >> id:native-brand-mark")).toBe(false);
+  expect(app.shows("id:native-toolbar-brand >> id:native-brand-mark")).toBe(true);
+  expect(app.shows("id:native-toolbar-brand >> text:Northwind")).toBe(true);
 });
 
-for (const slot of [false, true] as const) {
-  test(`NativeShell sidebar pane shrinks the brand to the mark on a real-host left inset of 77 pt${slot ? " (with sidebarHeader slot)" : ""}`, async () => {
-    // On macOS the native TitleBar adds titleBar().left (≈77 pt) as padding at
-    // the window's left edge; the 192 pt sidebar pane cannot hold the full
-    // brand block after it. Headless reports left 0, so the inset is driven
-    // through the nsh/desktop stand-in. The mark stays non-shrinking at its
-    // 24 pt width and the slot container takes the leftover room.
-    const app = await open(FIXTURE, { ...WIDE, modules: modulesFor("native", "full", false, { slot, left: 77 }) });
-    expect(app.shows("id:native-sidebar-header >> id:native-brand-mark")).toBe(true);
-    expect(app.shows("id:native-sidebar-header >> text:Northwind")).toBe(false);
-    expect(app.shows("id:native-sidebar-header >> text:Mail")).toBe(false);
-    expect(app.layout("id:native-sidebar-brand")?.width).toBe(24);
-    // The toggle and the slot still render.
-    expect(app.shows("id:native-sidebar-header >> label:Collapse sidebar")).toBe(true);
-    if (slot) expect(app.shows("id:native-sidebar-slot >> id:brand-sidebar-header")).toBe(true);
+test("NativeShell toolbar brand stays full on a real-host macOS titleBar().left 77 (the sidebar pane owns the inset, not the brand)", async () => {
+  // On macOS the native TitleBar adds titleBar().left (≈77 pt) as padding to the
+  // sidebar pane; the brand is in the toolbar now, so the 192 pt sidebar pane
+  // room no longer shrinks it. The toggle and the slot still render; the brand
+  // stays mark + name + subtitle in the toolbar.
+  const app = await open(FIXTURE, { ...WIDE, modules: modulesFor("native", "full", false, { left: 77 }) });
+  expect(app.shows("id:native-toolbar-brand >> id:native-brand-mark")).toBe(true);
+  expect(app.shows("id:native-toolbar-brand >> text:Northwind")).toBe(true);
+  expect(app.shows("id:native-toolbar-brand >> text:Mail")).toBe(true);
+  expect(app.shows("id:native-sidebar-header >> label:Collapse sidebar")).toBe(true);
+  expect(app.shows("id:native-sidebar-header >> id:native-brand-mark")).toBe(false);
+});
+
+for (const left of [0, 77] as const) {
+  test(`native sidebar pane: a wide sidebarHeader slot is clipped in its container and never overlaps the toggle or the pane edge (left ${left})`, async () => {
+    // A 75 pt+ slot is wider than the old 48 pt residue. The toggle keeps its
+    // 31 pt width (flexShrink: 0) and the slot container takes the leftover room,
+    // shrinks and clips its single line (minWidth: 0, flexShrink: 1, overflow:
+    // hidden). This test fails if the slot container loses those or if the
+    // slot's own clipping wiring is dropped.
+    const app = await open(FIXTURE, { ...WIDE, modules: modulesFor("native", "full", false, { wideSlot: true, ...(left ? { left } : {}) }) });
+    const pane = app.layout("id:native-sidebar-bar");
+    const header = app.layout("id:native-sidebar-header");
+    const toggle = app.layout("id:native-sidebar-header >> label:Collapse sidebar");
+    const slotWrap = app.layout("id:native-sidebar-slot");
+    const slot = app.layout("id:brand-wide-slot");
+    const slotText = app.layout("id:brand-wide-slot-text");
+    expect(pane).not.toBeNull();
+    expect(header).not.toBeNull();
+    expect(toggle).not.toBeNull();
+    expect(slotWrap).not.toBeNull();
+    expect(slot).not.toBeNull();
+    expect(slotText).not.toBeNull();
+    // The toggle keeps its full 31 pt width; the slot starts after it.
+    expect(toggle!.width).toBe(31);
+    expect(slotWrap!.x).toBeGreaterThanOrEqual(toggle!.x + toggle!.width);
+    expect(slotWrap!.x + slotWrap!.width).toBeLessThanOrEqual((header ?? pane)!.x + (header ?? pane)!.width + 0.5);
+    // The wide slot content is clipped by the container instead of painting
+    // past the pane: clipped, and its own width exceeds the container's.
+    expect(slot!.width).toBeGreaterThan(slotWrap!.width);
+    expect(slot!.clipped).toBe(true);
+    expect(slotText!.clipped).toBe(true);
+    // No sidebar brand alongside it; the brand is in the toolbar.
+    expect(app.shows("id:native-sidebar-brand")).toBe(false);
+    expect(overlaps(toggle, slotWrap)).toBe(false);
   });
 }
 
-for (const shell of ["native", "unified"] as const) {
-  for (const left of [0, 77] as const) {
-    test(`${shell} sidebar pane: a wide sidebarHeader slot is clipped in its container and never overlaps the mark or the pane edge (left ${left})`, async () => {
-      // A 75 pt+ slot is wider than the 48 pt nominal reserve. The mark must
-      // keep its full width (`ShellBrandBlock` wraps the mark in a
-      // non-shrinking `flexShrink: 0` holder — without it the brand wrapper
-      // collapses to width 0 and the mark paints under the slot), while the
-      // brand wrapper stays shrinkable so a long name ellipsizes; the slot
-      // container takes the leftover room, shrinks and clips its single line
-      // (minWidth: 0, flexShrink: 1, overflow: hidden). This test fails if the
-      // slot container loses minWidth: 0 / flexShrink: 1 / overflow: hidden or
-      // if the slot's own clipping wiring is dropped.
-      const app = await open(FIXTURE, { ...WIDE, modules: modulesFor(shell, "full", false, { wideSlot: true, ...(left ? { left } : {}) }) });
-      const prefix = shell === "native" ? "native" : "unified";
-      const pane = app.layout(`id:${prefix}-sidebar-bar`);
-      const header = app.layout(`id:${prefix}-sidebar-header`);
-      const mark = app.layout(`id:${prefix}-brand-mark`);
-      const brand = app.layout(`id:${prefix}-sidebar-brand`);
-      const slotWrap = app.layout(`id:${prefix}-sidebar-slot`);
-      const slot = app.layout("id:brand-wide-slot");
-      const slotText = app.layout("id:brand-wide-slot-text");
-      expect(mark).not.toBeNull();
+for (const left of [0, 77] as const) {
+  test(`unified sidebar pane: a wide sidebarHeader slot is clipped in its container and never overlaps the brand or the pane edge (left ${left})`, async () => {
+    // A 75 pt+ slot is wider than the 48 pt nominal reserve. The mark keeps its
+    // full width (ShellBrandBlock wraps the mark in a non-shrinking flexShrink:
+    // 0 holder), the brand wrapper stays shrinkable so a long name ellipsizes,
+    // and the slot container takes the leftover room, shrinks and clips its
+    // single line (minWidth: 0, flexShrink: 1, overflow: hidden).
+    const app = await open(FIXTURE, { ...WIDE, modules: modulesFor("unified", "full", false, { wideSlot: true, ...(left ? { left } : {}) }) });
+    const pane = app.layout("id:unified-sidebar-bar");
+    const header = app.layout("id:unified-sidebar-header");
+    const mark = app.layout("id:unified-brand-mark");
+    const brand = app.layout("id:unified-sidebar-brand");
+    const slotWrap = app.layout("id:unified-sidebar-slot");
+    const slot = app.layout("id:brand-wide-slot");
+    const slotText = app.layout("id:brand-wide-slot-text");
+    expect(mark).not.toBeNull();
+    expect(brand).not.toBeNull();
+    expect(slotWrap).not.toBeNull();
+    expect(slot).not.toBeNull();
+    expect(slotText).not.toBeNull();
+    expect(mark!.width).toBe(20);
+    expect(brand!.width).toBeGreaterThanOrEqual(mark!.width);
+    expect(app.shows(`id:unified-sidebar-bar >> text:Northwind`)).toBe(brand!.width > mark!.width);
+    expect(slotWrap!.x).toBeGreaterThanOrEqual(mark!.x + mark!.width);
+    expect(slotWrap!.x + slotWrap!.width).toBeLessThanOrEqual((header ?? pane)!.x + (header ?? pane)!.width + 0.5);
+    expect(slot!.width).toBeGreaterThan(slotWrap!.width);
+    expect(slot!.clipped).toBe(true);
+    expect(slotText!.clipped).toBe(true);
+    expect(overlaps(mark, slotWrap)).toBe(false);
+  });
+}
+
+for (const left of [0, 77] as const) {
+  for (const slot of [false, true] as const) {
+    if (left === 77 && slot) continue;
+    test(`unified sidebar pane: a long brand name ellipsizes inside the pane and the mark keeps its width (left ${left}${slot ? ", with sidebarHeader slot" : ""})`, async () => {
+      const app = await open(FIXTURE, { ...WIDE, modules: modulesFor("unified", "full", false, { long: true, slot, ...(left ? { left } : {}) }) });
+      const pane = app.layout("id:unified-sidebar-bar");
+      const brand = app.layout("id:unified-sidebar-brand");
+      const mark = app.layout("id:unified-brand-mark");
+      expect(pane).not.toBeNull();
       expect(brand).not.toBeNull();
-      expect(slotWrap).not.toBeNull();
-      expect(slot).not.toBeNull();
-      expect(slotText).not.toBeNull();
-      // The mark keeps its full width (24 Native / 20 Unified), never 0: a
-      // shrunk brand wrapper (width 0) would let the mark paint under the slot.
-      expect(mark!.width).toBe(shell === "native" ? 24 : 20);
-      // The brand wrapper is the mark (logo) or the full block (wide room).
+      expect(mark).not.toBeNull();
+      expect(mark!.width).toBe(20);
       expect(brand!.width).toBeGreaterThanOrEqual(mark!.width);
-      expect(app.shows(`id:${prefix}-sidebar-bar >> text:Northwind`)).toBe(brand!.width > mark!.width);
-      // The slot container starts after the brand and ends inside the pane.
-      expect(slotWrap!.x).toBeGreaterThanOrEqual(mark!.x + mark!.width);
-      expect(slotWrap!.x + slotWrap!.width).toBeLessThanOrEqual((header ?? pane)!.x + (header ?? pane)!.width + 0.5);
-      // The wide slot content is clipped by the container instead of painting
-      // over the mark or past the pane: clipped, and its own width exceeds the
-      // container's.
-      expect(slot!.width).toBeGreaterThan(slotWrap!.width);
-      expect(slot!.clipped).toBe(true);
-      expect(slotText!.clipped).toBe(true);
-      // No overlap between the mark and the slot container.
-      expect(overlaps(mark, slotWrap)).toBe(false);
+      expect(brand!.x + brand!.width).toBeLessThanOrEqual(pane!.x + pane!.width + 0.5);
+      expect(brand!.x).toBeGreaterThanOrEqual(pane!.x);
+      // Unified keeps the full block with a slot at left 0 but shrinks to the
+      // mark at left 77.
+      const expectsFull = !left;
+      expect(app.shows(`id:unified-sidebar-bar >> text:Northwind International Freight and Logistics`)).toBe(expectsFull);
+      expect(app.shows(`id:unified-sidebar-bar >> text:Northwind`)).toBe(false);
+      if (expectsFull) expect(brand!.width).toBeGreaterThan(mark!.width);
+      else expect(brand!.width).toBe(mark!.width);
+      if (slot) {
+        const slotWrap = app.layout("id:unified-sidebar-slot");
+        expect(slotWrap).not.toBeNull();
+        expect(slotWrap!.x).toBeGreaterThanOrEqual(brand!.x + brand!.width - 0.5);
+        expect(slotWrap!.x + slotWrap!.width).toBeLessThanOrEqual(pane!.x + pane!.width + 0.5);
+        expect(overlaps(brand, slotWrap)).toBe(false);
+      }
     });
   }
 }
 
-for (const shell of ["native", "unified"] as const) {
-  for (const left of [0, 77] as const) {
-    for (const slot of [false, true] as const) {
-      if (left === 77 && slot) continue;
-      test(`${shell} sidebar pane: a long brand name ellipsizes inside the pane and the mark keeps its width (left ${left}${slot ? ", with sidebarHeader slot" : ""})`, async () => {
-        // A long brand name must shrink/ellipsize inside the sidebar brand
-        // wrapper while the mark keeps its full width: the wrapper's right edge
-        // stays inside the pane (a non-shrinking wrapper overflows the pane and
-        // there is no ellipsis). The fixture picks the long name per shell.
-        const app = await open(FIXTURE, { ...WIDE, modules: modulesFor(shell, "full", false, { long: true, slot, ...(left ? { left } : {}) }) });
-        const prefix = shell === "native" ? "native" : "unified";
-        const pane = app.layout(`id:${prefix}-sidebar-bar`);
-        const brand = app.layout(`id:${prefix}-sidebar-brand`);
-        const mark = app.layout(`id:${prefix}-brand-mark`);
-        expect(pane).not.toBeNull();
-        expect(brand).not.toBeNull();
-        expect(mark).not.toBeNull();
-        // The mark keeps its full width (24 Native / 20 Unified), never 0.
-        expect(mark!.width).toBe(shell === "native" ? 24 : 20);
-        // The brand wrapper starts at the toggle side, holds the mark and ends
-        // inside the pane (a non-shrinking wrapper with a long name overflows
-        // the pane: it has no ellipsis).
-        expect(brand!.width).toBeGreaterThanOrEqual(mark!.width);
-        expect(brand!.x + brand!.width).toBeLessThanOrEqual(pane!.x + pane!.width + 0.5);
-        expect(brand!.x).toBeGreaterThanOrEqual(pane!.x);
-        // The sidebar fitting decides mark-only vs full per pane room: Native
-        // with a slot or the 77 pt inset is mark-only; Unified keeps the full
-        // block with a slot at left 0 but shrinks to the mark at left 77.
-        const expectsFull = shell === "unified" ? !left : !slot && !left;
-        const longName = shell === "native" ? "Northwind Mail Archive" : "Northwind International Freight and Logistics";
-        expect(app.shows(`id:${prefix}-sidebar-bar >> text:${longName}`)).toBe(expectsFull);
-        expect(app.shows(`id:${prefix}-sidebar-bar >> text:Northwind`)).toBe(false);
-        if (expectsFull) expect(brand!.width).toBeGreaterThan(mark!.width);
-        else expect(brand!.width).toBe(mark!.width);
-        if (slot) {
-          const slotWrap = app.layout(`id:${prefix}-sidebar-slot`);
-          expect(slotWrap).not.toBeNull();
-          // Both the brand and the slot fit: the slot starts after the brand
-          // and ends inside the pane; no overlap.
-          expect(slotWrap!.x).toBeGreaterThanOrEqual(brand!.x + brand!.width - 0.5);
-          expect(slotWrap!.x + slotWrap!.width).toBeLessThanOrEqual(pane!.x + pane!.width + 0.5);
-          expect(overlaps(brand, slotWrap)).toBe(false);
-        }
-      });
-    }
-  }
-}
-
-test("NativeShell brandMode logo: only the mark renders in the sidebar pane", async () => {
+test("NativeShell brandMode logo: only the mark renders in the toolbar", async () => {
   const app = await open(FIXTURE, { ...WIDE, modules: modulesFor("native", "logo") });
-  expect(app.shows("id:native-sidebar-bar >> id:native-brand-mark")).toBe(true);
+  expect(app.shows("id:native-toolbar-brand >> id:native-brand-mark")).toBe(true);
   expect(app.shows("text:Northwind")).toBe(false);
   expect(app.shows("text:Mail")).toBe(false);
-  expect(app.shows("id:native-sidebar >> id:native-brand-mark")).toBe(false);
+  expect(app.shows("id:native-sidebar-header >> id:native-brand-mark")).toBe(false);
+  expect(app.shows("id:native-sidebar-brand")).toBe(false);
 });
 
 test("NativeShell brandMode none: no brand, toggle and slots remain", async () => {
   const app = await open(FIXTURE, { ...WIDE, modules: modulesFor("native", "none", false, { slot: true }) });
   expect(app.shows("id:native-brand-mark")).toBe(false);
+  expect(app.shows("id:native-toolbar-brand")).toBe(false);
   expect(app.shows("text:Northwind")).toBe(false);
   expect(app.shows("id:native-sidebar-header >> label:Collapse sidebar")).toBe(true);
   expect(app.shows("id:native-sidebar-header >> id:brand-sidebar-header")).toBe(true);
   expect(app.shows("id:brand-actions")).toBe(true);
 });
 
-test("NativeShell collapsed wide moves the brand into the toolbar and centers the title", async () => {
+test("NativeShell collapsed wide keeps the full brand in the toolbar and centers the title", async () => {
   // A wide collapsed bar is not narrow: the toolbar carries the full brand
   // block beside the centered title.
   const app = await open(FIXTURE, { ...WIDE, modules: modulesFor("native", "full", true) });
@@ -413,11 +422,11 @@ test("NativeShell wide toolbar centers the title within its pane and clears bran
   expect(overlaps(subtitle, actions)).toBe(false);
 });
 
-test("NativeShell wide expanded window centers the toolbar title in its pane", async () => {
+test("NativeShell wide expanded window centers the toolbar title in its pane with the brand in the toolbar", async () => {
   const app = await open(FIXTURE, { ...WIDE, modules: modulesFor("native", "full") });
   const title = app.layout("id:native-shell-title");
   const region = app.layout("id:native-title-region");
-  const brand = app.layout("id:native-sidebar-brand");
+  const brand = app.layout("id:native-toolbar-brand");
   const actions = app.layout("id:brand-actions");
   expect(title).not.toBeNull();
   expect(region).not.toBeNull();
@@ -426,6 +435,7 @@ test("NativeShell wide expanded window centers the toolbar title in its pane", a
   expect(Math.abs(centerOf(title) - centerOf(region))).toBeLessThanOrEqual(8);
   expect(overlaps(title, brand)).toBe(false);
   expect(overlaps(title, actions)).toBe(false);
+  expect(app.shows("id:native-sidebar-brand")).toBe(false);
 });
 
 test("UnifiedShell wide expanded window centers the title and keeps the brand in the sidebar control row", async () => {

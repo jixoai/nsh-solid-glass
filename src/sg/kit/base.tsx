@@ -41,6 +41,7 @@ import { GlassCheckbox, GlassNumberInput, GlassOtpInput, GlassProgress, GlassRad
 import { Icon, type IconName } from "../Icon";
 import { badge, control, corners, field, hovered, pane, panel, popover, primary, R, selected, toneInk, toneToken } from "../materials";
 import { concentric, MOTION, motion, POPUP_EXIT, POPUP_START, popupMotion } from "../motion";
+import { capsuleSelectedRadius, inCapsule } from "../capsule";
 import { glassTooltipBubble } from "../tooltip-bubble";
 
 // ---------------------------------------------------------------------------
@@ -217,6 +218,7 @@ export function Button(props: ButtonProps) {
           ...(props.fullWidth ? { width: "100%" } : {}),
         },
         props.style ?? {},
+        ...(isSelected() && inCapsule() ? [corners(capsuleSelectedRadius())] : []),
       ]}
     >
       {props.leading}
@@ -288,6 +290,7 @@ export function IconButton(props: IconButtonProps) {
           ...(shape() === "circle" ? corners(R.pill) : corners(R.control)),
         },
         props.style ?? {},
+        ...(isSelected() && inCapsule() ? [corners(capsuleSelectedRadius())] : []),
       ]}
     >
       <If when={Boolean(props.loading)}>

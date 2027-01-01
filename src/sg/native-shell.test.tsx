@@ -29,15 +29,18 @@ test("groups the sidebar, shows counts and follows navigation", async () => {
   const app = await open("./native-shell.fixture.tsx", { width: 1280, height: 900 });
 
   // The header defaults to the active item; the sidebar groups both sections.
-  // This fixture shares the 192 pt sidebar TitleBar pane with a `sidebarHeader`
-  // slot (a Chip), so the brand shrinks to its glyph mark (the slot takes the
-  // room the full name/subtitle would need); the brand leaves the sidebar body.
+  // The brand lives in the main toolbar row on every mode — expanded included
+  // (feat-sg-native-topbar-brand): the glyph tile ("N") and the brand block
+  // render in `native-toolbar-brand`, and the brand leaves the sidebar body
+  // and its TitleBar pane (which keeps only the collapse toggle + slot).
   expect(app.accessibility("id:native-shell-title")?.name).toBe("Inbox");
-  // The brand's glyph tile ("N") renders beside the slot; the name/subtitle do not.
-  expect(app.layout("id:native-sidebar-brand")).not.toBeNull();
+  expect(app.layout("id:native-toolbar-brand")).not.toBeNull();
+  expect(app.shows("id:native-sidebar-brand")).toBe(false);
   expect(app.shows("text:N")).toBe(true);
-  expect(app.shows("text:Northwind")).toBe(false);
+  expect(app.shows("id:native-toolbar-brand >> text:Northwind")).toBe(true);
+  expect(app.shows("id:native-toolbar-brand >> text:Mail")).toBe(true);
   expect(app.shows("id:native-sidebar >> text:Northwind")).toBe(false);
+  expect(app.shows("id:native-sidebar-header >> id:native-brand-mark")).toBe(false);
   expect(app.shows("text:Mailbox")).toBe(true);
   expect(app.shows("text:Other")).toBe(true);
   expect(app.shows("text:12")).toBe(true);
@@ -713,6 +716,82 @@ test("the sidebar top band paints the fallback fill only where no system materia
   expect(windows.shows("id:native-sidebar")).toBe(true);
   expect(windows.shows("id:native-sidebar-bar")).toBe(true);
   expect(windows.viewStyle("id:native-sidebar-bar")?.backgroundColor).toBeUndefined();
+});
+
+test("the sidebar top band on Windows lays the collapse toggle out from the pane padding (no macOS inset, frameless Acrylic)", async () => {
+  // feat-sg-native-topbar-brand / issue #214: on Windows the runtime reports
+  // titleBar().left 0 (the window controls are the caption buttons on the
+  // right), so the sidebar TitleBar pane has no left inset. The shell bakes no
+  // macOS room of its own: the toggle sits at the pane's 8 pt padding (and the
+  // slot after it), never shifted by a fixed ~77 pt traffic-light reserve.
+  const app = await open("./native-shell.fixture.tsx", { width: 1280, height: 900, platform: "windows" });
+  const bar = app.layout("id:native-sidebar-bar");
+  const header = app.layout("id:native-sidebar-header");
+  const toggle = app.layout("id:native-sidebar-header >> label:Collapse sidebar");
+  const slot = app.layout("id:native-sidebar-slot");
+  expect(bar).not.toBeNull();
+  expect(header).not.toBeNull();
+  expect(toggle).not.toBeNull();
+  expect(slot).not.toBeNull();
+  expect(bar!.x).toBe(0);
+  expect(header!.x).toBe(bar!.x);
+  // Pane left padding 8 (nativePanelPadding(true)); no 77/80 macOS room.
+  expect(toggle!.x - bar!.x).toBe(8);
+  expect(toggle!.x).toBeLessThanOrEqual(20);
+  expect(slot!.x).toBeGreaterThanOrEqual(toggle!.x + toggle!.width);
+  // The brand is in the toolbar (and only there; the fixture's brand uses the
+  // legacy glyph tile, so assert the brand wrapper + name/subtitle text).
+  expect(app.shows("id:native-toolbar-brand >> text:Northwind")).toBe(true);
+  expect(app.shows("id:native-sidebar-brand")).toBe(false);
+  // The Windows caption strip owns the right edge; toolbar starts after the pane.
+  expect(app.layout("id:native-toolbar")?.x).toBe(192);
+});
+
+test("the sidebar top band on Windows lays the collapse toggle out from the pane padding (no macOS inset, framed Mica)", async () => {
+  const app = await open("./native-shell-mica.fixture.tsx", {
+    width: 1280,
+    height: 900,
+    platform: "windows",
+    modules: { "nsh/desktop": { titleBar: { height: 44, left: 0, right: 138 } } } as any,
+  });
+  const bar = app.layout("id:native-sidebar-bar");
+  const toggle = app.layout("id:native-sidebar-header >> label:Collapse sidebar");
+  expect(bar).not.toBeNull();
+  expect(toggle).not.toBeNull();
+  expect(bar!.x).toBe(0);
+  expect(toggle!.x - bar!.x).toBe(8);
+  expect(toggle!.x).toBeLessThanOrEqual(20);
+  // No brand in the sidebar pane; the toolbar brand carries it.
+  expect(app.shows("id:native-sidebar-brand")).toBe(false);
+  expect(app.shows("id:native-sidebar-header >> id:native-brand-mark")).toBe(false);
+  expect(app.shows("id:native-sidebar-header >> text:Northwind")).toBe(false);
+  expect(app.shows("id:native-toolbar-brand >> text:Northwind")).toBe(true);
+});
+
+test("a stubbed macOS titleBar().left 77 does not shift the shell's own sidebar pane layout (the runtime TitleBar owns the inset)", async () => {
+  // On macOS the native nsh/base TitleBar adds titleBar().left (≈77 pt) as
+  // automatic left padding when the pane overlaps the traffic lights
+  // (title_bar_insets: max(area.left - left, 0)). That inset is the runtime's:
+  // the shell adds none itself, so the same pane geometry (toggle at the 8 pt
+  // padding) is what the shell lays out on every platform, and a stub left 77
+  // must not double-shift it.
+  const app = await open("./native-shell.fixture.tsx", {
+    width: 1280,
+    height: 900,
+    platform: "macos",
+    modules: { "nsh/desktop": { titleBar: { height: 44, left: 77, right: 0 } } } as any,
+  });
+  const bar = app.layout("id:native-sidebar-bar");
+  const toggle = app.layout("id:native-sidebar-header >> label:Collapse sidebar");
+  expect(bar).not.toBeNull();
+  expect(toggle).not.toBeNull();
+  expect(bar!.x).toBe(0);
+  expect(toggle!.x - bar!.x).toBe(8);
+  // The brand is in the toolbar now; the 77 pt pane shrinkage no longer
+  // applies to it (it stays full: mark + name + subtitle).
+  expect(app.shows("id:native-toolbar-brand >> text:Northwind")).toBe(true);
+  expect(app.shows("id:native-toolbar-brand >> text:Mail")).toBe(true);
+  expect(app.shows("id:native-sidebar-brand")).toBe(false);
 });
 
 test("the Mica NativeShell on Windows draws the sidebar band with the 40% wash", async () => {

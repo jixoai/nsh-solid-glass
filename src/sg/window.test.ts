@@ -110,18 +110,17 @@ test("readouts and content padding follow the mode", () => {
   expect(contentPaddingFor("compact")).toBeLessThan(contentPaddingFor("full"));
 });
 
-test("the toolbar carries the brand whenever the sidebar TitleBar pane does not", () => {
-  // Only the expanded sidebar has its own TitleBar pane to carry the brand;
-  // collapsed, drawer (open or closed — its overlay is search-only) and the
-  // phone layout all put the brand block in the toolbar. Narrow bars shrink
-  // it to the mark in the shell skin, not here.
-  expect(nativeToolbarBrandShown("full", false, false)).toBe(false);
-  expect(nativeToolbarBrandShown("collapsed", false, false)).toBe(true);
-  expect(nativeToolbarBrandShown("drawer", false, false)).toBe(true);
-  expect(nativeToolbarBrandShown("drawer", false, true)).toBe(true);
-  expect(nativeToolbarBrandShown("drawer", true, false)).toBe(true);
-  expect(nativeToolbarBrandShown("mobile", false, false)).toBe(true);
-  expect(nativeToolbarBrandShown("mobile", true, true)).toBe(true);
+test("the toolbar always carries the brand on every sidebar mode", () => {
+  // Since feat-sg-native-topbar-brand (issue #214) the brand lives in the main
+  // toolbar row on every mode — expanded `full` included; the sidebar TitleBar
+  // pane keeps only the collapse toggle and the sidebarHeader slot. The legacy
+  // flags stay in the signature and no longer change the answer; narrow bars
+  // shrink the brand to the mark in the shell skin, not here.
+  for (const mode of ["full", "collapsed", "drawer", "mobile"] as const) {
+    expect(nativeToolbarBrandShown(mode)).toBe(true);
+    expect(nativeToolbarBrandShown(mode, true, true)).toBe(true);
+    expect(nativeToolbarBrandShown(mode, false, false)).toBe(true);
+  }
 });
 
 test("shellSidebarBrandForm: the sidebar pane's brand shrinks to the mark when the runtime left inset takes the room", () => {

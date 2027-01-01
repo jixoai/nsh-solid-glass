@@ -1047,6 +1047,7 @@ catalog:
       body: 侧栏、工具栏与底部导航都是公共布局自身的部件。
       note: 布局读取真实宽度；侧栏会收起，手机底栏会出现。
       status: 原生气质状态
+      alert: 提醒
     unifiedShell:
       start: 开始
       components: 组件
