@@ -106,8 +106,9 @@ goes through `t()` from `nsh/i18n`; copy lives only in `locales/<name>.en.yml` a
 
 With no `brand.logo`/`brand.glyph`, all three shells render `GlassMark` (an inline
 `data:image/svg+xml;base64` image; the public layer imports no file assets). Pass your own
-`brand={{ name, subtitle?, glyph?, logo? }}`. `brand.version` shows the Solid Glass release chip in
-the demo; a consumer passes its own header meta instead.
+`brand={{ name, subtitle?, glyph?, logo? }}` and `brandMode: "none" | "logo" | "full"` (default
+`"full"`). `brand.version` shows the Solid Glass release chip in the demo; a consumer passes its own
+header meta instead. `edgeFade` (default `false`) fades the scrolling nav edge into the background.
 
 ## Width, safe areas and back
 

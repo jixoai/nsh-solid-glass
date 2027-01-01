@@ -6,7 +6,7 @@ description: 'Build native apps with the Solid Glass component library for Nativ
 # Solid Glass for Native Shell
 
 Solid Glass is a native TSX component library for [Native Shell (NSH)](https://nsh.dev):
-`280` public components in `39` modules, three window shells on one contract, the compact
+`281` public components in `39` modules, three window shells on one contract, the compact
 `SmallWindow`, and the `theme/solid-glass.json` material source — compiled and rendered by `nsh`
 on macOS, Windows, Linux/GTK, iOS, Android and web. It is **NSH-only** (no npm package, no React or
 DOM adapter).
@@ -37,8 +37,7 @@ Plain-text index for models: `llms.txt` and `llms-full.txt` at the repo root and
 ## Install (the supported route)
 
 There is **no verified `nsh add` recipe** on pinned nsh 0.11.1; the supported route is a git
-submodule at a tag plus one local barrel (the audit and exact blockers are in
-[references/getting-started.md](references/getting-started.md#nsh-add-audit)).
+submodule at a tag plus one local barrel (audit: [references/getting-started.md](references/getting-started.md#nsh-add-audit)).
 
 ```sh
 git submodule add https://github.com/jixoai/nsh-solid-glass.git vendor/nsh-solid-glass
@@ -51,9 +50,9 @@ export * from "../../vendor/nsh-solid-glass/src/sg/index";
 ```
 
 `nsh.json`: point `"theme"` at `"./vendor/nsh-solid-glass/theme/solid-glass.json"` and keep the
-hidden-title-bar transparent window the shells draw into. Every file that styles UI imports from the
-barrel, never `nsh/base` controls directly (`Select`/`Combobox` come from the barrel; the consumer
-lint enforces it). The public layer imports no file assets, so a submodule outside the app root works.
+hidden-title-bar transparent window the shells draw into. UI files import only from the barrel,
+never `nsh/base` controls directly (`Select`/`Combobox` come from the barrel; the consumer lint
+enforces it). The public layer imports no file assets, so the submodule can live outside the app root.
 
 ## The entry points
 
@@ -124,27 +123,12 @@ document is `docs/ICONS.md` and the template `assets/icon.icon`.
 
 ## Testing practice (nsh#9240)
 
-**One app per test.** Under `nsh test` every `open()` starts an app the runner closes only when its
-test ends; under `--target` each `open()` also starts a host + dev server (139 opens peaked at
-~8.3 GB; four concurrent runs panicked macOS). So:
-
-```ts
-for (const page of pages) {
-  test(`page ${page}`, async () => {
-    const app = await open("./App.tsx", { width: 1440, height: 900 });
-    expect(app.shows("id:sg-page")).toBe(true);
-  });
-}
-```
-
-Never a loop of `open()` inside one test, never `open(` in `beforeAll`/`afterAll`, one `open` per
-`beforeEach` at most; matrices declare `for (...) test(...)` cases. The app inherits the gate from
-its Solid Glass copy:
-
-```sh
-node third_party/nsh-solid-glass/scripts/check-test-practice.mjs --root .
-node third_party/nsh-solid-glass/scripts/check-test-practice.mjs --self-test
-```
+**One app per test.** Every `open()` starts an app the runner closes only when its test ends
+(under `--target` also a host + dev server: 139 opens peaked at ~8.3 GB, four concurrent runs
+panicked macOS). A matrix declares `for (...) test(...)` cases; never a loop of `open()` inside a
+test, never `open(` in `beforeAll`/`afterAll`, one `open` per `beforeEach` at most. The app inherits
+the gate: `node <sg>/scripts/check-test-practice.mjs --root .` (and `--self-test`); see
+[references/testing.md](references/testing.md).
 
 ## Consumer gates
 
@@ -156,10 +140,7 @@ node <sg>/scripts/lint-solid-glass.mjs --self-test       # prove the gates fire
 node <sg>/scripts/check-test-practice.mjs --self-test
 ```
 
-(`lint-solid-glass.mjs` and `check-test-practice.mjs` are the two `--root` consumer gates; the
-repo-internal corner/motion/i18n gates scan this repository's own `src`/`locales` — keep those
-rules in review.) The full list, what each rule rejects and the minimum consumer CI:
-[references/gates.md](references/gates.md).
+The two `--root` gates are the consumer gates; full list + minimum CI: [references/gates.md](references/gates.md).
 
 ## Pins and upgrades
 
