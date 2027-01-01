@@ -476,17 +476,35 @@ for (const platform of ["windows", "macos"] as const) {
       expect(overlaps(brand, region)).toBe(false);
       expect(overlaps(brand, title)).toBe(false);
       expect(title!.x).toBeGreaterThanOrEqual(region!.x - 0.5);
-      // With the heavy Chip/Btn/Kbd slots (mirroring NativeShellDemo) the brand
-      // wrapper really shrinks at the tight widths (probed: 10 pt at 760, 50 pt
-      // at 800, 150 pt at 900) while the mark inside keeps its non-shrinking
-      // 24 pt holder; at 1280 the brand keeps the full 191 pt block and the
-      // title is centered. Mutating minWidth 72 → 0 collapses the region
-      // (null at 760/800, 31 pt at 900) and fails the region/title assertions.
-      expect(brand!.width).toBeGreaterThan(0);
+      // With the heavy Chip/Btn/Kbd slots (mirroring NativeShellDemo plus a
+      // toolbarLeading Back Btn) the brand wrapper really shrinks at the tight
+      // widths (probed: 24 pt at 760, 50 pt at 800, 150 pt at 900) while its
+      // 24 pt minWidth keeps the non-shrinking mark inside: the wrapper never
+      // goes below the mark, so the mark can never paint over the leading
+      // capsule. At 1280 the brand keeps the full 191 pt block and the title is
+      // centered. Mutating minWidth 72 → 0 collapses the region (null at
+      // 760/800, 31 pt at 900) and fails the region/title assertions; mutating
+      // the wrapper minWidth 24 → 0 shrinks the wrapper to 10 pt and the mark
+      // overflows it (fails the mark-inside-wrapper / overlap assertions).
+      expect(brand!.width).toBeGreaterThanOrEqual(24);
       expect(brand!.width).toBeLessThanOrEqual(191);
       const mark = app.layout("id:native-toolbar-brand >> id:native-brand-mark");
       expect(mark).not.toBeNull();
       expect(mark!.width).toBe(24);
+      // The mark stays inside its wrapper (a wrapper narrower than 24 would let
+      // the non-shrinking mark paint past it over the sibling).
+      expect(mark!.x).toBeGreaterThanOrEqual(brand!.x - 0.5);
+      expect(mark!.x + mark!.width).toBeLessThanOrEqual(brand!.x + brand!.width + 0.5);
+      // No overlap with the leading capsule or its Back button (or any other
+      // toolbar sibling): the wrapper ends at or before the leading capsule.
+      const leading = app.layout("id:native-capsule-leading");
+      const back = app.layout("label:Back");
+      expect(leading).not.toBeNull();
+      expect(back).not.toBeNull();
+      expect(brand!.x + brand!.width).toBeLessThanOrEqual(leading!.x + 0.5);
+      expect(overlaps(brand, leading)).toBe(false);
+      expect(overlaps(mark, leading)).toBe(false);
+      expect(overlaps(mark, back)).toBe(false);
       if (width < 1280) expect(brand!.width).toBeLessThan(191);
       if (width === 1280) {
         expect(brand!.width).toBe(191);
@@ -503,12 +521,82 @@ for (const platform of ["windows", "macos"] as const) {
   }
 }
 
+for (const width of [760, 800] as const) {
+  test(`NativeShell short brand + heavy slots at ${width} on windows: the 24 pt wrapper holds the mark (no overflow over the leading capsule or Back), title region stays at its floor`, async () => {
+    // The P2 regression from the PR #217 final delta check: with a short brand
+    // and heavy slots at 760, the wrapper used to shrink to 10 pt while the
+    // 24 pt mark painted past it over the leading capsule (6×24 overlap) and
+    // the Back button (3×24); the wrapper's minWidth: 24 now keeps the mark
+    // inside and the leading capsule after the wrapper.
+    const app = await open(FIXTURE, {
+      width,
+      height: 800,
+      platform: "windows",
+      modules: modulesFor("native", "full", false, { slots: true, left: 0, right: 138 }),
+    });
+    const brand = app.layout("id:native-toolbar-brand");
+    const mark = app.layout("id:native-toolbar-brand >> id:native-brand-mark");
+    const region = app.layout("id:native-title-region");
+    const title = app.layout("id:native-shell-title");
+    const leading = app.layout("id:native-capsule-leading");
+    const back = app.layout("label:Back");
+    expect(brand).not.toBeNull();
+    expect(mark).not.toBeNull();
+    expect(region).not.toBeNull();
+    expect(title).not.toBeNull();
+    expect(leading).not.toBeNull();
+    expect(back).not.toBeNull();
+    expect(brand!.width).toBeGreaterThanOrEqual(24);
+    expect(mark!.width).toBe(24);
+    expect(mark!.x).toBeGreaterThanOrEqual(brand!.x - 0.5);
+    expect(mark!.x + mark!.width).toBeLessThanOrEqual(brand!.x + brand!.width + 0.5);
+    expect(overlaps(mark, leading)).toBe(false);
+    expect(overlaps(mark, back)).toBe(false);
+    expect(overlaps(brand, leading)).toBe(false);
+    expect(brand!.x + brand!.width).toBeLessThanOrEqual(leading!.x + 0.5);
+    // P1 floor keeps holding: the region stays at 72 with a non-empty title.
+    expect(region!.width).toBeGreaterThanOrEqual(72);
+    expect(title!.width).toBeGreaterThan(0);
+    expect(overlaps(brand, region)).toBe(false);
+  });
+}
+
+for (const width of [762, 764] as const) {
+  test(`NativeShell long brand with heavy slots at ${width} (the old 4×24/2×24 overlap range) keeps the mark inside its wrapper`, async () => {
+    // 762 and 764 were the other overlap widths (mark∩capsule 4×24 / 2×24); the
+    // wrapper floor holds across the range.
+    const app = await open(FIXTURE, {
+      width,
+      height: 800,
+      platform: "windows",
+      modules: modulesFor("native", "full", false, { long: true, slots: true, left: 0, right: 138 }),
+    });
+    const brand = app.layout("id:native-toolbar-brand");
+    const mark = app.layout("id:native-toolbar-brand >> id:native-brand-mark");
+    const leading = app.layout("id:native-capsule-leading");
+    const region = app.layout("id:native-title-region");
+    const title = app.layout("id:native-shell-title");
+    expect(brand).not.toBeNull();
+    expect(mark).not.toBeNull();
+    expect(leading).not.toBeNull();
+    expect(region).not.toBeNull();
+    expect(title).not.toBeNull();
+    expect(brand!.width).toBeGreaterThanOrEqual(24);
+    expect(mark!.x).toBeGreaterThanOrEqual(brand!.x - 0.5);
+    expect(mark!.x + mark!.width).toBeLessThanOrEqual(brand!.x + brand!.width + 0.5);
+    expect(overlaps(mark, leading)).toBe(false);
+    expect(overlaps(brand, leading)).toBe(false);
+    expect(region!.width).toBeGreaterThanOrEqual(72);
+    expect(title!.width).toBeGreaterThan(0);
+  });
+}
+
 test("NativeShell long brand name inside the toolbar ellipsizes in its wrapper and never overflows the toolbar (constrained width)", async () => {
   // The NativeShell long-name/ellipsis case the review flagged as dropped: at a
-  // constrained toolbar width the brand wrapper shrinks (minWidth: 0,
-  // flexShrink: 1) with the mark kept at 24 (ShellBrandBlock's non-shrinking
-  // holder) and its right edge stays inside the toolbar, while the title
-  // region and title remain laid out.
+  // constrained toolbar width the brand wrapper shrinks (minWidth: 24,
+  // flexShrink: 1 — the mark's floor) with the mark kept at 24 (ShellBrandBlock's
+  // non-shrinking holder) and its right edge stays inside the toolbar, while the
+  // title region and title remain laid out.
   const app = await open(FIXTURE, { width: 900, height: 800, platform: "macos", modules: modulesFor("native", "full", false, { long: true, slots: true, left: 0 }) });
   const bar = app.layout("id:native-toolbar");
   const brand = app.layout("id:native-toolbar-brand");

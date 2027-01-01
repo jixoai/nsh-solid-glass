@@ -21,6 +21,10 @@ const items: ShellItem[] = [
 
 const route = signal("alpha");
 const brand = { name: "Northwind", subtitle: "Mail" };
+// `NSH_SG_BRAND_SLOTS=1` mounts heavy toolbar slots mirroring NativeShellDemo's
+// real chrome (two Chip meta badges, Btn refresh/more actions, a GitHub Btn in
+// headerActions, Kbd ⌘K search) plus a toolbarLeading Back Btn (a public slot
+// shipped fixtures use), so the tight-width layout really compresses.
 // Long brand names prove the sidebar panes shrink/ellipsize the name column
 // instead of overflowing the pane (a long name must clip inside the brand
 // wrapper while the mark itself keeps its width).

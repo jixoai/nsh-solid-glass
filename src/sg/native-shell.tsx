@@ -872,7 +872,7 @@ export function NativeShell(props: NativeShellProps) {
         {circleButton("panel-left", mode() === "drawer" ? (drawer() ? label("closeMenu") : label("openMenu")) : label("expandSidebar"), toggleSidebar, drawer())}
       </If>
       <If when={brandShown() && nativeToolbarBrandShown(mode(), compactToolbar(), drawer())}>
-        <View testID="native-toolbar-brand" style={{ flexDirection: "row", alignItems: "center", minWidth: 0, flexShrink: 1 }}>
+        <View testID="native-toolbar-brand" style={{ flexDirection: "row", alignItems: "center", minWidth: 24, flexShrink: 1 }}>
           <ShellBrandBlock brand={brand} mode={brandMode} compact={brandCompact} markTestID="native-brand-mark" size={24} />
         </View>
       </If>
