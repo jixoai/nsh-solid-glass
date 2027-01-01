@@ -20,7 +20,7 @@ picker chip and the State tab disagree and the host has to diff consecutive pair
   state on the same update. Pure helper `previewVariantState(variant)` (validated state or
   `undefined`) in `src/sg/preview/catalog.ts` + barrel export + `check-kit-coverage.mjs`
   allowlist.
-- Default `false` → existing consumers see no change.. Demo `ComponentsPreviewPanel` does not
+- Default `false` → existing consumers see no change. Demo `ComponentsPreviewPanel` does not
   opt in (its variants carry no `previewState` mapping).
 - Docs: INTEGRATION PreviewPanel contract + next-release migration note, AGENTS bullet or
   contract line, tests (`catalog.test.ts` pure, `panel.test.tsx` live: opt-in sync for a

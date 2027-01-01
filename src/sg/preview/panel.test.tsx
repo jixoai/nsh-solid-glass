@@ -417,3 +417,90 @@ test("panel: edgeFade opts the rail viewport into the edge fade mask; off draws 
   await app.waitUntil(() => mask() === "none");
   expect(mask()).toBe("none");
 });
+
+test("panel: syncStateToVariant (opt-in) moves the State tab and rendered scenario with a mapped variant", async () => {
+  const app = await open("./preview-variant-state.fixture.tsx", VIEWPORT);
+  expect(app.texts("id:vs-sync-mode").join("")).toBe("omitted");
+  // Opt in: cycle omitted -> true.
+  await app.press("label:Cycle state sync");
+  await app.waitUntil(() => app.texts("id:vs-sync-mode").join("") === "true");
+  // Pick the variant mapped to the declared `loading` state: the State tab and
+  // the renderer receive `loading` on the same update.
+  await app.press("id:vs-variant-picker-select");
+  await app.press("text:Loading variant");
+  await app.waitUntil(() => app.shows("text:Widget · loading · loading"));
+  expect(app.shows("text:Widget · loading · loading")).toBe(true);
+  expect(app.shows("id:vs-render-loading")).toBe(true);
+  expect(app.texts()).toContain("Widget:loading:loading");
+  expect(app.texts()).toContain("Loading variant · loading");
+  expect(app.texts()).toContain("loading is declared and rendered live.");
+});
+
+test("panel: syncStateToVariant omitted keeps the previous State tab when a mapped variant is picked", async () => {
+  const app = await open("./preview-variant-state.fixture.tsx", VIEWPORT);
+  expect(app.texts("id:vs-sync-mode").join("")).toBe("omitted");
+  await app.press("id:vs-variant-picker-select");
+  await app.press("text:Loading variant");
+  await app.waitUntil(() => app.shows("text:Widget · loading · default"));
+  expect(app.shows("text:Widget · loading · default")).toBe(true);
+  expect(app.texts()).toContain("Widget:loading:default");
+  expect(app.texts()).not.toContain("Widget:loading:loading");
+});
+
+test("panel: syncStateToVariant false keeps the previous State tab when a mapped variant is picked", async () => {
+  const app = await open("./preview-variant-state.fixture.tsx", VIEWPORT);
+  await app.press("label:Cycle state sync");
+  await app.press("label:Cycle state sync");
+  await app.waitUntil(() => app.texts("id:vs-sync-mode").join("") === "false");
+  await app.press("id:vs-variant-picker-select");
+  await app.press("text:Loading variant");
+  await app.waitUntil(() => app.shows("text:Widget · loading · default"));
+  expect(app.texts()).toContain("Widget:loading:default");
+});
+
+test("panel: syncStateToVariant leaves the State tab unchanged for an unmapped variant", async () => {
+  const app = await open("./preview-variant-state.fixture.tsx", VIEWPORT);
+  await app.press("label:Cycle state sync");
+  await app.waitUntil(() => app.texts("id:vs-sync-mode").join("") === "true");
+  await app.press("id:vs-variant-picker-select");
+  await app.press("text:Loading variant");
+  await app.waitUntil(() => app.shows("text:Widget · loading · loading"));
+  // Switching to an unmapped variant keeps the synced state (loading).
+  await app.press("id:vs-variant-picker-select");
+  await app.press("text:Compact card");
+  await app.waitUntil(() => app.shows("text:Widget · compact · loading"));
+  expect(app.shows("text:Widget · compact · loading")).toBe(true);
+  expect(app.texts()).toContain("Widget:compact:loading");
+});
+
+test("panel: syncStateToVariant ignores a mapped state the entry does not declare", async () => {
+  const app = await open("./preview-variant-state.fixture.tsx", VIEWPORT);
+  await app.press("label:Cycle state sync");
+  await app.waitUntil(() => app.texts("id:vs-sync-mode").join("") === "true");
+  // StatusCard maps its `submitting` variant to `loading`, which the entry
+  // does not declare: the State tab stays `default`.
+  await app.press("label:Status card");
+  await app.waitUntil(() => app.shows("id:vs-status-default"));
+  await app.press("id:vs-variant-picker-select");
+  await app.press("text:Submitting");
+  await app.waitUntil(() => app.shows("text:Status · submitting · default"));
+  expect(app.shows("text:Status · submitting · default")).toBe(true);
+  expect(app.texts()).toContain("StatusCard:submitting:default");
+  expect(app.texts()).not.toContain("StatusCard:submitting:loading");
+});
+
+test("panel: a manual state pick still works after syncStateToVariant auto-synced a variant", async () => {
+  const app = await open("./preview-variant-state.fixture.tsx", VIEWPORT);
+  await app.press("label:Cycle state sync");
+  await app.waitUntil(() => app.texts("id:vs-sync-mode").join("") === "true");
+  await app.press("id:vs-variant-picker-select");
+  await app.press("text:Loading variant");
+  await app.waitUntil(() => app.shows("text:Widget · loading · loading"));
+  // Manually pick `empty`: the state follows the pick while the variant stays.
+  await app.press("id:vs-state-picker-select");
+  await app.press("text:empty");
+  await app.waitUntil(() => app.shows("text:Widget · loading · empty"));
+  expect(app.shows("text:Widget · loading · empty")).toBe(true);
+  expect(app.texts()).toContain("Widget:loading:empty");
+  expect(app.texts()).toContain("empty is declared and rendered live.");
+});

@@ -17,6 +17,7 @@ export {
   previewResolveVariant,
   previewStateOptions,
   previewSupportFor,
+  previewVariantState,
   resolvePreviewPanelLabels,
 } from "./catalog";
 export type {

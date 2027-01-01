@@ -199,6 +199,16 @@ export function previewResolveVariant(entry: PreviewCatalogEntry, id: string | n
   return found ?? entry.variants[0];
 }
 
+/** The state a variant maps to through `variant.props.previewState`, when that
+ * value is a string in `PREVIEW_STATES`; otherwise `undefined`. Pure and
+ * tolerant: an undefined variant, missing props, an unknown string or a
+ * non-string value map to nothing (the panel then leaves the State tab
+ * unchanged). */
+export function previewVariantState(variant: PreviewCatalogVariant | null | undefined): PreviewStateId | undefined {
+  const raw = variant?.props?.previewState;
+  return typeof raw === "string" && isPreviewStateId(raw) ? raw : undefined;
+}
+
 /** A valid state id stays selected even when the entry does not declare it, so
  * the panel can explain it instead of disguising it as default. Unknown or
  * missing ids fall back to `default` when declared, else the first declared

@@ -548,6 +548,8 @@ test("the barrel exports the public preview panel and its catalog helpers", () =
   expect(sg.previewFilterEntries([entry], "wid").length).toBe(1);
   expect(sg.previewGroupEntries([entry], [{ id: "misc", label: "Misc" }])[0].entries.length).toBe(1);
   expect(sg.previewParseSelection([entry], "?entry=Widget&state=error&theme=dark")?.scheme).toBe("dark");
+  expect(sg.previewVariantState({ id: "loading", label: "Loading", props: { previewState: "loading" } })).toBe("loading");
+  expect(sg.previewVariantState({ id: "plain", label: "Plain" })).toBe(undefined);
   expect(sg.PREVIEW_OTHER_CATEGORY.id).toBe("__other");
 });
 test("the barrel exports the AI Elements kit and effects", () => {
