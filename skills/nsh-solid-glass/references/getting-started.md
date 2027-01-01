@@ -16,12 +16,12 @@ Pin a tag (never a floating branch):
 
 ```sh
 git submodule add https://github.com/jixoai/nsh-solid-glass.git vendor/nsh-solid-glass
-git -C vendor/nsh-solid-glass checkout sg-v2.14.0
+git -C vendor/nsh-solid-glass checkout sg-v2.14.1
 git add .gitmodules vendor/nsh-solid-glass
-git commit -m "vendor nsh-solid-glass at sg-v2.14.0"
+git commit -m "vendor nsh-solid-glass at sg-v2.14.1"
 ```
 
-The current pin is `sg-v2.14.0`; `sg-v1.4.0` is the minimum compliant pin (first tag with the MIT
+The current pin is `sg-v2.14.1`; `sg-v1.4.0` is the minimum compliant pin (first tag with the MIT
 `LICENSE`), `sg-v1.6.0` also ships `NOTICE`. (`third_party/nsh-solid-glass` works equally — the
 scripts below take whatever path the submodule lives in.)
 

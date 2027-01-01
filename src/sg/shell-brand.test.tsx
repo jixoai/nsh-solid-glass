@@ -512,7 +512,7 @@ for (const platform of ["windows", "macos"] as const) {
       }
       // The realistic slots render: the heavy Chip meta, both toolbar action
       // Btns, the Kbd search and the headerActions GitHub button (label).
-      expect(app.shows("text:Solid Glass 2.14.0")).toBe(true);
+      expect(app.shows("text:Solid Glass 2.14.1")).toBe(true);
       expect(app.shows("label:Refresh")).toBe(true);
       expect(app.shows("label:More actions")).toBe(true);
       expect(app.shows("text:⌘K")).toBe(true);

@@ -42,7 +42,7 @@ submodule at a tag plus one local barrel (the audit and exact blockers are in
 
 ```sh
 git submodule add https://github.com/jixoai/nsh-solid-glass.git vendor/nsh-solid-glass
-git -C vendor/nsh-solid-glass checkout sg-v2.14.0
+git -C vendor/nsh-solid-glass checkout sg-v2.14.1
 ```
 
 ```ts
@@ -163,6 +163,6 @@ rules in review.) The full list, what each rule rejects and the minimum consumer
 
 ## Pins and upgrades
 
-Consumers pin the current tag (`sg-v2.14.0`) — a submodule checkout, never a floating branch.
+Consumers pin the current tag (`sg-v2.14.1`) — a submodule checkout, never a floating branch.
 `sg-v1.4.0` is the minimum compliant pin (MIT `LICENSE`); `sg-v1.6.0` also ships `NOTICE`.
 Upgrade procedure, tag policy and the migration notes to read: [references/upgrading.md](references/upgrading.md).
