@@ -4509,7 +4509,7 @@ export function contractProblems({ controls, overlays, motionExtras, collections
     }
   }
   // Rule (x) docs guard: current-tree docs must not repeat the pre-#179
-  // Android claims. Frozen pre-sg-v2.14.1 migration-note paragraphs and the
+  // Android claims. Frozen pre-sg-v2.15.0 migration-note paragraphs and the
   // nsh type-doc quote (attributed to the nsh docs in liquid-glass.md §2.1)
   // stay verbatim and are skipped as passages. The allowed marker must be on
   // the same line within 200 chars of the match; a wrapped next line is not
@@ -4551,7 +4551,7 @@ export function contractProblems({ controls, overlays, motionExtras, collections
             inFrozenNote = false;
           }
           const note = /^- \*\*Migration notes for `(sg-v[^`]*?)`/.exec(line);
-          if (note && note[1] !== "sg-v2.14.1") {
+          if (note && note[1] !== "sg-v2.15.0") {
             inFrozenNote = true;
             continue;
           }

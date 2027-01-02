@@ -229,6 +229,13 @@ test("Btn takes custom head/tail nodes, a string icon and the pill shape", async
   // Btn sm: fixed 24 height, control ends 10 + opticalEndInset(11, 24, 14.4) = 12.
   expect(gap("btn-sm", "Btn sm", "left")).toBe(12 + 14 + 6);
   expect(gap("btn-sm", "Btn sm", "right")).toBe(6 + 14 + 12);
+  // Btn sm pill: optical height 24, pill icon end 12 - 7 = 5, pill content end
+  // 10 + opticalEndInset(12, 24, 14.4) = 12; gap 6, icon 14. The label starts
+  // 5 + 14 + 6 = 25 and ends 12 from the right; the natural layout height is 25.
+  expect(gap("btn-pill-sm", "Btn pill sm", "left")).toBe(5 + 14 + 6);
+  expect(gap("btn-pill-sm", "Btn pill sm", "right")).toBe(12);
+  expect(app.layout("id:btn-pill-sm")?.height).toBe(25);
+  expect(app.viewStyle("id:btn-pill-sm")?.cornerRadii).toEqual([999, 999, 999, 999]);
 
   await app.press("label:Btn");
   expect(app.shows("text:Presses: 1")).toBe(true);
@@ -282,7 +289,7 @@ test("LiquidButton native tier: custom nodes and optical padding follow the caps
 
   const native = app.viewStyle("id:native-liquid-custom");
   expect(native?.backgroundColor).toBeUndefined();
-  expect((native?.borderWidths ?? []).every((width) => width === 0)).toBe(true);
+  expect(native?.borderWidths).toBeUndefined();
   expect((native?.boxShadow ?? []).some((layer) => layer.inset && layer.spread === 0.5)).toBe(true);
   expect(app.shows("id:native-mark-head")).toBe(true);
   expect(app.shows("id:native-mark-tail")).toBe(true);

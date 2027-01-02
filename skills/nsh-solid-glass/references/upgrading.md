@@ -5,12 +5,11 @@
 - Releases are tagged `sg-v<major>.<minor>.<patch>`; the public version covers `src/sg/**` (incl.
   the generated inline brand icon) + `theme/solid-glass.json`. `src/pages/**`, `src/shell/**`,
   `src/preview/**` and `App.tsx` are demo code and never part of the version.
-- **Current pin:** `sg-v2.14.1` (patch on top of `sg-v2.14.0`: NativeShell top-bar brand, Windows
-  sidebar band without the macOS inset, capsule all-pill radius, PreviewPanel `syncStateToVariant`
-  opt-in; 1098 tests in 82 files, contract gate 985, i18n 4001 keys). `sg-v2.14.0` was the
-  additive minor (unified shell header brand + `brandMode`, `edgeFade`, Liquid Glass nsh#9376
-  (`liquidButtonControl`), Vitro icon standard, consumer agent docs/`llms.txt`); README screenshots
-  recaptured on `sg-v2.14.1`.
+- **Current pin:** `sg-v2.15.0` (additive minor on top of `sg-v2.14.1`: `ButtonIcon` icon nodes,
+  `shape: "control" | "pill"`, `opticalEndInset` end padding, `LiquidButton` capsule→pill /
+  rounded→control; 1109 tests in 83 files, contract gate 1032, i18n 4002 keys). `sg-v2.14.1`
+  added the NativeShell top-bar brand and `syncStateToVariant`; README screenshots recaptured
+  on `sg-v2.14.1` (chips read `Solid Glass v2.14.1`, recapture pending).
 - **Minimum compliant pin:** `sg-v1.4.0` (first tag with the MIT `LICENSE`); `sg-v1.6.0` also ships
   `NOTICE`. Earlier tags predate the license files — do not pin them for new work.
 - **Pin a tag or an explicit commit, never a floating branch.** Breaking changes are called out in

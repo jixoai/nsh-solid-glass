@@ -67,6 +67,7 @@ function Gallery() {
         <Btn testID="btn-string" kind="primary" label="Btn string" icon="check" iconRight="chevron-right" />
         <Btn testID="btn-sm" label="Btn sm" size="sm" icon="check" iconRight="chevron-right" />
         <Btn testID="btn-pill" label="Btn pill" shape="pill" icon="check" />
+        <Btn testID="btn-pill-sm" label="Btn pill sm" size="sm" shape="pill" icon="check" />
         <Btn testID="btn-pill-label" label="Btn pill label" shape="pill" />
         <Btn testID="btn-control-label" label="Btn control" shape="control" />
       </View>
