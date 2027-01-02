@@ -147,9 +147,11 @@ switches the State tab — `previewVariantState(variant)`), `edgeFade?` (default
 `RadioGroup`/`NumberInput`/`OtpInput`/`ShortcutInput`/`Slider`/`Progress` (normalized aliases over
 the `Glass*` controls), plus `GlassField`, `GlassSwitch`, `GlassCheckbox`, `GlassRadio`,
 `GlassNumberInput`, `GlassOtpInput`, `GlassShortcutInput`, `GlassProgress`, `GlassSlider`.
-`Button` slots: `leading`, `icon`, `label`, `children`, `iconRight`, `trailing`; `tooltip` attaches
-the glass bubble to the control itself. `Input`/`Textarea` are controlled (`value` + `onChange`) or
-uncontrolled (`defaultValue`), with `invalid` and `error`.
+`Button` slots: `leading`, `icon`, `label`, `children`, `iconRight`, `trailing`; `icon`/`iconRight`
+take a Lucide name or any custom node (`ButtonIcon`, fixed icon box), `shape: "control" | "pill"`
+(per-end optical padding, pure `opticalEndInset`); `tooltip` attaches the glass bubble to the
+control itself. `Input`/`Textarea` are controlled (`value` + `onChange`) or uncontrolled
+(`defaultValue`), with `invalid` and `error`.
 
 ## Navigation, overlays, collections
 

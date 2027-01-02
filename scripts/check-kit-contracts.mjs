@@ -769,6 +769,52 @@
  *       before the review → 984 after the first review → 985 after the final
  *       delta (wrapper minWidth 24 floor case).
  *
+ *   (ah) Button head/tail icon slots + rounded-end optical padding
+ *       (feat-sg-button-icon-slots, issue #225; additive public API; no
+ *       breaking change, no theme/motion/runtime/version change). Internal
+ *       `src/sg/button-slots.tsx` (not exported from the barrel, like
+ *       `./capsule`/`./ground`): `ButtonIcon = IconName | JSX.Element`,
+ *       `ButtonShape = "control" | "pill"`, `BUTTON_LINE_HEIGHT = 1.42`,
+ *       `buttonContentHeight(fontSize, iconSize)` = max(fontSize * 1.42,
+ *       iconSize), the pure `opticalEndInset(radius, height, contentHeight)`
+ *       (cap = min(radius, height/2), top = (height − min(contentHeight,
+ *       height))/2, depth = max(0, cap − top), inset = cap − round(sqrt(max(0,
+ *       cap² − depth²))); non-finite/non-positive → 0) and `IconSlot` (a
+ *       string name draws through `Icon`; any custom node renders in a fixed
+ *       `size × size` View, centred, `flexShrink: 0`, `pointerEvents: "none"`).
+ *       `Button` (`kit/base.tsx`) and `Btn` (`ui.tsx`) take `icon`/`iconRight`
+ *       as `ButtonIcon` (`IconButton.icon` too), add `shape?: ButtonShape`,
+ *       compute `paddingLeft`/`paddingRight` through `buttonEndPadding` (empty
+ *       end → base padding; control ends → base + `opticalEndInset(R.control,
+ *       height, contentHeight)`; pill icon end → `round(max(0, height/2 −
+ *       iconSize/2))`; pill content end → base + `opticalEndInset(height/2,
+ *       height, contentHeight)`), override the surface radius with
+ *       `corners(buttonRadius(shape()))` / `corners(shape() === "pill" ?
+ *       R.pill : R.control)` and render both icons through `IconSlot`;
+ *       loading keeps the spinner in the head slot only and keeps `iconRight`.
+ *       `LiquidButtonProps` omits `shape` from `ButtonProps` and declares its
+ *       own `LiquidShape`; `LiquidButton` maps capsule → `shape="pill"` on its
+ *       fallback `<Button shape={shape === "capsule" ? "pill" : "control"} ...>`
+ *       and its native end padding (`geometryShape()`); `liquidButtonControl`
+ *       keeps receiving `shape` (rule ae). The capsule spread stays LAST in
+ *       every style array (rule ag). `opticalEndInset` is re-exported from
+ *       `kit/base.tsx` (allowlisted in `check-kit-coverage`), never from
+ *       `./button-slots` directly. `Button`/`Btn` end gaps measured by
+ *       `icon-slots.test.tsx`: control sm 12 / md 15 / lg 18, pill content sm
+ *       13 / md 17 / lg 21, pill icon sm 7 / md 9 / lg 11; `Btn` sm 12, md 14
+ *       control / 17 pill content / 10 pill icon. Preview: `BUTTON_VARIANTS`
+ *       gains `pill` and `custom-icon` (`preview.variant.customIcon`, 5 → 7
+ *       variants; 140 entries / 281 components / 39 modules unchanged). Probes
+ *       (53 `problems.push` checks) + 46 self-test negatives: dropping a
+ *       type/field, the line-height constant, the cap formula/clamp, the
+ *       `IconSlot` custom box or string branch, a loading `iconRight` branch,
+ *       the shape radius, the per-end padding, the Btn or LiquidButton mapping,
+ *       the capsule ordering, the barrel exclusion, the base re-export, the
+ *       Preview variant or the docs mentions all fail. Self-tests: 985 → 1031
+ *       checks passed on this tree (+46 cases: 46 rule-ah negatives plus the
+ *       good-fixture needles; the good fixture gains
+ *       `buttonSlots`, the base/ui/liquid/preview/docs needles).
+ *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
  *
@@ -1312,7 +1358,7 @@ function unifiedBarStyleProblems(code) {
   return problems;
 }
 
-export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, blurGate = "", liquid = "", shellCore = "", windowSource = "", capsule = "", barrelSource = "", uiSource = "", shells = {}, kitLayout = "", appSource = "", nshConfig = "", consumer = "", ai = "", solid = "", composition = "", smallWindow = "", aiChatView = "", aiChatIndex = "", aiChatController = "", aiChatSpecimen = "", aiChatManifest = "", aiChatCommand = "", aiChatCommandSpecimen = "", aiChatCommandManifest = "", aiBarrel = "", decision = "", decisionManifest = "", decisionSpecimen = "", decisionBarrel = "", navigation = "", stats = "", statsManifest = "", statsSpecimen = "", statsBarrel = "", previewCatalog = "", previewPanel = "", previewIndex = "", previewFiles = null, previewBarrel = "", previewManifest = "", previewSpecimen = "", previewDemoPanel = "", previewDemoHelpers = "", progressiveBlur = "", layoutSource = "", nativeShellSource = "", unifiedShellSource = "", shellSpecimen = "", ground = "", pbPage = "", layoutPage = "", pageTransition = "", navPageSpecimen = "", docs = null }) {
+export function contractProblems({ controls, overlays, motionExtras, collections, base, effects, hud, materials, blurGate = "", liquid = "", shellCore = "", windowSource = "", capsule = "", buttonSlots = "", barrelSource = "", uiSource = "", shells = {}, kitLayout = "", appSource = "", nshConfig = "", consumer = "", ai = "", solid = "", composition = "", smallWindow = "", aiChatView = "", aiChatIndex = "", aiChatController = "", aiChatSpecimen = "", aiChatManifest = "", aiChatCommand = "", aiChatCommandSpecimen = "", aiChatCommandManifest = "", aiBarrel = "", decision = "", decisionManifest = "", decisionSpecimen = "", decisionBarrel = "", navigation = "", stats = "", statsManifest = "", statsSpecimen = "", statsBarrel = "", previewCatalog = "", previewPanel = "", previewIndex = "", previewFiles = null, previewBarrel = "", previewManifest = "", previewSpecimen = "", previewDemoPanel = "", previewDemoHelpers = "", progressiveBlur = "", layoutSource = "", nativeShellSource = "", unifiedShellSource = "", shellSpecimen = "", ground = "", pbPage = "", layoutPage = "", pageTransition = "", navPageSpecimen = "", docs = null }) {
   const problems = [];
   const step = block(controls, "export function progressIndicatorStyle", "\nexport function ");
   if (!step) problems.push("src/sg/controls.tsx: progressIndicatorStyle is missing");
@@ -5464,6 +5510,222 @@ export function contractProblems({ controls, overlays, motionExtras, collections
       }
     }
   }
+  // Rule (ah): Button head/tail icon slots + rounded-end optical padding
+  // (feat-sg-button-icon-slots, issue #225; additive public API; no theme/
+  // motion/runtime/version change). Internal `src/sg/button-slots.tsx` (not
+  // exported from the barrel, like `./capsule`/`./ground`) holds the shared
+  // `ButtonIcon = IconName | JSX.Element`, `ButtonShape = "control" | "pill"`,
+  // `BUTTON_LINE_HEIGHT = 1.42`, the pure geometric `opticalEndInset(radius,
+  // height, contentHeight)` (cap = min(radius, height/2), top = (height -
+  // min(contentHeight, height))/2, depth = max(0, cap - top), inset = cap -
+  // sqrt(max(0, cap^2 - depth^2)), rounded to whole points, non-finite/non-
+  // positive -> 0) and the fixed icon box (`IconSlot`: a string draws through
+  // `Icon`; any custom node renders inside a size x size centred, non-
+  // shrinking, pointer-transparent View). `ButtonProps`/`IconButtonProps`/
+  // `Btn`/`LiquidButtonProps` take `ButtonIcon` on `icon`/`iconRight`/`icon`;
+  // `Button`/`Btn` add `shape?: ButtonShape` and compute `paddingLeft`/
+  // `paddingRight` from `buttonEndPadding` (control ends add
+  // `opticalEndInset(R.control, ...)`, pill icon ends use `height/2 -
+  // iconSize/2`, pill content ends add the half-height cap inset, an empty
+  // end keeps the base padding); `Button`/`Btn` override the surface radius
+  // with `corners(buttonRadius(shape()))`/`corners(shape() === "pill" ?
+  // R.pill : R.control)`; `LiquidButtonProps` omits `shape` and maps capsule
+  // -> `shape="pill"` on its fallback `<Button shape={shape === "capsule" ?
+  // "pill" : "control"} ...>` and its own end padding; the capsule spread
+  // stays LAST in every style array (rule ag). `opticalEndInset` is
+  // re-exported from `kit/base.tsx` (allowlisted in check-kit-coverage), not
+  // from `./button-slots` directly. Preview: `BUTTON_VARIANTS` gains
+  // `custom-icon` and `pill` with `preview.variant.customIcon`. Probes +
+  // self-test negatives: dropping a type/field, the line-height constant, the
+  // cap formula/clamp, the IconSlot custom box or string branch, a loading
+  // iconRight branch, the shape radius, the per-end padding, the Btn or
+  // LiquidButton mapping, the capsule ordering, the barrel exclusion, the
+  // base re-export, the Preview variant or the docs mentions all fail.
+  if (buttonSlots) {
+    const clean = stripComments(buttonSlots);
+    if (!/export const BUTTON_LINE_HEIGHT = 1\.42;/.test(clean)) {
+      problems.push("src/sg/button-slots.tsx must export BUTTON_LINE_HEIGHT = 1.42 (the label block the optical inset measures against)");
+    }
+    if (!/export type ButtonShape = "control" \| "pill";/.test(clean)) {
+      problems.push("src/sg/button-slots.tsx must export type ButtonShape = \"control\" | \"pill\"");
+    }
+    if (!/export type ButtonIcon = IconName \| JSX\.Element;/.test(clean)) {
+      problems.push("src/sg/button-slots.tsx must export type ButtonIcon = IconName | JSX.Element");
+    }
+    const insetFn = functionDefinition(clean, "export function opticalEndInset(");
+    if (!insetFn) {
+      problems.push("src/sg/button-slots.tsx must export opticalEndInset(radius, height, contentHeight)");
+    } else {
+      if (!/Math\.min\(radius, height \/ 2\)/.test(insetFn)) {
+        problems.push("opticalEndInset must clamp the cap radius to min(radius, height / 2)");
+      }
+      if (!/\/ 2/.test(insetFn) || !/Math\.sqrt\(Math\.max\(0,/.test(insetFn) || !/Math\.round\(/.test(insetFn)) {
+        problems.push("opticalEndInset must compute cap - sqrt(max(0, cap^2 - depth^2)) rounded to whole points");
+      }
+      if (!/Number\.isFinite\(radius\)/.test(insetFn) || !/Number\.isFinite\(height\)/.test(insetFn) || !/Number\.isFinite\(contentHeight\)/.test(insetFn)) {
+        problems.push("opticalEndInset must return 0 for non-finite inputs");
+      }
+      if (!/radius <= 0 \|\| height <= 0 \|\| contentHeight <= 0/.test(insetFn)) {
+        problems.push("opticalEndInset must return 0 for non-positive inputs");
+      }
+    }
+    const contentFn = functionDefinition(clean, "export function buttonContentHeight(");
+    if (!contentFn || !/Math\.max\(fontSize \* BUTTON_LINE_HEIGHT, iconSize\)/.test(contentFn)) {
+      problems.push("buttonContentHeight must be max(fontSize * BUTTON_LINE_HEIGHT, iconSize)");
+    }
+    if (!/if \(kind === "icon"\) return Math\.round\(Math\.max\(0, height \/ 2 - iconSize \/ 2\)\);/.test(clean)) {
+      problems.push("buttonEndPadding must place a pill icon end at max(0, height / 2 - iconSize / 2) (the icon centre on the cap centre)");
+    }
+    if (!/if \(kind === "none"\) return basePad;/.test(clean)) {
+      problems.push("buttonEndPadding must keep the base padding on an empty end");
+    }
+    if (!/opticalEndInset\(R\.control, height, contentHeight\)/.test(clean) || !/opticalEndInset\(height \/ 2, height, contentHeight\)/.test(clean)) {
+      problems.push("buttonEndPadding must apply opticalEndInset(R.control, ...) on control ends and opticalEndInset(height / 2, ...) on pill content ends");
+    }
+    const iconSlot = functionDefinition(clean, "export function IconSlot(");
+    if (!iconSlot) {
+      problems.push("src/sg/button-slots.tsx must export IconSlot");
+    } else {
+      if (!/typeof props\.icon === "string"/.test(iconSlot)) {
+        problems.push("IconSlot must draw a string icon name through Icon and any other value as-is");
+      }
+      if (!/<Icon name=\{props\.icon as IconName\} size=\{props\.size\} tint=\{props\.tint\} \/>/.test(iconSlot)) {
+        problems.push("IconSlot must render a string IconName through <Icon name={...} size={...} tint={...} />");
+      }
+      if (!/width: props\.size,/.test(iconSlot) || !/height: props\.size,/.test(iconSlot) || !/flexShrink: 0/.test(iconSlot) || !/pointerEvents: "none"/.test(iconSlot) || !/alignItems: "center"/.test(iconSlot) || !/justifyContent: "center"/.test(iconSlot)) {
+        problems.push("IconSlot must wrap a custom node in a fixed size x size box (width/height = size, centred, non-shrinking, pointer-transparent)");
+      }
+    }
+  }
+  if (barrelSource) {
+    const clean = barrelSource.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+    if (/from "\.\/button-slots"/.test(clean)) {
+      problems.push("src/sg/index.ts must not export ./button-slots directly (internal module, like ./capsule and ./ground; opticalEndInset re-exports from ./kit/base)");
+    }
+  }
+  if (base) {
+    const clean = stripComments(base);
+    if (!/export \{ opticalEndInset \} from "\.\.\/button-slots";/.test(clean)) {
+      problems.push("src/sg/kit/base.tsx must re-export opticalEndInset from ../button-slots (the barrel exposes it through ./kit/base)");
+    }
+    if (!/export type \{ ButtonIcon, ButtonShape \} from "\.\.\/button-slots";/.test(clean)) {
+      problems.push("src/sg/kit/base.tsx must re-export the ButtonIcon and ButtonShape types from ../button-slots");
+    }
+    const buttonProps = block(base, "export interface ButtonProps {", "\n}");
+    if (!buttonProps) problems.push("src/sg/kit/base.tsx: ButtonProps is missing");
+    else {
+      if (!/icon\?: ButtonIcon;/.test(buttonProps)) problems.push("ButtonProps.icon must be ButtonIcon (IconName | JSX.Element)");
+      if (!/iconRight\?: ButtonIcon;/.test(buttonProps)) problems.push("ButtonProps.iconRight must be ButtonIcon (IconName | JSX.Element)");
+      if (!/shape\?: ButtonShape;/.test(buttonProps)) problems.push("ButtonProps must offer additive shape?: ButtonShape");
+    }
+    const iconProps = block(base, "export interface IconButtonProps {", "\n}");
+    if (!iconProps || !/icon: ButtonIcon;/.test(iconProps)) {
+      problems.push("IconButtonProps.icon must be ButtonIcon (IconName | JSX.Element)");
+    }
+    const buttonFn = functionDefinition(base, "export function Button(props: ButtonProps)");
+    if (!buttonFn) {
+      problems.push("src/sg/kit/base.tsx: Button is missing");
+    } else {
+      if (!/const shape = \(\) => props\.shape \?\? "control";/.test(buttonFn)) {
+        problems.push("Button must default shape to \"control\"");
+      }
+      if (!/buttonContentHeight\(m\.fontSize, m\.icon\)/.test(buttonFn)) {
+        problems.push("Button must compute its content height from buttonContentHeight(fontSize, icon)");
+      }
+      if (!/paddingLeft: buttonEndPadding\(shape\(\), left, m\.height, m\.paddingHorizontal, content, m\.icon\)/.test(buttonFn) || !/paddingRight: buttonEndPadding\(shape\(\), right, m\.height, m\.paddingHorizontal, content, m\.icon\)/.test(buttonFn) || !/\.\.\.endPad\(\)/.test(buttonFn)) {
+        problems.push("Button must compute paddingLeft/paddingRight from buttonEndPadding(shape(), end, height, basePad, contentHeight, iconSize)");
+      }
+      if (/paddingHorizontal: metrics\(\)\.paddingHorizontal/.test(buttonFn)) {
+        problems.push("Button must not keep a flat paddingHorizontal (each end carries its optical padding)");
+      }
+      if (!/\.\.\.corners\(buttonRadius\(shape\(\)\)\)/.test(buttonFn)) {
+        problems.push("Button must apply corners(buttonRadius(shape())) so a pill wears R.pill while a control keeps R.control");
+      }
+      if (!/<IconSlot icon=\{props\.icon as ButtonIcon\} size=\{metrics\(\)\.icon\} tint=\{ink\(\)\}/.test(buttonFn) || !/<IconSlot icon=\{props\.iconRight as ButtonIcon\} size=\{metrics\(\)\.icon\} tint=\{ink\(\)\}/.test(buttonFn)) {
+        problems.push("Button must render icon and iconRight through IconSlot (custom-node capable on both ends)");
+      }
+      if (!/<If when=\{isBusy\(\)\}>/.test(buttonFn) || !/<If when=\{!isBusy\(\) && hasButtonSlot\(props\.icon\)\}>/.test(buttonFn) || !/<If when=\{hasButtonSlot\(props\.iconRight\)\}>/.test(buttonFn)) {
+        problems.push("Button must keep the spinner in only the head slot while loading and keep iconRight rendering");
+      }
+      if (!/buttonLeftEnd\(\{[\s\S]*?leading: hasButtonSlot\(props\.leading\)/.test(buttonFn) || !/buttonRightEnd\(\{[\s\S]*?trailing: hasButtonSlot\(props\.trailing\)/.test(buttonFn)) {
+        problems.push("Button must derive its end kinds through buttonLeftEnd/buttonRightEnd");
+      }
+      const capsuleEnds = buttonFn.match(/props\.style \?\? \{\},\s*\.\.\.\(inCapsule\(\) \? \[corners\(capsuleSelectedRadius\(\)\)\] : \[\]\)/g) || [];
+      if (capsuleEnds.length < 1) {
+        problems.push("Button must keep the capsule radius spread at the end of its style array (after props.style)");
+      }
+    }
+    const iconFn = functionDefinition(base, "export function IconButton(props: IconButtonProps)");
+    if (!iconFn) {
+      problems.push("src/sg/kit/base.tsx: IconButton is missing");
+    } else {
+      if (!/<IconSlot icon=\{props\.icon\} size=\{metrics\(\)\.icon\} tint=\{ink\(\)\}/.test(iconFn)) {
+        problems.push("IconButton must render its icon through IconSlot (custom-node capable)");
+      }
+      if (!/shape\(\) === "circle" \? corners\(R\.pill\) : corners\(R\.control\)/.test(iconFn)) {
+        problems.push("IconButton must keep its square/circle corner choice");
+      }
+    }
+  }
+  if (uiSource) {
+    const clean = stripComments(uiSource);
+    const btnProps = block(uiSource, "export function Btn(props: {", "}) {");
+    if (!btnProps) problems.push("src/sg/ui.tsx: Btn props are missing");
+    else {
+      if (!/icon\?: ButtonIcon;/.test(btnProps)) problems.push("Btn props must take icon?: ButtonIcon");
+      if (!/iconRight\?: ButtonIcon;/.test(btnProps)) problems.push("Btn props must take additive iconRight?: ButtonIcon");
+      if (!/shape\?: ButtonShape;/.test(btnProps)) problems.push("Btn props must take additive shape?: ButtonShape");
+    }
+    const btnFn = functionDefinition(uiSource, "export function Btn(props: {");
+    if (btnFn) {
+      if (!/buttonContentHeight\(fontSize, icon\)/.test(btnFn) || !/paddingLeft: buttonEndPadding\(shape\(\), left, metrics\.height, metrics\.padX, metrics\.content, metrics\.icon\)/.test(btnFn) || !/paddingRight: buttonEndPadding\(shape\(\), right, metrics\.height, metrics\.padX, metrics\.content, metrics\.icon\)/.test(btnFn) || !/\.\.\.endPad\(\)/.test(btnFn)) {
+        problems.push("Btn must compute its per-end padding from buttonEndPadding with the control/pill shape");
+      }
+      if (!/\.\.\.corners\(shape\(\) === "pill" \? R\.pill : R\.control\)/.test(btnFn)) {
+        problems.push("Btn must apply corners(shape() === \"pill\" ? R.pill : R.control)");
+      }
+      if (!/<IconSlot icon=\{props\.icon as ButtonIcon\} size=\{m\(\)\.icon\} tint=\{ink\(\)\}/.test(btnFn) || !/<IconSlot icon=\{props\.iconRight as ButtonIcon\} size=\{m\(\)\.icon\} tint=\{ink\(\)\}/.test(btnFn)) {
+        problems.push("Btn must render both icons through IconSlot");
+      }
+    }
+  }
+  if (liquid) {
+    const lclean = stripComments(liquid);
+    if (!/export interface LiquidButtonProps extends Omit<ButtonProps, "variant" \| "shape">/.test(lclean)) {
+      problems.push("LiquidButtonProps must omit shape from ButtonProps before declaring its own LiquidShape (ButtonShape and LiquidShape are different unions)");
+    }
+    const lfn = functionDefinition(liquid, "export function LiquidButton(props: LiquidButtonProps)");
+    if (!lfn) {
+      problems.push("src/sg/kit/liquid.tsx: LiquidButton is missing");
+    } else {
+      if (!/shape=\{shape === "capsule" \? "pill" : "control"\}/.test(lfn)) {
+        problems.push("LiquidButton must pass shape={shape === \"capsule\" ? \"pill\" : \"control\"} to its fallback Button");
+      }
+      if (!/const geometryShape = \(\): ButtonShape => \(shape === "capsule" \? "pill" : "control"\);/.test(lfn) || !/paddingLeft: buttonEndPadding\(geometryShape\(\), left, metrics\.height, metrics\.paddingHorizontal, content, metrics\.icon\)/.test(lfn)) {
+        problems.push("LiquidButton must compute its native per-end padding with the capsule->pill / rounded->control shape");
+      }
+      if (!/<IconSlot icon=\{props\.icon as ButtonIcon\} size=\{metrics\.icon\} tint=\{ink\(\)\}/.test(lfn) || !/<IconSlot icon=\{props\.iconRight as ButtonIcon\} size=\{metrics\.icon\} tint=\{ink\(\)\}/.test(lfn)) {
+        problems.push("LiquidButton must render both icon slots through IconSlot on its native tier");
+      }
+      if (!/liquidButtonControl\(\{[\s\S]*?shape,\s*tone,/.test(lfn)) {
+        problems.push("LiquidButton must keep passing shape to liquidButtonControl (rule ae)");
+      }
+    }
+  }
+  if (previewManifest) {
+    if (!/id: "custom-icon", labelKey: "preview\.variant\.customIcon"/.test(previewManifest)) {
+      problems.push("src/preview/manifest.ts BUTTON_VARIANTS must include the custom-icon variant (preview.variant.customIcon)");
+    }
+    if (!/id: "pill", labelKey: "preview\.variant\.pill", props: \{ shape: "pill"/.test(previewManifest)) {
+      problems.push("src/preview/manifest.ts BUTTON_VARIANTS must include the pill variant (shape: pill)");
+    }
+  }
+  if (docs) {
+    const source = Object.values(docs).join("\n");
+    if (!/feat-sg-button-icon-slots/.test(source) || !/opticalEndInset/.test(source)) {
+      problems.push("docs must mention feat-sg-button-icon-slots and opticalEndInset");
+    }
+  }
   return problems;
 }
 
@@ -5882,7 +6144,7 @@ function selfTest() {
   ].join("\n");
   const goodPreviewIndex = 'export { DEFAULT_PREVIEW_PANEL_LABELS, PREVIEW_OTHER_CATEGORY, PREVIEW_STATES, previewExplanationFor, previewFilterEntries, previewGroupEntries, previewIsStateSupported, previewParseSelection, previewResolveEntry, previewResolveState, previewResolveVariant, previewStateOptions, previewSupportFor, previewVariantState, resolvePreviewPanelLabels } from "./catalog"; export type { PreviewCatalogCategory, PreviewCatalogEntry, PreviewCatalogGroup, PreviewCatalogVariant, PreviewPanelLabels, PreviewRenderer, PreviewRendererProps, PreviewSelection, PreviewStateId, PreviewStateOption } from "./catalog"; export { PreviewPanel } from "./panel"; export type { PreviewPanelProps } from "./panel";';
   const goodPreviewBarrel = 'export { DEFAULT_PREVIEW_PANEL_LABELS, PREVIEW_OTHER_CATEGORY, PREVIEW_STATES, PreviewPanel, previewExplanationFor, previewFilterEntries, previewGroupEntries, previewIsStateSupported, previewParseSelection, previewResolveEntry, previewResolveState, previewResolveVariant, previewStateOptions, previewSupportFor, previewVariantState, resolvePreviewPanelLabels } from "./preview/index"; export type { PreviewCatalogCategory, PreviewCatalogEntry, PreviewCatalogGroup, PreviewCatalogVariant, PreviewPanelLabels, PreviewPanelProps, PreviewRenderer, PreviewRendererProps, PreviewSelection, PreviewStateId, PreviewStateOption } from "./preview/index";';
-  const goodPreviewManifest = 'catalogEntry({ id: "PreviewPanel", category: "shell", covers: ["PreviewPanel"], source: "src/sg/preview/panel.tsx PreviewPanel · src/sg/preview/catalog.ts", states: ["default", "empty"], variants: [{ id: "mini", label: "Mini showcase" }] });';
+  const goodPreviewManifest = 'catalogEntry({ id: "PreviewPanel", category: "shell", covers: ["PreviewPanel"], source: "src/sg/preview/panel.tsx PreviewPanel · src/sg/preview/catalog.ts", states: ["default", "empty"], variants: [{ id: "mini", label: "Mini showcase" }] }); const BUTTON_VARIANTS = [{ id: "pill", labelKey: "preview.variant.pill", props: { shape: "pill" } }, { id: "custom-icon", labelKey: "preview.variant.customIcon", props: { icon: "custom-node" } }];';
   const goodPreviewSpecimen = 'function PreviewPanelSpecimen(props: PreviewRendererProps): JSX.Element { function RevenueCard() { return <View />; } function RecentActivity() { return <View />; } if (props.state === "empty") return <PreviewPanel entries={[]} renderers={{}} />; return <PreviewPanel entries={[RevenueCard, RecentActivity]} renderers={renderers} />; }';
   const goodPreviewDemoPanel = 'import { t } from "nsh/i18n"; import { PreviewPanel } from "../sg/preview"; import { demoCatalog, demoCategories } from "./helpers"; import { preloadSpecimen, previewRenderers } from "./registry"; export function ComponentsPreviewPanel() { const entries = computed(() => demoCatalog(translate)); const categories = computed(() => demoCategories(translate)); const labels = computed(() => ({ search: t("preview.panel.search"), count: t("preview.panel.count"), variant: t("preview.panel.variant"), state: t("preview.panel.state"), noRenderer: t("preview.panel.noRenderer"), registryDisagrees: t("preview.panel.registryDisagrees"), unsupportedGeneric: t("preview.unsupported.generic"), covers: t("catalog.panel.covers") })); return <PreviewPanel entries={entries()} renderers={previewRenderers} categories={categories()} labels={labels()} onEntryIntent={(id) => void preloadSpecimen(id)} />; }';
   const goodPreviewDemoHelpers = 'import { previewResolveEntry, previewResolveVariant, previewResolveState, previewIsStateSupported, previewStateOptions, previewExplanationFor, previewFilterEntries, previewGroupEntries, previewParseSelection } from "../sg/preview"; export function resolveEntry(entries, id) { return previewResolveEntry(entries, id); } export function resolveVariant(entry, id) { return previewResolveVariant(entry, id); } export function resolveState(entry, id) { return previewResolveState(entry, id); } export function isStateSupported(entry, state) { return previewIsStateSupported(entry, state); } export function stateOptions(entry) { return previewStateOptions(entry); } export function explanationFor(entry, state, translate) { return previewExplanationFor(entry, state, translate("preview.unsupported.generic")); } export function filterEntries(entries, query, translate) { return previewFilterEntries(entries, query); } export function groupEntries(entries) { return previewGroupEntries(entries, []); } export function parsePreviewSelection(entries, search) { return previewParseSelection(entries, search); }';
@@ -6056,6 +6318,7 @@ function selfTest() {
   ].join("\n");
   const goodBlurGate = 'export function blurBlocked(os: string | undefined, idiom?: string): boolean { return os === "linux" || os === "android" || idiom === "terminal"; }\nexport function liveBlurBlocked(): boolean { try { return blurBlocked(platform.os, platform.idiom); } catch { return false; } }\nexport function blurStyle(blur: string | undefined): { backdropFilter?: string } { return blur && !liveBlurBlocked() ? { backdropFilter: blur } : {}; }\nexport function surfaceStyle(fill: string, blur?: string): { backgroundColor: string; backgroundImage?: string; backdropFilter?: string } { if (liveBlurBlocked()) return { backgroundColor: token("background"), backgroundImage: `linear-gradient(${fill}, ${fill})` }; return { backgroundColor: fill, ...(blur ? { backdropFilter: blur } : {}) }; }';
   const goodLiquid = [
+    'export interface LiquidButtonProps extends Omit<ButtonProps, "variant" | "shape"> { shape?: LiquidShape }',
     'function nativeMaterialTier(os: OS, version: string): LiquidTier | null { if (os === "ios") { const major = majorVersion(version); if (major >= 26) return "interactive"; return null; } if (os === "macos") { const major = majorVersion(version); if (major >= 27) return "interactive"; if (major >= 26) return "material"; return null; } return null; }',
     'export const LIQUID_TINT_TABLE = { menu: { light: 0.34, dark: 0.42 }, composer: { light: 0.32, dark: 0.58 }, composerTyping: { light: 0.5, dark: 0.64 }, quiet: { light: 0.56, dark: 0.08 }, tone: { light: 0.2, dark: 0.26 }, pill: { light: 0.78, dark: 0.72 }, main: { light: 0.88, dark: 0.88 } } as const;',
     'export const LIQUID_GLASS_TINT_MAX = 0.8;',
@@ -6064,7 +6327,7 @@ function selfTest() {
     'export function liquidTintFor(surface, dark, typing = false) { const row = typing && surface === "composer" ? LIQUID_TINT_TABLE.composerTyping : LIQUID_TINT_TABLE[surface]; const alpha = dark ? row.dark : row.light; if (surface === "main") return `rgba(${dark ? "255, 255, 255" : "0, 0, 0"}, ${alpha})`; return `rgba(255, 255, 255, ${alpha})`; }',
     'export function liquidEdgeShadow(dark) { return dark ? "0 0 0 0.5px rgba(0,0,0,0.48), 0 6px 20px rgba(0,0,0,0.42), inset 0 0 0 0.5px rgba(255,255,255,0.14)" : "0 0 0 0.5px rgba(0,0,0,0.16), 0 6px 20px rgba(0,0,0,0.10)"; }',
     'export function liquidButtonControl(opts) { return liquidControl({ tier: opts.tier, material: opts.material, shape: opts.shape, tone: opts.tone, tint: opts.tint, interactive: opts.interactive, disabled: Boolean(opts.disabled), selected: opts.selected, dark: opts.dark }); }',
-    'export function LiquidButton(props) { const surface = () => liquidButtonControl({ tier, material, shape, tone, tint: props.tint, interactive: props.interactive, disabled: Boolean(props.disabled), selected: props.selected }); }',
+    'export function LiquidButton(props: LiquidButtonProps) { const surface = () => liquidButtonControl({ tier, material, shape, tone, tint: props.tint, interactive: props.interactive, disabled: Boolean(props.disabled), selected: props.selected }); const geometryShape = (): ButtonShape => (shape === "capsule" ? "pill" : "control"); const endPad = () => ({ paddingLeft: buttonEndPadding(geometryShape(), left, metrics.height, metrics.paddingHorizontal, content, metrics.icon), paddingRight: buttonEndPadding(geometryShape(), right, metrics.height, metrics.paddingHorizontal, content, metrics.icon) }); return <Button shape={shape === "capsule" ? "pill" : "control"} icon={<IconSlot icon={props.icon as ButtonIcon} size={metrics.icon} tint={ink()} />} iconRight={<IconSlot icon={props.iconRight as ButtonIcon} size={metrics.icon} tint={ink()} />} />; }',
     'function liquidTintFallback(tone, tint) { if (tint) return tint; if (tone === "primary") return "x"; return token("glass-control"); }',
     'export function liquidControl(opts) { const dark = liquidDark(opts.dark); const effect = liquidGlassEffect(opts.tier, opts.material, opts.interactive, opts.disabled); const blocked = liveBlurBlocked(); if (effect && !blocked) { return { backgroundColor: "transparent", borderWidth: 0, ...corners(radius), boxShadow: liquidEdgeShadow(dark), glassEffect: effect, glassTintColor: opts.selected ? token("glass-state") : (opts.tint ?? liquidTint(tone, undefined, dark)), ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow, opacity, transform") }; } const blurTier = opts.tier === "css" || opts.tier === "shader"; if (blurTier) { const fill = opts.selected ? token("glass-state") : liquidBlurTint(tone, opts.tint); return { ...surfaceStyle(fill, BLUR.pane), ...corners(radius), boxShadow: liquidEdgeShadow(dark) }; } const tint = opts.selected ? token("glass-state") : liquidTintFallback(tone, opts.tint); return { ...surfaceStyle(tint, BLUR.pane), ...corners(radius), boxShadow: `inset 0 1px 0 ${token("glass-rim")}` }; }',
     'export function liquidPopover(opts) { const dark = liquidDark(opts.dark); const effect = liquidGlassEffect(opts.tier, opts.material, false); const blocked = liveBlurBlocked(); if (effect && !blocked) { return { backgroundColor: "transparent", borderWidth: 0, ...corners(R.card), boxShadow: liquidEdgeShadow(dark), glassEffect: effect, glassTintColor: opts.tint ?? liquidTintFor("menu", dark), ...popupMotion() }; } if (opts.tier === "css" || opts.tier === "shader") { return { ...surfaceStyle(liquidBlurPopoverFill(), BLUR.pane), ...corners(R.card), boxShadow: liquidEdgeShadow(dark), ...popupMotion() }; } return { ...surfaceStyle(token("popover"), BLUR.pane), ...corners(R.card), boxShadow: `inset 0 1px 0 ${token("glass-rim")}`, ...popupMotion() }; }',
@@ -6078,7 +6341,7 @@ function selfTest() {
     "research/liquid-glass.md": "The type documentation is explicit:\n\n- Drawn on **iOS 26+**, **macOS 26+**, and as a matching glass material on **Android 13+**.\n- `glassTintColor` tints the material on iOS 26, macOS 26 and Android 13+; `null`\n\nThere is **no `glassEffect` availability accessor** in 0.11.1. Android draws no backdrop blur or glass at any API level (longbridge/nsh#8715).",
     "research/platform-matrix-0.10.md": "| **Android 8+ (blur-less in nsh 0.11.1)** | no `backdropFilter` or `glassEffect` at every API level (longbridge/nsh#8715) |",
     "research/reactbits.md": "| **Android 8+** | no backdrop/filter blur drawn in nsh 0.11.1 (longbridge/nsh#8715; opaque fallback) |",
-    "skills/nsh-solid-glass/SKILL.md": "# Skill\nAndroid is blur-less at every API level in nsh 0.11.1 (longbridge/nsh#8715).\n",
+    "skills/nsh-solid-glass/SKILL.md": "# Skill\nAndroid is blur-less at every API level in nsh 0.11.1 (longbridge/nsh#8715). feat-sg-button-icon-slots opticalEndInset\n",
     "skills/nsh-solid-glass/references/layout-and-theming.md": "# Layout\nLinux/GTK, Android (every API level in nsh 0.11.1, longbridge/nsh#8715) and terminals are blur-less.\n",
     "llms.txt": "# nsh-solid-glass\nAndroid at every API level in nsh 0.11.1 (longbridge/nsh#8715) gets the opaque fallback.\n",
   };
@@ -6207,17 +6470,73 @@ function selfTest() {
     'export function capsuleSelectedRadius(): number { return concentric(R.pill, CAPSULE_PAD); }',
     'export function CapsuleGroupProvider(props: { children?: JSX.Element }) { return <CapsuleGroupContext.Provider value={true}>{props.children}</CapsuleGroupContext.Provider>; }',
   ].join("\n");
+  const goodButtonSlots = [
+    'import { View, type JSX } from "nsh";',
+    'import { Icon, type IconName } from "./Icon";',
+    'import { R } from "./materials";',
+    'export const BUTTON_LINE_HEIGHT = 1.42;',
+    'export type ButtonShape = "control" | "pill";',
+    'export type ButtonIcon = IconName | JSX.Element;',
+    'export function opticalEndInset(radius: number, height: number, contentHeight: number): number {',
+    '  if (!Number.isFinite(radius) || !Number.isFinite(height) || !Number.isFinite(contentHeight)) return 0;',
+    '  if (radius <= 0 || height <= 0 || contentHeight <= 0) return 0;',
+    '  const cap = Math.min(radius, height / 2);',
+    '  const content = Math.min(contentHeight, height);',
+    '  const top = (height - content) / 2;',
+    '  const depth = Math.max(0, cap - top);',
+    '  const inset = cap - Math.sqrt(Math.max(0, cap * cap - depth * depth));',
+    '  return Math.round(inset);',
+    '}',
+    'export function buttonContentHeight(fontSize: number, iconSize: number): number { return Math.max(fontSize * BUTTON_LINE_HEIGHT, iconSize); }',
+    'export function buttonEndPadding(shape: ButtonShape, kind: string, height: number, basePad: number, contentHeight: number, iconSize: number): number {',
+    '  if (kind === "none") return basePad;',
+    '  if (shape === "pill") { if (kind === "icon") return Math.round(Math.max(0, height / 2 - iconSize / 2)); return basePad + opticalEndInset(height / 2, height, contentHeight); }',
+    '  return basePad + opticalEndInset(R.control, height, contentHeight);',
+    '}',
+    'export function IconSlot(props: { icon: ButtonIcon; size: number; tint: string; testID?: string }) {',
+    '  return <If when={typeof props.icon === "string"} else={<View testID={props.testID} style={{ width: props.size, height: props.size, alignItems: "center", justifyContent: "center", flexShrink: 0, pointerEvents: "none" }}>{props.icon}</View>}><Icon name={props.icon as IconName} size={props.size} tint={props.tint} /></If>;',
+    '}',
+  ].join("\n");
+  const goodBase = [
+    'import { Icon, type IconName } from "../Icon";',
+    'import { buttonContentHeight, buttonEndPadding, buttonLeftEnd, buttonRightEnd, hasButtonSlot, IconSlot, type ButtonIcon, type ButtonShape } from "../button-slots";',
+    'export { opticalEndInset } from "../button-slots";',
+    'export type { ButtonIcon, ButtonShape } from "../button-slots";',
+    'export interface ButtonProps { label?: string; icon?: ButtonIcon; iconRight?: ButtonIcon; leading?: JSX.Element; trailing?: JSX.Element; shape?: ButtonShape; }',
+    'export interface IconButtonProps { icon: ButtonIcon; accessibilityLabel: string; shape?: "square" | "circle"; }',
+    'function buttonRadius(shape: ButtonShape): number { return shape === "pill" ? R.pill : R.control; }',
+    'export function Button(props: ButtonProps) {',
+    '  const shape = () => props.shape ?? "control";',
+    '  const endPad = () => { const content = buttonContentHeight(m.fontSize, m.icon); const left = buttonLeftEnd({ leading: hasButtonSlot(props.leading), icon: hasButtonSlot(props.icon), loading: isBusy(), label: hasButtonSlot(props.label), children: hasButtonSlot(props.children) }); const right = buttonRightEnd({ trailing: hasButtonSlot(props.trailing), iconRight: hasButtonSlot(props.iconRight), label: hasButtonSlot(props.label), children: hasButtonSlot(props.children) }); return { paddingLeft: buttonEndPadding(shape(), left, m.height, m.paddingHorizontal, content, m.icon), paddingRight: buttonEndPadding(shape(), right, m.height, m.paddingHorizontal, content, m.icon) }; };',
+    '  return <BaseButton style={[buttonSurface(variant(), isSelected()), { flexDirection: "row", gap: metrics().gap, height: metrics().height, ...corners(buttonRadius(shape())), ...endPad() }, props.style ?? {}, ...(inCapsule() ? [corners(capsuleSelectedRadius())] : [])]}>',
+    '    {props.leading}',
+    '    <If when={isBusy()}><Spinner size={size()} tint={ink()} decorative /></If>',
+    '    <If when={!isBusy() && hasButtonSlot(props.icon)}><IconSlot icon={props.icon as ButtonIcon} size={metrics().icon} tint={ink()} /></If>',
+    '    {props.children}',
+    '    <If when={hasButtonSlot(props.iconRight)}><IconSlot icon={props.iconRight as ButtonIcon} size={metrics().icon} tint={ink()} /></If>',
+    '    {props.trailing}',
+    '  </BaseButton>;',
+    '}',
+    'export function IconButton(props: IconButtonProps) {',
+    '  return <BaseButton style={[buttonSurface(variant(), isSelected()), { width: metrics().box, height: metrics().box, ...(shape() === "circle" ? corners(R.pill) : corners(R.control)) }, props.style ?? {}, ...(inCapsule() ? [corners(capsuleSelectedRadius())] : [])]}>',
+    '    <If when={!props.loading}><IconSlot icon={props.icon} size={metrics().icon} tint={ink()} /></If>',
+    '  </BaseButton>;',
+    '}',
+  ].join("\n");
   const goodBarrel = 'export * from "./materials"; export { NativeShell } from "./native-shell"; export * from "./window";';
   const goodUi = [
     'import { corners } from "./materials";',
     'import { capsuleSelectedRadius, inCapsule } from "./capsule";',
-    'export function Btn(props) {',
-    '  return <BaseButton style={[kind() === "primary" ? primary() : control(), ...(props.selected ? [selected()] : []), pad(), { flexDirection: "row" }, props.style ?? {}, ...(inCapsule() ? [corners(capsuleSelectedRadius())] : [])]}>{props.children}</BaseButton>;',
+    'export function Btn(props: { icon?: ButtonIcon; iconRight?: ButtonIcon; shape?: ButtonShape; children?: JSX.Element }) {',
+    '  const content = buttonContentHeight(fontSize, icon);',
+    '  const endPad = () => ({ paddingLeft: buttonEndPadding(shape(), left, metrics.height, metrics.padX, metrics.content, metrics.icon), paddingRight: buttonEndPadding(shape(), right, metrics.height, metrics.padX, metrics.content, metrics.icon) });',
+    '  return <BaseButton style={[kind() === "primary" ? primary() : control(), ...(props.selected ? [selected()] : []), pad(), { flexDirection: "row", ...endPad(), ...corners(shape() === "pill" ? R.pill : R.control) }, props.style ?? {}, ...(inCapsule() ? [corners(capsuleSelectedRadius())] : [])]}><IconSlot icon={props.icon as ButtonIcon} size={m().icon} tint={ink()} /><IconSlot icon={props.iconRight as ButtonIcon} size={m().icon} tint={ink()} />{props.children}</BaseButton>;',
     '}',
   ].join("\n");
   const good = {
     progressiveBlur: goodProgressiveBlur,
     capsule: goodCapsule,
+    buttonSlots: goodButtonSlots,
     barrelSource: goodBarrel,
     uiSource: goodUi,
     ground: goodGround,
@@ -6372,7 +6691,7 @@ function selfTest() {
     ].join('\n'),
     motionExtras: 'export function FluidHighlight() { const s = { paddingTop: 3, paddingBottom: 3, paddingLeft: 3, paddingRight: 3 }; }\nconst x = 1;',
     collections: 'styles={{ headerCell: { paddingHorizontal: 12, color: token("muted-foreground") } }}',
-    base: 'export function Select(props: SelectProps) { const c = <Icon name="chevron-down" />; return c; }\nexport interface ComboboxProps {}\nexport function Combobox(props: ComboboxProps) { const trigger = <View><Icon name="chevron-down" /></View>; return trigger; }\nfunction gradientTextStops(tone: GradientTextTone): string[] { if (tone === "shimmer") return [`${token("muted-foreground")} 35%`, `${token("foreground")} 50%`, `${token("muted-foreground")} 65%`]; return [`${toneInk("brand")} 0%`, `${toneInk("signal")} 100%`]; }\nexport function gradientTextStyle(options?: GradientTextStyleOptions): TextStyle { const stops = gradientTextStops(tone); const angle = 90; return { color: "transparent", backgroundImage: `linear-gradient(${angle}deg, ${stops.join(", ")})`, backgroundClip: "text" }; }\nimport { GlassCheckbox, GlassShortcutInput } from "../controls"; import { capsuleSelectedRadius, inCapsule } from "../capsule";\nexport const ShortcutInput = GlassShortcutInput;\nexport function Button(props) { return <BaseButton style={[buttonSurface(variant(), isSelected()), { gap: 1 }, props.style ?? {}, ...(inCapsule() ? [corners(capsuleSelectedRadius())] : [])]} />; } export function IconButton(props) { return <BaseButton style={[buttonSurface(variant(), isSelected()), { width: 32 }, props.style ?? {}, ...(inCapsule() ? [corners(capsuleSelectedRadius())] : [])]} />; } export function Other() {}',
+    base: 'export function Select(props: SelectProps) { const c = <Icon name="chevron-down" />; return c; }\nexport interface ComboboxProps {}\nexport function Combobox(props: ComboboxProps) { const trigger = <View><Icon name="chevron-down" /></View>; return trigger; }\nfunction gradientTextStops(tone: GradientTextTone): string[] { if (tone === "shimmer") return [`${token("muted-foreground")} 35%`, `${token("foreground")} 50%`, `${token("muted-foreground")} 65%`]; return [`${toneInk("brand")} 0%`, `${toneInk("signal")} 100%`]; }\nexport function gradientTextStyle(options?: GradientTextStyleOptions): TextStyle { const stops = gradientTextStops(tone); const angle = 90; return { color: "transparent", backgroundImage: `linear-gradient(${angle}deg, ${stops.join(", ")})`, backgroundClip: "text" }; }\nimport { GlassCheckbox, GlassShortcutInput } from "../controls"; import { capsuleSelectedRadius, inCapsule } from "../capsule";\nexport const ShortcutInput = GlassShortcutInput;\n' + goodBase,
     effects: [
       'function withAlpha(color, alpha) { return color.slice(0, 7) + alpha; }',
       'export function BorderBeam() { const g = cx.createConicGradient(0, 0, 0); return g; }',
@@ -7497,6 +7816,53 @@ function selfTest() {
     ["NativeShell capsule thunk provider dropped fails", contractProblems({ ...good, shells: { ...good.shells, nativeShell: good.shells.nativeShell.replace('<CapsuleGroupProvider>{() => <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>{content()}</View>}</CapsuleGroupProvider>', '{content()}') } }).length > 0, true],
     ["NativeShell preview specimen selected toolbar action dropped fails", contractProblems({ ...good, shellSpecimen: good.shellSpecimen.replace('<Btn selected onPress={() => {}} />', '<Btn onPress={() => {}} />') }).length > 0, true],
     ["preview good fixture passes", contractProblems(good).length, 0],
+    // Rule (ah): Button head/tail icon slots + rounded-end optical padding (feat-sg-button-icon-slots, issue #225).
+    ["button line height constant changed fails", contractProblems({ ...good, buttonSlots: good.buttonSlots.replace("BUTTON_LINE_HEIGHT = 1.42", "BUTTON_LINE_HEIGHT = 1.3") }).length > 0, true],
+    ["ButtonShape union changed fails", contractProblems({ ...good, buttonSlots: good.buttonSlots.replace('ButtonShape = "control" | "pill"', 'ButtonShape = "control" | "capsule"') }).length > 0, true],
+    ["ButtonIcon union changed fails", contractProblems({ ...good, buttonSlots: good.buttonSlots.replace("ButtonIcon = IconName | JSX.Element", "ButtonIcon = IconName") }).length > 0, true],
+    ["opticalEndInset clamp dropped fails", contractProblems({ ...good, buttonSlots: good.buttonSlots.replace("Math.min(radius, height / 2)", "radius") }).length > 0, true],
+    ["opticalEndInset sqrt dropped fails", contractProblems({ ...good, buttonSlots: good.buttonSlots.replace("Math.sqrt(Math.max(0, cap * cap - depth * depth))", "depth") }).length > 0, true],
+    ["opticalEndInset round dropped fails", contractProblems({ ...good, buttonSlots: good.buttonSlots.replace("return Math.round(inset);", "return inset;") }).length > 0, true],
+    ["opticalEndInset non-finite guard dropped fails", contractProblems({ ...good, buttonSlots: good.buttonSlots.replace("if (!Number.isFinite(radius) || !Number.isFinite(height) || !Number.isFinite(contentHeight)) return 0;", "") }).length > 0, true],
+    ["opticalEndInset non-positive guard dropped fails", contractProblems({ ...good, buttonSlots: good.buttonSlots.replace("if (radius <= 0 || height <= 0 || contentHeight <= 0) return 0;", "") }).length > 0, true],
+    ["buttonContentHeight formula dropped fails", contractProblems({ ...good, buttonSlots: good.buttonSlots.replace("Math.max(fontSize * BUTTON_LINE_HEIGHT, iconSize)", "fontSize") }).length > 0, true],
+    ["buttonEndPadding pill icon end formula dropped fails", contractProblems({ ...good, buttonSlots: good.buttonSlots.replace('if (kind === "icon") return Math.round(Math.max(0, height / 2 - iconSize / 2));', 'if (kind === "icon") return basePad;') }).length > 0, true],
+    ["buttonEndPadding empty end base dropped fails", contractProblems({ ...good, buttonSlots: good.buttonSlots.replace('if (kind === "none") return basePad;', "") }).length > 0, true],
+    ["buttonEndPadding control optical dropped fails", contractProblems({ ...good, buttonSlots: good.buttonSlots.replace("opticalEndInset(R.control, height, contentHeight)", "0") }).length > 0, true],
+    ["buttonEndPadding pill content optical dropped fails", contractProblems({ ...good, buttonSlots: good.buttonSlots.replace("opticalEndInset(height / 2, height, contentHeight)", "0") }).length > 0, true],
+    ["IconSlot string branch dropped fails", contractProblems({ ...good, buttonSlots: good.buttonSlots.replace('typeof props.icon === "string"', "false") }).length > 0, true],
+    ["IconSlot Icon draw dropped fails", contractProblems({ ...good, buttonSlots: good.buttonSlots.replace('<Icon name={props.icon as IconName} size={props.size} tint={props.tint} />', "{props.icon}") }).length > 0, true],
+    ["IconSlot custom box pointer-events dropped fails", contractProblems({ ...good, buttonSlots: good.buttonSlots.replace('pointerEvents: "none"', 'pointerEvents: "auto"') }).length > 0, true],
+    ["IconSlot custom box fixed width dropped fails", contractProblems({ ...good, buttonSlots: good.buttonSlots.replace("width: props.size,", "width: undefined,") }).length > 0, true],
+    ["barrel exports button-slots fails", contractProblems({ ...good, barrelSource: good.barrelSource + ' export * from "./button-slots";' }).length > 0, true],
+    ["base opticalEndInset re-export dropped fails", contractProblems({ ...good, base: good.base.replace('export { opticalEndInset } from "../button-slots";', "") }).length > 0, true],
+    ["ButtonProps shape dropped fails", contractProblems({ ...good, base: good.base.replace("shape?: ButtonShape; }", "}") }).length > 0, true],
+    ["ButtonProps icon type reverted fails", contractProblems({ ...good, base: good.base.replace("icon?: ButtonIcon;", "icon?: IconName;") }).length > 0, true],
+    ["IconButtonProps icon type reverted fails", contractProblems({ ...good, base: good.base.replace("export interface IconButtonProps { icon: ButtonIcon;", "export interface IconButtonProps { icon: IconName;") }).length > 0, true],
+    ["Button content height dropped fails", contractProblems({ ...good, base: good.base.replace("const content = buttonContentHeight(m.fontSize, m.icon);", "const content = m.fontSize;") }).length > 0, true],
+    ["Button per-end padding dropped fails", contractProblems({ ...good, base: good.base.replace("...endPad()", "") }).length > 0, true],
+    ["Button flat paddingHorizontal restored fails", contractProblems({ ...good, base: good.base.replace("gap: metrics().gap, height: metrics().height,", "gap: metrics().gap, height: metrics().height, paddingHorizontal: metrics().paddingHorizontal,") }).length > 0, true],
+    ["Button shape radius dropped fails", contractProblems({ ...good, base: good.base.replace("...corners(buttonRadius(shape())),", "...corners(R.control),") }).length > 0, true],
+    ["Button icon slot not IconSlot fails", contractProblems({ ...good, base: good.base.replace('<IconSlot icon={props.icon as ButtonIcon} size={metrics().icon} tint={ink()} />', '<Icon name={props.icon} />') }).length > 0, true],
+    ["Button iconRight slot not IconSlot fails", contractProblems({ ...good, base: good.base.replace('<IconSlot icon={props.iconRight as ButtonIcon} size={metrics().icon} tint={ink()} />', '<Icon name={props.iconRight} />') }).length > 0, true],
+    ["Button loading iconRight gated fails", contractProblems({ ...good, base: good.base.replace("<If when={hasButtonSlot(props.iconRight)}>", "<If when={!isBusy() && hasButtonSlot(props.iconRight)}>") }).length > 0, true],
+    ["Button capsule last ordering dropped fails", contractProblems({ ...good, base: good.base.replace("props.style ?? {}, ...(inCapsule() ? [corners(capsuleSelectedRadius())] : [])]}>\n    {props.leading}", "...(inCapsule() ? [corners(capsuleSelectedRadius())] : []), props.style ?? {}]}>\n    {props.leading}") }).length > 0, true],
+    ["IconButton icon slot not IconSlot fails", contractProblems({ ...good, base: good.base.replace('<IconSlot icon={props.icon} size={metrics().icon} tint={ink()} />', '<Icon name={props.icon} />') }).length > 0, true],
+    ["Btn icon/iconRight types dropped fails", contractProblems({ ...good, uiSource: good.uiSource.replace("iconRight?: ButtonIcon;", "iconRight?: IconName;") }).length > 0, true],
+    ["Btn shape prop dropped fails", contractProblems({ ...good, uiSource: good.uiSource.replace("shape?: ButtonShape;", "") }).length > 0, true],
+    ["Btn content height dropped fails", contractProblems({ ...good, uiSource: good.uiSource.replace("const content = buttonContentHeight(fontSize, icon);", "const content = fontSize;") }).length > 0, true],
+    ["Btn end padding dropped fails", contractProblems({ ...good, uiSource: good.uiSource.replace("...endPad(), ", "") }).length > 0, true],
+    ["Btn shape corners dropped fails", contractProblems({ ...good, uiSource: good.uiSource.replace('...corners(shape() === "pill" ? R.pill : R.control)', "...corners(R.control)") }).length > 0, true],
+    ["Btn icon slot not IconSlot fails", contractProblems({ ...good, uiSource: good.uiSource.replace('<IconSlot icon={props.icon as ButtonIcon} size={m().icon} tint={ink()} />', '<Icon name={props.icon} />') }).length > 0, true],
+    ["LiquidButtonProps omits shape dropped fails", contractProblems({ ...good, liquid: good.liquid.replace('Omit<ButtonProps, "variant" | "shape">', 'Omit<ButtonProps, "variant">') }).length > 0, true],
+    ["LiquidButton fallback shape mapping dropped fails", contractProblems({ ...good, liquid: good.liquid.replace('shape={shape === "capsule" ? "pill" : "control"}', "") }).length > 0, true],
+    ["LiquidButton geometry helper dropped fails", contractProblems({ ...good, liquid: good.liquid.replace('const geometryShape = (): ButtonShape => (shape === "capsule" ? "pill" : "control");', "") }).length > 0, true],
+    ["LiquidButton native end padding dropped fails", contractProblems({ ...good, liquid: good.liquid.replace("paddingLeft: buttonEndPadding(geometryShape(), left, metrics.height, metrics.paddingHorizontal, content, metrics.icon)", "paddingLeft: metrics.paddingHorizontal") }).length > 0, true],
+    ["LiquidButton native icon slot not IconSlot fails", contractProblems({ ...good, liquid: good.liquid.replace('<IconSlot icon={props.icon as ButtonIcon} size={metrics.icon} tint={ink()} />', '<Icon name={props.icon} />') }).length > 0, true],
+    ["LiquidButton liquidButtonControl shape dropped fails", contractProblems({ ...good, liquid: good.liquid.replace("liquidButtonControl({ tier, material, shape, tone,", "liquidButtonControl({ tier, material, tone,") }).length > 0, true],
+    ["Preview custom-icon variant dropped fails", contractProblems({ ...good, previewManifest: good.previewManifest.replace('{ id: "custom-icon", labelKey: "preview.variant.customIcon", props: { icon: "custom-node" } }', "") }).length > 0, true],
+    ["Preview pill variant shape dropped fails", contractProblems({ ...good, previewManifest: good.previewManifest.replace('props: { shape: "pill" }', "props: {}") }).length > 0, true],
+    ["docs feature mention dropped fails", contractProblems({ ...good, docs: { ...good.docs, "skills/nsh-solid-glass/SKILL.md": good.docs["skills/nsh-solid-glass/SKILL.md"].replace("feat-sg-button-icon-slots opticalEndInset", "") } }).length > 0, true],
     // Rule (ac): edgeFade — immersive list edges.
     ["edgeFadeMask percentage unit fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace("return `linear-gradient(to bottom, ${stops.join(\", \")})`;", "return `linear-gradient(90deg, ${stops.join(\", \")})`;") }).length > 0, true],
     ["edgeFadeMask calc fails", contractProblems({ ...good, progressiveBlur: good.progressiveBlur.replace("stops.push(top > 0 ? `black ${pct(top)}` : \"black 0%\");", "stops.push(top > 0 ? `black calc(${pct(top)} - 1px)` : \"black 0%\");") }).length > 0, true],
@@ -7714,6 +8080,7 @@ const problems = contractProblems({
   liquid: read("src/sg/kit/liquid.tsx"),
   shellCore: read("src/sg/shell-core.tsx"),
   capsule: read("src/sg/capsule.tsx"),
+  buttonSlots: read("src/sg/button-slots.tsx"),
   barrelSource: read("src/sg/index.ts"),
   uiSource: read("src/sg/ui.tsx"),
   windowSource: read("src/sg/window.ts"),

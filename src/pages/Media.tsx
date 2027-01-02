@@ -486,7 +486,7 @@ export function MediaPage() {
                 onMessage={(e) => message.set(e.data)}
               />
             </View>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
               <Icon name="message-circle" size={13} tint={token("muted-foreground")} />
               <Text style={{ flex: 1, fontSize: 10.5, color: token("muted-foreground"), fontFamily: mono, numberOfLines: 1 }}>{message()}</Text>
               <Btn
@@ -527,7 +527,7 @@ export function MediaPage() {
                 onError={() => videoState.set("failed")}
               />
             </View>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
               <Btn
                 size="sm"
                 kind="secondary"
@@ -535,7 +535,7 @@ export function MediaPage() {
                 label={videoPaused() ? t("media.embedded.play") : t("media.embedded.pause")}
                 onPress={() => videoPaused.set(!videoPaused())}
               />
-              <Text style={{ flex: 1, fontSize: 10.5, color: token("muted-foreground"), fontFamily: mono }}>
+              <Text style={{ flex: 1, minWidth: 0, fontSize: 10.5, color: token("muted-foreground"), fontFamily: mono }}>
                 {videoState() === "loading" ? t("media.embedded.loading") : videoState() === "failed" ? t("media.embedded.noSignal") : t("media.embedded.ready", { seconds: videoLength().toFixed(1) })}
               </Text>
               <Btn size="sm" kind="ghost" icon="rotate-ccw" label={t("media.embedded.restart")} onPress={() => video.seek(0)} />

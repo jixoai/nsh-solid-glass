@@ -27,12 +27,10 @@ with `AGENTS.md`; consumers never lift code from `src/pages/**`, `src/shell/**`,
 | Testing (`one app per test`, nsh#9240) and the consumer gates | [references/testing.md](references/testing.md) · [references/gates.md](references/gates.md) |
 | Pin another `sg-v*` tag, upgrade | [references/upgrading.md](references/upgrading.md) |
 
-Canonical contract in the repo: `INTEGRATION.md` (every export, prop, platform rule and migration
-note), `README.md` (overview), `research/testing-practice.md` (the upstream #9240 rule),
-`research/liquid-glass.md` (Liquid Glass study), `docs/ICONS.md` (the Vitro icon standard; the
-self-contained rules are in [references/icons.md](references/icons.md)).
-Plain-text index for models: `llms.txt` and `llms-full.txt` at the repo root and on the docs site
-(`https://nsh-solid-glass.jixoai.com/llms.txt`).
+Canonical contract: `INTEGRATION.md`, `README.md`, `research/testing-practice.md`,
+`research/liquid-glass.md`, `docs/ICONS.md` (also in [references/icons.md](references/icons.md)).
+Plain-text index: `llms.txt` / `llms-full.txt` at the repo root and
+`https://nsh-solid-glass.jixoai.com/llms.txt`.
 
 ## Install (the supported route)
 
@@ -69,7 +67,7 @@ enforces it). The public layer imports no file assets, so the submodule can sit 
   `Sheet`/`Popover`/`Menu`/`Command`/`Toast`, plus `AIChatView` (headless controller + virtualized
   transcript), `DecisionCard`, `ChartStatCard`, `LiquidButton`/`LiquidMenu`, the HUD primitives
   (`Waveform`, `LiveTranscript`, `InlineConfirm`, `RingMeter`), effects and motion pieces.
-- **`Icon` + `IconName`:** Lucide icons only, through `src/sg/Icon.tsx` — no emoji, no text glyphs.
+- **`Icon` + `IconName`:** Lucide icons only through `src/sg/Icon.tsx`; no emoji or text glyphs.
 
 ## Non-negotiables
 
@@ -103,15 +101,15 @@ enforces it). The public layer imports no file assets, so the submodule can sit 
 
 Native Liquid Glass (`glassEffect` / `glassTintColor`) is for floating, pressable surfaces. The
 colour **is the tint** (`glassTintColor`, never a `backgroundColor` over the glass — transparent
-background, `borderWidth: 0`); use calibrated tint alphas per light/dark (a menu ~0.34/0.42, a
-composer 0.32/0.58, a quiet button 0.56/0.08, a main action 0.88 — never above ~0.8 except a
-deliberate main action); use `"regular"` under text, `"clear"` only over controlled backdrops;
-give every glass surface its own 0.5 px hairline and one soft shadow (`0 6px 20px`, light line
-inset in dark); `"regular interactive"` goes on the pressable view while enabled, plain `"regular"`
-while disabled; nothing glass as large as a window or a pane except the documented desktop-showing
-window-material exception (AppShell floating canvas / NativeShell / SmallWindow keep macOS
-`backdrop: "sidebar"` behindWindow). The kit's `LiquidButton`/`LiquidMenu` fall back to Solid
-Glass everywhere else. Full rules and the exact table: [references/liquid-glass.md](references/liquid-glass.md).
+background, `borderWidth: 0`); use calibrated tint alphas per light/dark (menu ~0.34/0.42,
+composer 0.32/0.58, quiet button 0.56/0.08, main action 0.88 — never above ~0.8 except a deliberate
+main action); `"regular"` under text, `"clear"` only over controlled backdrops; every glass surface
+needs its own 0.5 px hairline and one soft shadow (`0 6px 20px`, light line inset in dark);
+`"regular interactive"` on the pressable view while enabled, plain `"regular"` while disabled;
+nothing glass as large as a window/pane except the documented desktop-showing window-material
+exception (AppShell floating canvas / NativeShell / SmallWindow keep macOS `backdrop: "sidebar"`
+behindWindow). `LiquidButton`/`LiquidMenu` fall back to Solid Glass elsewhere. Full rules and the
+table: [references/liquid-glass.md](references/liquid-glass.md).
 
 ## Icon standard (Vitro, recommended not enforced)
 
@@ -127,9 +125,7 @@ document is `docs/ICONS.md` and the template `assets/icon.icon`.
 (under `--target` also a host + dev server: 139 opens peaked at ~8.3 GB, four concurrent runs
 panicked macOS). A matrix declares `for (...) test(...)` cases; never a loop of `open()` inside a
 test, never `open(` in `beforeAll`/`afterAll`, one `open` per `beforeEach` at most. The app inherits
-the gate: `node <sg>/scripts/check-test-practice.mjs --root .` (and `--self-test`; `<sg>` = the
-submodule); see
-[references/testing.md](references/testing.md).
+the gate (`scripts/check-test-practice.mjs --root .`); details in [references/testing.md](references/testing.md).
 
 ## Consumer gates
 
@@ -137,11 +133,11 @@ submodule); see
 nsh check · nsh test · nsh build
 node <sg>/scripts/lint-solid-glass.mjs --root .          # no raw nsh/base Select/Combobox
 node <sg>/scripts/check-test-practice.mjs --root .       # one app per test
-node <sg>/scripts/lint-solid-glass.mjs --self-test       # prove the gates fire
+node <sg>/scripts/lint-solid-glass.mjs --self-test      # prove the gates fire
 node <sg>/scripts/check-test-practice.mjs --self-test
 ```
 
-Consumer gates list + CI: [references/gates.md](references/gates.md).
+Full list + CI: [references/gates.md](references/gates.md).
 
 ## Pins and upgrades
 

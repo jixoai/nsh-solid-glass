@@ -7,7 +7,7 @@
   `src/preview/**` and `App.tsx` are demo code and never part of the version.
 - **Current pin:** `sg-v2.14.1` (patch on top of `sg-v2.14.0`: NativeShell top-bar brand, Windows
   sidebar band without the macOS inset, capsule all-pill radius, PreviewPanel `syncStateToVariant`
-  opt-in; 1098 tests in 82 files, contract gate 985, i18n 4001 keys). `sg-v2.14.0` was the
+  opt-in; 1098 tests in 82 files, contract gate 985, i18n 4001 keys; unreleased `feat-sg-button-icon-slots` on top: Button custom icon slots + optical padding, 1109 tests in 83 files, contract gate 1031, i18n 4002 keys). `sg-v2.14.0` was the
   additive minor (unified shell header brand + `brandMode`, `edgeFade`, Liquid Glass nsh#9376
   (`liquidButtonControl`), Vitro icon standard, consumer agent docs/`llms.txt`); README screenshots
   recaptured on `sg-v2.14.1`.

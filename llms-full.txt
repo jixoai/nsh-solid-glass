@@ -41,12 +41,10 @@ with `AGENTS.md`; consumers never lift code from `src/pages/**`, `src/shell/**`,
 | Testing (`one app per test`, nsh#9240) and the consumer gates | [references/testing.md](references/testing.md) · [references/gates.md](references/gates.md) |
 | Pin another `sg-v*` tag, upgrade | [references/upgrading.md](references/upgrading.md) |
 
-Canonical contract in the repo: `INTEGRATION.md` (every export, prop, platform rule and migration
-note), `README.md` (overview), `research/testing-practice.md` (the upstream #9240 rule),
-`research/liquid-glass.md` (Liquid Glass study), `docs/ICONS.md` (the Vitro icon standard; the
-self-contained rules are in [references/icons.md](references/icons.md)).
-Plain-text index for models: `llms.txt` and `llms-full.txt` at the repo root and on the docs site
-(`https://nsh-solid-glass.jixoai.com/llms.txt`).
+Canonical contract: `INTEGRATION.md`, `README.md`, `research/testing-practice.md`,
+`research/liquid-glass.md`, `docs/ICONS.md` (also in [references/icons.md](references/icons.md)).
+Plain-text index: `llms.txt` / `llms-full.txt` at the repo root and
+`https://nsh-solid-glass.jixoai.com/llms.txt`.
 
 ## Install (the supported route)
 
@@ -83,7 +81,7 @@ enforces it). The public layer imports no file assets, so the submodule can sit 
   `Sheet`/`Popover`/`Menu`/`Command`/`Toast`, plus `AIChatView` (headless controller + virtualized
   transcript), `DecisionCard`, `ChartStatCard`, `LiquidButton`/`LiquidMenu`, the HUD primitives
   (`Waveform`, `LiveTranscript`, `InlineConfirm`, `RingMeter`), effects and motion pieces.
-- **`Icon` + `IconName`:** Lucide icons only, through `src/sg/Icon.tsx` — no emoji, no text glyphs.
+- **`Icon` + `IconName`:** Lucide icons only through `src/sg/Icon.tsx`; no emoji or text glyphs.
 
 ## Non-negotiables
 
@@ -117,15 +115,15 @@ enforces it). The public layer imports no file assets, so the submodule can sit 
 
 Native Liquid Glass (`glassEffect` / `glassTintColor`) is for floating, pressable surfaces. The
 colour **is the tint** (`glassTintColor`, never a `backgroundColor` over the glass — transparent
-background, `borderWidth: 0`); use calibrated tint alphas per light/dark (a menu ~0.34/0.42, a
-composer 0.32/0.58, a quiet button 0.56/0.08, a main action 0.88 — never above ~0.8 except a
-deliberate main action); use `"regular"` under text, `"clear"` only over controlled backdrops;
-give every glass surface its own 0.5 px hairline and one soft shadow (`0 6px 20px`, light line
-inset in dark); `"regular interactive"` goes on the pressable view while enabled, plain `"regular"`
-while disabled; nothing glass as large as a window or a pane except the documented desktop-showing
-window-material exception (AppShell floating canvas / NativeShell / SmallWindow keep macOS
-`backdrop: "sidebar"` behindWindow). The kit's `LiquidButton`/`LiquidMenu` fall back to Solid
-Glass everywhere else. Full rules and the exact table: [references/liquid-glass.md](references/liquid-glass.md).
+background, `borderWidth: 0`); use calibrated tint alphas per light/dark (menu ~0.34/0.42,
+composer 0.32/0.58, quiet button 0.56/0.08, main action 0.88 — never above ~0.8 except a deliberate
+main action); `"regular"` under text, `"clear"` only over controlled backdrops; every glass surface
+needs its own 0.5 px hairline and one soft shadow (`0 6px 20px`, light line inset in dark);
+`"regular interactive"` on the pressable view while enabled, plain `"regular"` while disabled;
+nothing glass as large as a window/pane except the documented desktop-showing window-material
+exception (AppShell floating canvas / NativeShell / SmallWindow keep macOS `backdrop: "sidebar"`
+behindWindow). `LiquidButton`/`LiquidMenu` fall back to Solid Glass elsewhere. Full rules and the
+table: [references/liquid-glass.md](references/liquid-glass.md).
 
 ## Icon standard (Vitro, recommended not enforced)
 
@@ -141,9 +139,7 @@ document is `docs/ICONS.md` and the template `assets/icon.icon`.
 (under `--target` also a host + dev server: 139 opens peaked at ~8.3 GB, four concurrent runs
 panicked macOS). A matrix declares `for (...) test(...)` cases; never a loop of `open()` inside a
 test, never `open(` in `beforeAll`/`afterAll`, one `open` per `beforeEach` at most. The app inherits
-the gate: `node <sg>/scripts/check-test-practice.mjs --root .` (and `--self-test`; `<sg>` = the
-submodule); see
-[references/testing.md](references/testing.md).
+the gate (`scripts/check-test-practice.mjs --root .`); details in [references/testing.md](references/testing.md).
 
 ## Consumer gates
 
@@ -151,11 +147,11 @@ submodule); see
 nsh check · nsh test · nsh build
 node <sg>/scripts/lint-solid-glass.mjs --root .          # no raw nsh/base Select/Combobox
 node <sg>/scripts/check-test-practice.mjs --root .       # one app per test
-node <sg>/scripts/lint-solid-glass.mjs --self-test       # prove the gates fire
+node <sg>/scripts/lint-solid-glass.mjs --self-test      # prove the gates fire
 node <sg>/scripts/check-test-practice.mjs --self-test
 ```
 
-Consumer gates list + CI: [references/gates.md](references/gates.md).
+Full list + CI: [references/gates.md](references/gates.md).
 
 ## Pins and upgrades
 
@@ -318,9 +314,11 @@ switches the State tab — `previewVariantState(variant)`), `edgeFade?` (default
 `RadioGroup`/`NumberInput`/`OtpInput`/`ShortcutInput`/`Slider`/`Progress` (normalized aliases over
 the `Glass*` controls), plus `GlassField`, `GlassSwitch`, `GlassCheckbox`, `GlassRadio`,
 `GlassNumberInput`, `GlassOtpInput`, `GlassShortcutInput`, `GlassProgress`, `GlassSlider`.
-`Button` slots: `leading`, `icon`, `label`, `children`, `iconRight`, `trailing`; `tooltip` attaches
-the glass bubble to the control itself. `Input`/`Textarea` are controlled (`value` + `onChange`) or
-uncontrolled (`defaultValue`), with `invalid` and `error`.
+`Button` slots: `leading`, `icon`, `label`, `children`, `iconRight`, `trailing`; `icon`/`iconRight`
+take a Lucide name or any custom node (`ButtonIcon`, fixed icon box), `shape: "control" | "pill"`
+(per-end optical padding, pure `opticalEndInset`); `tooltip` attaches the glass bubble to the
+control itself. `Input`/`Textarea` are controlled (`value` + `onChange`) or uncontrolled
+(`defaultValue`), with `invalid` and `error`.
 
 ## Navigation, overlays, collections
 
@@ -1043,7 +1041,7 @@ Source: https://github.com/jixoai/nsh-solid-glass/blob/main/skills/nsh-solid-gla
   `src/preview/**` and `App.tsx` are demo code and never part of the version.
 - **Current pin:** `sg-v2.14.1` (patch on top of `sg-v2.14.0`: NativeShell top-bar brand, Windows
   sidebar band without the macOS inset, capsule all-pill radius, PreviewPanel `syncStateToVariant`
-  opt-in; 1098 tests in 82 files, contract gate 985, i18n 4001 keys). `sg-v2.14.0` was the
+  opt-in; 1098 tests in 82 files, contract gate 985, i18n 4001 keys; unreleased `feat-sg-button-icon-slots` on top: Button custom icon slots + optical padding, 1109 tests in 83 files, contract gate 1031, i18n 4002 keys). `sg-v2.14.0` was the
   additive minor (unified shell header brand + `brandMode`, `edgeFade`, Liquid Glass nsh#9376
   (`liquidButtonControl`), Vitro icon standard, consumer agent docs/`llms.txt`); README screenshots
   recaptured on `sg-v2.14.1`.
@@ -1151,7 +1149,7 @@ Every image is a live build of this repository.
 - **Progressive blur.** Multi-layer masked backdrop blur for headers, docks and sidebar edges, with scroll-aware auto ramps and an opaque fallback where no backdrop blur exists.
 - **Platform-honest.** macOS, Windows, Linux/GTK, iOS, Android and web; GPUI and TUI are documented embed targets. macOS, Windows and web are measured on real hosts; other platforms are documented only. On Windows 11 the demo opens an opaque framed Mica window (`<Window transparent={false} backdrop="window">` with `capabilities.windows: true`), so nsh draws its native caption buttons and all three shells wash the window material (`windowBackdrop="window"`) with no per-view blur.
 - **Bilingual demo UI.** Every visible string lives in `locales/*.en.yml` and `*.zh-CN.yml`, switched at runtime via `nsh/i18n`.
-- **Quantified gates.** 1098 tests in 82 files plus repository gates (corners, motion, i18n, kit coverage, contrast, AI parity, version, consumer lint, upstream pin) run in CI.
+- **Quantified gates.** 1109 tests in 83 files plus repository gates (corners, motion, i18n, kit coverage, contrast, AI parity, version, consumer lint, upstream pin) run in CI.
 
 ## At a glance
 
@@ -1160,7 +1158,7 @@ Every image is a live build of this repository.
 | **Components** | 281 public components in 39 modules · 140 interactive Preview entries |
 | **Pages** | 22 live pages — Components Preview is home |
 | **Shells** | `AppShell` · `NativeShell` · `UnifiedShell` (one shared contract + core) |
-| **Tests** | 1098 in 82 files; `nsh check` · `nsh test` · `nsh build` in CI |
+| **Tests** | 1109 in 83 files; `nsh check` · `nsh test` · `nsh build` in CI |
 | **Runtime & release** | nsh 0.11.1 (`9b9260c`) · `sg-v2.14.1` |
 
 ## Run it
