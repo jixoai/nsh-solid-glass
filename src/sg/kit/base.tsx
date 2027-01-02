@@ -39,6 +39,9 @@ import {
 } from "nsh/base";
 import { GlassCheckbox, GlassNumberInput, GlassOtpInput, GlassProgress, GlassRadio, GlassRadioGroup, GlassShortcutInput, GlassSlider, GlassSwitch } from "../controls";
 import { Icon, type IconName } from "../Icon";
+import { buttonContentHeight, buttonEndPadding, buttonLeftEnd, buttonRightEnd, hasButtonSlot, IconSlot, type ButtonIcon, type ButtonShape } from "../button-slots";
+export { opticalEndInset } from "../button-slots";
+export type { ButtonIcon, ButtonShape } from "../button-slots";
 import { badge, control, corners, field, hovered, pane, panel, popover, primary, R, selected, toneInk, toneToken } from "../materials";
 import { concentric, MOTION, motion, POPUP_EXIT, POPUP_START, popupMotion } from "../motion";
 import { capsuleSelectedRadius, inCapsule } from "../capsule";
@@ -96,6 +99,12 @@ function destructiveTint(percent: 12 | 18): ViewStyle {
   };
 }
 
+/** A button's corner radius: the control radius, or a pill (`R.pill`). A pill's
+ * optical ends use its effective cap radius (`height / 2`). */
+function buttonRadius(shape: ButtonShape): number {
+  return shape === "pill" ? R.pill : R.control;
+}
+
 /** The surface of a button variant, before layout. */
 function buttonSurface(variant: ButtonVariant, isSelected: boolean): ViewStyle {
   if (variant === "primary") {
@@ -149,14 +158,21 @@ export interface ButtonProps {
   children?: JSX.Element;
   /** An arbitrary node before the icon slot (an avatar, a glyph, a counter). */
   leading?: JSX.Element;
-  icon?: IconName;
-  iconRight?: IconName;
+  /** The head icon: a Lucide name (drawn through `Icon`) or any custom node
+   * (drawn as-is in a fixed `metrics.icon` box). While `loading`, the spinner
+   * still takes only this slot. */
+  icon?: ButtonIcon;
+  /** The tail icon: a Lucide name or any custom node (same fixed box). */
+  iconRight?: ButtonIcon;
   /** An arbitrary node after the trailing icon slot (a shortcut, a badge). */
   trailing?: JSX.Element;
   /** A hint shown by the glass tooltip when the pointer rests on the button. */
   tooltip?: string;
   variant?: ButtonVariant;
   size?: ControlSize;
+  /** The rounded shape: `"control"` (the 11 pt control radius, default) or
+   * `"pill"` (`R.pill`; its ends take the optical pill padding). */
+  shape?: ButtonShape;
   loading?: boolean;
   disabled?: boolean;
   selected?: boolean;
@@ -178,16 +194,53 @@ export interface ButtonProps {
  * for a spinner and reports `busy` to screen readers.
  *
  * Slots render in this order: `leading`, `icon`, `label`, `children`,
- * `iconRight`, `trailing`. While `loading`, the spinner takes the `icon` slot;
- * the other slots keep rendering.
+ * `iconRight`, `trailing`. `icon`/`iconRight` take a Lucide name or a custom
+ * node; `leading`/`trailing` take any node unwrapped. While `loading`, the
+ * spinner takes the `icon` slot; the other slots (including `iconRight`) keep
+ * rendering.
+ *
+ * Rounded-end optical padding (`button-slots.ts`): each horizontal end carries
+ * `paddingLeft`/`paddingRight` instead of a flat `paddingHorizontal`. A control
+ * end adds the corner wedge (`opticalEndInset(R.control, height, contentHeight)`);
+ * a pill's icon end puts the icon centre on the cap centre
+ * (`max(0, height / 2 - iconSize / 2)`) and its content end adds the cap wedge
+ * (`base + opticalEndInset(height / 2, height, contentHeight)`); an empty end
+ * keeps the base padding. `leading`/`trailing` are arbitrary nodes and take the
+ * control-shaped rule on a pill too (a square custom node at a pill end must
+ * inset itself and use `concentric(R.pill, pad)` radii).
  */
 export function Button(props: ButtonProps) {
   const variant = () => props.variant ?? "secondary";
   const size = () => props.size ?? "md";
+  const shape = () => props.shape ?? "control";
   const metrics = () => BUTTON_METRICS[size()];
   const isSelected = () => Boolean(props.selected);
   const ink = () => buttonInk(variant(), isSelected());
   const isBusy = () => Boolean(props.loading);
+  // Per-end optical padding: computed from the slots that really render, so an
+  // icon end aligns to the cap centre while a text end gets the corner wedge.
+  const endPad = () => {
+    const m = metrics();
+    const content = buttonContentHeight(m.fontSize, m.icon);
+    const left = buttonLeftEnd({
+      leading: hasButtonSlot(props.leading),
+      icon: hasButtonSlot(props.icon),
+      loading: isBusy(),
+      label: hasButtonSlot(props.label),
+      children: hasButtonSlot(props.children),
+    });
+    const right = buttonRightEnd({
+      trailing: hasButtonSlot(props.trailing),
+      iconRight: hasButtonSlot(props.iconRight),
+      label: hasButtonSlot(props.label),
+      children: hasButtonSlot(props.children),
+    });
+    return {
+      paddingLeft: buttonEndPadding(shape(), left, m.height, m.paddingHorizontal, content, m.icon),
+      paddingRight: buttonEndPadding(shape(), right, m.height, m.paddingHorizontal, content, m.icon),
+    };
+  };
+  const iconTestID = (slot: string) => (props.testID ? `${props.testID}-${slot}` : undefined);
   return (
     <BaseButton
       ref={props.ref}
@@ -214,7 +267,8 @@ export function Button(props: ButtonProps) {
           justifyContent: "center",
           gap: metrics().gap,
           height: metrics().height,
-          paddingHorizontal: metrics().paddingHorizontal,
+          ...corners(buttonRadius(shape())),
+          ...endPad(),
           ...(props.fullWidth ? { width: "100%" } : {}),
         },
         props.style ?? {},
@@ -225,15 +279,15 @@ export function Button(props: ButtonProps) {
       <If when={isBusy()}>
         <Spinner size={size()} tint={ink()} decorative />
       </If>
-      <If when={!isBusy() && Boolean(props.icon)}>
-        <Icon name={props.icon ?? "check"} size={metrics().icon} tint={ink()} />
+      <If when={!isBusy() && hasButtonSlot(props.icon)}>
+        <IconSlot icon={props.icon as ButtonIcon} size={metrics().icon} tint={ink()} testID={iconTestID("icon")} />
       </If>
       <If when={Boolean(props.label)}>
         <Text style={{ fontSize: metrics().fontSize, fontWeight: "500", color: ink() }}>{props.label ?? ""}</Text>
       </If>
       {props.children}
-      <If when={Boolean(props.iconRight)}>
-        <Icon name={props.iconRight ?? "chevron-right"} size={metrics().icon} tint={ink()} />
+      <If when={hasButtonSlot(props.iconRight)}>
+        <IconSlot icon={props.iconRight as ButtonIcon} size={metrics().icon} tint={ink()} testID={iconTestID("icon-right")} />
       </If>
       {props.trailing}
     </BaseButton>
@@ -241,7 +295,9 @@ export function Button(props: ButtonProps) {
 }
 
 export interface IconButtonProps {
-  icon: IconName;
+  /** The icon: a Lucide name or any custom node (drawn as-is in a fixed
+   * `metrics.icon` box). */
+  icon: ButtonIcon;
   accessibilityLabel: string;
   /** A hint shown by the glass tooltip when the pointer rests on the button. */
   tooltip?: string;
@@ -297,7 +353,7 @@ export function IconButton(props: IconButtonProps) {
         <Spinner size={size()} tint={ink()} decorative />
       </If>
       <If when={!props.loading}>
-        <Icon name={props.icon} size={metrics().icon} tint={ink()} />
+        <IconSlot icon={props.icon} size={metrics().icon} tint={ink()} testID={props.testID ? `${props.testID}-icon` : undefined} />
       </If>
     </BaseButton>
   );

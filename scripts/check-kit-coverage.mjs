@@ -91,6 +91,8 @@ export const ALLOWLIST = new Set([
   "previewVariantState",
   // Traceable statistics card: UTC-day window helpers (the card is ChartStatCard; these are pure series helpers)
   "utcDayStartMs", "utcDayKey", "usagePointsFromSeries", "buildUsageSeriesWindow",
+  // Button rounded-end optical padding helper (Button/Btn/IconButton/LiquidButton; pure geometry)
+  "opticalEndInset",
 ]);
 
 /** The text a failure names, so the fix is obvious. */

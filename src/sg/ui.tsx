@@ -5,6 +5,7 @@ import { badge, control, corners, field, hovered, pane, panel, popover, pressed,
 import { MOTION, motion } from "./motion";
 import { containerQuery } from "./container";
 import { capsuleSelectedRadius, inCapsule } from "./capsule";
+import { buttonContentHeight, buttonEndPadding, buttonLeftEnd, buttonRightEnd, hasButtonSlot, IconSlot, type ButtonIcon, type ButtonShape } from "./button-slots";
 
 /** A card, the standard surface a demo sits on. */
 export function Pane(props: { children?: JSX.Element; style?: object; onPress?: () => void }) {
@@ -25,13 +26,21 @@ export function PopoverPane(props: { children?: JSX.Element; style?: object }) {
   return <View style={{ ...popover(), ...(props.style ?? {}) }}>{props.children}</View>;
 }
 
-/** A button of the theme: primary (ink), secondary (clear glass), ghost, outline. */
+/** A button of the theme: primary (ink), secondary (clear glass), ghost, outline.
+ * `icon`/`iconRight` take a Lucide name or a custom node (the same fixed icon
+ * box as the kit's `Button`); `shape: "pill"` wears the pill's optical end
+ * padding (`button-slots.tsx`). */
 export function Btn(props: {
   label?: string;
-  icon?: IconName;
+  /** The head icon: a Lucide name or any custom node. */
+  icon?: ButtonIcon;
+  /** The tail icon: a Lucide name or any custom node. */
+  iconRight?: ButtonIcon;
   accessibilityLabel?: string;
   kind?: "primary" | "secondary" | "ghost" | "outline";
   size?: "sm" | "md";
+  /** `"control"` (default, 11 pt corner) or `"pill"` (`R.pill`). */
+  shape?: ButtonShape;
   disabled?: boolean;
   selected?: boolean;
   onPress?: () => void;
@@ -46,7 +55,35 @@ export function Btn(props: {
   children?: JSX.Element;
 }) {
   const kind = () => props.kind ?? "secondary";
-  const pad = () => (props.size === "sm" ? { paddingHorizontal: 10, paddingVertical: 5 } : { paddingHorizontal: 14, paddingVertical: 8 });
+  const shape = () => props.shape ?? "control";
+  const m = () => {
+    const sm = props.size === "sm";
+    const fontSize = sm ? 12 : 14;
+    const icon = sm ? 14 : 16;
+    const padX = sm ? 10 : 14;
+    const padY = sm ? 5 : 8;
+    const content = buttonContentHeight(fontSize, icon);
+    return { fontSize, icon, padX, padY, content, height: content + padY * 2 };
+  };
+  const endPad = () => {
+    const metrics = m();
+    const left = buttonLeftEnd({
+      icon: hasButtonSlot(props.icon),
+      label: hasButtonSlot(props.label),
+      children: hasButtonSlot(props.children),
+    });
+    const right = buttonRightEnd({
+      iconRight: hasButtonSlot(props.iconRight),
+      label: hasButtonSlot(props.label),
+      children: hasButtonSlot(props.children),
+    });
+    return {
+      paddingLeft: buttonEndPadding(shape(), left, metrics.height, metrics.padX, metrics.content, metrics.icon),
+      paddingRight: buttonEndPadding(shape(), right, metrics.height, metrics.padX, metrics.content, metrics.icon),
+    };
+  };
+  const ink = () => (kind() === "primary" ? token("primary-foreground") : token("foreground"));
+  const iconTestID = (slot: string) => (props.testID ? `${props.testID}-${slot}` : undefined);
   // Read tokens inside the JSX expressions: a component body runs once, so a
   // token read here would keep the appearance it mounted with.
   return (
@@ -68,14 +105,22 @@ export function Btn(props: {
               ? { ...corners(R.control), boxShadow: `inset 0 0 0 1px ${token("border")}`, ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow") }
               : { ...corners(R.control), ...motion(MOTION.base, MOTION.ease, "opacity, backgroundColor") },
         ...(props.selected ? [selected()] : []),
-        pad(),
-        { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
+        {
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 6,
+          paddingVertical: m().padY,
+          ...endPad(),
+          ...corners(shape() === "pill" ? R.pill : R.control),
+        },
         props.style ?? {},
         ...(inCapsule() ? [corners(capsuleSelectedRadius())] : []),
       ]}
     >
-      {props.icon ? <Icon name={props.icon} size={props.size === "sm" ? 14 : 16} tint={kind() === "primary" ? token("primary-foreground") : token("foreground")} /> : null}
-      {props.children ?? (props.label ? <Text style={{ fontSize: props.size === "sm" ? 12 : 14, fontWeight: "500", color: kind() === "primary" ? token("primary-foreground") : token("foreground") }}>{props.label}</Text> : null)}
+      {hasButtonSlot(props.icon) ? <IconSlot icon={props.icon as ButtonIcon} size={m().icon} tint={ink()} testID={iconTestID("icon")} /> : null}
+      {props.children ?? (props.label ? <Text style={{ fontSize: m().fontSize, fontWeight: "500", color: ink() }}>{props.label}</Text> : null)}
+      {hasButtonSlot(props.iconRight) ? <IconSlot icon={props.iconRight as ButtonIcon} size={m().icon} tint={ink()} testID={iconTestID("icon-right")} /> : null}
     </BaseButton>
   );
 }

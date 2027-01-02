@@ -84,6 +84,7 @@ import { Button as BaseButton, Menu as BaseMenu, MenuItem, MenuSeparator } from 
 import { Icon } from "../Icon";
 import { glassTooltipBubble } from "../tooltip-bubble";
 import { Button, Spinner, type ButtonProps, type ButtonVariant, type ControlSize } from "./base";
+import { buttonContentHeight, buttonEndPadding, buttonLeftEnd, buttonRightEnd, hasButtonSlot, IconSlot, type ButtonIcon, type ButtonShape } from "../button-slots";
 import { DropdownMenu, type MenuAction, type OverlayAlign, type OverlayPlacement } from "./overlays";
 import { liveBlurBlocked, surfaceStyle } from "../blur-gate";
 import { BLUR, corners, R, toneInk, toneToken } from "../materials";
@@ -592,7 +593,7 @@ export function liquidButtonControl(opts: {
   });
 }
 
-export interface LiquidButtonProps extends Omit<ButtonProps, "variant"> {
+export interface LiquidButtonProps extends Omit<ButtonProps, "variant" | "shape"> {
   /** The surface's semantic tone. `glass` (default) is the tinted neutral
    * material; `primary` an ink pane; `destructive` a tint of failure. */
   tone?: "glass" | "primary" | "destructive";
@@ -651,6 +652,7 @@ export function LiquidButton(props: LiquidButtonProps) {
         tooltip={props.tooltip}
         variant={props.variant ?? fallbackVariant(tone)}
         size={size}
+        shape={shape === "capsule" ? "pill" : "control"}
         loading={props.loading}
         disabled={props.disabled}
         selected={props.selected}
@@ -667,6 +669,30 @@ export function LiquidButton(props: LiquidButtonProps) {
   const metrics = LIQUID_METRICS[size];
   const ink = () => (props.selected ? token("foreground") : liquidInk(tone));
   const isBusy = () => Boolean(props.loading);
+  // The same per-end optical padding as `Button`: a capsule maps to the pill
+  // geometry (`height / 2` cap), `rounded` to the control geometry (11 pt).
+  const geometryShape = (): ButtonShape => (shape === "capsule" ? "pill" : "control");
+  const endPad = () => {
+    const content = buttonContentHeight(metrics.fontSize, metrics.icon);
+    const left = buttonLeftEnd({
+      leading: hasButtonSlot(props.leading),
+      icon: hasButtonSlot(props.icon),
+      loading: isBusy(),
+      label: hasButtonSlot(props.label),
+      children: hasButtonSlot(props.children),
+    });
+    const right = buttonRightEnd({
+      trailing: hasButtonSlot(props.trailing),
+      iconRight: hasButtonSlot(props.iconRight),
+      label: hasButtonSlot(props.label),
+      children: hasButtonSlot(props.children),
+    });
+    return {
+      paddingLeft: buttonEndPadding(geometryShape(), left, metrics.height, metrics.paddingHorizontal, content, metrics.icon),
+      paddingRight: buttonEndPadding(geometryShape(), right, metrics.height, metrics.paddingHorizontal, content, metrics.icon),
+    };
+  };
+  const iconTestID = (slot: string) => (props.testID ? `${props.testID}-${slot}` : undefined);
   const isInteractive = tier === "interactive" && props.interactive !== false;
   const surface = () =>
     liquidButtonControl({
@@ -707,7 +733,7 @@ export function LiquidButton(props: LiquidButtonProps) {
           justifyContent: "center",
           gap: metrics.gap,
           height: metrics.height,
-          paddingHorizontal: metrics.paddingHorizontal,
+          ...endPad(),
           ...(props.fullWidth ? { width: "100%" } : {}),
         },
         props.style ?? {},
@@ -720,15 +746,15 @@ export function LiquidButton(props: LiquidButtonProps) {
       <If when={isBusy()}>
         <Spinner size={size} tint={ink()} decorative />
       </If>
-      <If when={!isBusy() && Boolean(props.icon)}>
-        <Icon name={props.icon ?? "check"} size={metrics.icon} tint={ink()} />
+      <If when={!isBusy() && hasButtonSlot(props.icon)}>
+        <IconSlot icon={props.icon as ButtonIcon} size={metrics.icon} tint={ink()} testID={iconTestID("icon")} />
       </If>
       <If when={Boolean(props.label)}>
         <Text style={{ fontSize: metrics.fontSize, fontWeight: "500", color: ink() }}>{props.label ?? ""}</Text>
       </If>
       {props.children}
-      <If when={Boolean(props.iconRight)}>
-        <Icon name={props.iconRight ?? "chevron-right"} size={metrics.icon} tint={ink()} />
+      <If when={hasButtonSlot(props.iconRight)}>
+        <IconSlot icon={props.iconRight as ButtonIcon} size={metrics.icon} tint={ink()} testID={iconTestID("icon-right")} />
       </If>
       {props.trailing}
     </BaseButton>
