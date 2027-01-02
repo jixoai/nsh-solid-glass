@@ -20,6 +20,9 @@
  *       `nsh add` audit subsection.
  *   (f) `.github/workflows/ci.yml` runs `gen-llms.mjs --check` + `--self-test`
  *       and this gate + `--self-test`.
+ *   (g) Current-tree byte-count claims for `llms.txt` / `llms-full.txt` in
+ *       `AGENTS.md` and `INTEGRATION.md` (lines that are not frozen migration
+ *       notes) name the actual committed file size.
  *
  *   node scripts/check-docs-distribution.mjs              # scan this repo
  *   node scripts/check-docs-distribution.mjs --self-test  # prove the rules fire
@@ -220,6 +223,46 @@ function listDirFrom(root) {
   };
 }
 
+/** Rule (g): current-tree `llms.txt` / `llms-full.txt` byte-count claims
+ * (outside frozen migration notes) match the real files. A claim is a
+ * backticked file name followed by a byte number with space thousands
+ * separators (`llms.txt` 10 570 B). Lines starting `- **Migration notes for`
+ * are frozen history and are skipped. */
+export function byteCountProblems(read, exists) {
+  const problems = [];
+  const sizes = {};
+  for (const name of ["llms.txt", "llms-full.txt"]) {
+    if (!exists(name)) {
+      problems.push(`${name}: missing — run node scripts/gen-llms.mjs`);
+      continue;
+    }
+    const text = read(name);
+    sizes[name] = text === null ? null : Buffer.byteLength(text, "utf8");
+  }
+  if (problems.length > 0) return problems;
+  const claims = [
+    [/`llms\.txt` (\d[\d ]*) B/g, "llms.txt"],
+    [/`llms-full\.txt` (\d[\d ]*) B/g, "llms-full.txt"],
+  ];
+  for (const doc of ["AGENTS.md", "INTEGRATION.md"]) {
+    const text = read(doc);
+    if (text === null) continue;
+    for (const [number, line] of text.split("\n").entries()) {
+      if (/^- \*\*Migration notes for/.test(line)) continue;
+      for (const [re, name] of claims) {
+        re.lastIndex = 0;
+        for (const match of line.matchAll(re)) {
+          const claimed = Number(match[1].replace(/ /g, ""));
+          if (claimed !== sizes[name]) {
+            problems.push(`${doc}:${number + 1}: says ${name} is ${match[1]} B but the file is ${sizes[name]} B`);
+          }
+        }
+      }
+    }
+  }
+  return problems;
+}
+
 /** Run every rule for `root`. */
 export function distributionProblems(root = repo) {
   const read = readFrom(root);
@@ -236,6 +279,7 @@ export function distributionProblems(root = repo) {
     ...publishProblems(read("scripts/publish-pages.sh")),
     ...pointerProblems(Object.fromEntries(READMES.map((name) => [name, read(name)])), read("INTEGRATION.md")),
     ...ciProblems(read(".github/workflows/ci.yml")),
+    ...byteCountProblems(read, exists),
   ];
   return problems;
 }
@@ -318,6 +362,12 @@ const BASE_FIXTURE = {
   "scripts/publish-pages.sh": `#!/usr/bin/env bash\n${GOOD_GATES}\n`,
   ".github/workflows/ci.yml": `name: CI\njobs:\n  verify:\n    steps:\n${GOOD_CI.split("\n").map((line) => `      - ${line}`).join("\n")}\n`,
 };
+
+/** Fixed byte sizes for the rule (g) cases (no fixture files needed). */
+function freshSizes() {
+  const sizes = { tiny: 12345, small: 98765 };
+  return sizes;
+}
 
 function selfTest() {
   let failed = 0;
@@ -424,6 +474,17 @@ function selfTest() {
     check("CI missing the gate fails", ciProblems(GOOD_CI.replace("node scripts/check-docs-distribution.mjs", "")).some((p) => p.includes("does not run check-docs-distribution.mjs")));
     check("CI missing the gate self-test fails", ciProblems(GOOD_CI.replace("node scripts/check-docs-distribution.mjs --self-test", "")).some((p) => p.includes("check-docs-distribution.mjs --self-test")));
     check("missing ci.yml fails", ciProblems(null).some((p) => p.includes("missing")));
+
+    // Rule (g): documented llms byte counts match the files.
+    const BT = String.fromCharCode(96);
+    const readTexts = (files) => (rel) => (rel in files ? files[rel] : null);
+    const existsFiles = (files) => (rel) => rel in files;
+    const sizes = freshSizes();
+    check("good llms byte counts pass", byteCountProblems(readTexts({ "llms.txt": "x".repeat(sizes.tiny), "llms-full.txt": "x".repeat(sizes.small), "AGENTS.md": `${BT}llms.txt${BT} ${sizes.tiny} B / ${BT}llms-full.txt${BT} ${sizes.small} B`, "INTEGRATION.md": "" }), existsFiles({ "llms.txt": 1, "llms-full.txt": 1 })).length === 0);
+    check("a stale llms-full count fails", byteCountProblems(readTexts({ "llms.txt": "x".repeat(sizes.tiny), "llms-full.txt": "x".repeat(sizes.small), "AGENTS.md": `${BT}llms-full.txt${BT} ${sizes.small - 1} B`, "INTEGRATION.md": "" }), existsFiles({ "llms.txt": 1, "llms-full.txt": 1 })).some((p) => p.includes("AGENTS.md:1") && p.includes("llms-full.txt")));
+    check("a stale llms.txt count fails", byteCountProblems(readTexts({ "llms.txt": "x".repeat(sizes.tiny), "llms-full.txt": "x".repeat(sizes.small), "AGENTS.md": "", "INTEGRATION.md": `${BT}llms.txt${BT} ${sizes.tiny + 1} B` }), existsFiles({ "llms.txt": 1, "llms-full.txt": 1 })).some((p) => p.includes("INTEGRATION.md:1") && p.includes("llms.txt")));
+    check("a frozen migration-note claim is skipped", byteCountProblems(readTexts({ "llms.txt": "x".repeat(sizes.tiny), "llms-full.txt": "x".repeat(sizes.small), "AGENTS.md": "", "INTEGRATION.md": `- **Migration notes for ${BT}sg-v1.0.0${BT}:** ${BT}llms.txt${BT} ${sizes.tiny + 9} B` }), existsFiles({ "llms.txt": 1, "llms-full.txt": 1 })).length === 0);
+    check("a missing llms file fails byteCountProblems", byteCountProblems(readTexts({ "AGENTS.md": "" }), existsFiles({ "llms.txt": 1 })).some((p) => p.includes("llms-full.txt: missing")));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
