@@ -37,6 +37,7 @@ preview:
     form: 表单
     underline: 下划线
     pill: 胶囊
+    customIcon: 自定义图标
     determinate: 确定
     success: 成功
     warning: 警告
@@ -51,9 +52,9 @@ preview:
   entry:
     Button:
       name: 按钮
-      summary: 主要、次要、描边、幽灵与危险动作，共用同一个按压目标。
-      renderedBy: BaseButton 搭配 primary()/control()/outline/ghost 或危险色淡染材质；一个实时信号统计按压次数。
-      notes: 与 sg/ui.tsx Btn 同一套配方；hover 与 focus 材质被按住，方便状态选择器检查。
+      summary: 主要、次要、描边、幽灵与危险动作，共用同一个按压目标，支持头尾自定义图标插槽与胶囊形状。
+      renderedBy: 套件 Button（玻璃态配方使用 BaseButton）搭配 primary()/control()/outline/ghost 或危险色淡染材质；一个实时信号统计按压次数。
+      notes: 胶囊变体展示圆角端的光学内边距；自定义图标变体在首尾固定图标盒内绘制 View 标记。与 sg/ui.tsx Btn 同一套配方。
       unsupported:
         empty: 按钮没有空数据状态；空态由页面内容表达，按钮本身仍是一个动作。
         error: 按钮没有错误态；错误属于字段或结果，不是按钮。失败提示用 Toast 或字段错误行。

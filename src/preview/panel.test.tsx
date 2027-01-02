@@ -37,7 +37,7 @@ test("panel: the app opens on the preview and the Button counts presses", async 
   expect(app.texts()).toContain("Presses: 0");
   // Fused panel: picker labels carry option counts, the body has no duplicate
   // theme toggle, and the Variant/State Selects use the standard md trigger.
-  expect(app.texts()).toContain("VARIANTS (5)");
+  expect(app.texts()).toContain("VARIANTS (7)");
   expect(app.texts()).toContain("STATES (7)");
   expect(app.shows("label:Toggle preview theme")).toBe(false);
   expect(app.layout("id:preview-variant-picker-select")?.height).toBe(36);
@@ -46,6 +46,35 @@ test("panel: the app opens on the preview and the Button counts presses", async 
   expect(app.texts()).toContain("Presses: 1");
   await app.press("Install component");
   expect(app.texts()).toContain("Presses: 2");
+});
+
+test("panel: Button pill and custom-icon variants use the real kit Button slots", async () => {
+  const app = await open("../../App.tsx", { width: 1280, height: 900 });
+  // The Button entry's custom-icon variant: both marks render inside the
+  // fixed 16 pt icon boxes, the label sits between them.
+  await app.press("id:preview-variant-picker-select");
+  await app.press("text:Custom icons");
+  expect(app.shows("id:preview-button-head-mark")).toBe(true);
+  expect(app.shows("id:preview-button-tail-mark")).toBe(true);
+  expect(app.layout("id:preview-button-slot-icon")?.width).toBe(16);
+  expect(app.layout("id:preview-button-slot-icon-right")?.width).toBe(16);
+  const head = app.layout("id:preview-button-slot-icon");
+  const tail = app.layout("id:preview-button-slot-icon-right");
+  const text = app.layout("text:Check updates");
+  expect(Boolean(head && tail && text)).toBe(true);
+  expect((head?.x ?? 0) < (text?.x ?? 0)).toBe(true);
+  expect((tail?.x ?? 0) > (text?.x ?? 0)).toBe(true);
+  expect(app.viewStyle("id:preview-button-slot")?.cornerRadii).toEqual([11, 11, 11, 11]);
+  await app.press("label:Check updates");
+  expect(app.texts()).toContain("Presses: 1");
+  // The pill variant: the pill radius; its chevron is a string icon (no
+  // custom box), the md height stays 34.
+  await app.press("id:preview-variant-picker-select");
+  await app.press("text:Pill");
+  await app.waitUntil(() => app.viewStyle("id:preview-button-slot")?.cornerRadii?.[0] === 999);
+  expect(app.viewStyle("id:preview-button-slot")?.cornerRadii).toEqual([999, 999, 999, 999]);
+  expect(app.layout("id:preview-button-slot")?.height).toBe(34);
+  expect(app.shows("id:preview-button-slot-icon")).toBe(false);
 });
 
 test("panel: search overlays the component rail with progressive blur while scrolling", async () => {
@@ -370,19 +399,19 @@ test("panel: Batch 1 specimens follow a live language switch", async () => {
 
 test("panel: switching to zh-CN relabels the panel and the private PreviewPanel specimen", async () => {
   const app = await open("../../App.tsx", { width: 1280, height: 900 });
-  expect(app.texts()).toContain("VARIANTS (5)");
+  expect(app.texts()).toContain("VARIANTS (7)");
   expect(app.texts()).toContain("Metadata");
   await app.press("label:Language");
   await app.press("id:sg-lang-zh-CN");
   await app.waitUntil(() => app.shows("label:搜索组件、标签或说明"));
   // Every panel label field follows the language switch in place: picker
   // labels, metadata headings and the metadata row labels are Chinese.
-  expect(app.texts()).toContain("变体（5）");
+  expect(app.texts()).toContain("变体（7）");
   expect(app.texts()).toContain("状态（7）");
   expect(app.texts()).toContain("元数据");
   expect(app.texts()).toContain("来源");
   expect(app.texts()).toContain("渲染方式");
-  expect(app.texts()).not.toContain("VARIANTS (5)");
+  expect(app.texts()).not.toContain("VARIANTS (7)");
   expect(app.texts()).not.toContain("Metadata");
   // Filter to the PreviewPanel entry and press it: the private mini catalog
   // specimen passes every PreviewPanelLabels field through `t()` too, so its

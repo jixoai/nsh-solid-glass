@@ -37,6 +37,7 @@ preview:
     form: Form
     underline: Underline
     pill: Pill
+    customIcon: Custom icons
     determinate: Determinate
     success: Success
     warning: Warning
@@ -51,9 +52,9 @@ preview:
   entry:
     Button:
       name: Button
-      summary: Primary, secondary, outline, ghost and destructive actions on one press target.
-      renderedBy: BaseButton with primary()/control()/outline/ghost or the destructive tint material; a live signal counts presses.
-      notes: The same recipe as sg/ui.tsx Btn, with the hover and focus materials held so the state picker can inspect them.
+      summary: Primary, secondary, outline, ghost and destructive actions on one press target, with custom head/tail icon slots and a pill shape.
+      renderedBy: The kit Button (and BaseButton for the glass state recipes) with primary()/control()/outline/ghost or the destructive tint material; a live signal counts presses.
+      notes: The pill variant shows the rounded-end optical padding; the custom-icon variant draws a View mark in the fixed icon box on both ends. The same recipe as sg/ui.tsx Btn.
       unsupported:
         empty: A button has no empty state; empty content belongs to the page, and the button is still an action.
         error: A button has no error state; an error belongs to a field or a result. Show a Toast or a field error line.

@@ -175,6 +175,8 @@ const BUTTON_VARIANTS: readonly PreviewVariant[] = [
   { id: "outline", labelKey: "preview.variant.outline", props: { kind: "outline" } },
   { id: "ghost", labelKey: "preview.variant.ghost", props: { kind: "ghost" } },
   { id: "destructive", labelKey: "preview.variant.destructive", props: { kind: "destructive" } },
+  { id: "pill", labelKey: "preview.variant.pill", props: { shape: "pill", icon: "check", iconRight: "chevron-right" } },
+  { id: "custom-icon", labelKey: "preview.variant.customIcon", props: { icon: "custom-node", iconRight: "custom-node" } },
 ];
 
 const BADGE_VARIANTS: readonly PreviewVariant[] = [

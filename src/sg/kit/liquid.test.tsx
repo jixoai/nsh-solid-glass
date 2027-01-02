@@ -282,11 +282,14 @@ test("Windows renders the Solid Glass controls with no glass layer", async () =>
   const app = await open("./liquid.fixture.tsx", { width: 1100, height: 1200, platform: "windows" });
 
   expect(app.shows("text:fallback")).toBe(true);
-  // The fallback is the kit's Button: the control radius, not a capsule.
-  expect(app.viewStyle("id:liquid-button")?.cornerRadii).toEqual([11, 11, 11, 11]);
-  expect(app.viewStyle("id:liquid-solid")?.cornerRadii).toEqual([11, 11, 11, 11]);
+  // The fallback is the kit's Button: the default capsule maps to the pill
+  // radius and geometry, never the control radius.
+  expect(app.viewStyle("id:liquid-button")?.cornerRadii).toEqual([999, 999, 999, 999]);
+  expect(app.viewStyle("id:liquid-solid")?.cornerRadii).toEqual([999, 999, 999, 999]);
   // The web opt-in is not read on a native fallback tier.
-  expect(app.viewStyle("id:liquid-web-css")?.cornerRadii).toEqual([11, 11, 11, 11]);
+  expect(app.viewStyle("id:liquid-web-css")?.cornerRadii).toEqual([999, 999, 999, 999]);
+  // An explicit rounded shape keeps the theme's control radius.
+  expect(app.viewStyle("id:liquid-rounded")?.cornerRadii).toEqual([11, 11, 11, 11]);
 
   await app.press("label:Glass action");
   await app.press("label:Solid action");
@@ -298,8 +301,8 @@ test("a css opt-in draws the liquid surface on web, and off stays Solid Glass", 
 
   expect(app.shows("text:css")).toBe(true);
   expect(app.shows("text:fallback")).toBe(true);
-  // Default: the existing Button, radius 11.
-  expect(app.viewStyle("id:liquid-web-default")?.cornerRadii).toEqual([11, 11, 11, 11]);
+  // Default: the existing Button, capsule mapped to the pill radius.
+  expect(app.viewStyle("id:liquid-web-default")?.cornerRadii).toEqual([999, 999, 999, 999]);
   // Explicit css (and the unproven shader request) draw the capsule surface.
   expect(app.viewStyle("id:liquid-web-css")?.cornerRadii).toEqual([999, 999, 999, 999]);
   expect(app.viewStyle("id:liquid-web-shader")?.cornerRadii).toEqual([999, 999, 999, 999]);

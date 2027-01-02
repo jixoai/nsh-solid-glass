@@ -4,16 +4,50 @@ import { type JSX, signal, Text, token, View } from "nsh";
 import { t } from "nsh/i18n";
 import { Button as BaseButton } from "nsh/base";
 import { Icon } from "../../sg/Icon";
-import { IconButton, Link, Toggle, ToggleGroup } from "../../sg/kit/base";
+import { Button, IconButton, Link, Toggle, ToggleGroup } from "../../sg/kit/base";
 import { control, corners, hovered, primary, R, toneInk } from "../../sg/materials";
 import { MOTION, motion } from "../../sg/motion";
 import { LiveNote, type PreviewRenderer, type PreviewRendererProps } from "./shared";
 
 function ButtonSpecimen(props: PreviewRendererProps): JSX.Element {
   const presses = signal(0);
-  const kind = props.variantId === "primary" || props.variantId === "outline" || props.variantId === "ghost" || props.variantId === "destructive" ? props.variantId : "secondary";
   const disabled = props.state === "disabled";
   const loading = props.state === "loading";
+  // The two slot variants use the real kit Button so the custom icon boxes
+  // and the pill shape's optical end padding are what a consumer gets.
+  if (props.variantId === "pill" || props.variantId === "custom-icon") {
+    const pill = props.variantId === "pill";
+    return (
+      <View style={{ gap: 14, alignItems: "flex-start" }}>
+        <Button
+          testID="preview-button-slot"
+          variant={pill ? "primary" : "secondary"}
+          shape={pill ? "pill" : "control"}
+          label={pill ? t("preview.spec.button.install") : t("preview.spec.button.checkUpdates")}
+          icon={pill ? "download" : <View testID="preview-button-head-mark" style={{ width: 10, height: 10, backgroundColor: token("brand") }} />}
+          iconRight={
+            pill
+              ? "chevron-right"
+              : <View testID="preview-button-tail-mark" style={{ width: 10, height: 10, backgroundColor: token("brand") }} />
+          }
+          loading={loading}
+          disabled={disabled}
+          onPress={() => presses.set(presses() + 1)}
+        />
+        <LiveNote
+          tone={disabled || loading ? "muted" : "ok"}
+          text={
+            disabled
+              ? t("preview.spec.button.noteDisabled")
+              : loading
+                ? t("preview.spec.button.noteBusy")
+                : t("preview.spec.button.notePresses", { count: String(presses()) })
+          }
+        />
+      </View>
+    );
+  }
+  const kind = props.variantId === "primary" || props.variantId === "outline" || props.variantId === "ghost" || props.variantId === "destructive" ? props.variantId : "secondary";
   const buttonBase = () =>
     kind === "primary"
       ? { ...primary(), ...motion(MOTION.base, MOTION.ease, "backgroundColor, boxShadow, opacity") }
