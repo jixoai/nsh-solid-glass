@@ -413,7 +413,7 @@ keep the same conventions in review or add an app-local gate.
 | `scripts/check-upstream-pin.mjs --check` / `--local` | `theme/solid-glass.json` matches its pinned upstream commit. |
 | `scripts/web-boot.mjs --self-test` | The packaged-site boot guard and the dark/light `sg-boot.css` output. |
 | `scripts/gen-llms.mjs --check` / `--self-test` | `llms.txt` / `llms-full.txt` are in sync with their sources and the bounded sections. |
-| `scripts/check-docs-distribution.mjs` / `--self-test` | The skill, references, `llms*.txt`, docs-site staging and README/INTEGRATION pointers. |
+| `scripts/check-docs-distribution.mjs` / `--self-test` | Skill, references, `llms*.txt` + byte counts, docs staging, README/INTEGRATION pointers. |
 
 ## Minimum consumer CI
 
@@ -1668,9 +1668,9 @@ app has one skill to load and one plain-text index to fetch — without reading 
   `skills/nsh-solid-glass/references/` is listed, `llms.txt` links map to real repo files (GitHub
   blob URLs parsed back to relative paths), `llms.txt`/`llms-full.txt` match `gen-llms.mjs --check`,
   `publish-pages.sh` stages `llms.txt`, `llms-full.txt`, `skills/` and `docs/` (and runs web-boot
-  after), all 12 READMEs and this section mention the skill + `llms.txt`, and `.github/workflows/ci.yml`
-  runs both checks + self-tests. CI runs `gen-llms --check`/`--self-test` and
-  `check-docs-distribution`/`--self-test` in the verify job.
+  after), all 12 READMEs and this section mention the skill + `llms.txt`, `llms*.txt` byte counts
+  match their files, and CI runs both checks + self-tests (`gen-llms --check`/`--self-test` and
+  `check-docs-distribution`/`--self-test` in the verify job).
 - **Non-goals:** no `src/sg/**`, theme, motion or runtime change; no `SG_VERSION` bump in the docs
   changes (`docs-agent-and-library-docs`, `docs-vitro-icon-standard`); `docs/ICONS.md` is shipped and
   linked/inlined by the generator, and the Liquid Glass implementation shipped in `sg-v2.14.0` (`feat-sg-liquid-glass-9376`).
