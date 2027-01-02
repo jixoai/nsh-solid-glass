@@ -564,7 +564,7 @@ test("DataTable: grid/row/cell roles, selected row state, keyboard row selection
   const app = await open("./overlay-a11y.fixture.tsx", VIEWPORT);
   await app.waitFor("id:btn-outside");
 
-  const grid = app.accessibility("label:Accessibility table");
+  const grid = app.accessibility("id:a11y-table");
   expect(grid?.role).toBe("grid");
   const row = app.accessibility("role:row[Alpha Ready]");
   expect(row?.role).toBe("row");
@@ -730,7 +730,9 @@ test("Resizable and AspectRatio: adjustable divider and labelled ratio", async (
   await app.waitFor("id:btn-outside");
 
   const divider = app.accessibility("label:Accessibility divider");
-  expect(divider?.role).toBe("adjustable");
+  // nsh 0.11 gives resize handles the `adjustable` role; nsh 0.12 (upstream
+  // #9013) gives them `splitter` — accept both across the pin bump.
+  expect(["adjustable", "splitter"]).toContain(divider?.role);
   expect(divider?.label).toBe("Accessibility divider");
   expect(await at(app, "resizable")).toBe(true);
   await app.keyboard.press("right");

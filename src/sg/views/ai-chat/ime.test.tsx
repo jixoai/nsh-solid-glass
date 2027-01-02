@@ -16,9 +16,14 @@ test("AIChatView: the default composer gates submit on IME composition", async (
   // Start a composition: no send, the draft stays intact.
   await app.compose("id:ime-chat-composer-input", "ni");
   expect(app.value("id:ime-chat-composer-input")).toBe("Hello view");
+  // A programmatic submit while composing never sends: nsh 0.11 fires
+  // onSubmit in the same turn (the gate refuses it); nsh 0.12 commits the
+  // composition like Enter and fires no onSubmit at all (nsh #7553).
   await app.submit("id:ime-chat-composer-input");
   expect(app.shows("text:sends=")).toBe(true);
   expect(app.shows("id:ime-chat-message-m1")).toBe(false);
+  const draft = app.value("id:ime-chat-composer-input") ?? "";
+  expect(["Hello view", "Hello viewni"]).toContain(draft);
 
   // A send-button press while composing is refused too.
   await app.compose("id:ime-chat-composer-input", "hao");
@@ -30,6 +35,6 @@ test("AIChatView: the default composer gates submit on IME composition", async (
   await app.compose("id:ime-chat-composer-input", "");
   await app.press("id:ime-chat-composer >> label:Send message");
   await app.waitUntil(() => app.shows("id:ime-chat-message-m1"));
-  expect(app.shows("text:sends=Hello view")).toBe(true);
-  expect(app.shows("text:Hello view")).toBe(true);
+  expect(app.shows(`text:sends=${draft}`)).toBe(true);
+  expect(app.shows(`text:${draft}`)).toBe(true);
 });

@@ -23,11 +23,13 @@ test("Composer: submit and send press are refused during IME composition; after 
   expect(app.value("id:ime-composer-input")).toBe("Hello");
 
   // A programmatic submit (nsh's return key / submitBehavior path) while
-  // composing: nsh ends the composition synchronously, then fires onSubmit in
-  // the same turn — the kit gate refuses it.
+  // composing never sends: nsh 0.11 ends the composition and fires onSubmit
+  // in the same turn (the kit gate refuses it); nsh 0.12 commits the
+  // composition like Enter and fires no onSubmit at all (nsh #7553).
   await app.submit("id:ime-composer-input");
   expect(app.shows("text:composer submitted=none composing=false")).toBe(true);
-  expect(app.value("id:ime-composer-input")).toBe("Hello");
+  const draft = app.value("id:ime-composer-input") ?? "";
+  expect(["Hello", "Helloni"]).toContain(draft);
 
   // A send-button press while composing is refused too and leaves the
   // composition active.
@@ -35,13 +37,13 @@ test("Composer: submit and send press are refused during IME composition; after 
   expect(app.shows("text:composer submitted=none composing=true")).toBe(true);
   await app.press("id:ime-composer >> label:Send message");
   expect(app.shows("text:composer submitted=none composing=true")).toBe(true);
-  expect(app.value("id:ime-composer-input")).toBe("Hello");
+  expect(app.value("id:ime-composer-input")).toBe(draft);
 
   // Ending the composition clears the gate; the next send delivers the text.
   await app.compose("id:ime-composer-input", "");
   expect(app.shows("text:composer submitted=none composing=false")).toBe(true);
   await app.press("id:ime-composer >> label:Send message");
-  expect(app.shows("text:composer submitted=Hello composing=false")).toBe(true);
+  expect(app.shows(`text:composer submitted=${draft} composing=false`)).toBe(true);
   expect(app.value("id:ime-composer-input")).toBe("");
 });
 
@@ -74,9 +76,13 @@ test("PromptInput: submit and send press are refused during IME composition; aft
   await app.compose("id:ime-prompt-input", "ni");
   expect(app.shows("text:prompt submitted=none composing=true")).toBe(true);
 
+  // nsh 0.11: the composition ends and onSubmit fires in the same turn (the
+  // kit gate refuses it); nsh 0.12: the composition commits like Enter and no
+  // onSubmit fires (nsh #7553). Either way nothing is sent.
   await app.submit("id:ime-prompt-input");
   expect(app.shows("text:prompt submitted=none composing=false")).toBe(true);
-  expect(app.value("id:ime-prompt-input")).toBe("Prompt");
+  const draft = app.value("id:ime-prompt-input") ?? "";
+  expect(["Prompt", "Promptni"]).toContain(draft);
 
   await app.compose("id:ime-prompt-input", "hao");
   await app.press("id:ime-prompt >> label:Send prompt");
@@ -85,6 +91,6 @@ test("PromptInput: submit and send press are refused during IME composition; aft
   await app.compose("id:ime-prompt-input", "");
   expect(app.shows("text:prompt submitted=none composing=false")).toBe(true);
   await app.press("id:ime-prompt >> label:Send prompt");
-  expect(app.shows("text:prompt submitted=Prompt composing=false")).toBe(true);
+  expect(app.shows(`text:prompt submitted=${draft} composing=false`)).toBe(true);
   expect(app.value("id:ime-prompt-input")).toBe("");
 });
