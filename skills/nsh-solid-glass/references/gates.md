@@ -44,7 +44,7 @@ keep the same conventions in review or add an app-local gate.
 | `scripts/check-upstream-pin.mjs --check` / `--local` | `theme/solid-glass.json` matches its pinned upstream commit. |
 | `scripts/web-boot.mjs --self-test` | The packaged-site boot guard and the dark/light `sg-boot.css` output. |
 | `scripts/gen-llms.mjs --check` / `--self-test` | `llms.txt` / `llms-full.txt` are in sync with their sources and the bounded sections. |
-| `scripts/check-docs-distribution.mjs` / `--self-test` | The skill, references, `llms*.txt`, docs-site staging and README/INTEGRATION pointers. |
+| `scripts/check-docs-distribution.mjs` / `--self-test` | Skill, references, `llms*.txt` + byte counts, docs staging, README/INTEGRATION pointers. |
 
 ## Minimum consumer CI
 
