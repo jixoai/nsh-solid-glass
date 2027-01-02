@@ -22,9 +22,9 @@ Owner ask (issue #225): "我希望我们的 button 组件原生支持图标 ... 
 ## What changes
 
 - **Internal `src/sg/button-slots.tsx`** (not exported from the barrel, like `./capsule` and
-  `./ground`): `BUTTON_LINE_HEIGHT = 1.42`, `ButtonShape = "control" | "pill"`,
+  `./ground`): `BUTTON_LINE_HEIGHT = 1.2` (the real laid-out label line box; the label sets no lineHeight), `ButtonShape = "control" | "pill"`,
   `ButtonIcon = IconName | JSX.Element`, `hasButtonSlot`, `buttonContentHeight(fontSize, iconSize)`
-  = `max(fontSize * 1.42, iconSize)`, the pure geometric `opticalEndInset(radius, height,
+  = `max(fontSize * 1.2, iconSize)`, the pure geometric `opticalEndInset(radius, height,
   contentHeight)` (`cap = min(radius, height / 2)`, `content = min(contentHeight, height)`,
   `top = (height - content) / 2`, `depth = max(0, cap - top)`, `inset = round(cap - sqrt(max(0,
   cap² - depth²)))`, non-finite/non-positive → 0), `buttonLeftEnd`/`buttonRightEnd`,
@@ -55,10 +55,10 @@ Owner ask (issue #225): "我希望我们的 button 组件原生支持图标 ... 
 - **Preview**: Button manifest gains `pill` and `custom-icon` variants (5 → 7;
   `preview.variant.customIcon` en + zh-CN, 4001 → 4002 i18n keys); the specimen uses the real kit
   `Button` for both.
-- **Contract gate rule (ah)**: 53 `problems.push` probes + 46 self-test negatives (985 → 1031
+- **Contract gate rule (ah)**: 54 `problems.push` probes + 47 self-test negatives (985 → 1032
   self-checks). **Docs**: AGENTS.md bullet + current counts, INTEGRATION catalog / Action slots /
   next-tag migration note on top of `sg-v2.14.1`, skill `components.md`/`upgrading.md`,
-  `llms.txt`/`llms-full.txt` regenerated (153 592 B ≤ 153 600 B bound), README ×12 test counts.
+  `llms.txt`/`llms-full.txt` regenerated (153 480 B ≤ 153 600 B bound), README ×12 test counts.
 
 ## Scope notes
 

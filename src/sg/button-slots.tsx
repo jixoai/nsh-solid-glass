@@ -8,15 +8,20 @@
 // - `opticalEndInset` / `buttonEndPadding`: a rounded end pulls its edge
 //   inward near the content's top/bottom edge. The video reference
 //   (BV1CS27zREuP, "圆角按钮里的字为什么显挤？") measured it: in a 40 pt pill
-//   (r = 20) a 21.3 pt text block starts ≈ 3.1 pt inside the straight edge, so
-//   the text end needs 18 + 3 = 21 pt instead of 18; an icon end instead puts
-//   the icon centre on the cap centre: `height / 2 - iconSize / 2` (40/2 −
-//   24/2 = 8 in the video; our 40 pt lg with an 18 pt icon is 11). A control
-//   with the smaller 11 pt corner takes only the corner arc's own wedge
-//   (sm +2, md +1, lg +0 at the kit's sizes). `leading`/`trailing` ends are
-//   arbitrary nodes and keep the base padding + the same inset; a square
-//   custom node at a pill end has to inset itself and use a
-//   `concentric(R.pill, pad)` radius (the video's album-cover example).
+//   (r = 20) a text block starts ≈ 2.1 pt inside the straight edge, so the text
+//   end needs +2 pt (base 18 -> 20); an icon end instead puts the icon centre
+//   on the cap centre: `height / 2 - iconSize / 2` (40/2 − 24/2 = 8 in the
+//   video; our 40 pt lg with an 18 pt icon is 11). A control with the smaller
+//   11 pt corner takes only the corner arc's own wedge (sm +1, md +0, lg +0 at
+//   the kit's sizes). `leading`/`trailing` ends are arbitrary nodes and keep
+//   the base padding + the same inset; a square custom node at a pill end has
+//   to inset itself and use a `concentric(R.pill, pad)` radius (the video's
+//   album-cover example).
+//
+//   The label sets no line height, so headless nsh 0.11.1 lays its single
+//   line box out at ≈ font-size × 1.2 (measured with `app.layout`: 12.5 pt →
+//   15, 14 pt → 16–17, 15 pt → 18); `BUTTON_LINE_HEIGHT` is that real factor,
+//   not a styled line height.
 //
 // This module is internal (not exported from the barrel; `src/sg/kit/base.tsx`
 // re-exports `opticalEndInset` and the `ButtonIcon`/`ButtonShape` types).
@@ -25,9 +30,10 @@ import { View, type JSX } from "nsh";
 import { Icon, type IconName } from "./Icon";
 import { R } from "./materials";
 
-/** The line-height multiple the kit's labels occupy (`fontSize * 1.42`), the
- * block height the optical inset measures against. */
-export const BUTTON_LINE_HEIGHT = 1.42;
+/** The real line-box multiple a kit label occupies in headless nsh 0.11.1
+ * (`fontSize * 1.2`; the label Text sets no lineHeight), the block height the
+ * optical inset measures against. */
+export const BUTTON_LINE_HEIGHT = 1.2;
 
 /** A button's rounded shape: the kit's control radius (11) or a pill
  * (`R.pill`; its ends are a half-circle cap of radius `height / 2`). */
@@ -70,7 +76,7 @@ export function opticalEndInset(radius: number, height: number, contentHeight: n
 }
 
 /** The height the optical inset measures against: the taller of the label's
- * line block (`fontSize * 1.42`) and the icon box. */
+ * laid-out line box (`fontSize * 1.2`) and the icon box. */
 export function buttonContentHeight(fontSize: number, iconSize: number): number {
   return Math.max(fontSize * BUTTON_LINE_HEIGHT, iconSize);
 }
@@ -98,7 +104,10 @@ export function buttonRightEnd(opts: { trailing?: boolean; iconRight?: boolean; 
  * - `pill` icon end: `max(0, height / 2 - iconSize / 2)` — the icon centre sits
  *   on the cap centre (an icon box is already inset by its own size);
  * - `pill` content end: `base + opticalEndInset(height / 2, height, contentHeight)`;
- * - control shape (either end): `base + opticalEndInset(R.control, height, contentHeight)`. */
+ * - control shape (either end): `base + opticalEndInset(R.control, height,
+ *   contentHeight)` — the content wedge even on an icon-only end (the brief's
+ *   simple rule; at md it lands on 14, the same as the cap-centre 17 - 8 = 9
+ *   only for the pill: an md icon-only control is 14 + 16 + 14 = 44 pt). */
 export function buttonEndPadding(shape: ButtonShape, kind: ButtonEndKind, height: number, basePad: number, contentHeight: number, iconSize: number): number {
   if (kind === "none") return basePad;
   if (shape === "pill") {

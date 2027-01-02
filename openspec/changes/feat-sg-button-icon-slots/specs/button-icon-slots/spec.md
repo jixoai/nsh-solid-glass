@@ -40,8 +40,8 @@ allowlisted in `check-kit-coverage.mjs`, and never exported from `src/sg/button-
 directly.
 
 #### Scenario: the pure table
-- **WHEN** `opticalEndInset` is called with (20, 40, 21.3), (11, 34, 19.88), (11, 28, 17.75), (11, 40, 21.3)
-- **THEN** it returns 3, 1, 2, 0 respectively; non-finite and non-positive inputs return 0; content taller than the button clamps to the button height and a radius above half-height clamps to half-height
+- **WHEN** `opticalEndInset` is called with (20, 40, 18), (20, 40, 21.3), (11, 34, 16.8), (11, 28, 15), (11, 40, 18)
+- **THEN** it returns 2, 3, 0, 1, 0 respectively; non-finite and non-positive inputs return 0; content taller than the button clamps to the button height and a radius above half-height clamps to half-height
 
 ### Requirement: Button and Btn wear per-end optical padding and a pill shape
 
@@ -50,25 +50,25 @@ directly.
 end MUST carry `paddingLeft`/`paddingRight` from `buttonEndPadding`: an empty end keeps the base
 padding; a control end is `base + opticalEndInset(11, height, contentHeight)`; a pill icon end is
 `round(max(0, height / 2 - iconSize / 2))`; a pill content end is `base + opticalEndInset(height /
-2, height, contentHeight)`. `contentHeight` MUST be `max(fontSize * 1.42, iconSize)`. `LiquidButton`
+2, height, contentHeight)`. `contentHeight` MUST be `max(fontSize * 1.2, iconSize)` — the real laid-out label line box (the label sets no lineHeight). `Btn` MUST use its natural layout height (sm 25, md 33) and optical height `round(content + 2 * padY)` (sm 24, md 33) for the padding. `LiquidButton`
 MUST map `shape: "capsule"` to pill geometry (fallback and native) and `"rounded"` to control.
 The capsule radius spread MUST remain last in every style array.
 
 #### Scenario: measured md pill vs control gaps
 - **WHEN** `Button` md renders a label with `icon="check"` in `shape="pill"` and in `shape="control"`, and a label-only pill and control
-- **THEN** the pill icon end is 9 pt and the pill content end 17 pt (label starts at 32, right gap 17); the control ends are 15 pt (label starts at 38); a label-only control has 15/15 and a label-only pill 17/17; a pill right icon leaves 32 pt after the label
+- **THEN** the pill icon end is 9 pt and the pill content end 16 pt (label starts at 32, right gap 16); the control ends are 14 pt (label starts at 37); a label-only control has 14/14 and a label-only pill 16/16; a pill right icon leaves 32 pt after the label; a `leading` mark sits 16 pt from the pill's left edge
 
 #### Scenario: measured sm and lg gaps
 - **WHEN** `Button` sm/lg render `icon` + label in both shapes
-- **THEN** sm: pill label starts at 26, right gap 13; control starts at 12+14+5 and right gap 12; lg: pill label starts at 37, right gap 21; control starts at 18+18+8 and right gap 18
+- **THEN** sm: pill label starts at 26, right gap 12; control starts at 11+14+5 and right gap 11; lg: pill label starts at 37, right gap 20; control starts at 18+18+8 and right gap 18
 
 #### Scenario: a pill with only an icon keeps its base end
 - **WHEN** `Button` renders only `icon="check"` at md in both shapes
-- **THEN** the pill is 39 pt wide (9 + 16 + 14) and the control 45 pt (15 + 16 + 14)
+- **THEN** the pill is 39 pt wide (9 + 16 + 14) and the control 44 pt (14 + 16 + 14)
 
 #### Scenario: Btn takes the same slots and shape
 - **WHEN** `Btn` renders custom head/tail nodes, `shape="pill"`, and sm content
-- **THEN** the boxes are 16 pt, md control ends are 14, pill content ends 17, pill icon end 10 (label starts at 10+16+6), and sm ends are 12
+- **THEN** the boxes are 16 pt, md control ends are 14, pill content ends 16, pill icon end 9 (label starts at 9+16+6), sm ends are 12, natural heights sm 25 / md 33 and optical heights sm 24 / md 33
 
 ### Requirement: LiquidButton carries custom nodes and the capsule shape through both tiers
 

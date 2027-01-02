@@ -774,8 +774,8 @@
  *       breaking change, no theme/motion/runtime/version change). Internal
  *       `src/sg/button-slots.tsx` (not exported from the barrel, like
  *       `./capsule`/`./ground`): `ButtonIcon = IconName | JSX.Element`,
- *       `ButtonShape = "control" | "pill"`, `BUTTON_LINE_HEIGHT = 1.42`,
- *       `buttonContentHeight(fontSize, iconSize)` = max(fontSize * 1.42,
+ *       `ButtonShape = "control" | "pill"`, `BUTTON_LINE_HEIGHT = 1.2`,
+ *       `buttonContentHeight(fontSize, iconSize)` = max(fontSize * 1.2,
  *       iconSize), the pure `opticalEndInset(radius, height, contentHeight)`
  *       (cap = min(radius, height/2), top = (height − min(contentHeight,
  *       height))/2, depth = max(0, cap − top), inset = cap − round(sqrt(max(0,
@@ -800,20 +800,24 @@
  *       every style array (rule ag). `opticalEndInset` is re-exported from
  *       `kit/base.tsx` (allowlisted in `check-kit-coverage`), never from
  *       `./button-slots` directly. `Button`/`Btn` end gaps measured by
- *       `icon-slots.test.tsx`: control sm 12 / md 15 / lg 18, pill content sm
- *       13 / md 17 / lg 21, pill icon sm 7 / md 9 / lg 11; `Btn` sm 12, md 14
- *       control / 17 pill content / 10 pill icon. Preview: `BUTTON_VARIANTS`
+ *       `icon-slots.test.tsx`: control sm 11 / md 14 / lg 18, pill content sm
+ *       12 / md 16 / lg 20, pill icon sm 7 / md 9 / lg 11; `Btn` sm 12, md 14
+ *       control / 16 pill content / 9 pill icon (fixed sm 24, md 33 heights).
+ *       Preview: `BUTTON_VARIANTS`
  *       gains `pill` and `custom-icon` (`preview.variant.customIcon`, 5 → 7
  *       variants; 140 entries / 281 components / 39 modules unchanged). Probes
- *       (53 `problems.push` checks) + 46 self-test negatives: dropping a
+ *       (54 `problems.push` checks) + 47 self-test negatives: dropping a
  *       type/field, the line-height constant, the cap formula/clamp, the
  *       `IconSlot` custom box or string branch, a loading `iconRight` branch,
  *       the shape radius, the per-end padding, the Btn or LiquidButton mapping,
  *       the capsule ordering, the barrel exclusion, the base re-export, the
- *       Preview variant or the docs mentions all fail. Self-tests: 985 → 1031
- *       checks passed on this tree (+46 cases: 46 rule-ah negatives plus the
+ *       Preview variant or the docs mentions all fail. Self-tests: 985 → 1032
+ *       checks passed on this tree (+47 cases: 47 rule-ah negatives plus the
  *       good-fixture needles; the good fixture gains
- *       `buttonSlots`, the base/ui/liquid/preview/docs needles).
+ *       `buttonSlots`, the base/ui/liquid/preview/docs needles). The label
+ *       sets no lineHeight, so `BUTTON_LINE_HEIGHT` is the real ≈1.2 headless
+ *       line box (`fontSize * 1.2`): sm 15, md 16.8, lg 18; `Btn` computes its
+ *       optical height as round(content + 2 × padY): sm 24, md 33 (natural layout).
  *
  *   node scripts/check-kit-contracts.mjs              # scan this repo
  *   node scripts/check-kit-contracts.mjs --self-test  # prove the probes fire
@@ -5515,7 +5519,7 @@ export function contractProblems({ controls, overlays, motionExtras, collections
   // motion/runtime/version change). Internal `src/sg/button-slots.tsx` (not
   // exported from the barrel, like `./capsule`/`./ground`) holds the shared
   // `ButtonIcon = IconName | JSX.Element`, `ButtonShape = "control" | "pill"`,
-  // `BUTTON_LINE_HEIGHT = 1.42`, the pure geometric `opticalEndInset(radius,
+  // `BUTTON_LINE_HEIGHT = 1.2`, the pure geometric `opticalEndInset(radius,
   // height, contentHeight)` (cap = min(radius, height/2), top = (height -
   // min(contentHeight, height))/2, depth = max(0, cap - top), inset = cap -
   // sqrt(max(0, cap^2 - depth^2)), rounded to whole points, non-finite/non-
@@ -5543,8 +5547,8 @@ export function contractProblems({ controls, overlays, motionExtras, collections
   // base re-export, the Preview variant or the docs mentions all fail.
   if (buttonSlots) {
     const clean = stripComments(buttonSlots);
-    if (!/export const BUTTON_LINE_HEIGHT = 1\.42;/.test(clean)) {
-      problems.push("src/sg/button-slots.tsx must export BUTTON_LINE_HEIGHT = 1.42 (the label block the optical inset measures against)");
+    if (!/export const BUTTON_LINE_HEIGHT = 1\.2;/.test(clean)) {
+      problems.push("src/sg/button-slots.tsx must export BUTTON_LINE_HEIGHT = 1.2 (the real laid-out label line box the optical inset measures against; the label sets no lineHeight)");
     }
     if (!/export type ButtonShape = "control" \| "pill";/.test(clean)) {
       problems.push("src/sg/button-slots.tsx must export type ButtonShape = \"control\" | \"pill\"");
@@ -5680,6 +5684,9 @@ export function contractProblems({ controls, overlays, motionExtras, collections
     if (btnFn) {
       if (!/buttonContentHeight\(fontSize, icon\)/.test(btnFn) || !/paddingLeft: buttonEndPadding\(shape\(\), left, metrics\.height, metrics\.padX, metrics\.content, metrics\.icon\)/.test(btnFn) || !/paddingRight: buttonEndPadding\(shape\(\), right, metrics\.height, metrics\.padX, metrics\.content, metrics\.icon\)/.test(btnFn) || !/\.\.\.endPad\(\)/.test(btnFn)) {
         problems.push("Btn must compute its per-end padding from buttonEndPadding with the control/pill shape");
+      }
+      if (!/height: Math\.round\(content \+ padY \* 2\)/.test(btnFn)) {
+        problems.push("Btn must fix its height to Math.round(content + padY * 2) (sm 24, md 33) so the pill cap-centre rule matches the rendered box");
       }
       if (!/\.\.\.corners\(shape\(\) === "pill" \? R\.pill : R\.control\)/.test(btnFn)) {
         problems.push("Btn must apply corners(shape() === \"pill\" ? R.pill : R.control)");
@@ -6474,7 +6481,7 @@ function selfTest() {
     'import { View, type JSX } from "nsh";',
     'import { Icon, type IconName } from "./Icon";',
     'import { R } from "./materials";',
-    'export const BUTTON_LINE_HEIGHT = 1.42;',
+    'export const BUTTON_LINE_HEIGHT = 1.2;',
     'export type ButtonShape = "control" | "pill";',
     'export type ButtonIcon = IconName | JSX.Element;',
     'export function opticalEndInset(radius: number, height: number, contentHeight: number): number {',
@@ -6529,6 +6536,7 @@ function selfTest() {
     'import { capsuleSelectedRadius, inCapsule } from "./capsule";',
     'export function Btn(props: { icon?: ButtonIcon; iconRight?: ButtonIcon; shape?: ButtonShape; children?: JSX.Element }) {',
     '  const content = buttonContentHeight(fontSize, icon);',
+    '  return { content, height: Math.round(content + padY * 2) };',
     '  const endPad = () => ({ paddingLeft: buttonEndPadding(shape(), left, metrics.height, metrics.padX, metrics.content, metrics.icon), paddingRight: buttonEndPadding(shape(), right, metrics.height, metrics.padX, metrics.content, metrics.icon) });',
     '  return <BaseButton style={[kind() === "primary" ? primary() : control(), ...(props.selected ? [selected()] : []), pad(), { flexDirection: "row", ...endPad(), ...corners(shape() === "pill" ? R.pill : R.control) }, props.style ?? {}, ...(inCapsule() ? [corners(capsuleSelectedRadius())] : [])]}><IconSlot icon={props.icon as ButtonIcon} size={m().icon} tint={ink()} /><IconSlot icon={props.iconRight as ButtonIcon} size={m().icon} tint={ink()} />{props.children}</BaseButton>;',
     '}',
@@ -7817,7 +7825,7 @@ function selfTest() {
     ["NativeShell preview specimen selected toolbar action dropped fails", contractProblems({ ...good, shellSpecimen: good.shellSpecimen.replace('<Btn selected onPress={() => {}} />', '<Btn onPress={() => {}} />') }).length > 0, true],
     ["preview good fixture passes", contractProblems(good).length, 0],
     // Rule (ah): Button head/tail icon slots + rounded-end optical padding (feat-sg-button-icon-slots, issue #225).
-    ["button line height constant changed fails", contractProblems({ ...good, buttonSlots: good.buttonSlots.replace("BUTTON_LINE_HEIGHT = 1.42", "BUTTON_LINE_HEIGHT = 1.3") }).length > 0, true],
+    ["button line height constant changed fails", contractProblems({ ...good, buttonSlots: good.buttonSlots.replace("BUTTON_LINE_HEIGHT = 1.2", "BUTTON_LINE_HEIGHT = 1.42") }).length > 0, true],
     ["ButtonShape union changed fails", contractProblems({ ...good, buttonSlots: good.buttonSlots.replace('ButtonShape = "control" | "pill"', 'ButtonShape = "control" | "capsule"') }).length > 0, true],
     ["ButtonIcon union changed fails", contractProblems({ ...good, buttonSlots: good.buttonSlots.replace("ButtonIcon = IconName | JSX.Element", "ButtonIcon = IconName") }).length > 0, true],
     ["opticalEndInset clamp dropped fails", contractProblems({ ...good, buttonSlots: good.buttonSlots.replace("Math.min(radius, height / 2)", "radius") }).length > 0, true],
@@ -7853,6 +7861,7 @@ function selfTest() {
     ["Btn content height dropped fails", contractProblems({ ...good, uiSource: good.uiSource.replace("const content = buttonContentHeight(fontSize, icon);", "const content = fontSize;") }).length > 0, true],
     ["Btn end padding dropped fails", contractProblems({ ...good, uiSource: good.uiSource.replace("...endPad(), ", "") }).length > 0, true],
     ["Btn shape corners dropped fails", contractProblems({ ...good, uiSource: good.uiSource.replace('...corners(shape() === "pill" ? R.pill : R.control)', "...corners(R.control)") }).length > 0, true],
+    ["Btn fixed rounded height dropped fails", contractProblems({ ...good, uiSource: good.uiSource.replace("height: Math.round(content + padY * 2)", "height: content + padY * 2") }).length > 0, true],
     ["Btn icon slot not IconSlot fails", contractProblems({ ...good, uiSource: good.uiSource.replace('<IconSlot icon={props.icon as ButtonIcon} size={m().icon} tint={ink()} />', '<Icon name={props.icon} />') }).length > 0, true],
     ["LiquidButtonProps omits shape dropped fails", contractProblems({ ...good, liquid: good.liquid.replace('Omit<ButtonProps, "variant" | "shape">', 'Omit<ButtonProps, "variant">') }).length > 0, true],
     ["LiquidButton fallback shape mapping dropped fails", contractProblems({ ...good, liquid: good.liquid.replace('shape={shape === "capsule" ? "pill" : "control"}', "") }).length > 0, true],

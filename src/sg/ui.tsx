@@ -63,7 +63,11 @@ export function Btn(props: {
     const padX = sm ? 10 : 14;
     const padY = sm ? 5 : 8;
     const content = buttonContentHeight(fontSize, icon);
-    return { fontSize, icon, padX, padY, content, height: content + padY * 2 };
+    // The optical height: the real laid-out label line box plus the vertical
+    // padding, rounded to whole points (sm 24, md 33) — what the padding lays
+    // out — so the pill cap-centre rule (`height / 2 - iconSize / 2`) matches
+    // the rendered box.
+    return { fontSize, icon, padX, padY, content, height: Math.round(content + padY * 2) };
   };
   const endPad = () => {
     const metrics = m();

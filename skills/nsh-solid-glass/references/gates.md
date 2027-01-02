@@ -46,17 +46,6 @@ keep the same conventions in review or add an app-local gate.
 | `scripts/gen-llms.mjs --check` / `--self-test` | `llms.txt` / `llms-full.txt` are in sync with their sources and the bounded sections. |
 | `scripts/check-docs-distribution.mjs` / `--self-test` | Skill, references, `llms*.txt` + byte counts, docs staging, README/INTEGRATION pointers. |
 
-## Minimum consumer CI
-
-```sh
-nsh check
-nsh test
-nsh build
-node third_party/nsh-solid-glass/scripts/lint-solid-glass.mjs --root .
-node third_party/nsh-solid-glass/scripts/check-test-practice.mjs --root .
-node third_party/nsh-solid-glass/scripts/lint-solid-glass.mjs --self-test
-node third_party/nsh-solid-glass/scripts/check-test-practice.mjs --self-test
-```
-
 The repository's own working tree runs `nsh check`, `nsh test .`, `nsh build` and every
-`scripts/check-*.mjs` (+ `--self-test`) in `.github/workflows/ci.yml`.
+`scripts/check-*.mjs` (+ `--self-test`) in `.github/workflows/ci.yml`. Wire the consumer rows
+above into the app CI right after `nsh check`/`nsh test`/`nsh build`.
