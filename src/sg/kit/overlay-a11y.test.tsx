@@ -566,6 +566,7 @@ test("DataTable: grid/row/cell roles, selected row state, keyboard row selection
 
   const grid = app.accessibility("id:a11y-table");
   expect(grid?.role).toBe("grid");
+  expect(grid?.label).toBe("Accessibility table");
   const row = app.accessibility("role:row[Alpha Ready]");
   expect(row?.role).toBe("row");
   expect(row?.children?.map((child) => child.role)).toEqual(["cell", "cell"]);
