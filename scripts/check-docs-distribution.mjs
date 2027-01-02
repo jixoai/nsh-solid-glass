@@ -363,12 +363,6 @@ const BASE_FIXTURE = {
   ".github/workflows/ci.yml": `name: CI\njobs:\n  verify:\n    steps:\n${GOOD_CI.split("\n").map((line) => `      - ${line}`).join("\n")}\n`,
 };
 
-/** Fixed byte sizes for the rule (g) cases (no fixture files needed). */
-function freshSizes() {
-  const sizes = { tiny: 12345, small: 98765 };
-  return sizes;
-}
-
 function selfTest() {
   let failed = 0;
   let total = 0;
@@ -479,9 +473,9 @@ function selfTest() {
     const BT = String.fromCharCode(96);
     const readTexts = (files) => (rel) => (rel in files ? files[rel] : null);
     const existsFiles = (files) => (rel) => rel in files;
-    const sizes = freshSizes();
-    check("good llms byte counts pass", byteCountProblems(readTexts({ "llms.txt": "x".repeat(sizes.tiny), "llms-full.txt": "x".repeat(sizes.small), "AGENTS.md": `${BT}llms.txt${BT} ${sizes.tiny} B / ${BT}llms-full.txt${BT} ${sizes.small} B`, "INTEGRATION.md": "" }), existsFiles({ "llms.txt": 1, "llms-full.txt": 1 })).length === 0);
-    check("a stale llms-full count fails", byteCountProblems(readTexts({ "llms.txt": "x".repeat(sizes.tiny), "llms-full.txt": "x".repeat(sizes.small), "AGENTS.md": `${BT}llms-full.txt${BT} ${sizes.small - 1} B`, "INTEGRATION.md": "" }), existsFiles({ "llms.txt": 1, "llms-full.txt": 1 })).some((p) => p.includes("AGENTS.md:1") && p.includes("llms-full.txt")));
+    const sizes = { tiny: 12345, small: 98765 };
+    check("good llms byte counts pass (space thousands separators)", byteCountProblems(readTexts({ "llms.txt": "x".repeat(sizes.tiny), "llms-full.txt": "x".repeat(sizes.small), "AGENTS.md": `${BT}llms.txt${BT} 12 345 B / ${BT}llms-full.txt${BT} 98 765 B`, "INTEGRATION.md": "" }), existsFiles({ "llms.txt": 1, "llms-full.txt": 1 })).length === 0);
+    check("a stale llms-full count fails", byteCountProblems(readTexts({ "llms.txt": "x".repeat(sizes.tiny), "llms-full.txt": "x".repeat(sizes.small), "AGENTS.md": `${BT}llms-full.txt${BT} 98 764 B`, "INTEGRATION.md": "" }), existsFiles({ "llms.txt": 1, "llms-full.txt": 1 })).some((p) => p.includes("AGENTS.md:1") && p.includes("llms-full.txt")));
     check("a stale llms.txt count fails", byteCountProblems(readTexts({ "llms.txt": "x".repeat(sizes.tiny), "llms-full.txt": "x".repeat(sizes.small), "AGENTS.md": "", "INTEGRATION.md": `${BT}llms.txt${BT} ${sizes.tiny + 1} B` }), existsFiles({ "llms.txt": 1, "llms-full.txt": 1 })).some((p) => p.includes("INTEGRATION.md:1") && p.includes("llms.txt")));
     check("a frozen migration-note claim is skipped", byteCountProblems(readTexts({ "llms.txt": "x".repeat(sizes.tiny), "llms-full.txt": "x".repeat(sizes.small), "AGENTS.md": "", "INTEGRATION.md": `- **Migration notes for ${BT}sg-v1.0.0${BT}:** ${BT}llms.txt${BT} ${sizes.tiny + 9} B` }), existsFiles({ "llms.txt": 1, "llms-full.txt": 1 })).length === 0);
     check("a missing llms file fails byteCountProblems", byteCountProblems(readTexts({ "AGENTS.md": "" }), existsFiles({ "llms.txt": 1 })).some((p) => p.includes("llms-full.txt: missing")));
